@@ -70,9 +70,17 @@ const photo = (path: string): RouteDef => ({ method: 'POST', path, auth: 'user',
 export const ROUTES = {
   // ---- anyone
   config: get('/config', 'public'),
+  // REQ-844: what the app's site header, menu, footer and chat button need (src/server/mobile/site.ts)
+  site: get('/site', 'public'),
   cars: get('/cars', 'public'),
   'cars.available': send('POST', '/cars/available', obj({ from: str({ re: DAY, what: 'the pickup date' }), to: str({ re: DAY, what: 'the return date' }), tf: opt(str({ re: TIME })), tt: opt(str({ re: TIME })) }), 'public'),
   car: get('/cars/:slug', 'public'),
+  // REQ-844: a public page of the site as blocks the app draws natively (src/server/mobile/content.ts; PAGES below)
+  content: get('/content/:page', 'public'),
+  'content.deal': get('/content/deals/:slug', 'public'),
+  // the contact form (the site's submitContact: the same checks, the same lead)
+  'contact.send': send('POST', '/contact', obj({ topic: oneOf('car', 'booking', 'dates', 'owner', 'billing', 'other'), name: str({ min: 2, max: 100, what: 'Your name' }),
+    email: opt(str({ max: 200 })), phone: opt(str({ max: 30 })), ref: opt(str({ max: 40 })), message: str({ min: 10, max: 2000, what: 'Your message' }), turnstile: opt(str({ max: 4000 })) }), 'public'),
   'car.quote': send('POST', '/cars/:slug/quote', obj({ from: str({ re: DAY, what: 'the pickup date' }), to: str({ re: DAY, what: 'the return date' }), tf: opt(str({ re: TIME })), tt: opt(str({ re: TIME })), options: opt(bag({ maxBytes: 4000 })) }), 'public'),
   // ---- sign-in
   'auth.signIn': send('POST', '/auth/sign-in', obj({ email: str({ min: 3, max: 200, what: 'Your email' }), password: str({ min: 1, max: 200, trim: false, what: 'Your password' }) }), 'public'),
@@ -253,9 +261,36 @@ export interface AgreementView { sha: string; companionSha: string | null; statu
   /** the key terms the signer initials, by the code the signing session asks for */
   terms: Array<{ code: string; title: string; text: string }> }
 
+// ---------------------------------------------------------------- public pages (REQ-844)
+/** The public pages the app draws from blocks, by the site's path (without the slash). */
+export const PAGES = ['home', 'how-it-works', 'faq', 'contact', 'about', 'requirements', 'delivery', 'list-your-car', 'deals', 'airport-car-rental', 'careers', 'guides',
+  'terms', 'privacy', 'cancellation-policy'] as const;
+export type PageId = (typeof PAGES)[number];
+/** A link inside a page: a path of the site; the app opens its own screen for it, or the site's page. */
+export interface PageLink { label: string; to: string; note?: string }
+export type PageBlock =
+  | { t: 'h'; text: string; level?: 2 | 3 }
+  | { t: 'p'; text: string; tone?: 'lead' | 'small' | 'muted' }
+  | { t: 'list'; items: string[]; ordered?: boolean; title?: string }
+  | { t: 'facts'; rows: Array<[string, string]>; title?: string; dark?: boolean }
+  | { t: 'steps'; items: Array<{ title: string; body: string; who?: string; detail?: { title: string; items: string[] } }> }
+  | { t: 'faq'; title?: string; items: Array<{ question: string; answer: string }> }
+  | { t: 'table'; head: string[]; rows: string[][]; caption?: string }
+  | { t: 'options'; items: Array<{ title: string; body: string }> }
+  | { t: 'links'; title?: string; items: PageLink[]; chips?: boolean }
+  | { t: 'cta'; title?: string; body?: string; label: string; to: string; tone?: 'red' | 'dark' }
+  | { t: 'band'; title: string; body: string; photo: Photo | null; facts?: Array<[string, string]>; note?: string; link?: PageLink; tone?: 'dark' | 'red' }
+  | { t: 'alert'; title: string; body: string; tone: 'bad' | 'ok' | 'warn' }
+  | { t: 'contact'; items: Array<{ kind: 'call' | 'whatsapp' | 'email' | 'roadside'; label: string; value: string; href: string }> }
+  | { t: 'reviews'; items: Array<{ rating: number; title: string | null; body: string | null; by: string | null; meta: string; reply: string | null }>; empty: string }
+  | { t: 'cars'; title?: string; lead?: string; limit?: number }
+  | { t: 'search' }
+  | { t: 'form'; form: 'contact' };
+export interface PageDoc { page: string; title: string; eyebrow?: string; h1: string; lead?: string; hero?: Photo | null; dark?: boolean; blocks: PageBlock[]; updated?: string | null }
+
 /** What each route answers with; a route not listed answers with whatever its server action returns. */
 export interface Responses {
-  config: AppConfig; cars: Fleet; 'cars.available': Available[]; car: CarPage;
+  config: AppConfig; cars: Fleet; 'cars.available': Available[]; car: CarPage; content: PageDoc; 'content.deal': PageDoc; 'contact.send': { leadId: string };
   'auth.signIn': MobileSession; 'auth.refresh': MobileSession; 'auth.phoneStart': { phone: string; display: string }; 'auth.phoneVerify': MobileSession & { needs_name?: boolean };
   'auth.passkeyOptions': PasskeyOptions; 'auth.passkeyVerify': MobileSession; 'auth.twoStep': MobileSession;
   me: Me; 'me.passkeys': PasskeyRow[]; 'me.passkeyOptions': PasskeyOptions; 'me.passkeyAdd': PasskeyRow[]; 'me.passkeyRemove': PasskeyRow[];
@@ -272,3 +307,15 @@ export function compareVersions(a: string, b: string): number {
   for (let i = 0; i < 3; i++) { const d = (x![i] ?? 0) - (y![i] ?? 0); if (d) return d; }
   return 0;
 }
+
+/** REQ-844: the site's header and footer facts for the app (the link lists are web/src/features/site-pages/nav.ts). */
+export interface SiteShell {
+  brand: string; tagline: string | null; city: string; area: string;
+  phone: string | null; phone_display: string | null; whatsapp: string | null; email: string | null;
+  /** opening hours and the reply promise, as one line */ hours: string; address: string | null;
+  socials: Array<{ label: string; url: string }>; careers: boolean; tracker: boolean;
+  uses: Array<{ name: string; path: string }>; places: Array<{ name: string; path: string }>;
+  hubs: { places: Array<{ name: string; path: string }>; services: Array<{ name: string; path: string }>; makes: Array<{ name: string; path: string }>; models: Array<{ name: string; path: string }> };
+  accident: { title: string; sub: string; link: string; href: string };
+}
+export interface Responses { site: SiteShell }

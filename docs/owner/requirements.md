@@ -7582,6 +7582,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: staff bug BR-486, Dec 10 2026 23:29 UTC, Jamal (Sales): "server going down every 5 minutes while trying to close a lead." Expected: "for server not to be shutting off." Coordinator Dec 11 07:03 UTC: Admin shows about 2,970 server errors in 24 h, mostly "database is busy" on /, /cars and the SEO pages; React #441 on /staff/sales-leads; find the real cause and fix it so public crawl traffic cannot starve staff. Follows REQ-561 and REQ-829.
 - Cause (vps-ops db-load run 48733292358, Dec 11 07:04 UTC): the server's 8 cores were full (load 33): the database 4.1 cores, the old local AI model 1.6 (removed by REQ-836 in train 4l). The fleet read ran again for every public page render with no shared copy (15,557 of the 23,756 statements over 2 s in 96 h); vehicle tier sitemaps caused 63,210 of the API's 5xx. The self-heal restarted the website on each busy spike (7 times on Dec 10-11) because the restart playbook's success rate beat the database-busy fix; each restart dropped every shared read and kept copy, so the next minutes rendered everything again. The staff pool (REQ-561) kept staff connections apart but the same CPU served both. React #441 is how a staff page shows a server render that failed as busy: the portal error panel then retries by itself.
 - Fix: the fleet and the other small reads every public page makes are shared reads (one call a minute for the fleet, five for the rest; web/src/lib/db/repo.ts); every public call waits for one of DB_PUBLIC_LANE turns (6) before it reaches the database (postgrest.ts Lane), so crawls can never fill every core; kept page and sitemap copies count from the build's first start, not the process's (scripts/vps-server.mjs), so a restart keeps them; migration 6290: the restart playbook never matches database-busy errors, and the app's busy texts never count as a bad build. With the crawler thread: sitemap files at most 2 at once, kept 24 h (REQ-785, e2475c85f).
+- Gemini studio (coordinator Dec 11 07:41 UTC: "servers are busy" on every load for 30+ min): its list looks up each photo's render job by listing_jobs.vehicle_photo_id with no index on it, so each photo read the whole job table; migration 6291 adds listing_jobs_photo_kind_idx.
 - Done when: live, the Admin site errors show no "database is busy" spike for 24 h, heal_status shows no db_pool_timeouts, staff lead pages load, and no restart_web runs for a busy spike.
 - Test: web/src/lib/db/postgrest.test.ts (Lane), supabase/tests/99_req288_no_blip_rollback.sql (REQ-847 lines)
 
@@ -7612,6 +7613,48 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "The cookie button across all sites is easier to click opt out than ok and it stays open for too long and it's too big"
 - Rule: OK/Accept is the main button and opt-out a small text link, still visible and easy to find. The bar is compact (one short line). In notice regions, scroll, moving to another page or a few seconds closes it (implied consent already recorded). In ask-first regions no consent is assumed; after 8 seconds it shrinks to a "Cookies" chip that reopens it. Almash brands get the same bar from @almash/kit.
 - Done when: at 375 and 1440 the bar is compact, OK is the larger button, opt-out is visible, and it closes or shrinks as described, on CarmaCars and every Almash brand.
+
+### REQ-850 Payment links from the API are the website pay page (Dec 9 2026)
+- Status: in progress
+- Proof: web/src/app/api/mcp/route.ts (airwallex_link makes a payreq and returns /pay/<token>), migrations/6292_req850_pay_link_preview.sql, the invite email sender (calendar invite also in the body)
+- Asked: Dec 9 2026 23:33 UTC
+- Owner: "When we ask for payment links via the CarmaCars api, it should send a link for the website payment link not the airwallex link. Set that up properly"
+- Rule: airwallex_payment_link returns carmacars.ca/pay/<token> (open 3 days, one use), never the raw Airwallex link; paying it records itself. Same change: a calendar invite email also carries the invite in its body so calendars update (townhall time).
+- Done when: the connector returns a carmacars.ca/pay link that opens the pay page and records the payment on the booking, and a changed townhall time moves the event in a calendar.
+- Test: web/src/lib/email-ses.test.ts (invite in body)
+
+### REQ-846 Design tips from the UI/UX reel (Dec 10 2026)
+- Status: done
+- Asked: Dec 10 2026 21:11 Toronto, Abbas sent only the link https://www.instagram.com/reel/DgwJeJExB-u/ (li.on.ai, "10 design tips for better UI/UX"). Tips read: pulse to confirm, expand the same element, crossfade icons with blur, rubber band past the edge, reveal with masks, stage the focus, Fitts's law. Tips 8 to 10 could not be read (login wall). Coordinator read it as "apply the idea", as with earlier reels.
+- Owner: shared kit, web/src/portable/motion (build-once rule)
+- Rule: pulse to confirm, icon crossfade, rubber band, 44px targets and the car photo expand already exist (feedback.css, design.css, motion-kit.css). Added: .mo-reveal (clip wipe when new content appears, motion-allowed only) and a blur behind every modal dialog (off under Pause animations). Used in the Change protection dialog.
+- Proof: web/src/portable/motion/feedback.css (mo-reveal, dialog backdrop blur), web/src/features/protection/ProtectionChange.tsx; change note docs/changes/2026-12-11-reel-ui-tips.md
+- Done when: the reveal and the blur are live in the kit and the protection dialog; open: tips 8 to 10 if the owner sends them.
+- Test: none (layout and motion get no test: REQ-789; typecheck and design-rules lint pass)
+
+## REQ-849 Which-car quiz in the fleet filters (Dec 9 2026)
+- Status: built
+- Proof: web/src/features/fleet/quiz.ts, FleetQuiz.tsx, FleetBrowser.tsx (quiz button at the top of the filters panel, qz address parameter, quiz chip)
+- Test: web/src/features/fleet/quiz.test.ts
+- Asked: Dec 9 2026 18:14 UTC, with the reel https://www.instagram.com/reel/DgtjJVJRN9l/ ; a second reel on Dec 10 16:48 UTC (https://www.instagram.com/reel/DgwYVowRIIm/) came with no words
+- Owner: "in the filters section, there should be a button that says take a test to know what car I should rent, or something like that. And it gives you a bunch of questions like, what's your budget? How old are you? You want it to be fuel efficient? It's just, the questions trying to figure out what kind of cars work for them. How many seats do they want to have? What kind of gas they want to take? Stuff like that."
+- Rule: plain code, no AI (REQ-835). Six questions (budget a day, driver age band, seats, fuel, gearbox, trip). Answers limit the cars (budget, the 18 to 20 rule, seats, gearbox, fuel) and, on the Trending sort, put the best match first. The result is a removable chip and is kept in the address.
+- Done when: the quiz opens from the filters on /cars at 375 and 1440, applies, shows cars that fit, and clears from its chip. Open: the phone app (apps/carmacars-native) has its own search screen and needs the same quiz; the second reel is not read yet.
+
+## REQ-844 The app is fully native and does everything the website does (Dec 7 2026)
+- Asked: Dec 7 2026 08:06 to 08:17 UTC. Abbas: "The app seems very unfinished. U need to revise it quite a lot to make it feel as finished as the website with more pages and parts to it like the website has." "And like admin portal needs to be opened as a link inside the site? That's awful and not what I want. I want to be able to use the app INSTEAD of the website. All the ui work and the design work went out the window here and it's awful and u lost a lot of the features and workflows." On a WebView shell: "No that would never pass on to the App Store and that would be buggy and slow and not optimized for apps." "It won't take months, ur ai. U can use many agents and get this done. Just do it properly by planning and researching and looking for reference and then executing after." "We already made the website amazing so just mimic it page by page, every text and word and image and button." "All animations and ui and ux and functionalities and portals and everything should be in the app builds too."
+- Owner: the app (apps/carmacars-native) and the website change together from now on (APP+WEB rule, docs/engineering-rules.md)
+- Rule: every public page and every portal (renter, owner, investor, every staff role, Admin) has native screens with the website's words, images, buttons, design kit, animations and workflows; nothing opens the website in a browser. Shared once: page words in web/src/features/site-pages/copy.ts, design tokens in web/src/features/design/tokens.ts (checked against tokens.css by the app's npm run check), data through the mobile API (web/src/server/mobile). Public pages are blocks from the content route drawn by apps/carmacars-native/src/ui/page.tsx. Parity map: docs/apps/parity.md.
+- Done when: every row of docs/apps/parity.md is native and checked side by side with its web page at 375 px, and a TestFlight build with all of it passes App Store review. Foundation and public pages: branch claude/project-thread-1dwcnq.
+
+## REQ-853 Track which cars to buy next (Dec 9 2026)
+- Status: built
+- Proof: supabase/migrations/6330_req848_cars_to_buy.sql (app.cars_to_buy, door read cars_to_buy), web/src/features/cars-to-buy/model.ts, web/src/features/cars-to-buy/CarsToBuy.tsx, web/src/app/admin/marketing/cars-to-buy/page.tsx, web/src/app/staff/cars-to-buy/page.tsx
+- Test: web/src/features/cars-to-buy/model.test.ts, supabase/tests/99_person_roles.sql
+- Asked: Dec 9 2026 23:31 UTC
+- Owner: "Also need a feature to track best type of cars to purchase based off the requests and views and bookings and offers and calls and messages and emails and leads"
+- Rule: Admin (Marketing > Channels > Cars to buy), Fleet (Listings tab) and Growth see every make, model and class of the fleet with views, requests, offers, bookings, calls, messages, emails, leads, days rented and demand per car over 30, 90, 180 or 365 days, and one advice per type: Buy more, Hold, Do not buy, or Too little data. Plain code, no AI. Calls, messages and emails count when the message names the car; leads count when the contact form's vehicle matches the make and model.
+- Done when: the page loads for an Admin, a Fleet and a Growth staff member at 375 and 1440, other roles are refused by the database, and a type with high rented days and demand shows Buy more. Open: cars we do not own cannot be ranked because nothing records demand for a car type we do not hold (searches store dates only); live check on production data after the deploy.
 
 ## REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)
 - Status: built

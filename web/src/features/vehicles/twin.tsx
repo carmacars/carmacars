@@ -11,7 +11,7 @@ import { fill, getClasses, getTokens, siteUrl } from '@/lib/site';
 import { LeadForm } from './LeadForm';
 import { buyDescriptionOptions, buyTitleOptions, dimRows, dimsFor, dollars, fit, fuelWord, list, priceBasis, ptName, ratingRange, ratingText, rentalFaq, specs, type Spec,
   termDescriptionOptions, termTitleOptions, type TermMode } from './content';
-import { makePage, type MakePage, type ModelPage, tierPage, tiers as getTiers, trimPage, type TrimPage, yearPage, type YearPage, vehicleMeta } from './data';
+import { makePage, type MakePage, type ModelPage, toGeneration, tierPage, tiers as getTiers, trimPage, type TrimPage, yearPage, type YearPage, vehicleMeta } from './data';
 import { CityBlock, cityFaq, colourFirst, StatsBlock, type Term, type TierPage, type Tiers, vehicleProps } from './deep';
 import { CostBlock, InventoryBlock, productLd, Questions, requestHref, SpecsTable, standIn, VehicleHead, YearsTable } from './parts';
 import { chooseText, writeKit } from '@/features/kit';
@@ -70,6 +70,7 @@ const twinRead = cache(async (termSlug: string, path: string): Promise<Twin> => 
   const [make, model, year, trim, city, colour] = seg;
   if (!make || !seg.every((s) => SLUG.test(s) && s.length <= 60) || seg.length > 6) notFound();
   let p: AnyPage;
+  if (model && year) await toGeneration(tree.base, make, model, year, seg.slice(3));
   if (!model) { const m = await makePage(make); if (!m) notFound(); p = m; }
   else if (!year) {
     const m = (await rpc('vehicle_model_page', { p_make: make, p_model: model })) as unknown as (ModelPage & { redirect?: string }) | null;

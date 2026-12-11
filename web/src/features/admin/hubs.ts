@@ -89,7 +89,7 @@ export const ADMIN_HUBS: Hub[] = [
     { href: '/admin/marketing/calendar', label: 'Content calendar' }] },
   { key: 'channels', label: 'Channels', tabs: [{ href: '/admin/marketing/channels', label: 'Listing channels' }, { href: '/admin/marketing/report', label: 'Bookings by channel' },
     // REQ-682: the Growth operator's page (leads, the salespeople, each car's numbers)
-    { href: '/admin/marketing/growth', label: 'Growth' },
+    { href: '/admin/marketing/growth', label: 'Growth' }, { href: '/admin/marketing/cars-to-buy', label: 'Cars to buy' },
     // release 36: the events with a "Rent a car for" page
     { href: '/admin/marketing/events', label: 'Event pages' }, { href: '/admin/marketing/costs', label: 'Page costs' },
     // 1860: Search Console clicks against the goal, queries, pages and indexing
@@ -131,7 +131,7 @@ export const STAFF_HUBS: Hub[] = [
     // r50 hotfix 2 (5134): the owners a lead generator found
     { href: '/staff/my-owner-leads', label: 'Owners I found', fns: 'sales' },
     { href: '/staff/owner-forms', label: 'Owner forms', fns: 'cs' }, { href: '/staff/government-forms', label: 'Government forms', fns: 'fleet' }], actions: [{ href: '/staff/owners/add-car', label: 'Add a car for an owner', fns: 'cs fleet' }] },
-  { key: 'listings', label: 'Listings', tabs: [{ href: '/staff/listings', label: 'Listings', fns: 'cs fleet' }, { href: '/staff/similar-cars', label: 'Similar cars', fns: 'cs fleet' },
+  { key: 'listings', label: 'Listings', tabs: [{ href: '/staff/listings', label: 'Listings', fns: 'cs fleet' }, { href: '/staff/similar-cars', label: 'Similar cars', fns: 'cs fleet' }, { href: '/staff/cars-to-buy', label: 'Cars to buy', fns: 'fleet' },
     { href: '/staff/calendar-sync', label: 'Calendar sync', fns: 'fleet' }, { href: '/staff/addons', label: 'Add-ons', fns: 'fleet' },
     // 5144: the cars' ownership permits, filed in bulk (customer service and Fleet)
     { href: '/staff/ownership-documents', label: 'Ownership documents', fns: 'cs fleet' }],
@@ -241,7 +241,7 @@ export const STAFF_SECTIONS: Section[] = [
   { key: 'fleet', label: 'Fleet', items: ['field-jobs', 'checks', 'visits', 'car-costs', 'listings', 'owners'] },
   // REQ-682: the Growth operator: its own page (leads, the salespeople, each car's numbers, the town hall and the Admin call),
   // the Marketing tab (ads, SEO, emails, social, the content calendar) and the owner pipeline
-  { key: 'growth', label: 'Growth', items: [{ href: '/staff/growth', label: 'Growth', fns: 'growth' }, { href: '/staff/marketing', label: 'Marketing', fns: 'growth' }, 'owners'] },
+  { key: 'growth', label: 'Growth', items: [{ href: '/staff/growth', label: 'Growth', fns: 'growth' }, { href: '/staff/marketing', label: 'Marketing', fns: 'growth' }, { href: '/staff/cars-to-buy', label: 'Cars to buy', fns: 'growth' }, 'owners'] },
   { key: 'finance', label: 'Finance', items: ['money', 'deposits', 'owner-money', { href: '/staff/tolls', label: 'Tolls and tickets', fns: 'finance' }, { href: '/staff/turo', label: 'Turo trips', fns: 'finance' }, 'car-costs'] },
   { key: 'bookings', label: 'Bookings', items: [{ href: '/staff/bookings', label: 'Bookings', fns: OFFICE }, { href: '/staff/handovers', label: 'Check-ins and check-outs', fns: 'cs fleet sales' }, { href: '/staff/calendar', label: 'Calendar', fns: OFFICE }, { href: '/staff/cars', label: 'Find a car', fns: OFFICE },
     { href: '/staff/renters', label: 'Find a renter', fns: 'cs fleet finance' }, { href: '/staff/card-coverage', label: 'Card coverage', fns: OFFICE }] },

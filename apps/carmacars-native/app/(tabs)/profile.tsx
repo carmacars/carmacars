@@ -10,7 +10,7 @@ import { Button, Card, Check, H2, Line, Notice, Pair, Screen, Small } from '@/ui
 
 // Profile: the account, alerts on this phone, the app lock, passkeys, deleting the account, and the rest of the site.
 export default function Profile() {
-  const { api, me, session, signOut, lockEnabled, lockAvailable, setLockEnabled, config, portal, reloadMe } = useApp();
+  const { api, me, session, signOut, lockEnabled, lockAvailable, setLockEnabled, config, portal, reloadMe, open } = useApp();
   const router = useRouter();
   const [push, setPush] = useState(false);
   const [msg, setMsg] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
@@ -32,9 +32,9 @@ export default function Profile() {
         <Text style={[type.body, { marginBottom: space.lg }]}>Sign in to book a car, sign your agreement, pay, check in and follow your trip.</Text>
         <Button label="Sign in" onPress={() => router.push('/sign-in')} testID="go-sign-in" />
         <Line />
-        <Button label="How it works" variant="ghost" onPress={() => site('/how-it-works')} />
-        <Button label="Privacy" variant="ghost" onPress={() => site('/privacy')} />
-        <Button label="Terms" variant="ghost" onPress={() => site('/terms')} />
+        <Button label="How it works" variant="ghost" onPress={() => open('/how-it-works')} />
+        <Button label="Privacy" variant="ghost" onPress={() => open('/privacy')} />
+        <Button label="Terms" variant="ghost" onPress={() => open('/terms')} />
         <Small style={{ textAlign: 'center' }}>CarmaCars {APP_VERSION}</Small>
       </Screen>
     );
@@ -104,9 +104,9 @@ export default function Profile() {
       </>) : null}
 
       <H2>Help and legal</H2>
-      <Button label="Contact us" variant="outline" onPress={() => site('/contact')} />
-      <Button label="Privacy" variant="ghost" onPress={() => site('/privacy')} />
-      <Button label="Terms" variant="ghost" onPress={() => site('/terms')} />
+      <Button label="Contact us" variant="outline" onPress={() => open('/contact')} />
+      <Button label="Privacy" variant="ghost" onPress={() => open('/privacy')} />
+      <Button label="Terms" variant="ghost" onPress={() => open('/terms')} />
       <Line />
       <Button label="Sign out" variant="outline" onPress={out} testID="sign-out" />
       <Button label="Delete my account" variant="danger" onPress={() => router.push('/settings/delete-account' as never)} testID="delete-account" />

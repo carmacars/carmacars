@@ -85,8 +85,8 @@ export function ProtectionChange({ x, cards, proofUrl, admin }: { x: ProtectionO
                 </label>);
             })}
           </fieldset>
-          {pick && <p className="alert alert--info small" role="status" data-testid="protection-preview"><span>{pick.option === 3 && x.plan_cents !== null ? `${planText(x)}. ` : ''}{whatHappens(pick, x)} {totalText(x, pick)}</span></p>}
-          {to === 2 && <div className="stack">
+          {pick && <p className="alert alert--info small mo-reveal" key={pick.option} role="status" data-testid="protection-preview"><span>{pick.option === 3 && x.plan_cents !== null ? `${planText(x)}. ` : ''}{whatHappens(pick, x)} {totalText(x, pick)}</span></p>}
+          {to === 2 && <div className="stack mo-reveal">
             <div className="field"><label className="label" htmlFor="pr-card">The renter&apos;s card (from the coverage list)</label>
               <select className="input" id="pr-card" value={card} onChange={(e) => setCard(e.target.value)} data-testid="protection-card">
                 <option value="">Choose the card</option>{cards.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></div>
