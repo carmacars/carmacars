@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import Link from '@/components/Link';
 import { CarCard } from '@/components/CarCard';
 import { Faq } from '@/components/Faq';
@@ -15,7 +15,7 @@ import { getClasses, getFacts, getFleet, getSettings, siteUrl } from '@/lib/site
 import type { CarRow } from '@/lib/types';
 import { localizedIndexable, translator } from './catalog';
 import { rpc } from '@/lib/db/repo';
-import { tierPage, trimPage } from '@/features/vehicles/data';
+import { generationPath, tierPage, trimPage } from '@/features/vehicles/data';
 import { termTree } from '@/features/vehicles/twin';
 import { getBundle, getLang, getLanguages, langAlternates, type Lang } from './data';
 import '@/styles/seo.css';
@@ -69,6 +69,9 @@ async function build(code: string, kind: Kind, slug: string): Promise<Built | nu
   } else if (kind === 'vehicle') {
     // r37 (2302): slug is the English path (/cars/<make>/<model>/<year>/<trim>[/<place>[/<colour>]] or /t/<term>/<make>/...);
     // only a path a real car backs has a language version (public.vehicle_language_ok), else a 404
+    // REQ-843: an older year of a generation answers 301 with the language version of the run's newest year
+    const gen = await generationPath(slug);
+    if (gen) permanentRedirect(`/${code}${gen}`);
     if (!(await rpc('vehicle_language_ok', { p_path: slug }).catch(() => false))) return null;
     const seg = slug.split('/').filter(Boolean);
     const service = seg[0] === 't' ? (await termTree(seg[1]!)).term : null;

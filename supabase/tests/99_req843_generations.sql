@@ -22,3 +22,7 @@ select test.ok('the older years of a run leave the address list, the newest stay
   not exists (select 1 from app.vpage_all('g843make') a where a.level = 'year' and a.path in ('/cars/g843make/cee/2019', '/cars/g843make/cee/2020') and a.indexable)
   and exists (select 1 from app.vpage_all('g843make') a where a.level = 'year' and a.path = '/cars/g843make/cee/2021' and a.indexable));
 select test.ok('years of other generations stay listed', (select count(*) from app.vpage_all('g843make') a where a.level = 'year' and a.indexable) = 4);
+
+-- the cars of a generation's page are those of every year of the run (no car here: the read runs and counts none); the language list reads
+select test.eq('inventory of a run reads', (app.vpage_inventory('g843make', 'cee', 2021, null, 'car', false) ->> 'real_exact')::integer, 0);
+select test.ok('the language address list reads', (select count(*) from app.vehicle_language_paths()) >= 0);

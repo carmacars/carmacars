@@ -74,3 +74,38 @@ language sql stable security definer set search_path = public, app, pg_temp as $
 $$;
 select pg_temp.copy_grants('app.vpage_trim_indexed(integer, integer)'::regprocedure, 'app.vpage_trim_indexed_pre6300(integer, integer)'::regprocedure);
 revoke all on function app.vpage_trim_indexed_pre6300(integer, integer) from public, anon, authenticated;
+
+-- the cars of a page: a model year page and its trims count the cars of every year of its generation
+create or replace function app.vpage_inventory(p_make text, p_model text, p_year integer, p_trim text, p_group text, p_premium boolean) returns jsonb
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  with run as (select coalesce((select g.years from app.vpage_gen_all(p_make, p_model) g where g.year = p_year), array[p_year]) years where p_model is not null and p_year is not null),
+       c as materialized (select * from app.vpage_cars()),
+       exact as (select * from c where c.make_slug = p_make and (p_model is null or c.model_slug = p_model)
+                                   and (p_year is null or c.year = any (coalesce((select years from run), array[p_year])))
+                                   and (p_trim is null or c.trim_slug = p_trim)),
+       same as (select * from c where p_model is not null and c.make_slug = p_make and c.model_slug = p_model and not exists (select 1 from exact e where e.vehicle_id = c.vehicle_id)),
+       ref as (select coalesce((select min(daily_rate_cents) from exact), (select min(daily_rate_cents) from same),
+                               (select percentile_disc(0.5) within group (order by daily_rate_cents) from c where c.premium = p_premium)) cents),
+       sim as (select c.* from c, ref where not exists (select 1 from exact e where e.vehicle_id = c.vehicle_id) and not exists (select 1 from same s where s.vehicle_id = c.vehicle_id)
+                order by (c.body_group = p_group) desc, (c.premium = p_premium) desc, abs(coalesce(c.daily_rate_cents, 0) - coalesce(ref.cents, 0)), c.first_published_at limit 6)
+  select jsonb_build_object(
+    'exact', coalesce((select jsonb_agg(app.public_listing_row(e.vehicle_id) || jsonb_build_object('trim_slug', e.trim_slug) order by e.is_sample, e.daily_rate_cents nulls last, e.first_published_at) from exact e), '[]'::jsonb),
+    'same_model', coalesce((select jsonb_agg(app.public_listing_row(s.vehicle_id) order by abs(s.year - coalesce(p_year, s.year)), s.is_sample, s.daily_rate_cents nulls last) from (select * from same limit 6) s), '[]'::jsonb),
+    'similar', coalesce((select jsonb_agg(app.public_listing_row(s.vehicle_id) order by (s.body_group = p_group) desc, (s.premium = p_premium) desc, s.daily_rate_cents nulls last) from sim s), '[]'::jsonb),
+    'real_exact', (select count(*) from exact where not is_sample),
+    'lastmod', (select max(content_updated_at) from exact where not is_sample))
+$$;
+
+-- the language versions: an older year's address is the run's newest year's (the same car backs it), so the sitemap and the
+-- "has a language version" check name one address for a generation
+alter function app.vehicle_language_paths() rename to vehicle_language_paths_pre6300;
+create function app.vehicle_language_paths() returns table (path text, lastmod timestamptz)
+language sql stable security definer set search_path = public, app, pg_temp as $$
+  with old as materialized (select g.make_slug, g.model_slug, g.year, g.last_year from app.vpage_gen_all(null, null) g where g.year < g.last_year),
+  p as (select x.path, x.lastmod, regexp_match(x.path, '^/(?:cars|t/[^/]+)/([^/]+)/([^/]+)/((?:19|20)[0-9]{2})(?:/|$)') m from app.vehicle_language_paths_pre6300() x)
+  select coalesce(case when o.last_year is not null then regexp_replace(p.path, '/' || p.m[3] || '(/|$)', '/' || o.last_year || '\1') end, p.path), max(p.lastmod)
+    from p left join old o on p.m is not null and o.make_slug = p.m[1] and o.model_slug = p.m[2] and o.year = p.m[3]::integer
+   group by 1
+$$;
+select pg_temp.copy_grants('app.vehicle_language_paths()'::regprocedure, 'app.vehicle_language_paths_pre6300()'::regprocedure);
+revoke all on function app.vehicle_language_paths_pre6300() from public, anon, authenticated;

@@ -105,3 +105,15 @@ export async function vehicleMeta(o: { title: string; description: string; path:
   if (!o.indexable) m.alternates = { canonical: siteUrl() + o.canonical };
   return m;
 }
+
+/** REQ-843: the language version of an older year's page (slug: /cars/<make>/<model>/<year>/... or /t/<term>/<make>/...) names the run's newest year; null when it already does. */
+export async function generationPath(slug: string): Promise<string | null> {
+  const seg = slug.split('/').filter(Boolean);
+  const at = seg[0] === 't' ? 2 : 1;
+  const [make, model, year] = seg.slice(at);
+  if (!make || !model || !year || !ok(make, model) || !/^(19|20)\d\d$/.test(year)) return null;
+  const g = await generationOf(make, model, Number(year));
+  if (!g || g.last === Number(year)) return null;
+  seg[at + 2] = String(g.last);
+  return '/' + seg.join('/');
+}

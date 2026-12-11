@@ -8,9 +8,9 @@ Done when: a run of consecutive model years with the same EPA powertrains and th
 - `app.vpage_gen_all(make, model)` (6300) groups years by a signature: each powertrain's model, engine, drive, transmission, fuel and ratings, plus the trim slugs. EPA ids and fuel prices are left out because they change every year. A year with no data is its own run. `public.vehicle_generations(make, model)` is the page read.
 - `app.vpage_all` and `app.vpage_trim_indexed` (wrapped, the old bodies kept as `_pre6300`) drop the older years of a run and their trims, so the stored sitemaps and IndexNow stop listing them at the next job run.
 - `web/src/features/vehicles/data.ts` `toGeneration` answers the 301 before the page loads (cars route and twin trees). `YearView` shows the generation section; `YearsTable` links each year to the run's page.
-- The language versions (`/<lang>/cars/...`) still follow real cars and are not redirected.
+- `app.vpage_inventory` counts the cars of every year of the run (year and trim pages), so "Our cars" covers the whole generation. `app.vehicle_language_paths` names the run's newest year, and `/<lang>/cars/...` of an older year answers 301 (`generationPath`).
 
 ## Limits
 - "What changed" on a multi-year page is left out (the page has only the newest year's previous year, which is in the same run).
-- The page's "Our cars" list is the newest year's; older years' cars show under "other years".
+- With the rules index mode, the sitemap gate (vpage_all) still counts only the newest year's cars; the default mode (all) is unaffected.
 - Test: supabase/tests/99_req843_generations.sql.
