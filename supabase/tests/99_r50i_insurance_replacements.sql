@@ -242,8 +242,8 @@ update bookings set booking_number = 'CC-10067' where booking_number = 'CC-10067
 select test.mk_owner('r50i_sw_own');
 select test.mk_vehicle('R50ISW', 'r50i_sw_own');
 select test.mk_renter('r50i_sw_ren');
-select test.mk_booking('R50ISW-1', 'R50ISW', 'r50i_sw_ren', '2029-06-04 10:00', '2029-06-08 10:00', 'requested');
-select test.mk_booking('R50ISW-2', 'R50ISW', 'r50i_sw_ren', '2029-07-04 10:00', '2029-07-06 10:00', 'offered');
+select test.mk_booking('R50ISW-1', 'R50ISW', 'r50i_sw_ren', '2029-06-04 10:00', '2029-06-08 10:00', 'requested', 0);
+select test.mk_booking('R50ISW-2', 'R50ISW', 'r50i_sw_ren', '2029-07-04 10:00', '2029-07-06 10:00', 'offered', 0);
 select test.mk_booking('R50ISW-3', 'R50ISW', 'r50i_sw_ren', '2029-08-04 10:00', '2029-08-06 10:00', 'pending_payment');
 insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at)
 values (test.id('booking:R50ISW-3'), test.id('renter:r50i_sw_ren'), 'booking_total', 'charge', 'card', 1000, 'succeeded', timestamptz '2026-12-01 10:00 America/Toronto');
@@ -251,7 +251,7 @@ select test.throws('Fleet staff cannot switch a booking', $$select app.door(test
 insert into test.r50i select 'sws', app.door(test.id('r50i_cs'), 'aal2', 'ops_read', 'insurer_switch_source', '{"booking": "R50ISW-1"}');
 select test.eq('Add is filled in from the request: renter, car and dates',
   (test.r50iv('sws') ->> 'renter_name', test.r50iv('sws') ->> 'renter_email', (test.r50iv('sws') ->> 'vehicle_id')::uuid = test.id('vehicle:R50ISW'),
-   (test.r50iv('sws') ->> 'pickup_at')::timestamptz = timestamptz '2029-06-04 10:00 America/Toronto')::text, '(R50i Sw Ren,r50i_sw_ren@example.test,t,t)');
+   (test.r50iv('sws') ->> 'pickup_at')::timestamptz = timestamptz '2029-06-04 10:00 America/Toronto')::text, '("R50i Sw Ren",r50i_sw_ren@example.test,t,t)');
 -- the connector and the app may send only the insurer and the claim: the rest comes from the booking
 insert into test.r50i select 'sw1', app.door(test.id('r50i_cs'), 'aal2', 'ops_do', 'insurer_rental_create', jsonb_build_object(
   'from_booking', 'R50ISW-1', 'insurer_id', test.r50iv('ins') #>> '{}', 'claim_number', 'R50I-SW1', 'daily_rate_cents', 5500));
