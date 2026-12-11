@@ -58,11 +58,11 @@ end $$;
 revoke all on function app.email_lead_inbox_kind(text), app.email_lead_capture(jsonb) from public, anon, authenticated;
 grant execute on function app.email_lead_inbox_kind(text), app.email_lead_capture(jsonb) to service_role;
 create function public.server_email_lead(p jsonb) returns jsonb
-language sql security definer set search_path = public, app as $$ select app.email_lead_capture(p) $$;
+language sql security definer set search_path = public, app, pg_temp as $$ select app.email_lead_capture(p) $$;
 revoke all on function public.server_email_lead(jsonb) from public, anon, authenticated;
 grant execute on function public.server_email_lead(jsonb) to service_role;
 create function public.server_email_lead_inbox(p_inbox text) returns text
-language sql stable security definer set search_path = public, app as $$ select app.email_lead_inbox_kind(p_inbox) $$;
+language sql stable security definer set search_path = public, app, pg_temp as $$ select app.email_lead_inbox_kind(p_inbox) $$;
 revoke all on function public.server_email_lead_inbox(text) from public, anon, authenticated;
 grant execute on function public.server_email_lead_inbox(text) to service_role;
 
