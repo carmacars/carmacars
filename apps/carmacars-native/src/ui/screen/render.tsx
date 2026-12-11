@@ -45,7 +45,7 @@ const LINK_IDS = new Set(['components/Link.tsx#default']);
 export function asHost(n: SNode): SNode {
   if (n.t !== 'c' || !LINK_IDS.has(n.c)) return n;
   const a: Record<string, string | number | boolean> = {};
-  for (const k of ['href', 'className', 'id', 'title', 'aria-label', 'data-testid'] as const) { const x = n.p[k]; if (typeof x === 'string' || typeof x === 'number' || typeof x === 'boolean') a[k] = x; }
+  for (const k of ['href', 'className', 'id', 'title', 'aria-label', 'data-testid', 'aria-current'] as const) { const x = n.p[k]; if (typeof x === 'string' || typeof x === 'number' || typeof x === 'boolean') a[k] = x; }
   return { t: 'el', tag: 'a', a, kids: n.kids ?? [] } as SNode;
 }
 
@@ -198,7 +198,9 @@ function Grid({ cols, style, kids }: { cols: number; style: unknown; kids: SNode
   const [w, setW] = useState(0);
   const flat = StyleSheet.flatten(style as ViewStyle) ?? {};
   const gap = typeof flat.columnGap === 'number' ? flat.columnGap : 0;
-  const pad = (typeof flat.paddingLeft === 'number' ? flat.paddingLeft : 0) + (typeof flat.paddingRight === 'number' ? flat.paddingRight : 0);
+  const num = (x: unknown) => (typeof x === 'number' ? x : 0);
+  // the cells share the width inside the padding and the border (a bordered grid of two wrapped to one a row)
+  const pad = num(flat.paddingLeft) + num(flat.paddingRight) + num(flat.borderLeftWidth ?? flat.borderWidth) + num(flat.borderRightWidth ?? flat.borderWidth);
   const cell = w ? Math.floor((w - pad - gap * (cols - 1)) / cols) : undefined;
   const items = kids.filter((k) => k.t !== 'text' || k.v.trim());
   return (
@@ -348,6 +350,8 @@ function Img({ n }: { n: SNode }) {
   if (!src) return null;
   const w = Number(a.width) || 0; const h = Number(a.height) || 0;
   const uri = /^https?:\/\//.test(src) ? src : `${siteOf(ctx)}${src}`;
+  // a mark or an icon (the site gives it a small width): its own size, no frame
+  if (w && w <= 160) return <Image source={{ uri }} accessibilityLabel={String(a.alt ?? '')} contentFit="contain" style={{ width: w, height: h || w, marginRight: 6 }} />;
   return <Image source={{ uri }} accessibilityLabel={String(a.alt ?? '')} contentFit="cover" style={{ width: '100%', aspectRatio: w && h ? w / h : 16 / 10, borderRadius: radius.md, marginBottom: space.md, backgroundColor: color.field }} />;
 }
 let SITE = 'https://carmacars.ca';
@@ -457,8 +461,18 @@ function drawProps(v: unknown, depth = 0): unknown {
 }
 
 /** The whole page. */
-export function ScreenNodes({ nodes, ctx }: { nodes: SNode[]; ctx: ScreenCtx }) {
-  return <ScreenProvider ctx={ctx}><Nodes nodes={nodes} /></ScreenProvider>;
+/** The page's own background (the portal frame's .ad is grey): the first element near the top that sets one. */
+function pageBackground(nodes: SNode[], depth = 0): string | undefined {
+  for (const n of nodes) {
+    if (n.t === 'el') { const bg = matchCss(n.tag, classes(n)).v.backgroundColor; if (typeof bg === 'string') return bg; }
+    if (depth < 3 && (n.t === 'el' || n.t === 'c') && n.kids?.length) { const bg = pageBackground(n.kids, depth + 1); if (bg) return bg; }
+  }
+  return undefined;
+}
+/** A page drawn edge to edge: the site's own frame gives the gutters, and its background fills the screen to the bottom. */
+export function ScreenNodes({ nodes, ctx, page = false }: { nodes: SNode[]; ctx: ScreenCtx; /** the whole page (fills the screen) */ page?: boolean }) {
+  const bg = useMemo(() => (page ? pageBackground(nodes) : undefined), [nodes, page]);
+  return <ScreenProvider ctx={ctx}>{page ? <View style={{ flexGrow: 1, backgroundColor: bg }}><Nodes nodes={nodes} /></View> : <Nodes nodes={nodes} />}</ScreenProvider>;
 }
 export { Notice };
 

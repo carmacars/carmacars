@@ -177,6 +177,8 @@ function decl(p, raw, v, t) {
 
 // ---------------------------------------------------------------- selectors
 /** ".ad .ad-tile.is-warn" -> [{tag:null, cls:['ad']}, {tag:null, cls:['ad-tile','is-warn']}]; null when it has pseudo or attribute parts. */
+// the attributes the screen route keeps that the site's CSS reads as a state (src/ui/screen/registry.ts classes())
+const STATE_ATTRS = new Set(['aria-current', 'aria-pressed', 'aria-selected', 'aria-expanded', 'data-state', 'data-tone', 'open', 'checked', 'disabled']);
 function chain(sel) {
   const parts = [];
   let ok = true;
@@ -187,6 +189,12 @@ function chain(sel) {
     else if (n.type === 'TypeSelector') { if (n.name === '*') return; cur.tag = n.name.toLowerCase(); }
     else if (n.type === 'WhiteSpace') { if (cur.tag || cur.cls.length) { parts.push(cur); cur = { tag: null, cls: [] }; } }
     else if (n.type === 'Combinator') { if (n.name === '+' || n.name === '~') ok = false; if (cur.tag || cur.cls.length) parts.push(cur); cur = { tag: null, cls: [] }; }
+    else if (n.type === 'AttributeSelector' && STATE_ATTRS.has(n.name.name)) {
+      // a state the screen route keeps ([aria-current="page"], [aria-pressed="true"]): the app adds the same tokens to the classes
+      if (!n.matcher) cur.cls.push(`[${n.name.name}]`);
+      else if (n.matcher === '=' && n.value) cur.cls.push(`[${n.name.name}=${n.value.type === 'String' ? n.value.value.replace(/^(['"])(.*)\1$/, '$2') : n.value.name}]`);
+      else ok = false;
+    }
     else if (n.type === 'PseudoElementSelector') ok = false;
     else if (n.type === 'PseudoClassSelector') { if (!/^(where|is)$/.test(n.name)) ok = false; else ok = false; }
     else ok = false;

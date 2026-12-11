@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
+import { View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { openSite } from '@/native';
 import { PORTAL, screenHref, sitePath } from '@/logic/links';
 import { Busy, Empty, Failed } from '@/ui/kit';
+import { space } from '@/theme';
 import { ScreenNodes, setSite } from '@/ui/screen/render';
 import type { ScreenCtx } from '@/ui/screen/registry';
 import { PullActions, type PullAction } from '@/ui/screen/pull-actions';
@@ -49,10 +51,10 @@ export function PortalPage({ path, pull, tab = false, onPath }: { path: string; 
   const actions: PullAction[] = (pull?.actions ?? []).map((a) => ({ key: a.key, label: a.label, glyph: a.glyph, onPress: () => ctx.open(a.to) }));
   return (
     <OverlayHost>
-    <PullActions onRefresh={doc.reload} refreshing={doc.refreshing} search={search} actions={actions} testID={`screen-${base}`}>
+    <PullActions onRefresh={doc.reload} refreshing={doc.refreshing} search={search} actions={actions} testID={`screen-${base}`} padded={false}>
       {tab ? null : <Stack.Screen options={{ title: d.title }} />}
       <FrameStrip menu={d.menu} ctx={ctx} />
-      {d.status === 404 ? <Empty title="This page is not available" body="It may have moved, or your account does not open it." /> : <ScreenNodes nodes={d.nodes} ctx={ctx} />}
+      {d.status === 404 ? <View style={{ padding: space.lg }}><Empty title="This page is not available" body="It may have moved, or your account does not open it." /></View> : <ScreenNodes nodes={d.nodes} ctx={ctx} page />}
     </PullActions>
     </OverlayHost>
   );
