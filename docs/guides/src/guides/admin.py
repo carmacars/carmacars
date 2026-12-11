@@ -910,7 +910,7 @@ def build():
     g.steps([
         'Each owner shows how many items are open and how many are done. Owners with nothing left are hidden; press Show every owner to see them.',
         f'Open {B("Checklist and quick actions")}. Each line says Signed in the portal, Signed on paper, Paid by e-Transfer, Not signed, and so on.',
-        f'Paid by e-Transfer, cheque, cash or bank transfer? Press {B("Record payment")}. Choose Paid by, the Date received and the Reference (the cheque number for a cheque). Leave Amount empty for the full balance, or type less for a partial payment. Add a photo of the cheque or a screenshot if you have one.',
+        f'Paid by e-Transfer, cheque, cash or bank transfer? Press {B("Record payment")}. Choose Paid by, the Date received and the Reference (the cheque number for a cheque). Leave Amount empty for the full balance, or type less for a partial payment. Add a photo of the cheque or a screenshot if you have one. Tick Don\'t notify the renter or owner for a back-entry they must not hear about: no email, text or notice goes to them (the pickup, return and past-trip overrides have the same box).',
         f'Signed on paper? Press {B("Record paper signature")}. Choose the Document, check Signed by and Date signed, add the witnesses where the form needs them, and upload the scan of every signed page.',
         'The same checklist sits at the top of each owner\'s page.',
         f'You rarely need to come here: an upfront or overdue owner invoice is a line on To do with {B("Record payment")}, and an owner whose documents were sent two days ago or more and are not signed is a line with {B("Record paper signature")}. Both pop-ups are the same forms, filled in.',

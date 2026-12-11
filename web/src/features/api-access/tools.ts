@@ -72,6 +72,8 @@ export const TOOLS: Tool[] = [
 // older than 10 minutes or used before.
 const id = (description: string) => ({ type: 'string', format: 'uuid', description });
 const cents = (description: string) => ({ type: 'integer', minimum: 0, description });
+// REQ-1011 (6397): every write can be silent: no renter, owner or insurer email, text or notice comes of it (staff are still told)
+const SILENT_PROP = { type: 'boolean', description: 'true: a back-entry nobody outside the company hears about. No email, text, push or in-app notice to the renter, owner or insurer comes of this call; staff are still told. A booking marked do_not_email is always silent.' };
 const confirmProps = {
   confirm: { type: 'boolean', description: 'Leave out (or false) for the preview. true, with the preview_id, to do it.' },
   preview_id: { type: 'string', format: 'uuid', description: 'The preview_id the preview returned (only with confirm: true).' }
@@ -81,7 +83,7 @@ const OPEN_FORMS = ['create_offer', 'revise_offer', 'change_booking', 'record_pa
 const write = (name: string, title: string, description: string, required: string[], properties: Record<string, unknown>, destructive = false): Tool => ({
   name, scope: 'admin:write', readOnly: false, destructive, title,
   description: `${description} Two steps: call without confirm for a preview of what will change (nothing is changed), then again with the same arguments plus confirm: true and the preview_id.`,
-  inputSchema: { type: 'object', additionalProperties: OPEN_FORMS.includes(name), required, properties: { ...properties, ...confirmProps } }
+  inputSchema: { type: 'object', additionalProperties: OPEN_FORMS.includes(name), required, properties: { silent: SILENT_PROP, ...properties, ...confirmProps } }
 });
 const read = (name: string, title: string, description: string, properties: Record<string, unknown> = {}, required: string[] = []): Tool => ({
   name, scope: 'admin:read', readOnly: true, title, description, inputSchema: { type: 'object', additionalProperties: false, required, properties }

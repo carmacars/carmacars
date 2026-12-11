@@ -67,3 +67,32 @@ select app.inbound_email_store('{"message_id":"<c999-5@x>","from":"spam.c999@exa
 select app.comms_link(test.id('c999_admin'), jsonb_build_object('kind', 'email', 'id', (select id from inbound_emails where message_id = '<c999-5@x>'), 'dismiss', true, 'reason', 'Marketing'));
 select test.ok('not a customer leaves the list', not (app.comms_unmatched(test.id('c999_admin'), '{}') -> 'emails' @> '[{"from":"spam.c999@example.test"}]'));
 select test.ok('the booking''s comms show the emails received', app.comms_list('{"booking":"CC-99902","kinds":["email"]}') -> 'items' @> '[{"from":"stranger.c999@example.test"}]');
+
+-- REQ-1011 (6397): a silent call or a do_not_email booking emails and texts no renter or owner; staff still hear.
+select test.mk_booking('CC-99903', 'c999_car', 'c999_rita', '2026-12-14 10:00', '2026-12-16 10:00', 'confirmed', 20000);
+create temp table t1000 (k text, id bigint);
+do $$
+declare b uuid := (select id from bookings where booking_number = 'CC-99903');
+begin
+  insert into t1000 values ('loud', app.ntf_emit('renter_booking_confirmed', 'booking', b, 'r1000loud', '{}'::jsonb)),
+                           ('owner_loud', app.ntf_emit('owner_new_booking', 'booking', b, 'r1000loud', '{}'::jsonb));
+  perform set_config('app.silent', 'on', true);
+  insert into t1000 values ('silent', app.ntf_emit('renter_booking_confirmed', 'booking', b, 'r1000silent', '{}'::jsonb)),
+                           ('owner_silent', app.ntf_emit('owner_new_booking', 'booking', b, 'r1000silent', '{}'::jsonb));
+  perform set_config('app.silent', '', true);
+end $$;
+select test.ok('an event raised in a silent call is marked', (select (payload ->> '_silent')::boolean from app_events where id = (select id from t1000 where k = 'silent')));
+select app.process_events(500, now());
+select test.ok('a normal confirm emails the renter', exists (select 1 from notification_outbox where event_id = (select id from t1000 where k = 'loud') and audience = 'renter'));
+select test.eq('a silent confirm emails no renter', (select count(*) from notification_outbox where event_id = (select id from t1000 where k = 'silent') and audience not like 'staff\_%'), 0::bigint);
+select test.eq('a silent new booking tells no owner', (select count(*) from notification_outbox where event_id = (select id from t1000 where k = 'owner_silent')), 0::bigint);
+select test.eq('no in-app notice to the renter either', (select count(*) from notifications where event_id = (select id from t1000 where k = 'silent')), 0::bigint);
+update bookings set do_not_email = true where booking_number = 'CC-99903';
+select app.ntf_emit('renter_rental_started', 'booking', (select id from bookings where booking_number = 'CC-99903'), 'r1000dne', '{}'::jsonb);
+select app.process_events(500, now());
+select test.eq('a do_not_email booking emails no renter later either', (select count(*) from notification_outbox o join bookings b on b.id = o.booking_id
+  where b.booking_number = 'CC-99903' and o.code = 'renter_rental_started' and o.audience not like 'staff\_%'), 0::bigint);
+select test.ok('no automatic text for a do_not_email booking', app.phone_outbox_put('+14165550998', 'Your rental started', 'auto', (select id from bookings where booking_number = 'CC-99903')) is null);
+select test.ok('a staff member''s own text still goes', (app.phone_outbox_put('+14165550998', 'Hi, this is CarmaCars', 'staff', (select id from bookings where booking_number = 'CC-99903'), null, null, null, null, now(), 'queued', test.id('c999_admin'))).id is not null);
+select test.ok('a silent write still runs', (app.door(test.id('c999_admin'), 'aal2', 'ops_do', 'comms_link', jsonb_build_object('kind', 'email',
+  'id', (select id from inbound_emails where message_id = '<c999-4@x>'), 'dismiss', true, 'reason', 'Bank notice', 'silent', true)) ->> 'ok')::boolean);
