@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { rpc } from '@/lib/db/repo';
 import { workerToken } from '@/server/listing-worker';
-import { aiPickCar, guesses } from '@/server/turo-ai';
+import { guesses } from '@/server/turo-ai';
 import { matchCar, signalsOf, type MatchCar, type MatchTrip } from '@/features/turo/match';
 
 // Turo by email (migration 0088): the Turo emails still waiting for their car are matched again whenever the fleet or
@@ -36,12 +36,7 @@ export async function POST(req: Request) {
     sig.turoCarIds = [...new Set([...(e.turo_car_ids ?? []), ...sig.turoCarIds, ...linked])];
     if (e.car_name && !sig.carNames.includes(e.car_name)) { sig.carNames.unshift(e.car_name); sig.carName = e.car_name; }
     const r = matchCar(sig, subject, text, cars, keys.trips ?? []);
-    let vehicle = r.vehicleId, method: 'rules' | 'ai' = 'rules', why = r.why, neurons = 0;
-    if (!vehicle && e.first && keys.enabled && keys.ai_ok && r.candidates.length >= 2) {
-      const a = await aiPickCar(sig, subject, cars, r.candidates);
-      neurons = a.neurons;
-      if (a.id) { vehicle = a.id; method = 'ai'; why = `picked by the assistant between ${r.candidates.length} cars`; }
-    }
+    const vehicle = r.vehicleId, method = 'rules', why = r.why, neurons = 0;
     const out = (await rpc('turo_rematch_result', { p: { id: e.id, vehicle_id: vehicle, method, why: why?.slice(0, 280) ?? null, candidates: guesses(r.candidates),
       car_name: sig.carName, neurons } }, SR)) as unknown as { status: string };
     if (out.status === 'applied') matched++; else waiting++;

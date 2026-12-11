@@ -43,7 +43,7 @@ export function PrimarySwapPanel({ booking, swap, onDone, canDecide = true }: { 
       <span>{STATE[swap.state]}{swap.state === 'overridden' && swap.reason ? `: ${swap.reason}` : ''}</span>
       {swap.state === 'needed' && canDecide && (
         <details>
-          <summary className="small" data-testid="primary-swap-admin">Admin: undo or let it go</summary>
+          <summary className="small" data-testid="primary-swap-admin">Let it go (staff) or undo (Admin)</summary>
           <div className="stack">
             <label className="label" htmlFor={`ps-${booking}`}>Reason (needed to let it go)</label>
             <input className="input" id={`ps-${booking}`} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="primary-swap-reason" />

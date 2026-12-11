@@ -108,7 +108,7 @@ export function ExtendOffers({ data, children }: { data: ExtOffers; children?: R
             {go.pending ? 'Working' : data.card ? `Pay ${$(o.total_cents)} with ${brand(data.card.brand)} ending ${data.card.last4}` : `Pay ${$(o.total_cents)} by card`}
           </button>
           <p className="small"><b>New return: {at(o.new_return_at)}</b>{data.per_day_cents && o.days > 0 && o.pricing !== 'short' ? ` (${o.days} ${o.days === 1 ? 'day' : 'days'} at ${$(data.per_day_cents)} a day: ${$(o.total_cents)})` : ''}</p>
-          <p className="small muted">HST included. Approved at once when the car is free; otherwise our team confirms it first and nothing is charged until then.{data.card ? '' : ' You enter the card on Stripe\'s secure page.'}</p>
+          <p className="small muted">HST included. Approved at once when the car is free; otherwise our team confirms it first and nothing is charged until then.{data.card ? '' : ' You enter the card on the secure card page.'}</p>
         </div>
       )}
       {children}

@@ -81,8 +81,10 @@ select test.eq('saving the profile again makes nothing new', (select count(*) fr
 insert into test.s50 select 'app1', app.submit_owner_application(jsonb_build_object('source', 'web', 'owner_id', test.s50o(),
   'vehicles', jsonb_build_array(test.s50car(test.s50vin(1), 'S50A', 'regular'), test.s50car(test.s50vin(2), 'S50B', 'troubled'))), test.id('s50_web'));
 select test.eq('each car the supplier adds gets its numbered Schedule A entry at once, in the master agreement (not signed yet)',
-  (select string_agg(v.plate || '#' || s.vehicle_number || ':' || s.is_additional || ':' || (a.kind = 'enrollment'), ',' order by v.plate)
-     from vehicle_schedules s join vehicles v on v.id = s.vehicle_id join owner_agreements a on a.id = s.owner_agreement_id where v.owner_id = test.s50o()), 'S50A#1:false:true,S50B#2:false:true');
+  (select string_agg(v.plate || ':' || s.is_additional || ':' || (a.kind = 'enrollment') || ':' || s.vehicle_number, ',' order by v.plate)
+     from vehicle_schedules s join vehicles v on v.id = s.vehicle_id join owner_agreements a on a.id = s.owner_agreement_id where v.owner_id = test.s50o()) ~ '^S50A:false:true:[12],S50B:false:true:[12]$'
+  and (select string_agg(s.vehicle_number::text, ',' order by s.vehicle_number)
+     from vehicle_schedules s join vehicles v on v.id = s.vehicle_id where v.owner_id = test.s50o()) = '1,2', true);  -- (which car gets 1 is not fixed: the order the cars are added in)
 select test.eq('Managed, no fees: the lease at its tier', (select string_agg(s.management_mode || ':' || s.insurance_fee_cents || ':' || s.revenue_share_bps, ',' order by v.plate)
   from vehicle_schedules s join vehicles v on v.id = s.vehicle_id where v.owner_id = test.s50o()), 'managed:0:0,managed:0:0');
 select test.eq('the ServiceOntario forms of each car are made at that point',

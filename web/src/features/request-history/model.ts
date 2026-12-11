@@ -1,6 +1,6 @@
 // r35a (migrations 1300 to 1305): the shapes of the request history read (ops_read request_history) and the words used for
 // the owner's own trip and an instant booking, the same on every staff screen.
-export const OWNER_TRIP = "Owner's own trip ($0)";
+export const OWNER_TRIP = "Owner booking ($0)";
 export const INSTANT_REPEAT = 'Instant (repeat renter)';
 
 export interface PriceLine { charge_type: string; description: string | null; amount_cents: number; hst_cents: number }

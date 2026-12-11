@@ -17,19 +17,21 @@
 # WEB_CRON (keep, on or off; keep leaves the server's setting, off on a first deploy), VPS_SSH_KEY.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$HERE/build-check.sh"
 ROOT="$(cd "$HERE/../.." && pwd)"
 say() { echo "[web-vps] $*"; }
 die() { if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::error title=deploy-vps::$*"; else echo "ERROR: $*"; fi; exit 1; }
 
 # The names the site reads at run time. Public settings first, then the secrets (web/src/lib/env.ts).
+# REQ-661, REQ-732 (Dec 4): no GEMINI_API_KEY on the server: the site asks only its own model, so it cannot spend on Google AI.
 NAMES="APP_ENV DATA_BACKEND NEXT_PUBLIC_APP_URL NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY NEXT_PUBLIC_SUPABASE_AUTH_COOKIE
-NEXT_PUBLIC_VEHICLE_PHOTOS_URL NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY TURNSTILE_PROVIDER NEXT_PUBLIC_TURNSTILE_SITE_KEY PAYMENTS_PROVIDER
+NEXT_PUBLIC_VEHICLE_PHOTOS_URL TURNSTILE_PROVIDER NEXT_PUBLIC_TURNSTILE_SITE_KEY PAYMENTS_PROVIDER
 STORAGE_PROVIDER MAPS_PROVIDER VIN_DECODER LLM_PROVIDER PHOTO_PROVIDER QUO_PROVIDER RENTALCOVER_API_BASE APP_APPLE_TEAM_ID APP_ANDROID_CERT_SHA256
-AUTH_OAUTH_PROVIDERS CLOUDFLARE_ACCOUNT_ID WORKERS_AI_API_TOKEN LOCAL_LLM_URL LOCAL_LLM_MODEL LOCAL_LLM_DIGEST LOCAL_VISION_MODEL LOCAL_VISION_DIGEST LOCAL_STT_URL R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET_PREFIX
-SUPABASE_SERVICE_ROLE_KEY SUPABASE_JWT_SECRET STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET LINK_SIGNING_KEY PAYOUT_ENCRYPTION_KEY TURNSTILE_SECRET_KEY
-GOOGLE_MAPS_API_KEY GOOGLE_REVIEWS_CLIENT_ID GOOGLE_REVIEWS_CLIENT_SECRET QUO_API_KEY QUO_WEBHOOK_SECRET GEMINI_API_KEY META_APP_SECRET WHATSAPP_TOKEN
+AUTH_OAUTH_PROVIDERS CLOUDFLARE_ACCOUNT_ID LOCAL_OCR_URL AI_API_BASE AI_TEXT_MODEL AI_VISION_MODEL AI_STT_MODEL AI_TEXT_PRICE AI_VISION_PRICE AI_STT_PRICE R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET_PREFIX
+AI_API_KEY SUPABASE_SERVICE_ROLE_KEY SUPABASE_JWT_SECRET LINK_SIGNING_KEY PAYOUT_ENCRYPTION_KEY TURNSTILE_SECRET_KEY
+GOOGLE_MAPS_API_KEY GOOGLE_REVIEWS_CLIENT_ID GOOGLE_REVIEWS_CLIENT_SECRET QUO_API_KEY QUO_WEBHOOK_SECRET AIRWALLEX_CLIENT_ID AIRWALLEX_API_KEY AIRWALLEX_WEBHOOK_SECRET AIRWALLEX_ENV META_APP_SECRET WHATSAPP_TOKEN
 RENTALCOVER_API_KEY TWILIO_ACCOUNT_SID TWILIO_API_KEY TWILIO_API_SECRET TWILIO_CALLER_ID TWILIO_AUTH_TOKEN TWILIO_TWIML_APP_SID AUTH_SMS_HOOK_SECRET VAPID_PUBLIC_KEY
-VAPID_PRIVATE_KEY WALLET_PASS_CERT WALLET_PASS_KEY WALLET_WWDR_CERT WALLET_PASS_TYPE_ID WALLET_TEAM_ID FCM_SERVICE_ACCOUNT RESEND_API_KEY
+VAPID_PRIVATE_KEY WALLET_PASS_CERT WALLET_PASS_KEY WALLET_WWDR_CERT WALLET_PASS_TYPE_ID WALLET_TEAM_ID GOOGLE_WALLET_ISSUER_ID GOOGLE_WALLET_SA_EMAIL GOOGLE_WALLET_SA_KEY FCM_SERVICE_ACCOUNT RESEND_API_KEY
 CALLS_PROVIDER LIVEKIT_URL LIVEKIT_API_KEY LIVEKIT_API_SECRET"
 
 # r50 (5010): the media server for the calls in the site. No new secret: its API key and secret are derived from
@@ -49,6 +51,10 @@ calls_env() {
 envfile() {
   local out="$1" n v skipped=""
   calls_env
+  # 2026-12-04: a key without its webhook secret means every delivery is refused (Quo turned its webhook off on Dec 2)
+  if [ -n "${QUO_API_KEY:-}" ] && [ -z "${QUO_WEBHOOK_SECRET:-}" ]; then
+    die "QUO_API_KEY is set but QUO_WEBHOOK_SECRET is not: the site would refuse every Quo delivery. Run ci with deploy (its quo step writes deploy_quo_webhook_secret to the vault), then this deploy again"
+  fi
   umask 077
   : > "$out"
   for n in $NAMES; do
@@ -103,10 +109,9 @@ ship() {
   cp "$envf" "$stage/web.env"; cp "$image" "$stage/image.tgz"
   # r48 O: the background remover's image is built on the server from these files (web-vps-remote.sh)
   tar -C "$ROOT/infra/vps/web/rembg" -czf "$stage/rembg.tgz" .
-  # r48 part AI: the server's own AI models (infra/vps/ai), flat for the copy
+  # REQ-835: the server's OCR (infra/vps/ai), flat for the copy; its warm-up also removes the retired local models (REQ-836)
   cp "$ROOT/infra/vps/ai/docker-compose.yml" "$stage/ai-compose.yml"; cp "$ROOT/infra/vps/ai/models.env" "$stage/ai-models.env"
-  cp "$ROOT/infra/vps/ai/warm.sh" "$stage/ai-warm.sh"; cp "$ROOT/infra/vps/ai/stt/Dockerfile" "$stage/ai-stt.Dockerfile"
-  cp "$ROOT/infra/vps/ai/stt/entrypoint.sh" "$stage/ai-stt-entrypoint.sh"
+  cp "$ROOT/infra/vps/ai/warm.sh" "$stage/ai-warm.sh"
   # r50 (5010): the media server (infra/vps/livekit): its files, its Caddy site and its settings (mode 600)
   if [ "${CALLS_PROVIDER:-}" = livekit ]; then
     local ch; ch="$(calls_host)"
@@ -119,6 +124,9 @@ ship() {
   fi
   # r50 (4800): the heal agent (infra/vps/bin/heal-agent) and its timer, installed by the remote script
   cp "$ROOT/infra/vps/bin/heal-agent" "$ROOT/infra/vps/systemd/carmacars-heal-agent.service" "$ROOT/infra/vps/systemd/carmacars-heal-agent.timer" "$stage/"
+  # REQ-676: the Live map's own street tiles (infra/vps/bin/live-map-tiles and its monthly timer)
+  cp "$ROOT/infra/vps/bin/live-map-tiles" "$ROOT/infra/vps/systemd/carmacars-live-map-tiles.service" "$ROOT/infra/vps/systemd/carmacars-live-map-tiles.timer" "$stage/"
+  side_images "$stage"
   sed -e "s/@TAG@/$tag/" -e "s/@CRON@/$cron/" "$HERE/web-vps-remote.sh" > "$stage/remote.sh"
   vps_ssh "rm -rf $t && install -d -m 700 $t"
   vps_scp "$stage"/* "$t/"
@@ -133,21 +141,61 @@ ship() {
   done
   [ "$code" = 200 ] || tls_diag "$first"
   [ "$code" = 200 ] || die "https://$first/api/health answered ${code:-nothing} after 6 minutes: check the hostname's A record points at the server, SSL is Full (strict) and the Origin CA certificate is in place (the lines above)"
+  # r50 hotfix2: the API (DNS-only) must have a certificate browsers trust; the site, staff sign-in and file links need it
+  local api="api.${DOMAIN:-carmacars.ca}"
+  has_cert "$api" || { tls_diag "$api"; die "$api is not served a publicly trusted certificate: browsers, the site and vps-health refuse it (the [tls] lines above)"; }
+  say "TLS: $api has a trusted certificate"
   if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::notice title=deploy-vps::$tag is running on the server and https://$first/api/health answers 200 (cron: $cron). DNS for the public site is unchanged."; fi
+  build_report "at deploy"
   ai_state
 }
 
-# r48 part AI: the server's own models as the warm-up last wrote them; "warming up" until each is downloaded and checked
-# (never a failed deploy: the site's chain uses Workers AI and Gemini meanwhile)
+# REQ-288: the deploy report. The build the server runs, against the one this run shipped, now and (deploy-check.yml) 30 minutes
+# later. A site that went back to an older build in between fails the check and says so; the line goes to the run's summary.
+build_report() {
+  local label="${1:?label}" tag="${WEB_IMAGE_TAG:?WEB_IMAGE_TAG}" running back at verdict rc=0
+  load_vps
+  running="$(vps_ssh "sudo docker inspect -f '{{.Config.Image}}' carmacars-web 2>/dev/null | sed 's/^carmacars-web://'" 2>/dev/null || true)"
+  back="$(vps_ssh "cat /opt/carmacars/web/rolled-back-from 2>/dev/null || true" 2>/dev/null || true)"
+  at="$(vps_ssh "cat /opt/carmacars/state/web-deployed-at 2>/dev/null || true" 2>/dev/null || true)"
+  verdict="$(build_verdict "$tag" "$running" "$back")" || rc=$?
+  say "deploy report ($label): $verdict (deployed at ${at:-unknown})"
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    { echo "### Deploy report: $label"; echo "- Shipped: \`$tag\`"; echo "- Running: \`${running:-none}\` (deployed at ${at:-unknown})"; echo "- $verdict"; } >> "$GITHUB_STEP_SUMMARY"
+  fi
+  [ "$rc" = 0 ] || die "deploy report ($label): $verdict"
+}
+
+# REQ-835: the server's OCR as the warm-up last wrote it (never a failed deploy: reads go to the AI API until it is ready)
 ai_state() {
-  local st k v line=""
+  local st v
   st="$(vps_ssh "cat /opt/carmacars/ai/state 2>/dev/null || true" 2>/dev/null || true)"
-  for k in text vision speech; do
-    v="$(grep "^$k=" <<<"$st" | tail -1 | cut -d= -f2- || true)"
-    [ -n "$v" ] && [ "$v" != warming ] || v="warming up"
-    line="$line $k $v;"
-  done
-  if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::notice title=AI models on the server::${line% ;} (the warm-up runs in the background; Admin > Settings > Usage shows the state)"; else say "AI models:${line% ;}"; fi
+  v="$(grep "^ocr=" <<<"$st" | tail -1 | cut -d= -f2- || true)"
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::notice title=OCR on the server::ocr ${v:-starting} (the warm-up runs in the background)"; else say "OCR: ${v:-starting}"; fi
+}
+
+# r50 hotfix2: nothing is built on the server (the owner keeps its CPU for the site and the database). The background
+# remover's and the OCR images are built here on the runner, only when the server lacks that version, and sent
+# as files the server loads (rembg-image.tgz, ocr-image.tgz). Never fails the deploy: without them those two stay off.
+side_images() {
+  local stage="$1" rt ov have arch
+  rt=$(cat "$ROOT/infra/vps/web/rembg/Dockerfile" "$ROOT/infra/vps/web/rembg/server.py" | sha256sum | cut -c1-12)
+  have=$(vps_ssh "uname -m; sudo docker image inspect carmacars-rembg:$rt > /dev/null 2>&1 && echo rembg; true" 2>/dev/null || true)
+  arch=$(head -1 <<<"$have")
+  [ "$arch" = x86_64 ] || { warn_ "the server's machine type is '${arch:-unknown}': the side images are not built here"; return 0; }
+  if ! grep -qx rembg <<<"$have"; then
+    say "building carmacars-rembg:$rt on the runner"
+    if docker build -q -t "carmacars-rembg:$rt" "$ROOT/infra/vps/web/rembg" > /dev/null; then docker save "carmacars-rembg:$rt" | gzip -1 > "$stage/rembg-image.tgz"
+    else warn_ "the background remover's image did not build on the runner: the sections keep their photos"; fi
+  fi
+  # the OCR image is tagged by a hash of its files (like rembg), so an edit always ships; models.env gets that tag
+  ov=$(cat "$ROOT/infra/vps/ai/ocr/Dockerfile" "$ROOT/infra/vps/ai/ocr/server.mjs" | sha256sum | cut -c1-12)
+  if [ -s "$stage/ai-models.env" ]; then sed -i "s/^OCR_VERSION=.*/OCR_VERSION=$ov/" "$stage/ai-models.env"; fi
+  if ! vps_ssh "sudo docker image inspect carmacars-ocr:$ov > /dev/null 2>&1" 2>/dev/null; then
+    say "building carmacars-ocr:$ov on the runner"
+    if docker build -q -t "carmacars-ocr:$ov" "$ROOT/infra/vps/ai/ocr" > /dev/null; then docker save "carmacars-ocr:$ov" | gzip -1 > "$stage/ocr-image.tgz"
+    else warn_ "the OCR image did not build on the runner: photos are read by the model until it is built"; fi
+  fi
 }
 
 # origin_tls <stage> <hosts>: stage/origin-cert.pem and origin-key.pem when a new certificate is made; the origin-tls block
@@ -189,6 +237,17 @@ tls_diag() { # hostname: what Caddy loaded and logged about its certificate (no 
     echo \"[tls] hosts in Caddy's running config: \$(sudo docker exec supabase-caddy wget -qO- http://localhost:2019/config/apps/http/servers 2>/dev/null | jq -rc '[.. | .host? // empty | .[]] | unique | join(\" \")')\"
     echo | timeout 10 openssl s_client -connect 127.0.0.1:443 -servername '$h' 2>&1 | grep -E '^(subject|issuer)=|Verify return code|alert' | sed 's/^/[tls] /'
     sudo docker logs supabase-caddy --since 40m 2>&1 | grep -vF 'http.log.access' | grep -iE 'tls|acme|certificate|$h' | tail -30 | cut -c1-600" || true
+}
+# tls_report: read only (deploy-vps action=test): for the API, media and web hostnames, the certificate Caddy hands out on
+# the server and from the runner, Caddy's version, the Origin CA certificate's names and Caddy's certificate log lines
+tls_report() {
+  local dom="${DOMAIN:-carmacars.ca}" h
+  load_vps
+  vps_ssh "sudo bash -s $dom" < "$HERE/tls-report-remote.sh" || true
+  for h in "api.$dom" "meet.$dom" "new.$dom"; do
+    echo "[tls] runner $h: $(curl -sS -o /dev/null -w '%{http_code} %{remote_ip}' --max-time 15 "https://$h/" 2>&1 | head -1)"
+    echo | timeout 10 openssl s_client -connect "$h:443" -servername "$h" 2>&1 | grep -E '^(subject|issuer)=|Verify return code' | sed "s/^/[tls] runner $h: /" || true
+  done
 }
 acme_window() {
   local hosts="$1" h n i left
@@ -291,13 +350,37 @@ email() {
   if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::notice title=deploy-vps::inbound email: $n rule(s) now send mail to the Worker $want"; else say "inbound email: $n rule(s) -> $want"; fi
 }
 
+# email_report: read only (deploy-vps action=test): the zone's Email Routing state and every rule as matcher -> action type
+# and Worker name (forward destinations are masked), the catch-all, and the cron triggers of both Workers. r50 hotfix2: the
+# switch logged "0 rule(s) now send mail to the Worker carmacars-email-forwarder" (deploy-vps 45973781031)
+email_report() {
+  local zone acc="${CLOUDFLARE_ACCOUNT_ID:-}" w
+  declare -F cfapi > /dev/null || . "$HERE/lib.sh"
+  zone=$(cfapi GET "/zones?name=${DOMAIN:-carmacars.ca}" 2>/dev/null | jq -r '.result[0].id // empty') || zone=""
+  [ -n "$zone" ] || { echo "[email] the token cannot read the zone"; return 0; }
+  echo "[email] routing: $(cfapi GET "/zones/$zone/email/routing" 2>&1 | jq -c '.result | {enabled, status, name}' 2>/dev/null)"
+  local mask='def m: if type == "string" then (if test("@") then (split("@") | "***@" + .[1]) else . end) else . end;'
+  cfapi GET "/zones/$zone/email/routing/rules?per_page=50" 2>&1 | jq -r "$mask"' .result[]? | "[email] rule \(.priority) enabled=\(.enabled) \([.matchers[]? | "\(.type):\(.field // ""):\(.value // "")"] | join(",")) -> \([.actions[]? | "\(.type):\([.value[]? | m] | join("|"))"] | join(","))"' || echo "[email] rules: unreadable"
+  cfapi GET "/zones/$zone/email/routing/rules/catch_all" 2>&1 | jq -r "$mask"' .result | "[email] catch-all enabled=\(.enabled) -> \([.actions[]? | "\(.type):\([.value[]? | m] | join("|"))"] | join(","))"' || echo "[email] catch-all: unreadable"
+  for w in carmacars-prod carmacars-email-forwarder; do
+    echo "[email] Worker $w cron: $(cfapi GET "/accounts/$acc/workers/scripts/$w/schedules" 2>&1 | jq -c '[.result.schedules[]?.cron]' 2>/dev/null)"
+  done
+  # the Turo reader the Gmail Apps Script posts to (scripts/turo-gmail.gs): 403 without its token means it is live
+  echo "[email] POST https://${DOMAIN:-carmacars.ca}/api/inbound/turo without a token: $(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 -X POST "https://${DOMAIN:-carmacars.ca}/api/inbound/turo" 2>&1) (403 = live)"
+  echo "[email] MX of in.${DOMAIN:-carmacars.ca}: $(cfapi GET "/zones/$zone/dns_records?name=in.${DOMAIN:-carmacars.ca}&type=MX" 2>&1 | jq -c '[.result[]?.content]' 2>/dev/null)"
+  echo "[email] Worker custom domains: $(cfapi GET "/accounts/$acc/workers/domains" 2>&1 | jq -c '[.result[]? | "\(.hostname)=\(.service)"]' 2>/dev/null)"
+}
+
 cmd="${1:-}"; shift || true
 case "$cmd" in
   envfile) envfile "$@" ;;
   ship) ship "$@" ;;
+  build-report) build_report "$@" ;;
   rollback) rollback ;;
   forwarder) forwarder ;;
   switch) switch ;;
+  tls-report) tls_report ;;
+  email-report) email_report ;;
   email) email "$@" ;;
-  *) die "usage: web-vps.sh envfile <out> | ship <image.tgz> <web.env> | rollback | forwarder | email forwarder|worker" ;;
+  *) die "usage: web-vps.sh envfile <out> | ship <image.tgz> <web.env> | build-report <label> | rollback | forwarder | email forwarder|worker" ;;
 esac

@@ -1,5 +1,6 @@
 'use client';
 import { PasswordInput } from '@/features/forms/PasswordInput';
+import { InfoTip } from '@/components/InfoTip';
 import Link from '@/components/Link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { money, pct } from '@/lib/format';
@@ -11,7 +12,7 @@ import { PermitScan } from '@/features/vehicles/PermitScan';
 import { carName, detailLine, vinMessage, vinState } from '@/features/vin/vin';
 import { VinScan } from '@/features/vin/VinScan';
 import { CaptureNote, SavedAsYouType, useCapture } from '@/features/capture/useCapture';
-import { blankVehicle, cleanVin, isFleet, ownerErrors, planErrors, REGISTERED_TO, startErrors, STEPS, TIERS, vehicleErrors, type ApplyOwner, type ApplyState, type ApplyVehicle, type FleetTransfer } from './apply-schema';
+import { blankVehicle, cleanVin, isFleet, LEASED_NOT_ADVISED, ownerErrors, planErrors, REGISTERED_TO, startErrors, STEPS, TIERS, vehicleErrors, type ApplyOwner, type ApplyState, type ApplyVehicle, type FleetTransfer } from './apply-schema';
 import { DateInput } from '@/components/DateInput';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
@@ -39,10 +40,10 @@ type Errs = Record<string, string>;
 const uid = () => Math.random().toString(36).slice(2, 10);
 const vName = (v: ApplyVehicle) => [v.year, v.make, v.model].filter(Boolean).join(' ') || 'New vehicle';
 
-function Field({ id, label, err, hint, optional, children }: { id: string; label: string; err?: string; hint?: string; optional?: boolean; children: React.ReactNode }) {
+function Field({ id, label, err, hint, optional, info, children }: { id: string; label: string; err?: string; hint?: string; optional?: boolean; info?: string; children: React.ReactNode }) {
   return (
     <div className={`field${err ? ' has-error' : ''}`}>
-      <label className="label" htmlFor={id}>{label}{optional && <> <span className="opt">optional</span></>}</label>
+      {info ? <span className="label-line"><label className="label" htmlFor={id}>{label}{optional && <> <span className="opt">optional</span></>}</label><InfoTip k={info} topic={label} testId={`info-${id}`} /></span> : <label className="label" htmlFor={id}>{label}{optional && <> <span className="opt">optional</span></>}</label>}
       {children}
       {hint && <p className="hint" id={`${id}-hint`}>{hint}</p>}
       <p className="error" role="alert" id={`${id}-err`}>{err ?? ''}</p>
@@ -284,7 +285,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                 <label><input type="radio" name="ap-by" checked={by === 'ymm'} onChange={() => { setBy('ymm'); setErrs({}); }} data-testid="apply-by-ymm" />Year, make and model</label>
               </div>
               {by === 'vin' ? (
-                <Field id="ap-s-vin" label="VIN" err={errs.vin} hint="17 letters and digits, on the ownership permit and the driver's door frame.">
+                <Field id="ap-s-vin" label="VIN" info="vin" err={errs.vin} hint="17 letters and digits, on the ownership permit and the driver's door frame.">
                   <input className="input vin-input" {...aria('ap-s-vin', errs.vin, 'hint')} value={v0?.vin ?? ''} onChange={(e) => { setV0({ vin: e.target.value.toUpperCase(), decoded: false }); clearErr('vin'); }} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={24} data-testid="apply-start-vin" />
                   <VinScan prefix="apply-start" compact onVin={(vin) => { setV0({ vin, decoded: false }); clearErr('vin'); }} />
                 </Field>
@@ -388,7 +389,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                     ...(r.permit_number ? { permit_number: r.permit_number } : {}), ...(r.sticker_expires_on ? { sticker_expires_on: r.sticker_expires_on } : {}) }, 'vin');
                   setVinMsg((m) => ({ ...m, [v.key]: '' }));
                 }} note="Take a photo of the vehicle portion of your Ontario permit, flat and in good light: the VIN, plate and colour fill in for you to check. Bring the permit itself to the handover." />}
-                <Field id={id('vin')} label="VIN" err={e('vin')} hint={vinMsg[v.key] || vinMessage(vinState(v.vin)) || 'On the ownership permit and the driver\'s door frame. Your car\'s details come from it.'}>
+                <Field id={id('vin')} label="VIN" info="vin" err={e('vin')} hint={vinMsg[v.key] || vinMessage(vinState(v.vin)) || 'On the ownership permit and the driver\'s door frame. Your car\'s details come from it.'}>
                   <div className="ow-vin"><input className="input vin-input" {...aria(id('vin'), e('vin'), 'hint')} value={v.vin} onChange={(ev) => { set({ vin: ev.target.value.toUpperCase(), ...(cleanVin(ev.target.value) !== cleanVin(v.vin) ? { decoded: false } : {}) }, 'vin'); setVinMsg((m) => ({ ...m, [v.key]: '' })); }} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={24} data-testid="apply-vin" data-guide="apply-vin" /></div>
                   <VinScan prefix="apply" compact onVin={(vin) => set({ vin, decoded: false }, 'vin')} />
                 </Field>
@@ -416,7 +417,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                 ) : (e('year') || e('make') || e('model')) ? <p className="error" role="alert">Enter the VIN: we fill in the year, make and model from it.</p> : null}
                 {fleet ? (
                   <div className="stack" data-testid="apply-fleet-car">
-                    <Field id={id('plate')} label="Plate" err={e('plate')}><input className="input" {...aria(id('plate'), e('plate'))} value={v.plate} onChange={(ev) => set({ plate: ev.target.value.toUpperCase() }, 'plate')} autoCapitalize="characters" data-testid="apply-plate" /></Field>
+                    <Field id={id('plate')} label="Plate" optional hint="Leave it empty if the car is not registered yet: you add it in your owner portal once it is." err={e('plate')}><input className="input" {...aria(id('plate'), e('plate'), 'hint')} value={v.plate} onChange={(ev) => set({ plate: ev.target.value.toUpperCase() }, 'plate')} autoCapitalize="characters" data-testid="apply-plate" /></Field>
                     <fieldset className={`field${e('lease_tier') ? ' has-error' : ''}`} style={{ border: 0, padding: 0, margin: 0 }} aria-describedby={`${id('tier')}-err`}>
                       <legend className="label">The car&apos;s tier</legend>
                       <div className="stack">{TIERS.map(([k, t, b]) => (
@@ -452,9 +453,12 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                 ) : (<>
                 <ColourSwatches value={v.colour} onChange={(c) => set({ colour: c }, 'colour')} prefix="apply" err={e('colour')} />
                 <div className="field-row field-row--3">
-                  <Field id={id('plate')} label="Plate" err={e('plate')}><input className="input" {...aria(id('plate'), e('plate'))} value={v.plate} onChange={(ev) => set({ plate: ev.target.value.toUpperCase() }, 'plate')} autoCapitalize="characters" /></Field>
+                  <Field id={id('plate')} label="Plate" optional hint="Leave it empty if the car is not registered yet." err={e('plate')}><input className="input" {...aria(id('plate'), e('plate'), 'hint')} value={v.plate} onChange={(ev) => set({ plate: ev.target.value.toUpperCase() }, 'plate')} autoCapitalize="characters" /></Field>
                   <Field id={id('odo')} label="Odometer (km)" err={e('odometer_km')}><input className="input" inputMode="numeric" {...aria(id('odo'), e('odometer_km'))} value={v.odometer_km} onChange={(ev) => set({ odometer_km: ev.target.value.replace(/[^\d]/g, '') }, 'odometer_km')} /></Field>
                   <Field id={id('ins')} label="Current insurer" err={e('current_insurer')}><input className="input" {...aria(id('ins'), e('current_insurer'))} value={v.current_insurer} onChange={(ev) => set({ current_insurer: ev.target.value }, 'current_insurer')} /></Field>
+                </div>
+                <div className="field-row field-row--3">
+                  <Field id={id('oil')} label="Next oil change due (km)" hint="On the oil change sticker on the windshield." err={e('next_oil_change_km')}><input className="input" inputMode="numeric" {...aria(id('oil'), e('next_oil_change_km'), 'hint')} value={v.next_oil_change_km ?? ''} onChange={(ev) => set({ next_oil_change_km: ev.target.value.replace(/[^\d]/g, '') }, 'next_oil_change_km')} data-testid="apply-next-oil" /></Field>
                 </div>
                 <Choice name={id('held')} legend="The ownership permit is in the name of" value={v.held_by} options={[['individual', 'Me personally'], ['corporation', 'My corporation']] as const} onChange={(x) => set({ held_by: x, onboarding_method: '' }, 'held_by')} err={e('held_by')} />
                 <Choice name={id('title')} legend="The vehicle is" value={v.title_status} options={[['owned_outright', 'Owned outright'], ['financed', 'Financed'], ['leased', 'Leased']] as const} onChange={(x) => set({ title_status: x, onboarding_method: '', owners_lien: '' }, 'title_status')} err={e('title_status')} />
@@ -464,6 +468,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
                     <Field id={id('acct')} label="Loan or lease account" optional><input className="input" id={id('acct')} value={v.finance_party_account} onChange={(ev) => set({ finance_party_account: ev.target.value })} /></Field>
                   </div>
                 )}
+                {v.title_status === 'leased' && <div className="ow-warn" role="note" data-testid="apply-leased-warning"><b>Leased car</b><span>{LEASED_NOT_ADVISED}</span></div>}
                 <Choice name={id('brand')} legend="Has it ever been branded rebuilt, salvage or irreparable?" value={v.branded} options={[['no', 'No'], ['yes', 'Yes']] as const} onChange={(x) => set({ branded: x }, 'branded')} err={e('branded')} />
                 {v.branded === 'yes' && <p className="ow-warn">A vehicle with a rebuilt, salvage or irreparable brand is not eligible (Enrollment Agreement 3.1). You can still submit your other vehicles.</p>}
                 <Choice name={id('damage')} legend="Any open recall, or structural, flood or fire damage?" value={v.damage} options={[['no', 'No'], ['yes', 'Yes']] as const} onChange={(x) => set({ damage: x }, 'damage')} err={e('damage')} />
@@ -568,7 +573,7 @@ export function ApplyWizard({ initial, facts, signedIn, ownerOnFile, fleetOnFile
             <section key={v.key} className="pt-card" aria-label={vName(v)}>
               <div className="pt-card__head"><h3 className="d4">{vName(v)}</h3><button type="button" className="btn btn--quiet btn--sm" onClick={() => { setS((x) => ({ ...x, active: i })); go(1); }}>Edit</button></div>
               {fleet ? <p className="small" data-testid="apply-review-fleet">{cleanVin(v.vin)} · {v.plate.toUpperCase()} · {v.lease_tier === 'troubled' ? 'Troubled' : 'Regular'}{fleetFacts ? `, ${money(v.lease_tier === 'troubled' ? fleetFacts.troubled_cents : fleetFacts.regular_cents)} a month` : ''} · {v.fleet_transfer?.registered_to === 'corporation' ? 'registered to your corporation' : v.fleet_transfer?.registered_to === 'seller' ? `bought from ${v.fleet_transfer.name}` : `moving in from ${v.fleet_transfer?.name ?? ''}`}</p>
-                : <p className="small">{cleanVin(v.vin)} · {v.plate.toUpperCase()} · {v.colour} · {Number(v.odometer_km || 0).toLocaleString('en-CA')} km · {MODES.find((m) => m.v === v.management_mode)?.t}{v.onboarding_method && v.onboarding_method !== 'none' ? ` · ${optsFor(v)?.find((m) => m.method === v.onboarding_method)?.label ?? v.onboarding_method.replace(/_/g, ' ')}` : ''}</p>}
+                : <p className="small">{cleanVin(v.vin)} · {v.plate.toUpperCase()} · {v.colour} · {Number(v.odometer_km || 0).toLocaleString('en-CA')} km · next oil change at {Number(v.next_oil_change_km || 0).toLocaleString('en-CA')} km · {MODES.find((m) => m.v === v.management_mode)?.t}{v.onboarding_method && v.onboarding_method !== 'none' ? ` · ${optsFor(v)?.find((m) => m.method === v.onboarding_method)?.label ?? v.onboarding_method.replace(/_/g, ' ')}` : ''}</p>}
             </section>
           ))}
           {!signedIn && (

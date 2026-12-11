@@ -3,6 +3,8 @@ import { rpc } from '@/lib/db/repo';
 import { visionModel } from '@/integrations/vision';
 import { LICENCE_PROMPT, LICENCE_SCHEMA, LICENCE_SYSTEM, fieldsFromModel, parseAamva, retakeMessage, type LicenceFields, type Quality } from '@/features/licence/aamva';
 import { decodeImage, readPdf417, smallJpegDataUrl } from '@/features/licence/barcode';
+import { ocrRead } from '@/integrations/ocr';
+import { ontarioLicenceFromOcr } from '@/features/ocr/read';
 
 // The driver's licence reader (release 31, D2; migration 0602): every licence photo uploaded (the renter's verify page and
 // booking request, an additional driver's own link, staff at the counter or in the field) is read here, on the server,
@@ -30,6 +32,13 @@ export async function readLicence(who: Who, side: string, bytes: Uint8Array): Pr
       const text = readPdf417(img);
       const f = text ? parseAamva(text) : null;
       if (f) { fields = f; source = 'barcode'; quality = 'ok'; }
+    }
+    // REQ-835: the server's OCR reads the front; it counts only when Ontario's number rule holds with the name and birth date
+    // (the record's source column allows barcode, vision or none: it is kept as vision, the model column says ocr)
+    if (!fields) {
+      const o = await ocrRead(bytes);
+      const f = o ? ontarioLicenceFromOcr(o.text) : null;
+      if (f) { fields = f; quality = 'ok'; model = 'ocr'; }
     }
     if (!fields) {
       const gate = (await rpc('server_licence_read_gate', {}, SR)) as unknown as { allowed: boolean; model?: string; fallback_model?: string | null };

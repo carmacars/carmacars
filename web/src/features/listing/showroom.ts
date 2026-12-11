@@ -28,8 +28,6 @@ export const SHOWROOM_PRESET = 'studio_showroom_v2';
  *  r44.1: one room for every outside photo (a photo whose cut-out is poor gets its background replaced by Gemini from the
  *  original, never the original's own background), the plate kept on the plate (never text anywhere else), interiors sharp. */
 export const PHOTO_SPEC = 'r45.1';  // r45 (2840): the same as R45_SPEC in r45.ts and app.photo_spec()
-/** The one primary (first) photo every car has: the front three-quarter from the driver's side, the whole car, in the room. */
-export const PRIMARY_SHOT = 'front_left';
 export type Scene = 'studio' | 'showroom';
 /** The scene a job's photo asks for (the database's vehicle_photos.scene); anything else is the black studio. */
 export const sceneOf = (p: { scene?: unknown } | null | undefined): Scene => (p?.scene === 'showroom' ? 'showroom' : 'studio');
@@ -438,6 +436,8 @@ export function encodeJpeg(img: Rgba, quality = 88): Uint8Array {
 /** A JPEG or PNG as RGBA; null when it cannot be read. */
 export async function decodeImage(bytes: Uint8Array): Promise<Rgba | null> {
   if (bytes[0] === 0x89 && bytes[1] === 0x50) return decodePng(bytes);
+  // REQ-367 (5813): a shrunk original is a WebP; read with sharp where it is installed (our server), else not readable here
+  if (isWebp(bytes)) return decodeWebp(bytes);
   if (bytes[0] === 0xff && bytes[1] === 0xd8) {
     try {
       const j = jpeg.decode(bytes, { useTArray: true, formatAsRGBA: true, maxResolutionInMP: 40, maxMemoryUsageInMB: 400 });
@@ -445,6 +445,16 @@ export async function decodeImage(bytes: Uint8Array): Promise<Rgba | null> {
     } catch { return null; }
   }
   return null;
+}
+
+export const isWebp = (b: Uint8Array) => b.length > 12 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50;
+async function decodeWebp(bytes: Uint8Array): Promise<Rgba | null> {
+  try {
+    const name = 'sharp';
+    const sharp = ((await import(/* webpackIgnore: true */ name)) as { default: typeof import('sharp').default }).default;
+    const { data, info } = await sharp(Buffer.from(bytes)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    return { width: info.width, height: info.height, data: new Uint8ClampedArray(data.buffer, data.byteOffset, data.byteLength) };
+  } catch { return null; }
 }
 
 // ================================================================ the providers

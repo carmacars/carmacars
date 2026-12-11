@@ -3,7 +3,8 @@
 // database's own pricing functions, and its reply may only repeat amounts those calls returned (guardrails.ts). It
 // can start a booking request (a lead and a task for Sales) and hand over to a person. Dependencies are passed in,
 // so the unit tests run it with a stub model and stub tools (agent.test.ts).
-import { centsIn, checkReply, escalationFor, ESCALATION_WORDS, money, tidy, type Escalation, type ReplyContext } from './guardrails.ts';
+import { centsIn, checkReply, escalationFor, ESCALATION_WORDS, money, needsPerson, tidy, type Escalation, type ReplyContext } from './guardrails.ts';
+import { RENT_TO_OWN_ASK, RENT_TO_OWN_FAQ, RENT_TO_OWN_SENTENCE } from '../seo/offerings.ts';
 
 export interface FleetCar { slug: string; name: string; class: string; seats: number; transmission: string; fuel: string; area?: string; daily_rate_cents: number; weekly_rate_cents?: number; deposit_cents: number; km_per_day?: number; young_18_20?: boolean; vehicle_id: string; taking_requests?: boolean; sample?: boolean; code?: string | null }
 export interface ChatFacts {
@@ -14,13 +15,28 @@ export interface ChatFacts {
     fees?: Record<string, { label: string; unit: string; amount_cents?: number; cap_cents?: number }> };
   fleet: FleetCar[];
   never_say: string[];
+  /** REQ-831: how deposits are taken now, read from the live settings (server_chat_pay_facts) */
+  pay?: { card_on: boolean; offline_multiplier: number | null; release_days: number };
+}
+
+/** The deposit in words, from the live settings: a card hold when cards are on, and the e-Transfer amount when it differs. */
+export function depositWords(f: ChatFacts): string {
+  const days = f.pay?.release_days ?? f.rules.deposit_release_days ?? 7;
+  const x = f.pay?.offline_multiplier ?? null;
+  const times = x && x > 1 ? `${Number(x)} times` : 'the same as';
+  const back = `returned within ${days} business days after the return when nothing is owed`;
+  if (f.pay && !f.pay.card_on) return `The deposit is paid by Interac e-Transfer: ${times} the amount shown on each car's page, ${back}.`;
+  return `The deposit is a hold on a credit card, not a charge: the amount shown on each car's page, released within ${days} business days after the return when nothing is owed. Paying the deposit by e-Transfer instead, it is ${times} that amount, ${back}.`;
 }
 export interface QuoteResult { available: boolean; problems?: Array<{ code: string; message: string }>; lines?: Array<{ label: string; amount_cents: number }>; hst_cents?: number; total_cents?: number; deposit_cents?: number; billable_days?: number; km_allowance_total?: number }
 export interface SearchRow { slug: string; make: string; model: string; vehicle_year: number; seats: number; vehicle_class: string; billable_days: number; total_cents: number; deposit_cents: number; daily_rate_cents: number }
 export interface Usage { inputTokens: number; outputTokens: number; neurons: number }
 export type ModelCall = (system: string, prompt: string) => Promise<{ ok: true; data: Step; usage: Usage; model: string } | { ok: false; reason: string; message: string; usage?: Usage }>;
 export interface AgentDeps {
-  model: ModelCall;
+  /** The model (tests only since REQ-835): when absent, `plan` chooses each step. */
+  model?: ModelCall;
+  /** REQ-835: the step chosen in plain code (rules.ts planStep), given what the tools returned this turn. */
+  plan?: (f: ChatFacts, input: AgentInput, tools: { quote?: { car: FleetCar; q: QuoteResult; from: string; to: string }; quoteFailed?: { car: FleetCar; message: string }; rows?: { rows: SearchRow[]; from: string; to: string } }) => Step;
   facts: ChatFacts;
   quote(vehicleId: string, pickupIso: string, returnIso: string): Promise<QuoteResult>;
   search(pickupIso: string, returnIso: string, filters: Record<string, unknown>): Promise<SearchRow[]>;
@@ -30,12 +46,12 @@ export interface AgentDeps {
 export interface Step {
   action: 'reply' | 'search_cars' | 'quote' | 'start_request' | 'handoff';
   reply?: string; car?: string; pickup_date?: string; return_date?: string; pickup_time?: string; return_time?: string;
-  seats?: number; class?: string; name?: string; email?: string; phone?: string; note?: string; reason?: string;
+  seats?: number; class?: string; name?: string; email?: string; phone?: string; note?: string; reason?: string; retry?: boolean;
 }
 export interface Turn { sender: 'visitor' | 'ai' | 'staff' | 'system'; body: string; meta?: Record<string, unknown> }
 export interface AgentInput { history: Turn[]; text: string; page?: string | null; car?: string | null; name?: string | null; email?: string | null; phone?: string | null }
 export interface AgentResult {
-  reply?: string; handoff?: { reason: string; escalation?: Escalation }; neurons: number; model?: string; ok: boolean; error?: string;
+  reply?: string; handoff?: { reason: string; escalation?: Escalation; retry?: boolean }; neurons: number; model?: string; ok: boolean; error?: string;
   meta: { tools: Array<{ name: string; args: Record<string, unknown>; ok: boolean }>; quote_total_cents?: number; refused?: string[]; car?: string; cents?: number[]; faq?: string };
 }
 
@@ -94,9 +110,10 @@ export function factsText(f: ChatFacts, focus?: { car?: string | null; text?: st
   return [
     `Today is ${f.weekday}, ${f.today} (Toronto).`,
     `Company: ${f.site.brand ?? 'CarmaCars'}, car rental in ${f.site.service_area ?? f.site.city ?? 'Toronto'}. Phone ${f.site.phone ?? ''}. Hours: ${f.site.hours ?? ''}. Replies to requests ${f.site.reply ?? 'quickly'}.`,
-    `How booking works (request to book): the visitor sends a booking request on the car's page (Book this car). We check it and send an offer by email within ${f.site.reply ?? 'a short time'}. The offer is valid ${r.offer_hours ?? 24} hours. The renter approves the offer, signs the rental agreement online and pays by credit card; only then is the car booked. Nothing is booked or held before payment.`,
-    `Requirements: age ${r.min_age ?? 18}+ (${r.standard_min_age ?? 21}+ for every car; drivers 18 to 20 only on cars marked so, with a young driver fee), a full Ontario licence (classes ${(r.licences ?? ['G']).join(', ')}; others reviewed by staff), a credit card in the renter's name, a licence photo and a selfie checked by our staff before pickup. Up to ${r.max_additional_drivers ?? 4} additional drivers. Rentals up to ${r.max_days ?? 30} days; book at least ${Math.round((r.notice_minutes ?? 120) / 60)} hours ahead.`,
-    `Deposit: a hold on the credit card, the amount per car below, released within ${r.deposit_release_days ?? 7} business days after the return when nothing is owed.`,
+    `How booking works (request to book): the visitor sends a booking request on the car's page (Book this car). We check it and send an offer by email within ${f.site.reply ?? 'a short time'}. The offer is valid ${r.offer_hours ?? 24} hours. A salesperson contacts the renter and sends the offer. The renter accepts the offer, signs the rental agreement online and pays; only then is the car booked. A request is not a booking: nothing is booked or held before that. Any price you quote before the offer is an estimate, not final: the price in the offer may be higher or lower.`,
+    `Requirements: age ${r.min_age ?? 18}+ (${r.standard_min_age ?? 21}+ for every car; drivers 18 to 20 only on cars marked so, with a young driver fee), a full Ontario licence (classes ${(r.licences ?? ['G']).join(', ')}; others reviewed by staff), a way to pay in the renter's name, a licence photo and a selfie checked by our staff before pickup. Up to ${r.max_additional_drivers ?? 4} additional drivers. Rentals up to ${r.max_days ?? 30} days; book at least ${Math.round((r.notice_minutes ?? 120) / 60)} hours ahead.`,
+    `Rent to own: ${RENT_TO_OWN_SENTENCE}`,
+    `Deposit: ${depositWords(f)} The amount per car is below.`,
     `Cancellation: full refund less 5% within ${c.grace_hours ?? 24} hours of booking (if pickup is more than ${c.early_hours ?? 48} hours away); ${pct(c.early_bps)} refund ${c.early_hours ?? 48}+ hours before pickup; ${pct(c.mid_bps)} refund ${c.late_hours ?? 24} to ${c.early_hours ?? 48} hours before; ${pct(c.late_bps)} under ${c.late_hours ?? 24} hours. A non-refundable booking is ${pct(r.non_refundable_discount_bps)} cheaper and is never refunded.`,
     `Delivery: pickup at our location or delivery for a fee shown in the quote; airports: ${(r.airports ?? []).map((a) => a.name).join(', ')}.`,
     `Protection Plan: optional, offered with the booking; its price is in the offer. Call it only "the Protection Plan". Do not explain what it pays for: a person answers those questions.`,
@@ -115,16 +132,18 @@ export function faqReply(f: ChatFacts, text: string): { topic: string; reply: st
   if (carsNamed(f, text).length || codesIn(text).length) return null;
   const r = f.rules, c = r.cancellation ?? {};
   const topics: Array<[string, RegExp, () => string]> = [
-    ['deposit', /\bdeposit\b/, () => `The deposit is a hold on your credit card, not a charge. Each car shows its deposit on its page, and the hold is released within ${r.deposit_release_days ?? 7} business days after the return when nothing is owed.`],
-    ['requirements', /\b(how old|age|young driver|under 2[15]|requirements?|licen[cs]e|what do i need)\b/, () => `You need to be ${r.standard_min_age ?? 21} or older (drivers 18 to 20 only on cars marked so), with a full Ontario licence (${(r.licences ?? ['G']).join(', ')}) and a credit card in your name. We check a licence photo and a selfie before pickup.`],
-    ['booking', /\b(how (do|can) i (book|rent|reserve)|how does (it|booking|renting) work|how to (book|rent))\b/, () => `Send a booking request on the car's page (Book this car). We check it and email you an offer, valid ${r.offer_hours ?? 24} hours. You approve it, sign online and pay by credit card; only then is the car booked.`],
+    ['rent_to_own', RENT_TO_OWN_ASK, () => RENT_TO_OWN_FAQ.answer],
+    ['deposit', /\bdeposit\b/, () => depositWords(f)],
+    ['requirements', /\b(how old|age|young driver|under 2[15]|requirements?|licen[cs]e|what do i need)\b/, () => `You need to be ${r.standard_min_age ?? 21} or older (drivers 18 to 20 only on cars marked so), with a full Ontario licence (${(r.licences ?? ['G']).join(', ')}) and a way to pay in your name. We check a licence photo and a selfie before pickup.`],
+    ['booking', /\b(how (do|can) i (book|rent|reserve)|how does (it|booking|renting) work|how to (book|rent))\b/, () => `Send a booking request on the car's page (Request to book). A request is not a booking and takes no payment. A salesperson checks it and sends you an offer, valid ${r.offer_hours ?? 24} hours; the final price may be higher or lower than the estimate. You accept the offer, sign online and pay; only then is the car booked.`],
     ['cancellation', /\b(cancel|cancellation|refund policy)\b/, () => `Cancelling ${c.early_hours ?? 48} hours or more before pickup refunds ${pct(c.early_bps)}; ${c.late_hours ?? 24} to ${c.early_hours ?? 48} hours before, ${pct(c.mid_bps)}; under ${c.late_hours ?? 24} hours, ${pct(c.late_bps)}. A non-refundable booking is cheaper and is never refunded.`],
     ['hours', /\b(opening hours|your hours|hours of operation|when are you open|what time do you (open|close))\b/, () => `Our hours: ${f.site.hours ?? 'see the Contact page'}. You can send a booking request on the site any time.`],
     ['delivery', /\b(deliver|delivery|airport|drop off|pick ?up location|where do i pick)\b/, () => `Pick up at our location, or we deliver for a fee shown in your quote${(r.airports ?? []).length ? `, including ${(r.airports ?? []).map((a) => a.name).join(' and ')}` : ''}.`]
   ];
   const hits = topics.filter(([, re]) => re.test(t));
-  if (hits.length !== 1) return null;
-  return { topic: hits[0]![0], reply: hits[0]![2]() };
+  // one topic, or two asked together ("how much is a deposit and can I rent at 17"): each answered from the facts
+  if (hits.length < 1 || hits.length > 2) return null;
+  return { topic: hits.map((h) => h[0]).join('+'), reply: hits.map((h) => h[2]()).join(' ') };
 }
 
 /** The question the assistant adds to its first answer when we have no phone or email yet (0370). */
@@ -138,13 +157,14 @@ export function withContactAsk(reply: string, input: Pick<AgentInput, 'email' | 
 }
 
 export const SYSTEM = `You are the CarmaCars assistant in the live chat of carmacars.ca, a car rental company in Toronto.
-Answer in plain, friendly, short sentences (at most 4 sentences). Never use long dashes. Write the brand as CarmaCars.
-Use only the FACTS and the TOOL RESULTS. Never invent a price, a fee, a date, a car or a policy. Never compute a price yourself: for a price or availability on dates, call the tool "quote" (one car) or "search_cars" (which cars are free), then copy the amounts exactly as the tool result gives them.
-Never offer a discount, a promo code or a price change. Never promise a car is held, booked or confirmed: only a paid booking is booked. Never give legal or insurance advice and never say the words insurance or coverage; never name any provider. The optional protection is called the Protection Plan.
-Hand over to a person (action "handoff") for complaints, damage, accidents, breakdowns, payments, refunds, insurance or legal questions, anything you are not sure about, or when the visitor asks for a person.
-To start a booking request for the visitor, collect their full name, email and phone, the car and the dates, then call "start_request". Tell them a team member will send the offer by email.
-Dates must be YYYY-MM-DD and times HH:MM (24 hours, default 10:00). Use today's date from the FACTS for words like tomorrow or this weekend.
-Answer with one JSON object: {"action": "reply" | "search_cars" | "quote" | "start_request" | "handoff", "reply": "text for the visitor (for reply and handoff)", and the tool's fields: car (the slug), pickup_date, return_date, pickup_time, return_time, seats, class, name, email, phone, note, reason}.`;
+Follow these steps in order for every visitor message.
+STEP 1. Read the visitor's last message. If it is about a complaint, damage, an accident, a breakdown, a payment, a refund, insurance, a legal question, or the visitor asks for a person, or you are not sure: answer {"action": "handoff", "reason": "<why>", "reply": "<one short sentence: a team member will help>"} and stop.
+STEP 2. If the visitor asks a price or if a car is free on dates and the TOOL RESULTS do not have it yet: for one car answer {"action": "quote", "car": "<slug from FACTS>", "pickup_date": "YYYY-MM-DD", "return_date": "YYYY-MM-DD"}; to find which cars are free answer {"action": "search_cars", "pickup_date": "YYYY-MM-DD", "return_date": "YYYY-MM-DD"}. Stop and wait for the TOOL RESULTS.
+STEP 3. If the visitor wants to book and gave their full name, email, phone, the car and the dates: answer {"action": "start_request", "car": "<slug>", "pickup_date": "...", "return_date": "...", "name": "...", "email": "...", "phone": "..."}. If something is missing, ask for it with a "reply". The reply after a request must say it is a request, not a booking, that the price is an estimate that may go up or down, and that a salesperson will contact them and send an offer.
+STEP 4. Otherwise answer {"action": "reply", "reply": "<your answer>"} using only the FACTS and the TOOL RESULTS.
+RULES for every reply: at most 4 short, friendly sentences. Never use long dashes. Write the brand as CarmaCars. Never invent a price, a fee, a date, a car or a policy. Never compute a price: copy the amounts exactly from the TOOL RESULTS. Never offer a discount, a promo code or a price change. Never promise a car is held, booked or confirmed: only a paid booking is booked. Any price you give is an estimate, not final: say the final price comes in the offer and may be higher or lower. Never say the words insurance or coverage and never name any provider; the optional protection is called the Protection Plan. Never write an email address or a phone number.
+Dates are YYYY-MM-DD and times HH:MM (24 hours, default 10:00). Use today's date from the FACTS for words like tomorrow or this weekend.
+Answer with ONE JSON object only, nothing before or after it: {"action": "reply" | "search_cars" | "quote" | "start_request" | "handoff", "reply": "...", and the fields of that action: car, pickup_date, return_date, pickup_time, return_time, seats, class, name, email, phone, note, reason}.`;
 
 function transcript(history: Turn[]): string {
   return history.slice(-12).map((t) => `${t.sender === 'visitor' ? 'Visitor' : t.sender === 'staff' ? 'Staff' : 'Assistant'}: ${t.body.replace(/\s+/g, ' ').slice(0, 600)}`).join('\n');
@@ -185,7 +205,7 @@ export function replyContext(f: ChatFacts, toolValues: unknown[], history: Turn[
 }
 
 function quoteWords(car: FleetCar, q: QuoteResult, from: string, to: string): string {
-  return `The ${car.name} from ${from} to ${to}: ${q.billable_days} days, ${money(q.total_cents ?? 0)} in total with HST, Deposit ${money(q.deposit_cents ?? 0)}${q.km_allowance_total ? `, ${q.km_allowance_total} km included` : ''}. Want me to start a booking request? I need your full name, email and phone.`;
+  return `The ${car.name} from ${from} to ${to}: ${q.billable_days} days, ${money(q.total_cents ?? 0)} in total with HST, Deposit ${money(q.deposit_cents ?? 0)}${q.km_allowance_total ? `, ${q.km_allowance_total} km included` : ''}. This is an estimate, not a final price: it may go up or down in the offer a salesperson sends you. Want me to start a booking request (it is not a booking)? I need your full name, email and phone.`;
 }
 
 export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<AgentResult> {
@@ -193,6 +213,7 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
   const why = escalationFor(input.text);
   if (why) return { ok: true, neurons: 0, handoff: { reason: ESCALATION_WORDS[why], escalation: why }, meta };
 
+  if (deps.plan && needsPerson(input.text)) return { ok: true, neurons: 0, handoff: { reason: 'a question the rules do not cover', retry: true }, meta };
   const f = deps.facts;
   // a common question: answered from the facts, no model call
   const faq = faqReply(f, input.text);
@@ -215,14 +236,16 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
   const recent = [input.text, ...input.history.slice(-6).map((t) => t.body)].join(' ');
   const base = `FACTS:\n${factsText(f, { car: input.car, text: recent })}\n\nThe visitor is on: ${input.page ?? 'the site'}${input.car ? ` (car ${input.car})` : ''}.${known ? ` Known: ${known}.` : ''}\n\nCONVERSATION:\n${transcript(history)}`;
 
+  const tools: Parameters<NonNullable<AgentDeps['plan']>>[2] = {};
   for (let i = 0; i < 3; i++) {
     const prompt = `${base}${notes.length ? `\n\nTOOL RESULTS:\n${notes.join('\n')}` : ''}\n\nNext step (one JSON object):`;
-    const r = await deps.model(SYSTEM, prompt);
+    const r = deps.plan ? { ok: true as const, data: deps.plan(f, input, tools), usage: { inputTokens: 0, outputTokens: 0, neurons: 0 }, model: 'rules' }
+      : deps.model ? await deps.model(SYSTEM, prompt) : { ok: false as const, reason: 'no_model', message: 'no planner' };
     neurons += r.usage?.neurons ?? 0;
     if (!r.ok) return { ok: false, neurons, model, error: `${r.reason}: ${r.message}`, handoff: { reason: 'the assistant is not available' }, meta };
     model = r.model;
     const s = r.data;
-    if (s.action === 'handoff') return { ok: true, neurons, model, handoff: { reason: (s.reason || 'the assistant handed over').slice(0, 200) }, meta };
+    if (s.action === 'handoff') return { ok: true, neurons, model, handoff: { reason: (s.reason || 'the assistant handed over').slice(0, 200), ...(s.retry ? { retry: true } : {}) }, meta };
     if (s.action === 'quote') {
       const car = carBy(f, s.car ?? input.car ?? undefined);
       const from = s.pickup_date ?? '', to = s.return_date ?? '';
@@ -232,8 +255,9 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
       meta.tools.push({ name: 'quote', args: { car: car.slug, from, to, tf, tt }, ok: q.available });
       meta.car = car.slug;
       toolValues.push(q);
-      if (!q.available) { notes.push(`quote ${car.slug} ${from} ${tf} to ${to} ${tt}: NOT available. ${(q.problems ?? []).map((p) => p.message).join(' ')}`); continue; }
+      if (!q.available) { const why = (q.problems ?? []).map((p) => p.message).join(' '); notes.push(`quote ${car.slug} ${from} ${tf} to ${to} ${tt}: NOT available. ${why}`); tools.quoteFailed = { car, message: why }; continue; }
       lastQuote = { car, q, from, to };
+      tools.quote = lastQuote;
       meta.quote_total_cents = q.total_cents;
       notes.push(`quote ${car.slug} ${from} ${tf} to ${to} ${tt}: available, ${q.billable_days} days. ${(q.lines ?? []).map((l) => `${l.label} ${money(l.amount_cents)}`).join('; ')}. HST ${money(q.hst_cents ?? 0)}. Total ${money(q.total_cents ?? 0)}. Deposit ${money(q.deposit_cents ?? 0)}.${q.km_allowance_total ? ` ${q.km_allowance_total} km included.` : ''}`);
       continue;
@@ -248,6 +272,7 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
       const rows = await deps.search(deps.instant(from, tf), deps.instant(to, tt), filters);
       meta.tools.push({ name: 'search_cars', args: { from, to, ...filters }, ok: true });
       toolValues.push(rows);
+      tools.rows = { rows, from, to };
       notes.push(rows.length ? `search_cars ${from} to ${to}: ${rows.slice(0, 6).map((x) => `${x.slug} (${x.vehicle_year} ${x.make} ${x.model}, ${x.seats} seats): ${money(x.total_cents)} total with HST for ${x.billable_days} days, Deposit ${money(x.deposit_cents)}`).join('; ')}${rows.length > 6 ? `; and ${rows.length - 6} more` : ''}.`
                               : `search_cars ${from} to ${to}: no car is free on those dates.`);
       continue;
@@ -258,7 +283,7 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
         car: car?.slug, pickup: s.pickup_date, return: s.return_date, note: s.note, quote_total_cents: lastQuote?.q.total_cents });
       meta.tools.push({ name: 'start_request', args: { car: car?.slug, pickup: s.pickup_date, return: s.return_date }, ok: res.ok });
       if (!res.ok) { notes.push(`start_request: missing ${res.missing ?? 'details'}. Ask the visitor for it.`); continue; }
-      return { ok: true, neurons, model, meta, reply: tidy(`Thanks${s.name ? `, ${s.name.split(' ')[0]}` : ''}. Your request is with our team (reference ${res.reference}). A team member will check it and email you an offer. Nothing is booked until you approve the offer, sign and pay.`) };
+      return { ok: true, neurons, model, meta, reply: tidy(`Thanks${s.name ? `, ${s.name.split(' ')[0]}` : ''}. Your request is with our team (reference ${res.reference}). It is a request, not a booking, and the price is an estimate that may go up or down. A salesperson will contact you and send an offer. Nothing is booked until you accept the offer, sign and pay.`) };
     }
     // a reply: it must pass the rules, or it is replaced
     const ctx = replyContext(f, toolValues, input.history);
@@ -272,8 +297,8 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
       const cents = [...centsIn(toolValues)];
       return { ok: true, neurons, model, reply: quoteWords(lastQuote.car, lastQuote.q, lastQuote.from, lastQuote.to), meta: { ...meta, ...(cents.length ? { cents } : {}) } };
     }
-    return { ok: true, neurons, model, meta, handoff: { reason: `the assistant could not answer safely (${c.reason})` } };
+    return { ok: true, neurons, model, meta, handoff: { reason: `the assistant could not answer safely (${c.reason})`, retry: true } };
   }
   if (lastQuote) return { ok: true, neurons, model, meta, reply: quoteWords(lastQuote.car, lastQuote.q, lastQuote.from, lastQuote.to) };
-  return { ok: true, neurons, model, meta, handoff: { reason: 'the assistant needed too many steps' } };
+  return { ok: true, neurons, model, meta, handoff: { reason: 'the assistant needed too many steps', retry: true } };
 }

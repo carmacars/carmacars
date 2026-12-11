@@ -1,4 +1,6 @@
 import type { CSSProperties } from 'react';
+import Link from '@/components/Link';
+import './booking-summary.css';
 import { money } from '@/lib/format';
 import { when } from '@/features/agreement/model';
 
@@ -16,7 +18,10 @@ export const stepOf = (status: string) => STEPS.findIndex(([s]) => s === status)
 
 const BILL: Record<string, string> = { renter: 'The renter', insurer: 'The insurer', split: 'Renter and insurer' };
 
-export function BookingSummary({ status, pickupAt, returnAt, days, totalCents, billTo }: { status: string; pickupAt: string; returnAt: string; days: number; totalCents: number; billTo: string }) {
+/** REQ-818: shown to every role at the top of the booking page, with the car, the renter and the places; the
+ *  total only where the viewer sees money (totalCents null hides it). */
+export function BookingSummary({ status, pickupAt, returnAt, days, totalCents, billTo, car = null, renter = null, pickupPlace = null, returnPlace = null }: { status: string; pickupAt: string; returnAt: string; days: number; totalCents: number | null; billTo: string;
+  car?: { name: string; href: string | null } | null; renter?: string | null; pickupPlace?: string | null; returnPlace?: string | null }) {
   const at = stepOf(status);
   return (
     <section className="ad-bsum" aria-label="This booking at a glance" data-testid="booking-summary">
@@ -26,9 +31,12 @@ export function BookingSummary({ status, pickupAt, returnAt, days, totalCents, b
         </ol>
       )}
       <dl className="ad-bsum__facts">
-        <div className="ad-bsum__when"><dt>Pickup to return</dt><dd>{when(pickupAt)} <span className="ad-bsum__arrow" aria-hidden="true">&rarr;</span><span className="vh"> to </span> {when(returnAt)}</dd></div>
+        <div className="ad-bsum__when"><dt>Pickup to return</dt><dd>{when(pickupAt)} <span className="ad-bsum__arrow" aria-hidden="true">&rarr;</span><span className="vh"> to </span> {when(returnAt)}
+          {(pickupPlace || returnPlace) && <span className="ad-bsum__place small" data-testid="booking-summary-places">{pickupPlace === returnPlace ? pickupPlace : `${pickupPlace ?? ''} to ${returnPlace ?? ''}`}</span>}</dd></div>
+        {car && <div><dt>Car</dt><dd>{car.href ? <Link prefetch={false} className="link" href={car.href}>{car.name}</Link> : car.name}</dd></div>}
+        {renter && <div><dt>Renter</dt><dd>{renter}</dd></div>}
         <div><dt>Days</dt><dd>{days}</dd></div>
-        <div><dt>Total at booking</dt><dd>{money(Number(totalCents), { cents: true })}</dd></div>
+        {totalCents !== null && <div><dt>Total at booking</dt><dd>{money(Number(totalCents), { cents: true })}</dd></div>}
         <div><dt>Bill to</dt><dd>{BILL[billTo] ?? billTo.replace(/_/g, ' ')}</dd></div>
       </dl>
     </section>

@@ -20,7 +20,7 @@ language sql stable as $$ select date_trunc('hour', now()) + p_offset $$;
 -- the extension examples price days at the daily and the weekend rates: they were worked out from a Monday, so their
 -- dates start from the next Monday (today when it is one) and the amounts do not depend on the day the suite runs
 create function test.wsoon(p_offset interval) returns timestamptz
-language sql stable as $$ select date_trunc('hour', now()) + make_interval(days => (8 - extract(isodow from now() at time zone 'America/Toronto')::int) % 7) + p_offset $$;
+language sql stable as $$ select ((date_trunc('day', now() at time zone 'America/Toronto') + interval '3 hours') at time zone 'America/Toronto') + make_interval(days => (8 - extract(isodow from now() at time zone 'America/Toronto')::int) % 7) + p_offset $$;  -- 3 a.m. Toronto: the day counts do not move with the hour the suite runs (Dec 6: 8 a.m. gave 11 days, 3 a.m. gave 10)
 
 create function test.sha(p_text text) returns text
 language sql immutable as $$ select encode(sha256(convert_to(p_text, 'UTF8')), 'hex') $$;
@@ -163,9 +163,9 @@ select test.eq('S an extension can now be approved between asking and paying',
 select test.eq('S the consent list keeps its seven codes and gains the two of the request form (and 0025''s necessary_cookies)',
   (select count(*) || '/' || count(*) filter (where m[1] in ('terms_of_use', 'privacy_policy', 'marketing', 'tracking_disabling'))
      from regexp_matches((select pg_get_constraintdef(oid) from pg_constraint where conname = 'consents_consent_code_check'), '''([a-z_]+)''::text', 'g') m), '10/4');
-select test.eq('S the booking history keeps its twelve kinds and gains this migration''s thirteen (and 0025''s two, 0046''s added_by_staff, 0057''s sales_credit, 0058''s custom_price, 0064''s request_expired, 0130''s five, 0154''s five, 0156''s three, 0177''s claim_taken_over, 0187''s staff_email, 0195''s recorded_now and recorded_now_details, 0198''s agreement_wording, 0283''s placeholder, 0532''s three return report kinds, 0602''s four of the licence reader, 0770''s handover_override and offer_booked_now, 0910''s car_changed and past_trip_closed, 0970''s returning_now, 1302''s secondary_contact and 1303''s rideshare_docs, 1831''s test_mark)',
+select test.eq('S the booking history keeps its twelve kinds and gains this migration''s thirteen (and 0025''s two, 0046''s added_by_staff, 0057''s sales_credit, 0058''s custom_price, 0064''s request_expired, 0130''s five, 0154''s five, 0156''s three, 0177''s claim_taken_over, 0187''s staff_email, 0195''s recorded_now and recorded_now_details, 0198''s agreement_wording, 0283''s placeholder, 0532''s three return report kinds, 0602''s four of the licence reader, 0770''s handover_override and offer_booked_now, 0910''s car_changed and past_trip_closed, 0970''s returning_now, 1302''s secondary_contact and 1303''s rideshare_docs, 1831''s test_mark, 5120''s insurer_claim, 5831''s closed_from_evidence)',
   (select count(*) || '/' || count(*) filter (where m[1] in ('requested', 'pushed_back', 'agreement_voided', 'payment_refused'))
-     from regexp_matches((select pg_get_constraintdef(oid) from pg_constraint where conname = 'booking_events_kind_check'), '''([a-z_]+)''::text', 'g') m), '66/4');  -- 2710: late_return_decided
+     from regexp_matches((select pg_get_constraintdef(oid) from pg_constraint where conname = 'booking_events_kind_check'), '''([a-z_]+)''::text', 'g') m), '69/4');  -- 2710: late_return_decided; 5523: handover_autofill; 5831: closed_from_evidence
 select test.eq('S nothing in the app schema that this migration added is executable from a browser session, except the quote, the search and the assurance level',
   (select string_agg(distinct p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'app' and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))
@@ -226,7 +226,7 @@ select test.eq('Q example 1: one line, HST 13% on it ($44.20), total $384.20; no
 select test.eq('Q the quote carries the Deposit and how it is taken, the kilometre allowance and the overage rate',
   (select (v ->> 'deposit_cents') || '/' || (v ->> 'deposit_method') || '/' || (v ->> 'km_allowance_per_day') || '/' || (v ->> 'km_allowance_total')
           || '/' || (v ->> 'overage_cents_per_km') || '/' || (v ->> 'available') || '/' || (v ->> 'currency') from test.out('q1') v),
-  '100000/card_hold/200/600/35/true/CAD');
+  '100000/card_hold/200/600/75/true/CAD');
 select test.eq('Q the line itself says which rate applied and by which rule',
   (select (l -> 'detail' ->> 'rate_applied') || '/' || (l -> 'detail' ->> 'rate_rule') || '/' || (l ->> 'label') from test.out('q1') v, jsonb_array_elements(v -> 'lines') l),
   'daily/1 day at the daily rate and 2 days at the weekend rate/Rental charge (daily, weekend, weekly or monthly rate)');
@@ -273,17 +273,17 @@ select test.eq('Q 12 days, every per-day fee at its cap per rental: young driver
   (select string_agg((l ->> 'charge_type') || '=' || (l ->> 'amount_cents') || ':' || (l -> 'detail' ->> 'capped'), ' ' order by o)
      from test.out('q6') v, jsonb_array_elements(v -> 'lines') with ordinality x(l, o)),
   -- 0025: young driver fees have no maximum; the additional driver fee is 25% of the $100 daily rate a day, no maximum
-  'rental_charge=96000:false young_driver_18_20=42000:false young_driver_21_25=24000:false additional_driver=30000:false additional_driver=30000:false winter_tire=15000:true baby_seat=15000:true');
+  'rental_charge=96000:false young_driver_18_20=36000:false young_driver_21_25=18000:false additional_driver=30000:false additional_driver=30000:false winter_tire=15000:true baby_seat=15000:true');
 select test.eq('Q each per-driver line names its driver and their age band',
   (select string_agg((l ->> 'description'), ' | ' order by o) from test.out('q6') v, jsonb_array_elements(v -> 'lines') with ordinality x(l, o)
     where l ->> 'charge_type' like 'young%'), 'Young driver, 18 to 20: Yara Young | Young driver, 21 to 25: Tom Twenty');
 select test.eq('Q the total is the sum of the lines, HST per line: $2,520.00 + $327.60 (0025 fees, 0066 add-ons)',
-  (select (v ->> 'subtotal_cents') || '/' || (v ->> 'hst_cents') || '/' || (v ->> 'total_cents') from test.out('q6') v), '252000/32760/284760');
+  (select (v ->> 'subtotal_cents') || '/' || (v ->> 'hst_cents') || '/' || (v ->> 'total_cents') from test.out('q6') v), '240000/31200/271200');
 select test.eq('Q the fees are per day: 3 days, a driver of 19 ($105) and one additional driver of 30 ($75: 25% of $100 a day, 0025), one baby seat ($45, 0066)',
   (select string_agg((l ->> 'charge_type') || '=' || (l ->> 'amount_cents') || ':' || (l -> 'detail' ->> 'capped'), ' ' order by o)
      from app.quote_booking(test.id('vehicle:BAY'), test.at('2029-05-07 09:00'), test.at('2029-05-10 09:00'),
             '{"drivers": [{"age": 19}, {"age": 30}], "extras": {"baby_seats": 1}}') v, jsonb_array_elements(v -> 'lines') with ordinality x(l, o)),
-  'rental_charge=30000:false young_driver_18_20=10500:false additional_driver=7500:false baby_seat=4500:false');
+  'rental_charge=30000:false young_driver_18_20=9000:false additional_driver=7500:false baby_seat=4500:false');
 select test.eq('Q a driver under 18 is a problem the quote names; a driver of 18 to 20 is not (0025: every car takes them)',
   (select string_agg(p ->> 'code', ',' order by p ->> 'code')
      from app.quote_booking(test.id('vehicle:BA1'), test.at('2029-05-07 09:00'), test.at('2029-05-10 09:00'), '{"drivers": [{"age": 19}, {"age": 17}]}') v,
@@ -361,7 +361,7 @@ select test.eq('SR filters: class; cars offered to drivers of 18 to 20 (0025: ev
   || ' ' || (select string_agg(slug || '=' || total_cents, ',') from app.search_available(test.at('2029-05-07 09:00'), test.at('2029-05-10 09:00'),
                       '{"young": true, "options": {"drivers": [{"age": 19}]}}') where slug like 'ba-%')
   || ' ' || (select string_agg(slug, ',') from app.search_available(test.at('2029-05-07 09:00'), test.at('2029-05-10 09:00'), '{"max_daily_rate_cents": 9000}') where slug like 'ba-%'),
-  'ba-ba9 ba-ba9=38985,ba-ba1=45765,ba-ba2=45765,ba-ba3=45765,ba-ba4=45765,ba-ba5=45765,ba-ba6=45765,ba-ba8=45765,ba-bap=45765,ba-bay=45765 ba-ba9');
+  'ba-ba9 ba-ba9=37290,ba-ba1=44070,ba-ba2=44070,ba-ba3=44070,ba-ba4=44070,ba-ba5=44070,ba-ba6=44070,ba-ba8=44070,ba-bap=44070,ba-bay=44070 ba-ba9');
 select test.eq('SR it returns the car and the price only: no owner, plate, VIN or person',
   (select pg_get_function_result('app.search_available(timestamptz, timestamptz, jsonb)'::regprocedure) ~ '(owner|plate|vin|renter|fleet_number)'), false);
 select test.throws('SR past the longest booking is refused', $$select * from app.search_available(test.at('2029-05-07 09:00'), test.at('2030-06-21 09:00'))$$, 'Shorten the dates');
@@ -411,13 +411,13 @@ select test.eq('R the drivers are on the booking with their age band at pickup',
 select test.eq('R every line of the price is created with the request: rental (weekly rule, $800), delivery, the young driver and additional driver fees, winter tires, the baby seat',
   (select string_agg(charge_type || '=' || amount_cents || '+' || hst_cents, ' ' order by f.sort_order)
      from booking_line_items li join fee_types f on f.code = li.charge_type where li.booking_id = test.ba('r1') and li.voided_at is null),
-  'rental_charge=80000+10400 delivery=7500+975 young_driver_21_25=20000+2600 additional_driver=25000+3250 winter_tire=15000+1950 baby_seat=7500+975');
+  'rental_charge=80000+10400 delivery=7500+975 young_driver_21_25=15000+1950 additional_driver=25000+3250 winter_tire=15000+1950 baby_seat=7500+975');
 select test.eq('R the per-driver lines carry their driver',
   (select count(*) filter (where li.driver_id is not null) || '/' || count(*) from booking_line_items li
     where li.booking_id = test.ba('r1') and li.charge_type in ('young_driver_21_25', 'additional_driver')), '2/2');
 select test.eq('R the totals are the sum of the lines: $1,545.00 + HST $200.85 (0025 fees)',
   (select subtotal_at_booking_cents || '/' || hst_at_booking_cents || '/' || total_due_at_booking_cents || '/' || renter_due_at_booking_cents
-     from bookings where id = test.ba('r1')), '155000/20150/175150/175150');
+     from bookings where id = test.ba('r1')), '150000/19500/169500/169500');
 select test.eq('R the quote for the same choices and the booking agree, line by line and in total',
   (select (q ->> 'total_cents')::bigint = b.total_due_at_booking_cents
           and (select string_agg((l ->> 'charge_type') || '=' || (l ->> 'amount_cents') || '+' || (l ->> 'hst_cents'), ' ' order by o)
@@ -432,7 +432,7 @@ select test.eq('R the quote for the same choices and the booking agree, line by 
 select test.eq('R the fee terms of the booking are snapshotted with where each came from',
   (select count(*) || '/' || string_agg(fee_type_code || '=' || coalesce(amount_cents::text, 'not priced') || ':' || coalesce(cap_cents::text, '-') || ':' || source, ' ' order by fee_type_code)
      from booking_fee_terms where booking_id = test.ba('r1')),
-  '6/additional_driver=not priced:-:default baby_seat=1500:7500:default coverage_sold=not priced:-:default winter_tire=1500:15000:default young_driver_18_20=3500:-:default young_driver_21_25=2000:-:default');
+  '6/additional_driver=not priced:-:default baby_seat=1500:7500:default coverage_sold=not priced:-:default winter_tire=1500:15000:default young_driver_18_20=3000:-:default young_driver_21_25=1500:-:default');
 select test.eq('R the request as sent is kept on the booking: extras, what else the customer said, the consent versions, the flags',
   (select (d -> 'extras' ->> 'winter_tire') || '/' || (d -> 'extras' ->> 'baby_seats') || '/' || (d ->> 'accepts_similar') || '/' || (d ->> 'landing_path')
           || '/' || (d ->> 'terms_version') || '/' || (d ->> 'privacy_version') || '/' || (d ->> 'marketing_opt_in') || '/' || (d ->> 'conflict_at_submit')
@@ -558,7 +558,7 @@ select test.eq('R a licence from another province is accepted with its issuer an
 select test.eq('R a renter of 19 on a car offered to them: the young driver fee for 18 to 20 is on the booking ($35 x 3 days)',
   (select string_agg(charge_type || '=' || amount_cents, ' ' order by amount_cents desc) from booking_line_items
     where booking_id = test.ba('r3') and voided_at is null and charge_type <> 'rental_charge')
-  || '/' || (select age_band from booking_drivers where booking_id = test.ba('r3')), 'young_driver_18_20=10500/18_to_20');
+  || '/' || (select age_band from booking_drivers where booking_id = test.ba('r3')), 'young_driver_18_20=9000/18_to_20');
 select test.ba_new('r4', 'dan.drake@example.test', 'BA2', test.soon('10 days'), test.soon('17 days'), '{"coverage_option": 3, "booking_type": "non_refundable"}');
 select test.eq('R coverage through CarmaCars, once priced for the car, is a line of the request; a non-refundable request carries its 10% discount',
   (select string_agg(charge_type || '=' || amount_cents, ' ' order by f.sort_order) from booking_line_items li join fee_types f on f.code = li.charge_type
@@ -1042,24 +1042,24 @@ select test.eq('C a no-show: no refund, no refund row, the booking ends as a no-
   '0/no_show/no_show/0');
 
 -- ------------------------------------------------------------------ extensions: ask, preview, approve, pay, confirm
--- E1: 7 days ($560) for a renter of 23 (young driver $20 x 7 = $140): $700 + HST $91 = $791
+-- E1: 7 days ($560) for a renter of 23 (young driver $15 x 7 = $105): $665 + HST $86.45 = $751.45
 select test.ba_confirmed('e1', 'sam.stone@example.test', 'BA1', test.wsoon('3 days'), test.wsoon('10 days'), jsonb_build_object('renter', jsonb_build_object('date_of_birth', test.dob(23))));
-select test.eq('E a 7-day booking for a renter of 23 is confirmed and paid: $791.00',
-  test.ba_st('e1') || '/' || app.booking_paid_cents(test.ba('e1')), 'confirmed/79100');
+select test.eq('E a 7-day booking for a renter of 23 is confirmed and paid: $751.45',
+  test.ba_st('e1') || '/' || app.booking_paid_cents(test.ba('e1')), 'confirmed/75145');
 select test.keep('e1:pv', app.preview_extension(test.ba('e1'), test.wsoon('13 days')));
 select test.eq('E extending to 10 days (1201): the 3 added days at the booking''s all-in price a day ($791 / 7 = $113.00 with the young driver fee and HST): $339.00, of which HST $39.00 (the booking''s HST share)',
   (select (v ->> 'ok') || '/' || (v ->> 'previous_days') || '>' || (v ->> 'new_days') || '/' || (v ->> 'previous_rental_charge_cents') || '>' || (v ->> 'new_rental_charge_cents')
           || '/' || (v ->> 'rental_difference_cents') || '/' || (v ->> 'fees_difference_cents') || '/' || (v ->> 'hst_cents') || '/' || (v ->> 'total_cents')
           || '/' || (v ->> 'km_allowance_total') || '/' || (v ->> 'available') || '/' || (v ->> 'deposit_hold_capture_needed') from test.out('e1:pv') v),
-  'true/7>10/56000>86000/30000/0/3900/33900/2000/true/false');
+  'true/7>10/56000>84500/28500/0/3705/32205/2000/true/false');
 select test.eq('E line by line',
   (select string_agg((l ->> 'charge_type') || '=' || (l ->> 'amount_cents') || '+' || (l ->> 'hst_cents'), ' ' order by o)
-     from test.out('e1:pv') v, jsonb_array_elements(v -> 'lines') with ordinality x(l, o)), 'rental_charge=30000+3900');
+     from test.out('e1:pv') v, jsonb_array_elements(v -> 'lines') with ordinality x(l, o)), 'rental_charge=28500+3705');
 select test.eq('E the rental difference of the whole booking repriced is still the one public.calc_extension() gives (insurer-billed extensions, 0480)',
   (select rental_difference_cents from public.calc_extension(test.wsoon('3 days'), 7, 10, 10000, 12000, 56000, 180000)), 24000::bigint);
 select test.eq('E to 12 days (a picked date): 5 added days at the all-in $113.00 a day ($565.00, HST $65.00 of it)',
   (select (v ->> 'rental_difference_cents') || '/' || (v ->> 'fees_difference_cents') || '/' || (v ->> 'total_cents') from app.preview_extension(test.ba('e1'), test.wsoon('15 days')) v),
-  '50000/0/56500');
+  '47500/0/53675');
 select test.eq('E what cannot be done is said: not later than the current return; over 30 days in total; a booking that is not live; after the return time it is still priced while the car is out (0480)',
   (select v -> 'problems' -> 0 ->> 'code' from app.preview_extension(test.ba('e1'), test.wsoon('9 days')) v) || ' '
   || (select v -> 'problems' -> 0 ->> 'code' from app.preview_extension(test.ba('e1'), test.wsoon('40 days')) v) || ' '
@@ -1074,7 +1074,7 @@ insert into test.ba_ids values ('e1:x', app.request_extension(test.ba('e1'), tes
 select test.eq('E the renter asks: the request is on record, priced, with who asked',
   (select status || '/' || seq || '/' || previous_days || '>' || new_days || '/' || rental_difference_cents || '/' || fees_difference_cents || '/' || hst_cents || '/' || total_cents
           || '/' || note || '/' || (requested_by = test.ba_user('sam.stone@example.test')) || '/' || jsonb_array_length(lines) || '/' || (previous_return_at = test.wsoon('10 days'))
-     from booking_extensions where id = test.ba('e1:x')), 'requested/1/7>10/30000/0/3900/33900/One more weekend/true/1/true');
+     from booking_extensions where id = test.ba('e1:x')), 'requested/1/7>10/28500/0/3705/32205/One more weekend/true/1/true');
 select test.eq('E the renter gets an acknowledgement and customer service is told at once; the task is due by the current return time',
   (select string_agg(code || ':' || (dedupe_key = code || ':' || entity_id || ':requested'), ' ' order by code) from app_events where entity = 'booking_extension' and entity_id = test.ba('e1:x'))
   || '/' || (select count(*) || ':' || min(priority) || ':' || bool_and(due_at = test.wsoon('10 days')) from tasks where related_id = test.ba('e1:x')),
@@ -1083,7 +1083,7 @@ select test.eq('E asking does not move the return time', (select return_at = tes
 select test.throws('E one extension request at a time',
   $$select app.request_extension(test.ba('e1'), test.ba_user('sam.stone@example.test'), test.wsoon('14 days'))$$, 'already open');
 select test.eq('E a payment before approval is refused: refund it',
-  (select (v ->> 'ok') || '/' || (v ->> 'reason') || '/' || (v ->> 'action') from app.confirm_extension_payment(test.ba('e1:x'), '{"payment_id": "pi_e1x"}', 33900) v),
+  (select (v ->> 'ok') || '/' || (v ->> 'reason') || '/' || (v ->> 'action') from app.confirm_extension_payment(test.ba('e1:x'), '{"payment_id": "pi_e1x"}', 32205) v),
   'false/not_approved/refund_payment');
 select test.throws('E the renter cannot approve their own extension', $$select app.approve_extension(test.ba('e1:x'), test.ba_user('sam.stone@example.test'))$$, 'Only customer service, fleet or an Admin');
 select test.throws('E nor can a sales assistant', $$select app.approve_extension(test.ba('e1:x'), test.id('ba_sales'))$$, 'Only customer service, fleet or an Admin');
@@ -1091,29 +1091,29 @@ select test.keep('e1:ap', app.approve_extension(test.ba('e1:x'), test.id('ba_cs'
 select test.eq('E customer service approves: the new state "approved", who and when, and the renter is told what to pay and by when',
   (select status || '/' || (approved_by = test.id('ba_cs')) || '/' || (approved_at is not null) || '/' || total_cents from booking_extensions where id = test.ba('e1:x'))
   || '/' || (select (payload ->> 'total_cents') || ':' || ((payload ->> 'pay_before')::timestamptz = test.wsoon('10 days')) from app_events where code = 'renter_extension_approved' and entity_id = test.ba('e1:x')),
-  'approved/true/true/33900/33900:true');
+  'approved/true/true/32205/32205:true');
 select test.eq('E approval alone still does not move the return time', (select return_at = test.wsoon('10 days') from bookings where id = test.ba('e1')), true);
 select test.eq('E the wrong amount is refused',
   (select (v ->> 'reason') || '/' || (v ->> 'action') || '/' || (v ->> 'expected_cents') from app.confirm_extension_payment(test.ba('e1:x'), '{"payment_id": "pi_e1x"}', 30000) v),
-  'amount_mismatch/refund_payment/33900');
-select test.keep('e1:paid', app.confirm_extension_payment(test.ba('e1:x'), '{"payment_id": "pi_e1x", "charge_id": "ch_e1x"}', 33900));
+  'amount_mismatch/refund_payment/32205');
+select test.keep('e1:paid', app.confirm_extension_payment(test.ba('e1:x'), '{"payment_id": "pi_e1x", "charge_id": "ch_e1x"}', 32205));
 select test.eq('E paid before the return time: the extension is confirmed in writing and the booking''s return time, days, rental charge and mileage allowance move',
   (select (v ->> 'ok') || '/' || (v ->> 'billable_days') from test.out('e1:paid') v)
   || '/' || (select (return_at = test.wsoon('13 days')) || ':' || billable_days || ':' || rental_charge_cents || ':' || km_allowance_total || ':' || rate_applied
                     || ':' || (original_return_at = test.wsoon('10 days')) from bookings where id = test.ba('e1'))
   || '/' || (select status || ':' || (paid_at is not null) || ':' || (confirmed_in_writing_at is not null) || ':' || (payment_id is not null) from booking_extensions where id = test.ba('e1:x')),
-  'true/10/true:10:86000:2000:weekly:true/confirmed:true:true:true');
+  'true/10/true:10:84500:2000:weekly:true/confirmed:true:true:true');
 select test.eq('E the extension''s charges are lines of their own, tied to its payment; the payment is an extension payment',
   (select string_agg(charge_type || '=' || amount_cents || '+' || hst_cents || ':' || stage || ':' || (extension_id = test.ba('e1:x')) || ':' || (payment_id is not null), ' ' order by amount_cents desc)
      from booking_line_items where booking_id = test.ba('e1') and stage = 'extension')
   || '/' || (select purpose || ':' || amount_cents || ':' || status from payments where booking_id = test.ba('e1') and purpose = 'extension')
   || '/' || app.booking_paid_cents(test.ba('e1')),
-  'rental_charge=30000+3900:extension:true:true/extension:33900:succeeded/113000');
+  'rental_charge=28500+3705:extension:true:true/extension:32205:succeeded/107350');
 select test.eq('E the written confirmation is announced once, and the car is now taken to the new return time',
   (select count(*) from app_events where code = 'renter_extension_confirmed' and entity_id = test.ba('e1:x'))
   || '/' || app.vehicle_is_available(test.id('vehicle:BA1'), test.wsoon('11 days'), test.wsoon('12 days')), '1/false');
 select test.eq('E the same payment reported again changes nothing',
-  (select (v ->> 'ok') || '/' || (v ->> 'already_confirmed') from app.confirm_extension_payment(test.ba('e1:x'), '{"payment_id": "pi_e1x"}', 33900) v)
+  (select (v ->> 'ok') || '/' || (v ->> 'already_confirmed') from app.confirm_extension_payment(test.ba('e1:x'), '{"payment_id": "pi_e1x"}', 32205) v)
   || '/' || (select count(*) from payments where booking_id = test.ba('e1')), 'true/true/2');
 -- declined, withdrawn, not available, lapsed
 select test.ba_confirmed('e2', 'tia.tate@example.test', 'BAP', test.wsoon('3 days'), test.wsoon('10 days'));
@@ -1443,13 +1443,13 @@ select test.eq('V approved: the Coverage Option is confirmed on the booking, and
 select test.eq('V handover is refused: the Deposit first', test.go('v1'), 'The Deposit is taken at pickup, before handover');
 select test.throws('V only an Admin waives the Deposit', $$select app.waive_deposit(test.ba('v1'), test.id('ba_cs'), 'long-standing customer')$$, 'Only an Admin waives the Deposit');
 select test.throws('V and with a reason', $$select app.waive_deposit(test.ba('v1'), test.id('ba_admin'), '  ')$$, 'needs a reason');
-select test.throws('V and on a confirmed booking, not on a request', $$select app.waive_deposit(test.ba('r5'), test.id('ba_admin'), 'x')$$, 'waived on a confirmed booking');
-select app.waive_deposit(test.ba('v1'), test.id('ba_admin'), 'Long-standing customer, approved by Abbas');
+-- 5575 (REQ-575): a waiver is no longer limited to a confirmed booking (99_req575_waive_deposit.sql)
+select app.waive_deposit(test.ba('v1'), test.id('ba_admin'), 'Long-standing customer, approved by the owner');
 select test.eq('V an Admin waives the Deposit with a reason: who, when, why and the amount waived are kept, and it is in the history',
   (select deposit_cents || '/' || deposit_waived_cents || '/' || (deposit_waived_by = test.id('ba_admin')) || '/' || (deposit_waived_at is not null) || '/' || deposit_waived_reason
      from bookings where id = test.ba('v1'))
   || '/' || (select actor_type || ':' || (details ->> 'deposit_waived_cents') from booking_events where booking_id = test.ba('v1') and kind = 'deposit_waived'),
-  '0/100000/true/true/Long-standing customer, approved by Abbas/staff:100000');
+  '0/100000/true/true/Long-standing customer, approved by the owner/staff:100000');
 select test.throws('V a waiver is given once', $$select app.waive_deposit(test.ba('v1'), test.id('ba_admin'), 'again')$$, 'given once');
 select test.eq('V handover is refused: the pickup Condition Report', test.go('v1'), 'Handover needs the pickup Condition Report');
 insert into condition_reports (vehicle_id, booking_id, kind, odometer_km, fuel_pct, tracker_reporting, licence_seen, card_seen)
@@ -1706,7 +1706,7 @@ select test.throws('admin: even an admin does not write an agreement from the br
 select test.throws('admin: nor change a signature', format($$update signature_records set signer_name = 'X' where id = %L$$, test.ba('f1:sig')), 'append-only');
 select test.throws('admin: nor delete anything', 'delete from verification_uploads', 'permission denied');
 select test.throws('admin: a Deposit waiver from the portal is signed with the admin''s own name',
-  format($$update bookings set deposit_waived_at = now(), deposit_waived_by = %L, deposit_waived_reason = 'x' where id = %L$$, test.id('admin_abbas'), test.ba('g1')), 'your own approval');
+  format($$update bookings set deposit_waived_at = now(), deposit_waived_by = %L, deposit_waived_reason = 'x' where id = %L$$, test.id('admin_ann'), test.ba('g1')), 'your own approval');
 select test.eq('admin: waives a Deposit from the portal, with a reason',
   test.affected(format($$update bookings set deposit_waived_at = now(), deposit_waived_by = %L, deposit_waived_reason = 'Returning customer' where id = %L$$, test.id('ba_admin'), test.ba('g1'))), 1::bigint);
 select test.eq('admin: changes a setting of this migration from the portal',

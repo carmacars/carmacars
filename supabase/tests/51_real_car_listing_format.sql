@@ -57,19 +57,19 @@ select test.eq('the copy passes the listing rules (a short description is fine n
 create temp table rf_page as select public.car_page('2022-chevrolet-malibu-ls') p;
 grant all on rf_page to public;
 select test.eq('a real car, not an example', (select (p ->> 'is_sample')::boolean from rf_page), false);
-select test.eq('one Photos coming soon photo until its studio renders pass (3701)', (select jsonb_array_length(p -> 'photos') from rf_page), 1);
-select test.eq('the lead shot: the empty studio (no plate made here)', (select p -> 'photos' -> 0 ->> 'path' from rf_page), '/studio/coming-soon.jpg');
-select test.eq('the placeholder''s shot and size', (select string_agg((e ->> 'shot') || ':' || (e ->> 'width') || 'x' || (e ->> 'height'), ',') from rf_page, jsonb_array_elements(p -> 'photos') e),
-  'placeholder:1800x1200');
-select test.ok('marked as a sample and a placeholder', (select bool_and((e ->> 'sample')::boolean) and bool_and((e ->> 'placeholder')::boolean) and bool_and(e ->> 'alt' like '%: photos coming soon')
+select test.eq('eight studio stand-ins, as the sample cars have (REQ-001: every sample angle; 5064 / REQ-004: no live render, the car shows its own photos or the sample set as before release 50)', (select jsonb_array_length(p -> 'photos') from rf_page), 8);
+select test.eq('REQ-144 (5400): the side profile first: a black sedan with MALIBU behind it', (select p -> 'photos' -> 0 ->> 'path' from rf_page), '/sample-photos/studio/sedan/black/side/MALIBU.svg');
+select test.eq('the shots in the samples'' exact order and size (REQ-001)', (select string_agg((e ->> 'shot') || ':' || (e ->> 'width') || 'x' || (e ->> 'height'), ',') from rf_page, jsonb_array_elements(p -> 'photos') e),
+  'left:1800x1200,front_left:1800x1200,rear_left:1800x1200,front:1800x1200,rear:1800x1200,dashboard:1800x1200,front_seats:1800x1200,wheel:1800x1200');
+select test.ok('marked as representative', (select bool_and((e ->> 'sample')::boolean) and bool_and(e ->> 'alt' like 'Representative studio image of a black sedan like the 2022 Chevrolet Malibu%')
   from rf_page, jsonb_array_elements(p -> 'photos') e));
-select test.eq('the fleet card shows the placeholder', (app.public_listing_row(test.id('vehicle:RFM1')) -> 'cover' ->> 'path'), '/studio/coming-soon.jpg');
+select test.eq('REQ-144 (5400): the fleet card shows the side profile', (app.public_listing_row(test.id('vehicle:RFM1')) -> 'cover' ->> 'path'), '/sample-photos/studio/sedan/black/side/MALIBU.svg');
 select test.eq('no locked copy fields', (select p -> 'copy_locked' from rf_page), '[]'::jsonb);
 
 -- other bodies and colours
 insert into vehicles (id, owner_id, year, make, model, trim, colour, vin, plate, class, status, management_mode, onboarding_method, body_type)
 values (test.id('vehicle:RFM2'), test.id('owner:rfmt_own'), 2023, 'Honda', 'CR-V', 'EX-L', 'Lunar Silver Metallic', null, 'RFM2AA', 'suv', 'available', 'managed', 'transfer', 'Compact SUV');
-select test.eq('a compact SUV in silver, its own name', app.vehicle_studio_photos(test.id('vehicle:RFM2')) -> 0 ->> 'path', '/sample-photos/studio/suv/silver/lead/CR-V.svg');
+select test.eq('a compact SUV in silver, its own name', app.vehicle_studio_photos(test.id('vehicle:RFM2')) -> 0 ->> 'path', '/sample-photos/studio/suv/silver/side/CR-V.svg');
 
 -- ================================================================ 4. a second car of the same trim: the colour, then a short code
 insert into vehicles (id, owner_id, year, make, model, trim, colour, vin, plate, class, status, management_mode, onboarding_method, body_type)

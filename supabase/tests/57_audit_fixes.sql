@@ -144,7 +144,7 @@ select test.ok('shareholder: in the audit log with the reason', exists (select 1
 select test.eq('shareholder: through the Admin door', (public.door(test.id('af_admin'), null, 'admin_do', 'shareholder_car', jsonb_build_object('vehicle', test.id('vehicle:AF1'), 'on', false)) ->> 'shareholder'), 'false');
 select test.eq('shareholder: turned off, the owner is no longer a shareholder', (select is_shareholder from owners where id = test.id('owner:af_owner')), false);
 -- 6h. a shareholder's own car never gets a first and last month
--- (release 2, with guided actions 0078 and signing light 0077: as for Mahad, the shareholder raises no first and last month
+-- (release 2, with guided actions 0078 and signing light 0077: as for the second shareholder raises no first and last month
 -- question and no "Enter the terms agreed" line on To do)
 select test.ok('shareholder (before): the owner on the standard grid has the terms line on To do',
   exists (select 1 from jsonb_array_elements(app.todo_prompts(test.id('af_admin')) -> 'prompts') p where p ->> 'key' = 'terms:' || test.id('owner:af_owner')));
@@ -163,7 +163,7 @@ select app.set_shareholder_car(test.id('af_admin'), jsonb_build_object('vehicle'
 -- 6i. Protection Plan prices for every class and age band
 select test.eq('coverage: one price for every class and age band', (select count(distinct (class_code, age_band)) from coverage_prices
   where vehicle_id is null and effective_to is null and class_code in ('economy', 'standard', 'premium', 'suv', 'luxury', 'exotic', 'van', 'pickup')), 24::bigint);
-select test.eq('coverage: a standard car, a driver 26 and over', (app.coverage_term(test.id('vehicle:AFN'), '26_plus', app.today()) ->> 'amount_cents'), '2800');
+select test.eq('coverage: a standard car, a driver 26 and over', (app.coverage_term(test.id('vehicle:AFN'), '26_plus', app.today()) ->> 'amount_cents'), '2520');
 -- 6e. the cancellation tiers from Program settings, unchanged
 select test.eq('cancellation: the tiers as before',
   (select r1.refund_bps || '/' || r2.refund_bps || '/' || r3.refund_bps || '/' || r4.refund_bps

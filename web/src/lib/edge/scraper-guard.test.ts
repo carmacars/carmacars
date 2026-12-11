@@ -92,7 +92,7 @@ test('2350: US and Mexican term-and-place pages are out of market; Canadian plac
     '/car-rental/car-rental-near-me', '/car-rental/toronto', '/buy/ford/f-150-ca', '/buy/honda/civic', '/car-rental/suv-rental/yyz-airport', '/cars/bmw/x5/2021/xdrive40i/austin-tx',
     '/detailing/clear-bra/kingston-on', '/car-rental/suv-rental/st-louis-qc']) assert.equal(foreignPlacePage(p), false, p);
   const r = outOfMarket();
-  assert.equal(r.status, 404);
+  assert.equal(r.status, 410);
   assert.match(r.headers.get('cache-control') ?? '', /max-age=86400/);
   assert.equal(r.headers.get('x-robots-tag'), 'noindex');
   assert.ok(verifiedSearchEngine({ verifiedBotCategory: 'Search Engine Crawler' }));
@@ -134,7 +134,7 @@ test('2402: a vehicle page of a model year below the oldest one answers 404 at t
   assert.equal(oldModelYear('/cars/honda/civic/2004', 0), false, 'not known yet: never');
   assert.equal(vehiclePageYear('/t/car-detailing/honda/civic/2019/ex'), 2019);
   const r = oldYearGone();
-  assert.equal(r.status, 404);
+  assert.equal(r.status, 410);
   assert.equal(r.headers.get('x-robots-tag'), 'noindex');
 });
 test('2402: province, territory and country pages follow their region (the /car-rental hub links, every place tree)', () => {
@@ -147,4 +147,27 @@ test('2402: province, territory and country pages follow their region (the /car-
     assert.equal(offMarketPlace(p, ontario), false, p);
   assert.equal(offMarketPlace('/car-rental/quebec', ontario | (1 << CA_CODES.indexOf('qc'))), false, 'switched on: the app answers');
   assert.equal(offMarketPlace('/car-rental/united-states', ontario | (1 << MARKET_US_BIT)), false);
+});
+
+test('r50 hotfix 2: a vehicle tree page of a place outside the market answers 404 before the app (the crawl of Nov 25)', () => {
+  const on = MARKET_DEFAULT;
+  assert.equal(offMarketPlace('/t/auto-detailing/nissan/rogue/2019/sv/hanover-junction-pa/white', on), true);
+  assert.equal(offMarketPlace('/t/car-dealership/kia/forte/2020/gt/el-salto-mic-79245', on), true);
+  assert.equal(offMarketPlace('/buy/ford/f-150/2021/lariat/garvey-melton-pa/brown', on), true);
+  assert.equal(offMarketPlace('/t/car-hire/kia/soul/2022/ex-plus/mario-segura-coa', on), true);
+  assert.equal(offMarketPlace('/car-rental/uber-rental-car/el-salto-mic-79245', on), true, 'a place slug with a number after its code');
+  // Ontario, the GTA and the trees without a place stay
+  assert.equal(offMarketPlace('/t/car-dealership/kia/sportage/2023/ex-tech/mississauga-on', on), false);
+  assert.equal(offMarketPlace('/t/turo-alternative/ram/1500/2022/big-horn/battersea-on/gold', on), false);
+  assert.equal(offMarketPlace('/t/paint-touch-up/kia/forte/2021/gt-line/gta', on), false);
+  assert.equal(offMarketPlace('/t/car-dealership/kia/forte/2021/gt/colour/gold', on), false);
+  assert.equal(offMarketPlace('/cars/kia/soul/2022/ex-plus', on), false);
+});
+
+import { deletedPlace } from './scraper-guard.ts';
+test('REQ-680: a place outside Ontario is gone; Ontario places, the provinces, the USA and Mexico are not', () => {
+  for (const p of ['/body-shop/car-inspection/piedra-ancha-mex', '/car-rental/suv-rental/st-louis-qc', '/buy/used-cars/austin-tx',
+    '/detailing/car-wash/el-salto-mic-79245', '/t/auto-detailing/nissan/rogue/2019/sv/hanover-junction-pa/white']) assert.ok(deletedPlace(p), p);
+  for (const p of ['/car-rental/suv-rental/markham-on', '/car-rental/quebec', '/detailing/car-wash/quebec', '/car-rental/united-states',
+    '/body-shop/auto-repair/mexico', '/car-rental/toronto', '/buy/honda/civic', '/car-rental/van-rental/downtown-yonge-toronto-on']) assert.equal(deletedPlace(p), false, p);
 });

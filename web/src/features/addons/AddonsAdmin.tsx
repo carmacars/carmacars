@@ -64,7 +64,7 @@ function Editor({ a, data, onDone }: { a: AddonRow | null; data: AddonsData; onD
         : <input className="input" id={id(k)} inputMode={o.mode} value={f[k]} onChange={(e) => setF((s) => ({ ...s, [k]: e.target.value }))} aria-describedby={o.hint ? `${id(k)}-h` : undefined} data-testid={`ae-${k}`} />}
       {o.hint && <p className="hint" id={`${id(k)}-h`}>{o.hint}</p>}</div>);
   const c = (k: keyof typeof b, label: string) => (
-    <label className="check ad-field" htmlFor={id(k)}><input type="checkbox" id={id(k)} checked={b[k]} onChange={(e) => setB((s) => ({ ...s, [k]: e.target.checked }))} data-testid={`ae-${k}`} /> <span>{label}</span></label>);
+    <label className="check ad-field" htmlFor={id(k)}><input type="checkbox" role="switch" className="switch" id={id(k)} checked={b[k]} onChange={(e) => setB((s) => ({ ...s, [k]: e.target.checked }))} data-testid={`ae-${k}`} /> <span>{label}</span></label>);
   const chips = <T extends string | number>(list: T[], all: Array<[T, string]>, set: (x: T[]) => void, label: string, key: string) => (
     <fieldset className="ad-field ad-field--wide"><legend className="label">{label}</legend>
       <div className="ad-chip-row">{all.map(([v, l]) => (

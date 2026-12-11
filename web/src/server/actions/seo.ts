@@ -1,24 +1,17 @@
 'use server';
 import { after } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { DbError } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
-import { currentUser } from '@/server/portal/data';
-import { door, sessionAal } from '@/server/door';
+import { door } from '@/server/door';
 import { styleProblems, LIMITS } from '@/features/seo/copy';
+import { fail, me } from './common';
 
 // Admin > Settings > Search and the car copy on a listing (migration 0061): edit a field (it is locked and every
 // rewrite keeps it), unlock it, ask for the copy to be written again, edit a landing page or an article, tick a
 // business listing. The database checks who may (an Admin; Fleet and customer service for the car copy). A rewrite
 // asked for here runs right after the response, not at the next five-minute tick.
 type R<T = unknown> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 
-async function me() {
-  const user = await currentUser();
-  if (!user) throw new Error('Sign in first.');
-  return { user, aal: await sessionAal() };
-}
 
 const LEN: Record<string, number> = { seo_title: LIMITS.seo_title[1], meta_description: LIMITS.meta_description[1], h1: LIMITS.h1[1] };
 /** A person's text still keeps the house style (no long dash, the brand, no numbered company) and the lengths. */

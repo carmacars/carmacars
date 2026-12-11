@@ -93,7 +93,7 @@ Status: approved by the lawyer (Release 21). Program settings, "Flat-rate agreem
 
 ## 10. Term and exit
 
-10.1 There is no minimum term. Either party may remove a Vehicle on written notice of the Notice Period. Its Exit Date is the last day of that period or, if later, the end of a Rental then in progress.
+10.1 There is no minimum term. The Owner may take back a Vehicle on written notice of 2 months (the Exit Notice Period). CarmaCars may remove a Vehicle on written notice of the Notice Period. Its Exit Date is the last day of that period or, if later, the end of a Rental then in progress.
 
 10.2 The Company may remove a Vehicle at once if the Insurer declines or cancels cover, or on the Owner's serious breach.
 

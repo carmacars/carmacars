@@ -4,10 +4,10 @@ import { pageMeta } from '@/features/seo/meta';
 import { rpc } from '@/lib/db/repo';
 import { Back } from '@/features/portal/Blocks';
 import { AgreementView } from '@/features/agreement/AgreementView';
-import { FormCSignForm } from '@/features/owner/FormCSignForm';
+import { WitnessSignForm } from '@/features/owner/WitnessSignForm';
 import type { WForm } from '@/features/owner/WitnessedForms';
 import { FORM_TITLE, screenFormCBlocks, witnessStatement } from '@/features/owner-agreement/witnessed';
-import { signFormC } from '@/server/actions/form-c';
+import { signWitnessForm } from '@/server/actions/form-c';
 import { requireOwner } from '@/server/owner/data';
 import { findOpen, formCFacts, formCSpec } from '@/server/signing/prepare';
 import { PrepareDocs } from '@/features/signing/PrepareDocs';
@@ -47,8 +47,8 @@ export default async function FormCScreen({ params }: { params: Promise<{ vehicl
       <div className="stack-lg" style={{ maxWidth: '48rem' }}>
         <AgreementView blocks={blocks} id="form-c" label={FORM_TITLE.C} />
         {open ? <section className="pt-card stack" aria-labelledby="fc-sign"><h2 className="d4" id="fc-sign">Sign Form C</h2>
-          <FormCSignForm ownerName={facts.owner.legal_name} acknowledgments={acks} statement={witnessStatement(facts.owner.legal_name)}
-            esign={{ kind: 'documents', role: 'owner', docs: [{ kind: 'request', ref: open.id, sha: open.sha, title: FORM_TITLE.C }] }} action={signFormC.bind(null, open.id, open.sha)} /></section>
+          <WitnessSignForm form="C" ownerName={facts.owner.legal_name} acknowledgments={acks} statement={witnessStatement(facts.owner.legal_name)}
+            esign={{ kind: 'documents', role: 'owner', docs: [{ kind: 'request', ref: open.id, sha: open.sha, title: FORM_TITLE.C }] }} action={signWitnessForm.bind(null, 'C', open.id, open.sha)} /></section>
           : viewing ? <p className="small muted">Read only.</p> : <PrepareDocs targets={[spec.target]} titles={[spec.title]} />}
       </div>
     </>

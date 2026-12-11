@@ -68,3 +68,16 @@ export function knownFor(missing: RenterMissing[], prefill: Record<string, unkno
   }
   return out;
 }
+
+/** REQ-360: what stops the renter from signing: every blank of the agreement the renter fills (address, date of birth, mobile,
+ *  licence number, issuer and expiry, the coverage's insurer, policy and expiry or the card's issuer and last four digits)
+ *  that the database lists as required. Nothing else stops a signature (a blank the car or the company holds is not theirs). */
+export function signBlockers(missing: RenterMissing[] | null | undefined): RenterMissing[] {
+  return (missing ?? []).filter((m) => m.required !== false);
+}
+
+/** The words of the stop: the details, in plain words, and where they are filled. */
+export function signBlockMessage(blockers: RenterMissing[]): string {
+  const names = [...new Set(blockers.map((m) => m.label.replace(/^Renter(?:'s)?:? ?/i, '').replace(/^./, (c) => c.toLowerCase())))];
+  return `Add your details before you sign: ${names.join(', ')}. They are saved to your account, so you give them once.`;
+}

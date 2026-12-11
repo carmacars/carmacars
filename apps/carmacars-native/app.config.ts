@@ -103,7 +103,6 @@ const config: ExpoConfig = {
     // Firebase on iPhone (react-native-firebase 27, Swift Package based) needs dynamic frameworks: static linkage fails pod install; both platforms build with the new architecture (React Native's default)
     ['expo-build-properties', { ios: { useFrameworks: 'dynamic', deploymentTarget: '16.4' }, android: { minSdkVersion: 28 } }],
     ...(iosFirebase || androidFirebase ? ['@react-native-firebase/app', '@react-native-firebase/messaging'] : []),
-    ['@stripe/stripe-react-native', { enableGooglePay: false }],
     './plugins/with-carmacars.js'
   ],
   experiments: { typedRoutes: false },

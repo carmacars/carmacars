@@ -2,7 +2,7 @@ import './self-heal.css';
 import Link from '@/components/Link';
 import { Act } from '@/features/admin/Act';
 import { Card, t } from '@/features/admin/ui';
-import { SOURCE_WORDS, STATUS_WORDS, attemptWords, healedWords, saveOptions, splitIncidents, successRate, type HealIncident, type HealStatus } from './model';
+import { SOURCE_WORDS, STATUS_WORDS, attemptWords, crawlerWords, healedWords, saveOptions, splitIncidents, successRate, type HealIncident, type HealStatus } from './model';
 
 // Admin > Self-healing (release 50, migration 4800): what the site fixed by itself, what it is fixing, what needs a person and
 // the fix library. A healed incident is a quiet line here; only an escalation alerts. `readOnly` (the connector-like view for
@@ -18,6 +18,7 @@ export function SelfHealView({ s, readOnly = false }: { s: HealStatus; readOnly?
         <li className="is-ok"><b className="num">{s.counts.healed_by_playbook_7d}</b><span>fixed by itself this week</span></li>
         <li><b className="num">{s.counts.attempts_7d}</b><span>fixes tried this week</span></li>
       </ul>
+      {s.crawlers && <Crawlers c={s.crawlers} />}
       {!s.enabled && <p className="alert alert--warn" role="status"><span>Self-healing is switched off: problems are still listed, nothing is fixed.</span></p>}
 
       <Card title={`Needs you (${escalated.length})`} id="escalated" testId="self-heal-escalated" tone={escalated.length ? 'warn' : undefined}>
@@ -111,5 +112,33 @@ function SaveFix({ i, s }: { i: HealIncident; s: HealStatus }) {
         { name: 'match_pattern', label: 'Only when the message contains (optional)', placeholder: 'For example: socket has been closed' },
         { name: 'note', label: 'Note for the incident', type: 'textarea' }
       ]} />
+  );
+}
+
+/** REQ-785: what Google and Bing met in 24 hours and 14 days, and the pages that failed them. Any server error opens an
+ *  incident above (server: crawler_busy, crawler_down, crawler_app_error, crawler_slow). */
+function Crawlers({ c }: { c: NonNullable<HealStatus['crawlers']> }) {
+  const bad = c.day.some((d) => d.e5xx + d.aborted + d.slow > 0);
+  return (
+    <Card title="Search engine crawlers (24 hours)" id="crawlers" testId="self-heal-crawlers" tone={bad ? 'warn' : undefined}
+      aside={<span className="small muted">{c.last_minute ? `Last counted ${t(c.last_minute)}` : 'Counting starts with the next server deploy'}</span>}>
+      {c.day.length ? <ul className="sh2__log small">{c.day.map((d) => <li key={d.engine} data-testid={`crawler-${d.engine}`}><span>{crawlerWords(d)}</span></li>)}</ul>
+        : <p className="small">No verified Google or Bing visit counted in 24 hours.</p>}
+      {c.failing.length > 0 && (
+        <div className="table-scroll ad-scroll" tabIndex={0} role="region" aria-label="Pages that failed a crawler">
+          <table className="ad-table ad-table--dense sh2__table" data-testid="crawler-failing">
+            <thead><tr><th scope="col">Page</th><th scope="col" className="num">Answer</th><th scope="col" className="num">Times</th><th scope="col">Last</th></tr></thead>
+            <tbody>{c.failing.map((f) => (
+              <tr key={`${f.status} ${f.path}`}><td><Link href={f.path}>{f.path}</Link></td><td className="num">{f.status === 0 ? 'gave up' : f.status}</td><td className="num">{f.count}</td><td>{t(f.last)}</td></tr>))}</tbody>
+          </table>
+        </div>)}
+      {c.days.length > 0 && (
+        <div className="table-scroll ad-scroll" tabIndex={0} role="region" aria-label="Googlebot by day">
+          <table className="ad-table ad-table--dense sh2__table" data-testid="crawler-days">
+            <thead><tr><th scope="col">Day (Googlebot)</th><th scope="col" className="num">Pages</th><th scope="col" className="num">Server errors</th><th scope="col" className="num">Slow or gave up</th><th scope="col" className="num">Average ms</th></tr></thead>
+            <tbody>{c.days.map((d) => <tr key={d.day}><td>{d.day}</td><td className="num">{d.hits}</td><td className="num">{d.e5xx}</td><td className="num">{d.slow}</td><td className="num">{d.avg_ms}</td></tr>)}</tbody>
+          </table>
+        </div>)}
+    </Card>
   );
 }

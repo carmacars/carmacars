@@ -11,8 +11,8 @@ import { screenFormBlocks } from '@/features/owner-agreement/screen-forms';
 import { requestMeta } from '@/server/request';
 import { sha256Hex } from '@/server/links';
 import { SIGN_STATEMENT } from '@/features/manual/constants';
-import { partnerAgreementBlocks, type PartnerFacts } from '@/features/partner/agreement';
-import { companySigners, formABFacts, formCFacts, formCSpec, formSpec, partnerFacts, partnerSpec, prepareSpec, referralFacts } from '@/server/signing/prepare';
+import { partnerAgreementBlocks } from '@/features/partner/agreement';
+import { companySigners, formABFacts, partnerFacts, referralFacts } from '@/server/signing/prepare';
 import { referralAgreementBlocks } from '@/features/referral-agreement/agreement';
 import { enqueuePdfJobs } from '@/server/pdf-jobs';
 import { withRequestCertificate } from '@/server/signing/certified';
@@ -25,26 +25,6 @@ const SR = { role: 'service_role' as const };
 
 
 export { formABFacts, formCFacts, partnerFacts } from '@/server/signing/prepare';
-
-/** Opens Form A or B now (rendering it only when it is not open yet). The sign pages use src/server/signing/prepare.ts. */
-export async function openFormAB(userId: string, code: 'A' | 'B'): Promise<{ id: string; sha: string }> {
-  return prepareSpec(userId, await formSpec(userId, code, await formABFacts(userId, code)));
-}
-
-// Form C on screen (the legal review, 0053): rendered from the owner's records for one financed or leased car, stored
-// privately and opened for the owner's signature and the witness's, beside them on the same device.
-export async function openFormC(userId: string, ownerId: string, vehicleId: string): Promise<{ id: string; sha: string; facts: WitnessedFacts }> {
-  const facts = await formCFacts(userId, vehicleId);
-  if (!facts) throw new Error('Form C for this car is not waiting for your signature.');
-  return { ...(await prepareSpec(userId, await formCSpec(userId, ownerId, vehicleId, facts))), facts };
-}
-
-// The partner agreement (migration 0046): rendered from the partner's record, stored privately, opened for signature.
-export async function openPartnerAgreement(userId: string): Promise<{ id: string; sha: string; facts: PartnerFacts }> {
-  const facts = await partnerFacts(userId);
-  if (!facts) throw new Error('Only a partner account signs the partner agreement.');
-  return { ...(await prepareSpec(userId, await partnerSpec(userId, facts))), facts };
-}
 
 function pngBytes(dataUrl: string): Uint8Array | null {
   const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl ?? '');

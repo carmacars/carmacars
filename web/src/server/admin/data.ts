@@ -47,11 +47,6 @@ export async function adminOwner(u: SessionUser, id: string): Promise<AdminOwner
   if (!/^[0-9a-f-]{36}$/.test(id)) return null;
   return (await rpc('admin_owner_detail', { p_admin: u.id, p_owner: id }, SR)) as unknown as AdminOwnerDetail | null;
 }
-export async function adminInvoices(u: SessionUser, status?: string): Promise<AdminInvoiceRow[]> {
-  return ((await rpc('admin_owner_invoices', { p_admin: u.id, p_status: status || undefined }, SR)) ?? []) as unknown as AdminInvoiceRow[];
-}
-
-export interface AdminInvoiceRow { id: string; invoice_number: string; owner_id: string; owner_name: string; vehicle_name: string; kind: string; period_month: string | null; status: string; total_cents: number; balance_cents: number; billing_date: string; paid_at: string | null; payment_method: string; pending: boolean }
 export interface Terms { insurance_fee_cents: number; tracker_fee_cents: number; revenue_share_bps: number; install_fee_cents: number; vehicle_count?: number }
 export interface AdminVehicle {
   vehicle_id: string; name: string; vin: string; plate: string | null; colour: string | null; odometer_km: number | null; status: string; billing_case: string; is_shareholder_owned: boolean;

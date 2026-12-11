@@ -1,0 +1,5 @@
+/* REQ-NOTBOOKING: the "request, not a booking" callout; wraps at every width, no fixed sizes */
+.rqn { border-left: 4px solid var(--red-600); background: var(--grey-100); padding: var(--s-3) var(--s-4); font-size: var(--fs-sm); color: var(--black); min-width: 0; overflow-wrap: anywhere; }
+.rqn__title { margin: 0 0 var(--s-2); font-weight: 700; }
+.rqn__list { list-style: disc; margin: 0; padding-left: 1.2rem; display: grid; gap: 0.25rem; }
+.rqn--line { margin: 0; padding: var(--s-2) var(--s-3); }

@@ -45,6 +45,11 @@ export function planText(x: Pick<ProtectionOptions, 'plan_daily_cents' | 'plan_c
   return `${fmt(x.plan_daily_cents)} a day x ${x.days} ${x.days === 1 ? 'day' : 'days'} = ${fmt(x.plan_cents)}${tax ? ` plus ${fmt(tax)} HST` : ''}`;
 }
 
+/** REQ-820: the booking's total before and after the change, so a big change is read before it is made. */
+export function totalText(x: Pick<ProtectionOptions, 'total_cents'>, o: Pick<ProtectionOption, 'new_total_cents'>): string {
+  return `Total ${fmt(x.total_cents)} now, ${fmt(o.new_total_cents)} after the change.`;
+}
+
 /** What happens once the option is chosen, for the person choosing. */
 export function whatHappens(o: ProtectionOption, x: Pick<ProtectionOptions, 'status' | 'side'>): string {
   const offer = ['requested', 'offered', 'pending_payment'].includes(x.status);
