@@ -171,3 +171,41 @@ test('REQ-680: a place outside Ontario is gone; Ontario places, the provinces, t
   for (const p of ['/car-rental/suv-rental/markham-on', '/car-rental/quebec', '/detailing/car-wash/quebec', '/car-rental/united-states',
     '/body-shop/auto-repair/mexico', '/car-rental/toronto', '/buy/honda/civic', '/car-rental/van-rental/downtown-yonge-toronto-on']) assert.equal(deletedPlace(p), false, p);
 });
+
+import { liveTermKeys, movedTo, removedPageTarget } from './scraper-guard.ts';
+test('REQ-858: a removed page moves in one hop to its closest live page, never to another removed page', () => {
+  const live = liveTermKeys([{ vertical: 'rental', term: 'car-rental' }, { vertical: 'rental', term: 'suv-rental' }, { vertical: 'detailing', term: 'car-wash' }, { vertical: 'sale', term: 'used-cars' }]);
+  const all = (1 << 15) - 1;
+  const cases: Array<[string, string | null]> = [
+    ['/car-rental/suv-rental/st-louis-qc', '/car-rental/suv-rental/quebec'],
+    ['/buy/used-cars/austin-tx', '/buy/used-cars/united-states'],
+    ['/detailing/car-wash/el-salto-mic-79245', '/detailing/car-wash/mexico'],
+    ['/fr/car-rental/suv-rental/austin-tx', '/fr/car-rental/suv-rental/united-states'],
+    ['/car-rental/convertible-rental/austin-tx', '/car-rental/united-states'],
+    ['/body-shop/car-inspection/piedra-ancha-mex', '/body-shop'],
+    ['/t/auto-detailing/nissan/rogue/2019/sv/hanover-junction-pa/white', '/cars/nissan/rogue'],
+    ['/cars/honda/civic/1998', '/cars/honda/civic'],
+  ];
+  for (const [from, to] of cases) {
+    assert.equal(removedPageTarget(from, live, all), to, from);
+    // one hop: the target is never itself a removed page or an old model year
+    assert.equal(deletedPlace(to!), false, to!);
+    assert.equal(oldModelYear(to!, 2005), false, to!);
+  }
+  // no live target (term list not read, the root region off): the 410 stays
+  assert.equal(removedPageTarget('/car-rental/suv-rental/austin-tx', null, all), null);
+  assert.equal(removedPageTarget('/car-rental/suv-rental/austin-tx', live, all & ~(1 << MARKET_US_BIT)), null);
+  const r = movedTo('/cars/honda/civic');
+  assert.equal(r.status, 301);
+  assert.equal(r.headers.get('location'), '/cars/honda/civic');
+});
+
+import { listedPlaceNames, unlistedSitemap } from './scraper-guard.ts';
+test('REQ-851: sitemap files the focused index does not list answer 404 before the gate', () => {
+  const names = listedPlaceNames([{ file: 'bodyshop.collision-repair.1' }, { file: 'rental.car-rental.1' }]);
+  for (const p of ['/sitemap-vehicles-tiers-99.xml', '/sitemap-vehicles-buy-tiers-44892.xml', '/sitemap-vehicles-t-used-cars-toyota-years.xml',
+    '/sitemap-places-bodyshop.collision-centre.9.xml', '/sitemap-places-bodyshop.collision-repair.4.xml']) assert.ok(unlistedSitemap(p, names), p);
+  for (const p of ['/sitemap-vehicles-makes.xml', '/sitemap-vehicles-toyota-years.xml', '/sitemap-places-bodyshop.collision-repair.1.xml', '/sitemap.xml', '/sitemap-priority-1.xml']) assert.equal(unlistedSitemap(p, names), false, p);
+  // before the list is read, place files go to the app (it checks them itself)
+  assert.equal(unlistedSitemap('/sitemap-places-bodyshop.collision-centre.9.xml', null), false);
+});
