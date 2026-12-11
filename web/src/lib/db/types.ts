@@ -17274,6 +17274,246 @@ export type Database = {
         };
         Relationships: [];
       };
+      msg_assignments: {
+        Row: {
+          convo: string;
+          user_id: string;
+          note: string | null;
+          assigned_by: string | null;
+          assigned_at: string;
+          reminded_at: string | null;
+        };
+        Insert: {
+          convo: string;
+          user_id: string;
+          note?: string | null;
+          assigned_by?: string | null;
+          assigned_at?: string;
+          reminded_at?: string | null;
+        };
+        Update: {
+          convo?: string;
+          user_id?: string;
+          note?: string | null;
+          assigned_by?: string | null;
+          assigned_at?: string;
+          reminded_at?: string | null;
+        };
+        Relationships: [];
+      };
+      msg_files: {
+        Row: {
+          id: string;
+          convo: string;
+          path: string;
+          name: string;
+          type: string;
+          bytes: number;
+          kind: string;
+          message_id: string | null;
+          uploaded_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          convo: string;
+          path: string;
+          name: string;
+          type: string;
+          bytes: number;
+          kind: string;
+          message_id?: string | null;
+          uploaded_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          convo?: string;
+          path?: string;
+          name?: string;
+          type?: string;
+          bytes?: number;
+          kind?: string;
+          message_id?: string | null;
+          uploaded_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      msg_group_members: {
+        Row: {
+          group_id: string;
+          user_id: string;
+          added_by: string | null;
+          added_at: string;
+        };
+        Insert: {
+          group_id: string;
+          user_id: string;
+          added_by?: string | null;
+          added_at?: string;
+        };
+        Update: {
+          group_id?: string;
+          user_id?: string;
+          added_by?: string | null;
+          added_at?: string;
+        };
+        Relationships: [];
+      };
+      msg_groups: {
+        Row: {
+          id: string;
+          kind: string;
+          team: string | null;
+          name: string;
+          direct_key: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          kind: string;
+          team?: string | null;
+          name: string;
+          direct_key?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          kind?: string;
+          team?: string | null;
+          name?: string;
+          direct_key?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      msg_notes: {
+        Row: {
+          id: string;
+          convo: string;
+          author_id: string | null;
+          body: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          convo: string;
+          author_id?: string | null;
+          body: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          convo?: string;
+          author_id?: string | null;
+          body?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      msg_posts: {
+        Row: {
+          id: number;
+          group_id: string;
+          author_id: string | null;
+          body: string;
+          file_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: number;
+          group_id: string;
+          author_id?: string | null;
+          body?: string;
+          file_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: number;
+          group_id?: string;
+          author_id?: string | null;
+          body?: string;
+          file_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      msg_quick_replies: {
+        Row: {
+          id: string;
+          label: string;
+          body: string;
+          sort: number;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          label: string;
+          body: string;
+          sort?: number;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          label?: string;
+          body?: string;
+          sort?: number;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      msg_state: {
+        Row: {
+          user_id: string;
+          convo: string;
+          read_at: string | null;
+          pinned: boolean;
+          muted: boolean;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          convo: string;
+          read_at?: string | null;
+          pinned?: boolean;
+          muted?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          convo?: string;
+          read_at?: string | null;
+          pinned?: boolean;
+          muted?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      msg_typing: {
+        Row: {
+          convo: string;
+          user_id: string;
+          at: string;
+        };
+        Insert: {
+          convo: string;
+          user_id: string;
+          at?: string;
+        };
+        Update: {
+          convo?: string;
+          user_id?: string;
+          at?: string;
+        };
+        Relationships: [];
+      };
       name_change_requests: {
         Row: {
           id: string;
@@ -41384,6 +41624,9 @@ export type Database = {
       server_meta_messaging: { Args: never; Returns: Json };
       server_money_action: { Args: { p_payment: string }; Returns: Json };
       server_money_action_finish: { Args: { p_payment: string; p: Json }; Returns: Json };
+      server_msg: { Args: { p_user: string; p_call: string; p?: Json }; Returns: Json };
+      server_msg_owner: { Args: { p_user: string; p_call: string; p?: Json }; Returns: Json };
+      server_msg_renter: { Args: { p_user: string; p_call: string; p?: Json }; Returns: Json };
       server_my_account_links: { Args: { p_user: string }; Returns: Json };
       server_my_booking_addons: { Args: { p_booking: string; p_by: string }; Returns: Json };
       server_my_deposit_pending: { Args: { p_booking: string; p_by: string }; Returns: Json };
@@ -41663,6 +41906,7 @@ export type Database = {
       server_staff_line_sid: { Args: { p_by: string; p_user: string }; Returns: string };
       server_staff_restore_request: { Args: { p_token: string }; Returns: Json };
       server_staff_restore_token: { Args: { p_user: string }; Returns: string };
+      server_staff_search: { Args: { p_user: string; p_q: string }; Returns: Json };
       server_staff_set_call_phone: { Args: { p_user: string; p_phone: string }; Returns: Json };
       server_staff_without_alerts: { Args: never; Returns: Json };
       server_statement_mail_due: { Args: never; Returns: Json };
