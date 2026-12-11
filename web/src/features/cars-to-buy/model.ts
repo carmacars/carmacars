@@ -1,4 +1,4 @@
-// REQ-848: which cars to buy next. app.cars_to_buy (6310) returns the counts per make and model; the ranking is here.
+// REQ-853: which cars to buy next. app.cars_to_buy (6330) returns the counts per make and model; the ranking is here.
 
 export interface CarTypeRow { make: string; model: string; class: string; cars: number; views: number; requests: number; offers: number; bookings: number; calls: number; messages: number; emails: number; leads: number; days: number }
 export interface CarsToBuyData { days: number; since: string; rows: CarTypeRow[] }

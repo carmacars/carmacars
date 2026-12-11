@@ -3,7 +3,7 @@ import { demandOf, rankCarTypes, rankClasses, type CarTypeRow } from './model';
 
 const row = (o: Partial<CarTypeRow>): CarTypeRow => ({ make: 'Toyota', model: 'RAV4', class: 'suv', cars: 1, views: 0, requests: 0, offers: 0, bookings: 0, calls: 0, messages: 0, emails: 0, leads: 0, days: 0, ...o });
 
-describe('cars to buy (REQ-848)', () => {
+describe('cars to buy (REQ-853)', () => {
   it('weights every signal', () => {
     expect(demandOf(row({ views: 10, requests: 1, offers: 1, bookings: 1, calls: 1, messages: 1, emails: 1, leads: 1 }))).toBe(10 + 8 + 10 + 15 + 6 + 4 + 4 + 8);
   });

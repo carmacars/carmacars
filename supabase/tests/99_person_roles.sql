@@ -100,7 +100,7 @@ select test.eq('Visitor history: the owner who rents says both, with score, one 
 select test.ok('Visitor history: every row of the read carries roles and a trail',
   (select bool_and(x ? 'roles' and x ? 'trail') and count(*) > 0 from jsonb_array_elements(app.visitor_history(test.id('prl_admin'), '{"bots": "1", "summary": "0", "limit": 5}') -> 'rows') x));
 
--- REQ-848 (6310): Cars to buy is read by Admins, Fleet and Growth only; inbound calls and emails about a car count for its type.
+-- REQ-853 (6330): Cars to buy is read by Admins, Fleet and Growth only; inbound calls and emails about a car count for its type.
 select test.mk_user('ctb_admin', 'admin');
 select test.mk_user('ctb_fleet', 'va', 'fleet');
 select test.mk_user('ctb_cs', 'va', 'cs');

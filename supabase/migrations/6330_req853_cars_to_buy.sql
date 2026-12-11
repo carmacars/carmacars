@@ -1,4 +1,4 @@
--- 6310 (REQ-848): which cars to buy next. SCHEMA_MARKER 6310. No applied migration is edited.
+-- 6330 (REQ-853): which cars to buy next. SCHEMA_MARKER 6330. No applied migration is edited.
 -- Owner, Dec 9: "Also need a feature to track best type of cars to purchase based off the requests and views and bookings
 -- and offers and calls and messages and emails and leads".
 -- One read, cars_to_buy (admin_read, va_read): for each make and model of the fleet, over the last N days (30, 90, 180 or 365),
@@ -65,7 +65,7 @@ begin
              where v.retired_at is null and not coalesce(v.is_sample, false) and v.status in ('available', 'on_rent', 'cleaning')
              group by lower(v.make), lower(v.model)) g) x), '[]'::jsonb));
 end $$;
-comment on function app.cars_to_buy(uuid, jsonb) is 'Cars to buy (6310, REQ-848): per make and model of the fleet, the cars held and the views, requests, offers, bookings, calls, messages, emails, leads and days on rent of the last 30, 90, 180 or 365 days. Admins, Fleet and Growth only.';
+comment on function app.cars_to_buy(uuid, jsonb) is 'Cars to buy (6330, REQ-853): per make and model of the fleet, the cars held and the views, requests, offers, bookings, calls, messages, emails, leads and days on rent of the last 30, 90, 180 or 365 days. Admins, Fleet and Growth only.';
 
 -- ================================================================ the door
 alter function app.door(uuid, text, text, text, jsonb) rename to door_pre6310;

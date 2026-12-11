@@ -1,6 +1,6 @@
-# REQ-848: Cars to buy (Dec 11)
+# REQ-853: Cars to buy (Dec 11)
 
-Migration 6310. Read `cars_to_buy` (admin_read, va_read) for Admins, Fleet and Growth.
+Migration 6330. Read `cars_to_buy` (admin_read, va_read) for Admins, Fleet and Growth.
 
 ## What it does
 Per make, model and class: cars held, views, requests, offers, bookings, calls, messages, emails, leads, days rented and demand per car over 30, 90, 180 or 365 days. Advice (Buy more, Hold, Do not buy, Too little data) is worked out in `web/src/features/cars-to-buy/model.ts`.
