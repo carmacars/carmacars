@@ -25,3 +25,8 @@ export { EXTRA_SHOTS, isExtra, moveItem } from '../../../web/src/features/listin
 export * from '../../../web/src/features/site-pages/nav.ts';
 export { GROUP_LABEL, rankItems, type Item as SearchItem } from '../../../web/src/features/search/index-items.ts';
 export { aiWriting, CHAT, chatStatus, contactAsk, type ChatConv, type ChatMsg } from '../../../web/src/features/live/chat-words.ts';
+// REQ-982: Messages, the same list, thread, reply and tick rules as the website   web/src/features/messenger/model.ts
+export * as Msg from '../../../web/src/features/messenger/model.ts';
+// REQ-984: the short menus of the renter and owner portals and what moved to their account menu
+export { RENTER_MENU, RENTER_MORE } from '../../../web/src/features/portal/menu.ts';
+export { OWNER_MENU, OWNER_MORE } from '../../../web/src/features/owner/menu.ts';

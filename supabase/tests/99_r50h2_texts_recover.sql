@@ -91,6 +91,48 @@ select test.ok('the new functions are not open to browsers',
   not has_function_privilege('anon', 'app.quo_last_sent(timestamptz)', 'execute') and not has_function_privilege('authenticated', 'app.quo_last_sent(timestamptz)', 'execute')
   and not has_function_privilege('authenticated', 'app.server_auth_sms_result(jsonb)', 'execute') and has_function_privilege('service_role', 'app.server_auth_sms_result(jsonb)', 'execute'));
 
+-- ================================================================ 5. phone alerts never switch themselves off (REQ-295, 3113, 5640)
+-- A device stays on through a save again, a refused delivery and the push service dropping it (the browser subscribes again
+-- by itself); only the person's own Turn off keeps it off.
+create or replace function test.zrh2_uid() returns uuid language sql as $$ select user_id from renters where id = test.id('renter:zrh2_rita') $$;
+create or replace function test.zrh2_push(p_ep text, p_auto boolean default false) returns jsonb language sql as $$
+  select app.push_subscribe(test.zrh2_uid(), jsonb_build_object('endpoint', 'https://push.example.test/zrh2-' || p_ep,
+    'p256dh', repeat('B', 87), 'auth', repeat('a', 22), 'portal', 'renter', 'device', 'Phone', 'auto', p_auto)) $$;
+create or replace function test.zrh2_push_answer(p_ep text, p_outcome text) returns jsonb language plpgsql as $$
+declare v uuid := gen_random_uuid();
+begin
+  insert into push_outbox (id, subscription_id, user_id, code, title, status, attempts, locked_at)
+  select v, s.id, s.user_id, 'zrh2_push', 'ZRH2', 'sending', 1, now() from push_subscriptions s where s.endpoint = 'https://push.example.test/zrh2-' || p_ep;
+  return app.server_push_result(jsonb_build_object('results', jsonb_build_array(jsonb_build_object('id', v, 'outcome', p_outcome, 'error', 'zrh2 ' || p_outcome))));
+end $$;
+create or replace function test.zrh2_push_on(p_ep text) returns boolean language sql as $$
+  select exists (select 1 from push_subscriptions where endpoint = 'https://push.example.test/zrh2-' || p_ep and user_id = test.zrh2_uid()) $$;
+
+select test.zrh2_push('one');
+select test.zrh2_push('one');
+select test.eq('alerts: turning them on again on the same phone keeps one device, still on',
+  (select count(*)::int from push_subscriptions where endpoint = 'https://push.example.test/zrh2-one'), 1);
+select test.zrh2_push_answer('one', 'refused');
+select test.ok('alerts: a refused delivery is logged and the device stays on',
+  test.zrh2_push_on('one') and (select last_error from push_subscriptions where endpoint = 'https://push.example.test/zrh2-one') = 'zrh2 refused');
+select test.zrh2_push_answer('one', 'sent');
+select test.eq('alerts: a delivery that goes clears the refusals', (select refusals from push_subscriptions where endpoint = 'https://push.example.test/zrh2-one'), 0);
+select test.zrh2_push_answer('one', 'gone');
+select test.eq('alerts: a device the push service dropped is recorded as expired, not turned off',
+  (select reason from push_lost where endpoint = 'https://push.example.test/zrh2-one' order by at desc, id desc limit 1), 'expired');
+select test.zrh2_push('one', true);
+select test.ok('alerts: the browser turns them back on by itself after the push service dropped it', test.zrh2_push_on('one'));
+select app.push_unsubscribe(test.zrh2_uid(), jsonb_build_object('endpoint', 'https://push.example.test/zrh2-one'));
+select test.ok('alerts: after the person''s own Turn off the browser does not turn them back on',
+  coalesce((test.zrh2_push('one', true) ->> 'auto_refused')::boolean, false) and not test.zrh2_push_on('one'));
+select test.zrh2_push('one');
+select test.ok('alerts: the person turns them on again themselves', test.zrh2_push_on('one'));
+select app.push_unsubscribe(test.zrh2_uid(), jsonb_build_object('endpoint', 'https://push.example.test/zrh2-one', 'signout', true));
+select test.zrh2_push('one', true);
+select test.ok('alerts: signing out and in again on the same phone turns them back on by itself (5103)', test.zrh2_push_on('one'));
+delete from push_subscriptions where endpoint like 'https://push.example.test/zrh2-%';
+delete from push_lost where endpoint like 'https://push.example.test/zrh2-%';
+
 update phone_provider_state set quo_failed_at = null, quo_ok_at = null, quo_probe_at = null, quo_error = null where id;
 update phone_outbox o set send_after = x.send_after from zrh2_others x where x.id = o.id and o.status = 'queued';
 delete from app.auth_sms_log where phone like '+1647555019%' or phone = '+16475550189';

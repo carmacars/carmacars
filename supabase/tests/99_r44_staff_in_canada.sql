@@ -20,3 +20,11 @@ select test.ok('the agreement of a remote Sales person in Canada never says the 
 select test.eq('the assistant in the Philippines keeps the terms of Program settings',
   coalesce(app.staff_agreement_prepare(test.id('sic_admin'), test.id('sic_remote_ph')) #>> '{defaults,country}', 'Philippines'), 'Philippines');
 select test.ok('the check is the server''s only', not has_function_privilege('authenticated', 'app.staff_in_canada(uuid)', 'execute'));
+
+-- 6403 (REQ-877): a new staff member has not earned a free rental day (time at work and closed sales come first)
+update staff_profiles set onboarding_done = true, perks_unlocked_at = now() where user_id = test.id('sic_in_person');
+select test.ok('free day: not ready on the first day', not app.staff_perk_ready(test.id('sic_in_person'), 'sales_days'));
+update staff_profiles set perks_unlocked_at = now() - interval '40 days' where user_id = test.id('sic_in_person');
+select test.ok('free day: 40 days at work but no closed sales is still not ready', not app.staff_perk_ready(test.id('sic_in_person'), 'sales_days'));
+select app.staff_perk_sync(test.id('sic_in_person'));
+select test.eq('free day: nothing is given to them', (select count(*) from staff_free_days where user_id = test.id('sic_in_person')), 0::bigint);

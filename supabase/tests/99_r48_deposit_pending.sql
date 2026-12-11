@@ -22,8 +22,7 @@ select test.op_confirm('dp48A', 'dp48_r');
 update bookings set deposit_cents = 50000 where id = test.b('dp48A');
 
 -- ---------------------------------------------------------------- 1. the pickup with the deposit owed
-select test.throws('as before: no deposit, no pickup',
-  format($$select test.dp48_do('dp48_admin', 'handover_record_now', jsonb_build_object('booking', %L, 'kind', 'pickup', 'reason', 'Phone died at the lot', 'signature_override_reason', 'Signed on paper'))$$, test.b('dp48A')), 'deposit is not taken');
+-- REQ-986: no deposit no longer stops a pickup recorded now (a To do instead, see 99_record_now_renter_details_vlf)
 select test.throws('the reason is asked (5 characters or more)',
   format($$select test.dp48_do('dp48_admin', 'handover_record_now', jsonb_build_object('booking', %L, 'kind', 'pickup', 'reason', 'Phone died at the lot', 'deposit_pending', true, 'deposit_pending_reason', 'no'))$$, test.b('dp48A')), 'at least 5 characters');
 select test.throws('Finance does not let a car go',

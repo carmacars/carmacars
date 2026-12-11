@@ -4,12 +4,12 @@ import { Badge, t } from './ui';
 // Conflicting dates on one car (0284): what else is on this booking's car for overlapping dates, each with what it is,
 // and whether it keeps this booking off the car. A placeholder (0283) never counts either way.
 export interface Overlap {
-  type: 'booking' | 'block' | 'turo_trip'; id: string; kind: 'booked' | 'request' | 'not_blocking' | 'placeholder' | 'block' | 'turo';
+  type: 'booking' | 'block' | 'turo_trip'; id: string; kind: 'booked' | 'request' | 'not_blocking' | 'placeholder' | 'block' | 'turo' | 'presumed_out';
   holds: boolean; starts_at: string; ends_at: string | null; booking_number?: string; status?: string; renter?: string | null; reason?: string | null; note?: string | null;
 }
 
 const KIND: Record<Overlap['kind'], string> = {
-  booked: 'Booked', request: 'Request or offer', not_blocking: 'Not blocking', placeholder: 'Placeholder', block: 'Block', turo: 'Turo trip'
+  booked: 'Booked', request: 'Request or offer', not_blocking: 'Not blocking', placeholder: 'Placeholder', block: 'Block', turo: 'Turo trip', presumed_out: 'Ended, not recorded'
 };
 const WHY: Record<Overlap['kind'], string> = {
   booked: 'Takes the car for these dates',
@@ -17,7 +17,8 @@ const WHY: Record<Overlap['kind'], string> = {
   not_blocking: 'Does not block the calendar',
   placeholder: 'Placeholder: never counts, never matched to a toll or ticket',
   block: 'The car is blocked',
-  turo: 'On Turo for these dates'
+  turo: 'On Turo for these dates',
+  presumed_out: 'Its dates are over and its handover was never recorded, so it does not block this car'
 };
 
 /** The list: what keeps this booking off the car first, then the rest by date. */
@@ -37,7 +38,7 @@ export function DateConflicts({ items, base = '/admin/bookings', self }: { items
               {c.renter ? <span className="muted"> · {c.renter}</span> : null}
             </span>
             {c.status ? <Badge s={c.status} /> : <span />}
-            <span className="ad-sub">{t(c.starts_at)}{c.ends_at ? ` to ${t(c.ends_at)}` : ', open-ended'} · <span className={c.holds ? 'ad-late' : undefined}>{WHY[c.kind]}</span></span>
+            <span className="ad-sub">{t(c.starts_at)}{c.ends_at ? ` to ${t(c.ends_at)}` : ', open-ended'} · <span className={c.holds ? 'ad-late' : undefined}>{c.kind === 'presumed_out' && c.note ? c.note : WHY[c.kind]}</span></span>
           </li>
         ))}
       </ul>

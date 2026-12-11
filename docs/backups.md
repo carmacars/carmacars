@@ -26,8 +26,9 @@ select decrypted_secret from vault.decrypted_secrets where name = 'backup_age_id
 
 Save the line that starts with `AGE-SECRET-KEY-` as "CarmaCars backup key". Never paste it in a chat, email or ticket.
 
-**Not in the backup:** the uploaded files themselves (Storage buckets `documents`, `vehicle-public`, `vehicle-originals`,
-...), the vault's secrets (they are encrypted with the project's own key; the deploy's `deploy_*` secrets are entered
+**Uploaded files:** not in the database dump, but `infra/vps/bin/storage-backup` (timer `carmacars-storage-backup`, 06:50 UTC) copies
+them every night to the same R2 bucket (`storage/current`, encrypted, incremental; deletions kept 14 days in `storage/trash`). The
+Admin Usage line "Backups (Cloudflare R2)" is that whole bucket. **Not in the dump:** the vault's secrets (they are encrypted with the project's own key; the deploy's `deploy_*` secrets are entered
 again), the scheduled jobs (the deploy schedules them) and the Edge Functions (deployed from this repository).
 
 ## The tested restore (every night, and by hand)

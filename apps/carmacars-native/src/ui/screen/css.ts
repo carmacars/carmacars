@@ -129,7 +129,15 @@ export function rawStyles(raw: Record<string, string>, vars: Record<string, stri
 /** Text: a line height given as a factor becomes points at the size in force. */
 export function textOut(...parts: Array<TextStyle | undefined>): TextStyle {
   const o: Record<string, unknown> = {};
-  for (const p of parts) if (p) Object.assign(o, p);
+  for (const p of parts) {
+    if (!p) continue;
+    const q = p as Record<string, unknown>;
+    // CSS passes a plain line-height down as a factor: a child that sets only its size keeps the parent's factor, not its
+    // points (a 14 px label under a 16 px, 1.6 body got 25.6 px lines, the tall To do tiles)
+    const ratio = typeof o.lineHeight === 'number' && typeof o.fontSize === 'number' && o.$lh === undefined ? (o.lineHeight as number) / (o.fontSize as number) : undefined;
+    Object.assign(o, q);
+    if (ratio && typeof q.fontSize === 'number' && q.lineHeight === undefined && q.$lh === undefined) o.lineHeight = Math.round((q.fontSize as number) * ratio);
+  }
   if (typeof o.$lh === 'number') { const fs = typeof o.fontSize === 'number' ? o.fontSize : 16; o.lineHeight = Math.round(fs * (o.$lh as number)); delete o.$lh; }
   else if (typeof o.fontSize === 'number' && typeof o.lineHeight === 'number' && o.lineHeight < o.fontSize) o.lineHeight = Math.round(o.fontSize * 1.25);
   return o as TextStyle;
@@ -138,6 +146,6 @@ export function textOut(...parts: Array<TextStyle | undefined>): TextStyle {
 export const headingInherit = (t: TextStyle): TextStyle => { const { fontSize: _a, lineHeight: _b, fontFamily: _c, ...rest } = t as TextStyle & { $lh?: number }; delete (rest as { $lh?: number }).$lh; return rest; };
 
 /** The drawing scope: the ancestors of the element being drawn, the text style they pass down, and whether it sits in a row. */
-export type Scope = { chain: Comp[]; text: TextStyle; parentText: TextStyle; row: boolean; container?: boolean; even?: boolean; vars?: Record<string, string> };
+export type Scope = { chain: Comp[]; text: TextStyle; parentText: TextStyle; row: boolean; container?: boolean; even?: boolean; vars?: Record<string, string>; cell?: boolean };
 export const ScopeCtx = createContext<Scope>({ chain: EMPTY, text: {}, parentText: {}, row: false });
 export const useScope = () => useContext(ScopeCtx);
