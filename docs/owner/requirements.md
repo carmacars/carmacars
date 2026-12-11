@@ -7666,6 +7666,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: on an iPad, a tablet, landscape, split view and a foldable or dual-screen phone (Surface Duo, Galaxy Fold) the app uses the website's wider layouts, never a stretched phone screen. Content sits in the website's frame (max width 1360 with its gutter), grids follow the website's own rules at that width, and nothing sits under a hinge.
 - Done when: the iPad build is on TestFlight with iPad screenshots, and the home, cars, car page, booking, renter, owner and Admin screens are checked at 768 and 1024 wide in both orientations and on a spanned dual screen. Open: those checks and the iPad screenshots run on the first tablet build.
 
+## REQ-854 Hide the automated test accounts from the staff lists (Dec 11 2026)
+- Status: built
+- Proof: web/src/features/data-checks/DataIssuesCard.tsx (staff list drops test accounts), web/src/app/admin/settings/[section]/page.tsx (Staff agreements list drops test accounts), web/src/features/staff/test-accounts.ts
+- Test: web/src/features/staff/test-accounts.test.ts
+- Asked: Dec 11 2026 15:02 UTC (follow-up to REQ-567)
+- Owner: "remove the verify test accounts" (REQ-567); the coordinator found them still listed under Staff: data to check and Staff agreements
+- Rule: the automated verify-...@carmacars.ca and resend.dev accounts never show in any live Admin staff list.
+- Done when: Admin > Settings > Staff and roles shows no Verify account in the staff table, Staff: data to check, or Staff agreements.
+
 ## REQ-853 Track which cars to buy next (Dec 9 2026)
 - Status: built
 - Proof: supabase/migrations/6330_req848_cars_to_buy.sql (app.cars_to_buy, door read cars_to_buy), web/src/features/cars-to-buy/model.ts, web/src/features/cars-to-buy/CarsToBuy.tsx, web/src/app/admin/marketing/cars-to-buy/page.tsx, web/src/app/staff/cars-to-buy/page.tsx
@@ -7757,11 +7766,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-864 Fix every open staff bug report (Dec 11 2026)
 - Status: built
-- Proof: supabase/migrations/6390_req864_staff_bug_reports.sql (fx_today onboarding photo cards, fx_may_car, admin_search staff/leads/applicants, voice_contacts Sales renters), web/src/components/Link.tsx and web/src/lib/nav/same-page.ts (samePageHash), web/src/features/booking-page/BookingPage.tsx (overview call button), web/src/features/vehicles/data.ts (old model link 301), apps/carmacars-native/src/ui/screen/anchors.tsx, pull-actions.tsx, portal-page.tsx, src/ui/clients/booking/review.tsx
-- Test: web/src/lib/nav/nav.test.ts (samePageHash); Test: GAP for the 6390 functions (wrappers of tested functions; checked on a fresh database)
+- Proof: supabase/migrations/6391_req864_no_deposit_owed_handover.sql (deposit_waive on a $0 deposit), supabase/migrations/6390_req864_staff_bug_reports.sql (fx_today onboarding photo cards, fx_may_car, admin_search staff/leads/applicants, voice_contacts Sales renters), web/src/components/Link.tsx and web/src/lib/nav/same-page.ts (samePageHash), web/src/features/booking-page/BookingPage.tsx (overview call button), web/src/features/vehicles/data.ts (old model link 301), apps/carmacars-native/src/ui/screen/anchors.tsx, pull-actions.tsx, portal-page.tsx, src/ui/clients/booking/review.tsx
+- Test: supabase/tests/99_req575_waive_deposit.sql (4b, $0 deposit waiver); web/src/lib/nav/nav.test.ts (samePageHash); Test: GAP for the 6390 functions (wrappers of tested functions; checked on a fresh database)
 - Asked: Dec 11 2026 15:17 UTC
 - Owner: "Are you also fixing all the bug reports and implementing the stuff in Mahad's artifact?"
-- Rule: Every open staff bug report is checked against the latest train and live. A report already fixed is marked fixed with the train; the rest are fixed in one branch. Fixed here: an onboarding car that still misses listing photos shows on every field person's Today with "Take the listing photos", on shift or not, and is in the car list of Add (Moosa's Taurus, Dec 10); Admin search also finds staff, leads and job applicants (BR-472); staff call the renter from the booking overview, and Sales find the renters of open requests in the call screen (BR-477); "Send the offer" scrolls to the send buttons on every click, web and app (BR-478); an old /cars/<make>/<model> link with no page goes to its make in one 301 (BR-465).
+- Rule: Every open staff bug report is checked against the latest train and live. A report already fixed is marked fixed with the train; the rest are fixed in one branch. Fixed here: an onboarding car that still misses listing photos shows on every field person's Today with "Take the listing photos", on shift or not, and is in the car list of Add (Moosa's Taurus, Dec 10); Admin search also finds staff, leads and job applicants (BR-472); staff call the renter from the booking overview, and Sales find the renters of open requests in the call screen (BR-477); "Send the offer" scrolls to the send buttons on every click, web and app (BR-478); an old /cars/<make>/<model> link with no page goes to its make in one 301 (BR-465). An Admin can waive a $0 deposit, so a paid booking whose car already went out (CC-10821) can have its pickup recorded (6391).
 - Done when: the 6390 train is live, the Taurus shows on Moosa's Today, and each of the 29 reports is marked fixed or triaged with a note.
 
 
@@ -8086,11 +8095,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: every car picker has filter and search.
 
 ## REQ-912 Search shows owners and everything (Dec 9 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 9 2026 00:11 UTC
 - Owner: "The search doesn’t show everything, like for example owners"
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: Admin search returns owners and all record types.
+- Built: 6444 (Admin search: owners of every kind, leads, staff, investors, applications) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-913 GitHub keeps saying run failed: fix at source (Dec 9 2026)
 - Status: not started
@@ -8107,11 +8117,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the email is identified, its cause fixed or explained.
 
 ## REQ-915 New-car emails become a weekly summary (Dec 7 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 7 2026 15:40 UTC
 - Owner: "I think you're spamming everybody with the new cards that are posted. It's a bit much. You have to either summarize them into a weekly summary of the new cards that have been added, or somehow figure out how to just be smarter about those emails about the new cards that are being added."
 - Rule: owned by Group 4 (this thread).
 - Done when: one weekly digest of new cars replaces per-car emails.
+- Built: 6440 (weekly Monday email) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-916 Check Stripe dashboard for refunds and payouts (Dec 7 2026)
 - Status: not started
@@ -8121,11 +8132,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: refund and payout state reported from the dashboard.
 
 ## REQ-917 Email leads (renters and owners) show on the website (Dec 7 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 7 2026 21:08 UTC
 - Owner: "Leads from emails for renters as well as for owners should show up on the website as well. Figure out a way to do that."
 - Rule: owned by Group 4 (this thread).
 - Done when: an emailed lead appears in Sales and the owner pipeline.
+- Built: 6441 (email to a lead inbox becomes a lead; /api/inbound/ask) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-918 Kevin cannot sign in with the right email (Dec 7 2026)
 - Status: not started
@@ -8135,11 +8147,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Kevin signs in.
 
 ## REQ-919 Why new-vehicle emails spam his address (Dec 8 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 8 2026 15:48 UTC
 - Owner: "Is my email getting spammed with new vehicle listing emails from Caramel Cars because people are using my email on the website, or because we're actually sending out that many emails to the same people?"
 - Rule: owned by Group 4 (this thread).
 - Done when: cause found: sign-ups with his email or real sends.
+- Built: 6440: cause found, the audience mailed one email a day; now one a week on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-920 Read his emails: won the Stripe dispute and more (Dec 8 2026)
 - Status: not started
@@ -8149,11 +8162,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: email facts recorded and acted on.
 
 ## REQ-921 iCloud relay problem when owners sign up (Dec 9 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 9 2026 00:09 UTC
 - Owner: "Some sort of iCloud relay issue when owners trying to make an account is happening"
 - Rule: owned by Group 4 (this thread).
 - Done when: owners with relay addresses sign up.
+- Built: owner apply form refuses an Apple Hide My Email address with words (app-words/owner-apply.ts) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-922 Deep dive services folder for approvals (Google Wallet API) (Dec 9 2026)
 - Status: not started
@@ -8163,32 +8177,36 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: list of approvals and what each unlocks.
 
 ## REQ-923 Email leads for owners and renters with quick sales response (Dec 9 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 9 2026 00:24 UTC
 - Owner: "Make sure that email leads for owners and renters are showing up on the website, and they have a way to, like salespeople have a way to respond to them efficiently."
 - Rule: owned by Group 4 (this thread).
 - Done when: sales answer an email lead from the lead page.
+- Built: 6441 (Quick reply on the lead page) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-924 Owner approval sets insurance rate, split and sales commission (Dec 9 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 9 2026 00:47 UTC
 - Owner: "When an owner applications happens, the approval should include setting their insurance rate and their revenue split and the commission for any applicable salespeople"
 - Rule: owned by Group 4 (this thread).
 - Done when: approving an owner application requires those three values.
+- Built: 6442 (approval decides the salesperson commission) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-925 Add to calendar automatically (Dec 9 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 9 2026 01:28 UTC
 - Owner: "it should be auto added to calendar"
 - Rule: owned by Group 4 (this thread).
 - Done when: invites and bookings appear in the calendar without a click.
+- Built: 6443 (the booking confirmation carries the renter invite) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-926 New fleet emails list cars that are owner applications (Dec 9 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 9 2026 14:03 UTC
 - Owner: "Why are there cars showing up for people as new additions to the fleet that aren't even new additions to the fleet? Like they're cars from owner applications. For example, like the 2012 S63."
 - Rule: owned by Group 4 (this thread).
 - Done when: only live fleet additions are mailed.
+- Built: 6440 (cars with an owner application are never mailed) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-927 Screenshot (this seems bad) (Dec 7 2026)
 - Status: not started
