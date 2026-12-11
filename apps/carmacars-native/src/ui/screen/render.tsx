@@ -1,9 +1,10 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextStyle, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import type { SNode } from '../../shared.ts';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Badge, Button, Check, Chip, Notice, Small, Wrap } from '@/ui/kit';
+import { useLayout } from '@/ui/layout';
 import { classes, clientFor, textOf, type ScreenCtx } from './registry';
 import { SLICE2_CLIENTS } from '@/ui/clients';
 import { FormCtx as AreaForm, ScreenCtx as AreaScreen } from '@/ui/clients/common/parts';
@@ -12,7 +13,7 @@ import { SLICE3_CLIENTS } from '@/ui/clients/slice3';
 import type { ClientComp } from '@/ui/clients/types';
 import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Polyline, Rect } from 'react-native-svg';
 import { parseSort, sortItems, splitPath, type SortKey, type SortValues } from '@/ui/clients/common/rules';
-import { headingInherit, matchCss, rawStyles, ScopeCtx, textOut, useScope, type Match } from './css';
+import { cssWidthFor, headingInherit, matchCss, rawStyles, ScopeCtx, setCssWidth, textOut, useScope, type Match } from './css';
 
 /** Counterparts kept by area (src/ui/clients, the Admin slices), next to the ones registered here. */
 const AREA_CLIENTS: Record<string, ClientComp> = { ...SLICE2_CLIENTS, ...SLICE3_CLIENTS, ...SLICE5_CLIENTS };
@@ -206,7 +207,10 @@ function Icon({ n }: { n: Extract<SNode, { t: 'el' }> }) {
 function Grid({ cols, style, kids }: { cols: number; style: unknown; kids: SNode[] }) {
   const [w, setW] = useState(0);
   const flat = StyleSheet.flatten(style as ViewStyle) ?? {};
-  const gap = typeof flat.columnGap === 'number' ? flat.columnGap : 0;
+  const lay = useLayout();
+  const cssGap = typeof flat.columnGap === 'number' ? flat.columnGap : 0;
+  // REQ-853: two columns across a spanned dual screen take the hinge as their gap, so no cell sits under it
+  const gap = lay.split && cols === 2 && w > lay.width * 0.8 ? Math.max(cssGap, lay.split.gap) : cssGap;
   const num = (x: unknown) => (typeof x === 'number' ? x : 0);
   // the cells share the width inside the padding and the border (a bordered grid of two wrapped to one a row)
   const pad = num(flat.paddingLeft) + num(flat.paddingRight) + num(flat.borderLeftWidth ?? flat.borderWidth) + num(flat.borderRightWidth ?? flat.borderWidth);
@@ -514,7 +518,12 @@ function pageBackground(nodes: SNode[], depth = 0): string | undefined {
 /** A page drawn edge to edge: the site's own frame gives the gutters, and its background fills the screen to the bottom. */
 export function ScreenNodes({ nodes, ctx, page = false }: { nodes: SNode[]; ctx: ScreenCtx; /** the whole page (fills the screen) */ page?: boolean }) {
   const bg = useMemo(() => (page ? pageBackground(nodes) : undefined), [nodes, page]);
-  return <ScreenProvider ctx={ctx}>{page ? <View style={{ flexGrow: 1, backgroundColor: bg }}><Nodes nodes={nodes} /></View> : <Nodes nodes={nodes} />}</ScreenProvider>;
+  // REQ-853: the website's rules for this window's width (an iPad, split view, a spanned dual screen); a new width
+  // draws the page again with that width's rules
+  const { width } = useWindowDimensions();
+  setCssWidth(width);
+  const w = cssWidthFor(width);
+  return <ScreenProvider ctx={ctx} key={w}>{page ? <View style={{ flexGrow: 1, backgroundColor: bg }}><Nodes nodes={nodes} /></View> : <Nodes nodes={nodes} />}</ScreenProvider>;
 }
 export { Notice };
 

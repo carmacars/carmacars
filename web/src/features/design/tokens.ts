@@ -30,3 +30,8 @@ export const MOTION_MS = { 1: 120, 2: 220, 3: 280, 4: 300 } as const;
 
 /** --header-h in px. */
 export const HEADER_H = 60;
+
+/** REQ-853: the page frame (tokens.css --maxw, --gutter = clamp(1.25rem, 0.6rem + 2.8vw, 3rem)) and the two widths most of
+ *  the site's layouts change at (min-width 48rem and 64rem): an iPad upright, an iPad on its side or a spanned dual screen. */
+export const LAYOUT = { maxw: 1360, tablet: 768, wide: 1024 } as const;
+export const gutterAt = (width: number) => Math.min(48, Math.max(20, 9.6 + 0.028 * width));

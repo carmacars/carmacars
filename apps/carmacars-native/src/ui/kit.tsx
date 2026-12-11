@@ -3,6 +3,7 @@ import { AccessibilityInfo, ActivityIndicator, Animated, Platform, Pressable, Re
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { color, font, motion, radius, shadow, space, TOUCH, type } from '@/theme';
+import { useLayout } from '@/ui/layout';
 
 // The app's own controls, in the website's design kit (docs/style-guide.md: pill buttons, 16 px cards with a hairline and
 // a soft shadow, bordered chips black when chosen, status badges as words; REQ-844). Every control is at least 48 high,
@@ -40,13 +41,17 @@ export const useScrollTo = () => useContext(ScrollCtx)?.scrollTo ?? ((_y: number
 export function Screen({ children, onRefresh, refreshing = false, footer, padded = true, testID }: { children: ReactNode; onRefresh?: () => void; refreshing?: boolean; footer?: ReactNode; padded?: boolean; testID?: string }) {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const jump = useRef({ scrollTo: (y: number) => scroll.current?.scrollTo({ y: Math.max(0, y), animated: true }) }).current;
+  // REQ-853: on an iPad or a spanned dual screen a padded screen sits in the website's page frame (centred, --maxw wide,
+  // --gutter at the sides), never a phone screen stretched across the glass
+  const l = useLayout();
+  const frame: ViewStyle | false = padded && l.tablet && { width: '100%', maxWidth: l.frame, alignSelf: 'center', paddingHorizontal: l.gutter };
   return (
     <SafeAreaView style={s.screen} edges={['left', 'right', 'bottom']} testID={testID}>
-      <ScrollView ref={scroll} contentContainerStyle={[padded && s.pad, { flexGrow: 1 }]} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic"
+      <ScrollView ref={scroll} contentContainerStyle={[padded && (l.tablet ? { paddingVertical: space.lg, paddingBottom: space.xxl } : s.pad), { flexGrow: 1 }]} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic"
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={color.red} colors={[color.red]} /> : undefined}>
-        <ScrollCtx.Provider value={jump}>{children}</ScrollCtx.Provider>
+        <ScrollCtx.Provider value={jump}>{frame ? <View style={frame}>{children}</View> : children}</ScrollCtx.Provider>
       </ScrollView>
-      {footer ? <View style={s.footer}>{footer}</View> : null}
+      {footer ? <View style={[s.footer, frame ? { alignItems: 'center' } : null]}>{frame ? <View style={{ width: '100%', maxWidth: 720 }}>{footer}</View> : footer}</View> : null}
     </SafeAreaView>
   );
 }

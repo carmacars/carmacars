@@ -174,7 +174,7 @@ jobs:
 
   ios:
     if: inputs.platform == 'both' || inputs.platform == 'ios'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 75
     defaults:
       run:

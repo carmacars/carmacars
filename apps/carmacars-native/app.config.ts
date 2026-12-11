@@ -36,7 +36,8 @@ const config: ExpoConfig = {
   owner: undefined,
   scheme: 'carmacars',
   version,
-  orientation: 'portrait',
+  // REQ-855: iPad, landscape, split view and foldables; layouts adapt (src/ui/layout.tsx)
+  orientation: 'default',
   userInterfaceStyle: 'light',
   icon: './assets/icon.png',
   backgroundColor: '#ffffff',
@@ -44,7 +45,7 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: APP_ID,
     buildNumber: String(build),
-    supportsTablet: false,
+    supportsTablet: true,
     appleTeamId: process.env.APP_APPLE_TEAM_ID || undefined,
     googleServicesFile: iosFirebase,
     // links to the site open the app; passwords and passkeys saved for the site work in the app
