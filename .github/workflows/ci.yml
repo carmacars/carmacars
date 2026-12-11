@@ -182,6 +182,9 @@ jobs:
           for i in 1 2 3; do sudo apt-get update -q -o Acquire::Retries=3 && sudo apt-get install -y -q --no-install-recommends poppler-utils && exit 0; echo "::warning title=poppler::try $i failed"; sleep 20; done
           echo "::error title=poppler::poppler-utils install failed"; exit 1
       - run: npm run test:unit
+      - name: The phone fills the official forms with the site's PDF code (needs web and app packages; REQ-844)
+        working-directory: apps/carmacars-native
+        run: npm ci --ignore-scripts --no-audit --no-fund && node --test --experimental-strip-types --no-warnings src/logic/pdf-shim.deps-test.ts
       - run: npx tsc --noEmit -p tests/tsconfig.json
       - name: Types are generated from the schema
         run: |
