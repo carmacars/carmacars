@@ -107,7 +107,9 @@ export const HANDLERS: Handlers = {
       min_app_version: '1.0.0',
       mover: await moverOf(),
       rules: { min_age: f.min_renter_age, max_days: f.max_rental_days, notice_minutes: f.booking_min_notice_minutes, licence_classes: [...f.accepted_licence_classes].sort() },
-      airports: f.airports.map((a) => ({ code: a.code, name: a.name }))
+      airports: f.airports.map((a) => ({ code: a.code, name: a.name })),
+      realtime: await (async () => { const { publicEnv } = await import('@/lib/public-env');
+        return publicEnv.dataBackend === 'supabase' && publicEnv.supabaseUrl && publicEnv.supabaseAnonKey ? { url: publicEnv.supabaseUrl, key: publicEnv.supabaseAnonKey } : null; })()
     });
   },
   cars: async () => {

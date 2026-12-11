@@ -8,4 +8,4 @@ import { Nodes } from '../../../render';
 //   pulse and live refresh (a pushed alert reloads the screen; pull down reloads it too). These draw nothing here.
 for (const id of ['features/admin/door.tsx#DoorProvider', 'features/admin/revamp/RevampScope.tsx#RevampScope']) registerClient(id, ({ kids }) => <Nodes nodes={kids} />);
 for (const id of ['features/push/PushPrompt.tsx#PushPrompt', 'features/push/PushAlerts.tsx#PushInvite', 'features/location/LocationSharer.tsx#LocationSharer', 'components/AccountMenu.tsx#AccountMenu',
-  'features/motion/AlertPulse.tsx#AlertPulse', 'features/live/realtime/LiveRefresh.tsx#LivePortal', 'features/sounds/SoundAlerts.tsx#SoundAlerts']) registerClient(id, () => null);
+  'features/motion/AlertPulse.tsx#AlertPulse', 'features/sounds/SoundAlerts.tsx#SoundAlerts']) registerClient(id, () => null);

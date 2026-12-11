@@ -5,3 +5,6 @@ export { FLOWS, flowById } from '../../../../../../web/src/features/guide-me/flo
 export { StuckDetector, stuckOptions, type StuckTrigger } from '../../../../../../web/src/features/help/stuck.ts';
 export { topicLabel, topicsFor, type PushRole, type PushState, type Topic } from '../../../../../../web/src/features/push/topics.ts';
 export { MAX_SHOTS, MAX_SHOT_BYTES, MIN_HAPPENED, SEVERITIES, type Severity } from '../../../../../../web/src/features/bug-report/logs.ts';
+export { createLiveHub, type LiveHub } from '../../../../../../web/src/features/live/realtime/hub.ts';
+export { createSocket, socketUrl, type WsLike } from '../../../../../../web/src/features/live/realtime/socket.ts';
+export { topicsFor as liveTopicsFor, REFRESH_GAP_MS, TYPING_WAIT_MS, type LiveArea } from '../../../../../../web/src/features/live/realtime/areas.ts';
