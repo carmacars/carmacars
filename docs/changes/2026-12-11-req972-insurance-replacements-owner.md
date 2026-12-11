@@ -14,4 +14,4 @@ Mahad's doc edits 10 and 23. The database already hid the amount, number, place 
 web/src/features/owner/bookings.test.ts (lists leave an unavailable booking out).
 
 ## Guides
-No screen name or path changed; the owner and Admin guide chapters stay as they are.
+No guide change: no screen name, button or path changed (one confirm line added).

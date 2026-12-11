@@ -8,3 +8,6 @@ Mahad's doc edit 11 (urgent): the Next step card on the owner portal showed whit
 
 ## Limits
 - No test: this is a colour rule (Test: GAP). Checked by reading the CSS cascade; a phone check in light and dark mode follows after deploy.
+
+## Guides
+No guide change: a colour rule only; no screen, button or path changed.
