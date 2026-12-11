@@ -88,7 +88,7 @@ const config: ExpoConfig = {
     package: APP_ID,
     versionCode: build,
     googleServicesFile: androidFirebase,
-    adaptiveIcon: { foregroundImage: './assets/icon-foreground.png', backgroundImage: './assets/icon-background.png', backgroundColor: '#000000' },
+    adaptiveIcon: { foregroundImage: './assets/icon-foreground.png', backgroundImage: './assets/icon-background.png', backgroundColor: '#E30613' },
     // r48 (3350): the live map; background location only for staff on shift or on a job, with the foreground-service notice
     permissions: ['CAMERA', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_BACKGROUND_LOCATION', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_LOCATION',
       'POST_NOTIFICATIONS', 'USE_BIOMETRIC', 'USE_FINGERPRINT', 'VIBRATE',

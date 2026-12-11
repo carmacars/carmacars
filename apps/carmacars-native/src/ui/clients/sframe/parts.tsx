@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { color, radius, space, TOUCH, type } from '@/theme';
@@ -19,7 +19,17 @@ export function Icon({ g, size = 18, tint = color.ink }: { g: Glyph; size?: numb
   );
 }
 
+/** In the app's own header bar (src/ui/screen/frame-strip.tsx) the frame's buttons are icons only, their word the accessible name. */
+export const HeadCompact = createContext(false);
+
 export function HeadButton({ g, label, onPress, on = false, disabled = false, hint, testID, expanded }: { g: Glyph; label: string; onPress: () => void; on?: boolean; disabled?: boolean; hint?: string; testID?: string; expanded?: boolean }) {
+  const compact = useContext(HeadCompact);
+  if (compact) return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled, expanded }} disabled={disabled} onPress={onPress} testID={testID} hitSlop={6}
+      style={({ pressed }) => [s.compact, pressed && { opacity: 0.6 }, disabled && { opacity: 0.5 }]}>
+      <Icon g={g} size={22} tint={color.white} />
+    </Pressable>
+  );
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled, expanded }} disabled={disabled} onPress={onPress} testID={testID} hitSlop={4}
       style={({ pressed }) => [s.head, on && s.on, pressed && { backgroundColor: color.field }, disabled && { opacity: 0.5 }]}>
@@ -58,6 +68,7 @@ export function HtmlText({ html }: { html: string }): ReactNode {
 }
 
 const s = StyleSheet.create({
+  compact: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: TOUCH, paddingHorizontal: space.md, borderRadius: radius.pill, alignSelf: 'flex-start', flexShrink: 1 },
   dark: { minHeight: TOUCH, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: 1, borderColor: color.white, alignItems: 'center', justifyContent: 'center', flexGrow: 1 },
   on: { backgroundColor: color.track, borderBottomWidth: 2, borderBottomColor: color.red }

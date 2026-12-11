@@ -9516,6 +9516,18 @@
     "test": "scripts/train-precheck.sh"
   },
   {
+    "id": "REQ-998",
+    "title": "The app looks and works like an app, not the website inside it (Dec 11 2026)",
+    "area": "REQ-849 Which-car quiz in the fleet filters (Dec 9 2026)",
+    "status": "in progress",
+    "asked": "Dec 11 2026 21:00 to 21:17 UTC",
+    "owner_quote": "\"The app still looks like shit. better, but clearly you haven't worked hard enough on it, and a lot of the design stuff that we've discussed and the design kit that we've created isn't even implemented fully.\" \"The app icon should be the one with the red background, not the black background.\" \"How is it at 332% used but under the $5 a month… And why does the app look like u just loaded the website inside of it? All the SEO pages are in it… and there's literally a menu button inside of the website… this is unacceptable\"",
+    "rule": "the app uses native chrome everywhere: a tab bar with line icons, a native title bar, no website menu, no website header strip in portals and no public SEO pages for staff or Admin. Every screen follows docs/style-guide.md and the web design tokens. The app icon is the red one. A usage line over its free allowance says the allowance is used up and what the extra costs, never a bare percentage.",
+    "done_when": "1.0.4 is on TestFlight with the red icon and these screens, a before and after contact sheet is posted, and Abbas says the app is good; the App Store submission waits for that.",
+    "proof": "apps/carmacars-native/app/(tabs)/_layout.tsx (line icons from src/ui/icons.tsx, no emoji; the work tabs get the app's own black title bar), src/ui/site.tsx (public header: logo, search, account; no site menu; footer keeps only help, contact and legal, no SEO link lists), app/(tabs)/more.tsx (staff and Admin see no public page groups), src/ui/screen/frame-strip.tsx and src/ui/clients/sframe/parts.tsx (the portal strip's Alerts, Assistant, Guide and Report a bug become icons in the header bar; the \"Admin, name\" line and the site search are gone), src/ui/screen/render.tsx and css.ts (CSS grid cells stretch to the row, gap counted once, line height inherited as a factor), assets/icon.png and icon-background.png (red icon), web/src/features/usage/model.ts and UsageCards.tsx (usage line says the free allowance is used up and what the extra costs)",
+    "test": "web/src/features/usage/usage.test.ts (usage line); the rest is layout (GAP), checked by the app type check, css-native --check and side-by-side screenshots"
+  },
+  {
     "id": "REQ-972",
     "title": "Insurance replacements stay out of owner bookings and need a warning before an owner is told (Mahad doc 2 edits 10 and 23, Dec 11 2026)",
     "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",

@@ -4,6 +4,7 @@ import * as Haptics from 'expo-haptics';
 import { useApp } from '@/app-state';
 import { claimProblems, GAME_WORDS, isReplay, pumpMoney, PUMP_TARGET, SHORT_TERMS, wonWords, type GameKind, type PrizeWord, type PumpKnots } from '@/logic/book/web';
 import { color, font, radius, space, type } from '@/theme';
+import { Icon } from '@/ui/icons';
 import { Button, Field } from '@/ui/kit';
 import { GAME_VIEWS, type Prize, type PumpApi } from './kinds';
 import { memory, rememberClaim, rememberSeen, SESSION, visitorId } from './memory';
@@ -160,7 +161,7 @@ export function GameSheet({ prefill, applied, reduced, onDone, onClaimed }: {
             <Text style={s.kicker}>A discount on this booking</Text>
             <Text accessibilityRole="header" style={s.title}>{title}</Text>
           </View>
-          <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close the game and go on with the booking" hitSlop={8} style={s.x} testID="game-close"><Text style={s.xT}>×</Text></Pressable>
+          <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Close the game and go on with the booking" hitSlop={8} style={s.x} testID="game-close"><Icon name="close" tint={color.white} size={26} /></Pressable>
         </View>
         <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
           {stage === 'ready' ? (<>
@@ -223,7 +224,6 @@ const s = StyleSheet.create({
   kicker: { ...type.eyebrow, color: color.redOnInk },
   title: { fontFamily: font.displayHeavy, fontSize: 22, lineHeight: 25, color: color.white, marginTop: 2 },
   x: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: -8, marginRight: -8 },
-  xT: { color: color.white, fontSize: 30, lineHeight: 32 },
   body: { padding: space.lg, paddingBottom: space.xxl, gap: space.md },
   play: { alignSelf: 'stretch', minHeight: 50 },
   row: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' },
