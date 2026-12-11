@@ -88,7 +88,7 @@ export default async function Sent({ params }: { params: Promise<{ number: strin
           </div>
           <aside className="c-4 s-8 stack-lg" aria-label="Your request">
             <ConfRows number={number} depLead={t.depLead!} />
-            <div className="stack"><h2 className="d4">{SENT.change}</h2><p className="small">{bookings && <>Email <a className="link" href={`mailto:${bookings}`}>{bookings}</a> with your request number</>}{s.phone && <>, or call <a className="link" href={`tel:${s.phone}`}>{s.phone_display}</a></>}. Nothing is locked in until you sign and pay.</p></div>
+            <div className="stack"><h2 className="d4">{SENT.change}</h2><p className="small">{bookings && <>Email <a className="link" href={`mailto:${bookings}`}>{bookings}</a> with your request number</>}{s.phone && <>, or call <a className="link" href={`tel:${s.phone}`}>{s.phone_display}</a></>}.</p></div>
             <p className="row"><Link className="btn" href="/cars">{SENT.back}</Link><Link className="btn btn--ghost" href="/how-it-works">{SENT.how}</Link></p>
           </aside>
         </div>

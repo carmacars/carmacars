@@ -214,7 +214,8 @@ export default function CarScreen() {
               {!instant ? <RequestNotice /> : null}
               <BookChoice value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={canBookNow} cardsOn={cardsOn} carOk={carOk} onRewards={() => open('/account/rewards')} />
               <View onLayout={(e) => { tops.current.cta = (tops.current.body ?? 0) + (tops.current.dates ?? 0) + e.nativeEvent.layout.y; }}><Button label={instant ? W.instant : W.request} onPress={book} testID="car-book-go" /></View>
-              <Text style={[type.small, { marginTop: space.sm }]}><Text style={{ fontFamily: font.semi, color: color.ink }}>{(instant ? W.instantAssure(cardsOn) : W.requestAssure(d.tokens.offerHours))[0]}</Text>{(instant ? W.instantAssure(cardsOn) : W.requestAssure(d.tokens.offerHours))[1]}</Text>
+              {/* REQ-1000: a request is explained once, by the notice above */}
+              {instant ? <Text style={[type.small, { marginTop: space.sm }]}><Text style={{ fontFamily: font.semi, color: color.ink }}>{W.instantAssure(cardsOn)[0]}</Text>{W.instantAssure(cardsOn)[1]}</Text> : null}
             </Section>
           ) : null}
 

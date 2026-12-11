@@ -7675,9 +7675,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: on an iPad, a tablet, landscape, split view and a foldable or dual-screen phone (Surface Duo, Galaxy Fold) the app uses the website's wider layouts, never a stretched phone screen. Content sits in the website's frame (max width 1360 with its gutter), grids follow the website's own rules at that width, and nothing sits under a hinge.
 - Done when: the iPad build is on TestFlight with iPad screenshots, and the home, cars, car page, booking, renter, owner and Admin screens are checked at 768 and 1024 wide in both orientations and on a spanned dual screen. Open: those checks and the iPad screenshots run on the first tablet build.
 
+
 ## REQ-854 Hide the automated test accounts from the staff lists (Dec 11 2026)
 - Status: built
-- Proof: web/src/features/data-checks/DataIssuesCard.tsx (staff list drops test accounts), web/src/app/admin/settings/[section]/page.tsx (Staff agreements list drops test accounts), web/src/features/staff/test-accounts.ts
+- Proof: web/src/features/data-checks/DataIssuesCard.tsx (staff list drops test accounts), web/src/app/admin/settings/[section]/page.tsx (both Staff agreements lists, AgreementGate and StaffAgreements, drop test accounts; the second was missed at first, BR-474 still showed them live Dec 11), web/src/features/staff/test-accounts.ts
 - Test: web/src/features/staff/test-accounts.test.ts
 - Asked: Dec 11 2026 15:02 UTC (follow-up to REQ-567)
 - Owner: "remove the verify test accounts" (REQ-567); the coordinator found them still listed under Staff: data to check and Staff agreements
@@ -7799,6 +7800,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - REQ-883, 888, 889, 892, 944 guides and academy: migrations 6470 (guides: Upload many photos, What you found in the car and tires, debit deposit any amount, check-outs list) and 6471 (academy sections r883-upload-many-photos and r883-checkout-findings-tires, grandfathered).
 
 
+
+## REQ-996 Payments recorded accurately, never "paid $0.00" (Dec 11 2026)
+- Status: built
+- Proof: supabase/migrations/6392_req996_no_paid_notice_without_payment.sql (app.booking_paid_cents, app.ntf_paid_notices, ntf_bookings_status_after holds renter_booking_confirmed and staff_offer_approved_paid until money is paid, payments_confirm_notice sends them on the first payment or a receipt when the car is already out); the rental-started email's Deposit line is deposit_line (waived, not taken, cash, e-Transfer, held or charged on a named card), emails/src/emails/renter_rental_started.mjs; supabase/migrations/6393_req996_airwallex_link_payments.sql and web/src/integrations/payments/airwallex.ts (an Airwallex payment-link payment is recorded on its booking: its card is read from the payment attempts, the no-card message names Airwallex, and airwallex_record_paid takes same_card for a rental whose coverage is the renter's credit card; CC-10850 and CC-10843)
+- Test: supabase/tests/99_pay_link_confirms.sql (6392 section: override confirm with nothing paid, pickup override then payment); web/src/integrations/payments/airwallex.test.ts (a link payment's card read from its attempts)
+- Asked: Dec 11 2026 21:29 UTC
+- Owner: "Make sure all payments are recorded accurately. I just got a notification that a customer paid $0"
+- Rule: a booking confirmed with an amount due and nothing paid (an Admin override, cash taken at the lot) sends no "Confirmed and paid" or "your payment went through, Paid: $0.00". The renter and staff get the paid notices when the first payment is recorded; if the car is already out, the renter gets the payment receipt instead. The rental-started email states the deposit as it really is, never "charged on the card ending ----" when no card deposit was taken. The payments themselves were right (CC-10856: $184.02 and $1,326.21 cash).
+- Done when: the 6392 train is live, a recorded override confirm shows no $0 paid alert, and the recent payments sweep finds no wrong amount.
 
 ## REQ-864 Fix every open staff bug report (Dec 11 2026)
 - Status: built
@@ -8558,3 +8568,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/lib/card-photos.ts (a click waits up to READY_WAIT_MS, 450 ms, for the drive-off pictures instead of opening without a drive-off; the page opens on the drive's animationend, DRIVE_NAV_MS = DRIVE_MS + 80 as fallback; the car page is prefetched on hover intent, touch, focus and click through the router, web/src/components/Effects.tsx); apps/carmacars-native/src/ui/book/CarCard.tsx (the car screen opens when the drive animation finishes, not 540 ms in).
 - Test: not a code rule: animation, no test by REQ-789
 - Done when: on a phone and a desktop, every tap or click on a real car shows the car driving out of its frame before the car page appears.
+
+### REQ-1000 "A request is not a booking" is said once on each screen
+- Status: done
+- Asked: Dec 11 2026 22:12 UTC
+- Owner: "the request being not a real booking is still visible at 3 places here, which I've mentioned before. So please fix that ASAP and make sure that every single thing I've also mentioned to you previously has also been fixed."
+- Rule: each screen says a request is not a booking once, in the one request notice (features/booking/RequestNotice.tsx, app parts.tsx). No second line under the button, in the option body, the summary sheet, the last step box or the button label. Website, app, sent page and the request-received email.
+- Proof: web/src/features/car/CarBooking.tsx and booking-copy.ts (request option body and the line under the button removed); web/src/features/booking/RequestWizard.tsx and wizard-copy.ts (top line, side notice, last-step box, after-send line removed; button reads Send request); web/src/app/book/sent/[number]/page.tsx and sent-copy.ts; apps/carmacars-native/app/car/[slug].tsx and src/ui/book/Wizard.tsx (same cuts); emails/src/emails/renter_request_received.mjs (says it once in the hero); renter guide button name.
+- Test: not a code rule: wording, no test by REQ-789
+- Done when: the car page, the request form, the sent page, the app and the email each say "not a booking" once.

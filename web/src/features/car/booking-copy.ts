@@ -17,13 +17,12 @@ export const BOOKING = {
   notice: (notice: string) => `Pickup and return any time, day or night, with at least ${notice}’ notice. You choose the place in your request.`,
   estimate: 'Your estimate', request: 'Request to book', instant: 'Book instantly',
   instantAssure: (cardsOn: boolean) => ['You pay now.', ` You fill in your details, then sign and pay${cardsOn ? '' : ' by Interac e-Transfer'}; the car is confirmed at this price. If it was taken a moment ago, it goes to us as a request with no charge.`] as const,
-  requestAssure: (offerHours: string) => ['No payment now.', ` A salesperson sends the final price as an offer, open for ${offerHours} hours. The car is booked only when you accept it, sign and pay. If someone else pays for it first, we offer another car or other dates.`] as const,
   barFrom: (daily: string) => `From ${daily}`, barPick: 'a day. Pick dates for a total', changeDates: 'Change dates'
 } as const;
 
 /** The Book instantly / Request to book choice (BookChoice). */
 export const CHOICE = {
-  legend: 'How do you want to book?', request: 'Request to book', requestBody: 'No charge now. We check the car and send you a pay link or an offer to approve.',
+  legend: 'How do you want to book?', request: 'Request to book', requestBody: '', // REQ-1000: the request notice above says what a request is, once
   instant: 'Book instantly', rewards: 'Rewards', cardsOn: 'Pay now and the car is yours: confirmed at the website price.',
   cardsOff: 'Pay now by Interac e-Transfer (card payments are paused): confirmed once we see it.'
 } as const;
