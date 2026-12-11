@@ -157,7 +157,7 @@ export const VoiceDock: ClientComp<{ quiet?: boolean; dialer?: boolean }> = ({ p
       </> : null}
       {problem ? <View testID="voice-problem" style={{ gap: space.md }}>
         <Notice tone="warn">{st.message ?? 'The call did not go through.'}</Notice>
-        <View style={s.acts}><Button label="Close" variant="ghost" onPress={dismiss} /><Button label="Keypad" onPress={() => { dismiss(); openDialer(); }} /></View>
+        <View style={s.acts}><Button label="Close" variant="outline" onPress={dismiss} /><Button label="Keypad" onPress={() => { dismiss(); openDialer(); }} /></View>
       </View> : null}
     </>
   );

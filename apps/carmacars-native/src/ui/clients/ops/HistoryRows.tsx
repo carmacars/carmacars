@@ -56,7 +56,7 @@ function VisitRow({ r, open, toggle, admin, openHref }: { r: HistoryRow; open: b
           {!r.summarized ? <Small>What it led to is worked out after the visit.</Small> : null}
           <Wrap>
             {admin ? <Button label="Open the visit" variant="outline" onPress={() => openHref(`/admin/live/history/${r.id}`)} testID="vh-open" /> : null}
-            <Button label="Show on the map" variant="ghost" onPress={() => setNone(!showOnMap({ session_id: r.id, renter_id: r.renter_id }))} testID="vh-locate" />
+            <Button label="Show on the map" variant="outline" onPress={() => setNone(!showOnMap({ session_id: r.id, renter_id: r.renter_id }))} testID="vh-locate" />
           </Wrap>
           {none ? <Small>Not on the map now</Small> : null}
         </View>) : null}

@@ -48,9 +48,9 @@ export const LeadActions: ClientComp<Props> = ({ p: { lead, admin, people, phone
       {h.text ? <Text accessibilityLiveRegion="polite" style={[type.small, !h.locked && { color: color.ink }]}>{h.text}</Text> : null}
       <Wrap style={{ marginTop: space.sm }}>
         {!closed && !lead.claim && !lead.hold ? <Button label="Claim" busy={busy('lead_claim')} disabled={!!pending} onPress={() => void run('lead_claim', {})} testID="lead-claim-go" /> : null}
-        {c.mine ? <Button label="Unclaim" variant="ghost" busy={busy('lead_unclaim')} disabled={!!pending} onPress={() => void run('lead_unclaim', {}, 'Back in the pool.')} testID="lead-unclaim" /> : null}
-        {admin && lead.claim && !c.mine ? <Button label="Release" variant="ghost" busy={busy('lead_unclaim')} disabled={!!pending} onPress={() => void run('lead_unclaim', { note: 'Released by an Admin' }, 'Released.')} testID="lead-release" /> : null}
-        {admin && lead.hold && h.text ? <Button label="Release hold" variant="ghost" busy={busy('lead_hold_release')} disabled={!!pending} onPress={() => void run('lead_hold_release', {}, 'Hold released.')} testID="lead-hold-release" /> : null}
+        {c.mine ? <Button label="Unclaim" variant="outline" busy={busy('lead_unclaim')} disabled={!!pending} onPress={() => void run('lead_unclaim', {}, 'Back in the pool.')} testID="lead-unclaim" /> : null}
+        {admin && lead.claim && !c.mine ? <Button label="Release" variant="outline" busy={busy('lead_unclaim')} disabled={!!pending} onPress={() => void run('lead_unclaim', { note: 'Released by an Admin' }, 'Released.')} testID="lead-release" /> : null}
+        {admin && lead.hold && h.text ? <Button label="Release hold" variant="outline" busy={busy('lead_hold_release')} disabled={!!pending} onPress={() => void run('lead_hold_release', {}, 'Hold released.')} testID="lead-hold-release" /> : null}
         {/* calls first, texts after: while the lead is held or claimed by someone else the buttons are off, with the reason */}
         {claimFirst ? (<>
           {links.call ? off('Call', 'lead-call', 'outline') : null}
@@ -62,13 +62,13 @@ export const LeadActions: ClientComp<Props> = ({ p: { lead, admin, people, phone
           {links.email ? (h.locked && !admin ? off('Email', 'lead-email', 'ghost')
             : <Button label="Email" variant="ghost" onPress={() => { if (!blocked) log('email'); void Linking.openURL(links.email!).catch(() => undefined); }} testID="lead-email" />) : null}
         </>)}
-        {!compact ? <Button label="Note" variant="ghost" disabled={!!pending || blocked} hint={why ?? undefined} onPress={() => setPanel(panel === 'note' ? null : 'note')} testID="lead-note" /> : null}
-        {!closed ? <Button label="Mark handled" variant="ghost" busy={busy('lead_handled')} disabled={!!pending || blocked} hint={why ?? undefined} onPress={() => void run('lead_handled', {}, 'Marked handled.')} testID="lead-handled" /> : null}
-        {lead.handled_at && lead.outcome !== 'won' && lead.outcome !== 'lost' ? <Button label="Open again" variant="ghost" busy={busy('lead_handled')} disabled={!!pending} onPress={() => void run('lead_handled', { undo: true }, 'Open again.')} /> : null}
+        {!compact ? <Button label="Note" variant="outline" disabled={!!pending || blocked} hint={why ?? undefined} onPress={() => setPanel(panel === 'note' ? null : 'note')} testID="lead-note" /> : null}
+        {!closed ? <Button label="Mark handled" variant="outline" busy={busy('lead_handled')} disabled={!!pending || blocked} hint={why ?? undefined} onPress={() => void run('lead_handled', {}, 'Marked handled.')} testID="lead-handled" /> : null}
+        {lead.handled_at && lead.outcome !== 'won' && lead.outcome !== 'lost' ? <Button label="Open again" variant="outline" busy={busy('lead_handled')} disabled={!!pending} onPress={() => void run('lead_handled', { undo: true }, 'Open again.')} /> : null}
         <Button label="Outcome" variant="ghost" disabled={!!pending || blocked} hint={why ?? undefined} onPress={() => setPanel(panel === 'outcome' ? null : 'outcome')} testID="lead-outcome" />
         {admin ? <Button label="Reassign" variant="ghost" disabled={!!pending} onPress={() => setPanel(panel === 'reassign' ? null : 'reassign')} testID="lead-reassign" /> : null}
         {/* 1151: back to the salesperson who brought or last had it (else the pool) */}
-        {admin && (lead.claim || lead.assigned_to) ? <Button label="Return lead to previous owner" variant="ghost" busy={busy('lead_return')} disabled={!!pending} onPress={() => void run('lead_return', {}, 'Returned to the previous owner.')} testID="lead-return" /> : null}
+        {admin && (lead.claim || lead.assigned_to) ? <Button label="Return lead to previous owner" variant="outline" busy={busy('lead_return')} disabled={!!pending} onPress={() => void run('lead_return', {}, 'Returned to the previous owner.')} testID="lead-return" /> : null}
       </Wrap>
       <Why why={claimFirst && (links.call || links.text || links.email) ? CLAIM_FIRST : why} />
       {/* 2870: an Admin shows this lead's phone to a salesperson; Sales asks for it */}

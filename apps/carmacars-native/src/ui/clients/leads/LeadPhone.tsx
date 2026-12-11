@@ -60,7 +60,7 @@ export function LeadPhoneAccess({ lead, admin, people, compact = false, reload }
       {shown.map((s) => (
         <View key={s.to} style={{ marginBottom: space.sm }}>
           <Text style={type.small}>Phone shown in full to <Text style={{ color: color.ink, fontWeight: '700' }}>{s.name}</Text> since {t(s.at)} (by {s.by}){s.reason ? `: ${s.reason}` : ''}.</Text>
-          <Button label="Hide it again" variant="ghost" busy={pending} onPress={() => void run('lead_phone_hide', { to: s.to }, 'Hidden again.')} testID="lead-phone-hide" />
+          <Button label="Hide it again" variant="outline" busy={pending} onPress={() => void run('lead_phone_hide', { to: s.to }, 'Hidden again.')} testID="lead-phone-hide" />
         </View>))}
       {lead.phone_ask_open ? <Small>A salesperson asked to see this number.</Small> : null}
       {owner && !ownerDone && (compact || !choices.length)

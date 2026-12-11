@@ -120,12 +120,12 @@ export const DriveImport: ClientComp<{ vehicle?: { id: string; label: string }; 
           <RunBody view={view} choice={choice} setChoice={setChoice} cars={cars} />
           {view.import.status === 'review' ? <>
             <Button label={`Import ${photos} photos from ${chosen} folders`} disabled={pending || chosen === 0} hint={chosen === 0 ? 'Tick at least one folder to import first' : undefined} onPress={confirm} testID="drive-import-confirm" />
-            <Button label="Cancel" variant="ghost" disabled={pending} onPress={cancel} />
+            <Button label="Cancel" variant="outline" disabled={pending} onPress={cancel} />
           </> : null}
           {ACTIVE.has(view.import.status) ? <Button label="Cancel the import" variant="outline" disabled={pending} onPress={cancel} testID="drive-import-cancel" /> : null}
           {ended(view.import.status) ? <>
             {(view.import.totals.failed ?? 0) > 0 && view.import.scanned ? <Button label="Try the failed photos again" variant="outline" disabled={pending} onPress={retry} testID="drive-import-retry" /> : null}
-            <Button label="Import another folder" variant="ghost" onPress={() => { setView(null); setMsg(null); }} />
+            <Button label="Import another folder" variant="outline" onPress={() => { setView(null); setMsg(null); }} />
           </> : null}
         </Section>
       ) : null}

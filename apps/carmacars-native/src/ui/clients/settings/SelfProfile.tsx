@@ -44,7 +44,7 @@ function RenterIdentity({ d, reload }: { d: Ident; reload: () => void }) {
           <WhenField label="Date of birth" mode="date" value={dob} onChange={setDob} testID="ri-dob-input" />
           <Small>As on your driver's licence.</Small>
           {mode === 'request' ? <Field label="Why it changes" help="For example a typo or a legal name change." value={reason} onChangeText={setReason} testID="ri-reason" /> : null}
-          <Row><Button label={busy ? 'Saving' : mode === 'edit' ? 'Save' : 'Send the correction'} busy={busy} onPress={() => void save()} testID="ri-save" /><Button label="Cancel" variant="ghost" onPress={() => setOpen(false)} /></Row>
+          <Row><Button label={busy ? 'Saving' : mode === 'edit' ? 'Save' : 'Send the correction'} busy={busy} onPress={() => void save()} testID="ri-save" /><Button label="Cancel" variant="outline" onPress={() => setOpen(false)} /></Row>
         </View>
       ) : null}
       <Status s={msg?.ok ? msg : null} />
@@ -92,7 +92,7 @@ export const SelfProfile: ClientComp<{ data: Data; password?: boolean }> = ({ p,
           : <View>
             <Field label="Full legal name" help="As it should appear on your agreements." error={err('name')} value={name} onChangeText={setName} testID="sp-name" />
             <Field label="Why" help="For example a marriage, a legal change or a typo." value={reason} onChangeText={setReason} testID="sp-reason" />
-            <Row><Button label={busy ? 'Sending' : 'Send the request'} busy={busy} disabled={!name.trim()} onPress={() => void ask()} testID="sp-name-send" /><Button label="Cancel" variant="ghost" onPress={() => { setAsking(false); setMsg(null); }} /></Row>
+            <Row><Button label={busy ? 'Sending' : 'Send the request'} busy={busy} disabled={!name.trim()} onPress={() => void ask()} testID="sp-name-send" /><Button label="Cancel" variant="outline" onPress={() => { setAsking(false); setMsg(null); }} /></Row>
             {!name.trim() ? <Small>Enter the name first</Small> : null}
           </View>}
       <Status s={at('name')} />

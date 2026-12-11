@@ -156,7 +156,7 @@ export const AgreementEditAll: ClientComp<{ booking: string; current: AgreementC
       {(p.current.drivers ?? []).map((d) => <View key={d.driver_id}><Kicker>{`${d.name} (${d.role === 'renter' ? 'renter' : 'additional driver'})`}</Kicker>{DRIVER_FIELDS.map(([k, l, t]) => box(`drivers.${d.driver_id}.${k}`, l, t))}</View>)}
       <Said m={msg} />
       <Button label={pending ? 'Saving' : 'Save the agreement'} busy={pending} onPress={save} testID="agreement-edit-save" />
-      <Button label="Cancel" variant="ghost" onPress={() => { setVals(init); setOpen(false); setMsg(null); }} />
+      <Button label="Cancel" variant="outline" onPress={() => { setVals(init); setOpen(false); setMsg(null); }} />
     </View></Appear>
   );
 };
@@ -230,7 +230,7 @@ export const AgreementWording: ClientComp<{ booking: string; clauses: WordingCla
           hint={short ? 'Write the reason first (5 characters or more)' : !text.trim() ? 'Type the message first' : undefined} />
         {c.removable && cur?.action !== 'remove' && (isAdd ? !!cur : true) ? <Button label={isAdd ? 'Remove the additional terms' : 'Remove this clause'} variant="outline" disabled={pending || short} onPress={() => save('remove')} testID="wording-remove" hint={short ? 'Write the reason first (5 characters or more)' : undefined} /> : null}
         {cur && !isAdd ? <Button label="Back to the standard wording" variant="outline" disabled={pending || short} onPress={() => save('restore')} testID="wording-restore" hint={short ? 'Write the reason first (5 characters or more)' : undefined} /> : null}
-        <Button label="Cancel" variant="ghost" onPress={() => setCode(null)} />
+        <Button label="Cancel" variant="outline" onPress={() => setCode(null)} />
       </View></Appear> : null}
       <Said m={msg} />
       {p.history.length > 0 ? <Fold summary={`Wording changes (${p.history.length})`} testID="wording-history">

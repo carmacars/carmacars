@@ -186,9 +186,9 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
                 : <View>
                   <Field label="The right mobile number" value={newPhone} onChangeText={setNewPhone} keyboardType="phone-pad" autoComplete="tel" testID="esign-new-phone" />
                   <Row style={{ flexWrap: 'wrap' }}>
-                    <Button label="Save the number" variant="ghost" disabled={busy || newPhone.replace(/\D/g, '').length < 10} hint={newPhone.replace(/\D/g, '').length < 10 ? 'Enter a 10-digit mobile number first' : undefined}
+                    <Button label="Save the number" variant="outline" disabled={busy || newPhone.replace(/\D/g, '').length < 10} hint={newPhone.replace(/\D/g, '').length < 10 ? 'Enter a 10-digit mobile number first' : undefined}
                       onPress={() => void run(() => call('esignSetMobile', { session, phone: newPhone })).then((d) => { if (d) { setFixing(false); setNewPhone(''); setCode(''); setChannel('sms'); } })} testID="esign-save-phone" />
-                    <Button label="Cancel" variant="ghost" onPress={() => setFixing(false)} />
+                    <Button label="Cancel" variant="outline" onPress={() => setFixing(false)} />
                   </Row>
                 </View>) : null}
             </>)}
@@ -227,7 +227,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
                 : (
                   <View>
                     <SignaturePad label={`Initials box for ${t.title}: draw your initials`} height={90} onSigned={(png) => setDrafts((x) => ({ ...x, [t.code]: png }))} />
-                    <Button label="Save initials" variant="ghost" disabled={busy || !drafts[t.code]} hint={!drafts[t.code] ? 'Type your initials first' : undefined}
+                    <Button label="Save initials" variant="outline" disabled={busy || !drafts[t.code]} hint={!drafts[t.code] ? 'Type your initials first' : undefined}
                       onPress={() => { const png = drafts[t.code]; if (png) void saveInitials(t.code, { png }); }} testID={`esign-save-initials-${t.code}`} />
                   </View>)}
             </View>))}

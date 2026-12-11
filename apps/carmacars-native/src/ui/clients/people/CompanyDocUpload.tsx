@@ -76,9 +76,9 @@ export const CompanyDocUpload: ClientComp<{ kinds?: Array<{ key: string; label: 
                     <View key={i} style={{ paddingLeft: space.lg }}>
                       {mine.length > 1 || x.name ? <Field label={`Name of the person signing from ${a.name}'s login`} placeholder="Name of the person signing" maxLength={120} value={x.name ?? ''} onChangeText={(t) => setSigners((all) => all.map((y, j) => (j === i ? { ...y, name: t } : y)))} testID={`${id}-name`} /> : null}
                       <Field label={`${a.name}'s role`} placeholder="Role, for example: Principal of Side A, and for Holdco A" maxLength={160} value={x.role_label} onChangeText={(t) => setSigners((all) => all.map((y, j) => (j === i ? { ...y, role_label: t } : y)))} testID={`${id}-role`} />
-                      {mine.length > 1 ? <Button label="Remove" variant="ghost" onPress={() => setSigners((all) => all.filter((_, j) => j !== i))} /> : null}
+                      {mine.length > 1 ? <Button label="Remove" variant="outline" onPress={() => setSigners((all) => all.filter((_, j) => j !== i))} /> : null}
                     </View>))}
-                  {mine.length > 0 && mine.length < 5 ? <Button label="Another person signs from this login" variant="ghost" testID={`${id}-add-person`}
+                  {mine.length > 0 && mine.length < 5 ? <Button label="Another person signs from this login" variant="outline" testID={`${id}-add-person`}
                     onPress={() => setSigners((all) => { const first = all.findIndex((y) => y.user_id === a.id); const next = all.map((y, j) => (j === first && !y.name ? { ...y, name: a.name } : y)); return [...next, { user_id: a.id, role_label: '', name: '' }]; })} /> : null}
                 </View>
               );
@@ -88,7 +88,7 @@ export const CompanyDocUpload: ClientComp<{ kinds?: Array<{ key: string; label: 
       {!p.document ? <Field label="Notes (optional)" value={notes} onChangeText={setNotes} maxLength={2000} /> : <Field label="What changed (optional)" value={note} onChangeText={setNote} maxLength={500} />}
       <Row style={{ flexWrap: 'wrap' }}>
         <Button label={busy ? 'Saving' : p.document ? 'Save the new version' : 'Add the document'} onPress={send} busy={busy} testID={`${id}-save`} />
-        {p.document ? <Button label="Cancel" variant="ghost" onPress={() => setOpen(false)} /> : null}
+        {p.document ? <Button label="Cancel" variant="outline" onPress={() => setOpen(false)} /> : null}
       </Row>
       <MsgLine m={msg} testID={`${id}-msg`} />
     </View>

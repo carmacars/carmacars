@@ -167,7 +167,7 @@ function Mapping({ code, t, d, history, path, reload }: { code: string; t: Tpl; 
       {d.vehicles.length > 0 ? (
         <View>
           <Choice label="Preview with" value={vehicle} onChange={setVehicle} options={d.vehicles.map((v) => ({ v: v.id, l: `${v.name} (${v.owner})` }))} />
-          <Button label="Download a filled preview" variant="ghost" disabled={busy || !vehicle} hint={!vehicle ? 'Choose the car first' : undefined} onPress={preview} testID={`form-preview-${code}`} />
+          <Button label="Download a filled preview" variant="outline" disabled={busy || !vehicle} hint={!vehicle ? 'Choose the car first' : undefined} onPress={preview} testID={`form-preview-${code}`} />
         </View>) : null}
       <MsgLine m={msg} />
       {history.length > 0 ? (
@@ -175,7 +175,7 @@ function Mapping({ code, t, d, history, path, reload }: { code: string; t: Tpl; 
           {history.map((h) => (
             <View key={h.id} style={{ marginBottom: space.sm }}>
               <Small>{whenToronto(h.saved_at)}, {h.by ?? 'CarmaCars'}: {h.fields} field{h.fields === 1 ? '' : 's'}{h.verified ? ', in use for owners' : ''}{h.note ? `. ${h.note}` : ''}</Small>
-              <Button label="Load" variant="ghost" onPress={() => { load(h); setMsg({ ok: true, text: 'Loaded on screen: preview it, then save it to use it again.' }); }} />
+              <Button label="Load" variant="outline" onPress={() => { load(h); setMsg({ ok: true, text: 'Loaded on screen: preview it, then save it to use it again.' }); }} />
             </View>))}
         </Disclosure>) : null}
     </View>

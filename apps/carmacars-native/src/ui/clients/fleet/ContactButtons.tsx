@@ -69,7 +69,7 @@ export function ContactButtons({ phone, name, booking, testId = 'contact' }: { p
                 </View>
                   : <Text testID="twilio-why" accessibilityRole="alert" style={[type.body, { color: color.red }]}>{view.message}</Text>}
             {view?.kind === 'problem' && !busy ? <Button label="Try again" variant="outline" onPress={() => void place()} testID="twilio-again" /> : null}
-            {view?.kind === 'problem' && !busy ? <Button label="Use this phone" variant="ghost" onPress={() => void Linking.openURL(telHref(n))} /> : null}
+            {view?.kind === 'problem' && !busy ? <Button label="Use this phone" variant="outline" onPress={() => void Linking.openURL(telHref(n))} /> : null}
             <Button label="Done" onPress={() => setSheet(false)} />
           </View>
         </View>

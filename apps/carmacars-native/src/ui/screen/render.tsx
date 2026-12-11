@@ -11,6 +11,7 @@ import { SLICE5_CLIENTS } from '@/ui/clients/slice5';
 import { SLICE3_CLIENTS } from '@/ui/clients/slice3';
 import type { ClientComp } from '@/ui/clients/types';
 import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Polyline, Rect } from 'react-native-svg';
+import { parseSort, sortItems, splitPath, type SortKey, type SortValues } from '@/ui/clients/common/rules';
 import { headingInherit, matchCss, rawStyles, ScopeCtx, textOut, useScope, type Match } from './css';
 
 /** Counterparts kept by area (src/ui/clients, the Admin slices), next to the ones registered here. */
@@ -244,11 +245,20 @@ function Chips({ n }: { n: SNode }) {
   );
 }
 
+const SORTED_BODY = 'features/admin/SortTable.tsx#SortedBody';
 /** Rows of a table as cards: the first cell is the card's title, every other cell is its column's label and value. */
 function TableCards({ n }: { n: SNode }) {
+  const ctx = useScreen();
   const rows: SNode[][] = []; let head: string[] = [];
   const cells = (tr: SNode) => (tr.t === 'el' ? tr.kids.filter((k) => k.t === 'el' && (k.tag === 'td' || k.tag === 'th')) : []);
   const walkRows = (k: SNode, inHead: boolean) => {
+    // the site's sortable body (features/admin/SortTable.tsx): its rows in the order the page's ?sort= asks for
+    if (k.t === 'c' && k.c === SORTED_BODY) {
+      const items = (Array.isArray(k.p.items) ? k.p.items : []) as Array<{ k: string; v: SortValues; node?: { $nodes?: SNode[] } }>;
+      sortItems(items, parseSort(splitPath(ctx.path).q.get('sort')) ?? (k.p.def as SortKey | null) ?? null, (i) => i.v).forEach((i) => i.node?.$nodes?.forEach((x) => walkRows(x, inHead)));
+      return;
+    }
+    if (k.t === 'c') { k.kids?.forEach((x) => walkRows(x, inHead)); return; }
     if (k.t !== 'el') return;
     if (k.tag === 'tr') { const cs = cells(k); if (inHead || cs.every((x) => x.t === 'el' && x.tag === 'th')) { if (!head.length) head = cs.map((x) => textOf(x.t === 'el' ? x.kids : [])); } else rows.push(cs); return; }
     if (k.tag === 'caption') return;
