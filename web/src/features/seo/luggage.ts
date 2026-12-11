@@ -18,3 +18,17 @@ export function bagsFit(bags: Bag[], carLitres: number): { litres: number; share
   const litres = Math.round(total);
   return { litres, share: carLitres > 0 ? Math.round((100 * total) / carLitres) : 0, fits: carLitres > 0 && total <= carLitres };
 }
+
+/** The fit tool's words (LuggageFit.tsx on the website, the app's luggage card; REQ-844). */
+export const LUGGAGE_WORDS = {
+  less: (label: string) => `One less: ${label}`,
+  more: (label: string) => `One more: ${label}`,
+  own: 'Your own bag, in cm',
+  dims: { l: 'Length', w: 'Width', h: 'Height' },
+  add: 'Add the bag',
+  ownLabel: (l: number, w: number, h: number) => `Your bag, ${l} x ${w} x ${h} cm`,
+  fits: (ok: boolean) => (ok ? 'Fits by volume.' : 'Too much by volume.'),
+  takes: (litres: number, name: string, car: number, share: number) => ` Your bags take about ${litres} L of the ${name}'s ${car} L (${share}%).`,
+  tip: (ok: boolean) => (ok ? ' Soft bags fill corners best; hard cases may not use every litre.' : ' Try fewer bags or a bigger car.'),
+  presets: () => `Preset sizes: Air Canada's published size limits (${BAG_PRESETS.map((b) => b.label.toLowerCase()).join(', ')}). The luggage space is the measure on this page.`
+} as const;

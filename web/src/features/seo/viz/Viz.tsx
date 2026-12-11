@@ -1,6 +1,9 @@
 import Link from '@/components/Link';
 import { Ico, isKitIcon } from '../kit/icons';
 import type { DepthChart, DepthStat, DepthWhen } from '../depth';
+import { paintColour } from '@/features/design/seo-kit';
+import { SEO_WORDS as W } from '@/features/site-pages/seo-copy';
+import { barShare, bestBar, boardSources, isYears, meterShare } from '../board';
 import '@/styles/seo-viz.css';
 
 // REQ-815 (the owner, Dec 6: "very organized and aesthetic icons and info and graphs and infographics with all of the data
@@ -20,7 +23,7 @@ export function VizStats({ items, glance }: { items: DepthStat[]; glance?: boole
           <span className="vz-stat__ico"><Ico name={icon(x.icon)} /></span>
           <span className="vz-stat__v"><b className="num">{x.value}</b>{x.unit && <small>{x.unit}</small>}</span>
           <span className="vz-stat__l">{x.label}</span>
-          {typeof x.meter === 'number' && <span className="vz-meter" aria-hidden="true"><span style={{ '--w': `${Math.round(Math.max(0.04, Math.min(1, x.meter)) * 100)}%` } as React.CSSProperties} /></span>}
+          {typeof x.meter === 'number' && <span className="vz-meter" aria-hidden="true"><span style={{ '--w': `${meterShare(x.meter)}%` } as React.CSSProperties} /></span>}
         </li>
       ))}
     </ul>
@@ -45,21 +48,18 @@ export function VizGauge({ value, max, label }: { value: number; max: number; la
   );
 }
 
-const isYears = (c: DepthChart) => c.bars.length >= 4 && c.bars.every((b) => /^\d{4}$/.test(b.label));
-
 /** A chart: model years as columns (a trend reads left to right), anything else as ranked bars. */
 export function VizChart({ c }: { c: DepthChart }) {
   const max = c.max ?? Math.max(...c.bars.map((b) => b.value), 0);
   if (!c.bars.length || max <= 0) return null;
-  const w = (v: number) => `${Math.max(3, Math.round((100 * v) / max))}%`;
+  const w = (v: number) => `${barShare(v, max)}%`;
   if (isYears(c)) {
-    const lo = Math.min(...c.bars.map((b) => b.value));
     return (
       <figure className="vz-cols" data-testid="depth-chart">
         <figcaption>{c.caption}</figcaption>
         <div className="vz-cols__scroll" tabIndex={0} role="region" aria-label={c.caption}>
           <ol style={{ '--n': c.bars.length } as React.CSSProperties}>{c.bars.map((b) => (
-            <li key={b.label} data-best={b.value === lo && /lower/i.test(c.caption) ? 'yes' : undefined}>
+            <li key={b.label} data-best={bestBar(c, b.value) ? 'yes' : undefined}>
               <span className="vz-cols__v num">{b.text}</span>
               <span className="vz-cols__bar" style={{ '--h': w(b.value) } as React.CSSProperties} aria-hidden="true" />
               <span className="vz-cols__x num">{b.label}</span>
@@ -79,17 +79,6 @@ export function VizChart({ c }: { c: DepthChart }) {
   );
 }
 
-// a paint name to a colour to draw: the most specific word first; a name with no colour word gets a neutral chip
-const PAINT: Array<[RegExp, string]> = [
-  [/burgundy|maroon|wine|merlot/i, '#6d1a24'], [/navy|midnight blue|deep blue|abyss/i, '#1b2a4a'], [/sky|aqua|teal|turquoise|cyan|lagoon/i, '#3d9ab8'],
-  [/white|pearl|ivory|snow|glacier|frost|alpine|chalk/i, '#f3f3f1'], [/black|ebony|onyx|obsidian|jet|raven/i, '#141414'],
-  [/silver|platinum|steel|chrome|sterling|celestial/i, '#c3c6cb'], [/gr[ae]y|graphite|gunmetal|charcoal|magnetic|titanium|slate|ash|storm|cement/i, '#686d75'],
-  [/red|ruby|crimson|scarlet|cherry|flame|rosso/i, '#b3121f'], [/blue|sapphire|cobalt|ocean|azure|indigo/i, '#1f4e9c'],
-  [/green|emerald|olive|forest|army|moss|jade|lime/i, '#2f6b3f'], [/brown|bronze|copper|mocha|espresso|chestnut|cocoa|caramel/i, '#6b4a2f'],
-  [/beige|sand|champagne|cream|tan|khaki|desert|dune|almond/i, '#d6c5a1'], [/gold/i, '#c9a23f'], [/orange|sunset|tangerine|amber/i, '#e0701e'],
-  [/yellow/i, '#e3c622'], [/purple|violet|plum|lavender|amethyst/i, '#5b3a7a']
-];
-export const paintColour = (name: string) => PAINT.find(([re]) => re.test(name))?.[1] ?? null;
 
 /** Paint swatches: a chip of the colour (drawn from its name), the name, the paint code. */
 export function VizSwatches({ items }: { items: Array<{ name: string; code?: string }> }) {
@@ -125,7 +114,7 @@ export function VizChips({ links, label }: { links: Array<{ href: string; label:
   const chip = (l: { href: string; label: string }) => <li key={l.href}><Link prefetch={false} href={l.href}>{l.label}<Ico name="arrow" /></Link></li>;
   // a long list shows 8 and keeps the rest one tap away (in the page either way)
   return <nav aria-label={label}><ul className="vz-chips">{links.slice(0, 8).map(chip)}</ul>
-    {links.length > 10 && <details className="vz-more"><summary>All {links.length}</summary><ul className="vz-chips">{links.slice(8).map(chip)}</ul></details>}
+    {links.length > 10 && <details className="vz-more"><summary>{W.allLinks(links.length)}</summary><ul className="vz-chips">{links.slice(8).map(chip)}</ul></details>}
     {links.length > 8 && links.length <= 10 && <ul className="vz-chips">{links.slice(8).map(chip)}</ul>}</nav>;
 }
 
@@ -133,21 +122,11 @@ export function VizChips({ links, label }: { links: Array<{ href: string; label:
  *  long address is one unbreakable word and pushed the page past the screen edge on phones (Dec 6, REQ-815). One line per
  *  label, sites in order, repeats dropped. */
 export function VizSources({ items }: { items: string[] }) {
-  const by = new Map<string, string[]>();
-  for (const raw of items) {
-    const m = /^([^:]{1,60}):\s*(.+)$/.exec(raw.trim());
-    const labelled = m?.[1] && m[2] && !/^https?$/i.test(m[1]) ? { label: m[1].trim(), text: m[2].trim() } : null;
-    const label = labelled?.label ?? 'Data';
-    const text = labelled?.text ?? raw.trim();
-    let shown = text;
-    if (/^https?:\/\//i.test(text)) { try { shown = new URL(text).hostname.replace(/^www\./, ''); } catch { /* not an address: keep the text */ } }
-    const list = by.get(label) ?? by.set(label, []).get(label)!;
-    if (!list.includes(shown)) list.push(shown);
-  }
+  const by = boardSources(items);
   return (
     <dl className="vz-sources" data-testid="depth-sources">
-      <dt className="vz-sources__title">Sources</dt>
-      {[...by].map(([label, list]) => <dd key={label}><b>{label}:</b> {list.join(', ')}</dd>)}
+      <dt className="vz-sources__title">{W.sources}</dt>
+      {by.map(([label, list]) => <dd key={label}><b>{label}:</b> {list.join(', ')}</dd>)}
     </dl>
   );
 }

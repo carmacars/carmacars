@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { SEO_WORDS as W } from '@/features/site-pages/seo-copy';
 import { CarCard } from '@/components/CarCard';
 import type { CarRow } from '@/lib/types';
 import { requestHref } from '@/features/vehicles/parts';
@@ -12,7 +13,7 @@ export function ReadyCars({ cars, labels, want, pageKey, n = 6 }: { cars: CarRow
   return (
     <div data-testid="ready-cars">
       {ready.length > 0 && <>
-        <p className="lead muted">Ready to book now, delivered or picked up in Toronto:</p>
+        <p className="lead muted">{W.readyLead}</p>
         <ul className="fleet-grid fleet-grid--3">{ready.map((c) => <li key={c.slug}><CarCard c={c} labels={labels} /></li>)}</ul>
       </>}
       <RequestExact want={want} />
@@ -24,8 +25,8 @@ export function ReadyCars({ cars, labels, want, pageKey, n = 6 }: { cars: CarRow
 export function RequestExact({ want }: { want: string }) {
   return (
     <div className="vp-request" data-testid="request-exact">
-      <div><h3 className="d4">Request this exact car</h3><p className="small muted">Tell us your dates and we look for {want} for you. Nothing is booked or charged.</p></div>
-      <Link prefetch={false} className="btn btn--primary" href={requestHref(want)} rel="nofollow">Request it</Link>
+      <div><h3 className="d4">{W.requestH}</h3><p className="small muted">{W.requestP(want)}</p></div>
+      <Link prefetch={false} className="btn btn--primary" href={requestHref(want)} rel="nofollow">{W.requestBtn}</Link>
     </div>
   );
 }

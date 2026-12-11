@@ -180,6 +180,12 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
     case 'search': return slots.search ? <View style={pad}>{slots.search}</View> : null;
     case 'form': return slots.form ? <View style={[pad, { marginTop: space.lg }]}>{slots.form}</View> : null;
     // ---- group A blocks
+    // REQ-844 slice 1 (pages A): the search page kit and the data board, drawn by src/ui/pages/seo.tsx (loaded here so this
+    // shared file keeps its imports)
+    case 'seoCars': case 'trust': case 'prices': case 'board': case 'compare': {
+      const { SeoBlock } = require('./pages/seo') as typeof import('./pages/seo');
+      return <SeoBlock b={b} />;
+    }
     // ---- end group A
     // ---- group B blocks
     // ---- end group B

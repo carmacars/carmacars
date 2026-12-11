@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import { SEO_WORDS as W } from '@/features/site-pages/seo-copy';
 import { JsonLd } from '@/components/JsonLd';
 import { rpc } from '@/lib/db/repo';
 import { siteUrl } from '@/lib/site';
@@ -28,8 +29,8 @@ export async function SiteReviews({ look = 'hub' }: { look?: 'hub' | 'vehicle' }
   const ld = reviewLd(s);
   return (
     <section className={look === 'hub' ? 'car-sec landing__sec' : 'vp-sec'} aria-labelledby="h-site-reviews" data-testid="site-reviews">
-      <h2 className={look === 'hub' ? 'd2' : 'd3'} id="h-site-reviews">What renters say</h2>
-      <p className="small muted">{s.count} {s.count === 1 ? 'review' : 'reviews'} from CarmaCars renters{s.average !== null ? `, ${s.average} out of 5 on average` : ''}, each with where we received it.</p>
+      <h2 className={look === 'hub' ? 'd2' : 'd3'} id="h-site-reviews">{W.reviewsH}</h2>
+      <p className="small muted">{W.reviewsLead(s.count, s.average)}</p>
       <ReviewList s={s} />
       {ld && <JsonLd graph={[{ '@type': 'AutoRental', '@id': `${siteUrl()}/#business`, ...ld }]} />}
     </section>
