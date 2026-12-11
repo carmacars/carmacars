@@ -9,7 +9,7 @@ const tiers = [
 ];
 const base: Ladder = { points_12m: 0, tier_code: null, tiers, free_day: null, any_car_hours: 4 };
 
-test('REQ-848: a renter held at Gold by a verified profile is Gold with no points', () => {
+test('REQ-852: a renter held at Gold by a verified profile is Gold with no points', () => {
   const v = ladderView({ ...base, tier_code: 'gold', profile_tier: true });
   assert.equal(v.current?.code, 'gold');
   assert.equal(v.next?.code, 'platinum');

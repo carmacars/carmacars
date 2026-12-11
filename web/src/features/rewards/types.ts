@@ -38,7 +38,7 @@ export interface Ladder {
   tiers: LadderTier[];
   free_day: { code: string; valid_until: string | null; used: boolean } | null;
   any_car_hours: number;
-  /** REQ-848 (6310): a complete profile with a verified ID holds Gold, whatever the points; older databases leave these out */
+  /** REQ-852 (6320): a complete profile with a verified ID holds Gold, whatever the points; older databases leave these out */
   profile_complete?: boolean;
   profile_tier?: boolean;
   profile_tier_name?: string;
@@ -65,7 +65,7 @@ const n = (v: number) => Math.round(v).toLocaleString('en-CA');
 export function ladderView(l: Ladder): LadderView {
   const tiers = [...l.tiers].sort((a, b) => a.min_points - b.min_points);
   const pts = Math.max(0, l.points_12m);
-  // REQ-848: the renter's own tier (Gold from a verified profile) counts even when the points are below it
+  // REQ-852: the renter's own tier (Gold from a verified profile) counts even when the points are below it
   const held = tiers.find((t) => t.code === l.tier_code)?.min_points ?? 0;
   const at = Math.max(pts, held);
   const reached = tiers.filter((t) => t.min_points <= at);

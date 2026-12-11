@@ -7,7 +7,7 @@ export default {
   category: 'transactional',
   from: FROM.hello,
   digest: false,
-  trigger: 'CarmaCars Rewards notices (migrations 3000, 6310): the renter reached a higher tier (Gold, Platinum, Black by points earned in the last 12 months; Gold also when the profile is complete and the ID is verified, REQ-848). Once per tier in 12 months (the dedupe key is the renter, the tier and the day). Switch: Admin > Settings > Rewards, Emails and notices (on by default).',
+  trigger: 'CarmaCars Rewards notices (migrations 3000, 6320): the renter reached a higher tier (Gold, Platinum, Black by points earned in the last 12 months; Gold also when the profile is complete and the ID is verified, REQ-852). Once per tier in 12 months (the dedupe key is the renter, the tier and the day). Switch: Admin > Settings > Rewards, Emails and notices (on by default).',
   timing: 'When the renter reaches a new tier',
   subject: 'You are {{tier_name}} now',
   preheader: 'Thank you for renting with CarmaCars. Here is what {{tier_name}} brings.',

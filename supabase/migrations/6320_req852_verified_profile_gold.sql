@@ -1,4 +1,4 @@
--- 6310 (REQ-848): a complete profile with a verified ID earns the Gold Rewards tier, and Gold brings Instant Book.
+-- 6320 (REQ-852): a complete profile with a verified ID earns the Gold Rewards tier, and Gold brings Instant Book.
 -- The owner, Dec 9: "The instant booking option should be available to anybody that completes a full profile, not just
 -- people that have that rewards tier, but people that complete a full profile, including uploading their ID, and it gets
 -- verified, should, get the rewards tier given to them, which gives them the instant booking."
@@ -73,11 +73,11 @@ begin
 end $$;
 
 -- 5. the ladder the portal and the app read
-alter function app.rewards_state(uuid) rename to rewards_state_pre6310;
+alter function app.rewards_state(uuid) rename to rewards_state_pre6320;
 create function app.rewards_state(p_renter uuid) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
-  v jsonb := app.rewards_state_pre6310(p_renter);
+  v jsonb := app.rewards_state_pre6320(p_renter);
   v_pts integer;
   v_done boolean;
   t reward_tiers;
@@ -95,9 +95,9 @@ declare g text;
 begin
   execute 'revoke all on function app.rewards_state(uuid) from public, anon, authenticated';
   foreach g in array array['anon', 'authenticated', 'service_role'] loop
-    if has_function_privilege(g, 'app.rewards_state_pre6310(uuid)'::regprocedure, 'execute') then execute format('grant execute on function app.rewards_state(uuid) to %I', g); end if;
+    if has_function_privilege(g, 'app.rewards_state_pre6320(uuid)'::regprocedure, 'execute') then execute format('grant execute on function app.rewards_state(uuid) to %I', g); end if;
   end loop;
-  revoke all on function app.rewards_state_pre6310(uuid) from public, anon, authenticated;
+  revoke all on function app.rewards_state_pre6320(uuid) from public, anon, authenticated;
 end $$;
 
 -- 6. once, silently: no email for a renter who already books instantly today
@@ -117,7 +117,7 @@ alter table reward_accounts enable trigger reward_accounts_tier_notice;
 update notification_catalogue set
     variables = (select jsonb_agg(v order by v ->> 'name') from (select v from jsonb_array_elements(variables) v union select '{"name":"tier_reason","type":"string"}'::jsonb) x(v)),
     trigger_text = replace(trigger_text, 'migration 3000): the renter reached a higher tier (Gold, Platinum, Black by points earned in the last 12 months).',
-                           'migrations 3000, 6310): the renter reached a higher tier (Gold, Platinum, Black by points earned in the last 12 months; Gold also when the profile is complete and the ID is verified, REQ-848).'),
+                           'migrations 3000, 6320): the renter reached a higher tier (Gold, Platinum, Black by points earned in the last 12 months; Gold also when the profile is complete and the ID is verified, REQ-852).'),
     updated_at = now()
  where code = 'renter_rewards_tier_up';
 select app.notification_catalogue_refresh();
