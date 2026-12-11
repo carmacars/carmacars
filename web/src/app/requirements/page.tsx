@@ -5,11 +5,11 @@ import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, type Trail, seoMeta } from '@/features/seo/meta';
 import { money } from '@/lib/format';
 import { fill, getFacts, getFleet, getSettings, getTokens, listItems } from '@/lib/site';
-import { REQ_PAGE as R, REQ_COVERAGE, REQ_DEPOSIT, REQ_DRIVERS, REQ_FEES as fees, REQ_RULES } from '@/features/site-pages/copy';
+import { REQ_PAGE as R, REQ_COVERAGE, REQ_DEPOSIT, REQ_DRIVERS, REQ_FEES as fees, REQ_RULES, CRUMB } from '@/features/site-pages/copy';
 
 
 export const revalidate = 3600;
-const trail: Trail = [['Home', '/'], ['Requirements and coverage']];
+const trail: Trail = [[CRUMB.home, '/'], [CRUMB['requirements']]];
 type Row = { label: string; text: string };
 
 export async function generateMetadata() {

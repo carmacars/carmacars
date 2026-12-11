@@ -256,7 +256,19 @@ export const REVIEWS = { emptyH: 'No reviews from our renters yet.', empty: 'Aft
 export const HOME_AREAS = { h: 'Car rental across the GTA', all: 'Every area and use' } as const;
 /** The guides' topics (articles_public.topic). */
 export const GUIDE_TOPIC: Record<string, string> = { drivers: 'Drivers', driving: 'Driving', airports: 'Airports', pricing: 'Prices', insurance: 'Repairs and claims', trips: 'Road trips' };
+/** List your car's application form (features/forms/OwnerForm.tsx) */
+export const OWNER_FORM = {
+  name: 'Your name', phone: 'Mobile number', email: 'Email', addr: 'Where is the car kept?', addrHint: 'Start typing and choose the address. It helps us plan the registry visit and handovers.',
+  year: 'Year', make: 'Make', model: 'Model', own: 'How is it owned?', owns: ['Owned outright', 'Financed', 'Leased'] as const, who: 'Registered to', whos: ['Me, personally', 'My corporation'] as const,
+  choose: 'Choose', mode: 'Which option interests you?', modes: [['managed', 'Managed'], ['self', 'Self-managed'], ['turo', 'Turo only']] as ReadonlyArray<readonly [string, string]>,
+  send: 'Send application', sending: 'Sending', sentH: 'Application sent.',
+  sent: (reply: string) => `We will reply within ${reply} to arrange a call about the fees for your car and the registration routes open to you.`, home: 'Back to home',
+  privacy: ['We use these details to reply to you about your car. See the ', 'Privacy policy', '.'] as const, ask: ' Questions first? Email '
+} as const;
 /** the site's 404 (src/app/not-found.tsx) */
 export const NOT_FOUND = { code: '404', h1: 'Wrong turn.', lead: 'Not every road comes back around. This page is not here: it may have moved, or the link was mistyped.',
   buttons: [['See the fleet', '/cars'], ['Go home', '/']] as ReadonlyArray<readonly [string, string]>,
   links: [['How it works', '/how-it-works'], ['Requirements', '/requirements'], ['FAQ', '/faq'], ['Contact', '/contact']] as ReadonlyArray<readonly [string, string]> } as const;
+/** each page's breadcrumb after Home (Crumbs, components/Blocks.tsx PageHead) */
+export const CRUMB = { home: 'Home', faq: 'FAQ', about: 'About', careers: 'Careers', delivery: 'Delivery', contact: 'Contact', guides: 'Guides', 'list-your-car': 'List your car',
+  requirements: 'Requirements and coverage', 'how-it-works': 'How it works' } as const;

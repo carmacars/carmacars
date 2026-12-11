@@ -1,6 +1,6 @@
 import Link from '@/components/Link';
 import { AnswerBlock } from '@/components/AnswerBlock';
-import { ABOUT } from '@/features/site-pages/copy';
+import { ABOUT, CRUMB } from '@/features/site-pages/copy';
 import { PageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { businessLd } from '@/features/seo/business';
@@ -15,7 +15,7 @@ import { getSettings, siteUrl } from '@/lib/site';
 // engines can cite: name, address and phone, what we do, where, prices from the real cars, how to book, the policies.
 // Every value is read from the database (features/seo/facts.ts); /llms-full.txt is the same facts as Markdown.
 export const revalidate = 3600;
-const trail: Trail = [['Home', '/'], ['About']];
+const trail: Trail = [[CRUMB.home, '/'], [CRUMB['about']]];
 
 export async function generateMetadata() {
   const f = await getEntityFacts();

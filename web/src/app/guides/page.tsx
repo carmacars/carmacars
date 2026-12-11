@@ -1,5 +1,5 @@
 import Link from '@/components/Link';
-import { GUIDE_TOPIC, HEADS } from '@/features/site-pages/copy';
+import { GUIDE_TOPIC, HEADS, CRUMB } from '@/features/site-pages/copy';
 import { CtaBand, PageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { getArticles } from '@/features/seo/data';
@@ -9,7 +9,7 @@ import '@/styles/seo.css';
 
 // The guides (migration 0061): practical articles for renting a car in Toronto, edited in Admin > Settings > Search.
 export const revalidate = 3600;
-const trail: Trail = [['Home', '/'], ['Guides']];
+const trail: Trail = [[CRUMB.home, '/'], [CRUMB['guides']]];
 
 export async function generateMetadata() {
   const t = await getTokens();

@@ -12,6 +12,7 @@ import { Appear, Button, Chip, Field, H2, H3, Notice, P, Row, Small, Wrap } from
 import { WhenField } from '@/ui/inputs';
 import { BOT_CHECK_FAILED, useBotCheck } from '@/ui/shell';
 import { CarRail } from '@/ui/cars';
+import { OwnerForm } from '@/ui/pages/owner-form';
 import type { Slots } from '@/ui/page';
 
 // The parts a public page fills in itself (src/ui/page.tsx slots): the home search, the car rail and the contact form.
@@ -87,4 +88,4 @@ export function ContactForm({ reply }: { reply: string }) {
 }
 
 /** The slots every public page screen passes to PageBlocks. */
-export const publicSlots: Slots = { search: <DateSearch />, cars: (b) => <CarRail title={b.title} lead={b.lead} limit={b.limit} />, form: (b) => <ContactForm reply={b.reply ?? ''} /> };
+export const publicSlots: Slots = { search: <DateSearch />, cars: (b) => <CarRail title={b.title} lead={b.lead} limit={b.limit} />, form: (b) => (b.form === 'owner' ? <OwnerForm reply={b.reply ?? ''} email={b.email} /> : <ContactForm reply={b.reply ?? ''} />) };

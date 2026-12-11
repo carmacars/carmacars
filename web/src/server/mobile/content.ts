@@ -7,7 +7,7 @@ import { money } from '@/lib/format';
 import { MONTHS } from '@/lib/dates';
 import {
   ABOUT, CONTACT_FORM, DELIVERY, DELIVERY_ANSWER, DELIVERY_RULES, DELIVERY_STEPS, FAQ_SEARCH, GUIDE_TOPIC, HEADS, HOME, HOME_AREAS, HOME_FACTS, HOW, HOW_AFTER, HOW_CONSENTS,
-  HOW_DETAIL, LEGAL, LEGAL_SIDE, OWNERS, OWNER_FACTS, OWNER_MODES, OWNER_MONEY, OWNER_STEPS, REQ_COVERAGE, REQ_DEPOSIT, REQ_DRIVERS, REQ_FEES, REQ_PAGE, REQ_RULES, REVIEWS, type Rows
+  CRUMB, HOW_DETAIL, LEGAL, LEGAL_SIDE, OWNERS, OWNER_FACTS, OWNER_MODES, OWNER_MONEY, OWNER_STEPS, REQ_COVERAGE, REQ_DEPOSIT, REQ_DRIVERS, REQ_FEES, REQ_PAGE, REQ_RULES, REVIEWS, type Rows
 } from '@/features/site-pages/copy';
 import { htmlBlocks } from '@/features/legal/blocks';
 import { answer, ctaBand, services, shellBlocks, sticky } from './content-seo-a-parts';
@@ -191,9 +191,10 @@ async function build(page: PageId, t: Tokens, F: (x: string) => string): Promise
       ] };
     }
     case 'list-your-car': {
-      const [s, faq, hero, calc] = await Promise.all([getSettings(), faqItems('owners.faq'), slotPhoto('owners.hero'),
+      const [s, f, faq, hero, calc] = await Promise.all([getSettings(), getFacts(), faqItems('owners.faq'), slotPhoto('owners.hero'),
         // 0354: the earnings calculator's numbers, the same read as the page (the phone does the maths, features/owner/earnings.ts)
         (rpc('owner_calc_data', {}) as unknown as Promise<import('@/features/owner/earnings').CalcData | null>).catch(() => null)]);
+      const owners = f.email_aliases.owners ?? s.owners_email ?? null;
       return { title: 'List your car', eyebrow: `Owner program, ${s.city}`, h1: OWNERS.h1, lead: F(OWNERS.lead), hero: photo(hero), dark: true, blocks: [
         { t: 'cta', label: 'Apply to list your car', to: '/list-your-car/apply', tone: 'red', second: { label: 'Ask us first', to: '#apply' } },
         { t: 'links', items: [{ label: 'A corporation with a fleet? Lease your cars to us as a fleet supplier', to: '/list-your-car/apply?route=fleet' }] },
@@ -204,8 +205,8 @@ async function build(page: PageId, t: Tokens, F: (x: string) => string): Promise
         { t: 'facts', title: OWNERS.moneyH, rows: rows(OWNER_MONEY, F) },
         { t: 'h', text: OWNERS.costH }, { t: 'p', text: OWNERS.costLead, tone: 'lead' }, { t: 'list', items: [...OWNERS.costTicks] },
         { t: 'cta', label: 'Apply and book the call', to: '#apply' },
-        { t: 'anchor', id: 'apply' },
-        { t: 'cta', title: OWNERS.applyH, body: F(OWNERS.applyLead), label: 'Apply to list your car', to: '/list-your-car/apply', tone: 'dark' },
+        { t: 'anchor', id: 'apply' }, { t: 'h', text: OWNERS.applyH }, { t: 'p', text: F(OWNERS.applyLead), tone: 'lead' },
+        { t: 'form', form: 'owner', reply: t.ownerReply ?? '', ...(owners ? { email: owners } : {}) },
         { t: 'faq', title: 'Owner questions', items: faqOf(faq, F) },
         ...await services('owner', '/list-your-car'),
         sticky({ title: OWNERS.sticky[0], sub: OWNERS.sticky[1], cta: OWNERS.sticky[2], href: '/list-your-car/apply' })
@@ -255,13 +256,17 @@ async function build(page: PageId, t: Tokens, F: (x: string) => string): Promise
 
 /** SeoShell's page (deals, airports) as a document: the head, then its blocks (content-seo-a-parts.ts shellBlocks). */
 async function shellDoc(x: import('@/features/seo/Shell').ShellProps): Promise<Omit<PageDoc, 'page'>> {
-  return { title: x.h1, h1: x.h1, lead: x.lead.filter(Boolean).join('\n\n'), dark: true, blocks: await shellBlocks(x) };
+  return { title: x.h1, h1: x.h1, lead: x.lead.filter(Boolean).join('\n\n'), dark: true,
+    blocks: [{ t: 'crumbs', items: x.trail.map(([label, to]) => ({ label, ...(to ? { to } : {}) })) }, ...await shellBlocks(x)] };
 }
 
 export async function contentPage(page: PageId): Promise<PageDoc | null> {
   const t = await getTokens();
   const doc = await build(page, t, (x: string) => fill(x, t));
-  return doc && { page, ...doc };
+  if (!doc) return null;
+  // the page's breadcrumbs, as its PageHead shows them (deals and airports bring their own from the shell)
+  const crumbs: PageBlock[] = page === 'home' || doc.blocks[0]?.t === 'crumbs' ? [] : [{ t: 'crumbs', items: [{ label: CRUMB.home, to: '/' }, { label: (CRUMB as Record<string, string>)[page] ?? doc.h1 }] }];
+  return { page, ...doc, blocks: [...crumbs, ...doc.blocks] };
 }
 
 /** One deal (/deals/<slug>): the website's deal page (features/promos/deals.tsx dealShell). */

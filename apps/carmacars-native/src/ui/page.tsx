@@ -19,13 +19,26 @@ export interface Slots { search?: ReactNode; cars?: (b: Extract<PageBlock, { t: 
 type Ctx = { anchor: (id: string, y: number) => void; scrollTo: (id: string) => boolean; query: string; setQuery: (q: string) => void; blocks: PageBlock[] };
 const PageCtx = createContext<Ctx>({ anchor: () => undefined, scrollTo: () => false, query: '', setQuery: () => undefined, blocks: [] });
 
+/** The site's breadcrumbs: Home, then where the page sits. */
+function Crumbs({ items, dark }: { items: Array<{ label: string; to?: string }>; dark: boolean }) {
+  const go = useOpen();
+  const tone = { color: dark ? color.quiet : color.muted };
+  return (
+    <Text style={[type.small, tone, { marginBottom: space.sm }]} accessibilityRole="text">
+      {items.map((c, i) => <Text key={i}>{i > 0 ? '  /  ' : ''}{c.to && i < items.length - 1 ? <Text accessibilityRole="link" onPress={() => go(c.to!)} style={{ textDecorationLine: 'underline' }}>{c.label}</Text> : c.label}</Text>)}
+    </Text>
+  );
+}
+
 export function PageHead({ doc }: { doc: PageDoc }) {
   const dark = !!doc.dark || !!doc.hero;
+  const crumbs = doc.blocks[0]?.t === 'crumbs' ? doc.blocks[0] : null;
   return (
     <View style={[s.head, dark && { backgroundColor: color.black }]}>
       {doc.hero ? <Image source={{ uri: doc.hero.url }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} accessibilityIgnoresInvertColors /> : null}
       {doc.hero ? <View style={[StyleSheet.absoluteFill, s.scrim]} /> : null}
       <Appear>
+        {crumbs ? <Crumbs items={crumbs.items} dark={dark} /> : null}
         {doc.eyebrow ? <Text style={[type.eyebrow, !dark && { color: color.red }]}>{doc.eyebrow}</Text> : null}
         <Text accessibilityRole="header" style={[type.d1, { marginTop: space.xs }, dark && { color: color.white }]}>{doc.h1}</Text>
         {doc.lead ? <Text style={[type.lead, { marginTop: space.md }, dark && { color: color.line }]}>{doc.lead}</Text> : null}
@@ -293,6 +306,7 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
     case 'search': return slots.search ? <View style={pad}>{slots.search}</View> : null;
     case 'form': return slots.form ? <View style={[pad, { marginTop: space.lg }]}>{slots.form(b)}</View> : null;
     // ---- REQ-844 wave 3 (pages)
+    case 'crumbs': return null;
     case 'anchor': return <View onLayout={(e) => anchor(b.id, e.nativeEvent.layout.y)} />;
     case 'nav': return (
       <View style={[pad, { marginTop: space.lg }]}>

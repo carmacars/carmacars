@@ -1,5 +1,5 @@
 import Link from '@/components/Link';
-import { HEADS } from '@/features/site-pages/copy';
+import { HEADS, CRUMB } from '@/features/site-pages/copy';
 import { CtaBand, PageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, seoMeta, type Trail } from '@/features/seo/meta';
@@ -15,7 +15,7 @@ export async function generateMetadata() {
 }
 export default async function Careers() {
   const roles = await openRoles();
-  const trail: Trail = [['Home', '/'], ['Careers']];
+  const trail: Trail = [[CRUMB.home, '/'], [CRUMB['careers']]];
   return (
     <div className="p-careers">
       <JsonLd graph={[breadcrumbLd(trail, '/careers')]} />

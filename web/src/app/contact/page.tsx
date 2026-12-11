@@ -1,5 +1,5 @@
 import Link from '@/components/Link';
-import { CONTACT_FORM, HEADS } from '@/features/site-pages/copy';
+import { CONTACT_FORM, HEADS, CRUMB } from '@/features/site-pages/copy';
 import { Suspense } from 'react';
 import { PageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
@@ -12,7 +12,7 @@ import { breadcrumbLd, type Trail, seoMeta } from '@/features/seo/meta';
 import { fill, getFacts, getSettings, getTokens, siteUrl, slotPhoto } from '@/lib/site';
 
 export const revalidate = 3600;
-const trail: Trail = [['Home', '/'], ['Contact']];
+const trail: Trail = [[CRUMB.home, '/'], [CRUMB['contact']]];
 
 export async function generateMetadata() {
   const t = await getTokens();

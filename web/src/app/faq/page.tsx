@@ -1,5 +1,5 @@
 import Link from '@/components/Link';
-import { FAQ_SEARCH, HEADS } from '@/features/site-pages/copy';
+import { FAQ_SEARCH, HEADS, CRUMB } from '@/features/site-pages/copy';
 import { CtaBand, PageHead } from '@/components/Blocks';
 import { Faq } from '@/components/Faq';
 import { FaqFilter } from '@/components/FaqFilter';
@@ -9,7 +9,7 @@ import { faqItems, fill, getBlocks, getTokens } from '@/lib/site';
 import type { FaqItem } from '@/lib/types';
 
 export const revalidate = 3600;
-const trail: Trail = [['Home', '/'], ['FAQ']];
+const trail: Trail = [[CRUMB.home, '/'], [CRUMB['faq']]];
 
 export async function generateMetadata() {
   const t = await getTokens();

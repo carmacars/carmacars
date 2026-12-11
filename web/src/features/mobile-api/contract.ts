@@ -288,9 +288,12 @@ export type PageBlock =
       google?: { source: string; emptyTitle: string; empty: string; foot: string; link: PageLink | null } }
   | { t: 'cars'; title?: string; lead?: string; limit?: number }
   | { t: 'search' }
-  | { t: 'form'; form: 'contact'; reply?: string }
+  // reply: the reply time the sent note names; email: the owners' address under the owner form
+  | { t: 'form'; form: 'contact' | 'owner'; reply?: string; email?: string }
   // REQ-844 wave 3 (pages): a place an in-page link ("#id") scrolls to, and the site's in-page section links (requirements,
   // legal pages, FAQ topics), with plain links under them (the legal pages' other pages)
+  // the breadcrumbs, drawn in the page's head (first block)
+  | { t: 'crumbs'; items: Array<{ label: string; to?: string }> }
   | { t: 'anchor'; id: string }
   | { t: 'nav'; items: Array<{ label: string; id: string }>; plain?: PageLink[]; note?: string }
   // two big numbers side by side (requirements: "If the car is damaged")

@@ -2,7 +2,7 @@ import Link from '@/components/Link';
 import { ServicePromo } from '@/features/services/ServicePromo';
 import { KitSticky } from '@/features/seo/kit/Kit';
 import { Crumbs } from '@/components/Crumbs';
-import { DELIVERY_ANSWER as DA, DELIVERY, DELIVERY_RULES, DELIVERY_STEPS } from '@/features/site-pages/copy';
+import { DELIVERY_ANSWER as DA, DELIVERY, DELIVERY_RULES, DELIVERY_STEPS, CRUMB } from '@/features/site-pages/copy';
 import { AnswerBlock } from '@/components/AnswerBlock';
 import { CtaBand } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
@@ -12,7 +12,7 @@ import { money } from '@/lib/format';
 import { deliveryFrom, fill, getCutouts, getFacts, getFleet, getSettings, getTokens, slotPhoto } from '@/lib/site';
 
 export const revalidate = 3600;
-const trail: Trail = [['Home', '/'], ['Delivery']];
+const trail: Trail = [[CRUMB.home, '/'], [CRUMB['delivery']]];
 
 export async function generateMetadata() {
   const t = await getTokens();
