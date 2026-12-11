@@ -12,4 +12,4 @@ Only cars we already hold can be ranked: no table records demand for a type we d
 model.test.ts (ranking), supabase/tests/99_person_roles.sql (role gate, call and email counts).
 
 ## Guides
-docs/guides/src/guides/va.py (Cars to buy task, Fleet and Growth) and admin.py (Cars to buy sentence). `export.py` needs the screens folder, which this checkout lacks: run `python3 export.py va admin` where it exists to refresh docs/guides/content.
+Chapters va/fleet and admin/getting-around-admin: docs/guides/src/guides/va.py (Cars to buy task, Fleet and Growth) and admin.py (Cars to buy sentence). `export.py` needs the screens folder, which this checkout lacks: run `python3 export.py va admin` where it exists to refresh docs/guides/content.
