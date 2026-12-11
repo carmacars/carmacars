@@ -58,13 +58,8 @@ export const RENTER_HANDLERS: { [I in keyof typeof RENTER_ROUTES]: Handler<I> } 
   'renter.balancePay': async ({ params }) => {
     const { b } = await mine(params.number!);
     const form = new FormData(); form.set('booking', b.id);
-    // the action ends in redirect() to the pay page: answer with that address for the app to open
-    try { await (await import('@/server/actions/balance')).renterPayBalance(form); } catch (e) {
-      const d = typeof e === 'object' && e !== null && 'digest' in e ? String((e as { digest: unknown }).digest) : '';
-      if (d.startsWith('NEXT_REDIRECT;')) return ok({ next: d.split(';')[2] ?? '' });
-      throw e;
-    }
-    return fail('failed', 'The payment could not be started. Try again.');
+    // the action ends in redirect() to the pay page: the mobile API answers with that address as next (respond.ts)
+    return (await import('@/server/actions/balance')).renterPayBalance(form);
   },
   // by card: the payment link to open; options.card false (card payments off): the tip is pledged, paid by e-Transfer or cash (TipPicker)
   'renter.tipAdd': async ({ params, body }) => {

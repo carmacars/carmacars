@@ -35,7 +35,7 @@ export default function TripScreen() {
     if (r.ok) await openSite(r.data.url);
   };
   const changeAct = async (id: string) => { const r = await act(`chg-${id}`, () => api.call('renter.changeWithdraw', { params: { number, id } })); if (r.ok) again(); };
-  const balancePay = async () => { const r = await act('balance', () => api.call('renter.balancePay', { params: { number } })); if (r.ok) { if (r.data.next) go(r.data.next); again(); } };
+  const balancePay = async () => { const r = await act('balance', () => api.call('renter.balancePay', { params: { number } })); if (r.ok) { if (r.next) go(r.next); again(); } };
   const showPrice = priceOpen ?? b.money.price_open;
 
   return (
