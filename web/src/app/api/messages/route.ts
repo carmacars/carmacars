@@ -16,11 +16,16 @@ export async function GET(req: Request) {
   const s = side(u.searchParams.get('side'));
   if (!s) return NextResponse.json({ error: 'Unknown side' }, { status: 400, headers: H });
   const w = await msgWho(s);
+  // the top bar's badge asks every 30 s, also from a tab left open after sign-out or a role switch: no badge, not an error
+  if (!w && u.searchParams.get('what') === 'unread') return NextResponse.json({ n: 0 }, { headers: H });
   if (!w) return NextResponse.json({ error: 'Sign in first' }, { status: 401, headers: H });
   const p: Record<string, unknown> = {};
   for (const k of ['key', 'q', 'filter', 'booking', 'n']) { const v = u.searchParams.get(k); if (v) p[k] = v.slice(0, 120); }
   try { return NextResponse.json(await msgRead(w, u.searchParams.get('what') ?? '', p), { headers: H }); }
-  catch (e) { return NextResponse.json({ error: words(e) }, { status: 403, headers: H }); }
+  catch (e) {
+    if (u.searchParams.get('what') === 'unread') return NextResponse.json({ n: 0 }, { headers: H });
+    return NextResponse.json({ error: words(e) }, { status: 403, headers: H });
+  }
 }
 
 export async function POST(req: Request) {
