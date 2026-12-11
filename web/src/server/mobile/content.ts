@@ -12,7 +12,7 @@ import {
 } from '@/features/site-pages/copy';
 import { htmlBlocks } from '@/features/legal/blocks';
 
-// The public pages as blocks for the app (REQ-842): the same data and the same words the website's pages read
+// The public pages as blocks for the app (REQ-844): the same data and the same words the website's pages read
 // (src/app/<page>/page.tsx, src/features/site-pages/copy.ts), drawn natively by apps/carmacars-native/src/ui/page.tsx.
 
 type Step = { title: string; body: string; who: string };

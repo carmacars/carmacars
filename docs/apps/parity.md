@@ -1,4 +1,4 @@
-# App and website parity (REQ-842)
+# App and website parity (REQ-844)
 
 Every page of the website (web/src/app, page.tsx) and its native screen in apps/carmacars-native. A row is done when the native screen has the page's words, images, buttons, animations and workflow, checked side by side at 375 px. Generated Dec 7 2026 from the web routes; slice threads tick their rows.
 

@@ -4,7 +4,7 @@
 //   the angles of a check-in and the odometer, fuel and selfie reading   web/src/features/handover
 //   notification preferences: the page's words and sums (r48)   web/src/features/notifications/prefs.ts
 //   the live map: Location on the live map, its words and the good-fix rule (r48)   web/src/features/live-map/people.ts
-//   the design tokens (colours, corners, spaces, type sizes; REQ-842)   web/src/features/design/tokens.ts
+//   the design tokens (colours, corners, spaces, type sizes; REQ-844)   web/src/features/design/tokens.ts
 // Those files import nothing, so the bundler (metro.config.js), TypeScript and the unit tests all read them as they are.
 export * from '../../../web/src/features/mobile-api/contract.ts';
 export { parse, ShapeError, type Shape } from '../../../web/src/features/mobile-api/shape.ts';

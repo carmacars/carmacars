@@ -5,7 +5,7 @@ import { ADMIN_GROUPS, ADMIN_HUBS, ADMIN_SECTIONS, sectionItems } from '@/shared
 import { color, font, space, type } from '@/theme';
 import { Screen } from '@/ui/kit';
 
-// More: every public page of the website's menu and footer, each a native screen (REQ-842).
+// More: every public page of the website's menu and footer, each a native screen (REQ-844).
 const GROUPS: Array<[string, Array<[string, string]>]> = [
   ['Renting', [['How it works', '/how-it-works'], ['Requirements and coverage', '/requirements'], ['Delivery', '/delivery'], ['Airports', '/airport-car-rental'], ['Deals', '/deals'], ['FAQ', '/faq']]],
   ['CarmaCars', [['Contact us', '/contact'], ['About', '/about'], ['List your car', '/list-your-car'], ['Careers', '/careers'], ['Guides', '/guides']]],

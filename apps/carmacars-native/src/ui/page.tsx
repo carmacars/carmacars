@@ -6,7 +6,7 @@ import type { PageBlock, PageDoc, PageLink } from '@/shared';
 import { color, font, radius, shadow, space, type } from '@/theme';
 import { Appear, Button, Card, Notice, Row, Wrap } from '@/ui/kit';
 
-// A public page of the site, drawn natively from its blocks (REQ-842; the blocks come from the mobile API's content
+// A public page of the site, drawn natively from its blocks (REQ-844; the blocks come from the mobile API's content
 // route, web/src/server/mobile/content.ts, with the website's own words). One renderer for every page: a new page is new
 // blocks on the server, never a new screen here. Slots the screen fills itself (the date search, the car rail, the
 // contact form) are passed in.
@@ -179,6 +179,10 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
     case 'cars': return slots.cars ? <>{slots.cars(b)}</> : null;
     case 'search': return slots.search ? <View style={pad}>{slots.search}</View> : null;
     case 'form': return slots.form ? <View style={[pad, { marginTop: space.lg }]}>{slots.form}</View> : null;
+    // ---- group A blocks
+    // ---- end group A
+    // ---- group B blocks
+    // ---- end group B
   }
 }
 

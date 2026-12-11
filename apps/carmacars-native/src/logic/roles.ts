@@ -25,7 +25,7 @@ export function tabsFor(r: Roles | null): Tab[] {
   if ((r.va || r.field || r.admin) && !held) t.push('inbox');
   if (holdsSales(r) && !held) t.push('leads');
   if (r.owner) t.push('owner');
-  // REQ-842: renters open on the website's home page; staff and owners open on their work
+  // REQ-844: renters open on the website's home page; staff and owners open on their work
   if (!t.length) t.push('home');
   t.push('explore');
   if (r.renter || (!r.staff && !r.owner && !r.admin)) t.push('trips');

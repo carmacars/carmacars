@@ -42,10 +42,18 @@ ok((cfg.extra?.apiUrl ?? '').startsWith('https://'), 'the API address is https')
 ok(existsSync(path.join(APP, 'app/settings/delete-account.tsx')), 'the Delete my account screen exists');
 ok(readFileSync(path.join(APP, 'app/(tabs)/profile.tsx'), 'utf8').includes('/settings/delete-account'), 'Profile links to Delete my account');
 // every screen a link can open exists
-const links = readFileSync(path.join(APP, 'src/logic/links.ts'), 'utf8');
-for (const m of links.matchAll(/href: [`']\/([a-z]+(?:\/[a-z]+)?)/g)) {
-  const first = m[1].split('/')[0];
-  ok(['car', 'cars', 'trip', 'field', 'sales', 'owner', 'trips', 'leads', 'profile', 'sign', 'info', 'deal'].some((x) => first.startsWith(x)), `links.ts opens /${m[1]}, which has no screen`);
+// REQ-844: every href in links.ts and the slice files (links-*.ts) is a screen file under app/
+import { readdirSync } from 'node:fs';
+const linkFiles = readdirSync(path.join(APP, 'src/logic')).filter((f) => /^links(-[a-z]+)?\.ts$/.test(f));
+const screenExists = (href) => {
+  const first = href.split('/')[0];
+  return existsSync(path.join(APP, 'app', first)) || existsSync(path.join(APP, 'app', `${first}.tsx`)) || existsSync(path.join(APP, 'app/(tabs)', `${first}.tsx`)) || (first === '' && existsSync(path.join(APP, 'app/(tabs)/index.tsx')));
+};
+for (const f of linkFiles) {
+  const links = readFileSync(path.join(APP, 'src/logic', f), 'utf8');
+  for (const m of links.matchAll(/[`']\/([a-z][a-z-]*)(?:[/?$`'])/g)) {
+    if (m.index > 0 && /href: $|return $|\? $|: $/.test(links.slice(Math.max(0, m.index - 8), m.index)) && !screenExists(m[1])) problems.push(`${f} opens /${m[1]}, which has no screen`);
+  }
 }
 
 // the store listing, within each store's limits (apps/carmacars/store, shared with the first app)
@@ -58,7 +66,7 @@ for (const [f, max] of [['ios/en-CA/name.txt', 30], ['ios/en-CA/subtitle.txt', 3
 for (const f of ['android/play-icon-512.png', 'android/feature-graphic.png']) ok(existsSync(path.join(STORE, f)), `${f} exists`);
 for (const f of ['assets/icon.png', 'assets/icon-foreground.png', 'assets/icon-background.png', 'assets/splash-mark.png', 'assets/notification/icon.png']) ok(existsSync(path.join(APP, f)), `${f} exists`);
 
-// REQ-842: the app's colours and corners are the website's (web/src/styles/tokens.css = web/src/features/design/tokens.ts)
+// REQ-844: the app's colours and corners are the website's (web/src/styles/tokens.css = web/src/features/design/tokens.ts)
 const css = readFileSync(path.resolve(APP, '../../web/src/styles/tokens.css'), 'utf8');
 const tokensTs = readFileSync(path.resolve(APP, '../../web/src/features/design/tokens.ts'), 'utf8');
 const cssVar = (name) => (new RegExp(`--${name}:\\s*([^;]+);`).exec(css)?.[1] ?? '').trim();
