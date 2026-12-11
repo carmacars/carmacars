@@ -103,13 +103,14 @@ export const INVESTOR_H: AreaHandlers<keyof typeof INVESTOR> = {
     const m = await (await import('@/server/investor-model')).loadInvestorModel(u.id, r === '1' ? true : r === '0' ? false : undefined);
     return ok({ terms: m.terms, mine: m.mine, calc: m.calc });
   },
-  // /investor/profile: contact details, the notices' choices, two-step sign-in
+  // /investor/profile: contact details, your profile, sign-in settings, the notice channel (as owner.account), the notices' choices, two-step sign-in
   'investor.profile': async (c) => {
     const u = await investor(c);
     if (!u) return NOT_INVESTOR();
-    const { auth } = await import('@/lib/auth');
-    const [home, factors] = await Promise.all([door(u.id, 'investor_read', 'home'), (await auth()).mfaFactors().catch(() => [] as Array<{ verified: boolean }>)]);
-    return ok({ home, two_step: (factors as Array<{ verified: boolean }>).some((f) => f.verified) });
+    const [{ auth }, { signInState, notifyReach }, { selfProfile }] = await Promise.all([import('@/lib/auth'), import('@/server/sign-in-settings'), import('@/server/self-profile')]);
+    const [home, factors, self, sign_in, reach] = await Promise.all([door(u.id, 'investor_read', 'home'), (await auth()).mfaFactors().catch(() => [] as Array<{ verified: boolean }>),
+      selfProfile(u.id), signInState(u.id), notifyReach(u.id)]);
+    return ok({ home, two_step: (factors as Array<{ verified: boolean }>).some((f) => f.verified), self, sign_in, reach });
   },
   'investor.request': async ({ body }) => (await import('@/server/actions/investor')).investorRequest(body.action, body.p),
   // /investor/guide: the published guide, each section as blocks the app draws (features/app-words/investor-guide.ts)

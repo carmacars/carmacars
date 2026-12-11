@@ -43,10 +43,11 @@ export function optionOneRow(amount: number) {
 export const PER_CAR = { perRentedDay: 112, exampleDays: 25, multiplier: 3.2 } as const;
 export const perCarRevenue = (days: number = PER_CAR.exampleDays) => PER_CAR.perRentedDay * days;
 
+// offer ends without a period: every caller adds it ("Inc." last gave "Inc..")
 export const FOOTNOTES = {
   illustration: `${PER_CAR.exampleDays} rented days is an illustration, not a forecast.`,
   internal: 'The figures are internal and unaudited.',
-  offer: `Offered only to eligible investors under a prospectus exemption. Final terms are set in the signed agreement with ${LEGAL_ENTITY}`
+  offer: `Offered only to eligible investors under a prospectus exemption. The signed agreement with ${LEGAL_ENTITY} sets the final terms`
 } as const;
 
 export interface PitchSlide { id: string; title: string; kicker: string; tone?: 'dark' | 'red' | 'grey' }
