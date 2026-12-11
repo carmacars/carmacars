@@ -188,6 +188,20 @@
    "body_md": "An agent is a Claude account that works one function for you: it reads, prepares and answers, and hands anything it may not do back to a person.\n\n4. Open **To do** > **Ask an agent**.\n5. Choose **Which agent**. Type **What should it do** and the details (booking number, name, what you already tried).\n6. Press **Send to the agent**. It shows under **Your requests** as Waiting, Working, Done, Needs a person, Failed or Cancelled.\n7. When it answers you get the notice \"An agent answered: ...\".\n\n> Watch out: An agent never moves money, changes settings or staff, or accepts an offer. If it needs one of those it hands the job back to a person.\n"
   },
   {
+   "kind": "chapter",
+   "slug": "upload-many-photos",
+   "title": "Upload many photos",
+   "blurb": "Upload photos in bulk and let them find their booking.",
+   "body_md": "Pick the day's check-in and check-out photos from the camera roll in one go. Each photo's time is read and matched to the nearest check-in or check-out.\n\n4. Open the tab **Check-ins and check-outs** and press **Upload many photos**.\n5. Under **Photos from the camera roll** pick every photo (up to 300). The page reads the time each was taken and groups them by booking, showing the renter, when the check-in or check-out was booked or recorded and how many photos.\n6. Check the booking chosen for each photo (a list beside it lets you change it), then press \"Upload these ... and continue\" under the group. The photos are added to that booking and you carry on with it.\n7. Photos with no booking within 8 hours of when they were taken are listed apart. Add them from the booking itself, or press **Remove**.\n\n> Tip: A booking is matched by the camera time, so do not edit the photos first: an edited copy may lose its time.\n"
+  },
+  {
+   "kind": "chapter",
+   "slug": "what-you-found-in-the-car-and-tires",
+   "title": "What you found in the car, and tires",
+   "blurb": "The check-out findings box, the Tires card and the tire questions for a new owner car.",
+   "body_md": "At a check-out, Fleet and Admin say what they found inside the car; the cleaning fee is drafted from it. Tire size and season are kept on each car.\n\n## At a check-out\n\n1. On the one-screen check-out, answer **What did you find inside the car?**: tick **Dirt or mess**, **A smell**, **Smoke** or **Pet hair**. Leave all unticked when the car is clean.\n2. When you tick one, describe it in **Describe it (where, how strong)**. Press **Speak instead of typing** to say it instead; the same button is on the check-out note.\n3. Take the photos of it first. The finding is written on the check-out report and drafts the cleaning fee, which Fleet and Finance review; the fee is not charged without the photos.\n\n## Tires\n\n1. Open the car's page: the card **Tires** has **Tire size** (as printed on the tire side, for example 225/45R17) and **On the car now** (Summer, Winter, All-season or All-weather).\n2. Press **Save the tires**.\n3. **Add a car for an owner** asks **Tire size** and **Tires on the car now** too (\"Not sure yet\" is allowed).\n"
+  },
+  {
    "kind": "reference",
    "slug": "quick-reference",
    "title": "Quick reference",
