@@ -307,9 +307,11 @@ export const ACCOUNT_HANDLERS: { [I in Id]: Handler<I> } = {
       : Promise.resolve({ valid: false, masked_email: null, already_unsubscribed: false })]);
     return ok({ ...(info as { valid: boolean; masked_email: string | null; already_unsubscribed: boolean }), brand: s.brand_name, public_email: s.public_email ?? null });
   },
+  // the site's button runs server_unsubscribe and then redirects to the done page; a redirect cannot answer the app, so
+  // the same call is made here and the screen shows the done words
   'link.unsubscribeDo': async ({ params: q }) => {
-    const form = new FormData(); form.set('token', q.token ?? '');
-    // the site's own button: it ends with a redirect to the done page (an ok answer here)
-    return (await import('@/server/actions/unsubscribe')).unsubscribe(form);
+    if (!UUID.test(q.token ?? '')) return fail('not_found', 'This link does not work.', 404);
+    await rpc('server_unsubscribe', { p_token: q.token! }, SR);
+    return ok({});
   }
 };
