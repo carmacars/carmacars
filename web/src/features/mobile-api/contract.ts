@@ -285,6 +285,20 @@ export type PageBlock =
   // ---- group A blocks
   // ---- end group A
   // ---- group B blocks
+  // REQ-844 slice 1 pages B (web/src/server/mobile/content-seo-b.ts builds them; src/ui/pagesb draws them)
+  | { t: 'b-buttons'; items: Array<PageLink & { primary?: boolean }> }
+  | { t: 'b-head'; kicker?: string; title: string; lead?: string }
+  | { t: 'b-trust'; items: string[] }
+  | { t: 'b-tiles'; items: Array<{ title: string; text?: string; to?: string; points?: string[] }> }
+  | { t: 'b-prices'; cards: Array<{ tag?: string; forWhom: string; amount: string; per?: string; points: string[]; best?: boolean }>; fine?: string }
+  | { t: 'b-stats'; items: Array<{ value: string; unit?: string; label: string }> }
+  | { t: 'b-box'; title: string; body: string; link?: PageLink }
+  | { t: 'b-photo'; photo: Photo; caption?: string }
+  | { t: 'b-depth'; glance: Array<{ value: string; unit?: string; label: string }>; gauge?: { value: number; max: number; label: string } | null; sections: import('./routes-pages.ts').BDepthSection[]; attributions: string[] }
+  | { t: 'b-promo'; title: string; lead: string; link: PageLink; cards: Array<{ title: string; line: string; fact: string | null; to: string; go: string; feature?: boolean }> }
+  | { t: 'b-form'; form: import('./routes-pages.ts').BForm }
+  | { t: 'b-cards'; rows: import('./routes-pages.ts').BCardRow[] }
+  | { t: 'b-gift'; facts: import('./routes-pages.ts').BGiftFacts; today: string; signedIn: boolean }
   // ---- end group B
   ;
 export interface PageDoc { page: string; title: string; eyebrow?: string; h1: string; lead?: string; hero?: Photo | null; dark?: boolean; blocks: PageBlock[]; updated?: string | null }

@@ -5,6 +5,7 @@ import { useApp } from '@/app-state';
 import type { PageBlock, PageDoc, PageLink } from '@/shared';
 import { color, font, radius, shadow, space, type } from '@/theme';
 import { Appear, Button, Card, Notice, Row, Wrap } from '@/ui/kit';
+import { PagesB } from '@/ui/pagesb/blocks';
 
 // A public page of the site, drawn natively from its blocks (REQ-842; the blocks come from the mobile API's content
 // route, web/src/server/mobile/content.ts, with the website's own words). One renderer for every page: a new page is new
@@ -182,6 +183,20 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
     // ---- group A blocks
     // ---- end group A
     // ---- group B blocks
+    case 'b-buttons':
+    case 'b-head':
+    case 'b-trust':
+    case 'b-tiles':
+    case 'b-prices':
+    case 'b-stats':
+    case 'b-box':
+    case 'b-photo':
+    case 'b-depth':
+    case 'b-promo':
+    case 'b-form':
+    case 'b-cards':
+    case 'b-gift':
+      return <PagesB b={b} />;
     // ---- end group B
   }
 }

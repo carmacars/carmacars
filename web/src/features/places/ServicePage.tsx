@@ -17,7 +17,7 @@ import '@/styles/vehicles.css';
 // one, the area we work in, a request, and rentals first: a car to drive while yours is with us.
 // The hubs' titles name what they cover: the place page of their first term in Toronto (/detailing/car-detailing/toronto,
 // /body-shop/collision-repair/toronto) is titled "<Term> in Toronto | CarmaCars", and two pages never share a title.
-const COPY = {
+export const COPY = {
   detailing: { path: '/detailing', label: 'Detailing', title: 'Car Detailing in Toronto: Ceramic, Tint, PPF | CarmaCars', h1: 'Car detailing in Toronto',
     lead: 'Interior and exterior detailing, paint correction and ceramic coating, mobile detailing at your place, window tint, PPF and wraps.',
     rent: ['Need a car while yours is detailed? Rent one, delivered.', 'Request with no payment, and pay only once we confirm the car and the price.', '/car-rental/car-rental-delivery/toronto'],
