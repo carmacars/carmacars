@@ -3,7 +3,7 @@
 // again after a resume. Everything is checked again by the database on submit.
 export interface ApplyVehicle {
   key: string;
-  vin: string; year: string; make: string; model: string; trim: string; colour: string; fuel: string; plate: string; odometer_km: string;
+  vin: string; year: string; make: string; model: string; trim: string; colour: string; fuel: string; plate: string; odometer_km: string; /** REQ-551: the km at which the next oil change is due */ next_oil_change_km: string;
   current_insurer: string; branded: '' | 'no' | 'yes'; damage: '' | 'no' | 'yes'; damage_details: string;
   held_by: '' | 'individual' | 'corporation'; title_status: '' | 'owned_outright' | 'financed' | 'leased';
   finance_party_name: string; finance_party_account: string; finance_permission: '' | 'attached' | 'not_obtained' | 'proceed';
@@ -89,7 +89,7 @@ export function startErrors(o: ApplyOwner, v: ApplyVehicle | undefined, by: 'vin
 }
 
 export const blankVehicle = (key: string): ApplyVehicle => ({
-  key, vin: '', year: '', make: '', model: '', trim: '', colour: '', fuel: '', plate: '', odometer_km: '', current_insurer: '', branded: '', damage: '', damage_details: '',
+  key, vin: '', year: '', make: '', model: '', trim: '', colour: '', fuel: '', plate: '', odometer_km: '', next_oil_change_km: '', current_insurer: '', branded: '', damage: '', damage_details: '',
   held_by: '', title_status: '', finance_party_name: '', finance_party_account: '', finance_permission: '', management_mode: 'managed', onboarding_method: '', owners_lien: '',
   new_corporation_name: '', decoded: false
 });
@@ -135,6 +135,10 @@ export function ownerErrors(o: ApplyOwner): Record<string, string> {
   return e;
 }
 
+// REQ-141 (5212): the plate is never asked at the application (a car is often registered after the owner applies);
+// the owner adds it in the portal once the car is registered. A plate typed in is still checked.
+const PLATE_FORMAT = 'A plate has 2 to 8 letters and numbers. Leave it empty if the car is not registered yet.';
+
 export function vehicleErrors(v: ApplyVehicle, ownerType: ApplyOwner['owner_type'], fleet = false): Record<string, string> {
   const e: Record<string, string> = {};
   if (!VIN.test(cleanVin(v.vin))) e.vin = 'The VIN is 17 letters and numbers (no I, O or Q). It is on the ownership permit and the driver\'s door frame.';
@@ -143,7 +147,7 @@ export function vehicleErrors(v: ApplyVehicle, ownerType: ApplyOwner['owner_type
   if (!v.model.trim()) e.model = 'Enter the model.';
   // 0710: a fleet supplier's car: the VIN (its year, make and model), the plate and the tier; the ownership copy is uploaded in the portal
   if (fleet) {
-    if (!/^[A-Z0-9 ]{2,8}$/i.test(v.plate.trim())) e.plate = 'Enter the plate as on the ownership.';
+    if (v.plate.trim() && !/^[A-Z0-9 ]{2,8}$/i.test(v.plate.trim())) e.plate = PLATE_FORMAT;
     if (v.lease_tier !== 'regular' && v.lease_tier !== 'troubled') e.lease_tier = 'Choose Regular or Troubled. It is set now and does not change.';
     const t = v.fleet_transfer;
     if (!t?.registered_to) e.registered_to = 'Say who the car is registered to now.';
@@ -155,8 +159,10 @@ export function vehicleErrors(v: ApplyVehicle, ownerType: ApplyOwner['owner_type
     return e;
   }
   if (!v.colour.trim()) e.colour = 'Tap the colour.';
-  if (!/^[A-Z0-9 ]{2,8}$/i.test(v.plate.trim())) e.plate = 'Enter the plate as on the permit.';
+  if (v.plate.trim() && !/^[A-Z0-9 ]{2,8}$/i.test(v.plate.trim())) e.plate = PLATE_FORMAT;
   if (!/^\d{1,6}$/.test(v.odometer_km.replace(/[\s,]/g, ''))) e.odometer_km = 'Enter the kilometres on the odometer.';
+  // REQ-551 (Dec 2): the next oil change is required with the odometer
+  if (!/^\d{1,7}$/.test((v.next_oil_change_km ?? '').replace(/[\s,]/g, '')) || Number((v.next_oil_change_km ?? '').replace(/[\s,]/g, '')) < 1 || Number((v.next_oil_change_km ?? '').replace(/[\s,]/g, '')) > 2_000_000) e.next_oil_change_km = 'Enter the km at which the next oil change is due. It is on the oil change sticker on the windshield.';
   if (!v.current_insurer.trim()) e.current_insurer = 'Enter your insurer.';
   if (!v.branded) e.branded = 'Answer this question.';
   if (!v.damage) e.damage = 'Answer this question.';
@@ -181,7 +187,7 @@ export function planErrors(v: ApplyVehicle): Record<string, string> {
  *  the corporation, the forms its route needs). */
 export function fleetVehiclePayload(v: ApplyVehicle) {
   return {
-    vin: cleanVin(v.vin), plate: v.plate.toUpperCase().replace(/\s/g, ''), year: Number(v.year), make: v.make.trim(), model: v.model.trim(), trim: v.trim.trim() || null,
+    vin: cleanVin(v.vin), plate: v.plate.toUpperCase().replace(/\s/g, '') || null, year: Number(v.year), make: v.make.trim(), model: v.model.trim(), trim: v.trim.trim() || null,
     colour: v.colour.trim() || null, fuel: v.fuel || undefined, lease_tier: v.lease_tier || null,
     fleet_transfer: v.fleet_transfer?.registered_to === 'corporation' || !v.fleet_transfer ? { registered_to: v.fleet_transfer?.registered_to || null }
       : { registered_to: v.fleet_transfer.registered_to, name: v.fleet_transfer.name.trim(), address: v.fleet_transfer.address.trim(), date: v.fleet_transfer.date },
@@ -192,8 +198,8 @@ export function fleetVehiclePayload(v: ApplyVehicle) {
 /** The vehicle as app.add_owner_vehicle reads it. */
 export function vehiclePayload(v: ApplyVehicle) {
   return {
-    vin: cleanVin(v.vin), plate: v.plate.toUpperCase().replace(/\s/g, ''), year: Number(v.year), make: v.make.trim(), model: v.model.trim(), trim: v.trim.trim() || null,
-    colour: v.colour.trim(), fuel: v.fuel || undefined, odometer_km: Number(v.odometer_km.replace(/[\s,]/g, '')), current_insurer: v.current_insurer.trim(),
+    vin: cleanVin(v.vin), plate: v.plate.toUpperCase().replace(/\s/g, '') || null, year: Number(v.year), make: v.make.trim(), model: v.model.trim(), trim: v.trim.trim() || null,
+    colour: v.colour.trim(), fuel: v.fuel || undefined, odometer_km: Number(v.odometer_km.replace(/[\s,]/g, '')), next_oil_change_km: Number((v.next_oil_change_km ?? '').replace(/[\s,]/g, '')), current_insurer: v.current_insurer.trim(),
     title_brand_clear: v.branded !== 'yes', disclosures: { damage: v.damage === 'yes', details: v.damage_details.trim() || null },
     held_by: v.held_by, title_status: v.title_status, finance_party_name: v.title_status === 'owned_outright' ? null : v.finance_party_name.trim(),
     finance_party_account: v.finance_party_account.trim() || null,
@@ -204,3 +210,7 @@ export function vehiclePayload(v: ApplyVehicle) {
     ...(v.permit_number ? { permit_number: v.permit_number } : {}), ...(v.sticker_expires_on ? { sticker_expires_on: v.sticker_expires_on } : {})
   };
 }
+
+/** REQ-173 (Oct 5): "a leased vehicle can follow the same instructions as a financed vehicle but there should be a warning
+ *  that it is not advised". Shown wherever a car is entered as leased; the paths without permission stay open. */
+export const LEASED_NOT_ADVISED = 'Not advised. A leased car belongs to the lease company, and most leases forbid renting it out or changing its registration. The lease company may end the lease or take the car back. You can still go ahead the same way as a financed car: get the lease company\'s written permission first.';

@@ -91,15 +91,16 @@ export const HANDLERS: Handlers = {
     const set = s as unknown as { brand_name?: string; phone?: string | null; email?: string | null };
     return ok({
       site_url: e.NEXT_PUBLIC_APP_URL.replace(/\/$/, ''), brand: set.brand_name ?? 'CarmaCars', phone: set.phone ?? null, email: set.email ?? null,
-      stripe_publishable_key: e.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? null, payments: (await payments()).name,
+      payments: (await payments()).name,
       phone_sign_in: { enabled: !!p.enabled, us_allowed: !!p.us_allowed, code_length: p.code_length ?? 6 },
-      passkeys: { rp_id: relyingParty().id }, push: nativePushConfig() !== null,
+      passkeys: { rp_id: relyingParty().id }, push: nativePushConfig() !== null, wallet: (await import('@/server/wallet')).walletReady(),
       turnstile: e.TURNSTILE_PROVIDER === 'off' ? 'off' as const : e.TURNSTILE_PROVIDER === 'fake' ? 'fake' as const : 'cloudflare' as const,
       min_app_version: '1.0.0',
       rules: { min_age: f.min_renter_age, max_days: f.max_rental_days, notice_minutes: f.booking_min_notice_minutes, licence_classes: [...f.accepted_licence_classes].sort() },
       airports: f.airports.map((a) => ({ code: a.code, name: a.name }))
     });
   },
+  site: async () => ok(await (await import('./site')).siteShell()),
   cars: async () => {
     const [fleet, classes] = await Promise.all([getFleet(), getClasses()]);
     return ok({ classes, cars: fleet.map((c) => ({ vehicle_id: c.vehicle_id, slug: c.slug, year: c.year, make: c.make, model: c.model, trim: c.trim, classes: c.classes, seats: c.seats, transmission: c.transmission,
@@ -124,6 +125,23 @@ export const HANDLERS: Handlers = {
     if (!list.length && Array.isArray(car.photos)) list = car.photos as typeof list;
     return ok({ car: car as never, photos: list.filter((p) => typeof p?.path === 'string').map((p) => ({ url: photoUrl(p.path!), alt: p.alt ?? null, width: p.width ?? null, height: p.height ?? null })),
       places: places as never, unavailable: (calendar ?? []).map((d) => ({ unavailable_from: d.unavailable_from, unavailable_to: d.unavailable_to })), addons });
+  },
+  // REQ-844: the public pages as blocks (src/server/mobile/content.ts) and the contact form (the site's own action)
+  content: async ({ params }) => {
+    const { PAGES } = await import('@/features/mobile-api/contract');
+    const id = (PAGES as readonly string[]).includes(params.page ?? '') ? (params.page as (typeof PAGES)[number]) : null;
+    const doc = id ? await (await import('./content')).contentPage(id) : null;
+    return doc ? ok(doc) : fail('not_found', 'This page is not in the app.', 404);
+  },
+  'content.deal': async ({ params }) => {
+    const doc = await (await import('./content')).dealPage(params.slug ?? '');
+    return doc ? ok(doc) : fail('not_found', 'This deal has ended.', 404);
+  },
+  'contact.send': async ({ body }) => {
+    const fd = new FormData();
+    for (const [k, v] of Object.entries({ topic: body.topic, name: body.name, email: body.email ?? '', phone: body.phone ?? '', ref: body.ref ?? '', message: body.message })) fd.set(k, v);
+    fd.set('cf-turnstile-response', body.turnstile ?? '');
+    return (await import('@/server/actions/leads')).submitContact(null, fd);
   },
   'car.quote': async ({ params, body }) => {
     const car = (await getFleet()).find((c) => c.slug === params.slug);
@@ -229,7 +247,7 @@ export const HANDLERS: Handlers = {
   'me.deletionAsk': async ({ body }) => (await import('@/server/actions/account-deletion')).requestAccountDeletion(body.reason ?? ''),
   'me.deletionWithdraw': async () => (await import('@/server/actions/account-deletion')).withdrawAccountDeletion(),
   'me.pushOn': async ({ body }) => (await import('@/server/actions/push')).subscribePush({ kind: 'fcm', token: body.token, platform: body.platform, portal: body.portal, device: body.device }),
-  'me.pushOff': async ({ body }) => (await import('@/server/actions/push')).unsubscribePush({ endpoint: `fcm:${body.token}` }),
+  'me.pushOff': async ({ body }) => (await import('@/server/actions/push')).unsubscribePush({ endpoint: `fcm:${body.token}`, signout: body.signout === true }),
   'me.pushTest': async () => (await import('@/server/actions/push')).sendTestPush(),
   'me.pushTopics': async ({ body }) => (await import('@/server/actions/push')).savePushTopics(body.topics),
   // r48 (3260): the same preferences as the portals' Notifications pages; the database refuses a locked kind
@@ -243,6 +261,13 @@ export const HANDLERS: Handlers = {
   'me.notifyPrefsSave': async ({ body }) => {
     const { portal, ...change } = body;
     return (await import('@/server/actions/notify-prefs')).saveMyNotifyPref(portal ?? 'renter', change as never);
+  },
+  'staff.inbox': async (c) => {
+    const u = me(c);
+    const { roles, twoStep } = await rolesAndGate(u.id, u.aal);
+    if (twoStep) throw new DbError('Two-step sign-in is required.', 'two_step');
+    if (!roles.va && !roles.field && !roles.admin) throw new DbError('Only staff may open the inbox.', '42501');
+    return ok(await rpc('server_inbox', { p_user: u.id }, SR));
   },
   'staff.rewards': async (c) => ok(await door(me(c).id, 'ops_read', 'my_rewards', {}, me(c).aal)),
   'owner.rewards': async (c) => ok(await rpc('owner_portal_rewards' as never, { p_by: me(c).id } as never, SR)),
@@ -337,6 +362,34 @@ export const HANDLERS: Handlers = {
   'trip.extendPreview': async ({ params, body }) => (await import('@/server/actions/portal')).previewExtension(params.number!, wallClock(body.newReturn)),
   'trip.extend': async ({ params, body }) => (await import('@/server/actions/portal')).requestExtension(params.number!, wallClock(body.newReturn), body.note ?? ''),
   'trip.extendPay': async ({ params }) => (await import('@/server/actions/portal')).payExtension(params.number!, params.id!),
+  'trip.wallet': async (c) => {
+    const { walletReady } = await import('@/server/wallet');
+    if (!walletReady()) return fail('not_ready', 'Apple Wallet is not available yet.', 404);
+    const u = me(c);
+    const b = await (await import('@/server/portal/data')).findBooking({ id: u.id, email: u.email }, c.params.number!);
+    if (!b || !['confirmed', 'on_rent'].includes(b.status)) return fail('not_found', 'Booking not found.', 404);
+    // five minutes, one booking, one person: the phone's browser opens it and Wallet asks to add the pass
+    const { signToken } = await import('@/server/links');
+    const t = await signToken('wallet-trip', { n: b.booking_number, u: u.id, e: u.email }, 300);
+    return ok({ url: `${env().NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}/api/wallet/trip/${t}` });
+  },
+  'me.rewardsWallet': async (c) => {
+    const { walletReady } = await import('@/server/wallet');
+    const { loyaltyFacts } = await import('@/server/wallet-card');
+    if (!walletReady()) return fail('not_ready', 'Apple Wallet is not available yet.', 404);
+    if (!(await loyaltyFacts(me(c).id))) return fail('not_found', 'You have no Rewards card yet.', 404);
+    const { signToken } = await import('@/server/links');
+    return ok({ url: `${env().NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}/api/wallet/rewards/${await signToken('wallet-rewards', { u: me(c).id }, 300)}` });
+  },
+  'owner.wallet': async (c) => {
+    const { walletReady } = await import('@/server/wallet');
+    const { ownerPassFacts } = await import('@/server/wallet-card');
+    if (!walletReady()) return fail('not_ready', 'Apple Wallet is not available yet.', 404);
+    const u = me(c);
+    if (!(await ownerPassFacts({ id: u.id, email: u.email }))) return fail('not_owner', 'This account is not an owner account.', 403);
+    const { signToken } = await import('@/server/links');
+    return ok({ url: `${env().NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}/api/wallet/owner/${await signToken('wallet-owner', { u: u.id, e: u.email }, 300)}` });
+  },
   'trip.cancelPreview': async (c) => {
     const u = me(c);
     const d = await import('@/server/portal/data');

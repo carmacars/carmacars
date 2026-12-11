@@ -68,6 +68,7 @@ select test.eq('the proof is in review and its task is open',
   (select count(*) from coverage_proofs where booking_id = (test.csb('o1')).id and status = 'submitted') || '/' || (select count(*) from tasks where booking_id = (test.csb('o1')).id and task_type = 'verify_renter' and status = 'open'), '1/1');
 insert into test.cs select 'st1', app.door(test.id('cs_cs'), 'aal2', 'ops_read', 'coverage_switch_state', jsonb_build_object('booking', (test.csb('o1')).booking_number));
 select test.eq('the page may switch to the plan, prices it and cannot go back', (test.csv('st1') ->> 'may') || '/' || (test.csv('st1') #>> '{to_plan,available}') || '/' || (test.csv('st1') #>> '{to_card,available}') || '/' || (test.csv('st1') #>> '{to_plan,amount_cents}'), 'true/true/false/4000');
+select test.eq('REQ-642: card coverage with no confirmed proof says so, so the page offers the plan at once', (test.csv('st1') ->> 'card_proof_confirmed'), 'false');
 select test.eq('the preview adds the plan with its HST to the total', (test.csv('st1') #>> '{to_plan,new_total_cents}')::bigint, (test.csb('o1')).total_due_at_booking_cents + (test.csv('st1') #>> '{to_plan,total_cents}')::bigint);
 
 select test.throws('the renter does not switch their own booking here', format($$select app.coverage_switch(%L, jsonb_build_object('booking', %L, 'to', 'plan'))$$, test.csu('o1'), (test.csb('o1')).booking_number), 'Only an Admin');

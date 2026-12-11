@@ -17,8 +17,8 @@ import { ChecklistItems, OwnerChecklist, type OwnerChecklistRow } from '@/featur
 import { AddOwnerForm } from '@/features/owner-billing/AddOwnerForm';
 import { AgreementsChecklist, openCount, type AgreementOwner } from '@/features/owner-agreements/AgreementsChecklist';
 import { DocumentCheck, type DocCheck } from '@/features/owner-path/DocumentCheck';
-import { SalesLeadsPage } from '@/features/sales-leads/pages';
-import { adminCtx } from '@/features/shared-pages/context';
+import { redirect } from 'next/navigation';
+import { movedLeads } from '@/features/sales-leads/model';
 
 type Acct = { id: string; email: string; name: string; status: string };
 
@@ -31,8 +31,8 @@ export default async function AdminOwners({ searchParams }: { searchParams: Prom
   if (sp.view === 'agreements') return <Agreements userId={user.id} show={sp.show === 'all' ? 'all' : 'open'} />;
   if (sp.view === 'documents') return <Documents userId={user.id} />;
   // r35 (0950): Owners > Leads, the lead list with owner leads only
-  if (sp.view === 'leads') return <SalesLeadsPage ctx={await adminCtx('/admin/owners?view=leads')} sp={sp as Record<string, string | undefined>} base="/admin/sales-leads" listBase="/admin/owners?view=leads" type="owner" title="Owner leads"
-    purpose="Owner program enquiries, owner applications started and not finished, owner form contacts and earnings calculator contacts. Assign them to Sales, claim one, and record the outcome: contacted, call booked, applied, won or lost." />;
+  // REQ-152 (Nov 28): the same list as All leads with the Owner chip, so it opens there
+  if (sp.view === 'leads') redirect(movedLeads('/admin/sales-leads', sp as Record<string, string | undefined>, 'owner'));
   const [every, idx] = await Promise.all([adminOwners(user),
     rpc('admin_account_index', { p_admin: user.id }, { role: 'service_role' }) as unknown as Promise<{ owners: Record<string, Acct> }>]);
   // r32: one search across the name, email and applications; chips for what needs action
@@ -46,7 +46,8 @@ export default async function AdminOwners({ searchParams }: { searchParams: Prom
       <PageHead title="Owners" purpose="Every owner with their cars, applications, terms and invoices.">
         <Link prefetch={false} className="btn btn--primary btn--sm" href="/admin/owners/add-car" data-testid="add-car-for-owner">Add a car for an owner</Link>
         <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/owners?view=agreements" data-testid="owners-agreements">Agreements</Link>
-        <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/owners?view=documents" data-testid="owners-documents">Document check</Link></PageHead>
+        <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/owners?view=documents" data-testid="owners-documents">Document check</Link>
+        <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/company-documents" data-testid="owners-company-documents">Documents to sign</Link></PageHead>
       <DataIssuesCard userId={user.id} audience="owner" refresh="/admin/owners" />
       <ListFilters id="admin-owners" base="/admin/owners" sp={sp} search={{ placeholder: 'Name, email or car' }}
         chips={{ name: 'status', label: 'Needs', options: [['', `All (${every.length})`], ['terms', 'Terms to approve'], ['invoices', 'Invoices open'], ['no_account', 'Not invited yet']] }} />

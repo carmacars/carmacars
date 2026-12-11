@@ -10,6 +10,8 @@ import { money, plural } from '@/lib/format';
 import type { CarRow } from '@/lib/types';
 import { cardPhotoCap, type GateRules } from '@/features/phone-gate/rules';
 import { usePhoneGate } from '@/features/phone-gate/usePhoneGate';
+import { FleetQuiz } from '@/features/fleet/FleetQuiz';
+import { fits, fromParam, score, summary as quizSummary, toParam, type Quiz } from '@/features/fleet/quiz';
 import { carIdentity, carMake, familyGroups } from '@/features/vin/car-identity';
 
 // The fleet (docs/blueprint/01-public-site.md 4.2, prototype fleet page). The list of cars is in the
@@ -46,6 +48,8 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
   const [cls, setCls] = useState<string[]>(() => (p.get('cls') ?? '').split(',').filter((c) => classes.includes(c)));
   const [seats, setSeats] = useState(p.get('seats') ?? 'any');
   const [trans, setTrans] = useState(p.get('trans') ?? 'any');
+  // r50 hotfix2: only the cars a renter with a complete profile can book at once (never a sample car; the database says)
+  const [inst, setInst] = useState(p.get('instant') === '1');
   // make, model and colour (the owner's request of October 31, 2026): the lists come from the cars on the site
   // r48 AN (3151): one make and one model family per car (car-identity.ts, the database's rule); the trim is a detail on
   // the card, never its own option ("CLA 250" and "CLA-Class", "330i" and "3 Series" are one model)
@@ -68,6 +72,9 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
   const modelOk = model && models.includes(model) ? model : '';
   const [max, setMax] = useState(() => { const m = Number(p.get('max')); return m >= minP && m <= maxP ? m : maxP; });
   const [sort, setSort] = useState(p.get('sort') ?? 'featured');
+  // the which-car quiz: its answers limit the cars and, on the Trending sort, put the best match first
+  const [quiz, setQuiz] = useState<Quiz | null>(() => fromParam(p.get('qz')));
+  const [quizOpen, setQuizOpen] = useState(false);
   // the site search box (the WebSite SearchAction of 0061): words matched against make, model, trim, class and body
   const [q, setQ] = useState(() => (p.get('q') ?? '').trim().slice(0, 60));
   const qText = q;
@@ -115,18 +122,20 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
     if (cls.length) q.set('cls', cls.join(','));
     if (seats !== 'any') q.set('seats', seats);
     if (trans !== 'any') q.set('trans', trans);
+    if (inst) q.set('instant', '1');
     if (make) q.set('make', make);
     if (modelOk) q.set('model', modelOk);
     if (col.length) q.set('colour', col.join(','));
     if (max < maxP) q.set('max', String(max));
     if (sort !== 'featured') q.set('sort', sort);
+    if (quiz) q.set('qz', toParam(quiz));
     if (qText) q.set('q', qText);
     const s = q.toString();
     // only when the address changes, and with the router's own history state: a replaceState with null state makes the
     // app router restore its tree from the address, which renders this again (Safari stopped a loop of these at 100)
     const next = `/cars${s ? '?' + s : ''}`;
     if (sync && window.location.pathname + window.location.search !== next) window.history.replaceState(window.history.state, '', next);
-  }, [sync, hasDates, dates.from, dates.to, tf, tt, mode, cls, seats, trans, make, modelOk, col, max, sort, maxP, qText]);
+  }, [sync, hasDates, dates.from, dates.to, tf, tt, mode, cls, seats, trans, inst, make, modelOk, col, max, sort, maxP, qText, quiz]);
 
   useEffect(() => { document.documentElement.style.overflow = panel ? 'hidden' : ''; return () => { document.documentElement.style.overflow = ''; }; }, [panel]);
 
@@ -157,10 +166,12 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
       const st = c.seats ?? 0;
       if (seats === '2' && st !== 2) ok = false; if (seats === '5' && st < 5) ok = false; if (seats === '7' && st < 7) ok = false;
       if (trans !== 'any' && c.transmission !== trans) ok = false;
+      if (inst && !c.instant_book) ok = false;
       if (make && makeOf(c) !== make) ok = false;
       if (modelOk && famOf(c).model !== modelOk) ok = false;
       if (col.length && !col.includes(colourOf(c))) ok = false;
       if (c.daily_rate_cents / 100 > max) ok = false;
+      if (quiz && !fits(c, quiz)) ok = false;
       if (words.length) { const hay = [c.year, c.make, c.model, c.trim, c.body_style, c.fuel, ...c.classes.map((k) => labels[k] ?? k)].join(' ').toLowerCase(); if (!words.every((w) => hay.includes(w))) ok = false; }
       const a = avail?.get(c.vehicle_id);
       const busy = ok && hasDates && avail !== null && !a;
@@ -170,11 +181,11 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
     const by: Record<string, (x: typeof list[number], y: typeof list[number]) => number> = {
       'price-asc': (x, y) => x.sortPrice - y.sortPrice, 'price-desc': (x, y) => y.sortPrice - x.sortPrice,
       name: (x, y) => `${x.c.make} ${x.c.model}`.localeCompare(`${y.c.make} ${y.c.model}`),
-      seats: (x, y) => (y.c.seats ?? 0) - (x.c.seats ?? 0) || x.sortPrice - y.sortPrice, featured: (x, y) => x.i - y.i
+      seats: (x, y) => (y.c.seats ?? 0) - (x.c.seats ?? 0) || x.sortPrice - y.sortPrice, featured: (x, y) => (quiz ? score(y.c, quiz) - score(x.c, quiz) : 0) || x.i - y.i
     };
     // real cars always before the sample cars (0104), whatever the sort
     return list.sort((x, y) => Number(x.busy) - Number(y.busy) || Number(!!x.c.is_sample) - Number(!!y.c.is_sample) || (by[sort] ?? by.featured!)(x, y));
-  }, [cars, cls, seats, trans, make, modelOk, col, max, avail, hasDates, sort, words, labels]);
+  }, [cars, cls, seats, trans, inst, make, modelOk, col, max, avail, hasDates, sort, words, labels, quiz]);
 
   const shown = rows.filter((r) => r.ok && (!r.busy || showBooked));
   const free = shown.filter((r) => !r.busy).length;
@@ -183,14 +194,16 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
     ...cls.map((k) => ['cls:' + k, labels[k] ?? k] as [string, string]),
     ...(seats !== 'any' ? [['seats', seats === '2' ? '2 seats' : `${seats}+ seats`] as [string, string]] : []),
     ...(trans !== 'any' ? [['trans', trans] as [string, string]] : []),
+    ...(inst ? [['instant', 'Instant booking'] as [string, string]] : []),
     ...(make ? [['make', make] as [string, string]] : []),
     ...(modelOk ? [['model', modelOk] as [string, string]] : []),
     ...col.map((k) => ['col:' + k, k] as [string, string]),
     ...(max < maxP ? [['max', `Up to ${money(max * 100)}`] as [string, string]] : []),
+    ...(quiz ? [['quiz', quizSummary(quiz)] as [string, string]] : []),
     ...(qText ? [['q', `"${qText}"`] as [string, string]] : [])
   ];
-  const clearAll = () => { setCls([]); setSeats('any'); setTrans('any'); setMake(''); setModel(''); setCol([]); setMax(maxP); setQ(''); };
-  const removeChip = (k: string) => { if (k === 'make') { setMake(''); setModel(''); return; } if (k === 'model') { setModel(''); return; } if (k.startsWith('col:')) { setCol(col.filter((c) => c !== k.slice(4))); return; } if (k.startsWith('cls:')) setCls(cls.filter((c) => c !== k.slice(4))); else if (k === 'seats') setSeats('any'); else if (k === 'trans') setTrans('any'); else if (k === 'q') setQ(''); else setMax(maxP); };
+  const clearAll = () => { setCls([]); setSeats('any'); setTrans('any'); setInst(false); setMake(''); setModel(''); setCol([]); setMax(maxP); setQ(''); setQuiz(null); };
+  const removeChip = (k: string) => { if (k === 'make') { setMake(''); setModel(''); return; } if (k === 'model') { setModel(''); return; } if (k.startsWith('col:')) { setCol(col.filter((c) => c !== k.slice(4))); return; } if (k.startsWith('cls:')) setCls(cls.filter((c) => c !== k.slice(4))); else if (k === 'seats') setSeats('any'); else if (k === 'trans') setTrans('any'); else if (k === 'instant') setInst(false); else if (k === 'q') setQ(''); else if (k === 'quiz') setQuiz(null); else setMax(maxP); };
   const carHref = (slug: string) => {
     if (!hasDates) return `/cars/${slug}`;
     const q = new URLSearchParams({ from: dates.from, to: dates.to, tf, tt });
@@ -235,12 +248,17 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
         <div className="wrap fleet-layout">
           <aside className={`filters${panel ? ' is-open' : ''}`} id="filter-panel" aria-label="Filters" onKeyDown={(e) => { if (e.key === 'Escape' && panel) closePanel(); }}>
             <form onSubmit={(e) => e.preventDefault()}>
+              <span className="filters__grip" aria-hidden="true"></span>
               <div className="filters__head"><h2 className="d3">Filters</h2><button type="button" className="modal__close" aria-label="Close filters" onClick={closePanel}>×</button></div>
+              <div className="filters__group"><button type="button" className="btn btn--ghost filters__quiz" data-testid="fleet-quiz-open" onClick={() => setQuizOpen(true)}>Not sure? Take the quiz: which car should I rent?</button></div>
               <fieldset className="filters__group"><legend>Type <span className="small muted">(any of these)</span></legend>
                 {classes.map((c) => (
                   <label className="check" key={c}><input type="checkbox" name="cls" value={c} checked={cls.includes(c)} onChange={(e) => setCls(e.target.checked ? [...cls, c] : cls.filter((x) => x !== c))} /><span>{labels[c] ?? c}</span></label>
                 ))}
               </fieldset>
+              <div className="filters__group">
+                <label className="check"><input type="checkbox" name="instant" checked={inst} onChange={(e) => setInst(e.target.checked)} data-testid="filter-instant" /><span>Instant booking <span className="small muted">(pay and it is confirmed, with a complete profile)</span></span></label>
+              </div>
               <fieldset className="filters__group"><legend>Seats</legend>
                 <div className="seg">{SEATS.map(([v, l]) => <label key={v}><input type="radio" name="seats" value={v} checked={seats === v} onChange={() => setSeats(v)} />{l}</label>)}</div>
               </fieldset>
@@ -269,12 +287,12 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
                   style={{ ['--fill' as string]: `${((max - minP) / Math.max(1, maxP - minP)) * 100}%` }} onChange={(e) => setMax(Number(e.target.value))} />
                 <p className="small strong num" id="fl-max-out">{max >= maxP ? 'Any price' : `Up to ${money(max * 100)} a day`}</p>
               </div>
-              <div className="filters__group">
-                <label className="check"><input type="checkbox" checked={showBooked} onChange={(e) => setShowBooked(e.target.checked)} /><span>Also show cars booked for my dates</span></label>
-              </div>
+              {hasDates && <div className="filters__group">
+                <label className="check"><input type="checkbox" role="switch" className="switch" checked={showBooked} onChange={(e) => setShowBooked(e.target.checked)} /><span>Also show cars booked for my dates</span></label>
+              </div>}
               <div className="filters__foot">
                 <button type="button" className="btn btn--quiet" onClick={clearAll}>Clear all</button>
-                <button type="button" className="btn btn--primary" onClick={closePanel}>{shown.length ? 'Show cars' : 'No cars match'}</button>
+                <button type="button" className="btn btn--primary" onClick={closePanel}>{shown.length ? `Show ${plural(shown.length, 'car')}` : 'No cars match'}</button>
               </div>
             </form>
           </aside>
@@ -312,6 +330,7 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
         </div>
       </section>
       {dialog}
+      <FleetQuiz open={quizOpen} initial={quiz} onClose={() => setQuizOpen(false)} onApply={(a) => { setQuiz(a); setQuizOpen(false); setPanel(false); }} />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { $, Card, Kv, Table, d, t } from '@/features/admin/ui';
 import { storage, type Bucket } from '@/integrations/storage';
 import { angleLabel } from '@/features/handover/angles';
 import type { HandoverReportData, ReportPhoto } from '@/features/handover/types';
+import { CheckTools } from './CheckTools';
 import { addonFacts, pairPhotos, stageWords, type Place, type ReviewItem, type ReviewView, type Sign } from './model';
 
 // One returned booking's deposit review (release 35 part RR, migration 1010): the pickup and return photos side by side,
@@ -90,10 +91,11 @@ export async function ReviewPage({ d: v, report, base, tollsHref, refresh }: { d
       </Card>}
 
       {v.exists && v.may.finance && <Card title="Tolls and tickets: Finance checks each place" testId="dr-places" guide="dr-places">
-        <p className="small">1. Highway tolls: <a className="link" href={v.toll_url} target="_blank" rel="noreferrer" data-testid="dr-toll-link">open the toll operator&apos;s site</a>, search plate <b>{v.plate ?? 'unknown'}</b> for {d(v.pickup_at)} to {d(v.checked_in_at ?? v.return_at)}, then double-check the Highway tolls item above.</p>
-        <p className="small">2. Tickets: open each place, search the plate for the same dates, and record what you found. A ticket is logged in Tolls and tickets and matched to this booking there.</p>
+        <CheckTools rin={v.rin} tollUrl={v.toll_url} places={[]} readHref={`${tollsHref}/read`} settingsHref={v.may.admin && tollsHref.startsWith('/admin') ? '/admin/settings/program' : null} />
+        <p className="small">1. Highway tolls: <a className="link" href={v.toll_url} target="_blank" rel="noreferrer" data-testid="dr-toll-link">open the 407 ETR account</a>, search plate <b>{v.plate ?? 'unknown'}</b> for {d(v.pickup_at)} to {d(v.checked_in_at ?? v.return_at)}, upload any statement, then double-check the Highway tolls item above.</p>
+        <p className="small">2. Tickets: open each place, search the plate for the same dates, and record what you found below. For a ticket, upload a screenshot: the site reads it and matches it to this booking; then mark A ticket.</p>
         <Table<Place & Record<string, unknown>> rows={v.places as Array<Place & Record<string, unknown>>} rowKey={(r) => r.key} cols={[
-          { key: 'name', label: 'Place', render: (r) => <a className="link" href={r.url} target="_blank" rel="noreferrer">{r.name}</a> },
+          { key: 'name', label: 'Place', render: (r) => <a className="btn btn--ghost btn--sm" href={r.url} target="_blank" rel="noreferrer" data-testid={`dr-open-${r.key}`}>{r.name}</a> },
           { key: 'check', label: 'Found', className: 'wrap', render: (r) => r.check ? <span className="small" data-testid={`dr-place-${r.key}`}>{r.check.result === 'ticket' ? 'A ticket (logged)' : 'None found'}{r.check.note ? `: ${r.check.note}` : ''} · {r.check.by ?? ''}, {t(r.check.at)}</span> : <span className="small muted">not checked</span> },
           { key: 'act', label: '', render: (r) => r.check?.result === 'ticket' ? <Link prefetch={false} className="link small" href={tollsHref}>Open in Tolls and tickets</Link> : <span className="ad-actions" data-guide={r.check ? undefined : 'dr-place-todo'}>
             <Act ops action="deposit_review_ticket" payload={{ ...P, place: r.key, result: 'none_found' }} label="None found" testId={`dr-none-${r.key}`} refresh={refresh} done="Recorded." />

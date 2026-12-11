@@ -15,7 +15,7 @@
 // this run, or that names a button no screen of this commit shows (the label check), is sent to the rewrite job with its
 // facts, read from the code (portal-facts.mjs: the portal's menu, the labels of the screens the section shows, and for
 // each missing button the closest labels that exist), with the sections the last run could not rewrite (0059). The job
-// asks Workers AI for the new text and publishes it when it passes the checks, asking again more strictly when it does
+// asks the server's own model for the new text and publishes it when it passes the checks, asking again more strictly when it does
 // not; nothing waits for review. A section it still cannot rewrite keeps its old text (button names fixed where possible)
 // and is logged for the next run. At most --max sections a run (default 15).
 //   node scripts/guide-upkeep.mjs --last-sha --base <url>                   prints the commit of the last finished run
@@ -49,6 +49,19 @@ function token() {
   if (!key) throw new Error('LINK_SIGNING_KEY is not set');
   return createHmac('sha256', key).update('carmacars-listing-worker-v1').digest('hex');
 }
+/** REQ-732: a rewrite runs on the server's own (slow) model, which Cloudflare would cut off at about 100 seconds: it is started in
+ *  the background (?async=1) and asked after every 15 seconds, for up to 3 hours. */
+const jobLong = async (p, init = {}) => {
+  const started = await job(`${p}?async=1`, init);
+  for (let waited = 0; waited < 3 * 3600_000; waited += 15_000) {
+    await new Promise((r) => setTimeout(r, 15_000));
+    const r = await fetch(`${BASE}${p}?job=${started.job}`, { headers: { authorization: `Bearer ${token()}` } });
+    if (r.status === 202) continue;
+    if (!r.ok) throw new Error(`GET ${p}: ${r.status} ${(await r.text()).slice(0, 200)}`);
+    return r.json();
+  }
+  throw new Error(`${p}: the job did not finish in 3 hours`);
+};
 const job = async (p, init = {}) => {
   const r = await fetch(`${BASE}${p}`, { ...init, headers: { authorization: `Bearer ${token()}`, ...(init.body ? { 'content-type': 'application/json' } : {}), ...(init.headers ?? {}) } });
   if (!r.ok) throw new Error(`${init.method ?? 'GET'} ${p}: ${r.status} ${(await r.text()).slice(0, 200)}`);
@@ -142,14 +155,14 @@ if (REWRITE && APPLY) {
   const picked = rewriteTargets(targets, MAX, RETRY_ONLY_MAX);
   let paused = false;
   for (const { s, missing, reason } of picked) {
-    // Workers AI paused for the day (the usage guard, 0104): no more calls this run; the next run takes them
-    if (paused) { report.kept.push({ portal: s.portal, slug: s.slug, result: 'paused', summary: 'Workers AI is paused for today: the next run takes it', problems: [] }); continue; }
+    // the model is not available (the route says paused): no more calls this run; the next run takes them
+    if (paused) { report.kept.push({ portal: s.portal, slug: s.slug, result: 'paused', summary: 'The model is not available now: the next run takes it', problems: [] }); continue; }
     const screen = [...new Set([...screenLabels(facts, sectionAddresses(s.body_md)).filter((l) => !l.startsWith('~')), ...navOf(s.portal).flatMap((g) => [g.group, ...g.links])])];
     const pool = screen.length > 20 ? screen : plain;
     const sectionFacts = { portal: s.portal, nav: navOf(s.portal).map((g) => ({ group: g.group, links: g.links })), screen_labels: screen,
       missing: missing.map((label) => ({ label, closest: closestLabels(label, pool).length ? closestLabels(label, pool) : closestLabels(label, plain) })) };
     try {
-      const r = await job('/api/jobs/guide-rewrite', { method: 'POST', body: JSON.stringify({ section_id: s.id, run: RUN, reason, facts: sectionFacts, labels }) });
+      const r = await jobLong('/api/jobs/guide-rewrite', { method: 'POST', body: JSON.stringify({ section_id: s.id, run: RUN, reason, facts: sectionFacts, labels }) });
       if (r.paused) paused = true;
       const item = { portal: s.portal, slug: s.slug, result: r.result ?? (r.ok ? 'unknown' : 'model'), attempts: r.attempts ?? 1, labels_only: !!r.labels_only, summary: r.summary ?? r.message ?? '', problems: r.problems ?? [] };
       if (r.result !== 'same') (r.result === 'updated' ? report.rewritten : report.kept).push(item);

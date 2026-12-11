@@ -54,9 +54,9 @@ export function MonthTarget({ m, own }: { m: MonthProgress; own: boolean }) {
     <div className="stack" data-testid="sales-target">
       <p className="small"><b>{m.label}: {m.days} of {m.target_days} rental days.</b> {own ? 'Your' : 'Their'} rate now: <b>{pctBps(m.rate_bps)}</b>{m.rises ? `, ${m.rises}` : ', the top tier'}.</p>
       <div role="progressbar" aria-label={`Rental days this month: ${m.days} of the ${m.target_days} target`} aria-valuemin={0} aria-valuemax={m.target_days} aria-valuenow={Math.min(m.days, m.target_days)}
-        style={{ position: 'relative', height: '0.9rem', background: 'var(--grey-100, #eee)', border: '1px solid var(--grey-300, #ccc)', borderRadius: '999px', overflow: 'hidden', maxWidth: '40rem' }}>
-        <span style={{ display: 'block', height: '100%', width: `${m.progress_pct}%`, background: 'var(--red-600, #c00)' }} />
-        <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: `${Math.round(100 * m.mid_days / Math.max(m.target_days, 1))}%`, borderLeft: '2px solid var(--text, #000)' }} />
+        style={{ position: 'relative', height: '0.9rem', background: 'var(--grey-100)', border: '1px solid var(--grey-300)', borderRadius: 'var(--ui-r-pill)', overflow: 'hidden', maxWidth: '40rem' }}>
+        <span style={{ display: 'block', height: '100%', width: `${m.progress_pct}%`, background: 'var(--red-600)' }} />
+        <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: `${Math.round(100 * m.mid_days / Math.max(m.target_days, 1))}%`, borderLeft: '2px solid var(--text)' }} />
       </div>
       {m.mode && <p className="small" data-testid="sales-mode-line"><b>{m.mode === 'remote' ? 'Remote' : 'In person'}.</b>{m.mode === 'remote' && m.min_touches ? (m.dropped
         ? ` Under ${m.min_touches} touches: the month's rate is ${pctBps(m.rate_bps)} instead of ${pctBps(m.tier_bps ?? m.rate_bps)}.`

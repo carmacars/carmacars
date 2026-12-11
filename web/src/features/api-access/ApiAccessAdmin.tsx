@@ -25,7 +25,7 @@ export function NewKey({ admins }: { admins: Array<{ user_id: string; email: str
             <input className="input" id="ak-name" name="name" maxLength={80} required placeholder="Claude Code on my laptop" /></div>
         </div>
         <fieldset className="field"><legend className="label">Scopes</legend>
-          <div className="row">{SCOPES.map((s) => <label key={s} className="check"><input type="checkbox" name={`scope:${s}`} defaultChecked={s.endsWith(':read')} /> <span>{SCOPE_LABEL[s]}</span></label>)}</div>
+          <div className="row">{SCOPES.map((s) => <label key={s} className="check"><input type="checkbox" role="switch" className="switch" name={`scope:${s}`} defaultChecked={s.endsWith(':read')} /> <span>{SCOPE_LABEL[s]}</span></label>)}</div>
         </fieldset>
         <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="api-key-create">{pending ? 'Creating' : 'Create the key'}</button></div>
         {err && <p className="error" role="alert">{err}</p>}

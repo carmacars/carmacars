@@ -8,7 +8,7 @@ import { KitCards } from './KitCards';
 import type { MarketplaceData } from './MarketplaceView';
 import { claudePrompt } from './prompt';
 import { replyLink } from './replies';
-import { TEAM_LABEL, freeVariant, teamPlan, type TeamAction, type TeamClaim, type TeamItem } from './team';
+import { TEAM_LABEL, freeVariant, takenCovers, teamPlan, type TeamAction, type TeamClaim, type TeamItem } from './team';
 import { variantKit, variantPhotos } from './variants';
 import { bestPhotos } from './kit';
 
@@ -46,7 +46,7 @@ export function MarketingView({ data, car, academyHref, scenes }: { data: Market
     if (it.action === 'post') {
       const x = kits.find((y) => y.c.vehicle_id === it.vehicle_id);
       if (!x) return null;
-      const v = variantKit(x.k, x.c, it.variant);
+      const v = variantKit(x.k, x.c, it.variant, takenCovers(team, it.vehicle_id, data.me, now));
       return <Act action="mp_claim" label={`Claim variant ${it.variant}`} variant="primary" refresh={REFRESH} done="Claimed: post it now, then press Posted." testId={`mk-claim-${it.vehicle_id}`}
         payload={{ vehicle: it.vehicle_id, variant: it.variant, title: v.title, body: v.description, cover: v.cover, price_line: v.priceLine }} />;
     }
@@ -84,10 +84,11 @@ export function MarketingView({ data, car, academyHref, scenes }: { data: Market
         </form>
         <p className="small" data-testid="mk-full">This car already has its {maxLive} live listings (or every photo is a cover already), each in its own copy. Choose another car so no ad is posted twice.</p>
       </Card>);
-    const vk = variantKit(k, c, v);
+    const taken = takenCovers(team, c.vehicle_id, data.me, now);
+    const vk = variantKit(k, c, v, taken);
     return (<>
       <KitCards c={c} k={vk} rules={data.rules} phone={data.phone} variant={v} action={SELF} options={options}
-        zipHref={variantPhotos(bestPhotos(c.photos), v).length ? `${SELF}/photos/${c.vehicle_id}?v=${v}` : null} scenes={scenes?.(c.vehicle_id)}
+        zipHref={variantPhotos(bestPhotos(c.photos), v, taken).length ? `${SELF}/photos/${c.vehicle_id}?v=${v}` : null} scenes={scenes?.(c.vehicle_id)}
         aside={claim ? <Badge s={claim.status === 'live' ? 'published' : 'draft'}>{claim.status === 'live' ? `Yours, live since ${d(claim.posted_on!)}` : 'Claimed by you'}</Badge>
           // the car picked here can be claimed here, also when it is not on today's list
           : k.blockers.length ? <Badge s="on_rent">{`Variant ${v} is free`}</Badge>

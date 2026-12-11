@@ -2,7 +2,7 @@ import { permanentRedirect } from 'next/navigation';
 import { LocalizedPage, localizedMeta } from '@/features/i18n/route';
 import { termRedirect } from '@/features/vehicles/twin';
 
-// A language version of a per-car service page (release 37, migration 2302): /<lang>/t/<term>/<make>/<model>/<year>/<trim>
+// A language version of a per-car service page (release 37, migration 2302): /<lang>/t/<term>/<make>/<model>/<year>
 // (detailing, and the DUI or suspension rentals the terms serve), only where a real car on the site backs it. Edge copy only.
 export const dynamic = 'force-dynamic';
 type Params = { params: Promise<{ lang: string; seg: string[] }> };

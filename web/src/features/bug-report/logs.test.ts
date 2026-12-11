@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Ring, cleanContext, cleanLogs, imageKind, isSensitiveField, pagePath, redact, stripUrl } from './logs.ts';
+import { Ring, cleanContext, cleanLogs, audioKind, imageKind, isSensitiveField, pagePath, redact, stripUrl } from './logs.ts';
 
 const O = 'https://carmacars.ca';
 
@@ -65,4 +65,25 @@ test('r50 (3900): the pop-up open when the report started goes with it, cleaned 
   const c = cleanContext({ popup: 'modal dialog: Refund for pat@example.test [refund-dialog]', evil: 'x' });
   assert.equal(c.popup, 'modal dialog: Refund for [email] [refund-dialog]');
   assert.equal('evil' in c, false);
+});
+
+test('audio clips are told by their first bytes; anything else is refused', () => {
+  assert.equal(audioKind(new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0, 0]))?.ext, 'webm');
+  assert.equal(audioKind(new TextEncoder().encode('OggS\0\0'))?.ext, 'ogg');
+  assert.equal(audioKind(new TextEncoder().encode('\0\0\0\x20ftypM4A '))?.ext, 'm4a');
+  assert.equal(audioKind(new TextEncoder().encode('RIFF\0\0\0\0WAVEfmt '))?.ext, 'wav');
+  assert.equal(audioKind(new TextEncoder().encode('ID3\x03\0'))?.ext, 'mp3');
+  assert.equal(audioKind(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0, 0, 0, 0, 0])), null);
+  assert.equal(audioKind(new Uint8Array([])), null);
+});
+
+test('spoken text joins what is typed, and the recording time fits the size limit', async () => {
+  const { joinSpoken, pickRecorderType, MAX_RECORD_SECONDS } = await import('./dictate-core.ts');
+  assert.equal(joinSpoken('', '  The button   does nothing '), 'The button does nothing');
+  assert.equal(joinSpoken('I pressed Save. ', 'Nothing happened'), 'I pressed Save. Nothing happened');
+  assert.equal(joinSpoken('abc', '   '), 'abc');
+  assert.equal(joinSpoken('abc', 'defgh', 6), 'abc de');
+  assert.equal(pickRecorderType((t) => t === 'audio/mp4'), 'audio/mp4');
+  assert.equal(pickRecorderType(() => false), '');
+  assert.ok(MAX_RECORD_SECONDS > 0 && MAX_RECORD_SECONDS <= 300);
 });

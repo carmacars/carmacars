@@ -289,6 +289,12 @@ alter table program_settings alter column booking_return_auto_charges set defaul
 alter table program_settings alter column statement_fuel_cents_per_eighth set default null;
 update program_settings set booking_licence_required = false, booking_return_auto_charges = false, statement_fuel_cents_per_eighth = null;
 
+-- REQ-691 (5650): a new contact lead or owner program lead gets a welcome email, a text and a missed call at once (on by default).
+-- That leaves a phone thread and an outbox row for the lead's number, which other suites insert themselves: it is off for them.
+-- 99_req691_lead_first_touch.sql switches it on and tests it.
+alter table program_settings alter column lead_first_touch_enabled set default false;
+update program_settings set lead_first_touch_enabled = false;
+
 -- The review request program of 0146 (on by default) replaces 0023's and 0061's review emails, which the earlier suites
 -- test: it is off for them. 91_review_requests.sql switches it on and tests it.
 alter table program_settings alter column review_program_enabled set default false;
@@ -376,4 +382,13 @@ do $$ begin
   if exists (select 1 from information_schema.columns where table_name = 'rewards_settings' and column_name = 'notices_enabled') then
     execute 'update rewards_settings set notices_enabled = false, birthday_reward_enabled = false, holiday_reward_enabled = false';
   end if;
+end $$;
+
+-- 5770 (REQ-583): a salesperson sends the first offer only after a call that connects or two calls with the renter. Tests that
+-- send a first offer as Sales log two call attempts with the renter first (test.sales_called(staff, renter)).
+create or replace function test.sales_called(p_staff uuid, p_renter uuid) returns void language plpgsql as $$
+declare t phone_threads := app.phone_thread_for('+1416555' || lpad((abs(hashtext(p_renter::text || p_staff::text)) % 10000)::text, 4, '0'));
+begin
+  insert into phone_activity (thread_id, kind, direction, status, sent_by, renter_id)
+  values (t.id, 'call', 'out', 'no answer', p_staff, p_renter), (t.id, 'call', 'out', 'no answer', p_staff, p_renter);
 end $$;

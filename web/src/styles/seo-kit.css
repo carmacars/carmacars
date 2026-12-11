@@ -168,3 +168,24 @@ html[data-shell='app'] .sk-sticky { display: none; }
 .car-top__go .btn { flex: 1 1 12rem; }
 .car-top__cta .sk-trust { grid-template-columns: repeat(2, minmax(0, 1fr)); color: var(--grey-300); font-weight: 500; font-size: var(--fs-xs); }
 .car-top__cta .sk-trust .sk-ico { color: var(--red-400); }
+
+/* REQ-678: the vehicle page sections. A section's icon beside its heading; bar charts (the value printed beside each bar);
+   the luggage fit tool (pill buttons, 16px fields). */
+.sk-fold__h { display: flex; align-items: center; gap: var(--s-2); }
+.sk-bars { margin: 0; display: grid; gap: var(--s-2); min-width: 0; }
+.sk-bars ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.sk-bars li { display: grid; grid-template-columns: minmax(6rem, 30%) minmax(0, 1fr) auto; gap: var(--s-3); align-items: center; font-size: var(--fs-sm); min-width: 0; }
+.sk-bars__label { overflow-wrap: anywhere; }
+.sk-bars__track { height: 0.75rem; border-radius: var(--r-pill); background: var(--grey-100); overflow: hidden; }
+.sk-bars__fill { display: block; height: 100%; width: var(--w, 0%); border-radius: var(--r-pill); background: var(--black); }
+.sk-bars__value { font-variant-numeric: tabular-nums; font-weight: 600; }
+.sk-fit { display: grid; gap: var(--s-3); padding: var(--s-3) var(--s-4); border: 1px solid var(--sk-line); border-radius: var(--ui-r-tile); background: var(--grey-50); min-width: 0; }
+.sk-fit__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.sk-fit__row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s-2); }
+.sk-fit__qty { display: inline-flex; align-items: center; gap: var(--s-2); }
+.sk-fit__qty output { min-width: 1.5rem; text-align: center; font-variant-numeric: tabular-nums; font-weight: 700; }
+.sk-fit__own { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s-2); border: 0; margin: 0; padding: 0; min-width: 0; }
+.sk-fit__own label { display: grid; gap: var(--s-1); }
+.sk-fit__own input { width: 5.5rem; font-size: 16px; }
+.sk-fit__result { margin: 0; }
+.sk-fit__result[data-fits="no"] b { color: var(--red-600); }

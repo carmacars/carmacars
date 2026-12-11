@@ -240,7 +240,7 @@ select test.eq('5 6 the Deposit, the daily allowance and the overage rate are th
   (select (q ->> 'deposit_cents') from app.quote_booking(test.id('vehicle:BA5'), test.at('2034-01-09 09:00'), test.at('2034-01-12 09:00')) q)
   || ' ' || (select (q ->> 'deposit_cents') || '/' || (q ->> 'km_allowance_per_day') || '/' || (q ->> 'overage_cents_per_km') || '/' || (q ->> 'km_allowance_total')
                from app.quote_booking(test.id('vehicle:BA6'), test.at('2034-01-09 09:00'), test.at('2034-01-12 09:00')) q),
-  '500000 123400/400/50/1200');
+  '500000 123400/400/75/1200');
 
 -- =====================================================================================
 -- 7. Age: 18 and up with G2 or G; the young driver fee has no maximum
@@ -248,11 +248,11 @@ select test.eq('5 6 the Deposit, the daily allowance and the overage rate are th
 select test.eq('7 drivers 18 and up, G2 or G; every car takes 18 to 20',
   (select min_renter_age || '/' || array_to_string(accepted_licence_classes, ',') from app.settings())
   || '/' || (select count(*) from vehicles where not allows_18_to_20), '18/G,G2/0');
-select test.eq('7 the young driver fee has no maximum: 12 days at $35 is $420, at $20 is $240',
+select test.eq('7 the young driver fee has no maximum: 12 days at $30 is $360, at $15 is $180',
   (select string_agg((l ->> 'charge_type') || '=' || (l ->> 'amount_cents'), ' ' order by l ->> 'charge_type')
      from app.quote_booking(test.id('vehicle:BA1'), test.at('2034-01-09 09:00'), test.at('2034-01-21 09:00'), '{"drivers": [{"age": 19}, {"age": 23}]}') q,
           jsonb_array_elements(q -> 'lines') l where l ->> 'charge_type' like 'young%'),
-  'young_driver_18_20=42000 young_driver_21_25=24000');
+  'young_driver_18_20=36000 young_driver_21_25=18000');
 select test.eq('7 the caps are gone from the defaults', (select count(*) from fee_defaults where fee_type_code like 'young_driver%' and cap_cents is not null), 0::bigint);
 insert into vehicle_fee_overrides (vehicle_id, fee_type_code, amount_cents, reason, effective_from)
 values (test.id('vehicle:BA9'), 'young_driver_18_20', 2000, 'owner wants young drivers', app.today());

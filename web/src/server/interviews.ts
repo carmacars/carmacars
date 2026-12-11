@@ -4,7 +4,7 @@ import type { Json } from '@/lib/db/types';
 import { textGenerator } from '@/integrations/llm';
 import { transcriber } from '@/integrations/transcribe';
 import {
-  audioExt, DETAILED_WORDS, FOLLOWUP_SCHEMA, FOLLOWUP_SYSTEM, followupPrompt, MAX_AUDIO_BYTES, MAX_VIDEO_BYTES, pickFollowup, SCORE_SCHEMA, scorePrompt, scoreSystem, topicsFor, videoExt, words,
+  audioExt, DETAILED_WORDS, combineSteps, FOLLOWUP_SCHEMA, FOLLOWUP_SYSTEM, followupPrompt, MAX_AUDIO_BYTES, MAX_VIDEO_BYTES, pickFollowup, STEP_SCHEMA, stepPrompt, stepSystem, strictScores, type StepResult, topicsFor, videoExt, words,
   type InterviewView, type ScoreInput, type Topic
 } from '@/features/careers/ai-interview';
 
@@ -14,12 +14,21 @@ import {
 // error) never stops the candidate: the answer is kept and the interviews job finishes it. The scores come from the job.
 const SR = { role: 'service_role' as const };
 export const TOKEN = /^[0-9a-f]{64}$/;
+/** REQ-732: one step of the interview's scores may take the free CPU model as long as it needs (30 minutes is only a stuck-call guard). */
+export const SCORE_STEP_MS = 30 * 60_000;
 type Answered = InterviewView & { answer_id?: string; kind?: string; question?: string; followups_left?: number; transcribe_model?: string; repeat?: boolean };
 type Fail = { ok: false; error: string; next?: unknown };
 
 export async function interviewView(token: string): Promise<InterviewView | Fail | null> {
   if (!TOKEN.test(token)) return null;
   return (await rpc('server_ai_interview', { p_token: token }, SR).catch(() => null)) as unknown as InterviewView | Fail | null;
+}
+
+/** r50 hotfix 2 (5161): an expired link opened again by the applicant, at once (no email needed). */
+export async function renewInterview(token: string): Promise<boolean> {
+  if (!TOKEN.test(token)) return false;
+  const r = (await rpc('server_ai_interview_renew', { p_token: token }, SR).catch(() => null)) as unknown as { ok?: boolean } | null;
+  return r?.ok === true;
 }
 
 export async function startInterview(token: string): Promise<InterviewView | Fail> {
@@ -156,10 +165,23 @@ export async function runInterviewJob(): Promise<Record<string, unknown>> {
   let scored = 0;
   for (const x of due.score) {
     const t0 = Date.now();
-    const g = await (await textGenerator(undefined, 60_000)).generate<Record<string, unknown>>({ task: 'interview_score', system: scoreSystem(topicsFor(due.topics, (due.in_person_roles ?? []).includes(x.role_slug)), x.va_function === 'sales'),
-      prompt: scorePrompt(x), schema: SCORE_SCHEMA, maxOutputTokens: 2400, temperature: 0.2 });
-    await rpc('server_ai_interview_scored', { p: { interview_id: x.interview_id, ok: g.ok, result: g.ok ? g.data : null, model: g.ok ? g.model : null,
-      neurons: g.usage?.neurons ?? 0, duration_ms: Date.now() - t0, error: g.ok ? null : g.message, reason: g.ok ? null : g.reason,
+    // REQ-732: the server's own model, one small clear step per answer (ai-interview.ts stepSystem), then the result by fixed
+    // rules (combineSteps) and the strict caps; no short time limit (the job waits for the free model, scripts/vps-server.mjs)
+    const topics = topicsFor(due.topics, (due.in_person_roles ?? []).includes(x.role_slug));
+    const sales = x.va_function === 'sales';
+    const llm = await textGenerator(undefined, SCORE_STEP_MS);
+    const steps: Array<StepResult | null> = [];
+    let fail: { reason: string; message: string } | null = null;
+    let model: string | null = null;
+    for (const a of x.answers) {
+      if (a.mode === 'none' || !a.transcript.trim() || /^\(no transcript\)$/.test(a.transcript.trim())) { steps.push(null); continue; }
+      const r = await llm.generate<StepResult>({ task: 'interview_score', system: stepSystem(sales), prompt: stepPrompt(x.role_title, a), schema: STEP_SCHEMA, maxOutputTokens: 300, temperature: 0.1 });
+      if (!r.ok) { fail = { reason: r.reason, message: r.message }; break; }
+      model = r.model; steps.push(r.data);
+    }
+    const g = fail ? { ok: false as const, ...fail } : { ok: true as const, data: combineSteps(x, steps, topics, sales), model };
+    await rpc('server_ai_interview_scored', { p: { interview_id: x.interview_id, ok: g.ok, result: g.ok ? strictScores(g.data, x.answers, topics) : null, model: g.ok ? g.model : null,
+      neurons: 0, duration_ms: Date.now() - t0, error: g.ok ? null : g.message, reason: g.ok ? null : g.reason,
       called: g.ok || g.reason !== 'quota' } as unknown as Json }, SR);
     if (g.ok) scored++;
   }

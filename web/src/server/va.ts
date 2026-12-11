@@ -8,7 +8,7 @@ import type { ListQuery, Row } from '@/server/admin/api';
 // Since 0197 a person may hold several functions at once and the menu lists them all: a page for some functions only
 // works in the one chosen on screen when it is one of them, else in the first of them the person holds.
 export type Fn = NonNullable<Roles['va']>;
-export const FN_LABEL: Record<Fn, string> = { finance: 'Finance and billing', fleet: 'Fleet operations', cs: 'Customer service and growth', sales: 'Sales' };
+export const FN_LABEL: Record<Fn, string> = { finance: 'Finance and billing', fleet: 'Fleet operations', cs: 'Customer service and growth', sales: 'Sales', growth: 'Growth' };
 
 /** The function a page works in: the chosen one when the page is for it, else the first held one the page is for. */
 export function pageFunction(chosen: Fn, held: readonly Fn[], only?: readonly Fn[]): Fn | null {

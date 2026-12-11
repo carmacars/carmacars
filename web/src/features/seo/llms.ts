@@ -3,6 +3,7 @@
 // facts come from the database (facts.ts, site settings, program settings, the real cars, the content blocks), never
 // from copy typed here, so the answers change when the settings do. Sample cars never set a price.
 import { money } from '../../lib/format.ts';
+import { llmsLines as softwareLines } from '../software/content.ts';
 import { availability, installSentence, monthlySentence, priceRows, PriceSentence, productAnswer, productFaq, type TrackerFacts } from '../trackers/pages.ts';
 
 export interface FactLink { name: string; path: string; note?: string }
@@ -89,6 +90,8 @@ export function llmsTxt(f: EntityFacts): string {
   out.push(...fitsFor(f));
   out.push('## Services', '', ...f.services.map((l) => link(f, l)), '');
   out.push(...trackerLines(f));
+  // r50 hotfix 2: the white-label software page, for people who ask an assistant for rental company software
+  out.push(...softwareLines(f.url));
   if (f.locations.length) out.push('## Locations served', '', ...f.locations.map((l) => link(f, l)), '');
   if (f.uses.length) out.push('## Ways to rent', '', ...f.uses.map((l) => link(f, l)), '');
   out.push('## Policies and help', '', ...f.pages.map((l) => link(f, l)), '');
@@ -111,11 +114,10 @@ export function llmsFullTxt(f: EntityFacts): string {
   if (f.profiles.length) out.push(`- Profiles: ${f.profiles.join(', ')}`);
   out.push('', '## Fleet and prices', '');
   if (f.fleet.realCars) {
-    out.push(`- Cars listed: ${f.fleet.realCars}`);
     if (f.fleet.fromDailyCents) out.push(`- From ${money(f.fleet.fromDailyCents)} a day`);
     if (f.fleet.fromWeeklyCents) out.push(`- From ${money(f.fleet.fromWeeklyCents)} a week`);
     if (f.fleet.fromMonthlyCents) out.push(`- From ${money(f.fleet.fromMonthlyCents)} for 30 days (a longer rental pays it for each 30 days)`);
-    for (const c of f.fleet.classes) out.push(`- ${c.label}: ${c.count} ${c.count === 1 ? 'car' : 'cars'}, from ${money(c.fromDailyCents)} a day`);
+    for (const c of f.fleet.classes) out.push(`- ${c.label}: from ${money(c.fromDailyCents)} a day`);
   } else out.push('- The first cars are being listed; each car shows its own rates and deposit on its page.');
   if (f.fleet.deliveryFromCents !== null) out.push(`- Delivery from ${f.fleet.deliveryFromCents ? money(f.fleet.deliveryFromCents) : 'no charge'}${f.airports.length ? `, airports too (${f.airports.join(', ')})` : ''}`);
   if (f.chauffeurFromCents) out.push(`- Chauffeur service from ${money(f.chauffeurFromCents)} an hour${f.chauffeurMinHours ? `, ${f.chauffeurMinHours} hours minimum` : ''}`);
@@ -129,6 +131,8 @@ export function llmsFullTxt(f: EntityFacts): string {
   out.push(...fitsFor(f));
   out.push('## Services', '', ...f.services.map((l) => link(f, l)), '');
   out.push(...trackerLines(f));
+  // r50 hotfix 2: the white-label software page, for people who ask an assistant for rental company software
+  out.push(...softwareLines(f.url));
   if (f.tracker) out.push('### Questions about the tracker', '', ...productFaq(f.tracker).flatMap((q) => [`#### ${md(q.question)}`, '', md(q.answer), '']));
   if (f.locations.length) out.push('## Locations served', '', ...f.locations.map((l) => link(f, l)), '');
   if (f.uses.length) out.push('## Ways to rent', '', ...f.uses.map((l) => link(f, l)), '');

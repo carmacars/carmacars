@@ -2,11 +2,8 @@ import Link from '@/components/Link';
 import { InfoTip } from '@/components/InfoTip';
 import type { ReactNode } from 'react';
 import { money } from '@/lib/format';
-import { when } from '@/features/agreement/model';
-import { CarImage } from '@/components/Picture';
-import type { Photo } from '@/lib/types';
-import { AWAITING_SIGNATURE, STATUS, bookingPath, carName } from './status';
-import type { BookingStatus, BookingSummary, Line, OfferLine } from './types';
+import { AWAITING_SIGNATURE, STATUS } from './status';
+import type { BookingStatus, Line, OfferLine } from './types';
 import { deliveryWords, type LegDetail } from '@/features/delivery/words';
 
 // Server-rendered pieces of the portal. Money is shown exactly as the database stored it.
@@ -18,21 +15,6 @@ export function StatusBadge({ s, awaiting = false }: { s: BookingStatus; awaitin
 
 export function Back({ href, children }: { href: string; children: ReactNode }) {
   return <Link className="pt-back" href={href}><span aria-hidden="true">←</span> {children}</Link>;
-}
-
-export function TripRow({ b, photo }: { b: BookingSummary; photo: Photo | null }) {
-  return (
-    <li>
-      <Link className="pt-trip" href={bookingPath(b.booking_number)} data-testid="trip-row" data-guide="trip-row">
-        <div className="pt-trip__img"><CarImage p={photo} alt="" sizes="104px" width={300} height={200} /></div>
-        <div className="pt-trip__body">
-          <div className="row" style={{ gap: 'var(--s-2)' }}><StatusBadge s={b.status} /><span className="xs muted">{b.booking_number}</span></div>
-          <span className="pt-trip__name">{carName(b)}</span>
-          <span className="pt-trip__meta">{when(b.pickup_at)} to {when(b.return_at)}</span>
-        </div>
-      </Link>
-    </li>
-  );
 }
 
 type AnyLine = Pick<Line, 'charge_type' | 'description' | 'amount_cents'> | OfferLine;

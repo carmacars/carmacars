@@ -1,23 +1,16 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
-import { currentUser } from '@/server/portal/data';
-import { door, sessionAal } from '@/server/door';
+import { door } from '@/server/door';
 import { payments } from '@/integrations/payments';
 import { bookNowAgreement } from '@/server/book-now';
+import { fail, me } from './common';
 
 // The money screens of migration 0032 (through the door's ops calls): issue an approved refund through the
 // payments module, the guided Deposit settlement, a notice on a toll, the insurer invoice email. The
 // database checks the person (Finance or an Admin) and the rule; its refusal is shown as written.
 type R<T = unknown> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 
-async function me() {
-  const user = await currentUser();
-  if (!user) throw new Error('Sign in first.');
-  return { user, aal: await sessionAal() };
-}
 
 interface Begin { already?: boolean; refund_id: string; amount_cents: number; payment_intent: string | null; charge: string | null; idempotency_key: string; booking_id: string; status?: string }
 
@@ -49,6 +42,8 @@ export async function opsAct<T = Record<string, unknown>>(action: string, p: Rec
     for (const x of refresh) revalidatePath(x);
     // 0770: an offer booked now (an Admin approved staff's Book it now): its agreement now, and the renter's Sign and pay link
     if (action === 'override_decide') await bookNowAgreement(data);
+    // REQ-579 (5531): a revived booking is booked now: its agreement and the renter's Sign and pay link
+    if (action === 'booking_revive') await bookNowAgreement(data);
     // 1063: an Admin pressed Release on Close ended trips: the money steps of the settlement run at Stripe now
     if (action === 'trip_close_release') {
       const s = data as unknown as { booking_id?: string; status?: string; server_actions?: Array<{ action: string; payment_id: string }> };

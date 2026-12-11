@@ -40,8 +40,10 @@ const passkeyCreated = obj({ id: b64u('the passkey', 1400), response: obj({ clie
 const passkeyAsserted = obj({ id: b64u('the passkey', 1400), response: obj({ clientDataJSON: b64u('the passkey'), authenticatorData: b64u('the passkey'), signature: b64u('the passkey') }) });
 
 const esignStep = obj({
-  kind: oneOf('viewed', 'document_opened', 'initial', 'initial_clear', 'consent', 'geolocation', 'signature'),
+  kind: oneOf('viewed', 'document_opened', 'initial', 'initial_clear', 'consent', 'geolocation', 'signature', 'full_name'),
   title: opt(str({ max: 160 })), code: opt(str({ max: 60 })), png: opt(str({ max: 600_000, trim: false })), typed: opt(str({ max: 120 })),
+  // REQ-186 (5420): the full name typed in its own field, sent with the drawing or as its own step
+  fullName: opt(str({ max: 120 })),
   lat: opt(num({ min: -90, max: 90 })), lng: opt(num({ min: -180, max: 180 })), accuracy: opt(num({ min: 0, max: 100_000 }))
 });
 const photoRef = obj({ bucket: str({ max: 60 }), path: str({ max: 300 }), angle: opt(str({ max: 40 })) });
@@ -68,9 +70,17 @@ const photo = (path: string): RouteDef => ({ method: 'POST', path, auth: 'user',
 export const ROUTES = {
   // ---- anyone
   config: get('/config', 'public'),
+  // REQ-844: what the app's site header, menu, footer and chat button need (src/server/mobile/site.ts)
+  site: get('/site', 'public'),
   cars: get('/cars', 'public'),
   'cars.available': send('POST', '/cars/available', obj({ from: str({ re: DAY, what: 'the pickup date' }), to: str({ re: DAY, what: 'the return date' }), tf: opt(str({ re: TIME })), tt: opt(str({ re: TIME })) }), 'public'),
   car: get('/cars/:slug', 'public'),
+  // REQ-844: a public page of the site as blocks the app draws natively (src/server/mobile/content.ts; PAGES below)
+  content: get('/content/:page', 'public'),
+  'content.deal': get('/content/deals/:slug', 'public'),
+  // the contact form (the site's submitContact: the same checks, the same lead)
+  'contact.send': send('POST', '/contact', obj({ topic: oneOf('car', 'booking', 'dates', 'owner', 'billing', 'other'), name: str({ min: 2, max: 100, what: 'Your name' }),
+    email: opt(str({ max: 200 })), phone: opt(str({ max: 30 })), ref: opt(str({ max: 40 })), message: str({ min: 10, max: 2000, what: 'Your message' }), turnstile: opt(str({ max: 4000 })) }), 'public'),
   'car.quote': send('POST', '/cars/:slug/quote', obj({ from: str({ re: DAY, what: 'the pickup date' }), to: str({ re: DAY, what: 'the return date' }), tf: opt(str({ re: TIME })), tt: opt(str({ re: TIME })), options: opt(bag({ maxBytes: 4000 })) }), 'public'),
   // ---- sign-in
   'auth.signIn': send('POST', '/auth/sign-in', obj({ email: str({ min: 3, max: 200, what: 'Your email' }), password: str({ min: 1, max: 200, trim: false, what: 'Your password' }) }), 'public'),
@@ -91,7 +101,7 @@ export const ROUTES = {
   'me.deletionAsk': send('POST', '/me/deletion', obj({ reason: opt(str({ max: 500 })) })),
   'me.deletionWithdraw': bare('DELETE', '/me/deletion'),
   'me.pushOn': send('POST', '/me/push', obj({ token: str({ min: 20, max: 4096, trim: false }), platform: oneOf('ios', 'android'), portal: opt(oneOf(...PORTALS)), device: opt(str({ max: 60 })) })),
-  'me.pushOff': send('POST', '/me/push/off', obj({ token: str({ min: 20, max: 4096, trim: false }) })),
+  'me.pushOff': send('POST', '/me/push/off', obj({ token: str({ min: 20, max: 4096, trim: false }), signout: opt(bool) })),
   'me.pushTest': bare('POST', '/me/push/test'),
   'me.pushTopics': send('PUT', '/me/push/topics', obj({ topics: arr(oneOf(...TOPICS), { max: 20 }) })),
   // r48 (3260): each kind of notification by channel, quiet hours, instant or a summary (?portal= one of the person's portals)
@@ -102,6 +112,8 @@ export const ROUTES = {
     cadence: opt(oneOf('instant', 'daily', 'weekly')), all_off: opt(bool) })),
   // r48 (3261, 3262): the staff member's My rewards and the owner's Rewards, as the portals show them
   'staff.rewards': get('/staff/rewards'),
+  // REQ-777: the staff inbox (REQ-698), the rows the database filtered for this person's role
+  'staff.inbox': get('/staff/inbox'),
   'owner.rewards': get('/owner/rewards'),
   // r48 (3350): Location on the live map, the same door as the site's /api/me/location: whether this person's location is
   // taken now and why; report a position (the app's own, source app), the switch, or the staff electronic monitoring policy
@@ -136,6 +148,11 @@ export const ROUTES = {
   'trip.extendPreview': send('POST', '/trips/:number/extension/preview', obj({ newReturn: str({ min: 10, max: 40, what: 'The new return time' }) })),
   'trip.extend': send('POST', '/trips/:number/extension', obj({ newReturn: str({ min: 10, max: 40, what: 'The new return time' }), note: opt(str({ max: 1000 })) })),
   'trip.extendPay': bare('POST', '/trips/:number/extension/:id/pay'),
+  // REQ-777: a short-lived link that opens the booking's Apple Wallet pass on the phone; fails when Wallet is not set up
+  'trip.wallet': bare('POST', '/trips/:number/wallet'),
+  // REQ-780: the Rewards stamp card and the owner's earnings pass, as five minute links
+  'me.rewardsWallet': bare('POST', '/me/rewards-wallet'),
+  'owner.wallet': bare('POST', '/owner/wallet'),
   'trip.cancelPreview': get('/trips/:number/cancellation'),
   'trip.cancel': send('POST', '/trips/:number/cancellation', obj({ typed: str({ min: 1, max: 40 }) })),
   // ---- field staff
@@ -205,15 +222,16 @@ export interface MobileUser { id: string; email: string; phone: string | null }
 export interface MobileSession { access_token: string; refresh_token: string; expires_at: number; user: MobileUser }
 export type Portal = (typeof PORTALS)[number];
 export interface Roles { admin: boolean; va: 'finance' | 'fleet' | 'cs' | 'sales' | null; va_functions?: string[]; field: boolean; owner: boolean; renter: boolean; investor: boolean; staff: boolean;
-  two_step_required: boolean; name: string | null; greeting?: string | null; onboarding_locked?: boolean; academy_locked?: boolean; agreement_locked?: boolean; inactive_locked?: boolean }
+  two_step_required: boolean; name: string | null; greeting?: string | null; onboarding_locked?: boolean; academy_locked?: boolean; agreement_locked?: boolean; inactive_locked?: boolean;
+  /** 5201 (REQ-131): a manager opens My team */ manager?: boolean }
 export interface Deletion { allowed: boolean; request: { status: 'open' | 'done' | 'withdrawn'; requested_at: string; closed_at: string | null } | null }
 export interface PushState { enabled: boolean; role: Portal; topics: string[]; defaults: string[]; chosen: boolean; this_device: boolean | null; devices: Array<{ id: string; device: string; created_at: string; this: boolean }> }
 export interface Me { user: MobileUser; aal: 'aal1' | 'aal2'; roles: Roles; needs_two_step: boolean; deletion: Deletion | null; push: PushState | null; push_available: boolean }
 export interface AppConfig {
   site_url: string; brand: string; phone: string | null; email: string | null;
-  stripe_publishable_key: string | null; payments: 'stripe' | 'fake' | 'helcim' | 'off';
+  payments: 'airwallex' | 'fake' | 'off';
   phone_sign_in: { enabled: boolean; us_allowed: boolean; code_length: number };
-  passkeys: { rp_id: string }; push: boolean; turnstile: 'cloudflare' | 'fake' | 'off';
+  passkeys: { rp_id: string }; push: boolean; wallet: boolean; turnstile: 'cloudflare' | 'fake' | 'off';
   /** The oldest app build that still works with this server; an older app shows "Update the app". */
   min_app_version: string;
   rules: { min_age: number; max_days: number; notice_minutes: number; licence_classes: string[] };
@@ -230,11 +248,11 @@ export interface CarPage { car: Record<string, unknown> & { vehicle_id: string; 
   unavailable: Array<{ unavailable_from: string; unavailable_to: string }>; addons: unknown }
 export interface PasskeyOptions { challenge_id: string; challenge: string; rp_id: string; rp_name: string; user?: { id: string; name: string; display_name: string }; exclude?: string[] }
 export interface PasskeyRow { id: string; device: string | null; created_at: string; last_used_at: string | null }
-export interface StartedPayment { provider: 'stripe' | 'fake' | 'helcim' | 'off'; intentId: string; clientSecret: string; amountCents: number; publishableKey: string | null; legalName: string; coverageNetwork: { brand: string; label: string } | null }
+export interface StartedPayment { provider: 'airwallex' | 'fake' | 'off'; intentId: string; clientSecret: string; amountCents: number; legalName: string; coverageNetwork: { brand: string; label: string } | null }
 export interface UploadSlot { url: string; headers: Record<string, string>; ticket: string }
 export interface EsignView {
   id: string; signer_name: string; channels: Array<{ channel: 'sms' | 'email'; to: string }>; code_sent_to: string | null; verified: boolean; viewed: boolean; code_required: boolean;
-  required_initials: string[]; required_consents: string[]; initials: string[]; consents: string[]; signature: 'drawn' | 'typed' | null; typed_fallback_allowed: boolean; signed: boolean; ready: boolean;
+  required_initials: string[]; required_consents: string[]; initials: string[]; consents: string[]; signature: 'drawn' | 'typed' | null; signed: boolean; ready: boolean;
   default_channel?: 'sms' | 'email' | null; devCode?: string; path?: string;
 }
 export type AgreementBlock = { t: 'title' | 'h2' | 'h3' | 'p' | 'ul' | 'ol' | 'table' | 'signatures' | 'initials'; text?: string; items?: string[]; head?: string[]; rows?: unknown[]; kv?: boolean };
@@ -243,15 +261,42 @@ export interface AgreementView { sha: string; companionSha: string | null; statu
   /** the key terms the signer initials, by the code the signing session asks for */
   terms: Array<{ code: string; title: string; text: string }> }
 
+// ---------------------------------------------------------------- public pages (REQ-844)
+/** The public pages the app draws from blocks, by the site's path (without the slash). */
+export const PAGES = ['home', 'how-it-works', 'faq', 'contact', 'about', 'requirements', 'delivery', 'list-your-car', 'deals', 'airport-car-rental', 'careers', 'guides',
+  'terms', 'privacy', 'cancellation-policy'] as const;
+export type PageId = (typeof PAGES)[number];
+/** A link inside a page: a path of the site; the app opens its own screen for it, or the site's page. */
+export interface PageLink { label: string; to: string; note?: string }
+export type PageBlock =
+  | { t: 'h'; text: string; level?: 2 | 3 }
+  | { t: 'p'; text: string; tone?: 'lead' | 'small' | 'muted' }
+  | { t: 'list'; items: string[]; ordered?: boolean; title?: string }
+  | { t: 'facts'; rows: Array<[string, string]>; title?: string; dark?: boolean }
+  | { t: 'steps'; items: Array<{ title: string; body: string; who?: string; detail?: { title: string; items: string[] } }> }
+  | { t: 'faq'; title?: string; items: Array<{ question: string; answer: string }> }
+  | { t: 'table'; head: string[]; rows: string[][]; caption?: string }
+  | { t: 'options'; items: Array<{ title: string; body: string }> }
+  | { t: 'links'; title?: string; items: PageLink[]; chips?: boolean }
+  | { t: 'cta'; title?: string; body?: string; label: string; to: string; tone?: 'red' | 'dark' }
+  | { t: 'band'; title: string; body: string; photo: Photo | null; facts?: Array<[string, string]>; note?: string; link?: PageLink; tone?: 'dark' | 'red' }
+  | { t: 'alert'; title: string; body: string; tone: 'bad' | 'ok' | 'warn' }
+  | { t: 'contact'; items: Array<{ kind: 'call' | 'whatsapp' | 'email' | 'roadside'; label: string; value: string; href: string }> }
+  | { t: 'reviews'; items: Array<{ rating: number; title: string | null; body: string | null; by: string | null; meta: string; reply: string | null }>; empty: string }
+  | { t: 'cars'; title?: string; lead?: string; limit?: number }
+  | { t: 'search' }
+  | { t: 'form'; form: 'contact' };
+export interface PageDoc { page: string; title: string; eyebrow?: string; h1: string; lead?: string; hero?: Photo | null; dark?: boolean; blocks: PageBlock[]; updated?: string | null }
+
 /** What each route answers with; a route not listed answers with whatever its server action returns. */
 export interface Responses {
-  config: AppConfig; cars: Fleet; 'cars.available': Available[]; car: CarPage;
+  config: AppConfig; cars: Fleet; 'cars.available': Available[]; car: CarPage; content: PageDoc; 'content.deal': PageDoc; 'contact.send': { leadId: string };
   'auth.signIn': MobileSession; 'auth.refresh': MobileSession; 'auth.phoneStart': { phone: string; display: string }; 'auth.phoneVerify': MobileSession & { needs_name?: boolean };
   'auth.passkeyOptions': PasskeyOptions; 'auth.passkeyVerify': MobileSession; 'auth.twoStep': MobileSession;
   me: Me; 'me.passkeys': PasskeyRow[]; 'me.passkeyOptions': PasskeyOptions; 'me.passkeyAdd': PasskeyRow[]; 'me.passkeyRemove': PasskeyRow[];
   'me.location': MyLocation; 'me.locationAct': MyLocation & { stored?: boolean };
   'me.deletionAsk': Deletion; 'me.deletionWithdraw': Deletion; 'me.pushOn': PushState; 'me.pushOff': PushState; 'me.pushTopics': PushState; 'me.pushTest': { queued: number };
-  'trip.payStart': StartedPayment; 'trip.upload': UploadSlot; 'trip.agreement': AgreementView; 'trip.esign': EsignView;
+  'trip.wallet': { url: string }; 'me.rewardsWallet': { url: string }; 'owner.wallet': { url: string }; 'staff.inbox': { scope: 'all' | 'sales' | 'field'; rows: Array<{ key: string; source: string; channel: string; who: string; preview: string; at: string; href: string; ref: string | null; state: string | null }> }; 'trip.payStart': StartedPayment; 'trip.upload': UploadSlot; 'trip.agreement': AgreementView; 'trip.esign': EsignView;
   'trip.checkinPhoto': { bucket: string; path: string }; 'trip.returnPhoto': { bucket: string; path: string }; 'trip.checkin': { status: string; reason?: string }; 'trip.return': { status: string }; 'field.photo': { key: string; problems?: string[] };
 }
 export type ResponseOf<I extends RouteId> = I extends keyof Responses ? Responses[I] : unknown;
@@ -262,3 +307,15 @@ export function compareVersions(a: string, b: string): number {
   for (let i = 0; i < 3; i++) { const d = (x![i] ?? 0) - (y![i] ?? 0); if (d) return d; }
   return 0;
 }
+
+/** REQ-844: the site's header and footer facts for the app (the link lists are web/src/features/site-pages/nav.ts). */
+export interface SiteShell {
+  brand: string; tagline: string | null; city: string; area: string;
+  phone: string | null; phone_display: string | null; whatsapp: string | null; email: string | null;
+  /** opening hours and the reply promise, as one line */ hours: string; address: string | null;
+  socials: Array<{ label: string; url: string }>; careers: boolean; tracker: boolean;
+  uses: Array<{ name: string; path: string }>; places: Array<{ name: string; path: string }>;
+  hubs: { places: Array<{ name: string; path: string }>; services: Array<{ name: string; path: string }>; makes: Array<{ name: string; path: string }>; models: Array<{ name: string; path: string }> };
+  accident: { title: string; sub: string; link: string; href: string };
+}
+export interface Responses { site: SiteShell }
