@@ -8,7 +8,7 @@ export { gameLine, pointsWhere, type GamePlay, type GameState } from '../../../.
 export { digitalView, proofWords, type DigitalCard, type IncidentDigital } from '../../../../../web/src/features/incident-cards/digital.ts';
 export { coverageBlock, accidentSteps } from '../../../../../web/src/features/accident-card/model.ts';
 export { draftReview, hasInput, LIKED, LIKED_LABEL, SENTENCE_MAX, unhappy, type Liked } from '../../../../../web/src/features/reviews/draft.ts';
-export { MAX_PICKED_PHOTOS, reportNote } from '../../../../../web/src/features/returns/claim.ts';
+export { claimPayload, MAX_PICKED_PHOTOS, reportNote } from '../../../../../web/src/features/returns/claim.ts';
 export { groupSlots, span } from '../../../../../web/src/features/meetings/model.ts';
 export { CHANNELS as REACH_CHANNELS, CHANNEL_HINT, CHANNEL_LABEL, nowWords, quietWords, whyNotWords, type Channel as ReachChannel } from '../../../../../web/src/features/phone/alerts.ts';
 export { identityMode } from '../../../../../web/src/features/portal/identity.ts';
