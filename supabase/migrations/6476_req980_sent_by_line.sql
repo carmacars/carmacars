@@ -42,5 +42,13 @@ begin
     for i in 1 .. array_length(pats, 1) loop d := replace(d, pats[i][1], pats[i][2]); end loop;
     execute d; n := n + 1;
   end loop;
+  -- live chat: the staff view's staff_name
+  for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+            where s.nspname in ('app', 'public') and p.prokind = 'f' and p.proname not like '%\_pre%' and p.proname <> 'sent_by_line' loop
+    d := pg_get_functiondef(f.sig);
+    continue when position('''staff_name'', (select u.full_name from users u where u.id = m.staff_id)' in d) = 0;
+    execute replace(d, '''staff_name'', (select u.full_name from users u where u.id = m.staff_id)', '''staff_name'', app.sent_by_line(m.staff_id)');
+    n := n + 1;
+  end loop;
   if n = 0 then raise exception '6476: no function returned a sender name'; end if;
 end $$;
