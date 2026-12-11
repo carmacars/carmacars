@@ -19,6 +19,7 @@ begin
   end loop;
 end $$;
 
+-- Staff, Leads and Job applicants groups are 6390's (REQ-864, live in train 4p): this wrapper adds only owners (all kinds), owner applications and investors.
 alter function app.admin_search(uuid, text) rename to admin_search_pre6444;
 create function app.admin_search(p_admin uuid, p_q text) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
@@ -47,17 +48,6 @@ begin
           from owner_applications a join owners o on o.id = a.owner_id
          where lower(a.application_number) like l
          order by a.created_at desc limit 8) s), '[]'::jsonb)),
-    jsonb_build_object('key', 'leads', 'label', 'Leads', 'rows', coalesce((select jsonb_agg(x) from (
-        select jsonb_build_object('title', coalesce(nullif(x.name, ''), x.email, x.phone, 'Lead'), 'sub', concat_ws(' · ', x.email, x.phone, x.kind, x.status), 'href', '/admin/sales-leads/' || x.id) x
-          from leads x
-         where x.status <> 'spam' and (lower(coalesce(x.name, '')) like l or lower(coalesce(x.email, '')) like l or lower(coalesce(x.message, '')) like l
-                                       or regexp_replace(coalesce(x.phone, ''), '\D', '', 'g') like '%' || d || '%')
-         order by x.created_at desc limit 8) s), '[]'::jsonb)),
-    jsonb_build_object('key', 'staff', 'label', 'Staff', 'rows', coalesce((select jsonb_agg(x) from (
-        select jsonb_build_object('title', u.full_name, 'sub', concat_ws(' · ', u.email, u.status), 'href', '/admin/staff/' || u.id || '/scorecard') x
-          from users u join staff_profiles sp on sp.user_id = u.id
-         where lower(u.full_name) like l or lower(u.email) like l
-         order by u.created_at desc limit 8) s), '[]'::jsonb)),
     jsonb_build_object('key', 'investors', 'label', 'Investors', 'rows', coalesce((select jsonb_agg(x) from (
         select jsonb_build_object('title', i.legal_name, 'sub', concat_ws(' · ', i.email, i.phone, i.status), 'href', '/admin/investors/' || i.id) x
           from investors i
