@@ -81,7 +81,9 @@ insert into r35sec_anon_ok values
   -- 5930 (REQ-572): the other names of a place, read-only, for the page and the search
   ('place_alt_names'), ('place_alt_name_index'),
   -- 5992 (REQ-678): the year page in an Ontario place, read-only, public data only
-  ('vehicle_year_place_page');
+  ('vehicle_year_place_page'),
+  -- 6300 (REQ-848): a model's generations (runs of identical years), read-only, public page data only
+  ('vehicle_generations');
 create temporary table r35sec_signed_in_ok (name text primary key);
 insert into r35sec_signed_in_ok values
   ('mark_notifications_read'), ('my_booking'), ('my_booking_change_preview'), ('my_booking_messages'), ('my_booking_readiness'),
