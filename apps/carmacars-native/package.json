@@ -10,7 +10,7 @@
   "scripts": {
     "start": "expo start",
     "typecheck": "tsc --noEmit -p .",
-    "test": "node --test --experimental-strip-types --no-warnings 'src/**/*.test.ts' src/logic/pdf-shim.deps-test.ts",
+    "test": "node --test --experimental-strip-types --no-warnings --import ./scripts/app-modules.mjs 'src/**/*.test.ts' src/logic/pdf-shim.deps-test.ts",
     "check": "node scripts/check-app.mjs",
     "prebuild": "expo prebuild --clean --no-install",
     "doctor": "expo-doctor"
