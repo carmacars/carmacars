@@ -24,6 +24,7 @@ import { OWNER_CARS_H } from './areas/owner-cars';
 import { OWNER_MONEY_H } from './areas/owner-money';
 import { OWNER_DOCS_H } from './areas/owner-docs';
 import { PARTNER_H } from './areas/partner';
+import { MESSAGES_H } from './areas/messages';
 import { OWNER_ACCOUNT_H } from './areas/owner-account';
 import { INVESTOR_H } from './areas/investor';
 import { passkeyAdd, passkeyList, passkeyOptions, passkeyRemove, passkeySignIn, relyingParty } from './passkeys';
@@ -282,13 +283,6 @@ export const HANDLERS: Handlers = {
     const { portal, ...change } = body;
     return (await import('@/server/actions/notify-prefs')).saveMyNotifyPref(portal ?? 'renter', change as never);
   },
-  'staff.inbox': async (c) => {
-    const u = me(c);
-    const { roles, twoStep } = await rolesAndGate(u.id, u.aal);
-    if (twoStep) throw new DbError('Two-step sign-in is required.', 'two_step');
-    if (!roles.va && !roles.field && !roles.admin) throw new DbError('Only staff may open the inbox.', '42501');
-    return ok(await rpc('server_inbox', { p_user: u.id }, SR));
-  },
   // REQ-842: a portal page's button (src/server/mobile/portal)
   'portal.act': async ({ body }) => (await import('./portal')).portalAct(body.kind, body.action, body.p ?? {}, body.key ?? null, body.extra),
   'portal.upload': async ({ req }) => (await import('./portal/upload')).portalUpload(req),
@@ -497,6 +491,7 @@ export const HANDLERS: Handlers = {
   ...OWNER_MONEY_H,
   ...OWNER_DOCS_H,
   ...PARTNER_H,
+  ...MESSAGES_H,
   ...OWNER_ACCOUNT_H,
   ...INVESTOR_H
 };

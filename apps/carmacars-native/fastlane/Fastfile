@@ -8,6 +8,7 @@
 #   fastlane ios build         an archive signed with the App Store Connect API key (Xcode makes the certificate)
 #   fastlane ios upload        the archive to TestFlight
 #   fastlane ios listing       the App Store listing's texts from apps/carmacars/store/ios
+#   fastlane ios shots         the Simulator screenshots (build/shots) to the version being prepared
 #
 # The listing texts and graphics are the ones written for the first app (apps/carmacars/store): one copy, both apps.
 require 'fileutils'
@@ -91,6 +92,19 @@ platform :ios do
   lane :upload do
     key.call
     upload_to_testflight(ipa: File.join(ROOT, 'build/CarmaCars.ipa'), skip_waiting_for_build_processing: true)
+  end
+
+  desc 'The screenshots from scripts/sim-shots.sh (iPhone 6.9" and iPad 13") to the version being prepared, replacing the old ones'
+  lane :shots do
+    key.call
+    Dir.mktmpdir do |dir|
+      lang = File.join(dir, 'en-CA')
+      FileUtils.mkdir_p(lang)
+      Dir[File.join(ROOT, 'build/shots/*/*.png')].sort.each { |f| FileUtils.cp(f, File.join(lang, "#{File.basename(File.dirname(f))}-#{File.basename(f)}")) }
+      UI.user_error!('No screenshots in build/shots') if Dir[File.join(lang, '*.png')].empty?
+      upload_to_app_store(screenshots_path: dir, skip_binary_upload: true, skip_metadata: true, skip_app_version_update: true, overwrite_screenshots: true,
+                          force: true, submit_for_review: false, run_precheck_before_submit: false, precheck_include_in_app_purchases: false)
+    end
   end
 
   desc 'The App Store listing: name, subtitle, description, keywords and addresses'

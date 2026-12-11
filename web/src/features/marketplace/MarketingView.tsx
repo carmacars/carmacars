@@ -7,12 +7,12 @@ import { buildKit } from './kit';
 import { KitCards } from './KitCards';
 import type { MarketplaceData } from './MarketplaceView';
 import { claudePrompt } from './prompt';
-import { replyLink } from './replies';
+import { extWords, replyLink, type OwnExt } from './replies';
 import { TEAM_LABEL, freeVariant, takenCovers, teamPlan, type TeamAction, type TeamClaim, type TeamItem } from './team';
 import { variantKit, variantPhotos } from './variants';
 import { bestPhotos } from './kit';
 
-export type MarketingData = MarketplaceData & { me: string; team: TeamClaim[] };
+export type MarketingData = MarketplaceData & { me: string; team: TeamClaim[]; ext?: OwnExt | null };
 
 const KIND: Record<string, string> = { posted: 'Posted', renewed: 'Renewed', updated: 'Updated', removed: 'Taken down', inbox: 'Inbox' };
 const tone = (a: TeamAction) => ({ finish: 'draft', update: 'pending_approval', remove: 'expired', post: 'on_rent', renew: 'confirmed' })[a];
@@ -20,7 +20,7 @@ const SELF = '/staff/marketing';
 const REFRESH = [SELF];
 
 /** Meta's auto-reply text for a listing (docs/runbooks/marketplace.md section 5), with the variant's tracked link. */
-export const autoReply = (link: string) => `Hi! Yes, it's available to book by the day or week. Daily and weekly bookings only, not for sale. See the price for your dates and book in 2 minutes: ${link}\nOr send your phone number and our team will call you shortly.`;
+export const autoReply = (link: string, ext?: OwnExt | null) => `Hi! Yes, it's available to book by the day or week. Daily and weekly bookings only, not for sale. See the price for your dates and book in 2 minutes: ${link}\nOr send your phone number and our team will call you shortly${extWords(ext) ? `, or ${extWords(ext)}` : ''}.`;
 
 // Sales > Marketing (migration 0510; the owner, November 2, 2026): the Marketplace tool for each salesperson's own Facebook
 // profile. Today's list, the kit in the person's own copy variant (no two live listings share a title, description or
@@ -87,7 +87,7 @@ export function MarketingView({ data, car, academyHref, scenes }: { data: Market
     const taken = takenCovers(team, c.vehicle_id, data.me, now);
     const vk = variantKit(k, c, v, taken);
     return (<>
-      <KitCards c={c} k={vk} rules={data.rules} phone={data.phone} variant={v} action={SELF} options={options}
+      <KitCards c={c} k={vk} rules={data.rules} phone={data.phone} ext={data.ext} variant={v} action={SELF} options={options}
         zipHref={variantPhotos(bestPhotos(c.photos), v, taken).length ? `${SELF}/photos/${c.vehicle_id}?v=${v}` : null} scenes={scenes?.(c.vehicle_id)}
         aside={claim ? <Badge s={claim.status === 'live' ? 'published' : 'draft'}>{claim.status === 'live' ? `Yours, live since ${d(claim.posted_on!)}` : 'Claimed by you'}</Badge>
           // the car picked here can be claimed here, also when it is not on today's list
@@ -101,7 +101,7 @@ export function MarketingView({ data, car, academyHref, scenes }: { data: Market
           <li>Replace all of the draft with the text below (it has this listing&apos;s own link).</li>
           <li>Publish. For a listing already up: open it, <b>Edit</b>, and set the same reply if the option is shown.</li>
         </ol>
-        <CopyText label="Auto-reply text" value={autoReply(replyLink(vk.link))} rows={4} testId="mk-autoreply-text" />
+        <CopyText label="Auto-reply text" value={autoReply(replyLink(vk.link), data.ext)} rows={4} testId="mk-autoreply-text" />
         <p className="small muted">It answers only the first &quot;Is this available?&quot;. Every other message waits for you (the inbox replies above).</p>
       </Card>
     </>);

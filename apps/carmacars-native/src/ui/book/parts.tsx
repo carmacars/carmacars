@@ -6,6 +6,7 @@ import { clock, diffDays, longDate, monthAdd, monthCells, monthTitle, shortDate,
 import { pickDay, type DayInfo } from '@/logic/book/pick';
 import { COLOR } from '@/shared';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
+import { Icon } from '@/ui/icons';
 import { Notice, useReducedMotion } from '@/ui/kit';
 
 // The parts the car page and the request form share: the calendar of free days, the time list, the estimate with its
@@ -169,7 +170,7 @@ export function Sheet({ open, onClose, title, label, children, footer }: { open:
         {title ? (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: space.sm }}>
             <Text accessibilityRole="header" style={type.h2}>{title}</Text>
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={`Close ${title.toLowerCase()}`} hitSlop={10} style={s.icon}><Text style={s.iconT}>×</Text></Pressable>
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={`Close ${title.toLowerCase()}`} hitSlop={10} style={s.icon}><Icon name="close" size={22} /></Pressable>
           </View>) : null}
         <ScrollView style={{ maxHeight: 520 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
         {footer}

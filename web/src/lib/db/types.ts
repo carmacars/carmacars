@@ -3252,6 +3252,102 @@ export type Database = {
         };
         Relationships: [];
       };
+      booking_file_views: {
+        Row: {
+          id: number;
+          booking_id: string;
+          source: string;
+          ref_id: string;
+          viewer_id: string | null;
+          viewer_role: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: number;
+          booking_id: string;
+          source: string;
+          ref_id: string;
+          viewer_id?: string | null;
+          viewer_role: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: number;
+          booking_id?: string;
+          source?: string;
+          ref_id?: string;
+          viewer_id?: string | null;
+          viewer_role?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      booking_files: {
+        Row: {
+          id: string;
+          booking_id: string;
+          kind: string;
+          storage_bucket: string;
+          storage_path: string;
+          mime_type: string;
+          sha256: string | null;
+          amount_cents: number | null;
+          note: string | null;
+          batch: string | null;
+          uploaded_by: string | null;
+          uploaded_role: string;
+          attached_table: string | null;
+          attached_id: string | null;
+          attached_by: string | null;
+          attached_at: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          kind: string;
+          storage_bucket: string;
+          storage_path: string;
+          mime_type: string;
+          sha256?: string | null;
+          amount_cents?: number | null;
+          note?: string | null;
+          batch?: string | null;
+          uploaded_by?: string | null;
+          uploaded_role: string;
+          attached_table?: string | null;
+          attached_id?: string | null;
+          attached_by?: string | null;
+          attached_at?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          booking_id?: string;
+          kind?: string;
+          storage_bucket?: string;
+          storage_path?: string;
+          mime_type?: string;
+          sha256?: string | null;
+          amount_cents?: number | null;
+          note?: string | null;
+          batch?: string | null;
+          uploaded_by?: string | null;
+          uploaded_role?: string;
+          attached_table?: string | null;
+          attached_id?: string | null;
+          attached_by?: string | null;
+          attached_at?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       booking_info_requests: {
         Row: {
           id: string;
@@ -6897,6 +6993,63 @@ export type Database = {
           user_id?: string | null;
           kind?: string;
           visitor?: string | null;
+        };
+        Relationships: [];
+      };
+      commission_requests: {
+        Row: {
+          id: string;
+          member_id: string;
+          requested_by: string;
+          kind: string;
+          bps: number | null;
+          amount_cents: number | null;
+          start_on: string;
+          reason: string;
+          old_bps: number | null;
+          status: string;
+          decided_by: string | null;
+          decided_at: string | null;
+          decision_note: string | null;
+          new_bps: number | null;
+          task_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          member_id: string;
+          requested_by: string;
+          kind: string;
+          bps?: number | null;
+          amount_cents?: number | null;
+          start_on?: string;
+          reason: string;
+          old_bps?: number | null;
+          status?: string;
+          decided_by?: string | null;
+          decided_at?: string | null;
+          decision_note?: string | null;
+          new_bps?: number | null;
+          task_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          member_id?: string;
+          requested_by?: string;
+          kind?: string;
+          bps?: number | null;
+          amount_cents?: number | null;
+          start_on?: string;
+          reason?: string;
+          old_bps?: number | null;
+          status?: string;
+          decided_by?: string | null;
+          decided_at?: string | null;
+          decision_note?: string | null;
+          new_bps?: number | null;
+          task_id?: string | null;
+          created_at?: string;
         };
         Relationships: [];
       };
@@ -17298,6 +17451,246 @@ export type Database = {
         };
         Relationships: [];
       };
+      msg_assignments: {
+        Row: {
+          convo: string;
+          user_id: string;
+          note: string | null;
+          assigned_by: string | null;
+          assigned_at: string;
+          reminded_at: string | null;
+        };
+        Insert: {
+          convo: string;
+          user_id: string;
+          note?: string | null;
+          assigned_by?: string | null;
+          assigned_at?: string;
+          reminded_at?: string | null;
+        };
+        Update: {
+          convo?: string;
+          user_id?: string;
+          note?: string | null;
+          assigned_by?: string | null;
+          assigned_at?: string;
+          reminded_at?: string | null;
+        };
+        Relationships: [];
+      };
+      msg_files: {
+        Row: {
+          id: string;
+          convo: string;
+          path: string;
+          name: string;
+          type: string;
+          bytes: number;
+          kind: string;
+          message_id: string | null;
+          uploaded_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          convo: string;
+          path: string;
+          name: string;
+          type: string;
+          bytes: number;
+          kind: string;
+          message_id?: string | null;
+          uploaded_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          convo?: string;
+          path?: string;
+          name?: string;
+          type?: string;
+          bytes?: number;
+          kind?: string;
+          message_id?: string | null;
+          uploaded_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      msg_group_members: {
+        Row: {
+          group_id: string;
+          user_id: string;
+          added_by: string | null;
+          added_at: string;
+        };
+        Insert: {
+          group_id: string;
+          user_id: string;
+          added_by?: string | null;
+          added_at?: string;
+        };
+        Update: {
+          group_id?: string;
+          user_id?: string;
+          added_by?: string | null;
+          added_at?: string;
+        };
+        Relationships: [];
+      };
+      msg_groups: {
+        Row: {
+          id: string;
+          kind: string;
+          team: string | null;
+          name: string;
+          direct_key: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          kind: string;
+          team?: string | null;
+          name: string;
+          direct_key?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          kind?: string;
+          team?: string | null;
+          name?: string;
+          direct_key?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      msg_notes: {
+        Row: {
+          id: string;
+          convo: string;
+          author_id: string | null;
+          body: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          convo: string;
+          author_id?: string | null;
+          body: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          convo?: string;
+          author_id?: string | null;
+          body?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      msg_posts: {
+        Row: {
+          id: number;
+          group_id: string;
+          author_id: string | null;
+          body: string;
+          file_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: number;
+          group_id: string;
+          author_id?: string | null;
+          body?: string;
+          file_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: number;
+          group_id?: string;
+          author_id?: string | null;
+          body?: string;
+          file_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      msg_quick_replies: {
+        Row: {
+          id: string;
+          label: string;
+          body: string;
+          sort: number;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          label: string;
+          body: string;
+          sort?: number;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          label?: string;
+          body?: string;
+          sort?: number;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      msg_state: {
+        Row: {
+          user_id: string;
+          convo: string;
+          read_at: string | null;
+          pinned: boolean;
+          muted: boolean;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          convo: string;
+          read_at?: string | null;
+          pinned?: boolean;
+          muted?: boolean;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          convo?: string;
+          read_at?: string | null;
+          pinned?: boolean;
+          muted?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      msg_typing: {
+        Row: {
+          convo: string;
+          user_id: string;
+          at: string;
+        };
+        Insert: {
+          convo: string;
+          user_id: string;
+          at?: string;
+        };
+        Update: {
+          convo?: string;
+          user_id?: string;
+          at?: string;
+        };
+        Relationships: [];
+      };
       name_change_requests: {
         Row: {
           id: string;
@@ -24842,6 +25235,10 @@ export type Database = {
           meeting_days_ahead: number;
           payouts_airwallex_on: boolean;
           owner_trip_email_max_age_hours: number;
+          staff_perk_min_days: number;
+          staff_perk_min_sales: number;
+          staff_perk_min_handovers: number;
+          commission_request_max_bps: number;
         };
         Insert: {
           id?: string;
@@ -25900,6 +26297,10 @@ export type Database = {
           meeting_days_ahead?: number;
           payouts_airwallex_on?: boolean;
           owner_trip_email_max_age_hours?: number;
+          staff_perk_min_days?: number;
+          staff_perk_min_sales?: number;
+          staff_perk_min_handovers?: number;
+          commission_request_max_bps?: number;
         };
         Update: {
           id?: string;
@@ -26958,6 +27359,10 @@ export type Database = {
           meeting_days_ahead?: number;
           payouts_airwallex_on?: boolean;
           owner_trip_email_max_age_hours?: number;
+          staff_perk_min_days?: number;
+          staff_perk_min_sales?: number;
+          staff_perk_min_handovers?: number;
+          commission_request_max_bps?: number;
         };
         Relationships: [];
       };
@@ -41007,6 +41412,12 @@ export type Database = {
       blog_posts_all: { Args: never; Returns: Json };
       booking_car: { Args: { p_slug: string }; Returns: Json };
       booking_cars: { Args: never; Returns: Json };
+      booking_file_add: { Args: { p_by: string; p_booking: string; p: Json }; Returns: Json };
+      booking_file_attach: { Args: { p_by: string; p_booking: string; p_id: string; p_table: string; p_target: string }; Returns: Json };
+      booking_file_delete: { Args: { p_by: string; p_booking: string; p_id: string }; Returns: Json };
+      booking_file_open: { Args: { p_by: string; p_booking: string; p_source: string; p_id: string }; Returns: Json };
+      booking_file_targets: { Args: { p_by: string; p_booking: string }; Returns: Json };
+      booking_files_list: { Args: { p_by: string; p_booking: string }; Returns: Json };
       booking_takes_debit: { Args: { p_booking: string }; Returns: boolean };
       business_rating: { Args: never; Returns: Json };
       calc_billable_days: { Args: { p_pickup: string; p_return: string; p_tz?: string }; Returns: number };
@@ -41639,6 +42050,9 @@ export type Database = {
       server_meta_messaging: { Args: never; Returns: Json };
       server_money_action: { Args: { p_payment: string }; Returns: Json };
       server_money_action_finish: { Args: { p_payment: string; p: Json }; Returns: Json };
+      server_msg: { Args: { p_user: string; p_call: string; p?: Json }; Returns: Json };
+      server_msg_owner: { Args: { p_user: string; p_call: string; p?: Json }; Returns: Json };
+      server_msg_renter: { Args: { p_user: string; p_call: string; p?: Json }; Returns: Json };
       server_my_account_links: { Args: { p_user: string }; Returns: Json };
       server_my_booking_addons: { Args: { p_booking: string; p_by: string }; Returns: Json };
       server_my_deposit_pending: { Args: { p_booking: string; p_by: string }; Returns: Json };
@@ -41887,6 +42301,7 @@ export type Database = {
       server_set_alert_rule: { Args: { p_user: string; p_rule: string; p: Json }; Returns: Json };
       server_set_notify_channel: { Args: { p_user: string; p_channel: string }; Returns: Json };
       server_shift_feed: { Args: { p_token: string }; Returns: string };
+      server_shift_feed_cal: { Args: { p_token: string; p_cal: string }; Returns: string };
       server_showroom_ai_gate: { Args: { p?: Json }; Returns: Json };
       server_showroom_ai_record: { Args: { p: Json }; Returns: Json };
       server_sign_in_alias: { Args: { p_email?: string; p_user?: string }; Returns: Json };
@@ -41923,6 +42338,7 @@ export type Database = {
       server_staff_line_sid: { Args: { p_by: string; p_user: string }; Returns: string };
       server_staff_restore_request: { Args: { p_token: string }; Returns: Json };
       server_staff_restore_token: { Args: { p_user: string }; Returns: string };
+      server_staff_search: { Args: { p_user: string; p_q: string }; Returns: Json };
       server_staff_set_call_phone: { Args: { p_user: string; p_phone: string }; Returns: Json };
       server_staff_without_alerts: { Args: never; Returns: Json };
       server_statement_mail_due: { Args: never; Returns: Json };

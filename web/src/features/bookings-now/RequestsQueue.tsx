@@ -19,7 +19,7 @@ import type { Cards } from './cards';
 // first, with the expiry), and the expired ones. Each row: the car with its photo, the dates, the price, the renter with
 // Call and Text, the licence, who is answering it, and one clear action. The claim rules of 0177 hold: a request someone
 // else is answering opens read-only, and Sales waits until it opens to them.
-export type Req = { id: string; booking_number: string; status: string; state: string; vehicle: string; renter: string; returning: boolean; pickup_at: string; return_at: string; days: number;
+export type Req = { id: string; /** REQ-993 (6414) */ renter_id?: string; booking_number: string; status: string; state: string; vehicle: string; renter: string; returning: boolean; pickup_at: string; return_at: string; days: number;
   total_cents: number; waiting_minutes: number; offer_expires_at: string | null; flags: string[]; drivers?: string[]; assigned?: string | null;
   claim?: ClaimInfo | null; sales_opens_at?: string | null; sales_waits?: boolean;
   /** 5130: an enquiry on a sample car (a lead, not a booking): its contact and the real cars to offer instead */
@@ -125,11 +125,11 @@ function RequestRow({ r, c, target, at, base, admin, refresh }: { r: Req; c: Car
         <span className="rq__dates"><b>{when(r.pickup_at, at)}</b> to {when(r.return_at, at)} <span className="rq__days">{r.days} day{r.days === 1 ? '' : 's'}</span></span>
       </div>
       <div className="rq__who">
-        <Who r={{ id: r.id, name: r.renter, phone: c?.phone ?? null }} booking={r.booking_number} />
+        <Who r={{ id: r.id, name: r.renter, phone: c?.phone ?? null }} booking={r.booking_number} profile={r.renter_id ? (base === '/admin' ? `/admin/renters/${r.renter_id}` : `/staff/renters?id=${r.renter_id}`) : null} />
         <span className="rq__tags">
           {c?.owner_trip && <Chip tone="amber" testId={`rq-owner-${r.booking_number}`}>{OWNER_TRIP}</Chip>}
           <Chip tone={r.returning ? 'ok' : 'quiet'}>{r.returning ? 'Returning' : 'New renter'}</Chip>
-          <Chip tone={lic === 'verified' ? 'ok' : lic === 'pending' ? 'amber' : 'red'} testId={`rq-licence-${r.booking_number}`}>{lic === 'verified' ? 'Licence verified' : lic === 'pending' ? 'Licence to review: not bookable until verified' : 'No licence yet: not bookable until verified'}</Chip>
+          <Chip tone={lic === 'verified' ? 'ok' : lic === 'pending' ? 'amber' : 'red'} testId={`rq-licence-${r.booking_number}`}>{lic === 'verified' ? 'Licence verified' : lic === 'pending' ? 'Licence to review: send the offer, verify before pickup' : 'No licence yet: send the offer, verify before pickup'}</Chip>
           {c?.bill_to && c.bill_to !== 'renter' && <Chip tone="dark">Insurer</Chip>}
           {r.flags.map((f) => <Chip key={f} tone={FLAG_RED.has(f) ? 'red' : 'amber'}>{f}</Chip>)}
         </span>
@@ -141,9 +141,11 @@ function RequestRow({ r, c, target, at, base, admin, refresh }: { r: Req; c: Car
       <div className="rq__act">
         <Chip tone={requested ? (r.waiting_minutes > target ? 'red' : 'dark') : r.status === 'expired' ? 'quiet' : 'amber'}>{STATE_WORDS[r.state] ?? r.state.replace(/_/g, ' ')}</Chip>
         {(otherHolds || waits || (requested && r.claim?.mine)) && <span className="rq__claim" data-testid={`claim-${r.booking_number}`}>{waits ? opensToYou(r.sales_opens_at) : r.claim!.mine ? 'You are answering it' : r.claim!.text}</span>}
-        {!requested && r.assigned ? <span className="rq__claim">{r.assigned}</span> : null}
+        {!requested && r.assigned ? <span className="rq__claim" data-testid="rq-handler">Handled by {r.assigned}</span> : null}
         <span className="rq__btns">
           <Link prefetch={false} className={`btn btn--sm btn--${primary.kind}`} href={primary.href} data-testid={`rq-go-${r.booking_number}`} data-guide="rq-go">{primary.label}</Link>
+          {/* REQ-879 (Mahad edit 13): the licence never blocks the offer; Verify licence sits beside Send offer, in either order */}
+          {requested && lic !== 'verified' && <Link prefetch={false} className="btn btn--sm btn--ghost" href={`${href}#booking-doc-review`} data-testid={`rq-verify-${r.booking_number}`}>Verify licence</Link>}
           {admin && free && <Act action="decline_request" payload={{ booking: r.id }} label="Decline" title={`Decline ${r.booking_number}`}
             fields={[{ name: 'note', label: 'Reason and any alternative', type: 'textarea', required: true }]} refresh={refresh} />}
           {r.status === 'expired' && <ReopenOffer booking={r.id} pickupAt={r.pickup_at} returnAt={r.return_at} refresh={refresh} testId={`rq-reopen-${r.booking_number}`} />}
@@ -187,7 +189,7 @@ function SampleRow({ r, target, at, base }: { r: Req; target: number; at: number
       </div>
       <div className="rq__act">
         <Chip tone={r.waiting_minutes > target ? 'red' : 'dark'}>{STATE_WORDS.sample}</Chip>
-        {r.assigned ? <span className="rq__claim">{r.assigned}</span> : null}
+        {r.assigned ? <span className="rq__claim" data-testid="rq-handler">Handled by {r.assigned}</span> : null}
         <span className="rq__btns">
           <Link prefetch={false} className="btn btn--sm btn--primary" href={offer} data-testid={`rq-go-${r.booking_number}`}>Send an offer</Link>
           <Link prefetch={false} className="btn btn--sm btn--ghost" href={lead} data-testid={`rq-lead-${r.booking_number}`}>Open the enquiry</Link>

@@ -7,7 +7,7 @@ const base: ClaimState = { booking: 'b', status: 'requested', current_offer_vers
 const claim = (mine: boolean, minutes = 10) => ({ by: 'u', name: 'Val Cs', since: '2026-10-27T13:55:00Z', until: new Date(now + minutes * 60_000).toISOString(), mine, text: 'Being answered by Val Cs since 9:55 am' });
 
 test('claimView (0177): nobody on it, nothing locked and no line', () => {
-  assert.deepEqual(claimView(base, now), { locked: false, note: null, canTakeOver: false, mine: false, why: null, opensAt: null });
+  assert.deepEqual(claimView(base, now), { locked: false, note: null, canTakeOver: false, mine: false, why: null, opensAt: null, call: null });
   assert.equal(claimFree(base, now), true);
 });
 
@@ -53,4 +53,9 @@ test('claimView: not a request, nothing', () => {
   assert.equal(claimView(null, now).note, null);
   assert.equal(claimFree({ ...base, status: 'offered' }, now), false);
   assert.equal(claimFree(null, now), false);
+});
+
+test('claimView (6400): a first offer that needs a call says so, once a call is done it does not', () => {
+  assert.match(claimView({ ...base, call_needed: true }, now).call ?? '', /^Call the customer first/);
+  assert.equal(claimView({ ...base, call_needed: false }, now).call, null);
 });
