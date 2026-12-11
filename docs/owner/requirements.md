@@ -7554,7 +7554,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-836 Site AI on a paid API instead of the server's own model (Dec 7 2026)
 - Status: in progress
-- Proof: web/src/integrations/ai/api.ts (one OpenAI-compatible adapter: text, vision, speech; provider and models are settings), web/src/integrations/ai/chain.ts (API first, never for photo work), migration 6254 (spend guard: Admin To do at US$20 a month, background AI stops at US$40), docs/owner/ai-provider.md (the choice and the cost)
+- Proof: web/src/integrations/ai/api.ts (one OpenAI-compatible adapter: text, vision, speech; provider and models are settings), web/src/integrations/ai/chain.ts (API first, never for photo work), migration 6254 (spend guard: Admin To do at US$20 a month, background AI stops at US$40), docs/owner/ai-provider.md (the choice and the cost); removal: infra/vps/ai (OCR only), infra/vps/ai/warm.sh (removes carmacars-llm, carmacars-stt, their volumes and images), no ollama.ts or local adapters
 - Test: web/src/integrations/ai/chain.test.ts (REQ-836 cases), supabase/tests/60_usage_guard_assistant.sql (section 11)
 - Asked: Dec 7 2026 01:24 UTC; 01:46 "the photos should be happening through the gemini subscription on my laptop"; 01:54 "if we already have that plan then ya just do that" and "and get rid of the local model"; earlier "It's definitely cheaper to use an AI API than to get another server. We could either use Kimi, or maybe we could switch to the Cloudflare $5 a month workers plan"
 - Owner: "Figure out what the best option is. I think it's Kimi but maybe it's Cloudflare idk and if we have a paid plan then we should dissemble the local model"
@@ -7577,7 +7577,28 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a car's every standard view is made and approved in the standard order at the sample angles with no plate, and the same renders show on the hero, the listing page and the Marketplace kit; the studio page lists these rules above the views.
 
 ## REQ-844 The app is fully native and does everything the website does (Dec 7 2026)
+- Status: in progress
 - Asked: Dec 7 2026 08:06 to 08:17 UTC. Abbas: "The app seems very unfinished. U need to revise it quite a lot to make it feel as finished as the website with more pages and parts to it like the website has." "And like admin portal needs to be opened as a link inside the site? That's awful and not what I want. I want to be able to use the app INSTEAD of the website. All the ui work and the design work went out the window here and it's awful and u lost a lot of the features and workflows." On a WebView shell: "No that would never pass on to the App Store and that would be buggy and slow and not optimized for apps." "It won't take months, ur ai. U can use many agents and get this done. Just do it properly by planning and researching and looking for reference and then executing after." "We already made the website amazing so just mimic it page by page, every text and word and image and button." "All animations and ui and ux and functionalities and portals and everything should be in the app builds too."
 - Owner: the app (apps/carmacars-native) and the website change together from now on (APP+WEB rule, docs/engineering-rules.md)
 - Rule: every public page and every portal (renter, owner, investor, every staff role, Admin) has native screens with the website's words, images, buttons, design kit, animations and workflows; nothing opens the website in a browser. Shared once: page words in web/src/features/site-pages/copy.ts, design tokens in web/src/features/design/tokens.ts (checked against tokens.css by the app's npm run check), data through the mobile API (web/src/server/mobile). Public pages are blocks from the content route drawn by apps/carmacars-native/src/ui/page.tsx. Parity map: docs/apps/parity.md.
 - Done when: every row of docs/apps/parity.md is native and checked side by side with its web page at 375 px, and a TestFlight build with all of it passes App Store review. Foundation and public pages: branch claude/project-thread-1dwcnq.
+
+## Added Dec 7 (pull-down gesture, Instagram link)
+### REQ-845 Pull down on a list to reveal actions (Dec 7 2026)
+- Status: in progress
+- Asked: Dec 7 2026 08:15 UTC, Abbas sent only the link https://www.instagram.com/p/DgRqoGtk8qH/ (60fps.design, "1 gesture. 10 different responses": pulling down on a list runs different actions in 10 iOS apps, for example new task in Clear, search in Bear). Coordinator read it as "build our own version of this", as with the earlier reel link.
+- Owner: one shared PullActions component (build-once rule), spec at /mnt/project-files/pull-down-actions/spec.md
+- Rule: a short pull refreshes; pulling further reveals a small action tray (search, new item, filter) above the list; release on one runs it. Lists: To do, Bookings, Leads, Chats, Cars (staff and Admin app), renter My bookings. Web mirrors it on touch devices only; desktop keeps its buttons. Never fires away from the top or inside a modal; respects reduced motion; no overflow at 375 or 1440. Almash kit gets it after CarmaCars proves it.
+- Abbas Dec 7 08:19 UTC: "But it also shows nicer and more appealing pull down to refresh". So the refresh itself gets a branded animation: a car cutout drives in as you pull, idles while loading, drives off when done (like the drive-off, REQ-823); 60fps (transform and opacity only); reduced motion gets a plain spinner; Almash brands pass their own mover through the kit.
+- Proof: none yet
+- Done when: PullActions with the branded refresh animation is live on the app lists and on web touch lists above, each list offers its own actions, and refresh still works on a short pull.
+- Test: GAP
+
+## REQ-842 One notification pill replaces every toast (Dec 7 2026)
+- Status: done
+- Proof: web/src/lib/pill.ts (one pill, morphing spring, success, error with Retry, loading to done, progress, link; swipe up to dismiss, tap to pin, hover or focus pauses; reduced motion fades only), web/src/styles/pill.css; lib/toast.ts, features/admin/shell/toast.ts, features/motion/moment.ts (pulseToast) and features/app-shell/AppShell.tsx (the app's alerts) all show in it; the old .toast, .ad-toast, .mo-toast and .as-toast styles are gone. The pill sends a cc:pill window event; the REQ-724 sounds are unchanged.
+- Test: web/src/lib/pill.test.ts (layout and motion get no test: REQ-789; checked by screenshots at 375 and 1440, /mnt/project-files/pill/)
+- Asked: Dec 7 2026 02:55 Toronto, a bare Instagram reel link from Abbas (https://www.instagram.com/reel/DfuE3puo50n/, the "dynaura" Dynamic Island style toast demo); coordinator: build our own, no dependency, for the site, every portal, the Almash kit and the apps.
+- Owner: (link only, no words)
+- Rule: one pill at the top of the screen, never a stack; a new message morphs it. No library: the spring is CSS linear() built in code. Almash: the same component goes in the kit (open, see Open).
+- Done when: a saved action, an Admin Undo, a failed action with Retry, a new request alert and an app alert all show in the one pill on the site, Admin, staff and the app at 375 and 1440, and nothing runs off the screen. Open: Almash kit port (separate repo, almashdev), renter and owner portals use toast() already so they are covered.
