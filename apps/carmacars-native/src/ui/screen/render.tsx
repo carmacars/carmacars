@@ -232,9 +232,9 @@ function TrackGrid({ tracks, style, kids }: { tracks: Array<number | 'fr' | 'aut
   const rows: SNode[][] = [];
   for (let i = 0; i < items.length; i += tracks.length) rows.push(items.slice(i, i + tracks.length));
   return (
-    <View style={[style as ViewStyle, { flexDirection: 'column', flexWrap: 'nowrap', rowGap }]}>
+    <View style={[style as ViewStyle, { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch', rowGap }]}>
       {rows.map((r, i) => (
-        <View key={i} style={{ flexDirection: 'row', columnGap: gap, alignItems: (flat.alignItems as ViewStyle['alignItems']) ?? 'stretch' }}>
+        <View key={i} style={{ flexDirection: 'row', alignSelf: 'stretch', columnGap: gap, alignItems: (flat.alignItems as ViewStyle['alignItems']) ?? 'stretch' }}>
           {r.map((k, j) => { const t = tracks[j]; return <View key={j} style={typeof t === 'number' ? { width: t, flexShrink: 0 } : t === 'auto' ? { flexShrink: 0, maxWidth: '60%' } : { flex: 1, minWidth: 0 }}><Nodes nodes={[k]} /></View>; })}
         </View>
       ))}
