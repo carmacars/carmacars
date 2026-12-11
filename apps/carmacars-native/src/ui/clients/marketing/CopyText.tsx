@@ -19,7 +19,7 @@ export const CopyText: ClientComp<{ label: string; value: string; rows?: number;
       <TextInput testID={p.testId} accessibilityLabel={p.label} editable={false} selectTextOnFocus multiline={rows > 1} numberOfLines={rows} value={p.value}
         style={[type.body, { marginTop: space.xs, borderWidth: 1, borderColor: color.line, borderRadius: radius.sm, padding: space.md, backgroundColor: color.field, minHeight: rows > 1 ? 24 * rows : undefined }]} />
       <View style={{ marginTop: space.sm, alignItems: 'flex-start' }}>
-        <Button label={copied ? 'Copied' : `Copy ${p.label.toLowerCase()}`} variant="outline" onPress={() => copy(p.value)} testID={p.testId ? `${p.testId}-copy` : undefined} />
+        <Button label={copied ? 'Copied' : `Copy ${p.label.toLowerCase()}`} variant="outline" onPress={() => void copy(p.value)} testID={p.testId ? `${p.testId}-copy` : undefined} />
       </View>
     </View>
   );

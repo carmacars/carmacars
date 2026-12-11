@@ -2,7 +2,8 @@
 import { useState, type ReactNode } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import * as FileSystem from 'expo-file-system';
+import * as DocumentPicker from 'expo-document-picker';
+import * as FileSystem from 'expo-file-system/legacy';
 import { type ActKind, type ActResult } from '@/api/portal';
 import { useAct as useFileAct } from '../act';
 import { color, radius, space, type } from '@/theme';
@@ -87,11 +88,7 @@ export const Sheet = ({ children, testID }: { children: ReactNode; testID?: stri
 );
 
 export interface PickedFile { name: string; type: string; b64: string }
-function docPicker(): { getDocumentAsync: (o: { type: string[]; copyToCacheDirectory: boolean }) => Promise<{ canceled: boolean; assets?: Array<{ uri: string; name: string; mimeType?: string }> }> } | null {
-  // expo-document-picker is not installed yet: until it is, a PDF cannot be chosen and the field says so
-  try { return require('expo-document-picker'); } catch { return null; }
-}
-/** A file input: a photo from the library, and a PDF when `pdf` is set and the document picker is there. */
+/** A file input: a photo from the library, and a PDF when `pdf` is set (the phone's document picker). */
 export function FileField({ label, hint, value, onChange, error, pdf = false, testID }: { label: string; hint?: string; value: PickedFile | null; onChange: (f: PickedFile | null) => void; error?: string | null; pdf?: boolean | 'both'; testID?: string }) {
   const [problem, setProblem] = useState<string | null>(null);
   const photo = async () => {
@@ -102,13 +99,13 @@ export function FileField({ label, hint, value, onChange, error, pdf = false, te
   };
   const doc = async () => {
     setProblem(null);
-    const dp = docPicker();
-    if (!dp) { setProblem('Choosing a PDF is not available in this build yet.'); return; }
-    const r = await dp.getDocumentAsync({ type: ['application/pdf'], copyToCacheDirectory: true });
+    const r = await DocumentPicker.getDocumentAsync({ type: ['application/pdf'], copyToCacheDirectory: true });
     const a = r.canceled ? null : r.assets?.[0];
     if (!a) return;
-    const b64 = await FileSystem.readAsStringAsync(a.uri, { encoding: 'base64' });
-    onChange({ name: a.name, type: a.mimeType ?? 'application/pdf', b64 });
+    try {
+      const b64 = await FileSystem.readAsStringAsync(a.uri, { encoding: 'base64' });
+      onChange({ name: a.name, type: a.mimeType ?? 'application/pdf', b64 });
+    } catch { setProblem('That PDF could not be read. Try again.'); }
   };
   return (
     <View style={{ marginBottom: space.md, gap: space.xs }} testID={testID}>

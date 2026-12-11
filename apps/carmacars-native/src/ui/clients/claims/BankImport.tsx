@@ -5,7 +5,7 @@ import * as Crypto from 'expo-crypto';
 import { Appear, Button, Card, Field, H2, P, Small } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import type { ClientComp } from '../types';
-import { Pick, Status, useCall, type Say } from './_ui';
+import { Pick, Status, pickDoc, textOf, useCall, type Say } from './_ui';
 import { bankTotals, money, readBankFile, type BankFile } from './web';
 
 type Result = { repeat?: boolean; account: string; lines_in: number; lines_new: number; lines_duplicate: number; lines_matched: number; lines_unmatched: number };
@@ -35,14 +35,19 @@ export const BankImport: ClientComp<{ accounts: Account[]; refresh: string }> = 
   const [done, setDone] = useState<Result[]>([]);
   const [say, setSay] = useState<Say>(null);
 
-  // The phone has no document picker yet: the download's text is pasted.
-  const load = (t: string) => {
+  const choose = async () => {
+    const f = await pickDoc(['text/csv', 'text/comma-separated-values', 'application/x-ofx', 'application/vnd.intu.qfx', 'text/plain', 'application/octet-stream']);
+    if (!f) return;
+    if (typeof f === 'string') { setErr(f); return; }
+    load(textOf(f.b64), f.name);
+  };
+  const load = (t: string, name = 'pasted.csv') => {
     setErr(null); setDone([]); setFile(null); setText(t);
     if (!t.trim()) return;
     if (t.length > 5 * 1024 * 1024) { setErr('That file is over 5 MB: download a shorter period.'); return; }
     try {
       const parsed = readBankFile(t);
-      setFile({ name: 'pasted.csv', text: t, parsed });
+      setFile({ name, text: t, parsed });
       setWhich(Object.fromEntries(parsed.accounts.map((a, i) => [i, p.accounts.find((k) => k.last4 === a.last4 && k.currency === a.currency)?.id ?? ''])));
     } catch (e) { setErr(e instanceof Error ? e.message : 'This file could not be read.'); }
   };
@@ -69,7 +74,9 @@ export const BankImport: ClientComp<{ accounts: Account[]; refresh: string }> = 
     <Appear><Card testID="bank-import">
       <H2>Import from RBC online banking</H2>
       <P>RBC online banking, the account, Download transactions: CSV (or OFX, which also has the balance). The file stays on this computer; only its lines are saved. Importing the same days again adds nothing.</P>
-      <Field label="The download (CSV or OFX)" value={text} onChangeText={load} multiline autoCapitalize="none" autoCorrect={false} help="Open the download, copy its text and paste it here." testID="bank-import-file" />
+      <Button variant="outline" label="The download (CSV or OFX)" onPress={() => void choose()} testID="bank-import-file" />
+      {file ? <Small>{file.name}</Small> : null}
+      <Field label="or paste its text" value={text} onChangeText={(t) => load(t)} multiline autoCapitalize="none" autoCorrect={false} testID="bank-import-text" />
       {file ? (
         <View testID="bank-import-preview">
           {file.parsed.accounts.map((a, i) => {

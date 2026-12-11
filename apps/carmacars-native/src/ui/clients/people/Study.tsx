@@ -1,7 +1,9 @@
 // Mirrors features/academy/Study.tsx: a section's lessons, then its quiz (graded in the database).
-// The browser's focus and paste watch (integrity.ts) has no phone counterpart: the answers go with integrity null.
-import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+// The quiz's integrity watch is the website's own (academy/integrity.ts): the app leaving the screen (in the background or
+// covered, AppState) counts as the page hidden or blurred, and each first pick's time is kept; the report goes with the answers.
+import { useEffect, useRef, useState } from 'react';
+import { AppState, Pressable, Text, View } from 'react-native';
+import { IntegrityWatch } from '../../../../../../web/src/features/academy/integrity.ts';
 import { Appear, Button, Card, H3, Notice, Row, Small, Badge } from '@/ui/kit';
 import { color, radius, space, type } from '@/theme';
 import type { ClientComp } from '../types';
@@ -43,6 +45,7 @@ function Quiz({ s, base, wait, setWait, onPassed, open }: { s: SectionView; base
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [voided, setVoided] = useState('');
+  const watch = useRef<IntegrityWatch | null>(null);
   const left = wait && !wait.ok ? waitLeft(wait.until, now) : '';
   useEffect(() => {
     if (!wait || wait.ok) return;
@@ -57,18 +60,27 @@ function Quiz({ s, base, wait, setWait, onPassed, open }: { s: SectionView; base
     if (!r.ok) { setErr(r.message); return; }
     setQuiz(r.data); setRes(null); setVoided('');
     setFix(r.data.fix ?? null); setAnswers(r.data.fix?.given ?? {});
+    // a fix of the same quiz keeps counting from the first try; no browser driver can run the app (no webdriver, markers or devtools)
+    if (!r.data.fix || !watch.current) watch.current = new IntegrityWatch({ webdriver: false, markers: [], cdp: false }, Date.now());
   };
+  // the app left the screen while the quiz is open (the website: the page lost focus or was hidden)
+  useEffect(() => {
+    if (!quiz || res) return;
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') watch.current?.back(); else watch.current?.leave(); });
+    return () => sub.remove();
+  }, [quiz, res]);
   const qs = quiz?.questions ?? [];
   const all = qs.length > 0 && qs.every((q) => answers[q.id] !== undefined);
   const submit = async () => {
     if (!all) { setErr('Answer every question first.'); return; }
     setBusy(true); setErr('');
-    const r = await act<QuizResult | QuizFixResult | QuizVoided>('ops', 'academy_quiz_submit', { section: s.id, answers, integrity: null });
+    const r = await act<QuizResult | QuizFixResult | QuizVoided>('ops', 'academy_quiz_submit', { section: s.id, answers, integrity: watch.current?.report() ?? null });
     setBusy(false);
     if (!r.ok) { setErr(r.message); return; }
-    if ('voided' in r.data) { setFix(null); setQuiz(null); setAnswers({}); setWait(r.data.quiz); setNow(Date.now()); setVoided(r.data.message ?? 'This attempt was voided.'); return; }
+    if ('voided' in r.data) { watch.current = null; setFix(null); setQuiz(null); setAnswers({}); setWait(r.data.quiz); setNow(Date.now()); setVoided(r.data.message ?? 'This attempt was voided.'); return; }
     if ('fix' in r.data && r.data.fix) { setFix({ wrong: r.data.wrong, given: answers }); return; }
     const g = r.data as QuizResult;
+    watch.current = null;
     setFix(null); setRes(g); setWait(g.quiz); setNow(Date.now());
     if (g.passed) onPassed();
   };
@@ -100,7 +112,7 @@ function Quiz({ s, base, wait, setWait, onPassed, open }: { s: SectionView; base
               const right = !!r && r.answer !== null && k === r.answer;
               const wrong = !!r && k === r.given && !r.right;
               return (
-                <Pressable key={oi} testID={`q-${qi}-${oi}`} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: locked }} disabled={locked} onPress={() => setAnswers((a) => ({ ...a, [q.id]: k }))}
+                <Pressable key={oi} testID={`q-${qi}-${oi}`} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: locked }} disabled={locked} onPress={() => { watch.current?.pick(q.id, Date.now()); setAnswers((a) => ({ ...a, [q.id]: k })); }}
                   style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm, marginTop: space.xs, borderWidth: 1.5, borderRadius: radius.md,
                     borderColor: right ? color.ok : wrong ? color.red : on ? color.ink : color.line, backgroundColor: right ? color.okSoft : wrong ? color.redSoft : color.white }}>
                   <View style={{ width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: on ? color.red : color.quiet, alignItems: 'center', justifyContent: 'center' }}>{on ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color.red }} /> : null}</View>

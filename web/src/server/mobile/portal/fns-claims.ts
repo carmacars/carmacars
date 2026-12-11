@@ -1,4 +1,5 @@
 import 'server-only';
+import { pdfLines } from '@/features/tolls/pdf-lines';
 import type { PortalFn } from './fns';
 import { uploadAdminDocument } from '@/server/actions/admin-portal';
 import { financeFeedSync } from '@/server/actions/finance';
@@ -16,6 +17,56 @@ const file = (x: unknown) => { const f = x as Pic; return new File([Buffer.from(
 const form = (p: Record<string, unknown>) => { const fd = new FormData(); fd.set('file', file(p.file)); for (const [k, v] of Object.entries(p)) if (k !== 'file') fd.set(k, String(v)); return fd; };
 const vision = async (p: Record<string, unknown>) => (await (await import('@/app/api/staff/vision/route')).POST(new Request('https://app.invalid/api/staff/vision', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(p) }))).json();
 
+// 1) A file the app cannot fetch itself (the website's routes read the browser's cookie; a bearer token is only read in /api/m/v1):
+// the same route handler runs inside the app's call, so its own sign-in and database checks apply, and the bytes come back as { name, type, b64 }.
+const FILE_ROUTES: Array<[RegExp, (m: RegExpMatchArray, req: Request) => Promise<Response>]> = [
+  [/^\/api\/staff\/rental-form\/([0-9a-f-]{36})(\?insurer=1)?$/, async (m, req) => (await import('@/app/api/staff/rental-form/[id]/route')).GET(req, { params: Promise.resolve({ id: m[1]! }) })],
+  [/^\/api\/staff\/toll-read\/([0-9a-f-]{36})\/file$/, async (m, req) => (await import('@/app/api/staff/toll-read/[id]/file/route')).GET(req, { params: Promise.resolve({ id: m[1]! }) })],
+  [/^\/files\/(insurer_invoice)\/([^/?]+?)(\?download=1)?$/, async (m, req) => (await import('@/app/files/[kind]/[key]/route')).GET(req, { params: Promise.resolve({ kind: m[1]!, key: m[2]! }) })]
+];
+const fetchFile = async (p: Record<string, unknown>) => {
+  const path = String(p.path ?? '');
+  for (const [re, run] of FILE_ROUTES) {
+    const m = path.match(re);
+    if (!m) continue;
+    const r = await run(m, new Request(`https://app.invalid${path}`));
+    if (!r.ok) return { ok: false, code: 'not_found', message: 'The file could not be opened.' };
+    const cd = r.headers.get('content-disposition') ?? '';
+    const name = cd.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i)?.[1] ?? path.split('/').pop() ?? 'file';
+    return { ok: true, data: { name: decodeURIComponent(name), type: r.headers.get('content-type') ?? 'application/octet-stream', b64: Buffer.from(await r.arrayBuffer()).toString('base64') } };
+  }
+  return { ok: false, code: 'invalid', message: 'Unknown file.' };
+};
+
+// 2) PDF text, as the website reads it in the browser: the same pdfLines (features/tolls/pdf-lines.ts) on the server's pdf.js. A page with no text (a scan) comes back as its embedded JPEG, which the app sends to the vision model.
+const pdfRead = async (p: Record<string, unknown>) => {
+  const f = p.file as { b64: string };
+  const bytes = new Uint8Array(Buffer.from(f.b64, 'base64'));
+  const maxPages = Math.max(1, Math.min(40, Number(p.maxPages) || 40));
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const doc = await pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false, disableFontFace: true, useWorkerFetch: false, verbosity: 0 }).promise;
+  const { lines, chars } = await pdfLines(doc, maxPages);
+  const pages = Math.min(doc.numPages, maxPages);
+  const scans: Array<string | null> = [];
+  if (chars < 80) {
+    const { PDFDocument, PDFName, PDFDict, PDFRawStream } = await import('pdf-lib');
+    const pd = await PDFDocument.load(bytes, { ignoreEncryption: true });
+    for (const page of pd.getPages().slice(0, pages)) {
+      let best: Uint8Array | null = null;
+      const xo = page.node.Resources()?.lookupMaybe(PDFName.of('XObject'), PDFDict);
+      for (const [, ref] of xo?.entries() ?? []) {
+        const s = pd.context.lookup(ref);
+        if (!(s instanceof PDFRawStream) || s.dict.get(PDFName.of('Subtype')) !== PDFName.of('Image')) continue;
+        const flt = s.dict.get(PDFName.of('Filter'));
+        if (flt !== PDFName.of('DCTDecode') && !String(flt).includes('DCTDecode')) continue;
+        if (!best || s.contents.length > best.length) best = s.contents;
+      }
+      scans.push(best && best.length < 3_300_000 ? Buffer.from(best).toString('base64') : null);
+    }
+  }
+  return { ok: true, data: { lines, chars, pages: doc.numPages, scans } };
+};
+
 export const FNS: Record<string, PortalFn> = {
   'claims.uploadAdminDocument': (p) => uploadAdminDocument(form(p)),
   'claims.uploadNotice': (p) => uploadNotice(form(p)),
@@ -23,6 +74,8 @@ export const FNS: Record<string, PortalFn> = {
   'claims.uploadRentalSignature': (p) => uploadRentalSignature(form(p)),
   'claims.logExpense': (p) => { const fd = new FormData(); (p.photos as unknown[]).forEach((x) => fd.append('photos', file(x))); fd.set('expense', JSON.stringify(p.expense)); return logExpense(fd); },
   'claims.vision': (p) => vision(p),
+  'claims.fetchFile': (p) => fetchFile(p),
+  'claims.pdfRead': (p) => pdfRead(p),
   'claims.expenseContext': () => staffRead('expense_context'),
   'claims.tollReadContext': () => staffRead('toll_read_context'),
   'claims.financeFeedSync': () => financeFeedSync(),

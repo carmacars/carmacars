@@ -1,16 +1,18 @@
-// Mirrors web/src/features/live-map/LiveMap.tsx (LiveMap): Today > Live map. No map package is installed in the app, so
-// the map itself is not drawn: the numbers, the team, the layers, the stage filters and counts, the spotlight, the feed,
-// On the road, the fleet and every lead as a card all are, with the same words and the same 30-second refresh.
+// Mirrors web/src/features/live-map/LiveMap.tsx (LiveMap): Today > Live map. The map is drawn with MapLibre (MapView.tsx)
+// in the website's style; with it the numbers, the team, the layers, the stage filters and counts, the spotlight, the feed,
+// On the road, the fleet and every lead as a card, with the same words and the same 30-second refresh.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Appear, Badge, Button, Card, Check, Chip, H3, Notice, Row, Small, Wrap } from '@/ui/kit';
 import { color, font, space, type } from '@/theme';
 import type { ClientComp } from '../types';
-import { CAR_HOW, MAX_BOUNDS, PRECISION_WORDS, REFRESH_MS, STAGES, STAGE, TYPE, adminHref, carLabel, celebrationText, clockTo, compactMoney, failedNote, inBounds, intentLine, isLead, onTheRoad, reasonOf, roleLabel,
+import { CAR_HOW, FLEET_STATUS, MAX_BOUNDS, colourOfPerson, countPeople, filtersFor, initials, photoPins, spread, visiblePeople, type PeopleFilter, type PeopleView, PRECISION_WORDS, REFRESH_MS, STAGES, STAGE, TYPE, adminHref, carLabel, celebrationText, clockTo, compactMoney, failedNote, inBounds, intentLine, isLead, onTheRoad, reasonOf, roleLabel,
   shortAgo, spotlight, staffHref, stageOf, tally, timeLine, verbOf, weekdayClockTo, withoutContact, type Celebration, type Kpi, type MapView, type Pin, type Stage } from './_web';
+import { useApp } from '@/app-state';
 import { Bold, Group, Lnk, money, sentence, useOps, usePhoto, usePoll } from './_kit';
-import { onFocus, useContact, writeContact } from './_live';
+import { DEFAULT_LAYERS, onFocus, readLayers, useContact, writeContact, writeLayers, type MapLayers } from './_live';
+import { NativeMap, type CarSpec, type DotSpec, type PersonSpec } from './MapView';
 
 // Today > Live map (migration 0242): a glowing dot per lead (four stages, four colours); four numbers above. On a TV
 // (?tv=1): a spotlight on the hottest lead and a one-line live feed. In the admin frame: the numbers, then a sortable
@@ -19,13 +21,21 @@ const inArea = (lng: number, lat: number) => inBounds(lng, lat, MAX_BOUNDS);
 const colourOf = (p: Pin) => STAGE[stageOf(p.type)].colour;
 
 export const LiveMap: ClientComp<{ initial: MapView | null; tv: boolean; at?: number; embedded?: boolean; portal?: 'admin' | 'staff' }> = ({ p, ctx }) => {
-  const { liveMap } = useOps();
+  const { liveMap, livePeople } = useOps();
+  const { config } = useApp();
+  const photoSrc = usePhoto();
+  const site = (config?.site_url ?? '').replace(/\/$/, '');
   const tv = p.tv, embedded = p.embedded ?? false, portal = p.portal ?? 'admin';
   const [view, setView] = useState<MapView | null>(p.initial);
   const [err, setErr] = useState('');
   const contact = useContact();
   const [hidden, setHidden] = useState<Set<Stage>>(new Set());
-  const [layers, setLayers] = useState({ leads: true, fleet: true });
+  const [layers, setLayersState] = useState<MapLayers>(DEFAULT_LAYERS);
+  const setLayers = (f: (l: MapLayers) => MapLayers) => setLayersState((l) => { const n = f(l); writeLayers(n); return n; });
+  useEffect(() => { void readLayers().then(setLayersState); }, []);
+  const [people, setPeople] = useState<PeopleView | null>(null);
+  const [offRoles, setOffRoles] = useState<Set<PeopleFilter>>(new Set());
+  const [focus, setFocus] = useState<{ id: string; lng: number; lat: number } | null>(null);
   const [card, setCard] = useState<string | null>(null);
   const [now, setNow] = useState(() => p.at ?? Date.now());
   const [spot, setSpot] = useState(0);
@@ -38,6 +48,8 @@ export const LiveMap: ClientComp<{ initial: MapView | null; tv: boolean; at?: nu
       const j = await liveMap<MapView>(contact ? { contact: '1' } : {});
       setView(contact ? j : withoutContact(j)); setErr('');
     } catch (e) { setErr(sentence(e, 'Could not refresh')); }
+    // the people layer: the database decides who this reader sees (scope none draws no chips)
+    try { setPeople(await livePeople<PeopleView>()); } catch { setPeople(null); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contact]);
   useEffect(() => { if (!p.initial || contact) void refresh(); }, [refresh, p.initial, contact]);
@@ -56,7 +68,7 @@ export const LiveMap: ClientComp<{ initial: MapView | null; tv: boolean; at?: nu
   useEffect(() => onFocus((d) => {
     const f = pins.find((x) => (d.session_id && x.session_id === d.session_id) || (d.renter_id && x.renter_id === d.renter_id) || (d.booking_number && x.booking_number === d.booking_number));
     if (!f || f.lat === null || f.lng === null || !inArea(f.lng, f.lat) || hidden.has(stageOf(f.type))) return false;
-    setCard(f.id); return true;
+    setCard(f.id); setFocus({ id: f.id, lng: f.lng, lat: f.lat }); return true;
   }), [pins, hidden]);
   const counts = useMemo(() => (view ? tally(view, inArea) : null), [view]);
   const spots = useMemo(() => (view ? spotlight(view, 6) : []), [view]);
@@ -68,9 +80,31 @@ export const LiveMap: ClientComp<{ initial: MapView | null; tv: boolean; at?: nu
   const byId = useMemo(() => new Map(pins.map((x) => [x.id, x])), [pins]);
   const open = card ? byId.get(card) ?? null : null;
   const fleetCount = view?.fleet.length ?? 0;
+  const peopleFilters = filtersFor(people?.scope), peopleCounts = countPeople(people);
   const partNote = failedNote(view?.failed);
   const toggleStage = (s: Stage) => setHidden((h) => { const n = new Set(h); if (n.has(s)) n.delete(s); else n.add(s); return n; });
   const shownPins = pins.filter((x) => !hidden.has(stageOf(x.type)));
+  // where each dot goes: spread a little when several share a spot (the website's spread), in the area only
+  const placed = useMemo(() => {
+    const on = shownPins.filter((x) => x.lat !== null && x.lng !== null && inArea(x.lng, x.lat));
+    const at = new Map(spread(on.map((x) => ({ id: x.id, lng: x.lng!, lat: x.lat! }))).map((x) => [x.id, x]));
+    const withPhoto = photoPins(on);
+    return on.map((x): DotSpec => {
+      const a = at.get(x.id)!;
+      const src = x.car?.photo && !x.car.photo.sample ? photoSrc(x.car.photo.variants?.filter((v) => v.width >= 96).sort((p1, p2) => p1.width - p2.width)[0]?.path ?? x.car.photo.path) : null;
+      return { id: x.id, lng: a.lng, lat: a.lat, colour: colourOf(x), hot: x.band === 'hot' && isLead(x), live: x.online, who: x.who, known: !x.anonymous,
+        photo: withPhoto.has(x.id) ? { src, initial: carLabel(x.car).initial ?? '' } : undefined };
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownPins, site]);
+  const dots = layers.leads ? placed : [];
+  const cars = useMemo((): CarSpec[] => (view?.fleet ?? []).filter((c) => inArea(c.lng, c.lat)).map((c) => ({ id: c.vehicle_id, lng: c.lng, lat: c.lat, status: c.status,
+    label: `${c.name}${c.code ? ` (${c.code})` : ''}: ${FLEET_STATUS[c.status].label}`, photo: c.photo && !c.photo.sample ? photoSrc(c.photo.path) : null })),
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  [view?.fleet, site]);
+  const peopleOnMap = useMemo((): PersonSpec[] => visiblePeople(people, offRoles).filter((x) => inArea(x.lng, x.lat)).map((x) => ({ id: x.id, lng: x.lng, lat: x.lat, colour: colourOfPerson(x), initials: initials(x.name), job: x.reason === 'job' })), [people, offRoles]);
+  const spotPin = spots.length ? spots[spot % spots.length]! : null;
+  const spotFocus = useMemo(() => (spotPin && spotPin.lat !== null && spotPin.lng !== null ? { id: spotPin.id, lng: spotPin.lng, lat: spotPin.lat } : null), [spotPin]);
   const feed = [...pins].sort((a, b) => (b.at > a.at ? 1 : b.at < a.at ? -1 : 0)).slice(0, 6);
 
   return (
@@ -81,13 +115,14 @@ export const LiveMap: ClientComp<{ initial: MapView | null; tv: boolean; at?: nu
       <Check label="Show contact" on={contact} onChange={showContact} testID="lm-contact" />
       {!tv && portal === 'admin' ? <Lnk label="Open TV mode" onPress={() => ctx.open('/admin/live-map?tv=1')} /> : null}
       {party ? <Appear><View testID="lm-celebration"><Notice tone="ok">{celebrationText(party)}</Notice></View></Appear> : null}
-      <View testID="lm-map" accessibilityLabel="Map of the Greater Toronto Area with a dot per lead" style={{ backgroundColor: color.field, borderRadius: 12, padding: space.lg }}>
-        <Text style={type.small}>The map needs a map component that this app build does not have yet. The leads are listed {tv ? 'below' : 'below'}.</Text>
-      </View>
+      <NativeMap site={site} dots={dots} cars={layers.fleet ? cars : []} people={layers.people ? peopleOnMap : []} focus={tv && spots.length ? spotFocus : focus} tv={tv} onSelect={setCard} />
       {!tv ? (
         <View accessibilityLabel="Layers" style={{ gap: space.xs }}>
           <Check label="Leads" on={layers.leads} onChange={(v) => setLayers((l) => ({ ...l, leads: v }))} />
           <Check label={`Fleet${fleetCount ? ` (${fleetCount}${view?.fleet_demo ? ', demo' : ''})` : ': waiting for trackers'}`} on={layers.fleet && fleetCount > 0} onChange={(v) => { if (fleetCount) setLayers((l) => ({ ...l, fleet: v })); }} />
+          {peopleFilters.length > 0 ? <Check testID="lm-people-layer" label={`People (${people?.people.length ?? 0})`} on={layers.people} onChange={(v) => setLayers((l) => ({ ...l, people: v }))} /> : null}
+          {layers.people && peopleFilters.length > 1 ? peopleFilters.map((f) => (
+            <Check key={f.key} testID={`lm-people-${f.key}`} label={`${f.label} (${peopleCounts[f.key]})`} on={!offRoles.has(f.key)} onChange={(v) => setOffRoles((h) => { const n = new Set(h); if (v) n.delete(f.key); else n.add(f.key); return n; })} />)) : null}
         </View>) : null}
       <View testID="lm-legend" accessibilityLabel={tv ? 'Stages' : 'Stages (press to hide or show)'}>
         <Wrap>{STAGES.map((s) => <Chip key={s.stage} label={`${s.label} ${counts?.byStage[s.stage] ?? 0}`} on={!hidden.has(s.stage)} onPress={() => { if (!tv) toggleStage(s.stage); }} testID={`lm-count-${s.stage}`} />)}</Wrap>

@@ -22,6 +22,8 @@ export function useOps() {
     phoneRead: <T,>(what: string, p: Record<string, string | number | undefined> = {}) => run<T>('ops.phoneRead', { what, ...p }),
     phoneDo: <T = { ok: boolean }>(action: string, p: Record<string, unknown> = {}) => run<T>('ops.phoneDo', { action, ...p }),
     liveMap: <T,>(p: Record<string, string> = {}) => run<T>('ops.liveMap', p),
+    livePeople: <T,>() => run<T>('ops.livePeople', {}),
+    recording: (url: string) => run<{ url: string }>('ops.recording', { url }),
     agent: <T = { ok: boolean; message?: string; number?: string }>(p: Record<string, unknown>) => run<T>('ops.agent', p).catch((e: Error) => ({ ok: false, message: e.message }) as T)
   };
 }

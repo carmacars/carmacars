@@ -7,5 +7,5 @@ import { useCopy } from './_ui';
 export const CopyValue: ClientComp<{ value: string; label: string }> = ({ p }) => {
   const [done, copy] = useCopy(1400);
   if (!p.value) return null;
-  return <Button label={done ? 'Copied' : 'Copy'} variant="outline" hint={`Copy ${p.label}`} onPress={() => copy(p.value)} />;
+  return <Button label={done ? 'Copied' : 'Copy'} variant="outline" hint={`Copy ${p.label}`} onPress={() => void copy(p.value)} />;
 };

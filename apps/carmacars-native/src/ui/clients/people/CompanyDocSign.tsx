@@ -1,14 +1,14 @@
 // Mirrors features/admin/company-documents/CompanyDocSign.tsx: the fill-ins, send again, signing and the signers' own fill-ins.
-// Signing needs the signing session of features/signing/PackageSignForm (identity, reading, consents), which has no native
-// counterpart yet: the sign step sends the drawn signature and the server refuses it without that session.
+// Signing is the platform's signing steps (PackageSignForm.tsx with EsignFlow.tsx, the website's session and actions), then
+// companyDocumentSign with exactly the fields the website sends.
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { Button, Check, Field, Notice, Row, Small, H3 } from '@/ui/kit';
-import { SignaturePad } from '@/ui/inputs';
 import { color, radius, space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { MsgLine, failText, useBusy, usePeopleFn, type Msg } from './bits';
 import { fieldLabel, itemOwner } from './rules';
+import { PackageSign, type PackageInput, type PackageResult } from './PackageSignForm';
 
 export const CompanyDocFields: ClientComp<{ document: string; version: string; keys: string[]; values: Record<string, string>; sent: boolean }> = ({ p, ctx }) => {
   const fn = usePeopleFn();
@@ -56,9 +56,6 @@ export const CompanyDocSign: ClientComp<{ document: string; version: string; req
   const [code, setCode] = useState('');
   const [confirmed, setConfirmed] = useState<string | null>(null);
   const [cmsg, setCmsg] = useState<Msg>(null);
-  const [drawn, setDrawn] = useState<string | null>(null);
-  const [opened] = useState(Date.now());
-  const [sign, setSign] = useState<Msg>(null);
   const mailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
   const emailOk = !p.cosign || (confirmed !== null && confirmed === email.trim().toLowerCase());
   const sendCode = () => void run(async () => {
@@ -75,13 +72,7 @@ export const CompanyDocSign: ClientComp<{ document: string; version: string; req
     if (!r.data.verified) { setCmsg({ ok: false, text: `That code does not match.${r.data.triesLeft !== undefined ? ` ${r.data.triesLeft} tries left.` : ''}` }); return; }
     setConfirmed(codeFor); setCmsg({ ok: true, text: 'Email confirmed.' });
   });
-  const doSign = () => void run(async () => {
-    setSign(null);
-    const r = await fn<{ signed: number; message?: string }>('companyDocumentSign', { document: p.document, version: p.version, request: p.request, sha: p.sha, acknowledged: ack, personalEmail: p.cosign ? email : undefined,
-      input: { method: 'drawn', typedName: p.signerName, drawn: drawn ?? undefined, statements: [], secondsToSign: Math.round((Date.now() - opened) / 1000) } });
-    if (!r.ok) { setSign({ ok: false, text: r.message }); return; }
-    setSign({ ok: true, text: r.data.message ?? 'Signed.' }); ctx.reload();
-  });
+  const sign = (input: PackageInput) => fn<{ signed: number; message?: string; next?: string }>('companyDocumentSign', { document: p.document, version: p.version, request: p.request, sha: p.sha, acknowledged: ack, personalEmail: p.cosign ? email : undefined, input }) as Promise<PackageResult>;
   return (
     <View>
       <ScrollView testID="cdoc-read" accessibilityLabel={`${p.title}: read to the end`} nestedScrollEnabled scrollEventThrottle={64}
@@ -103,13 +94,10 @@ export const CompanyDocSign: ClientComp<{ document: string; version: string; req
             </View>) : null}
           <MsgLine m={cmsg} testID="cdoc-code-msg" />
         </View>) : null}
-      {ack && emailOk ? (
-        <View testID="cdoc-sign-form">
-          <Small style={{ marginBottom: space.sm }}>By pressing Sign you sign this document electronically, with the same effect as signing on paper. We record the time, your IP address and device, and the document's SHA-256 with your signature.</Small>
-          <SignaturePad label="Your signature" onSigned={setDrawn} />
-          <Button label={busy ? 'Signing' : `Sign as ${p.role}`} onPress={doSign} busy={busy} disabled={!drawn} hint={!drawn ? 'Draw your signature first' : undefined} testID="package-sign" />
-          <MsgLine m={sign} />
-        </View>) : null}
+      {ack && emailOk ? <PackageSign docs={[{ key: p.request, title: p.title }]} signerName={p.signerName} button={`Sign as ${p.role}`} testId="cdoc-sign-form"
+        consent="By pressing Sign you sign this document electronically, with the same effect as signing on paper. We record the time, your IP address and device, and the document's SHA-256 with your signature."
+        esign={{ kind: 'documents', role: 'staff', docs: [{ kind: 'request', ref: p.request, sha: p.sha, title: p.title }] }}
+        sign={sign} onDone={(next) => (next ? ctx.open(next) : ctx.reload())} /> : null}
     </View>
   );
 };

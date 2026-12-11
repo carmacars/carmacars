@@ -5,7 +5,8 @@ import { color, space, type } from '@/theme';
 import { Appear, Badge, Button, Card, Check, Field, H2, H3, P, Pair, Small } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import type { ClientComp } from '../types';
-import { Disclosure, Pick, Status, Why, useCall, type Say } from './_ui';
+import { Disclosure, Pick, Status, Why, useCall, useFileView, type Say } from './_ui';
+import { SourceSheet, SourceView, type Mark } from './SourceView';
 import { KINDS, money, type Box } from './web';
 
 export type RLine = {
@@ -40,6 +41,9 @@ const draftOf = (l: RLine): Draft => ({ kind: l.kind ?? '', authority: l.authori
 export const TollReview: ClientComp<{ read: Read; base: '/admin' | '/staff' }> = ({ p, ctx }) => {
   const { read, base } = p;
   const { busy: pending, fn } = useCall();
+  const view = useFileView();
+  const [focus, setFocus] = useState<string | null>(read.lines[0]?.id ?? null);
+  const [sheet, setSheet] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<Say>(null);
@@ -56,6 +60,8 @@ export const TollReview: ClientComp<{ read: Read; base: '/admin' | '/staff' }> =
   const goes = read.lines.filter((l) => l.status === 'checked' || (l.status === 'pending' && !l.problems.length));
   const stays = read.lines.filter((l) => l.status === 'pending' && l.problems.length);
   const sum = read.lines.filter((l) => l.status !== 'excluded').reduce((n, l) => n + (l.amount_cents ?? 0), 0);
+  const focused = read.lines.find((l) => l.id === focus) ?? null;
+  const mark: Mark = focused ? (focused.box ? { ...focused.box, line: focused.line_no } : { page: focused.page ?? 1, y: 0, h: 0, line: focused.line_no }) : null;
   const editable = (l: RLine) => read.status !== 'discarded' && ['pending', 'checked', 'exception'].includes(l.status);
 
   const values = (l: RLine) => {
@@ -81,16 +87,19 @@ export const TollReview: ClientComp<{ read: Read; base: '/admin' | '/staff' }> =
   const put = (l: RLine, patch: Partial<Draft>) => setDrafts((x) => ({ ...x, [l.id]: { ...(x[l.id] ?? draftOf(l)), ...patch } }));
   const F = (l: RLine, k: keyof Draft, label: string, kb?: 'decimal-pad') => {
     const d = drafts[l.id] ?? draftOf(l);
-    return <Field label={label} value={String(d[k])} editable={editable(l) && !pending} keyboardType={kb} autoCapitalize={k === 'plate' ? 'characters' : undefined} testID={`line-${l.line_no}-${k}`} onChangeText={(v) => put(l, { [k]: v })} />;
+    return <Field label={label} value={String(d[k])} editable={editable(l) && !pending} keyboardType={kb} autoCapitalize={k === 'plate' ? 'characters' : undefined} testID={`line-${l.line_no}-${k}`} onFocus={() => setFocus(l.id)} onChangeText={(v) => put(l, { [k]: v })} />;
   };
   const tone = read.status === 'in_review' ? 'red' : read.status === 'confirmed' ? 'dark' : 'muted';
 
   return (
     <Appear><View testID="toll-review">
+      {read.document_id ? <SourceView readId={read.id} mime={read.mime_type} name={read.file_name} mark={mark} /> : null}
+      {view.node}
+      {sheet && read.document_id ? <SourceSheet readId={read.id} mime={read.mime_type} name={read.file_name} mark={mark} onClose={() => setSheet(false)} /> : null}
       <Card style={{ marginBottom: space.md }}>
         <H2>{read.read_number}: {read.authority ?? 'Issuer not read'}</H2>
         <Badge label={read.status === 'in_review' ? 'To check' : read.status === 'confirmed' ? 'Confirmed' : 'Discarded'} tone={tone} />
-        {read.document_id ? <Button variant="outline" label={`Open the file${read.file_name ? `: ${read.file_name}` : ''}`} onPress={() => ctx.open(`/api/staff/toll-read/${read.id}/file`)} /> : null}
+        {read.document_id ? <Button variant="outline" label={`Open the file${read.file_name ? `: ${read.file_name}` : ''}`} onPress={() => void view.open(`/api/staff/toll-read/${read.id}/file`)} /> : null}
         <Pair k="Read from" v={`${METHOD[read.method] ?? read.method}${read.model ? ` (${read.model}, ${read.neurons} neurons)` : ''}${read.profile_name ? `, profile "${read.profile_name}"` : ''}`} />
         {read.file_name ? <Pair k="File" v={read.file_name} /> : null}
         {read.statement_number ? <Pair k="Statement" v={`${read.statement_number}${read.account_number ? `, account ${read.account_number}` : ''}`} /> : null}
@@ -130,6 +139,7 @@ export const TollReview: ClientComp<{ read: Read; base: '/admin' | '/staff' }> =
         return (
           <Card key={l.id} testID={`read-line-${l.line_no}`} style={{ marginBottom: space.md }}>
             <H3>Line {l.line_no}</H3>
+            {read.document_id ? <Button variant="ghost" label="Show it on the notice" onPress={() => { setFocus(l.id); setSheet(true); }} /> : null}
             <View style={{ flexDirection: 'row', gap: space.sm, marginVertical: space.xs }}>
               <Badge label={`${l.confidence}% sure`} tone={low ? 'red' : 'muted'} />
               <Badge label={STATUS[l.status]} tone={l.status === 'imported' ? 'dark' : l.status === 'exception' ? 'red' : 'muted'} />

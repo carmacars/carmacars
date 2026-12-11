@@ -11,7 +11,7 @@ export const CopyFeed: ClientComp<{ url: string; label: string }> = ({ p }) => {
   return (
     <Row>
       <Pressable accessibilityRole="link" onPress={() => void Linking.openURL(p.url)} hitSlop={8}><Text style={[type.small, { color: color.red, textDecorationLine: 'underline' }]}>{p.label}</Text></Pressable>
-      <Button label={done ? 'Copied' : 'Copy'} variant="outline" hint={`Copy the ${p.label} feed address`} onPress={() => copy(p.url)} />
+      <Button label={done ? 'Copied' : 'Copy'} variant="outline" hint={`Copy the ${p.label} feed address`} onPress={() => void copy(p.url)} />
     </Row>
   );
 };

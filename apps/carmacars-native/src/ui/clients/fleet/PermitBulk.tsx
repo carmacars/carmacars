@@ -1,12 +1,12 @@
 // Mirrors web/src/features/vehicles/PermitBulk.tsx: ownership documents in bulk (migration 5144).
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { useAct } from '../act';
+import { useAct } from './act';
 import { color, space, type } from '@/theme';
 import { Badge, Button, Card, Field, H2, Row } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { Small, Select } from './parts';
-import { pickPhotos, useFleetUpload } from './upload';
+import { pickPhotoOrPdf, useFleetUpload } from './upload';
 
 type Waiting = { id: string; file_name: string | null; vin: string | null; plate: string | null; note: string | null; suggested_vehicle_id?: string | null; document_id: string | null; created_at: string };
 type Filed = { id: string; file_name: string | null; vin: string | null; plate: string | null; vehicle_name: string | null; matched_by: string | null; note: string | null; document_id: string | null; filed_at: string };
@@ -28,15 +28,16 @@ export const PermitBulk: ClientComp<{ waiting: Waiting[]; filed: Filed[]; cars: 
   const put = (key: string, r: Partial<Row_>) => setRows((x) => x.map((y) => (y.key === key ? { ...y, ...r } : y)));
 
   const run = async () => {
-    const got = await pickPhotos({ many: true });
+    const got = await pickPhotoOrPdf({ many: true });
     if (!got.ok) return;
     setBusy(true);
     const list = got.files.slice(0, 100).map((f, i) => ({ f, key: `${Date.now()}-${i}` }));
     setRows((x) => [...list.map(({ f, key }) => ({ key, name: f.name, state: 'reading' as const, text: 'Reading the VIN and plate' })), ...x]);
     for (const { f, key } of list) {
       let read: Read | null = null;
-      const rd = await send<{ read?: Read }>('permit_read', f);
-      if (rd.ok && rd.data.read) read = rd.data.read;
+      // a PDF is filed as it is: the page is not drawn to a picture here, so it waits for a pick
+      const rd = f.type === 'application/pdf' ? null : await send<{ read?: Read }>('permit_read', f);
+      if (rd?.ok && rd.data.read) read = rd.data.read;
       put(key, { state: 'filing', text: read?.vin || read?.plate ? `Read ${[read.vin && `VIN ${read.vin}`, read.plate && `plate ${read.plate}`].filter(Boolean).join(', ')}: filing` : 'Nothing read: filing it for a pick' });
       const r = await send<{ status: string; vehicle_name?: string; matched_by?: string | null; note?: string | null; suggested_vehicle_id?: string | null }>('permit_file', f, {
         ...(read?.vin ? { vin: read.vin } : {}), ...(read?.plate ? { plate: read.plate } : {}),

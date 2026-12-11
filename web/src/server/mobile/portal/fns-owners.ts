@@ -11,6 +11,12 @@ import { savePartnerPayout } from '@/server/actions/supply';
 import { staffDo } from '@/server/actions/staff-tools';
 import { vinClassHint, vinFacts } from '@/server/actions/vin';
 import { instantOfTorontoInput } from '@/lib/dates';
+import { POST as chequePhoto } from '@/app/api/staff/partner-invoice/route';
+import { POST as permitRead } from '@/app/api/permit/read/route';
+import { GET as addressSuggest } from '@/app/api/address/route';
+import { GET as addressPlace } from '@/app/api/address/place/route';
+import { vinModels } from '@/server/actions/vin';
+import { dataUrl, formOf } from './upload';
 
 // REQ-842 slice 5 (owners): named portal buttons of this area (see ./fns.ts). One line each: the app's name, the website's action.
 // A form action takes FormData: the app sends p.fields (text) and p.files ({ name, type, b64 }) and the web's own action reads them.
@@ -19,6 +25,13 @@ const form = (p: Record<string, unknown>) => {
   for (const [k, v] of Object.entries((p.fields ?? {}) as Record<string, string>)) fd.set(k, v);
   for (const [k, f] of Object.entries((p.files ?? {}) as Record<string, { name: string; type: string; b64: string } | null>)) if (f) fd.set(k, new File([Buffer.from(f.b64, 'base64')], f.name, { type: f.type }));
   return fd;
+};
+// The website's own route handlers, called with the request the browser would send (the same as fns-fleet.ts).
+const HOST = 'https://app.carmacars.invalid';
+const route = async (h: (r: Request) => Promise<Response>, path: string, init: RequestInit = {}) => {
+  const res = await h(new Request(`${HOST}${path}`, init));
+  const j = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  return res.ok && j.ok !== false ? { ok: true as const, data: j } : { ok: false as const, code: 'refused', message: String(j.message ?? j.error ?? 'That did not finish. Try again.') };
 };
 const paths = (p: Record<string, unknown>) => (p.paths ?? []) as string[];
 
@@ -56,5 +69,10 @@ export const FNS: Record<string, PortalFn> = {
   'owners.partnerInvoice': (p) => staffDo(p.action as string, p.p as Record<string, unknown>, paths(p)),
   'owners.savePartnerPayout': (p) => savePartnerPayout(form(p)),
   'owners.vinFacts': (p) => vinFacts(p.vin as string),
+  'owners.chequePhoto': (p) => route(chequePhoto, '/api/staff/partner-invoice', { method: 'POST', body: formOf(p) }),
+  'owners.permitRead': (p) => route(permitRead, '/api/permit/read', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ image: dataUrl(p.file) }) }),
+  'owners.addressSuggest': (p) => route(addressSuggest, `/api/address?q=${encodeURIComponent(String(p.q ?? ''))}&s=${encodeURIComponent(String(p.s ?? ''))}${p.w ? '&w=1' : ''}`),
+  'owners.addressPlace': (p) => route(addressPlace, `/api/address/place?id=${encodeURIComponent(String(p.id ?? ''))}&s=${encodeURIComponent(String(p.s ?? ''))}`),
+  'owners.vinModels': (p) => vinModels(p.make as string, p.year as number),
   'owners.vinClassHint': (p) => vinClassHint(p.q as never)
 };

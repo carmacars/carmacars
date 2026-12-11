@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button, Chip, Field, Notice, Small, Wrap } from '@/ui/kit';
 import { color, space, type } from '@/theme';
+import { Select } from '../fleet/parts';
+import { MAKES, yearChoices } from './_web';
 import { Pick, useAct } from './lib';
 
 interface Decode { ok?: boolean; year?: string | number | null; make?: string | null; model?: string | null; trim?: string | null; trim_candidates?: string[] | null; body?: string; body_class?: string; fuel?: string | null; seats?: string; doors?: string; drivetrain?: string; transmission?: string; engine?: string }
@@ -102,6 +104,46 @@ export function ColourSwatches({ value, onChange, hint, legend = 'Colour', prefi
   );
 }
 
+/** Year, make and model from lists (the fallback when the VIN is not decoded, or a car added by its plate): the website's YearMakeModel. */
+function YearMakeModel({ value, onChange, prefix }: { value: Edits; onChange: (e: Edits) => void; prefix: string }) {
+  const act = useAct<string[]>();
+  // the models of that make and year (null while they load); a make or model not on the lists is typed
+  const [loaded, setLoaded] = useState<{ key: string; list: string[] } | null>(null);
+  const [otherMake, setOtherMake] = useState(!!value.make && !MAKES.includes(value.make));
+  const [otherModel, setOtherModel] = useState(false);
+  const year = Number(value.year);
+  const key = value.make && year && !otherMake ? `${value.make}|${year}` : '';
+  const models: string[] | null = !key ? [] : loaded?.key === key ? loaded.list : null;
+  useEffect(() => {
+    if (!key) return;
+    let live = true;
+    const [make] = key.split('|');
+    void act.fn('vinModels', { make, year }, (r) => {
+      if (!live) return;
+      const list = r.ok && Array.isArray(r.data) ? r.data : [];
+      setLoaded({ key, list });
+      setOtherModel(list.length === 0 || (!!value.model && !list.includes(value.model)));
+    }).catch(() => { if (live) { setLoaded({ key, list: [] }); setOtherModel(true); } });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  const typedModel = otherMake || (models !== null && (otherModel || (!models.length && !!value.make && !!year)));
+  return (
+    <View testID={`${prefix}-ymm`}>
+      <Select label="Year" value={value.year ?? ''} onChange={(y) => onChange({ ...value, year: y })} options={yearChoices().map((y) => [String(y), String(y)] as [string, string])} testID={`${prefix}-year`} />
+      {otherMake
+        ? <Field label="Make" value={value.make ?? ''} onChangeText={(t) => onChange({ ...value, make: t })} testID={`${prefix}-make`} />
+        : <Select label="Make" value={value.make ?? ''} testID={`${prefix}-make`} onChange={(m) => { if (m === '__other') { setOtherMake(true); onChange({ ...value, make: '', model: '' }); } else onChange({ ...value, make: m, model: '' }); }}
+          options={[...MAKES.map((m) => [m, m] as [string, string]), ['__other', 'Another make']]} />}
+      {typedModel
+        ? <Field label="Model" value={value.model ?? ''} onChangeText={(t) => onChange({ ...value, model: t })} testID={`${prefix}-model`} />
+        : <Select label="Model" value={value.model ?? ''} testID={`${prefix}-model`} placeholder={models === null ? 'Loading the models' : value.make && year ? 'Choose' : 'Year and make first'}
+          onChange={(m) => { if (m === '__other') { setOtherModel(true); onChange({ ...value, model: '' }); } else onChange({ ...value, model: m }); }}
+          options={models?.length ? [...models.map((m) => [m, m] as [string, string]), ['__other', 'Another model']] : []} />}
+    </View>
+  );
+}
+
 export function VinEntry({ value, onChange, prefix = 'vin', allowNone = false, err, onOpenCar }: { value: VinValue; onChange: (v: VinValue) => void; prefix?: string; allowNone?: boolean; err?: string | null; onOpenCar?: (id: string) => void }) {
   const act = useAct<unknown>();
   const [busy, setBusy] = useState(false);
@@ -175,9 +217,7 @@ export function VinEntry({ value, onChange, prefix = 'vin', allowNone = false, e
       </View> : null}
       {notDecoded || value.mode === 'plate' || value.mode === 'none' ? <View testID={`${prefix}-fallback`} style={{ gap: space.xs }}>
         {notDecoded ? <Small>The VIN could not be read by the decoder. Choose the year, make and model; it is saved all the same and the rest fills in when the VIN is decoded later.</Small> : null}
-        <Field label="Year" keyboardType="number-pad" value={value.edits.year ?? ''} onChangeText={(t) => set({ edits: { ...value.edits, year: t } })} testID={`${prefix}-year`} />
-        <Field label="Make" value={value.edits.make ?? ''} onChangeText={(t) => set({ edits: { ...value.edits, make: t } })} testID={`${prefix}-make`} />
-        <Field label="Model" value={value.edits.model ?? ''} onChangeText={(t) => set({ edits: { ...value.edits, model: t } })} testID={`${prefix}-model`} />
+        <YearMakeModel value={value.edits} onChange={(e) => set({ edits: e })} prefix={prefix} />
       </View> : null}
       {c.make || value.mode !== 'vin' || notDecoded ? <View>
         <Pick label="Class" value={value.class} onChange={(t) => set({ class: t, classSource: 'person', classWhy: null })} options={CLASS_LABEL} testID={`${prefix}-class`} />

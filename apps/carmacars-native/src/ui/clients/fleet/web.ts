@@ -1,6 +1,6 @@
 // The pure helper files of the website that the fleet counterparts read (one copy of each rule). They import nothing from
 // packages. The bundler needs these folders of web/src/features watched (see the report): offers, sales, partner,
-// checkins, onboarding, old-photos, uploads, field-portal (and web/src/lib/clock.ts).
+// checkins, onboarding, old-photos, uploads, field-portal, vin, turo (and web/src/lib/clock.ts).
 export { PICKUP_PASSED, pickupPassed } from '../../../../../../web/src/features/offers/pickup-passed.ts';
 export { lineHelp } from '../../../../../../web/src/features/offers/help.ts';
 export { COVERAGE, DEPOSIT_PAY, PLACES, RENTAL_LINE, RENTAL_PAY, daysBetween, droppedByPrice, firstName, hasMobile, lineKey, liveFees, missing, missingFields, offerChannels, offerChoices, offerPayload, periodShares, typedRental,
@@ -15,3 +15,6 @@ export { captureInstant, captureTime } from '../../../../../../web/src/features/
 export type { Viewer } from '../../../../../../web/src/features/onboarding/steps.ts';
 export { addressWords, licenceWords, profileFlags, type ProfileDriver, type RenterProfile } from '../../../../../../web/src/features/booking/profile-words.ts';
 export { ownerChoiceInitial, ownerChoicePayload, VISIBILITY, type OwnerDefaults, type OwnerChoiceValue } from '../../../../../../web/src/features/supply/owner-choice.ts';
+export { readMessage, type VinRead } from '../../../../../../web/src/features/vin/vin-read.ts';
+export { torontoToUtc } from '../../../../../../web/src/features/turo/email.ts';
+export { TAX_MODE_KEY } from '../../../../../../web/src/features/sales/taxIncluded.ts';

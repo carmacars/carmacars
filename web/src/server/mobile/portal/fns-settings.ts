@@ -6,7 +6,7 @@ import { uploadLogo } from '@/server/actions/admin-portal';
 import { markAlertsRead, saveAlertPrefs, saveAlertRule, snoozeAlert } from '@/server/actions/alerts';
 import { createApiKey, revokeApiKey } from '@/server/actions/api-access';
 import { requestAccountDeletion, withdrawAccountDeletion } from '@/server/actions/account-deletion';
-import { saveMyNotifyPref, saveNotifyPrefFor } from '@/server/actions/notify-prefs';
+import { saveMyNotifyPref, saveNotifyPrefFor, savePartnerNotifyPref } from '@/server/actions/notify-prefs';
 import { changeAccountEmail, requestPhoneCode, saveAccountEmail, saveContactPhone, setSignInMethod, verifyPhoneCode } from '@/server/actions/phone-auth';
 import { placesAct, seoAct } from '@/server/actions/seo';
 import { leadAct } from '@/server/actions/sales-leads';
@@ -54,6 +54,7 @@ export const FNS: Record<string, PortalFn> = {
   'settings.withdrawAccountDeletion': () => withdrawAccountDeletion(),
   'settings.staffRead': (p) => staffRead(p.what as never, p.p as Record<string, unknown>),
   'settings.saveNotifyPref': (p) => (p.user ? saveNotifyPrefFor(p.user as string, p.portal as never, p.change as never) : saveMyNotifyPref(p.portal as never, p.change as never)),
+  'settings.savePartnerNotifyPref': (p) => savePartnerNotifyPref(p.id as string, p.key as string, p.change as never),
   'settings.staffLine': async (p) => {
     const b = p.body as { action: string; user_id: string; confirm?: string; currency?: string };
     const me = await who();
