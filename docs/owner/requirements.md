@@ -7605,7 +7605,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: one pill at the top of the screen, never a stack; a new message morphs it. No library: the spring is CSS linear() built in code. Almash: the same component goes in the kit (open, see Open).
 - Done when: a saved action, an Admin Undo, a failed action with Retry, a new request alert and an app alert all show in the one pill on the site, Admin, staff and the app at 375 and 1440, and nothing runs off the screen. Open: Almash kit port (separate repo, almashdev), renter and owner portals use toast() already so they are covered.
 
-### REQ-848 Grow indexed pages on Google and Brave (Dec 11 2026)
+### REQ-851 Grow indexed pages on Google and Brave (Dec 11 2026)
 - Status: in progress
 - Asked: Dec 10 2026 02:08 UTC "Indexed pages have gone down not up wtf"; 06:01 UTC "Make sure we're indexing on Brave as well as Google."; 09:21 UTC "chatgpt came up with this to fix the indexing issue, lmk what u think and try to use it to come up with an even better plan but lmk what it is" (a PDF report).
 - Owner: Abbas
