@@ -398,6 +398,8 @@ select test.eq('policy: the expiry check warns per policy once (To do, email)',
 insert into partners (owner_id, business_name, status) values (test.id('owner:pa5_partner'), 'Zzpp Pa5 Partner', 'active');
 update vehicles set supply_type = 'partner', partner_id = (select id from partners where business_name = 'Zzpp Pa5 Partner') where id = test.id('vehicle:PA5V');
 select test.ok('sign: the partner sees the booking''s agreement', jsonb_array_length(public.server_partner_desk(test.id('pa5_partner')) -> 'agreements') >= 1);
+-- the signing session's steps are 99_r50h2's own above; here the signature itself (esign_strict off for these lines)
+update program_settings set esign_strict = false where id is not null;
 insert into test.zzpp select 'bpa', x ->> 'id' from jsonb_array_elements(public.server_partner_desk(test.id('pa5_partner')) -> 'agreements') x where (x ->> 'can_sign')::boolean limit 1;
 select test.throws('sign: a typed name alone is not a signature', format('select public.server_partner_portal(%L, %L, %L)', test.id('pa5_partner'), 'sign',
   jsonb_build_object('id', test.zzpp_v('bpa'), 'document_sha256', (select coalesce(signed_sha256, document_sha256) from booking_partner_agreements where id = test.zzpp_v('bpa')::uuid), 'signer_name', 'Pat Partner', 'consent_text', 'I sign.')), '%Draw%');
@@ -414,6 +416,7 @@ select test.eq('sign: the partner signs with a drawn signature, recorded with th
   (select format('%s %s %s', r.signer_role, r.method, r.document_sha256 = (select coalesce(signed_sha256, document_sha256) from booking_partner_agreements where id = test.zzpp_v('bpa')::uuid))
      from signature_records r where r.id = test.zzpp_v('sig')::uuid), 'partner drawn t');
 select test.throws('sign: only once', format('select public.server_partner_portal(%L, %L, %L)', test.id('pa5_partner'), 'sign', jsonb_build_object('id', test.zzpp_v('bpa'))), '%already signed%');
+update program_settings s set esign_strict = p.x from pa5_ps p where s.id = p.id;
 
 -- 6. partner cars stay out of the company's and investors' numbers; the new functions are the server's alone
 select test.ok('numbers: the finance model and the town hall count no partner car',

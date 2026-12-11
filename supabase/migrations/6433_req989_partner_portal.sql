@@ -1075,6 +1075,7 @@ declare
   v_rec uuid;
   v_drawn text := nullif(btrim(coalesce(p ->> 'drawn_signature', '')), '');
   v_name text := nullif(btrim(coalesce(p ->> 'signer_name', '')), '');
+  s esign_sessions;
 begin
   select a2.* into a from booking_partner_agreements a2 join bookings b on b.id = a2.booking_id join vehicles v on v.id = b.vehicle_id
    where a2.id = nullif(p ->> 'id', '')::uuid and v.partner_id = pr.id for update of a2;
@@ -1086,8 +1087,15 @@ begin
   if lower(coalesce(p ->> 'document_sha256', '')) <> v_sha then raise exception 'The document changed after it was opened: reload and sign the current version' using errcode = '23514'; end if;
   -- REQ-334 rule: every e-sign flow makes the signer draw their signature (the signing session stores it: its storage path)
   if v_drawn is null or v_drawn !~ '^[A-Za-z0-9_./-]+$' or char_length(v_drawn) not between 5 and 300 then raise exception 'Draw your signature' using errcode = '22023'; end if;
-  if v_name is null or char_length(v_name) < 2 then raise exception 'Enter your full name' using errcode = '22023'; end if;
   if nullif(btrim(coalesce(p ->> 'consent_text', '')), '') is null then raise exception 'The statement you agree to is recorded with the signature' using errcode = '22023'; end if;
+  -- the signing session (code, reading, consents, the drawn signature) covers this agreement and this fingerprint, as every portal signature
+  s := app.esign_ready_doc('documents', p_by, 'partner_booking', a.id::text, v_sha);
+  if coalesce((app.settings()).esign_strict, true) then
+    if s.id is null then raise exception '%', app.esign_documents_incomplete_message() using errcode = '23514'; end if;
+    perform app.esign_signature_matches(s, v_drawn, null);
+  end if;
+  if s.id is not null then v_name := coalesce(s.full_name, s.signer_name, v_name); end if;
+  if v_name is null or char_length(v_name) < 2 then raise exception 'Enter your full name' using errcode = '22023'; end if;
   insert into signature_requests (document_id, provider, status, sent_at, completed_at, created_by) values (v_doc, 'builtin', 'completed', now(), now(), p_by) returning id into v_req;
   insert into signature_records (signature_request_id, signer_role, signer_user_id, signer_name, signer_title, signer_email, status, signed_at, method,
                                  ip_address, user_agent, provider_signature, typed_name, consent_text, document_sha256)
@@ -1095,6 +1103,7 @@ begin
           nullif(p ->> 'ip', '')::inet, left(nullif(p ->> 'user_agent', ''), 500), v_drawn, v_name, p ->> 'consent_text', v_sha)
   returning id into v_rec;
   update booking_partner_agreements set partner_signed_at = now(), partner_signer_name = v_name, partner_record_id = v_rec where id = a.id;
+  if s.id is not null then perform app.esign_mark(s.id, array['partner_booking:' || a.id::text], v_rec, nullif(p ->> 'ip', '')::inet, p ->> 'user_agent'); end if;
   insert into audit_log (actor_user_id, action, entity_table, entity_id, after)
   values (p_by, 'partner_booking_sign', 'booking_partner_agreements', a.id::text, jsonb_build_object('signature_record_id', v_rec, 'document_sha256', v_sha));
   return jsonb_build_object('id', a.id, 'partner_signed_at', now(), 'signature_record_id', v_rec);
