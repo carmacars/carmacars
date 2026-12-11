@@ -7920,6 +7920,16 @@
   "test": "none (layout and motion get no test: REQ-789; typecheck and design-rules lint pass)"
  },
  {
+  "id": "REQ-972",
+  "title": "Insurance replacements stay out of owner bookings and need a warning before an owner is told (Mahad doc 2 edits 10 and 23, Dec 11 2026)",
+  "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+  "status": "done",
+  "asked": "Dec 7 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edits 10 and 23)",
+  "done_when": "an owner with an insurance replacement on their car sees no row for it in Bookings or Past bookings, sees a neutral Unavailable block on the calendar, and Admin is asked to confirm before showing it to the owner.",
+  "reason": "",
+  "test": "web/src/features/owner/bookings.test.ts"
+ },
+ {
   "id": "REQ-859",
   "title": "Mahad edit 13: notes, call back and cheque tracking on each insurance replacement",
   "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
