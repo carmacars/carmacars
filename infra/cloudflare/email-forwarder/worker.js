@@ -21,8 +21,14 @@ async function hmacHex(secret, data) {
   return Array.from(mac, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+// REQ-917 follow-up (Dec 11): system senders (Google Workspace alerts, Interac notices, no-reply and bounce addresses) are
+// accepted and dropped here, so they never become leads or alerts. Real people and every other sender pass through.
+const SYSTEM_SENDER = /(^|[<\s@.])(google\.com|googlemail\.com|interac\.ca|workspace-noreply|no-?reply|do-?not-?reply|mailer-daemon|postmaster|bounces?|notifications?)(@|>|\s|$)|@([a-z0-9-]+\.)*(google\.com|interac\.ca)>?$/i;
+const isSystemSender = (from) => SYSTEM_SENDER.test(String(from || '').trim());
+
 export default {
   async email(message, env) {
+    if (isSystemSender(message.from) || isSystemSender(message.headers?.get?.('from'))) return;
     // not set up yet: a temporary failure (the sender retries), never a bounce
     if (!env.INBOUND_EMAIL_SECRET || !env.INBOUND_URL) throw new Error('inbound email: the forwarder has no secret or address yet');
     if (message.rawSize > MAX_EMAIL_BYTES) { message.setReject('Message too large'); return; }
