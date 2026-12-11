@@ -7615,7 +7615,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: at 375 and 1440 the bar is compact, OK is the larger button, opt-out is visible, and it closes or shrinks as described, on CarmaCars and every Almash brand.
 
 ### REQ-850 Payment links from the API are the website pay page (Dec 9 2026)
-- Status: built
+- Status: in progress
 - Proof: web/src/app/api/mcp/route.ts (airwallex_link makes a payreq and returns /pay/<token>), supabase/migrations/6292_req850_pay_link_preview.sql, web/src/lib/email-ses.ts (calendar invite also in the body)
 - Asked: Dec 9 2026 23:33 UTC
 - Owner: "When we ask for payment links via the CarmaCars api, it should send a link for the website payment link not the airwallex link. Set that up properly"
