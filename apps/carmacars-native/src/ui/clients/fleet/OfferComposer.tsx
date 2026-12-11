@@ -3,7 +3,7 @@
 // (app/sales/offer.tsx) keeps its simple path; this is the Admin and staff composer of the website.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import { useAct } from '../act';
+import { useAct } from './act';
 import { getFlag, setFlag } from '@/native';
 import { addDays, torontoDay, when } from '@/logic/format';
 import { color, space, type } from '@/theme';
@@ -11,11 +11,12 @@ import { Appear, Badge, Button, Card, Check, Chip, Field, H2, H3, Notice, Pair, 
 import { WhenField } from '@/ui/inputs';
 import type { ClientComp } from '../types';
 import { Small, Disclose, Info, Select, usd } from './parts';
+import { AddressLookup } from './AddressLookup';
 import {
   COVERAGE, DEPOSIT_PAY, PICKUP_PASSED, PLACES, RENTAL_LINE, RENTAL_PAY, SUPPLY_FILTERS, TAX_MODE_OPTIONS, addressWords, beforeTax, convertTyped, daysBetween, droppedByPrice, filterBySupply, firstName, hasMobile, hstOf, licenceWords,
   lineHelp, lineKey, linesBeforeTax, liveFees, missing as missingOf, missingFields, offerChannels, offerChoices, offerPayload, ownerChoiceInitial, ownerChoicePayload, partnerSteps, periodShares, pickupPassed, profileFlags,
   shownAmount, solveRental, supplyFilter, totalDifference, typedRental, VISIBILITY,
-  type MissingField, type OfferForm, type OwnerChoiceValue, type OwnerDefaults, type PartnerCheck, type PlaceKind, type RenterProfile, type Role, type TaxMode
+  TAX_MODE_KEY, type MissingField, type OfferForm, type OwnerChoiceValue, type OwnerDefaults, type PartnerCheck, type PlaceKind, type RenterProfile, type Role, type TaxMode
 } from './web';
 
 type Car = { id: string; name: string; plate: string | null; car_code: string | null; price_on_request?: boolean; price_note?: string | null; daily_rate_cents: number | null; weekly_rate_cents: number | null; deposit_cents: number | null; free: boolean | null;
@@ -163,9 +164,12 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
   const [addonOptions, setAddonOptions] = useState<AddonOption[]>([]);
   const [priced, setPriced] = useState<{ booking: Priced; available: boolean; blocker?: string | null } | null>(null);
   const [pricedKey, setPricedKey] = useState('');
-  const [taxMode, setTaxModeState] = useState<TaxMode>(draft?.data.tax_mode ?? 'before');
-  const setTaxMode = (m: TaxMode) => { setTaxModeState(m); void setFlag('amounts-typed', m); };
-  useEffect(() => { if (!draft?.data.tax_mode) void getFlag('amounts-typed').then((v) => { if (v === 'after') setTaxModeState('after'); }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // the device's choice of how amounts are typed, kept under the website's key (cc-amounts-typed: 'after' or 'before')
+  const draftMode = draft ? (draft.data.tax_mode ?? (draft.data.f?.price_tax === 'included' ? 'after' : 'before')) : null;
+  const [taxMode, setTaxModeState] = useState<TaxMode>(draftMode ?? 'before');
+  const setTaxMode = (m: TaxMode) => { setTaxModeState(m); void setFlag(TAX_MODE_KEY, m); };
+  // the boxes of a draft are in the draft's mode: the device's saved mode never reinterprets them
+  useEffect(() => { if (draftMode) void setFlag(TAX_MODE_KEY, draftMode); else void getFlag(TAX_MODE_KEY).then((v) => setTaxModeState(v === 'after' ? 'after' : 'before')); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [waive, setWaive] = useState(false);
   const [waiveReason, setWaiveReason] = useState('');
   const [totalTyped, setTotalTyped] = useState(draft?.data.total ?? '');
@@ -383,7 +387,12 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
     <View testID={`oc-leg-${leg}`}>
       {sel(`${leg}_kind`, leg === 'pickup' ? 'They pick up the car' : 'They return the car', PLACES.map(([v]) => [v, leg === 'return' && v === 'delivery' ? 'We collect it from them' : leg === 'pickup' && v === 'delivery' ? 'We deliver it to them' : v === 'our_location' ? 'At our location' : v === 'airport' ? 'At an airport' : 'At the owner\'s location'] as [string, string]),
         (v) => choose({ [`${leg}_kind`]: v as PlaceKind }))}
-      {(f[`${leg}_kind`] as PlaceKind) === 'delivery' ? <>{txt(`${leg}_address`, leg === 'pickup' ? 'Delivery address' : 'Collection address')}{txt(`${leg}_km`, 'Distance (km)', { kb: 'decimal-pad', hint: 'Type the distance to the address. It sets the fee.' })}</> : null}
+      {(f[`${leg}_kind`] as PlaceKind) === 'delivery' ? <><AddressLookup label={leg === 'pickup' ? 'Delivery address' : 'Collection address'} testID={`oc-${leg}_address`} value={{ label: String(f[`${leg}_address`] ?? ''), placeId: '' }}
+        onChange={(x) => {
+          set(`${leg}_address`)(x.label as never);
+          // a suggestion chosen: the distance is measured, and prices the delivery; typed by hand stays as typed
+          if (x.placeId) void act<{ data: { km: number | null } }>('fn', 'fleet.deliveryDistance', { placeId: x.placeId, session: x.session }).then((r) => { if (r.ok && r.data.data.km !== null) set(`${leg}_km`)(String(r.data.data.km) as never); });
+        }} />{txt(`${leg}_km`, 'Distance (km)', { kb: 'decimal-pad', hint: 'Filled when you pick the address from the list. It sets the fee.' })}</> : null}
       {(f[`${leg}_kind`] as PlaceKind) === 'airport' ? txt(`${leg}_address`, 'Airport code', { placeholder: 'YYZ' }) : null}
       {feeNote(leg === 'pickup' ? 'delivery' : 'pickup', leg === 'pickup' ? 'Delivery fee' : 'Collection fee')}
     </View>);

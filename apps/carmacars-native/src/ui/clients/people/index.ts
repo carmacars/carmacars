@@ -18,6 +18,7 @@ import { MeetingsDesk } from './MeetingsDesk';
 import { OfficialForm } from './OfficialForm';
 import { OfficialForms } from './OfficialForms';
 import { GovFormEditor, GovFormVersions } from './GovFormEditor';
+import { PackageSignForm } from './PackageSignForm';
 
 // REQ-842 slice 5 (Admin rest): the native counterparts of the website's client components in this area, by the
 // website's id (module#Export, the id the screen route sends).
@@ -47,5 +48,6 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/official-forms/OfficialForm.tsx#OfficialForm': OfficialForm,
   'features/official-forms/OfficialForms.tsx#OfficialForms': OfficialForms,
   'features/onboarding/GovFormEditor.tsx#GovFormEditor': GovFormEditor,
-  'features/onboarding/GovFormEditor.tsx#GovFormVersions': GovFormVersions
+  'features/onboarding/GovFormEditor.tsx#GovFormVersions': GovFormVersions,
+  'features/signing/PackageSignForm.tsx#PackageSignForm': PackageSignForm
 };

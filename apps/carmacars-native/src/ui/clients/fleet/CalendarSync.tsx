@@ -1,18 +1,20 @@
-// Mirrors web/src/features/calendar/CalendarSync.tsx (Cars > Calendar sync). The Turo parts (TuroSync.tsx) are another module.
+// Mirrors web/src/features/calendar/CalendarSync.tsx (Cars > Calendar sync), with the Turo parts of TuroSync.tsx.
 import { useState } from 'react';
-import { Alert, Share, Text, View } from 'react-native';
-import { useAct } from '../act';
+import { Alert, Text, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { useAct } from './act';
 import { color, space, type } from '@/theme';
 import { Appear, Badge, Button, Card, Field, H2, H3, Notice, Row } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { Small, Disclose, Select, stamp, dayWords } from './parts';
+import { TuroCar, TuroPanel, type TuroCarData, type TuroData } from './TuroSync';
 
 interface Upcoming { summary: string | null; starts_at: string; ends_at: string; all_day: boolean; blocked: boolean }
 interface FeedRow { id: string; platform: 'turo' | 'getaround' | 'google' | 'other'; platform_name: string; name: string; label: string | null; url: string; enabled: boolean; status: 'new' | 'ok' | 'error';
   last_attempt_at: string | null; last_success_at: string | null; last_error: string | null; failures: number; events: number; upcoming: Upcoming[] }
-interface CarRow { id: string; name: string; plate: string | null; is_sample: boolean; turnaround_minutes: number; export: { url: string; last_fetched_at: string | null; fetches: number }; feeds: FeedRow[] }
+interface CarRow extends TuroCarData { id: string; name: string; plate: string | null; is_sample: boolean; turnaround_minutes: number; export: { url: string; last_fetched_at: string | null; fetches: number }; feeds: FeedRow[] }
 interface Conflict { id: string; kind: 'booking' | 'offer'; vehicle: string; platform: string; summary: string | null; starts_at: string; ends_at: string; booking_number: string; booking_status: string; pickup_at: string; return_at: string }
-interface SyncData { enabled: boolean; minutes: number; alert_failures: number; cars: CarRow[]; conflicts: Conflict[] }
+interface SyncData { enabled: boolean; minutes: number; alert_failures: number; turnaround_minutes: number; export_turnaround: boolean; cars: CarRow[]; conflicts: Conflict[]; failing: number; turo: TuroData }
 
 const span = (s: string, e: string, allDay: boolean) => (allDay ? `${dayWords(s)} to ${dayWords(new Date(new Date(e).getTime() - 1).toISOString())}` : `${stamp(s)} to ${stamp(e)}`);
 const hours = (m: number) => (m % 60 === 0 ? `${m / 60} hour${m === 60 ? '' : 's'}` : `${m} minutes`);
@@ -25,7 +27,7 @@ function Copy({ url, label, testID }: { url: string; label: string; testID: stri
     <View style={{ marginBottom: space.sm }}>
       <Small>{label}</Small>
       <Text selectable testID={testID} style={[type.small, { color: color.ink, marginVertical: space.xs }]}>{url}</Text>
-      <Button label={done ? 'Copied' : 'Copy'} variant="outline" onPress={() => { void Share.share({ message: url }).then(() => setDone(true)).catch(() => setDone(false)); }} />
+      <Button label={done ? 'Copied' : 'Copy'} variant="outline" onPress={() => { void Clipboard.setStringAsync(url).then(() => setDone(true)).catch(() => setDone(false)); }} />
     </View>
   );
 }
@@ -89,14 +91,15 @@ function AddFeed({ car, act, onDone }: { car: CarRow; act: ReturnType<typeof use
   );
 }
 
-function CarCard({ car, minutes, act, reload }: { car: CarRow; minutes: number; act: ReturnType<typeof useAct>; reload: () => void }) {
+function CarCard({ car, minutes, turo, bookingBase, act, ctx }: { car: CarRow; minutes: number; turo: TuroData; bookingBase: string; act: ReturnType<typeof useAct>; ctx: { open: (h: string) => void; reload: () => void } }) {
   const [msg, setMsg] = useState<string | null>(null);
-  const done = (m: string) => { setMsg(m); reload(); };
+  const done = (m: string) => { setMsg(m); ctx.reload(); };
   const base = car.export.url;
   return (
     <Appear><Card testID={`cs-car-${car.id}`} style={{ marginBottom: space.md }}>
       <H2>{car.name}</H2>
       <Small>{car.plate ?? 'No plate'}{car.is_sample ? ' · sample car' : ''} · turnaround {hours(car.turnaround_minutes)}</Small>
+      <TuroCar car={car} enabled={turo.enabled} bookingBase={bookingBase} onDone={done} open={ctx.open} />
       <H3 style={{ marginTop: space.md }}>Calendar links (Getaround, Google Calendar, others)</H3>
       {car.feeds.length ? car.feeds.map((f) => <Feed key={f.id} f={f} act={act} onDone={done} />)
         : <Small>No calendar link. For Getaround, Google Calendar or another platform with a calendar (iCal) link: paste it here and its trips block the car every {minutes} minutes.</Small>}
@@ -124,6 +127,7 @@ export const CalendarSync: ClientComp<{ data: SyncData; bookingBase: string }> =
   return (
     <View testID="calendar-sync">
       <Small>{data.enabled ? `Each link is read every ${data.minutes} minutes. A trip from another platform blocks the car with the turnaround before and after it, so it cannot be requested or booked here.` : 'Calendar sync is turned off in Program settings.'}{' '}A link that fails {data.alert_failures} times in a row raises a task and an email.</Small>
+      <TuroPanel turo={data.turo} cars={data.cars.map((c) => ({ id: c.id, name: c.name }))} reload={ctx.reload} path={ctx.path} />
       {clashes.length > 0 ? (
         <Card testID="cs-clashes" style={{ marginVertical: space.md }}>
           <H2>Double bookings ({clashes.length})</H2>
@@ -138,7 +142,7 @@ export const CalendarSync: ClientComp<{ data: SyncData; bookingBase: string }> =
         </Card>
       ) : null}
       <Field label="Find a car" placeholder="Name or plate" value={q} onChangeText={setQ} autoCapitalize="none" />
-      {cars.map((c) => <CarCard key={c.id} car={c} minutes={data.minutes} act={act} reload={ctx.reload} />)}
+      {cars.map((c) => <CarCard key={c.id} car={c} minutes={data.minutes} turo={data.turo} bookingBase={bookingBase} act={act} ctx={ctx} />)}
       {!cars.length ? <Notice>No car matches.</Notice> : null}
     </View>
   );

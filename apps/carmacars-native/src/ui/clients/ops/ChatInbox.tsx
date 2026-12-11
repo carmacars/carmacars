@@ -1,6 +1,7 @@
 // Mirrors web/src/features/live/ChatInbox.tsx (ChatInbox): Live chat for staff, every conversation with the visitor beside it.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import { Appear, Badge, Busy, Button, Card, Check, Chip, Field, H3, Notice, Row, Small, Wrap } from '@/ui/kit';
 import { color, space, type } from '@/theme';
 import type { ClientComp } from '../types';
@@ -11,6 +12,8 @@ import { Bold, Lnk, Tag, useOps, usePoll, sentence } from './_kit';
 // back, close; typing and unread counts; a waiting chat shows its minutes against the first reply target. The list
 // refreshes every 5 seconds and the open chat every 2 to 3. Since 0370: the count is the chats that need a reply, "AI
 // replies paused: <reason>" when the assistant does not answer, and follow-ups (the visitor left with a phone or email).
+// A local notice shows even while the app is in front.
+Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }) });
 export const ChatInbox: ClientComp<{ initial: Inbox; portal: 'admin' | 'va'; openId?: string }> = ({ p, ctx }) => {
   const { liveRead, liveDo } = useOps();
   const [inbox, setInbox] = useState(p.initial);
@@ -22,8 +25,14 @@ export const ChatInbox: ClientComp<{ initial: Inbox; portal: 'admin' | 'va'; ope
     try {
       const n = await liveRead<Inbox>('chat_inbox');
       setInbox(n); setErr('');
-      // a new visitor message waiting for staff: the app's own notice comes by push; here the list and the count change
-      newWaitingMessages(n.open, seen.current);
+      // a new visitor message waiting for staff: the phone's own notice when "Desktop alerts" is on (the website's Notification)
+      for (const c of newWaitingMessages(n.open, seen.current)) {
+        if (!n.prefs.desktop_alerts) continue;
+        void Notifications.getPermissionsAsync().then((g) => {
+          if (!g.granted) return;
+          return Notifications.scheduleNotificationAsync({ identifier: `${c.id}:${c.last_visitor_id ?? 0}`, content: { title: `Live chat ${c.number}: ${c.who}`, body: c.last ?? c.human_reason ?? 'asked for a person' }, trigger: null });
+        }).catch(() => undefined);
+      }
     } catch (e) { setErr(sentence(e, 'Could not refresh')); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -31,6 +40,8 @@ export const ChatInbox: ClientComp<{ initial: Inbox; portal: 'admin' | 'va'; ope
   const list = showClosed ? inbox.closed : inbox.open;
   const paused = aiPausedText(inbox.ai);
   const savePref = async (change: Partial<Inbox['prefs']>) => {
+    // turning alerts on asks the phone's permission, once (the website asks the browser)
+    if (change.desktop_alerts) { const g = await Notifications.getPermissionsAsync().catch(() => null); if (g && !g.granted && g.canAskAgain) await Notifications.requestPermissionsAsync().catch(() => undefined); }
     try { await liveDo('chat_prefs', { ...inbox.prefs, ...change }); } catch { /* the next read shows what is saved */ }
     void refresh();
   };

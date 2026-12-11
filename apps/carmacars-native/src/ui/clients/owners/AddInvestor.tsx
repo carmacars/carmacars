@@ -4,6 +4,9 @@ import { Text } from 'react-native';
 import { Appear, Button, Check, Field, H3, Row, Small } from '@/ui/kit';
 import { color } from '@/theme';
 import type { ClientComp } from '../types';
+import { Info } from '../fleet/parts';
+import { AddressInput } from './AddressInput';
+import { infoText } from './_web';
 import { Pick, Sheet, useAct } from './lib';
 
 // Admin > Investors, Add an investor: the record, and with Invite now (on by default) the invitation in one step.
@@ -43,9 +46,10 @@ export const AddInvestor: ClientComp<{ defaultBps: number }> = ({ p, ctx }) => {
       {f.investor_type === 'corporation' ? <Field label="Person who signs for the corporation" value={f.signatory_name} onChangeText={set('signatory_name')} testID="ai-sign" /> : null}
       <Field label="Email" value={f.email} onChangeText={set('email')} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} testID="ai-email" />
       <Field label="Phone" value={f.phone} onChangeText={set('phone')} keyboardType="phone-pad" testID="ai-phone" />
-      <Field label="Address" value={f.address} onChangeText={set('address')} placeholder="Start typing the street address" testID="ai-address" />
+      <AddressInput label="Address" value={f.address} onChange={set('address')} placeholder="Start typing the street address" testID="ai-address" anywhere />
       <Field label="Amount committed ($, optional)" value={f.committed} onChangeText={set('committed')} keyboardType="decimal-pad" testID="ai-committed" />
       <Field label="Yearly return offered (%)" value={f.roi} onChangeText={set('roi')} keyboardType="decimal-pad" testID="ai-roi" />
+      <Info text={infoText('investor_roi') ?? ''} label="About the yearly return offered" />
       <Check label="Invite now: email them a link to set a password for the investor portal" on={f.invite} onChange={(v) => setF((x) => ({ ...x, invite: v }))} testID="ai-invite" />
       {msg ? <Text accessibilityLiveRegion="polite" testID="ai-msg" style={{ color: msg.ok ? color.body : color.red }}>{msg.text}</Text> : null}
       <Row><Button label={busy ? 'Adding' : f.invite ? 'Add and invite' : 'Add the investor'} busy={busy} onPress={() => void submit()} testID="ai-submit" /><Button variant="ghost" label="Close" onPress={() => setOpen(false)} /></Row>

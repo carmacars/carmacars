@@ -11,6 +11,8 @@ import { POST as oldPhoto } from '@/app/api/old-photos/route';
 import { POST as oldPhotoPlate } from '@/app/api/old-photos/plate/route';
 import { POST as oldPhotoSuggest } from '@/app/api/old-photos/suggest/route';
 import { POST as permitRead } from '@/app/api/permit/read/route';
+import { POST as vinRead } from '@/app/api/vin/read/route';
+import { GET as addressSuggest } from '@/app/api/address/route';
 import { dataUrl, formOf } from './upload';
 import { staffDo } from '@/server/actions/staff-tools';
 
@@ -33,6 +35,7 @@ export const FNS: Record<string, PortalFn> = {
   'fleet.supplyRead': (p) => supplyRead(p.what as never, p.p as never),
   'fleet.draftSave': (p) => draftSave(p.draft as never),
   'fleet.draftClose': (p) => draftClose(p.id as string, p.status as never),
+  'fleet.addressSuggest': async (p) => (await addressSuggest(new Request(`${HOST}/api/address?q=${encodeURIComponent(String(p.q ?? ''))}&s=${encodeURIComponent(String(p.session ?? ''))}`))).json(),
   'fleet.deliveryDistance': (p) => deliveryDistance(p.placeId as string, p.session as string | undefined),
   'fleet.onboardingPhotoRemove': (p) => onboardingPhotoRemove(p.id as string, p.reason as string, p.paths as never),
   'fleet.onboardingPhotoReview': (p) => onboardingPhotoReview(p.id as string, p.decision as never, p.note as string, p.paths as never),
@@ -45,6 +48,7 @@ export const FNS: Record<string, PortalFn> = {
   'fleet.old_photo_suggest': (p) => route(oldPhotoSuggest, '/api/old-photos/suggest', { groups: groups(p.groups) }),
   'fleet.onboarding_photo_add': (p) => onboardingPhotoAdd(formOf(p)),
   'fleet.onboarding_photo_replace': (p) => onboardingPhotoReplace(formOf(p)),
+  'fleet.vin_read': (p) => route(vinRead, '/api/vin/read', { image: dataUrl(p.file) }),
   'fleet.permit_read': (p) => route(permitRead, '/api/permit/read', { image: dataUrl(p.file) }),
   'fleet.permit_file': (p) => filePermit(formOf(p))
 };

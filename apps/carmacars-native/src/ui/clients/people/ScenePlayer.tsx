@@ -1,6 +1,8 @@
-// Mirrors features/academy/ScenePlayer.tsx and Visuals.tsx: a lesson as scenes with captions, timed by reading length.
-// The voice (the browser's speech) needs expo-speech, which the app does not have: captions only.
+// Mirrors features/academy/ScenePlayer.tsx and Visuals.tsx: a lesson as scenes with captions, narrated by the phone's own
+// English voice (expo-speech, the website's speechSynthesis). No English voice, or the voice turned off: captions only, each
+// scene timed by its reading length.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import * as Speech from 'expo-speech';
 import { Linking, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Appear, Badge, Button, Row, Small } from '@/ui/kit';
@@ -9,6 +11,13 @@ import { Choice, siteUrl } from './bits';
 import { guideHref, sceneMs, shotSrc, words, type Lesson, type Scene } from './rules';
 
 const SPEEDS = [0.75, 1, 1.25, 1.5] as const;
+/** academy/model.ts pickVoice: an English voice, Canadian first, then American, then British, else the first one. */
+function pickVoice(voices: Speech.Voice[]): Speech.Voice | null {
+  const en = voices.filter((v) => /^en([-_]|$)/i.test(v.language));
+  if (!en.length) return null;
+  const by = (lang: string) => en.find((v) => v.language.replace('_', '-').toLowerCase() === lang);
+  return by('en-ca') ?? by('en-us') ?? by('en-gb') ?? en[0]!;
+}
 export function ScenePlayer({ lesson, onDone, testId = 'player', admin = false }: { lesson: Lesson; onDone?: () => void; testId?: string; admin?: boolean }) {
   const n = lesson.scenes.length;
   const [idx, setIdx] = useState(0);
@@ -17,11 +26,19 @@ export function ScenePlayer({ lesson, onDone, testId = 'player', admin = false }
   const [done, setDone] = useState(false);
   const [within, setWithin] = useState(0);
   const [speed, setSpeed] = useState<number>(1);
+  const [voiceOn, setVoiceOn] = useState(true);
+  const [voice, setVoice] = useState<Speech.Voice | null>(null);
+  const [voiceKnown, setVoiceKnown] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const tick = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const run = useRef(0);
   const fired = useRef(false);
-  const stop = useCallback(() => { run.current += 1; if (timer.current) clearTimeout(timer.current); if (tick.current) clearInterval(tick.current); }, []);
+  useEffect(() => {
+    let live = true;
+    void Speech.getAvailableVoicesAsync().then((v) => { if (live) { setVoice(pickVoice(v)); setVoiceKnown(true); } }).catch(() => { if (live) setVoiceKnown(true); });
+    return () => { live = false; void Speech.stop(); };
+  }, []);
+  const stop = useCallback(() => { run.current += 1; if (timer.current) clearTimeout(timer.current); if (tick.current) clearInterval(tick.current); void Speech.stop(); }, []);
   useEffect(() => stop, [stop]);
   const finish = useCallback(() => { stop(); setPlaying(false); setDone(true); setWithin(1); if (!fired.current) { fired.current = true; onDone?.(); } }, [stop, onDone]);
   const playRef = useRef<(i: number) => void>(() => undefined);
@@ -34,9 +51,23 @@ export function ScenePlayer({ lesson, onDone, testId = 'player', admin = false }
     const est = sceneMs(scene, speed);
     const t0 = Date.now();
     tick.current = setInterval(() => { if (run.current === me) setWithin(Math.min(0.98, (Date.now() - t0) / est)); }, 200);
-    timer.current = setTimeout(() => { if (run.current !== me) return; if (i + 1 < n) playRef.current(i + 1); else finish(); }, est);
-  }, [stop, finish, lesson.scenes, n, speed]);
-  useEffect(() => { playRef.current = play; }, [play]);
+    const next = () => { if (run.current !== me) return; if (i + 1 < n) playRef.current(i + 1); else finish(); };
+    if (voiceOn && voice) {
+      const after = () => { if (run.current === me) { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(next, 350); } };
+      Speech.speak(words(scene), { voice: voice.identifier, language: voice.language, rate: speed, onDone: after, onError: after });
+      // a voice that never ends: move on after twice the reading time
+      timer.current = setTimeout(next, est * 2 + 2000);
+    } else timer.current = setTimeout(next, est);
+  }, [stop, finish, lesson.scenes, n, speed, voiceOn, voice]);
+  // a new speed or the voice turned on or off restarts the scene playing, with the new setting
+  const restart = useRef(-1);
+  useEffect(() => {
+    playRef.current = play;
+    if (restart.current < 0) return;
+    const i = restart.current; restart.current = -1;
+    const t = setTimeout(() => playRef.current(i), 0);
+    return () => clearTimeout(t);
+  }, [play]);
   const pause = () => { stop(); setPlaying(false); };
   const toggle = () => (playing ? pause() : play(done ? 0 : idx));
   const go = (i: number) => { const j = Math.max(0, Math.min(n - 1, i)); if (playing) play(j); else { stop(); setIdx(j); setWithin(0); setStarted(true); setDone(false); } };
@@ -55,7 +86,7 @@ export function ScenePlayer({ lesson, onDone, testId = 'player', admin = false }
           </View>
         ) : <Appear key={`${idx}-${done}`}><SceneView scene={scene} admin={admin} /></Appear>}
       </View>
-      <Text testID={`${testId}-caption`} style={[type.body, { marginTop: space.sm }]}>{started ? words(scene) : 'Press Play. The lesson shows with captions.'}</Text>
+      <Text testID={`${testId}-caption`} style={[type.body, { marginTop: space.sm }]}>{started ? words(scene) : 'Press Play. The lesson is narrated by your phone\'s voice, with captions.'}</Text>
       <View accessibilityRole="progressbar" accessibilityLabel="Lesson progress" accessibilityValue={{ min: 0, max: 100, now: pc }} testID={`${testId}-progress`} style={{ height: 4, backgroundColor: color.track, borderRadius: 2, marginVertical: space.sm }}>
         <View style={{ width: `${pc}%`, height: 4, backgroundColor: color.red, borderRadius: 2 }} />
       </View>
@@ -65,8 +96,9 @@ export function ScenePlayer({ lesson, onDone, testId = 'player', admin = false }
         <Button label="Next" variant="ghost" onPress={nextScene} testID={`${testId}-next`} />
         <Button label="Replay" variant="ghost" onPress={() => play(0)} testID={`${testId}-replay`} />
       </Row>
-      <Choice label="Speed" value={speed} options={SPEEDS.map((s) => ({ v: s as number, l: `${s}x` }))} onChange={(s) => { setSpeed(s); if (playing) setTimeout(() => playRef.current(idx), 0); }} testID={`${testId}-speed`} />
-      <Small>Scene {idx + 1} of {n} · captions only</Small>
+      <Choice label="Speed" value={speed} options={SPEEDS.map((s) => ({ v: s as number, l: `${s}x` }))} onChange={(s) => { if (playing) restart.current = idx; setSpeed(s); }} testID={`${testId}-speed`} />
+      {voice ? <Button label={voiceOn ? 'Voice on' : 'Voice off'} variant="ghost" onPress={() => { if (playing) restart.current = idx; setVoiceOn((v) => !v); }} /> : null}
+      <View testID={`${testId}-scene`}><Small>Scene {idx + 1} of {n}{voiceKnown && (!voice || !voiceOn) ? ' · captions only' : ''}</Small></View>
     </View>
   );
 }

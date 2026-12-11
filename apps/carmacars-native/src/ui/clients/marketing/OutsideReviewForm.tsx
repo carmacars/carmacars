@@ -1,12 +1,11 @@
 // Mirrors web/src/features/reviews/OutsideReviewForm.tsx
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { useAct } from '../act';
 import { space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { Button, Field, Row } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
-import { MsgNotice, Muted, Pick, fileOf, pickPhoto, type Msg, type Picked } from './_ui';
+import { MsgNotice, Muted, Pick, pickPhoto, useSend, type Msg, type Picked } from './_ui';
 
 // "Add a customer review" (release 36, migration 2002): a review received outside the site, typed exactly as the
 // customer gave it. Admin > Reviews and Staff > Review requests (customer service and sales).
@@ -15,7 +14,7 @@ const REVIEW_SOURCES: Array<[string, string]> = [['turo', 'Turo'], ['previous_pl
 const blank = { reviewer_name: '', source: 'turo', received_on: '', rating: '5', vehicle_id: '', body: '' };
 
 export const OutsideReviewForm: ClientComp<{ cars: Array<{ id: string; name: string }> }> = ({ p, ctx }) => {
-  const act = useAct();
+  const send = useSend();
   const [open, setOpen] = useState(false);
   const [v, setV] = useState(blank);
   const [proof, setProof] = useState<Picked | null>(null);
@@ -25,7 +24,7 @@ export const OutsideReviewForm: ClientComp<{ cars: Array<{ id: string; name: str
   const choose = async () => { const r = await pickPhoto(); if (r && 'problem' in r) setMsg({ ok: false, text: r.problem }); else if (r) setProof(r); };
   const submit = async () => {
     setPending(true);
-    const r = await act('fn', 'marketing.outsideReviewAdd', { ...v, ...(proof ? { proof: fileOf(proof) } : {}) });
+    const r = await send('marketing.outsideReviewAdd', v, { proof });
     setPending(false);
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
     setMsg({ ok: true, text: 'Added. It shows on the car page and the search pages with its source.' }); setV(blank); setProof(null); ctx.reload();

@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { space, type } from '@/theme';
 import { Appear, Badge, Button, Card, Field, H2, Small } from '@/ui/kit';
 import type { ClientComp } from '../types';
-import { NO_DOCUMENT_PICKER, Status, pickPics, useCall, type Say } from './_ui';
+import { Status, pickDoc, useCall, useFileView, type Say } from './_ui';
 
 export interface RentalForm {
   form_code: string;
@@ -19,19 +19,23 @@ export interface RentalForm {
 
 function FormCard({ f, ctx }: { f: RentalForm; ctx: Parameters<ClientComp>[0]['ctx'] }) {
   const { busy, fn } = useCall();
+  const view = useFileView();
   const [msg, setMsg] = useState<Say>(null);
   const [name, setName] = useState(f.rep?.name ?? 'Ahmad');
   const [full, setFull] = useState(f.rep?.full_name ?? '');
   const t = f.current; const code = f.form_code;
   const inUse = !!t?.has_file && t.verified;
-  const uploadPdf = () => setMsg({ ok: false, text: NO_DOCUMENT_PICKER });
-  const uploadPng = async () => {
-    const file = (await pickPics({ quality: 1 }))[0]; if (!file) return;
+  const send = async (kind: 'pdf' | 'png') => {
+    const file = await pickDoc([kind === 'pdf' ? 'application/pdf' : 'image/png']);
+    if (!file) return;
+    if (typeof file === 'string') { setMsg({ ok: false, text: file }); return; }
     setMsg(null);
-    const r = await fn('claims.uploadRentalSignature', { file, form_code: code });
-    setMsg(r.ok ? { ok: true, text: 'Signature stored: it is used on every new agreement.' } : { ok: false, text: r.message });
+    const r = await fn<{ same?: boolean }>(kind === 'pdf' ? 'claims.uploadRentalForm' : 'claims.uploadRentalSignature', { file, form_code: code });
+    setMsg(r.ok ? { ok: true, text: kind === 'pdf' ? ((r.data as { same?: boolean } | null)?.same ? 'That is the PDF already stored.' : 'Stored. Download the filled sample, then press "Checked: use for bookings".') : 'Signature stored: it is used on every new agreement.' } : { ok: false, text: r.message });
     if (r.ok) ctx.reload();
   };
+  const uploadPdf = () => void send('pdf');
+  const uploadPng = () => send('png');
   const check = async (checked: boolean) => {
     const r = await fn('claims.rentalFormCheck', { template: t!.id, checked });
     setMsg(r.ok ? { ok: true, text: checked ? 'In use: each booking gets it with its rental agreement from now on.' : 'No longer used for new agreements.' } : { ok: false, text: r.message });
@@ -55,8 +59,8 @@ function FormCard({ f, ctx }: { f: RentalForm; ctx: Parameters<ClientComp>[0]['c
       <Button variant="ghost" label="Program settings" onPress={() => ctx.open('/admin/settings/program')} />
       <Button variant="outline" label={t?.has_file ? 'Upload a new version of the PDF' : 'Upload Blind Spot\'s PDF'} disabled={busy} onPress={uploadPdf} testID={`rental-form-upload-${code}`} />
       {t?.has_file ? <View>
-        <Button variant="ghost" label="Download the filled sample" onPress={() => ctx.open(`/api/staff/rental-form/${t.id}`)} testID={`rental-form-sample-${code}`} />
-        <Button variant="ghost" label="Sample billed to an insurer" onPress={() => ctx.open(`/api/staff/rental-form/${t.id}?insurer=1`)} />
+        <Button variant="ghost" label="Download the filled sample" onPress={() => void view.open(`/api/staff/rental-form/${t.id}`)} testID={`rental-form-sample-${code}`} />
+        <Button variant="ghost" label="Sample billed to an insurer" onPress={() => void view.open(`/api/staff/rental-form/${t.id}?insurer=1`)} />
         {t.verified ? <Button variant="ghost" label="Stop using it" disabled={busy} onPress={() => void check(false)} />
           : <Button label="Checked: use for bookings" disabled={busy} onPress={() => void check(true)} testID={`rental-form-check-${code}`} />}
       </View> : null}
@@ -70,6 +74,7 @@ function FormCard({ f, ctx }: { f: RentalForm; ctx: Parameters<ClientComp>[0]['c
         {f.rep?.has_signature ? <Button variant="ghost" label="Remove the image" disabled={busy} onPress={() => void saveRep(true)} /> : null}
       </View>
       <Status s={msg} />
+      {view.node}
     </Card>
   );
 }

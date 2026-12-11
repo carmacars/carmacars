@@ -1,6 +1,6 @@
-import { test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
-import { acceptCookies, controlsLegible, db, PUBLIC_PAGES } from './helpers';
+import { acceptCookies, controlsLegible, db, noOverflow, PUBLIC_PAGES } from './helpers';
 // Hotfix: car-card Save and Compare buttons were white pills with white text on the dark "Pick your car" rail. The old
 // checks missed it twice: seeded cars are samples (the buttons are not drawn for samples), and axe skips controls that
 // sit off-screen in a horizontal rail. This spec (1) checks every button on the public pages for readable text and
@@ -58,3 +58,36 @@ for (const [role, home] of [['admin', '/admin'], ['va', '/admin'], ['field', '/f
     }
   });
 }
+
+// REQ-843 cookie bar: Ontario notice closes on scroll, Quebec is asked first then shrinks to a chip. OK stays the larger button.
+test('cookie bar: Ontario notice closes on scroll, OK is the main button, opt-out is a small link', async ({ page, context, baseURL }) => {
+  await context.clearCookies();
+  await context.addCookies([{ name: 'cc_geo', value: 'CA-ON', domain: new URL(baseURL ?? 'http://localhost:3000').hostname, path: '/' }]);
+  await page.goto('/faq');
+  const bar = page.getByTestId('cookie-notice');
+  await expect(bar).toBeVisible();
+  await noOverflow(page);
+  const ok = await page.getByTestId('cookie-ok').boundingBox();
+  const out = await page.getByTestId('cookie-optout').boundingBox();
+  expect(ok!.width * ok!.height).toBeGreaterThan(out!.width * out!.height);
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await page.mouse.wheel(0, 400);
+  await expect(bar).toHaveCount(0);
+});
+
+test('cookie bar: Quebec is asked first, then shrinks to a chip that reopens it', async ({ page, context, baseURL }) => {
+  await context.clearCookies();
+  await context.addCookies([{ name: 'cc_geo', value: 'CA-QC', domain: new URL(baseURL ?? 'http://localhost:3000').hostname, path: '/' }]);
+  await page.goto('/faq');
+  const bar = page.getByTestId('cookie-banner');
+  await expect(bar).toBeVisible();
+  await noOverflow(page);
+  await expect(page.getByTestId('cookie-chip')).toBeVisible({ timeout: 12_000 });
+  await expect(bar).toHaveCount(0);
+  expect((await context.cookies()).find((c) => c.name === 'cc_cookie_choice')).toBeUndefined();
+  await page.getByTestId('cookie-chip').click();
+  await expect(bar).toBeVisible();
+  await page.getByTestId('cookie-accept').click();
+  await expect(bar).toHaveCount(0);
+  await expect(page.getByTestId('cookie-chip')).toHaveCount(0);
+});

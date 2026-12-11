@@ -1,12 +1,14 @@
 // Mirrors web/src/features/onboarding/VinList.tsx: add cars from a list of VINs (r34, 0824).
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { useAct } from '../act';
+import { useAct } from './act';
 import { color, space, type } from '@/theme';
 import { Button, Card, Field, H2, Notice } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { VIN_LIST_MAX, parseVinList } from './web';
 import { Small, Select } from './parts';
+import { VinScan } from './VinScan';
+import { pickTextFile } from './upload';
 
 interface VinRow { vin: string; ok: boolean; why?: string; year?: number; make?: string; model?: string; trim?: string; title_status?: string; finance_party_name?: string; lease_tier?: string; plate?: string; odometer_km?: string; next_oil_change_km?: string }
 interface VinListResult { rows: VinRow[]; good: number; application_number?: string }
@@ -52,6 +54,9 @@ export const VinList: ClientComp<{ ownerId: string; viewer: 'owner' | 'staff' | 
       <H2>Add cars from a list of VINs</H2>
       <Small>Paste the VINs (one a line, or separated by commas), or upload a CSV or text file. Up to {VIN_LIST_MAX} at a time. We read the year, make and model from each VIN; a typo, a car already with us or one listed twice is shown and not added.{fleet ? ' Give each car its tier (it is set once and does not change) and its plate. Each car goes on Schedule A of the lease; a car not yet registered to the corporation is added one at a time.' : ''}</Small>
       <Field label="VINs" multiline value={text} onChangeText={(t) => { setText(t); setRows(null); setMade(null); }} placeholder={'1HGCM82633A004352\n2T1BURHE0JC000000'} autoCapitalize="characters" autoCorrect={false} testID="vin-list-text" />
+      <Text style={[type.label, { marginBottom: space.xs }]}>Or scan a VIN</Text>
+      <VinScan prefix="vin-list-scan" onVin={(vin) => { setText((t) => (t.split(/[\s,;]+/).includes(vin) ? t : `${t.trim() ? `${t.replace(/\s+$/, '')}\n` : ''}${vin}`)); setRows(null); setMade(null); }} />
+      <Button label="Or a file (CSV or text)" variant="outline" testID="vin-list-file" onPress={() => void pickTextFile().then((f) => { if (!f.ok) { if (f.message) setErr(f.message); return; } setText(f.text); setRows(null); setMade(null); })} />
       <Button label={pending && !rows ? 'Reading the VINs' : 'Preview'} variant="outline" busy={pending && !rows} disabled={!text.trim()} onPress={() => void preview()} testID="vin-list-preview" />
       {!text.trim() ? <Small>Type the message first</Small> : null}
       {extra > 0 ? <Small>Only the first {VIN_LIST_MAX} are read; {extra} more were left for the next list.</Small> : null}

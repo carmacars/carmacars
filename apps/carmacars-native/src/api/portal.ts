@@ -6,8 +6,16 @@ export type ActResult<T = unknown> = { ok: true; data: T } | { ok: false; code: 
 
 /** kind ops: opsAct(action, p); admin: adminAct; save: adminSaveRow(action = table, p = values, key, extra); preview: adminPreview;
  *  opsread: opsRead; fn: a named action in web/src/server/mobile/portal/fns*.ts. */
+/** A named step whose values are too large for portal.act (a photo, a PDF, a clip sent as { name, type, b64 }) goes as a
+ *  form to portal.upload (web/src/server/mobile/portal/upload.ts), so every caller gets it. */
+const MAX_JSON = 55_000;
 export function usePortalAct() {
   const { api } = useApp();
-  return async <T = unknown>(kind: ActKind, action: string, p: Record<string, unknown> = {}, o: { key?: string; extra?: Record<string, unknown> } = {}): Promise<ActResult<T>> =>
-    (await api.call('portal.act', { body: { kind, action, p, key: o.key, extra: o.extra } })) as ActResult<T>;
+  return async <T = unknown>(kind: ActKind, action: string, p: Record<string, unknown> = {}, o: { key?: string; extra?: Record<string, unknown> } = {}): Promise<ActResult<T>> => {
+    const json = JSON.stringify(p);
+    if (kind === 'fn' && json.length > MAX_JSON) {
+      return (await api.form('portal.upload', () => { const f = new FormData(); f.append('action', action); f.append('p', json); return f; })) as unknown as ActResult<T>;
+    }
+    return (await api.call('portal.act', { body: { kind, action, p, key: o.key, extra: o.extra } })) as ActResult<T>;
+  };
 }

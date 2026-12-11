@@ -1,7 +1,7 @@
 // Mirrors web/src/features/checkins/Checklist.tsx (CheckinChecklist): the check-in visit checklist.
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { useAct } from '../act';
+import { useAct } from './act';
 import { color, space, type } from '@/theme';
 import { Button, Card, Chip, Field, Notice, Row } from '@/ui/kit';
 import type { ClientComp } from '../types';

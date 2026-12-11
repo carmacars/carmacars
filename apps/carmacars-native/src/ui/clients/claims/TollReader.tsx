@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Appear, Button, Card, Field, H2, P, Small } from '@/ui/kit';
 import type { ClientComp } from '../types';
-import { NO_DOCUMENT_PICKER, Pick, Status, Why, askVision, pickPics, toB64, useCall, type Pic } from './_ui';
-import { CSV_TARGETS, autoMap, csvLines, headerRow, normalizeTollVision, parseCsv, type Kind, type Profile, type ReadLine, type Rules } from './web';
+import { Pick, Status, Why, askVision, pickDoc, pickPics, textOf, useCall, type Pic } from './_ui';
+import { CSV_TARGETS, autoMap, csvLines, headerRow, normalizeTollVision, parseCsv, pickProfile, readText, type Kind, type Profile, type ReadLine, type Rules } from './web';
+import type { TextLine } from '../../../../../../web/src/features/tolls/parse.ts';
 
 type Ctx = { profiles: Profile[]; plates: string[]; transponders: string[]; settings: { min_confidence: number; auto_charge: boolean; max_pages: number; vision: boolean };
   vision: { allowed?: boolean; used: number; limit: number } };
@@ -16,7 +17,6 @@ export const TollReader: ClientComp<{ base: '/admin' | '/staff' }> = ({ p, ctx: 
   const { call, fn } = useCall();
   const [ctx, setCtx] = useState<Ctx | null>(null);
   const [pic, setPic] = useState<Pic | null>(null);
-  const [text, setText] = useState('');
   const [profileId, setProfileId] = useState('auto');
   const [steps, setSteps] = useState<string[]>([]);
   const [err, setErr] = useState<string | null>(null);
@@ -25,22 +25,26 @@ export const TollReader: ClientComp<{ base: '/admin' | '/staff' }> = ({ p, ctx: 
   useEffect(() => { void fn<Ctx>('claims.tollReadContext').then((r) => (r.ok ? setCtx(r.data) : setErr(r.message))); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const say = (s: string) => setSteps((x) => [...x, s]);
   const textProfiles = (ctx?.profiles ?? []).filter((x) => x.source === 'pdf_text');
-  const hasFile = !!pic || !!text.trim();
-  const fileName = pic?.name ?? 'pasted.csv';
+  const hasFile = !!pic;
+  const isCsv = !!pic && (/\.csv$/i.test(pic.name) || pic.type === 'text/csv');
+  const isPdf = !!pic && (pic.type === 'application/pdf' || /\.pdf$/i.test(pic.name));
+  const fileName = pic?.name ?? null;
+  const choose = (f: Pic, first?: string) => { setPic(f); setCsv(null); setSteps(first ? [first] : []); setErr(null); };
 
   async function save(docId: string | null, s: Save) {
     say('Saving what was read');
-    const r = await fn<{ id: string }>('claims.tollReadSave', { p: { ...s, document_id: docId, file_name: fileName, mime_type: pic?.type ?? 'text/csv' } });
+    const r = await fn<{ id: string }>('claims.tollReadSave', { p: { ...s, document_id: docId, file_name: fileName, mime_type: pic?.type || null } });
     if (!r.ok) throw new Error(r.message);
     screen.open(`${p.base}/tolls/read/${r.data.id}`);
   }
-  async function vision(pages: Array<() => string>, fallbackKind: Kind): Promise<Save> {
+  async function vision(pages: Array<() => string>, fallbackKind: Kind, mime = 'image/jpeg'): Promise<Save> {
     const lines: ReadLine[] = []; const problems: string[] = [];
     let head: Partial<Save> = {}; let model: string | null = null; let neurons = 0;
     if (!ctx!.settings.vision) return { method: 'manual', kind: fallbackKind, problems: ['Reading with the vision model is off in Program settings: type the lines beside the notice'], lines: [] };
     for (let i = 0; i < pages.length; i++) {
       say(`Reading page ${i + 1} of ${pages.length} with the vision model`);
-      const r = await askVision(fn, 'toll_read', pages[i]!());
+      const img = pages[i]!();
+      const r = img ? await askVision(fn, 'toll_read', img, mime) : { ok: false as const, message: 'this page is a scan the phone could not take apart: take a photo of it' };
       if (!r.ok) { problems.push(`Page ${i + 1} was not read: ${r.message}`); if (r.reason === 'off' || r.reason === 'quota') break; continue; }
       model = r.model; neurons += r.neurons;
       const v = normalizeTollVision(r.data, { page: i + 1, plates: ctx!.plates, fallbackKind });
@@ -57,8 +61,8 @@ export const TollReader: ClientComp<{ base: '/admin' | '/staff' }> = ({ p, ctx: 
     if (!hasFile || !ctx) return;
     setBusy(true); setErr(null); setSteps([]);
     try {
-      if (!pic) {
-        const rows = parseCsv(text);
+      if (isCsv) {
+        const rows = parseCsv(textOf(pic!.b64));
         // 5140: the header is the row that names the columns (a 407 ETR download has the account's details above it)
         const found = headerRow(rows);
         const header = found < 0 ? 0 : found;
@@ -72,21 +76,43 @@ export const TollReader: ClientComp<{ base: '/admin' | '/staff' }> = ({ p, ctx: 
         return;
       }
       say('Storing the file');
-      const doc = await fn<{ id: string }>('claims.uploadNotice', { file: pic, title: pic.name });
+      const doc = await fn<{ id: string }>('claims.uploadNotice', { file: pic, title: pic!.name });
       if (!doc.ok) throw new Error(doc.message);
       const chosen = profileId === 'auto' ? null : textProfiles.find((x) => x.id === profileId) ?? null;
-      await save(doc.data.id, await vision([() => pic.b64], chosen?.notice_kind ?? 'fine'));
+      if (isPdf) {
+        say('Opening the PDF');
+        // the text of the PDF is read on the server with pdf.js, the library the website runs in the browser
+        const rd = await fn<{ lines: TextLine[]; chars: number; pages: number; scans: Array<string | null> }>('claims.pdfRead', { file: pic, maxPages: 40 });
+        if (!rd.ok) throw new Error(rd.message);
+        const t = rd.data;
+        const pages = Array.from({ length: Math.min(t.pages, ctx.settings.max_pages) }, (_, i) => () => t.scans[i] ?? '');
+        if (t.chars >= 80) {
+          const profile = chosen ?? pickProfile(t.lines.map((l) => l.text).join('\n'), textProfiles);
+          say(`The PDF has text: reading it with the profile "${profile?.name ?? 'none'}"`);
+          const r = readText(t.lines, profile, { plates: ctx.plates, transponders: ctx.transponders });
+          if (r.lines.length) {
+            await save(doc.data.id, { method: 'pdf_text', profile_id: profile?.id ?? null, authority: r.authority, kind: r.kind, statement_number: r.statement_number, account_number: r.account_number,
+              statement_date: r.statement_date, due_on: r.due_on, total_cents: r.total_cents, page_count: t.pages,
+              problems: [...r.problems, ...r.statement_fees.map((f) => `Not a trip, left out: ${f.text}`)], hold: r.hold, lines: r.lines });
+            return;
+          }
+          say('No lines were found in the text: trying the vision model');
+        } else say('This PDF has no text layer (a scan)');
+        await save(doc.data.id, await vision(pages, chosen?.notice_kind ?? 'fine'));
+        return;
+      }
+      await save(doc.data.id, await vision([() => pic!.b64], chosen?.notice_kind ?? 'fine', pic!.type));
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'The file could not be read.');
       setBusy(false);
     }
   }
   async function readCsv() {
-    if (!csv || !ctx) return;
+    if (!csv || !ctx || !pic) return;
     setBusy(true); setErr(null);
     try {
       say('Storing the file');
-      const doc = await fn<{ id: string }>('claims.uploadNotice', { file: { name: 'pasted.csv', type: 'text/csv', b64: toB64(text) }, title: 'pasted.csv' });
+      const doc = await fn<{ id: string }>('claims.uploadNotice', { file: pic, title: pic!.name });
       if (!doc.ok) throw new Error(doc.message);
       const r = csvLines(csv.rows, csv.map, { kind: csv.kind, authority: csv.operator, dateOrder: csv.order, plates: ctx.plates, amountUnit: csv.profile?.amount_unit, header: csv.header });
       if (!r.lines.length) throw new Error('No row with a date and a charge was found: check the columns.');
@@ -97,11 +123,16 @@ export const TollReader: ClientComp<{ base: '/admin' | '/staff' }> = ({ p, ctx: 
     <Appear><View testID="toll-reader">
       <Card style={{ marginBottom: 12 }}><H2>The notice or statement</H2>
         <P>A PDF with text is read from its text with the issuer&apos;s reading profile. A scan or a photo is read by the vision model{ctx ? ` (${ctx.vision.used.toLocaleString('en-CA')} of ${ctx.vision.limit.toLocaleString('en-CA')} neurons used today)` : ''}. A CSV uses its column mapping. You check every line beside the file before anything is imported.</P>
-        <Small style={{ marginBottom: 8 }}>{NO_DOCUMENT_PICKER}</Small>
-        <Button variant="outline" label="Take a photo" disabled={busy} testID="toll-read-shot" onPress={async () => { const f = (await pickPics({ camera: true, quality: 0.85 }))[0]; if (f) { setPic(f); setText(''); setCsv(null); setSteps([`Photo ready: ${f.name}`]); setErr(null); } }} />
-        <Button variant="outline" label="File (JPEG or PNG photo)" disabled={busy} testID="toll-read-file" onPress={async () => { const f = (await pickPics({ quality: 0.85 }))[0]; if (f) { setPic(f); setText(''); setCsv(null); setSteps([]); setErr(null); } }} />
-        <Small>{pic ? `File: ${pic.name}` : ''}</Small>
-        <Field label="or paste a CSV" value={text} onChangeText={(t) => { setText(t); setPic(null); setCsv(null); setSteps([]); setErr(null); }} multiline autoCapitalize="none" autoCorrect={false} editable={!busy} />
+        <Button variant="outline" label="File (PDF, JPEG, PNG or CSV, under 15 MB)" disabled={busy} testID="toll-read-file" onPress={async () => {
+          const f = await pickDoc(['application/pdf', 'image/jpeg', 'image/png', 'text/csv', 'text/comma-separated-values']);
+          if (typeof f === 'string') setErr(f); else if (f) choose(f);
+        }} />
+        <Button variant="ghost" label="Take a screenshot" disabled={busy} testID="toll-read-shot" onPress={async () => {
+          const f = (await pickPics({ quality: 0.85 }))[0];
+          if (f) { const name = `screenshot-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${f.type === 'image/png' ? 'png' : 'jpg'}`; choose({ ...f, name }, `Screenshot ready: ${name}`); }
+        }} />
+        <Button variant="ghost" label="Take a photo" disabled={busy} testID="toll-read-photo" onPress={async () => { const f = (await pickPics({ camera: true, quality: 0.85 }))[0]; if (f) choose(f, `Photo ready: ${f.name}`); }} />
+        <Small>{pic ? `File: ${pic.name}` : 'or choose a screenshot from your photos'}</Small>
         <Pick label="Reading profile" value={profileId} onChange={setProfileId} disabled={busy} options={[['auto', 'Find it from the text'], ...textProfiles.map((x) => [x.id, x.name] as [string, string])]} />
         <Button label={busy ? 'Reading' : 'Read it'} busy={busy} disabled={!hasFile || !ctx || busy} onPress={() => void read()} testID="toll-read-run" />
         <Why why={(!hasFile || !ctx) ? (!hasFile ? 'Choose the file first' : 'Wait for the page to finish loading') : null} />

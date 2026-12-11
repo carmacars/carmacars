@@ -1,8 +1,8 @@
-// The pages of a PDF as blank sheets with the boxes placed on them (fractions of the page), moved and resized with a
-// finger. The PDF's own picture needs a PDF drawing package the app does not have (no react-native-pdf), so the sheet is
-// blank: the boxes keep their exact place on the page.
+// The pages of a PDF (react-native-pdf, one page per sheet) with the boxes placed on them (fractions of the page), moved
+// and resized with a finger: the pages of PdfLayoutEditor and PartnerFields (the website draws them with pdf.js).
 import { useRef, useState } from 'react';
 import { PanResponder, Pressable, Text, View } from 'react-native';
+import Pdf from 'react-native-pdf';
 
 import { color, space, type } from '@/theme';
 
@@ -32,23 +32,29 @@ function BoxView({ b, width, height, on, readOnly, dim, onSelect, onChange }: { 
   );
 }
 
-export function PageBoxes({ pages, aspects, boxes, sel, readOnly = false, dimmed, onSelect, onChange, testID }: { pages: number; aspects?: number[]; boxes: PlacedBox[]; sel: string | null; readOnly?: boolean; dimmed?: (b: PlacedBox) => boolean;
-  onSelect: (id: string | null) => void; onChange: (id: string, p: Patch) => void; testID?: string }) {
+export function PageBoxes({ uri, pages, aspects, boxes, sel, readOnly = false, dimmed, onSelect, onChange, onPages, footer, testID }: { uri: string; pages: number; aspects?: number[]; boxes: PlacedBox[]; sel: string | null; readOnly?: boolean; dimmed?: (b: PlacedBox) => boolean;
+  onSelect: (id: string | null) => void; onChange: (id: string, p: Patch) => void; /** the page count and the first page's size, from the PDF itself */ onPages?: (n: number, aspect: number) => void;
+  /** under each page (the website's "Page n: add" buttons) */ footer?: (n: number) => React.ReactNode; testID?: string }) {
   const [width, setWidth] = useState(0);
+  const [first, setFirst] = useState<number | null>(null);
   return (
     <View testID={testID} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      {Array.from({ length: pages }, (_, i) => {
-        const height = width / (aspects?.[i] ?? 0.773);
+      {Array.from({ length: Math.max(1, pages) }, (_, i) => {
+        const height = width / (aspects?.[i] ?? first ?? 0.773);
         return (
           <View key={i} style={{ marginBottom: space.md }}>
             <Pressable testID={`pa-page-${i + 1}`} accessibilityLabel={`Page ${i + 1}`} onPress={() => onSelect(null)} style={{ width: '100%', height, backgroundColor: color.white, borderWidth: 1, borderColor: color.line }}>
+              {width > 0 ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: width - 2, height: height - 2 }}>
+                <Pdf source={{ uri }} page={i + 1} singlePage fitPolicy={0} scrollEnabled={false} enablePaging={false} style={{ width: width - 2, height: height - 2, backgroundColor: color.white }}
+                  onLoadComplete={(n, _p, size) => { if (i === 0) { const a = size.width / Math.max(1, size.height); setFirst(a); onPages?.(n, a); } }} />
+              </View> : null}
               {boxes.filter((b) => b.page === i + 1).map((b) => <BoxView key={b.id} b={b} width={width} height={height} on={sel === b.id} readOnly={readOnly} dim={dimmed?.(b)} onSelect={() => onSelect(b.id)} onChange={(p) => onChange(b.id, p)} />)}
             </Pressable>
-            <Text style={[type.small, { marginTop: 2 }]}>Page {i + 1} of {pages}</Text>
+            <Text style={[type.small, { marginTop: 2 }]}>Page {i + 1} of {Math.max(1, pages)}</Text>
+            {footer?.(i + 1)}
           </View>
         );
       })}
-      
     </View>
   );
 }
