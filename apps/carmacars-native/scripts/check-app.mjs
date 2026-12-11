@@ -29,8 +29,10 @@ const plist = cfg.ios?.infoPlist ?? {};
 for (const k of ['NSCameraUsageDescription', 'NSPhotoLibraryUsageDescription', 'NSLocationWhenInUseUsageDescription', 'NSLocationAlwaysAndWhenInUseUsageDescription', 'NSFaceIDUsageDescription']) ok(typeof plist[k] === 'string' && plist[k].length > 20, `${k} says why, in a sentence`);
 ok(plist.ITSAppUsesNonExemptEncryption === false, 'the export compliance answer is set (no non-exempt encryption)');
 const blocked = cfg.android?.blockedPermissions ?? [];
-for (const p of ['android.permission.RECORD_AUDIO']) ok(blocked.includes(p), `${p} is blocked`);
-ok(!(cfg.android?.permissions ?? []).some((p) => /READ_CONTACTS|RECORD_AUDIO|READ_SMS/.test(p)), 'no permission the app does not use');
+// REQ-844: the microphone is used by video calls only, and says so
+ok(!blocked.some((p) => p.endsWith('RECORD_AUDIO')) && (cfg.android?.permissions ?? []).some((p) => p.endsWith('RECORD_AUDIO')), 'Android RECORD_AUDIO for video calls');
+ok(/call/i.test(plist.NSMicrophoneUsageDescription ?? ''), 'NSMicrophoneUsageDescription says it is for calls');
+ok(!(cfg.android?.permissions ?? []).some((p) => /READ_CONTACTS|READ_SMS/.test(p)), 'no permission the app does not use');
 // r48 (3350) the live map: background location (staff on shift or on a job) says why, runs as a location foreground service, never off duty
 ok((plist.UIBackgroundModes ?? []).includes('location'), 'iOS background mode: location (the live map)');
 ok(/never taken off duty/i.test(plist.NSLocationAlwaysAndWhenInUseUsageDescription ?? ''), 'the Always location text says it is never taken off duty');
