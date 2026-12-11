@@ -22,7 +22,7 @@ import '@/styles/vehicles.css';
 
 const labelsOf = async () => Object.fromEntries((await getClasses()).map((c) => [c.code, c.label]));
 const lower = (s: string | null) => (s ?? '').toLowerCase();
-/** REQ-843: "2019-2021" for a generation of several model years, else the year. */
+/** REQ-848: "2019-2021" for a generation of several model years, else the year. */
 const yearLabel = (g: Generation | null, year: number) => (g && g.first !== g.last ? `${g.first}-${g.last}` : String(year));
 /** The writing kit's text for a vehicle page (docs/changes/2026-10-24-writing-kit.md): written text first, else the kit's. */
 function Kit({ p, sp, dims, t }: { p: VehicleRead & { written?: Parameters<typeof chooseText>[0] }; sp: Spec[]; dims?: ReturnType<typeof dimsFor>; t: Record<string, string> }) {
@@ -148,7 +148,7 @@ export async function yearMeta(p: YearPage): Promise<Metadata> {
 
 export async function YearView({ p }: { p: YearPage }) {
   const [t, labels, photo, runs] = await Promise.all([getTokens(), labelsOf(), stockPhoto(p.make.slug, p.model.slug, p.year), generations(p.make.slug, p.model.slug)]);
-  // REQ-843: the page of a generation (the run's newest year) names every year of the run
+  // REQ-848: the page of a generation (the run's newest year) names every year of the run
   const g = runs.find((r) => r.years.includes(p.year)) ?? null;
   const label = yearLabel(g, p.year);
   const inRun = g && g.years.length > 1 ? g.years : null;

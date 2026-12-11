@@ -99,7 +99,7 @@ export function CostBlock({ sp, s, name }: { sp: Spec[]; s: { gas_cents: number;
 export function YearsTable({ years, current, runs, caption }: { years: YearRow[]; current?: number | number[]; runs?: Array<{ last: number; years: number[] }>; caption: string }) {
   if (!years.length) return null;
   const here = (y: number) => (Array.isArray(current) ? current.includes(y) : y === current);
-  // REQ-843: a year of a generation links to the generation's page (its newest year), where the older years answer 301
+  // REQ-848: a year of a generation links to the generation's page (its newest year), where the older years answer 301
   const href = (y: YearRow) => { const r = runs?.find((x) => x.years.includes(y.year)); return r && r.last !== y.year ? years.find((x) => x.year === r.last)?.path ?? y.path : y.path; };
   const use = (y: YearRow) => [y.l100_min !== null ? (y.l100_min === y.l100_max ? `${Number(y.l100_min).toFixed(1)} L/100 km` : `${Number(y.l100_min).toFixed(1)} to ${Number(y.l100_max).toFixed(1)} L/100 km`) : '',
     y.kwh100_min !== null ? `from ${Number(y.kwh100_min).toFixed(1)} kWh/100 km` : ''].filter(Boolean).join(', ') || 'Figures by trim';

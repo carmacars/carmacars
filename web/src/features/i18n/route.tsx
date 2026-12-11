@@ -69,7 +69,7 @@ async function build(code: string, kind: Kind, slug: string): Promise<Built | nu
   } else if (kind === 'vehicle') {
     // r37 (2302): slug is the English path (/cars/<make>/<model>/<year>/<trim>[/<place>[/<colour>]] or /t/<term>/<make>/...);
     // only a path a real car backs has a language version (public.vehicle_language_ok), else a 404
-    // REQ-843: an older year of a generation answers 301 with the language version of the run's newest year
+    // REQ-848: an older year of a generation answers 301 with the language version of the run's newest year
     const gen = await generationPath(slug);
     if (gen) permanentRedirect(`/${code}${gen}`);
     if (!(await rpc('vehicle_language_ok', { p_path: slug }).catch(() => false))) return null;

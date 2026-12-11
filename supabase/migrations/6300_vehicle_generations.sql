@@ -1,5 +1,5 @@
 -- 6300_vehicle_generations.sql
--- REQ-843 (owner, Dec 10 2026): "if there's a card that has like 3 or 4 model years that are the same in a generation, then
+-- REQ-848 (owner, Dec 10 2026): "if there's a card that has like 3 or 4 model years that are the same in a generation, then
 -- the SEO page should be for that generation, and then within that it should list each of the model years ... so that that
 -- generation hits the SEO and people that search for the year show up to the same page".
 -- A generation is a run of consecutive model years of one model whose EPA powertrains (engine, drive, fuel, ratings) and

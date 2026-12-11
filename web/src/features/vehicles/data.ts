@@ -31,7 +31,7 @@ export type TrimPage = Base & { level: 'trim'; model: Named & { vclass: string |
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-/** REQ-843 (migration 6300): a run of consecutive model years with the same powertrains and trims. Its newest year is its page. */
+/** REQ-848 (migration 6300): a run of consecutive model years with the same powertrains and trims. Its newest year is its page. */
 export type Generation = { first: number; last: number; years: number[] };
 /** A model's runs (one cheap read per request); a failed read means no grouping. */
 export const generations = cache(async (make: string, model: string): Promise<Generation[]> => {
@@ -106,7 +106,7 @@ export async function vehicleMeta(o: { title: string; description: string; path:
   return m;
 }
 
-/** REQ-843: the language version of an older year's page (slug: /cars/<make>/<model>/<year>/... or /t/<term>/<make>/...) names the run's newest year; null when it already does. */
+/** REQ-848: the language version of an older year's page (slug: /cars/<make>/<model>/<year>/... or /t/<term>/<make>/...) names the run's newest year; null when it already does. */
 export async function generationPath(slug: string): Promise<string | null> {
   const seg = slug.split('/').filter(Boolean);
   const at = seg[0] === 't' ? 2 : 1;

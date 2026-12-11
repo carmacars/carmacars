@@ -1,4 +1,4 @@
-# REQ-843: car SEO pages grouped by generation (migration 6300)
+# REQ-848: car SEO pages grouped by generation (migration 6300)
 
 Owner, Dec 10 2026: "For karma cards with the SEO pages, if there's a card that has like 3 or 4 model years that are the same in a generation, then the SEO page should be for that generation, and then within that it should list each of the model years. So for example, like a 2021 Mercedes-Benz C300 is the exact same as a 2020 Mercedes-Benz C300. So both of those years should be listed, and it should be grouped up for a generation, so that that generation hits the SEO and people that search for the year show up to the same page, because the 2020 and the 2021 page will probably be the exact same. That's a great way to combine pages."
 
@@ -13,4 +13,4 @@ Done when: a run of consecutive model years with the same EPA powertrains and th
 ## Limits
 - "What changed" on a multi-year page is left out (the page has only the newest year's previous year, which is in the same run).
 - With the rules index mode, the sitemap gate (vpage_all) still counts only the newest year's cars; the default mode (all) is unaffected.
-- Test: supabase/tests/99_req843_generations.sql.
+- Test: supabase/tests/99_req848_generations.sql.
