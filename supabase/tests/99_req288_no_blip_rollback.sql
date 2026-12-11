@@ -35,3 +35,5 @@ select test.eq('a real error spike still restarts the website', test.site_error_
 select test.blip_errors('GET render /: Database call fleet gave up: the database is busy', 16);
 select test.eq('16 "database is busy" errors after a deploy are a blip, not a bad build', test.deploy_errors_rows(), 0::bigint);
 delete from client_errors where ua = 'blip-test';
+select test.ok('REQ-847 (6291): a photo''s render jobs are found by index (Gemini studio, photo jobs)',
+  exists (select 1 from pg_indexes where tablename = 'listing_jobs' and indexname = 'listing_jobs_photo_kind_idx'));
