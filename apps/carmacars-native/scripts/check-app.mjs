@@ -2,7 +2,7 @@
 // it reads what `expo prebuild` will be given and the store listing, and fails on anything an App Store or Play review
 // would send back.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -72,6 +72,24 @@ const tokensTs = readFileSync(path.resolve(APP, '../../web/src/features/design/t
 const cssVar = (name) => (new RegExp(`--${name}:\\s*([^;]+);`).exec(css)?.[1] ?? '').trim();
 for (const m of tokensTs.matchAll(/'?([a-z0-9-]+)'?: '(#[0-9A-Fa-f]{6})'/g)) ok(cssVar(m[1]).toUpperCase() === m[2].toUpperCase(), `design token ${m[1]} is ${cssVar(m[1]) || 'missing'} in tokens.css, ${m[2]} in tokens.ts`);
 for (const m of tokensTs.matchAll(/'((?:ui-)?r-[a-z0-9-]+)': (\d+)/g)) ok(parseInt(cssVar(m[1]), 10) === Number(m[2]), `corner ${m[1]} is ${cssVar(m[1])} in tokens.css, ${m[2]} in tokens.ts`);
+
+// REQ-844: a website file the app imports (src -> web/src) imports nothing but other such files and react: metro bundles
+// it with the app's packages only, so an '@/' path or a web package there breaks the build on the phone.
+const WEB = path.resolve(APP, '../../web/src');
+const seen = new Set();
+const shared = (file, from) => {
+  if (seen.has(file)) return; seen.add(file);
+  if (!existsSync(file)) { ok(false, `${from} imports ${path.relative(WEB, file)}, which does not exist`); return; }
+  for (const m of readFileSync(file, 'utf8').matchAll(/^(?:import|export)(?!\s+type\b)[^;'"]*?from\s+'([^']+)'/gm)) {
+    const spec = m[1];
+    if (spec.startsWith('.')) shared(path.resolve(path.dirname(file), spec), path.relative(WEB, file));
+    else ok(spec === 'react', `web/src/${path.relative(WEB, file)} is shared with the app but imports '${spec}'`);
+  }
+};
+const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(d, e.name)] : []));
+for (const f of [...walk(path.join(APP, 'src')), ...walk(path.join(APP, 'app'))]) {
+  for (const m of readFileSync(f, 'utf8').matchAll(/^(?:import|export)(?!\s+type\b)[^;'"]*?from\s+'(\.[^']*web\/src\/[^']+)'/gm)) shared(path.resolve(path.dirname(f), m[1]), path.relative(APP, f));
+}
 
 if (problems.length) { console.error(`check-app: ${problems.length} problem(s)\n- ${problems.join('\n- ')}`); process.exit(1); }
 console.log(`check-app: ok (${cfg.name} ${cfg.version}, ${ID}, Expo SDK ${cfg.sdkVersion})`);

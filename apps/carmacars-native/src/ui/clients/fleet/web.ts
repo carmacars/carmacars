@@ -1,0 +1,17 @@
+// The pure helper files of the website that the fleet counterparts read (one copy of each rule). They import nothing from
+// packages. The bundler needs these folders of web/src/features watched (see the report): offers, sales, partner,
+// checkins, onboarding, old-photos, uploads, field-portal (and web/src/lib/clock.ts).
+export { PICKUP_PASSED, pickupPassed } from '../../../../../../web/src/features/offers/pickup-passed.ts';
+export { lineHelp } from '../../../../../../web/src/features/offers/help.ts';
+export { COVERAGE, DEPOSIT_PAY, PLACES, RENTAL_LINE, RENTAL_PAY, daysBetween, droppedByPrice, firstName, hasMobile, lineKey, liveFees, missing, missingFields, offerChannels, offerChoices, offerPayload, periodShares, typedRental,
+  type MissingField, type OfferForm, type PlaceKind, type Role } from '../../../../../../web/src/features/offers/model.ts';
+export { beforeTax, convertTyped, hstOf, linesBeforeTax, shownAmount, solveRental, totalDifference, TAX_MODE_OPTIONS, type TaxMode } from '../../../../../../web/src/features/sales/taxIncluded.ts';
+export { SUPPLY_FILTERS, filterBySupply, partnerSteps, supplyFilter, type PartnerCheck } from '../../../../../../web/src/features/partner/supply.ts';
+export { CHECKIN_ANGLES, issuesOf, missingAngles, serviceWords, type NextService, type Photo } from '../../../../../../web/src/features/checkins/model.ts';
+export { PREP_ITEMS, clockText } from '../../../../../../web/src/features/field-portal/model.ts';
+export { VIN_LIST_MAX, parseVinList } from '../../../../../../web/src/features/onboarding/vin-list.ts';
+export { groupByTime, retryDelay } from '../../../../../../web/src/features/old-photos/group.ts';
+export { captureInstant, captureTime } from '../../../../../../web/src/features/old-photos/exif.ts';
+export type { Viewer } from '../../../../../../web/src/features/onboarding/steps.ts';
+export { addressWords, licenceWords, profileFlags, type ProfileDriver, type RenterProfile } from '../../../../../../web/src/features/booking/profile-words.ts';
+export { ownerChoiceInitial, ownerChoicePayload, VISIBILITY, type OwnerDefaults, type OwnerChoiceValue } from '../../../../../../web/src/features/supply/owner-choice.ts';

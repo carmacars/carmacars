@@ -6,6 +6,8 @@ const { getDefaultConfig } = require('expo/metro-config');
 
 const web = path.resolve(__dirname, '../../web/src/features');
 const config = getDefaultConfig(__dirname);
-config.watchFolders = [...(config.watchFolders ?? []), ...['mobile-api', 'vin', 'handover', 'notifications', 'live-map', 'design', 'admin', 'app-words'].map((d) => path.join(web, d))];
+// REQ-844: the whole of features and lib, so each slice shares the site's pure rule files without editing this list
+// (a shared file still imports nothing from packages or '@/': scripts/check-app.mjs checks every one).
+config.watchFolders = [...(config.watchFolders ?? []), web, path.resolve(__dirname, '../../web/src/lib')];
 config.resolver.nodeModulesPaths = [path.resolve(__dirname, 'node_modules')];
 module.exports = config;
