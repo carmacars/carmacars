@@ -45,7 +45,7 @@ begin
          || app.ics_fold('ATTENDEE;CN="' || replace(coalesce(nullif(btrim(p_name), ''), btrim(p_email)), '"', '') || '";ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=FALSE:mailto:' || btrim(p_email))
          || array['STATUS:CONFIRMED', 'TRANSP:OPAQUE', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' || app.ics_esc(v_at.title), 'TRIGGER:-PT2H', 'END:VALARM', 'END:VEVENT'];
   end loop;
-  l := l || 'END:VCALENDAR';
+  l := l || array['END:VCALENDAR'];
   return jsonb_build_array(jsonb_build_object('filename', b.booking_number || '.ics', 'content_type', 'text/calendar; method=REQUEST; charset=UTF-8',
                                               'content', array_to_string(l, E'\r\n') || E'\r\n'));
 end $$;
