@@ -7408,6 +7408,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: the blog is at /notes, in no menu, with one small footer link and its own sitemap file (sitemap-notes.xml). Posts explain how CarmaCars works in a human voice. One implementation in the kit (@almash/kit/blog); CarmaCars only configures it (web/src/features/notes/config.ts). Cross-links follow the kit's link-scheme rules: at most 2 per post, 30% of posts none, only businesses that share a subject with the post, once per business per post, varied descriptive anchors, inside sentences only, no sidebar or footer link blocks. Never PiggyBank. The byline is the team, never an invented person. The pipeline writes at most one post every 3 days on the server's own model and publishes only what passes the lint. Posts about other businesses are fine; they never mention Almash plans.
 - Done when: /notes and each post render at 375 and 1440, sitemap-notes.xml lists them, every post passes the lint in CI, and the pipeline job runs on the live site.
 
+
 ### REQ-825 Rental companies in the US and Canada find CarmaCars and sign up as partners
 - Status: in progress
 - Proof: web/src/features/partner-pages (content, page, apply form, admin sign-ups), web/src/app/partners/rental-companies, supabase/migrations/6190_req825_partner_signups.sql, emails/src/emails/partner_signup_*.mjs, web/src/features/seo/sitemap.ts (/sitemap-partners-<n>.xml)
@@ -7416,6 +7417,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "I want it to be so that if anybody with a car rental company in the States or in any of the provinces in Canada is looking for a place to advertise their cars or to get leads for free for their car rentals, they sign up with us for our website as a partner."
 - Rule: a partner page family (partner intent x every Canadian province and its cities, every US state and its larger cities) in the REQ-815 layout; a self-serve application that makes an Admin sign-up (approving it makes the partner, then the partner inventory machinery of REQ-666/700/705/706 takes over); received, approved and declined emails; sitemaps; a quiet footer link. Honest terms only: no listing fee, commission on a booked rental, no promised volume of leads or rentals.
 - Done when: the pages answer at 375 and 1440 with no sideways scroll, the sitemap files list them, an application makes an Admin row, a Sales task and the received email, Approve makes the partner and sends the welcome email.
+
+
 
 ### REQ-820 Changing fees or coverage on a booking never makes the price jump
 - Status: in progress
@@ -7495,6 +7498,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "There are a lot of menu items on Karma Cars' menu, but very few on the rest of the builds... Figure out which it is and resolve it."
 - Rule: CarmaCars keeps its 7 item menu; the Almash brands get the missing pages through the shared kit menu.
 - Done when: CarmaCars keeps its 7 item menu (cap enforced by the kit validateMenu rule on the Almash side); no change needed.
+
 
 ### REQ-829 Pages and jobs that fail with "busy" or on a duplicate heal themselves, and the lead page stops filling the pool
 - Status: done
