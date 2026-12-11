@@ -84,7 +84,7 @@ select test.eq('pickup passed: revived without new dates; waiting for payment wi
   'approved/pending_payment/0');
 
 -- ---------------------------------------------------------------- 4. the car is taken: refused, nothing moves
-select test.r579_expired('r579C', 'riley.c@example.test', interval '40 days', '(289) 555-0813');
+select test.r579_expired('r579C', 'riley.c@example.test', interval '90 days', '(289) 555-0813');
 select test.r579_do('r579_admin', 'offer_create', jsonb_build_object('vehicle_id', test.b('r579car'),
   'pickup_at', (select pickup_at from bookings where id = test.b('r579C')) + interval '1 day', 'return_at', (select return_at from bookings where id = test.b('r579C')) + interval '1 day',
   'renter', jsonb_build_object('full_name', 'Robin Other', 'email', 'robin.other@example.test', 'mobile', '(289) 555-0814', 'date_of_birth', '1991-02-03'),
@@ -115,3 +115,26 @@ select test.eq('silent revive: the history says the signature is overridden',
 select test.eq('silent revive: no renter notice queued',
   (select count(*) from notification_outbox where booking_id = test.b('r860A') and status in ('queued', 'delayed', 'sent')), 0::bigint);
 select test.eq('silent revive: no agreement made by the auto job', app.booking_needs_agreement((select b from bookings b where id = test.b('r860A')))::text, 'false');
+
+-- ---------------------------------------------------------------- REQ-860 follow-up (6371): correct a handover time, open a claim
+select test.r579_expired('r860B', 'riley.close@example.test', interval '130 days', '(289) 555-0861');
+create temp table rv860b as select test.r579_do('r579_admin', 'booking_revive', jsonb_build_object('booking', (select booking_number from bookings where id = test.b('r860B')),
+  'reason', 'close out', 'silent', true, 'payments', jsonb_build_array(jsonb_build_object('covers', 'both', 'method', 'e_transfer', 'amount_cents',
+    (select app.booking_part_open(id, 'rental') + app.booking_part_open(id, 'fees') from bookings where id = test.b('r860B')), 'reference', 'RV-ET-860')))) r;
+select test.r579_do('r579_admin', 'handover_override', jsonb_build_object('booking', test.b('r860B'), 'kind', 'past_trip',
+  'pickup_at', now() - interval '9 days', 'return_at', now() - interval '6 days', 'signature_override_reason', 'test close out', 'reason', 'Closing out a rental that already happened')) ;
+select test.throws('customer service does not correct a time',
+  format($$select test.r579_do('r579_cs', 'handover_time_correct', jsonb_build_object('booking', %L, 'which', 'in', 'at', now() - interval '5 days', 'reason', 'wrong time'))$$, test.b('r860B')), 'Only an Admin');
+select test.throws('a correction needs a reason',
+  format($$select test.r579_do('r579_admin', 'handover_time_correct', jsonb_build_object('booking', %L, 'which', 'in', 'at', now() - interval '5 days', 'reason', 'x'))$$, test.b('r860B')), 'Say why');
+select test.r579_do('r579_admin', 'handover_time_correct', jsonb_build_object('booking', test.b('r860B'), 'which', 'in', 'at', now() - interval '5 days', 'reason', 'Renter returned a day later'));
+select test.eq('the return time is corrected and logged',
+  ((select checked_in_at from bookings where id = test.b('r860B')) between now() - interval '5 days 1 hour' and now() - interval '4 days 23 hours')::text
+  || '/' || (select count(*) from booking_events where booking_id = test.b('r860B') and kind = 'handover_time_corrected')::text, 'true/1');
+select test.throws('claim: customer service does not open one',
+  format($$select test.r579_do('r579_cs', 'booking_claim_create', jsonb_build_object('booking', %L, 'description', 'Scratch', 'damage_cost_cents', 50000))$$, test.b('r860B')), 'An Admin opens');
+create temp table rv860c as select test.r579_do('r579_admin', 'booking_claim_create', jsonb_build_object('booking', test.b('r860B'), 'description', 'Scratched rear bumper found at return',
+  'damage_cost_cents', 50000, 'payments', jsonb_build_array(jsonb_build_object('amount_cents', 20000, 'method', 'e-Transfer', 'reference', 'RV-DMG-1')))) r;
+select test.eq('claim: opened on the booking with the payment in its ledger',
+  (select r ->> 'received_cents' from rv860c) || '/' || (select count(*) from claims where booking_id = test.b('r860B'))::text
+  || '/' || (select coalesce(sum(amount_cents), 0) from claim_ledger_entries where claim_id = (select (r ->> 'claim_id')::uuid from rv860c) and kind = 'renter_at_cost')::text, '20000/1/20000');
