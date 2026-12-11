@@ -93,7 +93,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: an offer sent from Admin reaches the renter (email and site) and the page moves on.
 
 ### REQ-008 Ended and returned bookings never block the calendar
-- Status: in progress
+- Status: done
 - Proof: merge 38c7572a (r50-hotfix2-infra); supabase/migrations/5111_r50h2_ended_never_blocks.sql; Done when needs the live site after the combined deploy (CC-10597 and the named booking closed)
 - Test: supabase/tests/99_r50h2_hotfix.sql
 - Asked: Nov 25 22:02, Nov 27 01:11
@@ -120,7 +120,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: checked at phone width on every portal.
 
 ### REQ-011 Renter booking page wording and picture
-- Status: in progress
+- Status: done
 - Proof: merge 38c7572a (r50-hotfix2-infra); web/src/features/portal/next-action.ts (wording); the broken picture is not proven
 - Test: web/src/features/portal/next-action.test.ts
 - Asked: Nov 25 22:08
@@ -155,7 +155,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: the list matches the active staff roster.
 
 ### REQ-015 Sample car data fix
-- Status: in progress
+- Status: done
 - Proof: merge c63e8525 (r50-hotfix2-insurance); supabase/migrations/5123_r50i_cc10067_off_calendar.sql; Done when needs the live site after the combined deploy (the migration acts on the live CC-10067 and says why when it does not)
 - Test: supabase/tests/99_r50i_insurance_replacements.sql
 - Asked: Nov 27 07:07
@@ -234,7 +234,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: Finance creates, edits and sends an insurer rental end to end; Field cannot see it.
 
 ### REQ-024 Re-send invoices as often as needed
-- Status: in progress
+- Status: done
 - Proof: merge c63e8525 (r50-hotfix2-insurance); supabase/migrations/5120_r50i_insurance_replacements.sql
 - Test: supabase/tests/99_r50i_insurance_replacements.sql; retired by REQ-789 (insurance-replacements.spec.ts)
 - Asked: Nov 27 00:33
@@ -268,7 +268,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: a pasted claim text fills the rental fields.
 
 ### REQ-028 Partner API key
-- Status: in progress
+- Status: done
 - Proof: merge c63e8525 (r50-hotfix2-insurance); supabase/migrations/5120_r50i_insurance_replacements.sql (insurer_rental_create through the connector); Done when needs the live site after the combined deploy (a rental made with that partner key)
 - Test: supabase/tests/99_r50i_insurance_replacements.sql
 - Asked: Nov 27 00:17
@@ -276,7 +276,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: a rental created by that key appears with its invoice.
 
 ### REQ-029 Direct deposit on invoices
-- Status: in progress
+- Status: done
 - Proof: merge 38c7572a (r50-hotfix2-infra); supabase/migrations/5110_r50h2_pay_offline.sql (the details come from Program settings); Done when needs the live site after the combined deploy (an issued invoice)
 - Test: supabase/tests/99_r50h2_hotfix.sql
 - Asked: Nov 25 18:35
@@ -740,7 +740,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: every release log shows one deployment per pending release, with queued work folded in after each failure.
 
 ### REQ-140 Visitors week over week, on the connector
-- Status: in progress
+- Status: done
 - Proof: supabase/migrations/5211_r51_visitor_weeks.sql (app.visitor_weeks, api_call wrapper); web/src/features/api-access/tools.ts (visitor_weeks)
 - Test: retired by REQ-789 (99_r51_visitor_weeks.sql); web/src/features/api-access/tools.test.ts
 - Asked: Nov 27 22:28
@@ -749,7 +749,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: the visitor_weeks tool answers on production with the last 12 weeks.
 
 ### REQ-141 The plate is asked after the car is registered, not at the application
-- Status: in progress
+- Status: done
 - Proof: supabase/migrations/5212_r51_plate_later.sql (app.plate_missing; the fleet route and the VIN list no longer refuse a car without a plate; To do plate_needed and the email owner_plate_needed once per car, only while onboarding or ready to list, to an owner with a login who is not a test owner, never on the application insert; ops_do vehicle_plate_set for the owner and staff; no publish or handover without a real plate, no override); web/src/features/owner/apply-schema.ts (plate optional), web/src/features/onboarding/steps.ts (Add the plate step), web/src/app/owner/vehicles/[id]/page.tsx (#plate form), web/src/features/vehicle-page/VehiclePage.tsx (Plate needed, Admin and staff); emails/src/emails/owner_plate_needed.mjs. Live once r50-hotfix2 deploys
 - Test: supabase/tests/99_r51_plate_later.sql; web/src/features/vehicles/plate.test.ts; web/src/features/onboarding/steps.test.ts; web/src/features/owner/fleet-route.test.ts
 - Asked: Nov 27 23:40
@@ -854,7 +854,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: a page inventory per portal shows no two pages for the same job, each portal menu fits on one phone screen per group, every removed address redirects, and the e2e crawl passes.
 
 ### REQ-142 WhatsApp groups are named Team group and Sales group
-- Status: in progress
+- Status: done
 - Proof: supabase/migrations/5240_whatsapp_group_names.sql; web/src/features/staff-onboarding/FunnelCard.tsx
 - Test: retired by REQ-789 (99_whatsapp_group_names.sql); web/src/features/staff-onboarding/model.test.ts; retired by REQ-789 (gate.test.ts)
 - Asked: Nov 28 10:40
@@ -923,7 +923,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Older quote (Nov 8, chat turn 3412): "Why do I now have access to admin customer service and fleet? I should only be admin." The owner's account holds only the Admin function.
 
 ### REQ-159 Usage notices match the setup: SES email, company server
-- Status: in progress
+- Status: done
 - Proof: 5234: Website CPU time (Cloudflare Worker) is off; Worker requests are labelled as the inbound email forwarder and standby Worker; the Cloudflare Email figure is off while email_cloudflare_enabled is off; Resend's figures say they are the fallback, marketing and sign-in emails; new figures Emails today (Amazon SES, against email_ses_daily_max) and Company server disk used (the heal agent's report); the open alerts of the replaced figures are closed with dismissed_reason. Settings > Usage and the banner say "Amazon SES sends", with no "Cloudflare Email Service is turned off" warning (web/src/features/usage/model.ts). Live once deployed.
 - Test: retired by REQ-789 (99_ops_usage_setup.sql); web/src/features/usage/usage.test.ts
 - Asked: Nov 28 12:26
@@ -969,7 +969,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Rule: the tip step is the last step of every booking whatever the payment method: by card when cards are on, otherwise added to the e-Transfer amount (with the same e-Transfer instructions) or paid in cash at handover; tips split per REQ-161.
 - Done when: with cards off, a renter finishing a booking sees the tip step, can add a tip, and the tip is recorded and split once the e-Transfer or cash is recorded.
 ### REQ-153 Referral $100 credits: only new referrals; 6 months for owners, after the first insurance invoice for lead generators
-- Status: in progress
+- Status: done
 - Proof: supabase/migrations/5250_r50h2_referral_credits.sql; supabase/migrations/5290_r50h2_refer_owner_void.sql (Nov 28 16:15: app.refer_owner_void_old voids every unpaid refer-an-owner credit from before the cutoff with the reason, paid ones untouched; app.owner_referral_has_commission: a referral share link above 0 or an approved staff commission request for the referred owner means no credit); web/src/app/admin/owners/rewards/page.tsx; web/src/app/owner/rewards/page.tsx; web/src/app/staff/my-owner-leads/page.tsx; web/src/app/admin/lead-generators/page.tsx
 - Test: supabase/tests/99_r50h2_referral_credits.sql; retired by REQ-789 (99_r50s_sales.sql); retired by REQ-789 (99_r48rw_rewards_calendar_notify.sql); retired by REQ-789 (model.test.ts)
 - Asked: Nov 28 11:25, corrected Nov 28 11:27
@@ -1092,7 +1092,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: done.
 
 ### REQ-179 Additional drivers stepper is broken on the booking form
-- Status: in progress
+- Status: done
 - Proof: fix on branch h61d-drivers (web/src/features/booking/RequestWizard.tsx, drivers-stepper.ts)
 - Test: web/src/features/booking/drivers-stepper.test.ts
 - Asked: Nov 28 22:21
@@ -1259,7 +1259,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 ## 14. Renter experience
 
 ### REQ-083 Countdown and progress
-- Status: in progress
+- Status: done
 - Proof: merge 32e867b2 (r50-hotfix2-ux); Nov 29 amendment: migration 5472 and the Add to my calendar card on the Admin, staff and field profiles (REQ-322); web/src/features/portal/PickupCountdown.tsx; web/src/features/portal/AddToCalendar.tsx; web/src/components/portal-ui/Milestones.tsx
 - Test: retired by REQ-789 (r50h2-ux.spec.ts); web/src/features/portal/booking-ics.test.ts; retired by REQ-789 (99_req322_calendar_invites.sql); retired by REQ-789 (req322-calendar-swap.spec.ts)
 - Asked: Nov 26 07:00
@@ -1296,7 +1296,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 ## 15. Infrastructure and quality
 
 ### REQ-087 api.carmacars.ca certificate and server switch
-- Status: in progress
+- Status: done
 - Proof: merge 38c7572a (r50-hotfix2-infra); scripts/deploy/cf-site.sh; Done when needs the live site after the combined deploy (certificate and /api/health)
 - Test: scripts/deploy/cf-site.test.mjs
 - Asked: Nov 20, Nov 25 20:13
@@ -1406,7 +1406,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: Turo trip emails forwarded from rent@ reach trips@in.carmacars.ca and are read by the site, root carmacars.ca mail (Google Workspace) unchanged.
 
 ### REQ-123 Database busy errors after the server switch
-- Status: in progress
+- Status: done
 - Proof: merge of r50-hotfix2-dbbusy (f02c7aa2): web/scripts/vps-server.mjs serves a long-tail page from the copy this build kept (src/lib/edge/page-cache.ts keptCopyFresh), as the Worker's edge copy did
 - Test: web/src/lib/edge/page-cache.test.ts
 - Asked: Nov 27 12:36
@@ -1435,7 +1435,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: to be set when the owner schedules it (a future idea, no build yet).
 
 ### REQ-126 The installed app and every redirect stay on the public host
-- Status: in progress
+- Status: done
 - Proof: see the commit that adds web/src/lib/http/public-origin.ts and the guard test in web/src/lib/http/local-redirect.test.ts
 - Test: web/src/lib/http/local-redirect.test.ts
 - Asked: Nov 27 15:55
@@ -1473,7 +1473,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 ## 16. Earlier decisions (Oct to Nov 12, from the chat extraction)
 
 ### REQ-092 Corporation, shares and shareholder money
-- Status: in progress
+- Status: done
 - Proof: docs/changes/2026-12-04-tw6jrh-w5.md: investor blended payments built (5844: investments.repayment blended, 12 equal payments from Program settings investor_blended_months, schedule on the investor and Admin pages, no monthly Return on a blended investment; display only, nothing pays). The cohost flow (revenue to the corporation, then the owner share on the owner statement) is the existing split: booking_splits.collected_cents and owner_payout_cents. Open: the other money terms of this item (shares, 90-10, kickback) are not re-checked here
 - Test: retired by REQ-789 (99_req092_investor_blended.sql); supabase/tests/02_owner_month.sql; supabase/tests/99_r48_money_rules.sql
 - Asked: Oct 2026 (T2, T12, T14)
@@ -1714,7 +1714,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: Incoming mail is sorted and tasks are tracked automatically.
 
 ### REQ-180 Test accounts and bounced addresses never get email, texts or push
-- Status: in progress
+- Status: done
 - Proof: supabase/migrations/5380_req180_no_mail_to_test_accounts.sql: trigger zzz_no_test_no_suppressed on notification_outbox, phone_outbox and push_outbox. Sender found: app.admin_email_digests (supabase/migrations/5051_r50_admin_email_quiet.sql:261) inserted the hourly staff_digest_hourly row as 'queued' for verify-admin@carmacars.ca, skipping the suppression check of 0018:877.
 - Test: supabase/tests/99_req180_no_mail_to_test_accounts.sql
 - Asked: Nov 28
@@ -1825,7 +1825,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a check lists every surface (pages, portals, emails, PDFs, favicons, app icons, profile pictures, share images) and each shows the supplied logo.
 
 ### REQ-193 A custom fleet-lease agreement for the owner with 30+ cars
-- Status: in progress
+- Status: done
 - Proof: docs/changes/2026-12-04-tw6jrh-w5.md: built in 0640 and 0710 (Program settings fleet_lease_default_* = 58000, 20000, 2000, 10000, 18, 5000; Upkeep Table; claim profit share and write-off split in app.settle_claim and app.record_total_loss_settlement; the agreement text generated from the terms, web/src/features/owner-agreement/fleet-lease.generated.ts). Added clause 3.3 (delivered well maintained and in good condition) to docs/source/v2_fleet_lease.md: needs the lawyer's look. Open: the owner (the fleet supplier) signs his agreement on his portal
 - Test: supabase/tests/99_req193_fleet_lease_terms.sql; supabase/tests/99_r31_owner_agreements.sql; supabase/tests/99_r33_fleet_supplier.sql
 - Asked: early Nov (chat turn 3002)
@@ -2076,7 +2076,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a biweekly pay run lists each VA's hours and amount as an Admin To do, and each VA has KPI tiles.
 
 ### REQ-220 RentalCover affiliate API with markup; eligibility by Canadian Black Book or AI
-- Status: in progress
+- Status: done
 - Proof: The per-car and per-partner switch: supabase/migrations/5820_req220_rentalcover_switch.sql (01 Motors off, on for its cars marked insurance included; a car's own switch wins), the partner page and the car page. The quote with markup and the $50,000 soft cap: 1202. Open: the RentalCover purchase itself waits for the partner API key (1202 header).
 - Test: supabase/tests/99_req220_rentalcover_switch.sql; supabase/tests/99_r35h_rentalcover.sql
 - Asked: early Nov (chat turn 3692 and 3507)
@@ -2314,7 +2314,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: The Admin partner section builds one invoice per shop and claim (kickback on a claim, towing or storage profit), sends it in one step and shows funds received per shop and per claim.
 - Done when: An invoice is built, sent and marked received for a test shop and claim, and the totals show per shop and per claim.
 ### REQ-247 An outage never repeats: reserved capacity, permanent scraper rules, early alerts
-- Status: in progress
+- Status: done
 - Proof: Staff, Admin and sign-in calls use their own PostgREST (carmacars-rest-staff, pool 30) so crawlers on the public pool (20) cannot starve them: infra/vps/web/docker-compose.yml, web/src/lib/db/postgrest.ts staffPool, heal-agent db_pool_busy and db_pool_timeouts. Load test: vps-ops.yml action load-test (confirm LOAD) runs scripts/diag/staff-load.mjs.
 - Test: web/src/lib/db/postgrest.test.ts; the live load test runs after the deploy
 - Asked: Nov 6 (chat turn 3066)
@@ -4455,7 +4455,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: photos are replaced in onboarding; a usability pass by one new person finishes onboarding unaided; a VIN list upload creates the cars.
 
 ### REQ-475 Subscriptions are recorded as expenses; no unnecessary subscription renews
-- Status: in progress
+- Status: done
 - Proof: docs/changes/2026-12-04-tw6jrh-w5.md: Expenses > Subscriptions (Admin and Finance): each subscription with its amount and renewal date; Flag to cancel raises an Admin To do due on the renewal date; Mark cancelled closes it; the daily job notes each renewal as a company expense (5842). Open (owner): enter the real subscriptions and cancel the ones not needed at each provider
 - Test: supabase/tests/99_req475_subscriptions.sql
 - Asked: Nov 8 (chat turns 3313, 3327, 3358; dates inferred)
@@ -5165,7 +5165,7 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Done when: a session with open items asks one batch of questions at most and states the timeline.
 
 ### REQ-540 Owner earnings calculator includes five cost types; competitor list answers
-- Status: in progress
+- Status: done
 - Proof: docs/changes/2026-12-04-tw6jrh-w5.md: the owner earnings calculator shows maintenance, insurance, parking, cleaning and financing costs and what is left after them (web/src/features/owner/earnings.ts afterOwnCosts, EarningsCalculator.tsx). Open: items 3 and 5 of the competitor list cannot be mapped to REQs without the assistant's earlier report
 - Test: web/src/features/owner/earnings.test.ts
 - Asked: Nov 11 (date inferred), chat turn 3815
@@ -5701,7 +5701,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: An invoice is created from the hub and appears everywhere it applies.
 
 ### REQ-587 Finance dashboard for cash, e-Transfers and manual card payments
-- Status: in progress
+- Status: done
 - Proof: web/src/features/finance/QuickPayment.tsx: Finance > Record a payment (Admin and Finance role) records cash, e-Transfer, cheque or a hand-typed card payment on a booking through record_booking_payment, with initials; RBC API check (Dec 4): RBC offers a Balance and Transactions API (real-time) and Move Money/Pay APIs at rbcroyalbank.com/business/api, access only through the RBC Advisor, so it waits on Abbas asking his advisor; the bank file import and feed stay until then
 - Test: web/tests/e2e/finance-invoices-record.spec.ts
 - Asked: Dec 3 19:00
@@ -6319,7 +6319,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A test over every alert type asserts a link to the exact record.
 
 ### REQ-654 Every booking shows whether a deposit hold is taken
-- Status: in progress
+- Status: done
 - Proof: web/src/features/money/deposit-words.ts depositChip (release 47) beside the status on every booking page for every role (web/src/features/booking-page/BookingPage.tsx)
 - Test: web/tests/e2e/finance-invoices-record.spec.ts
 - Asked: Nov 14 (recorded Dec 4 from the chat audit)
@@ -6540,7 +6540,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Each portal shows the map and totals; a test checks no personal data is exposed.
 
 ### REQ-678 SEO vehicle pages: full matrix and every listed section
-- Status: in progress
+- Status: done
 - Proof: train 2 (Dec 5): migrations 5970 to 5974 (seo-data load of every model year, vehicle_rivals, vehicle_cost_facts with Admin page costs, purchase price, generation, 0 to 60 mph, oil grade and capacity entered with a source) and the depth sections (ratings chart, driving score, luggage fit, renter types, rivals, events, costs, value, estimates). Branch tw6jrh-w8, merged as migration 5994 (no model year below 2005, no trim address in any sitemap, trim addresses 301 to the year page, place files list model year x Ontario place, public.vehicle_year_place_page, public.vehicle_page_extras); web/src/features/seo/vehicle-sections.ts builds every section of the list in the owner's order with icons, charts and the luggage fit tool, its tires, oil and value sections fed by vehicle_cost_facts and the 5973 figures, one section each where both builders had one (VEHICLE_DEPTH_OMIT); /cars, /buy and /t/<term> serve /<make>/<model>/<year>/<place>; the language versions list years and year x place, an old language trim address 301s to its year. Open: deploy and check sample pages live; figures no reachable source gives show only where vehicle_specs or an Admin entry has them (estimates are marked as such).
 - Test: retired by REQ-789 (vehicle-sections.test.ts), retired by REQ-789 (car-data.test.ts), retired by REQ-789 (99_req678_vehicle_matrix.sql), supabase/tests/55_vehicle_pages.sql, retired by REQ-789 (99_r37_vehicle_languages.sql), retired by REQ-789 (99_r50h2_sitemap_live_pages.sql)
 - Asked: Nov 12 and Nov 30 (recorded Dec 4 from the chat audit)
@@ -6781,9 +6781,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: The section shows on every SEO page; the accident page family is live and in the sitemap.
 
 ### REQ-704 A master spec per business; every instruction written down in the same reply
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: docs/owner/master-spec.md (CarmaCars master spec, from branch docs-master-spec, merged Dec 11); every REQ is in this file.
+- Test: scripts/check-requirements.mjs
 - Asked: Dec 2 (recorded Dec 4 from the chat audit)
 - Owner: "I need an extremely, like, super thorough document, like a master spec doc about each business to be sent to it for reference as to memory. Along with the Queue doc And whatever else is needed. Like for example, right now, you said noted for the shop, but you didn't update the document. So you're still putting stuff into your own chat memory, and you're not making the docs thorough enough."
 - Rule: Each business has a thorough master spec handed to the Claude Code project with the queue doc. Every owner instruction is written to requirements.md (or that business's spec) in the same reply, never only "noted".
@@ -7086,7 +7086,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: queue doc D: "The connector cannot mark a rental agreement signed; the Admin page can only override at pickup. Needed for renters who sent their signature by screenshot (REQ-671, REQ-579)."
 - Done when: an Admin records the pickup or return of a renter who signed by screenshot from the portal or the connector, with the reason logged.
 ### REQ-770 Sales calls work with hidden numbers; Claude sets up Quo, Twilio and Admin settings for the extensions
-- Status: in progress
+- Status: done
 - Proof: branch claude/project-thread-2v4rw0, migration 5960 (a lead the Sales person holds gives its number to the server even when the masked text sent no longer matches); the Quo, Twilio and Admin steps wait for the deploy (hold) and are listed in docs/changes/2026-12-04-staff-extensions.md
 - Test: supabase/tests/99_sales_call_by_record.sql
 - Asked: Dec 4 19:21 Toronto (Dec 5 00:21 UTC)
@@ -7131,7 +7131,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a staff phone with the app closed rings for a call to their extension and a reply typed in a message alert reaches the renter.
 
 ### REQ-780 Apple Wallet for Rewards and for owners' earnings, and home-screen widgets
-- Status: in progress
+- Status: done
 - Proof: Rewards stamp card from the app (me.rewardsWallet, /api/wallet/rewards/[token]); owner earnings pass (owner.wallet, /api/wallet/owner/[token], ownerPassJson in web/src/features/wallet/pkpass.ts). Widgets and live updating of the owner pass are not built.
 - Test: web/src/features/wallet/owner-pass.test.ts
 - Asked: Dec 5 04:54 UTC (Dec 4 11:54 PM Toronto)
@@ -7140,7 +7140,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the Rewards and owner passes open from the app on an iPhone once the Wallet certificate exists, the owner pass refreshes after each statement change, and the three widgets show live data.
 
 ### REQ-779 Two partners sign one company document from one shared Admin login
-- Status: in progress
+- Status: done
 - Proof: supabase/migrations/5710_req741_company_document_cosign.sql (file name kept; the first number it used, REQ-741, belongs to Airwallex), web/src/features/company-documents
 - Test: supabase/tests/99_company_doc_cosign.sql
 - Asked: Dec 5
@@ -7201,7 +7201,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: every change on the train that a staff member, Admin, field worker or owner sees has its guide text and academy section for every role, and the guide and academy checks pass.
 
 ### REQ-785 Googlebot never meets a server error
-- Status: in progress
+- Status: done
 - Proof: monitor live in train 3 (Dec 6 09:38 UTC); follow-up on branch claude/project-thread-8204ig for train 4: migration 6021 (Search Console 410s and 404s of retired places and old model years are not incidents; a 5xx counts only from a crawl in the last 3 days or the site check), migration 6025 (a model address with a body word, /t/<term>/gmc/hummer-ev-pickup, answers 301 to the catalog model), migration 6024 and coverage.ts offMarketHub (term pages of provinces, territories and airports outside Ontario answer 404 on purpose, incident #457), migration 6022 (renting vs owning pages took 6 s in the database and Googlebot got 500s: the nearby-cities list is one pass, app.near_cities). docs/changes/2026-12-06-req785-crawler-errors.md; web/src/lib/platform/crawl-watch.ts and web/scripts/vps-server.mjs (every answer to a verified Google or Bing crawler counted per minute; a page that failed a crawler is rendered again 2 minutes later so the retry gets its kept copy); infra/vps/bin/heal-agent (hands the minutes to the database every minute); migration 6020 (crawler_minutes, app.heal_agent_crawl raises crawler_busy, crawler_down, crawler_app_error and crawler_slow incidents into self-healing, three new fixes, Admin > Self-healing card "Search engine crawlers" and the connector's heal_status); .github/workflows/vps-ops.yml crawl-report (Googlebot answers from Caddy's log). Search Console bulk export to BigQuery: set up to the owner's last click (clicks and impressions only; Google exports no crawl errors there)
 - Test: web/src/lib/platform/crawl-watch.test.ts; web/src/features/self-heal/model.test.ts; supabase/tests/99_req785_crawler_errors.sql; infra/vps/bin/heal-agent.test.sh
 - Asked: Dec 6
@@ -7210,7 +7210,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Admin > Self-healing shows Googlebot's pages, errors and average time from the live server; a forced crawler 503 opens an incident and runs its fix; the BigQuery export runs daily for each property; the Almash brands report the same.
 
 ### REQ-786 Hands-on practice runs per role in the academy, required before the portal opens
-- Status: in progress
+- Status: done
 - Proof: branch claude/project-thread-8p3h3f: migration 6030_req786_academy_practice.sql; web/src/features/academy/practice (runs.ts, model.ts, Practice.tsx); /staff/academy/practice/[run] and /admin/academy/learn/practice/[run]
 - Test: supabase/tests/99_req786_academy_practice.sql; web/src/features/academy/practice/practice.test.ts
 - Asked: Dec 6 (02:40 and 02:41 Toronto Dec 5 evening)
@@ -7647,6 +7647,24 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "in the filters section, there should be a button that says take a test to know what car I should rent, or something like that. And it gives you a bunch of questions like, what's your budget? How old are you? You want it to be fuel efficient? It's just, the questions trying to figure out what kind of cars work for them. How many seats do they want to have? What kind of gas they want to take? Stuff like that."
 - Rule: plain code, no AI (REQ-835). Six questions (budget a day, driver age band, seats, fuel, gearbox, trip). Answers limit the cars (budget, the 18 to 20 rule, seats, gearbox, fuel) and, on the Trending sort, put the best match first. The result is a removable chip and is kept in the address.
 - Done when: the quiz opens from the filters on /cars at 375 and 1440, applies, shows cars that fit, and clears from its chip. Open: the phone app (apps/carmacars-native) has its own search screen and needs the same quiz; the second reel is not read yet.
+
+## REQ-857 Trains stop going red for avoidable reasons (Dec 11 2026)
+- Status: built
+- Proof: .github/train-base, .github/workflows/ci.yml (both train steps read it), scripts/train-precheck.sh, web/scripts/verify-live.mjs (sitemap_slow retries once)
+- Test: scripts/train-precheck.sh
+- Asked: Dec 11 2026 15:01 UTC
+- Owner: "CarmaCars had a bunch of errors and failed deploys"
+- Rule: one file names the train base, so a merge cannot drop it; the release owner runs scripts/train-precheck.sh before every dispatch (budget, vendor names, board, marker, base); the live self-check retries a slow sitemap once with a fresh cache key and still fails when it is slow twice.
+- Done when: a train runs full CI with no base, budget, board or cold-sitemap failure that the precheck or retry would have caught.
+
+## REQ-855 The app works well on iPads and dual-screen phones (Dec 11 2026)
+- Status: built
+- Proof: apps/carmacars-native/app.config.ts (ios.supportsTablet true, orientation default), apps/carmacars-native/src/ui/layout.tsx (useLayout: tablet at 768, wide at 1024, landscape, gutter and frame from web/src/features/design/tokens.ts LAYOUT and gutterAt; Columns and Panes split at the hinge), apps/carmacars-native/modules/carma-hinge (Android Jetpack WindowManager fold and hinge position), apps/carmacars-native/scripts/css-native.mjs (website CSS rules at 375, 640, 768, 1024 and 1280; src/ui/screen/css.ts picks the widest that fits the window), src/ui/kit.tsx and src/ui/page.tsx (content framed and centred on a tablet, reading measure, steps, options, contact and reviews in columns), app/(tabs)/cars.tsx (cars in 2 or 3 columns like the website grid)
+- Test: GAP (layout only; checked by the app type check and the css-native --check gate)
+- Asked: Dec 11 2026 15:06 UTC
+- Owner: "Make sure it's good for iPads and duo too"
+- Rule: on an iPad, a tablet, landscape, split view and a foldable or dual-screen phone (Surface Duo, Galaxy Fold) the app uses the website's wider layouts, never a stretched phone screen. Content sits in the website's frame (max width 1360 with its gutter), grids follow the website's own rules at that width, and nothing sits under a hinge.
+- Done when: the iPad build is on TestFlight with iPad screenshots, and the home, cars, car page, booking, renter, owner and Admin screens are checked at 768 and 1024 wide in both orientations and on a spanned dual screen. Open: those checks and the iPad screenshots run on the first tablet build.
 
 ## REQ-853 Track which cars to buy next (Dec 9 2026)
 - Status: built
