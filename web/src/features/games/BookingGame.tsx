@@ -6,6 +6,7 @@ import { visitorId } from '@/features/live/beacon';
 import { bookingIneligible, claimWait, savedWords } from './rules';
 import { automated, gameSettings, loadPopup, memory, rememberClaim } from './GameGate';
 import type { Claimed, GamePopupProps } from './GamePopup';
+import { GAME_OFFER as O } from './game-copy';
 
 // Discount games in the request-to-book form (migration 0081). The one place a signed-in renter sees a game: anyone who
 // has not claimed a prize (0172: in the last day, the wait after a claim) is offered "Play for a discount on this booking" on the add-ons and review steps (never on
@@ -78,21 +79,21 @@ export function useBookingGame(a: BookingGameArgs): { card: (step: number) => Re
     if (!offerOn(step)) return null;
     if (state === 'won') return (
       <div className="ccg-offer" data-testid="booking-game-won">
-        <p className="ccg-offer__text" role="status"><strong>Your game code {code} is on this booking</strong><span>{a.applied}</span></p>
+        <p className="ccg-offer__text" role="status"><strong>{O.won(code)}</strong><span>{a.applied}</span></p>
       </div>
     );
     if (saved) return (
       <div className="ccg-offer" data-testid="booking-game" data-saved="true">
-        <p className="ccg-offer__text"><strong>{savedWords({ label: saved })}</strong><span>Put it on this booking: the discount comes off the rental charge.</span></p>
-        <button type="button" className="btn btn--primary btn--sm ccg-offer__go" onClick={play} data-testid="booking-game-play">Use it</button>
-        <button type="button" className="btn btn--quiet btn--sm ccg-offer__no" onClick={() => done('closed')} data-testid="booking-game-no">No thanks</button>
+        <p className="ccg-offer__text"><strong>{savedWords({ label: saved })}</strong><span>{O.savedBody}</span></p>
+        <button type="button" className="btn btn--primary btn--sm ccg-offer__go" onClick={play} data-testid="booking-game-play">{O.useIt}</button>
+        <button type="button" className="btn btn--quiet btn--sm ccg-offer__no" onClick={() => done('closed')} data-testid="booking-game-no">{O.no}</button>
       </div>
     );
     return (
       <div className="ccg-offer" data-testid="booking-game">
-        <p className="ccg-offer__text"><strong>Play for a discount on this booking</strong><span>One quick game. Every play wins a discount off the rental charge. Skip it and nothing changes.</span></p>
-        <button type="button" className="btn btn--primary btn--sm ccg-offer__go" onClick={play} data-testid="booking-game-play">Play</button>
-        <button type="button" className="btn btn--quiet btn--sm ccg-offer__no" onClick={() => done('closed')} data-testid="booking-game-no">No thanks</button>
+        <p className="ccg-offer__text"><strong>{O.title}</strong><span>{O.body}</span></p>
+        <button type="button" className="btn btn--primary btn--sm ccg-offer__go" onClick={play} data-testid="booking-game-play">{O.play}</button>
+        <button type="button" className="btn btn--quiet btn--sm ccg-offer__no" onClick={() => done('closed')} data-testid="booking-game-no">{O.no}</button>
       </div>
     );
   };

@@ -9,7 +9,7 @@ import { ContactButtons } from '@/features/phone/QuoButtons';
 // made (1303) and the renter's instant booking (1304, an Admin takes it away or gives it back).
 export interface SecondaryContact { name: string; relationship: string; phone: string | null; email: string | null; updated_at: string; source: 'booking' | 'profile' }
 export interface RideshareFacts { open: boolean; requests: Array<{ id: string; labels: string[]; created_at: string }> }
-export interface InstantState { eligible: boolean; reason: string | null; completed: number; needed: number; revoked_at: string | null; revoked_reason: string | null; renter_id: string; may_change: boolean }
+export interface InstantState { profile_complete?: boolean; eligible: boolean; reason: string | null; completed: number; needed: number; revoked_at: string | null; revoked_reason: string | null; renter_id: string; may_change: boolean }
 
 export function SecondaryContactCard({ c, booking }: { c: SecondaryContact | null; booking: string }) {
   return (
@@ -40,7 +40,7 @@ export function InstantBookCard({ s, refresh }: { s: InstantState | null; refres
   if (!s) return null;
   return (
     <Card title="Instant booking" testId="instant-book-state">
-      <p className="small"><Chip tone={s.eligible ? 'ok' : 'quiet'}>{s.eligible ? 'This renter books instantly' : 'Request to book'}</Chip> {s.eligible ? `${s.completed} completed rental${s.completed === 1 ? '' : 's'}, licence verified, nothing owing.` : s.reason}</p>
+      <p className="small"><Chip tone={s.eligible ? 'ok' : 'quiet'}>{s.eligible ? 'This renter books instantly' : 'Request to book'}</Chip> {s.eligible ? `Profile complete, ID verified (Rewards Gold), nothing owing. ${s.completed} completed rental${s.completed === 1 ? '' : 's'}.` : s.reason}</p>
       {s.may_change && (s.revoked_at
         ? <Act ops action="instant_book_set" payload={{ renter: s.renter_id, revoke: false }} label="Give instant booking back" confirm="The renter books instantly again when they qualify." refresh={refresh} testId="instant-book-restore" />
         : <Act ops action="instant_book_set" payload={{ renter: s.renter_id, revoke: true }} label="Take instant booking away" title="Take instant booking away"

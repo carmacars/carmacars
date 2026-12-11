@@ -12,7 +12,7 @@
 .sl-card__text { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .sl-dash { display: grid; gap: var(--s-3); grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 48rem) { .sl-dash { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
-.sl-dash__tile { border: 1px solid var(--grey-200); border-radius: 0.5rem; padding: var(--s-3); min-width: 0; }
+.sl-dash__tile { border: 1px solid var(--grey-200); border-radius: var(--r-2); padding: var(--s-3); min-width: 0; }
 .sl-dash__tile b { display: block; font-size: 1.4rem; }
 .sl-transcript { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); max-height: 28rem; overflow: auto; }
 .sl-transcript li { overflow-wrap: break-word; }
@@ -27,7 +27,7 @@
 .rc-list li { overflow-wrap: break-word; }
 .rc-red { color: var(--red-600); }
 .sl-pick { display: inline-flex; align-items: center; gap: var(--s-1); min-height: 2.75rem; }
-.sl-bulk { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; padding: var(--s-3); border: 1px solid var(--grey-200); border-radius: 0.5rem; }
+.sl-bulk { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; padding: var(--s-3); border: 1px solid var(--grey-200); border-radius: var(--r-2); }
 .sl-bulk select { max-width: 100%; }
 /* 3230: where a lead came from (the badge of a card) and its duplicates (the lead page) */
 .sl-src { display: inline-flex; align-items: center; max-width: 100%; min-height: 1.5rem; padding: 0.15rem 0.6rem; border-radius: var(--ui-r-pill); border: 1px solid rgb(0 0 0 / 0.14); background: var(--grey-50); font-weight: 600; overflow-wrap: anywhere; }

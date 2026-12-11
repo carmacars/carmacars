@@ -119,7 +119,7 @@ select test.eq('J statements: a run that succeeded does not run again',
      from job_runs where job_name = 'statements-draft' and run_key = '2028-03'), 'already_run');
 -- an approved statement is never rebuilt by the job
 select app.approve_owner_statement(
-  (select id from owner_statements where owner_id = test.id('owner:jonah') and statement_month = date '2028-03-01'), test.id('admin_abbas'));
+  (select id from owner_statements where owner_id = test.id('owner:jonah') and statement_month = date '2028-03-01'), test.id('admin_ann'));
 update job_runs set status = 'failed' where job_name = 'statements-draft' and run_key = '2028-03';
 select app.job_statements_draft(test.at('2028-04-05 09:00'));
 select test.eq('J statements: a retry leaves an approved statement alone and does not ask twice',

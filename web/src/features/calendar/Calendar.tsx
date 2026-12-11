@@ -2,6 +2,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { DAYS, MONTHS, addDays, diffDays, dow, longDate, shortDate } from '@/lib/dates';
 import { dayState, partText, type Block } from './availability';
+import { CAL } from './date-copy';
 
 // The calendar of prototype/DESIGN.md (CC.Calendar): one or two months, a range picked with two
 // taps, unavailable days hatched and struck, part days half hatched (the 2 hour turnaround next to
@@ -110,12 +111,12 @@ export function Calendar({ months = 1, min, today, blocks = [], from = '', to = 
   return (
     <div className={`cal${months === 2 ? ' cal--two' : ''}`} ref={root} onKeyDown={onKey}>
       <div className="cal__head">
-        <button type="button" className="icon-btn" aria-label="Previous month" disabled={shownView <= min.slice(0, 7)}
+        <button type="button" className="icon-btn" aria-label={CAL.prev} disabled={shownView <= min.slice(0, 7)}
           onClick={() => { const v = ym(shownView, -1); setView(v); setFocus(`${v}-01` < min ? min : `${v}-01`); }} title={((shownView <= min.slice(0, 7))) ? 'This is the first month you can choose' : undefined}>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
         </button>
         <div className="cal__title" id={uid} aria-live="polite">{title}</div>
-        <button type="button" className="icon-btn" aria-label="Next month" disabled={!!max && last >= max.slice(0, 7)}
+        <button type="button" className="icon-btn" aria-label={CAL.next} disabled={!!max && last >= max.slice(0, 7)}
           onClick={() => { const v = ym(shownView, 1); setView(v); setFocus(`${v}-01`); }} title={((!!max && last >= max.slice(0, 7))) ? 'This is the last month you can choose' : undefined}>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" /></svg>
         </button>
@@ -132,7 +133,7 @@ export function Calendar({ months = 1, min, today, blocks = [], from = '', to = 
             <div key={m}>
               <div className="cal__month-name">{MONTHS[mo]} {y}</div>
               <table role="grid" aria-labelledby={uid}>
-                <thead><tr>{['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map((d, i) => <th key={d} scope="col" abbr={DAYS[i]}>{d}</th>)}</tr></thead>
+                <thead><tr>{CAL.dow.map((d, i) => <th key={d} scope="col" abbr={DAYS[i]}>{d}</th>)}</tr></thead>
                 <tbody>{rows.map((row, ri) => (
                   <tr key={ri}>{row.map((iso, ci) => {
                     if (!iso) return <td key={ci}></td>;
@@ -166,8 +167,8 @@ export function Calendar({ months = 1, min, today, blocks = [], from = '', to = 
       {!bare && <p className={`cal__status${status.bad ? ' red strong' : ''}`} role="status" aria-live="polite">{status.msg}</p>}
       {legend && !bare && (
         <div className="cal__legend" aria-hidden="true">
-          <span><i className="k-sel"></i>Your dates</span><span><i className="k-booked"></i>Not available</span>
-          <span><i className="k-part"></i>Part of the day</span><span><i className="k-open"></i>Available</span>
+          <span><i className="k-sel"></i>{CAL.legend[0]}</span><span><i className="k-booked"></i>{CAL.legend[1]}</span>
+          <span><i className="k-part"></i>{CAL.legend[2]}</span><span><i className="k-open"></i>{CAL.legend[3]}</span>
         </div>
       )}
     </div>

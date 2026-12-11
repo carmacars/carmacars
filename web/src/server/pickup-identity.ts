@@ -1,9 +1,11 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
-import { visionModel } from '@/integrations/vision';
+import { readForPerson } from '@/integrations/vision';
 import { storage } from '@/integrations/storage';
 import { LICENCE_PROMPT, LICENCE_SCHEMA, LICENCE_SYSTEM, fieldsFromModel, parseAamva, type LicenceFields } from '@/features/licence/aamva';
 import { decodeImage, readPdf417, shrink, smallJpegDataUrl, type Rgba } from '@/features/licence/barcode';
+import { ocrRead } from '@/integrations/ocr';
+import { ontarioLicenceFromOcr } from '@/features/ocr/read';
 import { faceAnswer } from '@/features/pickup-identity/model';
 
 // The reading behind the pickup identity check (3293). The licence shown at the pickup is read here, on the server: the
@@ -30,10 +32,14 @@ export async function readShown(front: Uint8Array | null, back: Uint8Array | nul
     const text = b ? readPdf417(b) : null;
     const coded = text ? parseAamva(text) : null;
     if (coded) return { name: nameOf(coded), number: coded.licence_number, expiry: coded.expires_on };
+    // REQ-835: the server's OCR first (Ontario's number rule must hold), then the model
+    const o = front ? await ocrRead(front) : null;
+    const ocr = o ? ontarioLicenceFromOcr(o.text) : null;
+    if (ocr) return { name: nameOf(ocr), number: ocr.licence_number, expiry: ocr.expires_on };
     const img = front ? decodeImage(front) : null;
     const use = img ? await models() : null;
     if (!img || !use) return null;
-    const r = await (await visionModel()).read({ purpose: 'licence_read', imageDataUrl: smallJpegDataUrl(img), system: LICENCE_SYSTEM, prompt: LICENCE_PROMPT, schema: LICENCE_SCHEMA, maxOutputTokens: 300 }, use);
+    const r = await readForPerson({ purpose: 'licence_read', imageDataUrl: smallJpegDataUrl(img), system: LICENCE_SYSTEM, prompt: LICENCE_PROMPT, schema: LICENCE_SCHEMA, maxOutputTokens: 300 }, use);
     if (!r.ok) return null;
     const m = fieldsFromModel(r.data);
     if (m.quality !== 'ok') return null;
@@ -63,7 +69,7 @@ export async function compareFace(by: string, booking: string, driver: string, n
     const a = file ? decodeImage(file) : null, b = decodeImage(now);
     const use = a && b ? await models() : null;
     if (!a || !b || !use) return null;
-    const r = await (await visionModel()).read({ purpose: 'licence_read', imageDataUrl: smallJpegDataUrl(sideBySide(a, b), 1296), system: FACE_SYSTEM, prompt: FACE_PROMPT, schema: FACE_SCHEMA, maxOutputTokens: 60 }, use);
+    const r = await readForPerson({ purpose: 'licence_read', imageDataUrl: smallJpegDataUrl(sideBySide(a, b), 1296), system: FACE_SYSTEM, prompt: FACE_PROMPT, schema: FACE_SCHEMA, maxOutputTokens: 60 }, use);
     return r.ok ? faceAnswer(r.data) : null;
   } catch (e) {
     console.error('pickup identity face', e instanceof Error ? e.name : 'error');

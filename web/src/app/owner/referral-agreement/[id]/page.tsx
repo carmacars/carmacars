@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { COMMON, REFERRAL } from '@/features/app-words/owner-docs';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
 import { rpc } from '@/lib/db/repo';
@@ -31,11 +32,11 @@ export default async function ReferralAgreementPage({ params }: { params: Promis
   if (state.status === 'signed') {
     return (
       <>
-        <Back href="/owner">Home</Back>
-        <header className="stack"><h1 className="d2">{REFERRAL_AGREEMENT_TITLE}</h1><p className="muted">The cars of {state.referred}.</p></header>
-        <section className="ow-status ow-status--paid" data-testid="referral-agreement-signed"><h2 className="d3">Signed</h2>
-          <p>Signed{state.signed_at ? ` on ${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date(state.signed_at))}` : ''}. Nothing else to do.</p>
-          {state.document_id && <p><a className="btn btn--ghost" href={`/owner/documents/${state.document_id}`}>Open the signed copy</a></p>}</section>
+        <Back href="/owner">{COMMON.home}</Back>
+        <header className="stack"><h1 className="d2">{REFERRAL_AGREEMENT_TITLE}</h1><p className="muted">{REFERRAL.carsOf(state.referred)}</p></header>
+        <section className="ow-status ow-status--paid" data-testid="referral-agreement-signed"><h2 className="d3">{COMMON.signed}</h2>
+          <p>{REFERRAL.signedOn(state.signed_at)}</p>
+          {state.document_id && <p><a className="btn btn--ghost" href={`/owner/documents/${state.document_id}`}>{COMMON.openSignedCopy}</a></p>}</section>
       </>
     );
   }
@@ -45,18 +46,18 @@ export default async function ReferralAgreementPage({ params }: { params: Promis
   const next = `/owner/referral-agreement/${id}`;
   return (
     <>
-      <Back href="/owner">Home</Back>
-      <header className="stack"><p className="pt-kicker">The cars of {state.referred}</p><h1 className="d2">{REFERRAL_AGREEMENT_TITLE}</h1>
-        <p className="muted">Filled in from the referral we agreed. Read it, then sign at the bottom. Something wrong? Tell us before you sign and we fix it.</p></header>
+      <Back href="/owner">{COMMON.home}</Back>
+      <header className="stack"><p className="pt-kicker">{REFERRAL.kicker(state.referred)}</p><h1 className="d2">{REFERRAL_AGREEMENT_TITLE}</h1>
+        <p className="muted">{REFERRAL.lead}</p></header>
       <div className="stack-lg" style={{ maxWidth: '48rem' }}>
         <AgreementView blocks={referralAgreementBlocks(facts)} id="referral-agreement" label={REFERRAL_AGREEMENT_TITLE} />
-        {open ? <section className="pt-card stack" aria-labelledby="ra-sign"><h2 className="d4" id="ra-sign">Sign the Referral Override Agreement</h2>
+        {open ? <section className="pt-card stack" aria-labelledby="ra-sign"><h2 className="d4" id="ra-sign">{REFERRAL.signTitle}</h2>
           <PackageSignForm docs={[{ key: 'referral', title: REFERRAL_AGREEMENT_TITLE }]} signerName={facts.referrer.signer_name}
             esign={{ kind: 'documents', role: 'owner', docs: [{ kind: 'request', ref: open.id, sha: open.sha, title: REFERRAL_AGREEMENT_TITLE }] }}
-            consent="By pressing Sign you sign the Referral Override Agreement electronically, with the same effect as signing on paper. We record the time, your IP address and device. The Company countersigns at the same moment."
+            consent={REFERRAL.consent}
             button="Sign" action={signOwnerPackage.bind(null, { packet: [], requests: [{ id: open.id, sha: open.sha, title: REFERRAL_AGREEMENT_TITLE }], next })} testId="portal-sign-form" /></section>
-          : viewing ? <p className="small muted">Read only.</p> : <PrepareDocs targets={[spec.target]} titles={[spec.title]} />}
-        <p className="small muted">Every agreement is signed here, with the e-signature. Your documents are in <Link prefetch={false} className="link" href="/owner/documents">Documents</Link>.</p>
+          : viewing ? <p className="small muted">{COMMON.readOnly}</p> : <PrepareDocs targets={[spec.target]} titles={[spec.title]} />}
+        <p className="small muted">{COMMON.signHereNote} <Link prefetch={false} className="link" href="/owner/documents">{COMMON.documents}</Link>.</p>
       </div>
     </>
   );

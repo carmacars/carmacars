@@ -20,6 +20,8 @@ const FIELDS: Record<string, DetailField> = {
   card_last4: { name: 'card_last4', label: 'Last four digits of that card', input: 'last4' }
 };
 const ORDER = Object.keys(FIELDS);
+/** Who issued the licence: the provinces and territories (then "Another country" with its name). */
+export const ISSUERS: [string, string][] = [['ON', 'Ontario'], ['QC', 'Quebec'], ['BC', 'British Columbia'], ['AB', 'Alberta'], ['MB', 'Manitoba'], ['SK', 'Saskatchewan'], ['NS', 'Nova Scotia'], ['NB', 'New Brunswick'], ['NL', 'Newfoundland and Labrador'], ['PE', 'Prince Edward Island'], ['YT', 'Yukon'], ['NT', 'Northwest Territories'], ['NU', 'Nunavut']];
 export const ADDRESS_KEYS = ['address_line1', 'address_line2', 'city', 'province', 'postal_code', 'country'] as const;
 
 /** The form's fields, once each, in a fixed order; anything the renter does not fill is left out. */
@@ -67,4 +69,17 @@ export function knownFor(missing: RenterMissing[], prefill: Record<string, unkno
     else take(f.name);
   }
   return out;
+}
+
+/** REQ-360: what stops the renter from signing: every blank of the agreement the renter fills (address, date of birth, mobile,
+ *  licence number, issuer and expiry, the coverage's insurer, policy and expiry or the card's issuer and last four digits)
+ *  that the database lists as required. Nothing else stops a signature (a blank the car or the company holds is not theirs). */
+export function signBlockers(missing: RenterMissing[] | null | undefined): RenterMissing[] {
+  return (missing ?? []).filter((m) => m.required !== false);
+}
+
+/** The words of the stop: the details, in plain words, and where they are filled. */
+export function signBlockMessage(blockers: RenterMissing[]): string {
+  const names = [...new Set(blockers.map((m) => m.label.replace(/^Renter(?:'s)?:? ?/i, '').replace(/^./, (c) => c.toLowerCase())))];
+  return `Add your details before you sign: ${names.join(', ')}. They are saved to your account, so you give them once.`;
 }

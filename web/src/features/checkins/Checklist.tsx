@@ -1,4 +1,6 @@
 'use client';
+import { PHOTO_ACCEPT } from '@/features/uploads/formats';
+import { WhyDisabled } from '@/components/WhyDisabled';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { toStandardImage } from '@/features/uploads/standard-image';
@@ -71,7 +73,7 @@ export function CheckinChecklist({ visitId, bookingId, currentKm, next, refresh 
           return (
             <label key={k} className="ci-photo pt-card" htmlFor={`ci-ph-${k}`}>
               <b className="small">{l}</b>
-              <input id={`ci-ph-${k}`} type="file" accept="image/*" capture="environment" onChange={(e) => { void upload(k, e.target.files?.[0]); e.target.value = ''; }} data-testid={`checkin-photo-${k}`} />
+              <input id={`ci-ph-${k}`} type="file" accept={PHOTO_ACCEPT} onChange={(e) => { void upload(k, e.target.files?.[0]); e.target.value = ''; }} data-testid={`checkin-photo-${k}`} />
               <span className={`small ci-photo__state ${have ? '' : 'muted'}`} data-testid={`checkin-photo-${k}-state`}>{uploading === k ? 'Uploading' : have ? 'Added' : 'Not yet'}</span>
             </label>);
         })}</div>
@@ -102,8 +104,8 @@ export function CheckinChecklist({ visitId, bookingId, currentKm, next, refresh 
       </div>
       {found.length > 0 && <p className="alert alert--warn" role="status" data-testid="checkin-issues"><span>Saving raises a Fleet To do for: {found.join('; ')}.</span></p>}
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--warn'}`} role={msg.ok ? 'status' : 'alert'} data-testid="checkin-msg"><span>{msg.text}</span></p>}
-      <p><button type="submit" className="btn btn--primary" disabled={pending || !!uploading || missing.length > 0 || !km || damage === null || fluids === null} title={missing.length ? 'Add the missing photos first' : !km ? 'Enter the odometer first' : damage === null || fluids === null ? 'Answer the damage and warning-light questions first' : undefined} data-testid="checkin-save" data-guide="checkin-save">
-        {pending ? 'Saving' : missing.length ? `Add ${missing.length} more photo${missing.length > 1 ? 's' : ''}` : 'Save the visit'}</button></p>
+      <p><button type="submit" className="btn btn--primary" aria-describedby="ci-save-why" disabled={pending || !!uploading || missing.length > 0 || !km || damage === null || fluids === null} data-testid="checkin-save" data-guide="checkin-save">
+        {pending ? 'Saving' : missing.length ? `Add ${missing.length} more photo${missing.length > 1 ? 's' : ''}` : 'Save the visit'}</button><WhyDisabled id="ci-save-why" why={missing.length ? 'Add the missing photos first.' : !km ? 'Enter the odometer first.' : (damage === null || fluids === null) ? 'Answer the damage and warning-light questions first.' : null} /></p>
     </form>
   );
 }

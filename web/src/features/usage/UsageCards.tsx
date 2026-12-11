@@ -111,14 +111,14 @@ export async function EmailSetup({ userId }: { userId: string }) {
   const line = cfEmailSentence(c);
   return (
     <section id="email-setup" className={`pt-card ad-card${line ? ' ad-card--warn' : ''}`} aria-labelledby="email-setup-h" data-testid="usage-email-setup" data-state={c.state}>
-      <div className="pt-card__head"><h2 className="d4" id="email-setup-h">{line ? 'Emails: Cloudflare Email Service is not sending' : 'Emails: Cloudflare Email Service sends them'}</h2></div>
+      <div className="pt-card__head"><h2 className="d4" id="email-setup-h">{line ? 'Emails: Cloudflare Email Service is not sending' : c.state === 'off' ? 'Emails: Amazon SES sends them, Resend is the fallback' : 'Emails: Cloudflare Email Service sends them'}</h2></div>
       {pace && <p className="small" data-testid="usage-email-pace">{paceLine(pace)}</p>}
       {line ? (
         <>
           <p className="small">{line}</p>
           {cfEmailNeedsSetup(c) && <ol className="small ug-steps">{CF_EMAIL_STEPS.map((s) => <li key={s}>{s}</li>)}</ol>}
         </>
-      ) : !pace && <p className="small">{c.sent_month.toLocaleString('en-US')} of {c.included.toLocaleString('en-US')} included this month. Resend takes over after Cloudflare&apos;s daily budget, or if Cloudflare refuses an email.</p>}
+      ) : !pace && c.state !== 'off' && <p className="small">{c.sent_month.toLocaleString('en-US')} of {c.included.toLocaleString('en-US')} included this month. Resend takes over after Cloudflare&apos;s daily budget, or if Cloudflare refuses an email.</p>}
     </section>
   );
 }

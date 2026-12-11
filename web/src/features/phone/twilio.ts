@@ -136,12 +136,14 @@ const b64url = (b: Uint8Array | string) => bytesToB64(typeof b === 'string' ? en
 
 /** A Twilio access token with a Voice grant (Twilio's documented JWT: HS256 with the API key secret, cty twilio-fpa;v=1):
  *  outgoing calls through our TwiML App, incoming calls to this identity when ring is on. */
-export async function voiceAccessToken(o: { accountSid: string; apiKey: string; apiSecret: string; appSid: string; identity: string; ring: boolean; ttlSeconds?: number; now?: number }): Promise<string> {
+export async function voiceAccessToken(o: { accountSid: string; apiKey: string; apiSecret: string; appSid: string; identity: string; ring: boolean; ttlSeconds?: number; now?: number; pushCredentialSid?: string | null }): Promise<string> {
   const iat = Math.floor((o.now ?? Date.now()) / 1000);
   const ttl = Math.max(300, Math.min(3600, Math.round(o.ttlSeconds ?? 3600)));
   const header = { alg: 'HS256', typ: 'JWT', cty: 'twilio-fpa;v=1' };
   const voice: Record<string, unknown> = { outgoing: { application_sid: o.appSid } };
   if (o.ring) voice.incoming = { allow: true };
+  // REQ-844: the phone app registers for incoming calls (iOS VoIP push, Android FCM) only with a push credential in the grant
+  if (o.ring && o.pushCredentialSid && /^CR[0-9a-f]{32}$/i.test(o.pushCredentialSid)) voice.push_credential_sid = o.pushCredentialSid;
   const payload = { jti: `${o.apiKey}-${iat}`, iss: o.apiKey, sub: o.accountSid, iat, nbf: iat - 5, exp: iat + ttl, grants: { identity: o.identity, voice } };
   const data = `${b64url(JSON.stringify(header))}.${b64url(JSON.stringify(payload))}`;
   return `${data}.${b64url(await hmac('SHA-256', o.apiSecret, data))}`;
@@ -174,6 +176,35 @@ export function noAnswerTwiml(o: { forwardTo?: string | null; callerId?: string 
     return `<?xml version="1.0" encoding="UTF-8"?><Response><Dial callerId="${xml(o.callerId)}" timeout="${t}"><Number>${xml(to)}</Number></Dial></Response>`;
   }
   return hangupTwiml(o.message?.trim() || 'Sorry, we could not take your call. We will call you back shortly.');
+}
+
+/** REQ-766 (Dec 4): a caller on the Twilio line who enters no extension goes to the Quo main line (no staff browser rings).
+ *  The caller's own number is shown to Quo when it is a real number, else ours. Not answered there: actionUrl. */
+export function mainLineTwiml(o: { mainLine: string | null | undefined; callerId: string | null | undefined; ours: string | null | undefined; actionUrl: string }): string | null {
+  const to = o.mainLine && E164.test(o.mainLine) ? o.mainLine : null;
+  const from = o.callerId && E164.test(o.callerId) ? o.callerId : o.ours && E164.test(o.ours) ? o.ours : null;
+  if (!to || !from || to === o.ours) return null;
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Dial callerId="${xml(from)}" timeout="60" action="${xml(o.actionUrl)}" method="POST"><Number>${xml(to)}</Number></Dial></Response>`;
+}
+
+/** 5521 (REQ-729): the business number asks for a staff extension (the caller pressed the Quo option for it, or called the
+ *  number). Digits go to actionUrl; no digits in a few seconds: noInputUrl (the usual ring of the business number). */
+export function extGatherTwiml(o: { prompt: string; actionUrl: string; noInputUrl: string }): string {
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" timeout="5" finishOnKey="#" action="${xml(o.actionUrl)}" method="POST">`
+    + `<Say voice="alice" language="en-CA">${xml(o.prompt)}</Say></Gather><Redirect method="POST">${xml(o.noInputUrl)}</Redirect></Response>`;
+}
+
+/** 5521 (REQ-543, REQ-544): an extension nobody answered: the one blanket greeting, then a voicemail of up to two minutes.
+ *  Never a Dial: the call is not forwarded to the main line or anyone else. The Record's action ends the call. */
+export function extVoicemailTwiml(o: { greeting: string; recordingUrl: string; doneUrl: string }): string {
+  return `<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="alice" language="en-CA">${xml(o.greeting)}</Say>`
+    + `<Record maxLength="120" timeout="5" playBeep="true" trim="trim-silence" action="${xml(o.doneUrl)}" method="POST" recordingStatusCallback="${xml(o.recordingUrl)}" recordingStatusCallbackMethod="POST" recordingStatusCallbackEvent="completed"/></Response>`;
+}
+
+/** 5521: the storage key of a voicemail. */
+export function voicemailKey(id: string): string {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error('Not a voicemail id');
+  return `calls/voicemail/${id.toLowerCase()}.mp3`;
 }
 
 /** The addresses Twilio may have signed: the site's own address (the one we give Twilio) first, then the host the request

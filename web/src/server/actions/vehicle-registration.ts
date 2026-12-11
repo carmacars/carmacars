@@ -2,23 +2,18 @@
 import { revalidatePath } from 'next/cache';
 import { DbError } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
-import { currentUser } from '@/server/portal/data';
-import { door, sessionAal } from '@/server/door';
+import { door } from '@/server/door';
 import { sha256Hex } from '@/server/links';
 import { storage } from '@/integrations/storage';
 import { cleanVin, trimOf, VIN_RE } from '@/features/vin/vin';
 import { vinFacts } from '@/server/actions/vin';
 import { imageSniff } from '@/lib/file-sniff';
+import { me } from './common';
 
 // A car's registration in Admin (migration 0237): the VIN (decoded again with vPIC for the body style and trim), the year,
 // the body style, the permit number and the plate sticker expiry; and the car's documents, the ownership permit first.
 type R<T = unknown> = ActionResult<T>;
 const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : String(e) });
-async function me() {
-  const user = await currentUser();
-  if (!user) throw new Error('Sign in first.');
-  return { user, aal: await sessionAal() };
-}
 
 export interface RegistrationInput { vehicle_id: string; vin?: string; year?: string; body_type?: string; permit_number?: string; sticker_expires_on?: string }
 export async function saveRegistration(i: RegistrationInput): Promise<R<{ vin_changed: boolean; decoded: boolean }>> {

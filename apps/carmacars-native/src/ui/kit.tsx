@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { color, motion, radius, space, TOUCH, type } from '@/theme';
+import { color, font, motion, radius, shadow, space, TOUCH, type } from '@/theme';
+import { useLayout } from '@/ui/layout';
 
-// The app's own controls: plain native views in the brand's red, black and white. Every control is at least 48 high,
+// The app's own controls, in the website's design kit (docs/style-guide.md: pill buttons, 16 px cards with a hairline and
+// a soft shadow, bordered chips black when chosen, status badges as words; REQ-844). Every control is at least 48 high,
 // carries its role and state for VoiceOver and TalkBack, and moves only when the phone allows motion.
 
 /** True when the phone asks for reduced motion (Settings > Accessibility). */
@@ -32,14 +34,24 @@ export function Appear({ children, delay = 0, style }: { children: ReactNode; de
   return <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [reduce ? 0 : motion.rise, 0] }) }] }]}>{children}</Animated.View>;
 }
 
+/** The screen's scroll position control: a child jumps to a y it measured with onLayout (a web page's #anchor). */
+const ScrollCtx = createContext<{ scrollTo: (y: number) => void } | null>(null);
+export const useScrollTo = () => useContext(ScrollCtx)?.scrollTo ?? ((_y: number) => undefined);
+
 export function Screen({ children, onRefresh, refreshing = false, footer, padded = true, testID }: { children: ReactNode; onRefresh?: () => void; refreshing?: boolean; footer?: ReactNode; padded?: boolean; testID?: string }) {
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const jump = useRef({ scrollTo: (y: number) => scroll.current?.scrollTo({ y: Math.max(0, y), animated: true }) }).current;
+  // REQ-853: on an iPad or a spanned dual screen a padded screen sits in the website's page frame (centred, --maxw wide,
+  // --gutter at the sides), never a phone screen stretched across the glass
+  const l = useLayout();
+  const frame: ViewStyle | false = padded && l.tablet && { width: '100%', maxWidth: l.frame, alignSelf: 'center', paddingHorizontal: l.gutter };
   return (
     <SafeAreaView style={s.screen} edges={['left', 'right', 'bottom']} testID={testID}>
-      <ScrollView contentContainerStyle={[padded && s.pad, { flexGrow: 1 }]} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic"
+      <ScrollView ref={scroll} contentContainerStyle={[padded && (l.tablet ? { paddingVertical: space.lg, paddingBottom: space.xxl } : s.pad), { flexGrow: 1 }]} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic"
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={color.red} colors={[color.red]} /> : undefined}>
-        {children}
+        <ScrollCtx.Provider value={jump}>{frame ? <View style={frame}>{children}</View> : children}</ScrollCtx.Provider>
       </ScrollView>
-      {footer ? <View style={s.footer}>{footer}</View> : null}
+      {footer ? <View style={[s.footer, frame ? { alignItems: 'center' } : null]}>{frame ? <View style={{ width: '100%', maxWidth: 720 }}>{footer}</View> : footer}</View> : null}
     </SafeAreaView>
   );
 }
@@ -47,8 +59,8 @@ export function Screen({ children, onRefresh, refreshing = false, footer, padded
 export const H1 = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text accessibilityRole="header" style={[type.h1, { marginBottom: space.sm }, style]}>{children}</Text>;
 export const H2 = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text accessibilityRole="header" style={[type.h2, { marginTop: space.lg, marginBottom: space.sm }, style]}>{children}</Text>;
 export const H3 = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text style={[type.h3, style]}>{children}</Text>;
-export const P = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text style={[type.body, { marginBottom: space.sm }, style]}>{children}</Text>;
-export const Small = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text style={[type.small, style]}>{children}</Text>;
+export const P = ({ children, style, testID }: { children: ReactNode; style?: StyleProp<TextStyle>; testID?: string }) => <Text testID={testID} style={[type.body, { marginBottom: space.sm }, style]}>{children}</Text>;
+export const Small = ({ children, style, testID, accessibilityLiveRegion }: { children: ReactNode; style?: StyleProp<TextStyle>; testID?: string; accessibilityLiveRegion?: 'none' | 'polite' | 'assertive' }) => <Text testID={testID} accessibilityLiveRegion={accessibilityLiveRegion} style={[type.small, style]}>{children}</Text>;
 
 type Variant = 'primary' | 'dark' | 'outline' | 'ghost' | 'danger';
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -61,7 +73,7 @@ function usePress(depth = 0.97) {
   const to = (v: number) => { if (!reduce) Animated.spring(scale, { toValue: v, speed: 40, bounciness: 0, useNativeDriver: true }).start(); };
   return { pressed, transform: [{ scale }], onPressIn: () => { setPressed(true); to(depth); }, onPressOut: () => { setPressed(false); to(1); } };
 }
-export function Button({ label, onPress, variant = 'primary', busy = false, disabled = false, hint, testID, style }: { label: string; onPress: () => void; variant?: Variant; busy?: boolean; disabled?: boolean; hint?: string; testID?: string; style?: StyleProp<ViewStyle> }) {
+export function Button({ label, onPress, variant = 'primary', busy = false, disabled = false, hint, testID, style, textStyle }: { label: string; onPress: () => void; variant?: Variant; busy?: boolean; disabled?: boolean; hint?: string; testID?: string; style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle> }) {
   const off = disabled || busy;
   const press = usePress();
   const fill = variant === 'primary' ? color.red : variant === 'dark' ? color.black : 'transparent';
@@ -76,7 +88,7 @@ export function Button({ label, onPress, variant = 'primary', busy = false, disa
       {/* busy: the label stays (the button keeps its width and says what it is doing), a small spinner before it */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         {busy ? <ActivityIndicator color={text} size="small" /> : null}
-        <Text style={[type.button, { color: text, opacity: busy ? 0.85 : 1 }]} numberOfLines={1}>{label}</Text>
+        <Text style={[type.button, { color: text, opacity: busy ? 0.85 : 1, textAlign: 'center', flexShrink: 1 }, textStyle]}>{label}</Text>
       </View>
     </AnimatedPressable>
   );
@@ -124,11 +136,11 @@ function CardPress({ children, onPress, style, label, testID }: { children: Reac
     style={[s.card, press.pressed && { backgroundColor: color.field }, style, { transform: press.transform }]}>{children}</AnimatedPressable>;
 }
 
-export function Notice({ tone = 'info', children, title }: { tone?: 'info' | 'ok' | 'warn' | 'bad'; children?: ReactNode; title?: string }) {
+export function Notice({ tone = 'info', children, title, testID }: { tone?: 'info' | 'ok' | 'warn' | 'bad'; children?: ReactNode; title?: string; testID?: string }) {
   const bg = tone === 'ok' ? color.okSoft : tone === 'warn' ? color.warnSoft : tone === 'bad' ? color.redSoft : color.field;
   const fg = tone === 'ok' ? color.ok : tone === 'warn' ? color.warn : tone === 'bad' ? color.red : color.ink;
   return (
-    <View accessibilityRole={tone === 'bad' ? 'alert' : undefined} accessibilityLiveRegion={tone === 'bad' ? 'assertive' : 'polite'} style={[s.notice, { backgroundColor: bg }]}>
+    <View testID={testID} accessibilityRole={tone === 'bad' ? 'alert' : undefined} accessibilityLiveRegion={tone === 'bad' ? 'assertive' : 'polite'} style={[s.notice, { backgroundColor: bg }]}>
       {title ? <Text style={[type.h3, { color: fg, marginBottom: children ? 2 : 0 }]}>{title}</Text> : null}
       {typeof children === 'string' ? <Text style={[type.body, { color: fg }]}>{children}</Text> : children}
     </View>
@@ -146,7 +158,7 @@ export function Chip({ label, on, onPress, testID }: { label: string; on: boolea
 export function Check({ label, on, onChange, error, testID }: { label: string; on: boolean; onChange: (v: boolean) => void; error?: string | null; testID?: string }) {
   return (
     <Pressable testID={testID} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={() => onChange(!on)} style={s.check}>
-      <View style={[s.box, on && { backgroundColor: color.red, borderColor: color.red }, !!error && { borderColor: color.red }]}>{on ? <Text style={{ color: color.white, fontWeight: '800' }}>✓</Text> : null}</View>
+      <View style={[s.box, on && { backgroundColor: color.red, borderColor: color.red }, !!error && { borderColor: color.red }]}>{on ? <Text style={{ color: color.white, fontFamily: font.displayHeavy }}>✓</Text> : null}</View>
       <View style={{ flex: 1 }}>
         <Text style={type.body}>{label}</Text>
         {error ? <Text style={[type.small, { color: color.red }]}>{error}</Text> : null}
@@ -160,12 +172,12 @@ export const Line = () => <View style={{ height: StyleSheet.hairlineWidth, backg
 export const Pair = ({ k, v, strong }: { k: string; v: string; strong?: boolean }) => (
   <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md, paddingVertical: 5 }}>
     <Text style={[type.body, { color: color.muted, flexShrink: 1 }]}>{k}</Text>
-    <Text style={[type.body, { color: color.ink, fontWeight: strong ? '800' : '500', textAlign: 'right', flexShrink: 1, fontVariant: ['tabular-nums'] }]}>{v}</Text>
+    <Text style={[type.body, { color: color.ink, fontFamily: strong ? font.displayHeavy : font.medium, textAlign: 'right', flexShrink: 1, fontVariant: ['tabular-nums'] }]}>{v}</Text>
   </View>
 );
 export const Badge = ({ label, tone = 'dark' }: { label: string; tone?: 'dark' | 'red' | 'ok' | 'muted' }) => (
   <View style={[s.badge, { backgroundColor: tone === 'red' ? color.red : tone === 'ok' ? color.ok : tone === 'muted' ? color.line : color.black }]}>
-    <Text style={{ fontSize: 12, fontWeight: '700', color: tone === 'muted' ? color.ink : color.white }}>{label}</Text>
+    <Text style={{ fontSize: 12, fontFamily: font.semi, color: tone === 'muted' ? color.ink : color.white }}>{label}</Text>
   </View>
 );
 /** r49 (reel 10): loading is a skeleton in the shape of what is coming (lines, or car cards with their photo), gently
@@ -210,11 +222,11 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.white },
   pad: { padding: space.lg, paddingBottom: space.xxl },
   footer: { padding: space.lg, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, backgroundColor: color.white },
-  button: { minHeight: TOUCH + 4, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.lg, marginBottom: space.sm },
-  input: { minHeight: TOUCH + 2, borderRadius: radius.md, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md, fontSize: 16, color: color.ink },
-  card: { borderRadius: radius.lg, borderWidth: 1, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md },
+  button: { minHeight: TOUCH + 4, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.lg, marginBottom: space.sm },
+  input: { minHeight: TOUCH + 2, borderRadius: radius.sm, fontFamily: font.text, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md, fontSize: 16, color: color.ink },
+  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, ...shadow },
   notice: { borderRadius: radius.md, padding: space.md, marginBottom: space.md },
-  chip: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white },
+  chip: { maxWidth: '100%', minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white },
   check: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start', minHeight: TOUCH, paddingVertical: space.sm },
   box: { width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   badge: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.pill },

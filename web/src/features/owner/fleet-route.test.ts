@@ -18,10 +18,12 @@ test('the route is for a corporation, with its number and signing officer; no li
   assert.ok(ownerErrors({ ...corp, signing_officer_title: '' }).signing_officer_title);
 });
 
-test('a car: the VIN, the plate, the tier and who it is registered to; nothing from the other routes', () => {
+test('a car: the VIN, the tier and who it is registered to; the plate is optional (REQ-141); nothing from the other routes', () => {
   assert.deepEqual(vehicleErrors(car(), 'corporation', true), {});
   assert.ok(vehicleErrors(car({ lease_tier: '' }), 'corporation', true).lease_tier);
-  assert.ok(vehicleErrors(car({ plate: '' }), 'corporation', true).plate);
+  assert.equal(vehicleErrors(car({ plate: '' }), 'corporation', true).plate, undefined);
+  assert.ok(vehicleErrors(car({ plate: 'TOO LONG 12' }), 'corporation', true).plate);
+  assert.equal(fleetVehiclePayload(car({ plate: '' })).plate, null);
   assert.ok(vehicleErrors(car({ fleet_transfer: undefined }), 'corporation', true).registered_to);
   const moving = vehicleErrors(car({ fleet_transfer: { registered_to: 'seller', name: '', address: '', date: '' } }), 'corporation', true);
   assert.deepEqual(Object.keys(moving).sort(), ['transfer_address', 'transfer_date', 'transfer_name']);
@@ -47,4 +49,11 @@ test('a transfer form for the car: only the empty text boxes are filled, the sig
   assert.deepEqual(out.bytes.slice(0, src.length), src);
   const read = await readFields(out.bytes);
   assert.ok(read.fields.some((f) => f.name === 'vin'));
+});
+
+// REQ-921: an Apple Hide My Email address cannot receive our sign-up email: the owner is asked for a real address.
+test('an Apple relay address is refused with words, an iCloud address is not', () => {
+  const o = { ...blankOwner(), email: 'abc123@privaterelay.appleid.com' };
+  assert.match(ownerErrors(o).email ?? '', /Hide My Email/);
+  assert.equal(ownerErrors({ ...o, email: 'name@icloud.com' }).email, undefined);
 });

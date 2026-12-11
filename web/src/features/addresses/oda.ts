@@ -7,8 +7,6 @@
 export const PROVINCE_BY_PRUID: Record<string, string> = {
   '35': 'ON', '24': 'QC', '59': 'BC', '48': 'AB', '46': 'MB', '47': 'SK', '12': 'NS', '13': 'NB', '10': 'NL', '11': 'PE', '60': 'YT', '61': 'NT', '62': 'NU'
 };
-/** The ODA's files (version 1): ten provinces and territories; Newfoundland and Labrador, Yukon and Nunavut have none. */
-export const ODA_PROVINCES = ['ON', 'QC', 'BC', 'AB', 'MB', 'SK', 'NS', 'NB', 'PE', 'NT'] as const;
 export const odaUrl = (p: string) => `https://www150.statcan.gc.ca/n1/en/pub/46-26-0001/2021001/ODA_${p}_v1.zip`;
 
 /** One CSV line split into fields (double quotes, doubled quotes inside). */

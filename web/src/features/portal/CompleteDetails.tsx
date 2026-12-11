@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { completeAgreementDetails } from '@/server/actions/portal';
 import { AddressFields } from '@/features/forms/AddressFields';
 import { InsurerSelect } from '@/features/insurers/InsurerSelect';
-import { checkDetails, detailFields, detailPayload, type RenterMissing } from './renter-details';
+import { ISSUERS as PROVINCES, checkDetails, detailFields, detailPayload, type RenterMissing } from './renter-details';
 import { useAct } from './useAct';
 import { InfoTip } from '@/components/InfoTip';
 import { TypedInput } from '@/components/DateInput';
@@ -12,7 +12,6 @@ import { TypedInput } from '@/components/DateInput';
 // the "i" of a blank (Release 21b)
 const TIP: Record<string, string> = { insurer_name: 'opcf27', policy_number: 'policy_number', policy_expiry: 'policy_expiry', card_issuer: 'card_coverage', card_last4: 'card_coverage' };
 
-const PROVINCES: [string, string][] = [['ON', 'Ontario'], ['QC', 'Quebec'], ['BC', 'British Columbia'], ['AB', 'Alberta'], ['MB', 'Manitoba'], ['SK', 'Saskatchewan'], ['NS', 'Nova Scotia'], ['NB', 'New Brunswick'], ['NL', 'Newfoundland and Labrador'], ['PE', 'Prince Edward Island'], ['YT', 'Yukon'], ['NT', 'Northwest Territories'], ['NU', 'Nunavut']];
 
 // "Complete your details" (migration 0195): the blanks of the rental agreement the renter fills in, exactly those,
 // before signing or paying and at the top of the booking. Saved once; the agreement follows.

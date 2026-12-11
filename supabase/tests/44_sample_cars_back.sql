@@ -41,8 +41,8 @@ select test.eq('show: the young driver fees of the seed (Porsche 911)',
 set role anon;
 select test.ok('show: on the fleet page, marked as a sample', exists (select 1 from public.fleet() f where f ->> 'slug' = 'toyota-corolla' and f ->> 'is_sample' = 'true'));
 select test.eq('show: the car page is not indexable', public.car_page('toyota-corolla') ->> 'indexable', 'false');
-select test.eq('show: an example car shows the one Photos coming soon photo (3701)',
-  public.car_page('toyota-corolla') #>> '{photos,0,path}', '/studio/coming-soon.jpg');
+select test.eq('show: its photos are the sample car photos, the side profile first (5064 / REQ-004: the sample set as before release 50; 5270 / REQ-144: side view first)',
+  public.car_page('toyota-corolla') #>> '{photos,0,path}', '/sample-photos/cars/toyota-corolla-side.svg');
 create temp table sx_map as select path from public.sitemap_rows();
 reset role;
 select test.ok('show: no sample car in the sitemap',
@@ -55,7 +55,7 @@ select test.eq('show again: nothing added, nothing changed', (test.sc('again') -
 -- ---------------------------------------------------------------- 3. a request on a sample car is an enquiry
 create or replace function test.screq(p_slug text, p_key text) returns jsonb language sql as $$
   select public.submit_booking_request(jsonb_build_object('request_key', p_key, 'vehicle_id', (select vehicle_id from vehicle_listings where slug = p_slug),
-    'pickup_at', '2026-11-20 10:00-05', 'return_at', '2026-11-23 10:00-05', 'booking_type', 'standard', 'note', 'Need it for a wedding',
+    'pickup_at', date_trunc('day', now() + interval '20 days') + interval '15 hours', 'return_at', date_trunc('day', now() + interval '23 days') + interval '15 hours', 'booking_type', 'standard', 'note', 'Need it for a wedding',
     'renter', jsonb_build_object('email', 'Eve.Enquirer@example.test', 'full_name', 'Eve Enquirer', 'mobile', '647-555-0123', 'date_of_birth', '1990-01-01'),
     'consents', jsonb_build_object('marketing', jsonb_build_object('opted_in', false))), null, 'test', null) $$;
 set role service_role;
@@ -82,7 +82,7 @@ select test.throws('enquiry: no booking on a sample car from anywhere (Add a ren
       5900, 5900, 30000, 100000, 'daily', 1, 0, 5900, 0, 200, 200, 35, 50000, 5900, 767, 6667 from vehicle_listings l where l.slug = 'hyundai-elantra'$$, 'example car');
 select test.mk_vehicle('sxreal', 'sx_owner');
 select test.ok('enquiry: a real car still books normally (the guard is only for sample cars)',
-  test.mk_booking('SC-REAL', 'sxreal', 'sx_rita', '2026-11-01 10:00', '2026-11-02 10:00', 'requested') is not null);
+  test.mk_booking('SC-REAL', 'sxreal', 'sx_rita', (date_trunc('day', now() + interval '30 days') + interval '15 hours')::text, (date_trunc('day', now() + interval '31 days') + interval '15 hours')::text, 'requested') is not null);
 select test.eq('chat: the assistant''s facts mark the sample cars, not the real ones',
   (select string_agg(c ->> 'slug' || '=' || (c ->> 'sample'), ',' order by c ->> 'slug') from jsonb_array_elements(app.server_chat_facts() -> 'fleet') c
     where c ->> 'slug' in ('toyota-corolla', 'mercedes-c300-sxpub0')), 'toyota-corolla=true');
@@ -149,8 +149,8 @@ select test.ok('not public: an Admin reads it through the door', jsonb_typeof(ap
 
 -- ---------------------------------------------------------------- 6. a real car without photos shows sample photos (0054)
 set role anon;
-select test.eq('sample photo: the car page of a real car without renders shows the Photos coming soon photo, marked (3701)',
-  (public.car_page('mercedes-c300-scpub') #>> '{photos,0,sample}') || '/' || (public.car_page('mercedes-c300-scpub') #>> '{photos,0,label}'), 'true/Photos coming soon');  -- 3701: one placeholder, never a set
+select test.eq('sample photo: the car page of a real car without renders shows the sample set, marked (5064 / REQ-004: no live render, the car shows its own photos or the sample set as before release 50; REQ-001: every sample angle in the samples'' order)',
+  (public.car_page('mercedes-c300-scpub') #>> '{photos,0,sample}') || '/' || (public.car_page('mercedes-c300-scpub') #>> '{photos,0,label}'), 'true/Left side');  -- 0073: the studio set, labelled by shot; REQ-144 (5400): the side profile first
 select test.eq('sample photo: the fleet card''s cover too', (select f #>> '{cover,sample}' from public.fleet() f where f ->> 'slug' = 'mercedes-c300-scpub'), 'true');
 reset role;
 

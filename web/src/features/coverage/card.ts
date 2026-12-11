@@ -25,7 +25,6 @@ export function cardCoverageProblem(card: CardFacts | null, renterName: string |
 const BRANDS: Record<string, string> = { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express', discover: 'Discover', jcb: 'JCB', unionpay: 'UnionPay', diners: 'Diners Club' };
 export const brandLabel = (brand: string | null | undefined) => (brand ? BRANDS[brand.toLowerCase()] ?? brand.charAt(0).toUpperCase() + brand.slice(1) : 'Card');
 export const cardLabel = (c: Pick<CardFacts, 'brand' | 'last4'>) => `${brandLabel(c.brand)} ending ${c.last4 ?? '????'}`;
-export const fundingLabel = (f: Funding | null | undefined) => (f === 'credit' ? 'Credit' : f === 'debit' ? 'Debit' : f === 'prepaid' ? 'Prepaid' : 'Unknown type');
 
 /** The renter's message for a card that cannot be used for coverage (none when it can). */
 export function cardCoverageMessage(problem: CardProblem | null, card: CardFacts | null): string | null {
@@ -41,7 +40,7 @@ export function cardCoverageMessage(problem: CardProblem | null, card: CardFacts
 export function cardCoverageHint(card: Pick<CardFacts, 'brand' | 'funding' | 'country'> | null): string | null {
   if (!card) return null;
   if (card.funding === 'debit' || card.funding === 'prepaid') return 'Debit and prepaid cards carry no rental car coverage. Option 2 is not available on this card.';
-  if (card.funding !== 'credit') return 'Stripe could not tell whether this is a credit card. Option 2 needs a credit card.';
+  if (card.funding !== 'credit') return 'The card processor could not tell whether this is a credit card. Option 2 needs a credit card.';
   const foreign = card.country && card.country !== 'CA' ? ` Issued outside Canada (${card.country}): check that the benefit covers rentals in Ontario.` : '';
   const tail = ' Check the benefit document for the most days per rental and the classes it leaves out (often luxury, exotic and large vans).';
   switch ((card.brand ?? '').toLowerCase()) {

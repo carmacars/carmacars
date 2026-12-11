@@ -2,9 +2,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ActionResult } from '@/features/forms/schemas';
-import { EsignFlow } from './EsignFlow';
+import { EsignFlow, showMissing } from './EsignFlow';
 import { DOC_TERMS, type Term } from './terms';
-import type { EsignContext, EsignReady } from './types';
+import { initialsOf } from './initials';
+import type { EsignContext, EsignMissing, EsignReady } from './types';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 // One signature for a whole package of documents (migration 0049), given the way every signature on the site is given
@@ -20,7 +21,7 @@ export interface PackageInput {
 export type PackageResult = ActionResult<{ next?: string; signed: number; message?: string }>;
 export interface Statement { code: string; title?: string; text: string }
 
-export const initialsOf = (name: string) => name.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).map((w) => w[0]!.toUpperCase()).join('').slice(0, 4) || 'X';
+export { initialsOf };
 
 export function PackageSignForm({ docs, signerName, statements = [], investment = false, consent, button, action, esign, terms = DOC_TERMS, testId = 'package-sign-form' }: {
   docs: Array<{ key: string; title: string }>; signerName: string;
@@ -33,6 +34,8 @@ export function PackageSignForm({ docs, signerName, statements = [], investment 
   const opened = useRef(0);
   useEffect(() => { opened.current = Date.now(); }, []);
   const [ready, setReady] = useState<EsignReady | null>(null);
+  // REQ-671: the first signing step still missing, named on the button and in the error
+  const [missing, setMissing] = useState<EsignMissing | null>(null);
   const [advice, setAdvice] = useState<'' | 'obtained' | 'declined'>('');
   const [adviser, setAdviser] = useState('');
   const [errs, setErrs] = useState<Record<string, string>>({});
@@ -42,9 +45,9 @@ export function PackageSignForm({ docs, signerName, statements = [], investment 
     e.preventDefault();
     const fe: Record<string, string> = {};
     if (investment && !advice) fe.advice = 'Say whether you got independent legal advice.';
-    if (!ready) fe.signature = 'Finish the signing steps above: the code, the reading, the initials, the consents and your signature.';
+    if (!ready) fe.signature = missing?.text ?? 'Finish the signing steps above.';
     setErrs(fe);
-    if (Object.keys(fe).length) { requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-testid="${testId}"] [aria-invalid="true"]`)?.focus()); return; }
+    if (Object.keys(fe).length) { requestAnimationFrame(() => { if (fe.advice) document.querySelector<HTMLElement>(`[data-testid="${testId}"] [aria-invalid="true"]`)?.focus(); else showMissing(missing); }); return; }
     setBusy(true);
     try {
       const r = await action({ method: ready!.method, typedName: ready!.method === 'typed' ? ready!.typedName : undefined, drawn: undefined,
@@ -73,13 +76,13 @@ export function PackageSignForm({ docs, signerName, statements = [], investment 
         </fieldset>
       )}
       <div className={`field${errs.signature ? ' has-error' : ''}`} aria-invalid={!!errs.signature || undefined} tabIndex={-1} aria-describedby={`${id}-sig-err`}>
-        <EsignFlow key={esign.kind === 'documents' ? esign.docs.map((d) => d.sha).join(':') : esign.kind} ctx={esign} terms={terms} docsLabel={docs.length > 1 ? `these ${docs.length} documents` : 'the document'} onReady={(v) => { setReady(v); if (v) setErrs((x) => ({ ...x, signature: '' })); }} />
+        <EsignFlow key={esign.kind === 'documents' ? esign.docs.map((d) => d.sha).join(':') : esign.kind} ctx={esign} terms={terms} docsLabel={docs.length > 1 ? `these ${docs.length} documents` : 'the document'} onReady={(v, m) => { setReady(v); setMissing(m ?? null); if (v) setErrs((x) => ({ ...x, signature: '' })); }} />
         <p className="error" role="alert" id={`${id}-sig-err`}>{errs.signature ?? ''}</p>
       </div>
       {errs.form && <p className="alert alert--error" role="alert" data-testid="package-error"><span>{errs.form}</span></p>}
       <div className="stack">
         <p className="small muted" data-testid="package-consent">{consent}</p>
-        <><button className="btn btn--primary btn--lg btn--block" type="submit" disabled={busy || !ready} data-testid="package-sign" aria-describedby="why-packagesignform-81">{busy ? 'Signing' : button}</button><WhyDisabled id="why-packagesignform-81" why={((!ready)) ? 'Finish the signing steps above first: the code, the reading, the initials, the consents and your signature' : null} /></>
+        <><button className="btn btn--primary btn--lg btn--block" type="submit" disabled={busy || !ready} data-testid="package-sign" aria-describedby="why-packagesignform-81">{busy ? 'Signing' : button}</button><WhyDisabled id="why-packagesignform-81" why={!ready ? (missing?.text ?? 'Finish the signing steps above first') : null} /></>
       </div>
     </form>
   );

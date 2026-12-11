@@ -1,6 +1,6 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError, rpc } from '@/lib/db/repo';
+import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import type { ActionResult } from '@/features/forms/schemas';
 import { currentUser } from '@/server/portal/data';
@@ -11,14 +11,15 @@ import { SIGN_STATEMENT } from '@/features/agreement/model';
 // r48 size: a static import, not import(): each import() left a loader listing the target's chunks in every chunk
 // that holds this module (hundreds of copies in the Worker, scripts/worker-size.mjs)
 import { openAgreement } from '@/server/portal/agreement';
-import { submitDisputePack } from '@/server/agreements/dispute-pack';
+import { sha256Hex } from '@/server/links';
+import { proofKind } from '@/features/money/etransfer';
+import { fail } from './common';
 
 // The Agreement card of a booking (migration 0154): fill what the agreements are missing, an Admin's override of the
 // check-in check, resend the links of a version waiting, make the agreements again, the dispute evidence pack; and the
 // signer's signature on a new version (their link). The database checks who may do each.
 type R<T = null> = ActionResult<T>;
 const SR = { role: 'service_role' as const };
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 
 async function staff() {
   const user = await currentUser();
@@ -58,16 +59,38 @@ export async function agreementRegenerate(booking: string, refresh?: string[]): 
 async function openAfterTrip(bookingId: string, staffId: string): Promise<void> {
   await openAgreement(bookingId, staffId, { asStaff: true });
 }
-/** 3192: variant card (a Stripe dispute), etransfer_cash, insurer or small_claims (built without Stripe). */
+/** 3192: variant card (a card dispute), etransfer_cash, insurer or small_claims. */
 export async function disputePackBuild(booking: string, refresh?: string[], variant: 'card' | 'etransfer_cash' | 'insurer' | 'small_claims' = 'card'): Promise<R<{ id: string }>> {
   try { const { user, aal } = await staff(); const r = await door<{ id: string }>(user.id, 'ops_do', 'dispute_pack_build', { booking, ...(variant !== 'card' ? { variant } : {}) }, aal); again(refresh); return { ok: true, data: r }; } catch (e) { return fail(e); }
 }
-export async function disputePackSubmit(booking: string, pack: string, refresh?: string[]): Promise<R> {
+/** 5350 (REQ-037): the evidence deadline, and the pack prepared with the Admins' To do to submit it. */
+export async function disputePackPrepare(booking: string, dueAt: string, refresh?: string[]): Promise<R> {
+  try { const { user, aal } = await staff(); await door(user.id, 'ops_do', 'dispute_pack_prepare', { booking, due_at: dueAt }, aal); again(refresh); return { ok: true, data: null }; } catch (e) { return fail(e); }
+}
+/** 5350 (REQ-037): the owner submitted the pack in the Stripe Dashboard. */
+export async function disputePackMarkSubmitted(booking: string, refresh?: string[]): Promise<R> {
+  try { const { user, aal } = await staff(); await door(user.id, 'ops_do', 'dispute_pack_mark_submitted', { booking }, aal); for (const p of refresh ?? []) revalidatePath(p); return { ok: true, data: null }; } catch (e) { return fail(e); }
+}
+/** 5350 (REQ-037): another person's ID (a partner, a second driver) for the pack: a JPEG or PNG under 10 MB. */
+export async function disputePackAddId(form: FormData): Promise<R> {
+  const booking = String(form.get('booking') ?? '');
+  const whose = String(form.get('whose') ?? '').trim().slice(0, 80);
+  const file = form.get('file');
+  if (!/^[0-9a-f-]{36}$/.test(booking)) return { ok: false, code: 'refused', message: 'Open the booking again.' };
+  if (whose.length < 2) return { ok: false, code: 'invalid', message: 'Say whose ID it is.', fieldErrors: { whose: 'Say whose ID it is.' } };
+  if (!(file instanceof File) || file.size === 0 || file.size > 10 * 1024 * 1024) return { ok: false, code: 'invalid', message: 'Add a photo of the ID (under 10 MB).', fieldErrors: { file: 'Add a photo of the ID.' } };
   try {
     const { user, aal } = await staff();
-    await door(user.id, 'ops_do', 'dispute_pack_get', { booking, pack }, aal); // an Admin or Finance, this booking's pack
-    await submitDisputePack(pack, user.id);
-    for (const p of refresh ?? []) revalidatePath(p);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const kind = proofKind(bytes);
+    if (!kind || kind.ext === 'pdf') return { ok: false, code: 'invalid', message: 'Add a photo of the ID (JPEG or PNG).', fieldErrors: { file: 'JPEG or PNG.' } };
+    const key = `dispute-ids/${booking}/${crypto.randomUUID()}.${kind.ext}`;
+    const { storage } = await import('@/integrations/storage');
+    const st = await storage();
+    await st.put('documents', key, bytes, kind.mime);
+    try { await door(user.id, 'ops_do', 'dispute_pack_add_id', { booking, whose, path: key, sha256: await sha256Hex(bytes), mime: kind.mime }, aal); }
+    catch (e) { await st.remove('documents', key).catch(() => undefined); throw e; }
+    again(String(form.get('refresh') ?? '').split('|').filter(Boolean));
     return { ok: true, data: null };
   } catch (e) { return fail(e); }
 }
@@ -89,5 +112,41 @@ export async function verifySha(sha: string): Promise<R<{ found: boolean; title?
   try {
     if (!/^[0-9a-f]{64}$/.test(sha)) throw new Error('Not a SHA-256');
     return { ok: true, data: (await rpc('server_verify_sha', { p_sha: sha }, SR)) as unknown as { found: boolean; title?: string; recorded_at?: string } };
+  } catch (e) { return fail(e); }
+}
+
+// REQ-838 (6263): an Admin marks the renter's open rental agreement signed from the renter's screenshot. The screenshot
+// is kept (private storage) with who marked it, when and what it shows; nothing is sent to the renter.
+export async function agreementMarkSignedScreenshot(form: FormData): Promise<R> {
+  try {
+    const user = await currentUser();
+    if (!user) throw new Error('Sign in first.');
+    const roles = await rolesOf(user.id);
+    if (!roles.admin) throw new Error('Only an Admin marks an agreement signed from a screenshot.');
+    const aal = await sessionAal();
+    if (roles.two_step_required && aal !== 'aal2') throw new Error('Two-step sign-in is required.');
+    const booking = String(form.get('booking') ?? '');
+    const note = String(form.get('note') ?? '').trim();
+    const file = form.get('screenshot');
+    if (!/^[0-9a-f-]{36}$/.test(booking)) throw new Error('Unknown booking.');
+    if (note.length < 5) throw new Error('Write what the screenshot shows (5 characters or more).');
+    if (!(file instanceof File) || file.size === 0) throw new Error('Attach the renter\'s screenshot.');
+    if (file.size > 10 * 1024 * 1024) throw new Error('The screenshot must be under 10 MB.');
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const { imageSniff } = await import('@/lib/file-sniff');
+    const sniff = imageSniff(bytes);
+    const ext = sniff.png ? 'png' : sniff.jpg ? 'jpg' : null;
+    if (!ext) throw new Error('Use a PNG or JPEG screenshot.');
+    const mime = ext === 'png' ? 'image/png' : 'image/jpeg';
+    const path = `bookings/${booking}/signoff/${crypto.randomUUID()}.${ext}`;
+    const { storage } = await import('@/integrations/storage');
+    const s = await storage();
+    await s.put('agreements', path, bytes, mime);
+    try {
+      await door(user.id, 'ops_do', 'agreement_mark_signed_screenshot', { booking, note, evidence: { path, sha256: await sha256Hex(bytes), mime } }, aal);
+    } catch (e) { await s.remove('agreements', path).catch(() => undefined); throw e; }
+    kickPdfJobs();
+    for (const p of String(form.get('refresh') ?? '').split(',')) if (p.startsWith('/')) revalidatePath(p);
+    return { ok: true, data: null };
   } catch (e) { return fail(e); }
 }

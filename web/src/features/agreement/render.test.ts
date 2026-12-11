@@ -16,7 +16,7 @@ const F = JSON.parse(readFileSync(new URL('../../../tests/fixtures/agreements/fa
 // a drawn signature: 40 x 10 PNG
 const PNG = Uint8Array.from(Buffer.from('iVBORw0KGgoAAAANSUhEUgAAACgAAAAKCAYAAADGmhxQAAAALklEQVR4nGMQUEj4D8MMdARk2TvqWFrZO5COJUvTQDiWLDDqWFqBUcfSCpDjWAA6KT5ZaYCppQAAAABJRU5ErkJggg==', 'base64'));
 const AT = '2026-10-23T15:42:00Z';
-const COUNTERSIGN = 'Signed electronically for 18122211 Canada Inc., by Abbas Al-Mashita, Director, under a standing authorization dated October 16, 2026.';
+const COUNTERSIGN = 'Signed electronically for 18122211 Canada Inc., by Sam Example, Director, under a standing authorization dated October 16, 2026.';
 
 type Item = { str: string; x: number; y: number };
 async function read(bytes: Uint8Array) {
@@ -58,7 +58,7 @@ const images = (blocks: Block[]) => {
 
 test('the rental agreement: the legal company as a party, every field filled, the mobile as written, Toronto times, the signature in its column', async () => {
   const f = F.rental;
-  const blocks = agreementBlocks(f, { privacyUrl: 'https://carmacars.ca/privacy', signatures: [signed('Renter', f.renter!.legal_name!), { party: 'CarmaCars', name: 'Abbas Al-Mashita', signature: COUNTERSIGN, when: when(AT) }] });
+  const blocks = agreementBlocks(f, { privacyUrl: 'https://carmacars.ca/privacy', signatures: [signed('Renter', f.renter!.legal_name!), { party: 'CarmaCars', name: 'Sam Example', signature: COUNTERSIGN, when: when(AT) }] });
   const pages = await read(await agreementPdf(blocks, { title: 'Signed rental agreement', createdAt: new Date(AT), images: images(blocks), footer: 'CarmaCars rental agreement.' }));
   noPlaceholders(pages, 'rental');
   assert.match(pages[0]!.text, /This Agreement is between 18122211 Canada Inc\. \("CarmaCars", "we", "us"\) and the Renter/);
@@ -78,7 +78,7 @@ test('the rental agreement: the legal company as a party, every field filled, th
 
 test('the Enrollment Agreement: the party "18122211 Canada Inc." alone, the owner\'s initials, the VIN on one line', async () => {
   const f = F.owner;
-  const blocks = documentBlocks(f, 'enrollment', { owner: signed('Owner (corporation)', f.owner.signer_name), carmacars: { party: 'CarmaCars', name: 'Abbas Al-Mashita', signature: COUNTERSIGN, when: when(AT) }, initials: 'CL' });
+  const blocks = documentBlocks(f, 'enrollment', { owner: signed('Owner (corporation)', f.owner.signer_name), carmacars: { party: 'CarmaCars', name: 'Sam Example', signature: COUNTERSIGN, when: when(AT) }, initials: 'CL' });
   const pages = await read(await agreementPdf(blocks, { title: 'Vehicle Enrollment Agreement, signed', createdAt: new Date(AT), images: images(blocks), footer: 'CarmaCars Vehicle Enrollment Agreement.' }));
   noPlaceholders(pages, 'enrollment');
   assert.match(pages[0]!.text, /CarmaCars 18122211 Canada Inc\. CarmaCars notice address/, 'the company party row');
@@ -131,7 +131,7 @@ test('r50: the signer\'s drawn signature is printed on their own row only, never
   const blocks: Block[] = [{ t: 'title', text: 'Form D' }, { t: 'h2', text: 'Part 1' },
     { t: 'signatures', rows: [{ party: 'Owner', name: 'Nora Example', signature: '', when: when(AT) }, { party: 'Witness 1', name: 'Wes One', signature: 'Typed: Wes One', when: when(AT) }] },
     { t: 'h2', text: 'Part 2' },
-    { t: 'signatures', rows: [{ party: 'CarmaCars', name: 'Abbas Al-Mashita, Director', signature: COUNTERSIGN, when: when(AT) }, { party: 'Witness (CarmaCars)', name: 'Second Officer', signature: 'Signed electronically.', when: when(AT) }] }];
+    { t: 'signatures', rows: [{ party: 'CarmaCars', name: 'Sam Example, Director', signature: COUNTERSIGN, when: when(AT) }, { party: 'Witness (CarmaCars)', name: 'Second Officer', signature: 'Signed electronically.', when: when(AT) }] }];
   // the signing flow passes the signer's image as row 0, as every caller does
   const pages = await read(await agreementPdf(blocks, { title: 'Form D, signed', createdAt: new Date(AT), images: new Map([[0, PNG]]), footer: 'CarmaCars Form D.' }));
   assert.equal(pages.reduce((n, p) => n + p.images.length, 0), 1, 'one drawn signature in the whole document');

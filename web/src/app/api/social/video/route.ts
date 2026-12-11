@@ -54,6 +54,7 @@ export async function POST(req: Request) {
   const vehicle = String(form?.get('vehicle') ?? '');
   const file = form?.get('file');
   const seconds = Number(form?.get('seconds') ?? 0);
+  const kind = form?.get('kind') === 'filmed' ? 'filmed' : 'slideshow';
   if (!UUID.test(vehicle) || !(file instanceof File) || !(seconds > 0)) return NextResponse.json({ ok: false, message: 'The video is missing.' }, { status: 400 });
   if (file.size === 0 || file.size > MAX_BYTES) return NextResponse.json({ ok: false, message: 'The video must be under 14 MB: use fewer photos.' }, { status: 413 });
   const r = await kit(vehicle);
@@ -67,7 +68,7 @@ export async function POST(req: Request) {
   const st = await storage();
   await st.put('vehicle-public', key, bytes, mp4 ? 'video/mp4' : 'video/webm');
   try {
-    const data = await door<Record<string, unknown>>(r.user.id, 'ops_do', 'social_video_save', { vehicle, path: key, mime: mp4 ? 'video/mp4' : 'video/webm', seconds, bytes: bytes.length }, r.aal);
+    const data = await door<Record<string, unknown>>(r.user.id, 'ops_do', 'social_video_save', { vehicle, path: key, mime: mp4 ? 'video/mp4' : 'video/webm', seconds, bytes: bytes.length, kind }, r.aal);
     revalidatePath('/admin/marketing/social');
     return NextResponse.json({ ok: true, data });
   } catch (e) {

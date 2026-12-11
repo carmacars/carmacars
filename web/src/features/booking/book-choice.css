@@ -7,3 +7,9 @@
 @media (hover: hover) { .bkc__opt.is-off:hover { border-color: var(--grey-300); } }
 .bkc__opt.is-off .option__title { color: var(--grey-600); }
 .bkc__opt.is-off input { opacity: .5; }
+
+/* REQ-711: the call-us note for a visitor stuck on a pricing step (StuckHelp.tsx); a card at the bottom, clear of the Continue buttons on a phone */
+.stuck-help { position: fixed; z-index: 60; left: 12px; right: 12px; bottom: 12px; max-width: 26rem; margin-inline: auto; padding: var(--s-3) var(--s-4); background: var(--bg); border: 2px solid var(--red-600); border-radius: var(--r-3); box-shadow: var(--shadow-float); display: grid; gap: var(--s-2); }
+.stuck-help p { margin: 0; overflow-wrap: anywhere; }
+.stuck-help .row { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+@media (min-width: 40rem) { .stuck-help { left: auto; right: 20px; bottom: 20px; margin-inline: 0; } }

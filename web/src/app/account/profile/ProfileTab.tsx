@@ -30,6 +30,7 @@ export async function ProfileTab({ user }: { user: SessionUser }) {
       <div className="stack-lg">
         <section className="pt-card" aria-labelledby="pt-me"><h2 className="d4" id="pt-me">You</h2>
           <Dl rows={[['Legal name', r?.legal_name ?? p.user?.full_name ?? ''], ['Email', p.user?.email ?? user.email ?? ''], ['Identity', r ? STATUS[r.identity_status] ?? r.identity_status : 'Checked with your first booking']]} />
+          <p className="small" data-testid="profile-gold-note">Complete your profile (legal name, date of birth, home address, mobile) and get your ID verified: you become Rewards Gold and can book any car instantly, without sending a request.</p>
           <p className="small muted">Your legal name is locked once you are verified: ask for a change under Your name and password. You change your email under Sign-in below.</p>
         </section>
         <section className="pt-card" aria-labelledby="pt-contact"><h2 className="d4" id="pt-contact">Contact details</h2>

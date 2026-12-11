@@ -42,11 +42,13 @@ select test.eq('Finance entered for CarmaCars: no credit either (the tracking cr
 select test.eq('Finance entered for CarmaCars: the choice stays on the booking (it is no credit), so no later offer asks again',
   (select coalesce(sales_choice, 'none') || '/' || (sales_choice_by = test.id('ncs_fin'))::text from test.ncsb('fin1')), 'for_carmacars/true');
 -- Sales still can
+select test.sales_called(test.id('ncs_sales'), test.id('renter:ncs_rita'));
 insert into ncs select 'sales1', app.door(test.id('ncs_sales'), 'aal2', 'ops_do', 'manual_rental_create', test.ncsrental(13, 'sourced'));
 select test.eq('Sales adds a rental and says sourced: credited, sourced, a commission accruing',
   (select (sales_staff_id = test.id('ncs_sales')) || '/' || sales_sourced from test.ncsb('sales1')) || '/'
   || (select count(*) from staff_commissions where booking_id = (test.ncsb('sales1')).id and staff_id = test.id('ncs_sales')), 'true/true/1');
 -- a person with Sales and customer service keeps credit for work as Sales; the window of customer service work credits nobody
+select test.sales_called(test.id('ncs_mix'), test.id('renter:ncs_rita'));
 insert into ncs select 'mix1', app.door(test.id('ncs_mix'), 'aal2', 'ops_do', 'manual_rental_create', test.ncsrental(18, 'sourced'));
 select test.eq('Sales and customer service together: credited as Sales', (select (sales_staff_id = test.id('ncs_mix')) || '/' || sales_sourced from test.ncsb('mix1')), 'true/true');
 select test.ok('working as customer service: blocked', (select app.credit_blocked(test.id('ncs_mix')) from (select set_config('app.sales_as_cs', test.id('ncs_mix')::text, true)) x));
@@ -140,3 +142,20 @@ select test.ok('KPIs: field staff have no Helped line', not exists (select 1 fro
 -- the credit on file was reported
 select test.ok('the migration reported what was on file', exists (select 1 from audit_log where action = 'credit_rule_2330_report'));
 select test.ok('the helpers are server only', not has_function_privilege('anon', 'app.credit_blocked(uuid)', 'execute') and not has_function_privilege('authenticated', 'app.helped_by(uuid, uuid)', 'execute'));
+
+-- ================================================================ REQ-924 (6442): the approval decides the salesperson's commission
+select test.mk_owner('ncs_cm');
+select test.mk_vehicle('ncs_cm_car', 'ncs_cm');
+update owners set recruited_by = test.id('ncs_sales'), recruited_at = now(), recruited_via = 'admin' where id = test.id('owner:ncs_cm');
+insert into owner_applications (id, owner_id, source) values (test.id('app:ncs_cm'), test.id('owner:ncs_cm'), 'web');
+insert into vehicle_onboardings (vehicle_id, application_id) values (test.id('vehicle:ncs_cm_car'), test.id('app:ncs_cm'))
+  on conflict (vehicle_id) do update set application_id = excluded.application_id;
+insert into owner_recruit_requests (owner_id, staff_id, kind, amount_cents) values (test.id('owner:ncs_cm'), test.id('ncs_sales'), 'flat', 5000);
+select test.eq('the approval plan shows the pending commission request and who asked',
+  (app.application_approve_plan(test.id('ncs_admin'), jsonb_build_object('id', test.id('app:ncs_cm'))) -> 'recruit' -> 'request' ->> 'status'), 'pending');
+select test.throws('approving without deciding the commission is refused',
+  format($$select app.application_approve(%L, %L)$$, test.id('ncs_admin'), jsonb_build_object('id', test.id('app:ncs_cm'))), 'Decide the salesperson');
+select test.eq('a car from an owner application is never in the new-cars email', app.marketing_car_from_application(test.id('vehicle:ncs_cm_car')), true);
+select test.eq('a car with no application is not held back', app.marketing_car_from_application(test.id('vehicle:ncs_cm_car')) and not app.marketing_car_from_application(gen_random_uuid()), true);
+select test.ok('the new-cars email goes out on Mondays only (a Tuesday run makes none)',
+  app.marketing_new_cars_batch(timestamptz '2026-12-15 15:00+00') is null);

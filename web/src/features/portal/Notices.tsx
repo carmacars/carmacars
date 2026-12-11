@@ -6,25 +6,26 @@ import { useRouter } from 'next/navigation';
 import { markRead, setMarketing, setPreference } from '@/server/actions/portal';
 import type { Notice, NoticePref } from './types';
 import { useAct } from './useAct';
+import { NOTICES as W } from '@/features/app-words/owner-account';
 
 export function NoticeList({ items }: { items: Notice[] }) {
   const router = useRouter();
   const a = useAct();
   const unread = items.filter((n) => !n.read_at);
-  if (!items.length) return <div className="pt-empty"><p className="d4">No notifications yet.</p><p className="muted">Offers, payments and pickup details appear here and by email.</p></div>;
+  if (!items.length) return <div className="pt-empty"><p className="d4">{W.emptyTitle}</p><p className="muted">{W.emptyBody}</p></div>;
   return (
     <div className="stack">
-      {unread.length > 0 && <div><button className="btn btn--ghost btn--sm" type="button" disabled={a.pending} onClick={() => a.run(() => markRead(null), () => router.refresh())}>Mark all as read</button></div>}
+      {unread.length > 0 && <div><button className="btn btn--ghost btn--sm" type="button" disabled={a.pending} onClick={() => a.run(() => markRead(null), () => router.refresh())}>{W.markAll}</button></div>}
       <ul className="pt-notes">
         {items.map((n) => (
           <li key={n.id} className={n.read_at ? '' : 'is-unread'}>
             <div className="stack" style={{ gap: 'var(--s-1)' }}>
-              <p className="pt-notes__title">{noTags(n.title)}{!n.read_at && <span className="vh"> (unread)</span>}</p>
+              <p className="pt-notes__title">{noTags(n.title)}{!n.read_at && <span className="vh">{W.unread}</span>}</p>
               {n.body && <p className="small muted">{noTags(n.body)}</p>}
               <p className="xs muted">{dayClockTo(n.created_at)}</p>
               <div className="row">
-                {n.url && /^\/(?!\/)/.test(n.url) && <a className="link" href={n.url}>Open</a>}
-                {!n.read_at && <button className="btn btn--quiet btn--sm" type="button" onClick={() => a.run(() => markRead([n.id]), () => router.refresh())}>Mark as read</button>}
+                {n.url && /^\/(?!\/)/.test(n.url) && <a className="link" href={n.url}>{W.open}</a>}
+                {!n.read_at && <button className="btn btn--quiet btn--sm" type="button" onClick={() => a.run(() => markRead([n.id]), () => router.refresh())}>{W.markOne}</button>}
               </div>
             </div>
           </li>
@@ -43,18 +44,18 @@ export function Preferences({ prefs, marketing, marketingText }: { prefs: Notice
     <div className="stack-lg">
       <div className="stack">
         <label className="check">
-          <input type="checkbox" checked={mk} onChange={(e) => { const v = e.target.checked; setMk(v); a.run(() => setMarketing(v), () => router.refresh()); }} />
-          <span><b>CarmaCars offers and news by email.</b> {marketingText}</span>
+          <input type="checkbox" role="switch" className="switch" checked={mk} onChange={(e) => { const v = e.target.checked; setMk(v); a.run(() => setMarketing(v), () => router.refresh()); }} />
+          <span><b>{W.marketing}</b> {marketingText}</span>
         </label>
-        <p className="small muted">Booking, payment and safety messages are always sent.</p>
+        <p className="small muted">{W.always}</p>
       </div>
       {mutable.length > 0 && (
         <div className="pt-prefs" role="group" aria-label="Optional messages">
           {mutable.map((p) => (
             <div key={p.code}>
               <span>{prefLabel(p.code, p.subject)}</span>
-              <label className="check"><input type="checkbox" checked={p.email_enabled} onChange={(e) => a.run(() => setPreference(p.code, e.target.checked, p.in_app_enabled), () => router.refresh())} /><span>Email</span></label>
-              <label className="check"><input type="checkbox" checked={p.in_app_enabled} onChange={(e) => a.run(() => setPreference(p.code, p.email_enabled, e.target.checked), () => router.refresh())} /><span>Here</span></label>
+              <label className="check"><input type="checkbox" role="switch" className="switch" checked={p.email_enabled} onChange={(e) => a.run(() => setPreference(p.code, e.target.checked, p.in_app_enabled), () => router.refresh())} /><span>Email</span></label>
+              <label className="check"><input type="checkbox" role="switch" className="switch" checked={p.in_app_enabled} onChange={(e) => a.run(() => setPreference(p.code, p.email_enabled, e.target.checked), () => router.refresh())} /><span>Here</span></label>
             </div>
           ))}
         </div>

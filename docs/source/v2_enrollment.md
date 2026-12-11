@@ -20,7 +20,7 @@
 | Earnings (8) | Owner Revenue less the Revenue Share, paid monthly. |
 | Own use (9) | Free when the Vehicle is not booked. |
 | Damage (10) | Approved shops only. No pay for downtime. |
-| Leaving (12) | No minimum term. Any Vehicle may exit on notice. |
+| Leaving (12) | No minimum term. 2 months' notice to take a Vehicle back or to sell it to CarmaCars. |
 
 ## 1. Definitions
 
@@ -159,15 +159,15 @@
 
 ## 12. Term, exit and buyout
 
-12.1 There is no minimum term. The Owner may take back or sell any Vehicle on written notice of the Notice Period. Its Exit Date is the last day of that period or, if later, the end of a Rental then in progress. The Owner's other Vehicles stay in the Program.
+12.1 There is no minimum term. The Owner may take back or sell any Vehicle on written notice of the Exit Notice Period. Its Exit Date is the last day of that period or, if later, the end of a Rental then in progress. The Owner's other Vehicles stay in the Program.
 
-12.2 CarmaCars may remove a Vehicle for any reason on the same notice.
+12.2 CarmaCars may remove a Vehicle for any reason on written notice of the Notice Period.
 
 12.3 CarmaCars may remove a Vehicle immediately if the Insurer declines or cancels cover, and any or all Vehicles on Owner default: a breach not fixed within 10 business days of a request; a serious breach, such as a false statement, Tracker tampering or a rental outside section 6.2; an amount unpaid 30 days after a failed retry; action by a Finance Party; or insolvency.
 
 12.4 After the Free Re-Transfer Period, CarmaCars covers the fees to transfer the Vehicle back. Before that, the Owner pays them. Covered fees are registry charges and any required safety inspection only. On Owner default the Owner always pays.
 
-12.5 **Buyout.** CarmaCars may, at its sole option, buy a Vehicle the Owner offers to it in writing. The Owner cannot require a sale. The price is Canadian Black Book value plus the Buyout Premium, plus any sales tax. A Leased Vehicle can be sold only if its lessor agrees and is paid out. Canadian Black Book value means its average trade-in value for a matching vehicle on the offer date. The sale closes within 30 days, as is, with clear title, and any Finance Party is paid from the price first.
+12.5 **Buyout.** CarmaCars may, at its sole option, buy a Vehicle the Owner offers to it in writing with notice of the Exit Notice Period. The Owner cannot require a sale. The price is Canadian Black Book value plus the Buyout Premium, plus any sales tax. A Leased Vehicle can be sold only if its lessor agrees and is paid out. Canadian Black Book value means its average trade-in value for a matching vehicle on the offer date. CarmaCars answers in writing by the end of that notice. The sale closes by the end of that notice, as is, with clear title, and any Finance Party is paid from the price first.
 
 12.6 CarmaCars pays any final balance for a Vehicle on the first Payout Date after the month of its Exit Date. This Agreement ends when the Owner's last Vehicle has left. Amounts owing and Articles 8, 10 and 14 to 16 survive.
 
@@ -263,6 +263,7 @@ Vehicle Schedule to the Enrollment Agreement dated [●] between CarmaCars and [
 | Deductible | $2,500 |
 | Kickback Rate | 20% |
 | Notice Period | 30 days |
+| Exit Notice Period | 2 months |
 | Free Re-Transfer Period | 6 months on the Fleet Policy |
 | Buyout Premium | 10% of Canadian Black Book value |
 | Maximum Rental Length | 30 days |

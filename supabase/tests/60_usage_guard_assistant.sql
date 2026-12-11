@@ -21,7 +21,7 @@ update program_settings set require_staff_two_step = false;
 -- ================================================================ 1. the services and the ledger
 select test.eq('every metered service is in the ledger, in order',
   (select string_agg(service, ',' order by sort) from usage_services),
-  'workers_ai,workers_requests,workers_cpu,images,resend_day,resend_month,cf_email,quo_texts,supabase_db,supabase_storage,supabase_egress,r2_storage,github_actions,claude');  -- 0222, 0229
+  'workers_ai,workers_requests,workers_cpu,images,ses_day,resend_day,resend_month,cf_email,quo_texts,supabase_db,server_disk,supabase_storage,supabase_egress,r2_storage,github_actions,claude');  -- 0222, 0229, 5234
 select test.eq('the included defaults of the plans', (select string_agg(service || '=' || included::bigint, ',' order by sort) from usage_services where service in ('workers_ai', 'workers_requests', 'workers_cpu', 'images', 'resend_day', 'resend_month')),
   'workers_ai=10000,workers_requests=10000000,workers_cpu=30000000,images=5000,resend_day=100,resend_month=3000');
 select test.eq('what pauses, holds or only alerts', (select string_agg(service || ':' || pause_mode, ',' order by sort) from usage_services where service in ('workers_ai', 'workers_requests', 'images', 'resend_day', 'supabase_db', 'claude')),
@@ -43,6 +43,8 @@ select test.eq('the database size is measured', (app.usage_refresh_service('supa
 
 -- ================================================================ 2. alerts: 80% once, 100% once, per period
 delete from usage_alerts;
+-- 5940 turned the Workers AI row off (the site uses no Workers AI); this file tests the alert machinery on it, so it is on for the file
+update usage_services set enabled = true where service = 'workers_ai';
 select test.eq('76%: within the allowance', app.usage_refresh_service('workers_ai') ->> 'state', 'ok');
 insert into provider_calls (provider, purpose, ok, units, unit) values ('workers-ai', 'seo_car', true, 1200, 'neurons');
 select test.eq('82%: near it', app.usage_refresh_service('workers_ai') ->> 'state', 'warn');
@@ -58,7 +60,7 @@ select test.eq('the 80% email is not sent once the 100% one goes', (select email
 select test.eq('the gates'' ceiling is the included allowance', (app.settings()).chat_ai_total_daily_neurons, 10000);
 select test.eq('live chat: the AI stops (the visitor reads that the assistant rests; the chat goes to a person)', (app.chat_budget() ->> 'ok')::boolean, false);
 select test.eq('search copy waits for tomorrow', ((app.seo_neurons_today() ->> 'all')::numeric < (app.settings()).chat_ai_total_daily_neurons), false);
-select test.eq('the staff assistant''s gate is closed', (app.usage_gate('workers_ai') ->> 'ok')::boolean, false);
+select test.eq('the staff assistant''s gate stays open (REQ-732, 5910: the server''s own model, no neuron share)', (app.usage_gate('workers_ai') ->> 'ok')::boolean, true);
 update usage_services set included = 20000 where service = 'workers_ai';
 select test.eq('an Admin raising the allowance raises the gates, never above Program settings', (app.settings()).chat_ai_total_daily_neurons, 10000);
 update usage_services set included = 5000 where service = 'workers_ai';
@@ -199,4 +201,27 @@ select test.eq('Claude''s cost never spends the photo budget', (app.listing_budg
 
 -- ================================================================ 10. the photo retry once transformations may be used
 select test.eq('nothing to retry while paused or without fallbacks', app.usage_retry_photos(), 0);
-select test.eq('the hourly job reports every state', (select count(*) from jsonb_object_keys(app.job_usage_refresh() -> 'states')), 14::bigint);  -- 0222, 0229
+select test.eq('the hourly job reports every state', (select count(*) from jsonb_object_keys(app.job_usage_refresh() -> 'states')), 16::bigint);  -- 0222, 0229, 5234 (ses_day, server_disk)
+update usage_services set enabled = false where service = 'workers_ai';  -- as 5940 leaves it
+
+-- ================================================================ 11. REQ-836/860: the paid AI API's monthly spend guard (6254, lines 6380: US$5 alert, US$6 stop)
+delete from app.ai_served;
+select test.lives('a paid call is recorded with its cost', $$select public.server_ai_served('{"purpose": "seo_car", "provider": "workers_ai", "ok": true, "ms": 900, "usd": "0.0012"}')$$);
+select test.eq('its cost is kept', (select usd from app.ai_served where purpose = 'seo_car'), 0.0012::numeric(12,6));
+update app.ai_served set at = (date '2026-03-02' + time '10:00') at time zone 'America/Toronto';
+insert into app.ai_served (purpose, provider, ok, usd, at) values
+  ('seo_car', 'workers_ai', true, 3, (date '2026-03-03' + time '10:00') at time zone 'America/Toronto'),
+  ('seo_car', 'workers_ai', true, 30, (date '2026-02-27' + time '10:00') at time zone 'America/Toronto');  -- last month: not counted
+select test.eq('under US$5: no To do, not stopped', (app.ai_spend((date '2026-03-15' + time '10:00') at time zone 'America/Toronto') ->> 'stopped')::boolean, false);
+select test.eq('no alert yet', exists (select 1 from tasks where dedupe_key = 'ai_spend_alert:2026-03'), false);
+insert into app.ai_served (purpose, provider, ok, usd, at) values ('car_value', 'workers_ai', true, 2, (date '2026-03-04' + time '10:00') at time zone 'America/Toronto');
+select test.eq('US$5: still running', (app.ai_spend((date '2026-03-15' + time '10:00') at time zone 'America/Toronto') ->> 'stopped')::boolean, false);
+select test.eq('one Admin To do at US$5', (select count(*) from tasks where dedupe_key = 'ai_spend_alert:2026-03' and queue = 'admin'), 1::bigint);
+update tasks set status = 'done', completed_at = now() where dedupe_key = 'ai_spend_alert:2026-03';
+select test.lives('asked again after the Admin closed it', $$select app.ai_spend((date '2026-03-15' + time '10:00') at time zone 'America/Toronto')$$);
+select test.eq('the alert is not opened again that month', (select count(*) from tasks where dedupe_key = 'ai_spend_alert:2026-03'), 1::bigint);
+insert into app.ai_served (purpose, provider, ok, usd, at) values ('interview_score', 'workers_ai', true, 1, (date '2026-03-05' + time '10:00') at time zone 'America/Toronto');
+select test.eq('US$6: stopped', (app.ai_spend((date '2026-03-15' + time '10:00') at time zone 'America/Toronto') ->> 'stopped')::boolean, true);
+select test.eq('an urgent To do says so', (select priority from tasks where dedupe_key = 'ai_spend_stop:2026-03'), 'urgent');
+select test.eq('a new month starts at US$0', (app.ai_spend((date '2026-04-01' + time '10:00') at time zone 'America/Toronto') ->> 'stopped')::boolean, false);
+select test.eq('the site can read it, nobody else', has_function_privilege('authenticated', 'public.server_ai_spend()', 'execute'), false);

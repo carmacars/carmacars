@@ -2,11 +2,12 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { saveMyChannel } from '@/server/actions/notify-channel';
+import { REACH } from '@/features/app-words/owner-account';
 import { CHANNELS, CHANNEL_HINT, CHANNEL_LABEL, nowWords, quietWords, whyNotWords, type Channel, type Reach } from '@/features/phone/alerts';
 
 // Text alerts (migration 0096): "How should we reach you?" Email, Text or Both. One radio group for the profiles, the
 // booking request and the phone sign-up; the profile card saves as soon as a choice is made.
-export function ChannelChoice({ name, value, onChange, disabled, legend = 'How should we reach you?', hint, testId = 'channel' }: {
+export function ChannelChoice({ name, value, onChange, disabled, legend = REACH.legend, hint, testId = 'channel' }: {
   name: string; value: Channel; onChange: (c: Channel) => void; disabled?: boolean; legend?: string; hint?: string; testId?: string;
 }) {
   return (
@@ -37,16 +38,16 @@ export function NotifyChannelCard({ reach, className = 'pt-card' }: { reach: Rea
       const r = await saveMyChannel(c);
       if (!r.ok) { setValue(was); setMsg({ ok: false, text: r.message }); return; }
       setState(r.data);
-      setMsg({ ok: true, text: `Saved. ${nowWords(r.data)}` });
+      setMsg({ ok: true, text: REACH.saved(nowWords(r.data)) });
       router.refresh();
     });
   };
   const why = whyNotWords(state.why_not, state.our_number);
   return (
     <section className={className} aria-labelledby="nc-title" data-testid="notify-channel">
-      <h2 className="d4" id="nc-title">Messages</h2>
+      <h2 className="d4" id="nc-title">{REACH.title}</h2>
       <ChannelChoice name="nc-channel" value={value} onChange={choose} disabled={pending}
-        hint={value !== 'email' && state.enabled !== false ? `${quietWords(state.quiet_from, state.quiet_until)} Reply STOP to any text to stop them.` : undefined} />
+        hint={value !== 'email' && state.enabled !== false ? `${quietWords(state.quiet_from, state.quiet_until)} ${REACH.stop}` : undefined} />
       {value !== 'email' && why && <p className="pt-note" data-testid="notify-why">{why}</p>}
       <p className="small muted" data-testid="notify-now">{msg?.ok ? '' : nowWords(state)}</p>
       {msg && <p className={msg.ok ? 'alert alert--ok' : 'alert alert--error'} role={msg.ok ? 'status' : 'alert'} data-testid="notify-msg"><span>{msg.text}</span></p>}

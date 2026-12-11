@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { currentUser } from '@/server/portal/data';
 import { fileResponse, generatedFile, isDocKind, mayDownload, validKey } from '@/server/files';
+import { readToken } from '@/server/links';
 
 // A generated document for a signed-in person (portals and admin screens): /files/<kind>/<record>.
 // The database decides who may download it (app.file_access): staff by function, each customer only
@@ -12,10 +13,14 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
   let key = '';
   try { key = decodeURIComponent(raw); } catch { return new Response('Not found', { status: 404 }); }
   if (!isDocKind(kind) || !validKey(key)) return new Response('Not found', { status: 404 });
-  const user = await currentUser();
-  if (!user) redirect(`/sign-in?next=${encodeURIComponent(new URL(req.url).pathname)}`);
-  if (!(await mayDownload(user.id, kind, key))) return new Response('Not found', { status: 404 });
-  const f = await generatedFile(kind, key, user.id);
+  const url = new URL(req.url);
+  // REQ-844: the app has no session cookie; it opens this address with a five minute link made for this person and this file
+  // (the mobile API's owner.fileLink, after the same check). The check below runs again either way.
+  const linked = url.searchParams.has('t') ? await readToken<{ u: string; k: string; key: string }>('file-link', url.searchParams.get('t')) : null;
+  const userId = (await currentUser())?.id ?? (linked && linked.k === kind && linked.key === key ? linked.u : null);
+  if (!userId) redirect(`/sign-in?next=${encodeURIComponent(url.pathname)}`);
+  if (!(await mayDownload(userId, kind, key))) return new Response('Not found', { status: 404 });
+  const f = await generatedFile(kind, key, userId);
   if (!f) return new Response('Not found', { status: 404 });
-  return fileResponse(f, new URL(req.url).searchParams.has('download'));
+  return fileResponse(f, url.searchParams.has('download'));
 }

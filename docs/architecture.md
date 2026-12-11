@@ -234,9 +234,9 @@ A booking is asked for, offered, approved, signed and paid; only then does it ta
 4. **Sign.** `app.open_rental_agreement()` opens the `RA-` agreement for the approved version; the renter signs by typing or drawing (`app.record_signature()`, with the document hash and consent text).
 5. **Pay and confirm.** When the card is authorized, `app.record_booking_payment()` checks everything again under a lock on the car (status, offer version, signature, amount, a credit card, the car free), saves the Card on File, countersigns for CarmaCars and confirms. Any refusal tells the server to void the authorization. Another booking that wanted the same dates goes back to customer service.
 6. **Before pickup.** The renter uploads the licence, selfie and proof of coverage; customer service reviews them. `app.booking_readiness()` lists what is missing.
-7. **Handover and return.** On a phone (`app.complete_handover()`, `app.complete_return()`) with the photo list in order, the Deposit taken or waived, signatures and readings. After the return Fleet reviews the photos, Finance assesses the charges (`app.assess_check_in()`), the Check-in statement is issued and the Deposit is settled (`app.settle_deposit()`), which closes the booking.
+7. **Handover and return.** On a phone (`app.complete_handover()`, `app.complete_return()`) with the photo list in order, the Deposit taken or waived, signatures and readings. After the return Fleet reviews the photos, Finance assesses the charges (`app.assess_check_in()`), the Check-out statement is issued and the Deposit is settled (`app.settle_deposit()`), which closes the booking.
 8. **Changes.** Cancellation by the tier table (`app.cancel_booking()`). An extension (`app.request_extension()`), from the renter or from the calendar, is priced by `app.preview_extension()` with its fee lines, approved by staff and paid before the current return time; unpaid, it lapses. A change of dates or car on a confirmed booking is one flow since 0024: a change request (`booking_change_requests`), asked by the renter or proposed by staff (on the calendar it is `source = 'staff_calendar'`), priced by `app.preview_booking_change()`, approved, agreed by the renter (an Admin may record an agreement by phone when nothing more is owed), and applied with the payment of exactly the difference or a refund for approval. Open field jobs follow the booking. Requests and offers are moved on the calendar directly; insurer-billed bookings keep the calendar's own path.
-9. **After the rental.** Tolls, tickets and damage are matched to whoever had the car and charged on a later-charge statement (section 13). A charge line Finance adds by hand after the Check-in statement emails the renter once.
+9. **After the rental.** Tolls, tickets and damage are matched to whoever had the car and charged on a later-charge statement (section 13). A charge line Finance adds by hand after the Check-out statement emails the renter once.
 
 ## 12. The notification layer (migrations 0017, 0018, 0023, 0024)
 
@@ -251,8 +251,8 @@ A booking is asked for, offered, approved, signed and paid; only then does it ta
 
 | Statement | Built by | When | Notes |
 | --- | --- | --- | --- |
-| Renter Check-in statement | `app.issue_booking_statement()` | After the return is reviewed and assessed | Charges, HST, Deposit applied, returned, held back, charged to the card; interest from `statement_interest_days` |
-| Renter later-charge statement | The same, through `app.charge_after_rental()` | A toll, ticket or damage charged after the Check-in statement | The issued statement is never rewritten |
+| Renter Check-out statement | `app.issue_booking_statement()` | After the return is reviewed and assessed | Charges, HST, Deposit applied, returned, held back, charged to the card; interest from `statement_interest_days` |
+| Renter later-charge statement | The same, through `app.charge_after_rental()` | A toll, ticket or damage charged after the Check-out statement | The issued statement is never rewritten |
 | Owner monthly statement | `app.build_owner_statement()` (job `statements-draft`) | 5 days before the payout date | A block per vehicle; Owner Revenue raised later is credited on the next statement; an approved statement can be reissued before its payout is sent |
 | CarmaCars monthly statement | `app.build_company_statement()` (job `company-statement`) | The same day | Per vehicle, per owner and in total, with reconciliation checks; a failed check blocks finalizing; CSV exports and a ledger by account |
 

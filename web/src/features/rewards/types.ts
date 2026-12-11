@@ -38,6 +38,10 @@ export interface Ladder {
   tiers: LadderTier[];
   free_day: { code: string; valid_until: string | null; used: boolean } | null;
   any_car_hours: number;
+  /** REQ-852 (6320): a complete profile with a verified ID holds Gold, whatever the points; older databases leave these out */
+  profile_complete?: boolean;
+  profile_tier?: boolean;
+  profile_tier_name?: string;
 }
 
 export type TierState = 'done' | 'now' | 'later';
@@ -61,16 +65,19 @@ const n = (v: number) => Math.round(v).toLocaleString('en-CA');
 export function ladderView(l: Ladder): LadderView {
   const tiers = [...l.tiers].sort((a, b) => a.min_points - b.min_points);
   const pts = Math.max(0, l.points_12m);
-  const reached = tiers.filter((t) => t.min_points <= pts);
+  // REQ-852: the renter's own tier (Gold from a verified profile) counts even when the points are below it
+  const held = tiers.find((t) => t.code === l.tier_code)?.min_points ?? 0;
+  const at = Math.max(pts, held);
+  const reached = tiers.filter((t) => t.min_points <= at);
   const current = reached[reached.length - 1] ?? null;
-  const next = tiers.find((t) => t.min_points > pts) ?? null;
+  const next = tiers.find((t) => t.min_points > at) ?? null;
   const i = current ? tiers.indexOf(current) + 1 : 0;
   const lo = current?.min_points ?? 0;
   const part = next ? Math.max(0, Math.min(1, (pts - lo) / Math.max(1, next.min_points - lo))) : 0;
   const progress = tiers.length ? Math.min(1, (i + part) / tiers.length) : 0;
   const need = next ? next.min_points - pts : 0;
   const line = next ? `${n(need)} more ${need === 1 ? 'point' : 'points'} to ${next.name}` : current ? `You are at the top: ${current.name}` : 'Earn points to reach the first tier';
-  const states = tiers.map((t) => ({ tier: t, state: (t.min_points <= pts ? 'done' : t === next ? 'now' : 'later') as TierState }));
+  const states = tiers.map((t) => ({ tier: t, state: (t.min_points <= at ? 'done' : t === next ? 'now' : 'later') as TierState }));
   const perks = reached.flatMap((t) => t.perks);
   return { current, next, need, progress, line, states, perks };
 }

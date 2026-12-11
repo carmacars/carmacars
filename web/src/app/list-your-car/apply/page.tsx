@@ -5,7 +5,7 @@ import { EarningsCalculator } from '@/features/owner/EarningsCalculator';
 import { pageMeta, type Trail } from '@/features/seo/meta';
 import { rpc } from '@/lib/db/repo';
 import { ApplyWizard, type FleetFacts, type ProgramFacts } from '@/features/owner/ApplyWizard';
-import { blankOwner, blankVehicle, DRAFT_COOKIE, readCalc, type ApplyState } from '@/features/owner/apply-schema';
+import { APPLY_PAGE, blankOwner, blankVehicle, DRAFT_COOKIE, readCalc, type ApplyState } from '@/features/owner/apply-schema';
 import { applicantUser as currentUser } from '@/server/owner/applicant';
 import { ownerHome } from '@/server/owner/data';
 import { readToken } from '@/server/links';
@@ -74,10 +74,10 @@ export default async function Apply({ searchParams }: { searchParams: Promise<Re
       <div className="wrap ow-apply__inner">
         <Crumbs trail={trail} />
         <header className="stack">
-          <h1 className="d2">Apply to list your car</h1><div className="gm-public"><GuideMe portal="public" /></div>
-          <p className="muted">About 10 minutes. Have your ownership permit and driver&apos;s licence at hand. Add every vehicle you want to enrol; we reply within 1 business day with the terms for each.</p>
-          {draft && <p className="pt-note" data-testid="resumed">Welcome back. Your answers were saved{draft.data?.vehicles?.length ? `, with ${draft.data.vehicles.length} vehicle${draft.data.vehicles.length === 1 ? '' : 's'}` : ''}.</p>}
-          {sp.expired && <p className="alert alert--error" role="alert"><span>That link has expired or was already used. Start here, or ask for a new link.</span></p>}
+          <h1 className="d2">{APPLY_PAGE.title}</h1><div className="gm-public"><GuideMe portal="public" /></div>
+          <p className="muted">{APPLY_PAGE.lead}</p>
+          {draft && <p className="pt-note" data-testid="resumed">{APPLY_PAGE.resumed(draft.data?.vehicles?.length ?? 0)}</p>}
+          {sp.expired && <p className="alert alert--error" role="alert"><span>{APPLY_PAGE.expired}</span></p>}
         </header>
         {/* 0354: what the car could earn, before the questions (the numbers come from the database API in the browser) */}
         <EarningsCalculator compact />

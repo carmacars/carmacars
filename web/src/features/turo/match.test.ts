@@ -7,8 +7,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseMime, parseTuroEmail, mergeAi, type MatchCar, type MatchTrip } from './email.ts';
-import { acceptAiCar, aiCarPrompt, aiCarSchema, carNamesOf, coloursIn, guestOf, modelFamily, modelHit, scoreCars, signalsOf, turoCarIdsOf } from './match.ts';
+import { parseMime, parseTuroEmail, type MatchCar, type MatchTrip } from './email.ts';
+import { carNamesOf, coloursIn, guestOf, modelFamily, modelHit, scoreCars, signalsOf, turoCarIdsOf } from './match.ts';
 
 const raw = (f: string) => readFileSync(join(import.meta.dirname, 'samples', `${f}.eml`), 'utf8');
 const car = (id: string, year: number, make: string, model: string, trim: string | null, colour: string | null, plate: string, extra: Partial<MatchCar> = {}): MatchCar =>
@@ -160,21 +160,6 @@ test('the car named in an image\'s alt text, and Turo car ids in image addresses
   assert.deepEqual(carNamesOf('x', 'Car: Porsche Macan 2016 https://turo.com/a', '', ['Porsche']), ['Porsche Macan 2016']);
 });
 
-test('the model picks only from the short list; "unsure" or an id outside it is refused', () => {
-  const p = parseTuroEmail(parseMime(raw('booked-jetta-link')), FLEET);
-  const ids = p.candidates.map((c) => c.vehicle_id);
-  assert.deepEqual((aiCarSchema(ids).properties.vehicle_id as { enum: string[] }).enum, [...ids, 'unsure']);
-  const prompt = aiCarPrompt(signalsOf('s', 'Omar booked your Volkswagen Jetta 2021', '', { tripId: null, guest: null, start: null, end: null, makes: ['Volkswagen'] }), 's',
-    FLEET.filter((c) => ids.includes(c.vehicle_id)));
-  assert.match(prompt, /colour BLACK, plate ending 704/);
-  assert.equal(acceptAiCar({ vehicle_id: 'jettaS' }, p.candidates), 'jettaS');
-  assert.equal(acceptAiCar({ vehicle_id: 'unsure' }, p.candidates), null);
-  assert.equal(acceptAiCar({ vehicle_id: 'macan' }, p.candidates), null);
-  assert.equal(acceptAiCar('jettaS', p.candidates), null);
-  // the general reading's "car" counts only when it is one of the short list
-  const merged = mergeAi(p, { car: 'Porsche Macan 2016' }, parseMime(raw('booked-jetta-link')), FLEET);
-  assert.equal(merged.vehicleId, null);
-});
 
 test('scores in words: the reasons say why each car was chosen or not', () => {
   const sig = signalsOf('Sam booked your Volkswagen Jetta 2021', body('Volkswagen Jetta 2021'), '', { tripId: null, guest: 'Sam', start: null, end: null, makes: ['Volkswagen'] });

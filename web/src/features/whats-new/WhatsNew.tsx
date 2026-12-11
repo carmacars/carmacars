@@ -8,6 +8,6 @@ import { WhatsNewClient } from './WhatsNewClient';
 // section (docs/releases, scripts/whats-new.mjs); the database keeps who has seen which release (user_release_seen).
 export async function WhatsNew({ portal, userId, className = 'btn btn--quiet btn--sm gd-link hd-act' }: { portal: WnPortal; userId: string; className?: string }) {
   const s = await whatsNewFor(userId, portal).catch(() => null);
-  if (!s) return null;
+  if (!s || !s.autoOpen) return null; // shown only while there is a release this person has not seen
   return <WhatsNewClient portal={portal} release={s.latest.release} date={s.latest.date} summary={s.latest.summary} items={s.latest.items} autoOpen={s.autoOpen} className={className} />;
 }

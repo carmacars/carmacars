@@ -1,6 +1,8 @@
 import { money } from '@/lib/format';
 import Link from '@/components/Link';
 import { DateInput } from '@/components/DateInput';
+import { QuickRange } from '@/components/QuickRange';
+import { torontoToday } from '@/lib/nav/range';
 import { tipShareWords, type TipShare } from './tips';
 
 // r48 part 2 (3053): tips for staff (their share, on My sales and My pay) and for an Admin (every tip, Admin > Money >
@@ -34,6 +36,7 @@ export function TipsReport({ r, bookingBase }: { r: TipsReportData; bookingBase:
       <h1 className="d2">Tips</h1>
       <p className="small muted">From {day(r.from)}: {fmt(r.total_cents)} in tips. CarmaCars&apos; share, kept as company revenue (direct bookings, self pickups): <b data-testid="tips-company">{fmt(r.company_cents)}</b>. Tips are never part of the owners&apos; revenue share. Change one tip&apos;s split on its booking&apos;s Money tab.</p>
       <form className="row" method="get"><input type="hidden" name="tab" value="tips" />
+        <QuickRange base="" keep={{ tab: 'tips' }} from={r.from.slice(0, 10)} today={torontoToday()} customId="tips-from" label="Tips period" />
         <label className="label" htmlFor="tips-from">From</label><DateInput className="input" type="date" id="tips-from" name="from" defaultValue={r.from.slice(0, 10)} />
         <label className="label" htmlFor="tips-to">To</label><DateInput className="input" type="date" id="tips-to" name="to" />
         <button className="btn btn--ghost btn--sm" type="submit">Show</button></form>

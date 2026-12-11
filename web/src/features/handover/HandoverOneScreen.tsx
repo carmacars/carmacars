@@ -1,14 +1,20 @@
 'use client';
-import { useState, useSyncExternalStore, useTransition } from 'react';
+import { useEffect, useState, useSyncExternalStore, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { DateInput } from '@/components/DateInput';
-import { instantOfTorontoInput, torontoInputOf } from '@/lib/dates';
+import { instantOfTorontoInput, shortDate, torontoInputOf, torontoParts } from '@/lib/dates';
 import { PhotoPicker } from './PhotoPicker';
 import { DashReading } from './DashReading';
 import { emptyReading, readingPayload, readingPhotos, readingProblem, readingValues } from './reading';
 import type { PickedPhoto } from './angles';
-import { oneScreenHandover, selfPickup } from '@/server/actions/self-handover';
+import { handoverFieldPeople, oneScreenHandover, selfPickup } from '@/server/actions/self-handover';
 import { PickupIdentityStep } from '@/features/pickup-identity/PickupIdentityStep';
+import { reuseFuel, reuseNote } from './reuse';
+import { ReusePreview, type PreviewItem } from './ReusePreview';
+import { SkipPhotos } from './SkipPhotos';
+import { GuidedShots } from './GuidedShots';
+import { ConditionFound, anyFound, noneFound } from './ConditionFound';
+import { SpeakButton } from '@/features/dictation/SpeakButton';
 
 // One screen for a check-in or a check-out (migration 0545): the time (now unless changed), many photos at once with the
 // suggested angles, a note; 0910: the odometer and fuel from a required dashboard photo (read, then confirmed or typed) and
@@ -23,8 +29,10 @@ const noop = () => () => {};
 const yes = () => true;
 const no = () => false;
 
-export function HandoverOneScreen({ booking, number, kind, who, refresh = [], isAdmin = false }: {
+export function HandoverOneScreen({ booking, number, kind, who, refresh = [], isAdmin = false, initialPhotos = [] }: {
   booking: string; number: string; kind: 'pickup' | 'return'; who: 'staff' | 'renter'; refresh?: string[]; isAdmin?: boolean;
+  /** 6415: photos already uploaded (the bulk upload matched them to this booking) */
+  initialPhotos?: PickedPhoto[];
 }) {
   const router = useRouter();
   // the server and the first render in the browser show no time (#418 when the minute differed); then the time the page opened
@@ -35,14 +43,53 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
   const [reading, setReading] = useState(emptyReading());
   const [readingBusy, setReadingBusy] = useState(false);
   const [note, setNote] = useState('');
-  const [photos, setPhotos] = useState<PickedPhoto[]>([]);
+  const [photos, setPhotos] = useState<PickedPhoto[]>(initialPhotos);
+  const [found, setFound] = useState(noneFound());
+  // 6416 (REQ-955): the guided photos, one step at a time (the renter's own check-in offers it first)
+  const [guided, setGuided] = useState(false);
+  const [skipped, setSkipped] = useState('');
   const [busy, setBusy] = useState(0);
   const [dep, setDep] = useState('');
   const [owed, setOwed] = useState('');
   const [sig, setSig] = useState('');
+  // 6090: a fleet role enters the check-in or check-out for the field person who sent the photos (the list is empty for anyone else)
+  const [people, setPeople] = useState<Array<{ id: string; name: string }>>([]);
+  const [onBehalf, setOnBehalf] = useState('');
+  useEffect(() => { if (who === 'staff') void handoverFieldPeople().then(setPeople); }, [who]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const pickup = kind === 'pickup';
+  // REQ-684: one button reuses the other side's photos, odometer and fuel (the check-out from the check-in; the check-in
+  // from the car's last check-out); the note carries where they came from
+  const [reusedFrom, setReusedFrom] = useState('');
+  const [reusing, startReuse] = useTransition();
+  // Abbas, Dec 4: look at the photos before they are reused, to be sure they can be
+  const [prev, setPrev] = useState<{ items: PreviewItem[]; from: string; readings: string } | null>(null);
+  const showPreview = () => startReuse(async () => {
+    setMsg(null);
+    const r = await fetch('/api/handover-photo/reuse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ booking, kind, preview: true }) })
+      .then((x) => x.json()).catch(() => ({ ok: false, message: 'No connection. Try again.' })) as { ok: boolean; message?: string; booking_number?: string | null; completed_at?: string;
+        odometer_km?: number | null; fuel_pct?: number | null; items?: Array<{ i: number; angle: string | null; ok: boolean }> };
+    if (!r.ok || !r.items) { setMsg({ ok: false, text: r.message ?? 'Nothing to reuse.' }); return; }
+    const day = r.completed_at ? shortDate(torontoParts(r.completed_at).date) : '';
+    setPrev({ items: r.items.map((x) => ({ i: x.i, ok: x.ok, label: x.angle ? x.angle.replace(/_/g, ' ') : `Photo ${x.i + 1}` })),
+      from: kind === 'return' ? `this booking's check-in${day ? ` of ${day}` : ''}` : `the last check-out${r.booking_number ? ` (${r.booking_number})` : ''}${day ? ` of ${day}` : ''}`,
+      readings: `Odometer ${typeof r.odometer_km === 'number' ? `${r.odometer_km.toLocaleString('en-CA')} km` : 'not recorded'}, fuel ${typeof r.fuel_pct === 'number' ? `${r.fuel_pct}%` : 'not recorded'}.` });
+  });
+  const reuse = () => startReuse(async () => {
+    setMsg(null);
+    const r = await fetch('/api/handover-photo/reuse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ booking, kind }) })
+      .then((x) => x.json()).catch(() => ({ ok: false, message: 'No connection. Try again.' })) as { ok: boolean; message?: string; booking_number?: string | null; completed_at?: string;
+        odometer_km?: number | null; fuel_pct?: number | null; photos?: Array<{ bucket: string; path: string; angle: string | null; name: string }>; missing?: number };
+    if (!r.ok || !r.photos) { setMsg({ ok: false, text: r.message ?? 'Nothing to reuse.' }); return; }
+    const dash = r.photos.find((x) => x.angle === 'dashboard');
+    setPhotos((cur) => [...cur, ...r.photos!.filter((x) => x !== dash)]);
+    setReading((cur) => ({ ...cur, dash: dash ? { bucket: dash.bucket, path: dash.path } : cur.dash, ai: null, confirmed: false, reused: true,
+      km: typeof r.odometer_km === 'number' ? String(r.odometer_km) : cur.km, fuel: reuseFuel(r.fuel_pct) || cur.fuel }));
+    setPrev(null);
+    setReusedFrom(reuseNote(kind, r, (iso) => shortDate(torontoParts(iso).date)));
+    setMsg({ ok: true, text: `${r.photos.length} photos added${r.missing ? ` (${r.missing} could not be found)` : ''}. Check the odometer and fuel, then save.${dash ? '' : ' Add a dashboard photo: the earlier report had none.'}` });
+  });
   const go = () => start(async () => {
     setMsg(null);
     const problem = readingProblem(reading);
@@ -51,17 +98,30 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
     const { odometer_km: km, fuel_pct: fuel } = readingValues(reading);
     const rd = readingPayload(reading);
     if (who === 'renter') {
-      const r = await selfPickup({ number, at: instantOfTorontoInput(at) ?? undefined, odometer_km: km, fuel_pct: fuel, note, photos: ph, reading: rd });
+      const r = await selfPickup({ number, at: instantOfTorontoInput(at) ?? undefined, odometer_km: km, fuel_pct: fuel, note: [note, skipped].filter(Boolean).join(' '), photos: ph, reading: rd });
       setMsg(r.ok ? { ok: true, text: r.data.status === 'applied' ? 'You are checked in. Drive safely: your photos and readings are on the check-in report.' : `Thank you, we have your photos and readings. Not finished by itself yet${r.data.reason ? `: ${r.data.reason}` : ''}. A team member confirms the pickup with you shortly.` } : { ok: false, text: r.message });
       if (r.ok) router.refresh();
       return;
     }
-    const r = await oneScreenHandover({ booking, kind, at: instantOfTorontoInput(at) ?? '', odometer_km: km, fuel_pct: fuel, note, photos: ph, reading: rd, deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, refresh });
-    setMsg(r.ok ? { ok: true, text: pickup ? 'Checked in: the rental has started.' : 'Checked out: the trip is completed; any extra km and fuel are charged from the rate sheet and shown on the return receipt.' } : { ok: false, text: r.message });
-    if (r.ok) { setPhotos([]); setReading(emptyReading()); router.refresh(); }
+    const r = await oneScreenHandover({ booking, kind, at: instantOfTorontoInput(at) ?? '', odometer_km: km, fuel_pct: fuel, note, photos: ph, reading: rd, deposit_waiver_reason: dep, deposit_pending_reason: owed, signature_override_reason: sig, on_behalf_of: onBehalf || undefined, refresh, reused: !!reusedFrom, condition: kind === 'return' && anyFound(found) ? found : undefined });
+    setMsg(r.ok ? { ok: true, text: (onBehalf ? `Entered for ${people.find((x) => x.id === onBehalf)?.name ?? 'the field person'}, who gets the credit. ` : '') + (pickup ? 'Checked in: the rental has started.' : 'Checked out: the trip is completed; any extra km and fuel are charged from the rate sheet and shown on the return receipt.') } : { ok: false, text: r.message });
+    if (r.ok) { setPhotos([]); setReading(emptyReading()); setReusedFrom(''); setFound(noneFound()); router.refresh(); }
   });
-  return (
+  return (<>
     <form className="stack" data-testid={`one-screen-${kind}`} onSubmit={(e) => { e.preventDefault(); go(); }}>
+      {who === 'staff' && people.length > 0 && <div className="field"><label className="label" htmlFor={`os-${kind}-behalf`}>Entering this for a field person (optional)</label>
+        <select className="input" id={`os-${kind}-behalf`} value={onBehalf} onChange={(e) => setOnBehalf(e.target.value)} data-testid={`os-${kind}-behalf`}>
+          <option value="">No: I did it myself</option>{people.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+        <p className="small muted">Upload the photos and the selfie they sent you (for example on WhatsApp). They get the credit; the report shows you entered it. The deposit, the renter&apos;s signature and the Admin reason are asked as usual.</p></div>}
+      {who === 'staff' && <div className="stack">
+        <button className="btn btn--ghost btn--sm" type="button" onClick={showPreview} disabled={reusing || pending || !!reusedFrom || !!prev} title={reusedFrom ? "Already added below" : reusing || pending ? "Wait for the save to finish" : undefined} data-testid={`os-${kind}-reuse`}>
+          {reusing ? 'Working' : pickup ? 'Car not driven since the last check-out: use those photos' : 'Car came back as it left: use the check-in photos'}</button>
+        {prev && <ReusePreview items={prev.items} from={prev.from} readings={prev.readings} busy={reusing} testId={`os-${kind}-preview`}
+          thumb={(i) => `/api/handover-photo/reuse?booking=${encodeURIComponent(booking)}&kind=${kind}&i=${i}`} onUse={reuse} onCancel={() => setPrev(null)}
+          note="The photos are copied under this booking. You can still add or remove photos before saving." />}
+        {reusedFrom && <p className="small" data-testid={`os-${kind}-reused`}>{reusedFrom}</p>}</div>}
+      {who === 'renter' && <div className="row"><button className="btn btn--ghost btn--sm" type="button" onClick={() => setGuided((g) => !g)} aria-pressed={guided} data-testid={`os-${kind}-guided-toggle`}>{guided ? 'Hide the step-by-step guide' : 'Guide me step by step'}</button></div>}
+      {guided && <GuidedShots scope="self-pickup" id={booking} photos={photos} onChange={setPhotos} onSkips={setSkipped} testId={`os-${kind}-guided`} />}
       <PhotoPicker scope={who === 'renter' ? 'self-pickup' : 'one-screen'} id={booking} photos={photos} onChange={setPhotos} onBusy={setBusy}
         label={who === 'renter' ? 'Photos of the car as you get it (all sides, inside, any damage)' : 'Photos (add to the renter\'s, if they took some)'} testId={`os-${kind}-photos`} />
       {pickup && <PickupIdentityStep booking={booking} who={who} call="ops_read" />}
@@ -69,9 +129,11 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
         <div className="field"><label className="label" htmlFor={`os-${kind}-at`}>{pickup ? 'Picked up at' : 'Returned at'}</label>
           <DateInput className="input" id={`os-${kind}-at`} type="datetime-local" value={at} max={hydrated ? localNow() : undefined} onChange={(e) => setAt(e.target.value)} /></div>
       </div>
-      <DashReading scope={who === 'renter' ? 'self-pickup' : 'one-screen'} id={booking} read={{ booking }} value={reading} onChange={setReading} onBusy={setReadingBusy} testId={`os-${kind}-reading`} />
+      <DashReading scope={who === 'renter' ? 'self-pickup' : 'one-screen'} id={booking} read={{ booking }} value={reading} onChange={setReading} onBusy={setReadingBusy} onBehalf={!!onBehalf} testId={`os-${kind}-reading`} />
+      {who === 'staff' && !pickup && <ConditionFound value={found} onChange={setFound} testId={`os-${kind}-found`} />}
       <div className="field"><label className="label" htmlFor={`os-${kind}-note`}>Note (optional)</label>
-        <textarea className="textarea" id={`os-${kind}-note`} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} /></div>
+        <textarea className="textarea" id={`os-${kind}-note`} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
+        <SpeakButton value={note} onText={setNote} testId={`os-${kind}-speak`} /></div>
       {/* r48 (2970): the deposit still owed, for anyone who checks a car out: it is asked for each morning */}
       {who === 'staff' && pickup && <details><summary className="small link" data-testid="os-owed-toggle">Deposit not taken yet: let the car go owing it</summary>
         <div className="field"><label className="label" htmlFor="os-owed">Why the car goes before the deposit is taken</label><input className="input" id="os-owed" value={owed} onChange={(e) => setOwed(e.target.value)} data-testid="os-owed" />
@@ -82,5 +144,7 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
       <button className="btn btn--primary" type="submit" disabled={pending || busy > 0 || readingBusy} data-testid={`os-${kind}-go`} data-guide={`os-${kind}-go`}>{pending ? 'Saving' : who === 'renter' ? 'Check in' : pickup ? 'Check in on one screen' : 'Check out on one screen'}</button>
     </form>
-  );
+    {who === 'staff' && <SkipPhotos booking={booking} kind={kind} at={instantOfTorontoInput(at) ?? undefined} refresh={refresh} testId={`os-${kind}-skip`}
+      extra={{ deposit_pending_reason: owed || null, ...(isAdmin ? { deposit_waiver_reason: dep || null, signature_override_reason: sig || null } : {}) }} />}
+  </>);
 }

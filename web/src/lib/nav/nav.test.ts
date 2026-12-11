@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { scrollOption, staysOnPage } from './same-page.ts';
+import { samePageHash, scrollOption, staysOnPage } from './same-page.ts';
 
 describe('staysOnPage: a click on the page you are on keeps the scroll', () => {
   it('knows a tab, a filter, a page and a clear on the same path', () => {
@@ -22,6 +22,12 @@ describe('staysOnPage: a click on the page you are on keeps the scroll', () => {
   it('leaves a #hash to the browser', () => {
     assert.equal(staysOnPage('/admin/visitors#rubric', '/admin/visitors'), false);
     assert.equal(staysOnPage('#top', '/admin/visitors'), false);
+    // REQ-864 (BR-478): a #hash on the page we are on is scrolled to by the shared Link, on every click
+    const review = { pathname: '/staff/bookings/CC-1', search: '?tab=review' };
+    assert.equal(samePageHash('/staff/bookings/CC-1?tab=review#rv-send', review), 'rv-send');
+    assert.equal(samePageHash('#rv-send', review), 'rv-send');
+    assert.equal(samePageHash('/staff/bookings/CC-1?tab=overview#rv-send', review), null);
+    assert.equal(samePageHash('/staff/bookings/CC-2?tab=review#rv-send', review), null);
   });
   it('router calls: scroll is off only for the same page', () => {
     assert.deepEqual(scrollOption('/admin/visitors?x=1', '/admin/visitors'), { scroll: false });

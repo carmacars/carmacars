@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { browserRpc } from '@/lib/browser-rpc';
 import { torontoInstant } from '@/lib/dates';
 import { photoUrl } from '@/lib/photo';
+import { WIZ } from '@/features/booking/wizard-copy';
 import { addonNotes, addonPrice, choiceOf, selectable, type AddonChoice, type AddonOption } from './model';
 
 /** The add-ons offered for a car (and what is left for the dates), read as the public reads them. */
@@ -35,7 +36,7 @@ export function AddonPicker({ options, value, onChange, idPrefix = 'ao', staff =
     const rest = value.filter((c) => c.code !== code);
     onChange(next && next.quantity > 0 ? [...rest, next] : rest);
   };
-  if (!options.length) return <p className="small muted">No add-ons are offered for this car.</p>;
+  if (!options.length) return <p className="small muted">{WIZ.noAddons}</p>;
   return (
     <ul className={`addons${compact ? ' addons--compact' : ''}`} data-testid={`${idPrefix}-addons`}>
       {options.map((o) => {
@@ -63,10 +64,10 @@ export function AddonPicker({ options, value, onChange, idPrefix = 'ao', staff =
               {o.description && !compact && <span className="small muted addon__desc">{o.description}</span>}
               {notes.length > 0 && <span className="xs muted addon__notes">{notes.join(' · ')}</span>}
               {c && o.pricing_unit === 'per_hour' && (
-                <span className="addon__hours"><label className="small" htmlFor={`${id}-h`}>Hours</label>
+                <span className="addon__hours"><label className="small" htmlFor={`${id}-h`}>{WIZ.hours}</label>
                   <select className="select select--sm" id={`${id}-h`} value={String(c.hours ?? o.min_hours ?? 1)}
                     onChange={(e) => put(o.code, { ...c, hours: Number(e.target.value) })}>
-                    {hoursOpts.map((h) => <option key={h} value={h}>{h} hours</option>)}
+                    {hoursOpts.map((h) => <option key={h} value={h}>{WIZ.hoursN(h)}</option>)}
                   </select></span>
               )}
             </div>
