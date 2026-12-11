@@ -16,6 +16,7 @@ import { OwnerMonths } from '@/features/owner/OwnerMonths';
 import { ForecastPanel } from '@/features/owner/Forecast';
 import type { OwnerForecast } from '@/features/owner/forecast';
 import { PageHeader } from '@/features/portal/Chrome';
+import { ATTENTION, HOME, ownerNextStep } from '@/features/app-words/owner-cars';
 import { OnboardingChecklist } from '@/features/onboarding/OnboardingChecklist';
 import { onboardingData } from '@/server/onboarding';
 import { FleetLeaseCard } from '@/features/owner/FleetLeaseCard';
@@ -73,25 +74,10 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
   const due = home.invoices.filter((i) => i.payable);
   const pending = home.invoices.filter((i) => i.pending && i.status !== 'paid');
   const partner = home.kind === 'partner' ? home.partner ?? null : null;
-  const next = changes.length
-    ? { title: `Sign the updated Vehicle Schedule for the ${changes[0]!.vehicle_name}`, note: `The terms we agreed apply from ${day(changes[0]!.effective_from)} once you sign. Your current terms stay until then.`, href: `/owner/sign/schedule/${changes[0]!.change_id}`, cta: 'Read and sign' }
-    : partner && partner.agreement_status !== 'signed'
-    ? { title: 'Sign your partner agreement', note: `Your partner agreement with CarmaCars is ready: your cars, our commission and how we pay you. It is filled in for you; check it and sign on this screen.`, href: '/owner/sign', cta: 'Check and sign' }
-    : previewOnly
-    ? { title: 'Your agreements are filled in: terms pending approval', note: 'Read them now, filled in from your application. You can sign once CarmaCars approves your terms; we email you when they are ready.', href: '/owner/sign', cta: 'Read your agreements' }
-    : home.signing.needed || onScreen.length
-    ? { title: `Sign your documents (${checklist ? `${checklist.done} of ${checklist.total} signed` : 'ready'})`, note: `${onScreen.map((i) => i.label).filter((v, n, a) => a.indexOf(v) === n).join(', ') || 'Your agreements'}: filled in from what you gave us. Check the key values and sign once for all of them, in about a minute.`, href: '/owner/sign', cta: 'Check and sign' }
-    : formsCar
-    ? { title: (formsCar.forms.changed ?? 0) > 0 ? `Sign the government forms for the ${formsCar.name} again` : `Sign your government forms for the ${formsCar.name}`,
-        note: (formsCar.forms.changed ?? 0) > 0 ? 'A value on a form changed after you signed it. Check it and sign it again; it takes a minute.'
-          : `${formsCar.forms.to_sign} of ${formsCar.forms.needed} form${formsCar.forms.needed === 1 ? '' : 's'} to sign on screen. Each is the official form, filled in from your application and your car; check it, then sign it.`,
-        href: `/owner/sign/forms/${formsCar.vehicle_id}`, cta: 'Check and sign' }
-    : due.length
-      ? { title: due.length === 1 ? `Pay invoice ${due[0]!.invoice_number}` : `Pay ${due.length} invoices`, note: `${money(due.reduce((s, i) => s + i.balance_cents, 0), { cents: true })} due: ${due.map((i) => i.vehicle_name).join(', ')}. Pay by card or e-Transfer.`, href: due.length === 1 ? `/owner/invoices/${due[0]!.invoice_number}` : '/owner/money?tab=invoices', cta: due.length === 1 ? 'Pay now' : 'See invoices' }
-      : null;
+  const next = ownerNextStep({ changes, partner, previewOnly, signingNeeded: home.signing.needed, onScreen, checklist, formsCar, due }, day, (c) => money(c, { cents: true }));
   const attention: ActionTileItem[] = [
-    ...(!next && pending.length ? [{ key: 'processing', title: 'Your payment is processing', note: 'A pre-authorized debit takes 3 to 5 business days to clear. We email you when it does.', href: '/owner/money?tab=invoices', cta: 'See invoices', testId: 'owner-next-step', icon: 'clock' as const }] : []),
-    ...(home.vehicles.length && !home.payout_accounts.length ? [{ key: 'payout', title: 'Add the bank account we pay you into', note: 'Payouts need it.', href: '/owner/account?tab=banking', cta: 'Banking', icon: 'bank' as const, urgent: true }] : [])
+    ...(!next && pending.length ? [{ key: 'processing', ...ATTENTION.processing, testId: 'owner-next-step', icon: 'clock' as const }] : []),
+    ...(home.vehicles.length && !home.payout_accounts.length ? [{ key: 'payout', ...ATTENTION.payout, icon: 'bank' as const, urgent: true }] : [])
   ];
   const { months, live, photo, bookings } = view;
   const payout = nextPayout(home);
@@ -102,22 +88,22 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
   const service: Record<string, OwnerHistory | null> = Object.fromEntries(serviceRows);
   const banners = (
     <>
-      {sp.signed && <p className="alert alert--ok" role="status" data-testid="owner-signed-banner"><span className="alert__title">Signed</span><span>Thank you: your signature is recorded and CarmaCars countersigned. Your signed copies appear in Documents within a few minutes, and we email them to you.</span></p>}
-      {sp.account && <p className="alert alert--ok" role="status" data-testid="owner-account-banner"><span className="alert__title">Your owner account is open</span><span>Add your first car whenever you are ready.</span></p>}
-      {sp.applied && <p className="alert alert--ok" role="status"><span className="alert__title">Application received</span><span>We reply within 1 business day with the terms for each vehicle.</span></p>}
+      {sp.signed && <p className="alert alert--ok" role="status" data-testid="owner-signed-banner"><span className="alert__title">{HOME.signed[0]}</span><span>{HOME.signed[1]}</span></p>}
+      {sp.account && <p className="alert alert--ok" role="status" data-testid="owner-account-banner"><span className="alert__title">{HOME.account[0]}</span><span>{HOME.account[1]}</span></p>}
+      {sp.applied && <p className="alert alert--ok" role="status"><span className="alert__title">{HOME.applied[0]}</span><span>{HOME.applied[1]}</span></p>}
     </>
   );
-  const kicker = partner ? `Partner portal · ${partner.partner_number}` : 'Owner portal';
+  const kicker = partner ? HOME.partnerKicker(partner.partner_number) : HOME.kicker;
   if (!home.vehicles.length) {
     return (
       <>
         {banners}
-        <PageHeader kicker={kicker} title={`Hello, ${home.owner.first_name}`} />
+        <PageHeader kicker={kicker} title={HOME.hello(home.owner.first_name)} />
         {appTask && <ApplicationTask t={appTask} />}
-        {guided ? <OwnerPathCard status={sign} /> : partner ? <div className="pt-empty" data-testid="partner-no-cars"><p className="d4">No cars yet</p><p className="muted">CarmaCars adds your cars once we agree which ones join. Questions? Reply to any of our emails.</p>{partner.agreement_status !== 'signed' && <Link prefetch={false} className="btn btn--primary" href="/owner/partner-agreement">Read and sign your partner agreement</Link>}</div>
-          : <section className="pt-card pt-card--next" aria-labelledby="ow-first-car" data-testid="owner-first-car"><p className="pt-kicker">Next step</p><h2 className="d3" id="ow-first-car">Add your first car</h2>
-              <p>Start with the VIN: we look the car up and fill in the details. Then choose how it will work and we reply within 1 business day with its terms.</p>
-              <p><Link prefetch={false} className="btn btn--primary" href="/list-your-car/apply" data-testid="owner-add-first-car">Add your first car</Link></p></section>}
+        {guided ? <OwnerPathCard status={sign} /> : partner ? <div className="pt-empty" data-testid="partner-no-cars"><p className="d4">{HOME.partnerNoCars[0]}</p><p className="muted">{HOME.partnerNoCars[1]}</p>{partner.agreement_status !== 'signed' && <Link prefetch={false} className="btn btn--primary" href="/owner/partner-agreement">{HOME.partnerSign}</Link>}</div>
+          : <section className="pt-card pt-card--next" aria-labelledby="ow-first-car" data-testid="owner-first-car"><p className="pt-kicker">Next step</p><h2 className="d3" id="ow-first-car">{HOME.firstCar[0]}</h2>
+              <p>{HOME.firstCar[1]}</p>
+              <p><Link prefetch={false} className="btn btn--primary" href="/list-your-car/apply" data-testid="owner-add-first-car">{HOME.firstCar[0]}</Link></p></section>}
       </>
     );
   }
@@ -134,69 +120,69 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
       {/* the guided path's button opens /owner/sign itself; an updated Vehicle Schedule or a government form to sign is its own next step */}
       {next && !((guided || tracked) && next.href === '/owner/sign' && (!tracked || trackedSign || guided)) && !(tracked && next.href.startsWith('/owner/sign/forms/')) && (
         <section className="pt-card pt-card--next pu-next" aria-labelledby="ow-next" data-testid="owner-next-step" data-guide="owner-next-step">
-          <p className="pt-kicker">Next step</p>
+          <p className="pt-kicker">{HOME.nextKicker}</p>
           <h2 className="d3" id="ow-next">{next.title}</h2>
           <p>{next.note}</p>
           <p className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}><Link prefetch={false} className="btn btn--primary" href={next.href}>{next.cta}</Link>
-            {next.href === '/owner/sign' && !partner && !previewOnly && <Link prefetch={false} className="btn btn--ghost" href="/owner/review" data-testid="owner-review-link">Review or correct your details</Link>}</p>
+            {next.href === '/owner/sign' && !partner && !previewOnly && <Link prefetch={false} className="btn btn--ghost" href="/owner/review" data-testid="owner-review-link">{HOME.review}</Link>}</p>
         </section>
       )}
       {appTask && <ApplicationTask t={appTask} />}
-      <PortalHero testId="owner-hero" titleId="ow-hello" kicker={kicker} title={`Hello, ${home.owner.first_name}`}
+      <PortalHero testId="owner-hero" titleId="ow-hello" kicker={kicker} title={HOME.hello(home.owner.first_name)}
         lead={<span data-testid="owner-now">{lead}</span>}
         stats={<>
-          <StatCard label={earned.final ? 'Earned this month' : 'Earned so far this month'} value={earned.cents ?? 'On your statement'} format="cents" testId="owner-month-earned"
-            sub={earned.cents === null ? undefined : earned.final ? 'Statement approved' : 'Provisional until the statement'} />
-          <StatCard label="Cars out now" value={`${onRent} of ${enrolled.length}`} testId="owner-cars-out" sub={<Sparkline values={months.map((m) => m.days)} className="ow-hero-spark" />} />
-          <StatCard label="Next payout" value={payout.cents !== null ? payout.cents : day(payout.date)} format="cents" testId="owner-next-payout" sub={payout.cents !== null ? `On ${day(payout.date)}` : 'Amount on your statement'} />
+          <StatCard label={earned.final ? HOME.earnedFinal : HOME.earnedSoFar} value={earned.cents ?? HOME.onStatement} format="cents" testId="owner-month-earned"
+            sub={earned.cents === null ? undefined : earned.final ? HOME.approved : HOME.provisional} />
+          <StatCard label={HOME.carsOut} value={`${onRent} of ${enrolled.length}`} testId="owner-cars-out" sub={<Sparkline values={months.map((m) => m.days)} className="ow-hero-spark" />} />
+          <StatCard label={HOME.nextPayout} value={payout.cents !== null ? payout.cents : day(payout.date)} format="cents" testId="owner-next-payout" sub={payout.cents !== null ? HOME.payoutOn(day(payout.date)) : HOME.payoutOnStatement} />
           {home.fleet_lease
-            ? <StatCard label="Next lease payment" value={home.fleet_lease.next_payment_on ? day(home.fleet_lease.next_payment_on) : 'After our check'} testId="owner-fleet-payment" sub="No fees: no invoices or debits" />
+            ? <StatCard label={HOME.leasePayment} value={home.fleet_lease.next_payment_on ? day(home.fleet_lease.next_payment_on) : HOME.afterCheck} testId="owner-fleet-payment" sub={HOME.noFees} />
             : partner
-            ? <StatCard label="CarmaCars commission" value={`${(partner.commission_effective_bps / 100).toFixed(partner.commission_effective_bps % 100 ? 2 : 0)}%`} testId="partner-commission" />
-            : <StatCard label="Fees due now" value={dueCents} format="cents" testId="owner-due" sub={home.auto_debit.next_debit_on ? `Next debit ${money(home.auto_debit.next_debit_cents, { cents: true })} on ${day(home.auto_debit.next_debit_on)}` : `Next billing ${day(home.next_billing_date)}`} />}
+            ? <StatCard label={HOME.commission} value={`${(partner.commission_effective_bps / 100).toFixed(partner.commission_effective_bps % 100 ? 2 : 0)}%`} testId="partner-commission" />
+            : <StatCard label={HOME.feesDue} value={dueCents} format="cents" testId="owner-due" sub={home.auto_debit.next_debit_on ? HOME.nextDebit(money(home.auto_debit.next_debit_cents, { cents: true }), day(home.auto_debit.next_debit_on)) : HOME.nextBilling(day(home.next_billing_date))} />}
         </>}
         media={
-          <ul className="ow-hero-cars" data-count={shown.length} aria-label="Your cars right now">
+          <ul className="ow-hero-cars" data-count={shown.length} aria-label={HOME.carsNow}>
             {shown.map((v, i) => (
               <li key={v.vehicle_id} className="ow-hero-car">
                 <Link prefetch={false} href={`/owner/vehicles/${v.vehicle_id}`} className="ow-hero-car__link">
                   <CarPhoto photo={photo[v.vehicle_id]} name={v.name} eager={i === 0} />
                   <span className="ow-hero-car__shade" aria-hidden="true" />
                   <span className={`pu-pill pu-pill--${live[v.vehicle_id]?.tone ?? 'muted'}`}>{live[v.vehicle_id]?.label}</span>
-                  <span className="ow-hero-car__name">{v.name}<small>{plateMissing(v.plate) ? 'Plate to come' : v.plate}</small></span>
+                  <span className="ow-hero-car__name">{v.name}<small>{plateMissing(v.plate) ? HOME.plateToCome : v.plate}</small></span>
                 </Link>
               </li>
             ))}
-            {home.vehicles.length > shown.length && <li className="ow-hero-more"><Link prefetch={false} href="/owner/vehicles">+{home.vehicles.length - shown.length} more</Link></li>}
+            {home.vehicles.length > shown.length && <li className="ow-hero-more"><Link prefetch={false} href="/owner/vehicles">{HOME.more(home.vehicles.length - shown.length)}</Link></li>}
           </ul>
         } />
-      <ActionTiles items={attention} title={next ? 'Also needs you' : 'Needs your attention'} />
+      <ActionTiles items={attention} title={next ? HOME.alsoNeeds : HOME.needsAttention} />
       {/* REQ-677: the live visitor map and the visitor totals, anonymous */}
       <VisitorPulse />
       {home.fleet_lease && <FleetLeaseCard lease={home.fleet_lease} />}
       <div className="pu-grid-2 pu-grid-2--wide">
         <section className="pu-panel" aria-labelledby="ow-coming" data-testid="owner-coming-up">
-          <div className="pu-panel__head"><h2 className="pu-title" id="ow-coming">Coming up</h2><Link prefetch={false} className="link small" href="/owner/vehicles?tab=bookings">All bookings</Link></div>
+          <div className="pu-panel__head"><h2 className="pu-title" id="ow-coming">{HOME.comingUp}</h2><Link prefetch={false} className="link small" href="/owner/vehicles?tab=bookings">{HOME.allBookings}</Link></div>
           {coming.length ? (
             <Timeline label="Bookings coming up">
               {coming.map((b) => (
                 <TimelineItem key={b.booking_id} date={b.pickup_at} dateLabel={when(b.pickup_at, false)} state={b.status === 'on_rent' ? 'now' : 'future'}
                   title={b.vehicle_name} amount={amountText(b, (c) => money(c))}
-                  meta={<><span>{viewOf(b) === 'unavailable' ? 'Unavailable' : b.status === 'on_rent' ? 'On rent now' : 'Confirmed'}</span><span>{when(b.pickup_at)} to {when(b.return_at)}</span></>} />
+                  meta={<><span>{viewOf(b) === 'unavailable' ? HOME.unavailable : b.status === 'on_rent' ? HOME.onRentNow : HOME.confirmed}</span><span>{when(b.pickup_at)} to {when(b.return_at)}</span></>} />
               ))}
             </Timeline>
-          ) : <p className="small muted">No bookings coming up yet.</p>}
+          ) : <p className="small muted">{HOME.noneComing}</p>}
           {!home.trackers_available && home.tracker_pending.length > 0 && <p className="small muted">{TRACKER_LATER}</p>}
         </section>
         <OwnerMonths months={months} />
       </div>
       {forecast && <ForecastPanel f={forecast} />}
-      {pending.length > 0 && <section className="stack" aria-labelledby="ow-open"><div className="row" style={{ justifyContent: 'space-between' }}><h2 className="pt-section-title" id="ow-open">Invoices being paid</h2><Link prefetch={false} className="link small" href="/owner/money?tab=invoices">All invoices</Link></div><InvoiceRows items={pending.slice(0, 3)} /></section>}
+      {pending.length > 0 && <section className="stack" aria-labelledby="ow-open"><div className="row" style={{ justifyContent: 'space-between' }}><h2 className="pt-section-title" id="ow-open">{HOME.invoicesPaid}</h2><Link prefetch={false} className="link small" href="/owner/money?tab=invoices">{HOME.allInvoices}</Link></div><InvoiceRows items={pending.slice(0, 3)} /></section>}
       {onboarding && onboarding.cars.length > 0 && <OnboardingChecklist data={onboarding} />}
       <section className="stack" aria-labelledby="ow-cars">
-        <div className="row" style={{ justifyContent: 'space-between' }}><h2 className="pt-section-title" id="ow-cars">Your cars ({home.vehicles.length})</h2>{!partner && <Link prefetch={false} className="btn btn--ghost btn--sm" href="/list-your-car/apply">Add a vehicle</Link>}</div>
+        <div className="row" style={{ justifyContent: 'space-between' }}><h2 className="pt-section-title" id="ow-cars">{HOME.yourCars(home.vehicles.length)}</h2>{!partner && <Link prefetch={false} className="btn btn--ghost btn--sm" href="/list-your-car/apply">{HOME.addVehicle}</Link>}</div>
         <ul className="ow-cars">{home.vehicles.slice(0, 4).map((v) => <VehicleCard key={v.vehicle_id} v={v} compact trackers={home.trackers_available} photo={photo[v.vehicle_id]} live={live[v.vehicle_id]} month={carThisMonth(months, v.vehicle_id)} next={nextOf(v.vehicle_id)} service={service[v.vehicle_id] ?? null} />)}</ul>
-        {home.vehicles.length > 4 && <p><Link prefetch={false} className="link" href="/owner/vehicles">All {home.vehicles.length} cars</Link></p>}
+        {home.vehicles.length > 4 && <p><Link prefetch={false} className="link" href="/owner/vehicles">{HOME.allCars(home.vehicles.length)}</Link></p>}
       </section>
     </>
   );
