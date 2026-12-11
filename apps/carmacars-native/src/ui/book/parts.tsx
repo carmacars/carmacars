@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { BookResponses } from '@/logic/book/web';
-import { REQUEST_ONE_LINE, REQUEST_POINTS, REQUEST_TITLE } from '@/logic/book/web';
+import { CHOICE, instantWhyNot, REQUEST_ONE_LINE, REQUEST_POINTS, REQUEST_TITLE, WIZ, type BookHow } from '@/logic/book/web';
 import { clock, monthAdd, monthCells, monthTitle, SLOTS } from '@/logic/book/dates';
 import { pickDay, type DayInfo } from '@/logic/book/pick';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
@@ -196,6 +196,70 @@ export function SentMoment() {
   );
 }
 
+/** The Book instantly / Request to book choice (features/booking/BookChoice.tsx); Book instantly closes with the reason. */
+export function BookChoice({ value, onChange, canBookNow, cardsOn, carOk = true, onRewards }: { value: BookHow; onChange: (v: BookHow) => void; canBookNow: boolean; cardsOn: boolean; carOk?: boolean; onRewards: () => void }) {
+  const why = instantWhyNot({ canBookNow, carOk });
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={CHOICE.legend} style={{ marginVertical: space.sm }}>
+      <Text style={[type.label, { marginBottom: space.xs }]}>{CHOICE.legend}</Text>
+      <Choice label={CHOICE.request} body={CHOICE.requestBody} on={value === 'request' || !!why} onPress={() => onChange('request')} testID="how-request" />
+      <Choice label={CHOICE.instant} body={why ?? (cardsOn ? CHOICE.cardsOn : CHOICE.cardsOff)} on={value === 'instant' && !why} disabled={!!why} onPress={() => onChange('instant')} testID="how-instant" />
+      {why && !canBookNow ? <Text style={[type.small, s.link]} accessibilityRole="link" onPress={onRewards}>{CHOICE.rewards}</Text> : null}
+    </View>
+  );
+}
+
+export type AddonRow = BookResponses['book.addons'][number];
+export interface AddonPick { code: string; quantity: number; hours?: number | null }
+/** The add-ons (features/addons/AddonPicker.tsx): a tick for one-per-booking items, a count for seats, the hours for a
+ *  chauffeur. The prices are the server's words. */
+export function AddonList({ options, value, onChange }: { options: AddonRow[]; value: AddonPick[]; onChange: (v: AddonPick[]) => void }) {
+  const [hoursFor, setHoursFor] = useState('');
+  const put = (code: string, next: AddonPick | null) => { const rest = value.filter((c) => c.code !== code); onChange(next && next.quantity > 0 ? [...rest, next] : rest); };
+  if (!options.length) return <Text style={type.small}>{WIZ.noAddons}</Text>;
+  return (
+    <View>
+      {options.map((o) => {
+        const c = value.find((x) => x.code === o.code);
+        const can = o.can || !!c;
+        const n = c?.quantity ?? 0;
+        const top = n >= o.max || (o.available !== null && n >= o.available);
+        const hours = Array.from({ length: 13 }, (_, i) => i + Math.max(1, Math.ceil(o.min_hours ?? 1))).filter((h) => h <= 14);
+        const title = <Text style={[type.body, { color: color.ink }]}><Text style={{ fontFamily: font.semi }}>{o.name}</Text> <Text style={type.small}>{o.price}</Text></Text>;
+        return (
+          <View key={o.code} style={[s.addon, !!c && { borderColor: color.black }, !can && { opacity: 0.5 }]}>
+            {o.max > 1 ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+                <View style={{ flex: 1 }}>{title}</View>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Fewer: ${o.name}`} disabled={!c} onPress={() => put(o.code, c ? { ...c, quantity: n - 1 } : null)} style={[s.icon, !c && { opacity: 0.3 }]}><Text style={s.iconT}>−</Text></Pressable>
+                <Text style={[type.h3, { minWidth: 24, textAlign: 'center', fontVariant: ['tabular-nums'] }]}>{n}</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={`More: ${o.name}`} disabled={!can || top} onPress={() => put(o.code, { code: o.code, quantity: n + 1, hours: null })} style={[s.icon, (!can || top) && { opacity: 0.3 }]}><Text style={s.iconT}>+</Text></Pressable>
+              </View>
+            ) : (
+              <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!c, disabled: !can }} disabled={!can} style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}
+                onPress={() => put(o.code, c ? null : { code: o.code, quantity: 1, hours: o.per_hour ? (o.min_hours ?? 1) : null })}>
+                <View style={[s.box, !!c && { backgroundColor: color.black, borderColor: color.black }]}>{c ? <Text style={{ color: color.white, fontFamily: font.semi }}>✓</Text> : null}</View>
+                <View style={{ flex: 1 }}>{title}</View>
+              </Pressable>
+            )}
+            {o.description ? <Text style={type.small}>{o.description}</Text> : null}
+            {o.notes ? <Text style={type.small}>{o.notes}</Text> : null}
+            {c && o.per_hour ? (
+              <View style={{ marginTop: space.sm }}>
+                <Text style={type.label}>{WIZ.hours}</Text>
+                <Pressable accessibilityRole="button" onPress={() => setHoursFor(o.code)} style={s.select}><Text style={type.body}>{WIZ.hoursN(c.hours ?? o.min_hours ?? 1)}</Text><Text style={type.small}>▾</Text></Pressable>
+                <Sheet open={hoursFor === o.code} onClose={() => setHoursFor('')} title={WIZ.hours}>
+                  {hours.map((h) => <Choice key={h} label={WIZ.hoursN(h)} on={(c.hours ?? o.min_hours ?? 1) === h} onPress={() => { put(o.code, { ...c, hours: h }); setHoursFor(''); }} />)}
+                </Sheet>
+              </View>
+            ) : null}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
   cal: { borderRadius: radius.md, borderWidth: 1, borderColor: color.line, padding: space.md, marginBottom: space.md },
   calHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.sm },
@@ -215,5 +279,8 @@ const s = StyleSheet.create({
   dates: { flexDirection: 'row', gap: space.md, alignItems: 'center', paddingVertical: space.sm, marginBottom: space.sm },
   total: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
   rqn: { borderLeftWidth: 4, borderLeftColor: color.red, backgroundColor: color.redSoft, borderRadius: radius.md, padding: space.md, marginVertical: space.md },
+  link: { color: color.red, textDecorationLine: 'underline', marginTop: -space.xs, marginBottom: space.sm },
+  addon: { borderWidth: 1.5, borderColor: color.line, borderRadius: radius.md, padding: space.md, marginBottom: space.sm },
+  box: { width: 22, height: 22, borderRadius: 4, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   moment: { backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', zIndex: 10 }
 });

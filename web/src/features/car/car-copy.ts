@@ -136,6 +136,9 @@ export function cancelling(F: F) {
 }
 
 /** Reviews: the heading and the line under it. */
+/** One review's lines (ReviewList on the website, the car screen in the app). */
+export const REVIEW = { score: (n: number, title: string | null) => `${n} out of 5${title ? `: ${title}` : ''}`, rewarded: 'Received reward points', reply: (t: string) => `Our reply: ${t}` } as const;
+
 export function reviewsHead(s: { count: number; average: number | null; rentals?: number | null }, own: boolean) {
   return {
     title: own ? 'Reviews of this car' : 'What renters say about CarmaCars',

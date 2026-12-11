@@ -45,7 +45,7 @@ export interface CardCar {
 }
 export interface Line { k: string; note?: string; amount: string }
 export interface DayInfo { full?: boolean; freeFrom?: number; freeUntil?: number; text?: string }
-export interface Review { rating: number; title: string | null; body: string | null; by: string; source: string; rewarded: boolean; reply: string | null }
+export interface Review { rating: number; score: string; body: string | null; by: string; source: string; rewarded: string | null; reply: string | null }
 
 /** What each route of this file answers with. */
 export interface BookResponses {
