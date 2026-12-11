@@ -5,7 +5,7 @@ import { Appear, Field, Notice } from '@/ui/kit';
 import type { ClientComp, ClientCtx } from '../types';
 import { Act } from '../common/act';
 import { CHARGE_REASONS, cardOn, depositAutoText, depositDue, depositNext, depositStateLine, depositWord, fmt, isDeposit, paidTotals, reasonText, rentalDue, today, when,
-  type CardPayments, type ChargeReasons, type DepositAuto, type DepositState, type OwnerUse, type TipRow } from './pure';
+  type CardPayments, type ChargeReasons, type DepositAuto, type DepositState, type OwnerUse, type TipRow, cents } from './pure';
 import { B, Btn, DateBox, Kv, Panel, Pick, Radios, refusal, slot, Small, Tone, useMoneyAct, useRun } from './parts';
 import { CardPausedNote } from './balance';
 import { BookingTips, CardTools, OwnerUseCharges, type CardRule } from './money-tools';
@@ -47,7 +47,8 @@ const STATUS: Record<string, string> = { succeeded: 'Received', pending: 'Pendin
 const KIND: Record<string, string> = { refund: 'given back', hold: 'hold', capture: 'captured from the hold', release: 'hold released' };
 const words = (m: Record<string, string>, v: unknown) => m[String(v ?? '')] ?? String(v ?? '').replace(/_/g, ' ');
 const METHOD: Record<string, string> = { card: 'Card', e_transfer: 'e-Transfer', cash: 'Cash', cheque: 'Cheque', bank_transfer: 'Bank transfer', platform_payout: 'Platform payout', insurer: 'Insurer', other: 'Another way', none: 'None' };
-const cents = (s: string) => { const t = s.replace(/[$,\s]/g, ''); return t ? Math.round(Number(t) * 100) : null; };
+// A typo must never become null (null means the whole open amount to the charge steps): cents() from pure.ts refuses it.
+const BAD_AMOUNT = 'Type the amount as a number, like 120.50.';
 const WORD_TONE: Record<string, 'amber' | 'light'> = { 'Hold expired': 'amber', 'Not collected': 'amber', 'Partly kept': 'amber' };
 const methods = (xs: string[]): Array<[string, string]> => xs.map((x) => [x, METHOD[x]!]);
 
@@ -132,6 +133,7 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
 
   const collectRental = () => run(async () => {
     const amount = cents(rc.amount);
+    if (rc.amount.trim() && amount === null) { done('rental', false, BAD_AMOUNT); return; }
     if (rc.how === 'record') {
       const r = await offers<{ confirmed?: boolean; confirm?: { reason?: string; awaiting_signature?: boolean } }>('record_booking_payment', { booking: m.booking_number, covers: rc.covers === 'balance' ? 'both' : rc.covers, method: rc.method, amount_cents: amount, reference: rc.reference, received_on: rc.received_on, note: rc.note });
       done('rental', r.ok, r.ok ? `Rental payment recorded.${r.data.confirmed ? (r.data.confirm?.awaiting_signature ? ' The booking is confirmed. CarmaCars countersigns the rental agreement when the renter signs.' : ' The booking is confirmed.') : r.data.confirm?.reason ? ` Not confirmed yet: ${r.data.confirm.reason}.` : ''}` : refusal(r));
@@ -151,6 +153,7 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
   });
   const chargeLater = () => run(async () => {
     const amount = cents(lt.amount);
+    if (lt.amount.trim() && amount === null) { done('rental', false, BAD_AMOUNT); return; }
     const reason = reasonText(lt.code, lt.note);
     if (!reason) { done('rental', false, lt.code === 'other' ? 'Other: say what the charge is for.' : 'Choose the reason.'); return; }
     const code = { reason_code: lt.code, reason_note: lt.note.trim() };
@@ -202,6 +205,7 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
     if (dc.how === 'hold_saved') { const r = await fn<{ ok: boolean; message?: string; amount_cents?: number }>('money.holdSavedCard', { booking: m.booking_number }); done('deposit', r.ok && r.data.ok, r.ok ? (r.data.ok ? `Deposit of ${fmt(r.data.amount_cents)} held on the card on file.` : r.data.message ?? 'Not held.') : refusal(r)); return; }
     if (dc.how === 'charge_saved') { const r = await fn<{ ok: boolean; message?: string }>('money.chargeSavedCard', { booking: m.booking_number, covers: 'deposit', reason: 'Security deposit (refunded after the return, less what is owed)' }); done('deposit', r.ok && r.data.ok, r.ok ? (r.data.ok ? 'Deposit charged to the card on file.' : `Declined: ${r.data.message}`) : refusal(r)); return; }
     if (dc.how === 'record') {
+      if (dc.amount.trim() && cents(dc.amount) === null) { done('deposit', false, BAD_AMOUNT); return; }
       const r = await offers<{ owed_cents?: number; over_cents?: number }>('record_booking_payment', { booking: m.booking_number, covers: 'deposit', method: dc.method, amount_cents: cents(dc.amount), reference: dc.reference, received_on: dc.received_on, note: '' });
       done('deposit', r.ok, r.ok ? `Deposit recorded.${r.data.owed_cents ? ` ${fmt(r.data.owed_cents)} is still owed.` : ''}${r.data.over_cents ? ` ${fmt(r.data.over_cents)} over the deposit: it is given back with the deposit.` : ''}` : refusal(r));
       return;
@@ -217,6 +221,7 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
     if (!dep) return;
     const reason = reasonText(cap.code, cap.note);
     if (!reason) { done('deposit', false, cap.code === 'other' ? 'Other: say what is kept for.' : 'Choose the reason.'); return; }
+    if (cap.amount.trim() && cents(cap.amount) === null) { done('deposit', false, BAD_AMOUNT); return; }
     const r = await fn<{ ok: boolean; message?: string; lapsed?: boolean }>('money.holdAction', { booking: m.booking_number, action: 'capture', amount_cents: cents(cap.amount), reason, reason_code: cap.code, reason_note: cap.note.trim() });
     if (r.ok && r.data.lapsed) { setLapsedNow(true); setOpen(''); setMsg({ ok: false, text: r.data.message ?? 'The card hold has expired.', at: 'deposit' }); return; }
     done('deposit', r.ok && r.data.ok, r.ok ? (r.data.ok ? (cents(cap.amount) !== null && cents(cap.amount)! < dep.amount_cents ? 'Kept; the rest of the hold is released.' : 'Kept.') : r.data.message ?? 'Not kept.') : refusal(r));

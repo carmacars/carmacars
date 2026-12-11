@@ -3,13 +3,12 @@ import { Text, View } from 'react-native';
 import { color, space, type } from '@/theme';
 import { Field, Notice } from '@/ui/kit';
 import type { ClientCtx } from '../types';
-import { fmt, ownerUseStateWords, tipShareWords, today, when, type OwnerUse, type TipRow } from './pure';
+import { cents as dollarsToCents, fmt, ownerUseStateWords, tipShareWords, today, when, type OwnerUse, type TipRow } from './pure';
 import { B, Btn, DateBox, Msg, Panel, Pick, refusal, Small, Toggle, Tone, useMoneyAct, useRun, type MsgState } from './parts';
 
 // REQ-842: the parts of the Money tab the website keeps in their own files: web/src/features/money/CardTools.tsx,
 // BookingTips.tsx and OwnerUseCharges.tsx.
 
-const dollarsToCents = (s: string) => { const t = s.replace(/[$,\s]/g, ''); return t ? Math.round(Number(t) * 100) : null; };
 
 // ---------------------------------------------------------------- CardTools.tsx
 export interface CardRule { required: boolean; overridden?: boolean; override_reason?: string | null; brand?: string | null; last4?: string | null }
@@ -94,6 +93,7 @@ export function CardTools({ x, ctx }: { x: CardToolsProps; ctx: ClientCtx }) {
         <Field label="Note (optional)" value={rec.note} onChangeText={(v) => setRec({ ...rec, note: v })} />
         {ruleApplies(rec.covers) ? <Toggle label={`This is the same card as the coverage card (${cardWords(rule)})`} on={rec.same_card} onChange={(v) => setRec({ ...rec, same_card: v })} testID="ct-same" /> : null}
         <Btn label={pending ? 'Saving' : 'Record it'} disabled={pending} testID="ct-record-save" onPress={() => run(async () => {
+          if (rec.amount.trim() && dollarsToCents(rec.amount) === null) { done(false, 'Type the amount as a number, like 120.50.'); return; }
           const r = await fn<{ confirmed?: boolean; held?: boolean }>('money.recordCardPayment', { booking: x.booking, covers: rec.covers, amount_cents: dollarsToCents(rec.amount), last4: rec.last4, brand: rec.brand, source: rec.source,
             stripe_id: rec.stripe_id || null, received_on: rec.received_on, note: rec.note, same_card: rec.same_card });
           if (r.ok) { setRec(blankRec()); setFound(null); }

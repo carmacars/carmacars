@@ -20,7 +20,10 @@ export const FNS: Record<string, PortalFn> = {
     try {
       const [{ page }, { availQuery }] = await Promise.all([import('@/server/admin/api'), import('@/features/admin/availability')]);
       return { ok: true, data: await (await page('/admin/calendar')).read('fleet_availability', availQuery(p as Record<string, string | undefined>)) };
-    } catch (e) { return { ok: false, code: 'refused', message: e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '').slice(0, 200) : 'The availability could not be read' }; }
+    } catch (e) {
+      if (String((e as { digest?: unknown })?.digest ?? '').startsWith('NEXT_REDIRECT')) return { ok: false, code: 'forbidden', message: 'Only an Admin can see the calendar.' };
+      return { ok: false, code: 'refused', message: e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '').slice(0, 200) : 'The availability could not be read' };
+    }
   },
   'trips.insuranceDo': async (p) => (await import('@/server/actions/insurance')).insuranceDo(p.action as never, (p.p ?? {}) as never),
   'trips.supplyRead': async (p) => (await import('@/server/actions/supply')).supplyRead(p.what as never, (p.p ?? {}) as never),
