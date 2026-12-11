@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "expo start",
-    "typecheck": "tsc --noEmit -p .",
+    "typecheck": "tsc --noEmit -p tsconfig.check.json",
     "test": "node --test --experimental-strip-types --no-warnings --import ./scripts/app-modules.mjs 'src/**/*.test.ts' src/logic/pdf-shim.deps-test.ts",
     "check": "node scripts/check-app.mjs",
     "prebuild": "expo prebuild --clean --no-install",

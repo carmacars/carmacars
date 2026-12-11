@@ -11,15 +11,6 @@
     "paths": {
       "@/*": [
         "./src/*"
-      ],
-      "react": [
-        "./node_modules/@types/react"
-      ],
-      "react/*": [
-        "./node_modules/@types/react/*"
-      ],
-      "pdf-lib": [
-        "./node_modules/pdf-lib"
       ]
     }
   },
