@@ -9,6 +9,8 @@ import { radius, space, type } from '@/theme';
 import { Appear, Badge, Busy, Button, Card, Failed, Field, H1, H2, Notice, P, Row, Screen, Small } from '@/ui/kit';
 import { when } from '@/logic/format';
 import { WhenField } from '@/ui/inputs';
+import { Coverage, LicenceConfirm, Readiness } from '@/ui/renter/verify';
+import { useView } from '@/ui/renter/load';
 
 // The driver's licence (front and back) and a selfie, taken with the camera. Each photo goes straight to the site's
 // private storage with a one-time upload link, then the site checks the file and reads the licence; a photo it cannot
@@ -31,6 +33,10 @@ export default function Verify() {
   const [taken, setTaken] = useState<Record<string, Shot | undefined>>({});
   const [lic, setLic] = useState({ licence_number: '', licence_class: 'G', licence_issuer: 'ON', licence_expiry: '' });
   const [licSaved, setLicSaved] = useState(false);
+  const [change, setChange] = useState(false);
+  const v = useView('renter.verify', number);
+  const [filled, setFilled] = useState(false);
+  if (v.data?.licence && !filled) { setFilled(true); setLic({ licence_number: v.data.licence.number, licence_class: v.data.licence.class, licence_issuer: v.data.licence.issuer, licence_expiry: v.data.licence.expiry }); }
   if (trip.loading) return <Busy />;
   if (!trip.data) return <Failed message={trip.error ?? 'Not loaded.'} onRetry={trip.reload} />;
   const b = trip.data.booking;
@@ -56,14 +62,14 @@ export default function Verify() {
       const again = (done.data as { retake?: string | null } | null)?.retake ?? null;
       setRetake((r) => ({ ...r, [`${driverId}:${k}`]: again ?? undefined }));
       setTaken((t) => ({ ...t, [`${driverId}:${k}`]: shot.shot }));
-      forgetLoaded('trips'); forgetLoaded('renter.'); trip.reload();
+      forgetLoaded('trips'); forgetLoaded('renter.'); trip.reload(); v.reload();
     } catch { setError('The photo did not upload. Check your connection and try again.'); } finally { setBusy(null); }
   };
   const saveLicence = async () => {
     setBusy('licence'); setError(null);
     const r = await api.call('trip.licence', { params: { number }, body: lic });
     setBusy(null);
-    if (r.ok) { setLicSaved(true); trip.reload(); } else setError(r.message);
+    if (r.ok) { setLicSaved(true); trip.reload(); v.reload(); } else setError(r.message);
   };
 
   return (
@@ -74,6 +80,22 @@ export default function Verify() {
         : `Needed by ${when(new Date(new Date(b.pickup_at).getTime() - 24 * 3600e3).toISOString())}, 24 hours before pickup.`}</P>
       <Notice>You agreed to identity verification when you signed. Our staff who verify drivers, and our insurer where required, see these images. We delete licence and face photos 90 days after your rental ends.</Notice>
       {error ? <Notice tone="bad">{error}</Notice> : null}
+      {v.data?.confirm.map((d) => <LicenceConfirm key={d.driver_id} number={number} d={d} onChange={d.mine ? () => setChange(true) : undefined} onDone={() => { v.reload(); trip.reload(); }} />)}
+      {v.data?.licence && (v.data.licence.ask || change) ? (
+        <View testID="licence-details" style={{ marginBottom: space.md }}>
+          <H2>Licence details</H2>
+          {licSaved ? <Notice tone="ok">Saved.</Notice> : null}
+          <Small style={{ marginBottom: space.sm }}>{v.data.licence.hint}</Small>
+          <Field label="Licence number" value={lic.licence_number} onChangeText={(x) => setLic({ ...lic, licence_number: x })} autoCapitalize="characters" autoCorrect={false} />
+          <Row style={{ alignItems: 'flex-start' }}>
+            <View style={{ flex: 1 }}><Field label="Class" value={lic.licence_class} onChangeText={(x) => setLic({ ...lic, licence_class: x.toUpperCase() })} autoCapitalize="characters" /></View>
+            <View style={{ flex: 1 }}><Field label="Province or country" value={lic.licence_issuer} onChangeText={(x) => setLic({ ...lic, licence_issuer: x })} autoCapitalize="characters" /></View>
+          </Row>
+          <WhenField label="Expiry date" mode="date" value={lic.licence_expiry} onChange={(x) => setLic({ ...lic, licence_expiry: x })} />
+          <Button label="Save the details" variant="outline" onPress={() => void saveLicence()} busy={busy === 'licence'} disabled={lic.licence_number.trim().length < 3 || !lic.licence_expiry} />
+        </View>) : null}
+      {v.data?.licence?.complete && early ? <View testID="licence-complete"><Notice tone="ok" title="Licence received">Nothing more is needed before you accept the offer.</Notice></View> : null}
+      {!early && v.data?.ready ? <Readiness r={v.data.ready} /> : null}
       {drivers.map((d) => (
         <View key={d.driver_id}>
           <H2>{d.full_name}</H2>
@@ -98,16 +120,11 @@ export default function Verify() {
           })}
         </View>
       ))}
-      <H2>Licence details</H2>
-      {licSaved ? <Notice tone="ok">Saved.</Notice> : null}
-      <Small style={{ marginBottom: space.sm }}>The number and the expiry date of your licence.</Small>
-      <Field label="Licence number" value={lic.licence_number} onChangeText={(v) => setLic({ ...lic, licence_number: v })} autoCapitalize="characters" autoCorrect={false} />
-      <Row style={{ alignItems: 'flex-start' }}>
-        <View style={{ flex: 1 }}><Field label="Class" value={lic.licence_class} onChangeText={(v) => setLic({ ...lic, licence_class: v.toUpperCase() })} autoCapitalize="characters" /></View>
-        <View style={{ flex: 1 }}><Field label="Province or country" value={lic.licence_issuer} onChangeText={(v) => setLic({ ...lic, licence_issuer: v })} autoCapitalize="characters" /></View>
-      </Row>
-      <WhenField label="Expiry date" mode="date" value={lic.licence_expiry} onChange={(v) => setLic({ ...lic, licence_expiry: v })} />
-      <Button label="Save the details" variant="outline" onPress={() => void saveLicence()} busy={busy === 'licence'} disabled={lic.licence_number.trim().length < 3 || !lic.licence_expiry} />
+      {!early && v.data ? (<>
+        <H2>Coverage for damage to the car</H2>
+        <Card testID="coverage">{v.data.coverage ? <Coverage number={number} v={v.data} onDone={() => { v.reload(); trip.reload(); }} onChange={() => router.push(`/trip/${number}` as never)} />
+          : <P>Tell us how you will cover damage to the car: call or message us.</P>}</Card>
+      </>) : null}
       <Button label="Done" onPress={() => router.back()} testID="done" />
     </Screen>
   );

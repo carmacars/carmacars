@@ -1,8 +1,9 @@
 // REQ-844 slice 1: the mobile API routes for the renter's booking pages. Handlers: web/src/server/mobile/handlers-renter.ts.
 // Each read answers with what the site's own page reads (and the words it builds from it); each write calls the server
 // action the site's page calls. The views' types are in renter-views.ts (no imports, shared with the app).
-import { arr, bool, num, obj, oneOf, opt, str } from './shape.ts';
+import { arr, bag, bool, num, obj, oneOf, opt, str } from './shape.ts';
 import { bare, get, photo, send } from './route-def.ts';
+import type { GiftState, VerifyView } from './renter-views.ts';
 import type { AccidentView, AddonPayView, ExtendOutcome, BookingView, CancelView, ChangeView, CheckinVisitView, CheckoutView, ExtendView, HomeView, OfferView, ReportView, ReviewView, RideshareView, TipView, WalkView } from './renter-views.ts';
 import type { EsignView } from './contract.ts';
 
@@ -28,6 +29,7 @@ export const RENTER_ROUTES = {
   'renter.report': get('/renter/trips/:number/condition-report'),
   'renter.checkinVisit': get('/renter/trips/:number/check-in'),
   'renter.addonPay': get('/renter/trips/:number/addons-pay'),
+  'renter.verify': get('/renter/trips/:number/verify'),
   // ---- writes: the site's server actions
   'renter.withdraw': bare('POST', '/renter/trips/:number/withdraw'),
   'renter.reopen': send('POST', '/renter/trips/:number/reopen', obj({ pickup: opt(INSTANT) })),
@@ -53,6 +55,18 @@ export const RENTER_ROUTES = {
   // "Got it" on the notice of earlier requests found by the account's email (the site's LinkedNotice)
   'renter.linkedSeen': bare('POST', '/renter/linked/seen'),
   'renter.requestNote': send('POST', '/renter/trips/:number/notes', obj({ body: str({ min: 1, max: 1000, what: 'Your note' }) })),
+  // the booking page's forms (wave 2): Change my protection and its proof upload, Add an add-on, a driver's new signing link,
+  // the secondary contact, the agreement's details; the verify page's licence read and card coverage; Sign and pay's gift cards
+  'renter.protection': send('POST', '/renter/trips/:number/protection', obj({ to: opt(num({ int: true, min: 1, max: 3 })), withdraw: opt(bool), reason: opt(str({ max: 500 })), card: opt(str({ max: 40 })),
+    card_ack: opt(bool), opcf27_ack: opt(bool), insurer_name: opt(str({ max: 120 })), policy_number: opt(str({ max: 60 })), policy_expiry: opt(str({ max: 10 })), ticket: opt(str({ max: 4000, trim: false })) })),
+  'renter.protectionProof': send('POST', '/renter/trips/:number/protection/proof', obj({ contentType: oneOf('image/jpeg', 'application/pdf'), size: num({ int: true, min: 1, max: 20_000_000 }) })),
+  'renter.addonAdd': send('POST', '/renter/trips/:number/addons', obj({ code: str({ min: 1, max: 60 }), quantity: opt(num({ int: true, min: 1, max: 20 })), hours: opt(num({ min: 0, max: 48 })) })),
+  'renter.driverLink': bare('POST', '/renter/trips/:number/drivers/:id/link'),
+  'renter.secondary': send('POST', '/renter/trips/:number/secondary', obj({ name: str({ max: 120 }), relationship: str({ max: 60 }), phone: str({ max: 40 }), email: str({ max: 200 }), scope: oneOf('booking', 'both') })),
+  'renter.details': send('POST', '/renter/trips/:number/details', obj({ p: bag({ maxBytes: 4000 }) })),
+  'renter.licenceConfirm': bare('POST', '/renter/trips/:number/licence/:id/confirm'),
+  'renter.cardCheck': send('POST', '/renter/trips/:number/coverage/card', obj({ op: oneOf('preview', 'confirm', 'plan'), card: opt(str({ max: 40 })), other: opt(str({ max: 120 })), ticked: opt(bool), note: opt(str({ max: 500 })) })),
+  'renter.gift': send('POST', '/renter/trips/:number/gift', obj({ op: oneOf('apply', 'remove', 'claim', 'pay'), id: opt(str({ max: 40 })), code: opt(str({ max: 40 })) })),
   // the e-Transfer screenshot (the file is the form's "file"; amount, covers and sender_name ride along)
   'renter.etransfer': photo('/renter/trips/:number/etransfer')
 } as const;
@@ -65,4 +79,7 @@ export interface RenterResponses {
   'renter.changePreview': Record<string, unknown>; 'renter.changeEsign': EsignView & { path?: string; devCode?: string }; 'renter.extendLink': { url: string }; 'renter.extendOption': ExtendOutcome;
   'renter.tipAdd': { url?: string; amount_cents?: number; method?: string }; 'renter.walkGot': import('../walkthrough/model.ts').Walk; 'renter.etransfer': { report_number: string };
   'renter.requestNote': Array<{ id: string; at: string; body: string }>;
+  'renter.verify': VerifyView; 'renter.protection': { text: string }; 'renter.protectionProof': { url: string; headers: Record<string, string>; ticket: string };
+  'renter.addonAdd': { status: string; message: string | null }; 'renter.driverLink': { url: string; emailed: string | null; expiresAt: string };
+  'renter.cardCheck': Record<string, unknown> | null; 'renter.gift': GiftState | { ok: boolean; message?: string; reason?: string };
 }

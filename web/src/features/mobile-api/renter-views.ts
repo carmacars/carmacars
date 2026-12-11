@@ -11,7 +11,9 @@ export interface NextActionView {
 }
 export interface StageView { key: string; label: string; state: 'done' | 'now' | 'later'; hint: string | null; href: string | null; yours: boolean }
 export interface TodoView { key: string; label: string; state: string; tone: 'todo' | 'wait' | 'bad' | 'ok'; reason: string | null; href: string | null; cta: string | null }
-export interface TrackView { summary: string; stages: StageView[]; todos: TodoView[]; details_missing: string[] }
+export interface TrackView { summary: string; stages: StageView[]; todos: TodoView[]; details: DetailsView | null }
+/** "Complete your details" (0195): the agreement's blanks as the database lists them, and what the renter gave us before. */
+export interface DetailsView { missing: Array<{ key: string; label: string; field: string; required?: boolean }>; known: Record<string, string> }
 export interface Tile { key: string; label: string; value: string; sub: string; href: string | null }
 export interface StatusView { label: string; tone: 'red' | 'dark' | 'muted'; blurb: string }
 export interface ClockView { label: string; until: string; before: string; after: string; initial: string }
@@ -43,6 +45,13 @@ export interface HomeView {
   hero: Hero | null; others_title: string; others: TripRow[]; past: TripRow[]; past_folded: boolean;
   driver_trips: Array<{ number: string; car: string; dates: string; note: string }>;
   linked: { bookings: string[]; drivers: number } | null;
+  loyalty: LoyaltyView | null;
+  discounts: unknown[];
+}
+/** The direct-booking loyalty card (features/loyalty/LoyaltyCard.tsx), worded on the server. */
+export interface LoyaltyView {
+  tier: string; points: string; ladder: { progress: number; line: string } | null; stamps: { on: number; of: number; line: string };
+  wallet: { apple: boolean; google: boolean }; season: string | null; referral_url: string;
 }
 
 export interface BookingView {
@@ -61,6 +70,29 @@ export interface BookingView {
   more: { secondary: string | null; rideshare: boolean } | null;
   messages: number; documents: DocRow[];
   money: { paid_cents: number; owing_cents: number; parts: MoneyPart[]; pay: { href: string; label: string } | null; price_title: string; price_open: boolean; price: Price; receipts: DocRow[] };
+  /** the booking's id (the accident report's upload names it) */
+  id: string;
+  /** the panels and moments the site shows once: paid (?paid=1), confirmed, trip done, deposit back, the push invite */
+  moments: { paid: string | null; paid_live: string | null; confirmed: boolean; done: boolean; vault: boolean; push: boolean };
+  protection: ProtectionView | null;
+  addon_box: AddonBox | null;
+  driver_links: Array<{ driver_id: string; signer_id: string; name: string; url: string | null; expired: boolean; expires: string; sent: string | null }>;
+  secondary: { name: string; relationship: string; phone: string | null; email: string | null } | null;
+  accident_report: { on: boolean; phone: string | null } | null;
+}
+
+/** Change my protection (2540, 2541), worded on the server by the site's own model (features/protection/model.ts). */
+export interface ProtectionView {
+  now: string; may: boolean; why_not: string | null;
+  request: { status: string; title: string; text: string; tone: 'bad' | 'warn' | 'ok' } | null; waiting: boolean;
+  options: Array<{ option: 1 | 2 | 3; title: string; change: string; body: string; disabled: boolean; review: boolean; preview: string; change_cents: number }>;
+  card: string; cards: Array<{ id: string; label: string }>;
+}
+/** The add-ons on the booking and adding one after booking (0066), as the site's PortalAddons. */
+export interface AddonBox {
+  items: Array<{ id: string; name: string; note: string; amount: string }>; can_add: boolean; until: string; cutoff_hours: number; card_last4: string | null; pay_due: boolean;
+  options: Array<{ code: string; name: string; description: string | null; photo: string | null; price: string; notes: string; can: boolean; max: number; available: number | null; per_hour: boolean; min_hours: number | null;
+    hst: boolean; confirm: boolean }>;
 }
 
 export interface OfferView {
@@ -108,6 +140,26 @@ export interface CheckoutView {
   steps: Array<{ label: string; state: 'done' | 'now' | 'next' }>; no_pay: boolean; due: string; deposit_line: string; signed_at: string | null; agreement_doc: string | null; waiting: string[];
   before_pickup: string[]; card_off: boolean; paying: boolean; pushed_back: string | null; etransfer: Etransfer | null;
   offline: { text: string; deposit: string } | null; price: Price; tips: TipOptionsView | null;
+  /** 3600: the renter's gift cards on this booking (the site's GiftPay); 0750: the debit deposit's fee line */
+  gift: GiftState | null; deposit_cents: number; debit_fee: string | null;
+  /** the signing part's words (the site's checkout #sign): the summary strip, the charge note, the button and the countersign line */
+  sign: { rows: Array<[string, string]>; charge_note: string | null; button: string; countersign: string; companion: string | null } | null;
+}
+export interface GiftState {
+  due_cents: number; applied_cents: number; card_due_cents: number; has_saved_card: boolean; min_card_cents: number; room_cents: number;
+  blocked: null | 'off' | 'not_payable' | 'nothing_due' | 'card_coverage'; deposit_cents: number;
+  applications: Array<{ id: string; gift_card_id: string; code_last4: string; amount_cents: number }>;
+  cards: Array<{ id: string; code_last4: string; kind_label: string; balance_cents: number; rental_text: string | null }>;
+}
+
+/** The licence, selfie and coverage page's parts the trip read does not carry: the licence read to confirm, the
+ *  Before pickup list and the coverage (src/app/account/bookings/[number]/verify/page.tsx). */
+export interface VerifyView {
+  number: string; early: boolean; swap: boolean;
+  confirm: Array<{ driver_id: string; title: string; rows: Array<[string, string]>; mine: boolean }>;
+  licence: { number: string; class: string; issuer: string; expiry: string; ask: boolean; hint: string; complete: boolean } | null;
+  ready: { done: number; total: number; steps: Array<{ key: string; text: string; done: boolean }> } | null;
+  coverage: unknown | null; cards: unknown[]; return_text: string; switched: string | null;
 }
 
 export interface TipView { number: string; tips: TipOptionsView | null }

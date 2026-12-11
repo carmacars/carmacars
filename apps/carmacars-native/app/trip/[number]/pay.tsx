@@ -7,6 +7,10 @@ import { Appear, Busy, Button, Failed, H2, Notice, P, Row, Screen, Small } from 
 import { PriceLines, Section, StepHead, useGo } from '@/ui/renter/parts';
 import { EtransferBox, TipPicker } from '@/ui/renter/money';
 import { forgetTrip, useView } from '@/ui/renter/load';
+import { GiftBox } from '@/ui/renter/gift';
+import { useState } from 'react';
+import { money } from '@/logic/format';
+import type { GiftState } from '@/logic/renter/shared';
 
 // Sign and pay (the site's /account/bookings/[number]/checkout): what is left, the steps, 1. Sign (the signed card, or
 // the signing screen), then 2. Pay: locked until signed, the e-Transfer box when card payments are off, the agreed
@@ -19,9 +23,13 @@ export default function Pay() {
   const go = useGo();
   const v = useView('renter.checkout', number);
   const { busy, error, act } = useAct();
+  const [gift, setGift] = useState<GiftState | null>(null);
   if (v.loading) return <Busy label="Opening sign and pay" />;
   if (!v.data) return <Failed message={v.error ?? 'This page could not be loaded.'} onRetry={v.reload} />;
   const c = v.data;
+  const g = gift ?? c.gift;
+  const covered = !!g && g.applied_cents > 0 && g.card_due_cents <= 0;
+  const c$ = (x: number) => { const m = money(x); return !m || /\.\d\d$/.test(m) ? m : `${m}.00`; };
   const again = () => { forgetTrip(); v.reload(); };
   const many = c.steps.length > 1;
   // the card: the server starts the payment (its own checks: signed, licence, email), then the site's pay page takes the card
@@ -88,12 +96,22 @@ export default function Pay() {
             <Section title="How you pay" testID="pay-offline"><P>{c.offline.text}</P><Small>{c.offline.deposit}</Small></Section>
           ) : (
             <Section title="Card" testID="pay-box">
-              <Button label={`Pay ${c.due}`} busy={busy === 'card'} onPress={() => void payByCard()} testID="pay-now" />
-              <Small>Card details go straight to our payment provider. CarmaCars never sees your full card number.</Small>
-              <Small style={{ marginTop: space.sm }}>{c.deposit_line}</Small>
+              {g ? <GiftBox number={number} state={g} depositCents={c.deposit_cents} onChange={setGift} onPaid={() => router.replace(`/trip/${number}?paid=1` as never)} /> : null}
+              {!covered ? (<>
+                <Button label={`Pay ${g && g.applied_cents > 0 ? c$(g.card_due_cents) : c.due}`} busy={busy === 'card'} onPress={() => void payByCard()} testID="pay-now" />
+                <Small>Card details go straight to our payment provider. CarmaCars never sees your full card number.</Small>
+                <Small style={{ marginTop: space.sm }}>{c.deposit_line}</Small>
+              </>) : null}
             </Section>
           )}
-          <Section title="What you pay now" testID="pay-summary"><PriceLines p={c.price} /></Section>
+          <Section title="What you pay now" testID="pay-summary">
+            <PriceLines p={c.price} />
+            {g && g.applied_cents > 0 ? <View testID="sum-gift" style={{ marginTop: space.sm }}>
+              <Row style={{ justifyContent: 'space-between' }}><Text style={type.body}>Gift cards</Text><Text style={type.body}>−{c$(g.applied_cents)}</Text></Row>
+              <Row style={{ justifyContent: 'space-between' }}><Text style={[type.body, { fontFamily: font.semi }]}>By card now</Text><Text style={[type.body, { fontFamily: font.semi }]}>{c$(g.card_due_cents)}</Text></Row>
+            </View> : null}
+            {c.debit_fee ? <View testID="debit-deposit-fee" style={{ marginTop: space.sm }}><Small>{c.debit_fee}</Small></View> : null}
+          </Section>
         </>)}
       </>) : null}
       {c.tips ? <TipPicker number={number} options={c.tips} source="checkout" onDone={again} /> : null}

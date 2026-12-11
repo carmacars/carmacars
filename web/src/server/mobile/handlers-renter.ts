@@ -32,6 +32,7 @@ export const RENTER_HANDLERS: { [I in keyof typeof RENTER_ROUTES]: Handler<I> } 
   'renter.report': async ({ params }) => { const { user, b } = await mine(params.number!); return or404(await (await pages()).reportView(user, b)); },
   'renter.checkinVisit': async ({ params }) => { const { user, b } = await mine(params.number!); return ok(await (await pages()).checkinVisitView(user, b)); },
   'renter.addonPay': async ({ params }) => { const { user, b } = await mine(params.number!); return ok(await (await pages()).addonPayView(user, b)); },
+  'renter.verify': async ({ params }) => { const { user, b } = await mine(params.number!); return ok(await (await pages()).verifyView(user, b)); },
 
   'renter.withdraw': async ({ params }) => (await portal()).withdrawRequest(params.number!),
   'renter.reopen': async ({ params, body }) => (await import('@/server/actions/reopen-ask')).askReopenOffer(params.number!, body.pickup ?? null),
@@ -82,6 +83,35 @@ export const RENTER_HANDLERS: { [I in keyof typeof RENTER_ROUTES]: Handler<I> } 
   'renter.infoReply': async ({ params, body }) => (await portal()).replyInfo(params.number!, params.id!, body.body),
   'renter.linkedSeen': async () => (await portal()).dismissLinkedNotice(),
   'renter.requestNote': async ({ params, body }) => (await portal()).addRequestNote(params.number!, body.body),
+  // MyProtection's change or withdraw; the answer is worded by the site's resultText
+  'renter.protection': async ({ params, body }) => {
+    const r = await (await portal()).changeProtection(params.number!, { ...body, to: body.to as 1 | 2 | 3 | undefined });
+    if (!r.ok) return r;
+    const { resultText } = await import('@/features/protection/model');
+    return ok({ text: body.withdraw ? 'Withdrawn: your protection stays as it is.' : resultText(r.data as never) });
+  },
+  'renter.protectionProof': async ({ params, body }) => (await portal()).protectionProofUpload(params.number!, body.contentType, body.size),
+  'renter.addonAdd': async ({ params, body }) => (await import('@/server/actions/addons')).buyAddon(params.number!, { code: body.code, quantity: body.quantity, hours: body.hours ?? null }),
+  'renter.driverLink': async ({ params }) => (await portal()).resendDriverLink(params.number!, params.id!),
+  'renter.secondary': async ({ params, body }) => (await import('@/server/actions/renter-extras')).saveSecondaryContact({ ...body, booking: params.number! }),
+  'renter.details': async ({ params, body }) => (await portal()).completeAgreementDetails(params.number!, Object.fromEntries(Object.entries(body.p).map(([k, v]) => [k, String(v ?? '')]))),
+  'renter.licenceConfirm': async ({ params }) => (await portal()).confirmLicenceRead(params.number!, params.id!),
+  // the card coverage picker (CardPicker): check a card against this car, confirm it, or ask for the Protection Plan instead
+  'renter.cardCheck': async ({ params, body }) => {
+    const p = await portal();
+    if (body.op === 'preview') return p.previewCardCoverage(params.number!, body.card ?? null) as never;
+    if (body.op === 'plan') return p.requestProtectionPlan(params.number!, body.note ?? '') as never;
+    return p.confirmCardCoverage(params.number!, !!body.ticked, '', { id: body.card ?? null, other: body.card ? null : body.other ?? null }) as never;
+  },
+  // GiftPay: apply, remove, add a code (then apply it), or confirm with gift cards when they pay it all
+  'renter.gift': async ({ params, body }) => {
+    const g = await import('@/server/actions/gift-cards');
+    if (body.op === 'apply') return g.applyGiftCard(params.number!, body.id ?? '');
+    if (body.op === 'remove') return g.removeGiftCard(params.number!, body.id ?? '');
+    if (body.op === 'pay') return g.payWithGiftCards(params.number!);
+    const c = await g.claimGiftCard(body.code ?? '');
+    return c.ok ? g.applyGiftCard(params.number!, c.data.card.id) : c;
+  },
   'renter.etransfer': async ({ params, req }) => {
     const got = await req.formData();
     const form = new FormData();

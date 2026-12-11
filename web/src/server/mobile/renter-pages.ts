@@ -7,6 +7,8 @@ import { when } from '@/features/agreement/model';
 import { amendmentBlocks, AMENDMENT_STATEMENT, moneyLine } from '@/features/agreement/amendment';
 import { CONSENTS } from '@/features/agreement/extra';
 import { carName, offerChanges } from '@/features/portal/status';
+import { addedLive } from '@/features/portal/types';
+import { companionOf } from '@/server/portal/blindspot';
 import { placeText } from '@/features/portal/Blocks';
 import { ourPlace } from '@/features/portal/our-place';
 import { ourAddress } from '@/features/portal/trip';
@@ -25,6 +27,11 @@ import { carWords, type LetterKind, type RideshareFacts } from '@/features/rides
 import type { Facts, Walk } from '@/features/walkthrough/model';
 import type { TipOptions } from '@/features/money/tips';
 import type { MyBooking } from '@/features/portal/types';
+import type { GiftState, VerifyView } from '@/features/mobile-api/renter-views';
+import type { CardList } from '@/features/coverage/cards';
+import { verifySteps } from '@/features/portal/verify-steps';
+import { licenceReadState } from '@/features/portal/LicenceNotice';
+import { myCoverage } from '@/server/portal/data';
 import type { AccidentView, AddonPayView, CancelView, ChangeView, CheckinVisitView, CheckoutView, ExtendView, ExtOffers, OfferView, ReportView, ReviewView, RideshareView, WalkView } from '@/features/mobile-api/renter-views';
 import type { SessionUser } from '@/lib/auth';
 import { cancellationPreview, reviewState } from '@/server/portal/data';
@@ -142,13 +149,18 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
   const cardOff = !cardOn(card);
   if (cardOff && paying) await rpc('server_card_off_prepare', { p_booking: b.id }, SR).catch(() => false);
   if (cardOff && paying) await rpc('server_renter_etransfer_request', { p_booking: b.id, p_user: user.id }, SR).catch(() => null);
-  const [etAll, offline, depState, debitDeposit, tips, lic] = await Promise.all([
+  const [etAll, offline, depState, debitDeposit, tips, lic, debitOk, gift] = await Promise.all([
     s.pay_after ? (rpc('server_renter_etransfer_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null) as unknown as Promise<RenterEtransfer | null>) : Promise.resolve(null),
     rpc('renter_offline_pay_facts', { p_booking: b.id }, SR).catch(() => null) as unknown as Promise<{ rental_pay_method: string; deposit_pay_method: string; e_transfer_email: string | null; open_cents: number } | null>,
     rpc('server_booking_deposit_options', { p_booking: b.id }, SR).catch(() => null) as unknown as Promise<DepositState | null>,
     rpc('server_booking_debit_deposit', { p_booking: b.id }, SR).catch(() => null) as Promise<number | null>,
     paying ? (rpc('server_tip_options', { p_booking: b.id }, SR).catch(() => null) as unknown as Promise<TipOptions | null>) : Promise.resolve(null),
-    paying ? licenceState(b.id, user.id) : Promise.resolve(null)]);
+    paying ? licenceState(b.id, user.id) : Promise.resolve(null),
+    Promise.all([rpc('vehicle_takes_debit', { p_vehicle: b.vehicle_id }, SR).catch(() => false), rpc('booking_takes_debit', { p_booking: b.id }, SR).catch(() => false)]).then(([v, k]) => v === true || k === true),
+    // 3600: the renter's gift cards and what they pay of this booking (the balance before the card)
+    paying ? (rpc('server_booking_gift_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null) as unknown as Promise<GiftState | null>) : Promise.resolve(null)]);
+  // 0750: a deposit charged (not held) on a debit or prepaid card carries the card processing fee, non-refundable
+  const debitFee = debitDeposit && debitOk ? Number((await rpc('server_debit_deposit_fee', { p_amount: debitDeposit }, SR).catch(() => 0)) ?? 0) : 0;
   const et = cardOff || etAll?.request ? etAll : null;
   const due = c$(s.due_cents || b.renter_due_at_booking_cents);
   const choice = depositChoiceText(depState, c$);
@@ -171,7 +183,48 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
         : `Pay ${c$(o.open_cents)} as agreed with our team (${o.rental_pay_method.replace(/_/g, ' ')}). We confirm your booking when it is received.`,
       deposit: o.deposit_pay_method === 'card' ? depositLine : o.deposit_pay_method === 'none' ? 'No deposit on this booking.' : `The refundable deposit of ${money(depState?.offline_cents ?? b.deposit_cents)} is paid ${o.deposit_pay_method === 'cash' ? 'in cash' : 'by e-Transfer'} and given back the same way${depState && depState.offline_cents !== depState.card_cents ? ` (${depState.set_by_staff ? 'set for this booking' : `${Number(depState.multiplier)}x the ${money(depState.card_cents)} card deposit`})` : ''}.` } : null,
     price: priceOf(b.lines.filter((x) => x.stage === 'booking'), b.hst_at_booking_cents, b.renter_due_at_booking_cents, 'Total due now', b.insurer_pays_cents, b.deposit_cents),
-    tips: tips?.on ? tips : null
+    tips: tips?.on ? tips : null,
+    gift: !cardOff && !o ? gift : null, deposit_cents: b.deposit_cents,
+    sign: s.step === 'sign' && b.agreement?.status === 'open' ? await signWords(user, b, noPay, live, due) : null,
+    debit_fee: debitFee > 0 ? `On a debit or prepaid card the deposit may be charged instead of held: then a non-refundable card processing fee for a debit deposit of ${c$(debitFee)} is added to it. The deposit itself is refunded after the return.` : null
+  };
+}
+
+/** The signing part of Sign and pay (checkout/page.tsx #sign): the summary strip and the words around the signature. */
+async function signWords(user: SessionUser, b: MyBooking, noPay: boolean, live: boolean, due: string): Promise<NonNullable<CheckoutView['sign']>> {
+  const charge = addedLive(b) ? ((await rpc('server_manual_rental_sign_charge', { p_booking: b.id, p_by: user.id }, SR).catch(() => null)) as unknown as { amount_cents: number; last4: string | null } | null) : null;
+  const companion = await companionOf(b.id).catch(() => null);
+  const rows: Array<[string, string]> = [['Car', carName(b)], ['Dates', `${when(b.pickup_at)} to ${when(b.return_at)}`],
+    ...(!noPay ? [[live ? 'Paid online after you sign' : 'Due now', due] as [string, string]] : []),
+    ...(charge ? [['Charged when you sign', c$(charge.amount_cents)] as [string, string]] : []),
+    ['Deposit (on the day of pickup)', money(b.deposit_cents)], ['Deductible', money(b.deductible_cents)], ['Cancellation', b.booking_type === 'non_refundable' ? 'Non-refundable' : 'Standard tiers']];
+  return { rows, button: charge ? 'Accept and sign' : noPay ? 'Sign the agreement' : `Sign, then pay ${due} below`,
+    charge_note: charge ? `Read and sign your rental agreement; your card is charged when you sign. We charge ${c$(charge.amount_cents)} to the card ending ${charge.last4 ?? 'on file'} when you press Accept and sign.` : null,
+    countersign: `We record the time, your IP address and device with your signature. CarmaCars countersigns ${noPay ? 'as soon as you sign' : 'when you pay'}.`,
+    companion: companion?.document_id ?? null };
+}
+
+// ---------------------------------------------------------------- /verify: what the trip read does not carry
+export async function verifyView(user: SessionUser, b: MyBooking): Promise<VerifyView> {
+  const early = ['requested', 'offered'].includes(b.status);
+  const [lic, rd] = await Promise.all([licenceState(b.id, user.id), licenceReadState(b.id, user.id)]);
+  const me = lic?.drivers.find((d) => d.role === 'renter');
+  const mine = rd?.drivers.find((x) => x.driver_id === me?.driver_id);
+  const cov = early ? null : await myCoverage(user, b.id).catch(() => null);
+  const cards = cov?.option === 2 ? (((await rpc('card_coverage_public', {}).catch(() => null)) as unknown as CardList | null)?.cards ?? []) : [];
+  const steps = !early && b.readiness ? verifySteps(b.readiness.missing ?? [], b.drivers) : null;
+  const fmtDay = (d: string) => when(`${d.slice(0, 10)}T12:00:00Z`, false);
+  const sw = cov?.last_switch;
+  return {
+    number: b.booking_number, early, swap: rd?.swap?.state === 'needed' && !rd.swap.to_driver_id,
+    confirm: (rd?.drivers ?? []).filter((d) => d.read && !d.confirmed_at).map((d) => ({ driver_id: d.driver_id, mine: d.driver_id === me?.driver_id,
+      title: d.role === 'renter' ? 'Your licence details' : `${d.name}'s licence details`,
+      rows: [['Number', d.licence_number ?? 'Not read'], ['Class', d.licence_class ?? 'Not read'], ['Issued by', d.licence_issuer ?? 'Not read'], ['Expiry', d.licence_expiry ?? 'Not read']] })),
+    licence: me ? { number: mine?.licence_number ?? '', class: mine?.licence_class ?? 'G', issuer: mine?.licence_issuer ?? 'ON', expiry: me.licence.expiry ?? '', ask: !me.licence.expiry_ok, complete: me.licence.complete,
+      hint: me.licence.expiry ? 'Your licence must be valid after your return date. Check the expiry date.' : 'The number and the expiry date of your licence.' } : null,
+    ready: steps ? { done: steps.filter((x) => x.done).length, total: steps.length, steps } : null,
+    coverage: cov, cards: cards.filter((c) => c.country === 'CA'), return_text: cov ? fmtDay(cov.return_date) : '',
+    switched: sw ? `On ${fmtDay(sw.at.slice(0, 10))} our team changed your coverage from ${sw.from_label} to ${sw.to_label}. Your total went from ${c$(sw.total_before_cents)} to ${c$(sw.total_after_cents)}.${sw.note ? ` ${sw.note}` : ''}` : null
   };
 }
 

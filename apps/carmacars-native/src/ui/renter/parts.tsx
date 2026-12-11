@@ -143,7 +143,7 @@ export function Todos({ list }: { list: TodoView[] }) {
 }
 
 /** The booking's stages on a line (done, now, later), each opening what it means, then the to-do list. */
-export function Tracker({ t, finish = false }: { t: TrackView; finish?: boolean }) {
+export function Tracker({ t, finish = false, children }: { t: TrackView; finish?: boolean; children?: ReactNode }) {
   const go = useGo();
   const [openKey, setOpen] = useState<string | null>(t.stages.find((x) => x.state === 'now')?.key ?? null);
   const shown = t.stages.find((x) => x.key === openKey);
@@ -162,6 +162,7 @@ export function Tracker({ t, finish = false }: { t: TrackView; finish?: boolean 
       {shown?.hint ? <Appear key={shown.key}><Notice2>{shown.hint}</Notice2>{shown.href ? <Button label="Do it now" variant="outline" onPress={() => go(shown.href!)} /> : null}</Appear> : null}
       {finish ? <Small>Trip complete. Thanks for driving with CarmaCars.</Small> : null}
       {t.todos.length ? <><Text style={[type.eyebrow, { color: color.muted, marginTop: space.md }]}>To do</Text><Todos list={t.todos} /></> : null}
+      {children}
     </Section>
   );
 }

@@ -125,7 +125,7 @@ function YesNo({ id, label, value, set }: { id: string; label: string; value: ''
   );
 }
 
-function AccidentReport({ booking, number, phone }: { booking: string; number: string; phone: string | null }) {
+export function AccidentReport({ booking, number, phone }: { booking: string; number: string; phone: string | null }) {
   const { api } = useApp();
   const [open, setOpen] = useState(false);
   const [d, setD] = useState<AccidentDraft>(empty());

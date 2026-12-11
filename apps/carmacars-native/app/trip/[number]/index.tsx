@@ -11,13 +11,16 @@ import { CheckinLine, Docs, HeroCard, MoneyCard, NextPanel, PickupCountdown, Pri
 import { EtransferBox, TipPicker } from '@/ui/renter/money';
 import { InfoReply, RequestNotes, Withdraw } from '@/ui/renter/forms';
 import { forgetTrip, useView } from '@/ui/renter/load';
+import { AddToCalendar, Addons, DetailsForm, DriverLink, Protection, PushInvite, SecondaryForm } from '@/ui/renter/booking';
+import { DonePanel, TripMoment, useOnce } from '@/ui/renter/moments';
+import { AccidentReport } from '../../account/incident';
 
 // One booking (the site's /account/bookings/[number]), section by section in the site's order: Do this next, the pickup
 // countdown, the steps and to-dos, the trip hero, the request notice, the check-in visit, the deposit and balance, a
 // change or a question waiting, the walkthrough, Manage your trip, notes, the tip, the accident card, the return
 // receipt, add-ons, drivers, changes and extensions, More, messages, documents, then the money card with its price.
 export default function TripScreen() {
-  const { number } = useLocalSearchParams<{ number: string }>();
+  const { number, paid, changed, declined } = useLocalSearchParams<{ number: string; paid?: string; changed?: string; declined?: string }>();
   const { api, config } = useApp();
   const router = useRouter();
   const go = useGo();
@@ -25,6 +28,11 @@ export default function TripScreen() {
   const { busy, error, act } = useAct();
   const [priceOpen, setPriceOpen] = useState<boolean | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
+  const m = v.data?.moments;
+  // the moments once per booking on this phone, with the site's own keys
+  const confirmedFirst = useOnce(`cc-confirmed-${number}`, !!m?.confirmed);
+  const doneFirst = useOnce(`cc-trip-done:${number}`, !!m?.done);
+  const vaultFirst = useOnce(`cc-vault:${number}`, !!m?.vault);
   if (v.loading) return <Busy label="Loading your trip" shape="cards" />;
   if (!v.data) return <Failed message={v.error ?? 'This trip could not be loaded.'} onRetry={v.reload} />;
   const b = v.data;
@@ -44,13 +52,25 @@ export default function TripScreen() {
       {v.error ? <Notice tone="warn">{v.error}</Notice> : null}
       {error ? <Notice tone="bad">{error}</Notice> : null}
 
+      {changed ? <DonePanel testID="changed-panel" title="Booking updated" text="Your booking has the new details. The signed amendment is under Documents, and we emailed you a copy." /> : null}
+      {declined ? <DonePanel testID="declined-panel" title="Change declined" text="Your booking stays as it was. We let our team know." /> : null}
+      {paid && b.moments.paid_live ? <DonePanel testID="paid-live-panel" title="Paid, thank you" text={b.moments.paid_live} /> : null}
+      {b.moments.push ? <PushInvite /> : null}
+      <TripMoment kind="receipt" play={!!paid && (b.status === 'confirmed' || b.status === 'on_rent')} />
+      <TripMoment kind="confirmed" play={confirmedFirst && !paid} />
+      <TripMoment kind="route" play={doneFirst} />
+      <TripMoment kind="vault" play={vaultFirst && !doneFirst} />
+      {doneFirst ? <DonePanel testID="trip-done" title="Trip complete" text="Thank you for renting with us. Your receipt is below, and a review helps the next renter." /> : null}
+      {paid && b.moments.paid ? <DonePanel testID="paid-panel" title="Booking confirmed" text={b.moments.paid} /> : null}
+
       <NextPanel a={b.next} />
       {b.pickup_countdown ? (
         <View testID="pickup-block">
           {b.pickup_countdown.on ? <PickupCountdown until={b.pickup_countdown.until} place={b.pickup_countdown.place} /> : null}
+          <AddToCalendar number={b.number} c={b.pickup_countdown.calendar} site={config?.site_url ?? 'https://carmacars.ca'} />
         </View>
       ) : null}
-      {b.track ? <Tracker t={b.track} /> : null}
+      {b.track ? <Tracker t={b.track}>{b.track.details ? <DetailsBox d={b.track.details} number={b.number} onDone={again} /> : null}</Tracker> : null}
       {b.still_needed ? <Section testID="still-needed"><Todos list={b.still_needed} /></Section> : null}
 
       <HeroCard h={b.hero}><Small style={{ marginTop: space.md }}>{b.hero.status.blurb}</Small></HeroCard>
@@ -109,9 +129,12 @@ export default function TripScreen() {
       {b.request_notes ? <Section title="Notes to our team" testID="renter-request-notes"><RequestNotes number={b.number} notes={b.request_notes} /></Section> : null}
       {b.tips ? <TipPicker number={b.number} options={b.tips} source="receipt" onDone={again} /> : null}
 
+      {b.protection ? <Section title="Protection" testID="renter-protection"><Protection number={b.number} x={b.protection} onDone={again} /></Section> : null}
+
       {b.accident ? (
         <Section title="Accident card" testID="renter-accident" aside={<Button label="Print it" variant="ghost" onPress={() => go(path('accident-card'))} testID="accident-card-open" />}>
           <Button label="Open the digital incident card" onPress={() => go(b.accident!.incident)} testID="incident-card-open" />
+          {b.accident_report?.on ? <AccidentReport booking={b.id} number={b.number} phone={b.accident_report.phone} /> : null}
           {b.accident.steps.map((s, i) => <P key={s}>{`${i + 1}. ${s}`}</P>)}
           <View testID="accident-summary-coverage">
             <P><Text style={{ fontFamily: font.semi }}>{b.accident.coverage.title}</Text>{b.accident.coverage.waiting ? ' (waiting for our check)' : ''}</P>
@@ -131,11 +154,7 @@ export default function TripScreen() {
         </Section>
       ) : null}
 
-      {b.addons.length ? (
-        <Section title="Add-ons" testID="renter-addons">
-          {b.addons.map((a) => <Pair key={a.name} k={a.name} v={a.amount} />)}
-        </Section>
-      ) : null}
+      {b.addon_box ? <Section title="Add-ons" testID="renter-addons"><Addons number={b.number} data={b.addon_box} onDone={again} onPay={() => go(path('addons/pay'))} /></Section> : null}
 
       {b.drivers.length ? (
         <Section title="Drivers" testID="trip-drivers">
@@ -143,6 +162,7 @@ export default function TripScreen() {
             <View key={d.id} style={{ marginBottom: space.sm }}>
               <Row style={{ justifyContent: 'space-between' }}><Text style={[type.body, { fontFamily: font.semi, color: color.ink, flexShrink: 1 }]}>{d.name}</Text><Small>{d.role}</Small></Row>
               <Small>{d.line}</Small>
+              {b.driver_links.filter((l) => l.driver_id === d.id).map((l) => <DriverLink key={l.signer_id} number={b.number} l={l} />)}
             </View>
           ))}
         </Section>
@@ -170,7 +190,8 @@ export default function TripScreen() {
         <Section title="More" testID="trip-more">
           <Button label="More options for this trip" variant="ghost" onPress={() => setMoreOpen(!moreOpen)} testID="trip-more-menu" />
           {moreOpen ? <Appear>
-            {b.more.secondary ? <View testID="trip-secondary-contact" style={{ marginBottom: space.md }}><Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>Secondary contact</Text><Small>{b.more.secondary}</Small></View> : null}
+            {b.more.secondary ? <View testID="trip-secondary-contact" style={{ marginBottom: space.md }}><Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>Secondary contact</Text><Small style={{ marginBottom: space.sm }}>{b.more.secondary}</Small>
+              <SecondaryForm number={b.number} initial={b.secondary} /></View> : null}
             {b.more.rideshare ? <View><Text style={[type.body, { color: color.red, textDecorationLine: 'underline' }]} onPress={() => go(path('rideshare'))} testID="trip-rideshare-link">Rideshare or delivery documents</Text>
               <Small>For Uber, Lyft, DoorDash, Uber Eats, Instacart and others.</Small></View> : null}
           </Appear> : null}
@@ -192,5 +213,16 @@ export default function TripScreen() {
         {b.money.receipts.length ? <View testID="money-receipts" style={{ marginTop: space.md }}><Text style={[type.eyebrow, { color: color.muted }]}>Receipts</Text><Docs list={b.money.receipts} accent /></View> : null}
       </MoneyCard>
     </Screen>
+  );
+}
+
+/** "Your details for the agreement", open in the to-do list (the site's Disclosure with the Needed pill). */
+function DetailsBox({ d, number, onDone }: { d: import('@/logic/renter/shared').DetailsView; number: string; onDone: () => void }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <View testID="todo-details" style={{ marginTop: space.md }}>
+      <Text accessibilityRole="button" onPress={() => setOpen(!open)} style={[type.body, { fontFamily: font.semi, color: color.ink }]}>Your details for the agreement  <Text style={[type.label, { color: color.red }]}>Needed</Text></Text>
+      {open ? <Appear><DetailsForm number={number} d={d} onDone={onDone} /></Appear> : null}
+    </View>
   );
 }
