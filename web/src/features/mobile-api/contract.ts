@@ -8,6 +8,12 @@
 // database. A new route is added here first; the route file will not compile until it has a handler.
 import { arr, bag, bool, num, obj, oneOf, opt, str } from './shape.ts';
 import type { MyLocation } from '../live-map/people.ts';
+export type { ScreenDoc, SNode } from './screen.ts';
+import { OWNER_CARS } from './routes/owner-cars.ts';
+import { OWNER_MONEY } from './routes/owner-money.ts';
+import { OWNER_DOCS } from './routes/owner-docs.ts';
+import { OWNER_ACCOUNT } from './routes/owner-account.ts';
+import { INVESTOR } from './routes/investor.ts';
 
 export const API_PREFIX = '/api/m/v1';
 /** Sent by the app with every call ("<app version> <ios|android>"), so the server can tell an app too old to work. */
@@ -34,6 +40,8 @@ export const FIELD_ACTIONS = ['acknowledge', 'start', 'save_report', 'complete_h
 export const LEAD_ACTIONS = ['lead_claim', 'lead_unclaim', 'lead_contact', 'lead_outcome', 'lead_handled', 'lead_next', 'lead_phone_ask'] as const;
 export const OFFER_READS = ['offer_form', 'offer_preview', 'find_customers'] as const;
 export const OFFER_ACTIONS = ['offer_create', 'offer_revise'] as const;
+/** REQ-842: which website action a portal button runs: opsAct, adminAct, adminSaveRow, adminPreview, opsRead, or a named one. */
+export const PORTAL_KINDS = ['ops', 'admin', 'save', 'preview', 'opsread', 'fn'] as const;
 
 /** What a passkey prompt answers (WebAuthn's JSON form, as the phone's own passkey sheet returns it). */
 const passkeyCreated = obj({ id: b64u('the passkey', 1400), response: obj({ clientDataJSON: b64u('the passkey'), attestationObject: b64u('the passkey', 20000) }) });
@@ -59,6 +67,8 @@ import { BOOK_ROUTES, type BookResponses } from './routes-book.ts';
 import { RENTER_ROUTES, type RenterResponses } from './routes-renter.ts';
 import { ACCOUNT_ROUTES, type AccountResponses } from './routes-account.ts';
 import { AUTH_ROUTES, type AuthResponses } from './routes-auth.ts';
+// REQ-844 slice 3: portal pages drawn from their own tree (routes-screen.ts)
+import { SCREEN_ROUTES, type ScreenResponses } from './routes-screen.ts';
 
 export const ROUTES = {
   // ---- anyone
@@ -165,6 +175,11 @@ export const ROUTES = {
     booking_number: opt(str({ max: 20 })), name: opt(str({ max: 120 })), key: opt(str({ max: 64 })) })),
   'sales.offerRead': send('POST', '/sales/offers/read', obj({ what: oneOf(...OFFER_READS), p: bag({ maxBytes: 20_000 }) })),
   'sales.offer': send('POST', '/sales/offers', obj({ action: oneOf(...OFFER_ACTIONS), p: bag({ maxBytes: 60_000 }) })),
+  // ---- portal pages (REQ-842): a button of a portal page runs the website's own action (the page itself: the screen route)
+  'portal.act': send('POST', '/portal/act', obj({ kind: oneOf(...PORTAL_KINDS), action: str({ re: /^[a-z_][a-zA-Z0-9_.]{1,60}$/, what: 'the step' }), p: opt(bag({ maxBytes: 1_400_000 })),
+    key: opt(str({ max: 200 })), extra: opt(bag({ maxBytes: 4000 })) })),
+  // REQ-844: a portal button that sends a file (a form: action, p as JSON, the files; src/server/mobile/portal/upload.ts)
+  'portal.upload': photo('/portal/upload'),
   // ---- owner
   'owner.home': get('/owner'),
   'owner.bookings': get('/owner/bookings'),
@@ -173,7 +188,14 @@ export const ROUTES = {
   ...BOOK_ROUTES,
   ...RENTER_ROUTES,
   ...ACCOUNT_ROUTES,
-  ...AUTH_ROUTES
+  ...AUTH_ROUTES,
+  ...SCREEN_ROUTES,
+  // ---- slice 4 (REQ-844): each area keeps its routes in routes/<area>.ts
+  ...OWNER_CARS,
+  ...OWNER_MONEY,
+  ...OWNER_DOCS,
+  ...OWNER_ACCOUNT,
+  ...INVESTOR
 } as const satisfies Record<string, RouteDef<never> | RouteDef<unknown>>;
 
 export type RouteId = keyof typeof ROUTES;
@@ -232,8 +254,13 @@ export interface AppConfig {
   passkeys: { rp_id: string }; push: boolean; wallet: boolean; turnstile: 'cloudflare' | 'fake' | 'off';
   /** The oldest app build that still works with this server; an older app shows "Update the app". */
   min_app_version: string;
+  /** REQ-845: the car that drives in on pull to refresh: a real car's side cutout (the site's drive-off art), null when none is made yet */
+  mover?: { url: string; width: number; height: number; facing: 'left' | 'right' } | null;
   rules: { min_age: number; max_days: number; notice_minutes: number; licence_classes: string[] };
   airports: Array<{ code: string; name: string }>;
+  /** REQ-844: live updates of portal pages through the website's Realtime socket (both values are public, as in every
+   *  browser). null: the app reads changes every 2 seconds instead. */
+  realtime?: { url: string; key: string } | null;
 }
 export interface Photo { url: string; alt?: string | null; width?: number | null; height?: number | null }
 export interface CarCard {
@@ -347,7 +374,7 @@ export type PageBlock =
 export interface PageDoc { page: string; title: string; eyebrow?: string; h1: string; lead?: string; hero?: Photo | null; dark?: boolean; blocks: PageBlock[]; updated?: string | null }
 
 /** What each route answers with; a route not listed answers with whatever its server action returns. */
-export interface Responses extends PagesResponses, BookResponses, RenterResponses, AccountResponses, AuthResponses {
+export interface Responses extends PagesResponses, BookResponses, RenterResponses, AccountResponses, AuthResponses, ScreenResponses {
   config: AppConfig; cars: Fleet; 'cars.available': Available[]; car: CarPage; content: PageDoc; 'content.deal': PageDoc; 'contact.send': { leadId: string };
   'auth.signIn': MobileSession; 'auth.refresh': MobileSession; 'auth.phoneStart': { phone: string; display: string }; 'auth.phoneVerify': MobileSession & { needs_name?: boolean };
   'auth.passkeyOptions': PasskeyOptions; 'auth.passkeyVerify': MobileSession; 'auth.twoStep': MobileSession;

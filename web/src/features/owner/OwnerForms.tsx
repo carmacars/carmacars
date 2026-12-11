@@ -7,6 +7,8 @@ import { useAct } from '@/features/portal/useAct';
 import { addOwnerPlate, bookOwnCar, giveExitNotice, requestBuyout, saveOwnerProfile, submitPayoutAccount, type OwnerProfileInput, type PayoutInput } from '@/server/actions/owner';
 import { TypedInput } from '@/components/DateInput';
 import { InfoTip } from '@/components/InfoTip';
+import { PAYOUT_FORM } from '@/features/app-words/owner-money';
+import { OWNER_PROFILE } from '@/features/app-words/owner-account';
 
 // Small owner forms: exit notice, payout details, contact details, booking my own car.
 function Input({ id, label, value, set, err, hint, info, ...props }: { id: string; label: string; value: string; set: (v: string) => void; err?: string; hint?: string; info?: string } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value'>) {
@@ -104,25 +106,25 @@ export function PayoutForm() {
   const [p, setP] = useState<PayoutInput>({ method: 'bank_transfer', account_holder: '', institution_no: '', transit_no: '', account_no: '', e_transfer_email: '' });
   const set = (k: keyof PayoutInput) => (v: string) => setP({ ...p, [k]: v });
   return (
-    <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => submitPayoutAccount(p), (r) => { if (r.ok) { setP({ ...p, account_no: '' }); router.refresh(); } }); }} aria-label="Payout details">
-      <div className="seg" role="radiogroup" aria-label="How we pay you">
-        <label><input type="radio" name="pm" checked={p.method === 'bank_transfer'} onChange={() => setP({ ...p, method: 'bank_transfer' })} />Bank transfer</label>
-        <label><input type="radio" name="pm" checked={p.method === 'e_transfer'} onChange={() => setP({ ...p, method: 'e_transfer' })} />e-Transfer</label>
+    <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => submitPayoutAccount(p), (r) => { if (r.ok) { setP({ ...p, account_no: '' }); router.refresh(); } }); }} aria-label={PAYOUT_FORM.label}>
+      <div className="seg" role="radiogroup" aria-label={PAYOUT_FORM.how}>
+        <label><input type="radio" name="pm" checked={p.method === 'bank_transfer'} onChange={() => setP({ ...p, method: 'bank_transfer' })} />{PAYOUT_FORM.bank}</label>
+        <label><input type="radio" name="pm" checked={p.method === 'e_transfer'} onChange={() => setP({ ...p, method: 'e_transfer' })} />{PAYOUT_FORM.etransfer}</label>
       </div>
       {p.method === 'bank_transfer' ? (
         <>
-          <Input id="ow-po-holder" label="Account holder" value={p.account_holder ?? ''} set={set('account_holder')} autoComplete="name" />
+          <Input id="ow-po-holder" label={PAYOUT_FORM.holder} value={p.account_holder ?? ''} set={set('account_holder')} autoComplete="name" />
           <div className="field-row">
-            <Input id="ow-po-inst" label="Institution number" value={p.institution_no ?? ''} set={set('institution_no')} err={a.err('institution_no')} inputMode="numeric" maxLength={3} />
-            <Input id="ow-po-transit" label="Transit number" value={p.transit_no ?? ''} set={set('transit_no')} err={a.err('transit_no')} inputMode="numeric" maxLength={5} />
+            <Input id="ow-po-inst" label={PAYOUT_FORM.institution} value={p.institution_no ?? ''} set={set('institution_no')} err={a.err('institution_no')} inputMode="numeric" maxLength={3} />
+            <Input id="ow-po-transit" label={PAYOUT_FORM.transit} value={p.transit_no ?? ''} set={set('transit_no')} err={a.err('transit_no')} inputMode="numeric" maxLength={5} />
           </div>
-          <Input id="ow-po-acct" label="Account number" value={p.account_no ?? ''} set={set('account_no')} err={a.err('account_no')} inputMode="numeric" autoComplete="off" hint="On a void cheque or in your bank app. Encrypted before it is stored." />
+          <Input id="ow-po-acct" label={PAYOUT_FORM.account} value={p.account_no ?? ''} set={set('account_no')} err={a.err('account_no')} inputMode="numeric" autoComplete="off" hint={PAYOUT_FORM.accountHint} />
         </>
-      ) : <Input id="ow-po-email" label="e-Transfer email" value={p.e_transfer_email ?? ''} set={set('e_transfer_email')} err={a.err('e_transfer_email')} type="email" autoComplete="email" />}
-      <p className="small muted">For your security we confirm new payout details by phone before we use them, and we email you that they changed.</p>
+      ) : <Input id="ow-po-email" label={PAYOUT_FORM.email} value={p.e_transfer_email ?? ''} set={set('e_transfer_email')} err={a.err('e_transfer_email')} type="email" autoComplete="email" />}
+      <p className="small muted">{PAYOUT_FORM.security}</p>
       <Problem a={a} />
-      {a.res?.ok && <p className="alert alert--ok" role="status"><span className="alert__title">Received</span><span>Being verified. We call you on the number on file before the first payout to it.</span></p>}
-      <button className="btn btn--primary" type="submit" disabled={a.pending}>{a.pending ? 'Saving' : 'Submit payout details'}</button>
+      {a.res?.ok && <p className="alert alert--ok" role="status"><span className="alert__title">{PAYOUT_FORM.receivedTitle}</span><span>{PAYOUT_FORM.received}</span></p>}
+      <button className="btn btn--primary" type="submit" disabled={a.pending}>{a.pending ? PAYOUT_FORM.saving : PAYOUT_FORM.submit}</button>
     </form>
   );
 }
@@ -133,15 +135,15 @@ export function OwnerProfileForm({ initial }: { initial: OwnerProfileInput }) {
   const [v, setV] = useState<OwnerProfileInput>(initial);
   const f = (k: keyof OwnerProfileInput, label: string, props: Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value'> & { info?: string } = {}) => <Input id={`ow-pr-${k}`} label={label} value={v[k] ?? ''} set={(x) => setV({ ...v, [k]: x })} err={a.err(k)} {...props} />;
   return (
-    <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => saveOwnerProfile(v), (r) => { if (r.ok) router.refresh(); }); }} aria-label="Contact details">
-      {f('email', 'Email', { type: 'email', autoComplete: 'email' })}
-      {f('phone', 'Phone', { type: 'tel', autoComplete: 'tel' })}
+    <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => saveOwnerProfile(v), (r) => { if (r.ok) router.refresh(); }); }} aria-label={OWNER_PROFILE.contactTitle}>
+      {f('email', OWNER_PROFILE.email, { type: 'email', autoComplete: 'email' })}
+      {f('phone', OWNER_PROFILE.phone, { type: 'tel', autoComplete: 'tel' })}
       <AddressFields idp="ow-pr" value={v as unknown as Record<string, unknown>} onChange={(p) => setV((x) => ({ ...x, ...p }))} keys={{ street: 'address_line1', unit: 'address_line2', city: 'city', province: 'province', postal_code: 'postal_code' }}
         errors={{ address_line1: a.err('address_line1'), city: a.err('city'), province: a.err('province'), postal_code: a.err('postal_code') }} />
-      {f('hst_number', 'HST number (optional)', { placeholder: '123456789RT0001', info: 'hst_number' })}
+      {f('hst_number', OWNER_PROFILE.hst, { placeholder: OWNER_PROFILE.hstPlaceholder, info: 'hst_number' })}
       <Problem a={a} />
-      {a.res?.ok && <p className="alert alert--ok" role="status"><span>Saved.</span></p>}
-      <button className="btn btn--primary" type="submit" disabled={a.pending}>{a.pending ? 'Saving' : 'Save'}</button>
+      {a.res?.ok && <p className="alert alert--ok" role="status"><span>{OWNER_PROFILE.saved}</span></p>}
+      <button className="btn btn--primary" type="submit" disabled={a.pending}>{a.pending ? OWNER_PROFILE.saving : OWNER_PROFILE.save}</button>
     </form>
   );
 }

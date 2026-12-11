@@ -10,11 +10,12 @@ export interface ModelTerms { legal_name: string; min_cents: number; lockup_mont
 export interface InvestorModel { terms: ModelTerms; home: InvestorHome; rows: ReturnRow[]; mine: MineSummary;
   calc: { amount: number; start: string; rate: number; reinvest: boolean } }
 
-export async function loadInvestorModel(userId: string, reinvest?: boolean): Promise<InvestorModel> {
+/** `aal`: the sign-in level, when the caller has no session of its own (the app's five-minute download link). */
+export async function loadInvestorModel(userId: string, reinvest?: boolean, aal?: 'aal1' | 'aal2' | null): Promise<InvestorModel> {
   const [terms, home, rows] = await Promise.all([
-    door<ModelTerms>(userId, 'investor_read', 'model_terms'),
-    door<InvestorHome>(userId, 'investor_read', 'home'),
-    door<ReturnRow[]>(userId, 'investor_read', 'statements').catch(() => [] as ReturnRow[])
+    door<ModelTerms>(userId, 'investor_read', 'model_terms', {}, aal),
+    door<InvestorHome>(userId, 'investor_read', 'home', {}, aal),
+    door<ReturnRow[]>(userId, 'investor_read', 'statements', {}, aal).catch(() => [] as ReturnRow[])
   ]);
   const mine = myInvestment(home.investments, rows, terms.today, { reinvest, payDay: terms.payment_day });
   // the calculator starts from their own numbers: what they invested, when, at their rate (else the minimum, next month, the offer)

@@ -18,3 +18,4 @@ export const send = <B = undefined>(method: Exclude<Method, 'GET'>, path: string
 /** A write that takes no body. */
 export const bare = (method: Exclude<Method, 'GET'>, path: string, auth: RouteDef['auth'] = 'user'): RouteDef => ({ method, path, auth });
 export const photo = (path: string): RouteDef => ({ method: 'POST', path, auth: 'user', multipart: true });
+export type RouteTable = Record<string, RouteDef<never> | RouteDef<unknown>>;

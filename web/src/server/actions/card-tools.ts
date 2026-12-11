@@ -75,10 +75,13 @@ export async function linkCardPayment(p: { booking: string; id: string; as: 'ren
 }
 
 /** Record card payment (0201): { booking, covers, amount_cents, last4, brand, source, stripe_id, received_on, note, same_card } */
-export async function recordCardPayment(p: Record<string, unknown> & { booking: string; stripe_id?: string | null }): Promise<R<{ confirmed?: boolean; held?: boolean }>> {
+// The app sends the provider's payment id as payment_id (REQ-844, the app names no retired provider); the website sends stripe_id.
+export async function recordCardPayment(q: Record<string, unknown> & { booking: string; stripe_id?: string | null; payment_id?: string | null }): Promise<R<{ confirmed?: boolean; held?: boolean }>> {
+  const { payment_id, ...p } = q;
   try {
     const { user, aal, va } = await mayHandle(p.booking);
-    const sid = typeof p.stripe_id === 'string' && p.stripe_id.trim() ? p.stripe_id.trim() : null;
+    const raw = payment_id ?? p.stripe_id;
+    const sid = typeof raw === 'string' && raw.trim() ? raw.trim() : null;
     const v = sid ? verified(await lookupPayment(sid)) : null;
     const data = await door<{ confirmed?: boolean; held?: boolean }>(user.id, 'ops_do', 'record_card_payment', withFn({ ...p, stripe_id: sid, verified: v }, va), aal);
     refresh(p.booking);

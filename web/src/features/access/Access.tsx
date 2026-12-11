@@ -6,6 +6,7 @@ import { viewAs } from '@/server/view-as';
 import { PORTAL_HOME, portalsFor, type PortalKey } from '@/server/portals';
 import { rolesFor } from './roles';
 import { RoleSwitcher } from './RoleSwitcher';
+import { NOT_OWNER } from '@/features/app-words/owner-cars';
 
 // Shared pieces of every portal's frame and refusal page: who is signed in, the portals that account has, and
 // Sign out (or Exit, while an Admin views as someone).
@@ -34,7 +35,7 @@ const WHAT: Record<Exclude<PortalKey, 'account'>, { title: string; text: string 
   va: { title: 'This area is for CarmaCars staff', text: 'This account does not have a staff role. If you work with us, ask an Admin to add it.' },
   field: { title: 'This area is for CarmaCars staff doing field work', text: 'This account does not have field work. Ask an Admin if you think it should.' },
   investor: { title: 'No investments for this account', text: 'This area holds statements for existing investors, invited by CarmaCars.' },
-  owner: { title: 'No owner account here yet', text: 'This sign-in is not linked to a car owner. Apply to list your car, or sign in with the email you applied with.' }
+  owner: { title: NOT_OWNER.title, text: NOT_OWNER.text }
 };
 
 /** A refusal page that says plainly who is signed in, and offers their own portals and Sign out. */

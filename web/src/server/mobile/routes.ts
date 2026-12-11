@@ -4,7 +4,7 @@ import { env } from '@/lib/env';
 import { photoUrl } from '@/lib/photo';
 import { getClasses, getFacts, getFleet, getSettings } from '@/lib/site';
 import { torontoInstant } from '@/lib/dates';
-import type { ApiResult, BodyOf, Me, ResponseOf, Roles, RouteId } from '@/features/mobile-api/contract';
+import type { ApiResult, AppConfig, BodyOf, Me, ResponseOf, Roles, RouteId } from '@/features/mobile-api/contract';
 import { door, rolesOf } from '@/server/door';
 import { requestCountry, requestMeta } from '@/server/request';
 import { deviceLabel } from '@/features/push/topics';
@@ -19,6 +19,12 @@ import { BOOK_HANDLERS } from './handlers-book';
 import { RENTER_HANDLERS } from './handlers-renter';
 import { ACCOUNT_HANDLERS } from './handlers-account';
 import { AUTH_HANDLERS } from './handlers-auth';
+import { SCREEN_HANDLERS } from './handlers-screen';
+import { OWNER_CARS_H } from './areas/owner-cars';
+import { OWNER_MONEY_H } from './areas/owner-money';
+import { OWNER_DOCS_H } from './areas/owner-docs';
+import { OWNER_ACCOUNT_H } from './areas/owner-account';
+import { INVESTOR_H } from './areas/investor';
 import { passkeyAdd, passkeyList, passkeyOptions, passkeyRemove, passkeySignIn, relyingParty } from './passkeys';
 
 // The handlers of the mobile API (release 48; the table is src/features/mobile-api/contract.ts). Each one is a thin call
@@ -38,6 +44,8 @@ export interface Ctx<I extends RouteId> {
 type Out<I extends RouteId> = ApiResult<ResponseOf<I>> | Response | (ResponseOf<I> extends object | null ? ResponseOf<I> : never);
 export type Handler<I extends RouteId> = (c: Ctx<I>) => Promise<Out<I> | unknown>;
 type Handlers = { [I in RouteId]: Handler<I> };
+/** The handlers of one area's routes (areas/*.ts). */
+export type AreaHandlers<K extends RouteId> = { [I in K]: Handler<I> };
 
 import { asUser, fail, ok, SR } from './reply';
 const me = <I extends RouteId>(c: Ctx<I>) => c.user!;
@@ -83,6 +91,12 @@ async function formOf(req: Request, extra: Record<string, string>): Promise<Requ
   return new Request(req.url, { method: 'POST', body: form, headers });
 }
 
+/** REQ-845: one real car's side cutout for the app's pull to refresh (the same art as the car cards' drive-off). */
+async function moverOf(): Promise<AppConfig['mover']> {
+  const c = (await (await import('@/lib/site')).getCutouts().catch(() => [])).find((x) => !x.shot || x.shot === 'left');
+  return c ? { url: photoUrl(c.path), width: c.width, height: c.height, facing: c.facing } : null;
+}
+
 export const HANDLERS: Handlers = {
   // ---------------------------------------------------------------- anyone
   config: async () => {
@@ -98,8 +112,11 @@ export const HANDLERS: Handlers = {
       passkeys: { rp_id: relyingParty().id }, push: nativePushConfig() !== null, wallet: (await import('@/server/wallet')).walletReady(),
       turnstile: e.TURNSTILE_PROVIDER === 'off' ? 'off' as const : e.TURNSTILE_PROVIDER === 'fake' ? 'fake' as const : 'cloudflare' as const,
       min_app_version: '1.0.0',
+      mover: await moverOf(),
       rules: { min_age: f.min_renter_age, max_days: f.max_rental_days, notice_minutes: f.booking_min_notice_minutes, licence_classes: [...f.accepted_licence_classes].sort() },
-      airports: f.airports.map((a) => ({ code: a.code, name: a.name }))
+      airports: f.airports.map((a) => ({ code: a.code, name: a.name })),
+      realtime: await (async () => { const { publicEnv } = await import('@/lib/public-env');
+        return publicEnv.dataBackend === 'supabase' && publicEnv.supabaseUrl && publicEnv.supabaseAnonKey ? { url: publicEnv.supabaseUrl, key: publicEnv.supabaseAnonKey } : null; })()
     });
   },
   site: async () => ok(await (await import('./site')).siteShell()),
@@ -271,6 +288,9 @@ export const HANDLERS: Handlers = {
     if (!roles.va && !roles.field && !roles.admin) throw new DbError('Only staff may open the inbox.', '42501');
     return ok(await rpc('server_inbox', { p_user: u.id }, SR));
   },
+  // REQ-842: a portal page's button (src/server/mobile/portal)
+  'portal.act': async ({ body }) => (await import('./portal')).portalAct(body.kind, body.action, body.p ?? {}, body.key ?? null, body.extra),
+  'portal.upload': async ({ req }) => (await import('./portal/upload')).portalUpload(req),
   'staff.rewards': async (c) => ok(await door(me(c).id, 'ops_read', 'my_rewards', {}, me(c).aal)),
   'owner.rewards': async (c) => ok(await rpc('owner_portal_rewards' as never, { p_by: me(c).id } as never, SR)),
   notices: async (c) => ok((await rpc('my_notifications', { p_limit: 50, p_unread_only: false }, asUser(me(c).id))) ?? []),
@@ -469,5 +489,12 @@ export const HANDLERS: Handlers = {
   ...BOOK_HANDLERS,
   ...RENTER_HANDLERS,
   ...ACCOUNT_HANDLERS,
-  ...AUTH_HANDLERS
+  ...AUTH_HANDLERS,
+  ...SCREEN_HANDLERS,
+  // ---------------------------------------------------------------- slice 4 (REQ-844): one file per area in ./areas
+  ...OWNER_CARS_H,
+  ...OWNER_MONEY_H,
+  ...OWNER_DOCS_H,
+  ...OWNER_ACCOUNT_H,
+  ...INVESTOR_H
 };

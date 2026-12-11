@@ -7,7 +7,7 @@ import type { PrefChange, PrefState } from '@/shared';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Busy, Failed, Screen, Small } from '@/ui/kit';
 import { CopyButton, Say } from '@/ui/account/parts';
-import { NotifyPrefs } from '@/ui/account/notify-prefs';
+import { NotificationPrefs } from '@/ui/clients/settings/NotificationPrefs';
 import { NowBand, PartnerBankForm, RpChip, RpRow } from '@/ui/account/partner';
 
 // A referral partner's own page (web app/partners/portal/[id]/[key]/page.tsx, migration 0164): the link only they hold, no
@@ -15,7 +15,7 @@ import { NowBand, PartnerBankForm, RpChip, RpRow } from '@/ui/account/partner';
 // cards, where we pay them and what we send them. The server checks the id and key as the web page does.
 export default function PartnerPortal() {
   const { id, key } = useLocalSearchParams<{ id: string; key: string }>();
-  const { api } = useApp();
+  const { api, open } = useApp();
   const r = useLoad<AccPartner>(`link:partner:${id}`, () => api.call('link.partner', { params: { id, key } }));
   if (r.loading) return <Screen><Busy label="Opening your page" shape="cards" /></Screen>;
   if (!r.data) return <Screen><Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /></Screen>;
@@ -78,7 +78,7 @@ export default function PartnerPortal() {
         {d.notify ? (
           <Appear delay={150}><View style={{ gap: space.sm }} testID="portal-notifications">
             <Text accessibilityRole="header" style={type.h2}>{W.notifyTitle}</Text>
-            <NotifyPrefs idp="np-partner" initial={d.notify as PrefState} save={saveNotify} />
+            <NotificationPrefs p={{ idp: 'np-partner', initial: d.notify as PrefState, save: saveNotify as never }} ctx={{ open, reload: r.reload, path: `/partners/portal/${id}/${key}` }} />
           </View></Appear>) : null}
       </View>
     </Screen>

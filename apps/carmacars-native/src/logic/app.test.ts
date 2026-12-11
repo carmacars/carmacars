@@ -15,9 +15,10 @@ test('links: pages the app has open as screens', () => {
   assert.deepEqual(targetFor('/account/bookings/CC-1042/checkout'), screen('/trip/CC-1042/pay'));
   assert.deepEqual(targetFor('/account/bookings/CC-1042/verify'), screen('/trip/CC-1042/verify'));
   assert.deepEqual(targetFor('/account/bookings/CC-1042/pickup'), screen('/trip/CC-1042/checkin'));
-  assert.deepEqual(targetFor(`/staff/field/jobs/${J}`), screen(`/field/job/${J}`));
-  assert.deepEqual(targetFor(`https://carmacars.ca/staff/sales-leads/${J}?from=alert`), screen(`/sales/lead/${J}`));
-  assert.deepEqual(targetFor('/owner/statements/ST-1029'), screen('/owner/statement/ST-1029'));
+  // REQ-844: staff pages are the website's own pages drawn natively
+  assert.deepEqual(targetFor(`/staff/field/jobs/${J}`), screen(`/s?path=${encodeURIComponent(`/staff/field/jobs/${J}`)}`));
+  assert.deepEqual(targetFor(`https://carmacars.ca/staff/sales-leads/${J}?from=alert`), screen(`/s?path=${encodeURIComponent(`/staff/sales-leads/${J}?from=alert`)}`));
+  assert.deepEqual(targetFor('/owner/statements/ST-1029'), screen('/owner/statements/ST-1029'));
   assert.deepEqual(targetFor('carmacars://account'), screen('/trips'));
   assert.deepEqual(targetFor('https://carmacars.ca/'), screen('/'));
   // REQ-844: the public pages and deals open as native screens; /cars keeps valid dates only
@@ -27,9 +28,11 @@ test('links: pages the app has open as screens', () => {
   assert.deepEqual(targetFor('/cars?from=2026-12-20&to=2026-12-22'), screen('/cars?from=2026-12-20&to=2026-12-22'));
   assert.deepEqual(targetFor('/cars?from=x&to=y'), screen('/cars'));
 });
-test('links: every other page of the site opens in the in-app browser, with its query', () => {
-  assert.deepEqual(targetFor('https://carmacars.ca/admin/bookings?status=on_rent'), { kind: 'web', path: '/admin/bookings?status=on_rent' });
-  assert.deepEqual(targetFor('/account/bookings/CC-1042/wallet'), { kind: 'web', path: '/account/bookings/CC-1042/wallet' });
+test('links: every other portal page is the page itself as a native screen, with its query (REQ-844)', () => {
+  assert.deepEqual(targetFor('https://carmacars.ca/admin/bookings?status=on_rent'), { kind: 'screen', href: '/s?path=%2Fadmin%2Fbookings%3Fstatus%3Don_rent' });
+  assert.deepEqual(targetFor('/staff/tolls#x'), { kind: 'screen', href: '/s?path=%2Fstaff%2Ftolls' });
+  assert.deepEqual(targetFor('/staffing'), { kind: 'web', path: '/staffing' });
+  assert.deepEqual(targetFor('/pay/abc123'), { kind: 'web', path: '/pay/abc123' });
   // REQ-844 slice 1: the account pages and the link pages are native screens now (links-account.ts)
   assert.deepEqual(targetFor('/account/profile'), { kind: 'screen', href: '/account/profile' });
   assert.deepEqual(targetFor('/pay/abc12345'), { kind: 'screen', href: '/link/pay/abc12345' });
@@ -37,8 +40,8 @@ test('links: every other page of the site opens in the in-app browser, with its 
 test('links: the address the phone hands over when a link opens the app is read the same way', () => {
   // expo-router gives the whole link or only its path, depending on how the app was opened
   assert.deepEqual(targetFor('https://carmacars.ca/account/bookings/CC-1042/checkout#pay'), { kind: 'screen', href: '/trip/CC-1042/pay' });
-  assert.deepEqual(targetFor('/staff/field'), { kind: 'screen', href: '/field' });
-  assert.deepEqual(targetFor('carmacars://staff/sales-leads'), { kind: 'screen', href: '/leads' });
+  assert.deepEqual(targetFor('/staff/field'), { kind: 'screen', href: '/s?path=%2Fstaff%2Ffield' });
+  assert.deepEqual(targetFor('carmacars://staff/sales-leads'), { kind: 'screen', href: '/s?path=%2Fstaff%2Fsales-leads' });
   assert.deepEqual(targetFor('carmacars://'), { kind: 'screen', href: '/' });
 });
 test('links: another site, a look-alike host, plain http and script URLs go nowhere', () => {

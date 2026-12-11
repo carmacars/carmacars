@@ -119,6 +119,7 @@ export default function Cars() {
         <Text style={[type.lead, { color: color.quiet, marginBottom: space.md }]}>{W.bandLead}</Text>
         <Button label={W.askUs} variant="outline" style={{ backgroundColor: color.white, borderColor: color.white }} onPress={() => router.push('/info/contact' as never)} />
       </View>
+      <SiteFooter />
     </View>
   );
   return (
