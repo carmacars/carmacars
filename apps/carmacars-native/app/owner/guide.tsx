@@ -8,6 +8,7 @@ import { openSite } from '@/native';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Busy, Button, Card, Failed, Field, Notice, Small } from '@/ui/kit';
 import { GuideBlock, Rich } from '@/ui/owner-account';
+import { GuideTools } from '@/ui/clients/people/GuideClient';
 import { GUIDE as W } from '../../../../web/src/features/app-words/owner-account.ts';
 
 // The owner guide (web app/owner/guide/page.tsx, GuideView): the cover, Download PDF, search within the guide, the
@@ -20,7 +21,7 @@ interface Data { guide: Guide; contact: { site_url: string; email: string | null
 const day = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(iso));
 
 export default function OwnerGuide() {
-  const { api, config } = useApp();
+  const { api, config, open } = useApp();
   const { busy, error, act } = useAct();
   const g = useLoad<Data>('owner.guide', () => api.call('owner.guide') as Promise<{ ok: true; data: Data } | { ok: false; code: string; message: string }>);
   const [q, setQ] = useState('');
@@ -61,6 +62,8 @@ export default function OwnerGuide() {
           </Card>
         ) : (<>
           {guide.pdf ? <Button label={W.pdf} onPress={pdf} busy={busy === 'pdf'} testID="guide-pdf" /> : null}
+          {/* build once (REQ-791): the site's "Print or save as PDF", the shared guide tool (phone print sheet) */}
+          <GuideTools p={{ mode: 'print' }} ctx={{ open, reload: () => undefined, path: '/owner/guide' }} />
           {error ? <Notice tone="bad">{error}</Notice> : null}
           <View testID="guide-pdf-note" style={{ marginBottom: space.md }}><Small>
             {guide.pdf ? <>{W.pdfUpdated} <Text style={{ fontFamily: font.semi }}>{day(guide.pdf.generated_at)}</Text>{guide.pdf.stale ? W.pdfStale(day(guide.published_at!)) : '.'}</> : W.noPdf}

@@ -8,6 +8,7 @@ import { color, font, radius, space, type } from '@/theme';
 import { Button, Empty, Field, Notice, Screen, Small } from '@/ui/kit';
 import { guideSearch } from '@/logic/owner-account';
 import { GUIDE as GW } from '../../../../web/src/features/app-words/owner-account.ts';
+import { GuideTools } from '@/ui/clients/people/GuideClient';
 import { Gate, Panel, RowCards, useFile, useInvestor } from '@/ui/investor';
 
 // The investor guide (app/investor/guide/page.tsx, features/guides/GuideView.tsx): the published guide, each section
@@ -16,6 +17,7 @@ interface Guide { title: string; promise: string | null; signin_url: string; lan
   sections: Array<{ id: string; kind: 'start' | 'chapter' | 'reference'; title: string; blocks: GuideBlock[] }>; contact: { email: string | null; phone: string | null; tel: string | null } }
 
 export default function InvestorGuide() {
+  const { open } = useApp();
   const file = useFile();
   const l = useInvestor<Guide>('investor.guide', 'investor.guide');
   const [q, setQ] = useState('');
@@ -32,6 +34,7 @@ export default function InvestorGuide() {
       <Text accessibilityRole="header" style={[type.h1, { marginVertical: space.xs }]}>{g.title}</Text>
       {g.promise ? <Text style={type.lead}>{g.promise}</Text> : null}
       {g.version > 0 && g.pdf ? <Button label={GUIDE.pdf} onPress={() => void file.open(FILE_PATHS.guide)} busy={!!file.busy} testID="guide-pdf" style={{ marginTop: space.md }} /> : null}
+      {g.version > 0 ? <GuideTools p={{ mode: 'print' }} ctx={{ open, reload: () => undefined, path: '/investor/guide' }} /> : null}
       {file.error ? <Notice tone="bad">{file.error}</Notice> : null}
       {g.version > 0 ? <Small style={{ marginVertical: space.sm }}>{g.pdf ? '' : GW.noPdf}{g.published_at ? GW.webUpdated(day(g.published_at)) : null}</Small> : null}
       {g.version > 0 ? <>
