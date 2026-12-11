@@ -1,19 +1,19 @@
 #!/usr/bin/env node
 // REQ-675 rewrite loop. Finds sentences reused across 3+ write-ups (and texts that score 35+) in seo/batches/*.json, asks the
-// SERVER'S OWN model (Ollama, REQ-732: no paid AI, no Claude or Gemini key) to reword each one, checks the answer
-// (src/features/seo/ai-text.ts acceptRewrite), and writes seo/batches/<date>-ai-rewrite.json for the normal seo-import flow.
-//   LOCAL_LLM_URL=http://127.0.0.1:11434 node scripts/seo/ai-text-rewrite.mjs [--batches ../seo/batches] [--limit 200] [--tries 3] [--dry]
-// Slow is fine: one request at a time, 5 minute timeout each. Safe to re-run: reworded sentences are no longer reused.
+// site's paid AI API (REQ-836: Workers AI, AI_API_KEY with CLOUDFLARE_ACCOUNT_ID or AI_API_BASE) to reword each one, checks
+// the answer (src/features/seo/ai-text.ts acceptRewrite), and writes seo/batches/<date>-ai-rewrite.json for the seo-import flow.
+//   AI_API_KEY=... CLOUDFLARE_ACCOUNT_ID=... node scripts/seo/ai-text-rewrite.mjs [--batches ../seo/batches] [--limit 200] [--tries 3] [--dry]
+// One request at a time, about US$0.0003 each. Safe to re-run: reworded sentences are no longer reused.
 import fs from 'node:fs';
 import path from 'node:path';
-import { ollamaChat } from '../../src/integrations/ai/ollama.ts';
+import { apiChat, apiConfFrom } from '../../src/integrations/ai/api.ts';
 import { acceptRewrite, reusedSentences, rewritePrompt, scoreText, sentenceKey, splitSentences } from '../../src/features/seo/ai-text.ts';
 
 const arg = (k, d = null) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const dir = arg('--batches', path.join(import.meta.dirname, '../../../seo/batches'));
 const limit = Number(arg('--limit', 200)), tries = Number(arg('--tries', 3)), dry = process.argv.includes('--dry');
-const base = process.env.LOCAL_LLM_URL, model = process.env.LOCAL_LLM_MODEL || 'qwen2.5:3b';
-if (!base && !dry) { console.error('Set LOCAL_LLM_URL to the server model (Ollama). No other AI is used.'); process.exit(1); }
+const conf = apiConfFrom(process.env);
+if (!conf && !dry) { console.error('Set AI_API_KEY and CLOUDFLARE_ACCOUNT_ID (or AI_API_BASE): the site\'s AI API (REQ-836).'); process.exit(1); }
 
 const files = fs.readdirSync(dir).filter((x) => x.endsWith('.json')).sort();
 const items = files.flatMap((f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).items ?? []);
@@ -46,12 +46,8 @@ for (const it of live) {
       let got = null;
       for (let t = 0; t < tries && !got; t++) {
         const p = rewritePrompt(parts[i], h[k]);
-        let r = await ollamaChat(base, model, { ...p, format: 'json', maxTokens: 120, temperature: 0.8 + t * 0.1 }, 300_000);
-        // the site's own work shares the model: when its queue is full (503) wait and ask again, up to 40 minutes in a row
-        for (let w = 0; !r.ok && /answered 503/.test(r.message) && w < 40; w++) {
-          await new Promise((ok) => setTimeout(ok, 60_000));
-          r = await ollamaChat(base, model, { ...p, format: 'json', maxTokens: 120, temperature: 0.8 + t * 0.1 }, 300_000);
-        }
+        // apiChat waits through rate limits itself (background work: 3 tries)
+        const r = await apiChat(conf, conf.textModel, { ...p, format: 'json', maxTokens: 120, temperature: 0.8 + t * 0.1, priority: 'background' }, 120_000);
         if (!r.ok) { console.error(`stop: ${r.message}`); stopped = true; asked = limit; break; }
         let text = r.content; try { const j = JSON.parse(text); text = typeof j === 'string' ? j : Object.values(j)[0] ?? ''; } catch { /* plain text */ }
         got = acceptRewrite(parts[i], String(text), taken);

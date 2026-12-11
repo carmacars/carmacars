@@ -211,37 +211,31 @@ caddy_cert_sync() {
   say "Caddy now serves $api a certificate from: $(served "$api" -issuer | sed 's/.*O = //; s/,.*//')"
 }
 
-# r48 part AI: the server's own AI models (infra/vps/ai). Installed with each deploy and warmed up in the background (a
-# systemd unit at low priority: the downloads and the whisper build never hold the deploy). Never fails the deploy: until
-# the models are ready AI calls wait in the queue, and Settings > Usage says "warming up".
+# REQ-835: the server's OCR (infra/vps/ai). Installed with each deploy and started in the background at low priority; the
+# same warm-up removes the local models REQ-836 retired (Ollama, whisper). Never fails the deploy: until OCR is ready,
+# reads go to the AI API.
 ai_local() {
-  local A=/opt/carmacars/ai k v line=""
-  [ -s "$T/ai-compose.yml" ] || { say "AI models: not part of this deploy"; return 0; }
-  install -d -m 755 "$A" "$A/stt"
+  local A=/opt/carmacars/ai v
+  [ -s "$T/ai-compose.yml" ] || { say "OCR: not part of this deploy"; return 0; }
+  install -d -m 755 "$A"
   install -m 644 "$T/ai-compose.yml" "$A/docker-compose.yml"
   install -m 644 "$T/ai-models.env" "$A/models.env"
   install -m 755 "$T/ai-warm.sh" "$A/warm.sh"
-  install -m 644 "$T/ai-stt.Dockerfile" "$A/stt/Dockerfile"
-  install -m 755 "$T/ai-stt-entrypoint.sh" "$A/stt/entrypoint.sh"
-  # r50 hotfix2: the speech image comes built from the runner; the warm-up never builds on this server
-  if [ -s "$T/stt-image.tgz" ]; then gunzip -c "$T/stt-image.tgz" | docker load > /dev/null && say "AI models: the speech image loaded (built on the runner)"; fi
-  if [ -s "$T/ocr-image.tgz" ]; then gunzip -c "$T/ocr-image.tgz" | docker load > /dev/null && say "AI models: the OCR image loaded (built on the runner)"; fi
+  rm -rf "$A/stt"
+  if [ -s "$T/ocr-image.tgz" ]; then gunzip -c "$T/ocr-image.tgz" | docker load > /dev/null && say "OCR: the image loaded (built on the runner)"; fi
   # the OCR container is small: (re)started here even when a warm-up is running, so a new image always takes over
   if docker image inspect "carmacars-ocr:$(grep -m1 '^OCR_VERSION=' "$A/models.env" | cut -d= -f2)" > /dev/null 2>&1; then
-    docker compose --project-directory "$A" --env-file "$A/models.env" -f "$A/docker-compose.yml" up -d ocr > /dev/null 2>&1 || say "AI models: the OCR container did not start"
+    docker compose --project-directory "$A" --env-file "$A/models.env" -f "$A/docker-compose.yml" up -d ocr > /dev/null 2>&1 || say "OCR: the container did not start"
   fi
-  if systemctl is-active --quiet carmacars-ai-warm 2>/dev/null; then say "AI models: a warm-up is already running"
+  if systemctl is-active --quiet carmacars-ai-warm 2>/dev/null; then say "OCR: a warm-up is already running"
   elif command -v systemd-run > /dev/null 2>&1 && systemd-run --unit carmacars-ai-warm --collect --nice 19 -p IOSchedulingClass=idle bash "$A/warm.sh" > /dev/null 2>&1; then
-    say "AI models: warm-up started in the background (journalctl -u carmacars-ai-warm)"
+    say "OCR: warm-up started in the background (journalctl -u carmacars-ai-warm)"
   else
     setsid nohup nice -n 19 bash "$A/warm.sh" > "$A/warm.log" 2>&1 < /dev/null &
-    say "AI models: warm-up started in the background ($A/warm.log)"
+    say "OCR: warm-up started in the background ($A/warm.log)"
   fi
-  for k in text vision speech; do
-    v=$(grep -s "^$k=" "$A/state" | tail -1 | cut -d= -f2-)
-    line="$line $k: ${v:-warming up};"
-  done
-  say "AI models:${line% ;}"
+  v=$(grep -s "^ocr=" "$A/state" | tail -1 | cut -d= -f2-)
+  say "OCR: ${v:-starting}"
 }
 
 # r50 (5010): the media server for the calls in the site (infra/vps/livekit). Never fails the deploy: while it is down
@@ -333,7 +327,7 @@ case "${1:-}" in
     heal_agent_up
     tiles_up
     caddy_site
-    ai_local || say "AI models: the warm-up could not be started (AI calls wait until it is ready)"
+    ai_local || say "OCR: the warm-up could not be started (reads go to the AI API until it is ready)"
     livekit_up || say "media server: not started (the calls use the outside link meanwhile)"
     caddy_cert_sync
     # the last four images are kept (a rollback needs the one before)

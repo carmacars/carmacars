@@ -11,6 +11,7 @@
 // Pure DOM (no library), so a server page plays one with <Moment kind="..."/> and an action handler calls playMoment().
 // queue 241: receipt (a receipt prints out when the booking is confirmed), route (a route draws and the trip's stats count on
 // trip complete), vault (a vault dial turns and the door opens when the deposit is released).
+import { showPill } from '@/lib/pill';
 export type MomentKind = 'sent' | 'confirmed' | 'offer' | 'signed' | 'review' | 'tier' | 'receipt' | 'route' | 'vault';
 /** How long each scene lasts, in ms (each move is 300 ms or less: the owner's design rules; the scene is held by this timer). playMoment adds .is-out 300 ms before the end and the CSS fades the scene. */
 export const MOMENT_MS: Record<MomentKind, number> = { sent: 800, confirmed: 1600, offer: 1300, signed: 1400, review: 1300, tier: 1600, receipt: 1300, route: 1300, vault: 1300 };
@@ -71,25 +72,8 @@ export function playMoment(kind: MomentKind): void {
   setTimeout(() => el.remove(), MOMENT_MS[kind] + 100);
 }
 
-/** Staff and Admin: a new request came in. A toast with a pulsing dot, its words and a link; gone after a few seconds. */
+/** Staff and Admin: a new request came in. Shown in the notification pill (lib/pill.ts) with a link; gone after a few seconds. */
 export function pulseToast(title: string, href: string | null): void {
   if (typeof document === 'undefined' || !title) return;
-  let box = document.querySelector<HTMLDivElement>('.mo-toasts');
-  if (!box) {
-    box = document.createElement('div');
-    box.className = 'mo-toasts';
-    box.setAttribute('aria-live', 'polite');
-    document.body.appendChild(box);
-  }
-  const t = document.createElement(href ? 'a' : 'div');
-  t.className = 'mo-toast';
-  if (href) (t as HTMLAnchorElement).href = href;
-  const dot = document.createElement('span');
-  dot.className = 'mo-toast__dot';
-  dot.setAttribute('aria-hidden', 'true');
-  const span = document.createElement('span');
-  span.textContent = title;
-  t.append(dot, span);
-  box.appendChild(t);
-  setTimeout(() => { t.classList.add('is-out'); setTimeout(() => t.remove(), 250); }, 6000);
+  showPill({ message: title, tone: 'info', href, ms: 6000 });
 }

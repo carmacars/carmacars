@@ -274,7 +274,6 @@
 .portal-error { padding: var(--s-6) var(--s-5); max-width: 44rem; }
 .portal-error .d1 { font-size: var(--fs-d2); }
 .portal-error .lead { font-size: var(--fs-body); }
-.ad-toasts { bottom: calc(var(--s-5) + env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 640px) { .ready-next { padding-bottom: calc(var(--s-2) + env(safe-area-inset-bottom, 0px)); } }
 
 /* ---------------------------------------------------------------- r50 hotfix 2: the stepped tracker (Milestones), the pickup
@@ -344,7 +343,6 @@ button.ms__label:focus-visible { outline: 2px solid var(--red-600); outline-offs
 .rg__won .small { margin: 0; color: rgb(255 255 255 / 0.8); }
 /* ---------------------------------------------------------------- polish pass (REQ-589, 235) */
 /* layers: the sticky bars and floating things use the scale in tokens.css */
-.ad-toasts > *, .toast { box-shadow: var(--shadow-3); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   a.pt-card, a.hub-card, a.pu-tile { transition-property: translate, border-color, box-shadow; }
   a.pt-card:hover, a.hub-card:hover, a.pu-tile:hover { box-shadow: var(--shadow-2); }
