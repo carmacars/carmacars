@@ -5823,72 +5823,72 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Each idea is listed with a decision.
 
 ### REQ-600 Mahad edit 1: View PDF shows the latest invoice
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5560_req600_insurer_rental_edits.sql section 4 (app.pdf_facts prints the unsent next version for the invoice's own key); Live check after deploy: View PDF after an edit.
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql
 - Asked: Dec 2 (owner approved Dec 4)
 - Owner: "View PDF shows the current amounts"
 - Rule: View PDF, download and email always use the latest invoice version.
 - Done when: Edit an invoice amount, View PDF shows the new total.
 
 ### REQ-601 Mahad edit 2: past return date does not close a rental
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: 5560 section 2 (a past return keeps the rental in progress; added_mode in_progress).
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql
 - Asked: Dec 2 (owner approved Dec 4)
 - Owner: "A past return date no longer closes the rental"
 - Rule: Insurance rental status never depends on the return date; closed only by hand.
 - Done when: A rental with a past return date stays open.
 
 ### REQ-602 Mahad edit 3: allow a past return date
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: 5560 section 2 and app.insurer_rental_extend (the return may already have passed).
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql
 - Asked: Dec 2 (owner approved Dec 4)
 - Owner: "Allow a return date in the past"
 - Rule: Remove the future-date rule on insurance rentals; return stays after start.
 - Done when: A past return date saves.
 
 ### REQ-603 Mahad edit 4: type any car by hand
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: 5560 (plate optional for a typed car); web/src/features/insurance/NewInsuranceRental.tsx ('Not in the fleet (type it)'), native twin apps/carmacars-native/src/ui/clients/claims/NewInsuranceRental.tsx.
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql
 - Asked: Dec 2 (owner approved Dec 4)
 - Owner: "Type any car, with year and daily rate by hand"
 - Rule: Manual car entry on insurance rentals, flowing to the rental, invoice and agreement.
 - Done when: A rental for a car not in Admin works.
 
 ### REQ-604 Mahad edit 5: enter a daily rate or a total
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/insurance/NewInsuranceRental.tsx:53 and web/src/features/insurers/InsurerClaimEdit.tsx:40 (rate fills total, total fills rate; the typed one is stored, total_cents in 5560).
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql
 - Asked: Dec 2 (owner approved Dec 4)
 - Owner: "Enter a daily rate, not only a total"
 - Rule: Either figure fills the other; the typed one is stored.
 - Done when: Typing either shows the other.
 
 ### REQ-605 Mahad edit 6: insurer claim status
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: 5560 section 1 and 3 (one status with date and note, list and rental); extended by REQ-857 (6350): Call back needed, Email sent, Still negotiating with insurer, Cheque mailed, Paid.
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql
 - Asked: Dec 2 (owner approved Dec 4)
 - Owner: "Email sent, payment issued, or still negotiating"
 - Rule: A status with date and note on each insurance rental, shown in the list. Single or multiple statuses: confirm.
 - Done when: Set and see the status in the list.
 
 ### REQ-606 Mahad edit 7: manual override of agreement details and a Blind Spot version
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: 5561 (typed boxes keep the original and an edit log, every drawn box typeable), web/src/features/blindspot/box-positions.ts, layout.ts; Blind Spot version never names CarmaCars.
+- Test: supabase/tests/99_req606_695_overrides_undo_writeoff.sql; web/src/features/blindspot/boxes.test.ts
 - Asked: Dec 2 (owner approved Dec 4)
 - Owner: "Manual override of customer and car details, plus a Blind Spot version"
 - Rule: Override fields on the agreement, a Blind Spot version for the insurer, never naming CarmaCars, original values kept with an edit log, wording changes to the lawyer.
 - Done when: Override, generate and download the Blind Spot version.
 
 ### REQ-607 Mahad edit 8 (owner correction): renters can sign with no email or phone
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: 5560 section 5 (no email or phone on any rental not paid by link or card), web/src/features/supply/renter-contact.ts, native twin; signing stays the full e-signature flow.
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql; web/src/features/supply/renter-contact.test.ts
 - Asked: Dec 4 09:28
 - Owner: "U can sign an agreement without an email or phone number"
 - Rule: A renter can sign with no email and no phone, still through the full e-signature flow with IP and audit trail. Never mark signed without it.
@@ -5896,18 +5896,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A renter signs in person with no email or phone and the audit trail exists.
 
 ### REQ-608 Mahad edit 9: agreement and invoice download together
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/app/files/insurer-pack/[booking]/route.ts (the Blind Spot agreement then the latest invoice, one PDF); button 'Agreement and invoice (one PDF)' on web/src/features/insurance/InsuranceRental.tsx.
+- Test: supabase/tests/99_req606_695_overrides_undo_writeoff.sql
 - Asked: Dec 2 (owner approved Dec 4)
 - Owner: "Download the rental agreement together with the insurer invoice"
 - Rule: One button gives the agreement then the latest invoice as one PDF; separate files also kept.
 - Done when: One click downloads both.
 
 ### REQ-609 Mahad edit 10: every fee on the Money tab and on the agreement
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/booking-page/BookingPage.tsx:531 (fees on the Money tab), web/src/features/documents/invoice-blocks.ts (typed fee lines on the invoice and the agreement).
+- Test: web/src/features/documents/invoice-blocks.test.ts; supabase/tests/99_r50h2_winter_tire.sql
 - Asked: Dec 2 (owner approved Dec 4)
 - Owner: "Enter every fee by hand; agreement and insurer invoice match"
 - Rule: Hand-entered fee lines show on the agreement and the insurer invoice to the cent.
@@ -5915,18 +5915,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Add winter tires; agreement and invoice show the same total.
 
 ### REQ-610 Mahad edit 11: simpler staff navigation and add staff by hand
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/admin/AccountTools.tsx:106 and native twin (staff agreement filled from the profile; add staff by hand under Invite); REQ-708.
+- Test: GAP
 - Asked: Dec 2 (owner approved Dec 4)
 - Owner: "Make the staff portal easier to navigate, and add staff by hand"
 - Rule: Fewer clicks, merge pages first; a form to add staff with all staff agreement details; no real staff data in the public repo.
 - Done when: Add a staff member by form and their agreement is filled.
 
 ### REQ-611 Mahad edit 12: Staff roles filters and WhatsApp tag reminder
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/staff/team-filter.ts (current staff and live approvals by default, previous hires and verify accounts on request, search on both sections), used by web/src/app/admin/settings/[section]/page.tsx:581.
+- Test: web/src/features/staff/team-filter.test.ts
 - Asked: Dec 2 (owner approved Dec 4)
 - Owner: "Staff roles page: filters and WhatsApp tag reminders"
 - Rule: Filters on both sections; inactive, previous hires and verify accounts hidden by default; reminder for a missing WhatsApp tag.
@@ -7665,3 +7665,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "The instant booking option should be available to anybody that completes a full profile, not just people that have that rewards tier, but people that complete a full profile, including uploading their ID, and it gets verified, should, get the rewards tier given to them, which gives them the instant booking"
 - Rule: a renter with legal name, date of birth, home address, mobile, email and a verified licence/ID (and not blocked) is Rewards Gold at once, whatever their points; the tier-up email and in-app notice say why. If the ID stops being verified the tier returns to the points tier. An Admin's take-away, a block, a damage or claim or money owing still stop Instant Book. Renters already complete were moved to Gold silently (no email).
 - Done when: verifying an ID on a complete profile makes the renter Gold with one email and notice, the Rewards page and the Admin renter page say so, Book instantly is open to them on the car page, and an incomplete profile sees the "Get Gold" prompt. Open: the native app has no Rewards or profile screen yet (REQ-842 slices); add the same prompt there when those screens land.
+
+### REQ-857 Mahad edit 13: notes, call back and cheque tracking on each insurance replacement
+- Status: done
+- Proof: supabase/migrations/6350_req857_insurer_notes_cheque.sql (insurer_rental_notes; one status list; cheque mailed and arrived dates; arrival records the cheque as a payment on the sent invoice through app.insurer_money; list filter and Call back needed count), web/src/features/insurance/InsuranceRental.tsx (Notes and Cheque cards, status list), InsuranceList.tsx (Call back needed tile), model.ts, the connector tool insurer_rental_update (web/src/features/api-access/tools.ts), guides admin/insurance-replacements-rates-and-billing and va/finance. Both web and the native app draw these screens through the same components. Judgement calls: Cheque mailed replaces Payment issued (existing rows converted); one status per rental, as Mahad's comment on edit 6 asks; the cheque arrival needs Finance or an Admin because it records money in; Paid never closes the rental (REQ-601).
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql
+- Asked: Dec 2 (Mahad's list, owner approved Dec 11)
+- Owner: "Each insurance replacement in the insurance portal needs a section where I can leave notes, say what is going on, and track whether the cheque has been mailed and whether it has arrived." (Mahad Hussain, Dec 2; Abbas Dec 11: "implement the stuff in Mahad's artifact")
+- Rule: A notes section on each rental (date and author, newest first). One status list: Call back needed, Email sent, Still negotiating with insurer, Cheque mailed, Paid. A cheque section: mark mailed with the date; when it arrives mark paid with the arrival date and the invoice shows paid. Marking paid does not close the rental.
+- Done when: A note is added, a rental is set to Call back needed, its cheque is marked mailed with a date and later paid with the arrival date, and the rentals list shows the current status.

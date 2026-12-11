@@ -7239,145 +7239,145 @@
     "id": "REQ-600",
     "title": "Mahad edit 1: View PDF shows the latest invoice",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 2 (owner approved Dec 4)",
     "owner_quote": "\"View PDF shows the current amounts\"",
     "rule": "View PDF, download and email always use the latest invoice version.",
     "done_when": "Edit an invoice amount, View PDF shows the new total.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "supabase/migrations/5560_req600_insurer_rental_edits.sql section 4 (app.pdf_facts prints the unsent next version for the invoice's own key); Live check after deploy: View PDF after an edit.",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
   },
   {
     "id": "REQ-601",
     "title": "Mahad edit 2: past return date does not close a rental",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 2 (owner approved Dec 4)",
     "owner_quote": "\"A past return date no longer closes the rental\"",
     "rule": "Insurance rental status never depends on the return date; closed only by hand.",
     "done_when": "A rental with a past return date stays open.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "5560 section 2 (a past return keeps the rental in progress; added_mode in_progress).",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
   },
   {
     "id": "REQ-602",
     "title": "Mahad edit 3: allow a past return date",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 2 (owner approved Dec 4)",
     "owner_quote": "\"Allow a return date in the past\"",
     "rule": "Remove the future-date rule on insurance rentals; return stays after start.",
     "done_when": "A past return date saves.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "5560 section 2 and app.insurer_rental_extend (the return may already have passed).",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
   },
   {
     "id": "REQ-603",
     "title": "Mahad edit 4: type any car by hand",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 2 (owner approved Dec 4)",
     "owner_quote": "\"Type any car, with year and daily rate by hand\"",
     "rule": "Manual car entry on insurance rentals, flowing to the rental, invoice and agreement.",
     "done_when": "A rental for a car not in Admin works.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "5560 (plate optional for a typed car); web/src/features/insurance/NewInsuranceRental.tsx ('Not in the fleet (type it)'), native twin apps/carmacars-native/src/ui/clients/claims/NewInsuranceRental.tsx.",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
   },
   {
     "id": "REQ-604",
     "title": "Mahad edit 5: enter a daily rate or a total",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 2 (owner approved Dec 4)",
     "owner_quote": "\"Enter a daily rate, not only a total\"",
     "rule": "Either figure fills the other; the typed one is stored.",
     "done_when": "Typing either shows the other.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "web/src/features/insurance/NewInsuranceRental.tsx:53 and web/src/features/insurers/InsurerClaimEdit.tsx:40 (rate fills total, total fills rate; the typed one is stored, total_cents in 5560).",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
   },
   {
     "id": "REQ-605",
     "title": "Mahad edit 6: insurer claim status",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 2 (owner approved Dec 4)",
     "owner_quote": "\"Email sent, payment issued, or still negotiating\"",
     "rule": "A status with date and note on each insurance rental, shown in the list. Single or multiple statuses: confirm.",
     "done_when": "Set and see the status in the list.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "5560 section 1 and 3 (one status with date and note, list and rental); extended by REQ-857 (6350): Call back needed, Email sent, Still negotiating with insurer, Cheque mailed, Paid.",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
   },
   {
     "id": "REQ-606",
     "title": "Mahad edit 7: manual override of agreement details and a Blind Spot version",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 2 (owner approved Dec 4)",
     "owner_quote": "\"Manual override of customer and car details, plus a Blind Spot version\"",
     "rule": "Override fields on the agreement, a Blind Spot version for the insurer, never naming CarmaCars, original values kept with an edit log, wording changes to the lawyer.",
     "done_when": "Override, generate and download the Blind Spot version.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "5561 (typed boxes keep the original and an edit log, every drawn box typeable), web/src/features/blindspot/box-positions.ts, layout.ts; Blind Spot version never names CarmaCars.",
+    "test": "supabase/tests/99_req606_695_overrides_undo_writeoff.sql; web/src/features/blindspot/boxes.test.ts"
   },
   {
     "id": "REQ-607",
     "title": "Mahad edit 8 (owner correction): renters can sign with no email or phone",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 4 09:28",
     "owner_quote": "\"U can sign an agreement without an email or phone number\"",
     "rule": "A renter can sign with no email and no phone, still through the full e-signature flow with IP and audit trail. Never mark signed without it.",
     "done_when": "A renter signs in person with no email or phone and the audit trail exists.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "5560 section 5 (no email or phone on any rental not paid by link or card), web/src/features/supply/renter-contact.ts, native twin; signing stays the full e-signature flow.",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql; web/src/features/supply/renter-contact.test.ts"
   },
   {
     "id": "REQ-608",
     "title": "Mahad edit 9: agreement and invoice download together",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 2 (owner approved Dec 4)",
     "owner_quote": "\"Download the rental agreement together with the insurer invoice\"",
     "rule": "One button gives the agreement then the latest invoice as one PDF; separate files also kept.",
     "done_when": "One click downloads both.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "web/src/app/files/insurer-pack/[booking]/route.ts (the Blind Spot agreement then the latest invoice, one PDF); button 'Agreement and invoice (one PDF)' on web/src/features/insurance/InsuranceRental.tsx.",
+    "test": "supabase/tests/99_req606_695_overrides_undo_writeoff.sql"
   },
   {
     "id": "REQ-609",
     "title": "Mahad edit 10: every fee on the Money tab and on the agreement",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 2 (owner approved Dec 4)",
     "owner_quote": "\"Enter every fee by hand; agreement and insurer invoice match\"",
     "rule": "Hand-entered fee lines show on the agreement and the insurer invoice to the cent.",
     "done_when": "Add winter tires; agreement and invoice show the same total.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "web/src/features/booking-page/BookingPage.tsx:531 (fees on the Money tab), web/src/features/documents/invoice-blocks.ts (typed fee lines on the invoice and the agreement).",
+    "test": "web/src/features/documents/invoice-blocks.test.ts; supabase/tests/99_r50h2_winter_tire.sql"
   },
   {
     "id": "REQ-610",
     "title": "Mahad edit 11: simpler staff navigation and add staff by hand",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 2 (owner approved Dec 4)",
     "owner_quote": "\"Make the staff portal easier to navigate, and add staff by hand\"",
     "rule": "Fewer clicks, merge pages first; a form to add staff with all staff agreement details; no real staff data in the public repo.",
     "done_when": "Add a staff member by form and their agreement is filled.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "web/src/features/admin/AccountTools.tsx:106 and native twin (staff agreement filled from the profile; add staff by hand under Invite); REQ-708.",
+    "test": "GAP"
   },
   {
     "id": "REQ-611",
     "title": "Mahad edit 12: Staff roles filters and WhatsApp tag reminder",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 2 (owner approved Dec 4)",
     "owner_quote": "\"Staff roles page: filters and WhatsApp tag reminders\"",
     "rule": "Filters on both sections; inactive, previous hires and verify accounts hidden by default; reminder for a missing WhatsApp tag.",
     "done_when": "The first two sections show only current staff and live approvals.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "web/src/features/staff/team-filter.ts (current staff and live approvals by default, previous hires and verify accounts on request, search on both sections), used by web/src/app/admin/settings/[section]/page.tsx:581.",
+    "test": "web/src/features/staff/team-filter.test.ts"
   },
   {
     "id": "REQ-612",
@@ -9502,5 +9502,17 @@
     "done_when": "the reveal and the blur are live in the kit and the protection dialog; open: tips 8 to 10 if the owner sends them.",
     "proof": "web/src/portable/motion/feedback.css (mo-reveal, dialog backdrop blur), web/src/features/protection/ProtectionChange.tsx; change note docs/changes/2026-12-11-reel-ui-tips.md",
     "test": "none (layout and motion get no test: REQ-789; typecheck and design-rules lint pass)"
+  },
+  {
+    "id": "REQ-857",
+    "title": "Mahad edit 13: notes, call back and cheque tracking on each insurance replacement",
+    "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+    "status": "done",
+    "asked": "Dec 2 (Mahad's list, owner approved Dec 11)",
+    "owner_quote": "\"Each insurance replacement in the insurance portal needs a section where I can leave notes, say what is going on, and track whether the cheque has been mailed and whether it has arrived.\" (Mahad Hussain, Dec 2; Abbas Dec 11: \"implement the stuff in Mahad's artifact\")",
+    "rule": "A notes section on each rental (date and author, newest first). One status list: Call back needed, Email sent, Still negotiating with insurer, Cheque mailed, Paid. A cheque section: mark mailed with the date; when it arrives mark paid with the arrival date and the invoice shows paid. Marking paid does not close the rental.",
+    "done_when": "A note is added, a rental is set to Call back needed, its cheque is marked mailed with a date and later paid with the arrival date, and the rentals list shows the current status.",
+    "proof": "supabase/migrations/6350_req857_insurer_notes_cheque.sql (insurer_rental_notes; one status list; cheque mailed and arrived dates; arrival records the cheque as a payment on the sent invoice through app.insurer_money; list filter and Call back needed count), web/src/features/insurance/InsuranceRental.tsx (Notes and Cheque cards, status list), InsuranceList.tsx (Call back needed tile), model.ts, the connector tool insurer_rental_update (web/src/features/api-access/tools.ts), guides admin/insurance-replacements-rates-and-billing and va/finance. Both web and the native app draw these screens through the same components. Judgement calls: Cheque mailed replaces Payment issued (existing rows converted); one status per rental, as Mahad's comment on edit 6 asks; the cheque arrival needs Finance or an Admin because it records money in; Paid never closes the rental (REQ-601).",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
   }
 ]
