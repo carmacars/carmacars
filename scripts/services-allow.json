@@ -5,7 +5,6 @@
   "scripts/deploy/web-vps.sh"
  ],
  "stripe": [
-  "apps/carmacars-native/app/trip/[number]/pay.tsx",
   "emails/src/emails/admin_card_payments_paused.mjs",
   "emails/src/emails/owner_debit_setup_needed.mjs",
   "emails/src/emails/staff_bank_line_unmatched.mjs",
