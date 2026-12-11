@@ -3687,12 +3687,12 @@
     "id": "REQ-310",
     "title": "Shareholder agreement is thorough, signable in Admin and listed there",
     "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Nov 24 to 25 (chat turns 6030, 6226, 6229, 6231)",
     "owner_quote": "\"Did u finish the shareholder agreement shit btw and is it available for us to sign on the admin portal\" / \"shareholder agreement for mahad and i hasnt been signed yet, u need to make it signable for us and make the entire agreement thorough (make sure he cant sell my cars and i cant sell his aka my amg gtc lol and the cars that are owned by the corp we must both agree to sell)\" / \"signable for us on the admin portal that is\" / \"dont forget to make sure the shareholder agreement is in the carmacars admin page and the tasks in there have been cleaned up, along with the alerts\"",
     "rule": "The full shareholder agreement is filled from the owner's answers (holding companies, date, investment, spending limits, notice addresses) and kept as a company document that only the two shareholders e-sign, in a private Admin page. It holds the personal-car clause (neither partner can sell the other's personal car) and the joint-sale clause (corporation cars sell only if both agree). Admin To do and alerts hold no stale items. State when recorded: draft only, 40 blanks, no signing page. REQ-092 holds only the money split; REQ-157 is partner rental agreements.",
     "done_when": "both Admins can sign it in Admin, the two clauses are in the text, and Admin To do and alerts show no stale items.",
-    "proof": "none yet",
+    "proof": "Uploaded Dec 6 to Admin > Company documents as a text to sign (document 1ceaf3ab, version 1, draft), with two named signers on the shared Admin login and co-signing by personal email (REQ-779, migrations 5710 and 5711). 117 blanks are for the signers to fill: Abbas the s1_ items, Mahad the s2_ items, and the first signer the shared items. Open: the two partners fill the blanks and sign.",
     "test": "GAP"
   },
   {
@@ -9152,8 +9152,8 @@
     "owner_quote": "approved the GTA event promos at 5% (REQ-669, Dec 5) and the 8 announced event dates (decision card Dec 6 04:58 UTC). The 2027 Honda Indy moved to Markham (Aug 13 to 15) and the page still named Exhibition Place.",
     "rule": "when an event moves, an Admin changes its venue and map point on Event pages; the public page and its promo follow.",
     "done_when": "Admin > Event pages > Edit saves a new venue, address and coordinates, and the Honda Indy page shows Markham.",
-    "proof": "web/src/features/events/EventsAdmin.tsx (Admin > Event pages > Edit has venue, venue address, latitude and longitude; app.seo_event_save already updates them, migration 2003)",
-    "test": "GAP"
+    "proof": "web/src/features/events/EventsAdmin.tsx (Admin > Event pages > Edit has venue, venue address, latitude and longitude; app.seo_event_save already updates them, migration 2003); Dec 11: choosing a venue address fills its latitude and longitude (web/src/features/forms/address-parts.ts siblingFill accepts lat and lng)",
+    "test": "web/src/features/forms/address-parts.test.ts"
   },
   {
     "id": "REQ-805",
