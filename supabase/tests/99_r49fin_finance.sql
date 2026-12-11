@@ -173,6 +173,7 @@ select test.throws('an owner cannot record payments', $$select app.money_in_reco
 -- unmatched, then matched in one step; a closed booking waits with a To do
 insert into x49m_k select 'un', test.x49m('x49_fin', 'money_in_record', jsonb_build_object('amount_cents', 7000, 'method', 'bank_transfer', 'reference', 'X49MWIRE', 'payer_name', 'Renter X49m'));
 select test.eq('no booking given: it waits in Unmatched', (select v ->> 'status' from x49m_k where k = 'un'), 'unmatched');
+select test.eq('customer service sees no bank or Airwallex details', jsonb_array_length(app.money_in_unmatched(test.id('x49_cs'), '{}') -> 'bank') + jsonb_array_length(app.money_in_unmatched(test.id('x49_cs'), '{}') -> 'airwallex'), 0);
 select test.ok('the Unmatched list shows it', (select exists (select 1 from jsonb_array_elements(test.x49m('x49_fin', 'money_in_unmatched', '{}') -> 'manual') e where e ->> 'id' = (select v ->> 'id' from x49m_k where k = 'un'))));
 insert into x49m_k select 'closed', test.x49m('x49_fin', 'money_in_match', jsonb_build_object('id', (select v ->> 'id' from x49m_k where k = 'un'), 'confirm', true,
   'parts', jsonb_build_array(jsonb_build_object('booking', 'X49M-3', 'amount_cents', 7000))));
@@ -207,6 +208,9 @@ insert into x49m_k select 'card1', public.server_invoice_card_paid(jsonb_build_o
 insert into x49m_k select 'card2', public.server_invoice_card_paid(jsonb_build_object('id', v ->> 'id', 'intent_id', 'int_x49m_1', 'status', 'succeeded', 'currency', 'cad', 'amount_cents', 22260)) from x49m_k where k = 'inv';
 select test.eq('the card payment records itself once', (select v ->> 'ok' from x49m_k where k = 'card1') || '/' || (select v ->> 'already' from x49m_k where k = 'card2')
   || '/' || (select count(*) from partner_invoice_payments p where p.processor_payment_id = 'int_x49m_1'), 'true/true/1');
+select test.throws('a card-paid invoice is not voided before the Admin refund', $$select app.partner_invoice_void(test.id('x49_fin'), jsonb_build_object('id', (select v ->> 'id' from x49m_k where k = 'inv'), 'reason', 'x'))$$, 'refunds the card payment first');
+select test.throws('nor its card payment', $$select app.partner_invoice_pay(test.id('x49_fin'), jsonb_build_object('id', (select v ->> 'id' from x49m_k where k = 'inv'),
+  'void_payment', (select p.id from partner_invoice_payments p where p.processor_payment_id = 'int_x49m_1')))$$, 'not voided here');
 select test.eq('the claim adds up: paid 750, recovered 500 + the paid invoice', (select (j ->> 'paid_cents') || '/' || (j ->> 'recovered_cents') || '/' || (j -> 'by_party' ->> 'insurer')
   from (select test.x49m('x49_fin', 'company_claims', jsonb_build_object('id', v ->> 'claim_number')) j from x49m_k where k = 'claim') q), '75000/72260/50000');
 select test.eq('partner invoice lists and the kickback report leave general invoices out', (select count(*) from app.kickback_rows(app.today() - 30, app.today() + 1) k where k.invoice_number like 'INV-%'), 0::bigint);

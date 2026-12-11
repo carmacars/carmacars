@@ -242,12 +242,16 @@ begin
   -- the reimbursement follows the receipt
   if ri.id is not null and ri.status in ('pending', 'owed') then
     if v_reimb then
-      update staff_reimbursements set amount_cents = n.amount_cents + n.hst_cents, staff_id = n.spent_by, description = left('Receipt: ' || n.description, 500) where id = ri.id;
+      -- a changed amount that Finance already approved goes back to Finance unless Finance or an Admin made the change
+      update staff_reimbursements set amount_cents = n.amount_cents + n.hst_cents, staff_id = n.spent_by, description = left('Receipt: ' || n.description, 500),
+             status = case when not v_fin and status = 'owed' and amount_cents <> n.amount_cents + n.hst_cents then 'pending' else status end
+       where id = ri.id;
     else
       update staff_reimbursements set status = 'declined', decline_reason = 'Not paid back: the receipt was corrected', decided_by = p_by, decided_at = now() where id = ri.id;
       update expense_entries set reimbursement_id = null where id = n.id;
     end if;
-  elsif v_reimb and (ri.id is null or ri.status = 'declined') then
+  -- a payback Finance declined is asked again only by Finance or an Admin
+  elsif v_reimb and (ri.id is null or (ri.status = 'declined' and v_fin)) then
     insert into staff_reimbursements (staff_id, company_expense_id, amount_cents, description, status)
     values (n.spent_by, n.company_expense_id, n.amount_cents + n.hst_cents, left('Receipt: ' || n.description, 500), case when v_fin then 'owed' else 'pending' end)
     returning id into ri.id;

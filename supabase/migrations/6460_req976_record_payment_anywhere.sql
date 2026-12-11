@@ -187,7 +187,11 @@ begin
     v_n := v_n + 1;
     v := app.record_booking_payment(p_by, jsonb_strip_nulls(jsonb_build_object('booking', b.id, 'covers', x.covers, 'method', r.method, 'amount_cents', x.amount_cents,
       -- a reference repeated on one booking is a repeat to record_booking_payment: each further part of the same payment is numbered
-      'reference', case when r.reference is not null and v_n > 1 then r.reference || ' (part ' || v_n || ')' else r.reference end,
+      -- a reference already on this booking was confirmed past the duplicate warning: it is recorded as a further payment
+      'reference', case when r.reference is not null and v_n > 1 then r.reference || ' (part ' || v_n || ')'
+                        when r.reference is not null and exists (select 1 from manual_payments m where m.booking_id = b.id and m.voided_at is null and lower(m.reference) = lower(r.reference))
+                          then r.reference || ' (again ' || to_char(now() at time zone 'America/Toronto', 'Mon FMDD HH24:MI') || ')'
+                        else r.reference end,
       'received_on', r.received_on,
       'note', left(concat_ws(' ', r.note, case when r.payer_name is not null then '[from ' || r.payer_name || ']' end, case when v_who is not null then '[received by ' || v_who || ']' end), 500))));
     if coalesce((v ->> 'repeat')::boolean, false) then
@@ -245,7 +249,7 @@ begin
   if v_method = 'other' and v_note is null then raise exception 'Say how it was paid in the note' using errcode = '22023'; end if;
   if v_on > app.today() then raise exception 'The date received cannot be in the future' using errcode = '22023'; end if;
   if v_on < app.today() - 730 then raise exception 'The date received is more than two years ago: check it' using errcode = '22023'; end if;
-  if not exists (select 1 from users u where u.id = v_by and app.is_staff(u.id)) then
+  if not exists (select 1 from users u where u.id = v_by and u.status = 'active' and app.is_staff(u.id)) then
     raise exception 'Who received it: choose a staff member' using errcode = '22023';
   end if;
   for x in select * from app.money_in_parts(p -> 'parts') loop
@@ -257,6 +261,10 @@ begin
   end if;
   if v_ref is not null and exists (select 1 from money_received m where m.status <> 'void' and m.method = v_method and lower(m.reference) = lower(v_ref)) then
     w := w || jsonb_build_array(jsonb_build_object('code', 'duplicate', 'text', format('A payment with reference %s was already recorded here.', v_ref)));
+  elsif v_ref is null and exists (select 1 from money_received m where m.status <> 'void' and m.method = v_method and m.amount_cents = v_amount
+      and m.received_on = v_on and lower(coalesce(m.payer_name, '')) = lower(coalesce(btrim(p ->> 'payer_name'), ''))) then
+    -- cash or another way has no reference: the same amount, way, day and payer is most likely a second click
+    w := w || jsonb_build_array(jsonb_build_object('code', 'duplicate', 'text', format('%s by %s on this day from the same payer was already recorded here.', app.fmt_money(v_amount), app.payment_method_label(v_method))));
   end if;
   if jsonb_array_length(w) > 0 and not coalesce((p ->> 'confirm')::boolean, false) then
     return jsonb_build_object('ok', false, 'needs_confirm', true, 'warnings', w);
@@ -370,10 +378,10 @@ begin
         order by r.received_on, r.created_at)
        from money_received r where v_status = 'all' or r.status = v_status), '[]'::jsonb),
     -- bank deposits not matched yet (3480): matched on the Bank lines tab
-    'bank', case when v_status = 'unmatched' then coalesce((select jsonb_agg(jsonb_build_object('id', l.id, 'posted_on', l.posted_on, 'amount_cents', l.amount_cents, 'description', l.description) order by l.posted_on)
+    'bank', case when v_status = 'unmatched' and app.user_runs_finance(p_by) then coalesce((select jsonb_agg(jsonb_build_object('id', l.id, 'posted_on', l.posted_on, 'amount_cents', l.amount_cents, 'description', l.description) order by l.posted_on)
        from bank_lines l where l.status = 'unmatched' and l.amount_cents > 0), '[]'::jsonb) else '[]'::jsonb end,
     -- Airwallex payments no booking knows (5730): linked with Record card payment on the booking
-    'airwallex', case when v_status = 'unmatched' then coalesce((select jsonb_agg(jsonb_build_object('task_id', t.id, 'title', t.title, 'detail', t.detail, 'created_at', t.created_at,
+    'airwallex', case when v_status = 'unmatched' and app.user_runs_finance(p_by) then coalesce((select jsonb_agg(jsonb_build_object('task_id', t.id, 'title', t.title, 'detail', t.detail, 'created_at', t.created_at,
          'intent_id', substring(t.dedupe_key from 'airwallex_untied:(.*)$'), 'booking', (select b.booking_number from bookings b where b.id = t.booking_id)) order by t.created_at)
        from tasks t where t.task_type = 'airwallex_untied' and t.status in ('open', 'in_progress', 'waiting')), '[]'::jsonb) else '[]'::jsonb end,
     'counts', jsonb_build_object(

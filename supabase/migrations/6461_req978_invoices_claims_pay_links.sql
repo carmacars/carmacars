@@ -538,6 +538,31 @@ end $$;
 revoke all on function public.server_invoice_by_token(uuid), public.server_invoice_card_intent(uuid, text), public.server_invoice_card_paid(jsonb) from public, anon, authenticated;
 grant execute on function public.server_invoice_by_token(uuid), public.server_invoice_card_intent(uuid, text), public.server_invoice_card_paid(jsonb) to service_role;
 
+-- money taken by card goes back only by an Admin refund (money out is an Admin To do): voiding the card payment or the
+-- invoice it paid would leave the customer's money with us and could bill them twice. Refund first, then void.
+alter function app.partner_invoice_pay(uuid, jsonb) rename to partner_invoice_pay_pre6461c;
+create function app.partner_invoice_pay(p_by uuid, p jsonb) returns jsonb
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+begin
+  if nullif(p ->> 'void_payment', '') is not null and exists (select 1 from partner_invoice_payments x
+      where x.id::text = p ->> 'void_payment' and x.voided_at is null and (x.method = 'card' or x.processor_payment_id is not null)) then
+    raise exception 'A card payment is not voided here: an Admin refunds it (Admin To do), then the invoice shows it' using errcode = '23514';
+  end if;
+  return app.partner_invoice_pay_pre6461c(p_by, p);
+end $$;
+select pg_temp.copy_grants('app.partner_invoice_pay(uuid, jsonb)'::regprocedure, 'app.partner_invoice_pay_pre6461c(uuid, jsonb)'::regprocedure);
+alter function app.partner_invoice_void(uuid, jsonb) rename to partner_invoice_void_pre6461c;
+create function app.partner_invoice_void(p_by uuid, p jsonb) returns jsonb
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+begin
+  if exists (select 1 from partner_invoice_payments x where x.invoice_id::text = p ->> 'id' and x.voided_at is null
+      and (x.method = 'card' or x.processor_payment_id is not null)) then
+    raise exception 'This invoice was paid by card: an Admin refunds the card payment first (Admin To do), then it can be voided' using errcode = '23514';
+  end if;
+  return app.partner_invoice_void_pre6461c(p_by, p);
+end $$;
+select pg_temp.copy_grants('app.partner_invoice_void(uuid, jsonb)'::regprocedure, 'app.partner_invoice_void_pre6461c(uuid, jsonb)'::regprocedure);
+
 -- ================================================================ 4. pay link status on the Money tab (edit 28)
 alter function app.booking_money(uuid, jsonb) rename to booking_money_pre6461;
 create function app.booking_money(p_by uuid, p jsonb) returns jsonb
