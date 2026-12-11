@@ -24,11 +24,15 @@ test('no two routes share a method and a path', () => {
 
 test('only the listed routes work without a session: the public catalogue, the public pages and contact form (REQ-842, the bot check guards it), and the ways to sign in', () => {
   const open = ROUTE_IDS.filter((id) => def(id).auth === 'public').sort();
-  // REQ-844: the public pages by path, the sign-up and password pages (the bot check guards the sign-up and the reset; an
-  // email link's token is the key) and a candidate's personal links (their 64-character token is the key, as on the site)
-  assert.deepEqual(open, ['auth.confirmAgain', 'auth.link', 'auth.passkeyOptions', 'auth.passkeyVerify', 'auth.password', 'auth.phoneStart', 'auth.phoneVerify', 'auth.refresh', 'auth.reset',
-    'auth.signIn', 'auth.signUp', 'auth.status', 'car', 'car.quote', 'careers.book', 'careers.booking', 'careers.call', 'careers.cancel', 'careers.confirm', 'careers.interview',
-    'careers.interviewRenew', 'careers.salesOffer', 'careers.salesYes', 'cars', 'cars.available', 'config', 'contact.send', 'content', 'content.deal', 'content.path', 'verify.sha']);
+  // REQ-844: the public pages by path, the cars list, car page and request form (public on the site too; book.check runs
+  // the form's own checks and writes nothing), the sign-up and password pages (the bot check guards the sign-up and the
+  // reset; an email link's token is the key) and a candidate's personal links (their 64-character token is the key)
+  assert.deepEqual(open, [
+    'auth.confirmAgain', 'auth.link', 'auth.passkeyOptions', 'auth.passkeyVerify', 'auth.password', 'auth.phoneStart', 'auth.phoneVerify',
+    'auth.refresh', 'auth.reset', 'auth.signIn', 'auth.signUp', 'auth.status', 'book.addons', 'book.car', 'book.cardCheck', 'book.cards',
+    'book.check', 'book.fleet', 'book.photos', 'book.quote', 'book.sent', 'book.wizard', 'car', 'car.quote', 'careers.book', 'careers.booking',
+    'careers.call', 'careers.cancel', 'careers.confirm', 'careers.interview', 'careers.interviewRenew', 'careers.salesOffer', 'careers.salesYes',
+    'cars', 'cars.available', 'config', 'contact.send', 'content', 'content.deal', 'content.path', 'verify.sha']);
   for (const id of ROUTE_IDS) if (/^(me|trip|trips|field|sales|owner|notices|request|upload)\b/.test(id)) assert.equal(def(id).auth, 'user', id);
 });
 
