@@ -7570,7 +7570,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ## REQ-843 Shrink the cookie banner (Dec 7 2026)
 - Status: built
 - Proof: web/src/components/CookieBanner.tsx, web/src/styles/core.css (compact cookie bar, cookie chip)
-- Test: web/tests/e2e/cookie-bar.spec.ts
+- Test: web/tests/e2e/legible-controls.spec.ts
 - Asked: Dec 7 2026 08:00 UTC
 - Owner: "The cookie button across all sites is easier to click opt out than ok and it stays open for too long and it's too big"
 - Rule: OK/Accept is the main button and opt-out a small text link, still visible and easy to find. The bar is compact (one short line). In notice regions, scroll, moving to another page or a few seconds closes it (implied consent already recorded). In ask-first regions no consent is assumed; after 8 seconds it shrinks to a "Cookies" chip that reopens it. Almash brands get the same bar from @almash/kit.
