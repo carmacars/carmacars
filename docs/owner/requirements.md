@@ -7694,10 +7694,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Also (Dec 11 15:43 UTC, coordinator relay): the connector can correct a recorded pickup or return time with a reason (correct_handover_time, the Admin action of 0130) and open a claim on a booking with the damage payments received (create_claim, migration 6371, door booking_claim_create), so closed-out bookings can be finished.
 - Done when: a silent revive of an expired booking returns it to the same number with nothing queued for the renter and no agreement made by the auto job; live check on the expired bookings Abbas names after the deploy.
 
-## REQ-861 Change an owner's sign-in email and make sure the owner can get in (Dec 11 2026)
+## REQ-863 Change an owner's sign-in email and make sure the owner can get in (Dec 11 2026)
 - Status: built
-- Proof: supabase/migrations/6372_req861_owner_signin_email.sql (account_email_change), web/src/server/signin-email.ts, web/src/server/actions/ops.ts, web/src/app/api/mcp/route.ts, web/src/app/admin/owners/[id]/page.tsx, web/src/features/api-access/tools.ts
-- Test: supabase/tests/99_req861_signin_email.sql
+- Proof: supabase/migrations/6372_req863_owner_signin_email.sql (account_email_change), web/src/server/signin-email.ts, web/src/server/actions/ops.ts, web/src/app/api/mcp/route.ts, web/src/app/admin/owners/[id]/page.tsx, web/src/features/api-access/tools.ts
+- Test: supabase/tests/99_req863_signin_email.sql
 - Asked: Dec 11 2026 16:08 UTC
 - Owner: "Make sure every single rental is recorded properly on the system, especially salahs cars. Also, I'm going to send you a new email to assign to the owner account and make sure that he's able to get in properly. alhandanis@gmail.com"
 - Rule: An Admin changes an account's sign-in email (Admin > Owners > the owner > Change sign-in email, and the connector tool change_signin_email). It is the same sign-in user and the same data. The contact records follow, the reason is kept, and a set-password link goes to the new address. Another account's address is refused.

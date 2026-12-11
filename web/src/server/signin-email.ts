@@ -1,7 +1,7 @@
 import 'server-only';
 import { siteUrl } from '@/lib/site';
 
-// REQ-861 (migration 6372): after the database moved an account's sign-in email (ops_do account_email_change), the sign-in
+// REQ-863 (migration 6372): after the database moved an account's sign-in email (ops_do account_email_change), the sign-in
 // service takes the same address (same auth user, nothing re-created) and the account gets a set-password link there.
 // One module for the Admin button and the connector tool. Safe to repeat: the database answers again with the user.
 export interface SignInEmailChange { user_id?: string | null; email?: string | null; changed?: boolean }
