@@ -7684,7 +7684,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a renter with legal name, date of birth, home address, mobile, email and a verified licence/ID (and not blocked) is Rewards Gold at once, whatever their points; the tier-up email and in-app notice say why. If the ID stops being verified the tier returns to the points tier. An Admin's take-away, a block, a damage or claim or money owing still stop Instant Book. Renters already complete were moved to Gold silently (no email).
 - Done when: verifying an ID on a complete profile makes the renter Gold with one email and notice, the Rewards page and the Admin renter page say so, Book instantly is open to them on the car page, and an incomplete profile sees the "Get Gold" prompt. Open: the native app has no Rewards or profile screen yet (REQ-842 slices); add the same prompt there when those screens land.
 
-## REQ-859 Mahad edit 13: notes, call back and cheque tracking on each insurance replacement
+### REQ-859 Mahad edit 13: notes, call back and cheque tracking on each insurance replacement
 - Status: done
 - Proof: supabase/migrations/6360_req859_insurer_notes_cheque.sql (insurer_rental_notes; one status list; cheque mailed and arrived dates; arrival records the cheque as a payment on the sent invoice through app.insurer_money; list filter and Call back needed count), web/src/features/insurance/InsuranceRental.tsx (Notes and Cheque cards, status list), InsuranceList.tsx (Call back needed tile), model.ts, the connector tool insurer_rental_update (web/src/features/api-access/tools.ts), guides admin/insurance-replacements-rates-and-billing and va/finance. Both web and the native app draw these screens through the same components. Judgement calls: Cheque mailed replaces Payment issued (existing rows converted); one status per rental, as Mahad's comment on edit 6 asks; the cheque arrival needs Finance or an Admin because it records money in; Paid never closes the rental (REQ-601).
 - Test: supabase/tests/99_req600_insurer_rental_edits.sql
@@ -7693,7 +7693,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: A notes section on each rental (date and author, newest first). One status list: Call back needed, Email sent, Still negotiating with insurer, Cheque mailed, Paid. A cheque section: mark mailed with the date; when it arrives mark paid with the arrival date and the invoice shows paid. Marking paid does not close the rental.
 - Done when: A note is added, a rental is set to Call back needed, its cheque is marked mailed with a date and later paid with the arrival date, and the rentals list shows the current status.
 
-## REQ-971 Owner portal Next step card is readable in light and dark mode (Mahad doc 2 edit 11, Dec 11 2026)
+### REQ-971 Owner portal Next step card is readable in light and dark mode (Mahad doc 2 edit 11, Dec 11 2026)
 - Status: done
 - Proof: web/src/styles/owner.css (.pt-card.pt-card--next.pu-next sets its own dark background and white text, at higher specificity than .pt-card)
 - Test: GAP

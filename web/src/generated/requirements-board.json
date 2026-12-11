@@ -7918,5 +7918,25 @@
   "done_when": "the reveal and the blur are live in the kit and the protection dialog; open: tips 8 to 10 if the owner sends them.",
   "reason": "",
   "test": "none (layout and motion get no test: REQ-789; typecheck and design-rules lint pass)"
+ },
+ {
+  "id": "REQ-859",
+  "title": "Mahad edit 13: notes, call back and cheque tracking on each insurance replacement",
+  "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+  "status": "done",
+  "asked": "Dec 2 (Mahad's list, owner approved Dec 11)",
+  "done_when": "A note is added, a rental is set to Call back needed, its cheque is marked mailed with a date and later paid with the arrival date, and the rentals list shows the current status.",
+  "reason": "",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
+ },
+ {
+  "id": "REQ-971",
+  "title": "Owner portal Next step card is readable in light and dark mode (Mahad doc 2 edit 11, Dec 11 2026)",
+  "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+  "status": "done",
+  "asked": "Dec 7 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 11, urgent)",
+  "done_when": "the owner portal with an unpaid invoice, on a phone in dark mode and in light mode, shows the amount, due date and button readable in both.",
+  "reason": "",
+  "test": ""
  }
 ]

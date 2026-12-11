@@ -9502,5 +9502,29 @@
     "done_when": "the reveal and the blur are live in the kit and the protection dialog; open: tips 8 to 10 if the owner sends them.",
     "proof": "web/src/portable/motion/feedback.css (mo-reveal, dialog backdrop blur), web/src/features/protection/ProtectionChange.tsx; change note docs/changes/2026-12-11-reel-ui-tips.md",
     "test": "none (layout and motion get no test: REQ-789; typecheck and design-rules lint pass)"
+  },
+  {
+    "id": "REQ-859",
+    "title": "Mahad edit 13: notes, call back and cheque tracking on each insurance replacement",
+    "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+    "status": "done",
+    "asked": "Dec 2 (Mahad's list, owner approved Dec 11)",
+    "owner_quote": "\"Each insurance replacement in the insurance portal needs a section where I can leave notes, say what is going on, and track whether the cheque has been mailed and whether it has arrived.\" (Mahad Hussain, Dec 2; Abbas Dec 11: \"implement the stuff in Mahad's artifact\")",
+    "rule": "A notes section on each rental (date and author, newest first). One status list: Call back needed, Email sent, Still negotiating with insurer, Cheque mailed, Paid. A cheque section: mark mailed with the date; when it arrives mark paid with the arrival date and the invoice shows paid. Marking paid does not close the rental.",
+    "done_when": "A note is added, a rental is set to Call back needed, its cheque is marked mailed with a date and later paid with the arrival date, and the rentals list shows the current status.",
+    "proof": "supabase/migrations/6360_req859_insurer_notes_cheque.sql (insurer_rental_notes; one status list; cheque mailed and arrived dates; arrival records the cheque as a payment on the sent invoice through app.insurer_money; list filter and Call back needed count), web/src/features/insurance/InsuranceRental.tsx (Notes and Cheque cards, status list), InsuranceList.tsx (Call back needed tile), model.ts, the connector tool insurer_rental_update (web/src/features/api-access/tools.ts), guides admin/insurance-replacements-rates-and-billing and va/finance. Both web and the native app draw these screens through the same components. Judgement calls: Cheque mailed replaces Payment issued (existing rows converted); one status per rental, as Mahad's comment on edit 6 asks; the cheque arrival needs Finance or an Admin because it records money in; Paid never closes the rental (REQ-601).",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
+  },
+  {
+    "id": "REQ-971",
+    "title": "Owner portal Next step card is readable in light and dark mode (Mahad doc 2 edit 11, Dec 11 2026)",
+    "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+    "status": "done",
+    "asked": "Dec 7 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 11, urgent)",
+    "owner_quote": "\"On the owner portal, the Next step card that shows the invoice amount the owner owes has a white background and white text, so the amount cannot be read. Owners cannot see what they owe or what to do next. Fix this first.\"",
+    "rule": "The card and its text have explicit colours, whatever the phone theme. The amount stays large and bold with the due date and a clear Pay or View invoice button.",
+    "done_when": "the owner portal with an unpaid invoice, on a phone in dark mode and in light mode, shows the amount, due date and button readable in both.",
+    "proof": "web/src/styles/owner.css (.pt-card.pt-card--next.pu-next sets its own dark background and white text, at higher specificity than .pt-card)",
+    "test": "GAP"
   }
 ]
