@@ -143,3 +143,12 @@ select test.eq('roles by words: anything else is customer service', app.agent_ro
 -- a role switched off queues nothing
 select public.server_agent_set_role(test.id('rq6150_admin'), 'finance', test.id('rq6150_agent_fin'), false);
 select test.eq('an off agent queues nothing', app.agent_enqueue('finance', 'staff', 'x', 'Something'), null::uuid);
+
+-- 6405 (REQ-868, REQ-873): a team line carries the person's email and phone; only staff may add a salesperson, a manager or not
+select test.mk_user('mi6405_renter', 'renter');
+select test.mk_user('mi6405_staff', 'va', 'sales');
+update users set phone = '+14165550166' where id = test.id('mi6405_staff');
+select test.eq('team row: the email and phone are on the line', (app.team_row(test.id('mi6405_staff')) ->> 'phone'), '+14165550166');
+select test.throws('invite: a person who is not staff cannot add a salesperson', format($$select app.manager_invite_account(%L, jsonb_build_object('user_id', gen_random_uuid(), 'email', 'x@example.test', 'full_name', 'X'))$$, test.id('mi6405_renter')), 'Only a staff member who finished onboarding%');
+select app.manager_invite_account(test.id('mi6405_staff'), jsonb_build_object('user_id', test.id('mi6405_new'), 'email', 'mi6405_new@example.test', 'full_name', 'Mi New'));
+select test.eq('invite: a staff member who is not a manager adds a salesperson under themselves', (select manager_id from staff_profiles where user_id = test.id('mi6405_new')), test.id('mi6405_staff'));
