@@ -7936,7 +7936,7 @@
   "status": "in progress",
   "asked": "Dec 11 2026 19:03 UTC",
   "done_when": "no car has a monthly Insurance Fee invoice for its first month without the \"Prepaid first month\" credit while its upfront invoice is live; the monthly invoices already issued without it (Karan's Jetta, Jetta SEL and Forte, max's CTS, Macan and Jetta S, Celeste's Beetle, Salah's Yukon) carry the credit, and the owner statements are rebuilt.",
-  "reason": "migrations/6480_req981_first_month_once.sql (app.ensure_vehicle_prepaids, trigger owner_invoices_upfront_prepaids, app.generate_owner_invoice wrapper, one-time repair app.req981_apply_missed_first_month)",
+  "reason": "migrations/6480_req981_first_month_once.sql (app.ensure_vehicle_prepaids, trigger owner_invoices_upfront_prepaids, app.generate_owner_invoice wrapper, one-time repair app.req981_apply_missed_first_month); 6481 resyncs stale prepaid rows (source on a voided upfront, ap...",
   "test": "supabase/tests/99_r48rw_owner_money.sql (section I)"
  },
  {
