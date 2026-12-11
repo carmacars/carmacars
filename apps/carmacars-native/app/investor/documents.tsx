@@ -106,7 +106,7 @@ function LibraryTab() {
       {l.data.map((k) => (
         <View key={k.key} testID={`library-${k.key}`} style={{ marginBottom: space.md }}>
           <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.sm }]}>{k.label}</Text>
-          {k.items.map((i) => <DocRow key={i.id} badge={i.file_kind === 'link' ? DOCS.badgeDeck : DOCS.badgePdf} title={i.title} meta={`${k.label} · ${i.version_line}`} testID={`library-item-${i.id}`}
+          {(k.items as Array<LibraryKind['items'][number] & { href: string; version_line: string }>).map((i) => <DocRow key={i.id} badge={i.file_kind === 'link' ? DOCS.badgeDeck : DOCS.badgePdf} title={i.title} meta={`${k.label} · ${i.version_line}`} testID={`library-item-${i.id}`}
             onPress={() => void file.open(i.href)} busy={file.busy === i.href} />)}
         </View>
       ))}

@@ -48,8 +48,8 @@ export function Screen({ children, onRefresh, refreshing = false, footer, padded
 export const H1 = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text accessibilityRole="header" style={[type.h1, { marginBottom: space.sm }, style]}>{children}</Text>;
 export const H2 = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text accessibilityRole="header" style={[type.h2, { marginTop: space.lg, marginBottom: space.sm }, style]}>{children}</Text>;
 export const H3 = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text style={[type.h3, style]}>{children}</Text>;
-export const P = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text style={[type.body, { marginBottom: space.sm }, style]}>{children}</Text>;
-export const Small = ({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) => <Text style={[type.small, style]}>{children}</Text>;
+export const P = ({ children, style, testID }: { children: ReactNode; style?: StyleProp<TextStyle>; testID?: string }) => <Text testID={testID} style={[type.body, { marginBottom: space.sm }, style]}>{children}</Text>;
+export const Small = ({ children, style, testID, accessibilityLiveRegion }: { children: ReactNode; style?: StyleProp<TextStyle>; testID?: string; accessibilityLiveRegion?: 'none' | 'polite' | 'assertive' }) => <Text testID={testID} accessibilityLiveRegion={accessibilityLiveRegion} style={[type.small, style]}>{children}</Text>;
 
 type Variant = 'primary' | 'dark' | 'outline' | 'ghost' | 'danger';
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -125,11 +125,11 @@ function CardPress({ children, onPress, style, label, testID }: { children: Reac
     style={[s.card, press.pressed && { backgroundColor: color.field }, style, { transform: press.transform }]}>{children}</AnimatedPressable>;
 }
 
-export function Notice({ tone = 'info', children, title }: { tone?: 'info' | 'ok' | 'warn' | 'bad'; children?: ReactNode; title?: string }) {
+export function Notice({ tone = 'info', children, title, testID }: { tone?: 'info' | 'ok' | 'warn' | 'bad'; children?: ReactNode; title?: string; testID?: string }) {
   const bg = tone === 'ok' ? color.okSoft : tone === 'warn' ? color.warnSoft : tone === 'bad' ? color.redSoft : color.field;
   const fg = tone === 'ok' ? color.ok : tone === 'warn' ? color.warn : tone === 'bad' ? color.red : color.ink;
   return (
-    <View accessibilityRole={tone === 'bad' ? 'alert' : undefined} accessibilityLiveRegion={tone === 'bad' ? 'assertive' : 'polite'} style={[s.notice, { backgroundColor: bg }]}>
+    <View testID={testID} accessibilityRole={tone === 'bad' ? 'alert' : undefined} accessibilityLiveRegion={tone === 'bad' ? 'assertive' : 'polite'} style={[s.notice, { backgroundColor: bg }]}>
       {title ? <Text style={[type.h3, { color: fg, marginBottom: children ? 2 : 0 }]}>{title}</Text> : null}
       {typeof children === 'string' ? <Text style={[type.body, { color: fg }]}>{children}</Text> : children}
     </View>
