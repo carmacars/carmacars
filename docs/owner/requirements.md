@@ -7990,6 +7990,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "I clicked 450 before tax and it shows 450 after tax"
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: the before-tax and after-tax labels match what was entered.
+- Proof: checked Dec 11: the booking that fits (CC-10837, requested Dec 7 15:59 UTC, six minutes before the message) has a total of $508.50, which is $450 plus HST, so the amount typed before tax was saved as before tax. No code change. Closed as working as asked (coordinator, Dec 11).
 
 ## REQ-896 Use the red app icon, not the black one (Dec 7 2026)
 - Status: built
@@ -8063,7 +8064,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the birthday field accepts a date and saves.
 
 ## REQ-905 The Me tab shows content for staff (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): the Me header in the staff section bar is a link to the person's Profile (office: /staff/profile, field: /staff/field/profile), which is where the birthday is; it is not one of the section's items, so the REQ-152 limit of seven holds (features/admin/HubBar.tsx, app/staff/layout.tsx).
+- Test: GAP (a link in the header)
 - Asked: Dec 7 2026 21:46 UTC
 - Owner: "also staff dont see anything when they click 'me' either"
 - Rule: owned by Group 3 portal and site bugs.
