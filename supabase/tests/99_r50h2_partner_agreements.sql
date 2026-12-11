@@ -400,6 +400,11 @@ select test.eq('policy: the expiry check warns per policy once (To do, email)',
 insert into partners (owner_id, business_name, status) values (test.id('owner:pa5_partner'), 'Zzpp Pa5 Partner', 'active');
 update vehicles set supply_type = 'partner', partner_id = (select id from partners where business_name = 'Zzpp Pa5 Partner') where id = test.id('vehicle:PA5V');
 select test.ok('sign: the partner sees the booking''s agreement', jsonb_array_length(public.server_partner_desk(test.id('pa5_partner')) -> 'agreements') >= 1);
+-- the renter's signature on a partner car tells the partner to sign its side (partner_agreement_to_sign)
+create temp table zzpp_rs as select id, renter_signed_at, status from booking_partner_agreements where booking_id in (select id from bookings where vehicle_id = test.id('vehicle:PA5V')) and renter_signed_at is not null;
+update booking_partner_agreements a set renter_signed_at = null, status = 'open' from zzpp_rs r where a.id = r.id;
+update booking_partner_agreements a set renter_signed_at = r.renter_signed_at, status = r.status from zzpp_rs r where a.id = r.id;
+select test.ok('sign: the partner is told the renter signed', (select count(*) from zzpp_rs) >= 1 and exists (select 1 from notification_outbox where code = 'partner_agreement_to_sign'));
 -- the signing session's steps are 99_r50h2's own above; here the signature itself (esign_strict off for these lines)
 update program_settings set esign_strict = false where id is not null;
 insert into test.zzpp select 'bpa', x ->> 'id' from jsonb_array_elements(public.server_partner_desk(test.id('pa5_partner')) -> 'agreements') x where (x ->> 'can_sign')::boolean limit 1;

@@ -938,6 +938,7 @@ select test.eq('G every wired email code has been built at least once in these t
       and c.code not in ('owner_payout_bank_needed', 'staff_payout_bank_needed', 'partner_payout_bank_needed', 'partner_payout_sent') -- Airwallex payouts (6060, REQ-793), built in 99_airwallex_payouts
       and c.code <> 'sales_lead_reply' -- Quick reply on an email lead (6441, REQ-923), built in 99_r46_lead_phone_unlock
       and c.code not in ('marketing_new_vehicles', 'marketing_promo') -- the new-car batch and the promo email (5822, REQ-262, REQ-669), built in 99_req262_new_cars_batch and 99_req669_promo_calendar
+      and c.code not in ('partner_invite', 'partner_price_decided', 'partner_insurance_expiring', 'partner_agreement_to_sign') -- the partner portal (6433, REQ-989), built in 99_r50h2_partner_agreements
       and not exists (select 1 from notification_outbox o where o.code = c.code)
       and not exists (select 1 from staff_digest_items d where d.code = c.code)),
   null::text);
