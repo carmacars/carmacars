@@ -20,3 +20,5 @@ export { ADMIN_HUBS, ADMIN_SECTIONS, placeOf, sectionItems, type Hub, type HubTa
 export { currentLink } from '../../../web/src/features/admin/current-link.ts';
 // REQ-844 slice 3: the staff top bar's most used pages are the app's staff tabs (web/src/features/top-bar/links.ts)
 export { STAFF_TOP, staffTop, type TopLink } from '../../../web/src/features/top-bar/links.ts';
+// REQ-844: the extra photos' order (web/src/features/listing/extra-order.ts)
+export { EXTRA_SHOTS, isExtra, moveItem } from '../../../web/src/features/listing/extra-order.ts';
