@@ -68,6 +68,7 @@ end $$;
 comment on function app.cars_to_buy(uuid, jsonb) is 'Cars to buy (6330, REQ-853): per make and model of the fleet, the cars held and the views, requests, offers, bookings, calls, messages, emails, leads and days on rent of the last 30, 90, 180 or 365 days. Admins, Fleet and Growth only.';
 
 revoke all on function app.cars_to_buy(uuid, jsonb) from public, anon, authenticated;
+grant execute on function app.cars_to_buy(uuid, jsonb) to service_role;
 
 -- ================================================================ the door
 alter function app.door(uuid, text, text, text, jsonb) rename to door_pre6310;
