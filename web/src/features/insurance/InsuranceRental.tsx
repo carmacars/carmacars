@@ -25,7 +25,7 @@ export interface InsRental {
     delivery?: Delivery[]; bounced_at?: string | null; bounce_reason?: string | null; fallback_to?: string | null }>;
   payments: Array<{ amount_cents: number; method: string; at: string }>;
   history: Array<{ at: string; note: string; by: string | null }>;
-  /** 6350 (REQ-857): notes (newest first, with who wrote them) and the cheque's two dates */
+  /** 6360 (REQ-859): notes (newest first, with who wrote them) and the cheque's two dates */
   notes?: Array<{ id: string; body: string; at: string; by: string | null }>;
   cheque?: { mailed_on: string | null; arrived_on: string | null };
   may_money: boolean;

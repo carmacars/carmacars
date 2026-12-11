@@ -66,27 +66,27 @@ select test.eq('REQ-600: the PDF of version 1 still prints what was sent',
   (select f ->> 'total_cents' from app.pdf_facts('insurer_invoice', ((test.rq6i('tot')).id)::text || ':v1', test.id('rq6_fin')) f), '73450');
 
 
--- ================================================================ REQ-857 (6350): notes, call back, cheque mailed and paid
+-- ================================================================ REQ-859 (6360): notes, call back, cheque mailed and paid
 select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('tot') ->> 'booking_number', 'add_note', 'Adjuster will call back Monday'));
-select test.eq('REQ-857: a note is kept with who wrote it and shows newest first',
+select test.eq('REQ-859: a note is kept with who wrote it and shows newest first',
   (select (j #>> '{notes,0,body}', j #>> '{notes,0,by}' is not null, jsonb_array_length(j -> 'notes'))::text from app.insurer_rental_json(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('tot') ->> 'booking_number')) j),
   '("Adjuster will call back Monday",t,1)');
-select test.throws('REQ-857: an empty note is refused', $$select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('tot') ->> 'booking_number', 'add_note', '  '))$$, '%type the note%');
+select test.throws('REQ-859: an empty note is refused', $$select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('tot') ->> 'booking_number', 'add_note', '  '))$$, '%type the note%');
 select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('tot') ->> 'booking_number', 'cheque_mailed_on', '2026-12-05'));
-select test.eq('REQ-857: marking the cheque mailed sets the date and the status Cheque mailed',
+select test.eq('REQ-859: marking the cheque mailed sets the date and the status Cheque mailed',
   ((test.rq6b('tot')).insurer_cheque_mailed_on::text, (test.rq6b('tot')).insurer_claim_status)::text, '(2026-12-05,cheque_mailed)');
-select test.throws('REQ-857: customer service cannot mark the cheque arrived (it records money in)', $$select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('tot') ->> 'booking_number', 'cheque_arrived_on', '2026-12-08'))$$, '%Finance or an Admin%');
-select test.throws('REQ-857: the arrival cannot be in the future', $$select app.insurer_rental_update(test.id('rq6_fin'), jsonb_build_object('booking', test.rq6v('tot') ->> 'booking_number', 'cheque_arrived_on', (now() + interval '3 days')::date))$$, '%cannot be in the future%');
-select test.eq('REQ-857: a part payment by cheque leaves the invoice part paid and the status Cheque mailed',
+select test.throws('REQ-859: customer service cannot mark the cheque arrived (it records money in)', $$select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('tot') ->> 'booking_number', 'cheque_arrived_on', '2026-12-08'))$$, '%Finance or an Admin%');
+select test.throws('REQ-859: the arrival cannot be in the future', $$select app.insurer_rental_update(test.id('rq6_fin'), jsonb_build_object('booking', test.rq6v('tot') ->> 'booking_number', 'cheque_arrived_on', (now() + interval '3 days')::date))$$, '%cannot be in the future%');
+select test.eq('REQ-859: a part payment by cheque leaves the invoice part paid and the status Cheque mailed',
   (select (app.insurer_rental_update(test.id('rq6_fin'), jsonb_build_object('booking', test.rq6v('tot') ->> 'booking_number', 'cheque_arrived_on', '2026-12-08', 'cheque_amount_cents', 10000, 'cheque_reference', 'CHQ-1')) -> 'changed')::text), '["cheque arrived"]');
-select test.eq('REQ-857: part paid: $100 paid, status unchanged', ((test.rq6i('tot')).status, (test.rq6i('tot')).paid_cents, (test.rq6b('tot')).insurer_claim_status)::text, '(part_paid,10000,cheque_mailed)');
+select test.eq('REQ-859: part paid: $100 paid, status unchanged', ((test.rq6i('tot')).status, (test.rq6i('tot')).paid_cents, (test.rq6b('tot')).insurer_claim_status)::text, '(part_paid,10000,cheque_mailed)');
 select app.insurer_rental_update(test.id('rq6_fin'), jsonb_build_object('booking', test.rq6v('tot') ->> 'booking_number', 'cheque_arrived_on', '2026-12-09'));
-select test.eq('REQ-857: the cheque for the rest marks the invoice paid and the status Paid; the rental is not closed',
+select test.eq('REQ-859: the cheque for the rest marks the invoice paid and the status Paid; the rental is not closed',
   ((test.rq6i('tot')).status, (test.rq6i('tot')).balance_cents, (test.rq6b('tot')).insurer_claim_status, (test.rq6b('tot')).insurer_cheque_arrived_on::text, (test.rq6b('tot')).status <> 'closed')::text, '(paid,0,paid,2026-12-09,t)');
 select app.insurer_rental_update(test.id('rq6_cs'), jsonb_build_object('booking', test.rq6v('past') ->> 'booking_number', 'claim_status', 'call_back', 'claim_status_note', 'Call Pat about the days'));
-select test.eq('REQ-857: Call back needed is counted and the list can show only those',
+select test.eq('REQ-859: Call back needed is counted and the list can show only those',
   (select (l ->> 'call_back_count', jsonb_array_length(l -> 'rows'), l -> 'rows' -> 0 ->> 'claim_status')::text from app.insurer_rentals_json(test.id('rq6_cs'), '{"claim_status": "call_back"}') l), '(1,1,call_back)');
-select test.throws('REQ-857: the list filter takes only the five statuses', $$select app.insurer_rentals_json(test.id('rq6_cs'), '{"claim_status": "bogus"}')$$, '%call_back, email_sent%');
+select test.throws('REQ-859: the list filter takes only the five statuses', $$select app.insurer_rentals_json(test.id('rq6_cs'), '{"claim_status": "bogus"}')$$, '%call_back, email_sent%');
 
 -- ================================================================ REQ-607: no email and no phone on a regular rental
 insert into test.rq6 select 'reg', app.door(test.id('rq6_admin'), 'aal2', 'ops_do', 'manual_rental_create', jsonb_build_object(
@@ -116,4 +116,4 @@ select test.eq('REQ-646: an Admin marks it to be made after the trip',
   app.door(test.id('rq6_admin'), 'aal2', 'ops_do', 'agreement_after_trip', jsonb_build_object('booking', (test.rq6b('past')).id)) ->> 'after_trip', 'true');
 select test.eq('REQ-646: the invoice of the closed rental is still made from the booking', (app.insurer_from_booking((test.rq6b('past')).id) #>> '{lines,0,quantity}') is not null, true);
 
-select test.ok('REQ-605: the functions are for the server only', not has_function_privilege('authenticated', 'app.insurer_rental_update_pre5560(uuid, jsonb)', 'execute') and not has_function_privilege('authenticated', 'app.insurer_rental_update_pre6350(uuid, jsonb)', 'execute') and not has_function_privilege('anon', 'app.pdf_facts_pre5560(text, text, uuid)', 'execute'));
+select test.ok('REQ-605: the functions are for the server only', not has_function_privilege('authenticated', 'app.insurer_rental_update_pre5560(uuid, jsonb)', 'execute') and not has_function_privilege('authenticated', 'app.insurer_rental_update_pre6360(uuid, jsonb)', 'execute') and not has_function_privilege('anon', 'app.pdf_facts_pre5560(text, text, uuid)', 'execute'));

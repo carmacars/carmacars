@@ -7,7 +7,7 @@ export const STAGE_LABEL: Record<Stage, string> = {
   upcoming: 'Upcoming', on_rent: 'On rent', returned: 'Returned', invoiced: 'Invoiced', negotiating: 'Negotiating',
   approved: 'Approved', paid: 'Paid', written_off: 'Written off'
 };
-/** 5560 (REQ-605), 6350 (REQ-857): the one status list staff set on an insurance rental, one at a time. Cheque mailed replaced Payment issued. */
+/** 5560 (REQ-605), 6360 (REQ-859): the one status list staff set on an insurance rental, one at a time. Cheque mailed replaced Payment issued. */
 export const CLAIM_STATUS = { call_back: 'Call back needed', email_sent: 'Email sent', negotiating: 'Still negotiating with insurer', cheque_mailed: 'Cheque mailed', paid: 'Paid' } as const;
 export type ClaimStatus = keyof typeof CLAIM_STATUS;
 /** The status, the day it was set and its note, as one line ("Call back needed, Dec 4: ask about the cheque"); "Not set" when none. */
