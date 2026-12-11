@@ -7693,6 +7693,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a renter with legal name, date of birth, home address, mobile, email and a verified licence/ID (and not blocked) is Rewards Gold at once, whatever their points; the tier-up email and in-app notice say why. If the ID stops being verified the tier returns to the points tier. An Admin's take-away, a block, a damage or claim or money owing still stop Instant Book. Renters already complete were moved to Gold silently (no email).
 - Done when: verifying an ID on a complete profile makes the renter Gold with one email and notice, the Rewards page and the Admin renter page say so, Book instantly is open to them on the car page, and an incomplete profile sees the "Get Gold" prompt. Open: the native app has no Rewards or profile screen yet (REQ-842 slices); add the same prompt there when those screens land.
 
+### REQ-981 The first and last month is charged once per car; then the monthly Insurance Fee (Dec 11 2026)
+- Status: in progress
+- Proof: supabase/migrations/6480_req981_first_month_once.sql (app.ensure_vehicle_prepaids, trigger owner_invoices_upfront_prepaids, app.generate_owner_invoice wrapper, one-time repair app.req981_apply_missed_first_month)
+- Test: supabase/tests/99_r48rw_owner_money.sql (section I)
+- Asked: Dec 11 2026 19:03 UTC
+- Owner: "A double insurance charge is first and last. That should only be applicable once a car starts, and should only happen once on a car. Afterwards, it should always be $300 per month."
+- Rule: The upfront invoice funds the prepaid first and last month as soon as it is issued, however it is collected (bank debit, deducted from payouts, paid by hand). The monthly invoices then apply the prepaid first month, so no month is billed twice. A voided upfront invoice takes back a prepaid month nothing used.
+- Done when: no car has a monthly Insurance Fee invoice for its first month without the "Prepaid first month" credit while its upfront invoice is live; the monthly invoices already issued without it (Karan's Jetta, Jetta SEL and Forte, max's CTS, Macan and Jetta S, Celeste's Beetle, Salah's Yukon) carry the credit, and the owner statements are rebuilt.
+
 ### REQ-972 Insurance replacements stay out of owner bookings and need a warning before an owner is told (Mahad doc 2 edits 10 and 23, Dec 11 2026)
 - Status: done
 - Proof: web/src/features/owner/bookings.ts (sortBookings leaves an unavailable booking out of the owner lists and counts; the timeline keeps a neutral Unavailable block); web/src/server/mobile/areas/owner-cars.ts; web/src/features/admin/OwnerControls.tsx (Show to the owner asks "This is an insurance replacement. Are you sure the owner should be told?")

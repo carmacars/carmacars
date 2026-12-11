@@ -9516,6 +9516,18 @@
     "test": "scripts/train-precheck.sh"
   },
   {
+    "id": "REQ-981",
+    "title": "The first and last month is charged once per car; then the monthly Insurance Fee (Dec 11 2026)",
+    "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+    "status": "in progress",
+    "asked": "Dec 11 2026 19:03 UTC",
+    "owner_quote": "\"A double insurance charge is first and last. That should only be applicable once a car starts, and should only happen once on a car. Afterwards, it should always be $300 per month.\"",
+    "rule": "The upfront invoice funds the prepaid first and last month as soon as it is issued, however it is collected (bank debit, deducted from payouts, paid by hand). The monthly invoices then apply the prepaid first month, so no month is billed twice. A voided upfront invoice takes back a prepaid month nothing used.",
+    "done_when": "no car has a monthly Insurance Fee invoice for its first month without the \"Prepaid first month\" credit while its upfront invoice is live; the monthly invoices already issued without it (Karan's Jetta, Jetta SEL and Forte, max's CTS, Macan and Jetta S, Celeste's Beetle, Salah's Yukon) carry the credit, and the owner statements are rebuilt.",
+    "proof": "supabase/migrations/6480_req981_first_month_once.sql (app.ensure_vehicle_prepaids, trigger owner_invoices_upfront_prepaids, app.generate_owner_invoice wrapper, one-time repair app.req981_apply_missed_first_month)",
+    "test": "supabase/tests/99_r48rw_owner_money.sql (section I)"
+  },
+  {
     "id": "REQ-972",
     "title": "Insurance replacements stay out of owner bookings and need a warning before an owner is told (Mahad doc 2 edits 10 and 23, Dec 11 2026)",
     "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
