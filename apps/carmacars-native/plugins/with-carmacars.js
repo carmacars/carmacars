@@ -1,10 +1,19 @@
 // What the generated Android project needs beyond the Expo plugins: the phone's backups never carry the app's data (the
 // session lives in the Keystore and must not move to another phone), no clear-text traffic, and the "can this phone
 // call or text" question Android 11 and later only answers for declared intents.
-const { withAndroidManifest } = require('expo/config-plugins');
+// One AudioSwitch on Android: LiveKit (team calls) ships its fork of Twilio's AudioSwitch (com.github.davidliu) and the Twilio
+// Voice SDK (phone calls) pulls com.twilio:audioswitch, the same classes twice, so the release build stops at
+// checkReleaseDuplicateClasses. The app keeps the fork, which keeps the original API the Voice SDK calls.
+const { withAndroidManifest, withAppBuildGradle } = require('expo/config-plugins');
+
+const ONE_AUDIOSWITCH = "\n// with-carmacars: one AudioSwitch (LiveKit's fork)\nconfigurations.all { exclude group: 'com.twilio', module: 'audioswitch' }\n";
+const withOneAudioSwitch = (config) => withAppBuildGradle(config, (c) => {
+  if (!c.modResults.contents.includes('one AudioSwitch')) c.modResults.contents += ONE_AUDIOSWITCH;
+  return c;
+});
 
 module.exports = function withCarmaCars(config) {
-  return withAndroidManifest(config, (c) => {
+  return withAndroidManifest(withOneAudioSwitch(config), (c) => {
     const manifest = c.modResults.manifest;
     const app = manifest.application?.[0];
     if (app) {

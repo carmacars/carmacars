@@ -83,8 +83,9 @@ to other users); digital purchases: **No**. Result **Everyone**. Target audience
 
 Make them from the guides workflow's real screens (.github/workflows/guides.yml) on the staging site, with example.test
 renters, in the app's own frame: black status bar, no browser bar. Required sizes: **iPhone 6.9"** (1320 x 2868; Apple
-scales it for the smaller iPhones) and **Android phone** (1080 x 1920 or larger, 9:16). The app is iPhone only, so no iPad
-set. Six screens, the same on both stores, each with one short caption above the screen (white on black, the red rule):
+scales it for the smaller iPhones), **iPad 13"** (2064 x 2752; the app runs on iPad since REQ-855) and **Android phone**
+(1080 x 1920 or larger, 9:16). apps-native.yml with platform screenshots takes the iPhone and iPad sets from the real app
+on the Simulator (apps/carmacars-native/scripts/sim-shots.sh) and keeps them as the run's artifact. Six screens, the same on both stores, each with one short caption above the screen (white on black, the red rule):
 
 1. **Find your car**: Cars, a filtered list with photos and prices. Caption: "Every car, with real prices."
 2. **Request in a minute**: the request form with dates and delivery. Caption: "Send a request. Pay nothing yet."
