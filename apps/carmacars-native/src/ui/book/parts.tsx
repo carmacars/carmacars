@@ -143,12 +143,12 @@ export function Seg<T extends string>({ label, options, value, onChange }: { lab
 }
 
 /** A time from the website's half-hour list, in a sheet. */
-export function TimeSelect({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+export function TimeSelect({ label, value, onChange, small = false }: { label: string; value: string; onChange: (v: string) => void; small?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <View style={{ flex: 1 }}>
-      <Text style={[type.label, { marginBottom: 6 }]}>{label}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${clock(value)}`} onPress={() => setOpen(true)} style={s.select}><Text style={[type.body, { color: color.black }]}>{clock(value)}</Text><Chevron /></Pressable>
+      <Text style={[type.label, { marginBottom: 6 }, !small && { fontSize: 15 }]}>{label}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${clock(value)}`} onPress={() => setOpen(true)} style={[s.select, small && { minHeight: 46 }]}><Text style={[type.body, { color: color.black }]}>{clock(value)}</Text><Chevron /></Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
         {SLOTS.map((t) => <Choice key={t} label={clock(t)} on={t === value} onPress={() => { onChange(t); setOpen(false); }} />)}
       </Sheet>

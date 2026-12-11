@@ -132,23 +132,23 @@ export default function CarScreen() {
                   <Pressable onPress={() => setFull(index)} accessibilityRole="imagebutton" accessibilityLabel={`${index + 1} of ${photos.length}. ${item.alt}`}>
                     <Image source={{ uri: img(item.url) }} style={{ width, aspectRatio: 4 / 3, backgroundColor: color.ink }} contentFit="cover" transition={150} />
                   </Pressable>)} />
-              <View style={s.count} accessibilityLiveRegion="polite"><Text style={s.countT}><Text style={{ fontFamily: font.semi, fontVariant: ['tabular-nums'] }}>{at + 1} / {photos.length}</Text> {photos[at]?.label}{photos[at]?.generated ? ' (rendered)' : photos[at]?.real && rendered > 0 ? ' (real photo)' : ''}</Text></View>
             </View>
           ) : <View style={{ width, aspectRatio: 4 / 3, backgroundColor: color.ink }} />}
-          {photos.length > 1 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.xs, padding: space.sm }} accessibilityLabel="Choose a photo">
-              {photos.map((ph, i) => (
-                <Pressable key={`${i}-${ph.url}`} onPress={() => show(i)} accessibilityRole="button" accessibilityLabel={`Photo ${i + 1}: ${ph.alt}`} accessibilityState={{ selected: i === at }}>
-                  <Image source={{ uri: img(ph.url) }} style={[s.thumb, i === at && { borderColor: color.white }]} contentFit="cover" />
-                </Pressable>))}
-            </ScrollView>) : null}
+          {photos.length ? (
+            <View style={s.galUi}>
+              <Text style={s.countT} accessibilityLiveRegion="polite"><Text style={{ fontFamily: font.semi, color: color.white, fontVariant: ['tabular-nums'] }}>{at + 1} / {photos.length}</Text>   {photos[at]?.label}{photos[at]?.generated ? ' (rendered)' : photos[at]?.real && rendered > 0 ? ' (real photo)' : ''}</Text>
+              <View style={{ flexDirection: 'row', gap: space.sm }}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Previous photo" disabled={at === 0} onPress={() => show(at - 1)} style={[s.galBtn, at === 0 && { opacity: 0.4 }]}><Text style={s.galBtnT}>‹</Text></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="Next photo" disabled={at >= photos.length - 1} onPress={() => show(at + 1)} style={[s.galBtn, at >= photos.length - 1 && { opacity: 0.4 }]}><Text style={s.galBtnT}>›</Text></Pressable>
+              </View>
+            </View>) : null}
 
           <View style={{ padding: space.lg }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>
               <Text style={[type.small, { color: color.quiet }]}>{c.class_text}</Text>
               {w.example ? <Badge label={'Example car'} tone="muted" /> : null}
             </View>
-            <Text accessibilityRole="header" style={[type.d1, { color: color.white, marginTop: space.xs }]}><Text style={{ color: color.redOnInk }}>{w.heading.make}</Text> {w.heading.rest}</Text>
+            <Text accessibilityRole="header" style={[type.d1, s.name]}><Text style={s.make}>{w.heading.make}{'\n'}</Text>{w.heading.rest}</Text>
             <Text style={[type.lead, { color: color.quiet, marginTop: space.sm }]}>{w.lead}</Text>
             {w.perks.length ? <Wrap style={{ marginTop: space.md }}>{w.perks.map((x) => <Badge key={x} label={x} tone="ok" />)}</Wrap> : null}
             {w.description.map((x, i) => <Text key={i} style={[type.body, { color: color.white, marginTop: space.md }]}>{x}</Text>)}
@@ -172,8 +172,8 @@ export default function CarScreen() {
         </View>
 
         {/* on this page */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, padding: space.md }} style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line }} accessibilityLabel="On this page">
-          {w.nav.map(([id, l]) => <Chip key={id} label={l} on={false} onPress={() => go(id === 'h-sim' ? 'similar' : id)} />)}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.xl, paddingHorizontal: space.lg }} style={{ borderBottomWidth: 1, borderBottomColor: color.line, flexGrow: 0 }} accessibilityLabel="On this page">
+          {w.nav.map(([id, l]) => <Pressable key={id} accessibilityRole="link" onPress={() => go(id === 'h-sim' ? 'similar' : id)} style={s.navItem}><Text style={s.navT}>{l}</Text></Pressable>)}
         </ScrollView>
 
         <View style={{ paddingHorizontal: space.lg }} onLayout={(e) => { tops.current.body = e.nativeEvent.layout.y; }}>
@@ -346,7 +346,13 @@ const s = StyleSheet.create({
   faqQ: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, minHeight: 48 },
   grey: { backgroundColor: color.field, padding: space.lg, marginTop: space.xl },
   bar: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, backgroundColor: color.white },
-  count: { position: 'absolute', left: space.md, bottom: space.md, maxWidth: '80%', backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 6 },
-  countT: { ...type.small, color: color.white },
+  galUi: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.lg, paddingVertical: space.md, paddingHorizontal: space.lg },
+  countT: { ...type.small, color: COLOR['grey-400'], flexShrink: 1 },
+  galBtn: { width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: color.white, alignItems: 'center', justifyContent: 'center' },
+  galBtnT: { fontSize: 22, lineHeight: 24, color: color.white },
+  name: { color: color.white, marginTop: space.md, fontSize: 48, lineHeight: 48, letterSpacing: -1.8 },
+  make: { fontFamily: font.semi, fontSize: 17, lineHeight: 24, letterSpacing: -0.3, color: COLOR['grey-400'] },
+  navItem: { paddingVertical: space.lg },
+  navT: { ...type.small, color: color.ink, fontFamily: font.medium },
   close: { position: 'absolute', top: space.xxl, right: space.lg, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }
 });

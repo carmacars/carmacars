@@ -86,7 +86,7 @@ export default function Cars() {
       </View>
       <View style={s.bar}>
         <DateRange small from={dates.from} to={dates.to} min={today} maxDays={d.maxDays} onChange={setDates} testID="fleet-dates" />
-        <View style={s.barRow}><TimeSelect label={W.pickupTime} value={tf} onChange={setTf} /><TimeSelect label={W.returnTime} value={tt} onChange={setTt} /></View>
+        <View style={s.barRow}><TimeSelect small label={W.pickupTime} value={tf} onChange={setTf} /><TimeSelect small label={W.returnTime} value={tt} onChange={setTt} /></View>
         <View style={[s.barRow, { alignItems: 'flex-end' }]}>
           <View style={{ flex: 1 }}>
             <Text style={[type.label, { marginBottom: 6 }]}>{W.sortBy}</Text>
