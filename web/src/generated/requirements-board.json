@@ -8088,5 +8088,45 @@
   "done_when": "on a phone, at 375 px, /admin, /admin/bookings and /admin/vehicles refresh with the car, show the tray when held, and nothing overflows.",
   "reason": "",
   "test": "not a code rule: gesture and motion, no test by REQ-789; typecheck and design-rules lint pass"
+ },
+ {
+  "id": "REQ-1003",
+  "title": "The 19 UX terms from the reel (Dec 11 2026)",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 1 2026 reel https://www.instagram.com/reel/DgafL-tR4Ql/ (bendoescareer), sent by Abbas Dec 9 2026 16:21 UTC as a bare link; Dec 11 22:23 UTC \"make sure that you've also looked at every single other link I've sent for TikToks and reels so you can implement those things as well.\"",
+  "done_when": "the bar starts at 40% and a typed phone number is set out on leaving the field, on the live site at 375 px; the four open items are built or declined by the owner.",
+  "reason": "",
+  "test": "not a code rule: motion and input polish, no test by REQ-789; typecheck and lint pass"
+ },
+ {
+  "id": "REQ-1004",
+  "title": "Search engine spam update: freeze and judge (Dec 11 2026)",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 8 2026 17:25 UTC, reel https://www.instagram.com/reel/DgsU07RTlRj/ (seojesusofficial) sent as a bare link",
+  "done_when": "a baseline is saved in docs/seo and the footer change ships after it, with a note of the rollout dates.",
+  "reason": "docs/seo/baseline-2026-12-11-spam-update.md (baseline saved Dec 11; the judging after the update ends is open)",
+  "test": ""
+ },
+ {
+  "id": "REQ-1005",
+  "title": "Hosting Search for Agents toggle (Dec 11 2026)",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Nov 29 2026 TikTok https://vt.tiktok.com/ZSsPh53uf (Build in Public: \"Tip for AEO/GEO: register your product in the brand new AI Search by the hosting\", an off/on toggle that advertises a search endpoint for AI agents in the page metadata), listed in REQ-599, never reviewed until now.",
+  "done_when": "the toggle is on, the endpoint appears in the page head, and a test question to an AI agent returns only public pages.",
+  "reason": "not started",
+  "test": ""
+ },
+ {
+  "id": "REQ-1006",
+  "title": "Roast-my-app reel: spacing scale and fewer font sizes (Dec 11 2026)",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 8 2026 09:18 UTC, reel https://www.instagram.com/reel/DgpL5ybN_6f/ (gadirlabs), with the words \"Implement this\"",
+  "done_when": "the video is watched signed in and any extra point is listed.",
+  "reason": "",
+  "test": "web/tests/lint/design-rules.mjs"
  }
 ]

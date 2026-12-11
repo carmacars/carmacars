@@ -8579,3 +8579,39 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/pull-refresh/ (model.ts, lists.ts, PullToRefresh.tsx, pull-refresh.css), web/src/app/api/pull-mover/route.ts, web/src/lib/site.ts getMover, apps/carmacars-native/src/logic/pull.ts and app/(tabs)/todo, bookings, fleet
 - Test: not a code rule: gesture and motion, no test by REQ-789; typecheck and design-rules lint pass
 - Done when: on a phone, at 375 px, /admin, /admin/bookings and /admin/vehicles refresh with the car, show the tray when held, and nothing overflows.
+
+### REQ-1003 The 19 UX terms from the reel (Dec 11 2026)
+- Status: done
+- Asked: Dec 1 2026 reel https://www.instagram.com/reel/DgafL-tR4Ql/ (bendoescareer), sent by Abbas Dec 9 2026 16:21 UTC as a bare link; Dec 11 22:23 UTC "make sure that you've also looked at every single other link I've sent for TikToks and reels so you can implement those things as well."
+- Owner: "Implement everything from this reel" (Dec 11), applied to every link he sent.
+- Rule: checked all 19 against the code. Already in place: scroll snap (design.css, car-card.css), fling to close a sheet (interact.ts, dy 30 and speed 0.6), sticky headers (49 rules), common region and proximity (cards, design kit), signifiers and recognition (open lists, chips), aesthetic-usability (design kit), Jakob (standard header, account menu), Tesler (profile fill, profile-fill.ts), poka-yoke (confirm dialogs on money and delete), spinner delay (RouteProgress shows the skeleton after 140 ms so a fast page never flickers). Added now: goal gradient (the route bar starts at 40% instead of 12%, RouteProgress.tsx) and Postel's law (a 10-digit phone left in any tel field becomes (416) 555-0100, interact.ts; data-mo-noformat opts out). Open, each needs a per-flow design: object constancy on reordered lists, spatial slide between wizard steps, labor illusion on the long waits (price check, ID check), hover delay (no hover tooltips on touch; InfoTip is tap).
+- Proof: web/src/components/loader/RouteProgress.tsx, web/src/portable/motion/interact.ts
+- Test: not a code rule: motion and input polish, no test by REQ-789; typecheck and lint pass
+- Done when: the bar starts at 40% and a typed phone number is set out on leaving the field, on the live site at 375 px; the four open items are built or declined by the owner.
+
+### REQ-1004 Google spam update: freeze and judge (Dec 11 2026)
+- Status: in progress
+- Asked: Dec 8 2026 17:25 UTC, reel https://www.instagram.com/reel/DgsU07RTlRj/ (seojesusofficial) sent as a bare link
+- Owner: link only; Dec 11 "implement those things".
+- Rule: the reel says a Google spam update is rolling out: write down where the site stands, change nothing that affects ranking while it rolls out, judge when Google says it is finished. Conflict: REQ-1001 (footer city lists) changes ranking-relevant markup. Record the Search Console baseline (clicks, impressions, indexed pages, top 20 queries) before REQ-1001 and the next SEO release go live, then judge both after Google marks the update finished on its status page.
+- Proof: docs/seo/baseline-2026-12-11-spam-update.md (baseline saved Dec 11; the judging after the update ends is open)
+- Test: GAP
+- Done when: a baseline is saved in docs/seo and the footer change ships after it, with a note of the rollout dates.
+
+### REQ-1005 Cloudflare Search for Agents toggle (Dec 11 2026)
+- Status: in progress
+- Asked: Nov 29 2026 TikTok https://vt.tiktok.com/ZSsPh53uf (Build in Public: "Tip for AEO/GEO: register your product in the brand new AI Search by Cloudflare", an off/on toggle that advertises a search endpoint for AI agents in the page metadata), listed in REQ-599, never reviewed until now.
+- Owner: "implement those things as well" (Dec 11).
+- Rule: owner click in the Cloudflare dashboard for carmacars.ca (Search for Agents, on). It is an account setting, so it is a click for Abbas, kept in his one list. After it is on, check the page metadata for the advertised endpoint and that nothing private is indexed (portals, /admin are noindex and disallowed).
+- Proof: not started
+- Test: GAP
+- Done when: the toggle is on, the endpoint appears in the page head, and a test question to an AI agent returns only public pages.
+
+### REQ-1006 Roast-my-app reel: spacing scale and fewer font sizes (Dec 11 2026)
+- Status: done
+- Asked: Dec 8 2026 09:18 UTC, reel https://www.instagram.com/reel/DgpL5ybN_6f/ (gadirlabs), with the words "Implement this"
+- Owner: "Implement this"
+- Rule: the video itself (a roast of followers' apps) cannot be played without an Instagram login, so only the caption and comments were read. The one design rule in them (top comment: a consistent 4/8 pt spacing scale and fewer font sizes, fix the rhythm before colour) is already the design kit's rule: spacing tokens --s-N and font tokens --fs-*, enforced by tests/lint/design-rules.mjs. Nothing to build. If Abbas wants the video's specific points, the CarmaCars Chrome needs his Instagram sign-in.
+- Proof: web/tests/lint/design-rules.mjs, docs/style-guide.md
+- Test: web/tests/lint/design-rules.mjs
+- Done when: the video is watched signed in and any extra point is listed.

@@ -13,6 +13,7 @@
 //   - prices and steppers ([data-mo-bump] and the build's list): a changed figure rolls in;
 //   - a row removed from a list (one or two at once) collapses instead of vanishing;
 //   - content that replaces a skeleton fades in; an empty state that appears pops its icon in once;
+//   - a phone number left in a tel field is set out as (416) 555-0100 (data-mo-noformat opts a field out);
 //   - bottom sheets on a phone (the build's list, modal dialogs) follow a drag down and close past a threshold;
 //   - window event "mo:feedback" {kind: 'success' | 'error' | 'light'}: sent on each result, for the app's haptics.
 // Everything that moves checks motionAllowed(); under reduced motion an error is colour and focus only, a success is
@@ -199,6 +200,19 @@ export function startFeedback(hooks: FeedbackHooks = {}): () => void {
   const RULED = 'input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="search"]):not([type="date"]):not([type="datetime-local"]):not([type="time"]), textarea';
   const hasRule = (c: HTMLInputElement | HTMLTextAreaElement) => c.required || c.hasAttribute('pattern') || c.minLength > 0
     || (c instanceof HTMLInputElement && ['email', 'tel', 'url', 'number'].includes(c.type));
+  // REQ-1003 (Postel's law, reel DgafL-tR4Ql): a phone number left in a tel field is set out as (416) 555-0100; any other
+  // shape is left as typed. Set through the native setter plus an input event, so a controlled field keeps its state.
+  on(document, 'focusout', (e) => {
+    const f = e.target;
+    if (!(f instanceof HTMLInputElement) || f.type !== 'tel' || f.hasAttribute('data-mo-noformat')) return;
+    const d = f.value.replace(/\D/g, '');
+    const n = d.length === 11 && d[0] === '1' ? d.slice(1) : d;
+    if (n.length !== 10 || /[^\d\s()+.-]/.test(f.value)) return;
+    const out = `(${n.slice(0, 3)}) ${n.slice(3, 6)}-${n.slice(6)}`;
+    if (out === f.value) return;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(f, out);
+    f.dispatchEvent(new Event('input', { bubbles: true }));
+  });
   on(document, 'focusout', (e) => {
     const c = e.target as HTMLInputElement | HTMLTextAreaElement;
     if (!(c instanceof HTMLElement) || !c.matches?.(RULED) || c.readOnly || c.disabled) return;
