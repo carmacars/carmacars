@@ -7918,5 +7918,15 @@
   "done_when": "the reveal and the blur are live in the kit and the protection dialog; open: tips 8 to 10 if the owner sends them.",
   "reason": "",
   "test": "none (layout and motion get no test: REQ-789; typecheck and design-rules lint pass)"
+ },
+ {
+  "id": "REQ-851",
+  "title": "Grow indexed pages on the search engine and Brave (Dec 11 2026)",
+  "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+  "status": "in progress",
+  "asked": "Dec 10 2026 02:08 UTC \"Indexed pages have gone down not up wtf\"; 06:01 UTC \"Make sure we're indexing on Brave as well as search engine.\"; 09:21 UTC \"chatgpt came up with this to fix the indexing issue, lmk what u think and try to use it to come up with an even better plan but lmk what it is\" (a PDF report).",
+  "done_when": "live, /sitemap.xml is the only sitemap index in robots.txt, a tier sitemap file answers 404 at once, crawlers see 0 server errors for 7 days, and the gsc coverage sample shows the indexed share by kind rising week over week.",
+  "reason": "web/src/features/seo/sitemap.ts (SITEMAP_FOCUS, unlistedVehicleFile). Brave submit Dec 11: carmacars.ca, ajar.rent, boook.ca, cleanguys.ca, zillions.ink, almash.ca (each \"Success\").",
+  "test": ""
  }
 ]
