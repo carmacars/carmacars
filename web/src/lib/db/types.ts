@@ -4608,6 +4608,8 @@ export type Database = {
           overlap_override_by: string | null;
           overlap_override_reason: string | null;
           overlap_override_with: string[];
+          insurer_cheque_mailed_on: string | null;
+          insurer_cheque_arrived_on: string | null;
         };
         Insert: {
           id?: string;
@@ -4842,6 +4844,8 @@ export type Database = {
           overlap_override_by?: string | null;
           overlap_override_reason?: string | null;
           overlap_override_with?: string[];
+          insurer_cheque_mailed_on?: string | null;
+          insurer_cheque_arrived_on?: string | null;
         };
         Update: {
           id?: string;
@@ -5076,6 +5080,8 @@ export type Database = {
           overlap_override_by?: string | null;
           overlap_override_reason?: string | null;
           overlap_override_with?: string[];
+          insurer_cheque_mailed_on?: string | null;
+          insurer_cheque_arrived_on?: string | null;
         };
         Relationships: [];
       };
@@ -14380,6 +14386,30 @@ export type Database = {
           km_per_day?: number | null;
           taxes_note?: string | null;
           note?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      insurer_rental_notes: {
+        Row: {
+          id: string;
+          booking_id: string;
+          body: string;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          body: string;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          booking_id?: string;
+          body?: string;
           created_by?: string | null;
           created_at?: string;
         };
@@ -40744,7 +40774,7 @@ export type Database = {
       calc_payment_retry_at: { Args: { p_first_declined_at: string; p_retries_done: number }; Returns: string };
       calc_prorated_fee: { Args: { p_monthly_cents: number; p_days_active: number; p_days_in_month: number }; Returns: number };
       calc_refund_bps: { Args: { p_booked_at: string; p_received_at: string; p_start_at: string; p_non_refundable?: boolean; p_by_carmacars?: boolean }; Returns: number };
-      calc_rental_charge: { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz: string; p_multi: number }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] } | { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz?: string }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] };
+      calc_rental_charge: { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz?: string }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] } | { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz: string; p_multi: number }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] };
       calc_rental_charge_tiers: { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz?: string }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] } | { Args: { p_pickup: string; p_days: number; p_daily: number; p_weekend: number; p_weekly: number; p_monthly: number; p_tz: string; p_multi: number }; Returns: { rate_applied: string; daily_days: number; weekend_days: number; rental_charge_cents: number }[] };
       calc_retransfer_payer: { Args: { p_months_on_fleet_policy: number; p_owner_default?: boolean; p_insurer_declined?: boolean; p_owner_failed_to_disclose?: boolean; p_free_after_months?: number }; Returns: string };
       calc_round: { Args: { n: number }; Returns: number };
