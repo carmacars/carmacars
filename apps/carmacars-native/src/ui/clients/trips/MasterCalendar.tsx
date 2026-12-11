@@ -17,7 +17,7 @@ import { agreementWhen as when, instantOfTorontoInput as fromLocalInput, money, 
 import { when as nowWords, type Car } from './pure/now-model';
 
 // The fleet calendar (web/src/features/admin/MasterCalendar.tsx and CalendarSidePanel.tsx, CalendarFleetBar.tsx): cars
-// down, days across, a grid that scrolls sideways with the car column kept. Bookings are bars by status, blocks striped,
+// down, days across, a grid that scrolls sideways with the car column kept. Bookings are bars by status, blocks hatched,
 // Turo trips teal, the end-of-trip jobs as chips under the bars. Press and hold a booking, then drag it to move it (up or
 // down to another car) or drag its right edge to resize; VoiceOver and TalkBack get the website's keyboard moves as
 // actions (30 minutes each). The database previews the change (calendar_preview) and applies it on confirm (calendar_apply).

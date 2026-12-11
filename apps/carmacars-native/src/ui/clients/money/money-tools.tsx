@@ -26,7 +26,7 @@ export function CardTools({ x, ctx }: { x: CardToolsProps; ctx: ClientCtx }) {
   const [msg, setMsg] = useState<MsgState>(null);
   const [pending, run] = useRun();
   const openRental = x.parts.filter((p) => p.covers !== 'later').reduce((t, p) => t + Math.max(p.open_cents, 0), 0);
-  const blankRec = () => ({ covers: openRental > 0 ? 'both' : 'later', amount: '', last4: '', brand: '', source: 'dashboard', stripe_id: '', received_on: today(), note: '', same_card: false });
+  const blankRec = () => ({ covers: openRental > 0 ? 'both' : 'later', amount: '', last4: '', brand: '', source: 'dashboard', payment_id: '', received_on: today(), note: '', same_card: false });
   const [rec, setRec] = useState(blankRec);
   const [found, setFound] = useState<string | null>(null);
   const [why, setWhy] = useState('');
@@ -80,9 +80,9 @@ export function CardTools({ x, ctx }: { x: CardToolsProps; ctx: ClientCtx }) {
           options={[['dashboard', 'In the Airwallex dashboard or a payment link'], ['reader', 'On a card reader']]} />
         <Field label="Last 4 digits" keyboardType="number-pad" maxLength={4} value={rec.last4} onChangeText={(v) => setRec({ ...rec, last4: v.replace(/\D/g, '') })} testID="ct-last4" />
         <Field label="Amount ($)" keyboardType="decimal-pad" value={rec.amount} onChangeText={(v) => setRec({ ...rec, amount: v })} placeholder={rec.covers === 'deposit' ? (x.deposit_cents / 100).toFixed(2) : ''} testID="ct-amount" />
-        <Field label="Payment id (optional for a payment: int_ from Airwallex)" value={rec.stripe_id} placeholder="int_..." autoCapitalize="none" autoCorrect={false} onChangeText={(v) => { setRec({ ...rec, stripe_id: v.trim() }); setFound(null); }} testID="ct-sid" />
-        <Btn kind="quiet" label="Look up" disabled={pending || !rec.stripe_id} why={!rec.stripe_id ? 'Add the payment id first' : null} testID="ct-lookup" onPress={() => run(async () => {
-          const r = await fn<Lookup>('money.lookupCardPayment', { booking: x.booking, id: rec.stripe_id });
+        <Field label="Payment id (optional for a payment: int_ from Airwallex)" value={rec.payment_id} placeholder="int_..." autoCapitalize="none" autoCorrect={false} onChangeText={(v) => { setRec({ ...rec, payment_id: v.trim() }); setFound(null); }} testID="ct-sid" />
+        <Btn kind="quiet" label="Look up" disabled={pending || !rec.payment_id} why={!rec.payment_id ? 'Add the payment id first' : null} testID="ct-lookup" onPress={() => run(async () => {
+          const r = await fn<Lookup>('money.lookupCardPayment', { booking: x.booking, id: rec.payment_id });
           if (!r.ok) { setFound(null); setMsg({ ok: false, text: refusal(r) }); return; }
           const v = r.data;
           setFound(foundWords(v));
@@ -95,7 +95,7 @@ export function CardTools({ x, ctx }: { x: CardToolsProps; ctx: ClientCtx }) {
         <Btn label={pending ? 'Saving' : 'Record it'} disabled={pending} testID="ct-record-save" onPress={() => run(async () => {
           if (rec.amount.trim() && dollarsToCents(rec.amount) === null) { done(false, 'Type the amount as a number, like 120.50.'); return; }
           const r = await fn<{ confirmed?: boolean; held?: boolean }>('money.recordCardPayment', { booking: x.booking, covers: rec.covers, amount_cents: dollarsToCents(rec.amount), last4: rec.last4, brand: rec.brand, source: rec.source,
-            stripe_id: rec.stripe_id || null, received_on: rec.received_on, note: rec.note, same_card: rec.same_card });
+            payment_id: rec.payment_id || null, received_on: rec.received_on, note: rec.note, same_card: rec.same_card });
           if (r.ok) { setRec(blankRec()); setFound(null); }
           done(r.ok, r.ok ? (r.data.held ? 'Deposit hold recorded: it is held on the card.' : `Recorded.${r.data.confirmed ? ' The booking is confirmed.' : ''}`) : refusal(r));
         })} />
