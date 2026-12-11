@@ -74,3 +74,30 @@ begin
 end $$;
 create trigger payments_confirm_notice after insert or update of status on payments
   for each row execute function app.ntf_payments_confirm_after();
+
+-- The rental-started email said "Deposit: $500.00 charged on the card ending ----" to CC-10856, who paid no card deposit.
+-- Its Deposit line is now one value, deposit_line, that says what really happened: waived, not taken, paid in cash or by
+-- e-Transfer, held or charged on a named card, or carried over.
+create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
+language plpgsql as $$
+declare d text := pg_get_functiondef(p_sig);
+begin
+  if position(p_old in d) = 0 then raise exception '6392: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
+  execute replace(d, p_old, p_new);
+end $$;
+
+select pg_temp.patch_fn('app.ntf_payload_base(text,app_events,jsonb)'::regprocedure,
+  $o$  when 'renter_rental_started' then
+    x := jsonb_build_object('_url', app.ntf_link('booking', v));$o$,
+  $n$  when 'renter_rental_started' then
+    select * into dep from deposits where booking_id = v_booking and status not in ('pending', 'failed') order by created_at desc limit 1;
+    x := jsonb_build_object('_url', app.ntf_link('booking', v),
+      'deposit_line', case
+        when dep.id is null and b.deposit_waived_at is not null then 'Waived'
+        when dep.id is null then 'Not taken'
+        when dep.method = 'offline' then app.fmt_money(dep.amount_cents) || case dep.paid_method when 'cash' then ' paid in cash' else ' paid by e-Transfer' end
+        when dep.method = 'carried_over' then app.fmt_money(dep.amount_cents) || ' carried over from your last rental'
+        else app.fmt_money(dep.amount_cents) || case dep.method when 'card_hold' then ' held' else ' charged' end
+             || coalesce(' on the card ending ' || nullif(v ->> 'card_last4', '----'), ' on your card') end);$n$);
+update notification_catalogue set variables = variables || '[{"name": "deposit_line", "type": "string"}]'::jsonb, updated_at = now()
+ where code = 'renter_rental_started' and not variables @> '[{"name": "deposit_line"}]'::jsonb;

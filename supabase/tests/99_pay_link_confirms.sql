@@ -129,3 +129,5 @@ select test.plc_pay((test.plcv('q5') ->> 'id')::uuid);
 select test.eq('paid after pickup: a receipt, no late "confirmed" message',
   test.plc_paid_notices('b4') || ' ' || (select count(*) from app_events e join payments x on x.id = e.entity_id where e.code = 'renter_payment_receipt' and x.booking_id = (test.plcb('b4')).id),
   'none 1');
+select test.eq('the rental-started email says the deposit was not taken, never "charged on the card ending ----"',
+  (select app.ntf_payload_base('renter_rental_started', e, '{}'::jsonb) ->> 'deposit_line' from app_events e where e.code = 'renter_rental_started' and e.entity_id = (test.plcb('b4')).id), 'Not taken');

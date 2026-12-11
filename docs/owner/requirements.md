@@ -7775,11 +7775,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-996 Payments recorded accurately, never "paid $0.00" (Dec 11 2026)
 - Status: built
-- Proof: supabase/migrations/6392_req996_no_paid_notice_without_payment.sql (app.booking_paid_cents, app.ntf_paid_notices, ntf_bookings_status_after holds renter_booking_confirmed and staff_offer_approved_paid until money is paid, payments_confirm_notice sends them on the first payment or a receipt when the car is already out)
+- Proof: supabase/migrations/6392_req996_no_paid_notice_without_payment.sql (app.booking_paid_cents, app.ntf_paid_notices, ntf_bookings_status_after holds renter_booking_confirmed and staff_offer_approved_paid until money is paid, payments_confirm_notice sends them on the first payment or a receipt when the car is already out); the rental-started email's Deposit line is deposit_line (waived, not taken, cash, e-Transfer, held or charged on a named card), emails/src/emails/renter_rental_started.mjs
 - Test: supabase/tests/99_pay_link_confirms.sql (6392 section: override confirm with nothing paid, pickup override then payment)
 - Asked: Dec 11 2026 21:29 UTC
 - Owner: "Make sure all payments are recorded accurately. I just got a notification that a customer paid $0"
-- Rule: a booking confirmed with an amount due and nothing paid (an Admin override, cash taken at the lot) sends no "Confirmed and paid" or "your payment went through, Paid: $0.00". The renter and staff get the paid notices when the first payment is recorded; if the car is already out, the renter gets the payment receipt instead. The payments themselves were right (CC-10856: $184.02 and $1,326.21 cash).
+- Rule: a booking confirmed with an amount due and nothing paid (an Admin override, cash taken at the lot) sends no "Confirmed and paid" or "your payment went through, Paid: $0.00". The renter and staff get the paid notices when the first payment is recorded; if the car is already out, the renter gets the payment receipt instead. The rental-started email states the deposit as it really is, never "charged on the card ending ----" when no card deposit was taken. The payments themselves were right (CC-10856: $184.02 and $1,326.21 cash).
 - Done when: the 6392 train is live, a recorded override confirm shows no $0 paid alert, and the recent payments sweep finds no wrong amount.
 
 ## REQ-864 Fix every open staff bug report (Dec 11 2026)
