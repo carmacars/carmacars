@@ -99,3 +99,19 @@ select test.eq('Visitor history: the owner who rents says both, with score, one 
   'owner renter 55 1 1 2 false');
 select test.ok('Visitor history: every row of the read carries roles and a trail',
   (select bool_and(x ? 'roles' and x ? 'trail') and count(*) > 0 from jsonb_array_elements(app.visitor_history(test.id('prl_admin'), '{"bots": "1", "summary": "0", "limit": 5}') -> 'rows') x));
+
+-- REQ-848 (6310): Cars to buy is read by Admins, Fleet and Growth only; inbound calls and emails about a car count for its type.
+select test.mk_user('ctb_admin', 'admin');
+select test.mk_user('ctb_fleet', 'va', 'fleet');
+select test.mk_user('ctb_cs', 'va', 'cs');
+select test.mk_owner('ctb_owner');
+select test.mk_vehicle('ctb_car', 'ctb_owner');
+update vehicles set status = 'available', retired_at = null, make = 'Ctbmake', model = 'Ctbmodel' where id = test.id('vehicle:ctb_car');
+insert into messages (direction, channel, vehicle_id, status) values ('inbound', 'phone', test.id('vehicle:ctb_car'), 'received'), ('inbound', 'email', test.id('vehicle:ctb_car'), 'received');
+create function test.ctb(p_who text, p_call text default 'admin_read') returns jsonb language sql as $$ select public.door(test.id(p_who), 'aal2', p_call, 'cars_to_buy', '{"days": 30}') $$;
+select test.eq('an Admin gets the 30 day window', (select (test.ctb('ctb_admin') ->> 'days')::int), 30);
+select test.eq('the car type is counted once', (select jsonb_array_length(jsonb_path_query_array(test.ctb('ctb_admin') -> 'rows', '$[*] ? (@.make == "Ctbmake")'))), 1);
+select test.eq('its inbound call is counted', (select (jsonb_path_query_first(test.ctb('ctb_admin') -> 'rows', '$[*] ? (@.make == "Ctbmake")') ->> 'calls')::int), 1);
+select test.eq('its inbound email is counted', (select (jsonb_path_query_first(test.ctb('ctb_admin') -> 'rows', '$[*] ? (@.make == "Ctbmake")') ->> 'emails')::int), 1);
+select test.ok('Fleet may read', test.ctb('ctb_fleet', 'va_read') ? 'rows');
+select test.throws('customer service is refused', $s$select test.ctb('ctb_cs', 'va_read')$s$, '%Cars to buy is for%');
