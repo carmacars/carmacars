@@ -17,7 +17,7 @@ select test.throws('an address another account signs in with is refused',
 select test.throws('a bad address is refused',
   format($$select test.r863_do('r863_admin', jsonb_build_object('user', %L, 'email', 'nope', 'reason', 'owner asked'))$$, test.id('r863_u')), 'email address');
 
-create temp table r863 as select test.r863_do('r863_admin', jsonb_build_object('user', test.id('r863_u'), 'email', 'New.R861@Example.test', 'reason', 'owner asked for a new address')) r;
+create temp table r863 as select test.r863_do('r863_admin', jsonb_build_object('user', test.id('r863_u'), 'email', 'New.R863@Example.test', 'reason', 'owner asked for a new address')) r;
 select test.eq('the same user takes the new address, in lower case', (select email from users where id = test.id('r863_u')) || '/' || (select r ->> 'user_id' from r863), 'new.r863@example.test/' || test.id('r863_u')::text);
 select test.eq('run again: nothing changes, the user comes back for the sign-in',
   (test.r863_do('r863_admin', jsonb_build_object('user', test.id('r863_u'), 'email', 'new.r863@example.test', 'reason', 'owner asked for a new address')) ->> 'changed') || '/'
