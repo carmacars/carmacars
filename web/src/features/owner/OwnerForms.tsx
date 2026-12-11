@@ -8,6 +8,7 @@ import { addOwnerPlate, bookOwnCar, giveExitNotice, requestBuyout, saveOwnerProf
 import { TypedInput } from '@/components/DateInput';
 import { InfoTip } from '@/components/InfoTip';
 import { PAYOUT_FORM } from '@/features/app-words/owner-money';
+import { OWNER_PROFILE } from '@/features/app-words/owner-account';
 
 // Small owner forms: exit notice, payout details, contact details, booking my own car.
 function Input({ id, label, value, set, err, hint, info, ...props }: { id: string; label: string; value: string; set: (v: string) => void; err?: string; hint?: string; info?: string } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value'>) {
@@ -134,15 +135,15 @@ export function OwnerProfileForm({ initial }: { initial: OwnerProfileInput }) {
   const [v, setV] = useState<OwnerProfileInput>(initial);
   const f = (k: keyof OwnerProfileInput, label: string, props: Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value'> & { info?: string } = {}) => <Input id={`ow-pr-${k}`} label={label} value={v[k] ?? ''} set={(x) => setV({ ...v, [k]: x })} err={a.err(k)} {...props} />;
   return (
-    <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => saveOwnerProfile(v), (r) => { if (r.ok) router.refresh(); }); }} aria-label="Contact details">
-      {f('email', 'Email', { type: 'email', autoComplete: 'email' })}
-      {f('phone', 'Phone', { type: 'tel', autoComplete: 'tel' })}
+    <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => saveOwnerProfile(v), (r) => { if (r.ok) router.refresh(); }); }} aria-label={OWNER_PROFILE.contactTitle}>
+      {f('email', OWNER_PROFILE.email, { type: 'email', autoComplete: 'email' })}
+      {f('phone', OWNER_PROFILE.phone, { type: 'tel', autoComplete: 'tel' })}
       <AddressFields idp="ow-pr" value={v as unknown as Record<string, unknown>} onChange={(p) => setV((x) => ({ ...x, ...p }))} keys={{ street: 'address_line1', unit: 'address_line2', city: 'city', province: 'province', postal_code: 'postal_code' }}
         errors={{ address_line1: a.err('address_line1'), city: a.err('city'), province: a.err('province'), postal_code: a.err('postal_code') }} />
-      {f('hst_number', 'HST number (optional)', { placeholder: '123456789RT0001', info: 'hst_number' })}
+      {f('hst_number', OWNER_PROFILE.hst, { placeholder: OWNER_PROFILE.hstPlaceholder, info: 'hst_number' })}
       <Problem a={a} />
-      {a.res?.ok && <p className="alert alert--ok" role="status"><span>Saved.</span></p>}
-      <button className="btn btn--primary" type="submit" disabled={a.pending}>{a.pending ? 'Saving' : 'Save'}</button>
+      {a.res?.ok && <p className="alert alert--ok" role="status"><span>{OWNER_PROFILE.saved}</span></p>}
+      <button className="btn btn--primary" type="submit" disabled={a.pending}>{a.pending ? OWNER_PROFILE.saving : OWNER_PROFILE.save}</button>
     </form>
   );
 }
