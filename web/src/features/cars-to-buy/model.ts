@@ -21,7 +21,8 @@ export const demandOf = (r: CarTypeRow): number =>
 function judge(perCar: number, avg: number, util: number, demand: number): { verdict: Verdict; reason: string } {
   if (demand < MIN_DEMAND) return { verdict: 'few', reason: 'Too little demand to judge' };
   if (util >= BUY_UTILISATION && perCar >= avg) return { verdict: 'buy', reason: `Rented ${Math.round(util * 100)}% of days and demand per car is at or above average` };
-  if (avg > 0 && perCar >= avg * BUY_RATIO) return { verdict: 'buy', reason: `Demand per car is ${(perCar / avg).toFixed(1)} times the fleet average` };
+  // views with almost no rentals point to price or photos, not a missing car
+  if (avg > 0 && perCar >= avg * BUY_RATIO && util >= PASS_UTILISATION) return { verdict: 'buy', reason: `Demand per car is ${(perCar / avg).toFixed(1)} times the fleet average` };
   if (util < PASS_UTILISATION && (avg === 0 || perCar < avg * PASS_RATIO)) return { verdict: 'pass', reason: 'Low demand per car and cars sit idle' };
   return { verdict: 'hold', reason: 'Demand matches the cars we have' };
 }
