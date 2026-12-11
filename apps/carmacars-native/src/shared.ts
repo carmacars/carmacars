@@ -17,3 +17,9 @@ export { COLOR, FONT_SIZE, FONTS, LINE_HEIGHT, MOTION_MS, RADIUS, SPACE } from '
 export * from '../../../web/src/features/site-pages/nav.ts';
 export { GROUP_LABEL, rankItems, type Item as SearchItem } from '../../../web/src/features/search/index-items.ts';
 export { aiWriting, CHAT, chatStatus, contactAsk, type ChatConv, type ChatMsg } from '../../../web/src/features/live/chat-words.ts';
+// the Admin menu (REQ-842 slice 2): the website's own groups, sections and page groups   web/src/features/admin/nav-groups.ts, hubs.ts
+export { GROUPS as ADMIN_GROUPS, type NavGroup, type NavLink } from '../../../web/src/features/admin/nav-groups.ts';
+export { ADMIN_HUBS, ADMIN_SECTIONS, placeOf, sectionItems, type Hub, type HubTab, type Section, type SectionItem } from '../../../web/src/features/admin/hubs.ts';
+export { currentLink } from '../../../web/src/features/admin/current-link.ts';
+// REQ-844 slice 3: the staff top bar's most used pages are the app's staff tabs (web/src/features/top-bar/links.ts)
+export { STAFF_TOP, staffTop, type TopLink } from '../../../web/src/features/top-bar/links.ts';

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { clockProblem, elapsed, emptyDraft, firstProblem, reportPayload, sections, type Draft, type JobFacts } from './field.ts';
-import { heldMessage, holdsSales, homeTab, portalPath, tabsFor } from './roles.ts';
+import { heldMessage, holdsSales, homeTab, portalPath, tabsFor, staffTabs } from './roles.ts';
 import type { Roles } from '../shared.ts';
 
 const SHOTS = [{ seq: 1, shot: 'front', guide: null }, { seq: 2, shot: 'rear', guide: null }, { seq: 3, shot: 'odometer', guide: null }, { seq: 4, shot: 'fuel_gauge', guide: null }];
@@ -69,19 +69,24 @@ test('clock: the phone\'s location, or the reason it cannot give it', () => {
 const roles = (o: Partial<Roles> = {}): Roles => ({ admin: false, va: null, field: false, owner: false, renter: false, investor: false, staff: false, two_step_required: false, name: null, ...o });
 test('tabs: one app for every role, each person sees what their account holds', () => {
   assert.deepEqual(tabsFor(null), ['home', 'explore', 'more', 'profile']);
+  assert.deepEqual(tabsFor(roles({ admin: true, staff: true, owner: true })), ['todo', 'bookings', 'fleet', 'inbox', 'more']);
   assert.deepEqual(tabsFor(roles({ renter: true })), ['home', 'explore', 'trips', 'more', 'profile']);
   assert.deepEqual(tabsFor(roles()), ['home', 'explore', 'trips', 'more', 'profile']);
-  assert.deepEqual(tabsFor(roles({ field: true, staff: true })), ['field', 'inbox', 'explore', 'more', 'profile']);
-  assert.deepEqual(tabsFor(roles({ va: 'sales', staff: true })), ['inbox', 'leads', 'explore', 'more', 'profile']);
+  // REQ-844: staff tabs are the website staff top bar of their function (features/top-bar/links.ts), then More
+  assert.deepEqual(tabsFor(roles({ field: true, staff: true })), ['w1', 'w2', 'w3', 'more']);
+  assert.deepEqual(staffTabs(roles({ field: true, staff: true })).map((l) => l.href), ['/staff/field', '/staff/field/shifts', '/staff/field/pay']);
+  assert.deepEqual(tabsFor(roles({ va: 'sales', staff: true, va_functions: ['sales'] })), ['w1', 'w2', 'w3', 'w4', 'more']);
+  assert.deepEqual(staffTabs(roles({ va: 'finance', staff: true, va_functions: ['finance'] })).map((l) => l.label), ['To do', 'Money', 'Insurance', 'Owners']);
   assert.deepEqual(tabsFor(roles({ owner: true, renter: true })), ['owner', 'explore', 'trips', 'more', 'profile']);
-  assert.deepEqual(tabsFor(roles({ field: true, staff: true, va_functions: ['sales'] })), ['field', 'inbox', 'leads', 'explore', 'profile']);
-  assert.equal(homeTab(roles({ field: true, staff: true })), 'field');
+  assert.equal(homeTab(roles({ field: true, staff: true })), 'w1');
   assert.equal(homeTab(roles({ renter: true })), 'home');
 });
-test('tabs: Finance and Fleet staff have no leads; staff who are held have no work tabs and are told why', () => {
+test('tabs: Finance and Fleet staff have no leads; staff who are held get their portal home only and are told why', () => {
   assert.equal(holdsSales(roles({ va: 'finance', staff: true, va_functions: ['finance', 'fleet'] })), false);
   assert.equal(holdsSales(roles({ va: 'finance', staff: true, va_functions: ['finance', 'cs'] })), true);
-  assert.deepEqual(tabsFor(roles({ field: true, staff: true, onboarding_locked: true })), ['home', 'explore', 'more', 'profile']);
+  // held staff: their portal home only, which takes them to their next onboarding step
+  assert.deepEqual(tabsFor(roles({ field: true, staff: true, onboarding_locked: true })), ['w1', 'more']);
+  assert.deepEqual(staffTabs(roles({ va: 'cs', staff: true, academy_locked: true })).map((l) => l.href), ['/staff']);
   assert.match(heldMessage(roles({ field: true, staff: true, onboarding_locked: true }))!, /onboarding/);
   assert.match(heldMessage(roles({ field: true, staff: true, inactive_locked: true }))!, /locked/);
   assert.equal(heldMessage(roles({ renter: true })), null);

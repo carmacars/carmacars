@@ -1,5 +1,9 @@
-import type { NavGroup, NavLink } from './GroupNav';
 import { ADMIN_HUBS, ADMIN_SECTIONS, hubLink, sectionLink } from './hubs.ts';
+
+// REQ-842: no imports but hubs.ts, so the native app's Admin menu reads this same list (apps/carmacars-native/src/shared.ts)
+export interface NavLink { href: string; label: string; key?: string; /** a small heading above this link: a long group in a few labelled parts */ section?: string;
+  /** the other addresses of a page group (r27, src/features/admin/hubs.ts): the link is current on each of them */ also?: string[] }
+export interface NavGroup { key: string; label: string; links: NavLink[] }
 
 // The admin menu's data (REQ-152: plain data, so the unit tests read it; AdminNav renders it)
 // a page group's menu link (r27): its first tab, its name, its other addresses

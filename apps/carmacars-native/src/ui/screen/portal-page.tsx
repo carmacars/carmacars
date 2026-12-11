@@ -1,0 +1,63 @@
+import { useMemo, useState } from 'react';
+import { Stack, useRouter } from 'expo-router';
+import { useApp, useLoad } from '@/app-state';
+import { openSite } from '@/native';
+import { PORTAL, screenHref, sitePath } from '@/logic/links';
+import { Busy, Empty, Failed } from '@/ui/kit';
+import { ScreenNodes, setSite } from '@/ui/screen/render';
+import type { ScreenCtx } from '@/ui/screen/registry';
+import { PullActions, type PullAction } from '@/ui/screen/pull-actions';
+import '@/ui/screen/c';
+import { OverlayHost } from '@/ui/screen/overlay';
+
+// REQ-844: one portal page of the website (Admin, staff, owner, investor, account) drawn natively from the page itself
+// (the screen route runs the web page as this person and sends its tree), inside the shared pull-down (REQ-845): pull to
+// refresh, and on lists the search and the list's actions. Used by /s (any portal path) and the Admin tabs.
+export interface PullConfig { search?: { placeholder: string; param?: string }; actions?: Array<{ key: string; label: string; glyph: string; to: string }> }
+
+export function PortalPage({ path, pull, tab = false, onPath }: { path: string; pull?: PullConfig; /** a tab: no title change, opens other pages as screens */ tab?: boolean; onPath?: (p: string) => void }) {
+  const { api, open, config } = useApp();
+  const router = useRouter();
+  setSite(config?.site_url);
+  const doc = useLoad(`screen:${path}`, () => api.call('screen', { query: { path } }));
+  const base = path.split('?')[0]!;
+  const ctx = useMemo<ScreenCtx>(() => ({
+    path,
+    reload: doc.reload,
+    open(href: string) {
+      if (href.startsWith('web:')) { void openSite(href.slice(4), config?.site_url); return; }
+      const full = sitePath(href.startsWith('?') ? `${base}${href}` : href);
+      if (!full) return;
+      // the same page with another query (a filter, a tab, a search): in place, as the site does
+      if (PORTAL.test(full) && full.split('?')[0] === base) { const to = full.split('#')[0]!; if (onPath) onPath(to); else router.setParams({ path: to }); }
+      else open(full);
+    }
+  }), [path, base, doc.reload, open, router, config?.site_url, onPath]);
+  const [q, setQ] = useState(() => new URLSearchParams(path.split('?')[1] ?? '').get(pull?.search?.param ?? 'q') ?? '');
+  const d = doc.data;
+  if (d?.status === 307 && d.redirect) {
+    const to = sitePath(d.redirect);
+    if (to && PORTAL.test(to)) { if (onPath && to.split('?')[0] === base) onPath(to); else router.replace(screenHref(to) as never); } else if (to) open(to);
+  }
+  if (doc.loading && !d) return <Busy label="Loading" />;
+  if (!d) return <Failed message={doc.error ?? 'This page could not be loaded.'} onRetry={doc.reload} />;
+  const search = pull?.search ? {
+    value: q, onChange: setQ, placeholder: pull.search.placeholder,
+    onSubmit: () => { const sp = new URLSearchParams(path.split('?')[1] ?? ''); const k = pull.search!.param ?? 'q'; if (q.trim()) sp.set(k, q.trim()); else sp.delete(k); ctx.open(`?${sp.toString()}`); }
+  } : undefined;
+  const actions: PullAction[] = (pull?.actions ?? []).map((a) => ({ key: a.key, label: a.label, glyph: a.glyph, onPress: () => ctx.open(a.to) }));
+  return (
+    <OverlayHost>
+    <PullActions onRefresh={doc.reload} refreshing={doc.refreshing} search={search} actions={actions} testID={`screen-${base}`}>
+      {tab ? null : <Stack.Screen options={{ title: d.title }} />}
+      {d.status === 404 ? <Empty title="This page is not available" body="It may have moved, or your account does not open it." /> : <ScreenNodes nodes={d.nodes} ctx={ctx} />}
+    </PullActions>
+    </OverlayHost>
+  );
+}
+
+/** An Admin tab: its page, with a query of its own that filters and searches change in place. */
+export function PortalTab({ path, pull }: { path: string; pull?: PullConfig }) {
+  const [at, setAt] = useState(path);
+  return <PortalPage path={at} pull={pull} tab onPath={setAt} />;
+}
