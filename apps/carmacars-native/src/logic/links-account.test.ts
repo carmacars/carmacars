@@ -22,3 +22,12 @@ test('link pages open under /link with their token', () => {
   assert.equal(t('/unsubscribe?token=nope'), null);
   assert.equal(t('/pay/a/b'), null);
 });
+
+test('a referral partner\'s own page opens under /link/partner with its id and key', () => {
+  const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
+  const key = 'c'.repeat(40);
+  assert.equal(t(`/partners/portal/${id}/${key}`), `/link/partner/${id}/${key}`);
+  assert.equal(t(`/partners/portal/${id}/${key}/`), `/link/partner/${id}/${key}`);
+  assert.equal(t(`/partners/portal/${id}/short`), null);
+  assert.equal(t(`/partners/portal/${id}`), null);
+});

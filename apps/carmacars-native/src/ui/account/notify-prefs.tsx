@@ -12,22 +12,23 @@ import { Section } from '@/ui/account/parts';
 // Notification preferences (release 48, web features/notifications/NotificationPrefs.tsx): the summary line, the channel
 // notes, how often, quiet hours with their times, everything optional off, each kind by push, email and text, and the
 // Always on kinds. A switch moves at once; a refusal puts it back with the site's words. One panel for Account >
-// Notifications and Settings > Notifications.
+// Notifications and Settings > Notifications; a referral partner's own page passes its choices and its own save (no sign-in).
 export type PrefPortal = 'renter' | 'owner' | 'investor' | 'staff' | 'admin';
 
-export function NotifyPrefs({ portal, idp = 'np' }: { portal: PrefPortal; idp?: string }) {
+type Saved = { ok: true; data: unknown } | { ok: false; message: string };
+export function NotifyPrefs({ portal = 'renter', idp = 'np', initial, save }: { portal?: PrefPortal; idp?: string; initial?: PrefState; save?: (change: PrefChange) => Promise<Saved> }) {
   const { api } = useApp();
-  const [s, setS] = useState<PrefState | null>(null);
+  const [s, setS] = useState<PrefState | null>(initial ?? null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const saved = useRef<PrefState | null>(null);
+  const saved = useRef<PrefState | null>(initial ?? null);
   const load = useCallback(async () => {
     setFailed(false);
     const r = await api.call('me.notifyPrefs', { query: { portal } });
     if (r.ok) { saved.current = r.data as PrefState; setS(r.data as PrefState); } else setFailed(true);
   }, [api, portal]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { if (!initial) void load(); }, [load, initial]);
 
   if (failed && !s) return (
     <View testID={`${idp}-error`}><Failed message="Your notification preferences did not load. Nothing was changed." onRetry={() => void load()} /></View>);
@@ -38,7 +39,7 @@ export function NotifyPrefs({ portal, idp = 'np' }: { portal: PrefPortal; idp?: 
     setS((cur) => (cur ? applyChange(cur, change) : cur));
     setBusy((b) => new Set(b).add(key));
     setMsg(null);
-    const r = await api.call('me.notifyPrefsSave', { body: { portal, ...change } as never });
+    const r: Saved = save ? await save(change) : await api.call('me.notifyPrefsSave', { body: { portal, ...change } as never });
     setBusy((b) => { const n = new Set(b); n.delete(key); return n; });
     if (r.ok) { saved.current = r.data as PrefState; setS(r.data as PrefState); setMsg({ ok: true, text: done }); }
     else { setS(saved.current); setMsg({ ok: false, text: r.message }); }

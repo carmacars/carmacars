@@ -65,3 +65,36 @@ export function affiliateDestination(link: string | null | undefined, id: string
   set('utm_source', 'carmacars'); set('utm_medium', 'referral'); set('utm_campaign', `coverage_${placement}`);
   return u.toString();
 }
+
+// ---------------------------------------------------------------- the partner's own page: its words (the web page and the app read them)
+export interface PortalTotals { referrals: number; accruing_cents: number; pending_cents: number; paid_cents: number }
+export const PORTAL_WORDS = {
+  title: 'Your CarmaCars referrals',
+  kicker: (kind: string) => `${kindLabel(kind)} referral program`,
+  rate: (rateText: string) => `You earn ${rateText} on each rental that came through your link or code, once it is finished and paid in full.`,
+  notActive: (status: string) => `Your partnership is ${status}: new referrals are not counted. Call or message us to restart it.`,
+  earnings: 'Your earnings',
+  linkTitle: 'Your link and code',
+  copyCode: 'Copy the code',
+  copyLink: 'Copy the link',
+  copied: 'Link copied',
+  linkNote: 'Customers can scan your QR code, open your link, or give us your code. Ask us for a new flyer any time.',
+  invoicesTitle: 'Invoices from CarmaCars',
+  invoicesNote: 'Pay by cheque or e-Transfer as each invoice says, quoting its number.',
+  rowsTitle: 'Your referrals',
+  empty: 'No referrals yet. Your first one shows here as soon as a customer sends a request with your link or code.',
+  rowsNote: 'A referral shows the customer\'s first name and the month of the rental, nothing more. A rental that is cancelled, refunded or charged back earns nothing; a fee already paid for one comes off the next payment.',
+  notifyTitle: 'Notifications'
+} as const;
+export const portalHeadline = (t: PortalTotals) => (t.paid_cents > 0 ? `${dollars(t.paid_cents)} paid to you so far` : t.referrals > 0 ? `${t.referrals} referred ${t.referrals === 1 ? 'rental' : 'rentals'} so far` : 'Your first referral shows here');
+export const portalDetail = (t: PortalTotals) => (t.pending_cents > 0 ? `${dollars(t.pending_cents)} is approved or waiting for approval, paid with the next payment.` : 'A referral earns once the rental is finished and paid in full.');
+export const portalFacts = (t: PortalTotals) => [
+  { key: 'n', label: 'Referred rentals', value: String(t.referrals) },
+  { key: 'acc', label: 'Rentals not finished yet', value: dollars(t.accruing_cents) },
+  { key: 'pend', label: 'Approved or waiting', value: dollars(t.pending_cents) },
+  { key: 'paid', label: 'Paid to you', value: dollars(t.paid_cents) }
+];
+/** The chip of a referral or an invoice: paid (black), nothing earned (dashed) or waiting. */
+export const chipTone = (status: string): 'paid' | 'none' | 'waiting' => (/paid/i.test(status) ? 'paid' : /cancel|refund|charge|void|none/i.test(status) ? 'none' : 'waiting');
+/** An invoice's line under its number, before the chip. */
+export const invoiceMeta = (v: { claim_number: string | null; total_cents: number; due_on: string | null }) => `${v.claim_number ? `Claim ${v.claim_number} · ` : ''}total ${dollars(v.total_cents)}${v.due_on ? ` · due ${v.due_on}` : ''} · `;
