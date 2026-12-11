@@ -36,6 +36,10 @@ test('live status, next payout and what is coming up', () => {
   assert.equal(liveStatus(car('b'), list, now).label, 'On rent');
   assert.equal(liveStatus(car('c', 'out_of_service'), list, now).label, 'In service');
   assert.equal(liveStatus({ ...car('d', 'onboarding'), onboarding_status: 'terms_set' }, list, now).key, 'onboarding');
+  // a listed car whose schedule is not signed still counts as live, marked Schedule pending
+  const pending = liveStatus({ ...car('e', 'available'), onboarding_status: 'terms' }, list, now);
+  assert.equal(pending.key, 'available');
+  assert.equal(pending.schedulePending, true);
   assert.deepEqual(upcoming(list, now).map((b) => b.booking_id), ['x', 'y']);
   assert.deepEqual(nextPayout({ statements: [{ id: 's', statement_number: 'ST-1', statement_month: '2026-09-01', payout_date: '2026-10-30', status: 'approved', payout_cents: 7 }], next_payout_date: '2026-11-15' }, '2026-10-24'), { date: '2026-10-30', cents: 7, statement_id: 's' });
   assert.deepEqual(nextPayout({ statements: [], next_payout_date: '2026-11-15' }, '2026-10-24'), { date: '2026-11-15', cents: null, statement_id: null });

@@ -21,7 +21,7 @@ select test.eq('redact: a charge line of a hidden kind is dropped from a list, o
 select test.eq('redact: scalars and null pass through', app.owner_redact('5'::jsonb)::text || coalesce(app.owner_redact(null)::text, '-'), '5-');
 
 -- every owner read goes through it (enforced in the database, not the screens)
-select test.ok('every owner_portal read redacts: ' || p.proname, pg_get_functiondef(p.oid) like '%app.owner_redact(%')
+select test.ok('every owner_portal read redacts: ' || p.proname, pg_get_functiondef(p.oid) like '%app.owner_redact_for(%')
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
  where n.nspname = 'public' and p.proname in ('owner_portal_home', 'owner_portal_invoice', 'owner_portal_statement', 'owner_portal_bookings', 'owner_portal_month_to_date');
 
@@ -35,7 +35,14 @@ select test.ok('month to date: no young driver or Protection Plan',
   coalesce(public.owner_portal_month_to_date(test.id('g1_olga'), date '2026-10-01')::text, '') !~* 'young|protection|coverage_sold|rentalcover');
 select test.ok('home: no young driver or Protection Plan',
   coalesce(public.owner_portal_home(test.id('g1_olga'))::text, '') !~* 'young|protection|coverage_sold|rentalcover');
+-- REQ-973: a shareholder owner sees every charge
 reset role;
+select test.mk_owner('g1_sam');
+update owners set is_shareholder = true where id = test.id('owner:g1_sam');
+select test.eq('shareholder: the redactor leaves every charge in',
+  app.owner_redact_for(test.id('g1_sam'), '{"protection_plan_cents":9900,"a":1}'::jsonb), '{"protection_plan_cents":9900,"a":1}'::jsonb);
+select test.eq('regular owner: the same payload is redacted',
+  app.owner_redact_for(test.id('g1_olga'), '{"protection_plan_cents":9900,"a":1}'::jsonb), '{"a":1}'::jsonb);
 select test.mk_user('g1_admin', 'admin');
 select app.build_owner_statement(test.id('owner:g1_olga'), date '2026-10-01');
 select app.approve_owner_statement((select id from owner_statements where owner_id = test.id('owner:g1_olga') limit 1), test.id('g1_admin'));
