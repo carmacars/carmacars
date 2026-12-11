@@ -14,3 +14,7 @@ Done when: a run of consecutive model years with the same EPA powertrains and th
 - "What changed" on a multi-year page is left out (the page has only the newest year's previous year, which is in the same run).
 - With the rules index mode, the sitemap gate (vpage_all) still counts only the newest year's cars; the default mode (all) is unaffected.
 - Test: supabase/tests/99_req848_generations.sql.
+
+## Guides
+
+No guide change: a public page grouping, with no portal screen, button or step.
