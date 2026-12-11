@@ -8,7 +8,7 @@ import { PhoneInbox } from './PhoneInbox';
 import { PhoneTimeline } from './PhoneTimeline';
 import { CallBody } from './CallBody';
 import { HistoryRows } from './HistoryRows';
-import { RenterNotes, RenterNotesLoader } from './RenterNotes';
+import { RenterNotesLoader } from './RenterNotes';
 
 // REQ-842 slice 5 (Admin rest): the native counterparts of the website's client components in this area, by the
 // website's id (module#Export, the id the screen route sends).
@@ -22,7 +22,6 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/phone/PhoneInbox.tsx#PhoneInbox': PhoneInbox,
   'features/phone/PhoneTimeline.tsx#PhoneTimeline': PhoneTimeline,
   'features/phone/client.tsx#CallBody': CallBody,
-  'features/caller/RenterNotes.tsx#RenterNotes': RenterNotes,
   'features/caller/RenterNotes.tsx#RenterNotesLoader': RenterNotesLoader,
   'features/visitors/HistoryRows.tsx#HistoryRows': HistoryRows
 };
