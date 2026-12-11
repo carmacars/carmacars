@@ -9,4 +9,4 @@ end $$;
 
 select pg_temp.patch_fn('app.api_call_pre5830(text, text, jsonb, text)'::regprocedure,
   'Make an Airwallex payment link of %s for booking %s (one use, expires in 7 days). Nothing is sent to the renter: you send the link.',
-  'Make a payment link of %s for booking %s: the website''s own pay page (one use, open for 3 days). Nothing is sent to the renter: you send the link.');
+  'Make a payment link of %s for booking %s: our own website pay page (one use, open for 3 days). Nothing is sent to the renter: you send the link.');
