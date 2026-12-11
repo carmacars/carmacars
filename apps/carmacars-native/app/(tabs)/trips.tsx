@@ -7,6 +7,9 @@ import type { HomeView, TripRow } from '@/logic/renter/shared';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Busy, Button, Card, Empty, Failed, H1, H2, Notice, P, Row, Screen, Small } from '@/ui/kit';
 import { CheckinLine, HeroCard, NextPanel, StatusBadge, Tracker, useGo } from '@/ui/renter/parts';
+import { LoyaltyCard } from '@/ui/renter/loyalty';
+import { Discounts } from '../account/rewards';
+import type { SavedDiscount } from '@/logic/account/shared';
 
 // Your trips (the site's /account and /account/bookings): the notice of earlier requests found by the email, Do this
 // next for the nearest trip with its steps, the check-in visit, every other trip still to sign or pay, the nearest trip's
@@ -66,6 +69,8 @@ export default function Trips() {
         </>) : <><H2>Past trips</H2>{pastList}</>) : null}
       </>)}
 
+      {h.loyalty ? <LoyaltyCard l={h.loyalty} onRewards={() => router.push('/account/rewards' as never)} /> : null}
+      <Discounts list={h.discounts as SavedDiscount[]} compact onAll={() => router.push('/account/rewards' as never)} />
       {h.driver_trips.length ? (
         <View testID="driver-trips">
           <H2>Trips where you are a driver</H2>

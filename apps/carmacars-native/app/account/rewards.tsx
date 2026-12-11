@@ -247,10 +247,15 @@ function Follow({ s, onDone }: { s: RewardsState['socials'][number]; onDone: () 
 }
 
 const PILL: Record<string, 'ok' | 'red' | 'muted'> = { open: 'ok', on_request: 'red', used: 'muted', expired: 'muted' };
-function Discounts({ list }: { list: SavedDiscount[] }) {
-  const rows = discountRows(list);
+/** compact (the Trips tab, as the site's /account): the codes still to use, three at most, with See all. */
+export function Discounts({ list, compact, onAll }: { list: SavedDiscount[]; compact?: boolean; onAll?: () => void }) {
+  const all = discountRows(list);
+  const usable = all.filter((d) => d.status === 'open' || d.status === 'on_request');
+  const rows = compact ? usable.slice(0, 3) : all;
+  if (compact && !rows.length) return null;
   return (
-    <Section title="Your discounts" testID="my-discounts" delay={80}>
+    <Section title="Your discounts" testID={compact ? 'my-discounts-compact' : 'my-discounts'} delay={80}
+      aside={compact && onAll ? <Text accessibilityRole="link" onPress={onAll} style={[type.small, { color: color.red, textDecorationLine: 'underline' }]}>See all</Text> : undefined}>
       {rows.length ? rows.map((d) => (
         <View key={d.code} style={{ marginBottom: space.md, gap: space.xs }} testID="my-discount">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>
@@ -262,6 +267,7 @@ function Discounts({ list }: { list: SavedDiscount[] }) {
           <Small>{d.countdown && d.valid_until ? `Ends ${d.ends}, in ${d.days_left === 0 ? 'less than a day' : `${d.days_left} ${d.days_left === 1 ? 'day' : 'days'}`}` : d.until}</Small>
         </View>))
         : <View testID="my-discounts-empty"><Small>No discount codes yet. Turn 500 points into a code below, or earn them with rentals, reviews and referrals.</Small></View>}
+      {compact && usable.length > rows.length ? <Small>{usable.length - rows.length} more on your Rewards page.</Small> : null}
       <View testID="discount-hint"><Small>Apply at checkout: when you send a request, pick it under Use a saved discount or type it in the promo code box. One code per booking, off the rental charge only.</Small></View>
     </Section>
   );
