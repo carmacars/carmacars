@@ -2,8 +2,8 @@
 // besides the shared types.
 import type { Roles } from '../shared.ts';
 
-export type Tab = 'home' | 'explore' | 'trips' | 'field' | 'inbox' | 'leads' | 'owner' | 'more' | 'profile';
-export const TAB_LABEL: Record<Tab, string> = { home: 'Home', explore: 'Cars', trips: 'Trips', field: 'Today', inbox: 'Inbox', leads: 'Leads', owner: 'My cars', more: 'More', profile: 'Account' };
+export type Tab = 'home' | 'explore' | 'trips' | 'field' | 'inbox' | 'leads' | 'owner' | 'investor' | 'more' | 'profile';
+export const TAB_LABEL: Record<Tab, string> = { home: 'Home', explore: 'Cars', trips: 'Trips', field: 'Today', inbox: 'Inbox', leads: 'Leads', owner: 'My cars', investor: 'Investments', more: 'More', profile: 'Account' };
 /** At most five tabs, as on every phone app; the rest sits in More or Account. */
 const MAX_TABS = 5;
 
@@ -21,21 +21,22 @@ export function tabsFor(r: Roles | null): Tab[] {
   if ((r.va || r.field || r.admin) && !held) t.push('inbox');
   if (holdsSales(r) && !held) t.push('leads');
   if (r.owner) t.push('owner');
+  // REQ-844: the investor portal is native (app/(tabs)/investor.tsx and app/investor)
+  if (r.investor) t.push('investor');
   // REQ-842: renters open on the website's home page; staff and owners open on their work
   if (!t.length) t.push('home');
   t.push('explore');
-  if (r.renter || (!r.staff && !r.owner && !r.admin)) t.push('trips');
+  if (r.renter || (!r.staff && !r.owner && !r.admin && !r.investor)) t.push('trips');
   if (t.length < MAX_TABS - 1) t.push('more');
   return [...t.slice(0, MAX_TABS - 1), 'profile'];
 }
 /** Where the app opens for this person. */
 export const homeTab = (r: Roles | null): Tab => tabsFor(r)[0]!;
-/** The site's portal for the long tail (the Admin portal, the investor portal, staff pages the app does not have). */
+/** The site's portal for the long tail (the Admin portal, staff pages the app does not have). The investor portal is in the app. */
 export function portalPath(r: Roles | null): string | null {
   if (!r) return null;
   if (r.admin) return '/admin';
   if (r.staff || r.va) return '/staff';
-  if (r.investor) return '/investor';
   return null;
 }
 export const heldMessage = (r: Roles | null): string | null =>
