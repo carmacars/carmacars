@@ -126,6 +126,11 @@ export async function POST(req: Request) {
       if (r.ok && name === 'set_setting' && (r.result as { done?: boolean } | undefined)?.done) { const { revalidatePath } = await import('next/cache'); revalidatePath('/', 'layout'); }
       // r50 hotfix2 (5245, REQ-149): a renter's new email reaches the sign-in too, as the renter edit screen does
       if (r.ok && name === 'update_renter') r = await renterSignIn(r);
+      // REQ-861 (6372): a confirmed change_signin_email: the sign-in service takes the address and the set-password link goes there
+      if (r.ok && name === 'change_signin_email') {
+        const d = r.result as { done?: boolean; result?: { user_id?: string | null; email?: string | null } } | undefined;
+        if (d?.done) { const { applySignInEmail } = await import('@/server/signin-email'); r = { ...r, result: { ...d, signin: await applySignInEmail(d.result) } }; }
+      }
       // a bug report's pictures (2340): private files, given as links that expire in ten minutes
       if (r.ok && name === 'bug_report_get') r = { ...r, result: await signedShots(r.result) };
       // r50 (3870): files (a recording, ID images, a signed agreement, photos) as links signed for ten minutes
