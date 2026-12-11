@@ -15,7 +15,7 @@ test('REQ-852: a renter held at Gold by a verified profile is Gold with no point
   assert.equal(v.next?.code, 'platinum');
   assert.equal(v.need, 15000);
   assert.deepEqual(v.perks.map((k) => k.code), ['instant_book']);
-  assert.equal(v.states[0].state, 'done');
+  assert.equal(v.states[0]?.state, 'done');
 });
 
 test('a renter with no tier and no points has no current tier', () => {
