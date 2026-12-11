@@ -3,6 +3,7 @@ import { useActionState, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
 import { Field } from '@/features/forms/Field';
+import { DateInput } from '@/components/DateInput';
 import { Turnstile } from '@/features/forms/Turnstile';
 import { useForm } from '@/features/forms/useForm';
 import { partnerInviteSchema, type ActionResult } from '@/features/forms/schemas';
@@ -15,7 +16,8 @@ const Alert = ({ r }: { r: ActionResult<unknown> | null | undefined }) =>
   r && !r.ok ? <p className="alert alert--error" role="alert"><span>{r.message}</span></p> : null;
 const input = (id: string, name: string, label: string, o: { type?: string; optional?: boolean; hint?: string; dv?: string; mode?: 'decimal' | 'numeric' } = {}) => (
   <Field id={id} label={label} optional={o.optional} hint={o.hint}>
-    <input className="input" id={id} name={name} type={o.type ?? 'text'} defaultValue={o.dv} inputMode={o.mode} />
+    {o.type === 'date' ? <DateInput type="date" className="input" id={id} name={name} defaultValue={o.dv} />
+      : <input className="input" id={id} name={name} type={o.type ?? 'text'} defaultValue={o.dv} inputMode={o.mode} />}
   </Field>
 );
 
@@ -113,8 +115,8 @@ export function BlockForm({ cars }: { cars: Array<{ id: string; name: string }> 
       <Alert r={res} />
       <Field id="pb-car" label="Car"><select className="select" id="pb-car" value={v.vehicle_id} onChange={(e) => setV({ ...v, vehicle_id: e.target.value })}>{cars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
       <div className="field-row">
-        <Field id="pb-from" label="First day"><input className="input" id="pb-from" type="date" value={v.starts_on} onChange={(e) => setV({ ...v, starts_on: e.target.value })} /></Field>
-        <Field id="pb-to" label="Last day"><input className="input" id="pb-to" type="date" value={v.ends_on} onChange={(e) => setV({ ...v, ends_on: e.target.value })} /></Field>
+        <Field id="pb-from" label="First day"><DateInput type="date" className="input" id="pb-from" value={v.starts_on} onChange={(e) => setV({ ...v, starts_on: e.target.value })} /></Field>
+        <Field id="pb-to" label="Last day"><DateInput type="date" className="input" id="pb-to" value={v.ends_on} onChange={(e) => setV({ ...v, ends_on: e.target.value })} /></Field>
       </div>
       <Field id="pb-note" label="Why" optional><input className="input" id="pb-note" value={v.note} onChange={(e) => setV({ ...v, note: e.target.value })} /></Field>
       <p className="small muted">{PARTNER_PORTAL.blockNote}</p>

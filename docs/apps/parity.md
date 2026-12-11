@@ -5,7 +5,7 @@ Every page of the website (web/src/app, page.tsx) and its native screen in apps/
 Status: native = a native screen exists (check it against the web page); todo = no native screen yet.
 Count: 512 web pages, 259 with a native screen.
 
-## Slice 1 Renter and public (133 pages)
+## Slice 1 Renter and public (134 pages)
 
 | Web page | Native screen | Status |
 | --- | --- | --- |
@@ -95,6 +95,7 @@ Count: 512 web pages, 259 with a native screen.
 | /how-it-works | /info/how-it-works | native |
 | /kiosk | /cars | native |
 | /link-expired | /auth/link-expired | native |
+| /partner-invite/[token] | partner-invite/[token] (REQ-989) | native |
 | /list-your-car | /info/list-your-car | native, checked at 375 px |
 | /makes | /p/makes | native |
 | /meet/[token] | /link/meet/[token] | native; Join the call opens the site |
@@ -337,7 +338,7 @@ Count: 512 web pages, 259 with a native screen.
 | /staff/visitors | s (portal page, screen route) | native |
 | /staff/welcome | s (portal page, screen route) | native |
 
-## Slice 4 Owner and investor (44 pages)
+## Slice 4 Owner and investor (46 pages)
 
 | Web page | Native screen | Status |
 | --- | --- | --- |
@@ -371,6 +372,8 @@ Count: 512 web pages, 259 with a native screen.
 | /owner/money | owner/money | native |
 | /owner/not-an-owner | owner/not-an-owner | native |
 | /owner/notifications | owner/notifications | native |
+| /owner/partner | owner/partner (REQ-989 partner desk) | native |
+| /owner/partner/add | owner/partner/add | native |
 | /owner/partner-agreement | owner/partner-agreement | native |
 | /owner/payouts | owner/payouts | native |
 | /owner/profile | owner/profile | native |

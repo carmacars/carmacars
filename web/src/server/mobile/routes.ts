@@ -23,6 +23,7 @@ import { SCREEN_HANDLERS } from './handlers-screen';
 import { OWNER_CARS_H } from './areas/owner-cars';
 import { OWNER_MONEY_H } from './areas/owner-money';
 import { OWNER_DOCS_H } from './areas/owner-docs';
+import { PARTNER_H } from './areas/partner';
 import { OWNER_ACCOUNT_H } from './areas/owner-account';
 import { INVESTOR_H } from './areas/investor';
 import { passkeyAdd, passkeyList, passkeyOptions, passkeyRemove, passkeySignIn, relyingParty } from './passkeys';
@@ -495,6 +496,7 @@ export const HANDLERS: Handlers = {
   ...OWNER_CARS_H,
   ...OWNER_MONEY_H,
   ...OWNER_DOCS_H,
+  ...PARTNER_H,
   ...OWNER_ACCOUNT_H,
   ...INVESTOR_H
 };
