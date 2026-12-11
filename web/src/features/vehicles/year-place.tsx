@@ -1,4 +1,5 @@
 import 'server-only';
+import { SERVICE_WORDS as SW } from './service-words';
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { JsonLd } from '@/components/JsonLd';
@@ -81,7 +82,8 @@ export async function matrixMeta(p: YearPlacePage, tree: PageTree = CARS_TREE): 
     image: standIn({ path: p.year_path, group: p.body_group, vclass: p.vclass, model: p.model.name }), imageAlt: `${p.year} ${p.make.name} ${p.model.name} studio image` });
 }
 
-export async function MatrixView({ p, tree = CARS_TREE }: { p: YearPlacePage; tree?: PageTree }) {
+/** MatrixView's data and words (the website's page and the app's native page, REQ-844). */
+export async function matrixData({ p, tree = CARS_TREE }: { p: YearPlacePage; tree?: PageTree }) {
   const [t, labels, tiers, photo, nhtsa] = await Promise.all([getTokens(), getClasses().then((cs) => Object.fromEntries(cs.map((c) => [c.code, c.label]))), getTiers(),
     stockPhoto(p.make.slug, p.model.slug, p.year), extras(p.make.slug, p.model.slug, p.year, null).catch(() => null)]);
   const name = `${p.year} ${p.make.name} ${p.model.name}`;
@@ -105,6 +107,10 @@ export async function MatrixView({ p, tree = CARS_TREE }: { p: YearPlacePage; tr
   const text = term || tree.base === '/buy' ? chooseText(p.written, writeKit(vehicleKit(vehicleInput(p as never, { sp, dims: dimsFor(p.dims, p.model.name), path, mode: tree.base === '/buy' ? 'sale' : kind.mode,
     term: term ? { slug: term.slug, name: term.name, phrase: term.phrase ?? null, kind: term.kind, lead: term.lead ?? null } : null,
     x: { recalls: nhtsa?.recalls ? nhtsa.recalls.length : null, complaints: nhtsa?.complaints ?? null, forSale: nhtsa?.for_sale.length ?? 0 } }), t))) : null;
+  return { t, labels, tiers, photo, nhtsa, name, where, path, label, mk, trail, img, sp, depth, h, use, lead, F, kind, faq, term, text };
+}
+export async function MatrixView({ p, tree = CARS_TREE }: { p: YearPlacePage; tree?: PageTree }) {
+  const { labels, tiers, photo, nhtsa, name, where, path, trail, img, sp, depth, h, use, lead, F, faq, text } = await matrixData({ p, tree });
   return (
     <div className="p-vehicle" data-page="vehicle-year-place" data-tree={tree.base}>
       <JsonLd graph={[breadcrumbLd(trail, path), productLd({ name, make: p.make.name, model: p.model.name, year: p.year, path, image: img, description: lead, inv: p.inventory,
@@ -131,7 +137,7 @@ export async function MatrixView({ p, tree = CARS_TREE }: { p: YearPlacePage; tr
 
 // What the /buy and /t/<term> pages add to the sections (the twins' blocks before REQ-678): a rental while the car is in the shop
 // or being detailed, the cars for sale by us, the financing disclaimer ("not a lender"), and the lead form.
-function kindOf(tree: PageTree, tiers: Awaited<ReturnType<typeof getTiers>>) {
+export function kindOf(tree: PageTree, tiers: Awaited<ReturnType<typeof getTiers>>) {
   const term = tree.term ? tiers.terms.find((x) => x.slug === tree.term!.slug) : null;
   const mode = tree.base === '/buy' ? 'sale' : (term?.kind ?? 'rental');
   const finance = mode === 'sale' && !!term && (term.lead === 'finance' || /financ|leas|loan/.test(term.slug));
@@ -151,16 +157,16 @@ function ServiceBlocks({ p, tree, tiers, name, forSale }: { p: YearPlacePage; tr
   const disclaimer = String((p.settings as unknown as Record<string, unknown>).finance_disclaimer ?? '');
   return (
     <>
-      {auto && <RentFirst rentPath={rentShop} name={name} testId="svc-rent-first" linkText="See cars to rent" title="A rental while yours is in the shop"
-        text="A trusted shop does the work and you keep driving while it has your car. We deliver a rental to you, by the day, at our usual rates." request={`a rental while my ${name} is in the shop`} />}
-      {svc && !auto && <RentFirst rentPath={mode === 'bodyshop' ? rentReplacement : p.path} name={name} testId="svc-rent-first" linkText="See cars to rent"
-        title={mode === 'bodyshop' ? 'An insurance replacement rental while it is repaired' : 'Rent a car while yours is detailed'}
-        text={mode === 'bodyshop' ? 'Your car is in the shop; you keep driving. We deliver a rental to you, by the day, and bill your insurer when the claim covers it.' : 'Keep driving while your car is in: we deliver a rental to you and collect it when yours is ready.'}
-        request={mode === 'bodyshop' ? `insurance replacement rental while my ${name} is repaired` : `a rental while my ${name} is detailed`} />}
+      {auto && <RentFirst rentPath={rentShop} name={name} testId="svc-rent-first" linkText={SW.seeCars} title={SW.shop.title}
+        text={SW.shop.text} request={SW.shop.request(name)} />}
+      {svc && !auto && <RentFirst rentPath={mode === 'bodyshop' ? rentReplacement : p.path} name={name} testId="svc-rent-first" linkText={SW.seeCars}
+        title={(mode === 'bodyshop' ? SW.repair : SW.detail).title}
+        text={(mode === 'bodyshop' ? SW.repair : SW.detail).text}
+        request={(mode === 'bodyshop' ? SW.repair : SW.detail).request(name)} />}
       {mode === 'sale' && <ForSaleBlock items={forSale} name={name} />}
       {finance && <p className="alert" data-testid="finance-disclaimer"><span>{disclaimer}</span></p>}
-      {mode === 'sale' && <RentFirst rentPath={p.path} name={name} testId="buy-rent-first" title="Rent it for a week before you buy"
-        text={`A week of your own driving tells you more than a test drive: the commute, the parking, the fuel. Rent a ${name} from us first.`} request={`${name} for a week, before buying`} />}
+      {mode === 'sale' && <RentFirst rentPath={p.path} name={name} testId="buy-rent-first" title={SW.buyFirst.title}
+        text={SW.buyFirst.text(name)} request={SW.buyFirst.request(name)} />}
     </>
   );
 }
@@ -172,8 +178,8 @@ function FindForm({ p, tree, tiers, name, where }: { p: YearPlacePage; tree: Pag
   const kind = mode === 'sale' ? (finance ? 'finance' : 'buyer') : mode === 'detailing' ? 'detailing' : auto ? 'auto_service' : 'bodyshop';
   return (
     <section className="vp-sec" aria-labelledby="h-find" id="find">
-      <h2 className="d3" id="h-find">{mode === 'sale' ? (finance ? `Ask us about the ${name}` : 'Find me this car') : `Request ${tree.term!.name.toLowerCase()}`}</h2>
-      <p className="small muted measure">{mode === 'sale' ? `Tell us your budget and when you want to buy; we look for a ${name} for you and reply within one business day.` : auto ? 'Tell us when suits you. A person replies within one business day and arranges it with a trusted shop or recommends one; the shop sets its own price and time.' : 'Tell us when suits you; we reply within one business day with a time and a price.'}</p>
+      <h2 className="d3" id="h-find">{SW.findH(mode as never, finance, tree.term?.name ?? null, name)}</h2>
+      <p className="small muted measure">{SW.findP(mode as never, auto, name)}</p>
       <LeadForm kind={kind} vehicle={name} service={tree.term?.name} place={where} disclaimer={finance ? disclaimer : undefined} />
     </section>
   );

@@ -19,8 +19,14 @@ const here = (f: string) => path.join(__dirname, f);
 const iosFirebase = existsSync(here('GoogleService-Info.plist')) ? './GoogleService-Info.plist' : undefined;
 const androidFirebase = existsSync(here('google-services.json')) ? './google-services.json' : undefined;
 // the pages the app shows natively; any other page of the site opens in the in-app browser
-const APP_LINK_PATHS = ['/cars', '/account', '/owner', '/staff', '/admin', '/app', '/sign-in'];
+// REQ-844 slice 1: the links an email or a text sends a renter, signer, applicant or guest open the native screen too
+const APP_LINK_PATHS = ['/cars', '/account', '/owner', '/staff', '/admin', '/app', '/sign-in', '/book', '/my-request', '/saved', '/auth/callback', '/update-password',
+  '/reset-password', '/link-expired', '/two-step', '/verify', '/careers/book', '/careers/interview', '/careers/sales-yes', '/call/i', '/pay/', '/review/', '/returned/',
+  '/sign/', '/gift-cards/card', '/meet/', '/unsubscribe'];
 // the phone's location questions (store review reads these): what it is for, and never off duty
+// REQ-844: the microphone, for the team's video calls only (every plugin that asks gets the same sentence)
+const CAMERA = 'CarmaCars uses the camera for your driver\'s licence, your selfie, and photos of the car at pickup and return.';
+const MIC = 'CarmaCars uses the microphone when you join a team call, a meeting or an interview.';
 const LOC_IN_USE = 'CarmaCars uses your location to clock staff in and out at the car, to record where an agreement was signed, and to show you on the team\'s live map only while you are on shift or on a job, or around your pickup or return.';
 const LOC_ALWAYS = 'CarmaCars staff keep sharing their location with the team\'s live map while on shift or on an active job, also with the app closed. It is never taken off duty, and you can turn it off in Profile, Location on the live map.';
 
@@ -47,12 +53,14 @@ const config: ExpoConfig = {
       CFBundleDevelopmentRegion: 'en_CA',
       // export compliance: only the system's own encryption (HTTPS, the keychain), so no yearly report and no question at each upload
       ITSAppUsesNonExemptEncryption: false,
-      NSCameraUsageDescription: 'CarmaCars uses the camera for your driver\'s licence, your selfie, and photos of the car at pickup and return.',
+      NSCameraUsageDescription: CAMERA,
       NSPhotoLibraryUsageDescription: 'CarmaCars lets you choose a photo of your licence or of the car from your library.',
       NSLocationWhenInUseUsageDescription: LOC_IN_USE,
       // r48 (3350): staff on shift or on a job keep the live map current with the app closed (the phone shows its blue pill)
       NSLocationAlwaysAndWhenInUseUsageDescription: LOC_ALWAYS,
       NSFaceIDUsageDescription: 'Unlock CarmaCars with Face ID.',
+      // REQ-844: the team's video calls (Admin call, town hall, meetings, interviews) in the app, as on the website
+      NSMicrophoneUsageDescription: MIC,
       UIBackgroundModes: ['remote-notification', 'location'],
       LSApplicationQueriesSchemes: ['tel', 'sms', 'mailto']
     },
@@ -82,8 +90,10 @@ const config: ExpoConfig = {
     adaptiveIcon: { foregroundImage: './assets/icon-foreground.png', backgroundImage: './assets/icon-background.png', backgroundColor: '#000000' },
     // r48 (3350): the live map; background location only for staff on shift or on a job, with the foreground-service notice
     permissions: ['CAMERA', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_BACKGROUND_LOCATION', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_LOCATION',
-      'POST_NOTIFICATIONS', 'USE_BIOMETRIC', 'USE_FINGERPRINT', 'VIBRATE'],
-    blockedPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.READ_EXTERNAL_STORAGE', 'android.permission.WRITE_EXTERNAL_STORAGE', 'android.permission.SYSTEM_ALERT_WINDOW'],
+      'POST_NOTIFICATIONS', 'USE_BIOMETRIC', 'USE_FINGERPRINT', 'VIBRATE',
+      // REQ-844: the microphone for video calls only (asked when a call starts)
+      'RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS'],
+    blockedPermissions: ['android.permission.READ_EXTERNAL_STORAGE', 'android.permission.WRITE_EXTERNAL_STORAGE', 'android.permission.SYSTEM_ALERT_WINDOW'],
     intentFilters: [{
       action: 'VIEW', autoVerify: true, category: ['BROWSABLE', 'DEFAULT'],
       data: [SITE, `www.${SITE}`].flatMap((host) => APP_LINK_PATHS.map((pathPrefix) => ({ scheme: 'https', host, pathPrefix })))
@@ -94,8 +104,10 @@ const config: ExpoConfig = {
     ['expo-splash-screen', { image: './assets/splash-mark.png', imageWidth: 220, resizeMode: 'contain', backgroundColor: '#0a0a0a' }],
     'expo-secure-store',
     ['expo-local-authentication', { faceIDPermission: 'Unlock CarmaCars with Face ID.' }],
-    ['expo-image-picker', { cameraPermission: 'CarmaCars uses the camera for your driver\'s licence, your selfie, and photos of the car at pickup and return.',
-      photosPermission: 'CarmaCars lets you choose a photo of your licence or of the car from your library.', microphonePermission: false }],
+    ['expo-image-picker', { cameraPermission: CAMERA,
+      photosPermission: 'CarmaCars lets you choose a photo of your licence or of the car from your library.', microphonePermission: MIC }],
+    // REQ-844: the VIN barcode scanner (src/ui/vin-scan.tsx); the camera records no sound
+    ['expo-camera', { cameraPermission: CAMERA, recordAudioAndroid: false }],
     ['expo-location', { locationWhenInUsePermission: LOC_IN_USE,
       locationAlwaysAndWhenInUsePermission: LOC_ALWAYS, locationAlwaysPermission: LOC_ALWAYS,
       isIosBackgroundLocationEnabled: true, isAndroidBackgroundLocationEnabled: true, isAndroidForegroundServiceEnabled: true }],
@@ -103,6 +115,15 @@ const config: ExpoConfig = {
     // Firebase on iPhone (react-native-firebase 27, Swift Package based) needs dynamic frameworks: static linkage fails pod install; both platforms build with the new architecture (React Native's default)
     ['expo-build-properties', { ios: { useFrameworks: 'dynamic', deploymentTarget: '16.4' }, android: { minSdkVersion: 28 } }],
     ...(iosFirebase || androidFirebase ? ['@react-native-firebase/app', '@react-native-firebase/messaging'] : []),
+    // REQ-844: the live map (the site's own MapLibre tiles), video calls (LiveKit, as on the site), recordings, lessons
+    '@maplibre/maplibre-react-native',
+    '@livekit/react-native-expo-plugin',
+    ['@config-plugins/react-native-webrtc', { cameraPermission: 'CarmaCars uses the camera when you turn it on in a team call, a meeting or an interview.',
+      microphonePermission: MIC }],
+    ['expo-audio', { microphonePermission: MIC }],
+    'expo-video',
+    // REQ-844: staff phone lines and the voice self check (Twilio, as the site's browser phone), calls answered through CallKit
+    ['@twilio/voice-react-native-sdk', { microphoneUsageDescription: MIC, apsEnvironment: 'production' }],
     './plugins/with-carmacars.js'
   ],
   experiments: { typedRoutes: false },

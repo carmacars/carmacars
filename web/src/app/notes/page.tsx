@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { NOTES_WORDS } from '@/features/site-pages/pages-b';
 import { Crumbs } from '@/components/Crumbs';
 import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, type Trail, seoMeta } from '@/features/seo/meta';
@@ -23,8 +24,8 @@ export default async function NotesPage() {
       <JsonLd graph={[breadcrumbLd(trail, NOTES_PATH)]} />
       <section className="page-head on-dark"><div className="wrap">
         <Crumbs trail={trail} />
-        <h1 className="d1 landing__h1">Notes from CarmaCars</h1>
-        <p className="lead muted">How things work here, in plain words.</p>
+        <h1 className="d1 landing__h1">{NOTES_WORDS.h1}</h1>
+        <p className="lead muted">{NOTES_WORDS.lead}</p>
       </div></section>
       <div className="wrap art"><ul className="linklist">
         {posts.map((p) => (

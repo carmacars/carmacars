@@ -58,6 +58,8 @@ export const FAQ: ReadonlyArray<Faq> = [
   { question: 'Does my insurance rate go up if I was not at fault?', answer: 'It depends on your policy and the claim. Ask your broker or insurer. We do not give legal or insurance advice, but we can help you with the paperwork and the repair.' },
   { question: 'Can I choose where my car is repaired?', answer: 'Yes. You may use any shop. You can also have us repair it at our body shop and we deal with the adjuster for you.' }
 ];
+/** The band on every public page's footer (site and app). */
+export const ACCIDENT_BAND = { title: 'In an accident? Call us first.', link: 'What to do after an accident' } as const;
 export const CALL_SUB = 'We help with your claim, tow and repair your car, and get you a replacement rental, often billed to the insurer.';
 
 /** A page's meta for a city and an insurer. */
@@ -71,3 +73,10 @@ export const insurerLead = (name: string) =>
 
 export function findCity(s: string) { return ACCIDENT_CITIES.find((c) => c.slug === s) ?? null; }
 export function findInsurer(s: string) { return ACCIDENT_INSURERS.find((c) => c.slug === s) ?? null; }
+
+/** The short answer's rows on every accident help page (brand: the business name). */
+export const answerRows = (brand: string): Array<[string, string]> => [['Hurt or in danger', 'Call 911'], ['Then', `Call ${brand} before anyone else about the car`], ['Police report', 'Required if anyone is injured or the damage is over $5,000'],
+  ['Your insurer', 'Tell them within seven days'], ['We help with', 'The claim, towing, storage, repairs and a replacement rental']];
+export const ACCIDENT_WORDS = { short: 'The short answer', steps: `${HUB_TITLE}: step by step`, faq: 'Questions people ask', where: 'Accident help near you and by insurer',
+  city: (name: string) => `Car accident in ${name}`, insurer: (name: string) => `${name} accident claim`, call: (phone: string | null) => `Call ${phone || 'us'} now`,
+  back: 'Back to ', or: ', or see ', replacement: 'insurance replacement rentals', and: ' and ', bodyShop: 'our body shop' } as const;

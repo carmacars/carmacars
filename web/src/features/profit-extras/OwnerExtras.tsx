@@ -1,6 +1,7 @@
 import { money } from '@/lib/format';
 import { door } from '@/server/door';
 import { paidByLabel, type Extras } from './model';
+import { EXTRAS } from '@/features/app-words/owner-money';
 
 const day = (s: string) => new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${s}T12:00:00Z`));
 
@@ -12,10 +13,10 @@ export async function OwnerExtras({ userId }: { userId: string }) {
   const shown = x.lines.filter((l) => l.cents !== 0);
   return (
     <section className="pu-panel" aria-labelledby="ow-px" data-testid="owner-profit-extras">
-      <div className="pu-panel__head"><h2 className="pu-title" id="ow-px">Repairs and partner credits on your cars, {day(x.from)} to {day(x.to)}</h2></div>
+      <div className="pu-panel__head"><h2 className="pu-title" id="ow-px">{EXTRAS.title(day(x.from), day(x.to))}</h2></div>
       {shown.length ? <dl className="pt-dl pt-dl--money">{shown.map((l) => <div key={l.line}><dt>{l.line}</dt><dd>{money(l.cents, { cents: true })}</dd></div>)}</dl>
-        : <p className="small muted">Nothing on your cars this year.</p>}
-      {x.repairs.length > 0 && <ul className="small">{x.repairs.map((r) => <li key={r.id}>{day(r.on_date)} · {r.car} · {r.description} · {money(r.cents, { cents: true })} · paid by {paidByLabel(r.paid_by).toLowerCase()}</li>)}</ul>}
+        : <p className="small muted">{EXTRAS.nothing}</p>}
+      {x.repairs.length > 0 && <ul className="small">{x.repairs.map((r) => <li key={r.id}>{day(r.on_date)} · {r.car} · {r.description} · {money(r.cents, { cents: true })} · {EXTRAS.paidBy} {paidByLabel(r.paid_by).toLowerCase()}</li>)}</ul>}
     </section>
   );
 }

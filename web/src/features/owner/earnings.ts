@@ -144,3 +144,29 @@ export function afterOwnCosts(averageCents: number, costs: OwnCosts, insuranceIn
   const total = OWN_COSTS.reduce((n, c) => (c.key === 'insurance' && insuranceInFees ? n : n + Math.max(0, Math.round(Number(costs[c.key]) || 0))), 0);
   return { costs: total, left: averageCents - total };
 }
+
+/** The calculator's words (EarningsCalculator.tsx and the app's List your car, REQ-844): one copy. */
+export const CALC_WORDS = {
+  h: 'What could your car earn?', hCompact: 'What your car could earn',
+  lead: (days: number, typical: string) => `Pick your car, then the days it is rented in an average month and your share. A typical car rented ${days} days a month makes about ${typical} for its owner; newer cars and cars in higher demand make more. The year follows Toronto's rental season.`,
+  byList: 'Make and model', byVin: 'VIN', vin: 'VIN', lookUp: 'Look up', vinHint: 'On the ownership permit or the insurance slip.', vinLen: 'A VIN has 17 letters and numbers.',
+  vinLooking: 'Looking up your VIN', vinNone: 'We could not look this VIN up. Choose the year, make and model instead.', vinFound: (car: string) => `Found it: ${car}.`,
+  year: 'Year', make: 'Make', model: 'Model', choose: 'Choose', anotherMake: 'Another make', anotherModel: 'Another model', loadingModels: 'Loading the models', yearMakeFirst: 'Year and make first',
+  days: 'Days rented in an average month', daysOut: (n: number) => `${n} days`,
+  daysHint: (occ: number) => `${occ} days is ${Math.round((occ / 30) * 100)}% of a month. Summer months run above this, winter under it, and spring and fall are the slowest. A new car takes a few months to fill.`,
+  share: 'Your share', shareOpt: 'set in your agreement', costs: 'Your costs of owning the car', costsOpt: 'a month, optional',
+  fleetIns: (x: string) => `On our fleet policy: ${x}, already in the fees.`, cheaper: 'Just cheaper insurance',
+  loading: 'Loading the rates', kicker: 'Your estimate', pick: 'Pick your car', pickNote: 'Year, make and model, or the VIN.',
+  klass: (label: string, age: number | null, listed: string, floored: boolean) => `${label}${age !== null ? ` · ${age === 0 ? 'this year' : `${age} year${age === 1 ? '' : 's'} old`}` : ''} · listed at about ${listed} a day${floored ? ' · our minimum estimate' : ''}`,
+  month: (beforeFees: boolean) => `a month on average${beforeFees ? ', before fees' : ''}`, year1: 'over a year',
+  range: (slow: string, slowName: string, busy: string, busyName: string) => `From ${slow} in a slow month (${slowName}) to ${busy} in a busy one (${busyName}).`,
+  seasonH: 'Rented days by month',
+  revenue: 'Rental revenue, an average month', yourShare: (pct: number) => `Your ${pct}% share`, fees: 'Insurance and tracker fees, every month', feesQuoted: 'quoted in your agreement',
+  ownCosts: 'Your own costs, every month', left: 'Left after your costs, an average month',
+  insFleet: 'On our fleet policy:', insLine: (ins: string | null, tracker: string | null) => (ins ? ` ${ins} a month for insurance${tracker ? `, plus ${tracker} for the tracker` : ''}.` : ' the insurance fee is quoted in your agreement.'),
+  slowest: (name: string, days: number, share: string, net: string | null) => `In your slowest month (${name}, ${days} days rented) your share is ${share}${net !== null ? `, ${net}` : ' before fees'}.`,
+  short: (n: number) => `At these numbers your share does not cover the monthly fees in ${n} of 12 months.`,
+  roughH: 'A rough estimate, not a promise.',
+  rough: 'We lean low on purpose. What you really earn depends on the bookings your car gets, the season, its price, its condition and how many days it is available. Some months a car earns little or nothing, and the fees are due every month, rented or not.',
+  apply: 'Apply with this car'
+} as const;

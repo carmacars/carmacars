@@ -41,23 +41,8 @@ export const requestShape = z.object({
 export type RequestData = z.infer<typeof requestShape>;
 export const emptyRequest = (): RequestData => requestShape.parse({});
 
-/** Which step each field belongs to, so the wizard can check one step at a time. */
-export const STEP_OF: Record<string, number> = {
-  car: 1, dates: 1, from: 1, to: 1, tf: 1, tt: 1, pickupAt: 1, pickupAddress: 1, pickupAirport: 1, returnAt: 1, returnAddress: 1, returnAirport: 1,
-  first: 2, last: 2, email: 2, phone: 2, dob: 2, drivers: 2, referrer: 2, referrerKey: 2, heardAbout: 2, notifyChannel: 2,
-  licClass: 3, licIssuer: 3, coverage: 3, coverageCard: 3, coverageCardAck: 3, opcfAck: 3, bookingType: 3, notes: 3, addons: 4, winter: 4, babySeats: 4, agree: 5, marketing: 5, promo: 5
-};
-
-export function ageOn(y: string, m: string, d: string, onIso: string): number | null {
-  const Y = Number(y); const M = Number(m); const D = Number(d);
-  if (!Y || !M || !D || Y < 1900 || M > 12 || D > 31) return null;
-  const date = new Date(Date.UTC(Y, M - 1, D));
-  if (date.getUTCMonth() !== M - 1) return null;
-  const [ry, rm, rd] = onIso.split('-').map(Number);
-  let a = ry! - Y; if (rm! < M || (rm === M && rd! < D)) a--;
-  return a;
-}
-export const dobIso = (y: string, m: string, d: string) => `${y.padStart(4, '0')}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+export { ageOn, dobIso, STEP_OF, stepOfKey } from './request-options';
+import { ageOn } from './request-options';
 const isEmail = (v: string) => email.safeParse(v).success;
 
 /** Checks the whole request; `issues` maps a field key (or dates, dob, drivers.N.x) to a message. */
@@ -115,7 +100,6 @@ export function checkRequest(v: RequestData, r: RequestRules, ctx: { todayIso: s
   return e;
 }
 
-export const stepOfKey = (k: string) => STEP_OF[k.split('.')[0]!] ?? 5;
 
 /** An older draft's winter tires and baby seats, as add-ons. */
 export function migrateExtras(v: RequestData): RequestData {

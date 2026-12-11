@@ -1,89 +1,358 @@
-import { useRef, useState } from 'react';
-import { Dimensions, FlatList, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Dimensions, FlatList, LayoutAnimation, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { money, torontoDay } from '@/logic/format';
-import { datesProblem, familyOf } from '@/logic/search';
-import { color, space, type } from '@/theme';
-import { Badge, Busy, Button, Failed, H2, Notice, P, Pair, Row, Screen, Small, Wrap } from '@/ui/kit';
-import { WhenField } from '@/ui/inputs';
+import { BOOKING as W, photoLocked, type BookHow, type BookResponses } from '@/logic/book/web';
+import { COLOR } from '@/shared';
+import { color, font, radius, space, type } from '@/theme';
+import { Badge, Busy, Button, Chip, Failed, Notice, Wrap } from '@/ui/kit';
+import { CarCard } from '@/ui/book/CarCard';
+import { rememberCar } from '@/ui/book/lists';
+import { img } from '@/ui/book/img';
+import { PageBlocks } from '@/ui/page';
+import { usePhoneGate } from '@/ui/book/Gate';
+import { AddonList, BookChoice, Calendar, Chevron, Choice, Estimate, Item, RequestNotice, Sheet, TimeSelect, Tween, type AddonPick } from '@/ui/book/parts';
 
-// A car: its photos to swipe through, what it is, what it costs for your dates, and the button to ask for it.
-interface Quote { lines: Array<{ label?: string; description?: string; amount_cents: number }>; hst_cents: number; total_cents: number; deposit_cents: number; billable_days: number; km_allowance_total: number;
-  available: boolean; problems: Array<{ code: string; message: string }> }
-type Car = { vehicle_id: string; slug: string; make: string; model: string; trim?: string | null; year?: number | null; seats?: number | null; transmission?: string | null; fuel?: string | null; doors?: number | null;
-  daily_rate_cents?: number; deposit_cents?: number; km_allowance_per_day?: number; description?: string | null; features?: string[]; insurance_included?: boolean; home_area?: string | null; taking_requests?: boolean; car_code?: string | null };
+// /cars/[slug] in the app: the website's car page, section by section, in its words (the server sends them, filled).
+// Every price is the server's: the rates and fees from book.car, the estimate from book.quote (public.quote_booking).
+type Page = BookResponses['book.car'];
+type Quote = BookResponses['book.quote'];
+type Age = '26_plus' | '21_to_25' | '18_to_20';
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export default function CarScreen() {
-  const p = useLocalSearchParams<{ slug: string; from?: string; to?: string }>();
-  const { api, config } = useApp();
+  const p = useLocalSearchParams<{ slug: string; from?: string; to?: string; tf?: string; tt?: string; deliver?: string; collect?: string }>();
+  const { api, config, session, open } = useApp();
   const router = useRouter();
-  const page = useLoad(`car:${p.slug}`, () => api.call('car', { params: { slug: p.slug } }));
-  const [from, setFrom] = useState(p.from ?? '');
-  const [to, setTo] = useState(p.to ?? '');
-  const [at, setAt] = useState(0);
-  const width = Dimensions.get('window').width;
   const today = torontoDay();
-  const problem = datesProblem(from || null, to || null, today, config?.rules.max_days ?? 30);
-  const dated = !!from && !!to && !problem;
-  const quote = useLoad<Quote>(dated ? `quote:${p.slug}:${from}:${to}` : null, () => api.call('car.quote', { params: { slug: p.slug }, body: { from, to, tf: undefined, tt: undefined, options: undefined } }) as Promise<{ ok: true; data: Quote } | { ok: false; code: string; message: string }>);
-  const list = useRef<FlatList>(null);
+  const page = useLoad<Page>(`book.car:${p.slug}`, () => api.call('book.car', { params: { slug: p.slug } }));
+  const account = useLoad<{ canBookNow: boolean; cardsOn: boolean }>(session ? 'request.account' : null, () => api.call('request.account') as never);
+  const [from, setFrom] = useState(DAY.test(p.from ?? '') && p.from! >= today ? p.from! : '');
+  const [to, setTo] = useState(DAY.test(p.to ?? '') && from ? p.to! : '');
+  const [tf, setTf] = useState(TIME.test(p.tf ?? '') ? p.tf! : '10:00');
+  const [tt, setTt] = useState(TIME.test(p.tt ?? '') ? p.tt! : '10:00');
+  const [deliver, setDeliver] = useState(!!p.deliver);
+  const [collect, setCollect] = useState(!!p.collect);
+  const [age, setAge] = useState<Age>('26_plus');
+  const [ageOpen, setAgeOpen] = useState(false);
+  const [addons, setAddons] = useState<AddonPick[]>([]);
+  const [addonsOpen, setAddonsOpen] = useState(false);
+  const [how, setHow] = useState<BookHow>('request');
+  const [at, setAt] = useState(0);
+  const [full, setFull] = useState<number | null>(null);
+  const [faqOpen, setFaqOpen] = useState<number | null>(null);
+  // the sticky Request to book bar (CarBooking.tsx BookBar): on once the car's header has scrolled away, off while the
+  // estimate's own button is on screen
+  const [barOn, setBarOn] = useState(false);
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const y = e.nativeEvent.contentOffset.y; const h = e.nativeEvent.layoutMeasurement.height; const t = tops.current;
+    const ctaIn = t.cta !== undefined && t.cta > y && t.cta < y + h;
+    const on = y > (t.top ?? Infinity) && !ctaIn;
+    if (on !== barOn) { LayoutAnimation.easeInEaseOut(); setBarOn(on); }
+  };
+  const scroll = useRef<ScrollViewInstance>(null);
+  const tops = useRef<Record<string, number>>({});
+  const gallery = useRef<FlatList>(null);
+  const width = Dimensions.get('window').width;
 
-  if (page.loading) return <Busy label="Loading the car" />;
-  if (!page.data) return <Failed message={page.error ?? 'This car could not be loaded.'} onRetry={page.reload} />;
-  const car = page.data.car as Car;
-  const fam = familyOf({ make: car.make, model: car.model, trim: car.trim ?? null });
-  const name = `${car.year ? `${car.year} ` : ''}${car.make} ${fam.model}`;
-  const photos = page.data.photos;
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => setAt(Math.round(e.nativeEvent.contentOffset.x / width));
-  const q = quote.data;
-  const canAsk = car.taking_requests !== false;
+  const gate = usePhoneGate(page.data?.gate);
+  useEffect(() => { if (p.slug) void rememberCar(p.slug); }, [p.slug]);
+  // a slug that is not a car (a make page, a car no longer listed): the website's page for that path
+  useEffect(() => { if (page.code === 'not_found') router.replace(`/p/cars/${p.slug}` as never); }, [page.code, p.slug, router]);
+
+  const ready = !!(from && to);
+  const options = useMemo(() => ({
+    pickup_method: deliver ? 'delivered' : 'collected', return_method: collect ? 'picked_up' : 'returned',
+    ...(deliver ? { pickup_location: { kind: 'delivery' } } : {}), ...(collect ? { return_location: { kind: 'delivery' } } : {}),
+    drivers: [{ role: 'renter', age_band: age }], addons: addons.filter((c) => c.quantity > 0).map((c) => ({ code: c.code, quantity: c.quantity, ...(c.hours ? { hours: c.hours } : {}) }))
+  }), [deliver, collect, age, addons]);
+  const qKey = ready ? `book.quote:${p.slug}:${from}:${to}:${tf}:${tt}:${JSON.stringify(options)}` : null;
+  const quote = useLoad<Quote>(qKey, () => api.call('book.quote', { body: { car: p.slug, from, to, tf, tt, options } }));
+  const hasAddons = !!page.data?.addons;
+  const addonList = useLoad<BookResponses['book.addons']>(hasAddons ? `book.addons:${p.slug}:${ready ? `${from}:${to}:${tf}:${tt}` : ''}` : null,
+    () => api.call('book.addons', { body: ready ? { car: p.slug, from, to, tf, tt } : { car: p.slug, from: undefined, to: undefined, tf: undefined, tt: undefined } }));
+
+  if (page.loading && !page.data) return <Busy label="Loading the car" shape="cards" rows={1} />;
+  if (!page.data) return page.code === 'not_found' ? <Busy /> : <Failed message={page.error ?? 'This car could not be loaded.'} onRetry={page.reload} />;
+  const d = page.data;
+  const c = d.car;
+  const w = d.words;
+  const q = ready ? quote.data : null;
+  const carOk = !c.is_sample && c.instant_book !== false && !(ready && (!!q?.problem || q?.quote?.available === false));
+  const canBookNow = account.data?.canBookNow ?? false;
+  const cardsOn = account.data?.cardsOn ?? true;
+  const instant = how === 'instant' && canBookNow && carOk;
+  const photos = d.photos;
+
+  // sections sit in the padded body; Similar cars is outside it
+  const go = (id: string) => scroll.current?.scrollTo({ y: Math.max(0, (tops.current[id] ?? 0) + (id === 'similar' ? 0 : tops.current.body ?? 0) - space.md), animated: true });
+  const mark = (id: string) => (e: { nativeEvent: { layout: { y: number } } }) => { tops.current[id] = e.nativeEvent.layout.y; };
+  const share = () => { const url = `${config?.site_url ?? 'https://carmacars.ca'}${c.canonical_path}`; void Share.share({ title: w.name, message: url, url }); };
+  const book = () => {
+    const params: Record<string, string> = { slug: c.slug };
+    if (ready) Object.assign(params, { from, to, tf, tt });
+    if (instant) params.how = 'instant';
+    if (deliver) params.deliver = '1'; if (collect) params.collect = '1'; if (age !== '26_plus') params.age = age;
+    const chosen = addons.filter((x) => x.quantity > 0);
+    if (chosen.length) params.addons = chosen.map((x) => [x.code, x.quantity, x.hours ?? ''].join(':').replace(/:$/, '')).join(',');
+    router.push({ pathname: '/book/[slug]', params } as never);
+  };
+  // the gallery's phone number box (Gallery.tsx): the studio renders and the first free photos are open, the rest ask
+  const rendered = photos.filter((x) => x.generated).length;
+  const ungated = rendered < photos.length ? rendered : 0;
+  const free = Math.max(1, d.gate?.free_photos ?? 4) + ungated;
+  const locked = (i: number) => !gate.passed && i >= ungated && photoLocked(i - ungated, photos.length - ungated, d.gate as never);
+  const show = (i: number) => {
+    const to = (n: number) => { gallery.current?.scrollToIndex({ index: n }); setAt(n); };
+    if (locked(i)) gate.ask('gallery', () => to(i), () => to(Math.min(free, photos.length) - 1)); else to(i);
+  };
+  const onSwipe = (e: NativeSyntheticEvent<NativeScrollEvent>) => { const i = Math.round(e.nativeEvent.contentOffset.x / width); if (locked(i)) show(i); else setAt(i); };
+  const ages: Array<[Age, string]> = [['26_plus', W.ageOlder(d.tokens.fullAge)], ['21_to_25', d.tokens.youngB], ...(c.allows_18_to_20 ? [['18_to_20', d.tokens.youngA] as [Age, string]] : [])];
+  const barNote = ready && q?.quote && q.dates.days !== null
+    ? `${q.dates.days} ${q.dates.days === 1 ? 'day' : 'days'}, ${q.dates.from.split(', ')[1]} to ${q.dates.to.split(', ')[1]}, with HST` : W.barPick;
 
   return (
-    <Screen padded={false} testID="car" footer={<Button label={dated ? 'Request to book' : 'Choose your dates to book'} disabled={!canAsk || (dated && q ? !q.available : false)}
-      onPress={() => router.push({ pathname: '/book/[slug]', params: { slug: car.slug, from, to } } as never)} testID="book" />}>
-      <Stack.Screen options={{ title: name }} />
-      {photos.length ? (
-        <View>
-          <FlatList ref={list} data={photos} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(ph, i) => `${i}-${ph.url}`} onMomentumScrollEnd={onScroll}
-            accessibilityLabel={`Photos of the ${name}: ${photos.length}. Swipe to see the next one.`}
-            renderItem={({ item, index }) => <Image source={{ uri: item.url }} style={{ width, aspectRatio: 4 / 3, backgroundColor: color.field }} contentFit="cover" transition={150} accessibilityLabel={item.alt ?? `${name}, photo ${index + 1} of ${photos.length}`} />} />
-          <View style={{ position: 'absolute', right: space.md, bottom: space.md }}><Badge label={`${at + 1} / ${photos.length}`} /></View>
-        </View>
-      ) : <View style={{ width, aspectRatio: 4 / 3, backgroundColor: color.field }} />}
-      <View style={{ padding: space.lg }}>
-        <Text style={type.h1}>{name}</Text>
-        <Small>{[fam.trim, car.car_code].filter(Boolean).join(' · ')}</Small>
-        <Wrap style={{ marginVertical: space.md }}>
-          {car.seats ? <Badge label={`${car.seats} seats`} tone="muted" /> : null}
-          {car.transmission ? <Badge label={car.transmission} tone="muted" /> : null}
-          {car.fuel ? <Badge label={car.fuel} tone="muted" /> : null}
-          {car.insurance_included ? <Badge label="Insurance included" tone="ok" /> : null}
-        </Wrap>
-        {!canAsk ? <Notice tone="warn">This car is not taking requests right now.</Notice> : null}
-        <Row style={{ alignItems: 'flex-start' }}>
-          <WhenField label="Pickup" mode="date" value={from} min={today} onChange={(v) => { setFrom(v); if (to && to <= v) setTo(''); }} />
-          <WhenField label="Return" mode="date" value={to} min={from || today} onChange={setTo} />
-        </Row>
-        {problem ? <Notice tone="warn">{problem}</Notice> : null}
-        {dated && quote.loading ? <Busy label="Pricing your dates" /> : null}
-        {dated && quote.error && !q ? <Notice tone="bad">{quote.error}</Notice> : null}
-        {dated && q ? (
-          <View>
-            {!q.available ? <Notice tone="bad" title="Not free for these dates">{q.problems[0]?.message ?? 'Try other dates.'}</Notice> : null}
-            {q.lines.map((l, i) => <Pair key={i} k={l.label ?? l.description ?? 'Charge'} v={money(l.amount_cents)} />)}
-            <Pair k="HST" v={money(q.hst_cents)} />
-            <Pair k={`Total for ${q.billable_days} day${q.billable_days === 1 ? '' : 's'}`} v={money(q.total_cents)} strong />
-            <Small>Refundable deposit {money(q.deposit_cents)} · {q.km_allowance_total.toLocaleString('en-CA')} km included</Small>
+    <SafeAreaView style={{ flex: 1, backgroundColor: color.white }} edges={['left', 'right', 'bottom']} testID="car">
+      <Stack.Screen options={{ title: w.name, headerRight: () => (
+        <View style={{ flexDirection: 'row', gap: space.sm }}>
+          <Pressable onPress={share} accessibilityRole="button" accessibilityLabel="Share" hitSlop={10} testID="car-share"><Text style={s.icon}>⇪</Text></Pressable>
+        </View>) }} />
+      <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled" onScroll={onScroll} scrollEventThrottle={64}>
+        {/* the gallery: swipe, a counter, thumbnails, a tap opens it full screen */}
+        <View style={s.dark} onLayout={(e) => { tops.current.top = e.nativeEvent.layout.height; }}>
+          {photos.length ? (
+            <View>
+              <FlatList ref={gallery} data={photos} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(ph, i) => `${i}-${ph.url}`} onMomentumScrollEnd={onSwipe}
+                accessibilityLabel={`${w.name} photos`}
+                renderItem={({ item, index }) => (
+                  <Pressable onPress={() => setFull(index)} accessibilityRole="imagebutton" accessibilityLabel={`${index + 1} of ${photos.length}. ${item.alt}`}>
+                    <Image source={{ uri: img(item.url) }} style={{ width, aspectRatio: 4 / 3, backgroundColor: color.ink }} contentFit="cover" transition={150} />
+                  </Pressable>)} />
+            </View>
+          ) : <View style={{ width, aspectRatio: 4 / 3, backgroundColor: color.ink }} />}
+          {photos.length ? (
+            <View style={s.galUi}>
+              <Text style={s.countT} accessibilityLiveRegion="polite"><Text style={{ fontFamily: font.semi, color: color.white, fontVariant: ['tabular-nums'] }}>{at + 1} / {photos.length}</Text>   {photos[at]?.label}{photos[at]?.generated ? ' (rendered)' : photos[at]?.real && rendered > 0 ? ' (real photo)' : ''}</Text>
+              <View style={{ flexDirection: 'row', gap: space.sm }}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Previous photo" disabled={at === 0} onPress={() => show(at - 1)} style={[s.galBtn, at === 0 && { opacity: 0.4 }]}><Text style={s.galBtnT}>‹</Text></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="Next photo" disabled={at >= photos.length - 1} onPress={() => show(at + 1)} style={[s.galBtn, at >= photos.length - 1 && { opacity: 0.4 }]}><Text style={s.galBtnT}>›</Text></Pressable>
+              </View>
+            </View>) : null}
+
+          <View style={{ padding: space.lg }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>
+              <Text style={[type.small, { color: color.quiet }]}>{c.class_text}</Text>
+              {w.example ? <Badge label={'Example car'} tone="muted" /> : null}
+            </View>
+            <Text accessibilityRole="header" style={[type.d1, s.name]}><Text style={s.make}>{w.heading.make}{'\n'}</Text>{w.heading.rest}</Text>
+            <Text style={[type.lead, { color: color.quiet, marginTop: space.sm }]}>{w.lead}</Text>
+            {w.perks.length ? <Wrap style={{ marginTop: space.md }}>{w.perks.map((x) => <Badge key={x} label={x} tone="ok" />)}</Wrap> : null}
+            {w.description.map((x, i) => <Text key={i} style={[type.body, { color: color.white, marginTop: space.md }]}>{x}</Text>)}
+            <View style={s.keyspecs}>
+              {w.keySpecs.map(([k, v]) => <View key={k} style={s.keyspec}><Text style={[type.small, { color: color.quiet }]}>{k}</Text><Text style={[type.h3, { color: color.white }]}>{v}</Text></View>)}
+            </View>
+            <Text style={{ marginTop: space.md }}><Text style={[type.small, { color: color.quiet }]}>From </Text><Text style={[type.h1, { color: color.white }]} testID="car-from-price">{w.from}</Text><Text style={[type.small, { color: color.quiet }]}> a day</Text></Text>
+            {w.guideline ? <Text style={[type.small, { color: color.quiet }]}>{w.guideline}</Text> : null}
+            {w.code ? <Text style={[type.small, { color: color.quiet }]}>{w.code}</Text> : null}
+            {w.clarity.map((x) => <Item key={x} tone={color.white}>{x}</Item>)}
+            {c.taking_requests ? (
+              <View style={{ gap: space.sm, marginTop: space.md }}>
+                <Button label={w.cta.check} onPress={() => go('dates')} testID="car-check" />
+                {!c.is_sample ? <Button label={w.cta.direct} variant="outline" style={{ backgroundColor: color.white, borderColor: color.white }} onPress={book} testID="car-request-direct" /> : null}
+              </View>
+            ) : <Notice><Text style={type.body}>{w.cta.bookedUp} <Text style={s.link} onPress={() => go('similar')}>{w.cta.similarReady}</Text>.</Text></Notice>}
+            {w.trust.length ? <View style={{ marginTop: space.md, gap: space.xs }}>{w.trust.map((x) => <Item key={x} tick tone={color.white}>{x}</Item>)}</View> : null}
+            {w.popular ? <Text style={[type.small, { color: color.white, marginTop: space.md }]}><Text style={{ fontFamily: font.semi }}>{w.popular.lead}</Text> {w.popular.body} <Text style={s.linkOnDark} onPress={() => go('similar')}>{w.popular.link}</Text> {w.popular.after}</Text> : null}
+            <Text style={[type.small, { color: color.quiet, marginTop: space.md }]}>{w.note}</Text>
           </View>
-        ) : !dated && typeof car.daily_rate_cents === 'number' ? <Pair k="From" v={`${money(car.daily_rate_cents)} a day`} strong /> : null}
-        {car.description ? (<><H2>About this car</H2><P>{car.description}</P></>) : null}
-        {(car.features ?? []).length ? (<><H2>Features</H2><Wrap>{car.features!.slice(0, 24).map((f) => <Badge key={f} label={f} tone="muted" />)}</Wrap></>) : null}
-        <H2>Pickup</H2>
-        <P>{page.data.places?.owner_location ? `At the car's home${page.data.places.area ? ` in ${page.data.places.area}` : ''}, at our location, or at the airport.` : 'At our location or at the airport.'} You choose when you ask.</P>
-        <Small>You send a request; we confirm the car and send your offer. Nothing is charged until you accept it.</Small>
-      </View>
-    </Screen>
+        </View>
+
+        {/* on this page */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.xl, paddingHorizontal: space.lg }} style={{ borderBottomWidth: 1, borderBottomColor: color.line, flexGrow: 0 }} accessibilityLabel="On this page">
+          {w.nav.map(([id, l]) => <Pressable key={id} accessibilityRole="link" onPress={() => go(id === 'h-sim' ? 'similar' : id)} style={s.navItem}><Text style={s.navT}>{l}</Text></Pressable>)}
+        </ScrollView>
+
+        <View style={{ paddingHorizontal: space.lg }} onLayout={(e) => { tops.current.body = e.nativeEvent.layout.y; }}>
+          <Section id="rates" title="Rates" mark={mark}>
+            {w.rates.rows.map(([k, v, n]) => <View key={k} style={s.row}><View style={{ flex: 1 }}><Text style={[type.body, { color: color.ink }]}>{k}</Text>{n ? <Text style={type.small}>{n}</Text> : null}</View><Text style={s.num}>{v}</Text></View>)}
+            <Text style={[type.small, { marginTop: space.sm }]}>{w.rates.note}</Text>
+            {w.rates.guideline ? <Text style={[type.small, { color: color.ink }]}>{w.rates.guideline}</Text> : null}
+          </Section>
+
+          {c.taking_requests ? (
+            <Section id="dates" title={W.title} mark={mark}>
+              {d.maxDays && Object.keys(d.days).length === 0 && !page.data ? <Notice tone="warn" title={W.noLive}>{W.noLiveBody}</Notice> : null}
+              <Text style={[type.small, { marginBottom: space.sm }]} testID="full-availability">{gate.gated('dates')
+                ? <Text style={s.link} accessibilityRole="button" onPress={() => gate.ask('dates', () => undefined)} testID="see-full-availability">{W.seeFull}</Text> : W.crossed}</Text>
+              <Calendar min={today} days={gate.gated('dates') ? {} : d.days} maxDays={d.maxDays} from={from} to={to} onChange={(v) => { setFrom(v.from); setTo(v.to); }} />
+              <View style={{ flexDirection: 'row', gap: space.sm }}><TimeSelect label={W.pickupTime} value={tf} onChange={setTf} /><TimeSelect label={W.returnTime} value={tt} onChange={setTt} /></View>
+              {c.delivery_fee_cents > 0 ? <Toggle label={W.deliver} note={W.plusDistance(money(c.delivery_fee_cents))} on={deliver} onChange={setDeliver} /> : null}
+              {c.pickup_fee_cents > 0 ? <Toggle label={W.collect} note={W.plusDistance(money(c.pickup_fee_cents))} on={collect} onChange={setCollect} /> : null}
+              <Text style={[type.label, { marginTop: space.sm, marginBottom: space.xs }]}>{W.age}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={`${W.age}: ${ages.find(([v]) => v === age)?.[1] ?? ''}`} onPress={() => setAgeOpen(true)} style={s.select}><Text style={[type.body, { color: color.black }]}>{ages.find(([v]) => v === age)?.[1]}</Text><Chevron /></Pressable>
+              <Sheet open={ageOpen} onClose={() => setAgeOpen(false)} title={W.age}>{ages.map(([v, l]) => <Choice key={v} label={l} on={v === age} onPress={() => { setAge(v); setAgeOpen(false); }} />)}</Sheet>
+              {hasAddons && (addonList.data ?? []).length ? (
+                <View style={{ marginTop: space.md }}>
+                  <Pressable accessibilityRole="button" accessibilityState={{ expanded: addonsOpen || addons.length > 0 }} onPress={() => { LayoutAnimation.easeInEaseOut(); setAddonsOpen(!addonsOpen); }} style={{ paddingVertical: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+                    <View style={{ transform: [{ rotate: addonsOpen || addons.length ? '0deg' : '-90deg' }] }}><Chevron /></View>
+                    <Text style={type.label}>{W.addons} <Text style={type.small}>{W.optional}</Text>{addons.length ? <Text style={type.small}>{W.chosen(addons.length)}</Text> : null}</Text>
+                  </Pressable>
+                  {addonsOpen || addons.length ? <AddonList options={addonList.data ?? []} value={addons} onChange={setAddons} /> : null}
+                </View>) : null}
+              <Text style={[type.small, { marginTop: space.md }]}>{W.notice(d.tokens.notice)}</Text>
+
+              <Text style={[type.h3, { marginTop: space.lg, marginBottom: space.sm }]}>{W.estimate}</Text>
+              {q?.match ? <Notice tone="ok" title={q.match.title}><Text style={type.body}>{q.match.body} <Text style={s.link} onPress={() => router.push({ pathname: '/book/[slug]', params: { slug: q.match!.slug, from, to, tf, tt } } as never)}>{q.match.name}</Text></Text></Notice> : null}
+              <Estimate words={w.estimate.words as never} rates={w.estimate.rates} q={q} loading={quote.loading} dated={ready} />
+              {!instant ? <RequestNotice /> : null}
+              <BookChoice value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={canBookNow} cardsOn={cardsOn} carOk={carOk} onRewards={() => open('/account/rewards')} />
+              <View onLayout={(e) => { tops.current.cta = (tops.current.body ?? 0) + (tops.current.dates ?? 0) + e.nativeEvent.layout.y; }}><Button label={instant ? W.instant : W.request} onPress={book} testID="car-book-go" /></View>
+              <Text style={[type.small, { marginTop: space.sm }]}><Text style={{ fontFamily: font.semi, color: color.ink }}>{(instant ? W.instantAssure(cardsOn) : W.requestAssure(d.tokens.offerHours))[0]}</Text>{(instant ? W.instantAssure(cardsOn) : W.requestAssure(d.tokens.offerHours))[1]}</Text>
+            </Section>
+          ) : null}
+
+          <Section id="specs" title="Specs" mark={mark}>
+            {[...w.specs.vehicle, ...w.specs.driving].map(([k, v]) => <Pair key={k} k={k} v={v} />)}
+            {w.specs.features.length ? <><Text style={[type.h3, { marginTop: space.md, marginBottom: space.xs }]}>{w.specs.featuresTitle}</Text>{w.specs.features.map((x) => <Item key={x} style={type.body}>{x}</Item>)}</> : null}
+            <Text style={[type.small, { marginTop: space.sm }]}>{w.specs.photosNote}</Text>
+          </Section>
+
+          <Section id="included" title={w.included.title} mark={mark}>
+            {[w.included.km, w.included.deposit].map((x) => <View key={x.h} style={{ marginBottom: space.md }}><Text style={[type.d1, { color: color.red }]}>{x.n}</Text><Text style={type.h3}>{x.h}</Text><Text style={type.small}>{x.body}</Text></View>)}
+          </Section>
+
+          <Section id="need" title="What you need" mark={mark}>
+            {w.need.map(([k, v]) => <Pair key={k} k={k} v={v} />)}
+            <Text style={[s.link, { marginTop: space.sm }]} accessibilityRole="link" onPress={() => open('/requirements')}>{w.needLink}</Text>
+          </Section>
+
+          <Section id="coverage" title="Coverage" mark={mark}>
+            {w.coverage.included ? <Text style={type.body}>{w.coverage.included}</Text> : (<>
+              <Text style={type.body}>{w.coverage.intro}</Text>
+              {w.coverage.options.map((o) => <View key={o.title} style={s.cover}><Text style={[type.h2, { color: color.red }]}>{o.n}</Text><View style={{ flex: 1 }}><Text style={type.h3}>{o.title}</Text><Text style={type.small}>{o.body}</Text></View></View>)}
+            </>)}
+            <Text style={[type.small, { color: color.ink, marginTop: space.sm }]}>{w.coverage.damage} <Text style={s.link} onPress={() => open('/requirements#coverage')}>{w.coverage.more}</Text>.</Text>
+          </Section>
+
+          <Section id="delivery" title={w.delivery.title} mark={mark}>
+            {w.delivery.rows.map(([k, v]) => <Pair key={k} k={k} v={v} />)}
+            <Text style={[type.small, { marginTop: space.sm }]}>{w.delivery.note} <Text style={s.link} onPress={() => open('/delivery')}>{w.delivery.more}</Text>.</Text>
+          </Section>
+
+          <Section id="cancel" title={w.cancelling.title} mark={mark}>
+            {w.cancelling.rows.map(([k, v]) => <Pair key={k} k={k} v={v} />)}
+            <Text style={[type.small, { marginTop: space.sm }]}>{w.cancelling.note} <Text style={s.link} onPress={() => open('/cancellation-policy')}>{w.cancelling.more}</Text>.</Text>
+          </Section>
+
+          {w.reviews ? (
+            <Section id="reviews" title={w.reviews.title} mark={mark}>
+              <Text style={[type.small, { marginBottom: space.sm }]}>{w.reviews.line}</Text>
+              {w.reviews.items.map((r, i) => (
+                <View key={i} style={s.review}>
+                  <Text style={[type.body, { color: color.ink, fontFamily: font.semi }]} accessibilityLabel={r.score}><Text style={{ color: color.red }}>{'★'.repeat(Math.round(r.rating))}</Text> {r.score}</Text>
+                  {r.body ? <Text style={type.body}>{r.body}</Text> : null}
+                  <Text style={type.small}>{r.by} <Text style={s.source}> {r.source} </Text></Text>
+                  {r.rewarded ? <Text style={type.small}>{r.rewarded}</Text> : null}
+                  {r.reply ? <Text style={type.small}>{r.reply}</Text> : null}
+                </View>))}
+            </Section>) : null}
+
+          {d.depth.length ? <View style={{ marginHorizontal: -space.lg, marginTop: space.xl }}><PageBlocks doc={{ page: c.canonical_path, title: w.name, h1: w.name, blocks: d.depth }} /></View> : null}
+          <Section id="questions" title={w.questions.title} mark={mark}>
+            {w.questions.items.map((x, i) => (
+              <View key={x.question} style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line }}>
+                <Pressable accessibilityRole="button" accessibilityState={{ expanded: faqOpen === i }} onPress={() => { LayoutAnimation.easeInEaseOut(); setFaqOpen(faqOpen === i ? null : i); }} style={s.faqQ}>
+                  <Text style={[type.body, { flex: 1, color: color.ink, fontFamily: font.semi }]}>{x.question}</Text><Text style={type.h3}>{faqOpen === i ? '−' : '+'}</Text>
+                </Pressable>
+                {faqOpen === i ? <Text style={[type.body, { paddingBottom: space.md }]}>{x.answer}</Text> : null}
+              </View>))}
+          </Section>
+        </View>
+
+        <View style={s.grey} onLayout={mark('similar')}>
+          {w.places.length ? <><Text style={[type.small, { marginBottom: space.xs }]}>Delivered to</Text><Wrap style={{ marginBottom: space.md }}>{w.places.map((x) => <Chip key={x.path} label={x.label} on={false} onPress={() => open(x.path)} />)}</Wrap></> : null}
+          {w.landing.length ? <Wrap style={{ marginBottom: space.md }}>{w.landing.map((x) => <Chip key={x.path} label={x.label} on={false} onPress={() => open(x.path)} />)}</Wrap> : null}
+          <Text accessibilityRole="header" style={type.h2}>{w.similar.title}</Text>
+          <Wrap style={{ marginVertical: space.sm }}>
+            <Text style={s.link} accessibilityRole="link" onPress={() => open(w.similar.morePath)}>{w.similar.more}</Text>
+            <Text style={s.link} accessibilityRole="link" onPress={() => router.push('/cars' as never)}>{w.similar.all}</Text>
+          </Wrap>
+          {d.similar.map((x, i) => <CarCard key={x.slug} c={x} index={i} onOpen={() => router.push({ pathname: '/car/[slug]', params: { slug: x.slug, ...(ready ? { from, to, tf, tt } : {}) } } as never)} />)}
+        </View>
+        {d.promo.length ? <PageBlocks doc={{ page: c.canonical_path, title: w.name, h1: w.name, blocks: d.promo }} /> : null}
+      </ScrollView>
+
+      {gate.sheet}
+      {c.taking_requests && barOn ? (
+        <View style={s.bar} accessibilityRole="toolbar" accessibilityLabel={W.request}>
+          <View style={{ flex: 1 }}>
+            {ready && q?.quote ? <Tween text={q.total} cents={q.quote.total_cents} /> : <Text style={[type.h3, { fontVariant: ['tabular-nums'] }]}>{W.barFrom(money(c.daily_rate_cents))}</Text>}
+            <Text style={type.small} numberOfLines={1}>{barNote}</Text>
+            <Text style={[s.link, type.small]} onPress={() => go('dates')}>{W.changeDates}</Text>
+          </View>
+          <Button label={instant ? W.instant : W.request} onPress={book} testID="book" />
+        </View>) : null}
+
+      <Modal visible={full !== null} animationType="fade" onRequestClose={() => setFull(null)} supportedOrientations={['portrait', 'landscape']}>
+        <View style={{ flex: 1, backgroundColor: color.black, justifyContent: 'center' }}>
+          <FlatList data={photos} horizontal pagingEnabled initialScrollIndex={full ?? 0} getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })} keyExtractor={(ph, i) => `f${i}-${ph.url}`}
+            showsHorizontalScrollIndicator={false} renderItem={({ item, index }) => <Image source={{ uri: img(item.url) }} style={{ width, height: '100%' }} contentFit="contain" accessibilityLabel={`${index + 1} of ${photos.length}. ${item.alt}`} />} />
+          <Pressable onPress={() => setFull(null)} accessibilityRole="button" accessibilityLabel="Close photos" hitSlop={12} style={s.close}><Text style={[s.icon, { color: color.white }]}>×</Text></Pressable>
+        </View>
+      </Modal>
+    </SafeAreaView>
   );
 }
+
+function Section({ id, title, mark, children }: { id: string; title: string; mark: (id: string) => (e: { nativeEvent: { layout: { y: number } } }) => void; children: React.ReactNode }) {
+  return (
+    <View onLayout={mark(id)} style={{ paddingTop: space.xl }}>
+      <Text accessibilityRole="header" style={[type.h1, { marginBottom: space.md }]}>{title}</Text>
+      {children}
+    </View>
+  );
+}
+const Pair = ({ k, v }: { k: string; v: string }) => (
+  <View style={s.row}><Text style={[type.body, { flex: 1, color: color.muted }]}>{k}</Text><Text style={[type.body, { flex: 1.3, color: color.ink }]}>{v}</Text></View>
+);
+function Toggle({ label, note, on, onChange }: { label: string; note: string; on: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm }}>
+      <View style={{ flex: 1 }}><Text style={[type.body, { color: color.ink }]}>{label} <Text style={type.small}>{note}</Text></Text></View>
+      <Switch value={on} onValueChange={onChange} trackColor={{ true: color.red, false: color.line }} accessibilityLabel={`${label} ${note}`} />
+    </View>
+  );
+}
+
+const GREY500 = COLOR['grey-500'];
+const s = StyleSheet.create({
+  dark: { backgroundColor: color.black },
+  thumb: { width: 64, height: 48, borderRadius: radius.sm, borderWidth: 2, borderColor: 'transparent' },
+  keyspecs: { flexDirection: 'row', flexWrap: 'wrap', marginTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.muted },
+  keyspec: { width: '50%', paddingVertical: space.sm },
+  icon: { fontSize: 24, color: color.ink, lineHeight: 28 },
+  link: { color: color.red, textDecorationLine: 'underline', fontFamily: font.semi },
+  linkOnDark: { color: color.white, textDecorationLine: 'underline', fontFamily: font.semi },
+  row: { flexDirection: 'row', gap: space.md, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
+  num: { ...type.body, color: color.ink, fontFamily: font.semi, fontVariant: ['tabular-nums'] },
+  select: { minHeight: 50, borderRadius: radius.sm, borderWidth: 1.5, borderColor: GREY500, backgroundColor: color.white, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  cover: { flexDirection: 'row', gap: space.md, paddingVertical: space.sm },
+  review: { paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line, gap: 2 },
+  source: { ...type.small, color: color.ink, borderWidth: 1, borderColor: color.line },
+  faqQ: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, minHeight: 48 },
+  grey: { backgroundColor: color.field, padding: space.lg, marginTop: space.xl },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, backgroundColor: color.white },
+  galUi: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.lg, paddingVertical: space.md, paddingHorizontal: space.lg },
+  countT: { ...type.small, color: COLOR['grey-400'], flexShrink: 1 },
+  galBtn: { width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: color.white, alignItems: 'center', justifyContent: 'center' },
+  galBtnT: { fontSize: 22, lineHeight: 24, color: color.white },
+  name: { color: color.white, marginTop: space.md, fontSize: 48, lineHeight: 48, letterSpacing: -1.8 },
+  make: { fontFamily: font.semi, fontSize: 17, lineHeight: 24, letterSpacing: -0.3, color: COLOR['grey-400'] },
+  navItem: { paddingVertical: space.lg },
+  navT: { ...type.small, color: color.ink, fontFamily: font.medium },
+  close: { position: 'absolute', top: space.xxl, right: space.lg, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }
+});

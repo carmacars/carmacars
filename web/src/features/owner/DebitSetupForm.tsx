@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { setUpDebit } from '@/server/actions/owner';
 import { MandateBlock } from './MandateBlock';
 import type { DebitTerms } from './types';
+import { DEBIT_FORM } from '@/features/app-words/owner-money';
 
 // Banking > Set up pre-authorized debit (REQ-792): the owner gives a Canadian bank account and accepts the pre-authorized debit
 // agreement. The numbers go to Airwallex once, through the server, and are not kept. Airwallex confirms the account with two small
@@ -19,7 +20,7 @@ export function DebitSetupForm({ ownerType, terms, replace, holderName = '' }: {
 
   const go = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!agree) { setMsg({ kind: 'error', text: 'Tick the box to accept the pre-authorized debit agreement.' }); return; }
+    if (!agree) { setMsg({ kind: 'error', text: DEBIT_FORM.agreeFirst }); return; }
     setBusy(true); setMsg(null);
     const r = await setUpDebit({ ...bank, institution: bank.institution.trim(), transit: bank.transit.trim(), account: bank.account.replace(/\s/g, '') });
     setBusy(false);
@@ -32,7 +33,7 @@ export function DebitSetupForm({ ownerType, terms, replace, holderName = '' }: {
     <>
       {msg && <p className={`alert ${msg.kind === 'ok' ? 'alert--ok' : 'alert--error'}`} role="status"><span>{msg.text}</span></p>}
       <button type="button" className={`btn ${replace ? 'btn--ghost' : 'btn--primary'}`} onClick={() => { setOpen(true); setMsg(null); }} data-testid="debit-setup-open">
-        {replace ? 'Use another bank account' : 'Set up pre-authorized debit'}
+        {replace ? DEBIT_FORM.replace : DEBIT_FORM.setUp}
       </button>
     </>
   );
@@ -41,16 +42,16 @@ export function DebitSetupForm({ ownerType, terms, replace, holderName = '' }: {
       <input className="input" id={`ds-${k}`} value={bank[k]} onChange={(e) => setBank({ ...bank, [k]: e.target.value })} {...props} /></div>
   );
   return (
-    <form className="stack" onSubmit={go} aria-label="Set up pre-authorized debit" aria-busy={busy} data-testid="debit-setup-form">
-      <p className="small">Your bank details go to Airwallex, our payment processor, to confirm your account with two small deposits (1 to 3 business days). We do not keep them.</p>
-      {field('holder', 'Name on the bank account', { autoComplete: 'name' })}
-      <div className="field-row">{field('institution', 'Institution number', { inputMode: 'numeric', maxLength: 3 })}{field('transit', 'Transit number', { inputMode: 'numeric', maxLength: 5 })}</div>
-      {field('account', 'Account number', { inputMode: 'numeric', autoComplete: 'off', maxLength: 16 })}
+    <form className="stack" onSubmit={go} aria-label={DEBIT_FORM.label} aria-busy={busy} data-testid="debit-setup-form">
+      <p className="small">{DEBIT_FORM.lead}</p>
+      {field('holder', DEBIT_FORM.holder, { autoComplete: 'name' })}
+      <div className="field-row">{field('institution', DEBIT_FORM.institution, { inputMode: 'numeric', maxLength: 3 })}{field('transit', DEBIT_FORM.transit, { inputMode: 'numeric', maxLength: 5 })}</div>
+      {field('account', DEBIT_FORM.account, { inputMode: 'numeric', autoComplete: 'off', maxLength: 16 })}
       <MandateBlock kind={kind} terms={terms} id="ds-mandate-h" />
-      <label className="check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} data-testid="debit-setup-agree" /><span>I accept the pre-authorized debit agreement above.</span></label>
+      <label className="check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} data-testid="debit-setup-agree" /><span>{DEBIT_FORM.agree}</span></label>
       {msg && <p className={`alert ${msg.kind === 'ok' ? 'alert--ok' : 'alert--error'}`} role="alert"><span>{msg.text}</span></p>}
-      <div className="row"><button className="btn btn--primary" type="submit" disabled={busy} data-testid="debit-setup-submit">{busy ? 'Sending' : 'Save the bank account'}</button>
-        <button className="btn btn--ghost" type="button" onClick={() => setOpen(false)}>Cancel</button></div>
+      <div className="row"><button className="btn btn--primary" type="submit" disabled={busy} data-testid="debit-setup-submit">{busy ? DEBIT_FORM.sending : DEBIT_FORM.save}</button>
+        <button className="btn btn--ghost" type="button" onClick={() => setOpen(false)}>{DEBIT_FORM.cancel}</button></div>
     </form>
   );
 }

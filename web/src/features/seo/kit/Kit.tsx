@@ -90,7 +90,7 @@ export function KitSteps({ steps }: { steps: Array<[string, string]> }) {
   return <ol className="sk-steps" style={{ ['--sk-steps' as string]: Math.min(steps.length, 4) }} data-testid="kit-steps">{steps.map(([h, p]) => <li key={h}><div><h3>{h}</h3><p>{p}</p></div></li>)}</ol>;
 }
 
-export function KitTrust({ items, band }: { items: Array<[KitIcon, string]>; band?: boolean }) {
+export function KitTrust({ items, band }: { items: ReadonlyArray<readonly [KitIcon, string]>; band?: boolean }) {
   return <ul className={`sk-trust${band ? ' sk-trust--band' : ''}`} data-testid="kit-trust">{items.map(([icon, text]) => <li key={text}><Ico name={icon} /><span>{text}</span></li>)}</ul>;
 }
 

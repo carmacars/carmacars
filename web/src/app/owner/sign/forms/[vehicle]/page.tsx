@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { COMMON, GOV_SIGN } from '@/features/app-words/owner-docs';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
 import { rpc } from '@/lib/db/repo';
@@ -23,12 +24,12 @@ export default async function OwnerSignForms({ params }: { params: Promise<{ veh
   if (!data) notFound();
   const summary = signSummary(data.forms.map((f) => ({ sign_state: f.state, signable: f.signable })), 'owner');
   return (<>
-    <header className="stack"><p className="pt-kicker"><Link prefetch={false} className="link" href="/owner/documents#ow-forms">Documents</Link></p>
-      <h1 className="d2">Sign your government forms</h1>
+    <header className="stack"><p className="pt-kicker"><Link prefetch={false} className="link" href="/owner/documents#ow-forms">{COMMON.documents}</Link></p>
+      <h1 className="d2">{GOV_SIGN.pageTitle}</h1>
       <p className="muted">{data.vehicle_name}{data.plate ? `, ${data.plate}` : ''}</p>
-      <p data-testid="gov-form-sign-summary">{summary || 'Each form is filled in from your application and your car. Check it, then sign it.'}</p></header>
+      <p data-testid="gov-form-sign-summary">{summary || GOV_SIGN.lead}</p></header>
     {!data.due || data.forms.length === 0
-      ? <p className="pt-card" data-testid="gov-form-sign-none">Your government forms are made as soon as your terms are approved. We will email you when they are ready to sign.</p>
+      ? <p className="pt-card" data-testid="gov-form-sign-none">{GOV_SIGN.none}</p>
       : <GovFormSign forms={data.forms} signerName={data.signer_name} action={(specs, input) => signGovernmentForms(vehicle, specs, input)} />}
   </>);
 }

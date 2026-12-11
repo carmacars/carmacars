@@ -81,26 +81,65 @@ export async function phoneSession(phone: string, code: string): Promise<Issued>
   return session(r.data as GoTrueSession);
 }
 
-/** Two-step sign-in (staff): the code of the authenticator app; the session that comes back is aal2. */
-export async function twoStepSession(token: string, code: string): Promise<Issued> {
+/** Two-step sign-in (staff): the code of the authenticator app; the session that comes back is aal2. With `enrolling`, the
+ *  code of an app being set up (REQ-844, /two-step/setup): that factor is checked, which turns it on. */
+export async function twoStepSession(token: string, code: string, enrolling?: string): Promise<Issued> {
   const clean = code.replace(/\s/g, '');
   if (!/^\d{6}$/.test(clean)) return { ok: false, code: 'invalid', message: 'Enter the 6-digit code from your authenticator app.' };
   if (local()) {
     const a = await (await import('@/lib/auth')).auth();
     const [user, factors] = [await a.currentUser(), await a.mfaFactors()];
-    const f = factors.find((x) => x.verified);
+    const f = enrolling ? factors.find((x) => x.id === enrolling) : factors.find((x) => x.verified);
     if (!user || !f) return { ok: false, code: 'no_factor', message: 'Two-step sign-in is not set up for this account yet. Set it up on carmacars.ca first.' };
     const r = await a.mfaVerify(f.id, clean);
     return r.ok ? localIssue(user, 'aal2') : { ok: false, code: 'credentials', message: r.message };
   }
   const u = await gotrue('/user', undefined, { bearer: token, method: 'GET' });
-  const factor = ((u.data.factors as Array<{ id: string; factor_type?: string; status?: string }> | undefined) ?? []).find((f) => f.factor_type === 'totp' && f.status === 'verified');
+  const factor = ((u.data.factors as Array<{ id: string; factor_type?: string; status?: string }> | undefined) ?? [])
+    .find((f) => f.factor_type === 'totp' && (enrolling ? f.id === enrolling : f.status === 'verified'));
   if (!u.ok || !factor) return { ok: false, code: 'no_factor', message: 'Two-step sign-in is not set up for this account yet. Set it up on carmacars.ca first.' };
   const ch = await gotrue(`/factors/${factor.id}/challenge`, {}, { bearer: token });
   if (!ch.ok || typeof ch.data.id !== 'string') return failure(ch.status, ch.data, 'We could not check the code. Try again.');
   const v = await gotrue(`/factors/${factor.id}/verify`, { challenge_id: ch.data.id, code: clean }, { bearer: token });
   if (!v.ok) return v.status === 429 ? failure(429, v.data, '') : { ok: false, code: 'credentials', message: 'That code did not match. Enter the newest code from the app.' };
   return session(v.data as GoTrueSession);
+}
+
+/** REQ-844: whether the account has a checked authenticator app (the website's /two-step sends it to the setup otherwise). */
+export async function twoStepReady(token: string): Promise<boolean> {
+  if (local()) return (await (await (await import('@/lib/auth')).auth()).mfaFactors()).some((f) => f.verified);
+  const u = await gotrue('/user', undefined, { bearer: token, method: 'GET' });
+  return ((u.data.factors as Array<{ factor_type?: string; status?: string }> | undefined) ?? []).some((f) => f.factor_type === 'totp' && f.status === 'verified');
+}
+
+/** REQ-844: starts setting up an authenticator app, as the website's startTwoStep (Supabase Auth's mfa.enroll): an
+ *  enrolment started and never finished is removed first. */
+export async function twoStepEnroll(token: string): Promise<{ ok: true; data: { factorId: string; secret: string; uri: string; qr: string | null } } | { ok: false; code: string; message: string }> {
+  if (local()) return (await import('@/server/actions/auth')).startTwoStep();
+  const u = await gotrue('/user', undefined, { bearer: token, method: 'GET' });
+  if (!u.ok) return { ok: false, code: 'auth', message: 'Sign in first.' };
+  for (const f of (u.data.factors as Array<{ id: string; factor_type?: string; status?: string }> | undefined) ?? []) {
+    if (f.factor_type === 'totp' && f.status !== 'verified') await gotrue(`/factors/${f.id}`, undefined, { bearer: token, method: 'DELETE' });
+  }
+  const r = await gotrue('/factors', { factor_type: 'totp', friendly_name: `Authenticator ${new Date().toISOString().slice(0, 10)}` }, { bearer: token });
+  const t = r.data.totp as { secret?: string; uri?: string; qr_code?: string } | undefined;
+  if (!r.ok || typeof r.data.id !== 'string' || !t?.secret || !t.uri) return { ok: false, code: 'refused', message: String(r.data.msg ?? r.data.message ?? 'We could not start two-step sign-in.') };
+  return { ok: true, data: { factorId: r.data.id, secret: t.secret, uri: t.uri, qr: t.qr_code ?? null } };
+}
+
+const LINK_TYPES = new Set(['invite', 'recovery', 'email', 'signup', 'magiclink']);
+/** REQ-844: an email link opened in the app (a confirmation, an invitation, a password link): its token hash becomes a
+ *  session, as the website's /auth/callback does with Supabase Auth's verifyOtp. A link used or older than 24 hours fails. */
+export async function linkSession(tokenHash: string, type: string): Promise<Issued> {
+  const gone = { ok: false as const, code: 'expired', message: 'This link has expired or was already used.' };
+  if (!LINK_TYPES.has(type) || !/^[A-Za-z0-9_-]{10,200}$/.test(tokenHash)) return gone;
+  if (local()) {
+    // the local stand-in links confirmations through the callback; its password links carry ?token= to /update-password
+    const r = type === 'signup' || type === 'email' || type === 'magiclink' ? await (await (await import('@/lib/auth')).auth()).confirmEmail?.(tokenHash) : null;
+    return r?.ok ? localIssue(r.user) : gone;
+  }
+  const v = await gotrue('/verify', { type, token_hash: tokenHash });
+  return v.ok ? session(v.data as GoTrueSession) : v.status === 429 ? failure(429, v.data, '') : gone;
 }
 
 /** A session for an account that just proved itself another way (a passkey): a one-time link made and used here, never sent. */

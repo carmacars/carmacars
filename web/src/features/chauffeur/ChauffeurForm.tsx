@@ -1,13 +1,14 @@
 'use client';
 import Link from '@/components/Link';
 import { AddressInput } from '@/features/forms/AddressInput';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { describedBy, Field } from '@/features/forms/Field';
 import { Turnstile } from '@/features/forms/Turnstile';
 import { useForm } from '@/features/forms/useForm';
 import { money } from '@/lib/format';
 import { submitChauffeur } from '@/server/actions/chauffeur';
-import { chauffeurPrice, chauffeurSchema, OCCASIONS, type ChauffeurVehicle } from './schema';
+import { chauffeurSchema, OCCASIONS, type ChauffeurVehicle } from './schema';
+import { ESTIMATE_NOTE, estimateRows } from './price';
 import { DateInput } from '@/components/DateInput';
 
 const TIMES = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
@@ -24,7 +25,6 @@ export function ChauffeurForm({ vehicles, initial, today, hstBps }: { vehicles: 
   const [pick, setPick] = useState(''); const [drop, setDrop] = useState('');
   const [key] = useState(() => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : String(Date.now())));
   const v = vehicles.find((x) => x.id === vid) ?? null;
-  const price = useMemo(() => (v ? chauffeurPrice(v, hours) : 0), [v, hours]);
   if (state?.ok) {
     const ref = (state.data as { reference: string }).reference;
     return (
@@ -66,11 +66,11 @@ export function ChauffeurForm({ vehicles, initial, today, hstBps }: { vehicles: 
       {v && (
         <div className="estimate" aria-live="polite" data-testid="chauffeur-estimate">
           <table className="spec spec--num"><tbody>
-            <tr><th scope="row">{v.name}, {hours} hours at {money(hours === 2 ? v.rate_2h_cents : v.rate_3plus_cents)} an hour</th><td>{money(price)}</td></tr>
-            <tr><th scope="row">HST</th><td>{money(Math.round((price * hstBps) / 10000))}</td></tr>
-            <tr><th scope="row"><b>Estimated total</b></th><td><b data-testid="chauffeur-total">{money(price + Math.round((price * hstBps) / 10000))}</b></td></tr>
+            {estimateRows(v, hours, hstBps, money).map(([k, x], i) => (i === 2
+              ? <tr key={k}><th scope="row"><b>{k}</b></th><td><b data-testid="chauffeur-total">{x}</b></td></tr>
+              : <tr key={k}><th scope="row">{k}</th><td>{x}</td></tr>))}
           </tbody></table>
-          <p className="small muted">Guideline rates; final price confirmed after review. No payment to send a request.</p>
+          <p className="small muted">{ESTIMATE_NOTE}</p>
         </div>
       )}
       <Turnstile action="chauffeur" />

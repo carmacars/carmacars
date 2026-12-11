@@ -166,6 +166,10 @@ test('a refused request says why, keeps the answers and leaves one Sales follow-
   const email = `e2e.refused.${info.project.name}.${Date.now()}@example.test`.toLowerCase();
   // this person already has 3 requests open (the limit): the fourth is refused with a result
   const [car] = await sql`select vehicle_id from vehicle_listings where slug = ${slug}`;
+  // an earlier run of this test (the other project, or a rerun on the same database) left its Sales To-do open with the same
+  // title: 0325 merges a new task into an open one with the same title, so this run's To-do would be cancelled at once
+  await sql`update tasks set status = 'cancelled', completion_note = 'e2e: an earlier run of this test'
+             where task_type = 'request_not_sent' and status in ('open', 'in_progress', 'waiting') and title like 'Request did not go through: Robin Refused,%'`;
   for (let i = 0; i < 3; i++) {
     const from = new Date(Date.now() + (200 + i * 6) * 864e5).toISOString(); const to = new Date(Date.now() + (203 + i * 6) * 864e5).toISOString();
     const made = await sql`select app.submit_booking_request(${sql.json({ request_key: `e2e-refused-${i}-${Date.now()}`, vehicle_id: car!.vehicle_id, pickup_at: from, return_at: to, booking_type: 'standard', coverage_option: 2,

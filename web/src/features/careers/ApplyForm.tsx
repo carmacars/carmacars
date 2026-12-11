@@ -5,7 +5,7 @@ import { submitApplication, type ApplyResult } from '@/server/actions/careers';
 import { DateInput } from '@/components/DateInput';
 import { describedBy, Field } from '@/features/forms/Field';
 import { TURNSTILE_FAILED, Turnstile, freshTurnstileToken } from '@/features/forms/Turnstile';
-import { FIX_MESSAGE, OUTCOME_WORDS, payOver, type Question, type RolePublic } from './model';
+import { COUNTRIES, FIX_MESSAGE, OUTCOME_WORDS, payOver, type Question, type RolePublic } from './model';
 
 // The screening form of one role (migration 0173): contact details, then the role's questions, one column, about five minutes.
 // What is typed is kept on this device as it is typed (localStorage, never sent until Send) and restored on return. The
@@ -13,9 +13,6 @@ import { FIX_MESSAGE, OUTCOME_WORDS, payOver, type Question, type RolePublic } f
 type Answers = Record<string, string | string[]>;
 interface Draft { full_name: string; email: string; phone: string; profile_name: string; city: string; region: string; country: string; answers: Answers }
 const EMPTY: Draft = { full_name: '', email: '', phone: '', profile_name: '', city: '', region: '', country: 'CA', answers: {} };
-// 1067: an in-person role asks where the applicant lives (city, province or state, country); outside the Toronto area they
-// are told and sent to Remote Sales with their details. Only these fields (and the country of the phone and the connection) are used.
-const COUNTRIES: Array<[string, string]> = [['CA', 'Canada'], ['US', 'United States'], ['PH', 'Philippines'], ['IN', 'India'], ['PK', 'Pakistan'], ['MX', 'Mexico'], ['GB', 'United Kingdom'], ['ZZ', 'Another country']];
 
 export function ApplyForm({ role, src, utm, prefill, refToken, by }: { role: RolePublic; src: string | null; utm: Record<string, string>;
   prefill?: { full_name: string; email: string; phone: string; from_role: string } | null; refToken?: string | null;

@@ -9,7 +9,7 @@ import { VinScan } from '@/features/vin/VinScan';
 import type { CarEdits } from '@/features/vin/entry';
 import { cleanVin } from '@/features/vin/vin';
 import { lookupVin } from '@/server/actions/apply';
-import { DAYS, OWN_COSTS, SHARE, afterOwnCosts, estimate, monthlyAt, occupancyDays, type CalcData, type OwnCosts } from './earnings';
+import { CALC_WORDS as W, DAYS, OWN_COSTS, SHARE, afterOwnCosts, estimate, monthlyAt, occupancyDays, type CalcData, type OwnCosts } from './earnings';
 import { applyHref } from './apply-schema';
 
 // The earnings calculator (migration 0354, docs/changes/2026-11-06-owner-earnings-calculator.md): on List your car near
@@ -75,15 +75,15 @@ export function EarningsCalculator({ data: given = null, compact = false }: { da
 
   const lookUp = async (typed?: string) => {
     const v = cleanVin(typed ?? vin);
-    if (v.length !== 17) { setVinMsg('A VIN has 17 letters and numbers.'); return; }
-    setVinMsg('Looking up your VIN');
+    if (v.length !== 17) { setVinMsg(W.vinLen); return; }
+    setVinMsg(W.vinLooking);
     const r = await lookupVin(v);
     if (!r.ok) { setVinMsg(r.message); return; }
     const d = r.data.decode as { year?: number | null; make?: string | null; model?: string | null; trim?: string | null; body_class?: string | null } | null;
-    if (!d?.make) { setVinMsg('We could not look this VIN up. Choose the year, make and model instead.'); setBy('list'); return; }
+    if (!d?.make) { setVinMsg(W.vinNone); setBy('list'); return; }
     setCar({ year: String(d.year ?? ''), make: d.make ?? '', model: d.model ?? '', trim: d.trim ?? '' });
     setBody(d.body_class ?? null);
-    setVinMsg(`Found it: ${[d.year, d.make, d.model, d.trim].filter(Boolean).join(' ')}.`);
+    setVinMsg(W.vinFound([d.year, d.make, d.model, d.trim].filter(Boolean).join(' ')));
   };
 
   const chosen = !!(car.make && car.model);
@@ -101,11 +101,11 @@ export function EarningsCalculator({ data: given = null, compact = false }: { da
     <section className={`ecalc${compact ? ' ecalc--compact' : ''}`} aria-labelledby={`${uid}-h`} data-testid="earnings-calculator">
       <div className="ecalc__in">
         <div className="ecalc__inputs stack">
-          <h2 className={compact ? 'd4' : 'd2'} id={`${uid}-h`}>{compact ? 'What your car could earn' : 'What could your car earn?'}</h2>
-          {!compact && <p className="muted">Pick your car, then the days it is rented in an average month and your share. A typical car rented {occ} days a month makes about {dollars(data?.target?.typical_cents ?? 120000)} for its owner; newer cars and cars in higher demand make more. The year follows Toronto&apos;s rental season.</p>}
+          <h2 className={compact ? 'd4' : 'd2'} id={`${uid}-h`}>{compact ? W.hCompact : W.h}</h2>
+          {!compact && <p className="muted">{W.lead(occ, dollars(data?.target?.typical_cents ?? 120000))}</p>}
           <div className="seg ecalc__by" role="radiogroup" aria-label="Your car by">
-            <label><input type="radio" name={`${uid}-by`} checked={by === 'list'} onChange={() => setBy('list')} /><span>Make and model</span></label>
-            <label><input type="radio" name={`${uid}-by`} checked={by === 'vin'} onChange={() => setBy('vin')} data-testid="ecalc-by-vin" /><span>VIN</span></label>
+            <label><input type="radio" name={`${uid}-by`} checked={by === 'list'} onChange={() => setBy('list')} /><span>{W.byList}</span></label>
+            <label><input type="radio" name={`${uid}-by`} checked={by === 'vin'} onChange={() => setBy('vin')} data-testid="ecalc-by-vin" /><span>{W.byVin}</span></label>
             <InfoTip k="vin" topic="VIN" />
           </div>
           {by === 'list'
@@ -115,33 +115,33 @@ export function EarningsCalculator({ data: given = null, compact = false }: { da
                 <div className="row ecalc__vin">
                   <input className="input" id={`${uid}-vin`} value={vin} maxLength={20} autoComplete="off" spellCheck={false} onChange={(e) => setVin(e.target.value.toUpperCase())}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void lookUp(); } }} aria-describedby={`${uid}-vin-m`} data-testid="ecalc-vin" data-guide="ecalc-vin" />
-                  <button type="button" className="btn" onClick={() => void lookUp()}>Look up</button>
+                  <button type="button" className="btn" onClick={() => void lookUp()}>{W.lookUp}</button>
                 </div>
                 {/* release 28: the VIN from the door-jamb barcode or a photo, then looked up at once */}
                 <VinScan prefix="ecalc" compact onVin={(v) => { setVin(v); void lookUp(v); }} />
-                <p className="hint" id={`${uid}-vin-m`} aria-live="polite">{vinMsg || 'On the ownership permit or the insurance slip.'}</p>
+                <p className="hint" id={`${uid}-vin-m`} aria-live="polite">{vinMsg || W.vinHint}</p>
               </div>}
           <div className="field ecalc__slider">
-            <div className="ecalc__lab"><label className="label" htmlFor={`${uid}-days`}>Days rented in an average month</label><output htmlFor={`${uid}-days`} className="num" data-testid="ecalc-days-out">{days} days</output></div>
+            <div className="ecalc__lab"><label className="label" htmlFor={`${uid}-days`}>{W.days}</label><output htmlFor={`${uid}-days`} className="num" data-testid="ecalc-days-out">{W.daysOut(days)}</output></div>
             <input className="range" type="range" id={`${uid}-days`} min={DAYS.min} max={DAYS.max} step={1} value={days} style={fill(days, DAYS.min, DAYS.max)}
               onChange={(e) => { touched.current = true; setDays(Number(e.target.value)); }} aria-valuetext={`${days} days`} aria-describedby={`${uid}-days-h`} data-testid="ecalc-days" />
-            <p className="hint" id={`${uid}-days-h`}>{occ} days is {Math.round((occ / 30) * 100)}% of a month. Summer months run above this, winter under it, and spring and fall are the slowest. A new car takes a few months to fill.</p>
+            <p className="hint" id={`${uid}-days-h`}>{W.daysHint(occ)}</p>
           </div>
           <div className="field ecalc__slider">
-            <div className="ecalc__lab"><label className="label" htmlFor={`${uid}-share`}>Your share <span className="opt">set in your agreement</span></label><output htmlFor={`${uid}-share`} className="num" data-testid="ecalc-share-out">{share}%</output></div>
+            <div className="ecalc__lab"><label className="label" htmlFor={`${uid}-share`}>{W.share} <span className="opt">{W.shareOpt}</span></label><output htmlFor={`${uid}-share`} className="num" data-testid="ecalc-share-out">{share}%</output></div>
             <input className="range" type="range" id={`${uid}-share`} min={SHARE.min} max={SHARE.max} step={5} value={share} style={fill(share, SHARE.min, SHARE.max)}
               onChange={(e) => setShare(Number(e.target.value))} aria-valuetext={`${share} percent`} data-testid="ecalc-share" />
           </div>
           {/* REQ-540: the five costs of owning the car, each a month, typed by the owner */}
           <fieldset className="ecalc__costs" data-testid="ecalc-costs">
-            <legend className="label">Your costs of owning the car <span className="opt">a month, optional</span></legend>
+            <legend className="label">{W.costs} <span className="opt">{W.costsOpt}</span></legend>
             {OWN_COSTS.map((c) => {
               const fleet = c.key === 'insurance' && insuranceInFees;
               return (
                 <div className="field ecalc__cost" key={c.key}>
                   <label className="label" htmlFor={`${uid}-c-${c.key}`}>{c.label}</label>
                   {fleet
-                    ? <p className="hint" id={`${uid}-c-${c.key}`} data-testid="ecalc-cost-insurance-fleet">On our fleet policy: {dollars(fees.insurance_cents ?? 0)}, already in the fees.</p>
+                    ? <p className="hint" id={`${uid}-c-${c.key}`} data-testid="ecalc-cost-insurance-fleet">{W.fleetIns(dollars(fees.insurance_cents ?? 0))}</p>
                     : <input className="input num" id={`${uid}-c-${c.key}`} type="number" inputMode="decimal" min={0} max={20000} step={1} placeholder="0" value={own[c.key] ?? ''}
                         onChange={(ev) => setOwn((o) => ({ ...o, [c.key]: ev.target.value }))} aria-describedby={`${uid}-c-${c.key}-h`} data-testid={`ecalc-cost-${c.key}`} />}
                   {!fleet && <p className="hint" id={`${uid}-c-${c.key}-h`}>{c.hint}</p>}
@@ -149,44 +149,44 @@ export function EarningsCalculator({ data: given = null, compact = false }: { da
               );
             })}
           </fieldset>
-          <label className="switch ecalc__ins"><input type="checkbox" role="switch" className="switch" checked={insurance} onChange={(e) => setInsurance(e.target.checked)} data-testid="ecalc-insurance" /><span>Just cheaper insurance</span></label>
+          <label className="switch ecalc__ins"><input type="checkbox" role="switch" className="switch" checked={insurance} onChange={(e) => setInsurance(e.target.checked)} data-testid="ecalc-insurance" /><span>{W.cheaper}</span></label>
         </div>
 
         <div className="ecalc__out on-dark" aria-live="polite" data-testid="ecalc-result" data-guide="ecalc-result">
-          {!data && <p className="muted">Loading the rates</p>}
-          {data && !chosen && <><p className="ecalc__kicker">Your estimate</p><p className="ecalc__big ecalc__big--wait">Pick your car</p><p className="small ecalc__note">Year, make and model, or the VIN.</p></>}
+          {!data && <p className="muted">{W.loading}</p>}
+          {data && !chosen && <><p className="ecalc__kicker">{W.kicker}</p><p className="ecalc__big ecalc__big--wait">{W.pick}</p><p className="small ecalc__note">{W.pickNote}</p></>}
           {e && at && <>
-            <p className="ecalc__kicker" data-testid="ecalc-class">{at.label}{at.age !== null ? ` · ${at.age === 0 ? 'this year' : `${at.age} year${at.age === 1 ? '' : 's'} old`}` : ''} · listed at about {dollars(e.listedCents)} a day{at.floored ? ' · our minimum estimate' : ''}</p>
-            <p className="ecalc__big"><Running cents={e.average} testId="ecalc-monthly" /> <span>a month on average{e.beforeFees ? ', before fees' : ''}</span></p>
-            <p className="ecalc__year"><Running cents={e.yearly} testId="ecalc-yearly" /> <span>over a year</span></p>
+            <p className="ecalc__kicker" data-testid="ecalc-class">{W.klass(at.label, at.age, dollars(e.listedCents), at.floored)}</p>
+            <p className="ecalc__big"><Running cents={e.average} testId="ecalc-monthly" /> <span>{W.month(e.beforeFees)}</span></p>
+            <p className="ecalc__year"><Running cents={e.yearly} testId="ecalc-yearly" /> <span>{W.year1}</span></p>
             <p className="ecalc__range" data-testid="ecalc-range">From <b className="num">{dollars(e.slow.net)}</b> in a slow month ({e.slow.name}) to <b className="num">{dollars(e.busy.net)}</b> in a busy one ({e.busy.name}).</p>
             {/* the year by month: the GTA season. The bars are for the eye; the sentence above and the list under them say the same */}
             <div className="ecalc__season" data-testid="ecalc-season">
-              <p className="ecalc__season-h">Rented days by month</p>
+              <p className="ecalc__season-h">{W.seasonH}</p>
               <ol className="ecalc__bars" aria-label="Rented days by month">{e.months.map((m) => (
                 <li key={m.key} className={m.key === e.busy.key ? 'is-busy' : m.key === e.slow.key ? 'is-slow' : undefined} style={{ ['--h' as string]: `${Math.round((m.days / peak) * 100)}%` }}>
                   <span className="ecalc__bar" aria-hidden="true" /><span className="ecalc__bar-n num">{m.days}</span><abbr title={m.name}>{m.name.slice(0, 1)}</abbr><span className="vh">: {m.days} days, {dollars(m.net)}</span></li>))}</ol>
             </div>
             <dl className="ecalc__lines">
-              <div><dt>Rental revenue, an average month</dt><dd className="num"><Running cents={e.revenueAverage} /></dd></div>
-              <div><dt>Your {share}% share</dt><dd className="num"><Running cents={e.shareAverage} /></dd></div>
-              <div><dt>Insurance and tracker fees, every month</dt><dd data-testid="ecalc-fees">{e.fees !== null ? <>−<Running cents={e.fees} /></> : 'quoted in your agreement'}</dd></div>
+              <div><dt>{W.revenue}</dt><dd className="num"><Running cents={e.revenueAverage} /></dd></div>
+              <div><dt>{W.yourShare(share)}</dt><dd className="num"><Running cents={e.shareAverage} /></dd></div>
+              <div><dt>{W.fees}</dt><dd data-testid="ecalc-fees">{e.fees !== null ? <>−<Running cents={e.fees} /></> : W.feesQuoted}</dd></div>
               {after && after.costs > 0 && <>
-                <div><dt>Your own costs, every month</dt><dd className="num" data-testid="ecalc-own-costs">−<Running cents={after.costs} /></dd></div>
-                <div><dt>Left after your costs, an average month</dt><dd className="num" data-testid="ecalc-after-costs">{after.left < 0 ? '−' : ''}<Running cents={Math.abs(after.left)} /></dd></div>
+                <div><dt>{W.ownCosts}</dt><dd className="num" data-testid="ecalc-own-costs">−<Running cents={after.costs} /></dd></div>
+                <div><dt>{W.left}</dt><dd className="num" data-testid="ecalc-after-costs">{after.left < 0 ? '−' : ''}<Running cents={Math.abs(after.left)} /></dd></div>
               </>}
             </dl>
             {insurance && <div className="ecalc__ins-box" data-testid="ecalc-insurance-box">
               <p><b>On our fleet policy:</b> {fees.insurance_cents !== null ? <>{dollars(fees.insurance_cents)} a month for insurance{fees.tracker_cents !== null ? <>, plus {dollars(fees.tracker_cents)} for the tracker</> : null}.</> : 'the insurance fee is quoted in your agreement.'}</p>
               <p>In your slowest month ({e.slow.name}, {e.slow.days} days rented) your share is <b className="num" data-testid="ecalc-low">{dollars(e.slow.share)}</b>{e.fees !== null ? <>, {e.slow.net >= 0 ? `${dollars(e.slow.net)} after fees` : `${dollars(-e.slow.net)} short of the fees`}</> : ' before fees'}.</p>
             </div>}
-            {e.short > 0 && <p className="ecalc__warn" data-testid="ecalc-short">At these numbers your share does not cover the monthly fees in {e.short} of 12 months.</p>}
+            {e.short > 0 && <p className="ecalc__warn" data-testid="ecalc-short">{W.short(e.short)}</p>}
             <div className="ecalc__disclaimer" role="note" data-testid="ecalc-disclaimer">
-              <b>A rough estimate, not a promise.</b>
-              <span>We lean low on purpose. What you really earn depends on the bookings your car gets, the season, its price, its condition and how many days it is available. Some months a car earns little or nothing, and the fees are due every month, rented or not.</span>
+              <b>{W.roughH}</b>
+              <span>{W.rough}</span>
             </div>
             {/* 0344: the application starts with this car and estimate, and its lead carries them */}
-            {!compact && <p><a className="btn btn--primary" href={applyHref({ year: Number(car.year) || undefined, make: car.make, model: car.model, vin: by === 'vin' ? cleanVin(vin) : undefined, estimate_cents: e.average > 0 ? e.average : undefined })} data-testid="ecalc-apply">Apply with this car</a></p>}
+            {!compact && <p><a className="btn btn--primary" href={applyHref({ year: Number(car.year) || undefined, make: car.make, model: car.model, vin: by === 'vin' ? cleanVin(vin) : undefined, estimate_cents: e.average > 0 ? e.average : undefined })} data-testid="ecalc-apply">{W.apply}</a></p>}
           </>}
         </div>
       </div>

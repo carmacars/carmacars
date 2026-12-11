@@ -5,6 +5,7 @@ import { JsonLd } from '@/components/JsonLd';
 import { SlotCars } from '@/components/SlotCars';
 import { FleetBrowser } from '@/features/fleet/FleetBrowser';
 import { ListsBar } from '@/features/car-lists/CarLists';
+import { FLEET } from '@/features/fleet/fleet-copy';
 import { breadcrumbLd, type Trail, seoMeta } from '@/features/seo/meta';
 import { rpc } from '@/lib/db/repo';
 import { fill, getClasses, getCutouts, getFacts, getFleet, getSettings, getTokens, siteUrl, slotPhoto } from '@/lib/site';
@@ -34,8 +35,8 @@ export default async function Fleet() {
       <section className="page-head on-dark">
         <div className="wrap">
           <Crumbs trail={trail} />
-          <h1 className="d1">Cars to rent in {s.city}</h1>
-          <p className="lead muted">Add your dates to see which cars are free and what the whole trip costs. Pick up, or have it delivered.</p>
+          <h1 className="d1">{FLEET.h1(s.city)}</h1>
+          <p className="lead muted">{FLEET.lead}</p>
         </div>
       </section>
       <Suspense fallback={<div className="wrap section--tight"><ul className="fleet-grid fleet-grid--skeleton" aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <li key={i}><div className="skeleton sk-img"></div></li>)}</ul></div>}>
@@ -45,7 +46,7 @@ export default async function Fleet() {
       {/* every make's vehicle page (migration 0097): its models, years and trims, with our cars */}
       {(makes ?? []).length > 0 && (
         <section className="section--tight" aria-labelledby="h-makes" data-testid="fleet-makes">
-          <div className="wrap"><h2 className="d3" id="h-makes">Browse by make</h2>
+          <div className="wrap"><h2 className="d3" id="h-makes">{FLEET.makes}</h2>
             <ul className="chips">{(makes ?? []).map((m) => <li key={m.slug}><Link prefetch={false} className="chip" href={m.path}>{m.name}</Link></li>)}</ul>
           </div>
         </section>
@@ -53,9 +54,9 @@ export default async function Fleet() {
       <section className="band band--short on-dark" aria-label="Ask us">
         <div className="band__media photo fx-drift"><SlotCars slot="fleet.band" photo={band} cutouts={await getCutouts()} /></div>
         <div className="wrap band__inner"><div className="band__copy stack">
-          <p className="eyebrow">{t.carma}</p><h2 className="d2">Tell us the trip. We’ll suggest the car.</h2>
-          <p className="lead">How many people, how far, how long. We suggest a car and send a price.</p>
-          <p><Link className="btn btn--light" href="/contact">Ask us</Link></p>
+          <p className="eyebrow">{t.carma}</p><h2 className="d2">{FLEET.band}</h2>
+          <p className="lead">{FLEET.bandLead}</p>
+          <p><Link className="btn btn--light" href="/contact">{FLEET.askUs}</Link></p>
         </div></div>
       </section>
     </div>
