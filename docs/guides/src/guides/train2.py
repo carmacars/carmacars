@@ -199,7 +199,7 @@ def admin(g):
     g.task('Gemini studio')
     g.steps([
         f'Open {P("Listings", "Gemini studio")}. It lists the views waiting for an image, the cars most wanted first, each with the words to use.',
-        'Claude in Chrome copies each view\'s source photos and words into the Gemini app and pastes the image back here. The site puts the car on the dealership room and publishes it in the standard order.',
+        f'Claude in Chrome presses {B("Copy all images in one picture")} and {B("Copy the words")} on a view, pastes both into the Gemini app and pastes the image back here. The site puts the car on the dealership room and publishes it in the standard order.',
         'Nothing is paid per image. Cost guards govern only paid renders.',
     ])
     g.task('Photos on a car')
