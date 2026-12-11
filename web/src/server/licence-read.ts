@@ -1,6 +1,6 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
-import { visionModel } from '@/integrations/vision';
+import { readForPerson } from '@/integrations/vision';
 import { LICENCE_PROMPT, LICENCE_SCHEMA, LICENCE_SYSTEM, fieldsFromModel, parseAamva, retakeMessage, type LicenceFields, type Quality } from '@/features/licence/aamva';
 import { decodeImage, readPdf417, smallJpegDataUrl } from '@/features/licence/barcode';
 import { ocrRead } from '@/integrations/ocr';
@@ -45,7 +45,7 @@ export async function readLicence(who: Who, side: string, bytes: Uint8Array): Pr
       // no allowance left today: staff read it themselves, as before
       if (!gate?.allowed || !gate.model) return NONE;
       const t0 = Date.now();
-      const r = await (await visionModel()).read({ purpose: 'licence_read', imageDataUrl: smallJpegDataUrl(img), system: LICENCE_SYSTEM, prompt: LICENCE_PROMPT,
+      const r = await readForPerson({ purpose: 'licence_read', imageDataUrl: smallJpegDataUrl(img), system: LICENCE_SYSTEM, prompt: LICENCE_PROMPT,
         schema: LICENCE_SCHEMA, maxOutputTokens: 300 }, [gate.model, gate.fallback_model ?? ''].filter(Boolean));
       ms = Date.now() - t0; model = r.model ?? r.tried[r.tried.length - 1] ?? gate.model; neurons = r.usage?.neurons ?? 0;
       if (!r.ok) {
