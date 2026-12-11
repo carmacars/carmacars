@@ -180,8 +180,21 @@ setInterval(() => {
 const guardOn = env.SCRAPER_GUARD !== '0';
 let copies = null;
 let sitemaps = null;
-// r50 hotfix 2 (dbbusy): only copies kept by this process answer as fresh (page-cache.ts keptCopyFresh)
-const STARTED_AT = Date.now();
+// r50 hotfix 2 (dbbusy): only copies kept by this build answer as fresh (page-cache.ts keptCopyFresh). REQ-846 (Dec 11): from
+// this build's first start, kept in the copies folder (a volume kept across deploys), not this process's start: the self-heal
+// restarts the website (7 times on Dec 10-11) and each restart threw every kept page and sitemap away, so every crawler hit
+// rendered again on a busy database. A new build (another BUILD_ID) starts the count again.
+const STARTED_AT = (() => {
+  const now = Date.now();
+  try {
+    const build = fs.readFileSync(path.join(STANDALONE, '.next', 'BUILD_ID'), 'utf8').trim();
+    const dir = env.COPIES_DIR || path.join(os.tmpdir(), 'carmacars-copies');
+    const mark = path.join(dir, 'build-start.json');
+    try { const m = JSON.parse(fs.readFileSync(mark, 'utf8')); if (m.build === build && m.at > 0 && m.at <= now) return m.at; } catch { /* first start of this build */ }
+    fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(mark, JSON.stringify({ build, at: now }));
+  } catch { /* no build id or folder: this process's start, as before */ }
+  return now;
+})();
 if (env.KEPT_COPIES !== '0') {
   keptCopies(env.COPIES_DIR || path.join(os.tmpdir(), 'carmacars-copies')).then((c) => {
     copies = c;

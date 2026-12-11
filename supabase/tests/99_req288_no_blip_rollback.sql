@@ -21,3 +21,17 @@ select test.eq('and its fix is still the rollback', (select p.action from heal_p
 delete from client_errors where ua = 'blip-test';
 select test.eq('the database-busy words are a setting, not a constant', (select count(*) from information_schema.columns where table_name = 'heal_settings' and column_name = 'db_busy_pattern'), 1::bigint);
 select test.ok('no browser role runs the signals', not has_function_privilege('anon', 'app.heal_signals(timestamptz)', 'execute') and not has_function_privilege('authenticated', 'app.heal_signals(timestamptz)', 'execute'));
+
+-- REQ-846 (6290): a spike of database-busy errors is never fixed by a restart of the website; other spikes still are
+create function test.site_error_fixes(p_text text) returns text[] language sql as $$
+  select array_agg(pb.key order by pb.key) from heal_playbooks pb
+   where pb.enabled and pb.source = 'site_error' and pb.action in ('restart_web', 'reset_db_connections')
+     and (pb.match_pattern is null or p_text ~* pb.match_pattern) $$;
+select test.eq('the app''s busy text goes to the database fix, never a restart',
+  test.site_error_fixes('GET render /: Database call fleet gave up: the database is busy'), array['site-error.db-busy']);
+select test.eq('the staff page''s busy text too',
+  test.site_error_fixes('GET render /staff/sales-leads: The system was busy and nothing was changed. Try again in a moment.'), array['site-error.db-busy']);
+select test.eq('a real error spike still restarts the website', test.site_error_fixes('TypeError: x is undefined'), array['site-error.restart-web']);
+select test.blip_errors('GET render /: Database call fleet gave up: the database is busy', 16);
+select test.eq('16 "database is busy" errors after a deploy are a blip, not a bad build', test.deploy_errors_rows(), 0::bigint);
+delete from client_errors where ua = 'blip-test';

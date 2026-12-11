@@ -2,7 +2,7 @@
 //   node --test --experimental-strip-types src/lib/db/postgrest.test.ts   (npm run test:unit)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { postgrestRpc, RpcError, withBuildRetry } from './postgrest.ts';
+import { Lane, postgrestRpc, RpcError, withBuildRetry } from './postgrest.ts';
 
 const T = { url: 'https://p.supabase.co/', anonKey: 'anon', serviceKey: 'service' };
 function mock(status: number, body: string) {
@@ -149,4 +149,37 @@ test('REQ-561: the staff pool is PostgREST itself (no /rest/v1); a full pool (PG
   assert.equal(neverReached(new TypeError('fetch failed', { cause: Object.assign(new Error('x'), { code: 'ENOTFOUND' }) })), true);
   assert.equal(neverReached(reset), false);
   assert.equal(neverReached(new RpcError('x', 'PGRST003')), false);
+});
+
+// REQ-846: the public lane lets at most `size` calls reach the database; the rest wait their turn or give up as busy
+test('the public lane holds calls past its size and lets the next one in as each ends', async () => {
+  const lane = new Lane(2, 1_000);
+  let running = 0, most = 0;
+  const work = async () => { running++; most = Math.max(most, running); await new Promise((r) => setTimeout(r, 20)); running--; return 'ok'; };
+  const out = await Promise.all(Array.from({ length: 6 }, () => lane.run('fleet', work)));
+  assert.deepEqual(out, Array(6).fill('ok'));
+  assert.equal(most, 2);
+  assert.equal(lane.inUse, 0);
+  assert.equal(lane.waiting, 0);
+});
+test('a call that waits past its deadline gives up as busy without running, and frees nothing it never took', async () => {
+  const lane = new Lane(1, 30);
+  let release!: () => void;
+  const first = lane.run('fleet', () => new Promise<void>((r) => { release = r; }));
+  let ran = false;
+  await assert.rejects(lane.run('place_hub', async () => { ran = true; }), (e: unknown) => e instanceof RpcError && e.code === '57014' && /place_hub gave up: the database is busy/.test(e.message));
+  const ac = new AbortController();
+  const aborted = lane.run('site_facts', async () => { ran = true; }, ac.signal);
+  ac.abort();
+  await assert.rejects(aborted, (e: unknown) => e instanceof RpcError && e.code === '57014');
+  assert.equal(ran, false);
+  assert.equal(lane.waiting, 0);
+  release(); await first;
+  assert.equal(lane.inUse, 0);
+  assert.equal(await lane.run('fleet', async () => 'again'), 'again');
+});
+test('a failed call gives its turn back', async () => {
+  const lane = new Lane(1, 1_000);
+  await assert.rejects(lane.run('fleet', async () => { throw new Error('boom'); }), /boom/);
+  assert.equal(lane.inUse, 0);
 });

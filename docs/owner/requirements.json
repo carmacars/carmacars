@@ -9456,6 +9456,18 @@
     "test": "GAP (layout only; REQ-789 says layout gets no test: checked by screenshots at 375 and 1440, /mnt/project-files/chat-popup/)"
   },
   {
+    "id": "REQ-846",
+    "title": "Crawler traffic can never take the database from staff (Dec 11 2026)",
+    "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+    "status": "in progress",
+    "asked": "staff bug BR-486, Dec 10 2026 23:29 UTC, Jamal (Sales): \"server going down every 5 minutes while trying to close a lead.\" Expected: \"for server not to be shutting off.\" Coordinator Dec 11 07:03 UTC: Admin shows about 2,970 server errors in 24 h, mostly \"database is busy\" on /, /cars and the SEO pages; React #441 on /staff/sales-leads; find the real cause and fix it so public crawl traffic cannot starve staff. Follows REQ-561 and REQ-829.",
+    "owner_quote": null,
+    "rule": null,
+    "done_when": "live, the Admin site errors show no \"database is busy\" spike for 24 h, heal_status shows no db_pool_timeouts, staff lead pages load, and no restart_web runs for a busy spike.",
+    "proof": null,
+    "test": "web/src/lib/db/postgrest.test.ts (Lane), supabase/tests/99_req288_no_blip_rollback.sql (REQ-846 lines)"
+  },
+  {
     "id": "REQ-845",
     "title": "Pull down on a list to reveal actions (Dec 7 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",

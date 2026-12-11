@@ -1,6 +1,6 @@
 import 'server-only';
 import { required } from '@/lib/env';
-import { ANON_DEADLINE_MS, neverReached, postgrestRpc, RpcError, withBuildRetry } from './postgrest';
+import { ANON_DEADLINE_MS, Lane, neverReached, postgrestRpc, RpcError, withBuildRetry } from './postgrest';
 import { DbError, type Backend } from './repo';
 
 // Supabase backend: one POST to PostgREST per call (postgrest.ts), the request supabase-js's rpc() makes,
@@ -14,6 +14,10 @@ function staffDown(e: TypeError) {
   downLogged = Date.now();
   console.error(`[db] the staff pool (DB_STAFF_REST_URL) did not answer: ${e.message}; using the public API`);
 }
+
+// REQ-846: the public pages' and sitemaps' calls share DB_PUBLIC_LANE turns (6 by default; postgrest.ts Lane), so a crawl
+// can never use every core of the database; staff, Admin, sign-in and the jobs (the staff pool) never wait here
+const publicLane = new Lane(Math.max(1, Number(process.env.DB_PUBLIC_LANE) || 6), 10_000);
 
 export function supabaseBackend(): Backend {
   return {
@@ -33,7 +37,8 @@ export function supabaseBackend(): Backend {
           try { return await withBuildRetry(() => postgrestRpc(fetch, { ...t, url: staff, direct: true }, fn, args, o, signal), { building }); }
           catch (e) { if (!neverReached(e) || signal?.aborted) throw e; staffDown(e as TypeError); }
         }
-        return await withBuildRetry(() => postgrestRpc(fetch, t, fn, args, o, signal), { building });
+        const send = () => withBuildRetry(() => postgrestRpc(fetch, t, fn, args, o, signal), { building });
+        return await (o.pool === 'public' && !building ? publicLane.run(fn, send, signal) : send());
       } catch (e) {
         if (e instanceof RpcError) throw new DbError(e.message, e.code, e.hint);
         throw e;
