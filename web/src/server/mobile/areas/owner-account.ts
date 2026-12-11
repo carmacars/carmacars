@@ -25,23 +25,6 @@ export const OWNER_ACCOUNT_H: AreaHandlers<keyof typeof OWNER_ACCOUNT> = {
       sign_in, reach, self, marketing: profile.user?.marketing_on ?? !!profile.user?.marketing_opt_in, marketing_text: consent.marketing.text });
   },
   'owner.profileSave': async ({ body }) => (await import('@/server/actions/owner')).saveOwnerProfile(body),
-  // features/portal/SelfProfile.tsx
-  'owner.displayName': async ({ body }) => (await import('@/server/actions/ops')).opsAct('display_name_save', { display_name: body.display_name }),
-  'owner.nameChange': async ({ body }) => (await import('@/server/actions/ops')).opsAct('name_change_request', { requested_name: body.requested_name, reason: body.reason ?? '' }),
-  // features/portal/NotifyChannel.tsx
-  'owner.channel': async ({ body }) => (await import('@/server/actions/notify-channel')).saveMyChannel(body.channel),
-  // features/portal/SignInSettings.tsx and ChangeEmail.tsx
-  'owner.signIn': async ({ body }) => {
-    const a = await import('@/server/actions/phone-auth');
-    switch (body.action) {
-      case 'code': return a.requestPhoneCode({ phone: body.phone ?? '', purpose: 'add' });
-      case 'verify': return a.verifyPhoneCode({ phone: body.phone ?? '', code: body.code ?? '', purpose: 'add' });
-      case 'contact': return a.saveContactPhone({ phone: body.phone ?? '' });
-      case 'method': return a.setSignInMethod(body.method ?? 'email');
-      case 'email': return a.saveAccountEmail(body.email ?? '');
-      case 'change_email': return a.changeAccountEmail(body.email ?? '');
-    }
-  },
   // features/portal/Notices.tsx Preferences
   'owner.marketing': async ({ body }) => (await import('@/server/actions/portal')).setMarketing(body.on),
   // app/owner/guide/page.tsx with GuideView (the contact details from Site settings)

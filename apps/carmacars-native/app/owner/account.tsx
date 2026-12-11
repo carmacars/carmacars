@@ -4,7 +4,11 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { space, type } from '@/theme';
 import { Appear, Busy, Button, Card, Check, Failed, Field, H2, Notice, Pair, Row, Screen, Small } from '@/ui/kit';
-import { AddressLookup, CardTitle, NoticeList, NotifyPrefs, OffersCard, ReachCard, Said, SelfProfileCard, SignInCard, type SelfProfileData, type SignInState } from '@/ui/owner-account';
+import { AddressLookup, CardTitle, NoticeList, NotifyPrefs, OffersCard, Said } from '@/ui/owner-account';
+// build once (REQ-791): the same parts the Admin and staff screens draw for these website components
+import { SelfProfile } from '@/ui/clients/settings/SelfProfile';
+import { SignInSettings } from '@/ui/clients/settings/SignInSettings';
+import { NotifyChannelCard } from '@/ui/clients/smisc/NotifyChannel';
 import type { OwnerProfile } from '../../../../web/src/features/owner/types.ts';
 import type { Notice as SiteNotice } from '../../../../web/src/features/portal/types.ts';
 import type { Reach } from '../../../../web/src/features/phone/alerts.ts';
@@ -15,7 +19,7 @@ import { ACCOUNT, ADDRESS, NOTICES, OWNER_PROFILE as W, PHONE_CARDS } from '../.
 // actions through the mobile API. /owner/profile and /owner/notifications open this screen on their tab, as the site
 // redirects them. Banking is the owner money screens' (owner-money area): its tab opens /owner/banking.
 type Tab = 'profile' | 'banking' | 'notifications';
-interface AccountData { owner: OwnerProfile; unread: number; banking: number; sign_in: SignInState | null; reach: Reach | null; self: SelfProfileData | null; marketing: boolean; marketing_text: string }
+interface AccountData { owner: OwnerProfile; unread: number; banking: number; sign_in: Record<string, unknown> | null; reach: Reach | null; self: Record<string, unknown> | null; marketing: boolean; marketing_text: string }
 type Load<T> = Promise<{ ok: true; data: T } | { ok: false; code: string; message: string }>;
 const KEYS = ['email', 'phone', 'address_line1', 'address_line2', 'city', 'province', 'postal_code', 'hst_number'] as const;
 type Form = Record<(typeof KEYS)[number], string>;
@@ -65,8 +69,9 @@ export function OwnerAccountScreen({ initial }: { initial?: Tab }) {
 }
 
 function ProfileTab({ d, onSaved }: { d: AccountData; onSaved: () => void }) {
-  const { api, lockAvailable, lockEnabled, setLockEnabled } = useApp();
+  const { api, open, lockAvailable, lockEnabled, setLockEnabled } = useApp();
   const router = useRouter();
+  const ctx = { open, reload: onSaved, path: '/owner/account' };
   const o = d.owner;
   const [v, setV] = useState<Form>({ email: o.email ?? '', phone: o.phone ?? '', address_line1: o.address_line1 ?? '', address_line2: o.address_line2 ?? '', city: o.city ?? '', province: o.province ?? 'ON', postal_code: o.postal_code ?? '', hst_number: o.hst_number ?? '' });
   const [busy, setBusy] = useState(false);
@@ -103,9 +108,9 @@ function ProfileTab({ d, onSaved }: { d: AccountData; onSaved: () => void }) {
           <Button label={busy ? W.saving : W.save} onPress={() => void save()} busy={busy} testID="ow-pr-save" />
         </Card>
       </Appear>
-      {d.self ? <SelfProfileCard data={d.self} onSaved={onSaved} /> : null}
-      {d.sign_in ? <SignInCard state={d.sign_in} onSaved={onSaved} /> : null}
-      {d.reach ? <ReachCard reach={d.reach} /> : null}
+      {d.self ? <SelfProfile p={{ data: d.self as never }} ctx={ctx} /> : null}
+      {d.sign_in ? <SignInSettings p={{ state: d.sign_in as never }} ctx={ctx} /> : null}
+      {d.reach ? <NotifyChannelCard p={{ reach: d.reach }} ctx={ctx} /> : null}
       <Card>
         <CardTitle>{PHONE_CARDS.alerts}</CardTitle>
         <Button label={PHONE_CARDS.alerts} variant="outline" onPress={() => router.push('/settings/alerts' as never)} testID="owner-alerts" />

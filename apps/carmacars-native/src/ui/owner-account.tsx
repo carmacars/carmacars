@@ -1,19 +1,16 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { LayoutAnimation, Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { useApp } from '@/app-state';
-import { applyChange, bookingNote, CADENCES, CHANNELS, channelNote, clockWords, summaryLine, type PrefChange, type PrefState, type PrefType } from '@/shared';
+import { type PrefState } from '@/shared';
 import type { GBlock, GuideFig, Inline } from '@/logic/owner-account';
+import { NotificationPrefs } from '@/ui/clients/settings/NotificationPrefs';
 import { color, font, radius, space, type } from '@/theme';
-import { Appear, Badge, Button, Card, Check, Chip, Field, H2, Line, Notice, Pair, Row, Small, Wrap } from '@/ui/kit';
-import { WhenField } from '@/ui/inputs';
-import { ADMIN_EMAIL_NOTE, BOOKING_NOTE_CODES, minutesToTime, timeToMinutes } from '../../../../web/src/features/notifications/prefs.ts';
-import { CHANNEL_HINT, CHANNEL_LABEL, CHANNELS as REACH_CHANNELS, nowWords, quietWords, whyNotWords, type Channel, type Reach } from '../../../../web/src/features/phone/alerts.ts';
-import { cleanCode, formatPhone } from '../../../../web/src/features/auth/phone.ts';
+import { Appear, Button, Card, Check, Chip, Field, H2, Notice, Row, Small } from '@/ui/kit';
 import { noTags } from '../../../../web/src/features/portal/pref-label.ts';
 import { dayClockTo } from '../../../../web/src/lib/clock.ts';
 import type { Notice as SiteNotice } from '../../../../web/src/features/portal/types.ts';
-import { ADDRESS, NOTICES, PREFS, REACH, SELF_PROFILE, SIGN_IN } from '../../../../web/src/features/app-words/owner-account.ts';
+import { ADDRESS, NOTICES, PREFS } from '../../../../web/src/features/app-words/owner-account.ts';
 
 // The owner's Account screens' parts (REQ-844 slice 4), each the native twin of a card of the website's profile and
 // Notifications pages, with the same words (web/src/features/app-words/owner-account.ts) and the same server actions.
@@ -38,90 +35,22 @@ export function Option({ title, body, on, onPress, disabled, testID }: { title: 
   );
 }
 
-// ---------------------------------------------------------------- Notification preferences (NotifyPanel, NotificationPrefs)
-/** Each kind of notification by push, email and text, quiet hours, and instant or a summary, for one portal. Used by the
- *  app's Notifications settings and the owner's Account > Notifications. A switch moves at once and is put back with the
- *  site's words if it is refused. */
+// ---------------------------------------------------------------- Notification preferences
+/** One portal's notification choices: loads them and draws the one shared NotificationPrefs part (build once, REQ-791).
+ *  Used by the app's Notifications settings and the owner's Account > Notifications. */
 export function NotifyPrefs({ portal, idp = 'np', version = 0 }: { portal: 'renter' | 'owner' | 'investor' | 'staff' | 'admin'; idp?: string; /** a pull to refresh: a new number loads again */ version?: number }) {
-  const { api } = useApp();
+  const { api, open } = useApp();
   const [st, setS] = useState<PrefState | null>(null);
   const [failed, setFailed] = useState(false);
-  const [msg, setMsg] = useState<Msg>(null);
-  const [busy, setBusy] = useState<Set<string>>(new Set());
-  const saved = useRef<PrefState | null>(null);
   const load = useCallback(async () => {
     const r = await api.call('me.notifyPrefs', { query: { portal } });
-    if (r.ok) { saved.current = r.data as PrefState; setS(r.data as PrefState); setFailed(false); } else setFailed(true);
+    if (r.ok) { setS(r.data as PrefState); setFailed(false); } else setFailed(true);
   }, [api, portal]);
   useEffect(() => { void load(); }, [load, version]);
-
-  const send = async (change: PrefChange, key: string, done: string = PREFS.saved) => {
-    if (!st) return;
-    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-    setS(applyChange(st, change)); setMsg(null);
-    setBusy((b) => new Set(b).add(key));
-    const r = await api.call('me.notifyPrefsSave', { body: { portal, ...change } as never });
-    setBusy((b) => { const n = new Set(b); n.delete(key); return n; });
-    if (r.ok) { saved.current = r.data as PrefState; setS(r.data as PrefState); setMsg({ ok: true, text: done }); }
-    else { setS(saved.current); setMsg({ ok: false, text: r.code === 'offline' ? PREFS.notSaved : r.message }); }
-  };
   if (failed && !st) return <View testID={`${idp}-error`}><Notice tone="bad" title={PREFS.failedTitle}>{PREFS.failedBody}</Notice><Button label="Try again" variant="outline" onPress={() => void load()} /></View>;
   if (!st) return <Small>{PREFS.title}</Small>;
-  const optional = st.groups.filter((g) => !g.locked);
-  const locked = st.groups.filter((g) => g.locked);
-  const row = (t: PrefType) => (
-    <View key={t.code} style={{ paddingVertical: space.sm }} testID={`${idp}-type-${t.code}`}>
-      <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{t.label}</Text>
-      {t.detail ? <Small>{t.detail}</Small> : null}
-      {BOOKING_NOTE_CODES.includes(t.code) && !t.locked && bookingNote(t) ? <Appear style={{ marginTop: space.xs }}><Notice tone="info">{bookingNote(t)}</Notice></Appear> : null}
-      {!t.live ? <View testID={`${idp}-soon-${t.code}`}><Small>{PREFS.soon}</Small></View> : null}
-      {t.locked ? <View style={{ marginTop: space.xs }}><Badge label={PREFS.alwaysOn} tone="muted" /></View>
-        : <Wrap style={{ marginTop: space.xs }}>{CHANNELS.map((c) => {
-            if (!t.channels.includes(c.key)) return <View key={c.key} style={s.none} accessibilityLabel={`${c.label}: not sent this way`}><Small>{`${c.label} ${PREFS.none}`}</Small></View>;
-            const k = `${t.code}:${c.key}`;
-            const cannot = c.key === 'email' ? !st.channels.email.address : !st.channels[c.key].on;
-            return <Chip key={c.key} label={`${c.label} ${t[c.key] ? 'on' : 'off'}`} on={t[c.key]} onPress={() => { if (!busy.has(k) && !cannot) void send({ type: t.code, channel: c.key, on: !t[c.key] }, k); }} testID={`${idp}-${t.code}-${c.key}`} />;
-          })}</Wrap>}
-    </View>
-  );
-  const notes = CHANNELS.map((c) => ({ ...c, note: channelNote(st, c.key) })).filter((c) => c.note);
-  return (
-    <View testID={`${idp}-prefs`}>
-      <H2 style={{ marginTop: space.md }}>{PREFS.title}</H2>
-      <Text style={[type.body, { marginBottom: space.sm }]} testID={`${idp}-summary`}>{summaryLine(st)}</Text>
-      {st.admin_email ? <Small style={{ marginBottom: space.sm }}>{ADMIN_EMAIL_NOTE}</Small> : null}
-      {notes.map((c) => <Notice key={c.key} tone="info" title={c.label}>{c.note!}</Notice>)}
-      <Said msg={msg} />
-      {st.kind === 'user' ? (
-        <Card>
-          <CardTitle>{PREFS.howOften}</CardTitle>
-          <Wrap>{CADENCES.map((c) => <Chip key={c.key} label={c.label} on={st.profile.cadence === c.key} onPress={() => { if (!busy.has('cadence')) void send({ cadence: c.key }, 'cadence'); }} testID={`${idp}-cadence-${c.key}`} />)}</Wrap>
-          <Small style={{ marginTop: space.sm }}>{CADENCES.find((c) => c.key === st.profile.cadence)?.hint} {PREFS.alwaysAtOnce}</Small>
-          <Line />
-          <Check label={PREFS.quiet} on={st.profile.quiet_on} onChange={(v) => void send({ quiet_on: v }, 'quiet_on')} testID={`${idp}-quiet-on`} />
-          {st.profile.quiet_on ? (
-            <Row style={{ alignItems: 'flex-start' }}>
-              <WhenField label={PREFS.from} mode="time" value={minutesToTime(st.profile.quiet_from)} onChange={(v) => { const m = timeToMinutes(v); if (m !== null && m !== st.profile.quiet_from) void send({ quiet_from: m }, 'quiet_from'); }} testID={`${idp}-quiet-from`} />
-              <WhenField label={PREFS.until} mode="time" value={minutesToTime(st.profile.quiet_until)} onChange={(v) => { const m = timeToMinutes(v); if (m !== null && m !== st.profile.quiet_until) void send({ quiet_until: m }, 'quiet_until'); }} testID={`${idp}-quiet-until`} />
-            </Row>
-          ) : null}
-          <Small>{st.profile.quiet_on ? PREFS.quietOn(clockWords(st.profile.quiet_from), clockWords(st.profile.quiet_until)) : PREFS.quietOff}</Small>
-          <Line />
-          <Check label={PREFS.allOff} on={st.profile.all_off} onChange={(v) => void send({ all_off: v }, 'all_off', v ? PREFS.allOffDone : PREFS.allOnDone)} testID={`${idp}-all-off`} />
-          <Small>{PREFS.allOffHint}</Small>
-        </Card>
-      ) : null}
-      {optional.map((g, i) => <Appear key={g.name} delay={i * 40}><Card testID={`${idp}-group`} style={st.profile.all_off ? { opacity: 0.6 } : undefined}><CardTitle>{g.name}</CardTitle>{g.types.map(row)}</Card></Appear>)}
-      {!optional.length ? <Card><CardTitle>{PREFS.nothingTitle}</CardTitle><Small>{PREFS.nothingBody}</Small></Card> : null}
-      {locked.map((g) => (
-        <Card key={g.name} testID={`${idp}-locked`}>
-          <CardTitle>{PREFS.alwaysOn}</CardTitle>
-          <Small>{PREFS.lockedNote(st.portal === 'renter' ? PREFS.lockedRenter : st.staff ? PREFS.lockedStaff : '')}</Small>
-          {g.types.map(row)}
-        </Card>
-      ))}
-    </View>
-  );
+  return (<View><H2 style={{ marginTop: space.md }}>{PREFS.title}</H2>
+    <NotificationPrefs key={version} p={{ initial: st, idp }} ctx={{ open, reload: () => void load(), path: `/${portal}/notifications` }} /></View>);
 }
 
 // ---------------------------------------------------------------- Messages and Offers and news (Notices)
@@ -205,229 +134,6 @@ export function AddressLookup({ onParts, label = ADDRESS.lookup, hint = ADDRESS.
         </Appear>
       ) : null}
     </View>
-  );
-}
-
-// ---------------------------------------------------------------- Your name and password (SelfProfile)
-export interface SelfProfileData { display_name: string | null; legal_name: string; pending: { requested_name: string } | null }
-export function SelfProfileCard({ data, onSaved }: { data: SelfProfileData; onSaved: () => void }) {
-  const { api, open } = useApp();
-  const [display, setDisplay] = useState(data.display_name ?? '');
-  const [asking, setAsking] = useState(false);
-  const [name, setName] = useState('');
-  const [reason, setReason] = useState('');
-  const [busy, setBusy] = useState<string | null>(null);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string; where: 'display' | 'name' } | null>(null);
-  const err = (w: 'display' | 'name') => (msg && !msg.ok && msg.where === w ? msg.text : null);
-  const saveDisplay = async () => {
-    setBusy('display'); setMsg(null);
-    const r = await api.call('owner.displayName', { body: { display_name: display } });
-    setBusy(null);
-    if (!r.ok) { setMsg({ ok: false, text: r.message, where: 'display' }); return; }
-    setMsg({ ok: true, text: SELF_PROFILE.displaySaved(display.trim()), where: 'display' }); onSaved();
-  };
-  const ask = async () => {
-    setBusy('name'); setMsg(null);
-    const r = await api.call('owner.nameChange', { body: { requested_name: name, reason } });
-    setBusy(null);
-    if (!r.ok) { setMsg({ ok: false, text: r.message, where: 'name' }); return; }
-    setAsking(false); setName(''); setReason('');
-    setMsg({ ok: true, text: SELF_PROFILE.sent, where: 'name' }); onSaved();
-  };
-  return (
-    <Card testID="self-profile">
-      <CardTitle>{SELF_PROFILE.title}</CardTitle>
-      <Field label={SELF_PROFILE.display} help={SELF_PROFILE.displayHint} error={err('display')} value={display} maxLength={80} onChangeText={setDisplay} testID="sp-display" />
-      <Button label={busy === 'display' ? SELF_PROFILE.saving : SELF_PROFILE.saveDisplay} variant="dark" onPress={() => void saveDisplay()} busy={busy === 'display'} testID="sp-display-save" />
-      {msg?.ok && msg.where === 'display' ? <Said msg={msg} /> : null}
-      <Pair k={SELF_PROFILE.legal} v={data.legal_name} />
-      {data.pending ? <View testID="sp-pending"><Small>{SELF_PROFILE.pending(data.pending.requested_name)}</Small></View>
-        : !asking ? (<>
-          <Small>{SELF_PROFILE.byAdmin}</Small>
-          <Button label={SELF_PROFILE.ask} variant="ghost" onPress={() => { setAsking(true); setMsg(null); }} testID="sp-name-open" />
-        </>) : (
-          <Appear>
-            <Field label={SELF_PROFILE.name} help={SELF_PROFILE.nameHint} error={err('name')} value={name} onChangeText={setName} testID="sp-name" />
-            <Field label={SELF_PROFILE.why} help={SELF_PROFILE.whyHint} value={reason} onChangeText={setReason} testID="sp-reason" />
-            <Button label={busy === 'name' ? SELF_PROFILE.sending : SELF_PROFILE.send} onPress={() => void ask()} busy={busy === 'name'} disabled={!name.trim()} hint={!name.trim() ? SELF_PROFILE.nameFirst : undefined} testID="sp-name-send" />
-            <Button label={SELF_PROFILE.cancel} variant="ghost" onPress={() => { setAsking(false); setMsg(null); }} />
-          </Appear>
-        )}
-      {msg?.ok && msg.where === 'name' ? <Said msg={msg} /> : null}
-      <Button label={SELF_PROFILE.password} variant="ghost" onPress={() => open('/reset-password')} testID="sp-password" />
-    </Card>
-  );
-}
-
-// ---------------------------------------------------------------- Sign-in (SignInSettings, ChangeEmail)
-export interface SignInState { email: string | null; email_verified: boolean; phone: string | null; phone_verified: boolean; phone_on_file: string | null; preferred: 'email' | 'phone'; us_allowed: boolean; enabled: boolean }
-export function SignInCard({ state, onSaved }: { state: SignInState; onSaved: () => void }) {
-  const { api } = useApp();
-  const [busy, setBusy] = useState(false);
-  const [adding, setAdding] = useState(false);
-  const [phone, setPhone] = useState(state.phone_on_file ? formatPhone(state.phone_on_file) : '');
-  const [sentTo, setSentTo] = useState<{ phone: string; display: string } | null>(null);
-  const [code, setCode] = useState('');
-  const [email, setEmail] = useState('');
-  const [msg, setMsg] = useState<{ ok: boolean; text: string; field?: string } | null>(null);
-  const [preferred, setPreferred] = useState(state.preferred);
-  const [contact, setContact] = useState(state.phone_on_file && !state.phone_verified ? state.phone_on_file : '');
-  const [sentAt, setSentAt] = useState(0);
-  const [now, setNow] = useState(0);
-  const [changing, setChanging] = useState(false);
-  const [newEmail, setNewEmail] = useState('');
-  const [emailMsg, setEmailMsg] = useState<Msg>(null);
-  useEffect(() => {
-    if (!sentAt) return;
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, [sentAt]);
-  const wait = sentAt ? Math.max(0, 30 - Math.floor((Math.max(now, sentAt) - sentAt) / 1000)) : 0;
-  type Body = { action: 'code' | 'verify' | 'contact' | 'method' | 'email' | 'change_email'; phone?: string; code?: string; method?: 'phone' | 'email'; email?: string };
-  const call = async (body: Body) => { setBusy(true); const r = await api.call('owner.signIn', { body: { phone: undefined, code: undefined, method: undefined, email: undefined, ...body } }); setBusy(false); return r as typeof r & { data?: Record<string, string> }; };
-  const err = (f: string) => (msg && !msg.ok && msg.field === f ? msg.text : null);
-
-  const saveContact = async () => {
-    setMsg(null);
-    const r = await call({ action: 'contact', phone: contact });
-    if (!r.ok) { setMsg({ ok: false, text: r.message, field: r.fieldErrors?.phone ? 'contact' : undefined }); return; }
-    setMsg({ ok: true, text: SIGN_IN.contactSaved(r.data?.display ?? contact) }); onSaved();
-  };
-  const ask = async (again = false) => {
-    setMsg(null);
-    const r = await call({ action: 'code', phone: again && sentTo ? sentTo.phone : phone });
-    if (!r.ok) { setMsg({ ok: false, text: r.message, field: !again && r.fieldErrors?.phone ? 'phone' : undefined }); return; }
-    const d = r.data as { phone: string; display: string };
-    setSentTo(d); setCode(''); setSentAt(Date.now()); setNow(Date.now());
-    if (again) setMsg({ ok: true, text: SIGN_IN.newCode(d.display) });
-  };
-  const keep = async () => {
-    if (!sentTo) return;
-    setMsg(null);
-    const r = await call({ action: 'contact', phone: sentTo.phone });
-    if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
-    setAdding(false); setSentTo(null);
-    setMsg({ ok: true, text: SIGN_IN.kept(r.data?.display ?? sentTo.display) }); onSaved();
-  };
-  const check = async (v = code) => {
-    setMsg(null);
-    if (!sentTo || !cleanCode(v)) { setMsg({ ok: false, text: SIGN_IN.enterCode, field: 'code' }); return; }
-    const r = await call({ action: 'verify', phone: sentTo.phone, code: v });
-    if (!r.ok) { setMsg({ ok: false, text: r.message, field: r.fieldErrors?.code ? 'code' : undefined }); return; }
-    setAdding(false); setSentTo(null); setMsg({ ok: true, text: SIGN_IN.isVerified(r.data?.phone ?? sentTo.display) }); onSaved();
-  };
-  const choose = async (m: 'email' | 'phone') => {
-    const was = preferred; setPreferred(m); setMsg(null);
-    const r = await call({ action: 'method', method: m });
-    if (!r.ok) { setPreferred(was); setMsg({ ok: false, text: r.message }); return; }
-    setMsg({ ok: true, text: m === 'phone' ? SIGN_IN.nowPhone : SIGN_IN.nowEmail });
-  };
-  const addEmail = async () => {
-    setMsg(null);
-    const r = await call({ action: 'email', email });
-    if (!r.ok) { setMsg({ ok: false, text: r.message, field: 'email' }); return; }
-    setMsg({ ok: true, text: SIGN_IN.emailSaved((r.data as { email: string }).email) }); onSaved();
-  };
-  const changeEmail = async () => {
-    setEmailMsg(null);
-    const r = await call({ action: 'change_email', email: newEmail });
-    if (!r.ok) { setEmailMsg({ ok: false, text: r.fieldErrors?.email ?? r.message }); return; }
-    setChanging(false); setNewEmail('');
-    const old = state.email ?? SIGN_IN.oldAddress;
-    setEmailMsg({ ok: true, text: SIGN_IN.linkSent((r.data as { email: string }).email, old) }); onSaved();
-  };
-
-  return (
-    <Card testID="signin-settings">
-      <CardTitle>{SIGN_IN.title}</CardTitle>
-      <Pair k={SIGN_IN.email} v={state.email ? `${state.email}${state.email_verified ? '' : SIGN_IN.notConfirmed}` : SIGN_IN.noneYet} />
-      <Pair k={SIGN_IN.phone} v={state.phone_verified && state.phone ? `${formatPhone(state.phone)} · ${SIGN_IN.verified}` : state.phone_on_file ? `${formatPhone(state.phone_on_file)}${SIGN_IN.contactOnly}` : SIGN_IN.notAdded} />
-      {state.email ? (
-        <View testID="change-email">
-          {emailMsg?.ok ? <Said msg={emailMsg} /> : null}
-          {!changing ? <Button label={SIGN_IN.changeEmail} variant="ghost" onPress={() => { setChanging(true); setEmailMsg(null); }} testID="change-email-open" />
-            : <Appear>
-              <Field label={SIGN_IN.newEmail} help={SIGN_IN.newEmailHint} error={emailMsg && !emailMsg.ok ? emailMsg.text : null} value={newEmail} onChangeText={setNewEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" testID="change-email-input" />
-              <Button label={busy ? SIGN_IN.sendingCode : SIGN_IN.sendLink} onPress={() => void changeEmail()} busy={busy} disabled={!newEmail.trim()} hint={!newEmail.trim() ? SIGN_IN.emailFirst : undefined} testID="change-email-send" />
-              <Button label={SIGN_IN.cancel} variant="ghost" onPress={() => { setChanging(false); setEmailMsg(null); }} />
-            </Appear>}
-        </View>
-      ) : null}
-      {msg && !msg.field ? <Said msg={msg} /> : null}
-
-      {state.enabled && !adding ? <Button label={state.phone_verified ? SIGN_IN.change : SIGN_IN.add} variant="ghost" onPress={() => { setAdding(true); setMsg(null); }} testID="phone-add" /> : null}
-      {adding ? (
-        <Appear>
-          {!sentTo ? (<>
-            <Field label={SIGN_IN.mobile} help={state.us_allowed ? SIGN_IN.hintUs : SIGN_IN.hintCa} error={err('phone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" testID="si-phone" />
-            <Button label={busy ? SIGN_IN.sendingCode : SIGN_IN.textMe} onPress={() => void ask()} busy={busy} testID="phone-send" />
-            <Button label={SIGN_IN.cancel} variant="ghost" onPress={() => { setAdding(false); setMsg(null); }} />
-          </>) : (<>
-            <Text style={type.body} testID="phone-sent">{SIGN_IN.sentTo} <Text style={{ fontFamily: font.semi }}>{sentTo.display}</Text>.</Text>
-            <Field label={SIGN_IN.code} help={SIGN_IN.codeHint} error={err('code')} value={code} autoFocus keyboardType="number-pad" textContentType="oneTimeCode" autoComplete="one-time-code" maxLength={7}
-              onChangeText={(v) => { setCode(v); if (cleanCode(v) && !busy) void check(v); }} testID="si-code" />
-            <Button label={busy ? SIGN_IN.checking : SIGN_IN.verify} onPress={() => void check()} busy={busy} testID="phone-verify" />
-            <Button label={SIGN_IN.another} variant="ghost" onPress={() => { setSentTo(null); setSentAt(0); setMsg(null); }} />
-            <View testID="phone-no-code">
-              <Small>{SIGN_IN.noText}</Small>
-              <Button label={wait > 0 ? SIGN_IN.resendIn(wait) : SIGN_IN.resend} variant="outline" onPress={() => void ask(true)} disabled={busy || wait > 0} hint={wait > 0 ? SIGN_IN.waitCountdown : undefined} testID="phone-resend" />
-              {!state.phone_verified ? <Button label={SIGN_IN.keep} variant="ghost" onPress={() => void keep()} disabled={busy} testID="phone-keep-unverified" /> : null}
-              {!state.phone_verified ? <Small>{SIGN_IN.keepNote}</Small> : null}
-            </View>
-          </>)}
-        </Appear>
-      ) : null}
-
-      {!state.phone_verified ? (
-        <View testID="contact-phone-form" style={{ marginTop: space.md }}>
-          <Field label={SIGN_IN.contactLabel} error={err('contact')} help={state.phone_on_file ? SIGN_IN.contactHintOnFile(formatPhone(state.phone_on_file)) : SIGN_IN.contactHint}
-            value={contact} placeholder={SIGN_IN.contactPlaceholder} onChangeText={setContact} keyboardType="phone-pad" autoComplete="tel" testID="contact-phone" />
-          <Button label={SIGN_IN.contactSave} variant="outline" onPress={() => void saveContact()} disabled={busy} testID="contact-phone-save" />
-        </View>
-      ) : null}
-
-      {!state.email ? (
-        <View>
-          <Field label={SIGN_IN.email} help={SIGN_IN.emailHint} error={err('email')} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" testID="signin-email-input" />
-          <Button label={SIGN_IN.emailSave} onPress={() => void addEmail()} disabled={busy} />
-        </View>
-      ) : null}
-
-      <Text style={[type.label, { marginTop: space.md, marginBottom: space.xs }]}>{SIGN_IN.signInWith}</Text>
-      <Option title={SIGN_IN.withPhone} on={preferred === 'phone'} disabled={busy || !state.phone_verified} onPress={() => void choose('phone')} testID="pref-phone" />
-      <Option title={SIGN_IN.withEmail} on={preferred === 'email'} disabled={busy || !state.email} onPress={() => void choose('email')} testID="pref-email" />
-      <Small>{state.phone_verified ? SIGN_IN.prefHintBoth : SIGN_IN.prefHintVerify}</Small>
-    </Card>
-  );
-}
-
-// ---------------------------------------------------------------- Messages: how we reach you (NotifyChannelCard)
-export function ReachCard({ reach }: { reach: Reach }) {
-  const { api } = useApp();
-  const [value, setValue] = useState<Channel>(reach.wanted);
-  const [st, setSt] = useState<Reach>(reach);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<Msg>(null);
-  const choose = async (c: Channel) => {
-    const was = value;
-    setValue(c); setMsg(null); setBusy(true);
-    const r = await api.call('owner.channel', { body: { channel: c } });
-    setBusy(false);
-    if (!r.ok) { setValue(was); setMsg({ ok: false, text: r.message }); return; }
-    setSt(r.data as Reach);
-    setMsg({ ok: true, text: REACH.saved(nowWords(r.data as Reach)) });
-  };
-  const why = whyNotWords(st.why_not, st.our_number);
-  return (
-    <Card testID="notify-channel">
-      <CardTitle>{REACH.title}</CardTitle>
-      <Text style={[type.label, { marginBottom: space.xs }]}>{REACH.legend}</Text>
-      {REACH_CHANNELS.map((c) => <Option key={c} title={CHANNEL_LABEL[c]} body={CHANNEL_HINT[c]} on={value === c} disabled={busy} onPress={() => void choose(c)} testID={`channel-${c}`} />)}
-      {value !== 'email' && st.enabled !== false ? <Small>{`${quietWords(st.quiet_from, st.quiet_until)} ${REACH.stop}`}</Small> : null}
-      {value !== 'email' && why ? <Notice tone="warn">{why}</Notice> : null}
-      {!msg?.ok ? <View testID="notify-now"><Small>{nowWords(st)}</Small></View> : null}
-      <Said msg={msg} />
-    </Card>
   );
 }
 
