@@ -77,7 +77,7 @@ export function EsignSteps({ call, legal, blocks, terms, consentText, readLabel,
       {stage === 'read' ? (<>
         <H2>{readTitle}</H2>
         <Card style={{ backgroundColor: color.field }}>{blocks.map((b, i) => <Block key={i} b={b} />)}</Card>
-        {pdf ? <Button label="Open the PDF" variant="ghost" onPress={pdf} /> : null}
+        {pdf ? <Button label="Download PDF" variant="ghost" onPress={pdf} testID="agreement-pdf" /> : null}
         <Button label={readLabel} onPress={() => void step('viewed', { kind: 'viewed' })} busy={busy === 'viewed'} testID="viewed" />
       </>) : null}
 

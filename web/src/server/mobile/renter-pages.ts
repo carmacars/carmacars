@@ -7,6 +7,8 @@ import { when } from '@/features/agreement/model';
 import { amendmentBlocks, AMENDMENT_STATEMENT, moneyLine } from '@/features/agreement/amendment';
 import { CONSENTS } from '@/features/agreement/extra';
 import { carName, offerChanges } from '@/features/portal/status';
+import { addedLive } from '@/features/portal/types';
+import { companionOf } from '@/server/portal/blindspot';
 import { placeText } from '@/features/portal/Blocks';
 import { ourPlace } from '@/features/portal/our-place';
 import { ourAddress } from '@/features/portal/trip';
@@ -183,8 +185,23 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
     price: priceOf(b.lines.filter((x) => x.stage === 'booking'), b.hst_at_booking_cents, b.renter_due_at_booking_cents, 'Total due now', b.insurer_pays_cents, b.deposit_cents),
     tips: tips?.on ? tips : null,
     gift: !cardOff && !o ? gift : null, deposit_cents: b.deposit_cents,
+    sign: s.step === 'sign' && b.agreement?.status === 'open' ? await signWords(user, b, noPay, live, due) : null,
     debit_fee: debitFee > 0 ? `On a debit or prepaid card the deposit may be charged instead of held: then a non-refundable card processing fee for a debit deposit of ${c$(debitFee)} is added to it. The deposit itself is refunded after the return.` : null
   };
+}
+
+/** The signing part of Sign and pay (checkout/page.tsx #sign): the summary strip and the words around the signature. */
+async function signWords(user: SessionUser, b: MyBooking, noPay: boolean, live: boolean, due: string): Promise<NonNullable<CheckoutView['sign']>> {
+  const charge = addedLive(b) ? ((await rpc('server_manual_rental_sign_charge', { p_booking: b.id, p_by: user.id }, SR).catch(() => null)) as unknown as { amount_cents: number; last4: string | null } | null) : null;
+  const companion = await companionOf(b.id).catch(() => null);
+  const rows: Array<[string, string]> = [['Car', carName(b)], ['Dates', `${when(b.pickup_at)} to ${when(b.return_at)}`],
+    ...(!noPay ? [[live ? 'Paid online after you sign' : 'Due now', due] as [string, string]] : []),
+    ...(charge ? [['Charged when you sign', c$(charge.amount_cents)] as [string, string]] : []),
+    ['Deposit (on the day of pickup)', money(b.deposit_cents)], ['Deductible', money(b.deductible_cents)], ['Cancellation', b.booking_type === 'non_refundable' ? 'Non-refundable' : 'Standard tiers']];
+  return { rows, button: charge ? 'Accept and sign' : noPay ? 'Sign the agreement' : `Sign, then pay ${due} below`,
+    charge_note: charge ? `Read and sign your rental agreement; your card is charged when you sign. We charge ${c$(charge.amount_cents)} to the card ending ${charge.last4 ?? 'on file'} when you press Accept and sign.` : null,
+    countersign: `We record the time, your IP address and device with your signature. CarmaCars countersigns ${noPay ? 'as soon as you sign' : 'when you pay'}.`,
+    companion: companion?.document_id ?? null };
 }
 
 // ---------------------------------------------------------------- /verify: what the trip read does not carry

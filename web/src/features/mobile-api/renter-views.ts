@@ -142,6 +142,8 @@ export interface CheckoutView {
   offline: { text: string; deposit: string } | null; price: Price; tips: TipOptionsView | null;
   /** 3600: the renter's gift cards on this booking (the site's GiftPay); 0750: the debit deposit's fee line */
   gift: GiftState | null; deposit_cents: number; debit_fee: string | null;
+  /** the signing part's words (the site's checkout #sign): the summary strip, the charge note, the button and the countersign line */
+  sign: { rows: Array<[string, string]>; charge_note: string | null; button: string; countersign: string; companion: string | null } | null;
 }
 export interface GiftState {
   due_cents: number; applied_cents: number; card_due_cents: number; has_saved_card: boolean; min_card_cents: number; room_cents: number;
