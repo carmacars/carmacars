@@ -25,12 +25,16 @@ export interface InsRental {
     delivery?: Delivery[]; bounced_at?: string | null; bounce_reason?: string | null; fallback_to?: string | null }>;
   payments: Array<{ amount_cents: number; method: string; at: string }>;
   history: Array<{ at: string; note: string; by: string | null }>;
+  /** 6360 (REQ-859): notes (newest first, with who wrote them) and the cheque's two dates */
+  notes?: Array<{ id: string; body: string; at: string; by: string | null }>;
+  cheque?: { mailed_on: string | null; arrived_on: string | null };
   may_money: boolean;
   insurers: Array<{ id: string; name: string }>;
   /** REQ-552 (5851): the referral partner the rental is tied to; the partners an Admin may change it to (Admin only) */
   referral_partner?: { id: string; name: string } | null; partners?: Array<{ id: string; name: string }> | null;
 }
 
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
 const METHOD: Record<string, string> = { cheque: 'Cheque', e_transfer: 'e-Transfer', bank_transfer: 'Direct deposit' };
 
 // One insurance replacement (5120): the claim, the car and dates (extend it here), the invoice and every version sent with
@@ -126,7 +130,7 @@ export function InsuranceRental({ x, base, added, packReady = false }: { x: InsR
         <Act ops action="insurer_money" payload={{ booking: n, action: 'payment', client_id: `pay:${i!.id}:${i!.version}:${i!.paid_cents}` }} label="Record a payment" variant="primary" title="Money received from the insurer" testId="ins-pay" refresh={R} done="Payment recorded."
           fields={[{ name: 'amount_cents', label: 'Amount received', type: 'money', required: true, value: i!.balance_cents },
             { name: 'method', label: 'How', type: 'select', required: true, value: 'cheque', options: [['cheque', 'Cheque'], ['e_transfer', 'e-Transfer'], ['direct_deposit', 'Direct deposit']] },
-            { name: 'reference', label: 'Reference (cheque or transfer number)' }, { name: 'received_on', label: 'Received on', type: 'date', value: new Date().toISOString().slice(0, 10) }]} />
+            { name: 'reference', label: 'Reference (cheque or transfer number)' }, { name: 'received_on', label: 'Received on', type: 'date', value: today() }]} />
         <Act ops action="insurer_money" payload={{ booking: n, action: 'approved' }} label="Approved amount" title="What the adjuster approved" testId="ins-approved" refresh={R} done="Saved."
           fields={[{ name: 'amount_cents', label: 'Approved', type: 'money', required: true, value: i!.approved_cents ?? i!.total_cents }, { name: 'note', label: 'Note' }]} />
         <Act ops action="insurer_money" payload={{ booking: n, action: 'negotiating', negotiating: !i!.negotiating_at }} label={i!.negotiating_at ? 'End the negotiation' : 'Negotiating'} testId="ins-negotiating" refresh={R} done="Saved."
@@ -134,6 +138,22 @@ export function InsuranceRental({ x, base, added, packReady = false }: { x: InsR
         <Act ops action="insurer_money" payload={{ booking: n, action: 'write_off' }} label="Write off the rest" variant="danger" title={`Write off ${$(i!.balance_cents)}`} testId="ins-write-off" refresh={R} done="Written off."
           fields={[{ name: 'reason', label: 'Reason', required: true }]} />
       </div> : x.may_money ? <p className="small muted">Send the invoice first: payments, the approved amount and write-offs go on a sent invoice.</p> : <p className="small muted">Finance or an Admin records payments.</p>}
+    </Card>
+
+    <Card title="Notes" testId="ins-notes" aside={<Act ops action="insurer_rental_update" payload={{ booking: n }} label="Add a note" title="A note on this rental" testId="ins-add-note" refresh={R} done="Note added."
+      fields={[{ name: 'add_note', label: 'Note', type: 'textarea', required: true }]} />}>
+      {x.notes?.length ? <ul className="ins-history" data-testid="ins-note-list">{x.notes.map((o) => <li key={o.id}><time>{t(o.at)}</time>{o.body}{o.by ? <span className="muted">, {o.by}</span> : null}</li>)}</ul> : <p className="small muted">No notes yet.</p>}
+    </Card>
+
+    <Card title="Cheque" testId="ins-cheque" aside={<span className="ins-actions">
+      <Act ops action="insurer_rental_update" payload={{ booking: n }} label={x.cheque?.mailed_on ? 'Change the mailed date' : 'Mark the cheque mailed'} variant="quiet" title="The day the insurer mailed the cheque" testId="ins-cheque-mailed" refresh={R} done="Saved."
+        fields={[{ name: 'cheque_mailed_on', label: 'Mailed on (empty to clear)', type: 'date', value: x.cheque?.mailed_on ?? today() }]} />
+      {x.may_money && !x.cheque?.arrived_on && i && ['sent', 'part_paid', 'paid'].includes(i.status) ? <Act ops action="insurer_rental_update" payload={{ booking: n }} label="Mark the cheque arrived and paid" variant="primary" title="The cheque arrived" testId="ins-cheque-arrived" refresh={R} done="Recorded as a payment."
+        fields={[{ name: 'cheque_arrived_on', label: 'Arrived on', type: 'date', required: true, value: today() },
+          ...(i.status === 'paid' ? [] : [{ name: 'cheque_amount_cents', label: 'Amount of the cheque', type: 'money' as const, required: true, value: i.balance_cents }, { name: 'cheque_reference', label: 'Cheque number' }])]} /> : null}</span>}>
+      <Kv rows={[['Mailed', x.cheque?.mailed_on ? d(x.cheque.mailed_on) : 'not yet'], ['Arrived', x.cheque?.arrived_on ? d(x.cheque.arrived_on) : 'not yet'],
+        ['Invoice', i && i.status !== 'draft' ? (i.status === 'paid' ? 'Paid' : `Owed ${$(i.balance_cents)}`) : 'not invoiced yet']]} />
+      {!x.may_money ? <p className="small muted">Finance or an Admin marks the cheque arrived: it records the payment.</p> : null}
     </Card>
 
     <Card title="History" testId="ins-history">

@@ -1,22 +1,24 @@
 #!/usr/bin/env node
-// REQ-781, REQ-681: the role agents' runner for the office PC. Zero dependencies (Node 20+). It runs Claude Code on the
-// owner's Claude subscription (`claude -p`): no API key, no pay per use. For each role it has a key for it:
+// REQ-781, REQ-856: the role agents' runner for the office PC (Node 20+). It calls the Claude Agent SDK on Haiku, billed to the API
+// credits of the owner's plan (key in CARMA_ANTHROPIC_KEY), through the shared sdk-runner.mjs, with a monthly spend guard. For each role it has a key for it:
 //   1. asks the site for the next escalation of that role (POST /api/agent, op next),
-//   2. starts Claude Code with the role's brief, the Admin connector (that agent's own key) and only the tools the role may use,
+//   2. starts the agent with the role's brief, the Admin connector (that agent's own key) and only the tools the role may use,
 //   3. reports the result (done, hand_back or failed) to the site, which logs the run and opens a To do when a person is needed.
 //   Training: `--academy` makes each agent take the quiz of the academy path of its role (the same sections and questions a person in
 //   that role takes) through its own account. An agent can be switched on only after it passed. Every run also gets the lessons of its
 //   path as its handbook. Setup: office-agent/README.md. Settings come from the environment (office-agent/agent.env.example).
-import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ask, Ledger, DEFAULT_MODEL } from './sdk-runner.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SITE = (process.env.CARMA_SITE ?? 'https://carmacars.ca').replace(/\/$/, '');
-const CLAUDE = process.env.CARMA_CLAUDE_BIN ?? 'claude';
-const MODEL = process.env.CARMA_AGENT_MODEL ?? '';
+const API_KEY = process.env.CARMA_ANTHROPIC_KEY ?? '';
+const MODEL = process.env.CARMA_AGENT_MODEL || DEFAULT_MODEL;
+const RUN_BUDGET = Number(process.env.CARMA_RUN_BUDGET_USD ?? 1); // one run never spends more than this
+const LEDGER = new Ledger(join(HERE, 'spend.json'), { creditUsd: Number(process.env.CARMA_CREDIT_USD ?? 200), pausePercent: Number(process.env.CARMA_PAUSE_PERCENT ?? 90), resetDay: Number(process.env.CARMA_CREDIT_RESET_DAY ?? 1) });
 const POLL_MS = Number(process.env.CARMA_POLL_SECONDS ?? 60) * 1000;
 const RUN_LIMIT_MS = Number(process.env.CARMA_RUN_MINUTES ?? 20) * 60_000;
 const BROWSER_MCP = process.env.CARMA_BROWSER_MCP ?? ''; // e.g. "npx @playwright/mcp@latest --user-data-dir C:\\agent-profile"
@@ -57,34 +59,35 @@ function prompt(item) {
     'When you are finished, end your answer with exactly one last line: RESULT {"result":"done|hand_back|failed","summary":"what you did and found, or what a person must do, in plain words"}'].join('\n\n');
 }
 
-/** One Claude Code call on the subscription login. The text goes in on stdin (a long text does not fit a Windows command line). */
-function claude(args, input, dir, limitMs = RUN_LIMIT_MS) {
-  return new Promise((resolve) => {
-    const p = spawn(CLAUDE, [...args, ...(MODEL ? ['--model', MODEL] : [])], { cwd: dir, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, ANTHROPIC_API_KEY: '' } }); // no API key: the subscription login only
-    let out = '', err = '';
-    const timer = setTimeout(() => p.kill('SIGKILL'), limitMs);
-    p.stdout.on('data', (d) => (out += d)); p.stderr.on('data', (d) => (err += d));
-    p.on('close', (code) => { clearTimeout(timer); resolve({ code, out, err }); });
-    p.on('error', (e) => { clearTimeout(timer); resolve({ code: -1, out: '', err: String(e) }); });
-    p.stdin.on('error', () => {});
-    p.stdin.end(input);
-  });
+/** One agent call on the API key, counted in the month's ledger. A run may not spend more than the credit that is left. */
+async function claude(opts) {
+  const st = LEDGER.status();
+  const r = await ask({ apiKey: API_KEY, model: MODEL, budgetUsd: Math.min(RUN_BUDGET, st.left), ...opts });
+  LEDGER.add(r.cost);
+  return r;
+}
+
+/** Tell the site (REQ-856): it opens one Admin To do for each level and credit period. A failed call is logged and tried again next time. */
+const told = new Set();
+async function alertSpend(role, level) {
+  const st = LEDGER.status();
+  const key = `${level}:${st.period}`;
+  if (told.has(key)) return;
+  try { await site(role, 'spend', { level, spent: st.spent, credit: st.credit, period: st.period }); told.add(key); log(role, `told the Admin: ${level}, $${st.spent.toFixed(2)} of $${st.credit}`); }
+  catch (e) { log(role, 'spend alert failed:', e.message); }
 }
 
 async function runClaude(role, sys, text, dir) {
-  const cfg = { mcpServers: { carmacars: { type: 'http', url: `${SITE}/api/mcp`, headers: { Authorization: `Bearer ${KEYS[role]}` } } } };
+  const mcpServers = { carmacars: { type: 'http', url: `${SITE}/api/mcp`, headers: { Authorization: `Bearer ${KEYS[role]}` } } };
   let reads;
   try { reads = await readTools(role); } catch (e) { return { code: -1, out: '', err: `tools/list: ${e}` }; }
   const allowed = [...reads, ...(ROLES[role].write ?? [])].map((t) => `mcp__carmacars__${t}`);
   if (ROLES[role].browser && BROWSER_MCP) {
     const [command, ...args] = BROWSER_MCP.split(' ');
-    cfg.mcpServers.browser = { command, args };
+    mcpServers.browser = { type: 'stdio', command, args };
     allowed.push('mcp__browser');
   }
-  const cfgPath = join(dir, 'mcp.json'), sysPath = join(dir, 'system.md');
-  writeFileSync(cfgPath, JSON.stringify(cfg)); writeFileSync(sysPath, sys);
-  return claude(['-p', '--mcp-config', cfgPath, '--strict-mcp-config', '--tools', '', '--restricted', '--permission-prompts', 'none', '--no-session-persistence', '--output-format', 'json',
-    '--append-system-prompt-file', sysPath, '--allowedTools', allowed.join(',')], text, dir);
+  return claude({ system: sys, prompt: text, mcpServers, allowedTools: allowed, cwd: dir, timeoutMs: RUN_LIMIT_MS });
 }
 
 /** The agent's last line: RESULT {...}. Anything else is a failure, never a silent success. */
@@ -100,7 +103,24 @@ export function parseResult(out) {
   } catch { return { result: 'failed', summary: `The agent's RESULT line could not be read: ${m[1].slice(0, 400)}` }; }
 }
 
+/** Credits near the limit: nothing new is started. Waiting items go to people as hand-backs, which open To dos (the Admin's alert). */
+async function pausedFor(role, why) {
+  for (let i = 0; i < 50; i++) {
+    const n = await site(role, 'next');
+    if (!n.item) return;
+    await site(role, 'finish', { id: n.item.id, result: 'hand_back', summary: why });
+    log(role, 'handed back', n.item.number, 'to a person:', why);
+  }
+}
+
 async function work(role) {
+  const st = LEDGER.status();
+  if (st.warn) await alertSpend(role, 'warn');
+  if (st.paused) {
+    await alertSpend(role, 'pause');
+    await pausedFor(role, `Agents are paused: $${st.spent.toFixed(2)} of the $${st.credit} monthly API credit is used. A person must handle this. They restart on ${st.resumes.toISOString().slice(0, 10)}, or when the Admin raises CARMA_CREDIT_USD.`);
+    return false;
+  }
   const n = await site(role, 'next');
   if (!n.item) return false;
   log(role, 'takes', n.item.number, n.item.title);
@@ -108,7 +128,7 @@ async function work(role) {
   try {
     const hb = await site(role, 'handbook').catch(() => ({ text: '' }));
     const run = await runClaude(role, system(role, n.label, n.note, hb.text), prompt(n.item), dir);
-    const res = run.code === 0 ? parseResult(run.out) : { result: 'failed', summary: `Claude Code stopped (code ${run.code}). ${String(run.err || run.out).slice(-500)}` };
+    const res = run.code === 0 ? parseResult(run.out) : { result: 'failed', summary: `The agent stopped (code ${run.code}). ${String(run.err || run.out).slice(-500)}` };
     await site(role, 'finish', { id: n.item.id, ...res });
     log(role, 'finished', n.item.number, res.result);
   } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -120,6 +140,7 @@ async function academy(role) {
   for (let guard = 0; guard < 80; guard++) {
     const a = await site(role, 'academy');
     if (!a.section) { log(role, `academy passed: ${a.academy.passed} of ${a.academy.sections} sections`); return true; }
+    if (LEDGER.status().paused) { log(role, 'academy: paused, credit limit near'); return false; }
     const sec = a.section;
     const lessons = sec.lessons.map((l) => `### ${l.title}\n${l.text}`).join('\n\n');
     const qs = sec.questions.map((q, i) => `${i + 1}. [id ${q.id}] ${q.prompt}\n${q.options.map((o, k) => `   ${k}: ${o}`).join('\n')}`).join('\n');
@@ -128,8 +149,8 @@ async function academy(role) {
       const dir = mkdtempSync(join(tmpdir(), `academy-${role}-`));
       try {
         const text = `You are taking the CarmaCars academy quiz for the ${ROLES[role].title ?? role} role. Study the lessons, then answer every question from them.\n\nSECTION: ${sec.title}\n\n${lessons}\n\nQUESTIONS (answer with the number of the option, counted from 0):\n${qs}\n${feedback}\nEnd your answer with exactly one last line: ANSWERS {"<question id>": <option number>, ...} with every question id.`;
-        const run = await claude(['-p', '--tools', '', '--restricted', '--permission-prompts', 'none', '--no-session-persistence', '--strict-mcp-config', '--output-format', 'json'], text, dir, 10 * 60_000);
-        if (run.code !== 0) { log(role, 'academy: Claude Code stopped:', String(run.err || run.out).slice(-300)); return false; }
+        const run = await claude({ prompt: text, cwd: dir, timeoutMs: 10 * 60_000, maxTurns: 3 });
+        if (run.code !== 0) { log(role, 'academy: the agent stopped:', String(run.err || run.out).slice(-300)); return false; }
         const answers = parseAnswers(run.out);
         if (!answers) { feedback = '\nYour last answer had no ANSWERS line. Give it.\n'; continue; }
         const r = (await site(role, 'academy_submit', { section: sec.slug, answers })).result;
@@ -153,8 +174,10 @@ export function parseAnswers(out) {
 
 async function main() {
   const roles = Object.keys(KEYS);
+  if (!API_KEY) { console.error('No API key: set CARMA_ANTHROPIC_KEY (office-agent/agent.env.example).'); process.exit(2); }
   if (!roles.length) { console.error('No key set: set CARMA_KEY_CS, CARMA_KEY_SALES, ... (office-agent/agent.env.example).'); process.exit(2); }
   for (const r of roles) { try { const a = await site(r, 'alive'); log(r, 'signed in as the', a.label, 'agent;', a.enabled ? 'switched on' : 'switched off', `; academy ${a.academy.passed} of ${a.academy.sections}`); } catch (e) { log(r, 'cannot sign in:', e.message); } }
+  { const st = LEDGER.status(); log(`model ${MODEL}; credit used this period $${st.spent.toFixed(2)} of $${st.credit}, pause at $${st.limit.toFixed(2)}`); }
   if (ACADEMY) { for (const r of roles) { try { await academy(r); } catch (e) { log(r, 'academy error:', e.message); } } return; }
   for (;;) {
     let busy = false;

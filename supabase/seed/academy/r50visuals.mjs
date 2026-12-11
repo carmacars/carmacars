@@ -560,6 +560,13 @@ function build() {
   add('r839-ask-an-agent',
     S('See it: ask an agent', 'Open Ask an agent, choose the agent, write the job with details, send it, and read the answer.',
       flow('Ask an agent', [['doc', 'Open Ask an agent'], ['userPlus', 'Choose the agent'], ['phone', 'Send the job'], ['check', 'Read the answer']])));
+  // REQ-883 (6471): check-out findings, bulk photos, tires
+  add('r883-upload-many-photos',
+    S('See it: upload many photos', 'Pick the photos once, check the booking chosen for each, and upload.',
+      flow('Upload many photos', [['camera', 'Pick the photos'], ['check', 'Check each booking'], ['doc', 'Upload and continue']])));
+  add('r883-checkout-findings-tires',
+    S('See it: findings and tires', 'Tick what you found at the check-out, take the photos, and keep the tire size and season on the car.',
+      flow('Findings and tires', [['check', 'Tick what you found'], ['camera', 'Take the photos'], ['doc', 'Tire size and season']])));
   // REQ-804 (6091): a field person's check-in or check-out entered by Fleet or an Admin
   add('r804-on-behalf',
     S('See it: check in or out for a field person', 'Open the booking, pick the field person, upload the photos and the selfie they sent, then save. They keep the credit.',

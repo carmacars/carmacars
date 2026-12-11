@@ -240,6 +240,10 @@ export async function staffAddOwnerCar(form: FormData): Promise<R<{ application_
         docs++;
       }
     }
+    // 6415: the tire size and season the owner or staff gave (Admin and Fleet may record them; a failure never stops the car being added)
+    if (String(v.tire_size ?? '').trim() || String(v.tire_season ?? '').trim()) {
+      await door(user.id, call, 'vehicle_set_tires', { vehicle_id: r.vehicle_id, tire_size: String(v.tire_size ?? ''), tire_season: String(v.tire_season ?? '') }, aal).catch(() => undefined);
+    }
     let note: string | null = null;
     if (r.approved && r.approve?.setup?.needed) note = await setupEmail(user.id, aal, r.application_id, r.approve.setup).catch((e) => `The set-up email did not go: ${(fail(e) as { message: string }).message}`);
     again(['/admin/applications', '/admin/owners', `/admin/owners/${r.owner_id}`, '/admin', '/admin/owner-money']);

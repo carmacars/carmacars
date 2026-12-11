@@ -6,6 +6,7 @@ import type { ResponseOf } from '@/shared';
 import type { BGiftFacts } from '../../../../../web/src/features/mobile-api/routes-pages.ts';
 import { money } from '@/logic/format';
 import { openSite } from '@/native';
+import { payByCard } from '@/ui/card-pay';
 import { color, space, type } from '@/theme';
 import { Appear, Button, Card, Chip, Field, Notice, Pair, Small, Wrap } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
@@ -14,7 +15,7 @@ import { amountProblem, emailOk, parseDollars, sendDateProblem } from '../../../
 
 // REQ-844 slice 1, pages B: the gift card form of /gift-cards (web/src/features/gift-cards/GiftBuy.tsx), with its words,
 // checks and server actions (pagesb.gift*). The test card form is native. An Airwallex card goes into the provider's own
-// form on carmacars.ca, as every card payment of the app does (app/trip/[number]/pay.tsx, REQ-689, REQ-741).
+// sheet in the app (src/ui/card-pay.ts), as every card payment of the app does (app/trip/[number]/pay.tsx, REQ-741, REQ-844).
 type Kind = 'purchased' | 'gifted_rental';
 type Started = ResponseOf<'pagesb.giftStart'>;
 const cents = (c: number) => { const m = money(c); return m.includes('.') ? m : `${m}.00`; };
@@ -74,6 +75,22 @@ export function GiftBuy({ facts, today }: { facts: BGiftFacts; today: string; si
     setPay(r.data);
   };
 
+  // Airwallex's own native card sheet (src/ui/card-pay.ts): the card never touches the app; the server reads the payment
+  // from Airwallex before the gift is sent (pagesb.giftFinish, as on the site)
+  const sheet = async () => {
+    if (!pay) return;
+    setMsg(null);
+    const done = await payByCard(pay.clientSecret, pay.amountCents);
+    if (done.kind === 'cancelled') return;
+    if (done.kind === 'site') { await openSite('/gift-cards#buy', config?.site_url); return; }
+    if (done.kind === 'error') { setMsg({ wait: false, text: done.message }); return; }
+    if (done.kind === 'processing') { setMsg({ wait: true, text: 'Your payment is processing. We will email you when it clears.' }); return; }
+    setBusy(true); setMsg({ wait: true, text: 'Card approved. We are sending your gift card.' });
+    const f = await api.call('pagesb.giftFinish', { params: { id: pay.id }, body: { intentId: done.intentId } });
+    setBusy(false);
+    if (f.ok && f.data.ok) { setDone({ token: f.data.view_token }); setMsg(null); return; }
+    setMsg({ wait: false, text: f.ok ? f.data.message ?? 'Something went wrong. Please try again.' : f.message });
+  };
   const charge = async () => {
     if (!pay) return;
     const fe: Record<string, string> = {};
@@ -127,7 +144,8 @@ export function GiftBuy({ facts, today }: { facts: BGiftFacts; today: string; si
           <Button label={busy ? 'Paying' : `Pay ${cents(pay.amountCents)}`} onPress={() => void charge()} busy={busy} testID="gift-pay" />
         </> : <>
           <Text style={[type.body, { marginTop: space.sm }]}>Card details go straight to our payment provider. CarmaCars never sees your full card number.</Text>
-          <Button label={`Pay ${cents(pay.amountCents)} on carmacars.ca`} onPress={() => void openSite('/gift-cards#buy', config?.site_url)} testID="gift-pay-site" />
+          {msg ? <Notice tone={msg.wait ? 'warn' : 'bad'}>{msg.text}</Notice> : null}
+          <Button label={busy ? 'Paying' : `Pay ${cents(pay.amountCents)}`} busy={busy} onPress={() => void sheet()} testID="gift-pay-card" />
         </>}
         <Button label="Change the gift" variant="ghost" disabled={busy} onPress={() => { setPay(null); setMsg(null); }} />
         <Small>Charged now. No HST on a gift card: HST is in the rental it pays for.</Small>

@@ -2893,8 +2893,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: jokes are extra options only where they fit, no To do exists for them, every section has a visual with alt text, and tests check each.
 
 ### REQ-310 Shareholder agreement is thorough, signable in Admin and listed there
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: Uploaded Dec 6 to Admin > Company documents as a text to sign (document 1ceaf3ab, version 1, draft), with two named signers on the shared Admin login and co-signing by personal email (REQ-779, migrations 5710 and 5711). 117 blanks are for the signers to fill: Abbas the s1_ items, Mahad the s2_ items, and the first signer the shared items. Open: the two partners fill the blanks and sign.
 - Test: GAP
 - Asked: Nov 24 to 25 (chat turns 6030, 6226, 6229, 6231)
 - Owner: "Did u finish the shareholder agreement shit btw and is it available for us to sign on the admin portal" / "shareholder agreement for mahad and i hasnt been signed yet, u need to make it signable for us and make the entire agreement thorough (make sure he cant sell my cars and i cant sell his aka my amg gtc lol and the cars that are owned by the corp we must both agree to sell)" / "signable for us on the admin portal that is" / "dont forget to make sure the shareholder agreement is in the carmacars admin page and the tasks in there have been cleaned up, along with the alerts"
@@ -5823,72 +5823,72 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Each idea is listed with a decision.
 
 ### REQ-600 Mahad edit 1: View PDF shows the latest invoice
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5560_req600_insurer_rental_edits.sql section 4 (app.pdf_facts prints the unsent next version for the invoice's own key); Live check after deploy: View PDF after an edit.
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql
 - Asked: Dec 2 (owner approved Dec 4)
 - Owner: "View PDF shows the current amounts"
 - Rule: View PDF, download and email always use the latest invoice version.
 - Done when: Edit an invoice amount, View PDF shows the new total.
 
 ### REQ-601 Mahad edit 2: past return date does not close a rental
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: 5560 section 2 (a past return keeps the rental in progress; added_mode in_progress).
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql
 - Asked: Dec 2 (owner approved Dec 4)
 - Owner: "A past return date no longer closes the rental"
 - Rule: Insurance rental status never depends on the return date; closed only by hand.
 - Done when: A rental with a past return date stays open.
 
 ### REQ-602 Mahad edit 3: allow a past return date
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: 5560 section 2 and app.insurer_rental_extend (the return may already have passed).
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql
 - Asked: Dec 2 (owner approved Dec 4)
 - Owner: "Allow a return date in the past"
 - Rule: Remove the future-date rule on insurance rentals; return stays after start.
 - Done when: A past return date saves.
 
 ### REQ-603 Mahad edit 4: type any car by hand
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: 5560 (plate optional for a typed car); web/src/features/insurance/NewInsuranceRental.tsx ('Not in the fleet (type it)'), native twin apps/carmacars-native/src/ui/clients/claims/NewInsuranceRental.tsx.
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql
 - Asked: Dec 2 (owner approved Dec 4)
 - Owner: "Type any car, with year and daily rate by hand"
 - Rule: Manual car entry on insurance rentals, flowing to the rental, invoice and agreement.
 - Done when: A rental for a car not in Admin works.
 
 ### REQ-604 Mahad edit 5: enter a daily rate or a total
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/insurance/NewInsuranceRental.tsx:53 and web/src/features/insurers/InsurerClaimEdit.tsx:40 (rate fills total, total fills rate; the typed one is stored, total_cents in 5560).
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql
 - Asked: Dec 2 (owner approved Dec 4)
 - Owner: "Enter a daily rate, not only a total"
 - Rule: Either figure fills the other; the typed one is stored.
 - Done when: Typing either shows the other.
 
 ### REQ-605 Mahad edit 6: insurer claim status
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: 5560 section 1 and 3 (one status with date and note, list and rental); extended by REQ-859 (6360): Call back needed, Email sent, Still negotiating with insurer, Cheque mailed, Paid.
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql
 - Asked: Dec 2 (owner approved Dec 4)
 - Owner: "Email sent, payment issued, or still negotiating"
 - Rule: A status with date and note on each insurance rental, shown in the list. Single or multiple statuses: confirm.
 - Done when: Set and see the status in the list.
 
 ### REQ-606 Mahad edit 7: manual override of agreement details and a Blind Spot version
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: 5561 (typed boxes keep the original and an edit log, every drawn box typeable), web/src/features/blindspot/box-positions.ts, layout.ts; Blind Spot version never names CarmaCars.
+- Test: supabase/tests/99_req606_695_overrides_undo_writeoff.sql; web/src/features/blindspot/boxes.test.ts
 - Asked: Dec 2 (owner approved Dec 4)
 - Owner: "Manual override of customer and car details, plus a Blind Spot version"
 - Rule: Override fields on the agreement, a Blind Spot version for the insurer, never naming CarmaCars, original values kept with an edit log, wording changes to the lawyer.
 - Done when: Override, generate and download the Blind Spot version.
 
 ### REQ-607 Mahad edit 8 (owner correction): renters can sign with no email or phone
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: 5560 section 5 (no email or phone on any rental not paid by link or card), web/src/features/supply/renter-contact.ts, native twin; signing stays the full e-signature flow.
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql; web/src/features/supply/renter-contact.test.ts
 - Asked: Dec 4 09:28
 - Owner: "U can sign an agreement without an email or phone number"
 - Rule: A renter can sign with no email and no phone, still through the full e-signature flow with IP and audit trail. Never mark signed without it.
@@ -5896,18 +5896,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A renter signs in person with no email or phone and the audit trail exists.
 
 ### REQ-608 Mahad edit 9: agreement and invoice download together
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/app/files/insurer-pack/[booking]/route.ts (the Blind Spot agreement then the latest invoice, one PDF); button 'Agreement and invoice (one PDF)' on web/src/features/insurance/InsuranceRental.tsx.
+- Test: supabase/tests/99_req606_695_overrides_undo_writeoff.sql
 - Asked: Dec 2 (owner approved Dec 4)
 - Owner: "Download the rental agreement together with the insurer invoice"
 - Rule: One button gives the agreement then the latest invoice as one PDF; separate files also kept.
 - Done when: One click downloads both.
 
 ### REQ-609 Mahad edit 10: every fee on the Money tab and on the agreement
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/booking-page/BookingPage.tsx:531 (fees on the Money tab), web/src/features/documents/invoice-blocks.ts (typed fee lines on the invoice and the agreement).
+- Test: web/src/features/documents/invoice-blocks.test.ts; supabase/tests/99_r50h2_winter_tire.sql
 - Asked: Dec 2 (owner approved Dec 4)
 - Owner: "Enter every fee by hand; agreement and insurer invoice match"
 - Rule: Hand-entered fee lines show on the agreement and the insurer invoice to the cent.
@@ -5915,18 +5915,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Add winter tires; agreement and invoice show the same total.
 
 ### REQ-610 Mahad edit 11: simpler staff navigation and add staff by hand
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/admin/AccountTools.tsx:106 and native twin (staff agreement filled from the profile; add staff by hand under Invite); REQ-708.
+- Test: GAP
 - Asked: Dec 2 (owner approved Dec 4)
 - Owner: "Make the staff portal easier to navigate, and add staff by hand"
 - Rule: Fewer clicks, merge pages first; a form to add staff with all staff agreement details; no real staff data in the public repo.
 - Done when: Add a staff member by form and their agreement is filled.
 
 ### REQ-611 Mahad edit 12: Staff roles filters and WhatsApp tag reminder
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/staff/team-filter.ts (current staff and live approvals by default, previous hires and verify accounts on request, search on both sections), used by web/src/app/admin/settings/[section]/page.tsx:581.
+- Test: web/src/features/staff/team-filter.test.ts
 - Asked: Dec 2 (owner approved Dec 4)
 - Owner: "Staff roles page: filters and WhatsApp tag reminders"
 - Rule: Filters on both sections; inactive, previous hires and verify accounts hidden by default; reminder for a missing WhatsApp tag.
@@ -7285,8 +7285,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-809 An event page's venue can be corrected in Admin
 - Status: done
-- Proof: web/src/features/events/EventsAdmin.tsx (Admin > Event pages > Edit has venue, venue address, latitude and longitude; app.seo_event_save already updates them, migration 2003)
-- Test: GAP
+- Proof: web/src/features/events/EventsAdmin.tsx (Admin > Event pages > Edit has venue, venue address, latitude and longitude; app.seo_event_save already updates them, migration 2003); Dec 11: choosing a venue address fills its latitude and longitude (web/src/features/forms/address-parts.ts siblingFill accepts lat and lng)
+- Test: web/src/features/forms/address-parts.test.ts
 - Asked: Dec 6 2026 05:00 UTC (coordinator, after the owner approved the event promos)
 - Owner: approved the GTA event promos at 5% (REQ-669, Dec 5) and the 8 announced event dates (decision card Dec 6 04:58 UTC). The 2027 Honda Indy moved to Markham (Aug 13 to 15) and the page still named Exhibition Place.
 - Rule: when an event moves, an Admin changes its venue and map point on Event pages; the public page and its promo follow.
@@ -7648,8 +7648,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: plain code, no AI (REQ-835). Six questions (budget a day, driver age band, seats, fuel, gearbox, trip). Answers limit the cars (budget, the 18 to 20 rule, seats, gearbox, fuel) and, on the Trending sort, put the best match first. The result is a removable chip and is kept in the address.
 - Done when: the quiz opens from the filters on /cars at 375 and 1440, applies, shows cars that fit, and clears from its chip. Open: the phone app (apps/carmacars-native) has its own search screen and needs the same quiz; the second reel is not read yet.
 
-## REQ-857 Trains stop going red for avoidable reasons (Dec 11 2026)
-- Status: built
+### REQ-857 Trains stop going red for avoidable reasons (Dec 11 2026)
+- Status: done
 - Proof: .github/train-base, .github/workflows/ci.yml (both train steps read it), scripts/train-precheck.sh, web/scripts/verify-live.mjs (sitemap_slow retries once)
 - Test: scripts/train-precheck.sh
 - Asked: Dec 11 2026 15:01 UTC
@@ -7677,12 +7677,39 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)
 - Status: built
-- Proof: supabase/migrations/6320_req852_verified_profile_gold.sql (app.rewards_tier_of: Gold floor from app.renter_profile_complete; trigger renters_rewards_profile_sync keeps the tier in step; Instant Book perk on Gold again; tier-up notice carries the reason; my_rewards ladder profile_complete/profile_tier; one silent backfill), emails/src/emails/renter_rewards_tier_up.mjs ({{tier_reason}}), web/src/features/rewards/types.ts (ladderView counts the held tier), web/src/app/account/rewards/page.tsx (reason line and "Get Gold" prompt), web/src/app/account/profile/ProfileTab.tsx (note), web/src/features/request-history/BookingExtras.tsx (Admin and staff Instant booking card wording). Instant Book itself stays app.instant_book_check (5113).
-- Test: supabase/tests/99_req852_verified_profile_gold.sql, web/src/features/rewards/types.test.ts
+- Proof: supabase/migrations/6320_req852_verified_profile_gold.sql (app.rewards_tier_of: Gold floor from app.renter_profile_complete; trigger renters_rewards_profile_sync keeps the tier in step; Instant Book perk on Gold again; tier-up notice carries the reason; my_rewards ladder profile_complete/profile_tier; one silent backfill), emails/src/emails/renter_rewards_tier_up.mjs ({{tier_reason}}), web/src/features/rewards/types.ts (ladderView counts the held tier), web/src/app/account/rewards/page.tsx (reason line and "Get Gold" prompt), web/src/app/account/profile/ProfileTab.tsx (note), web/src/features/request-history/BookingExtras.tsx (Admin and staff Instant booking card wording). Instant Book itself stays app.instant_book_check (5113). Migration 6321 and web/src/features/api-access/tools.ts: the Admin connector read get_renter_rewards (tier, profile and Instant Book state of a renter).
+- Test: supabase/tests/99_person_roles.sql, web/src/features/rewards/types.test.ts
 - Asked: Dec 9 2026 18:15 UTC
 - Owner: "The instant booking option should be available to anybody that completes a full profile, not just people that have that rewards tier, but people that complete a full profile, including uploading their ID, and it gets verified, should, get the rewards tier given to them, which gives them the instant booking"
 - Rule: a renter with legal name, date of birth, home address, mobile, email and a verified licence/ID (and not blocked) is Rewards Gold at once, whatever their points; the tier-up email and in-app notice say why. If the ID stops being verified the tier returns to the points tier. An Admin's take-away, a block, a damage or claim or money owing still stop Instant Book. Renters already complete were moved to Gold silently (no email).
 - Done when: verifying an ID on a complete profile makes the renter Gold with one email and notice, the Rewards page and the Admin renter page say so, Book instantly is open to them on the car page, and an incomplete profile sees the "Get Gold" prompt. Open: the native app has no Rewards or profile screen yet (REQ-842 slices); add the same prompt there when those screens land.
+
+### REQ-972 Insurance replacements stay out of owner bookings and need a warning before an owner is told (Mahad doc 2 edits 10 and 23, Dec 11 2026)
+- Status: done
+- Proof: web/src/features/owner/bookings.ts (sortBookings leaves an unavailable booking out of the owner lists and counts; the timeline keeps a neutral Unavailable block); web/src/server/mobile/areas/owner-cars.ts; web/src/features/admin/OwnerControls.tsx (Show to the owner asks "This is an insurance replacement. Are you sure the owner should be told?")
+- Test: web/src/features/owner/bookings.test.ts
+- Asked: Dec 7 (Mahad's doc "Agreements, Deposits and Licence Upload", edits 10 and 23)
+- Owner: "Leave every insurance replacement rental out of the owner portal's Bookings and Past bookings lists, and out of the owner's booking count and calendar. If the car is unavailable because of an insurance replacement, the owner's calendar shows only a neutral Unavailable block with no renter, insurer or claim details. If any option to notify owners, or to count the booking toward an owner's statement, is checked on an insurance replacement, show a clear warning before saving."
+- Rule: The database already gives the owner no number, place, amount or insurer for such a booking (owner_view unavailable, 2480) and keeps it off statements and payouts. The owner's Bookings, Upcoming and Past lists and counts leave it out; the calendar keeps the neutral block. Admin must confirm before showing an insurance replacement to the owner. Not built: a log of owner notices already sent on the booking (the notices are not sent for these bookings, 5120).
+- Done when: an owner with an insurance replacement on their car sees no row for it in Bookings or Past bookings, sees a neutral Unavailable block on the calendar, and Admin is asked to confirm before showing it to the owner.
+
+### REQ-859 Mahad edit 13: notes, call back and cheque tracking on each insurance replacement
+- Status: done
+- Proof: supabase/migrations/6360_req859_insurer_notes_cheque.sql (insurer_rental_notes; one status list; cheque mailed and arrived dates; arrival records the cheque as a payment on the sent invoice through app.insurer_money; list filter and Call back needed count), web/src/features/insurance/InsuranceRental.tsx (Notes and Cheque cards, status list), InsuranceList.tsx (Call back needed tile), model.ts, the connector tool insurer_rental_update (web/src/features/api-access/tools.ts), guides admin/insurance-replacements-rates-and-billing and va/finance. Both web and the native app draw these screens through the same components. Judgement calls: Cheque mailed replaces Payment issued (existing rows converted); one status per rental, as Mahad's comment on edit 6 asks; the cheque arrival needs Finance or an Admin because it records money in; Paid never closes the rental (REQ-601).
+- Test: supabase/tests/99_req600_insurer_rental_edits.sql
+- Asked: Dec 2 (Mahad's list, owner approved Dec 11)
+- Owner: "Each insurance replacement in the insurance portal needs a section where I can leave notes, say what is going on, and track whether the cheque has been mailed and whether it has arrived." (Mahad Hussain, Dec 2; Abbas Dec 11: "implement the stuff in Mahad's artifact")
+- Rule: A notes section on each rental (date and author, newest first). One status list: Call back needed, Email sent, Still negotiating with insurer, Cheque mailed, Paid. A cheque section: mark mailed with the date; when it arrives mark paid with the arrival date and the invoice shows paid. Marking paid does not close the rental.
+- Done when: A note is added, a rental is set to Call back needed, its cheque is marked mailed with a date and later paid with the arrival date, and the rentals list shows the current status.
+
+### REQ-971 Owner portal Next step card is readable in light and dark mode (Mahad doc 2 edit 11, Dec 11 2026)
+- Status: done
+- Proof: web/src/styles/owner.css (.pt-card.pt-card--next.pu-next sets its own dark background and white text, at higher specificity than .pt-card)
+- Test: GAP
+- Asked: Dec 7 (Mahad's doc "Agreements, Deposits and Licence Upload", edit 11, urgent)
+- Owner: "On the owner portal, the Next step card that shows the invoice amount the owner owes has a white background and white text, so the amount cannot be read. Owners cannot see what they owe or what to do next. Fix this first."
+- Rule: The card and its text have explicit colours, whatever the phone theme. The amount stays large and bold with the due date and a clear Pay or View invoice button.
+- Done when: the owner portal with an unpaid invoice, on a phone in dark mode and in light mode, shows the amount, due date and button readable in both.
 
 ## REQ-860 Revive expired bookings in silence (Dec 11 2026)
 - Status: built
@@ -7694,6 +7721,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Also (Dec 11 15:43 UTC, coordinator relay): the connector can correct a recorded pickup or return time with a reason (correct_handover_time, the Admin action of 0130) and open a claim on a booking with the damage payments received (create_claim, migration 6371, door booking_claim_create), so closed-out bookings can be finished.
 - Done when: a silent revive of an expired booking returns it to the same number with nothing queued for the renter and no agreement made by the auto job; live check on the expired bookings Abbas names after the deploy.
 
+- REQ-852 guides: migration 6267 says a complete profile and a verified ID make a renter Gold at once (renter Rewards, Admin and Customer service Book instantly, Sales).
+- REQ-839 addendum (coordinator Dec 7 08:04 UTC, REQ-836 settled: paid Workers AI, US$20 alert, US$40 stop): migration 6267 rewrites the guide lines that said "free allowance" (live chat, phone transcripts, hiring, settings auto-replies, assistant tip, Usage chapter) and the REQ-835 rules wording. Unchecked: the Usage chapter's "by feature" and "Change the shares" lines.
+
 ## REQ-863 Change an owner's sign-in email and make sure the owner can get in (Dec 11 2026)
 - Status: built
 - Proof: supabase/migrations/6372_req863_owner_signin_email.sql (account_email_change), web/src/server/signin-email.ts, web/src/server/actions/ops.ts, web/src/app/api/mcp/route.ts, web/src/app/admin/owners/[id]/page.tsx, web/src/features/api-access/tools.ts
@@ -7702,6 +7732,57 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Make sure every single rental is recorded properly on the system, especially salahs cars. Also, I'm going to send you a new email to assign to the owner account and make sure that he's able to get in properly. alhandanis@gmail.com"
 - Rule: An Admin changes an account's sign-in email (Admin > Owners > the owner > Change sign-in email, and the connector tool change_signin_email). It is the same sign-in user and the same data. The contact records follow, the reason is kept, and a set-password link goes to the new address. Another account's address is refused.
 - Done when: Salah's owner sign-in (auth user bd5a6bb7) is on the new address, the set-password link was sent, and he signs in to the owner portal. Open: the rental check of Salah's cars is a separate task for the threads that record rentals.
+### REQ-851 Grow indexed pages on Google and Brave (Dec 11 2026)
+- Status: in progress
+- Asked: Dec 10 2026 02:08 UTC "Indexed pages have gone down not up wtf"; 06:01 UTC "Make sure we're indexing on Brave as well as Google."; 09:21 UTC "chatgpt came up with this to fix the indexing issue, lmk what u think and try to use it to come up with an even better plan but lmk what it is" (a PDF report).
+- Owner: Abbas
+- Plan: https://claude.ai/artifact/Dy9nYbSmVCz6RGhRXRqv1w (causes: the Nov 13-16 own cut, "Busy" 503 to Googlebot Nov 25-Dec 5, robots core scope Dec 1-7, database overload from Dec 10, and about 450,000 sitemap files against 4,000 to 10,000 Google crawls a day).
+- Rule: every page stays live, linked and open to crawlers (5B rule kept). The sitemaps list the focused set first: priority, site, place and partner files and the renting tree's level files; the place and colour files and the for-sale and search term trees leave the sitemap index and their files answer 404. Brave has no sitemaps: its crawler follows our Googlebot rules; home pages are submitted at search.brave.com/submit-url.
+- Proof: web/src/features/seo/sitemap.ts (focused shape), web/src/lib/edge/scraper-guard.ts (SITEMAP_FOCUS, unlistedSitemap: unlisted vehicle and place sitemap files answer 404 in vps-server before the sitemap gate, BR-488). Brave submit Dec 11: carmacars.ca, ajar.rent, boook.ca, cleanguys.ca, zillions.ink, almash.ca (each "Success").
+- Done when: live, /sitemap.xml is the only sitemap index in robots.txt, a tier sitemap file answers 404 at once, crawlers see 0 server errors for 7 days, and the gsc coverage sample shows the indexed share by kind rising week over week.
+- Test: web/src/lib/edge/scraper-guard.test.ts (REQ-851)
+
+### REQ-858 Removed pages move to their closest live page (Dec 11 2026)
+- Status: in progress
+- Asked: Dec 11 2026 15:15 UTC "Okay, if that's the case, then why haven't you done that for all of the pages that we've removed for all the neighborhoods in the States and Mexico?"; 15:16 UTC "Make sure that's done every single time from now on."
+- Owner: Abbas
+- Rule: every removed, merged or cut page answers one permanent redirect to its closest live page, never a bare 410 or 404, and is in no sitemap. A deleted place's term page goes to the same term at its country or province page (United States, Mexico, the province), or to the country page when the term is gone; a vehicle page of a deleted place or a model year before 2005 goes to the model's renting page. 410 only when no live target exists. Synonym terms (2402, 6250) and trim pages (5994) already answered 301. Standing rule in docs/engineering-rules.md; Almash brands get the same rule.
+- Proof: web/src/lib/edge/scraper-guard.ts (removedPageTarget, movedTo, liveTermKeys), web/scripts/vps-server.mjs (301 before the 410), web/src/app/car-rental/[slug]/page.tsx (one-segment foreign place pages, 308), web/scripts/verify-live.mjs (sitemap_page_moved).
+- Done when: live, /car-rental/suv-rental/austin-tx answers 301 to /car-rental/suv-rental/united-states, /cars/honda/civic/1998 answers 301 to /cars/honda/civic, no sitemap address answers 3xx/404/410, and every Almash brand follows the rule.
+- Test: web/src/lib/edge/scraper-guard.test.ts (REQ-858)
+
+- REQ-883, 888, 889, 892, 944 guides and academy: migrations 6470 (guides: Upload many photos, What you found in the car and tires, debit deposit any amount, check-outs list) and 6471 (academy sections r883-upload-many-photos and r883-checkout-findings-tires, grandfathered).
+
+
+
+## REQ-864 Fix every open staff bug report (Dec 11 2026)
+- Status: built
+- Proof: supabase/migrations/6390_req864_staff_bug_reports.sql (fx_today onboarding photo cards, fx_may_car, admin_search staff/leads/applicants, voice_contacts Sales renters), web/src/components/Link.tsx and web/src/lib/nav/same-page.ts (samePageHash), web/src/features/booking-page/BookingPage.tsx (overview call button), web/src/features/vehicles/data.ts (old model link 301), apps/carmacars-native/src/ui/screen/anchors.tsx, pull-actions.tsx, portal-page.tsx, src/ui/clients/booking/review.tsx
+- Test: web/src/lib/nav/nav.test.ts (samePageHash); Test: GAP for the 6390 functions (wrappers of tested functions; checked on a fresh database)
+- Asked: Dec 11 2026 15:17 UTC
+- Owner: "Are you also fixing all the bug reports and implementing the stuff in Mahad's artifact?"
+- Rule: Every open staff bug report is checked against the latest train and live. A report already fixed is marked fixed with the train; the rest are fixed in one branch. Fixed here: an onboarding car that still misses listing photos shows on every field person's Today with "Take the listing photos", on shift or not, and is in the car list of Add (Moosa's Taurus, Dec 10); Admin search also finds staff, leads and job applicants (BR-472); staff call the renter from the booking overview, and Sales find the renters of open requests in the call screen (BR-477); "Send the offer" scrolls to the send buttons on every click, web and app (BR-478); an old /cars/<make>/<model> link with no page goes to its make in one 301 (BR-465).
+- Done when: the 6390 train is live, the Taurus shows on Moosa's Today, and each of the 29 reports is marked fixed or triaged with a note.
+
+
+### REQ-861 AI spend alert at US$5 a month (Dec 11 2026)
+- Status: done
+- Proof: supabase/migrations/6380_req861_ai_spend_5.sql (app.ai_spend: Admin To do at US$5 a month, background AI stops at US$6), docs/owner/ai-provider.md
+- Test: supabase/tests/60_usage_guard_assistant.sql
+- Asked: Dec 11 2026 15:27 UTC
+- Owner: "I think you should alert me at $5 spend, because it's not really worth more than $5. It's not that good."
+- Rule: the paid AI API (REQ-836) alerts the Admins at US$5 of spend in a Toronto calendar month; at US$6 background AI work stops until the next month, and a person's call still runs.
+- Done when: migration 6380 is live and a month past US$5 opens one Admin To do.
+
+### REQ-862 Signing and ID checks never wait on the AI (Dec 11 2026)
+- Status: done
+- Proof: web/src/integrations/vision/index.ts readForPerson (12 second answer, else "timeout"), web/src/lib/answer-within.ts, used by web/src/server/signature-match.ts (signature vs ID: late answer is unsure plus the staff To do), web/src/server/licence-read.ts (ID upload: staff read it), web/src/server/pickup-identity.ts (licence shown and face at pickup); web/src/features/signing/EsignFlow.tsx (the signature step now has the same 60 second limit as every other step instead of none). Replaces REQ-723's "no time limit", which was written for the local model.
+- Test: web/src/lib/answer-within.test.ts
+- Asked: Dec 11 2026 15:27 UTC
+- Owner: "are you sure most things have been moved to Code? Because it seems like a lot of very vital components of the website are still not using Code. If you look through the QUO and the email, you'll see a bunch of bookings that we couldn't input in the last week that were caused by signatures not being able to go through and IDs not being able to get checked"
+- Rule: a renter or staff member never waits on the AI. Barcode and OCR read IDs first (REQ-835); a model check that has not answered in 12 seconds is handed to staff (unsure, To do) and the person carries on signing, uploading or picking up.
+- Done when: on production a signature saves within seconds even when the AI is slow or down, and the late check shows as a staff To do.
+
 
 ## REQ-865 Combine leads by person, and say sent to all salespeople (Dec 7 2026)
 - Status: not started
@@ -8229,22 +8310,3 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Would this $200 of api credits suffice for the websites AI usage?"
 - Rule: owned by Switch site AI to a paid API.
 - Done when: estimate stated.
-
-### REQ-851 Grow indexed pages on Google and Brave (Dec 11 2026)
-- Status: in progress
-- Asked: Dec 10 2026 02:08 UTC "Indexed pages have gone down not up wtf"; 06:01 UTC "Make sure we're indexing on Brave as well as Google."; 09:21 UTC "chatgpt came up with this to fix the indexing issue, lmk what u think and try to use it to come up with an even better plan but lmk what it is" (a PDF report).
-- Owner: Abbas
-- Plan: https://claude.ai/artifact/Dy9nYbSmVCz6RGhRXRqv1w (causes: the Nov 13-16 own cut, "Busy" 503 to Googlebot Nov 25-Dec 5, robots core scope Dec 1-7, database overload from Dec 10, and about 450,000 sitemap files against 4,000 to 10,000 Google crawls a day).
-- Rule: every page stays live, linked and open to crawlers (5B rule kept). The sitemaps list the focused set first: priority, site, place and partner files and the renting tree's level files; the place and colour files and the for-sale and search term trees leave the sitemap index and their files answer 404. Brave has no sitemaps: its crawler follows our Googlebot rules; home pages are submitted at search.brave.com/submit-url.
-- Proof: web/src/features/seo/sitemap.ts (focused shape), web/src/lib/edge/scraper-guard.ts (SITEMAP_FOCUS, unlistedSitemap: unlisted vehicle and place sitemap files answer 404 in vps-server before the sitemap gate, BR-488). Brave submit Dec 11: carmacars.ca, ajar.rent, boook.ca, cleanguys.ca, zillions.ink, almash.ca (each "Success").
-- Done when: live, /sitemap.xml is the only sitemap index in robots.txt, a tier sitemap file answers 404 at once, crawlers see 0 server errors for 7 days, and the gsc coverage sample shows the indexed share by kind rising week over week.
-- Test: web/src/lib/edge/scraper-guard.test.ts (REQ-851)
-
-### REQ-858 Removed pages move to their closest live page (Dec 11 2026)
-- Status: in progress
-- Asked: Dec 11 2026 15:15 UTC "Okay, if that's the case, then why haven't you done that for all of the pages that we've removed for all the neighborhoods in the States and Mexico?"; 15:16 UTC "Make sure that's done every single time from now on."
-- Owner: Abbas
-- Rule: every removed, merged or cut page answers one permanent redirect to its closest live page, never a bare 410 or 404, and is in no sitemap. A deleted place's term page goes to the same term at its country or province page (United States, Mexico, the province), or to the country page when the term is gone; a vehicle page of a deleted place or a model year before 2005 goes to the model's renting page. 410 only when no live target exists. Synonym terms (2402, 6250) and trim pages (5994) already answered 301. Standing rule in docs/engineering-rules.md; Almash brands get the same rule.
-- Proof: web/src/lib/edge/scraper-guard.ts (removedPageTarget, movedTo, liveTermKeys), web/scripts/vps-server.mjs (301 before the 410), web/src/app/car-rental/[slug]/page.tsx (one-segment foreign place pages, 308), web/scripts/verify-live.mjs (sitemap_page_moved).
-- Done when: live, /car-rental/suv-rental/austin-tx answers 301 to /car-rental/suv-rental/united-states, /cars/honda/civic/1998 answers 301 to /cars/honda/civic, no sitemap address answers 3xx/404/410, and every Almash brand follows the rule.
-- Test: web/src/lib/edge/scraper-guard.test.ts (REQ-858)
