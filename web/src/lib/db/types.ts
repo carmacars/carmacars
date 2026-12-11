@@ -41344,6 +41344,7 @@ export type Database = {
       server_hiring_sales_offer: { Args: { p_token: string }; Returns: Json };
       server_hiring_sales_yes: { Args: { p_token: string }; Returns: Json };
       server_in_person_lines: { Args: { p_request: string }; Returns: Json };
+      server_inbound_email_store: { Args: { p: Json }; Returns: Json };
       server_inbox: { Args: { p_user: string }; Returns: Json };
       server_incident_digital: { Args: { p_by: string; p?: Json }; Returns: Json };
       server_incident_document: { Args: { p_by: string; p_document: string }; Returns: Json };

@@ -30,3 +30,40 @@ select t.id, 'text', 'in', t.last_preview, now() from phone_threads t where t.nu
 update phone_threads set last_at = now() where number in ('+14165550391', '+14165550392');
 select test.ok('the person text is unanswered', exists (select 1 from app.unanswered_rows(now()) u join phone_threads t on t.id = u.thread_id where t.number = '+14165550392'));
 select test.ok('the code text is not unanswered', not exists (select 1 from app.unanswered_rows(now()) u join phone_threads t on t.id = u.thread_id where t.number = '+14165550391'));
+
+-- REQ-999 (6394): emails received are kept and tied by themselves; staff tie an unknown number or an email to a booking,
+-- move one text, or mark it not a customer; the Unmatched list and a renter's comms follow. Fictional people only.
+select test.mk_user('c999_admin', 'admin');
+select test.mk_owner('c999_owner');
+select test.mk_vehicle('c999_car', 'c999_owner');
+select test.mk_renter('c999_rita');
+select test.mk_booking('CC-99901', 'c999_car', 'c999_rita', '2026-12-01 10:00', '2026-12-03 10:00', 'confirmed', 20000);
+select test.mk_booking('CC-99902', 'c999_car', 'c999_rita', '2026-12-10 10:00', '2026-12-12 10:00', 'confirmed', 20000);
+update renters set email = 'rita.c999@example.test' where id = (select renter_id from bookings where booking_number = 'CC-99901');
+select test.eq('an email naming a booking is tied to it', app.inbound_email_store('{"message_id":"<c999-1@x>","from":"payer.c999@example.test","subject":"Re: CC-99902 pickup","body":"card 4242 4242 4242 4242 is mine"}') ->> 'booking_number', 'CC-99902');
+select test.ok('card numbers are taken out', (select body not like '%4242 4242 4242 4242%' from inbound_emails where message_id = '<c999-1@x>'));
+select test.eq('the same message is kept once', app.inbound_email_store('{"message_id":"<c999-1@x>","from":"payer.c999@example.test","subject":"again"}') ->> 'stored', 'false');
+select test.eq('a renter''s email is tied by the sender', app.inbound_email_store('{"message_id":"<c999-2@x>","from":"Rita.C999@example.test","subject":"hello"}') ->> 'matched', 'renter_email');
+select app.inbound_email_store('{"message_id":"<c999-3@x>","from":"stranger.c999@example.test","subject":"I paid for my friend"}');
+select app.inbound_email_store('{"message_id":"<c999-4@x>","from":"no-reply@bank.example.test","subject":"Deposit"}');
+insert into phone_threads (number, last_direction, last_preview, last_at) values ('+14165550999', 'in', 'I sent the e-Transfer for my sister', now());
+insert into phone_activity (thread_id, kind, direction, body, started_at) select id, 'text', 'in', last_preview, now() from phone_threads where number = '+14165550999';
+select test.ok('the unknown number is unmatched', app.comms_unmatched(test.id('c999_admin'), '{}') -> 'threads' @> '[{"number":"+14165550999"}]');
+select test.ok('the stranger''s email is unmatched', app.comms_unmatched(test.id('c999_admin'), '{}') -> 'emails' @> '[{"from":"stranger.c999@example.test"}]');
+select test.ok('an automatic email is not', not (app.comms_unmatched(test.id('c999_admin'), '{}') -> 'emails' @> '[{"from":"no-reply@bank.example.test"}]'));
+select test.throws('a renter cannot tie comms', format($q$select app.comms_link(%L, '{"kind":"email","id":"%s","booking":"CC-99901"}')$q$,
+  (select user_id from renters where email = 'rita.c999@example.test'), (select id from inbound_emails where message_id = '<c999-3@x>')), '%');
+select test.eq('the number is tied to a booking', app.door(test.id('c999_admin'), 'aal2', 'ops_do', 'comms_link', jsonb_build_object('kind', 'thread',
+  'id', (select id from phone_threads where number = '+14165550999'), 'booking', 'CC-99901')) ->> 'booking_number', 'CC-99901');
+select test.eq('its text follows', (select b.booking_number from phone_activity a join phone_threads t on t.id = a.thread_id join bookings b on b.id = a.booking_id where t.number = '+14165550999'), 'CC-99901');
+select test.eq('one text moves to another booking', app.comms_link(test.id('c999_admin'), jsonb_build_object('kind', 'activity',
+  'id', (select a.id from phone_activity a join phone_threads t on t.id = a.thread_id where t.number = '+14165550999'), 'booking', 'CC-99902')) ->> 'booking_number', 'CC-99902');
+select test.eq('the stranger''s email is tied', app.comms_link(test.id('c999_admin'), jsonb_build_object('kind', 'email',
+  'id', (select id from inbound_emails where message_id = '<c999-3@x>'), 'booking', 'CC-99902')) ->> 'booking_number', 'CC-99902');
+select test.throws('not a customer needs a reason', format($q$select app.comms_link(%L, '{"kind":"email","id":"%s","dismiss":true}')$q$,
+  test.id('c999_admin'), (select id from inbound_emails where message_id = '<c999-4@x>')), '%why%');
+select test.ok('a tied number leaves the list', not (app.comms_unmatched(test.id('c999_admin'), '{}') -> 'threads' @> '[{"number":"+14165550999"}]'));
+select app.inbound_email_store('{"message_id":"<c999-5@x>","from":"spam.c999@example.test","subject":"SEO offer"}');
+select app.comms_link(test.id('c999_admin'), jsonb_build_object('kind', 'email', 'id', (select id from inbound_emails where message_id = '<c999-5@x>'), 'dismiss', true, 'reason', 'Marketing'));
+select test.ok('not a customer leaves the list', not (app.comms_unmatched(test.id('c999_admin'), '{}') -> 'emails' @> '[{"from":"spam.c999@example.test"}]'));
+select test.ok('the booking''s comms show the emails received', app.comms_list('{"booking":"CC-99902","kinds":["email"]}') -> 'items' @> '[{"from":"stranger.c999@example.test"}]');

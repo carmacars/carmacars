@@ -4,6 +4,8 @@
 // with a shared secret. The Node entry (scripts/vps-server.mjs) checks the signature here and then does exactly what the
 // Worker entry's email() does (custom-worker.ts): an inbox with automatic answers goes to /api/inbound/ask first, and
 // anything else, or an address that is not such an inbox, to the Turo reader /api/inbound/turo.
+// REQ-999 (6394): every message not for trips@ is first kept (/api/inbound/store: card and ID numbers taken out, tied to its
+// renter, owner and booking). A bank's e-Transfer notice goes to etransfer_receipts there and stops: it is not a lead.
 // The secret is derived from LINK_SIGNING_KEY with a fixed label, so the forwarder never holds the key itself and the
 // owner has no new secret to create. No imports: this runs in the Node entry, in the app and in the unit test.
 
@@ -50,7 +52,7 @@ export async function verifyInbound(secret: string, header: string | null | unde
 export interface InboundMessage { from: string; to: string; raw: string }
 export interface InboundReply { subject: string; text: string; in_reply_to: string | null }
 /** Posts the raw message to one of the app's inbound routes (with the jobs' token) and gives its status and JSON. */
-export type InboundPost = (path: '/api/inbound/ask' | '/api/inbound/turo', m: InboundMessage) => Promise<{ status: number; json: unknown }>;
+export type InboundPost = (path: '/api/inbound/store' | '/api/inbound/ask' | '/api/inbound/turo', m: InboundMessage) => Promise<{ status: number; json: unknown }>;
 /** 200: taken (with the automatic answer to send back, when there is one). 413: too large, refuse it. 502: the app could
  *  not take it, so the forwarder fails and the sender tries again. */
 export interface InboundResult { status: 200 | 413 | 502; reply: InboundReply | null }
@@ -59,6 +61,10 @@ export interface InboundResult { status: 200 | 413 | 502; reply: InboundReply | 
 export async function routeInbound(m: InboundMessage, post: InboundPost): Promise<InboundResult> {
   if (m.raw.length > MAX_INBOUND_BYTES) return { status: 413, reply: null };
   if (!/^trips@/i.test(m.to)) {
+    // kept first; the app failing is a 502 so the sender tries again (the store, the lead and the receipt each keep a message once)
+    const s = await post('/api/inbound/store', m);
+    if (s.status >= 500) return { status: 502, reply: null };
+    if ((s.json as { etransfer?: boolean } | null)?.etransfer === true) return { status: 200, reply: null };
     const a = await post('/api/inbound/ask', m);
     if (a.status !== 404) {
       const r = (a.json as { reply?: InboundReply } | null)?.reply;

@@ -420,6 +420,19 @@ export const EVIDENCE_READ_TOOLS: Tool[] = [
 ];
 TOOLS.push(...EVIDENCE_READ_TOOLS);
 
+// REQ-999 (6394): every call, text and email tied to its booking. list_unmatched_comms is the Unmatched list (phone
+// conversations and emails tied to nobody); link_comms ties one to a booking, a renter or an owner, moves one call or text
+// to another booking, or marks it not a customer. The database decides (app.comms_link); the write is previewed, then confirmed.
+export const COMMS_LINK_TOOLS: Tool[] = [
+  read('list_unmatched_comms', 'Unmatched calls, texts and emails', 'Phone conversations (a number on no renter, owner, lead or staff member: id, number, name, last time, last message, calls and texts) and emails received at the company inboxes (id, from, name, subject, preview, received) from the last days (default 30, up to 90) that are tied to nobody, not automatic and not marked not a customer. Tie each with link_comms. Card and ID numbers are taken out. Read only.',
+    { days: { type: 'integer', minimum: 1, maximum: 90, default: 30, description: 'How many days back (default 30)' } }),
+  write('link_comms', 'Tie a call, text or email to a booking', 'kind thread (a phone conversation from list_unmatched_comms, or any conversation): ties the number to the booking\'s renter (or a renter, or an owner) and moves its calls and texts that had no booking, or the old one, to the booking. kind activity (one call or text, its id from list_comms): moves it to another booking. kind email (an email received, its id from list_unmatched_comms or list_comms): ties it to the booking, renter or owner. dismiss true with a reason marks a conversation or an email not a customer (it leaves the list). Give booking (CC-...), or renter (their id, user id, email or phone), or owner_id. In the audit log.',
+    ['kind', 'id'], { kind: { type: 'string', enum: ['thread', 'activity', 'email'] }, id: id('The conversation, call or text, or email'), booking: str('A booking number, for example CC-10482'),
+      renter: str('A renter: their renter id, user id, email or phone'), owner_id: id('An owner'), dismiss: { type: 'boolean', description: 'Mark it not a customer (with reason)' },
+      reason: str('dismiss: why (spam, a supplier, a wrong number)') })
+];
+TOOLS.push(...COMMS_LINK_TOOLS);
+
 // Release 50 (4500): the weekly townhall. townhall_status reads it (the next meeting in Toronto time, the call link, this
 // week's deck, the active staff on the deck and those missing from it, the reminders, the field-call slots of the hour before);
 // the two writes are previewed, then confirmed. The database (app.api_call) decides and logs each call in api_calls.
