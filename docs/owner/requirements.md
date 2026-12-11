@@ -7683,6 +7683,25 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "The instant booking option should be available to anybody that completes a full profile, not just people that have that rewards tier, but people that complete a full profile, including uploading their ID, and it gets verified, should, get the rewards tier given to them, which gives them the instant booking"
 - Rule: a renter with legal name, date of birth, home address, mobile, email and a verified licence/ID (and not blocked) is Rewards Gold at once, whatever their points; the tier-up email and in-app notice say why. If the ID stops being verified the tier returns to the points tier. An Admin's take-away, a block, a damage or claim or money owing still stop Instant Book. Renters already complete were moved to Gold silently (no email).
 - Done when: verifying an ID on a complete profile makes the renter Gold with one email and notice, the Rewards page and the Admin renter page say so, Book instantly is open to them on the car page, and an incomplete profile sees the "Get Gold" prompt. Open: the native app has no Rewards or profile screen yet (REQ-842 slices); add the same prompt there when those screens land.
+
+## REQ-860 Revive expired bookings in silence (Dec 11 2026)
+- Status: built
+- Proof: supabase/migrations/6370_req860_revive_silent.sql (booking_revive silent), web/src/server/actions/ops.ts, web/src/app/api/mcp/route.ts, web/src/features/offers/ReviveBooking.tsx, web/src/features/api-access/tools.ts, supabase/migrations/6371_req860_time_fix_claim_create.sql
+- Test: supabase/tests/99_req579_booking_revive.sql
+- Asked: Dec 11 2026 15:35 UTC
+- Owner: "They already attempted to sign, and they've already picked up the car and returned them in most cases, so there's no point of a sign and pay link. And they've also already paid in most of these situations, so it doesn't make sense to send them a link. So you should bypass that and revive them and input them without contacting the renter and sending these links."
+- Rule: Revive (Admin dialog and the connector's revive_booking) has a silent option. The renter is not emailed or texted (the booking is marked do not email before anything moves), gets no Sign and pay link, and the history says the signature is overridden by the Admin with the reason. record_past_trip and record_handover follow.
+- Also (Dec 11 15:43 UTC, coordinator relay): the connector can correct a recorded pickup or return time with a reason (correct_handover_time, the Admin action of 0130) and open a claim on a booking with the damage payments received (create_claim, migration 6371, door booking_claim_create), so closed-out bookings can be finished.
+- Done when: a silent revive of an expired booking returns it to the same number with nothing queued for the renter and no agreement made by the auto job; live check on the expired bookings Abbas names after the deploy.
+
+## REQ-863 Change an owner's sign-in email and make sure the owner can get in (Dec 11 2026)
+- Status: built
+- Proof: supabase/migrations/6372_req863_owner_signin_email.sql (account_email_change), web/src/server/signin-email.ts, web/src/server/actions/ops.ts, web/src/app/api/mcp/route.ts, web/src/app/admin/owners/[id]/page.tsx, web/src/features/api-access/tools.ts
+- Test: supabase/tests/99_req579_booking_revive.sql
+- Asked: Dec 11 2026 16:08 UTC
+- Owner: "Make sure every single rental is recorded properly on the system, especially salahs cars. Also, I'm going to send you a new email to assign to the owner account and make sure that he's able to get in properly. alhandanis@gmail.com"
+- Rule: An Admin changes an account's sign-in email (Admin > Owners > the owner > Change sign-in email, and the connector tool change_signin_email). It is the same sign-in user and the same data. The contact records follow, the reason is kept, and a set-password link goes to the new address. Another account's address is refused.
+- Done when: Salah's owner sign-in (auth user bd5a6bb7) is on the new address, the set-password link was sent, and he signs in to the owner portal. Open: the rental check of Salah's cars is a separate task for the threads that record rentals.
 ### REQ-851 Grow indexed pages on Google and Brave (Dec 11 2026)
 - Status: in progress
 - Asked: Dec 10 2026 02:08 UTC "Indexed pages have gone down not up wtf"; 06:01 UTC "Make sure we're indexing on Brave as well as Google."; 09:21 UTC "chatgpt came up with this to fix the indexing issue, lmk what u think and try to use it to come up with an even better plan but lmk what it is" (a PDF report).

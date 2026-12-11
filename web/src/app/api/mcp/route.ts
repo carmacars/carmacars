@@ -110,7 +110,9 @@ export async function POST(req: Request) {
       // (staff-style requests wait for an Admin: bookNowAgreement does nothing until the booking is approved)
       if (r.ok && BOOK_NOW_TOOLS.includes(name)) {
         const done = r.result as { done?: boolean; result?: unknown } | undefined;
-        if (done?.done) await bookNowAgreement(done.result);
+        // REQ-860 (6370): revive_booking with silent true contacts nobody
+        const silent = name === 'revive_booking' && (msg.params?.arguments as { silent?: unknown } | undefined)?.silent === true;
+        if (done?.done && !silent) await bookNowAgreement(done.result);
       }
       // REQ-741 (5730): Airwallex, read here with the server's key after the database checked the key, the scope and the preview
       if (r.ok && typeof run?.run === 'string' && run.run.startsWith('airwallex_')) r = await airwallexTool(r.result as Record<string, unknown>);
@@ -124,6 +126,11 @@ export async function POST(req: Request) {
       if (r.ok && name === 'set_setting' && (r.result as { done?: boolean } | undefined)?.done) { const { revalidatePath } = await import('next/cache'); revalidatePath('/', 'layout'); }
       // r50 hotfix2 (5245, REQ-149): a renter's new email reaches the sign-in too, as the renter edit screen does
       if (r.ok && name === 'update_renter') r = await renterSignIn(r);
+      // REQ-863 (6372): a confirmed change_signin_email: the sign-in service takes the address and the set-password link goes there
+      if (r.ok && name === 'change_signin_email') {
+        const d = r.result as { done?: boolean; result?: { user_id?: string | null; email?: string | null } } | undefined;
+        if (d?.done) { const { applySignInEmail } = await import('@/server/signin-email'); r = { ...r, result: { ...d, signin: await applySignInEmail(d.result) } }; }
+      }
       // a bug report's pictures (2340): private files, given as links that expire in ten minutes
       if (r.ok && name === 'bug_report_get') r = { ...r, result: await signedShots(r.result) };
       // r50 (3870): files (a recording, ID images, a signed agreement, photos) as links signed for ten minutes
