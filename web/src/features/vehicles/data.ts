@@ -8,7 +8,7 @@ import { siteUrl } from '@/lib/site';
 import { steer } from '@/features/seo/steer';
 import type { Dim, Settings, TrimRef, Variant, YearRow } from './content';
 import type { Inventory, SimilarModel } from './parts';
-import type { TierPage, Tiers } from './deep';
+import type { City, TierPage, Tiers } from './deep';
 import { photoShare, stockAlt } from './photo';
 import type { StockPhoto } from './stock-photos';
 
@@ -74,6 +74,17 @@ export const tierPage = cache(async (make: string, model: string, year: string, 
   if (!p) notFound();
   return steered(p);
 });
+/** REQ-678: the year page in an Ontario place (/cars/<make>/<model>/<year>/<place>, migration 5992), or the 301 of a deleted
+ *  trim page (its year page); null when the place is not one. */
+export type YearPlaceCity = City & { lat: number | null; lng: number | null; region: string | null; reach_km: number; in_reach: boolean };
+export type YearPlacePage = Omit<YearPage, 'level'> & { level: 'year_place'; year_path: string; city: YearPlaceCity; tiers: Tiers; dims?: Dim[] };
+export const yearPlacePage = cache(async (make: string, model: string, year: string, place: string): Promise<YearPlacePage | { redirect: string } | null> => {
+  if (!ok(make, model, place) || !/^20\d\d$/.test(year)) return null;
+  const p = (await rpc('vehicle_year_place_page', { p_make: make, p_model: model, p_year: Number(year), p_place: place })) as unknown as (YearPlacePage | { redirect: string } | null);
+  if (!p || 'redirect' in p) return p;
+  return steered(p);
+});
+
 /** The cities and colours a trim page links to. */
 export const tiers = cache(async (): Promise<Tiers> => ((await rpc('vehicle_tiers', {})) as unknown as Tiers | null) ?? { settings: {}, places: [], colours: [], terms: [] });
 

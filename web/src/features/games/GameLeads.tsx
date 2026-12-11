@@ -13,7 +13,7 @@ export interface GameReport { days: number; plays: number; revealed: number; cla
   by_prize: Array<{ prize: string; plays?: number; claims: number; bookings: number; replay?: boolean }>; replays?: number }
 export interface GameLeadsData { rows: R[]; report: GameReport }
 const GAME: Record<string, string> = { wheel: 'Spin the wheel', scratch: 'Scratch to reveal', blackjack: 'Quick blackjack', cups: 'Cup shuffle', plinko: 'Plinko', pack: 'Card pack',
-  coin: 'Coin flip', dice: 'Dice roll', slots: 'Slot machine', drop: 'Prize drop', mystery: 'Mystery box' };
+  coin: 'Coin flip', dice: 'Dice roll', slots: 'Slot machine', drop: 'Prize drop', mystery: 'Mystery box', pump: 'Gas pump' };
 const STATUS: Record<string, string> = { unused: 'Not used yet', on_request: 'On a request', used: 'Used (booked)', expired: 'Expired' };
 const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 ? 1 : 0)}%`;
 /** "2nd code", "3rd code" (0172: one person, several codes over time) */

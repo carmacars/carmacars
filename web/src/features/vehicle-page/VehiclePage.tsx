@@ -10,6 +10,7 @@ import { MoreActions } from '@/features/admin/NextStep';
 import { Registration, type RegistrationData } from '@/features/vehicles/Registration';
 import { MasterCalendar, type CalData } from '@/features/admin/MasterCalendar';
 import { rangeFrom } from '@/features/admin/range';
+import { coverName } from '@/features/car/studio';
 import { PrepareProgress } from '@/features/field-portal/PrepareProgress';
 import type { PrepareProgressData } from '@/features/field-portal/prepare';
 import { $, Badge, BookingLink, Card, Kv, PageHead, Table, Tabs, t, d, label } from '@/features/admin/ui';
@@ -37,6 +38,7 @@ import { ValueFuel, type ValueFuelData } from './ValueFuel';
 import { CarLocation } from '@/features/tracking/CarLocation';
 import type { CarLoc } from '@/features/tracking/location';
 import { GovernmentForms, type GovData } from '@/features/onboarding/GovernmentForms';
+import { plateMissing } from '@/features/vehicles/plate';
 
 type R = Record<string, unknown>;
 type PriceLimitsRead = { owner_id: string | null; owner: Limits; car: Limits; effective: CarLimits };
@@ -79,6 +81,7 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
   // 1400 and 1402: the value card coverage is checked against, the tank and the grade the fuel shortfall uses
   const valueFuel = tab === 'overview' ? await ops<ValueFuelData>('vehicle_value_fuel', { vehicle_id: id }).catch(() => null) : null;
   // r48 (3041): where the car is now
+  const lettering = tab === 'overview' ? await ops<{ override: string | null; model: string | null; trim: string | null }>('vehicle_lettering_get', { vehicle_id: id }).catch(() => null) : null;
   const loc = tab === 'overview' ? await ops<CarLoc>('tracker_car', { vehicle: id }).catch(() => null) : null;
   const at = new Date().getTime();
   const classes = tab === 'overview' ? (await list<{ code: string; label: string }>('vehicle_classes', { eq: { is_active: true }, order: 'sort_order', asc: true })).rows : [];
@@ -119,6 +122,12 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
         <span>Added before its VIN or plate was known. Until one is added it is not listed, not bookable and not put on the fleet policy.</span>
         <Act ops action="vehicle_id_set" payload={{ vehicle_id: id }} label="Add the VIN or plate" variant="primary" refresh={refresh} testId="vehicle-id-set"
           fields={[{ name: 'vin', label: 'VIN (17 characters)', type: 'vin' }, { name: 'plate', label: 'Plate', type: 'text' }]} /></div>}
+      {/* REQ-141 (5212): no real plate on file (empty or a placeholder such as XXXXXXXX): not published or handed over until added */}
+      {v.id_pending !== true && plateMissing(v.plate) && v.supply_type !== 'partner' && !v.is_sample && !v.retired_at && !['exited', 'total_loss', 'declined'].includes(v.status) && (
+        <div className="alert alert--warn" role="status" id="plate" data-testid="vehicle-plate-needed"><span className="alert__title">Plate needed</span>
+          <span>No real plate on file ({v.plate?.trim() || 'empty'}).{v.supply_type === 'program_owner' ? ' The owner is asked by email to add it once the car is registered.' : ''} Until it is added the car is not published or handed over.</span>
+          <Act ops action="vehicle_plate_set" payload={{ vehicle_id: id }} label="Add the plate" variant="primary" refresh={refresh} testId="vehicle-plate-set"
+            fields={[{ name: 'plate', label: 'Plate', type: 'text', required: true }]} /></div>)}
       {tab === 'overview' && (
         <div className="ad-cols ad-cols--2">
           <Card title="Where the car is" testId="vehicle-location"><CarLocation d={loc} at={at} mapHref="/admin/vehicles/tracking" /></Card>
@@ -127,6 +136,13 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
             <Act ops action="vehicle_notes_set" payload={{ vehicle_id: id }} label="Edit the notes" refresh={refresh} testId="vehicle-notes-edit"
               fields={[{ name: 'notes', label: 'Notes', type: 'textarea', value: typeof v.notes === 'string' ? v.notes : '' }]} />
           </Card>
+          {lettering && (
+            <Card title="Name behind the first photo" testId="vehicle-lettering">
+              <p className="small">The first photo shows <strong data-testid="vehicle-lettering-word">{coverName(lettering) || 'no name'}</strong> behind the car{lettering.override ? ' (set by hand)' : ', made from the model and trim'}.</p>
+              <Act ops action="vehicle_lettering_set" payload={{ vehicle_id: id }} label="Set the name" refresh={refresh} testId="vehicle-lettering-set"
+                fields={[{ name: 'name', label: 'Name (up to 18 letters; empty: from the model and trim)', value: lettering.override ?? '', hint: 'The photo is drawn again within minutes.' }]} />
+            </Card>
+          )}
           <Card title="Identity and status">
             <Kv rows={[['Fleet number', <span key="fn">{v.fleet_number ?? ''}<Auto id="fleet_number" source={autoSource(v.auto_defaults, 'fleet_number', v.fleet_number)} /></span>],
               ['VIN', v.vin], ['Plate', v.plate ?? ''], ['Class', v.class ?? ''], ['Classes on the site', v.classes.join(', ')], ['Colour', v.colour ?? ''], ['Odometer', v.odometer_km ? `${v.odometer_km.toLocaleString('en-CA')} km` : ''],
@@ -152,7 +168,7 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
           </Card>
           <Card title="Value for the Protection Plan" testId="vehicle-cover-value">
             {(() => {
-              const rc = (v.rentalcover ?? {}) as { allowed?: boolean; value_cents?: number | null; source?: string; cap_cents?: number };
+              const rc = (v.rentalcover ?? {}) as { allowed?: boolean; value_cents?: number | null; source?: string; cap_cents?: number; car_mode?: 'on' | 'off' | null; partner_enabled?: boolean | null; switch_on?: boolean };
               const src: Record<string, string> = { replacement_value: 'your value (override)', black_book: 'Canadian Black Book', estimate: 'AI estimate from listing prices', unknown: 'unknown' };
               return <>
                 <p className="small muted">The Protection Plan is offered only for a car worth less than {$(rc.cap_cents ?? 5000000)}. The value used: your override when set, else the Canadian Black Book value, else an AI estimate from typical listing prices (made by itself within the free allowance). Unknown counts as over the limit.</p>
@@ -160,11 +176,15 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
                   ['AI estimate', v.estimated_value_cents ? `${$(v.estimated_value_cents)}${v.estimated_value_at ? `, ${d(String(v.estimated_value_at))}` : ''}` : 'None yet'],
                   ['Override', v.replacement_value_cents ? $(v.replacement_value_cents) : 'None'],
                   ['Value used', rc.value_cents ? `${$(rc.value_cents)} (${src[rc.source ?? 'unknown'] ?? rc.source})` : 'Unknown'],
+                  ['Switch', rc.car_mode === 'on' ? 'On for this car' : rc.car_mode === 'off' ? 'Off for this car' : rc.partner_enabled === false ? `As its partner: off${rc.switch_on ? ', on here because insurance is included' : ''}` : 'On (the usual rule)'],
                   ['Protection Plan', <span key="pp" data-testid="vehicle-cover-allowed">{rc.allowed ? 'Offered' : 'Not offered: OPCF 27 or credit card coverage only'}</span>]]} />
                 <div className="ad-actions">
                   <Act inline action="vehicle_cover_value" payload={{ vehicle_id: id }} label="Save" refresh={refresh} testId="vehicle-cover-value-save" fields={[
                     { name: 'black_book_value_cents', label: 'Canadian Black Book value', type: 'money', value: (v.black_book_value_cents as number | null) ?? null },
                     { name: 'replacement_value_cents', label: 'Override (optional: wins over every other value)', type: 'money', value: (v.replacement_value_cents as number | null) ?? null }]} />
+                  {/* REQ-220 (5820): the car's own Protection Plan switch */}
+                  <Act ops action="rentalcover_switch_save" payload={{ vehicle_id: id }} label="Protection Plan switch" refresh={refresh} testId="vehicle-rentalcover-switch" fields={[
+                    { name: 'rentalcover_mode', label: 'Protection Plan on this car', type: 'select', value: rc.car_mode ?? '', options: [['', 'The usual rule (its partner\'s, else on)'], ['on', 'On'], ['off', 'Off']] }]} />
                   <Act ops action="vehicle_value_refresh" payload={{ vehicle_id: id }} label="Refresh the AI estimate" refresh={refresh} testId="vehicle-value-refresh" done="Asked: the estimate arrives within a few minutes." />
                 </div>
               </>;
@@ -176,6 +196,12 @@ export async function VehiclePage({ ctx, id, sp }: { ctx: PageCtx; id: string; s
             <Kv rows={[['For sale', v.for_sale ? `Yes, ${v.asking_price_cents ? `$${(Number(v.asking_price_cents) / 100).toLocaleString('en-CA', { minimumFractionDigits: 2 })}` : 'no price'}` : 'No']]} />
             <Act inline action="vehicle_for_sale" payload={{ vehicle_id: id }} label="Save" refresh={refresh} testId="vehicle-for-sale-save" fields={[
               { name: 'for_sale', label: 'For sale', type: 'bool', value: !!v.for_sale }, { name: 'asking_price_cents', label: 'Asking price', type: 'money', value: (v.asking_price_cents as number | null) ?? null }]} />
+          </Card>
+          <Card title="What we paid" testId="vehicle-purchase">
+            <p className="small muted">Before HST. The car pages show only the average of the cars of a model against their Canadian Black Book value, never one car.</p>
+            <Kv rows={[['Purchase price', v.purchase_price_cents ? `${$(v.purchase_price_cents as number)}${v.purchased_on ? `, ${d(String(v.purchased_on))}` : ''}` : 'Not entered']]} />
+            <Act inline action="vehicle_purchase_set" payload={{ vehicle_id: id }} label="Save" refresh={refresh} testId="vehicle-purchase-save" fields={[
+              { name: 'purchase_price_cents', label: 'Purchase price before HST', type: 'money', value: (v.purchase_price_cents as number | null) ?? null }, { name: 'purchased_on', label: 'Bought on', type: 'date', value: (v.purchased_on as string | null) ?? null }]} />
           </Card>
           <Card title="Who supplies the car" testId="vehicle-supply">
             {sp.added && <p className="alert alert--ok" role="status"><span>Car added, with its fleet number and standard settings. Values set automatically are marked on the Overview and the Rates tab: review them.</span></p>}

@@ -6,7 +6,7 @@ name: guides
 # and phone 390 x 844 (scale 3), with the public pages and the request-to-book steps. The files go to the private
 # Storage bucket deploy-reports under guides/<date>/<portal>/<nn>-<name>-<desktop|phone>.webp with manifest.json (WebP
 # copies of the PNGs; only the newest date is kept, scripts/backup/prune-reports.sh).
-# Nothing touches the live database while the screens are taken; the payment screen uses Stripe's test keys only.
+# Nothing touches the live database while the screens are taken; the payment screen shows the local card form.
 #
 # Guide upkeep (upkeep = true, the default; web/scripts/guide-upkeep.mjs, migration 0049): each new screenshot is cropped
 # as the guides crop it and compared with the image the live guide shows (a perceptual difference above 3%). A changed
@@ -16,7 +16,7 @@ name: guides
 # The guides keep up by themselves (auto = true; migration 0055): the deploy job of ci.yml starts this workflow after
 # every successful deploy. The first job stops it within a minute when nothing under web/src or docs/guides changed
 # since the commit of the last finished run. Otherwise: the screenshots as above, then the text of every section whose
-# screenshot changed or that names a button no screen shows any more is rewritten by Workers AI, held to facts read from
+# screenshot changed or that names a button no screen shows any more is rewritten by the server's own model (REQ-732), held to facts read from
 # the code (web/scripts/portal-facts.mjs), and published when it passes the checks (Admin > Settings > Guides shows
 # "Changed automatically on <date>" with a Revert); then the PDFs of the guides that changed are printed again
 # (web/scripts/guides-pdf.mjs, as guides-pdf.yml does), and the run is recorded with its commit.
@@ -32,7 +32,7 @@ on:
         type: boolean
         default: true
       rewrite:
-        description: Also rewrite the text of the sections that changed or name missing buttons (Workers AI, published when it passes the checks)
+        description: Also rewrite the text of the sections that changed or name missing buttons (the server model, published when it passes the checks)
         type: boolean
         default: false
       records:
@@ -100,7 +100,7 @@ jobs:
     needs: check
     if: needs.check.outputs.run == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 360
     defaults:
       run:
         working-directory: web
@@ -143,18 +143,6 @@ jobs:
         continue-on-error: true
         if: ${{ inputs.records }}
         run: BASE_URL=http://localhost:3000 npx playwright test --project desktop-1440 --reporter=dot > /tmp/e2e.log 2>&1 || tail -n 15 /tmp/e2e.log
-      - name: A second server with Stripe test keys, for the payment screen
-        run: |
-          q() { "$GITHUB_WORKSPACE/scripts/deploy/sb.sh" vault "$1"; }
-          SK=$(q deploy_stripe_secret_key); PK=$(q deploy_stripe_publishable_key)
-          echo "::add-mask::$SK"
-          if [[ "$SK" == sk_test_* && "$PK" == pk_test_* ]]; then
-            (PORT=3001 PAYMENTS_PROVIDER=stripe STRIPE_SECRET_KEY="$SK" NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="$PK" node scripts/serve.mjs > /tmp/serve-pay.log 2>&1 &)
-            for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3001/robots.txt && break; sleep 1; done
-            echo "PAY_URL=http://localhost:3001" >> "$GITHUB_ENV"
-          else
-            echo "::notice title=guides::no Stripe test keys in the vault: the payment screen shows the local card form"
-          fi
       - name: Screenshots
         env:
           PORTALS: ${{ inputs.portals }}

@@ -212,7 +212,7 @@ Time-sensitive set the owner named: offer ready, payment due or failed, pickup s
 | `renter_extension_declined` | Immediate | yes | yes (their channel) | bookings | normal | on | Open |
 | `renter_extension_requested` | Immediate | yes | yes (their channel) | requests | normal | on | Open |
 | `renter_extra_charge` | Immediate, when the charge is taken | yes | yes (their channel) | payments | normal | on | Open |
-| `renter_final_statement` | When the statement is issued, within 7 business days of check-in | yes | yes (their channel) | documents | normal | on | Open |
+| `renter_final_statement` | When the statement is issued, within 7 business days of check-out | yes | yes (their channel) | documents | normal | on | Open |
 | `renter_game_code` | Immediate | yes | yes (their channel) | none | none | - | - |
 | `renter_game_code_reminder` | The day before the last day of the code | yes | yes (their channel) | none | none | - | - |
 | `renter_game_code_reminder_3d` | promo_reminder_3d_days (3) days before the last day of the code | yes | yes (their channel) | none | none | - | - |
@@ -248,7 +248,7 @@ Time-sensitive set the owner named: offer ready, payment due or failed, pickup s
 | `renter_return_due` | At the return time | yes | yes (their channel) | alerts | urgent | on | Open |
 | `renter_return_reminder` | 24 hours before return | yes | yes (their channel) | handovers | normal | on | Open |
 | `renter_return_soon` | About 3 hours before return | yes | yes (their channel) | handovers | normal | on | Open |
-| `renter_review_ask` | 1 hour after the check-in, 9 am to 9 pm | yes | yes (their channel) | none | none | - | - |
+| `renter_review_ask` | 1 hour after the check-out, 9 am to 9 pm | yes | yes (their channel) | none | none | - | - |
 | `renter_review_final` | 7 days after the review request | yes | yes (their channel) | none | none | - | - |
 | `renter_review_reminder` | 24 hours after the review request | yes | yes (their channel) | none | none | - | - |
 | `renter_review_request` | 2 days after the booking closes | yes | yes (their channel) | none | none | - | - |

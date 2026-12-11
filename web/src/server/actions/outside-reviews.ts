@@ -1,16 +1,15 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError } from '@/lib/db/repo';
 import type { ActionResult } from '@/features/forms/schemas';
 import { currentUser } from '@/server/portal/data';
 import { door, sessionAal } from '@/server/door';
 import { storage } from '@/integrations/storage';
+import { fail } from './common';
 
 // Add a customer review (release 36, migration 2002): a review that arrived outside the site, entered as received by
 // an Admin or customer service or sales staff, with an optional proof (a screenshot or a PDF, kept private). The
 // database checks the person and every rule (the name as "First L.", no future date, no duplicate, the words kept).
 type R<T = unknown> = ActionResult<T>;
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 
 export async function outsideReviewAdd(form: FormData): Promise<R<{ id: string }>> {
   let key: string | null = null;

@@ -19,6 +19,10 @@ export const TEAM_LABEL: Record<TeamAction, string> = { finish: 'Post it', updat
 
 const active = (c: TeamClaim, nowIso: string) => c.status !== 'ended' && c.expires_at > nowIso;
 
+/** The covers of a car's live or claimed listings other than the person's own: a new variant's cover is never one of them. */
+export const takenCovers = (team: TeamClaim[], vehicleId: string, me: string, nowIso: string): Set<string> =>
+  new Set(team.filter((c) => c.vehicle_id === vehicleId && c.poster_id !== me && active(c, nowIso)).map((c) => c.cover));
+
 /** The first free variant of a car for a new listing (2 and up), or null when the car is full. */
 export function freeVariant(car: Pick<TeamCar, 'vehicle_id' | 'photos'>, team: TeamClaim[], ownerLive: boolean, maxLive: number, nowIso: string): number | null {
   const mine = team.filter((c) => c.vehicle_id === car.vehicle_id && active(c, nowIso));

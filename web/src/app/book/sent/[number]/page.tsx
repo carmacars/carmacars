@@ -1,7 +1,11 @@
+import { Suspense } from 'react';
+import { KioskHide } from '@/features/booking/KioskHide';
 import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
 import { ConfCoverage, ConfEmail, ConfInstantNo, ConfName, ConfRows } from '@/features/booking/Confirmation';
 import { pageMeta } from '@/features/seo/meta';
+import { RequestNotice } from '@/features/booking/RequestNotice';
+import { REQUEST_NEXT } from '@/features/booking/request-copy';
 import { Moment } from '@/features/motion/Moment';
 import { fill, getFacts, getSettings, getTokens } from '@/lib/site';
 import { rpc } from '@/lib/db/repo';
@@ -54,30 +58,30 @@ export default async function Sent({ params }: { params: Promise<{ number: strin
   );
   return (
     <div className="p-conf" data-page="confirmation">
+      <Suspense fallback={null}><KioskHide /></Suspense>
       <Moment kind="sent" />
       <section className="page-head on-dark conf-head">
         <div className="wrap">
           <p className="row"><span className="plate plate--dark plate--lg" data-testid="request-number">{number}</span><span className="small muted">Your request number</span></p>
           <h1 className="d1" data-mo-burst="">Request sent<ConfName number={number} />.</h1>
-          <p className="lead">Nothing has been charged, and the car is not booked yet. A person at {s.brand_name} is checking it now.</p>
+          <p className="lead">This is a request, not a booking. Nothing has been charged, and the car is not booked yet. A person at {s.brand_name} is checking it now.</p>
           <ConfInstantNo />
         </div>
       </section>
       <section className="section">
         <div className="wrap grid">
           <div className="c-7 stack-lg">
-            {/* the licence with the request (0130): the offer cannot be accepted without it */}
+            {/* REQ-697: the licence is optional with the request; the offer cannot be accepted without it */}
             <section className="panel stack" aria-labelledby="sent-lic" data-testid="sent-licence" style={{ border: '2px solid var(--red-600)' }}>
-              <h2 className="d3" id="sent-lic">Next: upload your driver&apos;s licence</h2>
-              <p>The front and back of your licence and a selfie holding it. We check them with your request, and you need them on file to accept the offer. A licence already on file from an earlier rental counts while it is valid.</p>
+              <h2 className="d3" id="sent-lic">Optional: upload your driver&apos;s licence now</h2>
+              <p><b>No payment is needed yet.</b> You can send the request without it. If you send it now, we check it with your request and you can accept the offer at once: the front and back of your licence and a selfie holding it. It is needed before you can accept the offer. A licence already on file from an earlier rental counts while it is valid.</p>
               <p><Link className="btn btn--primary" href={`/account/bookings/${encodeURIComponent(number)}/verify`} data-testid="sent-licence-link">Upload your licence</Link></p>
               <p className="small muted">Not signed in on this device? Open the link in the email we just sent you: it signs you in and brings you here.</p>
             </section>
+            <RequestNotice testId="sent-request-notice" />
             <h2 className="d2">What happens next</h2>
             <ol className="seq">
-              <li><div><h3>We check the car and your details</h3><p>{F('We look at the calendar, your dates and the place you chose. {{reply}}, day or night.')}</p><span className="seq__who">{s.brand_name}</span></div></li>
-              <li><div><h3>You get the confirmed price</h3><p>By email<ConfEmail number={number} />, with every fee and HST. If we had to adjust anything, the message says what changed. {F('That price is an offer and stays open for {{offerHours}} hours. It does not hold the car.')}</p><span className="seq__who">{s.brand_name}</span></div></li>
-              <li><div><h3>You approve, sign and pay</h3><p>Reply yes and we send the rental agreement to sign online and a secure payment link. Use a credit card in your own name. The car is booked when the payment goes through. If someone else pays for the same car and dates before you do, we tell you and offer another car or other dates.</p><span className="seq__who">You</span></div></li>
+              {REQUEST_NEXT.map(([h, t], i) => <li key={i}><div><h3>{h}</h3><p>{t}{i === 0 && F(' {{reply}}, day or night.')}{i === 1 && <> By email<ConfEmail number={number} />. {F('The offer stays open for {{offerHours}} hours and does not hold the car.')}</>}{i === 2 && ' If someone else pays for the same car and dates first, we tell you and offer another car or other dates.'}</p><span className="seq__who">{i === 2 ? 'You' : s.brand_name}</span></div></li>)}
               <li><div><h3>You send your coverage proof</h3><p>{F('Your licence is already with your request. The proof of coverage, at least {{verifyHours}} hours before pickup.')}<ConfCoverage number={number} /></p><span className="seq__who">You</span></div></li>
               <li><div><h3>Pickup day</h3><p>{F('We take the deposit about {{depLead}} before pickup. Bring your original licence and the card you paid with. We walk around the car with you and hand over the keys.')}</p><span className="seq__who">Both</span></div></li>
             </ol>

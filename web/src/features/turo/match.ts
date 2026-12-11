@@ -244,23 +244,6 @@ export function matchCar(sig: Signals, subject: string, text: string, cars: Matc
   return decide(scoreCars(sig, subject, text, cars, trips), sig.carName);
 }
 
-// ---------------------------------------------------------------- the model's pick between the short list
-export const AI_CAR_SYSTEM = 'You match one Turo trip email to one car of a car rental fleet. You get how the email names the car and a short list of '
-  + 'candidate cars. Answer with the id of the candidate the email is about, or "unsure" when the email does not tell them apart. '
-  + 'Never guess between identical cars: the same make, model and year with nothing else in the email to tell them apart is "unsure". Return JSON only.';
-export const aiCarSchema = (ids: string[]) => ({ type: 'object', additionalProperties: false, required: ['vehicle_id'],
-  properties: { vehicle_id: { type: 'string', enum: [...ids, 'unsure'] } } });
-export function aiCarPrompt(sig: Pick<Signals, 'carNames' | 'colours' | 'turoCarIds'>, subject: string, cars: MatchCar[]): string {
-  const lines = cars.map((c) => `- id ${c.vehicle_id}: ${[c.year, c.make, c.model, c.trim].filter(Boolean).join(' ')}${c.colour ? `, colour ${c.colour}` : ''}${c.plate ? `, plate ending ${compact(c.plate).slice(-3).toUpperCase()}` : ''}`);
-  return `Email subject: ${subject.slice(0, 200)}\nHow the email names the car: ${sig.carNames.slice(0, 4).join(' | ') || 'not named'}\n`
-    + `Colour words in the email: ${sig.colours.join(', ') || 'none'}\nTuro car numbers in the email: ${sig.turoCarIds.join(', ') || 'none'}\n\nCandidates:\n${lines.join('\n')}`;
-}
-/** The model's answer is used only when it is one of the short list. */
-export function acceptAiCar(answer: unknown, short: Scored[]): string | null {
-  const id = typeof answer === 'object' && answer ? (answer as { vehicle_id?: unknown }).vehicle_id : null;
-  return typeof id === 'string' && short.some((s) => s.vehicle_id === id) ? id : null;
-}
-
 // ---------------------------------------------------------------- the guest's details, as the email shows them
 export interface Guest { name: string | null; phone: string | null; email: string | null; phoneMasked: boolean }
 const TOLL_FREE = new Set(['800', '833', '844', '855', '866', '877', '888']);

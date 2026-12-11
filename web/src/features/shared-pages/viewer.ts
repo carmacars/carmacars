@@ -4,7 +4,7 @@
 // ops_read refuse what a function may not read); these tables only decide what the page shows.
 // Pure: the pages, the unit tests and the access e2e read it.
 
-export type StaffFn = 'finance' | 'fleet' | 'cs' | 'sales';
+export type StaffFn = 'finance' | 'fleet' | 'cs' | 'sales' | 'growth';
 // r35 part X: field staff helping a renter on the spot (/staff/field/help) are a viewer of their own: payment, the deposit, the licence
 // in person and the signature only (refunds and voids stay with Finance and Admin; the database checks each step again).
 export type Viewer = { role: 'admin' } | { role: 'staff'; fn: StaffFn } | { role: 'field' };
@@ -109,12 +109,13 @@ export function bookingCan(v: Viewer): BookingCan {
     scheduleJob: fn === 'fleet',
     latePanel: fn === 'fleet' || fn === 'cs',
     photoReview: fn === 'fleet',
-    handover: fn !== 'finance',
-    sign: fn !== 'finance',
+    // REQ-682: the Growth operator does no booking work
+    handover: fn !== 'finance' && fn !== 'growth',
+    sign: fn !== 'finance' && fn !== 'growth',
     agreementMoney: admin || fn === 'finance',
     licenceReview: false,
     renterDocs: admin || fn === 'sales',
-    staffUpload: !admin,
+    staffUpload: !admin && fn !== 'growth',
     carLink: admin || fn === 'fleet' || fn === 'cs',
     manualPayments: admin || fn === 'finance' || fn === 'fleet',
     voidRecords: admin,

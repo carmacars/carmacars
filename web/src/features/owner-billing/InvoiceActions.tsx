@@ -57,7 +57,7 @@ export function InvoiceActions({ id, number, status = 'issued', can, paths = [] 
           </div>
           <div className="field"><label className="label" htmlFor={`${uid}-pn`}>Note (optional)</label>
             <input className="input" id={`${uid}-pn`} value={pay.note} onChange={(e) => setPay({ ...pay, note: e.target.value })} /></div>
-          <label className="check" htmlFor={`${uid}-rc`}><input type="checkbox" id={`${uid}-rc`} checked={pay.receipt} onChange={(e) => setPay({ ...pay, receipt: e.target.checked })} data-testid="invoice-paid-receipt" /><span>Email the owner a receipt</span></label>
+          <label className="check" htmlFor={`${uid}-rc`}><input type="checkbox" role="switch" className="switch" id={`${uid}-rc`} checked={pay.receipt} onChange={(e) => setPay({ ...pay, receipt: e.target.checked })} data-testid="invoice-paid-receipt" /><span>Email the owner a receipt</span></label>
           <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={a.pending} data-testid="invoice-paid-go">{a.pending ? 'Recording' : status === 'draft' ? 'Issue quietly and record as paid' : 'Record as paid'}</button></div>
         </form>)}
       {mode === 'void' && (
@@ -69,7 +69,7 @@ export function InvoiceActions({ id, number, status = 'issued', can, paths = [] 
           <div className={`field${a.err('reason') ? ' has-error' : ''}`}><label className="label" htmlFor={`${uid}-r`}>Reason (the owner reads it)</label>
             <textarea className="input" id={`${uid}-r`} rows={2} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="invoice-void-reason" aria-describedby={`${uid}-r-e`} />
             <p className="error" role="alert" id={`${uid}-r-e`}>{a.err('reason') ?? ''}</p></div>
-          <label className="check" htmlFor={`${uid}-re`}><input type="checkbox" id={`${uid}-re`} checked={reissue} onChange={(e) => setReissue(e.target.checked)} data-testid="invoice-void-reissue" /><span>Make a corrected invoice from it (a draft to edit, then issue)</span></label>
+          <label className="check" htmlFor={`${uid}-re`}><input type="checkbox" role="switch" className="switch" id={`${uid}-re`} checked={reissue} onChange={(e) => setReissue(e.target.checked)} data-testid="invoice-void-reissue" /><span>Make a corrected invoice from it (a draft to edit, then issue)</span></label>
           <p className="small muted">An issued invoice is never changed: it is voided, its scheduled debit is cancelled, and the owner is told. Nothing paid can be on it.</p>
           <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={a.pending} data-testid="invoice-void-send">{a.pending ? 'Voiding' : 'Void the invoice'}</button></div>
         </form>)}

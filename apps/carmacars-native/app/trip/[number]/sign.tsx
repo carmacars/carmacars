@@ -23,7 +23,9 @@ export default function Sign() {
   const [code, setCode] = useState('');
   const [ticked, setTicked] = useState<string[]>([]);
   const [drawn, setDrawn] = useState<string | null>(null);
-  const [typed, setTyped] = useState('');
+  // REQ-186 (5420): the full name in its own field; the signature itself is always drawn
+  const [fullName, setFullName] = useState('');
+  const [padKey, setPadKey] = useState(0);
   const [path, setPath] = useState<string | null>(null);
 
   const esign = async (name: string, body: Parameters<typeof api.call<'trip.esign'>>[1]['body']) => {
@@ -53,7 +55,7 @@ export default function Sign() {
   const finish = async () => {
     if (!a.consents.every((c) => ticked.includes(c.code))) { setError(`Tick all ${a.consents.length} statements to sign.`); return; }
     const r = await act('sign', () => api.call('trip.sign', { params: { number }, body: { consents: ticked, sha: a.sha, companionSha: a.companionSha ?? undefined, session: view.id,
-      drawnPath: view.signature === 'drawn' ? path ?? undefined : undefined, typedName: view.signature === 'typed' ? typed.trim() || legal : undefined, drawn: undefined } }));
+      drawnPath: view.signature === 'drawn' ? path ?? undefined : undefined, typedName: undefined, drawn: undefined } }));
     if (!r.ok) return;
     forgetLoaded('trip'); forgetLoaded('agreement');
     // the site goes on to the payment when one is due; so does the app
@@ -113,13 +115,13 @@ export default function Sign() {
 
       {stage === 'signature' ? (<>
         <H2>Your signature</H2>
-        <SignaturePad label={`Sign as ${legal}`} onSigned={setDrawn} />
-        <Button label="Use this signature" onPress={() => void step('signature', { kind: 'signature', png: drawn })} busy={busy === 'signature'} disabled={!drawn} testID="use-signature" />
-        {view.typed_fallback_allowed ? (<>
-          <Small style={{ textAlign: 'center', marginVertical: space.sm }}>or type your full legal name</Small>
-          <Field label="Full legal name" value={typed} onChangeText={setTyped} autoCapitalize="words" />
-          <Button label="Sign with my typed name" variant="outline" onPress={() => void step('signature', { kind: 'signature', typed: typed.trim() })} disabled={typed.trim().length < 3} />
-        </>) : null}
+        <Field label="Your full name, as on your ID" value={fullName} onChangeText={setFullName} autoCapitalize="words" autoComplete="name" testID="full-name" />
+        <SignaturePad key={padKey} label={`Sign as ${legal}`} onSigned={setDrawn} />
+        <Button label="Use this signature" onPress={() => void step('signature', { kind: 'signature', png: drawn, fullName: fullName.trim() }).then((r) => {
+          // the drawing looked different from the ID: an empty box to draw again
+          if (!r.ok && (r as { code?: string }).code === 'redraw') { setDrawn(null); setPadKey((k) => k + 1); }
+        })} busy={busy === 'signature'} disabled={!drawn || fullName.trim().length < 3} testID="use-signature" />
+        <Small>Your drawn signature is compared with the signature on your ID.</Small>
       </>) : null}
 
       {stage === 'ready' ? (<>

@@ -1,7 +1,7 @@
 import { NextResponse, after } from 'next/server';
 import { rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
-import { incomingMessages, sendMetaReply, verifyMetaSignature } from '@/integrations/meta-messaging';
+import { incomingCalls, incomingMessages, sendMetaReply, verifyMetaSignature } from '@/integrations/meta-messaging';
 import { autoReply } from '@/server/auto-reply';
 import { sameSecret } from '@/lib/security/same-origin';
 
@@ -11,7 +11,7 @@ import { sameSecret } from '@/lib/security/same-origin';
 // answers are worked out after it (the FAQ, the free Workers AI allowance, the To do for staff when unsure).
 export const dynamic = 'force-dynamic';
 const SR = { role: 'service_role' as const };
-interface Cfg { verify_token: string; graph_version: string; page_token: string | null; whatsapp_phone_id: string | null; on: Record<'messenger' | 'instagram' | 'whatsapp', boolean> }
+interface Cfg { verify_token: string; graph_version: string; page_token: string | null; whatsapp_phone_id: string | null; call_text: string | null; on: Record<'messenger' | 'instagram' | 'whatsapp', boolean> }
 
 export async function GET(req: Request) {
   const u = new URL(req.url);
@@ -30,10 +30,20 @@ export async function POST(req: Request) {
   let body: unknown;
   try { body = JSON.parse(raw); } catch { return NextResponse.json({ error: 'not JSON' }, { status: 400 }); }
   const msgs = incomingMessages(body).slice(0, 10);
-  if (msgs.length) {
+  const calls = incomingCalls(body).slice(0, 5);
+  if (msgs.length || calls.length) {
     after(async () => {
       const cfg = (await rpc('server_meta_messaging', {}, SR).catch(() => null)) as unknown as Cfg | null;
       if (!cfg) return;
+      // REQ-524: a call on WhatsApp gets one reply (once per call id) that points to the regular phone line
+      for (const k of calls) {
+        if (!cfg.on.whatsapp || !cfg.call_text || (k.to && cfg.whatsapp_phone_id && k.to !== cfg.whatsapp_phone_id)) continue;
+        try {
+          if (!(await rpc('server_whatsapp_call_claim', { p_call: k.id }, SR))) continue;
+          const r = await sendMetaReply({ channel: 'whatsapp', to: k.from, text: cfg.call_text, version: cfg.graph_version, pageToken: null, whatsappToken: env().WHATSAPP_TOKEN ?? null, whatsappPhoneId: cfg.whatsapp_phone_id });
+          if (!r.ok) console.warn(`meta call reply: not sent (${r.error ?? 'error'})`);
+        } catch (e) { console.warn(`meta call reply: ${e instanceof Error ? e.message.slice(0, 120) : 'error'}`); }
+      }
       for (const m of msgs) {
         if (!cfg.on[m.channel]) continue;
         // a WhatsApp delivery for another number of the account is not ours to answer
@@ -49,5 +59,5 @@ export async function POST(req: Request) {
       }
     });
   }
-  return NextResponse.json({ received: msgs.length });
+  return NextResponse.json({ received: msgs.length, calls: calls.length });
 }

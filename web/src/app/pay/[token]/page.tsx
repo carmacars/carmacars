@@ -4,7 +4,7 @@ import { Moment } from '@/features/motion/Moment';
 import { pageMeta } from '@/features/seo/meta';
 import { when } from '@/features/agreement/model';
 import { money } from '@/lib/format';
-import { depositChargedInstead, extendedHolds, markPayLinkOpened, payLinkFacts } from '@/server/paylink';
+import { extendedHolds, markPayLinkOpened, payLinkFacts } from '@/server/paylink';
 import { PayLinkForm } from '@/features/money/PayLinkForm';
 import { rpc } from '@/lib/db/repo';
 import { EtransferPay } from '@/features/money/EtransferPay';
@@ -18,7 +18,7 @@ export const metadata = pageMeta({ title: 'Pay securely', path: '/pay', noindex:
 const WHAT: Record<string, string> = { rental: 'the rental', fees: 'the fees', later: 'a charge on your booking', deposit: 'the refundable deposit', card: 'your card on file' };
 
 // A card payment staff started for a booking (0129): the renter, on their phone or on the staff device handed to them,
-// types the card in Stripe's frame. No account needed: the link is the key, valid for a few days (two hours on a device).
+// types the card in the processor's frame. No account needed: the link is the key, valid for a few days (two hours on a device).
 export default async function PayLink({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const token = (await params).token;
   // the staff page to go back to on a device handed to the renter (only a staff address)
@@ -28,7 +28,7 @@ export default async function PayLink({ params, searchParams }: { params: Promis
   if (f?.status === 'open') await markPayLinkOpened(token);
   if (!f || f.status !== 'open') return (
     <div className="pt"><div className="wrap pt__body stack" style={{ maxWidth: '36rem' }} data-testid="paylink-closed">
-      {f?.status === 'paid' && <Moment kind="confirmed" />}
+      {f?.status === 'paid' && <Moment kind="receipt" />}
       <h1 className="d2">{f?.status === 'paid' ? 'Paid, thank you' : 'This link is no longer open'}</h1>
       <p>{f?.status === 'paid' ? 'We have it. Your receipt is in your email.' : 'Pay links work for a few days and only once. Ask us for a new one, or call us.'}</p>
     </div></div>
@@ -58,7 +58,6 @@ export default async function PayLink({ params, searchParams }: { params: Promis
   // r42: a deposit hold asks for an extended authorization (Program settings, on)
   const longHold = f.kind === 'hold' && await extendedHolds();
   // r50: a rental longer than the card processor's hold window: the deposit is charged now and refunded at release
-  const chargedInstead = f.kind === 'hold' && await depositChargedInstead(f.booking_id);
   return (
     <div className="pt"><div className="wrap pt__body stack" style={{ maxWidth: '36rem' }}>
       <header className="stack">
@@ -69,15 +68,14 @@ export default async function PayLink({ params, searchParams }: { params: Promis
       <section className="pt-card stack" aria-labelledby="pl-what">
         <h2 className="d4" id="pl-what">What this is</h2>
         <p data-testid="paylink-what">{f.kind === 'hold'
-          ? chargedInstead ? `A deposit of ${money(f.amount_cents, { cents: true })}, charged to your card now and refunded after the rental, less any charge in your agreement. A card hold lasts only ${f.hold_days} days with our card processor, shorter than this rental, so the deposit is charged instead of held.`
-          : `A hold of ${money(f.amount_cents, { cents: true })} for ${WHAT.deposit}. Nothing is charged now: the hold is released after the rental, unless a charge in your agreement applies. A hold lasts about ${f.hold_days} days${longHold ? ', or up to about 30 days on most credit cards' : ''}.`
+          ? `A hold of ${money(f.amount_cents, { cents: true })} for ${WHAT.deposit}. Nothing is charged now: the hold is released after the rental, unless a charge in your agreement applies. A hold lasts about ${f.hold_days} days${longHold ? ', or up to about 30 days on most credit cards' : ''}.`
           : f.kind === 'setup' ? 'Your card is saved for the deposit and the later charges you agreed to in your rental agreement. Nothing is charged now.'
           : `${money(f.amount_cents, { cents: true })} for ${f.reason ? f.reason.toLowerCase() : WHAT[f.covers] ?? 'your booking'}.`}</p>
         <PayLinkForm token={token} kind={f.kind} amountCents={f.amount_cents} legalName={f.renter_name} backTo={backTo}
           debitOk={(await rpc('booking_takes_debit', { p_booking: f.booking_id }, { role: 'service_role' }).catch(() => false)) === true}
           debitDepositCents={f.kind === 'hold' ? ((await rpc('server_payreq_debit_deposit', { p_id: f.id }, { role: 'service_role' }).catch(() => null)) as number | null) : null} />
       </section>
-      <p className="small muted">The card is entered in Stripe&apos;s secure form. CarmaCars never sees or keeps the card number.</p>
+      <p className="small muted">The card is entered in our payment processor&apos;s secure form (card, Apple Pay or Google Pay). CarmaCars never sees or keeps the card number.</p>
     </div></div>
   );
 }
