@@ -46,7 +46,8 @@ select test.eq('asked again: the new amount and authorization on the same link',
 -- staff set another amount for the booking
 select test.throws('only an Admin', $$select app.door(test.id('dd_cs'), 'aal2', 'admin_do', 'booking_debit_deposit', '{"booking": "CC-DD1", "amount_cents": 45000, "reason": "x"}')$$, null);
 select test.throws('with a reason', $$select app.door(test.id('dd_admin'), 'aal2', 'admin_do', 'booking_debit_deposit', '{"booking": "CC-DD1", "amount_cents": 45000}')$$, 'reason');
-select test.throws('not below the deposit', $$select app.door(test.id('dd_admin'), 'aal2', 'admin_do', 'booking_debit_deposit', '{"booking": "CC-DD1", "amount_cents": 20000, "reason": "Long-time renter"}')$$, 'at least the deposit');
+select test.lives('any amount of 0 or more, below the deposit too (REQ-944)', $$select app.door(test.id('dd_admin'), 'aal2', 'admin_do', 'booking_debit_deposit', '{"booking": "CC-DD1", "amount_cents": 20000, "reason": "Long-time renter"}')$$);
+select test.throws('not below 0', $$select app.door(test.id('dd_admin'), 'aal2', 'admin_do', 'booking_debit_deposit', '{"booking": "CC-DD1", "amount_cents": -1, "reason": "x"}')$$, '0 or more');
 select test.eq('an Admin sets $450 for this booking', app.door(test.id('dd_admin'), 'aal2', 'admin_do', 'booking_debit_deposit', '{"booking": "CC-DD1", "amount_cents": 45000, "reason": "Long-time renter"}') ->> 'debit_deposit_cents', '45000');
 select test.ok('the Money tab says it was set, audited', (app.booking_money(test.id('dd_admin'), '{"booking": "CC-DD1"}') #>> '{debit_deposit,set_by_staff}')::boolean
   and exists (select 1 from audit_log where action = 'booking_debit_deposit' and entity_id = (test.dd_b()).id::text));

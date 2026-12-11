@@ -7694,6 +7694,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Also (Dec 11 15:43 UTC, coordinator relay): the connector can correct a recorded pickup or return time with a reason (correct_handover_time, the Admin action of 0130) and open a claim on a booking with the damage payments received (create_claim, migration 6371, door booking_claim_create), so closed-out bookings can be finished.
 - Done when: a silent revive of an expired booking returns it to the same number with nothing queued for the renter and no agreement made by the auto job; live check on the expired bookings Abbas names after the deploy.
 
+- REQ-852 guides: migration 6267 says a complete profile and a verified ID make a renter Gold at once (renter Rewards, Admin and Customer service Book instantly, Sales).
+- REQ-839 addendum (coordinator Dec 7 08:04 UTC, REQ-836 settled: paid Workers AI, US$20 alert, US$40 stop): migration 6267 rewrites the guide lines that said "free allowance" (live chat, phone transcripts, hiring, settings auto-replies, assistant tip, Usage chapter) and the REQ-835 rules wording. Unchecked: the Usage chapter's "by feature" and "Change the shares" lines.
+
 ## REQ-863 Change an owner's sign-in email and make sure the owner can get in (Dec 11 2026)
 - Status: built
 - Proof: supabase/migrations/6372_req863_owner_signin_email.sql (account_email_change), web/src/server/signin-email.ts, web/src/server/actions/ops.ts, web/src/app/api/mcp/route.ts, web/src/app/admin/owners/[id]/page.tsx, web/src/features/api-access/tools.ts
@@ -7720,3 +7723,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/lib/edge/scraper-guard.ts (removedPageTarget, movedTo, liveTermKeys), web/scripts/vps-server.mjs (301 before the 410), web/src/app/car-rental/[slug]/page.tsx (one-segment foreign place pages, 308), web/scripts/verify-live.mjs (sitemap_page_moved).
 - Done when: live, /car-rental/suv-rental/austin-tx answers 301 to /car-rental/suv-rental/united-states, /cars/honda/civic/1998 answers 301 to /cars/honda/civic, no sitemap address answers 3xx/404/410, and every Almash brand follows the rule.
 - Test: web/src/lib/edge/scraper-guard.test.ts (REQ-858)
+
+- REQ-883, 888, 889, 892, 944 guides and academy: migrations 6470 (guides: Upload many photos, What you found in the car and tires, debit deposit any amount, check-outs list) and 6471 (academy sections r883-upload-many-photos and r883-checkout-findings-tires, grandfathered).
+
