@@ -299,12 +299,13 @@ export function RequestWizard({ params }: { params: WizardParams }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: color.white }} testID="request">
-      <Stack.Screen options={{ title: WIZ.title }} />
+      {/* the page's own big title says it; the bar keeps only the back arrow */}
+      <Stack.Screen options={{ title: '' }} />
       {bot.sheet}
       {game.popup}
       <ScrollView ref={scroll} contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
         <Text style={type.small}><Text style={s.link} onPress={() => router.push('/cars' as never)}>{WIZ.crumb}</Text> / {WIZ.title}</Text>
-        <Text accessibilityRole="header" style={[type.d1, { marginTop: space.xs }]}>{WIZ.title}</Text>
+        <Text accessibilityRole="header" style={[type.h1, { marginTop: space.xs }]}>{WIZ.title}</Text>
         {!instant ? <RequestNotice /> : null}
         <View style={s.steps} accessibilityLabel="Progress">
           {STEPS.map(([b, rest], i) => {
