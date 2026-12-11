@@ -84,3 +84,11 @@ select test.eq('another candidate''s identity is refused in this room', public.s
 -- cancelled: the link stops working
 select app.hiring_cancel((test.cl50_app()).token);
 select test.eq('a cancelled call''s link no longer opens', public.server_call_guest_open((select t from cl50_t), 'nonce-aaaaaaaaaaaaaaaaaaaa') ->> 'error', 'replaced');
+
+-- 6401 (REQ-867): three held townhalls missed in a row lock an account, two do not
+insert into townhall_meetings (meeting_at, absent) values (now() + interval '1000 days', '{}'), (now() + interval '1007 days', array[test.id('cl50_field')]), (now() + interval '1014 days', array[test.id('cl50_field')]);
+select app.townhall_lockouts(now());
+select test.ok('3 townhalls: two missed in a row do not lock', (select inactive_locked_at is null from staff_profiles where user_id = test.id('cl50_field')));
+insert into townhall_meetings (meeting_at, absent) values (now() + interval '1021 days', array[test.id('cl50_field')]);
+select app.townhall_lockouts(now());
+select test.ok('3 townhalls: three missed in a row lock', (select inactive_locked_at is not null and lock_reason = 'townhall' from staff_profiles where user_id = test.id('cl50_field')));

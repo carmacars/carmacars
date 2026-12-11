@@ -1,5 +1,5 @@
 from lib import Guide, S, B, P, U
-from guides import train2, train3
+from guides import messages, train2, train3
 
 
 def H(key, y1, pins=()):
@@ -263,6 +263,7 @@ def build():
 
     train2.field(g)
     train3.field(g)
+    messages.staff(g, field=True)
     g.reference(
         nav_rows=[('My jobs', 'Today and Tomorrow, in order; Vehicle moves'),
                   ('A job', 'Open in maps, Acknowledge, Start'),
