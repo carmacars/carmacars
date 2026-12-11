@@ -69,7 +69,7 @@ export const ADMIN_HUBS: Hub[] = [
   { key: 'partners', label: 'Partners and investors', tabs: [{ href: '/admin/partners', label: 'Rental partners' }, { href: '/admin/referral-partners', label: 'Referral partners' }, { href: '/admin/investors', label: 'Investors' }] },
   // REQ-152: Team had twelve tabs. The staff and their work stay here; the meetings and the Academy are their own group;
   // Portals and view as and the demo portals (tools used rarely) are under Settings
-  // REQ-988 (Mahad edit 21): the Team group named as Mahad asked: People (staff and roles), Onboarding (hiring), Schedule and tasks;
+  // REQ-990 (Mahad edit 21): the Team group named as Mahad asked: People (staff and roles), Onboarding (hiring), Schedule and tasks;
   // the documents are in Settings; the pay pages are in Money (Commissions, Payroll); the clocked hours, shift claims, KPIs and rewards follow
   { key: 'team', label: 'Team', tabs: [
     { href: '/admin/settings/staff', label: 'Staff and roles' }, { href: '/admin/hiring', label: 'Onboarding' },
