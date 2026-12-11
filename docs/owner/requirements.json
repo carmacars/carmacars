@@ -9502,5 +9502,29 @@
     "done_when": "the reveal and the blur are live in the kit and the protection dialog; open: tips 8 to 10 if the owner sends them.",
     "proof": "web/src/portable/motion/feedback.css (mo-reveal, dialog backdrop blur), web/src/features/protection/ProtectionChange.tsx; change note docs/changes/2026-12-11-reel-ui-tips.md",
     "test": "none (layout and motion get no test: REQ-789; typecheck and design-rules lint pass)"
+  },
+  {
+    "id": "REQ-860",
+    "title": "AI spend alert at US$5 a month (Dec 11 2026)",
+    "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+    "status": "done",
+    "asked": "Dec 11 2026 15:27 UTC",
+    "owner_quote": "\"I think you should alert me at $5 spend, because it's not really worth more than $5. It's not that good.\"",
+    "rule": "the paid AI API (REQ-836) alerts the Admins at US$5 of spend in a Toronto calendar month; at US$6 background AI work stops until the next month, and a person's call still runs.",
+    "done_when": "migration 6370 is live and a month past US$5 opens one Admin To do.",
+    "proof": "supabase/migrations/6370_req860_ai_spend_5.sql (app.ai_spend: Admin To do at US$5 a month, background AI stops at US$6), docs/owner/ai-provider.md",
+    "test": "supabase/tests/60_usage_guard_assistant.sql"
+  },
+  {
+    "id": "REQ-861",
+    "title": "Signing and ID checks never wait on the AI (Dec 11 2026)",
+    "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+    "status": "done",
+    "asked": "Dec 11 2026 15:27 UTC",
+    "owner_quote": "\"are you sure most things have been moved to Code? Because it seems like a lot of very vital components of the website are still not using Code. If you look through the QUO and the email, you'll see a bunch of bookings that we couldn't input in the last week that were caused by signatures not being able to go through and IDs not being able to get checked\"",
+    "rule": "a renter or staff member never waits on the AI. Barcode and OCR read IDs first (REQ-835); a model check that has not answered in 12 seconds is handed to staff (unsure, To do) and the person carries on signing, uploading or picking up.",
+    "done_when": "on production a signature saves within seconds even when the AI is slow or down, and the late check shows as a staff To do.",
+    "proof": "web/src/integrations/vision/index.ts readForPerson (12 second answer, else \"timeout\"), web/src/lib/answer-within.ts, used by web/src/server/signature-match.ts (signature vs ID: late answer is unsure plus the staff To do), web/src/server/licence-read.ts (ID upload: staff read it), web/src/server/pickup-identity.ts (licence shown and face at pickup); web/src/features/signing/EsignFlow.tsx (the signature step now has the same 60 second limit as every other step instead of none). Replaces REQ-723's \"no time limit\", which was written for the local model.",
+    "test": "web/src/lib/answer-within.test.ts"
   }
 ]

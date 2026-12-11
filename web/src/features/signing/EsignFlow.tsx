@@ -160,7 +160,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
   const saveSignature = (png: string, seq: number) => {
     let redraw = false;
     setSigBusy(true); setSigFailed(null);
-    void run(() => esignStep(ctx, v.id, { kind: 'signature', png, fullName: nameSaved || fullName.trim() || undefined }).then((r) => { redraw = clearsPad(r); return r; }), null).then((d) => {
+    void run(() => esignStep(ctx, v.id, { kind: 'signature', png, fullName: nameSaved || fullName.trim() || undefined }).then((r) => { redraw = clearsPad(r); return r; })).then((d) => {
       if (seq !== sigSeq.current) return;
       if (redraw) setPadKey((k) => k + 1);
       const p = (d as { path?: string } | null)?.path ?? null;
