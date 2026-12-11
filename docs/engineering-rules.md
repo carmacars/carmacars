@@ -64,6 +64,17 @@ Each rule says how it is enforced. "Test" means it fails CI; "review" means noth
 | A flaky test is fixed at its root cause, not retried or slowed down. CI retries once, and a test that passed only on its retry is reported as flaky and treated as a failure to fix. Wait for a condition (`expect.poll`, an element's state, animations finished), never for a fixed time. | Review |
 | Test data uses `example.test` addresses and made-up names; no real person, key, policy or account number. The repository is public. | Review |
 
+## Removed pages (REQ-858)
+
+Abbas, Dec 11 2026: "Make sure that's done every single time from now on."
+
+| Rule | Enforced by |
+| --- | --- |
+| A removed, merged or cut public page never just answers 404 or 410: it answers one permanent redirect (301, or 308 from a Next page) to its closest live page (the same page family one level up: the term at the country or province, the model page of a vehicle). 410 stays only when no relevant live page exists. | Test: `web/src/lib/edge/scraper-guard.test.ts` (REQ-858) |
+| One hop only: a redirect target is never itself a removed or redirected page. | Test: `web/src/lib/edge/scraper-guard.test.ts` (REQ-858) |
+| No sitemap lists a redirected or removed address. | Live check after each deploy: `web/scripts/verify-live.mjs` (`sitemap_page_moved`) |
+| The same rule holds on every Almash brand (`@almash/kit` rules). | Review |
+
 ## Worker size
 
 The Worker's server bundle has a budget (`web/scripts/worker-size.mjs`, 50 MiB). Before adding a dependency to server code,

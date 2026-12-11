@@ -98,6 +98,8 @@ async function selfQa() {
     const r = await get(u);
     const path = u.startsWith('http') ? new URL(u).pathname : u;
     if (r.status >= 500) warns.push({ check: 'sitemap_page_5xx', detail: `${path} answered ${r.status}` });
+    // REQ-858: a sitemap lists live pages only: a moved (3xx) or removed (404, 410) address in a sitemap fails the check
+    else if (pages.includes(u) && r.status >= 300) fails.push({ check: 'sitemap_page_moved', detail: `${path} answered ${r.status}${r.headers.get('location') ? ` to ${r.headers.get('location')}` : ''}` });
     else if (r.status === 200 && noindex(r.body, r.headers)) warns.push({ check: 'noindex_indexable', detail: `${path} carries noindex` });
   });
   if (Date.now() - T0 >= BUDGET) warns.push({ check: 'selfqa_time', detail: 'The self-check stopped at its time budget; some pages were not checked' });
