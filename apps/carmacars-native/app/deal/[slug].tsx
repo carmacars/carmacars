@@ -4,7 +4,7 @@ import { Busy, Failed, Screen } from '@/ui/kit';
 import { PageBlocks, PageHead } from '@/ui/page';
 import { publicSlots } from '@/ui/public';
 
-// One deal (/deals/<slug>): the offer, its code and end date, the cars, and its questions (REQ-842).
+// One deal (/deals/<slug>): the offer, its code and end date, the cars, and its questions (REQ-844).
 export default function DealPage() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { api } = useApp();

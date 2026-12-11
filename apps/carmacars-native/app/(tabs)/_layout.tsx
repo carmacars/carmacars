@@ -6,9 +6,9 @@ import { color, font } from '@/theme';
 
 // One app for every role: the tabs are the parts this account holds (src/logic/roles.ts). A tab the account does not
 // hold is not there at all (href: null), and the database refuses its data anyway.
-const GLYPH: Record<Tab, string> = { home: '⌂', explore: '⌕', trips: '◷', field: '✓', inbox: '✉', leads: '☎', owner: '▣', investor: '◆', more: '≡', profile: '☺' };
-const FILE: Record<Tab, string> = { home: 'index', explore: 'cars', trips: 'trips', field: 'field', inbox: 'inbox', leads: 'leads', owner: 'owner', investor: 'investor', more: 'more', profile: 'profile' };
-const ALL: Tab[] = ['home', 'field', 'inbox', 'leads', 'owner', 'investor', 'explore', 'trips', 'more', 'profile'];
+const GLYPH: Record<Tab, string> = { home: '⌂', explore: '⌕', trips: '◷', field: '✓', inbox: '✉', leads: '☎', owner: '▣', investor: '◆', more: '≡', profile: '☺', todo: '☑', bookings: '▤', fleet: '⛟' };
+const FILE: Record<Tab, string> = { home: 'index', explore: 'cars', trips: 'trips', field: 'field', inbox: 'inbox', leads: 'leads', owner: 'owner', investor: 'investor', more: 'more', profile: 'profile', todo: 'todo', bookings: 'bookings', fleet: 'fleet' };
+const ALL: Tab[] = ['todo', 'bookings', 'fleet', 'home', 'field', 'inbox', 'leads', 'owner', 'investor', 'explore', 'trips', 'more', 'profile'];
 
 export default function TabsLayout() {
   const { me } = useApp();

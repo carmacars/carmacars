@@ -3,7 +3,7 @@ import { Busy, Failed, Screen } from '@/ui/kit';
 import { PageBlocks, PageHead } from '@/ui/page';
 import { publicSlots } from '@/ui/public';
 
-// Home: the website's home page, section by section (REQ-842): the hero and search, the short version, the car rail,
+// Home: the website's home page, section by section (REQ-844): the hero and search, the short version, the car rail,
 // how it works, delivery, what you need, coverage, the owner band, reviews, questions and the closing call.
 export default function Home() {
   const { api } = useApp();

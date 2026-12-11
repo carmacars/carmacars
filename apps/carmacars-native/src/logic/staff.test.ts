@@ -69,6 +69,7 @@ test('clock: the phone\'s location, or the reason it cannot give it', () => {
 const roles = (o: Partial<Roles> = {}): Roles => ({ admin: false, va: null, field: false, owner: false, renter: false, investor: false, staff: false, two_step_required: false, name: null, ...o });
 test('tabs: one app for every role, each person sees what their account holds', () => {
   assert.deepEqual(tabsFor(null), ['home', 'explore', 'more', 'profile']);
+  assert.deepEqual(tabsFor(roles({ admin: true, staff: true, owner: true })), ['todo', 'bookings', 'fleet', 'inbox', 'more']);
   assert.deepEqual(tabsFor(roles({ renter: true })), ['home', 'explore', 'trips', 'more', 'profile']);
   assert.deepEqual(tabsFor(roles()), ['home', 'explore', 'trips', 'more', 'profile']);
   assert.deepEqual(tabsFor(roles({ field: true, staff: true })), ['field', 'inbox', 'explore', 'more', 'profile']);

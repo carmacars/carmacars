@@ -1,5 +1,5 @@
 // The legal pages' HTML (render.ts: renderLegal, and the cancellation page's worked examples) as the app's page blocks
-// (REQ-842). The HTML comes from our own renderer, so it holds only h2, p, ul/li and data tables. Pure: no imports.
+// (REQ-844). The HTML comes from our own renderer, so it holds only h2, p, ul/li and data tables. Pure: no imports.
 type Block = { t: 'h'; text: string } | { t: 'p'; text: string } | { t: 'list'; items: string[] } | { t: 'table'; head: string[]; rows: string[][] };
 
 const text = (h: string) => h.replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();

@@ -14,7 +14,12 @@ import { cleanCode, toE164 } from '@/features/auth/phone';
 import { normalEmail } from '@/features/forms/email';
 import { maskPersonal } from '@/lib/db/friendly';
 import { endSession, passwordSession, phoneSession, refreshSession, twoStepSession } from './auth';
-import { fail, me, ok, SR } from './util';
+import { PAGES_HANDLERS } from './handlers-pages';
+import { BOOK_HANDLERS } from './handlers-book';
+import { RENTER_HANDLERS } from './handlers-renter';
+import { ACCOUNT_HANDLERS } from './handlers-account';
+import { AUTH_HANDLERS } from './handlers-auth';
+import { SCREEN_HANDLERS } from './handlers-screen';
 import { OWNER_CARS_H } from './areas/owner-cars';
 import { OWNER_MONEY_H } from './areas/owner-money';
 import { OWNER_DOCS_H } from './areas/owner-docs';
@@ -42,7 +47,8 @@ type Handlers = { [I in RouteId]: Handler<I> };
 /** The handlers of one area's routes (areas/*.ts). */
 export type AreaHandlers<K extends RouteId> = { [I in K]: Handler<I> };
 
-const asUser = (id: string) => ({ userId: id, role: 'authenticated' as const });
+import { asUser, fail, ok, SR } from './reply';
+const me = <I extends RouteId>(c: Ctx<I>) => c.user!;
 
 async function rolesAndGate(userId: string, aal: 'aal1' | 'aal2'): Promise<{ roles: Roles; twoStep: boolean }> {
   const roles = (await rolesOf(userId)) as unknown as Roles;
@@ -129,7 +135,7 @@ export const HANDLERS: Handlers = {
     return ok({ car: car as never, photos: list.filter((p) => typeof p?.path === 'string').map((p) => ({ url: photoUrl(p.path!), alt: p.alt ?? null, width: p.width ?? null, height: p.height ?? null })),
       places: places as never, unavailable: (calendar ?? []).map((d) => ({ unavailable_from: d.unavailable_from, unavailable_to: d.unavailable_to })), addons });
   },
-  // REQ-842: the public pages as blocks (src/server/mobile/content.ts) and the contact form (the site's own action)
+  // REQ-844: the public pages as blocks (src/server/mobile/content.ts) and the contact form (the site's own action)
   content: async ({ params }) => {
     const { PAGES } = await import('@/features/mobile-api/contract');
     const id = (PAGES as readonly string[]).includes(params.page ?? '') ? (params.page as (typeof PAGES)[number]) : null;
@@ -272,6 +278,8 @@ export const HANDLERS: Handlers = {
     if (!roles.va && !roles.field && !roles.admin) throw new DbError('Only staff may open the inbox.', '42501');
     return ok(await rpc('server_inbox', { p_user: u.id }, SR));
   },
+  // REQ-842: a portal page's button (src/server/mobile/portal)
+  'portal.act': async ({ body }) => (await import('./portal')).portalAct(body.kind, body.action, body.p ?? {}, body.key ?? null, body.extra),
   'staff.rewards': async (c) => ok(await door(me(c).id, 'ops_read', 'my_rewards', {}, me(c).aal)),
   'owner.rewards': async (c) => ok(await rpc('owner_portal_rewards' as never, { p_by: me(c).id } as never, SR)),
   notices: async (c) => ok((await rpc('my_notifications', { p_limit: 50, p_unread_only: false }, asUser(me(c).id))) ?? []),
@@ -465,6 +473,13 @@ export const HANDLERS: Handlers = {
     return ok(await d.ownerBookings({ id: u.id, email: u.email }, c.query.get('from') ?? undefined, c.query.get('to') ?? undefined));
   },
   'owner.statement': async (c) => { const u = me(c); return ok(await (await import('@/server/owner/data')).ownerStatement({ id: u.id, email: u.email }, c.params.id!)); },
+  // REQ-844 slice 1: each screen group's handlers in their own file
+  ...PAGES_HANDLERS,
+  ...BOOK_HANDLERS,
+  ...RENTER_HANDLERS,
+  ...ACCOUNT_HANDLERS,
+  ...AUTH_HANDLERS,
+  ...SCREEN_HANDLERS,
   // ---------------------------------------------------------------- slice 4 (REQ-844): one file per area in ./areas
   ...OWNER_CARS_H,
   ...OWNER_MONEY_H,

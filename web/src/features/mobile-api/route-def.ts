@@ -1,6 +1,5 @@
-// The shape of a route of the mobile API and the helpers that declare one (REQ-842 slice 4). contract.ts holds the table;
-// a slice keeps its own routes in routes/<area>.ts and the table spreads them in, so parallel work never edits one list.
-// No imports besides the request shapes.
+// How a route of the mobile API is written down (contract.ts and each slice's routes-*.ts use these). No imports but the
+// request shapes, so the app's bundler and both unit test runs read it as it is.
 import type { Shape } from './shape.ts';
 
 export type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';

@@ -6,9 +6,9 @@
 // The API adds no rule of its own. Each route runs an existing server action or database function as the signed-in
 // person (the same accounts as the website), so what a person may read or do is decided where it always was: in the
 // database. A new route is added here first; the route file will not compile until it has a handler.
-import { arr, bag, bool, num, obj, oneOf, opt, str, type Shape } from './shape.ts';
+import { arr, bag, bool, num, obj, oneOf, opt, str } from './shape.ts';
 import type { MyLocation } from '../live-map/people.ts';
-import { bare, get, photo, send, type RouteDef } from './route-def.ts';
+export type { ScreenDoc, SNode } from './screen.ts';
 import { OWNER_CARS } from './routes/owner-cars.ts';
 import { OWNER_MONEY } from './routes/owner-money.ts';
 import { OWNER_DOCS } from './routes/owner-docs.ts';
@@ -40,6 +40,8 @@ export const FIELD_ACTIONS = ['acknowledge', 'start', 'save_report', 'complete_h
 export const LEAD_ACTIONS = ['lead_claim', 'lead_unclaim', 'lead_contact', 'lead_outcome', 'lead_handled', 'lead_next', 'lead_phone_ask'] as const;
 export const OFFER_READS = ['offer_form', 'offer_preview', 'find_customers'] as const;
 export const OFFER_ACTIONS = ['offer_create', 'offer_revise'] as const;
+/** REQ-842: which website action a portal button runs: opsAct, adminAct, adminSaveRow, adminPreview, opsRead, or a named one. */
+export const PORTAL_KINDS = ['ops', 'admin', 'save', 'preview', 'opsread', 'fn'] as const;
 
 /** What a passkey prompt answers (WebAuthn's JSON form, as the phone's own passkey sheet returns it). */
 const passkeyCreated = obj({ id: b64u('the passkey', 1400), response: obj({ clientDataJSON: b64u('the passkey'), attestationObject: b64u('the passkey', 20000) }) });
@@ -56,7 +58,17 @@ const photoRef = obj({ bucket: str({ max: 60 }), path: str({ max: 300 }), angle:
 const location = obj({ lat: num({ min: -90, max: 90 }), lng: num({ min: -180, max: 180 }), accuracy: num({ min: 0, max: 100_000 }), located_at: str({ max: 40 }) });
 
 // ---------------------------------------------------------------- the routes
-export type { Method, RouteDef } from './route-def.ts';
+// The route helpers live in route-def.ts so each slice's own table (routes-*.ts, REQ-844) uses the same ones.
+export { type Method, type RouteDef } from './route-def.ts';
+import { bare, get, photo, send, type RouteDef } from './route-def.ts';
+// REQ-844 slice 1 (renter and public app screens): each screen group keeps its routes in its own file.
+import { PAGES_ROUTES, type PagesResponses } from './routes-pages.ts';
+import { BOOK_ROUTES, type BookResponses } from './routes-book.ts';
+import { RENTER_ROUTES, type RenterResponses } from './routes-renter.ts';
+import { ACCOUNT_ROUTES, type AccountResponses } from './routes-account.ts';
+import { AUTH_ROUTES, type AuthResponses } from './routes-auth.ts';
+// REQ-844 slice 3: portal pages drawn from their own tree (routes-screen.ts)
+import { SCREEN_ROUTES, type ScreenResponses } from './routes-screen.ts';
 
 export const ROUTES = {
   // ---- anyone
@@ -64,7 +76,7 @@ export const ROUTES = {
   cars: get('/cars', 'public'),
   'cars.available': send('POST', '/cars/available', obj({ from: str({ re: DAY, what: 'the pickup date' }), to: str({ re: DAY, what: 'the return date' }), tf: opt(str({ re: TIME })), tt: opt(str({ re: TIME })) }), 'public'),
   car: get('/cars/:slug', 'public'),
-  // REQ-842: a public page of the site as blocks the app draws natively (src/server/mobile/content.ts; PAGES below)
+  // REQ-844: a public page of the site as blocks the app draws natively (src/server/mobile/content.ts; PAGES below)
   content: get('/content/:page', 'public'),
   'content.deal': get('/content/deals/:slug', 'public'),
   // the contact form (the site's submitContact: the same checks, the same lead)
@@ -161,10 +173,19 @@ export const ROUTES = {
     booking_number: opt(str({ max: 20 })), name: opt(str({ max: 120 })), key: opt(str({ max: 64 })) })),
   'sales.offerRead': send('POST', '/sales/offers/read', obj({ what: oneOf(...OFFER_READS), p: bag({ maxBytes: 20_000 }) })),
   'sales.offer': send('POST', '/sales/offers', obj({ action: oneOf(...OFFER_ACTIONS), p: bag({ maxBytes: 60_000 }) })),
+  // ---- portal pages (REQ-842): a button of a portal page runs the website's own action (the page itself: the screen route)
+  'portal.act': send('POST', '/portal/act', obj({ kind: oneOf(...PORTAL_KINDS), action: str({ re: /^[a-z_][a-zA-Z0-9_.]{1,60}$/, what: 'the step' }), p: opt(bag({ maxBytes: 1_400_000 })),
+    key: opt(str({ max: 200 })), extra: opt(bag({ maxBytes: 4000 })) })),
   // ---- owner
   'owner.home': get('/owner'),
   'owner.bookings': get('/owner/bookings'),
   'owner.statement': get('/owner/statements/:id'),
+  ...PAGES_ROUTES,
+  ...BOOK_ROUTES,
+  ...RENTER_ROUTES,
+  ...ACCOUNT_ROUTES,
+  ...AUTH_ROUTES,
+  ...SCREEN_ROUTES,
   // ---- slice 4 (REQ-844): each area keeps its routes in routes/<area>.ts
   ...OWNER_CARS,
   ...OWNER_MONEY,
@@ -256,7 +277,7 @@ export interface AgreementView { sha: string; companionSha: string | null; statu
   /** the key terms the signer initials, by the code the signing session asks for */
   terms: Array<{ code: string; title: string; text: string }> }
 
-// ---------------------------------------------------------------- public pages (REQ-842)
+// ---------------------------------------------------------------- public pages (REQ-844)
 /** The public pages the app draws from blocks, by the site's path (without the slash). */
 export const PAGES = ['home', 'how-it-works', 'faq', 'contact', 'about', 'requirements', 'delivery', 'list-your-car', 'deals', 'airport-car-rental', 'careers', 'guides',
   'terms', 'privacy', 'cancellation-policy'] as const;
@@ -280,11 +301,16 @@ export type PageBlock =
   | { t: 'reviews'; items: Array<{ rating: number; title: string | null; body: string | null; by: string | null; meta: string; reply: string | null }>; empty: string }
   | { t: 'cars'; title?: string; lead?: string; limit?: number }
   | { t: 'search' }
-  | { t: 'form'; form: 'contact' };
+  | { t: 'form'; form: 'contact' }
+  // ---- group A blocks
+  // ---- end group A
+  // ---- group B blocks
+  // ---- end group B
+  ;
 export interface PageDoc { page: string; title: string; eyebrow?: string; h1: string; lead?: string; hero?: Photo | null; dark?: boolean; blocks: PageBlock[]; updated?: string | null }
 
 /** What each route answers with; a route not listed answers with whatever its server action returns. */
-export interface Responses {
+export interface Responses extends PagesResponses, BookResponses, RenterResponses, AccountResponses, AuthResponses, ScreenResponses {
   config: AppConfig; cars: Fleet; 'cars.available': Available[]; car: CarPage; content: PageDoc; 'content.deal': PageDoc; 'contact.send': { leadId: string };
   'auth.signIn': MobileSession; 'auth.refresh': MobileSession; 'auth.phoneStart': { phone: string; display: string }; 'auth.phoneVerify': MobileSession & { needs_name?: boolean };
   'auth.passkeyOptions': PasskeyOptions; 'auth.passkeyVerify': MobileSession; 'auth.twoStep': MobileSession;

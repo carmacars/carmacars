@@ -5,7 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { color, font, motion, radius, shadow, space, TOUCH, type } from '@/theme';
 
 // The app's own controls, in the website's design kit (docs/style-guide.md: pill buttons, 16 px cards with a hairline and
-// a soft shadow, bordered chips black when chosen, status badges as words; REQ-842). Every control is at least 48 high,
+// a soft shadow, bordered chips black when chosen, status badges as words; REQ-844). Every control is at least 48 high,
 // carries its role and state for VoiceOver and TalkBack, and moves only when the phone allows motion.
 
 /** True when the phone asks for reduced motion (Settings > Accessibility). */

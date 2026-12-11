@@ -35,6 +35,7 @@
    {
     "area": "Owners",
     "items": [
+     "When owners book their own car, its charges are taken by their automatic bank debit or paid from one invoice link, never charged twice",
      "Owners sign their agreement with CarmaCars before any car is handed over, guided step by step in their portal",
      "A car is approved, delivered or rented only once its owner has signed for it",
      "Long rentals show what each owner statement carried, and signed forms show the CarmaCars countersignature in its place",

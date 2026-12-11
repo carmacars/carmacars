@@ -1563,11 +1563,11 @@
   "id": "REQ-094",
   "title": "Public car code, not fleet size",
   "area": "16. Earlier decisions (Oct to Nov 12, from the chat extraction)",
-  "status": "in progress",
+  "status": "done",
   "asked": "~Oct 24 (T1000)",
   "done_when": "No public page shows the fleet size; codes show.",
-  "reason": "not yet verified against the code (earlier release); verification pass pending",
-  "test": "to be added with the work"
+  "reason": "",
+  "test": "web/src/features/seo/no-fleet-size.test.ts"
  },
  {
   "id": "REQ-095",
@@ -1783,11 +1783,11 @@
   "id": "REQ-116",
   "title": "Email and To do organiser",
   "area": "16. Earlier decisions (Oct to Nov 12, from the chat extraction)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Oct 21 (T1010)",
   "done_when": "Incoming mail is sorted and tasks are tracked automatically.",
-  "reason": "not yet verified against the code (earlier release); verification pass pending",
-  "test": "to be added with the work"
+  "reason": "scripts/rent-organiser.gs (Dec 7): seven plainly named labels each with one sentence, 10-minute sort, 8 AM Toronto digest to rent@; adds labels only, deletes and archives nothing. Owner step: paste into script.search-engine.com as rent@, Run setup, accept search engine access.",
+  "test": ""
  },
  {
   "id": "REQ-180",
@@ -5153,11 +5153,11 @@
   "id": "REQ-515",
   "title": "A renter can check in at any time, even after the trip has started",
   "area": "Added by the Nov 29 chat audit, ninth pass (turns 3378 to 3777)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 11 (chat turn 3749; date inferred)",
   "done_when": "a test renter checks in after the trip starts and the photos join the pickup report.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/99_r48ops_checkin_id.sql"
  },
  {
   "id": "REQ-516",
