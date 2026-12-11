@@ -10,8 +10,8 @@ export default {
   // REQ-613: no email address or phone number in the email; replies go to the marketing reply-to (contact@)
   noContact: true,
   help: '**Questions?** Reply to this email. We reply {{reply_time}}.',
-  trigger: 'New cars campaign (5822, REQ-262, app.job_marketing): the cars whose listing went live on one Toronto day (published, bookable, not a sample car, not a partner car that came from the partner\'s own fleet list), in one email the next day. To every address in the marketing audience, minus anyone unsubscribed, bounced, complained or suppressed. Queued at the marketing priority and spread over the days within the free email budgets. Switch: marketing_new_vehicle_enabled.',
-  timing: 'The day after new cars are listed',
+  trigger: 'New cars campaign (5822, REQ-262, app.job_marketing): the cars whose listing went live since the last email (published, bookable, not a sample car, not a partner car that came from the partner\'s own fleet list), in one email a week (Monday), never a car that came from an owner application. To every address in the marketing audience, minus anyone unsubscribed, bounced, complained or suppressed. Queued at the marketing priority and spread over the days within the free email budgets. Switch: marketing_new_vehicle_enabled.',
+  timing: 'Once a week, Monday, with the new cars of the week',
   subject: '{{headline}}',
   preheader: '{{preheader_text}}',
   ref: 'New cars',

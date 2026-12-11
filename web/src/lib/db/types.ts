@@ -41224,6 +41224,8 @@ export type Database = {
       server_email_bounce: { Args: { p: Json }; Returns: Json };
       server_email_budgets: { Args: never; Returns: Json };
       server_email_capped: { Args: never; Returns: Json };
+      server_email_lead: { Args: { p: Json }; Returns: Json };
+      server_email_lead_inbox: { Args: { p_inbox: string }; Returns: string };
       server_error_log: { Args: { p: Json }; Returns: string };
       server_esign_certificate: { Args: { p_context: string; p_refs: string[] }; Returns: Json };
       server_esign_certificate_for_booking: { Args: { p_booking: string }; Returns: Json };

@@ -150,12 +150,14 @@ export async function sendSetupEmail(applicationId: string) {
 
 // ---------------------------------------------------------------- Approve: terms and the first invoices per car
 export interface ApproveCar { vehicle_id: string; terms: J; invoices: J[]; first_last?: J; /** 0710: a fleet supplier's car: the delivery date its lease starts */ delivered_on?: string }
-export async function approveWithTerms(applicationId: string, cars: ApproveCar[]) {
+/** 6442 (REQ-924): the salesperson's commission decided in the same approval (as asked, changed, or declined). */
+export interface Commission { decision: 'approve' | 'decline'; kind?: 'flat' | 'percent'; amount_cents?: number; rate_bps?: number; base?: 'company_share' | 'car_revenue'; months?: number; while_enrolled?: boolean }
+export async function approveWithTerms(applicationId: string, cars: ApproveCar[], commission?: Commission) {
   try {
     const { user, aal } = await me();
     const r = await door<{ status: string; invoices: J[]; setup: { needed: boolean; owner_id: string; has_account: boolean; email: string | null; name: string } | null;
       /** r50 (3800): a fleet supplier's approval waits for the signature, then goes through by itself */ waiting_for_signature?: boolean; message?: string }>(
-      user.id, 'ops_do', 'application_approve', { id: applicationId, cars }, aal);
+      user.id, 'ops_do', 'application_approve', { id: applicationId, cars, ...(commission ? { commission } : {}) }, aal);
     let note: string | null = r.waiting_for_signature ? r.message ?? 'Approved: it goes through by itself once the supplier signs.' : null;
     if (r.setup?.needed) note = await setupEmail(user.id, aal, applicationId, r.setup).catch((e) => `Approved. The set-up email did not go: ${(fail(e) as { message: string }).message} Use "Send the set-up email" on the application.`);
     again(['/admin/applications', `/admin/applications/${applicationId}`, '/admin', '/admin/owner-money']);

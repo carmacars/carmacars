@@ -8005,11 +8005,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: every car picker has filter and search.
 
 ## REQ-912 Search shows owners and everything (Dec 9 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 9 2026 00:11 UTC
 - Owner: "The search doesn’t show everything, like for example owners"
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: Admin search returns owners and all record types.
+- Built: 6444 (Admin search: owners of every kind, leads, staff, investors, applications) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-913 GitHub keeps saying run failed: fix at source (Dec 9 2026)
 - Status: not started
@@ -8026,11 +8027,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the email is identified, its cause fixed or explained.
 
 ## REQ-915 New-car emails become a weekly summary (Dec 7 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 7 2026 15:40 UTC
 - Owner: "I think you're spamming everybody with the new cards that are posted. It's a bit much. You have to either summarize them into a weekly summary of the new cards that have been added, or somehow figure out how to just be smarter about those emails about the new cards that are being added."
 - Rule: owned by Group 4 (this thread).
 - Done when: one weekly digest of new cars replaces per-car emails.
+- Built: 6440 (weekly Monday email) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-916 Check Stripe dashboard for refunds and payouts (Dec 7 2026)
 - Status: not started
@@ -8040,11 +8042,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: refund and payout state reported from the dashboard.
 
 ## REQ-917 Email leads (renters and owners) show on the website (Dec 7 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 7 2026 21:08 UTC
 - Owner: "Leads from emails for renters as well as for owners should show up on the website as well. Figure out a way to do that."
 - Rule: owned by Group 4 (this thread).
 - Done when: an emailed lead appears in Sales and the owner pipeline.
+- Built: 6441 (email to a lead inbox becomes a lead; /api/inbound/ask) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-918 Kevin cannot sign in with the right email (Dec 7 2026)
 - Status: not started
@@ -8054,11 +8057,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Kevin signs in.
 
 ## REQ-919 Why new-vehicle emails spam his address (Dec 8 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 8 2026 15:48 UTC
 - Owner: "Is my email getting spammed with new vehicle listing emails from Caramel Cars because people are using my email on the website, or because we're actually sending out that many emails to the same people?"
 - Rule: owned by Group 4 (this thread).
 - Done when: cause found: sign-ups with his email or real sends.
+- Built: 6440: cause found, the audience mailed one email a day; now one a week on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-920 Read his emails: won the Stripe dispute and more (Dec 8 2026)
 - Status: not started
@@ -8068,11 +8072,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: email facts recorded and acted on.
 
 ## REQ-921 iCloud relay problem when owners sign up (Dec 9 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 9 2026 00:09 UTC
 - Owner: "Some sort of iCloud relay issue when owners trying to make an account is happening"
 - Rule: owned by Group 4 (this thread).
 - Done when: owners with relay addresses sign up.
+- Built: owner apply form refuses an Apple Hide My Email address with words (app-words/owner-apply.ts) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-922 Deep dive services folder for approvals (Google Wallet API) (Dec 9 2026)
 - Status: not started
@@ -8082,32 +8087,36 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: list of approvals and what each unlocks.
 
 ## REQ-923 Email leads for owners and renters with quick sales response (Dec 9 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 9 2026 00:24 UTC
 - Owner: "Make sure that email leads for owners and renters are showing up on the website, and they have a way to, like salespeople have a way to respond to them efficiently."
 - Rule: owned by Group 4 (this thread).
 - Done when: sales answer an email lead from the lead page.
+- Built: 6441 (Quick reply on the lead page) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-924 Owner approval sets insurance rate, split and sales commission (Dec 9 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 9 2026 00:47 UTC
 - Owner: "When an owner applications happens, the approval should include setting their insurance rate and their revenue split and the commission for any applicable salespeople"
 - Rule: owned by Group 4 (this thread).
 - Done when: approving an owner application requires those three values.
+- Built: 6442 (approval decides the salesperson commission) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-925 Add to calendar automatically (Dec 9 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 9 2026 01:28 UTC
 - Owner: "it should be auto added to calendar"
 - Rule: owned by Group 4 (this thread).
 - Done when: invites and bookings appear in the calendar without a click.
+- Built: 6443 (the booking confirmation carries the renter invite) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-926 New fleet emails list cars that are owner applications (Dec 9 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 9 2026 14:03 UTC
 - Owner: "Why are there cars showing up for people as new additions to the fleet that aren't even new additions to the fleet? Like they're cars from owner applications. For example, like the 2012 S63."
 - Rule: owned by Group 4 (this thread).
 - Done when: only live fleet additions are mailed.
+- Built: 6440 (cars with an owner application are never mailed) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-927 Screenshot (this seems bad) (Dec 7 2026)
 - Status: not started
