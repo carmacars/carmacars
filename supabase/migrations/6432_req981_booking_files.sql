@@ -242,7 +242,7 @@ do $$
 declare r record;
 begin
   for r in select p.oid::regprocedure as sig from pg_proc p where p.pronamespace in ('app'::regnamespace, 'public'::regnamespace)
-            and p.proname in ('booking_file_actor', 'booking_file_may_see', 'booking_files_list', 'booking_file_open', 'booking_file_add', 'booking_file_delete', 'booking_file_attach')
+            and p.proname in ('booking_file_actor', 'booking_file_may_see', 'booking_files_list', 'booking_file_open', 'booking_file_add', 'booking_file_delete', 'booking_file_attach', 'booking_file_targets')
   loop
     execute format('revoke all on function %s from public, anon, authenticated', r.sig);
     execute format('grant execute on function %s to service_role', r.sig);
