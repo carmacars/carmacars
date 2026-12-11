@@ -1,9 +1,9 @@
 import 'server-only';
 import type { PortalFn } from './fns';
+import { formOf as form } from './form';
 
 // REQ-842 slice 2: named portal buttons of this area (see ./fns.ts). One line each: the app's name, the website's action.
-// The two record forms take the website's FormData: the app's fields go in as they are (form()).
-const form = (p: Record<string, unknown>) => { const f = new FormData(); for (const [k, v] of Object.entries(p)) if (v !== null && v !== undefined) f.set(k, String(v)); return f; };
+// The two record forms take the website's FormData (./form.ts: the fields, and the Proof or Scan file).
 
 export const FNS: Record<string, PortalFn> = {
   'todo.guided': async (p) => (await import('@/server/actions/guided')).guidedAct(p.action as never, p.p as never, p.refresh as never),

@@ -6,11 +6,12 @@ import { WhenField } from '@/ui/inputs';
 import type { ActResult } from '@/api/portal';
 import type { ClientComp, ClientCtx } from '../types';
 import { Buttons, cents2, Pick, useCall } from './parts';
+import { FilePick, wire, type Picked } from '../common/pick';
 
 // Payments received another way and signatures on paper (migration 0044; web features/manual/ManualRecords.tsx): the
 // forms Admins and staff use, and the lists of what was recorded, each with its undo (void, with a reason).
-// Not in the app yet: the Proof file of a payment and the Scan of a paper signature. portal.act takes JSON of at most
-// 60 kB, so a file needs a multipart portal route (see the report); without the scan the server answers under "Scan".
+// The Proof of a payment and the Scan of a paper signature are photos from the phone (common/pick.tsx); a PDF is sent
+// from the website.
 const METHODS: Array<[string, string]> = [['e_transfer', 'e-Transfer'], ['cheque', 'Cheque'], ['cash', 'Cash'], ['bank_transfer', 'Bank transfer'], ['other', 'Other']];
 const PURPOSES: Array<[string, string]> = [['post_rental', 'Charges after the rental'], ['booking_total', 'The booking total'], ['extension', 'An extension'], ['toll_ticket', 'A toll or ticket'], ['damage', 'Damage'], ['deductible', 'The deductible'], ['other', 'Something else']];
 const REF_HINT: Record<string, string> = { e_transfer: 'The e-Transfer reference number.', cheque: 'The cheque number.', bank_transfer: 'The bank transfer reference.', cash: 'A receipt number, if you gave one (optional).', other: 'Any reference (optional).' };
@@ -28,6 +29,7 @@ export const ManualPaymentForm: ClientComp<{ prefix?: string; invoice?: string; 
   const [method, setMethod] = useState('e_transfer');
   const [forWhat, setFor] = useState('post_rental');
   const [on, setOn] = useState(today);
+  const [file, setFile] = useState<Picked | null>(null);
   const [ref, setRef] = useState('');
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
@@ -36,9 +38,9 @@ export const ManualPaymentForm: ClientComp<{ prefix?: string; invoice?: string; 
   const submit = async () => {
     const r = await run((act) => act<{ invoice_status: string | null; balance_cents: number | null; repeat: boolean }>('fn', 'todo.manualPayment', {
       invoice: invoice ?? '', booking: booking ?? '', purpose: purpose ?? (askPurpose ? forWhat : ''), settles_payment: settlesPayment ?? '', refresh: refresh.join(','),
-      method, received_on: on, reference: ref, amount, note }));
+      method, received_on: on, reference: ref, amount, note, ...(file ? { proof: wire(file) } : {}) }));
     setRes(r);
-    if (r.ok) { ctx.reload(); setFor('post_rental'); setOn(today); setRef(''); setAmount(''); setNote(''); }
+    if (r.ok) { ctx.reload(); setFor('post_rental'); setOn(today); setRef(''); setAmount(''); setNote(''); setFile(null); }
   };
   const done = res?.ok ? (res.data.repeat ? 'That payment was already recorded.' : res.data.invoice_status === 'paid' || res.data.balance_cents === 0 ? (invoice ? 'Recorded. The invoice is paid and the owner gets a receipt.' : 'Recorded.') : `Recorded. ${cents2(res.data.balance_cents ?? 0)} is still owing.`) : null;
   return (
@@ -49,7 +51,7 @@ export const ManualPaymentForm: ClientComp<{ prefix?: string; invoice?: string; 
       <Field label={method === 'cheque' ? 'Cheque number' : 'Reference'} value={ref} onChangeText={setRef} error={fe(res, 'reference')} help={REF_HINT[method]} />
       <Field label="Amount ($)" keyboardType="decimal-pad" value={amount} onChangeText={setAmount} error={fe(res, 'amount')} placeholder={balance > 0 ? (balance / 100).toFixed(2) : undefined}
         help={balance > 0 ? `Leave empty for the full ${invoice ? 'balance' : 'amount'}, ${cents2(balance)}. A smaller amount is a partial payment.` : 'The amount received.'} />
-      {fe(res, 'proof') ? <Small style={{ color: color.red, marginBottom: space.sm }}>{fe(res, 'proof')}</Small> : null}
+      <FilePick label="Proof (optional)" hint="A screenshot of the e-Transfer or a photo of the cheque." value={file} onChange={setFile} error={fe(res, 'proof')} name="proof" testID="manual-proof" />
       <Field label={method === 'other' ? 'How it was paid' : 'Note (optional)'} value={note} onChangeText={setNote} error={fe(res, 'note')} />
       <Problem res={res} />
       {done ? <View testID="manual-payment-done"><Notice tone="ok">{done}</Notice></View> : null}
@@ -126,6 +128,7 @@ export const PaperSignatureForm: ClientComp<{ docs: PaperDoc[]; today: string; r
   const [ex, setEx] = useState('');
   const [la, setLa] = useState('');
   const [note, setNote] = useState('');
+  const [file, setFile] = useState<Picked | null>(null);
   if (!docs.length) return null;
   const doc = docs[pick] ?? docs[0]!;
   if (!open) return <Button label={label} variant="outline" onPress={() => setOpen(true)} testID={testId} />;
@@ -133,9 +136,9 @@ export const PaperSignatureForm: ClientComp<{ docs: PaperDoc[]; today: string; r
   const submit = async () => {
     const r = await run((act) => act<{ id: string }>('fn', 'todo.paperSignature', {
       doc_type: doc.doc_type, target_id: doc.target_id, refresh: refresh.join(','), signer_name: who, signed_on: on, witness_1_name: w1, witness_2_name: w2,
-      exemption_category: ex, legal_advice_choice: la, note }));
+      exemption_category: ex, legal_advice_choice: la, note, ...(file ? { scan: wire(file) } : {}) }));
     setRes(r);
-    if (r.ok) { ctx.reload(); setWho(doc.signer ?? ''); setOn(today); setW1(''); setW2(''); setEx(''); setLa(''); setNote(''); }
+    if (r.ok) { ctx.reload(); setWho(doc.signer ?? ''); setOn(today); setW1(''); setW2(''); setEx(''); setLa(''); setNote(''); setFile(null); }
   };
   return (
     <Card testID="paper-signature-form" label="Record a paper signature">
@@ -151,9 +154,7 @@ export const PaperSignatureForm: ClientComp<{ docs: PaperDoc[]; today: string; r
         <Pick label="Exemption" value={ex} onChange={setEx} options={[['', 'As on the agreement'], ['accredited_investor', 'Accredited investor'], ['offering_memorandum_eligible', 'Offering memorandum, eligible investor']]} />
         <Pick label="Legal advice" value={la} onChange={setLa} options={[['', 'As on the agreement'], ['obtained', 'Obtained'], ['declined', 'Chose not to']]} />
       </> : null}
-      <Text style={[type.label, { marginBottom: space.xs }]}>Scan of the signed document</Text>
-      <Small style={{ marginBottom: space.xs }}>Every signed page, as one PDF, or a photo. Kept privately with the person&apos;s documents.</Small>
-      {fe(res, 'scan') ? <Small style={{ color: color.red, marginBottom: space.sm }}>{fe(res, 'scan')}</Small> : <View style={{ height: space.sm }} />}
+      <FilePick label="Scan of the signed document" hint="Every signed page, as one PDF, or a photo. Kept privately with the person's documents." value={file} onChange={setFile} error={fe(res, 'scan')} name="scan" testID="paper-scan" />
       <Field label="Note (optional)" value={note} onChangeText={setNote} />
       <Problem res={res} />
       {res?.ok ? <View testID="paper-signature-done"><Notice tone="ok">Recorded. It now counts as signed.</Notice></View> : null}

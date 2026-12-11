@@ -44,7 +44,7 @@ function Et({ v, docBase, ctx }: { v: EtransferView; docBase: string; ctx: Clien
   const send = () => run(async () => {
     setMsg(null); setBusyWord('report');
     const r = await fn<{ report_number: string }>('money.reportEtransfer', { booking: v.booking_id, booking_number: v.booking_number, amount: f.amount, covers: f.covers, sender_name: f.sender,
-      ...(file ? { proof_base64: file.base64, proof_name: file.name, proof_type: file.type } : {}) });
+      ...(file ? { proof: { name: file.name, type: file.type, b64: file.base64 } } : {}) });
     if (!r.ok) { setMsg({ ok: false, text: r.fieldErrors ? Object.values(r.fieldErrors).join(' ') : refusal(r) }); return; }
     setMsg({ ok: true, text: `Sent to Finance (${r.data.report_number}). Nothing is recorded until they confirm it is in the bank; you will be told.` });
     setOpen(false); setF({ amount: '', covers: 'rental', sender: '' }); setFile(null);

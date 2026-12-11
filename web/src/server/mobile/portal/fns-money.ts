@@ -1,5 +1,6 @@
 import 'server-only';
 import type { PortalFn } from './fns';
+import { formOf as form } from './form';
 
 // REQ-842 slice 2: named portal buttons of this area (see ./fns.ts). One line each: the app's name, the website's action.
 const offers = () => import('@/server/actions/offers');
@@ -18,13 +19,8 @@ export const FNS: Record<string, PortalFn> = {
   'money.chargeExtensionCard': async (p) => (await offers()).chargeExtensionCard(p as never),
   'money.periodSendNow': async (p) => (await import('@/server/actions/supply')).periodSendNow(p.booking as never),
   'money.decideEtransfer': async (p) => (await import('@/server/actions/etransfer')).decideEtransfer(p as never),
-  // the app sends the proof as base64 (portal.act is JSON): the same FormData the website's form posts
-  'money.reportEtransfer': async (p) => {
-    const f = new FormData();
-    for (const k of ['booking', 'booking_number', 'amount', 'covers', 'sender_name']) f.set(k, String(p[k] ?? ''));
-    if (typeof p.proof_base64 === 'string') f.set('proof', new File([Buffer.from(p.proof_base64, 'base64')], String(p.proof_name ?? 'proof'), { type: String(p.proof_type ?? '') }));
-    return (await import('@/server/actions/etransfer')).reportEtransfer(f);
-  },
+  // the e-Transfer report: the website's FormData with the proof photo (./form.ts)
+  'money.reportEtransfer': async (p) => (await import('@/server/actions/etransfer')).reportEtransfer(form(p)),
   'money.settleDeposit': async (p) => (await deposit()).settleDeposit(p.p as never, p.refresh as never),
   'money.keepWholeDeposit': async (p) => (await deposit()).keepWholeDeposit(p.p as never, p.refresh as never),
   'money.addDamageCharge': async (p) => (await deposit()).addDamageCharge(p.p as never, p.refresh as never),

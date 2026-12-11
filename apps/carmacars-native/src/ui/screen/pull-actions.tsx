@@ -2,6 +2,8 @@ import type React from 'react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Image } from 'expo-image';
+import { useApp } from '@/app-state';
 import * as Haptics from 'expo-haptics';
 import { PULL, pullDistance, stageOf, trayIndex, turnOf, type Stage } from '@/logic/pull';
 import { color, font, motion, radius, shadow, space, TOUCH, type } from '@/theme';
@@ -14,7 +16,9 @@ import { useReducedMotion } from '@/ui/kit';
 // - past the first line a release refreshes, with a haptic tick (the website's red ring mark, spinning while it loads);
 // - pulled further and held, a tray of the list's actions (search, new, the Now filter) slides in; a release over one runs it.
 // Nothing happens when the list is scrolled away from the top. With Reduce Motion the mark and the tray appear without
-// travel. VoiceOver and TalkBack get every action as a named action of the list (no gesture needed).
+// travel. Branded (spec, Dec 7: "nicer and more appealing pull down to refresh"): a real car's side cutout (the art of the
+// car cards' drive-off) drives in from the left with the pull, idles while the list loads, then drives off to the right;
+// with Reduce Motion, or before any cutout is made, the website's red ring instead. VoiceOver and TalkBack get every action as a named action of the list (no gesture needed).
 export interface PullAction { key: string; label: string; glyph: string; onPress: () => void }
 export interface PullSearch { value: string; onChange: (v: string) => void; placeholder?: string; onSubmit?: () => void }
 
@@ -29,6 +33,10 @@ export function PullActions({ children, onRefresh, refreshing = false, search, a
   /** stays above the list and does not move with the pull (a page head with its tabs) */ header?: ReactNode; padded?: boolean; testID?: string;
 }) {
   const reduce = useReducedMotion();
+  const mover = useApp().config?.mover ?? null;
+  const drive = !reduce && !!mover;
+  // one cutout, loaded before the first pull
+  useEffect(() => { if (mover?.url) void Image.prefetch(mover.url).catch(() => undefined); }, [mover?.url]);
   const [dist, setDist] = useState(0);
   const [held, setHeld] = useState(false);
   const [hover, setHover] = useState(-1);
@@ -49,6 +57,28 @@ export function PullActions({ children, onRefresh, refreshing = false, search, a
     loop.start();
     return () => loop.stop();
   }, [refreshing, reduce, spin]);
+  // the car: idles (a small bob) while loading, then drives off to the right and the list settles
+  const bob = useRef(new Animated.Value(0)).current;
+  const off = useRef(new Animated.Value(0)).current;
+  const [leaving, setLeaving] = useState(false);
+  const was = useRef(refreshing);
+  useEffect(() => {
+    if (!drive) return;
+    if (refreshing) {
+      off.setValue(0);
+      const loop = Animated.loop(Animated.sequence([
+        Animated.timing(bob, { toValue: 1, duration: 180, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        Animated.timing(bob, { toValue: 0, duration: 180, easing: Easing.inOut(Easing.quad), useNativeDriver: true })]));
+      loop.start();
+      was.current = true;
+      return () => loop.stop();
+    }
+    if (was.current) {
+      was.current = false;
+      setLeaving(true);
+      Animated.timing(off, { toValue: 1, duration: 290, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => { setLeaving(false); off.setValue(0); });
+    }
+  }, [refreshing, drive, bob, off]);
   useEffect(() => {
     Animated.timing(tray, { toValue: held ? 1 : 0, duration: reduce ? 0 : motion.fast, useNativeDriver: true }).start();
   }, [held, reduce, tray]);
@@ -126,14 +156,28 @@ export function PullActions({ children, onRefresh, refreshing = false, search, a
           <View style={dist > 0 && !reduce ? { transform: [{ translateY: Math.round(dist * 0.35) }] } : undefined}>{children}</View>
         </ScrollView>
 
+        {drive && mover && width > 0 ? (() => {
+          const h = 34; const w = Math.round((mover.width / Math.max(1, mover.height)) * h);
+          const centre = (width - w) / 2;
+          const shownCar = refreshing || leaving ? 1 : Math.min(1, dist / PULL.trigger);
+          const x = -w + (centre + w) * shownCar;
+          return (
+            <Animated.View pointerEvents="none" testID="ptr-car" style={[s.car, { width: w, height: h, opacity: shownCar > 0 || leaving ? 1 : 0, top: Math.min(Math.max(shown, PULL.rest), PULL.trigger + 8) - h - 4,
+              transform: [{ translateX: leaving ? off.interpolate({ inputRange: [0, 1], outputRange: [centre, width + 8] }) : x },
+                { translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -1.5] }) }, { scaleX: mover.facing === 'left' ? -1 : 1 }] }]}>
+              <Image source={{ uri: mover.url }} style={{ width: w, height: h }} contentFit="contain" accessibilityIgnoresInvertColors />
+            </Animated.View>
+          );
+        })() : null}
+
         {/* the mark: a white round button-sized ring that comes down and turns red as the pull is ready, then spins */}
-        <View pointerEvents="none" style={[s.markWrap, { opacity: shown > 0 ? 1 : 0, transform: [{ translateY: reduce ? (shown > 0 ? PULL.rest - PULL.size : -PULL.size) : Math.round(Math.min(shown, PULL.trigger + 8) - PULL.size) }] }]} testID="ptr">
+        <View pointerEvents="none" style={[s.markWrap, { opacity: shown > 0 && !drive ? 1 : 0, transform: [{ translateY: reduce ? (shown > 0 ? PULL.rest - PULL.size : -PULL.size) : Math.round(Math.min(shown, PULL.trigger + 8) - PULL.size) }] }]} testID="ptr">
           <View style={[s.mark, shadow]}>
             <Animated.View style={[s.dot, (ready || refreshing) && !refreshing ? { borderColor: color.red, borderRightColor: 'transparent' } : null,
               { transform: [{ rotate: refreshing ? spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) : `${turnOf(dist)}deg` }] }]} />
           </View>
-          {label ? <Text style={s.hint} accessibilityLiveRegion="polite">{label}</Text> : null}
         </View>
+        {label ? <Text pointerEvents="none" style={[s.hint, s.hintAt, { top: Math.min(shown, PULL.trigger + 8) + 2, opacity: shown > 0 ? 1 : 0 }]} accessibilityLiveRegion="polite">{label}</Text> : null}
 
         {/* the tray of the list's actions: pulled past the second line and held */}
         {hasTray ? (
@@ -161,6 +205,8 @@ const s = StyleSheet.create({
   mark: { width: PULL.size, height: PULL.size, borderRadius: PULL.size / 2, backgroundColor: color.white, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2.5, borderColor: color.line, borderTopColor: color.red },
   hint: { marginTop: space.xs, fontFamily: font.semi, fontSize: 12, color: color.muted },
+  hintAt: { position: 'absolute', left: 0, right: 0, textAlign: 'center', zIndex: 5 },
+  car: { position: 'absolute', left: 0, zIndex: 5 },
   tray: { position: 'absolute', top: PULL.size + space.xl, left: space.lg, right: space.lg, flexDirection: 'row', gap: space.sm, zIndex: 6,
     backgroundColor: color.white, borderRadius: radius.lg, padding: space.sm, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, ...shadow },
   trayItem: { flex: 1, minHeight: TOUCH + 16, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 4 },

@@ -1,12 +1,10 @@
 import 'server-only';
 import type { PortalFn } from './fns';
+import { formOf as form } from './form';
 
 // REQ-842 slice 2: named portal buttons of this area (see ./fns.ts). One line each: the app's name, the website's action.
 // Files arrive as { name, type, b64 } and are handed on as the File the website's form sends. A button whose website
 // handler is an /api route runs that route's own POST, as the signed-in person (src/server/mobile/context.ts).
-type Upload = { name: string; type: string; b64: string };
-const isFile = (v: unknown): v is Upload => !!v && typeof v === 'object' && typeof (v as Upload).b64 === 'string';
-const form = (p: Record<string, unknown>) => { const f = new FormData(); for (const [k, v] of Object.entries(p)) if (v !== undefined && v !== null) f.set(k, isFile(v) ? new File([Buffer.from(v.b64, 'base64')], v.name, { type: v.type }) : String(v)); return f; };
 const route = async (m: Promise<{ POST: (r: Request) => Promise<Response> }>, body: FormData | Record<string, unknown>) =>
   (await (await m).POST(new Request('https://app.local/api', body instanceof FormData ? { method: 'POST', body } : { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }))).json().catch(() => ({ ok: false, message: 'The server did not answer.' }));
 const s = (v: unknown) => String(v ?? '');

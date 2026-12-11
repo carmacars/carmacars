@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useTransition, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { usePortalAct, type ActResult } from '@/api/portal';
 import { color, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Button, Card, Chip, Notice, Wrap } from '@/ui/kit';
@@ -96,28 +94,7 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
   );
 }
 
-/** A photo from the phone, as the website sends it: a JPEG no larger than `maxEdge` on its long side, in base64. */
-export type Picked = { name: string; type: string; b64: string; width: number; height: number; uri: string };
-export async function pickPhotos(o: { camera?: boolean; many?: boolean; limit?: number; maxEdge?: number; quality?: number; name?: string } = {}): Promise<{ ok: true; files: Picked[] } | { ok: false; text: string | null }> {
-  try {
-    const perm = o.camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) return { ok: false, text: o.camera ? 'CarmaCars cannot use the camera. Allow it in the phone\'s Settings, then try again.' : 'CarmaCars cannot open your photos. Allow it in the phone\'s Settings, then try again.' };
-    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1, exif: false, allowsMultipleSelection: !!o.many && !o.camera, selectionLimit: o.limit ?? 0 };
-    const r = o.camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
-    if (r.canceled || !r.assets.length) return { ok: false, text: null };
-    const edge = o.maxEdge ?? 2000;
-    const files: Picked[] = [];
-    for (const [i, a] of r.assets.entries()) {
-      const ctx = ImageManipulator.manipulate(a.uri);
-      if (Math.max(a.width, a.height) > edge) ctx.resize(a.width >= a.height ? { width: edge } : { height: edge });
-      const out = await (await ctx.renderAsync()).saveAsync({ compress: o.quality ?? 0.82, format: SaveFormat.JPEG, base64: true });
-      files.push({ name: `${o.name ?? 'photo'}${r.assets.length > 1 ? `-${i + 1}` : ''}.jpg`, type: 'image/jpeg', b64: out.base64 ?? '', width: out.width, height: out.height, uri: out.uri });
-    }
-    return { ok: true, files };
-  } catch { return { ok: false, text: 'The photo could not be read. Try again.' }; }
-}
-/** What the server takes of a picked photo. */
-export const wire = (f: Picked) => ({ name: f.name, type: f.type, b64: f.b64 });
+export { pickPhotos, wire, type Picked } from '../common/pick';
 
 /** The public addresses of photo paths (the website's photoUrl, asked of the server once). */
 export function usePhotoUrls(paths: Array<string | null | undefined>): Record<string, string> {

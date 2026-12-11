@@ -239,6 +239,8 @@ export interface AppConfig {
   passkeys: { rp_id: string }; push: boolean; wallet: boolean; turnstile: 'cloudflare' | 'fake' | 'off';
   /** The oldest app build that still works with this server; an older app shows "Update the app". */
   min_app_version: string;
+  /** REQ-845: the car that drives in on pull to refresh: a real car's side cutout (the site's drive-off art), null when none is made yet */
+  mover?: { url: string; width: number; height: number; facing: 'left' | 'right' } | null;
   rules: { min_age: number; max_days: number; notice_minutes: number; licence_classes: string[] };
   airports: Array<{ code: string; name: string }>;
 }

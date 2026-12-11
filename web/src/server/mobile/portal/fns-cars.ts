@@ -1,12 +1,12 @@
 import 'server-only';
 import type { PortalFn } from './fns';
+import { fileOf, formOf as form, type Upload } from './form';
+const file = (f: unknown) => fileOf(f as Upload);
 
 // REQ-842 slice 2: named portal buttons of this area (see ./fns.ts). One line each: the app's name, the website's action.
 // A file from the app comes as { name, type, b64 } and is made a File again; a website route the web component fetches is
 // called as the web component calls it (the same handler, as the signed-in person of the mobile call).
 type Route = { POST: (r: Request) => Promise<Response> };
-const file = (f: unknown) => { const x = f as { name: string; type: string; b64: string }; return new File([Buffer.from(x.b64, 'base64')], x.name, { type: x.type }); };
-const form = (o: Record<string, unknown>) => { const fd = new FormData(); for (const [k, v] of Object.entries(o)) if (v !== undefined && v !== null) fd.set(k, v instanceof File ? v : String(v)); return fd; };
 const post = async (m: Promise<Route>, body: FormData | string) => {
   const r = await (await m).POST(new Request('https://app.local/api', { method: 'POST', body, ...(typeof body === 'string' ? { headers: { 'content-type': 'application/json' } } : {}) }));
   return { status: r.status, ...((await r.json().catch(() => ({ ok: false, message: 'The server did not answer.' }))) as Record<string, unknown>) };
