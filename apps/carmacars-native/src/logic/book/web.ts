@@ -2,6 +2,9 @@
 // the site's source (each file imports nothing, so the bundler and the unit tests read it as it is).
 export { FLEET, SEATS, SORTS, TRANS } from '../../../../../web/src/features/fleet/fleet-copy.ts';
 export { fleetRows, type Avail, type FleetFilters } from '../../../../../web/src/features/fleet/fleet-filter.ts';
+// REQ-849 which-car quiz: the same rule (quiz.ts) and words (quiz-words.ts) as the website's FleetQuiz
+export { EMPTY as QUIZ_EMPTY, fits as quizFits, score as quizScore, summary as quizSummary, type Quiz } from '../../../../../web/src/features/fleet/quiz.ts';
+export { QUIZ, QUIZ_QUESTIONS } from '../../../../../web/src/features/fleet/quiz-words.ts';
 export { BOOKING, CHOICE } from '../../../../../web/src/features/car/booking-copy.ts';
 export { STEPS, WIZ } from '../../../../../web/src/features/booking/wizard-copy.ts';
 export { SENT, type SentTokens } from '../../../../../web/src/features/booking/sent-copy.ts';

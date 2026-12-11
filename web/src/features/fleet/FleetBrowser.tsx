@@ -11,6 +11,7 @@ import type { CarRow } from '@/lib/types';
 import { cardPhotoCap, type GateRules } from '@/features/phone-gate/rules';
 import { usePhoneGate } from '@/features/phone-gate/usePhoneGate';
 import { FleetQuiz } from '@/features/fleet/FleetQuiz';
+import { QUIZ } from '@/features/fleet/quiz-words';
 import { fits, fromParam, score, summary as quizSummary, toParam, type Quiz } from '@/features/fleet/quiz';
 import { carIdentity, carMake, familyGroups } from '@/features/vin/car-identity';
 
@@ -224,7 +225,7 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
             <form onSubmit={(e) => e.preventDefault()}>
               <span className="filters__grip" aria-hidden="true"></span>
               <div className="filters__head"><h2 className="d3">{W.filters}</h2><button type="button" className="modal__close" aria-label="Close filters" onClick={closePanel}>×</button></div>
-              <div className="filters__group"><button type="button" className="btn btn--ghost filters__quiz" data-testid="fleet-quiz-open" onClick={() => setQuizOpen(true)}>Not sure? Take the quiz: which car should I rent?</button></div>
+              <div className="filters__group"><button type="button" className="btn btn--ghost filters__quiz" data-testid="fleet-quiz-open" onClick={() => setQuizOpen(true)}>{QUIZ.open}</button></div>
               <fieldset className="filters__group"><legend>{W.type} <span className="small muted">{W.anyOf}</span></legend>
                 {classes.map((c) => (
                   <label className="check" key={c}><input type="checkbox" name="cls" value={c} checked={cls.includes(c)} onChange={(e) => setCls(e.target.checked ? [...cls, c] : cls.filter((x) => x !== c))} /><span>{labels[c] ?? c}</span></label>

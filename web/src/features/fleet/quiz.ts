@@ -1,6 +1,10 @@
 // The which-car quiz (owner request, Dec 9 2026): a few questions on the fleet filters. Plain code, no model.
 // The answers turn into hard limits (budget, seats, gearbox, age rule, fuel) and a score that orders the rest.
-import type { CarRow } from '@/lib/types';
+// No imports: the app's Cars tab reads this file as it is (REQ-844, APP+WEB rule).
+
+/** What the quiz reads of a car (the website's CarRow and the app's CardCar both have it). */
+export interface QuizCar { daily_rate_cents: number; allows_18_to_20: boolean; seats: number | null; transmission: string | null; fuel: string;
+  body_style: string | null; classes: string[]; is_featured: boolean }
 
 export type Quiz = {
   budget: number;                                  // most a day in dollars; 0 = any
@@ -15,10 +19,10 @@ export const EMPTY: Quiz = { budget: 0, age: '25', seats: 'any', fuel: 'any', tr
 
 const GREEN = new Set(['hybrid', 'plug_in_hybrid', 'electric']);
 const norm = (s: string | null | undefined) => (s ?? '').toLowerCase().replace(/[\s-]+/g, '_');
-const bodyIs = (c: CarRow, ...w: string[]) => w.some((x) => norm(c.body_style).includes(x));
+const bodyIs = (c: QuizCar, ...w: string[]) => w.some((x) => norm(c.body_style).includes(x));
 
 /** The cars the answers rule out (never shown as a pick). */
-export function fits(c: CarRow, a: Quiz): boolean {
+export function fits(c: QuizCar, a: Quiz): boolean {
   if (a.budget && c.daily_rate_cents / 100 > a.budget) return false;
   if (a.age === 'u21' && !c.allows_18_to_20) return false;
   const st = c.seats ?? 0;
@@ -33,7 +37,7 @@ export function fits(c: CarRow, a: Quiz): boolean {
 }
 
 /** Higher is a better match; only meaningful for cars that fit. */
-export function score(c: CarRow, a: Quiz): number {
+export function score(c: QuizCar, a: Quiz): number {
   let s = 0; const f = norm(c.fuel); const st = c.seats ?? 0; const day = c.daily_rate_cents / 100;
   if (GREEN.has(f)) s += a.fuel === 'efficient' || a.use === 'city' || a.use === 'highway' ? 3 : 1;
   if (a.use === 'city' && st <= 5 && !bodyIs(c, 'truck', 'pickup', 'van')) s += 2;
@@ -47,7 +51,7 @@ export function score(c: CarRow, a: Quiz): number {
 }
 
 /** Fits, then best match first. */
-export function pick(cars: CarRow[], a: Quiz): CarRow[] {
+export function pick<C extends QuizCar>(cars: C[], a: Quiz): C[] {
   return cars.filter((c) => fits(c, a)).map((c, i) => ({ c, i, s: score(c, a) }))
     .sort((x, y) => y.s - x.s || x.i - y.i).map((x) => x.c);
 }

@@ -53,7 +53,9 @@ export const BOOK_ROUTES = {
 export interface CardCar {
   vehicle_id: string; slug: string; year: number | null; make: string; model: string; trim: string | null; colour: string | null; fuel: string; fuel_label: string;
   classes: string[]; class_text: string; body_style: string | null; seats: number | null; transmission: string | null; daily_rate_cents: number;
-  instant_book: boolean; is_sample: boolean; hot: boolean; popular: boolean; insurance_included: boolean; no_credit_card: boolean; car_code: string | null;
+  instant_book: boolean; is_sample: boolean; hot: boolean;
+  /** REQ-849 which-car quiz (features/fleet/quiz.ts): the 18 to 20 rule and the featured nudge */
+  allows_18_to_20: boolean; is_featured: boolean; popular: boolean; insurance_included: boolean; no_credit_card: boolean; car_code: string | null;
   /** the filters' make and model family (features/vin/car-identity) and colour, as the website's filters read them */
   make_name: string; family: string; colour_name: string;
   cover: { url: string; alt: string; sample: boolean; placeholder: boolean; facing: 'left' | 'right' | null } | null;

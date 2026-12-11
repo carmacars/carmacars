@@ -5,7 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { COLOR, type Available } from '@/shared';
 import { money, torontoDay } from '@/logic/format';
-import { FLEET as W, SEATS, SORTS, TRANS, fleetRows, type Avail } from '@/logic/book/web';
+import { FLEET as W, QUIZ, QUIZ_EMPTY, QUIZ_QUESTIONS, SEATS, SORTS, TRANS, fleetRows, quizFits, quizScore, quizSummary, type Avail, type Quiz } from '@/logic/book/web';
 import { shortDate } from '@/logic/book/dates';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Busy, Button, Check, Chip, Failed, Notice, Wrap } from '@/ui/kit';
@@ -38,7 +38,10 @@ export default function Cars() {
   const [max, setMax] = useState<number | null>(null);
   const [sort, setSort] = useState('featured');
   const [showBooked, setShowBooked] = useState(false);
-  const [sheet, setSheet] = useState<'' | 'sort' | 'filters' | 'make' | 'model'>('');
+  const [sheet, setSheet] = useState<'' | 'sort' | 'filters' | 'make' | 'model' | 'quiz'>('');
+  // the which-car quiz (REQ-849): its answers limit the cars and, on the Trending sort, put the best match first
+  const [quiz, setQuiz] = useState<Quiz | null>(null);
+  const [draft, setDraft] = useState<Quiz>(QUIZ_EMPTY);
   const hasDates = !!(dates.from && dates.to);
   const avail = useLoad<Available[]>(hasDates ? `avail:${dates.from}:${tf}:${dates.to}:${tt}` : null, () => api.call('cars.available', { body: { from: dates.from, to: dates.to, tf, tt } }));
   const d = fleet.data;
@@ -55,7 +58,9 @@ export default function Cars() {
   const colours = useMemo(() => [...new Set(cars.map((c) => c.colour_name).filter(Boolean))].sort((a, b) => a.localeCompare(b)), [cars]);
   const availMap = useMemo(() => (hasDates && avail.data ? new Map<string, Avail>(avail.data.map((a) => [a.vehicle_id, a])) : null), [hasDates, avail.data]);
   const rows = useMemo(() => fleetRows(cars, { cls, seats, trans, inst, make, model, col, maxDollars: cap, words: [] },
-    { avail: availMap, hasDates, sort, labels, makeOf: (c) => c.make_name, familyOf: (c) => c.family, colourOf: (c) => c.colour_name }), [cars, cls, seats, trans, inst, make, model, col, cap, availMap, hasDates, sort, labels]);
+    { avail: availMap, hasDates, sort, labels, makeOf: (c) => c.make_name, familyOf: (c) => c.family, colourOf: (c) => c.colour_name,
+      ...(quiz ? { fits: (c: (typeof cars)[number]) => quizFits(c, quiz), score: (c: (typeof cars)[number]) => quizScore(c, quiz) } : {}) }),
+    [cars, cls, seats, trans, inst, make, model, col, cap, availMap, hasDates, sort, labels, quiz]);
   const shown = rows.filter((r) => r.ok && (!r.busy || showBooked));
   const free = shown.filter((r) => !r.busy).length;
   const booked = rows.filter((r) => r.ok && r.busy).length;
@@ -63,12 +68,13 @@ export default function Cars() {
     ...cls.map((k) => ['cls:' + k, labels[k] ?? k] as [string, string]),
     ...(seats !== 'any' ? [['seats', W.seatChip(seats)] as [string, string]] : []), ...(trans !== 'any' ? [['trans', trans] as [string, string]] : []),
     ...(inst ? [['instant', W.instant] as [string, string]] : []), ...(make ? [['make', make] as [string, string]] : []), ...(model ? [['model', model] as [string, string]] : []),
-    ...col.map((k) => ['col:' + k, k] as [string, string]), ...(cap < maxP ? [['max', W.upTo(money(cap * 100))] as [string, string]] : [])
+    ...col.map((k) => ['col:' + k, k] as [string, string]), ...(cap < maxP ? [['max', W.upTo(money(cap * 100))] as [string, string]] : []),
+    ...(quiz ? [['quiz', quizSummary(quiz)] as [string, string]] : [])
   ];
-  const clearAll = () => { setCls([]); setSeats('any'); setTrans('any'); setInst(false); setMake(''); setModel(''); setCol([]); setMax(null); };
+  const clearAll = () => { setCls([]); setSeats('any'); setTrans('any'); setInst(false); setMake(''); setModel(''); setCol([]); setMax(null); setQuiz(null); };
   const removeChip = (k: string) => {
     if (k === 'make') { setMake(''); setModel(''); } else if (k === 'model') setModel(''); else if (k.startsWith('col:')) setCol(col.filter((c) => c !== k.slice(4)));
-    else if (k.startsWith('cls:')) setCls(cls.filter((c) => c !== k.slice(4))); else if (k === 'seats') setSeats('any'); else if (k === 'trans') setTrans('any'); else if (k === 'instant') setInst(false); else setMax(null);
+    else if (k.startsWith('cls:')) setCls(cls.filter((c) => c !== k.slice(4))); else if (k === 'seats') setSeats('any'); else if (k === 'trans') setTrans('any'); else if (k === 'instant') setInst(false); else if (k === 'quiz') setQuiz(null); else setMax(null);
   };
   const loading = hasDates && avail.loading;
   const failed = hasDates && !avail.loading && !avail.data && !!avail.error;
@@ -146,6 +152,7 @@ export default function Cars() {
       <Sheet open={sheet === 'filters'} onClose={() => setSheet('')} title={W.filters}
         footer={<View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.md }}><Button label={W.clearAll} variant="ghost" onPress={clearAll} style={{ flex: 1 }} />
           <Button label={shown.length ? W.show(plural(shown.length, 'car')) : W.noneMatch} onPress={() => setSheet('')} style={{ flex: 2 }} testID="apply" /></View>}>
+        <Button label={QUIZ.open} variant="ghost" onPress={() => { setDraft(quiz ?? QUIZ_EMPTY); setSheet('quiz'); }} testID="fleet-quiz-open" />
         <Text style={s.legend}>{W.type} <Text style={type.small}>{W.anyOf}</Text></Text>
         {d.used.map((c) => <Check key={c} label={labels[c] ?? c} on={cls.includes(c)} onChange={() => setCls(toggle(cls, c))} />)}
         <Check label={`${W.instant} ${W.instantNote}`} on={inst} onChange={setInst} testID="filter-instant" />
@@ -166,6 +173,15 @@ export default function Cars() {
           <Pressable accessibilityRole="button" accessibilityLabel="Higher" onPress={() => setMax(Math.min(maxP, cap + 10))} style={s.step}><Text style={s.stepT}>+</Text></Pressable>
         </View>
         {hasDates ? <Check label={W.showBooked} on={showBooked} onChange={setShowBooked} /> : null}
+      </Sheet>
+      <Sheet open={sheet === 'quiz'} onClose={() => setSheet('filters')} title={QUIZ.title}
+        footer={<View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.md }}><Button label={QUIZ.reset} variant="ghost" onPress={() => setDraft(QUIZ_EMPTY)} style={{ flex: 1 }} />
+          <Button label={QUIZ.go} onPress={() => { setQuiz(draft); setSheet(''); }} style={{ flex: 2 }} testID="fleet-quiz-go" /></View>}>
+        {QUIZ_QUESTIONS.map((q) => (
+          <View key={q.key} accessibilityRole="radiogroup" accessibilityLabel={q.label}>
+            <Text style={s.legend}>{q.label}</Text>
+            <Wrap>{q.opts.map(([v, l]) => <Chip key={String(v)} label={l} on={String(draft[q.key]) === String(v)} onPress={() => setDraft({ ...draft, [q.key]: v } as Quiz)} />)}</Wrap>
+          </View>))}
       </Sheet>
       <Sheet open={sheet === 'make'} onClose={() => setSheet('filters')} title={W.make}>
         <Choice label={W.anyMake} on={!make} onPress={() => { setMake(''); setModel(''); setSheet('filters'); }} />
