@@ -71,3 +71,10 @@ export const insurerLead = (name: string) =>
 
 export function findCity(s: string) { return ACCIDENT_CITIES.find((c) => c.slug === s) ?? null; }
 export function findInsurer(s: string) { return ACCIDENT_INSURERS.find((c) => c.slug === s) ?? null; }
+
+/** The short answer's rows on every accident help page (brand: the business name). */
+export const answerRows = (brand: string): Array<[string, string]> => [['Hurt or in danger', 'Call 911'], ['Then', `Call ${brand} before anyone else about the car`], ['Police report', 'Required if anyone is injured or the damage is over $5,000'],
+  ['Your insurer', 'Tell them within seven days'], ['We help with', 'The claim, towing, storage, repairs and a replacement rental']];
+export const ACCIDENT_WORDS = { short: 'The short answer', steps: `${HUB_TITLE}: step by step`, faq: 'Questions people ask', where: 'Accident help near you and by insurer',
+  city: (name: string) => `Car accident in ${name}`, insurer: (name: string) => `${name} accident claim`, call: (phone: string | null) => `Call ${phone || 'us'} now`,
+  back: 'Back to ', or: ', or see ', replacement: 'insurance replacement rentals', and: ' and ', bodyShop: 'our body shop' } as const;

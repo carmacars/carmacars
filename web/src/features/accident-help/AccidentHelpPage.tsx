@@ -5,7 +5,7 @@ import { Faq } from '@/components/Faq';
 import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, faqLd, type Trail } from '@/features/seo/meta';
 import { getSettings, siteUrl } from '@/lib/site';
-import { ACCIDENT_CITIES, ACCIDENT_HUB, ACCIDENT_INSURERS, CALL_SUB, FAQ, HUB_TITLE, STEPS, cityPath, insurerPath } from './content';
+import { ACCIDENT_CITIES, ACCIDENT_HUB, ACCIDENT_INSURERS, ACCIDENT_WORDS as W, CALL_SUB, FAQ, HUB_TITLE, STEPS, answerRows, cityPath, insurerPath } from './content';
 import '@/styles/seo.css';
 
 // The accident help pages (REQ-703): the hub, a page per city and a page per insurer share this body. The steps are
@@ -22,20 +22,19 @@ export async function AccidentHelpPage({ h1, lead, path, trail, crumbName }: { h
         <Crumbs trail={trail} />
         <h1 className="d1 landing__h1">{h1}</h1>
         <p className="lead muted">{CALL_SUB}</p>
-        {s.phone && <p className="row landing__cta"><a className="btn btn--primary btn--lg" href={`tel:${s.phone}`}>Call {s.phone_display || 'us'} now</a></p>}
+        {s.phone && <p className="row landing__cta"><a className="btn btn--primary btn--lg" href={`tel:${s.phone}`}>{W.call(s.phone_display)}</a></p>}
       </div></section>
-      <AnswerBlock lead={lead} rows={[['Hurt or in danger', 'Call 911'], ['Then', `Call ${s.brand_name} before anyone else about the car`], ['Police report', 'Required if anyone is injured or the damage is over $5,000'], ['Your insurer', 'Tell them within seven days'],
-        ['We help with', 'The claim, towing, storage, repairs and a replacement rental']]} title="The short answer" />
+      <AnswerBlock lead={lead} rows={answerRows(s.brand_name)} title={W.short} />
       <section className="section--tight" aria-labelledby="h-steps"><div className="wrap stack">
-        <h2 className="d2" id="h-steps">{HUB_TITLE}: step by step</h2>
+        <h2 className="d2" id="h-steps">{W.steps}</h2>
         <ol className="seq">{STEPS.map((x) => <li key={x.title}><div><h3>{x.title}</h3><p>{x.text}</p></div></li>)}</ol>
       </div></section>
-      <section className="section--tight" aria-labelledby="h-faq"><div className="wrap stack"><h2 className="d2" id="h-faq">Questions people ask</h2><Faq items={[...FAQ]} /></div></section>
+      <section className="section--tight" aria-labelledby="h-faq"><div className="wrap stack"><h2 className="d2" id="h-faq">{W.faq}</h2><Faq items={[...FAQ]} /></div></section>
       <section className="section--tight" aria-labelledby="h-where"><div className="wrap landing__body stack">
-        <h2 className="d2" id="h-where">Accident help near you and by insurer</h2>
+        <h2 className="d2" id="h-where">{W.where}</h2>
         <div className="landing__cols">
-          <nav aria-label="Accident help by city"><ul className="linklist">{ACCIDENT_CITIES.map((c) => <li key={c.slug}><Link prefetch={false} className="link" href={cityPath(c.slug)}>Car accident in {c.name}</Link></li>)}</ul></nav>
-          <nav aria-label="Accident help by insurer"><ul className="linklist">{ACCIDENT_INSURERS.map((i) => <li key={i.slug}><Link prefetch={false} className="link" href={insurerPath(i.slug)}>{i.name} accident claim</Link></li>)}</ul></nav>
+          <nav aria-label="Accident help by city"><ul className="linklist">{ACCIDENT_CITIES.map((c) => <li key={c.slug}><Link prefetch={false} className="link" href={cityPath(c.slug)}>{W.city(c.name)}</Link></li>)}</ul></nav>
+          <nav aria-label="Accident help by insurer"><ul className="linklist">{ACCIDENT_INSURERS.map((i) => <li key={i.slug}><Link prefetch={false} className="link" href={insurerPath(i.slug)}>{W.insurer(i.name)}</Link></li>)}</ul></nav>
         </div>
         <p className="small muted">Back to <Link prefetch={false} className="link" href={ACCIDENT_HUB}>{HUB_TITLE}</Link>, or see <Link prefetch={false} className="link" href="/car-rental/insurance-replacement">insurance replacement rentals</Link> and <Link prefetch={false} className="link" href="/body-shop">our body shop</Link>.</p>
       </div></section>
