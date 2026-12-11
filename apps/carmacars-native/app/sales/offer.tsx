@@ -87,6 +87,7 @@ export default function OfferScreen() {
       {renter ? (
         <Card><Text style={type.h3}>{renter.legal_name}</Text><Small>{[renter.email, renter.mobile].filter(Boolean).join(' · ')}</Small>
           {renter.is_blocked ? <Notice tone="bad">This renter is blocked.</Notice> : null}
+          <Button label="Renter profile: all past activity" variant="ghost" onPress={() => void openSite(`/staff/renters?id=${encodeURIComponent(renter.id)}`, config?.site_url)} testID="renter-profile" />
           <Button label="Someone else" variant="ghost" onPress={() => { setRenter(null); setPriced(null); }} /></Card>
       ) : (<>
         <Field label="Find a renter (name, email or phone)" value={q} onChangeText={setQ} autoCorrect={false} />

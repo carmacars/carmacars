@@ -11,8 +11,8 @@ import { LeadPage } from './LeadPage';
 import { SalesDashboard, SalesTeam } from './SalesDashboard';
 import { listQuery, type CallTeam, type Dashboard, type LeadContext, type LeadDetail, type LeadList as Data, type LeadType } from './model';
 
-// Find a renter is open to an Admin and to CS, Finance and Fleet (app/staff/renters): Sales gets no link there
-const canOpenRenter = (ctx: PageCtx) => ctx.viewer.role === 'admin' || (ctx.viewer.role === 'staff' && ['cs', 'finance', 'fleet'].includes(ctx.viewer.fn));
+// REQ-986: the renter profile is open to an Admin and to every staff role that sells or serves (app/staff/renters), inside the same window rule
+const canOpenRenter = (ctx: PageCtx) => ctx.viewer.role === 'admin' || (ctx.viewer.role === 'staff' && ['cs', 'finance', 'fleet', 'sales'].includes(ctx.viewer.fn));
 
 /** Requests that did not go through (2670): refused or failed requests to book of the last 14 days that no later request
  *  closed, with the reason each person saw. Each one also has a Sales To-do. */

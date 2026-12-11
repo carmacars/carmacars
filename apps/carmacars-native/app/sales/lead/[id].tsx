@@ -3,6 +3,7 @@ import { Text } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { forgetLoaded, useAct, useApp, useLoad } from '@/app-state';
+import { openSite } from '@/native';
 import { ago, when } from '@/logic/format';
 import { space, type } from '@/theme';
 import { Badge, Busy, Button, Card, Chip, Failed, Field, H2, Notice, Pair, Row, Screen, Small, Wrap } from '@/ui/kit';
@@ -18,7 +19,7 @@ const OUTCOMES: Array<[string, string]> = [['contacted', 'Contacted'], ['call_bo
 
 export default function LeadScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { api } = useApp();
+  const { api, config } = useApp();
   const router = useRouter();
   const lead = useLoad<Lead>(`sales.lead:${id}`, () => api.call('sales.lead', { params: { id } }) as Promise<{ ok: true; data: Lead } | { ok: false; code: string; message: string }>);
   const buttons = useLoad<{ quo?: boolean; twilio?: boolean; browser?: boolean; twilio_why?: string | null }>('sales.phone', () => api.call('sales.phoneButtons') as Promise<{ ok: true; data: { quo?: boolean; twilio?: boolean; browser?: boolean; twilio_why?: string | null } } | { ok: false; code: string; message: string }>);
@@ -90,6 +91,7 @@ export default function LeadScreen() {
         <Button label="Send from the CarmaCars number" onPress={() => void text()} busy={busy === 'text'} disabled={body.trim().length < 2} testID="send-text" />
       </>) : null}
 
+      <Button label="The person: all past activity" variant="ghost" onPress={() => void openSite(`/staff/sales-leads/${encodeURIComponent(id)}`, config?.site_url)} testID="lead-person" />
       <Button label="Send an offer" onPress={() => router.push({ pathname: '/sales/offer', params: { lead: id, name: l.name ?? '', email: l.email ?? '' } } as never)} testID="offer" />
       <Row>
         <Button label="Add a note" variant="outline" onPress={() => setPanel(panel === 'note' ? null : 'note')} style={{ flex: 1 }} />

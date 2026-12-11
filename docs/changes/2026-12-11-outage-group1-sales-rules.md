@@ -1,6 +1,6 @@
 # Outage group 1: Sales rules and lead handling (REQ-865 to REQ-882)
 
-Migrations 6400 to 6411. Branch claude/project-thread-mvz83z.
+Migrations 6400 to 6414. Branch claude/project-thread-mvz83z.
 
 | REQ | What | Where |
 |---|---|---|
@@ -29,3 +29,4 @@ Guides: docs/guides/src/guides/outage1.py, content va.json and admin.json, migra
 
 REQ-865 follow-up (Abbas Dec 11 21:05 UTC, migration 6413): a notice to a group says the group, never the names. `app.audience_label` gives "All Sales", "All owners", "All staff". The new lead, unfinished request, owner lead and hot visitor alerts, and the lead burst notice, end with "Sent to All Sales."; the owner and investor mirror says "Sent to All owners" when a notice went to more than one person.
 The Alerts feed (Admin and staff, web and app) folds the copies of one notice into one entry named by its group ("Sent to All owners: ..."), with "Who (n)" behind a tap and Mark read covering every copy (`web/src/features/alerts/group.ts`, `web/src/server/alerts.ts`, `AlertsFeed.tsx` on web and in the app).
+REQ-986 (Abbas Dec 11 21:26 UTC, migration 6414): a one-tap Renter profile link on every request and offer row, the booking page, the offer form (under the chosen renter) and the lead page, for Admin and every staff role including Sales (inside the same window rule), and in the app on the offer and lead screens. The requests list carries renter_id.
