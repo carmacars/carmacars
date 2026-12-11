@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ChatButton, SiteFooter } from '@/ui/site';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { COLOR, type Available } from '@/shared';
@@ -122,7 +123,7 @@ export default function Cars() {
   );
   return (
     <View style={{ flex: 1, backgroundColor: color.white }} testID="explore">
-      <FlatList data={shown} keyExtractor={(r) => r.c.slug} ListHeaderComponent={head} ListFooterComponent={foot} onRefresh={fleet.reload} refreshing={fleet.refreshing}
+      <FlatList data={shown} keyExtractor={(r) => r.c.slug} ListHeaderComponent={head} ListFooterComponent={<>{foot}<SiteFooter /></>} onRefresh={fleet.reload} refreshing={fleet.refreshing}
         contentContainerStyle={{ paddingBottom: space.xxl }}
         ListEmptyComponent={loading ? undefined : (
           <View style={s.empty}>
@@ -173,6 +174,7 @@ export default function Cars() {
         <Choice label={W.anyModel} on={!model} onPress={() => { setModel(''); setSheet('filters'); }} />
         {models.map(([m, n]) => <Choice key={m} label={`${m} (${n})`} on={model === m} onPress={() => { setModel(m); setSheet('filters'); }} />)}
       </Sheet>
+      <ChatButton />
     </View>
   );
 }

@@ -37,7 +37,7 @@ test('only the listed routes work without a session: the public catalogue, the p
     'careers.salesOffer', 'careers.salesYes', 'cars', 'cars.available', 'config', 'contact.send', 'content', 'content.deal', 'content.path',
     'link.driver', 'link.driverLicence', 'link.driverPhoto', 'link.driverSign', 'link.esign', 'link.giftCard', 'link.meet', 'link.meetAct',
     'link.owner', 'link.ownerSign', 'link.pay', 'link.returned', 'link.returnedPhoto', 'link.returnedSend', 'link.review', 'link.reviewAct',
-    'link.unsubscribe', 'link.unsubscribeDo', 'link.version', 'link.versionSign', 'pages.ownerApply', 'pages.vinLookup', 'pages.vinModels', 'pagesb.form', 'pagesb.giftPrice', 'verify.sha']);
+    'link.unsubscribe', 'link.unsubscribeDo', 'link.version', 'link.versionSign', 'pages.ownerApply', 'pages.vinLookup', 'pages.vinModels', 'pagesb.form', 'pagesb.giftPrice', 'site', 'verify.sha']);
   for (const id of ROUTE_IDS) if (/^(me|trip|trips|field|sales|owner|notices|request|upload)\b/.test(id)) assert.equal(def(id).auth, 'user', id);
 });
 

@@ -14,3 +14,6 @@ export { FUEL_EIGHTHS, emptyReading, fuelWords, readingPayload, readingPhotos, r
 export { applyChange, BOOKING_NOTE, bookingNote, CADENCES, CHANNELS, channelNote, clockWords, summaryLine, type Cadence, type Channel, type PrefChange, type PrefState, type PrefType } from '../../../web/src/features/notifications/prefs.ts';
 export { goodFix, REPORT_MS, STATE_MS, stateLine, type MyLocation } from '../../../web/src/features/live-map/people.ts';
 export { COLOR, FONT_SIZE, FONTS, LINE_HEIGHT, MOTION_MS, RADIUS, SPACE } from '../../../web/src/features/design/tokens.ts';
+export * from '../../../web/src/features/site-pages/nav.ts';
+export { GROUP_LABEL, rankItems, type Item as SearchItem } from '../../../web/src/features/search/index-items.ts';
+export { aiWriting, CHAT, chatStatus, contactAsk, type ChatConv, type ChatMsg } from '../../../web/src/features/live/chat-words.ts';

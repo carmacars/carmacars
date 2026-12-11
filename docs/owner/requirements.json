@@ -9454,5 +9454,29 @@
     "done_when": "a first message shows no form; the bar shows after the first answer and dismisses for good; the form never covers the composer at 375 or 1440.",
     "proof": "web/src/features/live/ChatWidget.tsx (offer bar after the first answer, form on tap, mustContact for away/no-reply), web/src/features/live/chat.css",
     "test": "GAP (layout only; REQ-789 says layout gets no test: checked by screenshots at 375 and 1440, /mnt/project-files/chat-popup/)"
+  },
+  {
+    "id": "REQ-847",
+    "title": "Crawler traffic can never take the database from staff (Dec 11 2026)",
+    "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+    "status": "in progress",
+    "asked": "staff bug BR-486, Dec 10 2026 23:29 UTC, Jamal (Sales): \"server going down every 5 minutes while trying to close a lead.\" Expected: \"for server not to be shutting off.\" Coordinator Dec 11 07:03 UTC: Admin shows about 2,970 server errors in 24 h, mostly \"database is busy\" on /, /cars and the SEO pages; React #441 on /staff/sales-leads; find the real cause and fix it so public crawl traffic cannot starve staff. Follows REQ-561 and REQ-829.",
+    "owner_quote": null,
+    "rule": null,
+    "done_when": "live, the Admin site errors show no \"database is busy\" spike for 24 h, heal_status shows no db_pool_timeouts, staff lead pages load, and no restart_web runs for a busy spike.",
+    "proof": null,
+    "test": "web/src/lib/db/postgrest.test.ts (Lane), supabase/tests/99_req288_no_blip_rollback.sql (REQ-847 lines)"
+  },
+  {
+    "id": "REQ-845",
+    "title": "Pull down on a list to reveal actions (Dec 7 2026)",
+    "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+    "status": "in progress",
+    "asked": "Dec 7 2026 08:15 UTC, Abbas sent only the link https://www.instagram.com/p/DgRqoGtk8qH/ (60fps.design, \"1 gesture. 10 different responses\": pulling down on a list runs different actions in 10 iOS apps, for example new task in Clear, search in Bear). Coordinator read it as \"build our own version of this\", as with the earlier reel link.",
+    "owner_quote": "one shared PullActions component (build-once rule), spec at /mnt/project-files/pull-down-actions/spec.md",
+    "rule": "a short pull refreshes; pulling further reveals a small action tray (search, new item, filter) above the list; release on one runs it. Lists: To do, Bookings, Leads, Chats, Cars (staff and Admin app), renter My bookings. Web mirrors it on touch devices only; desktop keeps its buttons. Never fires away from the top or inside a modal; respects reduced motion; no overflow at 375 or 1440. Almash kit gets it after CarmaCars proves it.",
+    "done_when": "PullActions with the branded refresh animation is live on the app lists and on web touch lists above, each list offers its own actions, and refresh still works on a short pull.",
+    "proof": "none yet",
+    "test": "GAP"
   }
 ]
