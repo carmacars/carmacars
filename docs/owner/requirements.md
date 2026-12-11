@@ -7599,6 +7599,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: one shared PullActions component (build-once rule), spec at /mnt/project-files/pull-down-actions/spec.md
 - Rule: a short pull refreshes; pulling further reveals a small action tray (search, new item, filter) above the list; release on one runs it. Lists: To do, Bookings, Leads, Chats, Cars (staff and Admin app), renter My bookings. Web mirrors it on touch devices only; desktop keeps its buttons. Never fires away from the top or inside a modal; respects reduced motion; no overflow at 375 or 1440. Almash kit gets it after CarmaCars proves it.
 - Abbas Dec 7 08:19 UTC: "But it also shows nicer and more appealing pull down to refresh". So the refresh itself gets a branded animation: a car cutout drives in as you pull, idles while loading, drives off when done (like the drive-off, REQ-823); 60fps (transform and opacity only); reduced motion gets a plain spinner; Almash brands pass their own mover through the kit.
+- Web half: see REQ-1002 (Dec 11).
 - Proof: app apps/carmacars-native/src/ui/screen/pull-actions.tsx (refresh, search, action tray, car cutout drive in and off from config.mover, reduced motion spinner) on the To do, Bookings and Cars tabs and every portal page (portal-page.tsx); web touch lists not built yet
 - Done when: PullActions with the branded refresh animation is live on the app lists and on web touch lists above, each list offers its own actions, and refresh still works on a short pull.
 - Test: GAP
@@ -8560,3 +8561,21 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/car/CarBooking.tsx and booking-copy.ts (request option body and the line under the button removed); web/src/features/booking/RequestWizard.tsx and wizard-copy.ts (top line, side notice, last-step box, after-send line removed; button reads Send request); web/src/app/book/sent/[number]/page.tsx and sent-copy.ts; apps/carmacars-native/app/car/[slug].tsx and src/ui/book/Wizard.tsx (same cuts); emails/src/emails/renter_request_received.mjs (says it once in the hero); renter guide button name.
 - Test: not a code rule: wording, no test by REQ-789
 - Done when: the car page, the request form, the sent page, the app and the email each say "not a booking" once.
+
+### REQ-1001 Google spam policy: no list of cities in the footer (Dec 11 2026)
+- Status: done
+- Asked: Dec 11 2026 22:23 UTC, with the reel https://www.instagram.com/reel/Dgzu389hyHO/ (dylanolivagrows: Google's spam policy names "blocks of text that list cities and regions that a web page is trying to rank for" as keyword stuffing)
+- Owner: "Implement everything from this reel and make sure that you've also looked at every single other link I've sent for TikToks and reels so you can implement those things as well."
+- Rule: no page lists cities or regions it wants to rank for in a block. The footer's Locations column and its Cities row are gone; the footer keeps the Browse links (Car rental in Toronto, the GTA, All rental areas, Every place we cover). A car page no longer lists ten "make model rental in city" chips; it has one link, Where we deliver. Place pages stay reachable from /car-rental, /places and the sitemaps. Open for the owner: the place pages themselves must each carry real local content (reviews, jobs, specifics), not a swapped city name; REQ-828 caps the grid, a content check per page is the next step.
+- Proof: web/src/components/Footer.tsx, web/src/features/site-pages/nav.ts (HUB_HEADINGS, ALL_AREAS removed), web/src/app/cars/[slug]/page.tsx
+- Test: not a code rule: layout and links, no test by REQ-789
+- Done when: on the live site no footer and no car page has a city list, at 375 and 1440, and Search Console shows no new spam or crawl-depth drop for place pages in two weeks.
+
+### REQ-1002 Pull down on web touch lists: action tray and branded car refresh (Dec 11 2026)
+- Status: done
+- Asked: Dec 7 2026 (REQ-845); Dec 11 2026 22:23 UTC "make sure that you've also looked at every single other link I've sent"
+- Owner: "But it also shows nicer and more appealing pull down to refresh" (Dec 7); the reel is https://www.instagram.com/p/DgRqoGtk8qH/
+- Rule: closes the web half of REQ-845. One model (web/src/features/pull-refresh/model.ts) and one list table (lists.ts: To do, Bookings, Cars) now serve the website and the app; the app re-exports them. On a touch phone, those lists take the pull in a browser too: a short pull on a list with a search focuses the search, past the line it refreshes, pulled further and held it shows the action tray and a release over one opens it. The refresh is a real car cutout (api/pull-mover, same art as the drive-off) that drives in with the pull, parks while loading and drives off to the right; reduced motion or no cutout shows the red ring. Other pages keep the phone browser's own pull to refresh. Leads, Chats and the renter My bookings have no entry in lists.ts yet (the app has none either); add them there once their routes are named.
+- Proof: web/src/features/pull-refresh/ (model.ts, lists.ts, PullToRefresh.tsx, pull-refresh.css), web/src/app/api/pull-mover/route.ts, web/src/lib/site.ts getMover, apps/carmacars-native/src/logic/pull.ts and app/(tabs)/todo, bookings, fleet
+- Test: not a code rule: gesture and motion, no test by REQ-789; typecheck and design-rules lint pass
+- Done when: on a phone, at 375 px, /admin, /admin/bookings and /admin/vehicles refresh with the car, show the tray when held, and nothing overflows.
