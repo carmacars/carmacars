@@ -8010,7 +8010,7 @@
   "test": "web/src/lib/answer-within.test.ts"
  },
  {
-  "id": "REQ-989",
+  "id": "REQ-995",
   "title": "The car drive-off always plays before the car page opens",
   "area": "REQ-942 Would $200 API credits cover site AI (Dec 9 2026)",
   "status": "done",

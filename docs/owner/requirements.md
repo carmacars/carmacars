@@ -8329,7 +8329,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: owned by Switch site AI to a paid API.
 - Done when: estimate stated.
 
-### REQ-989 The car drive-off always plays before the car page opens
+### REQ-995 The car drive-off always plays before the car page opens
 - Status: done
 - Asked: Dec 11 2026 21:19 UTC
 - Owner: "The car drive-off animation works sometimes, but usually it jumps to the next page before the drive-off happens." Then: "Or you can have the animation of the drive off happen into the next page as well. Like just make sure the animation is always there of the drive off. Just that the page loading isn't cut off or whatever."
