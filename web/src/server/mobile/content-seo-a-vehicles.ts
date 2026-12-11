@@ -3,7 +3,7 @@ import type { PageBlock, PageDoc } from '@/features/mobile-api/contract';
 import { chooseText, writeKit } from '@/features/kit';
 import { vehicleInput, vehicleKit } from '@/features/kit/pages';
 import type { Trail } from '@/features/seo/meta';
-import { modelPage, yearPage, type MakePage, type ModelPage, type YearPage } from '@/features/vehicles/data';
+import { modelPage, yearPage, type MakePage, type ModelPage, type TrimPage, type YearPage } from '@/features/vehicles/data';
 import { dimRows, statRows, type Spec } from '@/features/vehicles/content';
 import { costTable, INVENTORY, requestHref, similarLine, specRows, SPECS_NONE, yearCells, YEARS_HEAD, type Inventory, type SimilarModel } from '@/features/vehicles/parts';
 import { cityKm, cityLead, type City } from '@/features/vehicles/deep';
@@ -155,6 +155,19 @@ function forSale(items: Array<{ name: string; colour: string | null; odometer_km
     : { t: 'p', text: SW.forSaleNone(name) }];
 }
 
+/** TwinLinks: the other trims, places, colours and searches of the same car (chips, as on the website). */
+function twinLinks(tree: PageTree, base: string, tiers: Awaited<ReturnType<typeof twinData>>['tiers'], p: TrimPage, cityS: string | null | undefined, colour: string | null | undefined, trimPath: string): PageBlock[] {
+  const tail = `${cityS ? `/${cityS}` : ''}${colour ? (cityS ? `/${colour}` : `/colour/${colour}`) : ''}`;
+  const rest = `${trimPath.slice(5)}${tail}`;
+  const at = (path: string) => `${tree.base}${path.slice(5)}`;
+  const chips = (items: Array<{ label: string; to: string }>): PageBlock[] => (items.length ? [{ t: 'links', chips: true, items }] : []);
+  return [{ t: 'h', text: 'Other trims, places, colours and searches' },
+    ...chips(p.siblings.filter((x) => x.slug !== p.trim.slug).map((x) => ({ label: x.name, to: `${at(x.path)}${tail}` }))),
+    ...chips(tiers.places.filter((c) => c.slug !== cityS).map((c) => ({ label: c.name, to: `${base}/${c.slug}${colour ? `/${colour}` : ''}` }))),
+    ...chips(tiers.colours.filter((c) => c.slug !== colour).map((c) => ({ label: c.name, to: cityS ? `${base}/${cityS}/${c.slug}` : `${base}/colour/${c.slug}` }))),
+    ...chips([{ label: 'Rent', to: `/cars${rest}` }, { label: 'For sale', to: `/buy${rest}` }, ...tiers.terms.filter((x) => x.slug !== tree.term?.slug).map((x) => ({ label: x.name, to: `/t/${x.slug}${rest}` }))])];
+}
+
 function city(c: City, name: string, linkBase: string, colour?: string | null): PageBlock[] {
   const near = (n: { slug: string; name: string; km?: number | null }) => ({ label: `${n.name}${n.km ? ` (${cityKm(n.km)} km)` : ''}`, to: `${linkBase}/${n.slug}${colour ? `/${colour}` : ''}` });
   return [{ t: 'h', text: `The ${name} in ${c.name}` },
@@ -193,6 +206,8 @@ async function twin(tw: Awaited<ReturnType<typeof twinPage>>): Promise<Built> {
       { t: 'p', text: SW.recallSource, tone: 'small' } as PageBlock] : []),
     ...board(d.depth), ...kitCards(d.text.sections), ...await reviews(),
     ...(p.level === 'year' && (p as YearPage).trims.length ? [{ t: 'links', title: `The ${name} trims in Canada`, chips: true, items: (p as YearPage).trims.map((tr) => ({ label: tr.name, to: at(tr.path) })) } as PageBlock] : []),
+    ...(p.level === 'trim' || isTier ? twinLinks(tree, at(d.trimPath), d.tiers, p as TrimPage, isTier ? (p as { city?: { slug: string } | null }).city?.slug : null,
+      isTier ? (p as { colour?: { slug: string } | null }).colour?.slug : null, d.trimPath) : []),
     ...(d.mode === 'sale' ? rentFirst(SW.buyFirst, full, d.rentPath, SW.rentThe(full)) : []),
     ...find({ mode: d.mode, auto: d.auto, finance: d.finance, term: tree.term?.name ?? null, name: full }),
     ...(d.mode === 'rental' || d.svc ? inventory(d.svc ? { ...d.inv, exact: [], same_model: [] } : d.inv, d.svc ? 'car while yours is in' : full, `Our ${name} cars`, `Other ${d.o.make} ${d.o.model ?? ''} cars we have`) : []),

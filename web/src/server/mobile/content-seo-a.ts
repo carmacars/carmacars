@@ -11,6 +11,7 @@ import { getPlaceRoots, hubPath, type Hub, type Vertical } from '@/features/plac
 import { isAutoService } from '@/features/places/copy';
 import { alsoSearched } from '@/features/places/synonyms';
 import { rpc } from '@/lib/db/repo';
+import { placeForm } from './seo-b/forms';
 import { money } from '@/lib/format';
 import { fill, getClasses, getFleet, getSettings, getTokens } from '@/lib/site';
 import { answer, board, business, ctaBand, faqBlock, kitCards, linksBlock, ownCars, readyCars, reviews, services, shellBlocks, trust } from './content-seo-a-parts';
@@ -198,8 +199,8 @@ async function hubDoc(h: Hub): Promise<Built> {
       ...(v !== 'rental' ? [ctaBand(w.rentH, w.rentP, [w.rentBtn, rentLinks[0]?.path ?? '/cars'])] : []),
       h.cars.length ? ownCars(w.carsH, h.cars, w.carsP) : readyCars(w.carsH, fleet, w.want, h.path, w.carsP, true),
       trust(v === 'rental' ? W.trustRent : W.trustService),
-      // the request form of a place we do not deliver to: the contact form, with the place in the message
-      ...(showForm ? [{ t: 'cta', label: 'Send a request', to: '/contact' } as PageBlock] : []),
+      // the request form (PlaceLeadForm): the same fields and server action, drawn by the pages B form block
+      ...(showForm && x.leadKind ? [{ t: 'b-form', form: placeForm(x.leadKind, { place: where, term: h.term.slug, services: h.service ? [h.service.name] : auto ? [h.term.title] : [] }) } as PageBlock] : []),
       ...(auto ? [] : board(depth)),
       ...kitCards(text.sections),
       ...rv,
