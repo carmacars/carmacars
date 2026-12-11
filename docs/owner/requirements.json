@@ -9502,5 +9502,29 @@
     "done_when": "the reveal and the blur are live in the kit and the protection dialog; open: tips 8 to 10 if the owner sends them.",
     "proof": "web/src/portable/motion/feedback.css (mo-reveal, dialog backdrop blur), web/src/features/protection/ProtectionChange.tsx; change note docs/changes/2026-12-11-reel-ui-tips.md",
     "test": "none (layout and motion get no test: REQ-789; typecheck and design-rules lint pass)"
+  },
+  {
+    "id": "REQ-851",
+    "title": "Grow indexed pages on Google and Brave (Dec 11 2026)",
+    "area": "REQ-942 Would $200 API credits cover site AI (Dec 9 2026)",
+    "status": "in progress",
+    "asked": "Dec 10 2026 02:08 UTC \"Indexed pages have gone down not up wtf\"; 06:01 UTC \"Make sure we're indexing on Brave as well as Google.\"; 09:21 UTC \"chatgpt came up with this to fix the indexing issue, lmk what u think and try to use it to come up with an even better plan but lmk what it is\" (a PDF report).",
+    "owner_quote": "Abbas",
+    "rule": "every page stays live, linked and open to crawlers (5B rule kept). The sitemaps list the focused set first: priority, site, place and partner files and the renting tree's level files; the place and colour files and the for-sale and search term trees leave the sitemap index and their files answer 404. Brave has no sitemaps: its crawler follows our Googlebot rules; home pages are submitted at search.brave.com/submit-url.",
+    "done_when": "live, /sitemap.xml is the only sitemap index in robots.txt, a tier sitemap file answers 404 at once, crawlers see 0 server errors for 7 days, and the gsc coverage sample shows the indexed share by kind rising week over week.",
+    "proof": "web/src/features/seo/sitemap.ts (focused shape), web/src/lib/edge/scraper-guard.ts (SITEMAP_FOCUS, unlistedSitemap: unlisted vehicle and place sitemap files answer 404 in vps-server before the sitemap gate, BR-488). Brave submit Dec 11: carmacars.ca, ajar.rent, boook.ca, cleanguys.ca, zillions.ink, almash.ca (each \"Success\").",
+    "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-851)"
+  },
+  {
+    "id": "REQ-858",
+    "title": "Removed pages move to their closest live page (Dec 11 2026)",
+    "area": "REQ-942 Would $200 API credits cover site AI (Dec 9 2026)",
+    "status": "in progress",
+    "asked": "Dec 11 2026 15:15 UTC \"Okay, if that's the case, then why haven't you done that for all of the pages that we've removed for all the neighborhoods in the States and Mexico?\"; 15:16 UTC \"Make sure that's done every single time from now on.\"",
+    "owner_quote": "Abbas",
+    "rule": "every removed, merged or cut page answers one permanent redirect to its closest live page, never a bare 410 or 404, and is in no sitemap. A deleted place's term page goes to the same term at its country or province page (United States, Mexico, the province), or to the country page when the term is gone; a vehicle page of a deleted place or a model year before 2005 goes to the model's renting page. 410 only when no live target exists. Synonym terms (2402, 6250) and trim pages (5994) already answered 301. Standing rule in docs/engineering-rules.md; Almash brands get the same rule.",
+    "done_when": "live, /car-rental/suv-rental/austin-tx answers 301 to /car-rental/suv-rental/united-states, /cars/honda/civic/1998 answers 301 to /cars/honda/civic, no sitemap address answers 3xx/404/410, and every Almash brand follows the rule.",
+    "proof": "web/src/lib/edge/scraper-guard.ts (removedPageTarget, movedTo, liveTermKeys), web/scripts/vps-server.mjs (301 before the 410), web/src/app/car-rental/[slug]/page.tsx (one-segment foreign place pages, 308), web/scripts/verify-live.mjs (sitemap_page_moved).",
+    "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-858)"
   }
 ]
