@@ -19,6 +19,12 @@ test('REQ-853: types rank by demand per car with buy, hold, pass and too-little 
   assert.deepEqual(r.map((x) => x.verdict), ['buy', 'hold', 'pass', 'few']);
 });
 
+test('REQ-853: heavy demand on an idle car is not Buy more', () => {
+  const r = rankCarTypes([row({ model: 'CTS', cars: 1, views: 600, requests: 40, days: 5 }), row({ model: 'Civic', cars: 1, views: 25, days: 20 })], 90);
+  assert.equal(r[0]!.model, 'CTS');
+  assert.equal(r[0]!.verdict, 'hold');
+});
+
 test('REQ-853: a class adds up its types', () => {
   const c = rankClasses([row({ cars: 1, views: 5 }), row({ model: 'CR-V', cars: 2, views: 7 })], 30);
   assert.equal(c.length, 1);
