@@ -136,12 +136,14 @@ const b64url = (b: Uint8Array | string) => bytesToB64(typeof b === 'string' ? en
 
 /** A Twilio access token with a Voice grant (Twilio's documented JWT: HS256 with the API key secret, cty twilio-fpa;v=1):
  *  outgoing calls through our TwiML App, incoming calls to this identity when ring is on. */
-export async function voiceAccessToken(o: { accountSid: string; apiKey: string; apiSecret: string; appSid: string; identity: string; ring: boolean; ttlSeconds?: number; now?: number }): Promise<string> {
+export async function voiceAccessToken(o: { accountSid: string; apiKey: string; apiSecret: string; appSid: string; identity: string; ring: boolean; ttlSeconds?: number; now?: number; pushCredentialSid?: string | null }): Promise<string> {
   const iat = Math.floor((o.now ?? Date.now()) / 1000);
   const ttl = Math.max(300, Math.min(3600, Math.round(o.ttlSeconds ?? 3600)));
   const header = { alg: 'HS256', typ: 'JWT', cty: 'twilio-fpa;v=1' };
   const voice: Record<string, unknown> = { outgoing: { application_sid: o.appSid } };
   if (o.ring) voice.incoming = { allow: true };
+  // REQ-844: the phone app registers for incoming calls (iOS VoIP push, Android FCM) only with a push credential in the grant
+  if (o.ring && o.pushCredentialSid && /^CR[0-9a-f]{32}$/i.test(o.pushCredentialSid)) voice.push_credential_sid = o.pushCredentialSid;
   const payload = { jti: `${o.apiKey}-${iat}`, iss: o.apiKey, sub: o.accountSid, iat, nbf: iat - 5, exp: iat + ttl, grants: { identity: o.identity, voice } };
   const data = `${b64url(JSON.stringify(header))}.${b64url(JSON.stringify(payload))}`;
   return `${data}.${b64url(await hmac('SHA-256', o.apiSecret, data))}`;

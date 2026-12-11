@@ -17,10 +17,12 @@ import { FNS as sfield } from './fns-sfield';
 import { FNS as sself } from './fns-sself';
 import { FNS as ssales } from './fns-ssales';
 import { FNS as smisc } from './fns-smisc';
+import { FNS as sframe } from './fns-sframe';
+import { FNS as sphone } from './fns-sphone';
 
 // REQ-842: the portal buttons whose website handler is a server action of its own (not opsAct, adminAct, adminSaveRow,
 // adminPreview or opsRead). One line per action, in the area's file: the name the app sends ("area.verb") and the call
 // to the website's own action with the fields it sends. No rule and no check here: the action and the database hold them.
 export type PortalFn = (p: Record<string, unknown>) => Promise<unknown>;
 
-export const PORTAL_FNS: Record<string, PortalFn> = { ...common, ...todo, ...money, ...booking, ...trips, ...cars, ...leads, ...settings, ...marketing, ...owners, ...people, ...claims, ...ops, ...fleet, ...sfield, ...sself, ...ssales, ...smisc };
+export const PORTAL_FNS: Record<string, PortalFn> = { ...common, ...todo, ...money, ...booking, ...trips, ...cars, ...leads, ...settings, ...marketing, ...owners, ...people, ...claims, ...ops, ...fleet, ...sfield, ...sself, ...ssales, ...smisc, ...sframe, ...sphone };
