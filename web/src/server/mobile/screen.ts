@@ -34,6 +34,12 @@ const LAZY = Symbol.for('react.lazy');
 const MEMO = Symbol.for('react.memo');
 const FORWARD = Symbol.for('react.forward_ref');
 const PROVIDER = Symbol.for('react.context');
+const NAMED: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', rsquo: '\u2019', lsquo: '\u2018', rdquo: '\u201d', ldquo: '\u201c', hellip: '\u2026', ndash: '\u2013', mdash: '\u2014', middot: '\u00b7', copy: '\u00a9', reg: '\u00ae', trade: '\u2122', times: '\u00d7' };
+/** Server HTML (dangerouslySetInnerHTML) arrives as text: its character references become the characters they name. */
+const entities = (s: string) => s.replace(/&(#x[0-9a-f]+|#[0-9]+|[a-z]+);/gi, (m, e: string) => {
+  if (e[0] === '#') { const c = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10); return c > 0 && c < 0x110000 ? String.fromCodePoint(c) : m; }
+  return NAMED[e.toLowerCase()] ?? m;
+});
 const CONSUMER = Symbol.for('react.consumer');
 /** HTML attributes the app reads; the rest (style, event handlers, aria noise) stays on the web. */
 const KEEP = ['className', 'href', 'src', 'alt', 'id', 'title', 'open', 'type', 'name', 'value', 'placeholder', 'colSpan', 'role', 'aria-label', 'data-testid', 'data-tone', 'data-state', 'dateTime', 'method', 'action', 'disabled', 'checked', 'width', 'height'] as const;
@@ -125,7 +131,7 @@ export async function walk(node: ReactNode | Promise<ReactNode>, st: { n: number
     if (typeof props.dangerouslySetInnerHTML === 'object' && props.dangerouslySetInnerHTML) {
       const html = (props.dangerouslySetInnerHTML as { __html?: unknown }).__html;
       // JSON-LD and inline scripts are for browsers; an inline SVG is drawn by the app only as its label
-      if (type !== 'script' && type !== 'style' && typeof html === 'string') n.kids.push({ t: 'text', v: html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() });
+      if (type !== 'script' && type !== 'style' && typeof html === 'string') n.kids.push({ t: 'text', v: entities(html.replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim() });
     } else n.kids = await walk(props.children, st);
     if (type === 'script' || type === 'style' || type === 'noscript' || type === 'link' || type === 'meta') return [];
     return [n];
@@ -229,9 +235,10 @@ export async function screenOf(full: string): Promise<ScreenDoc> {
   // the page inside its portal's frames (layout.tsx), as the site sends it: the frame's gates, cards and menu come too.
   // The page sits in a <cc-page> element; the frame's menu rail (.ad__rail) is taken out as the screen's menu.
   const frames = Object.keys(SCREEN_LAYOUTS).filter((k) => m.key === k || m.key.startsWith(k + '/')).sort((a, b) => b.length - a.length);
-  let el: ReactNode = createElement('cc-page', null, Page({ params, searchParams: Promise.resolve(sp) }) as ReactNode);
-  for (const k of frames) el = createElement((await SCREEN_LAYOUTS[k]!()).default as (p: { params: typeof params; children?: ReactNode }) => ReactNode, { params }, el);
   try {
+    // inside the try: a plain (not async) page that calls redirect() throws as it is called (/admin/marketing, /admin/staff)
+    let el: ReactNode = createElement('cc-page', null, Page({ params, searchParams: Promise.resolve(sp) }) as ReactNode);
+    for (const k of frames) el = createElement((await SCREEN_LAYOUTS[k]!()).default as (p: { params: typeof params; children?: ReactNode }) => ReactNode, { params }, el);
     const all = await withScreenPath(path + u.search, () => walk(el));
     const menu = takeOut(all, (n) => n.t === 'el' && typeof n.a?.className === 'string' && /(^|\s)ad__rail(\s|$)/.test(n.a.className));
     return { path: path + u.search, title, status: 200, nodes: all, ...(menu ? { menu: menu.kids } : {}) };
