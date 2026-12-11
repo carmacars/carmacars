@@ -37,6 +37,7 @@ alter table bookings
   add column if not exists partner_cost_set_at timestamptz,
   add column if not exists partner_cost_expense_id uuid references company_expenses (id);
 comment on column bookings.partner_cost_cents is '6434: what CarmaCars pays the partner for this booking of a car on the purchase basis (before HST), written down by staff; recorded as a company expense';
+create index if not exists bookings_partner_cost_expense_idx on bookings (partner_cost_expense_id) where partner_cost_expense_id is not null;
 
 insert into gl_accounts (code, name, account_type, note) values
   ('5020', 'Partner car rental costs', 'expense', 'added in 6434: what CarmaCars pays partner rental companies for the cars it re-rents')
