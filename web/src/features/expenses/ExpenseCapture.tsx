@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { money } from '@/lib/format';
 import { staffRead } from '@/server/actions/staff-tools';
-import { logExpense } from '@/server/actions/ops-uploads';
+import { logExpense, receiptInboxPhoto } from '@/server/actions/ops-uploads';
 import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import { mergeReads, normalizeReceipt, type ReceiptRead } from './receipt-read';
 import { WhyDisabled } from '@/components/WhyDisabled';
@@ -21,7 +21,8 @@ const dollars = (c: number | null | undefined) => (c == null ? '' : (c / 100).to
 const cents = (s: string) => { const t = s.replace(/[$,\s]/g, ''); return /^\d+(\.\d{0,2})?$/.test(t) ? Math.round(Number(t) * 100) : null; };
 const EMPTY: Form = { amount: '', tax: '', date: '', vendor: '', category: '', car: '', payer: 'company', paid: 'company_card', reimburse: 'yes', spent_by: '', booking: '', claim: '' };
 
-export function ExpenseCapture() {
+/** inbox: a receipt sent in by email or text (6463), opened from Receipts sent in: its photo is read like a taken one. */
+export function ExpenseCapture({ inbox }: { inbox?: string } = {}) {
   const router = useRouter();
   const [ctx, setCtx] = useState<Ctx | null>(null);
   const [shots, setShotsState] = useState<Shot[]>([]);
@@ -50,7 +51,7 @@ export function ExpenseCapture() {
     });
   };
 
-  async function add(files: FileList | null) {
+  async function add(files: FileList | File[] | null) {
     if (!files?.length || !ctx) return;
     // copy first: the input clears its list (e.target.value = '') before the awaits below, and a live FileList empties with it
     const picked = Array.from(files);
@@ -73,6 +74,17 @@ export function ExpenseCapture() {
     }
   }
   const remove = (key: string) => { const x = shotsRef.current.find((y) => y.key === key); if (x) URL.revokeObjectURL(x.url); setShots(shotsRef.current.filter((y) => y.key !== key)); };
+  const opened = useRef<string | null>(null);
+  useEffect(() => {
+    if (!ctx || !inbox || opened.current === inbox) return;
+    opened.current = inbox;
+    void receiptInboxPhoto(inbox).then(async (r) => {
+      if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
+      const blob = await (await fetch(r.data.data_url)).blob();
+      await add([new File([blob], r.data.name, { type: blob.type })]);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ctx, inbox]);
 
   const amount = cents(f.amount), tax = f.tax.trim() ? cents(f.tax) : 0;
   const car = ctx?.cars.find((c) => c.id === f.car) ?? null;
@@ -90,13 +102,14 @@ export function ExpenseCapture() {
     fd.set('expense', JSON.stringify({ client_entry_id: entryId, amount_cents: amount, hst_cents: tax ?? 0, expense_on: f.date || today(), vendor: f.vendor.trim() || null, category: f.category,
       vehicle_id: f.car || null, payer: f.payer, paid_how: f.payer === 'owner' ? 'company_card' : f.paid, reimburse: f.paid === 'own' && f.reimburse === 'yes',
       spent_by: f.spent_by || null, booking_number: f.booking.trim() || null, company_claim_id: f.claim || null, description: m?.what ? `${m.what}${f.vendor.trim() ? `: ${f.vendor.trim()}` : ''}` : null,
-      read: m ? { what: m.what, confidence: m.confidence, problems: m.problems, photos: shots.length } : {} }));
+      read: m ? { what: m.what, confidence: m.confidence, problems: m.problems, photos: shots.length } : {}, ...(inbox ? { inbox_id: inbox } : {}) }));
     const r = await logExpense(fd);
     setBusy(false);
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
     setMsg({ ok: true, text: `Saved: ${money(r.data.total_cents, { cents: true })}${r.data.vehicle_name ? ` for the ${r.data.vehicle_name}` : ''}, ${r.data.payer === 'owner' ? 'on the owner\'s next statement' : 'a company expense'}${r.data.reimbursement_status ? `, ${r.data.reimbursement_status === 'owed' ? 'owed back' : 'to be paid back once Finance approves'}` : ''}.` });
     for (const s of shots) URL.revokeObjectURL(s.url);
     setShots([]); setF({ ...EMPTY, date: today() }); touched.current.clear(); setEntryId(crypto.randomUUID());
+    if (inbox) { router.replace(location.pathname); return; }
     router.refresh();
   }
 

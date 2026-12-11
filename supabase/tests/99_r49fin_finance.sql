@@ -251,5 +251,24 @@ select test.eq('marked: its To do is done and nothing is missed', (select t.stat
 select test.throws('customer service cannot mark it', $$select app.money_sync_done(test.id('x49_cs'), '{"month": "2027-03"}')$$, 'Finance or an Admin');
 select test.eq('only the server runs the new money functions', (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'app' and p.proname in ('money_in_record', 'money_in_match', 'money_in_set_aside', 'money_in_unmatched', 'company_claim_save', 'company_claim_item', 'invoice_save', 'invoice_send',
-    'expense_fix', 'expense_month', 'money_sync_tick', 'money_sync_done', 'money_sync_state')
+    'expense_fix', 'expense_month', 'money_sync_tick', 'money_sync_done', 'money_sync_state', 'receipt_inbox_list', 'receipt_inbox_done', 'receipt_sender')
     and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))), 0::bigint);
+
+-- 6463: receipts sent in by email or text: only a staff member's own address, stored under them, once per message and file
+create temp table x49m_ri as select (select email from users where id = test.id('x49m_fleet')) as email,
+  'expenses/2026/' || test.id('x49m_fleet') || '/' || gen_random_uuid() || '.jpg' as path;
+grant all on x49m_ri to public;
+select test.eq('an unknown sender: nothing is kept', public.server_receipt_inbox_add(jsonb_build_object('from', 'stranger@example.test', 'files', jsonb_build_array(jsonb_build_object('path', (select path from x49m_ri), 'mime', 'image/jpeg')))) ->> 'reason', 'unknown_sender');
+select test.eq('a photo outside the sender''s own folder is not listed', public.server_receipt_inbox_add(jsonb_build_object('from', (select email from x49m_ri),
+  'files', jsonb_build_array(jsonb_build_object('path', 'expenses/2026/' || test.id('x49_fin') || '/' || gen_random_uuid() || '.jpg', 'mime', 'image/jpeg')))) ->> 'added', '0');
+select test.eq('the staff member''s own email: listed once, the same message again adds nothing', (public.server_receipt_inbox_add(jsonb_build_object('from', upper((select email from x49m_ri)), 'subject', 'Gas',
+  'message_ref', 'x49m-msg', 'files', jsonb_build_array(jsonb_build_object('path', (select path from x49m_ri), 'mime', 'image/jpeg', 'sha256', repeat('a', 64))))) ->> 'added') || '/' ||
+  (public.server_receipt_inbox_add(jsonb_build_object('from', (select email from x49m_ri), 'message_ref', 'x49m-msg', 'files', jsonb_build_array(jsonb_build_object('path',
+    'expenses/2026/' || test.id('x49m_fleet') || '/' || gen_random_uuid() || '.jpg', 'mime', 'image/jpeg', 'sha256', repeat('a', 64))))) ->> 'added'), '1/0');
+select test.eq('the sender and Finance see it, customer service does not', jsonb_array_length(app.receipt_inbox_list(test.id('x49m_fleet'))) || '/' ||
+  jsonb_array_length(app.receipt_inbox_list(test.id('x49_fin'))) || '/' || jsonb_array_length(app.receipt_inbox_list(test.id('x49_cs'))), '1/1/0');
+select test.throws('it closes only with a logged expense', $$select app.receipt_inbox_done(test.id('x49m_fleet'), jsonb_build_object('id', (select id from receipt_inbox where photo_path = (select path from x49m_ri))))$$, 'Log the expense first');
+select test.throws('customer service cannot close it', $$select app.receipt_inbox_done(test.id('x49_cs'), jsonb_build_object('id', (select id from receipt_inbox where photo_path = (select path from x49m_ri)), 'discard', true))$$, 'sender, Finance or an Admin');
+select test.eq('the sender logs it', (select app.receipt_inbox_done(test.id('x49m_fleet'), jsonb_build_object('id', r.id, 'expense_entry_id', (select (v ->> 'id') from x49m_k where k = 'r1'))) ->> 'ok'
+  from receipt_inbox r where r.photo_path = (select path from x49m_ri)), 'true');
+select test.eq('and it is no longer waiting', jsonb_array_length(app.receipt_inbox_list(test.id('x49m_fleet'))), 0);

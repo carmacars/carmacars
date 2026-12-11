@@ -9,6 +9,7 @@ import { ExpenseCapture } from '@/features/expenses/ExpenseCapture';
 import { ExpenseEntries, type ExpenseEntry } from '@/features/expenses/ExpenseEntries';
 import { Subscriptions, type SubData } from '@/features/expenses/Subscriptions';
 import { ExpenseMonth, type ExpenseMonthView } from '@/features/expenses/ExpenseMonth';
+import { ReceiptInbox, type ReceiptInboxRow } from '@/features/expenses/ReceiptInbox';
 import Link from '@/components/Link';
 
 export const dynamic = 'force-dynamic';
@@ -26,11 +27,13 @@ export default async function Expenses({ searchParams }: { searchParams: Promise
   const [{ rows }, cats, vehicles, logged] = await Promise.all([list('company_expenses', { order: 'expense_on', limit: 300 }), list<{ code: string; label: string }>('company_expense_categories', { eq: { is_active: true }, order: 'label', asc: true }), list<{ id: string; plate: string | null; model: string; make: string }>('vehicles', { order: 'make', asc: true, limit: 500 }),
     door<ExpenseEntry[]>(user.id, 'ops_read', 'expense_entries', { limit: 30 }, aal).catch(() => [] as ExpenseEntry[])]);
   const subs = await door<SubData>(user.id, 'ops_read', 'subscriptions', {}, aal).catch(() => null);
+  const inbox = await door<ReceiptInboxRow[]>(user.id, 'ops_read', 'receipt_inbox', {}, aal).catch(() => [] as ReceiptInboxRow[]);
   const photos = await carPhotos(rows);
   return (<>
     <PageHead title="Expenses" kicker="A final month accepts no new or changed expense" />
     {/* R50 hotfix 2 (5143): phone first, from the receipt's photos */}
-    <ExpenseCapture />
+    <ReceiptInbox rows={inbox} base="/admin" />
+    <ExpenseCapture inbox={typeof sp.inbox === 'string' && /^[0-9a-f-]{36}$/.test(sp.inbox) ? sp.inbox : undefined} />
     <p><Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/expenses?tab=month" data-testid="expense-month-link">This month by person, category and car</Link></p>
     {/* REQ-475 (5842): the subscriptions and their renewal dates */}
     {subs ? <Subscriptions data={subs} refresh="/admin/expenses" /> : <p className="alert alert--error" role="alert"><span>The subscriptions could not be read. Reload the page.</span></p>}

@@ -23,7 +23,11 @@ export async function logExpense(form: FormData): Promise<R<{ id: string; payer:
     let fields: Record<string, unknown>;
     try { fields = JSON.parse(String(form.get('expense') ?? '{}')) as Record<string, unknown>; } catch { return { ok: false, code: 'invalid', message: 'The expense could not be read.' }; }
     for (const f of files) stored.push(await store(f, 'expenses', user.id));
+    // REQ-977 (6463): a receipt sent in by email or text is logged from here; its waiting item closes with the expense
+    const inbox = typeof fields.inbox_id === 'string' ? fields.inbox_id : null;
+    delete fields.inbox_id;
     const data = await door<{ id: string; payer: string; vehicle_name: string | null; total_cents: number; replayed?: boolean; reimbursement_status?: string | null }>(user.id, 'ops_do', 'expense_log', { ...fields, photos: stored }, aal);
+    if (inbox) await door(user.id, 'ops_do', 'receipt_inbox_done', { id: inbox, expense_entry_id: data.id }, aal);
     // the same expense sent again (a double tap, a retry): the one already logged comes back; this call's copies are removed
     if (data.replayed) await unstore(stored.map((s) => s.path));
     for (const p of ['/admin/expenses', '/staff/expenses']) revalidatePath(p);
@@ -46,4 +50,17 @@ export async function filePermit(form: FormData): Promise<R<{ upload: string; st
     for (const p of ['/admin/ownership-documents', '/staff/ownership-documents']) revalidatePath(p);
     return { ok: true, data };
   } catch (e) { if (stored) await unstore([stored.path]); return fail(e); }
+}
+
+/** REQ-977 (6463): the photo of a receipt sent in by email or text, for the person who may log it (as a data URL: under 1 MB). */
+export async function receiptInboxPhoto(id: string): Promise<R<{ data_url: string; name: string }>> {
+  try {
+    const { user, aal } = await me();
+    const [row] = await door<Array<{ photo_path: string; mime: string }>>(user.id, 'ops_read', 'receipt_inbox', { id }, aal);
+    if (!row) return { ok: false, code: 'not_found', message: 'That receipt is not waiting any more.' };
+    const { storage } = await import('@/integrations/storage');
+    const bytes = await (await storage()).get('documents', row.photo_path);
+    if (!bytes) return { ok: false, code: 'not_found', message: 'The photo could not be found.' };
+    return { ok: true, data: { data_url: `data:${row.mime};base64,${Buffer.from(bytes).toString('base64')}`, name: row.photo_path.split('/').pop() ?? 'receipt.jpg' } };
+  } catch (e) { return fail(e); }
 }

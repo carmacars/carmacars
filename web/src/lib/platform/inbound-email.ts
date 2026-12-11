@@ -50,7 +50,7 @@ export async function verifyInbound(secret: string, header: string | null | unde
 export interface InboundMessage { from: string; to: string; raw: string }
 export interface InboundReply { subject: string; text: string; in_reply_to: string | null }
 /** Posts the raw message to one of the app's inbound routes (with the jobs' token) and gives its status and JSON. */
-export type InboundPost = (path: '/api/inbound/ask' | '/api/inbound/turo', m: InboundMessage) => Promise<{ status: number; json: unknown }>;
+export type InboundPost = (path: '/api/inbound/ask' | '/api/inbound/turo' | '/api/inbound/receipts', m: InboundMessage) => Promise<{ status: number; json: unknown }>;
 /** 200: taken (with the automatic answer to send back, when there is one). 413: too large, refuse it. 502: the app could
  *  not take it, so the forwarder fails and the sender tries again. */
 export interface InboundResult { status: 200 | 413 | 502; reply: InboundReply | null }
@@ -58,6 +58,11 @@ export interface InboundResult { status: 200 | 413 | 502; reply: InboundReply | 
 /** The Worker entry's email() as a function: the same two routes in the same order with the same outcomes. */
 export async function routeInbound(m: InboundMessage, post: InboundPost): Promise<InboundResult> {
   if (m.raw.length > MAX_INBOUND_BYTES) return { status: 413, reply: null };
+  // REQ-977 (6463): receipts@ takes receipt photos from staff (Expenses > Receipts sent in); never an automatic answer
+  if (/^receipts@/i.test(m.to)) {
+    const r = await post('/api/inbound/receipts', m);
+    return { status: r.status === 413 ? 413 : r.status >= 200 && r.status < 300 ? 200 : 502, reply: null };
+  }
   if (!/^trips@/i.test(m.to)) {
     const a = await post('/api/inbound/ask', m);
     if (a.status !== 404) {

@@ -1076,6 +1076,7 @@ def build():
     g.task('Receipts, the month and the monthly sync')
     g.steps([
         'A receipt records who spent the money, how it was paid (company card, own money or cash) and whether to pay it back. Own money becomes a reimbursement at once.',
+        f'A receipt can also be sent in: forward the photo from your own email to receipts@in.carmacars.ca, or by text or WhatsApp to the CarmaCars number. It waits under Receipts sent in on Expenses: press {B("Log it")} to read it and save, or {B("Discard")}.',
         f'A receipt read wrong: press {B("Correct")} on its line. The first reading and the photo are kept.',
         f'{B("This month by person, category and car")} on Expenses lists the month with what is owed to each person.',
         'On the day set in Program settings (Money sync day), you get a To do and an email to sync the month\'s company account transactions. Finance shows the unmatched count; press Mark (the month) synced when done. A month never marked shows as not synced.',

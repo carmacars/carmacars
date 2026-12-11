@@ -36,6 +36,13 @@ test('trips@ goes straight to the Turo reader', async () => {
   assert.deepEqual(p.calls, ['/api/inbound/turo']);
 });
 
+test('receipts@ goes only to the receipt intake (REQ-977), never an answer; its failure is retried', async () => {
+  const p = poster({ '/api/inbound/receipts': { status: 200, json: { ok: true, added: 1 } } });
+  assert.deepEqual(await routeInbound({ from: 'a@example.test', to: 'Receipts@in.carmacars.ca', raw: 'x' }, p.post), { status: 200, reply: null });
+  assert.deepEqual(p.calls, ['/api/inbound/receipts']);
+  assert.equal((await routeInbound({ from: 'a@example.test', to: 'receipts@in.carmacars.ca', raw: 'x' }, poster({}).post)).status, 502);
+});
+
 test('an inbox with automatic answers is answered and never reaches the Turo reader', async () => {
   const p = poster({ '/api/inbound/ask': { status: 200, json: { handled: true, reply: { subject: 'Hours', text: 'We are open.', in_reply_to: 'id@x' } } } });
   assert.deepEqual(await routeInbound({ from: 'a@example.test', to: 'help@in.carmacars.ca', raw: 'x' }, p.post), { status: 200, reply: { subject: 'Hours', text: 'We are open.', in_reply_to: 'id@x' } });

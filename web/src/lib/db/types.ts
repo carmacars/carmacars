@@ -27714,6 +27714,54 @@ export type Database = {
         };
         Relationships: [];
       };
+      receipt_inbox: {
+        Row: {
+          id: string;
+          user_id: string;
+          source: string;
+          message_ref: string | null;
+          subject: string | null;
+          photo_path: string;
+          mime: string;
+          sha256: string | null;
+          received_at: string;
+          status: string;
+          expense_entry_id: string | null;
+          done_by: string | null;
+          done_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          source: string;
+          message_ref?: string | null;
+          subject?: string | null;
+          photo_path: string;
+          mime: string;
+          sha256?: string | null;
+          received_at?: string;
+          status?: string;
+          expense_entry_id?: string | null;
+          done_by?: string | null;
+          done_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          source?: string;
+          message_ref?: string | null;
+          subject?: string | null;
+          photo_path?: string;
+          mime?: string;
+          sha256?: string | null;
+          received_at?: string;
+          status?: string;
+          expense_entry_id?: string | null;
+          done_by?: string | null;
+          done_at?: string | null;
+        };
+        Relationships: [];
+      };
       recovery_emails: {
         Row: {
           id: string;
@@ -41829,6 +41877,7 @@ export type Database = {
       server_quo_contacts_found: { Args: { p: Json }; Returns: Json };
       server_quo_contacts_run: { Args: { p: Json }; Returns: Json };
       server_quo_webhook_state: { Args: { p: Json }; Returns: Json };
+      server_receipt_inbox_add: { Args: { p: Json }; Returns: Json };
       server_record_booking_payment: { Args: { p_booking: string; p_processor: Json; p_amount_cents: number; p_offer_version: number; p_card: Json; p_event_id: string; p_by: string }; Returns: Json };
       server_record_owner_invoice_payment: { Args: { p_invoice: string; p: Json; p_by?: string }; Returns: Json };
       server_record_vin_decode: { Args: { p_vin: string; p_provider: string; p_output: Json }; Returns: Json };

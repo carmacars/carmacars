@@ -6,6 +6,7 @@ import { ExpenseCapture } from '@/features/expenses/ExpenseCapture';
 import { ExpenseEntries, type ExpenseEntry } from '@/features/expenses/ExpenseEntries';
 import { Subscriptions, type SubData } from '@/features/expenses/Subscriptions';
 import { ExpenseMonth, type ExpenseMonthView } from '@/features/expenses/ExpenseMonth';
+import { ReceiptInbox, type ReceiptInboxRow } from '@/features/expenses/ReceiptInbox';
 import Link from '@/components/Link';
 
 export const dynamic = 'force-dynamic';
@@ -21,11 +22,13 @@ export default async function StaffExpenses({ searchParams }: { searchParams: Pr
     const v = await door<ExpenseMonthView>(user.id, 'ops_read', 'expense_month', { month: m }, aal);
     return (<><PageHead title="Expenses by month" /><p><Link prefetch={false} className="link" href="/staff/expenses">Back to Expenses</Link></p><ExpenseMonth v={v} base="/staff/expenses" payBack="/staff/field-spending" /></>);
   }
+  const inbox = await door<ReceiptInboxRow[]>(user.id, 'ops_read', 'receipt_inbox', {}, aal).catch(() => [] as ReceiptInboxRow[]);
   const [logged, subs] = await Promise.all([door<ExpenseEntry[]>(user.id, 'ops_read', 'expense_entries', { limit: 30 }, aal).catch(() => [] as ExpenseEntry[]),
     // REQ-475 (5842): Finance keeps the subscriptions with Admin
     fn === 'finance' ? door<SubData>(user.id, 'ops_read', 'subscriptions', {}, aal).catch(() => null) : Promise.resolve(null)]);
   return (<><PageHead title="Expenses" purpose="Log what you paid for a car or the company from the receipt: a photo is enough. Check what was read, then save." />
-    <ExpenseCapture />
+    <ReceiptInbox rows={inbox} base="/staff" />
+    <ExpenseCapture inbox={typeof sp.inbox === 'string' && /^[0-9a-f-]{36}$/.test(sp.inbox) ? sp.inbox : undefined} />
     {fn === 'finance' && <p><Link prefetch={false} className="btn btn--ghost btn--sm" href="/staff/expenses?tab=month">This month by person, category and car</Link></p>}
     <Card title="Logged from receipts"><ExpenseEntries rows={logged ?? []} base="/staff" /></Card>
     {subs && <Subscriptions data={subs} refresh="/staff/expenses" />}</>);
