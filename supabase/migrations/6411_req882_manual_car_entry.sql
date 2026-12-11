@@ -55,7 +55,7 @@ begin
   returning id into v_car;
   insert into rate_cards (vehicle_id, daily_rate_cents, weekend_rate_cents, weekly_rate_cents, monthly_rate_cents, km_allowance_per_day,
                           overage_cents_per_km, deposit_cents, delivery_fee_cents, pickup_fee_cents, set_by)
-  values (v_car, v_rate, v_rate, v_rate * 7, v_rate * 30, 200, 75, v_dep, 7500, 7500, p_by);
+  values (v_car, v_rate, (ceil(v_rate * 1.15 / 100.0) * 100)::bigint, v_rate * 7, v_rate * 30, 200, 75, v_dep, 7500, 7500, p_by);  -- weekend above daily (0271): +15% to the dollar
 
   perform app.raise_task(p_type => 'manual_car_coverage',
     p_title => 'Confirm insurance for ' || app.vehicle_name(v_car) || ' before any pickup',
