@@ -22,7 +22,7 @@ delete from client_errors where ua = 'blip-test';
 select test.eq('the database-busy words are a setting, not a constant', (select count(*) from information_schema.columns where table_name = 'heal_settings' and column_name = 'db_busy_pattern'), 1::bigint);
 select test.ok('no browser role runs the signals', not has_function_privilege('anon', 'app.heal_signals(timestamptz)', 'execute') and not has_function_privilege('authenticated', 'app.heal_signals(timestamptz)', 'execute'));
 
--- REQ-846 (6290): a spike of database-busy errors is never fixed by a restart of the website; other spikes still are
+-- REQ-847 (6290): a spike of database-busy errors is never fixed by a restart of the website; other spikes still are
 create function test.site_error_fixes(p_text text) returns text[] language sql as $$
   select array_agg(pb.key order by pb.key) from heal_playbooks pb
    where pb.enabled and pb.source = 'site_error' and pb.action in ('restart_web', 'reset_db_connections')

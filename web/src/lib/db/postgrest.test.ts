@@ -151,7 +151,7 @@ test('REQ-561: the staff pool is PostgREST itself (no /rest/v1); a full pool (PG
   assert.equal(neverReached(new RpcError('x', 'PGRST003')), false);
 });
 
-// REQ-846: the public lane lets at most `size` calls reach the database; the rest wait their turn or give up as busy
+// REQ-847: the public lane lets at most `size` calls reach the database; the rest wait their turn or give up as busy
 test('the public lane holds calls past its size and lets the next one in as each ends', async () => {
   const lane = new Lane(2, 1_000);
   let running = 0, most = 0;

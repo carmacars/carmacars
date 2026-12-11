@@ -15,7 +15,7 @@ function staffDown(e: TypeError) {
   console.error(`[db] the staff pool (DB_STAFF_REST_URL) did not answer: ${e.message}; using the public API`);
 }
 
-// REQ-846: the public pages' and sitemaps' calls share DB_PUBLIC_LANE turns (6 by default; postgrest.ts Lane), so a crawl
+// REQ-847: the public pages' and sitemaps' calls share DB_PUBLIC_LANE turns (6 by default; postgrest.ts Lane), so a crawl
 // can never use every core of the database; staff, Admin, sign-in and the jobs (the staff pool) never wait here
 const publicLane = new Lane(Math.max(1, Number(process.env.DB_PUBLIC_LANE) || 6), 10_000);
 

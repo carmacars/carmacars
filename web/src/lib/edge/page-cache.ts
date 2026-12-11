@@ -104,7 +104,7 @@ export function edgeTtl(pathname: string, status: number, headers: { get(name: s
  *  page or a programmatic page: rendered on demand, the same for everyone) answers as the Worker's edge copy did, for
  *  the same time (PLACE_TTL_S, PROGRAMMATIC_TTL_S), so a crawler no longer renders each of them again. Only a copy this
  *  process kept (`startedAt`): a copy from an earlier build names other script files. No tag generation on the server:
- *  a car put on or taken off shows on these pages within that time, or at the next deploy (REQ-846: a restart
+ *  a car put on or taken off shows on these pages within that time, or at the next deploy (REQ-847: a restart
  *  of the same build keeps the copies). */
 export function keptCopyFresh(pathname: string, storedAt: number, startedAt: number, now: number): boolean {
   if (storedAt < startedAt || storedAt > now) return false;

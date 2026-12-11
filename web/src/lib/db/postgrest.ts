@@ -21,7 +21,7 @@ export function staffPool(fn: string, role: 'anon' | 'authenticated' | 'service_
   return !PUBLIC_SERVICE_FN.test(fn);
 }
 
-/** REQ-846 (Dec 11): the public lane. Every call a public page or sitemap makes (pool 'public') waits for one of `size` turns
+/** REQ-847 (Dec 11): the public lane. Every call a public page or sitemap makes (pool 'public') waits for one of `size` turns
  *  before it reaches the database, so crawler traffic can use at most that many of the database's 8 cores and staff,
  *  Admin and the jobs keep the rest (Dec 10-11: load 33 on 8 cores, the staff lead page failed while bots read car pages).
  *  A call that cannot get a turn before its own deadline, or within `maxWaitMs`, fails as busy without touching the

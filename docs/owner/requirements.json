@@ -9456,7 +9456,7 @@
     "test": "GAP (layout only; REQ-789 says layout gets no test: checked by screenshots at 375 and 1440, /mnt/project-files/chat-popup/)"
   },
   {
-    "id": "REQ-846",
+    "id": "REQ-847",
     "title": "Crawler traffic can never take the database from staff (Dec 11 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
     "status": "in progress",
@@ -9465,7 +9465,7 @@
     "rule": null,
     "done_when": "live, the Admin site errors show no \"database is busy\" spike for 24 h, heal_status shows no db_pool_timeouts, staff lead pages load, and no restart_web runs for a busy spike.",
     "proof": null,
-    "test": "web/src/lib/db/postgrest.test.ts (Lane), supabase/tests/99_req288_no_blip_rollback.sql (REQ-846 lines)"
+    "test": "web/src/lib/db/postgrest.test.ts (Lane), supabase/tests/99_req288_no_blip_rollback.sql (REQ-847 lines)"
   },
   {
     "id": "REQ-845",

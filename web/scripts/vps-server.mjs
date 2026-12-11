@@ -180,7 +180,7 @@ setInterval(() => {
 const guardOn = env.SCRAPER_GUARD !== '0';
 let copies = null;
 let sitemaps = null;
-// r50 hotfix 2 (dbbusy): only copies kept by this build answer as fresh (page-cache.ts keptCopyFresh). REQ-846 (Dec 11): from
+// r50 hotfix 2 (dbbusy): only copies kept by this build answer as fresh (page-cache.ts keptCopyFresh). REQ-847 (Dec 11): from
 // this build's first start, kept in the copies folder (a volume kept across deploys), not this process's start: the self-heal
 // restarts the website (7 times on Dec 10-11) and each restart threw every kept page and sitemap away, so every crawler hit
 // rendered again on a busy database. A new build (another BUILD_ID) starts the count again. Each start touches the mark, so
