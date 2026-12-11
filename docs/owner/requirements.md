@@ -7693,6 +7693,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: A notes section on each rental (date and author, newest first). One status list: Call back needed, Email sent, Still negotiating with insurer, Cheque mailed, Paid. A cheque section: mark mailed with the date; when it arrives mark paid with the arrival date and the invoice shows paid. Marking paid does not close the rental.
 - Done when: A note is added, a rental is set to Call back needed, its cheque is marked mailed with a date and later paid with the arrival date, and the rentals list shows the current status.
 
+## REQ-971 Owner portal Next step card is readable in light and dark mode (Mahad doc 2 edit 11, Dec 11 2026)
+- Status: done
+- Proof: web/src/styles/owner.css (.pt-card.pt-card--next.pu-next sets its own dark background and white text, at higher specificity than .pt-card)
+- Test: GAP
+- Asked: Dec 7 (Mahad's doc "Agreements, Deposits and Licence Upload", edit 11, urgent)
+- Owner: "On the owner portal, the Next step card that shows the invoice amount the owner owes has a white background and white text, so the amount cannot be read. Owners cannot see what they owe or what to do next. Fix this first."
+- Rule: The card and its text have explicit colours, whatever the phone theme. The amount stays large and bold with the due date and a clear Pay or View invoice button.
+- Done when: the owner portal with an unpaid invoice, on a phone in dark mode and in light mode, shows the amount, due date and button readable in both.
+
 ## REQ-860 Revive expired bookings in silence (Dec 11 2026)
 - Status: built
 - Proof: supabase/migrations/6370_req860_revive_silent.sql (booking_revive silent), web/src/server/actions/ops.ts, web/src/app/api/mcp/route.ts, web/src/features/offers/ReviveBooking.tsx, web/src/features/api-access/tools.ts, supabase/migrations/6371_req860_time_fix_claim_create.sql
