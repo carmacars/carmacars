@@ -75,6 +75,8 @@ begin
   end if;
   return null;
 end $$;
+revoke execute on function app.ntf_payments_confirm_after() from public, anon, authenticated;
+grant execute on function app.ntf_payments_confirm_after() to service_role;
 create trigger payments_confirm_notice after insert or update of status on payments
   for each row execute function app.ntf_payments_confirm_after();
 
