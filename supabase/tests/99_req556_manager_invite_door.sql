@@ -171,3 +171,17 @@ select test.throws('commission request: the manager cannot decide', format($$sel
 select app.commission_request_decide(test.id('cr6409_admin'), jsonb_build_object('id', (select id from commission_requests where member_id = test.id('cr6409_mem')), 'approve', true));
 select test.eq('commission request: approved, the rate is now the requested one', (select commission_bps from staff_profiles where user_id = test.id('cr6409_mem')), 1200);
 select test.eq('commission request: the manager reads it as approved', (select (x ->> 'status') from jsonb_array_elements(app.commission_requests_read(test.id('cr6409_mgr')) -> 'requests') x limit 1), 'approved');
+
+-- 6411 (REQ-882): a car not in the fleet, typed in by sales: offer-ready, never listed, not insured until an Admin confirms
+select test.mk_user('mc6411_sales', 'va', 'sales');
+select test.mk_user('mc6411_other', 'renter');
+select test.throws('manual car: only offer staff add it', format($$select app.manual_car_create(%L, jsonb_build_object('year', 2019, 'make', 'Kia', 'model', 'Rio', 'plate', 'ZZZ 111', 'source', 'Friend', 'daily_rate_cents', 5000))$$, test.id('mc6411_other')), 'An Admin, customer service or sales%');
+select test.throws('manual car: the plate and the daily price are needed', format($$select app.manual_car_create(%L, jsonb_build_object('year', 2019, 'make', 'Kia', 'model', 'Rio', 'source', 'Friend', 'daily_rate_cents', 5000))$$, test.id('mc6411_sales')), 'The car not in the fleet%');
+select test.throws('manual car: the source is needed', format($$select app.manual_car_create(%L, jsonb_build_object('year', 2019, 'make', 'Kia', 'model', 'Rio', 'plate', 'ZZZ 111', 'daily_rate_cents', 5000))$$, test.id('mc6411_sales')), 'Who owns the car%');
+select app.manual_car_create(test.id('mc6411_sales'), jsonb_build_object('year', 2019, 'make', 'Kia', 'model', 'Rio', 'plate', 'zzz 111', 'colour', 'Blue', 'source', 'Friend of Sam', 'daily_rate_cents', 5000));
+select test.ok('manual car: off our insurance and out of the fleet', exists (select 1 from vehicles where plate = 'ZZZ111' and outside_fleet and status = 'out_of_service' and retired_at is null and notes like 'Not on our insurance%'));
+select test.ok('manual car: the offer form lists it, flagged', exists (select 1 from jsonb_array_elements(app.staff_offer_form(test.id('mc6411_sales'), '{}'::jsonb) -> 'cars') c where (c ->> 'plate') = 'ZZZ111' and (c ->> 'outside_fleet')::boolean and (c ->> 'daily_rate_cents')::bigint = 5000));
+select test.ok('manual car: an Admin To do asks to confirm the insurance before pickup', exists (select 1 from tasks t where t.task_type = 'manual_car_coverage' and t.queue = 'admin' and t.vehicle_id = (select id from vehicles where plate = 'ZZZ111')));
+select app.manual_car_create(test.id('mc6411_sales'), jsonb_build_object('year', 2019, 'make', 'Kia', 'model', 'Rio', 'plate', 'ZZZ111', 'source', 'Friend of Sam', 'daily_rate_cents', 5000));
+select test.eq('manual car: the same plate twice is one car', (select count(*)::integer from vehicles where plate = 'ZZZ111'), 1);
+select test.ok('manual car: never on the public list', not exists (select 1 from vehicles where plate = 'ZZZ111' and status = 'available'));

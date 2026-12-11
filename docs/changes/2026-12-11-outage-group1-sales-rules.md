@@ -1,6 +1,6 @@
 # Outage group 1: Sales rules and lead handling (REQ-865 to REQ-882)
 
-Migrations 6400 to 6410. Branch claude/project-thread-mvz83z.
+Migrations 6400 to 6411. Branch claude/project-thread-mvz83z.
 
 | REQ | What | Where |
 |---|---|---|
@@ -17,7 +17,7 @@ Migrations 6400 to 6410. Branch claude/project-thread-mvz83z.
 | 881 | Offers open 48 hours (setting), accepted offer waits 48 hours, no close on pickup time | 6408 |
 | 882 | Type-to-find car picker (offer composer, Change the car) | OfferComposer, CarChange |
 
-Decisions: a customer who texted first may be answered; Admins and staff on call hold (CS, Fleet) are exempt; people locked under the old two-miss rule stay locked until an Admin unlocks them; REQ-878 cause is not provable from the server (server time is right), so the series invites are resent; manual car entry (REQ-882) is held: a car not on our insurance cannot be rented, so it needs an owner decision.
+Decisions: a customer who texted first may be answered; Admins and staff on call hold (CS, Fleet) are exempt; people locked under the old two-miss rule stay locked until an Admin unlocks them; REQ-878 cause is not provable from the server (server time is right), so the series invites are resent; manual car entry (REQ-882) was held, then approved by Abbas (Dec 11): staff add a car not in the fleet by hand (migration 6411, `app.manual_car_create`); it is flagged NOT INSURED in the offer form and an Admin To do (`manual_car_coverage`) asks to confirm the insurance before any pickup.
 
 Tests folded into: 99_offer_claims, 99_req511_sales_walk, 99_r50_in_site_calls, 99_r44_staff_in_canada, 99_req556_manager_invite_door, 99_r50h_calendar, 99_r48_offer_holds.
 

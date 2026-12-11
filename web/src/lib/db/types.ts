@@ -6870,6 +6870,63 @@ export type Database = {
         };
         Relationships: [];
       };
+      commission_requests: {
+        Row: {
+          id: string;
+          member_id: string;
+          requested_by: string;
+          kind: string;
+          bps: number | null;
+          amount_cents: number | null;
+          start_on: string;
+          reason: string;
+          old_bps: number | null;
+          status: string;
+          decided_by: string | null;
+          decided_at: string | null;
+          decision_note: string | null;
+          new_bps: number | null;
+          task_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          member_id: string;
+          requested_by: string;
+          kind: string;
+          bps?: number | null;
+          amount_cents?: number | null;
+          start_on?: string;
+          reason: string;
+          old_bps?: number | null;
+          status?: string;
+          decided_by?: string | null;
+          decided_at?: string | null;
+          decision_note?: string | null;
+          new_bps?: number | null;
+          task_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          member_id?: string;
+          requested_by?: string;
+          kind?: string;
+          bps?: number | null;
+          amount_cents?: number | null;
+          start_on?: string;
+          reason?: string;
+          old_bps?: number | null;
+          status?: string;
+          decided_by?: string | null;
+          decided_at?: string | null;
+          decision_note?: string | null;
+          new_bps?: number | null;
+          task_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       company_document_email_codes: {
         Row: {
           request_id: string;
@@ -24566,6 +24623,7 @@ export type Database = {
           staff_perk_min_days: number;
           staff_perk_min_sales: number;
           staff_perk_min_handovers: number;
+          commission_request_max_bps: number;
         };
         Insert: {
           id?: string;
@@ -25627,6 +25685,7 @@ export type Database = {
           staff_perk_min_days?: number;
           staff_perk_min_sales?: number;
           staff_perk_min_handovers?: number;
+          commission_request_max_bps?: number;
         };
         Update: {
           id?: string;
@@ -26688,6 +26747,7 @@ export type Database = {
           staff_perk_min_days?: number;
           staff_perk_min_sales?: number;
           staff_perk_min_handovers?: number;
+          commission_request_max_bps?: number;
         };
         Relationships: [];
       };

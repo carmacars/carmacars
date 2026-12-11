@@ -7857,9 +7857,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: an offer is still open after its pickup time passes, until its 48 hours end.
 
 ## REQ-882 Searchable car picker (Mahad edit 32, Dec 7 2026)
-- Status: in progress
-- Proof: Type-to-find in the offer composer and the Change the car dialog; manual car entry held (car not on our insurance cannot be rented: needs an owner decision)
-- Test: GAP: manual car entry
+- Status: done
+- Proof: Type-to-find in the offer composer and the Change the car dialog. Manual car entry approved by Abbas Dec 11 ("add it. That makes sense."): supabase/migrations/6411_req882_manual_car_entry.sql (app.manual_car_create, door manual_car_create, offer form flags outside_fleet), web/src/features/offers/ManualCar.tsx in OfferComposer.tsx: a car not in the fleet is added by hand, flagged "NOT INSURED" with a warning, and an Admin To do (manual_car_coverage) asks to confirm the insurance before any pickup.
+- Test: supabase/tests/99_req556_manager_invite_door.sql (6411 block)
 - Asked: Dec 7 2026 (Mahad's doc, edit 32; Abbas relayed Dec 11)
 - Owner: "When replying to or creating an offer or changing the vehicle: a dropdown you can type into (make, model, year, plate, colour, owner) with whether it is free for the dates. Enter a car manually for a car not in the fleet."
 - Rule: owned by Group 1 Sales rules.

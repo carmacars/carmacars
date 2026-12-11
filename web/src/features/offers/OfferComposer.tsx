@@ -25,6 +25,7 @@ import { TypedInput } from '@/components/DateInput';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { PartnerCheck } from '@/features/partner/PartnerCheck';
+import { ManualCar, NotInsured } from './ManualCar';
 import { SUPPLY_FILTERS, filterBySupply, supplyFilter, type PartnerCheck as Check } from '@/features/partner/supply';
 // Send an offer without a request (migration 0129): one screen for an Admin, customer service and sales. The customer
 // found by name, phone or email (or added; one person, one record), the car with whether it is free, the dates, the
@@ -37,7 +38,7 @@ import { SUPPLY_FILTERS, filterBySupply, supplyFilter, type PartnerCheck as Chec
 // (sticky on a desktop, a bottom sheet on a phone); the rate card folded away; and the choices drive the charges: a fee
 // set by hand is kept only while the choice that makes its line is chosen (model.ts liveFees, and the database again,
 // migration 0250), shown as "Set by hand" with Reset to automatic.
-type Car = { id: string; name: string; plate: string | null; car_code: string | null; price_on_request?: boolean; price_note?: string | null; daily_rate_cents: number | null; weekly_rate_cents: number | null; deposit_cents: number | null; free: boolean | null; class?: string | null; body_type?: string | null; /** 5700 (REQ-666, 705) */ supply_group?: string; partner_check?: Check;
+type Car = { id: string; name: string; plate: string | null; car_code: string | null; price_on_request?: boolean; price_note?: string | null; daily_rate_cents: number | null; weekly_rate_cents: number | null; deposit_cents: number | null; free: boolean | null; class?: string | null; body_type?: string | null; /** 6411 (REQ-882): typed in by hand, not on our insurance */ outside_fleet?: boolean; /** 5700 (REQ-666, 705) */ supply_group?: string; partner_check?: Check;
   /** 1202: whether the Protection Plan (RentalCover) may be offered for the car, with the reason when not */
   rentalcover?: { allowed: boolean; reason: string | null; value_cents: number | null } };
 type Form = { role: Role; offer_hours: number; min_notice_minutes: number; km_choices: number[]; text_enabled: boolean; cars: Car[]; may_edit_fees?: boolean; period_days?: number; cycle?: string };
@@ -441,11 +442,17 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
             <div className="field ad-field ad-field--wide"><label className="label" htmlFor="oc-vehicle_id">Car</label>
               <select className={`select${tried && needOf('vehicle_id') ? ' is-invalid' : ''}`} id="oc-vehicle_id" value={f.vehicle_id} onChange={(e) => set('vehicle_id')(e.target.value)} data-testid="oc-vehicle_id">
                 <option value="">Choose the car ({cars.length})</option>
-                {cars.map((c) => <option key={c.id} value={c.id}>{c.free === false ? 'Not free · ' : c.free ? 'Free · ' : ''}{c.name}{c.car_code ? `, ${c.car_code}` : ''}{c.plate ? `, ${c.plate}` : ''}</option>)}
+                {cars.map((c) => <option key={c.id} value={c.id}>{c.outside_fleet ? 'NOT INSURED · ' : ''}{c.free === false ? 'Not free · ' : c.free ? 'Free · ' : ''}{c.name}{c.car_code ? `, ${c.car_code}` : ''}{c.plate ? `, ${c.plate}` : ''}</option>)}
               </select>
               {car && <p className="hint" data-testid="oc-car-free">{car.free === false ? <b className="ad-late">Not free for these dates: another rental, a block or the cleaning time is in the way.</b> : car.free ? 'Free for these dates.' : ''}</p>}
               {needMsg('vehicle_id')}</div>
           </div>
+          {car?.outside_fleet && <NotInsured />}
+          <ManualCar onAdded={async (id) => {
+            const r = await offersRead<Form>('offer_form', { pickup_at: f.pickup_at ? new Date(f.pickup_at).toISOString() : null, return_at: f.return_at ? new Date(f.return_at).toISOString() : null });
+            if (r.ok) setForm(r.data);
+            setCarQ(''); setSupply('all'); set('vehicle_id')(id);
+          }} />
           {car?.partner_check && <PartnerCheck check={car.partner_check} />}
           <details className="oc-disclose oc-more" open={!!carType || freeOnly || undefined} data-testid="oc-rate-card"><summary>More options: rate card and filters</summary>
             <div className="stack">
