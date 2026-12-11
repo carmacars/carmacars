@@ -7,7 +7,7 @@ import { decodeImage, smallJpegDataUrl } from '@/features/licence/barcode';
 import { sideBySide } from '@/server/pickup-identity';
 import { ID_MATCH_PROMPT, ID_MATCH_SCHEMA, ID_MATCH_SYSTEM, idMatchAnswer, type IdMatch } from '@/features/signing/id-match';
 
-// REQ-861: answers within 12 s (readForPerson) or is unsure.
+// REQ-862: answers within 12 s (readForPerson) or is unsure.
 // REQ-186 (5420): the drawn signature against the signature on the front of the signer's ID, by the same private vision
 // chain as the pickup face check (purpose licence_read: never sent to Gemini, within the day's licence read allowance).
 // No ID on file (staff, owners and investors without a driver record): no_id. REQ-723: a model that does not answer, an

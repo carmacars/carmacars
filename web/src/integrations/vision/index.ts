@@ -27,7 +27,7 @@ export async function visionModel(): Promise<VisionModel> {
   return chainVision(links, chainDeps());
 }
 
-/** REQ-861 (Dec 11): a read that a person waits on (signing, ID checks, pickup) answers within this time or counts as
+/** REQ-862 (Dec 11): a read that a person waits on (signing, ID checks, pickup) answers within this time or counts as
  *  "timeout": the caller then hands it to staff and the person carries on. The call itself is not cut off (a cut paid
  *  call still bills); its late answer is dropped. */
 export const PERSON_WAIT_MS = 12_000;

@@ -7684,16 +7684,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a renter with legal name, date of birth, home address, mobile, email and a verified licence/ID (and not blocked) is Rewards Gold at once, whatever their points; the tier-up email and in-app notice say why. If the ID stops being verified the tier returns to the points tier. An Admin's take-away, a block, a damage or claim or money owing still stop Instant Book. Renters already complete were moved to Gold silently (no email).
 - Done when: verifying an ID on a complete profile makes the renter Gold with one email and notice, the Rewards page and the Admin renter page say so, Book instantly is open to them on the car page, and an incomplete profile sees the "Get Gold" prompt. Open: the native app has no Rewards or profile screen yet (REQ-842 slices); add the same prompt there when those screens land.
 
-### REQ-860 AI spend alert at US$5 a month (Dec 11 2026)
+### REQ-861 AI spend alert at US$5 a month (Dec 11 2026)
 - Status: done
-- Proof: supabase/migrations/6370_req860_ai_spend_5.sql (app.ai_spend: Admin To do at US$5 a month, background AI stops at US$6), docs/owner/ai-provider.md
+- Proof: supabase/migrations/6380_req861_ai_spend_5.sql (app.ai_spend: Admin To do at US$5 a month, background AI stops at US$6), docs/owner/ai-provider.md
 - Test: supabase/tests/60_usage_guard_assistant.sql
 - Asked: Dec 11 2026 15:27 UTC
 - Owner: "I think you should alert me at $5 spend, because it's not really worth more than $5. It's not that good."
 - Rule: the paid AI API (REQ-836) alerts the Admins at US$5 of spend in a Toronto calendar month; at US$6 background AI work stops until the next month, and a person's call still runs.
-- Done when: migration 6370 is live and a month past US$5 opens one Admin To do.
+- Done when: migration 6380 is live and a month past US$5 opens one Admin To do.
 
-### REQ-861 Signing and ID checks never wait on the AI (Dec 11 2026)
+### REQ-862 Signing and ID checks never wait on the AI (Dec 11 2026)
 - Status: done
 - Proof: web/src/integrations/vision/index.ts readForPerson (12 second answer, else "timeout"), web/src/lib/answer-within.ts, used by web/src/server/signature-match.ts (signature vs ID: late answer is unsure plus the staff To do), web/src/server/licence-read.ts (ID upload: staff read it), web/src/server/pickup-identity.ts (licence shown and face at pickup); web/src/features/signing/EsignFlow.tsx (the signature step now has the same 60 second limit as every other step instead of none). Replaces REQ-723's "no time limit", which was written for the local model.
 - Test: web/src/lib/answer-within.test.ts

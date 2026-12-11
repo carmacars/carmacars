@@ -7920,17 +7920,17 @@
   "test": "none (layout and motion get no test: REQ-789; typecheck and design-rules lint pass)"
  },
  {
-  "id": "REQ-860",
+  "id": "REQ-861",
   "title": "AI spend alert at US$5 a month (Dec 11 2026)",
   "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
   "status": "done",
   "asked": "Dec 11 2026 15:27 UTC",
-  "done_when": "migration 6370 is live and a month past US$5 opens one Admin To do.",
+  "done_when": "migration 6380 is live and a month past US$5 opens one Admin To do.",
   "reason": "",
   "test": "supabase/tests/60_usage_guard_assistant.sql"
  },
  {
-  "id": "REQ-861",
+  "id": "REQ-862",
   "title": "Signing and ID checks never wait on the AI (Dec 11 2026)",
   "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
   "status": "done",

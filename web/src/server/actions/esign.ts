@@ -228,7 +228,7 @@ export async function esignStep(ctx: EsignContext, session: string, step: EsignS
       const b = step.png ? pngBytes(step.png) : null;
       if (!b) throw new Error('Draw your signature in the box.');
       // REQ-186: compared with the signature on the signer's ID; a clear mismatch asks for one more drawing
-      // REQ-861 (owner Dec 11, replaces REQ-723's no time limit): the check answers within 12 seconds or counts as
+      // REQ-862 (owner Dec 11, replaces REQ-723's no time limit): the check answers within 12 seconds or counts as
       // "unsure" (signature-match.ts), which raises the staff To do; the signer is never held by the AI
       const m = await compareSignatureWithId(session, b);
       if (m.result === 'mismatch' && (await rpc('server_esign_redraw', { p_session: session, p_reason: m.reason, p_ip: meta.ip ?? undefined, p_user_agent: meta.userAgent }, SR)) === true) {

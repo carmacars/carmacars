@@ -1,4 +1,4 @@
--- REQ-860 (Abbas, Dec 11 2026: "I think you should alert me at $5 spend, because it's not really worth more than $5"):
+-- REQ-861 (Abbas, Dec 11 2026: "I think you should alert me at $5 spend, because it's not really worth more than $5"):
 -- the paid AI API's monthly lines move from US$20 alert / US$40 stop (6254) to US$5 alert / US$6 stop. At the stop the
 -- site skips the API for background work (copy, values, scoring, transcripts) until the next Toronto month; a person's
 -- call still runs. Same function as 6254 (no later patch), only the two lines and the stop To do's wording change.

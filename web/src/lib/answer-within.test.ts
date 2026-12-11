@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { answerWithin } from './answer-within.ts';
 
-// REQ-861: signing and ID checks never wait on a slow model: the late answer comes back on time
+// REQ-862: signing and ID checks never wait on a slow model: the late answer comes back on time
 test('a slow answer gives the late answer on time', async () => {
   const slow = new Promise<string>((res) => setTimeout(() => res('model'), 200));
   const t0 = Date.now();

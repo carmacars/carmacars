@@ -9504,19 +9504,19 @@
     "test": "none (layout and motion get no test: REQ-789; typecheck and design-rules lint pass)"
   },
   {
-    "id": "REQ-860",
+    "id": "REQ-861",
     "title": "AI spend alert at US$5 a month (Dec 11 2026)",
     "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
     "status": "done",
     "asked": "Dec 11 2026 15:27 UTC",
     "owner_quote": "\"I think you should alert me at $5 spend, because it's not really worth more than $5. It's not that good.\"",
     "rule": "the paid AI API (REQ-836) alerts the Admins at US$5 of spend in a Toronto calendar month; at US$6 background AI work stops until the next month, and a person's call still runs.",
-    "done_when": "migration 6370 is live and a month past US$5 opens one Admin To do.",
-    "proof": "supabase/migrations/6370_req860_ai_spend_5.sql (app.ai_spend: Admin To do at US$5 a month, background AI stops at US$6), docs/owner/ai-provider.md",
+    "done_when": "migration 6380 is live and a month past US$5 opens one Admin To do.",
+    "proof": "supabase/migrations/6380_req861_ai_spend_5.sql (app.ai_spend: Admin To do at US$5 a month, background AI stops at US$6), docs/owner/ai-provider.md",
     "test": "supabase/tests/60_usage_guard_assistant.sql"
   },
   {
-    "id": "REQ-861",
+    "id": "REQ-862",
     "title": "Signing and ID checks never wait on the AI (Dec 11 2026)",
     "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
     "status": "done",
