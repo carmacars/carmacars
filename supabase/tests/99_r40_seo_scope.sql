@@ -1,6 +1,5 @@
--- 99 REQ-848 vehicle generations (migration 6300): consecutive model years with the same powertrains and trims are one
--- generation; its newest year is its page, the older years leave the sitemap lists. Fixtures "g843".
-select test.suite('99 req848 generations');
+
+-- ================================================================ REQ-848 (migration 6300): generations of model years. Fixtures "g843".
 
 insert into vehicle_catalog_makes (slug, name) values ('g843make', 'G843 Make') on conflict do nothing;
 insert into vehicle_catalog_models (make_slug, slug, name, key) values ('g843make', 'cee', 'Cee', 'cee') on conflict do nothing;
