@@ -7,7 +7,7 @@ import { color, font, radius, shadow, space, type } from '@/theme';
 import { Appear, Button, Card, Notice, Row, Wrap } from '@/ui/kit';
 import { PagesB } from '@/ui/pagesb/blocks';
 
-// A public page of the site, drawn natively from its blocks (REQ-842; the blocks come from the mobile API's content
+// A public page of the site, drawn natively from its blocks (REQ-844; the blocks come from the mobile API's content
 // route, web/src/server/mobile/content.ts, with the website's own words). One renderer for every page: a new page is new
 // blocks on the server, never a new screen here. Slots the screen fills itself (the date search, the car rail, the
 // contact form) are passed in.

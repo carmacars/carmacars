@@ -127,7 +127,7 @@ export const HANDLERS: Handlers = {
     return ok({ car: car as never, photos: list.filter((p) => typeof p?.path === 'string').map((p) => ({ url: photoUrl(p.path!), alt: p.alt ?? null, width: p.width ?? null, height: p.height ?? null })),
       places: places as never, unavailable: (calendar ?? []).map((d) => ({ unavailable_from: d.unavailable_from, unavailable_to: d.unavailable_to })), addons });
   },
-  // REQ-842: the public pages as blocks (src/server/mobile/content.ts) and the contact form (the site's own action)
+  // REQ-844: the public pages as blocks (src/server/mobile/content.ts) and the contact form (the site's own action)
   content: async ({ params }) => {
     const { PAGES } = await import('@/features/mobile-api/contract');
     const id = (PAGES as readonly string[]).includes(params.page ?? '') ? (params.page as (typeof PAGES)[number]) : null;

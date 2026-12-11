@@ -66,7 +66,7 @@ for (const [f, max] of [['ios/en-CA/name.txt', 30], ['ios/en-CA/subtitle.txt', 3
 for (const f of ['android/play-icon-512.png', 'android/feature-graphic.png']) ok(existsSync(path.join(STORE, f)), `${f} exists`);
 for (const f of ['assets/icon.png', 'assets/icon-foreground.png', 'assets/icon-background.png', 'assets/splash-mark.png', 'assets/notification/icon.png']) ok(existsSync(path.join(APP, f)), `${f} exists`);
 
-// REQ-842: the app's colours and corners are the website's (web/src/styles/tokens.css = web/src/features/design/tokens.ts)
+// REQ-844: the app's colours and corners are the website's (web/src/styles/tokens.css = web/src/features/design/tokens.ts)
 const css = readFileSync(path.resolve(APP, '../../web/src/styles/tokens.css'), 'utf8');
 const tokensTs = readFileSync(path.resolve(APP, '../../web/src/features/design/tokens.ts'), 'utf8');
 const cssVar = (name) => (new RegExp(`--${name}:\\s*([^;]+);`).exec(css)?.[1] ?? '').trim();

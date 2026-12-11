@@ -22,7 +22,7 @@ test('no two routes share a method and a path', () => {
   for (const id of ROUTE_IDS) { const k = `${def(id).method} ${def(id).path.replace(/:[a-z]+/g, ':')}`; assert.ok(!seen.has(k), k); seen.add(k); }
 });
 
-test('only the listed routes work without a session: the public catalogue, the public pages and contact form (REQ-842, the bot check guards it), and the ways to sign in', () => {
+test('only the listed routes work without a session: the public catalogue, the public pages and contact form (REQ-844, the bot check guards it), and the ways to sign in', () => {
   const open = ROUTE_IDS.filter((id) => def(id).auth === 'public').sort();
   // REQ-844: the public pages by path, the cars list, car page and request form (public on the site too; book.check runs
   // the form's own checks and writes nothing), the sign-up and password pages (the bot check guards the sign-up and the

@@ -1875,13 +1875,13 @@
     "id": "REQ-094",
     "title": "Public car code, not fleet size",
     "area": "16. Earlier decisions (Oct to Nov 12, from the chat extraction)",
-    "status": "in progress",
+    "status": "done",
     "asked": "~Oct 24 (T1000)",
     "owner_quote": "\"Fleet numbers or codes r good for when a renter is describing a car they r looking at to us.\"",
     "rule": "The public site shows the car code CC-xxxx, never the fleet size. Staff AI assistant with usage alerts at 80%, investor deck, VIN-first car entry, native apps after the website.",
     "done_when": "No public page shows the fleet size; codes show.",
-    "proof": "not yet verified against the code (earlier release); verification pass pending",
-    "test": "to be added with the work"
+    "proof": "web/src/app/about/page.tsx no longer prints \"Cars listed\" or a per-class car count (Dec 7); llms.txt (web/src/features/seo/llms.ts) already lists prices only; car codes CC-xxxx stay.",
+    "test": "web/src/features/seo/no-fleet-size.test.ts"
   },
   {
     "id": "REQ-095",
@@ -2139,13 +2139,13 @@
     "id": "REQ-116",
     "title": "Email and To do organiser",
     "area": "16. Earlier decisions (Oct to Nov 12, from the chat extraction)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Oct 21 (T1010)",
     "owner_quote": "\"i need ur help with an automatic organizer for the emails and with everything in my to do list\"",
     "rule": "Automatic email organiser and To do handling, running inside the account (not tied to one business inbox).",
     "done_when": "Incoming mail is sorted and tasks are tracked automatically.",
-    "proof": "not yet verified against the code (earlier release); verification pass pending",
-    "test": "to be added with the work"
+    "proof": "scripts/rent-organiser.gs (Dec 7): seven plainly named labels each with one sentence, 10-minute sort, 8 AM Toronto digest to rent@; adds labels only, deletes and archives nothing. Owner step: paste into script.google.com as rent@, Run setup, accept Google access.",
+    "test": "GAP"
   },
   {
     "id": "REQ-180",
@@ -3332,7 +3332,7 @@
     "owner_quote": "\"The owner should be billed automatically. Why make us do it manually? | It shouldn't come off their next statement. It should be due instantly. And if they can't pay with whatever payment method they left on file, then they get an invoice. If they don't pay the invoice, then it gets taken out of the next statement. | 7 days or next statement date, whichever one comes sooner.\"",
     "rule": "Any fee on an owner's own booking is charged to the payment method on file at once, falls back to an owner invoice due now, and is deducted from the statement at the earlier of 7 days or the statement cut-off, with evidence and an owner notice.",
     "done_when": "Tests cover the paid, invoiced and deducted paths, each with evidence and an owner notice.",
-    "proof": "Release 48 RW (3270, 3271): a fee on an owner's own booking is charged to the card or debit on file at once, then falls back to an owner invoice due now, then is deducted from the statement at the earlier of 7 days and the cut-off; the invoice carries the evidence lines and the owner notices go out (app.job_owner_use_charges, app.owner_use_fallback). Dec 4: verified against the live functions.",
+    "proof": "Release 48 RW (3270, 3271): a fee on an owner's own booking is charged to the card or debit on file at once, then falls back to an owner invoice due now, then is deducted from the statement at the earlier of 7 days and the cut-off; the invoice carries the evidence lines and the owner notices go out (app.job_owner_use_charges, app.owner_use_fallback). Dec 4: verified against the live functions. Dec 7 (6266): after Stripe closed, collected at once only by the Airwallex bank debit (REQ-792), otherwise due now with the pay link; Stripe-era cards are never charged; staff cannot also charge the driver's card or send a pay link for an owner-use booking (one charge per charge).",
     "test": "supabase/tests/99_r48rw_owner_money.sql"
   },
   {
@@ -6183,13 +6183,13 @@
     "id": "REQ-515",
     "title": "A renter can check in at any time, even after the trip has started",
     "area": "Added by the Nov 29 chat audit, ninth pass (turns 3378 to 3777)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 11 (chat turn 3749; date inferred)",
     "owner_quote": "\"The renter should be able to check in even after the trip has started. They should always be able to check in.\"",
     "rule": "Self check-in is offered before, at and after pickup. Photos added later join the pickup report.",
     "done_when": "a test renter checks in after the trip starts and the photos join the pickup report.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "Built in 0844 (self check-in before, at and after pickup, photos join the pickup report); checked Dec 4 in docs/changes/2026-12-04-six-leftover-items.md.",
+    "test": "supabase/tests/99_r48ops_checkin_id.sql"
   },
   {
     "id": "REQ-516",
