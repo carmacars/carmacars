@@ -11,7 +11,7 @@ import type { CarRow } from '@/lib/types';
 import { cardPhotoCap, type GateRules } from '@/features/phone-gate/rules';
 import { usePhoneGate } from '@/features/phone-gate/usePhoneGate';
 import { FleetQuiz } from '@/features/fleet/FleetQuiz';
-import { fits, fromParam, score, summary, toParam, type Quiz } from '@/features/fleet/quiz';
+import { fits, fromParam, score, summary as quizSummary, toParam, type Quiz } from '@/features/fleet/quiz';
 import { carIdentity, carMake, familyGroups } from '@/features/vin/car-identity';
 
 // The fleet (docs/blueprint/01-public-site.md 4.2, prototype fleet page). The list of cars is in the
@@ -199,7 +199,7 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
     ...(modelOk ? [['model', modelOk] as [string, string]] : []),
     ...col.map((k) => ['col:' + k, k] as [string, string]),
     ...(max < maxP ? [['max', `Up to ${money(max * 100)}`] as [string, string]] : []),
-    ...(quiz ? [['quiz', summary(quiz)] as [string, string]] : []),
+    ...(quiz ? [['quiz', quizSummary(quiz)] as [string, string]] : []),
     ...(qText ? [['q', `"${qText}"`] as [string, string]] : [])
   ];
   const clearAll = () => { setCls([]); setSeats('any'); setTrans('any'); setInst(false); setMake(''); setModel(''); setCol([]); setMax(maxP); setQ(''); setQuiz(null); };
