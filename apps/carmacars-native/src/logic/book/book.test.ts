@@ -28,3 +28,19 @@ test('dates read as the website writes them', () => {
   assert.equal(clock('00:30'), '12:30 a.m.'); assert.equal(clock('13:00'), '1:00 p.m.');
   assert.equal(monthCells('2026-11').length, 30);
 });
+
+test('the request form takes the car page link and prices it as the website does (quote options, add-ons, age band)', async () => {
+  const { fromLink, emptyRequest } = await import('./form.ts');
+  const { addonsFromQuery, quoteOptions, stepOfKey } = await import('./web.ts');
+  assert.deepEqual(fromLink({ from: '2026-12-01', to: '2026-12-04', tf: '09:30', deliver: '1' }, '2026-12-08'), { tf: '09:30', pickupAt: 'delivery' });
+  assert.deepEqual(fromLink({ from: '2026-12-10', to: '2026-12-12', collect: 'airport', promo: 'win-10' }, '2026-12-08'), { from: '2026-12-10', to: '2026-12-12', returnAt: 'airport', promo: 'WIN-10' });
+  const d = { ...emptyRequest('jetta'), from: '2026-12-10', dobY: '2003', dobM: '12', dobD: '11', pickupAt: 'airport' as const, pickupAirport: 'YYZ', coverage: '3',
+    addons: addonsFromQuery('baby_seat:2,chauffeur:1:4,BAD:1'), promo: 'win-10' };
+  const o = quoteOptions(d, { todayIso: '2026-12-08', bookingType: 'standard' });
+  assert.equal(o.drivers[0]!.age_band, '21_to_25');
+  assert.deepEqual(o.pickup_location, { kind: 'airport', airport_code: 'YYZ' });
+  assert.equal(o.pickup_method, 'delivered'); assert.equal(o.return_method, 'returned'); assert.equal(o.coverage_option, 3);
+  assert.deepEqual(o.addons, [{ code: 'baby_seat', quantity: 2 }, { code: 'chauffeur', quantity: 1, hours: 4 }]);
+  assert.equal(o.promo_code, 'WIN-10');
+  assert.equal(stepOfKey('drivers.0.email'), 2); assert.equal(stepOfKey('agree'), 5);
+});

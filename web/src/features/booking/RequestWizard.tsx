@@ -5,7 +5,7 @@ import { scrollOption } from '@/lib/nav/same-page';
 import { AffiliateNote } from '@/features/coverage/AffiliateNote';
 import Link from '@/components/Link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Calendar } from '@/features/calendar/Calendar';
 import { TimeSelect } from '@/features/calendar/TimeSelect';
 import { timeProblem } from '@/features/calendar/availability';
@@ -27,7 +27,7 @@ import { formatPhone } from '@/features/auth/phone';
 import { ChannelChoice } from '@/features/portal/NotifyChannel';
 import { CHANNEL_LABEL, type Channel } from '@/features/phone/alerts';
 import { AddonPicker, useAddonOptions } from '@/features/addons/AddonPicker';
-import { addonsPayload } from '@/features/addons/model';
+import { addonsFromQuery, noOwnerPlace, quoteOptions } from './request-options';
 import { useBookingGame } from '@/features/games/BookingGame';
 import { RequestNotice } from './RequestNotice';
 import { Estimate, useQuote, type LabelTokens } from './Estimate';
@@ -61,16 +61,10 @@ export interface WizardProps {
 const KEY = 'cc.request.v2';
 import { STEPS, WIZ } from './wizard-copy';
 const LAST = STEPS.length;
-/** add-ons carried from the car page: ?addons=baby_seat:2,chauffeur:1:4 */
-const addonsFromQuery = (q: string | null) => (q ?? '').split(',').map((x) => x.split(':')).filter(([c]) => /^[a-z0-9_]{2,40}$/.test(c ?? ''))
-  .map(([c, n, h]) => ({ code: c!, quantity: Math.min(Math.max(Number(n) || 1, 1), 20), hours: h ? Number(h) || null : null })).slice(0, 30);
 type Store = { data: RequestData; step: number; token: string | null; draftId: string | null; key: string; at: number };
 const readStore = (): Store | null => { try { return JSON.parse(localStorage.getItem(KEY) ?? 'null') as Store | null; } catch { return null; } };
 const writeStore = (s: Store) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode */ } };
 const newKey = () => `web-${crypto.randomUUID()}`;
-/** a car without an owner's location: a choice of "at the car owner's location" moves to ours */
-const noOwnerPlace = (x: RequestData): RequestData => ({ ...x, pickupAt: x.pickupAt === 'owner' ? 'ours' : x.pickupAt, returnAt: x.returnAt === 'owner' ? 'ours' : x.returnAt });
-const band = (age: number | null) => (age === null ? '26_plus' : age < 21 ? '18_to_20' : age < 26 ? '21_to_25' : '26_plus');
 
 export function RequestWizard(p: WizardProps) {
   const router = useRouter();
@@ -244,16 +238,7 @@ export function RequestWizard(p: WizardProps) {
     return () => { live = false; clearTimeout(t); };
   }, [coverKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const coverQuote = coverKey && coverAsked.key === coverKey ? coverAsked.id : null;
-  const options = useMemo(() => ({
-    booking_type: bookingType, coverage_option: d.coverage ? Number(d.coverage) : undefined,
-    pickup_method: far(d.pickupAt) ? 'delivered' : 'collected', return_method: far(d.returnAt) ? 'picked_up' : 'returned',
-    pickup_location: d.pickupAt === 'airport' ? { kind: 'airport', airport_code: d.pickupAirport } : d.pickupAt === 'delivery' ? { kind: 'delivery' } : undefined,
-    return_location: d.returnAt === 'airport' ? { kind: 'airport', airport_code: d.returnAirport } : d.returnAt === 'delivery' ? { kind: 'delivery' } : undefined,
-    drivers: [{ role: 'renter', age_band: band(age) }, ...d.drivers.map((x) => ({ role: 'additional', age_band: band(ageOn(x.dobY, x.dobM, x.dobD, d.from || today)) }))],
-    addons: addonsPayload(d.addons),
-    promo_code: /^[A-Za-z0-9-]{3,40}$/.test(d.promo) ? d.promo.toUpperCase() : undefined,
-    rentalcover_quote_id: d.coverage === '3' && coverQuote ? coverQuote : undefined
-  }), [bookingType, d.coverage, d.pickupAt, d.returnAt, d.pickupAirport, d.returnAirport, age, d.drivers, d.from, d.addons, today, d.promo, coverQuote]);
+  const options = quoteOptions(d, { todayIso: today, bookingType, coverQuote });
   const haveDates = !!(car && d.from && d.to);
   const { options: addonOptions } = useAddonOptions(car?.vehicleId ?? null, haveDates ? d.from : undefined, haveDates ? d.to : undefined, d.tf, d.tt);
   const { q, error: qErr, loading } = useQuote(haveDates ? { vehicleId: car!.vehicleId, from: d.from, to: d.to, tf: d.tf, tt: d.tt, options } : null);
@@ -472,7 +457,7 @@ export function RequestWizard(p: WizardProps) {
             </div>
             <CaptureNote reply={cap.reply} />
             <SavedAsYouType />
-            <ChannelChoice name="rq-channel" value={channel} onChange={(c) => set('notifyChannel', c)} hint={channelHint} testId="rq-channel" />
+            <ChannelChoice name="rq-channel" legend={WIZ.reach} value={channel} onChange={(c) => set('notifyChannel', c)} hint={channelHint} testId="rq-channel" />
             {renderDob({ prefix: 'rq-dob', y: d.dobY, m: d.dobM, dd: d.dobD, k: 'dob', onChange: (part, v) => set(part, v) })}
             <p className="hint">{WIZ.ageHint(p.tokens.minAge)}</p>
             <div className={fieldCls('drivers')}>
