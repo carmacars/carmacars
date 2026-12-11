@@ -13,8 +13,12 @@ Done when: a run of consecutive model years with the same EPA powertrains and th
 ## Limits
 - "What changed" on a multi-year page is left out (the page has only the newest year's previous year, which is in the same run).
 - With the rules index mode, the sitemap gate (vpage_all) still counts only the newest year's cars; the default mode (all) is unaffected.
-- Test: supabase/tests/99_r40_seo_scope.sql (the REQ-848 block at its end).
+- Test: supabase/tests/99_r35c_change_vehicles.sql (the REQ-848 block).
 
 ## Guides
 
 No guide change: a public page grouping, with no portal screen, button or step.
+
+## Hotfix 6301
+
+6300 made public.vehicle_generations security invoker; the website calls as anon, app.vpage_gen_all is service role only, the page code swallowed the refusal, and nothing was grouped on production. 6301 makes it security definer like the other public vehicle reads. The test checks the flag and anon execute.
