@@ -45,7 +45,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, offer-expiry-check]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD
@@ -372,6 +372,20 @@ jobs:
           PY
           REMOTE
 
+  offer-expiry-check:
+    if: inputs.action == 'offer-expiry-check'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Offers expired against REQ-253 (read only, counts only)
+        continue-on-error: true
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          docker exec supabase-db psql -U supabase_admin -d postgres -X -v ON_ERROR_STOP=1 -c "set default_transaction_read_only = on; with e as (select distinct on (booking_id) booking_id, created_at from booking_events where kind = 'offer_expired' and created_at >= timestamptz '2026-11-05 00:00 America/Toronto' order by booking_id, created_at desc) select count(*) as offers_expired, count(*) filter (where o.expires_at > e.created_at) as before_own_deadline, count(*) filter (where o.expires_at > e.created_at and coalesce(o.sent_at, o.created_at) >= b.pickup_at) as sent_after_pickup, count(*) filter (where o.expires_at > e.created_at and coalesce(o.sent_at, o.created_at) < b.pickup_at and b.pickup_at > e.created_at - interval '2 hours') as pickup_less_than_2h_past from e join bookings b on b.id = e.booking_id and b.status = 'expired' join booking_offers o on o.booking_id = b.id and o.version = b.current_offer_version" 2>&1 | head -n 20
+          REMOTE
   db-explain:
     if: inputs.action == 'db-explain'
     runs-on: ubuntu-24.04
