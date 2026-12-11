@@ -41746,6 +41746,7 @@ export type Database = {
       vehicle_classes: { Args: never; Returns: Json };
       vehicle_cost_facts: { Args: { p_make: string; p_model: string; p_year: number }; Returns: Json };
       vehicle_fleet_makes: { Args: never; Returns: Json };
+      vehicle_generations: { Args: { p_make: string; p_model: string }; Returns: Json };
       vehicle_hub_path: { Args: { p_hub: string }; Returns: string };
       vehicle_is_available: { Args: { p_vehicle: string; p_from: string; p_to: string }; Returns: boolean };
       vehicle_language_ok: { Args: { p_path: string }; Returns: boolean };
