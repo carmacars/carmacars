@@ -3,7 +3,7 @@
 // runs them for the app through the mobile API's book.check).
 export const STEPS = [['Dates', ' and delivery'], ['Driver', ' details'], ['Licence', ' and coverage'], ['Add-ons', ' for your trip'], ['Review', ' and send']] as const;
 export const WIZ = {
-  crumb: 'Fleet', title: 'Request to book', assure: 'No payment and no card at this stage.', assureRest: ' The car is booked only when you accept our offer, sign and pay.',
+  crumb: 'Fleet', title: 'Request to book',
   stepOf: (n: number, of: number) => `Step ${n} of ${of}`, saved: 'Saved', startOver: 'Start over', done: ', done. Edit',
   kept: 'We kept your place', keptBody: 'Your earlier answers are filled in. Change anything you like.',
   notSent: 'Not sent yet',
@@ -58,11 +58,9 @@ export const WIZ = {
   promo: 'Promo code', promoHint: 'One code per booking. It comes off the rental charge.', promoApplied: (code: string, off: string) => `Code ${code} applied: ${off} off the rental charge.`,
   savedDiscount: 'Use a saved discount', endsToday: 'ends today', daysLeft: (n: number) => `${n} ${n === 1 ? 'day' : 'days'} left`,
   instantWhat: 'What Book instantly does', instantWhatBody: (cardsOff: boolean) => `The car is yours at the website price as soon as you sign and pay${cardsOff ? ' by Interac e-Transfer (card payments are paused; we confirm when we see it)' : ''}. If it cannot be booked at once (taken a moment ago, or your licence is not on file), it comes to us as a request with no charge, and we reply with a pay link or an offer.`,
-  sendWhat: 'What sending this does', sendWhatBody: (hours: string) => `It asks us to check the car and price. It does not book or hold the car, and it takes no payment. The price you see is an estimate and may go up or down. A salesperson contacts you and sends the final price as an offer that stays open for ${hours} hours. The car is booked only when you approve, sign and pay. If someone else pays for the same car and dates first, we tell you and offer another car or other dates.`,
   terms: 'Terms of use', and: ' and ', privacy: 'Privacy policy',
-  sending: 'Sending', bookInstantly: 'Book instantly', send: 'Send request (not a booking)',
+  sending: 'Sending', bookInstantly: 'Book instantly', send: 'Send request',
   afterInstant: (cardsOff: boolean) => `Next you sign and pay${cardsOff ? ' by Interac e-Transfer' : ''}; the car is confirmed at the website price. If it cannot be booked at once, it goes to us as a request with no charge.`,
-  afterSend: 'No payment now. No card needed. This sends a request, not a booking.',
   summary: 'Your request', estimate: '(estimate)', fromADay: (m: string) => `From ${m} a day`, chooseToSee: 'Choose a car to see the estimate.',
   // "Who referred you?" (ReferrerPicker.tsx)
   reach: 'How should we reach you?', referrer: 'Who referred you?', referrerChosen: 'They will be credited for your booking.', referrerHint: 'Type their name and choose them, or type the code from their flyer or card.',

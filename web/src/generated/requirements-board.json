@@ -8018,5 +8018,15 @@
   "done_when": "on a phone and a desktop, every tap or click on a real car shows the car driving out of its frame before the car page appears.",
   "reason": "",
   "test": "not a code rule: animation, no test by REQ-789"
+ },
+ {
+  "id": "REQ-1000",
+  "title": "\"A request is not a booking\" is said once on each screen",
+  "area": "REQ-942 Would $200 API credits cover site AI (Dec 9 2026)",
+  "status": "done",
+  "asked": "Dec 11 2026 22:12 UTC",
+  "done_when": "the car page, the request form, the sent page, the app and the email each say \"not a booking\" once.",
+  "reason": "",
+  "test": "not a code rule: wording, no test by REQ-789"
  }
 ]
