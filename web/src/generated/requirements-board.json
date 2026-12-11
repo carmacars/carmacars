@@ -7906,7 +7906,7 @@
   "status": "in progress",
   "asked": "Dec 9 2026 23:33 UTC",
   "done_when": "the connector returns a carmacars.ca/pay link that opens the pay page and records the payment on the booking, and a changed townhall time moves the event in a calendar.",
-  "reason": "web/src/app/api/mcp/route.ts (airwallex_link makes a payreq and returns /pay/<token>), migrations/6292_req850_pay_link_preview.sql, web/src/lib/email-ses.ts (calendar invite also in the body)",
+  "reason": "web/src/app/api/mcp/route.ts (airwallex_link makes a payreq and returns /pay/<token>), migrations/6292_req850_pay_link_preview.sql, the invite email sender (calendar invite also in the body)",
   "test": "web/src/lib/email-ses.test.ts (invite in body)"
  },
  {
