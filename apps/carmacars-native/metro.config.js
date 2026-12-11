@@ -5,8 +5,8 @@ const path = require('node:path');
 const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
-// REQ-844: the app shares many pure rule files of the site (any folder of web/src, imported by relative path), so the
-// bundler watches web/src as a whole rather than a list that every slice must keep in step
+// REQ-844: the whole of web/src, so each slice shares the site's pure rule files without editing a list (a shared file
+// still imports nothing from packages or '@/': scripts/check-app.mjs checks every one).
 config.watchFolders = [...(config.watchFolders ?? []), path.resolve(__dirname, '../../web/src')];
 config.resolver.nodeModulesPaths = [path.resolve(__dirname, 'node_modules')];
 module.exports = config;

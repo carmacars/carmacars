@@ -171,6 +171,8 @@ export const ROUTES = {
   // ---- portal pages (REQ-842): a button of a portal page runs the website's own action (the page itself: the screen route)
   'portal.act': send('POST', '/portal/act', obj({ kind: oneOf(...PORTAL_KINDS), action: str({ re: /^[a-z_][a-zA-Z0-9_.]{1,60}$/, what: 'the step' }), p: opt(bag({ maxBytes: 1_400_000 })),
     key: opt(str({ max: 200 })), extra: opt(bag({ maxBytes: 4000 })) })),
+  // REQ-844: a portal button that sends a file (a form: action, p as JSON, the files; src/server/mobile/portal/upload.ts)
+  'portal.upload': photo('/portal/upload'),
   // ---- owner
   'owner.home': get('/owner'),
   'owner.bookings': get('/owner/bookings'),

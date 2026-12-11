@@ -1,5 +1,46 @@
 import 'server-only';
 import type { PortalFn } from './fns';
+import { staffDo, staffRead, uploadR48Plate, uploadSceneReference } from '@/server/actions/staff-tools';
+import { deleteSamplePhoto, saveAdminAccess, setSamplePhotoActive, uploadSamplePhoto } from '@/server/actions/samples-access';
+import { regenerateCalendarPost, writeCalendarMonth } from '@/server/actions/social-calendar';
+import { connectPartnerCrm, syncPartnerCrmNow, testPartnerCrmAction } from '@/server/actions/partner-crm';
+import { outsideReviewAdd } from '@/server/actions/outside-reviews';
+import { vaAct } from '@/server/actions/va';
+import { photoUrl } from '@/lib/photo';
 
 // REQ-842 slice 5: named portal buttons of this area (see ./fns.ts). One line each: the app's name, the website's action.
-export const FNS: Record<string, PortalFn> = {};
+// A file from the phone comes as p.file = { b64, name, type }; it is made a form with the field name the action reads.
+type Pic = { b64: string; name: string; type: string };
+const form = (p: Record<string, unknown>, field: string) => {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(p)) if (k !== 'file' && k !== 'proof' && v !== undefined && v !== null) f.set(k, String(v));
+  const x = p.file as Pic | undefined;
+  if (x) f.set(field, new File([Uint8Array.from(atob(x.b64), (c) => c.charCodeAt(0))], x.name, { type: x.type }));
+  return f;
+};
+const proofForm = (p: Record<string, unknown>) => { const f = form(p, 'proof'); const x = p.proof as Pic | undefined; if (x) f.set('proof', new File([Uint8Array.from(atob(x.b64), (c) => c.charCodeAt(0))], x.name, { type: x.type })); return f; };
+// the website's own route handlers, called with the form the page would send
+const route = async (h: (r: Request) => Promise<Response>, f: FormData | string) => (await h(new Request('https://app.invalid/', { method: 'POST', body: f, headers: typeof f === 'string' ? { 'content-type': 'application/json' } : {} }))).json();
+
+export const FNS: Record<string, PortalFn> = {
+  'marketing.staffRead': (p) => staffRead(p.what as never, (p.p as never) ?? {}),
+  'marketing.staffDo': (p) => staffDo(p.action as string, (p.p as never) ?? {}, (p.refresh as never) ?? []),
+  'marketing.photoBase': async () => ({ ok: true, data: { base: photoUrl('').replace(/\/$/, '') } }),
+  'marketing.uploadSamplePhoto': (p) => uploadSamplePhoto(form(p, 'file')),
+  'marketing.setSamplePhotoActive': (p) => setSamplePhotoActive(p.id as string, p.active as boolean),
+  'marketing.deleteSamplePhoto': (p) => deleteSamplePhoto(p.id as string),
+  'marketing.saveAdminAccess': (p) => saveAdminAccess(p.text as string),
+  'marketing.uploadR48Plate': (p) => uploadR48Plate(form(p, 'file')),
+  'marketing.uploadSceneReference': (p) => uploadSceneReference(form(p, 'file')),
+  'marketing.writeCalendarMonth': (p) => writeCalendarMonth(p.month as string),
+  'marketing.regenerateCalendarPost': (p) => regenerateCalendarPost(p.month as string, p.id as string),
+  'marketing.connectPartnerCrm': (p) => connectPartnerCrm(p.partnerId as string, p.token as string, p.locationId as string),
+  'marketing.testPartnerCrm': (p) => testPartnerCrmAction(p.partnerId as string),
+  'marketing.syncPartnerCrmNow': (p) => syncPartnerCrmNow(p.partnerId as string),
+  'marketing.outsideReviewAdd': (p) => outsideReviewAdd(proofForm(p)),
+  'marketing.vaAct': (p) => vaAct(p.action as string, (p.p as never) ?? {}, (p.refresh as never) ?? []),
+  'marketing.geminiFill': async () => route((await import('@/app/api/admin/gemini-studio/fill/route')).POST, JSON.stringify({ cars: 3 })),
+  'marketing.geminiPaste': async (p) => route((await import('@/app/api/admin/gemini-studio/paste/route')).POST, form({ [p.kind === 'view' ? 'photo' : 'copy']: p.id, file: p.file }, 'image')),
+  'marketing.uploadSocialImage': async (p) => route((await import('@/app/api/social/image/route')).POST, form(p, 'file')),
+  'marketing.uploadSocialVideo': async (p) => route((await import('@/app/api/social/video/route')).POST, form(p, 'file'))
+};
