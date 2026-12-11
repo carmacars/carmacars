@@ -51,7 +51,12 @@ export default async function Rewards() {
               <PerkHint anyCar={lv.perks.some((k) => k.code === 'any_car')} hours={l.any_car_hours} />
               <p className="pu-eyebrow">Your tier</p>
               <h2 className="d3" id="rw-tier">{lv.current?.name ?? 'Member'}</h2>
-              <p className="small">{l.points_12m.toLocaleString('en-CA')} points earned in the last 12 months. Using points never lowers your tier.</p>
+              <p className="small">{l.profile_tier
+                ? `${lv.current?.name ?? 'Gold'} is yours because your profile is complete and your ID is verified. ${l.points_12m.toLocaleString('en-CA')} points earned in the last 12 months.`
+                : `${l.points_12m.toLocaleString('en-CA')} points earned in the last 12 months. Using points never lowers your tier.`}</p>
+              {l.profile_complete === false && (
+                <p className="alert alert--ok" data-testid="rewards-profile-prompt"><span className="alert__title">Get {l.profile_tier_name ?? 'Gold'} and Instant Book now</span>
+                  <span>Complete your profile and upload your ID. Once we verify it you are {l.profile_tier_name ?? 'Gold'} and can book a car at once. <Link prefetch={false} className="link" href="/account/profile">Complete my profile</Link></span></p>)}
               <div className="ck-progress" data-testid="rewards-tier-progress" data-complete={!lv.next || undefined}>
                 <div className="ck-progress__bar" role="progressbar" aria-label="Progress to the next tier" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(lv.progress * 100)} aria-valuetext={lv.line}>
                   <span className="ck-progress__fill" style={{ ['--p' as string]: String(lv.progress) }} />
@@ -113,7 +118,7 @@ export default async function Rewards() {
           {lv && l && (
             <section className="pt-card" aria-labelledby="rw-tiers" data-testid="rewards-ladder">
               <h2 className="d4" id="rw-tiers">Tiers</h2>
-              <p className="small muted">By points earned in the last 12 months. Each tier keeps the perks of the ones before it.</p>
+              <p className="small muted">By points earned in the last 12 months. A complete profile with a verified ID also gets you Gold. Each tier keeps the perks of the ones before it.</p>
               {/* r50 hotfix 2: the tiers on the shared stepped tracker; the next tier says the points to go */}
               <Milestones testId="rewards-ladder" storageKey="rewards-ladder" label="Rewards tiers" finish={`Top tier: ${lv.states[lv.states.length - 1]?.tier.name ?? 'Black'}`}
                 steps={lv.states.map(({ tier, state }) => ({ key: tier.code, label: `${tier.name}: ${tier.min_points.toLocaleString('en-CA')} points${tier.code === l.tier_code ? ' (your tier)' : ''}`, state,
