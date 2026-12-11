@@ -97,7 +97,7 @@ select test.ok('the new functions are not open to browsers',
 create or replace function test.zrh2_uid() returns uuid language sql as $$ select user_id from renters where id = test.id('renter:zrh2_rita') $$;
 create or replace function test.zrh2_push(p_ep text, p_auto boolean default false) returns jsonb language sql as $$
   select app.push_subscribe(test.zrh2_uid(), jsonb_build_object('endpoint', 'https://push.example.test/zrh2-' || p_ep,
-    'p256dh', 'k', 'auth', 'a', 'portal', 'renter', 'device', 'Phone', 'auto', p_auto)) $$;
+    'p256dh', repeat('B', 87), 'auth', repeat('a', 22), 'portal', 'renter', 'device', 'Phone', 'auto', p_auto)) $$;
 create or replace function test.zrh2_push_answer(p_ep text, p_outcome text) returns jsonb language plpgsql as $$
 declare v uuid := gen_random_uuid();
 begin
