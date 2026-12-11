@@ -13,7 +13,8 @@ import { addDriver, addonsFromQuery, ageOn, CHANNELS, CHANNEL_HINT, CHANNEL_LABE
 import { color, font, radius, space, type } from '@/theme';
 import { Busy, Button, Check, Failed, Field, Notice, useReducedMotion, Wrap } from '@/ui/kit';
 import { BOT_CHECK_FAILED, useBotCheck } from '@/ui/shell';
-import { AddonList, BookChoice, Calendar, Choice, Estimate, RequestNotice, Sheet, TimeSelect, Tween } from './parts';
+import { AddonList, BookChoice, Calendar, Chevron, Choice, Estimate, RequestNotice, Sheet, TimeSelect, Tween } from './parts';
+import { img } from './img';
 import { AddressField } from './AddressField';
 import { clearDraft, readDraft, writeDraft } from './draft';
 import { keepLast } from './last';
@@ -498,7 +499,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
 
       {/* Your request (estimate): the website's side summary as a bar that opens the estimate */}
       <Pressable style={s.bar} onPress={() => setSheet('sum')} accessibilityRole="button" accessibilityLabel={`${WIZ.summary} ${WIZ.estimate}`} testID="rq-summary">
-        {car?.cover ? <Image source={{ uri: car.cover }} style={s.thumb} contentFit="cover" /> : null}
+        {car?.cover ? <Image source={{ uri: img(car.cover) }} style={s.thumb} contentFit="cover" /> : null}
         <View style={{ flex: 1 }}>
           <Text style={[type.small, { fontFamily: font.semi, color: color.ink }]} numberOfLines={1}>{WIZ.summary} <Text style={type.small}>{WIZ.estimate}</Text></Text>
           <Text style={type.small} numberOfLines={1}>{carName || WIZ.chooseToSee}</Text>
@@ -507,7 +508,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
       </Pressable>
       <Sheet open={sheet === 'sum'} onClose={() => setSheet('')} title={`${WIZ.summary} ${WIZ.estimate}`}>
         {car ? <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center', marginBottom: space.sm }}>
-          {car.cover ? <Image source={{ uri: car.cover }} style={{ width: 96, height: 64, borderRadius: radius.sm }} contentFit="cover" /> : null}
+          {car.cover ? <Image source={{ uri: img(car.cover) }} style={{ width: 96, height: 64, borderRadius: radius.sm }} contentFit="cover" /> : null}
           <View style={{ flex: 1 }}><Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{carName}</Text>{car.trim ? <Text style={type.small}>{car.trim}</Text> : null}</View>
         </View> : <Text style={type.body}>{carName || WIZ.chooseToSee}</Text>}
         {!instant ? <RequestNotice line /> : null}
@@ -526,7 +527,7 @@ function Select({ label, value, onPress, error, testID }: { label: string; value
     <View style={{ marginBottom: space.md }}>
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
       <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} accessibilityHint={error} onPress={onPress} style={[s.select, !!error && { borderColor: color.red }]} testID={testID}>
-        <Text style={[type.body, { flex: 1, color: color.ink }]} numberOfLines={2}>{value}</Text><Text style={type.small}>▾</Text>
+        <Text style={[type.body, { flex: 1, color: color.ink }]} numberOfLines={2}>{value}</Text><Chevron />
       </Pressable>
       {error ? <ErrorText text={error} /> : null}
     </View>
