@@ -7,7 +7,7 @@ export { amountFor, coversFor, etransferParts, withTip } from '../../../../../we
 export { RIDESHARE_PLATFORMS, rideshareProblem, type RidesharePlatform } from '../../../../../web/src/features/rideshare/model.ts';
 export { draftReview, hasInput, LIKED, LIKED_LABEL, SENTENCE_MAX, unhappy, type Liked } from '../../../../../web/src/features/reviews/draft.ts';
 export { coversWords } from '../../../../../web/src/features/money/etransfer.ts';
-export { minutesToClock, shortDate, torontoInstant, torontoParts } from '../../../../../web/src/lib/dates.ts';
+export { clock, minutesToClock, shortDate, timeSlots, torontoInstant, torontoParts } from '../../../../../web/src/lib/dates.ts';
 export { REQUEST_POINTS, REQUEST_TITLE } from '../../../../../web/src/features/booking/request-copy.ts';
 export { ASK } from '../../../../../web/src/features/portal/ask-prefill.ts';
 export { span } from '../../../../../web/src/components/portal-ui/time.ts';

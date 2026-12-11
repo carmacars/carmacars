@@ -7,6 +7,7 @@ import { Appear, Busy, Button, Check, Chip, Failed, Field, Notice, P, Screen, Sm
 import { Section } from '@/ui/renter/parts';
 import { forgetTrip, useView } from '@/ui/renter/load';
 import { draftReview, hasInput, LIKED, LIKED_LABEL, SENTENCE_MAX, unhappy, type Liked, type ReviewView } from '@/logic/renter/shared';
+import { RenterTop } from '@/ui/account/top';
 
 // Review your rental (the site's /account/bookings/[number]/review): the review helper first (what they liked, a star
 // feel, a sentence, then a draft to post on Google), then the review on our site, or the review already left.
@@ -121,6 +122,7 @@ export default function Review() {
   return (
     <Screen testID="review" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
+      <RenterTop />
       <Text accessibilityRole="header" style={type.h1}>Review your rental</Text>
       {r.helper ? <Section title="Review us on Google" testID="review-helper-card"><Helper number={number} r={r} onDone={forgetTrip} /></Section> : null}
       {r.helper ? <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.sm }]}>Or review on our site</Text> : null}

@@ -5,6 +5,8 @@ import { Busy, Failed, Screen } from '@/ui/kit';
 import { Section } from '@/ui/renter/parts';
 import { TipPicker } from '@/ui/renter/money';
 import { forgetTrip, useView } from '@/ui/renter/load';
+import { RenterTop } from '@/ui/account/top';
+
 
 // Thank the team (the site's /account/bookings/[number]/tip, the after-trip link): the tip chooser, or why it is off.
 export default function Tip() {
@@ -15,6 +17,7 @@ export default function Tip() {
   return (
     <Screen testID="tip" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
+      <RenterTop />
       <Text accessibilityRole="header" style={type.h1}>Thank the team</Text>
       {v.data.tips ? <TipPicker number={number} options={v.data.tips} source="link" onDone={() => { forgetTrip(); v.reload(); }} />
         : <Section testID="tip-off"><Text style={type.body}>A tip cannot be added to this booking. Thank you all the same!</Text></Section>}
