@@ -15,7 +15,7 @@ import { AddonPicker } from '@/features/addons/AddonPicker';
 import { addonsPayload, type AddonChoice, type AddonOption, type BookingAddon } from '@/features/addons/model';
 import { TaxModeToggle, useTaxMode } from '@/features/sales/TaxModeToggle';
 import { hasMobile, lineLive, offerChannels, type LineChoices } from '@/features/offers/model';
-import { beforeTax, convertBoxes, solveRental, toBeforeTax, totalDifference, withTax, type TaxMode } from '@/features/sales/taxIncluded';
+import { beforeTax, convertBoxes, nextRental, toBeforeTax, totalDifference, withTax, type TaxMode } from '@/features/sales/taxIncluded';
 import { offersDo } from '@/server/actions/offers';
 import { DEPOSIT_PAY, RENTAL_PAY, describeRevision } from '@/features/offers/model';
 import { prefillRate, rateCheck, rateLine, type SheetRate } from '@/features/insurers/rates';
@@ -330,14 +330,15 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
   const fresh = !dirty || (!!preview && previewKey === payloadKey);
   // 2026-10-27: the total the renter pays, typed: the rental charge (tax included) is worked out so the total priced is it
   const solveSteps = useRef(0);
+  const solveTried = useRef(new Map<number, number>());
   const othersKey = JSON.stringify({ ...payload, changes: { ...(payload.changes as object), rental_charge_cents: null, price_tax: null, price_reason: null } });
-  useEffect(() => { solveSteps.current = 0; }, [totalTyped, othersKey]);
+  useEffect(() => { solveSteps.current = 0; solveTried.current = new Map(); }, [totalTyped, othersKey]);
   useEffect(() => {
     if (totalCents === null || !fresh) return;
     const t = shown.total_due_at_booking_cents;
-    if (t === totalCents || solveSteps.current >= 6) return;
+    if (t === totalCents || solveSteps.current >= 12) return;
     const rl = shown.lines.find((l) => l.stage === 'booking' && l.charge_type === 'rental_charge');
-    const w = solveRental(totalCents, t, rl ? rl.amount_cents + rl.hst_cents : 0);
+    const w = nextRental(totalCents, t, rl ? rl.amount_cents + rl.hst_cents : 0, solveTried.current);
     if (w === null || w === solvedW) return;
     solveSteps.current += 1;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the next step follows the price the database just returned

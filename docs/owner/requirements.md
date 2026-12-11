@@ -7985,12 +7985,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the hero text advances with scroll position, not a timer, and reads Book with an extra.
 
 ## REQ-895 450 before tax must not show as 450 after tax (Dec 7 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 7 2026 16:05 UTC
 - Owner: "I clicked 450 before tax and it shows 450 after tax"
 - Rule: owned by Group 3 portal and site bugs.
-- Done when: the before-tax and after-tax labels match what was entered.
-- Proof: checked Dec 11: the booking that fits (CC-10837, requested Dec 7 15:59 UTC, six minutes before the message) has a total of $508.50, which is $450 plus HST, so the amount typed before tax was saved as before tax. No code change. Closed as working as asked (coordinator, Dec 11).
+- Done when: a total typed ($450.00) is the total priced to the cent, or the screen says it cannot be.
+- Proof: his screenshot (uuid 85422356, CC-10837 on the price step) showed "The total priced is $449.99: $0.01 less than the $450.00 typed". The saved booking is right ($508.50 = $450 plus HST for the amount typed before tax). The cause: lines that follow the rental charge (short-notice pricing, discounts) round on their own, so the back-solve stepped past the target and back and stopped after 6 steps. Fix on branch claude/project-thread-o0yer7 (not live): taxIncluded.ts nextRental walks one cent at a time from the nearest rental charge tried; the offer composer and the booking review use it with 12 steps.
+- Test: web/src/features/sales/taxIncluded.test.ts
 
 ## REQ-896 Use the red app icon, not the black one (Dec 7 2026)
 - Status: built

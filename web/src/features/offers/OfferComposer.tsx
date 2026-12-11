@@ -13,7 +13,7 @@ import { deliveryDistance, draftClose, draftSave, supplyRead } from '@/server/ac
 import { SourcedChoice } from '@/features/sales/SourcedChoice';
 import { TaxModeToggle, useTaxMode } from '@/features/sales/TaxModeToggle';
 import { ShortNoticeWaiver } from '@/features/sales/ShortNoticeWaiver';
-import { beforeTax, convertTyped, hstOf, linesBeforeTax, shownAmount, solveRental, totalDifference, type TaxMode } from '@/features/sales/taxIncluded';
+import { beforeTax, convertTyped, hstOf, linesBeforeTax, shownAmount, solveRental, nextRental, totalDifference, type TaxMode } from '@/features/sales/taxIncluded';
 import { AddonPicker } from '@/features/addons/AddonPicker';
 import { Info } from '@/features/forms/Info';
 import { AddressInput } from '@/features/forms/AddressInput';
@@ -230,14 +230,15 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
     setF((s) => { const fees = { ...s.fees }; for (const k of gone) delete fees[k]; return { ...s, fees, plan_price: gone.includes('coverage_sold') ? '' : s.plan_price }; });
   }, [fresh, priced]); // eslint-disable-line react-hooks/exhaustive-deps
   const solveSteps = useRef(0);
+  const solveTried = useRef(new Map<number, number>());
   const othersKey = JSON.stringify({ ...payload, rental_charge_cents: null, price_tax: null, price_reason: null, expires_at: null });
-  useEffect(() => { solveSteps.current = 0; if (totalCents === null) setSolvedW(null); }, [totalTyped, othersKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { solveSteps.current = 0; solveTried.current = new Map(); if (totalCents === null) setSolvedW(null); }, [totalTyped, othersKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (totalCents === null || !priced || !fresh) return;
     const t = priced.booking.total_due_at_booking_cents;
-    if (t === totalCents || solveSteps.current >= 6) return;
+    if (t === totalCents || solveSteps.current >= 12) return;
     const rl = priced.booking.lines.find((l) => l.stage === 'booking' && l.charge_type === 'rental_charge');
-    const w = solveRental(totalCents, t, rl ? rl.amount_cents + rl.hst_cents : 0);
+    const w = nextRental(totalCents, t, rl ? rl.amount_cents + rl.hst_cents : 0, solveTried.current);
     if (w === null || w === solvedW) return;
     solveSteps.current += 1;
     setSolvedW(w);
