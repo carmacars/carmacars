@@ -1,5 +1,6 @@
 import Link from '@/components/Link';
 import { ServicePromo } from '@/features/services/ServicePromo';
+import { SEO_WORDS as W } from '@/features/site-pages/seo-copy';
 import { BusinessInfo } from '@/features/seo/BusinessInfo';
 import { alsoSearched } from '@/features/places/synonyms';
 import { CarCard } from '@/components/CarCard';
@@ -53,8 +54,8 @@ export function VehicleHead({ trail, h1, lead, img, alt, facts, cta = ['#invento
 }
 
 /** The specs of one or more powertrains: a column each (a table that scrolls on a phone when there are several). */
-export function SpecsTable({ sp, seats, caption }: { sp: Spec[]; seats?: number | null; caption: string }) {
-  if (!sp.length) return <p className="small muted">The trims and our cars are below, each with its own figures.</p>;
+/** The specs of the powertrains as rows (label, then a value per powertrain), only the rows some powertrain has. */
+export function specRows(sp: Spec[], seats?: number | null): Array<[string, string[]]> {
   const rows: Array<[string, (x: Spec) => string]> = [
     ['Engine', (x) => x.engine], ['Drive', (x) => x.drive ?? ''], ['Transmission', (x) => x.trans ?? ''], ['Fuel', (x) => x.fuelWord],
     ...(seats ? [['Seats', () => String(seats)] as [string, (x: Spec) => string]] : []),
@@ -65,45 +66,64 @@ export function SpecsTable({ sp, seats, caption }: { sp: Spec[]; seats?: number 
     ['CO₂', (x) => (x.co2_g_km !== null ? `${x.co2_g_km} g/km` : '')],
     ['Cost to drive 100 km', (x) => dollars(x.cost100)]
   ];
-  const shown = rows.filter(([, f]) => sp.some((x) => f(x)));
+  return rows.filter(([, f]) => sp.some((x) => f(x))).map(([k, f]) => [k, sp.map((x) => f(x) || 'See the trims')]);
+}
+export const SPECS_NONE = 'The trims and our cars are below, each with its own figures.';
+/** The specs of one or more powertrains: a column each (a table that scrolls on a phone when there are several). */
+export function SpecsTable({ sp, seats, caption }: { sp: Spec[]; seats?: number | null; caption: string }) {
+  if (!sp.length) return <p className="small muted">{SPECS_NONE}</p>;
+  const shown = specRows(sp, seats);
   if (sp.length === 1) {
-    const x = sp[0]!;
-    return <table className="spec" data-testid="vp-specs"><caption className="vh">{caption}</caption><tbody>{shown.map(([k, f]) => <tr key={k}><th scope="row">{k}</th><td>{f(x) || 'See the trims'}</td></tr>)}</tbody></table>;
+    return <table className="spec" data-testid="vp-specs"><caption className="vh">{caption}</caption><tbody>{shown.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v[0]}</td></tr>)}</tbody></table>;
   }
   return (
     <div className="table-scroll" tabIndex={0} role="region" aria-label={caption}>
       <table className="data vp-specs" data-testid="vp-specs"><caption className="vh">{caption}</caption>
         <thead><tr><th scope="col">Spec</th>{sp.map((x, i) => <th key={x.key} scope="col">Powertrain {i + 1}</th>)}</tr></thead>
-        <tbody>{shown.map(([k, f]) => <tr key={k}><th scope="row">{k}</th>{sp.map((x, i) => <td key={x.key} data-label={`Powertrain ${i + 1}`}>{f(x) || 'See the trims'}</td>)}</tr>)}</tbody>
+        <tbody>{shown.map(([k, v]) => <tr key={k}><th scope="row">{k}</th>{sp.map((x, i) => <td key={x.key} data-label={`Powertrain ${i + 1}`}>{v[i]}</td>)}</tr>)}</tbody>
       </table>
     </div>
   );
 }
 
-export function CostBlock({ sp, s, name }: { sp: Spec[]; s: { gas_cents: number; premium_extra_cents: number; elec_cents: number }; name: string }) {
+/** The cost of driving each rated powertrain (the website's CostBlock and the app). */
+export function costTable(sp: Spec[], s: { gas_cents: number; premium_extra_cents: number; elec_cents: number }, name: string) {
   const rated = sp.filter((x) => x.cost100 !== null);
   if (!rated.length) return null;
+  return { h: `Cost to drive the ${name}`,
+    p: `From the EPA combined rating at ${list([...new Set(rated.map((x) => priceBasis(x, s)))])} (our current Toronto price setting). You return the car with the same ${rated.every((x) => x.fuel === 'electric') ? 'charge' : 'fuel'} it had at pickup, so this is what you pay for the driving.`,
+    head: ['Powertrain', 'Uses', ...tripCosts(rated[0]!).map(([k]) => k)],
+    rows: rated.map((x) => [[x.engine, x.drive].filter(Boolean).join(', '), ratingText(x), ...tripCosts(x).map(([, v]) => v)]) };
+}
+export function CostBlock({ sp, s, name }: { sp: Spec[]; s: { gas_cents: number; premium_extra_cents: number; elec_cents: number }; name: string }) {
+  const c = costTable(sp, s, name);
+  if (!c) return null;
   return (
     <section className="vp-sec" aria-labelledby="h-cost" data-testid="vp-cost">
-      <h2 className="d3" id="h-cost">Cost to drive the {name}</h2>
-      <p className="small muted measure">From the EPA combined rating at {list([...new Set(rated.map((x) => priceBasis(x, s)))])} (our current Toronto price setting). You return the car with the same {rated.every((x) => x.fuel === 'electric') ? 'charge' : 'fuel'} it had at pickup, so this is what you pay for the driving.</p>
-      <div className="table-scroll" tabIndex={0} role="region" aria-label={`Cost to drive the ${name}`}>
-        <table className="data"><thead><tr><th scope="col">Powertrain</th><th scope="col">Uses</th>{tripCosts(rated[0]!).map(([k]) => <th key={k} scope="col" className="r">{k}</th>)}</tr></thead>
-          <tbody>{rated.map((x) => <tr key={x.key}><th scope="row">{[x.engine, x.drive].filter(Boolean).join(', ')}</th><td data-label="Uses">{ratingText(x)}</td>{tripCosts(x).map(([k, v]) => <td key={k} className="r" data-label={k}>{v}</td>)}</tr>)}</tbody>
+      <h2 className="d3" id="h-cost">{c.h}</h2>
+      <p className="small muted measure">{c.p}</p>
+      <div className="table-scroll" tabIndex={0} role="region" aria-label={c.h}>
+        <table className="data"><thead><tr>{c.head.map((k, i) => <th key={k} scope="col" className={i > 1 ? 'r' : undefined}>{k}</th>)}</tr></thead>
+          <tbody>{c.rows.map((r) => <tr key={r[0]}>{r.map((v, i) => (i === 0 ? <th key={i} scope="row">{v}</th> : <td key={i} className={i > 1 ? 'r' : undefined} data-label={c.head[i]}>{v}</td>))}</tr>)}</tbody>
         </table>
       </div>
     </section>
   );
 }
 
+/** A model year's row of the years table: combined use, powertrains (and their fuels), Canadian trims. */
+export const yearCells = (y: YearRow): [string, string, string] => [
+  [y.l100_min !== null ? (y.l100_min === y.l100_max ? `${Number(y.l100_min).toFixed(1)} L/100 km` : `${Number(y.l100_min).toFixed(1)} to ${Number(y.l100_max).toFixed(1)} L/100 km`) : '',
+    y.kwh100_min !== null ? `from ${Number(y.kwh100_min).toFixed(1)} kWh/100 km` : ''].filter(Boolean).join(', ') || 'Figures by trim',
+  `${y.powertrains || ''}${y.fuels.length ? ` (${y.fuels.map((f) => fuelWord(f).toLowerCase()).join(', ')})` : ''}`,
+  y.trims.length ? y.trims.map((t) => t.name).join(', ') : ''];
+export const YEARS_HEAD = ['Year', 'Combined use', 'Powertrains', 'Canadian trims'];
 /** A model's years: fuel use, powertrains and trims, each linking to its year page. */
 export function YearsTable({ years, current, runs, caption }: { years: YearRow[]; current?: number | number[]; runs?: Array<{ last: number; years: number[] }>; caption: string }) {
   if (!years.length) return null;
   const here = (y: number) => (Array.isArray(current) ? current.includes(y) : y === current);
   // REQ-848: a year of a generation links to the generation's page (its newest year), where the older years answer 301
   const href = (y: YearRow) => { const r = runs?.find((x) => x.years.includes(y.year)); return r && r.last !== y.year ? years.find((x) => x.year === r.last)?.path ?? y.path : y.path; };
-  const use = (y: YearRow) => [y.l100_min !== null ? (y.l100_min === y.l100_max ? `${Number(y.l100_min).toFixed(1)} L/100 km` : `${Number(y.l100_min).toFixed(1)} to ${Number(y.l100_max).toFixed(1)} L/100 km`) : '',
-    y.kwh100_min !== null ? `from ${Number(y.kwh100_min).toFixed(1)} kWh/100 km` : ''].filter(Boolean).join(', ') || 'Figures by trim';
   return (
     <div className="table-scroll" tabIndex={0} role="region" aria-label={caption}>
       <table className="data" data-testid="vp-years"><caption className="vh">{caption}</caption>
@@ -111,8 +131,8 @@ export function YearsTable({ years, current, runs, caption }: { years: YearRow[]
         <tbody>{years.map((y) => (
           <tr key={y.year} aria-current={here(y.year) ? 'page' : undefined}>
             <th scope="row">{here(y.year) ? <b>{y.year}</b> : <Link prefetch={false} className="link" href={href(y)}>{y.year}</Link>}</th>
-            <td data-label="Combined use">{use(y)}</td><td data-label="Powertrains">{y.powertrains || ''}{y.fuels.length ? ` (${y.fuels.map((f) => fuelWord(f).toLowerCase()).join(', ')})` : ''}</td>
-            <td data-label="Canadian trims">{y.trims.length ? y.trims.map((t) => t.name).join(', ') : ''}</td>
+            <td data-label="Combined use">{yearCells(y)[0]}</td><td data-label="Powertrains">{yearCells(y)[1]}</td>
+            <td data-label="Canadian trims">{yearCells(y)[2]}</td>
           </tr>))}</tbody>
       </table>
     </div>
@@ -120,6 +140,7 @@ export function YearsTable({ years, current, runs, caption }: { years: YearRow[]
 }
 
 export type SimilarModel = { make: string; model: string; year: number; path: string; l100_min: number | null; kwh100_min: number | null; ev_range_max: number | null; fuels: string[] };
+export const similarLine = (m: SimilarModel) => (m.kwh100_min !== null ? `${Number(m.kwh100_min).toFixed(1)} kWh/100 km${m.ev_range_max ? `, up to ${m.ev_range_max} km range` : ''}` : m.l100_min !== null ? `From ${Number(m.l100_min).toFixed(1)} L/100 km combined` : 'Figures by trim');
 export function SimilarModels({ items, title }: { items: SimilarModel[]; title: string }) {
   if (!items.length) return null;
   return (
@@ -127,7 +148,7 @@ export function SimilarModels({ items, title }: { items: SimilarModel[]; title: 
       <h2 className="d3" id="h-simmod">{title}</h2>
       <ul className="hub-grid">{items.map((m) => (
         <li key={m.path}><Link prefetch={false} className="hub-card" href={m.path}><h3>{m.year} {m.make} {m.model}</h3>
-          <p>{m.kwh100_min !== null ? `${Number(m.kwh100_min).toFixed(1)} kWh/100 km${m.ev_range_max ? `, up to ${m.ev_range_max} km range` : ''}` : m.l100_min !== null ? `From ${Number(m.l100_min).toFixed(1)} L/100 km combined` : 'Figures by trim'}</p></Link></li>))}</ul>
+          <p>{similarLine(m)}</p></Link></li>))}</ul>
     </section>
   );
 }
@@ -140,19 +161,24 @@ function Cards({ cars, labels }: { cars: CarRow[]; labels: Record<string, string
   return <ul className="fleet-grid fleet-grid--3">{cars.map((c) => <li key={c.slug}><CarCard c={c} labels={labels} /><Availability id={c.vehicle_id} /></li>)}</ul>;
 }
 
+export const INVENTORY = {
+  none: (name: string) => `Rent a ${name} in Toronto`,
+  noneP: (name: string) => `Request a ${name} below and we look for one for your dates, or book one of the similar cars ready now.`,
+  similar: 'Similar cars available now'
+};
 /** Our cars: the exact match first, then the same model in other years, then similar cars, never an empty block. */
 export function InventoryBlock({ inv, labels, name, exactLabel, sameLabel }: { inv: Inventory; labels: Record<string, string>; name: string; exactLabel: string; sameLabel: string }) {
   return (
     <section className="section on-grey vp-inv" id="inventory" aria-labelledby="h-inv" data-testid="vp-inventory">
       <div className="wrap">
-        <h2 className="d2" id="h-inv">{inv.exact.length ? exactLabel : `Rent a ${name} in Toronto`}</h2>
+        <h2 className="d2" id="h-inv">{inv.exact.length ? exactLabel : INVENTORY.none(name)}</h2>
         {inv.exact.length > 0 ? <Cards cars={inv.exact} labels={labels} />
-          : <p className="lead muted" data-testid="vp-none">Request a {name} below and we look for one for your dates, or book one of the similar cars ready now.</p>}
+          : <p className="lead muted" data-testid="vp-none">{INVENTORY.noneP(name)}</p>}
         {inv.same_model.length > 0 && <><h3 className="d3 vp-inv__h">{sameLabel}</h3><Cards cars={inv.same_model} labels={labels} /></>}
-        {inv.similar.length > 0 && <><h3 className="d3 vp-inv__h">Similar cars available now</h3><Cards cars={inv.similar} labels={labels} /></>}
+        {inv.similar.length > 0 && <><h3 className="d3 vp-inv__h">{INVENTORY.similar}</h3><Cards cars={inv.similar} labels={labels} /></>}
         <div className="vp-request" data-testid="vp-request">
-          <div><h3 className="d4">Request this exact car</h3><p className="small muted">Tell us your dates and we look for a {name} for you. Nothing is booked or charged.</p></div>
-          <Link prefetch={false} className="btn btn--primary" href={requestHref(name)} rel="nofollow">Request it</Link>
+          <div><h3 className="d4">{W.requestH}</h3><p className="small muted">{W.requestP(`a ${name}`)}</p></div>
+          <Link prefetch={false} className="btn btn--primary" href={requestHref(name)} rel="nofollow">{W.requestBtn}</Link>
         </div>
       </div>
     </section>

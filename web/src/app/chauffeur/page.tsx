@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { CHAUFFEUR as W } from '@/features/site-pages/pages-b';
 import { ServicePromo } from '@/features/services/ServicePromo';
 import { KitSticky } from '@/features/seo/kit/Kit';
 import { AnswerBlock } from '@/components/AnswerBlock';
@@ -42,42 +43,39 @@ export default async function Chauffeur() {
   return (
     <div className="p-chauffeur" data-page="chauffeur">
       <JsonLd graph={[breadcrumbLd(trail, '/chauffeur'), ld]} />
-      <PageHead trail={trail} h1="A driver, by the hour." lead={fill('A professional chauffeur and a luxury car or van for weddings, airport runs, nights out and business in {{city}}. Two hours minimum.', t)} />
+      <PageHead trail={trail} h1={W.h1} lead={fill(W.lead, t)} />
       {c.vehicles.length > 0 && (() => {
         const low = Math.min(...c.vehicles.map((v) => v.rate_3plus_cents));
-        return <AnswerBlock lead={`${s.brand_name} offers chauffeur service in ${s.city}: a professional driver with a luxury car or van, from ${money(low)} an hour before HST, ${c.min_hours} hours minimum. Request online with no payment${s.phone_display ? ` or call ${s.phone_display}` : ''}.`}
-          rows={[['Vehicles', c.vehicles.map((v) => `${v.name} (up to ${v.passengers})`).join(', ')], ['Price from', `${money(low)} an hour for 3 hours or more, before HST`], ['Minimum', `${c.min_hours} hours`],
-            ['How to book', 'Send a request with the date, time and route. We confirm the vehicle and the price before you pay.'], ...(s.phone_display ? [['Phone', s.phone_display] as [string, string]] : [])]} />;
+        return <AnswerBlock lead={W.answer(s.brand_name, s.city, money(low), c.min_hours, s.phone_display)}
+          rows={[...W.rows(c.vehicles.map((v) => `${v.name} (up to ${v.passengers})`).join(', '), money(low), c.min_hours), ...(s.phone_display ? [['Phone', s.phone_display] as [string, string]] : [])]} />;
       })()}
       <section className="section" aria-labelledby="ch-list">
         <div className="wrap stack-lg">
-          <div className="section-head"><h2 className="d2" id="ch-list">Vehicles and hourly rates</h2>
-            <Link className="btn btn--primary" href="/chauffeur/request">Request a chauffeur</Link></div>
+          <div className="section-head"><h2 className="d2" id="ch-list">{W.listH}</h2>
+            <Link className="btn btn--primary" href="/chauffeur/request">{W.request}</Link></div>
           <ul className="ch-grid" data-testid="chauffeur-vehicles">
             {c.vehicles.map((v) => (
               <li key={v.id} className="ch-card" data-testid={`chauffeur-${v.slug}`}>
                 <h3 className="d4">{v.name}</h3>
-                <p className="small muted">Up to {v.passengers} passengers{v.kind === 'chauffeur_rental' && v.rentals.some((r) => r.path) ? ', also for rent' : ', with a chauffeur'}</p>
+                <p className="small muted">{W.passengers(v.passengers, v.kind === 'chauffeur_rental' && v.rentals.some((r) => r.path))}</p>
                 <table className="spec spec--num"><tbody>
-                  <tr><th scope="row">2 hours</th><td><span className="num">{money(v.rate_2h_cents)}</span> an hour</td></tr>
-                  <tr><th scope="row">3 hours or more</th><td><span className="num">{money(v.rate_3plus_cents)}</span> an hour</td></tr>
+                  <tr><th scope="row">{W.rate2}</th><td><span className="num">{money(v.rate_2h_cents)}</span> {W.anHour}</td></tr>
+                  <tr><th scope="row">{W.rate3}</th><td><span className="num">{money(v.rate_3plus_cents)}</span> {W.anHour}</td></tr>
                 </tbody></table>
-                {v.rentals.some((r) => r.path) && <p className="small">Drive it yourself: {v.rentals.filter((r) => r.path).map((r, i) => <span key={r.vehicle_id}>{i ? ', ' : ''}<Link className="link" href={r.path!}>{r.name}</Link></span>)}</p>}
-                <p><Link className="btn btn--ghost btn--sm" href={`/chauffeur/request?vehicle=${v.slug}`} aria-label={`Request the ${v.name} with a chauffeur`}>Request this vehicle</Link></p>
+                {v.rentals.some((r) => r.path) && <p className="small">{W.driveIt}{v.rentals.filter((r) => r.path).map((r, i) => <span key={r.vehicle_id}>{i ? ', ' : ''}<Link className="link" href={r.path!}>{r.name}</Link></span>)}</p>}
+                <p><Link className="btn btn--ghost btn--sm" href={`/chauffeur/request?vehicle=${v.slug}`} aria-label={`Request the ${v.name} with a chauffeur`}>{W.requestThis}</Link></p>
               </li>))}
           </ul>
-          <p className="small muted measure">Rates are before HST. Guideline rates; final price confirmed after review. Two hours are charged at the 2-hour rate, three hours or more at the 3+ hour rate for every hour.</p>
+          <p className="small muted measure">{W.fine}</p>
         </div>
       </section>
       <section className="section on-grey" aria-labelledby="ch-how">
         <div className="wrap grid">
-          <div className="c-5"><h2 className="d2" id="ch-how">How it works</h2></div>
+          <div className="c-5"><h2 className="d2" id="ch-how">{W.howH}</h2></div>
           <div className="c-7"><ol className="seq">
-            <li><div><h3>Send a request</h3><p>The vehicle, the date and start time, the hours, where we pick you up and drop you off. No payment to ask.</p></div></li>
-            <li><div><h3>We confirm and quote</h3><p>We check the vehicle and the driver for your time and send the quote by email.</p></div></li>
-            <li><div><h3>Your chauffeur arrives</h3><p>On time, at the pickup address, for the hours you booked. Extra time is added by the hour.</p></div></li>
+            {W.steps.map(([h, p]) => <li key={h}><div><h3>{h}</h3><p>{p}</p></div></li>)}
           </ol>
-          <p><Link className="btn btn--primary btn--lg" href="/chauffeur/request">Request a chauffeur</Link></p></div>
+          <p><Link className="btn btn--primary btn--lg" href="/chauffeur/request">{W.request}</Link></p></div>
         </div>
       </section>
       {/* r48: the other services, and the phone's sticky action */}

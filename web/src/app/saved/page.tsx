@@ -1,5 +1,6 @@
 import { PageHead } from '@/components/Blocks';
 import { SavedCars } from '@/features/car-lists/CarLists';
+import { FLEET } from '@/features/fleet/fleet-copy';
 import { pageMeta } from '@/features/seo/meta';
 import { getClasses, getFleet } from '@/lib/site';
 
@@ -12,7 +13,7 @@ export default async function Saved() {
   const labels = Object.fromEntries(classes.map((c) => [c.code, c.label]));
   return (
     <div className="p-fleet" data-page="saved">
-      <PageHead trail={[['Home', '/'], ['Saved cars']]} h1="Saved cars" lead="Kept on this device. Nothing is sent to us." />
+      <PageHead trail={[['Home', '/'], ['Saved cars']]} h1={FLEET.savedH1} lead={FLEET.savedLead} />
       <section className="section--tight"><div className="wrap"><SavedCars cars={fleet} labels={labels} /></div></section>
     </div>
   );

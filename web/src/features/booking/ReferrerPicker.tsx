@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useId, useRef, useState } from 'react';
+import { WIZ } from './wizard-copy';
 import { searchReferrers, type ReferrerOption } from '@/server/actions/booking';
 
 // 5132: "Who referred you?" on the request form. Typing 3 letters lists the team members and referral partners whose
@@ -24,7 +25,7 @@ export function ReferrerPicker({ value, chosen, onChange }: { value: string; cho
   const pick = (o: ReferrerOption) => { seq.current++; onChange(o.label, o.key); setOpen(false); setOpts([]); };
   return (
     <div className="field rf-pick">
-      <label className="label" htmlFor={`${id}-in`}>Who referred you? <span className="opt">optional</span></label>
+      <label className="label" htmlFor={`${id}-in`}>{WIZ.referrer} <span className="opt">optional</span></label>
       <input className="input" id={`${id}-in`} value={value} autoComplete="off" role="combobox" aria-expanded={open} aria-controls={`${id}-list`} aria-autocomplete="list"
         aria-activedescendant={active >= 0 ? `${id}-o${active}` : undefined} aria-describedby={`${id}-hint`} data-testid="rq-referrer"
         onChange={(e) => typed(e.target.value)}
@@ -40,7 +41,7 @@ export function ReferrerPicker({ value, chosen, onChange }: { value: string; cho
         {opts.map((o, i) => <li key={o.key} id={`${id}-o${i}`} role="option" aria-selected={i === active} className={i === active ? 'is-active' : undefined}
           onMouseDown={(e) => { e.preventDefault(); pick(o); }} data-testid={`rq-referrer-${o.kind}`}><b>{o.label}</b> <span className="muted small">{o.note}</span></li>)}
       </ul>}
-      <p className="hint" id={`${id}-hint`}>{chosen ? <span data-testid="rq-referrer-chosen">They will be credited for your booking.</span> : 'Type their name and choose them, or type the code from their flyer or card.'}</p>
+      <p className="hint" id={`${id}-hint`}>{chosen ? <span data-testid="rq-referrer-chosen">{WIZ.referrerChosen}</span> : WIZ.referrerHint}</p>
     </div>
   );
 }

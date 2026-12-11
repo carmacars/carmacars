@@ -1,13 +1,33 @@
 // Where a link opens in the app: a universal link or app link to carmacars.ca, a tapped alert's page, or where a server
 // action says the site would go next. Pages the app has natively open as screens; every other page of the site (the
-// Admin portal's long tail, guides, terms) opens in the in-app browser. No imports.
+// Admin portal's long tail, guides, terms) opens in the in-app browser. Imports only the slice files beside it (REQ-844:
+// each screen group maps its own paths in links-<group>.ts; they import nothing).
+import { pagesTarget } from './links-pages.ts';
+import { pagesbTarget } from './links-pagesb.ts';
+import { bookTarget } from './links-book.ts';
+import { renterTarget } from './links-renter.ts';
+import { accountTarget } from './links-account.ts';
+import { authTarget } from './links-auth.ts';
+import { OWNER_CARS_PATHS } from './native-paths/owner-cars.ts';
+import { OWNER_MONEY_PATHS } from './native-paths/owner-money.ts';
+import { OWNER_DOCS_PATHS } from './native-paths/owner-docs.ts';
+import { OWNER_ACCOUNT_PATHS } from './native-paths/owner-account.ts';
+import { INVESTOR_PATHS } from './native-paths/investor.ts';
+/** REQ-844 slice 4: the owner and investor screens live at the site's own paths. */
+/** Owner and investor file downloads (route.ts on the site, a PDF or a sheet): they open as files, never as a screen. */
+const FILE_PATHS: RegExp[] = [/^\/owner\/documents\/(witnessed\/[^/]+|forms\/[^/]+(\/(template|signed))?|[0-9a-f-]{36})$/, /^\/investor\/(documents\/(library\/)?[^/]+|model\/(excel|pdf)|statements\/year\/\d{4})$/];
+const SAME_PATH: RegExp[] = [...OWNER_CARS_PATHS, ...OWNER_MONEY_PATHS, ...OWNER_DOCS_PATHS, ...OWNER_ACCOUNT_PATHS, ...INVESTOR_PATHS];
+import { adminTarget } from './links-admin.ts';
 export type Target = { kind: 'screen'; href: string } | { kind: 'web'; path: string } | null;
 
 const HOSTS = ['carmacars.ca', 'www.carmacars.ca'];
 /** The public pages the app draws (the mobile API's PAGES, without home). */
 const PAGES = ['how-it-works', 'faq', 'contact', 'about', 'requirements', 'delivery', 'list-your-car', 'deals', 'airport-car-rental', 'careers', 'guides', 'terms', 'privacy', 'cancellation-policy'];
 const NUMBER = '[A-Za-z]{1,4}-[0-9A-Za-z]{1,12}';
-const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+/** The portals the screen route draws (web/src/server/mobile/routes.ts checks the same list). */
+export const PORTAL = /^\/(staff|staff-restore|admin|owner|investor|account|partners)(\/|$)/;
+/** The app's screen of a portal page: its path and query, without the #part. */
+export const screenHref = (full: string): string => `/s?path=${encodeURIComponent(full.split('#')[0] ?? full)}`;
 const TRIP_PAGES: Record<string, string> = { checkout: 'sign', sign: 'sign', pay: 'pay', verify: 'verify', pickup: 'checkin', returned: 'checkout', extend: 'extend' };
 
 /** A path of the site from a link, or null for anything else (another site, a script URL, a path with odd characters). */
@@ -32,6 +52,9 @@ export function targetFor(raw: string | null | undefined, hosts?: readonly strin
   const path = (full.split(/[?#]/)[0] ?? '/').replace(/\/+$/, '') || '/';
   const hash = full.includes('#') ? full.slice(full.indexOf('#') + 1) : '';
   let m: RegExpExecArray | null;
+  // REQ-844 slice 1: each screen group's own paths first
+  const slice = renterTarget(path, full, hash) ?? bookTarget(path, full, hash) ?? accountTarget(path, full, hash) ?? authTarget(path, full, hash) ?? pagesTarget(path, full, hash) ?? pagesbTarget(path, full, hash) ?? adminTarget(path, full, hash);
+  if (slice) return { kind: 'screen', href: slice };
   if (path === '/' || path === '/app') return { kind: 'screen', href: '/' };
   if (path === '/cars') {
     const q = new URLSearchParams(full.includes('?') ? full.slice(full.indexOf('?') + 1).split('#')[0] : '');
@@ -49,18 +72,17 @@ export function targetFor(raw: string | null | undefined, hosts?: readonly strin
     if (!sub) return { kind: 'screen', href: `/trip/${n}` };
     // Sign and pay is one page on the site (#pay after signing); two screens here
     if (sub === 'checkout' && hash === 'pay') return { kind: 'screen', href: `/trip/${n}/pay` };
-    return TRIP_PAGES[sub] ? { kind: 'screen', href: `/trip/${n}/${TRIP_PAGES[sub]}` } : { kind: 'web', path: full };
+    return TRIP_PAGES[sub] ? { kind: 'screen', href: `/trip/${n}/${TRIP_PAGES[sub]}` } : { kind: 'screen', href: screenHref(full) };
   }
   // the alerts settings are in the app's Profile; the profile's own details (address, licence) are edited on the site
   if (path === '/account/notifications') return { kind: 'screen', href: '/profile' };
-  if (path === '/staff/field' || path === '/staff/field/today') return { kind: 'screen', href: '/field' };
-  if (path === '/staff/field/shifts') return { kind: 'screen', href: '/field/shifts' };
-  if ((m = new RegExp(`^/staff/field/jobs/(${UUID})$`).exec(path))) return { kind: 'screen', href: `/field/job/${m[1]}` };
-  if (path === '/staff/sales-leads' || path === '/staff/leads') return { kind: 'screen', href: '/leads' };
-  if ((m = new RegExp(`^/staff/sales-leads/(${UUID})$`).exec(path))) return { kind: 'screen', href: `/sales/lead/${m[1]}` };
-  if (path === '/owner') return { kind: 'screen', href: '/owner' };
-  if (path === '/owner/bookings') return { kind: 'screen', href: '/owner/bookings' };
-  if ((m = /^\/owner\/statements\/([0-9A-Za-z-]{1,40})$/.exec(path))) return { kind: 'screen', href: `/owner/statement/${m[1]}` };
+  // REQ-844 slice 3: staff pages are the website's own pages (the PORTAL line below), not the earlier app-only screens.
+  // Slice 4: owner and investor files open as files; their screens live at the site's own paths.
+  if (FILE_PATHS.some((r) => r.test(path))) return { kind: 'web', path: full };
+  if (SAME_PATH.some((r) => r.test(path))) return { kind: 'screen', href: path };
   if (path === '/sign-in') return { kind: 'screen', href: '/sign-in' };
+  // REQ-842: every other portal page (staff, Admin, owner, investor, account, partners) is the page itself, drawn natively
+  // from its own tree (the mobile API's screen route; app/s.tsx)
+  if (PORTAL.test(path)) return { kind: 'screen', href: screenHref(full) };
   return { kind: 'web', path: full };
 }

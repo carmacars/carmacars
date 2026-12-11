@@ -8,6 +8,7 @@ import { claimProblems, isReplay, keptWords, mayPlayAgain, pumpCents, pumpMoney,
 import { forgetSaved, memory, remember, rememberAgain, rememberClaim, rememberSeen, rememberWon, signedIn } from './GameGate';
 import { SavedAsYouType, useCapture } from '@/features/capture/useCapture';
 import { GAME_LOAD } from './load';
+import { GAME_WORDS, SHORT_TERMS } from './game-copy';
 
 // Discount games (migrations 0069 and 0081): the game itself. A slide-in card on a computer and a bottom sheet on a
 // phone, never a full-screen block, always closable (the close button and Esc). On the first page of a phone visit
@@ -57,25 +58,10 @@ export interface GameProps { prize: Play['prize']; prizes: PrizeWord[]; reduced:
   /** 5600: the gas pump only: its Start and Stop, and the end of a run that did not stop on $100.00 (no prize) */
   pump?: PumpApi; onLose?: (cents: number) => void }
 
-/** The card's short terms; the full prize list and chances are in the Terms (the server's app.game_terms_text). */
-const SHORT_TERMS = 'Chances differ by prize. Off the rental charge, one use on one booking.';
 const LOAD = GAME_LOAD;
 /** The games' code, fetched ahead (idle time) so a game opens at once. */
 export function preloadGames() { for (const f of Object.values(LOAD)) void f().catch(() => undefined); }
-const GAMES: Record<GameKind, { title: string; pitch: string; C: ComponentType<GameProps> }> = {
-  wheel: { title: 'Spin to win', pitch: 'Every spin wins a discount on your rental.', C: lazy(LOAD.wheel) },
-  scratch: { title: 'Scratch to win', pitch: 'Scratch the card. Every card wins a discount.', C: lazy(LOAD.scratch) },
-  blackjack: { title: 'Beat the dealer', pitch: 'One quick hand of blackjack. Win or lose, you get a discount.', C: lazy(LOAD.blackjack) },
-  cups: { title: 'Find the ball', pitch: 'Watch the cups, then pick one. Every cup hides a discount.', C: lazy(LOAD.cups) },
-  plinko: { title: 'Drop to win', pitch: 'Drop the disc. Every slot is a discount.', C: lazy(LOAD.plinko) },
-  pack: { title: 'Rip the pack', pitch: 'Tear open the CarmaCars pack. The last card is your discount.', C: lazy(LOAD.pack) },
-  coin: { title: 'Flip to win', pitch: 'Call heads or tails. Every flip wins a discount.', C: lazy(LOAD.coin) },
-  dice: { title: 'Roll to win', pitch: 'Roll the dice. Every roll wins a discount.', C: lazy(LOAD.dice) },
-  slots: { title: 'Pull to win', pitch: 'Pull the lever on the CarmaCars slot machine. Every spin wins a discount.', C: lazy(LOAD.slots) },
-  drop: { title: 'Prize drop', pitch: 'Turn the handle for a prize capsule. Every capsule holds a discount.', C: lazy(LOAD.drop) },
-  mystery: { title: 'Pick a box', pitch: 'Pick one of three mystery boxes. Every box holds a discount.', C: lazy(LOAD.mystery) },
-  pump: { title: 'Fill it to $100', pitch: 'Stop the pump on exactly $100.00 to win a discount. It is a game of skill: the meter speeds up, slows down and can jump near the end. One cent over or under and this game has no prize.', C: lazy(LOAD.pump) }
-};
+const GAMES = Object.fromEntries((Object.keys(GAME_WORDS) as GameKind[]).map((k) => [k, { ...GAME_WORDS[k], C: lazy(LOAD[k]) }])) as unknown as Record<GameKind, { title: string; pitch: string; C: ComponentType<GameProps> }>;
 const COLOURS = ['#D0111B', '#000000', '#ffffff', '#ff6a70', '#ffd23f', '#6ec6ff'];
 /** A rare prize: a burst of confetti over the card (never with reduced motion). */
 function Confetti() {

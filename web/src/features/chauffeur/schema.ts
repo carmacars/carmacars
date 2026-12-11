@@ -25,6 +25,4 @@ export interface ChauffeurVehicle {
 }
 export interface ChauffeurServices { vehicles: ChauffeurVehicle[]; hst_bps: number; min_hours: number; max_hours: number }
 
-/** The renter's price for a booking: 2 hours at the 2-hour rate, 3 or more at the 3+ hour rate, a hour (before HST). */
-export const chauffeurPrice = (v: Pick<ChauffeurVehicle, 'rate_2h_cents' | 'rate_3plus_cents'>, hours: number) =>
-  hours * (hours === 2 ? v.rate_2h_cents : v.rate_3plus_cents);
+export { chauffeurPrice } from './price.ts';

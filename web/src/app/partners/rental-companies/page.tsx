@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { PARTNER_HUB_WORDS as W } from '@/features/site-pages/pages-b';
 import { PageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { PARTNER_APPLY, PARTNER_HUB, PARTNER_INTENTS, partnerPath } from '@/features/partner-pages/content';
@@ -21,17 +22,17 @@ export default async function Page() {
   return (
     <div className="p-landing p-partner-rental" data-page="partner-rental-hub">
       <JsonLd graph={[breadcrumbLd(trail, PARTNER_HUB)]} />
-      <PageHead trail={trail} h1="The partner program for car rental companies" lead={`${t.brand ?? 'CarmaCars'} lists partner rental cars and takes the bookings. There is no listing fee: ${t.brand ?? 'CarmaCars'} keeps a commission of each rental it books. Rental companies in any US state or Canadian province can apply.`} />
+      <PageHead trail={trail} h1={W.h1} lead={W.lead(t.brand ?? 'CarmaCars')} />
       <section className="section--tight"><div className="wrap landing__body stack">
-        <p><Link className="btn btn--primary btn--lg" href={PARTNER_APPLY}>Apply to be a partner</Link></p>
-        <h2 className="d2">What rental companies look for</h2>
+        <p><Link className="btn btn--primary btn--lg" href={PARTNER_APPLY}>{W.apply}</Link></p>
+        <h2 className="d2">{W.intentsH}</h2>
         <ul className="linklist">{PARTNER_INTENTS.map((i) => <li key={i.slug}><Link prefetch={false} className="link" href={partnerPath(i.slug)}>{fill(i.kicker, t)}</Link></li>)}</ul>
         {(['CA', 'US'] as const).map((c) => {
           const list = roots.filter((r) => r.country === c);
           const head = list.find((r) => r.kind === 'country');
           return list.length ? (
-            <div key={c} className="stack"><h2 className="d2">{c === 'CA' ? 'Canada: every province and territory' : 'United States: every state'}</h2>
-              <ul className="linklist">{head && <li><Link prefetch={false} className="link" href={partnerPath(main, head.slug)}>All of {head.name}</Link></li>}
+            <div key={c} className="stack"><h2 className="d2">{W.countryH(c)}</h2>
+              <ul className="linklist">{head && <li><Link prefetch={false} className="link" href={partnerPath(main, head.slug)}>{W.allOf(head.name)}</Link></li>}
                 {list.filter((r) => r.kind === 'province').map((r) => <li key={r.slug}><Link prefetch={false} className="link" href={partnerPath(main, r.slug)}>{r.name}</Link></li>)}</ul></div>
           ) : null;
         })}

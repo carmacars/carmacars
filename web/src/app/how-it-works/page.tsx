@@ -4,10 +4,10 @@ import { JsonLd } from '@/components/JsonLd';
 import { SlotPicture } from '@/components/Picture';
 import { breadcrumbLd, type Trail, seoMeta } from '@/features/seo/meta';
 import { fill, getTokens, listItems, slotPhoto } from '@/lib/site';
-import { HOW, HOW_AFTER, HOW_CONSENTS, HOW_DETAIL as DETAIL } from '@/features/site-pages/copy';
+import { HOW, HOW_AFTER, HOW_CONSENTS, HOW_DETAIL as DETAIL, CRUMB } from '@/features/site-pages/copy';
 
 export const revalidate = 3600;
-const trail: Trail = [['Home', '/'], ['How it works']];
+const trail: Trail = [[CRUMB.home, '/'], [CRUMB['how-it-works']]];
 type Step = { title: string; body: string; who: string };
 
 export async function generateMetadata() {

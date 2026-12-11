@@ -7,7 +7,8 @@ import { Turnstile } from '@/features/forms/Turnstile';
 import { useForm } from '@/features/forms/useForm';
 import { money } from '@/lib/format';
 import { Ico } from '@/features/seo/kit/icons';
-import { tierFor, type Prices, type Tier } from './pages';
+import type { Prices, Tier } from './pages';
+import { quoteParts, sentWords } from './quote';
 
 // The tracker waitlist and pre-order form (release 48): two fields to join (email and the number of cars), what the
 // person pays shown as they choose (vehicle owner, pre-order or waitlist), and the rest optional. The server decides the
@@ -19,22 +20,15 @@ export function WaitlistForm({ tiers, prices, brand, installCents, available, ci
   const [more, setMore] = useState(false);
   const [want, setWant] = useState<'preorder' | 'waitlist'>('preorder');
   const [owner, setOwner] = useState(false);
-  const n = Math.max(1, Math.min(500, Number(cars.replace(/\D/g, '')) || 1));
-  const tier = tierFor(tiers, n);
-  const free = (c: number) => (c === 0 ? 'free' : money(c));
-  const device = owner ? `The tracker is ${free(prices.ownerCents)} for ${brand} vehicle owners`
-    : available ? `The tracker is ${money(prices.regularCents)}`
-      : want === 'waitlist' ? `The tracker is ${free(prices.freeOpen ? 0 : prices.preorderCents)} on pre-order${prices.freeOpen ? ` for the first ${prices.freeFirst} pre-orders` : ''} and ${money(prices.regularCents)} after launch`
-        : prices.freeOpen ? `The tracker is free for the first ${prices.freeFirst} pre-orders` : `The tracker is ${money(prices.preorderCents)} on pre-order`;
   const p = `tw-${id}`;
   if (state?.ok) {
-    const tier = (state.data as { tier?: string } | undefined)?.tier;
+    const w = sentWords((state.data as { tier?: string } | undefined)?.tier, { prices, installCents, available }, money);
     return (
       <div className="sk sk-form sk-form__done" id={id} tabIndex={-1} ref={(el) => el?.focus()} data-testid="tracker-waitlist-sent" role="status">
         <span className="sk-form__tick"><Ico name="check" /></span>
-        <h2>{available ? 'Request received.' : 'You are on the list.'}</h2>
-        <p data-testid="tracker-waitlist-tier"><b>{tier === 'owner' ? `Vehicle owner: the tracker is ${free(prices.ownerCents)}.` : tier === 'free_preorder' ? 'Pre-order: your tracker is free.' : tier === 'paid_preorder' ? `Pre-order: your tracker is ${money(prices.preorderCents)}.` : tier === 'regular' ? `Your tracker is ${money(prices.regularCents)}.` : 'Waitlist: no price is held yet.'}</b>{installCents ? ` Install: ${money(installCents)} once per car.` : ''}</p>
-        <p>{available ? 'We write back with your install day.' : 'We write to you as soon as trackers arrive, in the order people joined. Nothing is charged today.'} A confirmation is on its way to your email.</p>
+        <h2>{w.title}</h2>
+        <p data-testid="tracker-waitlist-tier"><b>{w.tier}</b>{w.install}</p>
+        <p>{w.body}</p>
       </div>
     );
   }
@@ -64,8 +58,7 @@ export function WaitlistForm({ tiers, prices, brand, installCents, available, ci
         <input type="checkbox" name="owner" value="yes" checked={owner} onChange={(ev) => setOwner(ev.target.checked)} data-testid="tracker-waitlist-owner" />
         <span>My car is listed with {brand} (vehicle owner)</span>
       </label>
-      <p className="sk-form__quote" data-testid="tracker-waitlist-quote" aria-live="polite">For {n} car{n === 1 ? '' : 's'}: <b>{device}</b>
-        {installCents ? <>. Install: <b>{money(installCents)}</b> once per car{n > 1 ? <>, <b>{money(installCents * n)}</b> in all</> : null}</> : null}.{tier ? <> Monthly service: <b>{money(tier.monthly_cents)} a month per car</b>{n > 1 ? <>, <b>{money(tier.monthly_cents * n)}</b> a month in all</> : null}.</> : null} Before HST.{!available && want === 'preorder' && !owner ? ` A pre-ordered tracker is installed by ${brand}.` : ''}</p>
+      <p className="sk-form__quote" data-testid="tracker-waitlist-quote" aria-live="polite">{quoteParts({ tiers, prices, brand, installCents, available, cars, owner, want }, money).map((x, i) => (x.bold ? <b key={i}>{x.text}</b> : <span key={i}>{x.text}</span>))}</p>
       {more ? (
         <div className="sk-form__grid">
           <Field float id={`${p}-name`} label="Your name" optional error={e.name}><input className="input" placeholder=" " id={`${p}-name`} name="name" autoComplete="name" /></Field>

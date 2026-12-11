@@ -22,14 +22,14 @@ import { pickSimilar } from '@/features/seo/steer';
 import { getReviews, ReviewList } from '@/features/seo/SiteReviews';
 import { reviewLd } from '@/features/seo/reviews-ld';
 import { photoAlt, photoObjects } from '@/features/seo/photo-meta';
-import { deliveryFrom, fill, getClasses, getFacts, getFleet, getSettings, getTokens, listItems, photoUrl, siteUrl } from '@/lib/site';
+import { fill, getClasses, getFacts, getFleet, getSettings, getTokens, listItems, photoUrl, siteUrl } from '@/lib/site';
 import type { CarPage as Car } from '@/lib/types';
 import { makePage, type MakePage } from '@/features/vehicles/data';
 import { MakeView, makeMeta } from '@/features/vehicles/views';
-import { buildDepth, parseL100 } from '@/features/seo/depth';
-import { depthCar, getDepthFacts, getMaintenance, getSpecs } from '@/features/seo/depth-data';
+import { carDepth } from '@/features/seo/car-depth';
 import { DepthSections } from '@/features/seo/Depth';
 import { primaryPhoto } from '@/lib/photo-order';
+import * as CC from '@/features/car/car-copy';
 
 export const revalidate = 3600;
 export const dynamicParams = true;
@@ -52,11 +52,11 @@ async function loadAny(slug: string): Promise<Car | MakePage> {
   return page;
 }
 const isMake = (x: Car | MakePage): x is MakePage => (x as MakePage).level === 'make';
-const name = (c: Car) => `${c.make} ${c.model}`;
+const name = CC.name;
 // 0093: a car whose year is not confirmed yet is named without it ("Year confirmed when you book")
 const yr = (c: Car) => (c.year ? `${c.year} ` : '');
 // 0093: the lowest price a day (a car priced in tiers is cheapest at 7 days or more)
-const fromDay = (c: Car) => Math.min(c.daily_rate_cents, c.long_term_rate_cents ?? c.daily_rate_cents);
+const fromDay = CC.fromDay;
 
 export async function generateMetadata({ params }: Params) {
   const x = await loadAny((await params).slug);
@@ -100,8 +100,7 @@ export async function generateMetadata({ params }: Params) {
 type Opt = { title: string; body: string };
 const DRIVE: Record<string, string> = { 'All-wheel drive': 'AllWheelDriveConfiguration', 'Four-wheel drive': 'FourWheelDriveConfiguration', 'Front-wheel drive': 'FrontWheelDriveConfiguration', 'Rear-wheel drive': 'RearWheelDriveConfiguration' };
 // the VIN decoder's words ("FWD/Front-Wheel Drive") read as the sample cars' ("Front-wheel drive"); the database stores them so since 0073
-const driveOf = (d: string | null) => (!d ? null : /all.?wheel|awd/i.test(d) ? 'All-wheel drive' : /four.?wheel|4wd|4x4/i.test(d) ? 'Four-wheel drive'
-  : /front.?wheel|fwd/i.test(d) ? 'Front-wheel drive' : /rear.?wheel|rwd/i.test(d) ? 'Rear-wheel drive' : d);
+const driveOf = CC.driveOf;
 
 export default async function CarPage({ params }: Params) {
   const { slug } = await params;
@@ -117,7 +116,7 @@ export default async function CarPage({ params }: Params) {
   const hubs = await getHubLinks();
   const F = (x: string) => fill(x, t);
   const labels = Object.fromEntries(classes.map((k) => [k.code, k.label]));
-  const classText = c.classes.map((k) => labels[k] ?? k).join(', ');
+  const classText = CC.classText(c.classes, labels);
   const ev = c.fuel === 'electric';
   const ydA = terms.young_driver_18_20 ?? null; const ydB = terms.young_driver_21_25 ?? null; const addPerDay = terms.additional_driver ?? null;
   // the car's own questions after the common ones, never the same question twice
@@ -144,17 +143,10 @@ export default async function CarPage({ params }: Params) {
   const landing = links.filter((l) => want.has(l.slug));
   // release 35 (M): the car's figures from vehicle_specs (with their sources), the cost to drive 100 km, the maintenance
   // estimate when the cost table has the make and segment, and more links (src/features/seo/depth.ts)
-  const [df, specs, maint] = await Promise.all([getDepthFacts(), getSpecs(c.make, c.model, c.year), getMaintenance(c.make, c.class)]);
-  const depth = buildDepth({ path: c.canonical_path, facts: df, cars: [], omit: ['requirements'],
-    vehicle: { name: [c.year, c.make, c.model].filter(Boolean).join(' '), specs: specs.filter((r) => !r.trim || !c.trim || r.trim.toLowerCase() === c.trim.toLowerCase()),
-      l100: c.fuel === 'electric' ? null : parseL100(typeof c.specs.consumption === 'string' ? c.specs.consumption : null), maintenance: maint },
-    related: { cars: similar.map((x) => ({ href: x.path, label: `${depthCar(x).name}, ${money(x.daily_rate_cents)} a day` })), places: hubs.places.slice(0, 8).map((x) => ({ href: x.path, label: `Car rental in ${x.name}` })),
-      guides: landing.map((l) => ({ href: l.path, label: l.kind === 'location' ? `Car rental in ${l.name}` : l.name })) } });
+  const depth = await carDepth(c, similar, hubs.places, landing);
   const faq = [...faq0, ...depth.faq.filter((q) => !faq0.some((x) => key(x.question) === key(q.question)))];
   const url = siteUrl() + c.canonical_path;
   const abs = (p: string) => (/^https?:/.test(photoUrl(p)) ? photoUrl(p) : siteUrl() + photoUrl(p));
-  const consumption = typeof c.specs.consumption === 'string' ? c.specs.consumption : null;
-  const bags = typeof c.specs.luggage_bags === 'number' ? c.specs.luggage_bags : c.luggage ? Number(c.luggage) : null;
   const ld = {
     '@type': ['Product', 'Car'], '@id': `${url}#car`, name: `${yr(c)}${name(c)}${c.trim ? ' ' + c.trim : ''}`, description: c.description ?? undefined, url,
     image: c.photos.slice(0, 5).map((g) => abs(g.path)), brand: { '@type': 'Brand', name: c.make }, manufacturer: { '@type': 'Organization', name: c.make },
@@ -172,6 +164,7 @@ export default async function CarPage({ params }: Params) {
       areaServed: { '@type': 'City', name: s.city }, seller: { '@id': `${siteUrl()}/#business` }
     }
   };
+  const del = { deliveryMinCents: f.delivery_min_cents, ownerLocation: !!places?.owner_location };
   const tokens = { nonRef: t.nonRef!, addDrvPct: t.addDrvPct!, notice: t.notice!, turnaround: t.turnaround!, offerHours: t.offerHours!, hst: t.hst!, fullAge: t.fullAge!, youngA: t.youngA!, youngB: t.youngB! };
 
   return (
@@ -185,39 +178,33 @@ export default async function CarPage({ params }: Params) {
           <div className="car-top__info">
             <p className="row"><span className="small muted">{classText}</span>{c.is_sample && <span className="badge badge--outline car-top__example" data-testid="example-car-badge">Example car</span>}<ShareButton title={name(c)} path={c.canonical_path} /></p>
             {/* 0104: a partner car's trim and every twin's mark, so no two cars share a heading */}
-            <h1 className="d1 car-top__name"><span>{c.make}</span> {c.model}{c.guideline_rates && c.trim ? ` ${c.trim}` : ''}{c.seo_mark ? ` (${c.seo_mark})` : ''}</h1>
-            <p className="lead muted">{[c.year, c.trim].filter(Boolean).join(' ')}{c.colour ? `${c.year || c.trim ? ', ' : ''}${c.colour}` : ''}{c.year || c.trim || c.colour ? '. ' : ''}For rent in {s.city}.{c.year_approximate ? ' Year confirmed when you book.' : ''}</p>
+            <h1 className="d1 car-top__name"><span>{CC.heading(c).make}</span> {CC.heading(c).rest}</h1>
+            <p className="lead muted">{CC.lead(c, s.city)}</p>
             {(c.insurance_included || c.no_credit_card) && (
               <ul className="car-top__perks" data-testid="car-perks">
-                {c.insurance_included && <li className="perk" data-testid="badge-insurance">Insurance included: no personal auto policy needed</li>}
-                {c.no_credit_card && <li className="perk" data-testid="badge-no-credit-card">No credit card needed: debit accepted</li>}
+                {c.insurance_included && <li className="perk" data-testid="badge-insurance">{CC.PERKS.insurance}</li>}
+                {c.no_credit_card && <li className="perk" data-testid="badge-no-credit-card">{CC.PERKS.noCard}</li>}
               </ul>
             )}
             {(c.description ?? '').split(/\n{2,}/).filter(Boolean).map((x, i) => <p key={i} className="car-top__blurb">{x}</p>)}
             <dl className="keyspecs">
-              {c.seats ? <div><dt>Seats</dt><dd className="num">{c.seats}</dd></div> : null}
-              <div><dt>Gearbox</dt><dd>{/^automatic/i.test(c.transmission ?? '') ? 'Automatic' : c.transmission}</dd></div>
-              <div><dt>{ev ? 'Power' : 'Fuel'}</dt><dd>{ev ? 'Electric' : FUEL_LABEL[c.fuel] ?? c.fuel}</dd></div>
-              <div><dt>Km a day</dt><dd className="num">{c.km_allowance_per_day}</dd></div>
+              {CC.keySpecs(c).map(([k, v]) => <div key={k}><dt>{k}</dt><dd className={/^\d+$/.test(v) ? 'num' : undefined}>{v}</dd></div>)}
             </dl>
             <div className="car-top__cta">
               <p className="car-top__price"><span className="small muted">From</span> <b className="num" data-testid="car-from-price">{money(fromDay(c))}</b> <span className="small muted">a day</span></p>
-              {c.guideline_rates && <p className="small muted" data-testid="guideline-note">Guideline rates; final price confirmed after review.</p>}
+              {c.guideline_rates && <p className="small muted" data-testid="guideline-note">{CC.GUIDELINE_NOTE}</p>}
               {c.car_code && <p className="small muted" data-testid="car-code">Car code <b className="num">{c.car_code}</b>: quote it when you call or chat with us.</p>}
               {/* r48 conversion: the whole price at a glance (no arithmetic changes: these are the car's own rates and deposit),
                   one tap straight to the request for someone who has decided, and what protects them, beside the button */}
               {!c.guideline_rates && <ul className="car-top__clear small" data-testid="car-price-clarity">
-                {c.weekly_rate_cents > 0 && <li><b className="num">{money(c.weekly_rate_cents)}</b> a week</li>}
-                {c.monthly_rate_cents > 0 && <li><b className="num">{money(c.monthly_rate_cents)}</b> for {t.monthDays} days</li>}
-                {c.deposit_cents > 0 && <li><b className="num">{money(c.deposit_cents)}</b> deposit before pickup, never when you book</li>}
-                <li>Before {t.hst} HST. Your offer shows the full total before you pay.</li>
+                {CC.priceClarity(c, { monthDays: t.monthDays!, hst: t.hst! }).map((x) => <li key={x}>{x}</li>)}
               </ul>}
-              {c.taking_requests ? <p className="car-top__go"><a className="btn btn--primary btn--lg" href="#dates">Check dates and price</a>{!c.is_sample && <Link prefetch={false} className="btn btn--ghost btn--lg" href={`/book/${c.slug}`} rel="nofollow" data-testid="car-request-direct">Request this car</Link>}</p> : <p className="alert alert--info"><span>Booked up for now. <a className="link" href="#h-sim">Similar cars are ready to book</a>.</span></p>}
-              {c.taking_requests && <KitTrust items={[['shield', 'No payment to request'], ['clock', 'A person confirms the car and the price'], ['card', 'Pay only after you approve the offer'], ['star', 'Every fee shown before you pay']]} />}
-              {c.popular && !c.is_sample && <p className="small car-top__popular" data-testid="car-popular"><b>Popular:</b> this car is in high demand. <a className="link" href="#h-sim">See similar cars</a> ready for your dates.</p>}
+              {c.taking_requests ? <p className="car-top__go"><a className="btn btn--primary btn--lg" href="#dates">{CC.CTA.check}</a>{!c.is_sample && <Link prefetch={false} className="btn btn--ghost btn--lg" href={`/book/${c.slug}`} rel="nofollow" data-testid="car-request-direct">{CC.CTA.direct}</Link>}</p> : <p className="alert alert--info"><span>{CC.CTA.bookedUp} <a className="link" href="#h-sim">{CC.CTA.similarReady}</a>.</span></p>}
+              {c.taking_requests && <KitTrust items={CC.TRUST as never} />}
+              {c.popular && !c.is_sample && <p className="small car-top__popular" data-testid="car-popular"><b>{CC.POPULAR.lead}</b> {CC.POPULAR.body} <a className="link" href="#h-sim">{CC.POPULAR.link}</a> {CC.POPULAR.after}</p>}
               {c.is_sample
-                ? <p className="small car-top__example-note" data-testid="example-car-note">This is an example of the cars we rent. Send your dates and we suggest a similar real car with its price. Nothing is booked or charged.</p>
-                : <p className="small muted">Request to book: no payment until we confirm and you approve. Signed in with a complete profile and a verified licence, you can book instantly and pay now.</p>}
+                ? <p className="small car-top__example-note" data-testid="example-car-note">{CC.EXAMPLE_NOTE}</p>
+                : <p className="small muted">{CC.REQUEST_NOTE}</p>}
             </div>
           </div>
         </div>
@@ -225,33 +212,18 @@ export default async function CarPage({ params }: Params) {
 
       <nav className="car-nav" aria-label="On this page"><div className="wrap"><ul>
         {/* "Dates and price" only when the booking box is there (a car closed to new bookings has no #dates) */}
-        {[['rates', 'Rates'], ['dates', 'Dates and price'], ['specs', 'Specs'], ['need', 'Requirements'], ['coverage', 'Coverage'], ['delivery', 'Delivery'], ['cancel', 'Cancelling'], ['questions', 'Questions']].filter(([id]) => id !== 'dates' || c.taking_requests).map(([id, l]) => <li key={id}><a href={`#${id}`}>{l}</a></li>)}
+        {CC.NAV.filter(([id]) => id !== 'dates' || c.taking_requests).map(([id, l]) => <li key={id}><a href={`#${id}`}>{l}</a></li>)}
       </ul></div></nav>
 
       <div className="wrap car-body">
         <div className="car-body__main">
           <section id="rates" className="car-sec" aria-labelledby="h-rates">
             <h2 className="d2" id="h-rates">Rates</h2>
-            {c.multi_day_rate_cents ? (
-              // 0093: a car priced in tiers (a partner's rates): 1 to 2 days, 3 to 6 days, 7 days or more, a day
-              <dl className="rates" data-testid="rates-tiers">
-                <div><dt>1 to 2 days</dt><dd className="num">{money(c.daily_rate_cents)}</dd><dd className="rates__n">a day, any day of the week</dd></div>
-                <div><dt>3 to 6 days</dt><dd className="num">{money(c.multi_day_rate_cents)}</dd><dd className="rates__n">a day</dd></div>
-                <div><dt>7 days or more</dt><dd className="num">{money(c.long_term_rate_cents ?? Math.round(c.weekly_rate_cents / 7))}</dd><dd className="rates__n">{F(`a day; ${money(c.weekly_rate_cents)} a week`)}</dd></div>
-                <div><dt>Monthly</dt><dd className="num">{money(c.monthly_rate_cents)}</dd><dd className="rates__n">{F('{{monthDays}} days; a longer rental pays it for each {{monthDays}} days')}</dd></div>
-              </dl>
-            ) : (
-            <dl className="rates">
-              <div><dt>Daily</dt><dd className="num">{money(c.daily_rate_cents)}</dd><dd className="rates__n">Monday to Thursday, and Sunday</dd></div>
-              <div><dt>Weekend day</dt><dd className="num">{money(c.weekend_rate_cents)}</dd><dd className="rates__n">Days starting Friday or Saturday</dd></div>
-              <div><dt>Weekly</dt><dd className="num">{money(c.weekly_rate_cents)}</dd><dd className="rates__n">{F(`${money(Math.round(c.weekly_rate_cents / 7))} a day for {{weekFrom}} to {{maxDaysLess1}} days`)}</dd></div>
-              <div><dt>Monthly</dt><dd className="num">{money(c.monthly_rate_cents)}</dd><dd className="rates__n">{F('{{monthDays}} days; a longer rental pays it for each {{monthDays}} days')}</dd></div>
+            <dl className="rates" data-testid={CC.rates(c, F).tiers ? 'rates-tiers' : undefined}>
+              {CC.rates(c, F).rows.map(([k, v, n]) => <div key={k}><dt>{k}</dt><dd className="num">{v}</dd><dd className="rates__n">{n}</dd></div>)}
             </dl>
-            )}
-            <p className="small muted measure">{c.multi_day_rate_cents
-              ? F('A day is 24 hours from your pickup time, and a part day counts as a day. A trip is never charged more than the weekly rate for 6 days or less. Rates are before {{hst}} HST.')
-              : F('A day is 24 hours from your pickup time, and a part day counts as a day. Trips of 1 to {{weekFromLess1}} days are capped at the weekly rate, and {{weekFrom}} to {{maxDaysLess1}} days at the monthly rate. Rates are before {{hst}} HST.')}</p>
-            {c.guideline_rates && <p className="small measure" data-testid="guideline-rates">Guideline rates; final price confirmed after review. We check the driver, the car and how it will be used, and your offer shows the price before you pay anything.</p>}
+            <p className="small muted measure">{CC.rates(c, F).note}</p>
+            {c.guideline_rates && <p className="small measure" data-testid="guideline-rates">{CC.rates(c, F).guideline}</p>}
           </section>
 
           {c.taking_requests && (
@@ -270,83 +242,60 @@ export default async function CarPage({ params }: Params) {
             <h2 className="d2" id="h-specs">Specs</h2>
             <div className="grid specs-grid">
               <table className="spec c-6"><caption className="vh">Vehicle</caption><tbody>
-                <tr><th scope="row">Model year</th><td>{c.year ?? 'Confirmed when you book'}</td></tr>
-                {c.trim && <tr><th scope="row">Trim</th><td>{c.trim}</td></tr>}
-                {c.body_style && <tr><th scope="row">Body</th><td>{c.body_style}</td></tr>}
-                {c.colour && <tr><th scope="row">Colour</th><td>{c.colour}</td></tr>}
-                {c.seats ? <tr><th scope="row">Seats</th><td>{c.seats}</td></tr> : null}
-                {c.doors && <tr><th scope="row">Doors</th><td>{c.doors}</td></tr>}
+                {CC.specs(c, classText).vehicle.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}
               </tbody></table>
               <table className="spec c-6"><caption className="vh">Driving</caption><tbody>
-                <tr><th scope="row">Transmission</th><td>{c.transmission}</td></tr>
-                {drive && <tr><th scope="row">Drive</th><td>{drive}</td></tr>}
-                <tr><th scope="row">{ev ? 'Power' : 'Fuel'}</th><td>{FUEL_LABEL[c.fuel]}</td></tr>
-                {consumption && <tr><th scope="row">{ev ? 'Range' : 'Consumption'}</th><td>{consumption}</td></tr>}
-                {bags && <tr><th scope="row">Luggage</th><td>{bags} large {bags === 1 ? 'bag' : 'bags'}</td></tr>}
-                <tr><th scope="row">Classes</th><td>{classText}</td></tr>
+                {CC.specs(c, classText).driving.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}
               </tbody></table>
             </div>
-            {c.features.length > 0 && <><h3 className="d4 specs-feat">In this car</h3><ul className="featlist">{c.features.map((x) => <li key={x}>{x}</li>)}</ul></>}
-            <p className="xs muted">Photos are representative. Colour, trim and features may differ.</p>
+            {c.features.length > 0 && <><h3 className="d4 specs-feat">{CC.specs(c, classText).featuresTitle}</h3><ul className="featlist">{c.features.map((x) => <li key={x}>{x}</li>)}</ul></>}
+            <p className="xs muted">{CC.specs(c, classText).photosNote}</p>
           </section>
 
           <section id="included" className="car-sec" aria-labelledby="h-inc">
-            <h2 className="d2" id="h-inc">Kilometres and deposit</h2>
+            <h2 className="d2" id="h-inc">{CC.included(c, F).title}</h2>
             <div className="twofacts">
-              <div><p className="twofacts__n num" data-count>{c.km_allowance_per_day} km</p><h3>included each day</h3><p className="muted small">Your allowance is {c.km_allowance_per_day} km times the days you book, used however you like across the trip. Past that it is {money(c.overage_cents_per_km, { cents: true })} a kilometre.</p></div>
-              <div><p className="twofacts__n num" data-count>{money(c.deposit_cents)}</p><h3>deposit before pickup</h3><p className="muted small">{F('Taken about {{depLead}} before pickup, never when you book. A hold on your card, not a charge, renewed on your card on a long rental. We release the balance within {{releaseDays}} after return.')}</p></div>
+              {[CC.included(c, F).km, CC.included(c, F).deposit].map((x) => <div key={x.h}><p className="twofacts__n num" data-count>{x.n}</p><h3>{x.h}</h3><p className="muted small">{x.body}</p></div>)}
             </div>
           </section>
 
           <section id="need" className="car-sec" aria-labelledby="h-need">
             <h2 className="d2" id="h-need">What you need</h2>
             <table className="spec"><tbody>
-              <tr><th scope="row">Age</th><td>{F('{{minAge}} or older at pickup')}</td></tr>
-              <tr><th scope="row">Licence</th><td>{F('Ontario {{licence}}, valid for the whole rental')}</td></tr>
-              <tr><th scope="row">Card</th><td data-testid="need-card">{c.no_credit_card ? 'No credit card needed: a credit or debit card in your name' : 'A credit card in your name'}</td></tr>
-              {c.insurance_included && <tr><th scope="row">Insurance</th><td data-testid="need-insurance">Included: no personal auto policy needed</td></tr>}
-              <tr><th scope="row">Young driver fee</th><td>{F(`${c.allows_18_to_20 && ydA !== null ? `${money(ydA)} a day for ages {{youngA}}, ` : ''}${ydB !== null ? `${money(ydB)} a day for ages {{youngB}}. ` : ''}No maximum.`)}</td></tr>
-              {addPerDay !== null && <tr><th scope="row">Additional drivers</th><td>{F(`${money(addPerDay)} a day each ({{addDrvPct}} of the daily rate), no maximum. Each one meets the same rules and signs the agreement.`)}</td></tr>}
-              <tr><th scope="row">At pickup</th><td>Your original licence and the card you paid with</td></tr>
+              {CC.need(c, F, { ydA, ydB, addPerDay }).map(([k, v, id]) => <tr key={k}><th scope="row">{k}</th><td data-testid={id}>{v}</td></tr>)}
             </tbody></table>
-            <p><Link className="link link--go" href="/requirements">Requirements in full <Icon name="arrow" /></Link></p>
+            <p><Link className="link link--go" href="/requirements">{CC.NEED_LINK} <Icon name="arrow" /></Link></p>
           </section>
 
           <section id="coverage" className="car-sec" aria-labelledby="h-cover">
             <h2 className="d2" id="h-cover">Coverage</h2>
             {c.insurance_included
-              ? <p className="measure" data-testid="coverage-included">Insurance is included with this car: you do not need a personal auto policy, the OPCF 27 endorsement or credit card coverage. We confirm the coverage and any deductible in your offer.</p>
-              : <><p className="measure">Third-party liability coverage is included in the rate. For damage to the {c.model} itself, have one of these in place before pickup.</p>
-            <ol className="cover__opts cover__opts--row">{cover.map((o, i) => <li key={o.title}><span className="cover__n">Option {i + 1}</span><h3>{o.title}</h3><p className="muted small">{F(o.body)}</p></li>)}</ol></>}
-            <p className="small measure">{F('If the car is damaged: under {{deductible}} you are billed the repair at cost. At {{deductible}} or more we claim on our fleet policy and you pay the {{deductible}} deductible.')} <Link className="link" href="/requirements#coverage">More on coverage</Link>.</p>
+              ? <p className="measure" data-testid="coverage-included">{CC.coverage(c, F, cover).included}</p>
+              : <><p className="measure">{CC.coverage(c, F, cover).intro}</p>
+            <ol className="cover__opts cover__opts--row">{CC.coverage(c, F, cover).options.map((o) => <li key={o.title}><span className="cover__n">{o.n}</span><h3>{o.title}</h3><p className="muted small">{o.body}</p></li>)}</ol></>}
+            <p className="small measure">{CC.coverage(c, F, cover).damage} <Link className="link" href="/requirements#coverage">{CC.coverage(c, F, cover).more}</Link>.</p>
           </section>
 
           <section id="delivery" className="car-sec" aria-labelledby="h-del">
-            <h2 className="d2" id="h-del">Pickup and delivery</h2>
+            <h2 className="d2" id="h-del">{CC.delivery(c, F, del).title}</h2>
             <table className="spec"><tbody>
-              <tr><th scope="row">Delivered to an address</th><td>{deliveryFrom(c.delivery_fee_cents, f.delivery_min_cents) > 0 ? <><span className="num">{money(deliveryFrom(c.delivery_fee_cents, f.delivery_min_cents))}</span> plus distance from our location</> : 'Quoted with your offer'}</td></tr>
-              <tr><th scope="row">Picked up from you at the end</th><td><span className="num">{money(c.pickup_fee_cents)}</span> plus distance</td></tr>
-              <tr><th scope="row">{F('At {{airports}}')}</th><td>The same, plus distance. An airport surcharge may apply</td></tr>
-              <tr><th scope="row">Collect it yourself</th><td>No charge, at our location{places?.owner_location ? ' or at the car owner’s location' : ''}</td></tr>
+              {CC.delivery(c, F, del).rows.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}
             </tbody></table>
-            <p className="small muted measure">Delivery goes anywhere. We price the distance in your offer. Whichever you choose, we hand the car to you in person, check your licence and card, and walk around the car together. <Link className="link" href="/delivery">How delivery works</Link>.</p>
+            <p className="small muted measure">{CC.delivery(c, F, del).note} <Link className="link" href="/delivery">{CC.delivery(c, F, del).more}</Link>.</p>
           </section>
 
           <section id="cancel" className="car-sec" aria-labelledby="h-can">
-            <h2 className="d2" id="h-can">Cancelling</h2>
+            <h2 className="d2" id="h-can">{CC.cancelling(F).title}</h2>
             <table className="spec spec--num"><tbody>
-              <tr><th scope="row">{F('Within {{cGrace}} hours of booking, and {{cEarly}} hours or more before pickup')}</th><td>{F('{{c1}} back')}</td></tr>
-              <tr><th scope="row">{F('{{cEarly}} hours or more before pickup')}</th><td>{F('{{c2}} back')}</td></tr>
-              <tr><th scope="row">{F('{{cLate}} to {{cEarly}} hours before pickup')}</th><td>{F('{{c3}} back')}</td></tr>
-              <tr><th scope="row">{F('Less than {{cLate}} hours, or a no-show')}</th><td>No refund</td></tr>
+              {CC.cancelling(F).rows.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{v}</td></tr>)}
             </tbody></table>
-            <p className="small muted measure">{F('The first row that fits applies. A non-refundable booking takes {{nonRef}} off the rental charge and is not refunded if you cancel. If we cancel, you get everything back.')} <Link className="link" href="/cancellation-policy">Cancellation policy</Link>.</p>
+            <p className="small muted measure">{CC.cancelling(F).note} <Link className="link" href="/cancellation-policy">{CC.cancelling(F).more}</Link>.</p>
           </section>
 
           {sum && sum.count > 0 && (
             <section id="reviews" className="car-sec" aria-labelledby="h-rv" data-testid="car-reviews">
-              <h2 className="d2" id="h-rv">{own ? 'Reviews of this car' : 'What renters say about CarmaCars'}</h2>
-              <p className="small muted">{sum.count} {sum.count === 1 ? 'review' : 'reviews'} {own ? 'from renters of this car' : 'from our renters'}{sum.average !== null ? `, ${sum.average} out of 5 on average` : ''}. Each shows where we received it.{own?.rentals ? ` This car has completed ${own.rentals} rentals with us.` : ''}</p>
+              <h2 className="d2" id="h-rv">{CC.reviewsHead(sum, !!own).title}</h2>
+              <p className="small muted">{CC.reviewsHead({ ...sum, rentals: own?.rentals ?? null }, !!own).line}</p>
               <ReviewList s={sum} />
             </section>
           )}
@@ -354,7 +303,7 @@ export default async function CarPage({ params }: Params) {
           <DepthSections d={depth} />
 
           <section id="questions" className="car-sec" aria-labelledby="h-q">
-            <h2 className="d2" id="h-q">Questions about the {c.model}</h2>
+            <h2 className="d2" id="h-q">{CC.questionsTitle(c)}</h2>
             <Faq items={faq.map((q) => ({ question: F(q.question), answer: F(q.answer) }))} compact />
           </section>
         </div>
@@ -364,7 +313,7 @@ export default async function CarPage({ params }: Params) {
         <div className="wrap">
           {hubs.places.length > 0 && <nav className="car-landing" aria-label="Delivered to"><p className="small muted">Delivered to</p><ul className="chips">{hubs.places.slice(0, 10).map((p) => <li key={p.path}><Link prefetch={false} className="chip" href={p.path}>{c.make} {c.model} rental in {p.name}</Link></li>)}</ul></nav>}
           {landing.length > 0 && <nav className="car-landing" aria-label="Rent in your area or your way"><ul className="chips">{landing.map((l) => <li key={l.slug}><Link prefetch={false} className="chip" href={l.path}>{l.kind === 'location' ? `Car rental in ${l.name}` : `${l.name} in ${s.city}`}</Link></li>)}</ul></nav>}
-          <div className="section-head"><h2 className="d2" id="h-sim">{c.popular ? 'Popular: see similar cars' : 'Similar cars'}</h2><Link className="link link--go" href={c.model_hub_path}>More {c.make} {c.model} <Icon name="arrow" /></Link> <Link className="link link--go" href="/cars">See every car <Icon name="arrow" /></Link></div>
+          <div className="section-head"><h2 className="d2" id="h-sim">{CC.similarTitle(c)}</h2><Link className="link link--go" href={c.model_hub_path}>More {c.make} {c.model} <Icon name="arrow" /></Link> <Link className="link link--go" href="/cars">See every car <Icon name="arrow" /></Link></div>
           <ul className="fleet-grid fleet-grid--3">{similar.map((x) => <li key={x.slug}><CarCard c={x} labels={labels} photosMax={cardPhotoCap(f.phone_gate)} /></li>)}</ul>
         </div>
       </section>

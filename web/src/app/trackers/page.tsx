@@ -1,4 +1,5 @@
 import { seoMeta } from '@/features/seo/meta';
+import { TRACKER_PRODUCT as W } from '@/features/site-pages/pages-b';
 import { metaOr } from '@/features/seo/meta-fallback';
 import { TrackerTemplate, installLinks, loadTracker, trackerFacts } from '@/features/trackers/TrackerPage';
 import { offer, productAnswer, productFaq } from '@/features/trackers/pages';
@@ -20,13 +21,8 @@ export async function generateMetadata() {
 export default async function Page() {
   const { f } = await loadTracker();
   return (
-    <TrackerTemplate path="/trackers" testId="trackers" trail={[['Home', '/'], [f.name]]} kicker="GPS tracker and kill switch" icon="pin" facts={f}
-      h1="GPS tracker and kill switch for your car" answer={productAnswer(f)} faq={productFaq(f)} lead={['Live GPS', 'Kill switch', 'Remote lock']}
-      own={{ h: 'How it works', p: 'From the list to a car you can see.', steps: [['Join the waitlist', 'Your email and the number of cars. Nothing is charged.'], ['We confirm your price', 'In writing, for your cars, before anything is billed.'],
-        ['We install it', 'Out of sight, and we check that it works.'], ['You see your car', 'Live on the map, with the kill switch, the locks and the alarm on your phone.']] }}
-      compare={{ caption: 'What you get compared with other ways to protect a car', head: ['', f.name, 'Plug-in OBD tracker', 'Bluetooth tag', 'Hidden toggle kill switch'],
-        rows: [['Live GPS location', 'Yes', 'Yes', 'Only near a phone on its network', 'No'], ['Remote kill switch (starter interrupt)', 'Yes', 'No', 'No', 'By hand, at the car'], ['Remote door locking', 'Yes', 'No', 'No', 'No'],
-          ['Alarm from your phone', 'Yes', 'No', 'A beep at the tag', 'No'], ['Trip history with times and route', 'Yes', 'On some', 'No', 'No'], ['Installed out of sight', `Yes, by ${f.brand}`, 'Plugs into a visible port', 'Hidden by you', 'By an installer']] }}
-      places={await installLinks(24)} placesTitle="Tracker install near you" />
+    <TrackerTemplate path="/trackers" testId="trackers" trail={[['Home', '/'], [f.name]]} kicker={W.kicker} icon="pin" facts={f}
+      h1={W.h1} answer={productAnswer(f)} faq={productFaq(f)} lead={[...W.lead]} own={W.own} compare={W.compare(f.name, f.brand)}
+      places={await installLinks(24)} placesTitle={W.placesTitle} />
   );
 }

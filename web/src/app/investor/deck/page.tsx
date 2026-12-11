@@ -11,9 +11,10 @@ import { Traction } from '@/features/deck/Traction';
 import type { DeckTraction } from '@/features/deck/traction';
 import { torontoToday } from '@/lib/dates';
 import type { DeckSearch } from '@/features/deck/search';
+import { DECK_PAGE } from '@/features/app-words/investor';
 
 export const dynamic = 'force-dynamic';
-export const metadata = pageMeta({ title: 'CarmaCars investor deck', path: '/investor/deck', noindex: true, description: 'The CarmaCars investor presentation, 2026.' });
+export const metadata = pageMeta({ title: DECK_PAGE.title, path: '/investor/deck', noindex: true, description: 'The CarmaCars investor presentation, 2026.' });
 
 // The investor deck (r35: the 2026 pitch deck, slide by slide, as responsive HTML; features/deck/pitch.ts): signed-in
 // investors while Admin > Investors > Deck has "Show the deck to investors" on (migration 0851 turns it on), and Admins
@@ -25,8 +26,8 @@ export default async function InvestorDeck() {
   if (!roles.investor && !roles.admin) redirect('/investor/no-access');
   const shown = roles.admin ? true : await door<{ visible: boolean }>(user.id, 'investor_read', 'deck_visible').then((r) => r.visible).catch(() => false);
   if (!shown) {
-    return <section className="pt-card" data-testid="deck-closed"><h1 className="d3">The investor deck is not available yet</h1>
-      <p>We will let you know when it is ready. Your investments and statements are on <Link className="link" href="/investor">Investments</Link>.</p></section>;
+    return <section className="pt-card" data-testid="deck-closed"><h1 className="d3">{DECK_PAGE.closedTitle}</h1>
+      <p>{DECK_PAGE.closedBody} <Link className="link" href="/investor">{DECK_PAGE.closedLink}</Link>.</p></section>;
   }
   const mult = await door<{ settings: { deck_multiplier: number | string } }>(user.id, roles.investor ? 'investor_read' : 'admin_read', roles.investor ? 'deck' : 'investor_deck')
     .then((f) => Number(f.settings.deck_multiplier)).catch(() => PER_CAR.multiplier);
@@ -34,5 +35,5 @@ export default async function InvestorDeck() {
   // r50 hotfix 2 (5162): monthly active users (website, app) and days rented
   const [search, traction] = await Promise.all([door<DeckSearch>(user.id, roles.investor ? 'investor_read' : 'admin_read', 'deck_search').catch(() => null),
     door<DeckTraction>(user.id, roles.investor ? 'investor_read' : 'admin_read', 'deck_traction').catch(() => null)]);
-  return <div className="dk-bleed"><h1 className="vh">CarmaCars investor deck</h1><PitchDeck multiplier={mult > 0 ? mult : PER_CAR.multiplier} /><Traction t={traction} today={torontoToday()} /><SearchTraction s={search} /></div>;
+  return <div className="dk-bleed"><h1 className="vh">{DECK_PAGE.title}</h1><PitchDeck multiplier={mult > 0 ? mult : PER_CAR.multiplier} /><Traction t={traction} today={torontoToday()} /><SearchTraction s={search} /></div>;
 }

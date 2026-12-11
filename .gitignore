@@ -1,5 +1,6 @@
 # dependencies and builds (the Next.js app is not scaffolded yet)
 node_modules/
+node_modules
 .next/
 out/
 dist/

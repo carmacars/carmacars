@@ -50,7 +50,11 @@ git worktree add -q --detach "$WT" HEAD || exit 2
 # server outlived the run: the next preflight then tested the OLD build on port 3000 (Dec 6). Stop it by its PID.
 # serve.mjs starts next-server as a child on port 3100: stop the child too, or the next run's serve cannot bind 3100 and its
 # requests reach the old build (Dec 6: three local runs measured a stale build this way).
-cleanup() { cd "$ROOT"; [ -f "$LOGS/serve.pid" ] && { pkill -P "$(cat "$LOGS/serve.pid")"; kill "$(cat "$LOGS/serve.pid")"; } 2>/dev/null; [ "$KEEP" = 1 ] || git worktree remove --force "$WT" 2>/dev/null; }
+# The browser tests get their own database, built and seeded fresh by this run. `local-db.sh up` on a database that is already
+# there skips the seed, so the new tree had no seeded photo files (public/_local): every car photo was a 404 and the photo
+# fallback then broke hydration (Dec 11: React #418 on nine phone tests of the REQ-844 head).
+PORT_DB="${CARMACARS_LOCAL_PORT:-54322}"; E2E_DB="pf_$$"; E2E_URL="postgresql://postgres@127.0.0.1:$PORT_DB/$E2E_DB"
+cleanup() { cd "$ROOT"; [ -f "$LOGS/serve.pid" ] && { pkill -P "$(cat "$LOGS/serve.pid")"; kill "$(cat "$LOGS/serve.pid")"; } 2>/dev/null; [ "$KEEP" = 1 ] || { git worktree remove --force "$WT" 2>/dev/null; psql -X -q "postgresql://postgres@127.0.0.1:$PORT_DB/postgres" -c "drop database if exists $E2E_DB with (force)" 2>/dev/null; }; }
 trap cleanup EXIT
 
 echo "== preflight: $(git rev-parse --short HEAD) merged with $BASEREF ($(git rev-parse --short "$BASEREF")), $(date -u +%F\ %H:%M) UTC, logs in $LOGS"
@@ -109,7 +113,8 @@ fi
 
 if [ "$E2E" = 1 ] && [ -n "${E2EF// /}" ]; then
   echo "== browser tests on the real build: $E2EF"
-  ( cd web && cp .env.example .env.local && bash scripts/local-db.sh up > "$LOGS/local-stack.log" 2>&1 && npm run -s cf:build > "$LOGS/build.log" 2>&1 ) || { echo "  FAIL  local stack or Worker build (see $LOGS/local-stack.log, build.log)"; FAIL=1; E2E=0; }
+  export CARMACARS_LOCAL_DB="$E2E_DB" DATABASE_URL="$E2E_URL"
+  ( cd web && sed "s#^DATABASE_URL=.*#DATABASE_URL=$E2E_URL#" .env.example > .env.local && bash scripts/local-db.sh up > "$LOGS/local-stack.log" 2>&1 && npm run -s cf:build > "$LOGS/build.log" 2>&1 ) || { echo "  FAIL  local stack or Worker build (see $LOGS/local-stack.log, build.log)"; FAIL=1; E2E=0; }
   if [ "$E2E" = 1 ]; then
     if curl -sf -o /dev/null http://localhost:3000/robots.txt || curl -s -o /dev/null http://127.0.0.1:3100/; then echo "  FAIL  port 3000 or 3100 already serves another build (an old preflight or dev server): stop it and run again"; exit 1; fi
     ( cd web && (node scripts/serve.mjs > "$LOGS/serve.log" 2>&1 & echo $! > "$LOGS/serve.pid") ; for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/robots.txt && break; sleep 1; done )

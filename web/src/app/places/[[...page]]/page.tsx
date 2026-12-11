@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { PLACES } from '@/features/site-pages/seo-copy';
 import { notFound } from 'next/navigation';
 import { PageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
@@ -15,7 +16,7 @@ type Params = { params: Promise<{ page?: string[] }> };
 type IndexRow = { page: number; places: number; regions: string[]; first: string | null; last: string | null };
 type PlaceRow = { slug: string; name: string; kind: string; country: string; region: string | null; region_name: string | null; parent: string | null };
 
-const KIND: Record<string, string> = { country: 'Countries', province: 'Provinces and states', region: 'Regions and counties', area: 'Areas', city: 'Cities and towns', neighbourhood: 'Neighbourhoods', airport: 'Airports' };
+const KIND = PLACES.kind;
 const pageNo = (seg: string[] | undefined) => { if (!seg?.length) return 0; if (seg.length !== 1 || !/^[1-9]\d{0,5}$/.test(seg[0]!)) return -1; return Number(seg[0]); };
 
 export async function generateMetadata({ params }: Params) {
@@ -38,9 +39,9 @@ export default async function Places({ params }: Params) {
     return (
       <div className="p-legal" data-page="place-directory">
         <JsonLd graph={[breadcrumbLd(trail, '/places')]} />
-        <PageHead trail={trail} h1="Every place we cover" lead={`Every place with a ${s.brand_name} page, a thousand to a page. A place page never means we have a location there: we have one, in Toronto, and deliver around it.`} />
+        <PageHead trail={trail} h1={PLACES.h1} lead={PLACES.lead(s.brand_name)} />
         <section className="section"><div className="wrap stack">
-          {pages.length === 0 && <p className="muted">No places are loaded yet.</p>}
+          {pages.length === 0 && <p className="muted">{PLACES.empty}</p>}
           <nav aria-label="Place directory pages"><ul className="linklist" data-testid="directory-pages">
             {pages.map((p) => <li key={p.page}><Link prefetch={false} className="link" href={`/places/${p.page}`}>Page {p.page}: {p.regions.slice(0, 3).join(', ')}{p.regions.length > 3 ? ' and more' : ''} ({p.places.toLocaleString('en-CA')} places, {p.first} to {p.last})</Link></li>)}
           </ul></nav>
@@ -62,14 +63,14 @@ export default async function Places({ params }: Params) {
   return (
     <div className="p-legal" data-page="place-directory-page">
       <JsonLd graph={[breadcrumbLd(trail, `/places/${n}`)]} />
-      <PageHead trail={trail} h1={`Places, page ${n}`} lead="Each place has its own car rental page, with links to its detailing, body shop and buying help pages." />
+      <PageHead trail={trail} h1={PLACES.pageH1(n)} lead={PLACES.pageLead} />
       <section className="section"><div className="wrap stack-lg">
         {[...groups].map(([k, list]) => { const [region, kind] = k.split('|'); return (
           <section key={k} className="stack" aria-label={`${KIND[kind!] ?? kind} in ${region}`}><h2 className="d4">{KIND[kind!] ?? kind}, {region}</h2>
             <ul className="chips">{list.map((r) => <li key={r.slug}><Link prefetch={false} className="chip" href={`/car-rental/${r.slug}`}>{r.name}{r.parent && r.kind === 'neighbourhood' ? `, ${r.parent}` : ''}</Link></li>)}</ul></section>); })}
         <nav aria-label="More pages" className="row">
           {prev && <Link prefetch={false} className="link" href={`/places/${prev}`} rel="prev">Page {prev}</Link>}
-          <Link prefetch={false} className="link" href="/places">Every page</Link>
+          <Link prefetch={false} className="link" href="/places">{PLACES.every}</Link>
           {next && <Link prefetch={false} className="link" href={`/places/${next}`} rel="next">Page {next}</Link>}
         </nav>
       </div></section>

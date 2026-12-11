@@ -20,7 +20,7 @@ export function Back({ href, children }: { href: string; children: ReactNode }) 
 type AnyLine = Pick<Line, 'charge_type' | 'description' | 'amount_cents'> | OfferLine;
 const baseLabel = (l: AnyLine) => String(('description' in l && l.description) || ('label' in l && l.label) || l.charge_type.replace(/_/g, ' ')).replace(/\s*\((daily|the daily)[^)]*\)$/, '');
 // 1403: a delivery or pickup line says its distance and what the base includes
-const label = (l: AnyLine) => {
+export const priceLabel = (l: AnyLine) => {
   const words = (l.charge_type === 'delivery' || l.charge_type === 'pickup') && 'detail' in l ? deliveryWords((l as { detail?: LegDetail | null }).detail) : undefined;
   return words ? `${baseLabel(l)} (${words})` : baseLabel(l);
 };
@@ -29,7 +29,7 @@ export function PriceBreakdown({ lines, hst, total, totalLabel = 'Total due now'
   return (
     <div className="stack">
       <dl className="pt-dl pt-dl--money" data-testid="price-breakdown">
-        {lines.map((l, i) => <div key={i}><dt>{label(l)}</dt><dd>{money(l.amount_cents, { cents: true })}</dd></div>)}
+        {lines.map((l, i) => <div key={i}><dt>{priceLabel(l)}</dt><dd>{money(l.amount_cents, { cents: true })}</dd></div>)}
         <div><dt>HST</dt><dd>{money(hst, { cents: true })}</dd></div>
         {insurer ? <div><dt>Billed to your insurer</dt><dd>{money(-insurer, { cents: true })}</dd></div> : null}
         <div><dt><b>{totalLabel}</b></dt><dd className="pt-total" data-testid="total-due">{money(total, { cents: true })}</dd></div>

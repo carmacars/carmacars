@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { COMMON, PARTNER, signedHow } from '@/features/app-words/owner-docs';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
 import { rpc } from '@/lib/db/repo';
@@ -28,11 +29,11 @@ export default async function PartnerAgreementPage() {
   if (state.status === 'signed') {
     return (
       <>
-        <Back href="/owner">Home</Back>
+        <Back href="/owner">{COMMON.home}</Back>
         <header className="stack"><h1 className="d2">{PARTNER_AGREEMENT_TITLE}</h1></header>
-        <section className="ow-status ow-status--paid" data-testid="partner-agreement-signed"><h2 className="d3">Signed</h2>
-          <p>Signed {state.method === 'paper' ? 'on paper' : 'on screen'}{state.signed_at ? ` on ${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date(state.signed_at))}` : ''}. Nothing else to do.</p>
-          {state.document_id && <p><a className="btn btn--ghost" href={`/owner/documents/${state.document_id}`}>Open the signed copy</a></p>}</section>
+        <section className="ow-status ow-status--paid" data-testid="partner-agreement-signed"><h2 className="d3">{COMMON.signed}</h2>
+          <p>{signedHow(state.method, state.signed_at)}. {COMMON.nothingElse}</p>
+          {state.document_id && <p><a className="btn btn--ghost" href={`/owner/documents/${state.document_id}`}>{COMMON.openSignedCopy}</a></p>}</section>
       </>
     );
   }
@@ -42,18 +43,18 @@ export default async function PartnerAgreementPage() {
   const open = viewing ? null : (await findOpen(user.id, [spec])).get(spec.key) ?? null;
   return (
     <>
-      <Back href="/owner">Home</Back>
-      <header className="stack"><p className="pt-kicker">Partner {facts.partner_number}</p><h1 className="d2">{PARTNER_AGREEMENT_TITLE}</h1>
-        <p className="muted">Filled in from your partner record. Read it, then sign at the bottom. Something wrong? Tell us before you sign and we fix it.</p></header>
+      <Back href="/owner">{COMMON.home}</Back>
+      <header className="stack"><p className="pt-kicker">{PARTNER.kicker(facts.partner_number)}</p><h1 className="d2">{PARTNER_AGREEMENT_TITLE}</h1>
+        <p className="muted">{PARTNER.lead}</p></header>
       <div className="stack-lg" style={{ maxWidth: '48rem' }}>
         <AgreementView blocks={partnerAgreementBlocks(facts)} id="partner-agreement" label={PARTNER_AGREEMENT_TITLE} />
-        {open ? <section className="pt-card stack" aria-labelledby="pa-sign"><h2 className="d4" id="pa-sign">Sign the partner agreement</h2>
+        {open ? <section className="pt-card stack" aria-labelledby="pa-sign"><h2 className="d4" id="pa-sign">{PARTNER.signTitle}</h2>
           <PackageSignForm docs={[{ key: 'partner', title: PARTNER_AGREEMENT_TITLE }]} signerName={facts.partner.signer_name}
             esign={{ kind: 'documents', role: 'partner', docs: [{ kind: 'request', ref: open.id, sha: open.sha, title: PARTNER_AGREEMENT_TITLE }] }}
-            consent="By pressing Sign you sign the partner agreement electronically, with the same effect as signing on paper. We record the time, your IP address and device. CarmaCars countersigns at the same moment."
+            consent={PARTNER.consent}
             button="Sign" action={signOwnerPackage.bind(null, { packet: [], requests: [{ id: open.id, sha: open.sha, title: PARTNER_AGREEMENT_TITLE }], next: '/owner/partner-agreement' })} testId="portal-sign-form" /></section>
-          : viewing ? <p className="small muted">Read only.</p> : <PrepareDocs targets={[spec.target]} titles={[spec.title]} />}
-        <p className="small muted">Every agreement is signed here, with the e-signature. Your documents are in <Link prefetch={false} className="link" href="/owner/documents">Documents</Link>.</p>
+          : viewing ? <p className="small muted">{COMMON.readOnly}</p> : <PrepareDocs targets={[spec.target]} titles={[spec.title]} />}
+        <p className="small muted">{COMMON.signHereNote} <Link prefetch={false} className="link" href="/owner/documents">{COMMON.documents}</Link>.</p>
       </div>
     </>
   );

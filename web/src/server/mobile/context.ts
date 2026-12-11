@@ -6,7 +6,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 // they look for a cookie, so every existing server action and database call sees the same signed-in person, with the
 // same checks, as it would for the website. Nothing outside /api/m/v1 ever sets it: a bearer token sent to any other
 // address is ignored.
-export interface MobileCall { token: string }
+export interface MobileCall { token: string; /** the screen route's page ("/staff/tolls?x=1"): what a page or layout reads as the request's path */ screenPath?: string }
 
 // one store for the whole server, however the bundler splits the modules that import this file
 const KEY = Symbol.for('carmacars.mobile.call');
@@ -22,4 +22,14 @@ export function asMobileCall<T>(token: string, fn: () => Promise<T>): Promise<T>
 /** The app's access token while one of its calls is running ('' when nobody is signed in), else null (every website request). */
 export function mobileToken(): string | null {
   return store.getStore()?.token ?? null;
+}
+
+/** Runs `fn` with the page the screen route is drawing as the request's path (server/portal-access.ts requestUrl). */
+export function withScreenPath<T>(path: string, fn: () => Promise<T>): Promise<T> {
+  const cur = store.getStore();
+  return cur ? store.run({ ...cur, screenPath: path }, fn) : fn();
+}
+/** The page the screen route is drawing, else null. */
+export function screenPath(): string | null {
+  return store.getStore()?.screenPath ?? null;
 }

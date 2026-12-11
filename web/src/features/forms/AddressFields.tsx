@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { AddressInput, type AddressValue } from './AddressInput';
 import type { AddressParts } from './address-parts';
+import { ADDRESS } from '@/features/app-words/owner-account';
 
 // An address kept field by field (migration 0130's autofill everywhere): a lookup line that fills street, unit, city,
 // province, postal code and country from the chosen suggestion, then each line, editable. The lookup is optional: over
@@ -10,7 +11,7 @@ import type { AddressParts } from './address-parts';
 export type AddressKeys = { street: string; unit?: string; city: string; province: string; postal_code: string; country?: string };
 const DEFAULT: AddressKeys = { street: 'address_line1', unit: 'address_line2', city: 'city', province: 'province', postal_code: 'postal_code', country: 'country' };
 
-export function AddressFields({ idp, value, onChange, errors = {}, keys = DEFAULT, disabled, lookupLabel = 'Find the address', streetLabel = 'Street address', testId }: {
+export function AddressFields({ idp, value, onChange, errors = {}, keys = DEFAULT, disabled, lookupLabel = ADDRESS.lookup, streetLabel = ADDRESS.street, testId }: {
   idp: string; value: Record<string, unknown>; onChange: (patch: Record<string, string>) => void; errors?: Record<string, string | undefined>; keys?: AddressKeys;
   disabled?: boolean; lookupLabel?: string; streetLabel?: string; testId?: string;
 }) {
@@ -28,7 +29,7 @@ export function AddressFields({ idp, value, onChange, errors = {}, keys = DEFAUL
   };
   const input = (k: string | undefined, label: string, auto: string, opt = false) => k ? (
     <div className={`field${errors[k] ? ' has-error' : ''}`}>
-      <label className="label" htmlFor={`${idp}-${k}`}>{label}{opt ? <span className="muted"> (optional)</span> : null}</label>
+      <label className="label" htmlFor={`${idp}-${k}`}>{label}{opt ? <span className="muted">{ADDRESS.optional}</span> : null}</label>
       <input className="input" id={`${idp}-${k}`} name={k} value={v(k)} onChange={(e) => onChange({ [k]: e.target.value })} autoComplete={auto} disabled={disabled}
         aria-invalid={errors[k] ? true : undefined} aria-describedby={errors[k] ? `${idp}-${k}-err` : undefined} data-testid={`${idp}-${k}`} />
       {errors[k] && <p className="error" role="alert" id={`${idp}-${k}-err`}>{errors[k]}</p>}
@@ -37,28 +38,28 @@ export function AddressFields({ idp, value, onChange, errors = {}, keys = DEFAUL
     <div className="stack" data-testid={testId ?? `${idp}-address`}>
       {!disabled && <div className="field">
         <label className="label" htmlFor={`${idp}-lookup`}>{lookupLabel}</label>
-        <AddressInput id={`${idp}-lookup`} name={`${idp}-lookup`} value={look} onChange={setLook} onParts={fill} describedBy={`${idp}-lookup-hint`} placeholder="Start typing the street address" testId={`${idp}-lookup`} />
-        <p className="hint" id={`${idp}-lookup-hint`}>Start typing and choose it: the lines below fill in. Check them, or type them yourself.</p>
+        <AddressInput id={`${idp}-lookup`} name={`${idp}-lookup`} value={look} onChange={setLook} onParts={fill} describedBy={`${idp}-lookup-hint`} placeholder={ADDRESS.lookupPlaceholder} testId={`${idp}-lookup`} />
+        <p className="hint" id={`${idp}-lookup-hint`}>{ADDRESS.lookupHint}</p>
       </div>}
       {input(keys.street, streetLabel, 'address-line1')}
-      {input(keys.unit, 'Apartment or unit', 'address-line2', true)}
+      {input(keys.unit, ADDRESS.unit, 'address-line2', true)}
       <div className="field-row field-row--3">
-        {input(keys.city, 'City', 'address-level2')}
-        {input(keys.province, 'Province or state', 'address-level1')}
-        {input(keys.postal_code, 'Postal code', 'postal-code')}
+        {input(keys.city, ADDRESS.city, 'address-level2')}
+        {input(keys.province, ADDRESS.province, 'address-level1')}
+        {input(keys.postal_code, ADDRESS.postal, 'postal-code')}
       </div>
-      {input(keys.country, 'Country', 'country-name')}
+      {input(keys.country, ADDRESS.country, 'country-name')}
     </div>
   );
 }
 
 /** The lookup line alone, above a form's own address fields: the chosen suggestion fills them (0130). */
-export function AddressLookup({ idp, onParts, label = 'Find the address', hint = 'Start typing and choose it: the address fields fill in. Check them.' }: { idp: string; onParts: (p: AddressParts, label: string) => void; label?: string; hint?: string }) {
+export function AddressLookup({ idp, onParts, label = ADDRESS.lookup, hint = ADDRESS.lookupHintFields }: { idp: string; onParts: (p: AddressParts, label: string) => void; label?: string; hint?: string }) {
   const [look, setLook] = useState<AddressValue>({ label: '', placeId: '' });
   return (
     <div className="field ad-field--wide" data-testid={`${idp}-lookup-field`}>
       <label className="label" htmlFor={`${idp}-lookup`}>{label}</label>
-      <AddressInput id={`${idp}-lookup`} name={`${idp}-lookup`} value={look} onChange={setLook} onParts={onParts} describedBy={`${idp}-lookup-hint`} placeholder="Start typing the street address" testId={`${idp}-lookup`} />
+      <AddressInput id={`${idp}-lookup`} name={`${idp}-lookup`} value={look} onChange={setLook} onParts={onParts} describedBy={`${idp}-lookup-hint`} placeholder={ADDRESS.lookupPlaceholder} testId={`${idp}-lookup`} />
       <p className="hint" id={`${idp}-lookup-hint`}>{hint}</p>
     </div>
   );

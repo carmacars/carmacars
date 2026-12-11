@@ -1,37 +1,130 @@
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
-import { money, when } from '@/logic/format';
-import { type } from '@/theme';
-import { Badge, Busy, Card, Empty, Failed, Row, Screen, Small } from '@/ui/kit';
+import { color, font, radius, space, type } from '@/theme';
+import { Appear, Busy, Button, Card, Chip, Empty, Failed, H2, Notice, Pair, Row, Screen, Small, Wrap } from '@/ui/kit';
+import { as, BOOKINGS, CARS, CARS_TAB_LABELS, HISTORY, OwnBookingForm, PillBadge, Timeline, type BookingCard, type OwnerBookingsPage } from '@/ui/owner-cars';
 
-// The bookings of an owner's cars: what is out, what is coming, what came back. The database shows the owner only what
-// their agreement lets them see (an amount is hidden where the plan hides it).
-interface OwnerBooking { booking_id: string; booking_number: string | null; status: string; vehicle_name: string; pickup_at: string; return_at: string; rental_charge_cents: number | null; renter_name: string | null }
-const WORD: Record<string, string> = { confirmed: 'Booked', on_rent: 'On rent', returned: 'Returned', closed: 'Completed', pending_payment: 'Awaiting payment', cancelled: 'Cancelled' };
+// Cars > Bookings (/owner/bookings; on the site /owner/vehicles?tab=bookings, web app/owner/vehicles/BookingsTab.tsx and
+// RentalHistory.tsx): the next and last six weeks, what is out now, booked ahead and finished, the rental history, the
+// calendar, and Book my own car.
+type Bucket = 'trip' | 'upcoming' | 'past';
+const DAY_NAMES = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
+function Booking({ b }: { b: BookingCard }) {
+  return (
+    <Card testID="owner-booking">
+      <Row style={{ alignItems: 'flex-start', gap: space.md }}>
+        <View style={{ alignItems: 'center', minWidth: 48 }}>
+          <Text style={[type.h3, { color: color.red }]}>{b.from.d}</Text><Small>{b.from.m}</Small>
+          <Small>to</Small>
+          <Text style={type.body}>{b.to.d} {b.to.m}</Text>
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Row style={{ justifyContent: 'space-between' }}><Text style={[type.h3, { flex: 1 }]}>{b.car ?? b.number ?? ''}</Text><PillBadge pill={b.pill} /></Row>
+          {b.number && b.car ? <Small>{b.number}</Small> : null}
+          <Small>{b.range} · {b.days}</Small>
+          {b.lines.map((l) => <Small key={l}>{l}</Small>)}
+          <Pair k={b.moneyLabel} v={b.amount} strong={b.kind === 'amount'} />
+          {b.note ? <Small>{b.note}</Small> : null}
+        </View>
+      </Row>
+    </Card>
+  );
+}
 
 export default function OwnerBookings() {
   const { api } = useApp();
-  const list = useLoad<OwnerBooking[]>('owner.bookings', () => api.call('owner.bookings') as Promise<{ ok: true; data: OwnerBooking[] } | { ok: false; code: string; message: string }>);
-  if (list.loading) return <Busy label="Loading bookings" />;
-  if (!list.data) return <Failed message={list.error ?? 'The bookings could not be loaded.'} onRetry={list.reload} />;
-  const rows = [...list.data].sort((a, b) => b.pickup_at.localeCompare(a.pickup_at));
+  const [car, setCar] = useState<string | null>(null);
+  const [hq, setHq] = useState<{ hcar: string | null; newest: boolean; page: number }>({ hcar: null, newest: false, page: 1 });
+  const [bucket, setBucket] = useState<Bucket | null>(null);
+  const [book, setBook] = useState(false);
+  const query = { car: car ?? undefined, hcar: hq.hcar ?? undefined, order: hq.newest ? 'newest' : undefined, page: hq.page > 1 ? hq.page : undefined };
+  const p = useLoad<OwnerBookingsPage>(`owner.bookingsPage:${car}:${hq.hcar}:${hq.newest}:${hq.page}`, () => as<OwnerBookingsPage>(api.call('owner.bookingsPage', { query })));
+  if (p.loading) return <><Stack.Screen options={{ title: CARS_TAB_LABELS.bookings }} /><Busy label="Loading bookings" shape="cards" /></>;
+  if (!p.data) return <><Stack.Screen options={{ title: CARS_TAB_LABELS.bookings }} /><Failed message={p.error ?? 'The bookings could not be loaded.'} onRetry={p.reload} /></>;
+  const d = p.data;
+  const on = bucket ?? d.first;
+  const b = d.buckets.find((x) => x.key === on)!;
+  const h = d.history;
   return (
-    <Screen onRefresh={list.reload} refreshing={list.refreshing} testID="owner-bookings">
-      <Stack.Screen options={{ title: 'Bookings' }} />
-      {!rows.length ? <Empty title="No bookings yet" body="Bookings of your cars show here as they are made." /> : rows.map((b) => (
-        <Card key={b.booking_id}>
-          <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <View style={{ flex: 1 }}>
-              <Text style={type.h3}>{b.vehicle_name}</Text>
-              <Small>{when(b.pickup_at)} to {when(b.return_at)}</Small>
-              <Small>{[b.booking_number, b.renter_name].filter(Boolean).join(' · ')}</Small>
-            </View>
-            <View style={{ alignItems: 'flex-end', gap: 4 }}>
-              <Badge label={WORD[b.status] ?? b.status} tone={b.status === 'on_rent' ? 'red' : b.status === 'confirmed' ? 'ok' : 'muted'} />
-              {b.rental_charge_cents !== null ? <Text style={type.h3}>{money(b.rental_charge_cents)}</Text> : null}
-            </View>
-          </Row>
+    <Screen onRefresh={p.reload} refreshing={p.refreshing} testID="owner-bookings">
+      <Stack.Screen options={{ title: CARS_TAB_LABELS.bookings }} />
+      <Small style={{ marginBottom: space.md }}>{CARS.purposeBookings}</Small>
+      {d.cars.length > 1 ? (
+        <Wrap style={{ marginBottom: space.md }}>
+          <Chip label={BOOKINGS.allCars} on={!car} onPress={() => setCar(null)} testID="bookings-car-all" />
+          {d.cars.map((c) => <Chip key={c.vehicle_id} label={c.name} on={car === c.vehicle_id} onPress={() => setCar(c.vehicle_id)} />)}
+        </Wrap>
+      ) : null}
+      <Button label={BOOKINGS.bookOwn} variant={book ? 'ghost' : 'outline'} onPress={() => setBook((x) => !x)} testID="owner-book-own" />
+      {book ? <Card><OwnBookingForm cars={d.bookable} initial={car ?? undefined} /></Card> : null}
+
+      {d.ahead ? <Timeline t={d.ahead} /> : null}
+      {d.back ? <Timeline t={d.back} /> : null}
+
+      <Wrap style={{ marginTop: space.md, marginBottom: space.md }}>
+        {d.buckets.map((x) => <Chip key={x.key} label={`${x.label} (${x.count})`} on={x.key === on} onPress={() => setBucket(x.key)} testID={`bookings-bucket-${x.key}`} />)}
+      </Wrap>
+      {b.totals ? <Card>{b.totals.map(([k, v]) => <Pair key={k} k={k} v={v} />)}</Card> : null}
+      {b.cards.length ? b.cards.map((c, i) => <Appear key={c.id} delay={Math.min(i, 6) * 30}><Booking b={c} /></Appear>) : <Empty title={BOOKINGS.empty[on][0]} body={BOOKINGS.empty[on][1]} />}
+      {b.older ? <Small>{b.older}</Small> : null}
+      <Small style={{ marginTop: space.sm }}>{BOOKINGS.explain}</Small>
+
+      <H2>{HISTORY.title}</H2>
+      <Small style={{ marginBottom: space.sm }}>{HISTORY.lead}</Small>
+      {h.failed ? <Notice tone="warn">{HISTORY.failed}</Notice> : (
+        <View testID="rental-history">
+          <Card>{h.totals.map(([k, v]) => <Pair key={k} k={k} v={v} />)}</Card>
+          {h.cars.length > 1 ? (
+            <Wrap style={{ marginBottom: space.sm }}>
+              <Chip label={HISTORY.allCars} on={!h.car} onPress={() => setHq({ ...hq, hcar: null, page: 1 })} />
+              {h.cars.map((c) => <Chip key={c.vehicle_id} label={c.label} on={h.car === c.vehicle_id} onPress={() => setHq({ ...hq, hcar: c.vehicle_id, page: 1 })} />)}
+            </Wrap>
+          ) : null}
+          <Wrap style={{ marginBottom: space.sm }}>
+            <Chip label={HISTORY.oldest} on={!h.newest} onPress={() => setHq({ ...hq, newest: false, page: 1 })} />
+            <Chip label={HISTORY.newest} on={h.newest} onPress={() => setHq({ ...hq, newest: true, page: 1 })} testID="history-newest" />
+          </Wrap>
+          {h.showing ? <Small>{h.showing}</Small> : null}
+          {h.empty ? <Small>{h.empty}</Small> : null}
+          {h.rows.map((r) => (
+            <Card key={r.id} testID="history-row">
+              <Row style={{ justifyContent: 'space-between' }}><Text style={[type.h3, { flex: 1 }]}>{r.booking}</Text><Text style={type.h3}>{r.earned}</Text></Row>
+              <Small>{r.car}</Small>
+              <Small>{HISTORY.cols.pickup}: {r.pickup}</Small>
+              <Small>{HISTORY.cols.ret}: {r.ret}</Small>
+              <Small>{BOOKINGS.days(r.days)} · {r.status}</Small>
+            </Card>
+          ))}
+          {h.pages > 1 ? (
+            <Row>
+              <Button label={HISTORY.previous} variant="outline" disabled={h.page <= 1} onPress={() => setHq({ ...hq, page: h.page - 1 })} style={{ flex: 1 }} />
+              <Small>{HISTORY.page(h.page, h.pages)}</Small>
+              <Button label={HISTORY.next} variant="outline" disabled={h.page >= h.pages} onPress={() => setHq({ ...hq, page: h.page + 1 })} style={{ flex: 1 }} />
+            </Row>
+          ) : null}
+          <Small>{HISTORY.foot}</Small>
+        </View>
+      )}
+
+      <H2>{BOOKINGS.calendar}</H2>
+      {d.calendar.map((m) => (
+        <Card key={m.title} testID="owner-calendar">
+          <Text style={type.h3}>{m.title}</Text>
+          <Small style={{ marginBottom: space.sm }}>{m.summary}</Small>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+            {DAY_NAMES.map((n, i) => <Text key={`h${i}`} style={[type.small, { width: `${100 / 7}%`, textAlign: 'center' }]}>{n}</Text>)}
+            {Array.from({ length: m.lead }, (_, i) => <View key={`l${i}`} style={{ width: `${100 / 7}%` }} />)}
+            {m.days.map((x) => (
+              <View key={x.d} accessibilityLabel={`${x.d}: ${x.booked.map((k) => k.label).join(', ') || 'free'}`} style={{ width: `${100 / 7}%`, aspectRatio: 1, padding: 2 }}>
+                <View style={{ flex: 1, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', backgroundColor: x.booked.length ? (x.booked.some((k) => k.own) ? color.okSoft : color.redSoft) : color.field }}>
+                  <Text style={[type.small, { color: x.booked.length ? color.ink : color.muted, fontFamily: x.booked.length ? font.semi : font.text }]}>{x.d}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
         </Card>
       ))}
     </Screen>

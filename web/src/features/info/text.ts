@@ -1,6 +1,7 @@
 // The words behind each "i" (Release 21b, item 7): short, plain, from the guides (docs/guides/content) and the policy in the
 // database (site_facts, program_settings). A form field named like a key gets its "i" by itself (Act, SaveForm, the settings
 // screens); any other place passes `k` to <InfoTip>. text.test.ts keeps every entry short, plain and free of long dashes.
+import { INVESTOR_INFO } from '../app-words/investor.ts';
 export const INFO: Record<string, string> = {
   // money on a booking
   deposit: 'A refundable hold on the renter\'s card, taken about an hour before pickup (or cash or e-Transfer at the handover). The balance comes back within 7 business days of the return; an open toll, ticket or claim can be held back up to 30 days.',
@@ -74,11 +75,9 @@ export const INFO: Record<string, string> = {
   owner_lower_share_without_signature: 'On: a lower management fee applies from the notice date without the owner signing. Off: they sign an updated Vehicle Schedule first.',
   // investors
   deck_return_bps: 'The yearly return shown in the investor deck\'s example. Each investor\'s own Yearly Percentage is in their agreement.',
-  returns_mode: 'Paid monthly: each month\'s return goes to your bank account on the 15th. Reinvested: it is added to your Invested Amount and earns a return from then on.',
-  lockup_end: 'No return is earned during the lockup period. Your first Return Month starts on the Lockup End Date.',
-  invested_amount: 'What is earning a return: your principal, plus returns reinvested, less amounts redeemed.',
   investor_roi: 'The yearly return offered, from the investor offer (30% by default, Admin > Investors > Investor deck). It is a note on the record: the investment agreement sets the Yearly Percentage that applies.',
-  yearly_percentage: 'The return your agreement sets for a year, paid month by month on the amount at the start of each month.'
+  // the investor portal's own (app-words/investor.ts: the app shows the same)
+  ...INVESTOR_INFO
 };
 
 /** The text of a key, or undefined. */

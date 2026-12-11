@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { DOCS, govFormKind, kindWord, madeOn, missingList, screenFormStatus, witnessIntro } from '@/features/app-words/owner-docs';
 import { pageMeta } from '@/features/seo/meta';
 import { PageHeader } from '@/features/portal/Chrome';
 import { day } from '@/features/owner/Blocks';
@@ -14,7 +15,6 @@ import { needsSignature, signBadge, type SignState } from '@/features/onboarding
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Documents', path: '/owner/documents', noindex: true, description: 'Your agreements, schedules and registry form data.' });
 
-const KIND: Record<string, string> = { form_a_trust_declaration: 'Form A', form_b_lease_summary: 'Form B', form_c_finance_permission_ack: 'Form C, signed', form_d_power_of_attorney: 'Form D, signed', enrollment_agreement: 'Enrollment Agreement', title_agreement: 'Title-Holding and Lease Agreement', additional_vehicle_schedule: 'Additional Vehicle Schedule', vehicle_schedule: 'Vehicle Schedule', ownership_permit: 'Ownership permit', insurer_confirmation: 'Insurer confirmation', owner_invoice: 'Invoice', owner_statement: 'Statement', registry_form: 'Registry form' };
 
 export default async function OwnerDocuments() {
   const { user, home } = await requireOwner('/owner/documents');
@@ -31,45 +31,45 @@ export default async function OwnerDocuments() {
   const pending = home.kind !== 'partner' && home.vehicles.some((v) => v.onboarding_status === 'intake');
   return (
     <>
-      <PageHeader title="Documents" purpose="Your signed agreements and schedules, and the values for each vehicle's registry forms." />
+      <PageHeader title={DOCS.title} purpose={DOCS.purpose} />
       <div className="pt-split">
         <div className="stack-lg">
         {home.kind === 'partner' && (
           <section className="pt-card pt-card--next" aria-labelledby="ow-pa" data-testid="owner-partner-agreement">
-            <h2 className="d4" id="ow-pa">Your partner agreement</h2>
-            <p className="small">Your cars, our commission and how we pay you. Read it and sign on screen; the signed copy is listed below once it is countersigned.</p>
-            <p><Link prefetch={false} className="btn btn--primary btn--sm" href="/owner/partner-agreement" data-testid="partner-agreement-link">Partner agreement</Link></p>
+            <h2 className="d4" id="ow-pa">{DOCS.partnerTitle}</h2>
+            <p className="small">{DOCS.partnerBody}</p>
+            <p><Link prefetch={false} className="btn btn--primary btn--sm" href="/owner/partner-agreement" data-testid="partner-agreement-link">{DOCS.partnerButton}</Link></p>
           </section>
         )}
-        {screen.length > 0 && <section className="stack" aria-labelledby="ow-ab"><h2 className="pt-section-title" id="ow-ab">Forms to sign on screen</h2>
-          <DocumentList testId="owner-screen-forms" label="Forms to sign on screen">{screen.map((f) => (
-            <DocumentRow key={f.code} href={`/owner/documents/screen/${f.code.toLowerCase()}`} badge="SIGN" accent={f.status !== 'signed'} title={f.title}
-              meta={f.signed_at ? <span>{day(f.signed_at)}</span> : <span>Signed on this screen</span>}
-              status={<span className={`badge ${f.status === 'signed' ? 'badge--outline' : 'badge--red'}`} data-testid="screen-form-status">{f.status === 'signed' ? `Signed ${f.method === 'paper' ? 'on paper' : 'on screen'}` : 'To sign'}</span>} />))}
+        {screen.length > 0 && <section className="stack" aria-labelledby="ow-ab"><h2 className="pt-section-title" id="ow-ab">{DOCS.screenTitle}</h2>
+          <DocumentList testId="owner-screen-forms" label={DOCS.screenTitle}>{screen.map((f) => (
+            <DocumentRow key={f.code} href={`/owner/documents/screen/${f.code.toLowerCase()}`} badge={DOCS.screenBadge} accent={f.status !== 'signed'} title={f.title}
+              meta={f.signed_at ? <span>{day(f.signed_at)}</span> : <span>{DOCS.screenMeta}</span>}
+              status={<span className={`badge ${f.status === 'signed' ? 'badge--outline' : 'badge--red'}`} data-testid="screen-form-status">{screenFormStatus(f.status, f.method)}</span>} />))}
           </DocumentList></section>}
-        {witnessed.length > 0 && <section className="stack" id="ow-wit" aria-labelledby="ow-wit-h"><h2 className="pt-section-title" id="ow-wit-h">Forms to sign with witnesses</h2>
-          <p className="small muted">Form D of your Title Agreement is signed on screen with two witnesses beside you, and Form C with one, on the same device. {witnessed.every((f) => f.status === 'approved') ? 'All approved.' : `${witnessed.filter((f) => f.status !== 'approved').length} still to finish.`}</p>
+        {witnessed.length > 0 && <section className="stack" id="ow-wit" aria-labelledby="ow-wit-h"><h2 className="pt-section-title" id="ow-wit-h">{DOCS.witnessTitle}</h2>
+          <p className="small muted">{witnessIntro(witnessed)}</p>
           <WitnessedForms forms={witnessed} />
         </section>}
-        <section className="stack" aria-labelledby="ow-docs"><h2 className="pt-section-title" id="ow-docs">Agreements and files</h2>
-          {docs.length ? <DocumentList testId="owner-docs" label="Agreements and files">{docs.map((d) => (
-            <DocumentRow key={d.id} external href={`/owner/documents/${d.id}`} title={d.title ?? KIND[d.kind] ?? d.kind}
-              meta={<><span>{KIND[d.kind] ?? d.kind.replace(/_/g, ' ')}</span>{name(d.vehicle_id) && <span>{name(d.vehicle_id)}</span>}<span>{day(d.created_at)}</span></>} />))}
+        <section className="stack" aria-labelledby="ow-docs"><h2 className="pt-section-title" id="ow-docs">{DOCS.filesTitle}</h2>
+          {docs.length ? <DocumentList testId="owner-docs" label={DOCS.filesTitle}>{docs.map((d) => (
+            <DocumentRow key={d.id} external href={`/owner/documents/${d.id}`} title={d.title ?? kindWord(d.kind)}
+              meta={<><span>{kindWord(d.kind)}</span>{name(d.vehicle_id) && <span>{name(d.vehicle_id)}</span>}<span>{day(d.created_at)}</span></>} />))}
           </DocumentList>
-            : <p className="pt-empty muted">Your agreements appear here once they are ready to sign. {home.signing.needed && <Link prefetch={false} href="/owner/sign">Sign them now</Link>}</p>}
-          {pending && <p className="small" data-testid="owner-docs-preview"><Link prefetch={false} className="link" href="/owner/sign#ow-preview">Read your agreements, filled in</Link>: terms pending approval. You can sign once CarmaCars approves your terms.</p>}
+            : <p className="pt-empty muted">{DOCS.filesEmpty} {home.signing.needed && <Link prefetch={false} href="/owner/sign">{DOCS.signNow}</Link>}</p>}
+          {pending && <p className="small" data-testid="owner-docs-preview"><Link prefetch={false} className="link" href="/owner/sign#ow-preview">{DOCS.previewLink}</Link>{DOCS.previewRest}</p>}
         </section>
         </div>
         <aside className="pt-split__aside">
-          <section className="pt-card" id="ow-forms" aria-labelledby="ow-forms-h"><h2 className="d4" id="ow-forms-h">Government forms</h2>
-            <p className="small">The ServiceOntario registration forms of each car, filled in by themselves from your application once its terms are approved, and again when a value changes. Sign each one on screen; then print it and sign it in ink at the registry.</p>
-            {forms.length ? <DocumentList testId="owner-gov-forms" label="Government forms">{forms.map((f) => (
-              <DocumentRow key={f.id} external href={f.official ? `/owner/documents/forms/${f.id}/official` : `/owner/documents/forms/${f.id}`} badge="FORM" title={f.form_code}
-                meta={<><span>{f.official ? (f.status === 'signed' || f.status === 'filed' ? 'Official form, signed' : 'Official form, filled for you') : f.has_pdf ? 'Pre-filled PDF' : 'Data sheet'}</span><span>{f.vehicle_name}</span><span data-testid="owner-gov-form-made">Made {day(f.generated_at)}</span>{f.missing.length > 0 && <span>Missing: {readableMissing(f.missing).join(', ')}</span>}
-                  {(() => { const g = signOf.get(f.id); const b = g ? signBadge(g.state, g.signable) : null; return b ? <span data-testid="owner-gov-form-sign" data-state={g!.state}><b>{b.text}</b>{g && needsSignature(g.state, g.signable) ? <> <Link prefetch={false} className="link" href={`/owner/sign/forms/${g.car}`}>{g.state === 'changed' ? 'Sign again' : 'Sign'}</Link></> : null}</span> : null; })()}</>} />))}
+          <section className="pt-card" id="ow-forms" aria-labelledby="ow-forms-h"><h2 className="d4" id="ow-forms-h">{DOCS.govTitle}</h2>
+            <p className="small">{DOCS.govBody}</p>
+            {forms.length ? <DocumentList testId="owner-gov-forms" label={DOCS.govTitle}>{forms.map((f) => (
+              <DocumentRow key={f.id} external href={f.official ? `/owner/documents/forms/${f.id}/official` : `/owner/documents/forms/${f.id}`} badge={DOCS.govBadge} title={f.form_code}
+                meta={<><span>{govFormKind(f)}</span><span>{f.vehicle_name}</span><span data-testid="owner-gov-form-made">{madeOn(day(f.generated_at))}</span>{f.missing.length > 0 && <span>{missingList(readableMissing(f.missing))}</span>}
+                  {(() => { const g = signOf.get(f.id); const b = g ? signBadge(g.state, g.signable) : null; return b ? <span data-testid="owner-gov-form-sign" data-state={g!.state}><b>{b.text}</b>{g && needsSignature(g.state, g.signable) ? <> <Link prefetch={false} className="link" href={`/owner/sign/forms/${g.car}`}>{g.state === 'changed' ? DOCS.signAgain : DOCS.sign}</Link></> : null}</span> : null; })()}</>} />))}
             </DocumentList>
-              : <p className="small muted">Made by themselves for each car once its terms are approved.</p>}
-            <p className="small muted">You pay ServiceOntario, the inspection station and the appraiser directly. CarmaCars does not collect these amounts.</p>
+              : <p className="small muted">{DOCS.govEmpty}</p>}
+            <p className="small muted">{DOCS.govPay}</p>
           </section>
         </aside>
       </div>

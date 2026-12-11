@@ -20,7 +20,7 @@ import { faqLd, seoMeta } from '@/features/seo/meta';
 import { faqItems, fill, getClasses, getCutouts, getFacts, getFleet, getSettings, getTokens, listItems, slotPhoto, siteUrl } from '@/lib/site';
 import { LineDraw } from '@/portable/motion/line-draw';
 import { LOGO_PATHS, LOGO_VIEWBOX } from '@/features/home/logo-paths';
-import { HOME, HOME_FACTS } from '@/features/site-pages/copy';
+import { HOME, HOME_AREAS, HOME_FACTS } from '@/features/site-pages/copy';
 
 export const revalidate = 3600;
 
@@ -154,7 +154,7 @@ export default async function Home() {
       {(areas.places.length > 0 || areas.uses.length > 0) && (
         <section className="section" aria-labelledby="h-areas" data-testid="home-areas">
           <div className="wrap grid">
-            <div className="c-4"><h2 className="d2" id="h-areas">Car rental across the GTA</h2><p><Link className="link link--go" href="/car-rental">Every area and use <Icon name="arrow" /></Link></p></div>
+            <div className="c-4"><h2 className="d2" id="h-areas">{HOME_AREAS.h}</h2><p><Link className="link link--go" href="/car-rental">{HOME_AREAS.all} <Icon name="arrow" /></Link></p></div>
             <div className="c-8 stack">
               {areas.places.length > 0 && <nav aria-label="Areas we deliver to"><ul className="chips">{areas.places.map((p) => <li key={p.slug}><Link prefetch={false} className="chip" href={p.path}>Car rental in {p.name.replace(/ \(.*\)$/, '')}</Link></li>)}</ul></nav>}
               {areas.uses.length > 0 && <nav aria-label="Ways to rent"><ul className="chips">{areas.uses.map((p) => <li key={p.slug}><Link prefetch={false} className="chip" href={p.path}>{p.name}</Link></li>)}</ul></nav>}
