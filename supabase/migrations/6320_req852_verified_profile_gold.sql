@@ -40,6 +40,7 @@ create trigger renters_rewards_profile_sync
   after update of identity_status, legal_name, date_of_birth, address_line1, city, postal_code, mobile, email, is_blocked on renters
   for each row execute function app.rewards_profile_sync();
 revoke all on function app.rewards_profile_sync() from public, anon, authenticated;
+grant execute on function app.rewards_profile_sync() to service_role;
 
 -- 3. the perk is back on Gold, in words that name the profile
 update reward_tier_perks set enabled = true, tier_code = 'gold', label = 'Instant Book',
@@ -98,6 +99,7 @@ begin
     if has_function_privilege(g, 'app.rewards_state_pre6320(uuid)'::regprocedure, 'execute') then execute format('grant execute on function app.rewards_state(uuid) to %I', g); end if;
   end loop;
   revoke all on function app.rewards_state_pre6320(uuid) from public, anon, authenticated;
+  grant execute on function app.rewards_state_pre6320(uuid) to service_role;
 end $$;
 
 -- 6. once, silently: no email for a renter who already books instantly today
