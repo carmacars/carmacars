@@ -1,3 +1,4 @@
+import { SEO_WORDS as W } from '@/features/site-pages/seo-copy';
 import { Ico, type KitIcon } from '@/features/seo/kit/icons';
 import type { KitSection } from './index';
 import '@/styles/seo-viz.css';
@@ -24,7 +25,7 @@ export function KitText({ sections, source }: { sections: KitSection[]; source: 
           <section key={s.id} aria-labelledby={`h-kit-${s.id}`} data-kit-section={s.id}>
             <h2 id={`h-kit-${s.id}`}><Ico name={KIT_ICON[s.id] ?? 'sparkle'} />{s.heading}</h2>
             {first && <p>{first}</p>}
-            {rest.length > 0 && <details><summary>Read more</summary>{rest.map((p, i) => <p key={i}>{p}</p>)}</details>}
+            {rest.length > 0 && <details><summary>{W.readMore}</summary>{rest.map((p, i) => <p key={i}>{p}</p>)}</details>}
           </section>
         );
       })}

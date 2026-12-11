@@ -1,4 +1,5 @@
 import { Faq } from '@/components/Faq';
+import { SEO_WORDS as W } from '@/features/site-pages/seo-copy';
 import { Ico } from './kit/icons';
 import { LuggageFit } from './LuggageFit';
 import { VizChart, VizChips, VizGauge, VizSources, VizSpecs, VizStats, VizSwatches, VizTimeline } from './viz/Viz';
@@ -21,7 +22,7 @@ export function DepthSections({ d, look = 'hub', faq = false }: { d: DepthText; 
     <div className="depth sk vz" data-testid="depth" data-depth-words={d.words}>
       {b.glance.length > 0 && (
         <section className="vz-glance" aria-labelledby="h-depth-glance">
-          <h2 id="h-depth-glance">At a glance</h2>
+          <h2 id="h-depth-glance">{W.glance}</h2>
           <div className="vz-glance__grid">{b.score && <VizGauge {...b.score} />}<VizStats items={b.glance} glance /></div>
         </section>
       )}
@@ -54,7 +55,7 @@ function Card({ c }: { c: BoardCard }) {
       {c.lead && <p className="vz-card__lead">{c.lead}</p>}
       {(c.more.length > 0 || c.tableBelow) && (
         <details className="vz-more">
-          <summary>{c.more.length ? 'Read more' : 'See the full table'}</summary>
+          <summary>{c.more.length ? W.readMore : W.fullTable}</summary>
           <div className="vz-more__body">{c.more.map((p, k) => <p key={k}>{p}</p>)}{c.tableBelow && <Table t={c.table!} label={s.heading} />}</div>
         </details>
       )}

@@ -29,6 +29,11 @@ export const SEO_WORDS = {
   sectionsKicker: 'Good to know',
   detailKicker: 'The detail',
   detailH: 'Cars, prices, rules and local facts',
+  glance: 'At a glance',
+  readMore: 'Read more',
+  fullTable: 'See the full table',
+  sources: 'Sources',
+  allLinks: (n: number) => `All ${n}`,
   priceKicker: 'Price',
   priceH: 'What it costs',
   priceP: (hst: string) => `Live prices from the cars on this page, before ${hst} HST. Your offer shows the full total before you pay.`

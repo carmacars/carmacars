@@ -2,6 +2,7 @@ import Link from '@/components/Link';
 import { Ico, isKitIcon } from '../kit/icons';
 import type { DepthChart, DepthStat, DepthWhen } from '../depth';
 import { paintColour } from '@/features/design/seo-kit';
+import { SEO_WORDS as W } from '@/features/site-pages/seo-copy';
 import { barShare, bestBar, boardSources, isYears, meterShare } from '../board';
 import '@/styles/seo-viz.css';
 
@@ -113,7 +114,7 @@ export function VizChips({ links, label }: { links: Array<{ href: string; label:
   const chip = (l: { href: string; label: string }) => <li key={l.href}><Link prefetch={false} href={l.href}>{l.label}<Ico name="arrow" /></Link></li>;
   // a long list shows 8 and keeps the rest one tap away (in the page either way)
   return <nav aria-label={label}><ul className="vz-chips">{links.slice(0, 8).map(chip)}</ul>
-    {links.length > 10 && <details className="vz-more"><summary>All {links.length}</summary><ul className="vz-chips">{links.slice(8).map(chip)}</ul></details>}
+    {links.length > 10 && <details className="vz-more"><summary>{W.allLinks(links.length)}</summary><ul className="vz-chips">{links.slice(8).map(chip)}</ul></details>}
     {links.length > 8 && links.length <= 10 && <ul className="vz-chips">{links.slice(8).map(chip)}</ul>}</nav>;
 }
 
@@ -124,7 +125,7 @@ export function VizSources({ items }: { items: string[] }) {
   const by = boardSources(items);
   return (
     <dl className="vz-sources" data-testid="depth-sources">
-      <dt className="vz-sources__title">Sources</dt>
+      <dt className="vz-sources__title">{W.sources}</dt>
       {by.map(([label, list]) => <dd key={label}><b>{label}:</b> {list.join(', ')}</dd>)}
     </dl>
   );
