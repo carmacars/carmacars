@@ -162,6 +162,7 @@ def build():
         'How the rental and the deposit are paid (card online, e-Transfer, cash, platform payout, the insurer; deposit by card hold, cash or e-Transfer), who found this client, the message, how long it is open (48 hours at most) and Email, Text or both.',
         f'Check the offer as the renter will see it on the right, then press {B("Send the offer")}.',
     ])
+    g.tip(f'The customer\'s insurer is paying instead: {B("More actions")} > {B("Switch to insurance replacement")} opens Insurance replacements > Add with the renter, car and dates filled in. Choose the insurer and type the claim, then press {B("Switch and add the rental")}. The old request or offer closes and the renter gets nothing about it; they get the new rental\'s agreement to sign. Not for a booking with a payment taken.', label='Insurer paying')
     g.tip(f'An offer that is out is changed in place: {B("More actions")} > {B("Edit the offer")}, change it, then {B("Send the update")} or {B("Save without sending")}. No need to withdraw it first.')
 
     g.task('New quote for a caller')

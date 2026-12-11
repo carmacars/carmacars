@@ -213,6 +213,14 @@ def build():
     g.tip(f'No need to withdraw first. {B("Withdraw the offer")} is only for taking it back for good; {B("Send again, later expiry")} gives the renter more time, '
           f'and {B("Renter approved by phone")} records a yes given on a call.')
 
+    g.task('Switch a request or an offer to an insurance replacement', f'The customer\'s insurer is paying after all. On a request, an offer or an unpaid offer, open {B("More actions")} and press {B("Switch to insurance replacement")}.')
+    g.steps([
+        'Insurance replacements > Add opens with the renter, the car and the dates of that booking filled in (and a claim already on it).',
+        'Choose the insurer, type the claim number, and the rate a day or the total the insurer authorized. Change the dates if they differ.',
+        f'Press {B("Switch and add the rental")}: the rental is added as Add always adds it (the renter gets its agreement to sign, Finance and the Admins are told, nothing goes to the insurer), and the old booking closes. The renter gets nothing about the old one; its history names the new rental.',
+    ])
+    g.tip('A booking with a payment taken cannot switch: move or refund the payment first. Admins, Finance and customer service can switch, on the website and the app.')
+
     g.task('Edit a booking that has started', f'On a confirmed, on-trip or returned booking (an Admin: a closed one too), Overview, {B("Edit the booking")}, {B("Edit")}.')
     g.steps([
         'Change the pickup or the return (extend or shorten: the rental charge is worked out again at this booking\'s rates), the car (on trip: the car it leaves goes to Out of service for Fleet to check), the rental charge for the trip, each fee, the kilometres a day, the deposit (an Admin) and the note.',

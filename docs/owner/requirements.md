@@ -1,3 +1,11 @@
+### REQ-994 Switch a regular request or offer into an insurance replacement (Dec 11 2026)
+- Status: done
+- Proof: supabase/migrations/6464_req994_switch_to_insurer.sql (app.insurer_switch_booking, app.insurer_switch_source, app.insurer_rental_create with from_booking, door insurer_switch_source, booking event switched_to_insurer), web/src/features/booking-page/BookingPage.tsx (Switch to insurance replacement), web/src/features/insurance/pages.tsx and NewInsuranceRental.tsx (Add filled in from the booking), apps/carmacars-native/src/ui/clients/claims/NewInsuranceRental.tsx, web/src/features/api-access/tools.ts (from_booking)
+- Test: supabase/tests/99_r50i_insurance_replacements.sql
+- Asked: Dec 11 2026
+- Owner: "Make sure there is a way to switch a regular request and offer into an insurance replacement."
+- Rule: A request, an offer or an unpaid offer waiting for payment has "Switch to insurance replacement" for Admins, Finance and customer service, on the website and the app. It opens Insurance replacements > Add with the renter, car and dates of the booking filled in (and any claim already on it); the person picks the insurer and types the claim and the billing. On Add the old booking closes (declined, history says switched to an insurance replacement and names the new rental) and the renter is told nothing about it; the new rental is made as Add always makes it, so the renter gets its agreement to sign and nothing goes to the insurer. A booking with a payment taken is refused until the payment is moved or refunded. The connector takes from_booking on insurer_rental_create.
+- Done when: the insurance test switches a request and an offer, the old booking is declined with no renter notice, the new rental has the renter, car and dates billed to the insurer, and a paid booking is refused.
 # Owner requirements (CarmaCars): standing rules
 
 Every item below is a standing rule from the owner. It stays in force until the owner removes or changes it. Each item has an ID (REQ-###), a status (done, in progress, not started), the owner's own words (short quote), the date first asked, the rule, a Proof line (what implements it) and a "Done when" line (how to prove it works).

@@ -1,5 +1,15 @@
 [
  {
+  "id": "REQ-994",
+  "title": "Switch a regular request or offer into an insurance replacement (Dec 11 2026)",
+  "area": "",
+  "status": "done",
+  "asked": "Dec 11 2026",
+  "done_when": "the insurance test switches a request and an offer, the old booking is declined with no renter notice, the new rental has the renter, car and dates billed to the insurer, and a paid booking is refused.",
+  "reason": "",
+  "test": "supabase/tests/99_r50i_insurance_replacements.sql"
+ },
+ {
   "id": "REQ-001",
   "title": "Full angle set, identical backgrounds, real photos after",
   "area": "1. Photos",

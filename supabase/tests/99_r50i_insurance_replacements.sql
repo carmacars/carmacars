@@ -237,6 +237,42 @@ select test.eq('5123 without rent@carmacars.ca: CC-10067 stays on the calendar',
 update bookings set booking_number = (test.r50iv('ovb') ->> 'booking_number') where booking_number = 'CC-10067';
 update bookings set booking_number = 'CC-10067' where booking_number = 'CC-10067-R50IHOLD';
 
+-- 10. REQ-994 (6464): a request or an unpaid offer switches to an insurance replacement. Add opens filled in from the
+-- booking; the old booking closes without a word to the renter; a booking with a payment is refused.
+select test.mk_owner('r50i_sw_own');
+select test.mk_vehicle('R50ISW', 'r50i_sw_own');
+select test.mk_renter('r50i_sw_ren');
+select test.mk_booking('R50ISW-1', 'R50ISW', 'r50i_sw_ren', '2029-06-04 10:00', '2029-06-08 10:00', 'requested');
+select test.mk_booking('R50ISW-2', 'R50ISW', 'r50i_sw_ren', '2029-07-04 10:00', '2029-07-06 10:00', 'offered');
+select test.mk_booking('R50ISW-3', 'R50ISW', 'r50i_sw_ren', '2029-08-04 10:00', '2029-08-06 10:00', 'pending_payment');
+insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at)
+values (test.id('booking:R50ISW-3'), test.id('renter:r50i_sw_ren'), 'booking_total', 'charge', 'card', 1000, 'succeeded', timestamptz '2026-12-01 10:00 America/Toronto');
+select test.throws('Fleet staff cannot switch a booking', $$select app.door(test.id('r50i_fleet'), 'aal2', 'ops_read', 'insurer_switch_source', '{"booking": "R50ISW-1"}')$$, '%Admins, Finance and customer service%');
+insert into test.r50i select 'sws', app.door(test.id('r50i_cs'), 'aal2', 'ops_read', 'insurer_switch_source', '{"booking": "R50ISW-1"}');
+select test.eq('Add is filled in from the request: renter, car and dates',
+  (test.r50iv('sws') ->> 'renter_name', test.r50iv('sws') ->> 'renter_email', (test.r50iv('sws') ->> 'vehicle_id')::uuid = test.id('vehicle:R50ISW'),
+   (test.r50iv('sws') ->> 'pickup_at')::timestamptz = timestamptz '2029-06-04 10:00 America/Toronto')::text, '(R50i Sw Ren,r50i_sw_ren@example.test,t,t)');
+-- the connector and the app may send only the insurer and the claim: the rest comes from the booking
+insert into test.r50i select 'sw1', app.door(test.id('r50i_cs'), 'aal2', 'ops_do', 'insurer_rental_create', jsonb_build_object(
+  'from_booking', 'R50ISW-1', 'insurer_id', test.r50iv('ins') #>> '{}', 'claim_number', 'R50I-SW1', 'daily_rate_cents', 5500));
+select test.eq('the request is closed, its history names the new rental', (select (b.status, e.details ->> 'to_booking' = test.r50iv('sw1') ->> 'booking_number')::text
+  from bookings b join booking_events e on e.booking_id = b.id and e.kind = 'switched_to_insurer' and e.details ? 'to_booking' where b.id = test.id('booking:R50ISW-1')), '(declined,t)');
+select test.eq('the insurance replacement has the renter, the car and the dates, billed to the insurer',
+  (select (b.bill_to, b.insurer_claim_number, b.vehicle_id = test.id('vehicle:R50ISW'), b.pickup_at = timestamptz '2029-06-04 10:00 America/Toronto',
+     b.return_at = timestamptz '2029-06-08 10:00 America/Toronto', (select r.email from renters r where r.id = b.renter_id))::text
+   from bookings b where b.booking_number = test.r50iv('sw1') ->> 'booking_number'), '(insurer,R50I-SW1,t,t,t,r50i_sw_ren@example.test)');
+select test.eq('the renter is told nothing about the closed request', (select count(*) from app_events e where e.entity_id = test.id('booking:R50ISW-1') and e.code like 'renter_%'), 0::bigint);
+select test.throws('a closed request cannot switch again', $$select app.insurer_rental_create(test.id('r50i_cs'), jsonb_build_object('from_booking', 'R50ISW-1', 'insurer_id', test.r50iv('ins') #>> '{}', 'claim_number', 'R50I-SW1B'))$$, '%only a request or an offer not yet paid%');
+select test.throws('a booking with a payment is refused, nothing changes', $$select app.insurer_rental_create(test.id('r50i_fin'), jsonb_build_object('from_booking', 'R50ISW-3', 'insurer_id', test.r50iv('ins') #>> '{}', 'claim_number', 'R50I-SW3'))$$, '%has a payment: move or refund it first%');
+select test.eq('the paid booking stays as it was', (select status::text from bookings where id = test.id('booking:R50ISW-3')), 'pending_payment');
+insert into test.r50i select 'sw2', app.insurer_rental_create(test.id('r50i_fin'), jsonb_build_object('from_booking', 'R50ISW-2', 'insurer_id', test.r50iv('ins') #>> '{}',
+  'claim_number', 'R50I-SW2', 'renter_name', 'R50I Sw Ren', 'pickup_at', timestamptz '2029-07-04 12:00 America/Toronto', 'return_at', timestamptz '2029-07-07 10:00 America/Toronto'));
+select test.eq('an offer switches too, with the dates the person changed', (select (o.status, n.pickup_at = timestamptz '2029-07-04 12:00 America/Toronto')::text
+  from bookings o, bookings n where o.id = test.id('booking:R50ISW-2') and n.booking_number = test.r50iv('sw2') ->> 'booking_number'), '(declined,t)');
+select test.eq('no offer withdrawn notice to the renter', (select count(*) from app_events e where e.entity_id = test.id('booking:R50ISW-2') and e.code like 'renter_%'), 0::bigint);
+
 select test.ok('the functions are for the server only', not has_function_privilege('authenticated', 'app.insurer_rental_create(uuid, jsonb)', 'execute')
-  and not has_function_privilege('authenticated', 'app.insurer_money(uuid, jsonb)', 'execute') and not has_function_privilege('anon', 'app.draft_restore(uuid, jsonb)', 'execute'));
+  and not has_function_privilege('authenticated', 'app.insurer_money(uuid, jsonb)', 'execute') and not has_function_privilege('anon', 'app.draft_restore(uuid, jsonb)', 'execute')
+  and not has_function_privilege('authenticated', 'app.insurer_switch_source(uuid, jsonb)', 'execute') and not has_function_privilege('authenticated', 'app.insurer_switch_booking(uuid, text, boolean)', 'execute')
+  and not has_function_privilege('anon', 'app.insurer_switch_source(uuid, jsonb)', 'execute'));
 update program_settings p set api_access_enabled = s.e, api_calls_per_minute = s.n from r50i_ps s where p.id = s.id;
