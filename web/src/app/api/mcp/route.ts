@@ -11,6 +11,8 @@ import { verifiedOf, notCad, notCadWhy } from '@/server/airwallex-untied';
 import { settleIntentEvent } from '@/server/intent-events';
 import { setupEmail } from '@/server/owner-setup-email';
 import { env } from '@/lib/env';
+import { door } from '@/server/door';
+import { newPayToken, payTokenHash } from '@/server/pay-token';
 import { signConnectorFiles } from '@/server/connector-files';
 import { sendForSigning } from '@/server/company-documents';
 import { COMPANY_DOC_CONNECTOR_MAX_BYTES } from '@/features/company-documents/model';
@@ -25,6 +27,8 @@ import { sha256Hex as bytesSha } from '@/server/links';
 // logs it with the values before and after. Nothing here reads or writes data itself.
 export const dynamic = 'force-dynamic';
 const SR = { role: 'service_role' as const };
+interface PayLinkRow { id: string; covers: string; amount_cents: number; booking_id: string; booking_number: string;
+  renter: { id: string; legal_name: string; email: string | null; mobile: string | null; customer_id: string | null } }
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
 const BOOK_NOW_TOOLS = ['send_offer', 'create_offer', 'book_offer_now', 'revive_booking'];
@@ -106,7 +110,9 @@ export async function POST(req: Request) {
       // (staff-style requests wait for an Admin: bookNowAgreement does nothing until the booking is approved)
       if (r.ok && BOOK_NOW_TOOLS.includes(name)) {
         const done = r.result as { done?: boolean; result?: unknown } | undefined;
-        if (done?.done) await bookNowAgreement(done.result);
+        // REQ-860 (6370): revive_booking with silent true contacts nobody
+        const silent = name === 'revive_booking' && (msg.params?.arguments as { silent?: unknown } | undefined)?.silent === true;
+        if (done?.done && !silent) await bookNowAgreement(done.result);
       }
       // REQ-741 (5730): Airwallex, read here with the server's key after the database checked the key, the scope and the preview
       if (r.ok && typeof run?.run === 'string' && run.run.startsWith('airwallex_')) r = await airwallexTool(r.result as Record<string, unknown>);
@@ -310,12 +316,24 @@ async function airwallexTool(res: Record<string, unknown>): Promise<{ ok: boolea
     }
     if (run === 'airwallex_link_preview' || run === 'airwallex_payouts_preview') return { ok: true, result: { ...rest, can_confirm: true } };
     if (run === 'airwallex_link') {
+      // Abbas Dec 9: the link is the website's own pay page (/pay/<token>), never the raw Airwallex link. It is made as an Admin
+      // makes a card request on the booking (payreq_create, the Airwallex payment started behind it), so paying it records itself.
       const amount = Number(p.amount_cents);
-      const link = await a.api.createPaymentLink({ title: `CarmaCars booking ${String(p.booking_number)}`, amount: amount / 100, currency: 'CAD', reusable: false,
-        reference: String(p.booking_number), description: String(p.note || 'Rental payment'), expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString(),
-        metadata: { booking_id: String(p.id), booking_number: String(p.booking_number), created_by: String(res.actor ?? ''), kind: 'airwallex_link' } });
-      return { ok: true, result: { done: true, booking_number: p.booking_number, link: link.url, link_id: link.id, amount_cents: amount, expires_at: link.expires_at ?? null, sent: false,
-        next: 'Send the link to the renter. When it is paid, the payment is recorded on the booking by itself.' } };
+      const actor = String(res.actor ?? '');
+      const note = String(p.note || '').trim();
+      const token = newPayToken();
+      const tokenHash = await payTokenHash(token);
+      const make = (covers: 'balance' | 'later') => door<PayLinkRow>(actor, 'ops_do', 'payreq_create',
+        { booking: p.booking_number, kind: 'charge', covers, amount_cents: amount, channel: 'link', reason: note || 'Payment on your booking', token_sha256: tokenHash }, 'aal2');
+      const q = await make('balance').catch(() => make('later'));
+      const pay = await payments();
+      const customerId = q.renter.customer_id ?? (await pay.createCustomer({ email: q.renter.email ?? '', name: q.renter.legal_name, renterId: q.renter.id, idempotencyKey: `customer:${q.renter.id}` })).id;
+      const intent = await pay.createStaffIntent({ amountCents: q.amount_cents, customerId, capture: 'manual', extendedHold: false,
+        description: `CarmaCars booking ${q.booking_number}: ${note || q.covers}`,
+        metadata: { booking_id: q.booking_id, booking_number: q.booking_number, purpose: 'staff_request', payment_request_id: q.id, covers: q.covers }, idempotencyKey: `payreq:${q.id}` });
+      await rpc('server_payreq_attach', { p_id: q.id, p_intent: intent.id }, SR);
+      return { ok: true, result: { done: true, booking_number: p.booking_number, link: `${siteUrl()}/pay/${token}`, request_id: q.id, amount_cents: q.amount_cents, expires_in_days: 3, sent: false,
+        next: 'Send this website payment link to the renter (it opens the CarmaCars pay page). When it is paid, the payment is recorded on the booking by itself.' } };
     }
     if (run === 'airwallex_payouts') {
       const out: unknown[] = [];

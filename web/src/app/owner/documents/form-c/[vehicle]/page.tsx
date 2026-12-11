@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { COMMON, WITNESS_FORM } from '@/features/app-words/owner-docs';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
 import { rpc } from '@/lib/db/repo';
@@ -27,9 +28,9 @@ export default async function FormCScreen({ params }: { params: Promise<{ vehicl
   const f = forms.find((x) => x.code === 'C' && x.vehicle_id === vehicle);
   if (!f) notFound();
   if (f.status === 'approved' || f.status === 'uploaded') {
-    return (<><Back href="/owner/documents">Documents</Back><header className="stack"><h1 className="d2">{FORM_TITLE.C}</h1></header>
-      <section className="ow-status ow-status--paid" data-testid="form-c-done"><h2 className="d3">{f.status === 'approved' ? 'Signed' : 'Waiting for our review'}</h2>
-        <p>{f.vehicle_name}. Nothing else to do for this form.</p><p><Link prefetch={false} className="btn btn--ghost" href="/owner/documents">Back to Documents</Link></p></section></>);
+    return (<><Back href="/owner/documents">{COMMON.documents}</Back><header className="stack"><h1 className="d2">{FORM_TITLE.C}</h1></header>
+      <section className="ow-status ow-status--paid" data-testid="form-c-done"><h2 className="d3">{f.status === 'approved' ? COMMON.signed : COMMON.waitingReview}</h2>
+        <p>{WITNESS_FORM.doneVehicle(f.vehicle_name)}</p><p><Link prefetch={false} className="btn btn--ghost" href="/owner/documents">{COMMON.backToDocuments}</Link></p></section></>);
   }
   const facts = await formCFacts(user.id, vehicle);
   if (!facts) notFound();
@@ -41,15 +42,15 @@ export default async function FormCScreen({ params }: { params: Promise<{ vehicl
   const acks = (blocks.find((b) => b.t === 'table' && b.head[0] === 'I acknowledge') as { rows: string[][] } | undefined)?.rows.map((r) => r[0]!) ?? [];
   return (
     <>
-      <Back href="/owner/documents">Documents</Back>
+      <Back href="/owner/documents">{COMMON.documents}</Back>
       <header className="stack"><p className="pt-kicker">{f.vehicle_name}</p><h1 className="d2">{FORM_TITLE.C}</h1>
-        <p className="muted">Filled in from your records. Sign it here with your witness beside you on the same device.</p></header>
+        <p className="muted">{WITNESS_FORM.leadC}</p></header>
       <div className="stack-lg" style={{ maxWidth: '48rem' }}>
         <AgreementView blocks={blocks} id="form-c" label={FORM_TITLE.C} />
-        {open ? <section className="pt-card stack" aria-labelledby="fc-sign"><h2 className="d4" id="fc-sign">Sign Form C</h2>
+        {open ? <section className="pt-card stack" aria-labelledby="fc-sign"><h2 className="d4" id="fc-sign">{WITNESS_FORM.signTitle('C')}</h2>
           <WitnessSignForm form="C" ownerName={facts.owner.legal_name} acknowledgments={acks} statement={witnessStatement(facts.owner.legal_name)}
             esign={{ kind: 'documents', role: 'owner', docs: [{ kind: 'request', ref: open.id, sha: open.sha, title: FORM_TITLE.C }] }} action={signWitnessForm.bind(null, 'C', open.id, open.sha)} /></section>
-          : viewing ? <p className="small muted">Read only.</p> : <PrepareDocs targets={[spec.target]} titles={[spec.title]} />}
+          : viewing ? <p className="small muted">{COMMON.readOnly}</p> : <PrepareDocs targets={[spec.target]} titles={[spec.title]} />}
       </div>
     </>
   );

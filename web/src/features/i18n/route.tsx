@@ -15,7 +15,7 @@ import { getClasses, getFacts, getFleet, getSettings, siteUrl } from '@/lib/site
 import type { CarRow } from '@/lib/types';
 import { localizedIndexable, translator } from './catalog';
 import { rpc } from '@/lib/db/repo';
-import { yearPage, yearPlacePage } from '@/features/vehicles/data';
+import { generationPath, yearPage, yearPlacePage } from '@/features/vehicles/data';
 import { termTree } from '@/features/vehicles/twin';
 import { getBundle, getLang, getLanguages, langAlternates, type Lang } from './data';
 import '@/styles/seo.css';
@@ -29,7 +29,8 @@ export type Kind = 'landing' | 'event' | 'airport' | 'hub' | 'vehicle';
 interface Built { lang: Lang; english: string; title: string; description: string; h1: string; lead: string[]; facts: Array<[string, string]>; cars: CarRow[]; want: string;
   faq: Array<{ question: string; answer: string }>; links: Array<{ href: string; label: string }>; linksTitle: string; missing: number; t: ReturnType<typeof translator>['t'] }
 
-async function build(code: string, kind: Kind, slug: string): Promise<Built | null> {
+/** A language page's data and words (the website's page and the app's native page, REQ-844). */
+export async function localizedBuild(code: string, kind: Kind, slug: string): Promise<Built | null> {
   const lang = await getLang(code);
   if (!lang) return null;
   const [strings, s, f, fleet] = await Promise.all([getBundle(code), getSettings(), getFacts(), getFleet().catch(() => [] as CarRow[])]);
@@ -71,6 +72,9 @@ async function build(code: string, kind: Kind, slug: string): Promise<Built | nu
     // only a path a real car backs has a language version (public.vehicle_language_ok); an old trim address redirects to its year
     const seg = slug.split('/').filter(Boolean);
     const head = seg[0] === 't' ? 2 : 1;
+    // REQ-848: an older year of a generation answers 301 with the language version of the run's newest year
+    const gen = await generationPath(slug);
+    if (gen) permanentRedirect(`/${code}${gen}`);
     if (!(await rpc('vehicle_language_ok', { p_path: slug }).catch(() => false))) {
       const year = `/${seg.slice(0, head + 3).join('/')}`;
       if (seg.length > head + 3 && year !== slug && (await rpc('vehicle_language_ok', { p_path: year }).catch(() => false))) permanentRedirect(`/${code}${year}`);
@@ -104,7 +108,7 @@ async function build(code: string, kind: Kind, slug: string): Promise<Built | nu
 
 const pathOf = (code: string, b: Built) => (b.english === '/' ? `/${code}` : `/${code}${b.english}`);
 export async function localizedMeta(code: string, kind: Kind, slug = ''): Promise<Metadata> {
-  const b = await build(code, kind, slug);
+  const b = await localizedBuild(code, kind, slug);
   if (!b) return {};
   const base = siteUrl();
   const alternates = b.english === '/' ? { canonical: base + pathOf(code, b) } : { canonical: base + pathOf(code, b), languages: await langAlternates(b.english, base) };
@@ -113,7 +117,7 @@ export async function localizedMeta(code: string, kind: Kind, slug = ''): Promis
 }
 
 export async function LocalizedPage({ code, kind, slug = '' }: { code: string; kind: Kind; slug?: string }) {
-  const b = await build(code, kind, slug);
+  const b = await localizedBuild(code, kind, slug);
   if (!b) notFound();
   const [classes, langs] = await Promise.all([getClasses(), getLanguages()]);
   const labels = Object.fromEntries(classes.map((x) => [x.code, x.label]));

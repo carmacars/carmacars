@@ -1,6 +1,7 @@
 import Link from '@/components/Link';
 import { AuthShell } from '@/features/forms/AuthShell';
 import { ResendConfirmForm, ResetForm } from '@/features/forms/AuthForms';
+import { AUTH } from '@/features/forms/auth-words';
 import { pageMeta } from '@/features/seo/meta';
 import { lastEmail } from '@/server/auth-links';
 
@@ -16,14 +17,10 @@ export default async function LinkExpired({ searchParams }: { searchParams: Prom
   return (
     <div className="p-auth">
       <AuthShell side="Links work once, for 24 hours." sideText="That keeps your account safe if an old email is opened by someone else. A new link takes a minute.">
-        <h1 className="d2">This link has expired</h1>
-        <p className="muted" data-testid="link-expired">{confirm
-          ? 'The link to confirm your email has expired or was already used. Send a new one, then open it within 24 hours.'
-          : kind === 'invite'
-            ? 'Your invitation link has expired or was already used. Your account is still there: send yourself a link to choose your password, then open it within 24 hours.'
-            : 'The link to choose a password has expired or was already used. Send a new one, then open it within 24 hours.'}</p>
-        {confirm ? <ResendConfirmForm email={email} /> : <ResetForm email={email} label="Send me a new link" idPrefix="le" />}
-        <p className="small"><Link className="link" href="/sign-in">Back to sign in</Link></p>
+        <h1 className="d2">{AUTH.expiredTitle}</h1>
+        <p className="muted" data-testid="link-expired">{confirm ? AUTH.expiredConfirm : kind === 'invite' ? AUTH.expiredInvite : AUTH.expiredPassword}</p>
+        {confirm ? <ResendConfirmForm email={email} /> : <ResetForm email={email} label={AUTH.sendNewLink} idPrefix="le" />}
+        <p className="small"><Link className="link" href="/sign-in">{AUTH.backToSignIn}</Link></p>
       </AuthShell>
     </div>
   );

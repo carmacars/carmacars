@@ -1,5 +1,6 @@
 import Link from '@/components/Link';
 import type { ReactNode } from 'react';
+import { AUTH } from './auth-words';
 
 export function AuthShell({ side, sideText, children }: { side: string; sideText: string; children: ReactNode }) {
   return (
@@ -13,8 +14,8 @@ export function AuthShell({ side, sideText, children }: { side: string; sideText
 export function AuthTabs({ current }: { current: 'in' | 'new' }) {
   return (
     <nav className="tabs" aria-label="Sign in or create an account">
-      <Link className="tab" href="/sign-in" aria-current={current === 'in' ? 'page' : undefined} aria-selected={undefined}>Sign in</Link>
-      <Link className="tab" href="/create-account" aria-current={current === 'new' ? 'page' : undefined}>Create account</Link>
+      <Link className="tab" href="/sign-in" aria-current={current === 'in' ? 'page' : undefined} aria-selected={undefined}>{AUTH.tabIn}</Link>
+      <Link className="tab" href="/create-account" aria-current={current === 'new' ? 'page' : undefined}>{AUTH.tabNew}</Link>
     </nav>
   );
 }

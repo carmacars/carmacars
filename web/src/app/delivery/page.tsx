@@ -2,6 +2,7 @@ import Link from '@/components/Link';
 import { ServicePromo } from '@/features/services/ServicePromo';
 import { KitSticky } from '@/features/seo/kit/Kit';
 import { Crumbs } from '@/components/Crumbs';
+import { DELIVERY_ANSWER as DA, DELIVERY, DELIVERY_RULES, DELIVERY_STEPS, CRUMB } from '@/features/site-pages/copy';
 import { AnswerBlock } from '@/components/AnswerBlock';
 import { CtaBand } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
@@ -11,7 +12,7 @@ import { money } from '@/lib/format';
 import { deliveryFrom, fill, getCutouts, getFacts, getFleet, getSettings, getTokens, slotPhoto } from '@/lib/site';
 
 export const revalidate = 3600;
-const trail: Trail = [['Home', '/'], ['Delivery']];
+const trail: Trail = [[CRUMB.home, '/'], [CRUMB['delivery']]];
 
 export async function generateMetadata() {
   const t = await getTokens();
@@ -38,31 +39,28 @@ export default async function Delivery() {
         <div className="band__media photo fx-drift"><SlotCars slot="delivery.hero" photo={hero} cutouts={await getCutouts()} eager /></div>
         <div className="wrap band__inner"><div className="band__copy stack">
           <Crumbs trail={trail} />
-          <h1 className="d1">The car comes to you.</h1>
-          <p className="lead">{F('Anywhere: homes, offices, hotels and {{airports}}, day or night. We can collect the car at the end too. Each way costs the car’s delivery fee plus the distance from our location.')}</p>
+          <h1 className="d1">{DELIVERY.h1}</h1>
+          <p className="lead">{F(DELIVERY.lead)}</p>
           <p><Link className="btn btn--primary btn--lg" href="/cars?mode=delivery">Find a car for delivery</Link></p>
         </div></div>
       </section>
-      <AnswerBlock lead={F(`{{brand}} delivers rental cars anywhere in {{deliveryArea}}: homes, offices, hotels and {{airports}}, day or night, and can collect the car at the end.${delFrom !== null ? ` Delivery costs from ${money(delFrom)} each way plus the distance.` : ''} Choose delivery when you send a request; you pay nothing until we confirm.`)}
-        rows={[...(delFrom !== null ? [['Delivery from', `${money(delFrom)} each way, plus distance`] as [string, string]] : []), ['Where', F('{{deliveryArea}}, and {{airports}}')], ['When', 'Any time, day or night'],
-          ['How to book', 'Pick a car, choose delivery and type the address. We price the distance in your offer.'], ...(s.phone_display ? [['Phone', s.phone_display] as [string, string]] : [])]}
+      <AnswerBlock lead={F(DA.lead(delFrom !== null ? money(delFrom) : null))}
+        rows={[...(delFrom !== null ? [['Delivery from', DA.from(money(delFrom))] as [string, string]] : []), ['Where', F(DA.where)], ['When', DA.when],
+          ['How to book', DA.how], ...(s.phone_display ? [['Phone', s.phone_display] as [string, string]] : [])]}
         updated={updated} />
       <section className="section" aria-labelledby="dl-how">
         <div className="wrap grid">
-          <div className="c-5"><div className="how__sticky stack"><h2 className="d1" id="dl-how">How delivery works</h2><p className="lead">The same handover as collecting it yourself, at your door.</p></div></div>
+          <div className="c-5"><div className="how__sticky stack"><h2 className="d1" id="dl-how">{DELIVERY.howH}</h2><p className="lead">{DELIVERY.howLead}</p></div></div>
           <div className="c-7 how__steps"><span className="how__line fx-grow-y" aria-hidden="true"></span>
             <ol className="seq">
-              <li><div><h3>Add your address to the request</h3><p>Choose delivery, pickup at the end, or both, and start typing the address. We price the distance in your offer.</p></div></li>
-              <li><div><h3>We message you the day before</h3><p>A reminder with the time, the place and what to bring: your original licence and the card you paid with.</p></div></li>
-              <li><div><h3>Handover at your door</h3><p>{F('The deposit is taken about {{depLead}} before. At the door we check your licence and card, then walk around the car with you and photograph it. You both sign the condition report.')}</p></div></li>
-              <li><div><h3>At the end, we come back</h3><p>If you chose pickup, meet our driver with the car and all the keys. The return inspection happens there, with you.</p></div></li>
+              {DELIVERY_STEPS.map(([h, b]) => <li key={h}><div><h3>{h}</h3><p>{F(b)}</p></div></li>)}
             </ol>
           </div>
         </div>
       </section>
       <section className="section on-grey" aria-labelledby="dl-fee">
         <div className="wrap grid">
-          <div className="c-4 stack"><h2 className="d2" id="dl-fee">What it costs</h2><p className="muted">The car’s fee plus distance for delivery, the same again for pickup at the end. Before HST. Collecting and returning the car yourself, at our location or the car owner’s, is free.</p></div>
+          <div className="c-4 stack"><h2 className="d2" id="dl-fee">{DELIVERY.feeH}</h2><p className="muted">{DELIVERY.feeLead}</p></div>
           <div className="c-8 stack-lg">
             <div className="table-scroll" tabIndex={0} role="region" aria-label="Delivery fee by car">
               <table className="data"><thead><tr><th scope="col">Each way, plus distance</th><th scope="col">Cars</th></tr></thead><tbody>
@@ -70,20 +68,15 @@ export default async function Delivery() {
               </tbody></table>
             </div>
             <table className="spec"><tbody>
-              <tr><th scope="row">Who receives the car</th><td>The renter, in person. We cannot leave a car with someone else.</td></tr>
-              <tr><th scope="row">Where</th><td>Anywhere. Tell us the address in your request and the distance is priced in your offer, before you pay.</td></tr>
-              <tr><th scope="row">Airports</th><td>{F('{{airports}}. Add your flight number to the request. An airport surcharge may apply.')}</td></tr>
-              <tr><th scope="row">When</th><td>{F('Any time, day or night, with at least {{notice}}’ notice')}</td></tr>
-              <tr><th scope="row">Cancelling</th><td>Delivery and pickup fees are refunded on the same tiers as the rest of the booking</td></tr>
-              <tr><th scope="row">Leaving it somewhere else</th><td>A car left anywhere other than the agreed place has not been returned</td></tr>
+              {DELIVERY_RULES.map(([k, v]) => <tr key={k}><th scope="row">{k}</th><td>{F(v)}</td></tr>)}
             </tbody></table>
           </div>
         </div>
       </section>
-      <CtaBand h="Delivery is one tick in the request." p="Pick the car first. The delivery fee is on its page." />
+      <CtaBand h={DA.ctaH} p={DA.ctaP} />
       {/* r48: the other services, and the phone's sticky action */}
       <ServicePromo exclude="delivery" pageKey="/delivery" />
-      <KitSticky title="Delivered to your door" sub="Pick the car first" cta="Find a car" href="/cars" />
+      <KitSticky title={DA.sticky[0]} sub={DA.sticky[1]} cta={DA.sticky[2]} href="/cars" />
     </div>
   );
 }

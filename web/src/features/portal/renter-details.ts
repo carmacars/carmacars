@@ -20,6 +20,8 @@ const FIELDS: Record<string, DetailField> = {
   card_last4: { name: 'card_last4', label: 'Last four digits of that card', input: 'last4' }
 };
 const ORDER = Object.keys(FIELDS);
+/** Who issued the licence: the provinces and territories (then "Another country" with its name). */
+export const ISSUERS: [string, string][] = [['ON', 'Ontario'], ['QC', 'Quebec'], ['BC', 'British Columbia'], ['AB', 'Alberta'], ['MB', 'Manitoba'], ['SK', 'Saskatchewan'], ['NS', 'Nova Scotia'], ['NB', 'New Brunswick'], ['NL', 'Newfoundland and Labrador'], ['PE', 'Prince Edward Island'], ['YT', 'Yukon'], ['NT', 'Northwest Territories'], ['NU', 'Nunavut']];
 export const ADDRESS_KEYS = ['address_line1', 'address_line2', 'city', 'province', 'postal_code', 'country'] as const;
 
 /** The form's fields, once each, in a fixed order; anything the renter does not fill is left out. */

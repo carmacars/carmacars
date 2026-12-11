@@ -7,7 +7,8 @@ import { browserRpc } from '@/lib/browser-rpc';
 import { onBeaconReply, pageContext, sessionId, setChatOpen, visitorId, type BeaconReply } from './beacon';
 import { SavedAsYouType, useCapture } from '@/features/capture/useCapture';
 import { greetingAllowed, greetingWait } from './greeting';
-import { aiWriting, NO_REPLY_NOTICE } from './ai-writing';
+import { aiWriting } from './ai-writing';
+import { CHAT, chatStatus, contactAsk } from './chat-words';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 // Live chat (migration 0060), the visitor's side: a button in the corner, loaded after the page. The CarmaCars
@@ -165,7 +166,7 @@ export function ChatWidget() {
     const ctx = pageContext(path);
     const r = await post<{ ok: boolean; error?: string; token: string; number: string; status: Conv['status']; has_contact: boolean; on_shift: boolean; messages: Msg[] }>({
       action: 'open', vid: visitorId(), sid: sessionId(), page: path, slug: ctx.slug, greeting: opts.greeting, greeting_page: opts.greetingPage, token: opts.token ?? conv?.token, device: device() });
-    if (!r.ok) { setError(r.error === 'limited' ? 'Too many chats from this browser. Try again later or call us.' : 'The chat is not available right now. Call or email us.'); return null; }
+    if (!r.ok) { setError(r.error === 'limited' ? CHAT.limited : CHAT.unavailable); return null; }
     store.set(r.token);
     const c: Conv = { token: r.token, number: r.number, status: r.status, has_contact: r.has_contact };
     setConv(c);
@@ -224,18 +225,8 @@ export function ChatWidget() {
   };
 
   if (!cfg.chat && !conv) return null;
-  const status = !conv ? 'Our assistant answers right away. Ask for a person any time.'
-    : conv.status === 'human' ? `${conv.agent ?? 'A team member'} from CarmaCars is here`
-    : conv.status === 'waiting' ? (conv.offline ? 'Our team is away. Leave your details below.' : 'A person will reply shortly')
-    : conv.status === 'closed' ? 'This chat has ended' : 'The CarmaCars assistant. Ask for a person any time.';
-  const needContact = conv && conv.status === 'waiting' && conv.offline && !conv.has_contact;
-  // REQ-830: the contact prompt never shows right after the first message. It waits until the visitor got an answer from the
-  // assistant or a person (a one-line bar they can dismiss); the form opens only when they tap it, or at once when we must
-  // have it (the team is away, or nobody answered for 5 minutes).
-  const mustContact = !!conv && conv.status !== 'closed' && !conv.has_contact && (needContact || msgs.some((m) => m.sender === 'system' && m.body.startsWith(NO_REPLY_NOTICE)));
-  const canOffer = !!conv && conv.status !== 'closed' && !conv.has_contact && skipContact !== conv.token && msgs.some((m) => m.sender === 'visitor') && msgs.some((m) => m.sender === 'ai' || m.sender === 'staff');
-  const askContact = mustContact || (canOffer && contactOpen);
-  const offerContact = canOffer && !askContact;
+  const status = chatStatus(conv);
+  const { ask: askContact, offer: offerContact, must: mustContact } = contactAsk(conv, msgs, skipContact, contactOpen);
   const dismissContact = () => { const t = conv!.token; setSkipContact(t); setContactOpen(false); try { sessionStorage.setItem(SKIP, t); } catch { /* private mode */ } };
   const writing = !typing && aiWriting(conv?.status, msgs);
 
@@ -256,11 +247,11 @@ export function ChatWidget() {
           <header className="ccw-head">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="ccw-avatar" src="/favicon.svg" width={36} height={36} alt="" aria-hidden="true" />
-            <div><h2 id="ccw-title" className="ccw-title">Chat with CarmaCars</h2><p className="ccw-status" data-testid="chat-status">{status}</p></div>
+            <div><h2 id="ccw-title" className="ccw-title">{CHAT.title}</h2><p className="ccw-status" data-testid="chat-status">{status}</p></div>
             <button type="button" className="ccw-x" aria-label="Close the chat window" onClick={() => { setOpen(false); launcher.current?.focus(); }}>×</button>
           </header>
           <div className="ccw-log" ref={log} role="log" aria-live="polite" aria-label="Messages" tabIndex={0} data-testid="chat-log">
-            {!msgs.length && <p className="ccw-sys">Hi! Ask about a car, your dates, prices or how booking works.</p>}
+            {!msgs.length && <p className="ccw-sys">{CHAT.hello}</p>}
             {msgs.map((m) => m.sender === 'system'
               ? <p key={m.id} className="ccw-sys">{m.body}</p>
               : (
@@ -269,12 +260,12 @@ export function ChatWidget() {
                   <p className="ccw-text">{m.body}</p>
                   <span className="ccw-time">{m.pending ? 'Sending' : time(m.at)}</span>
                 </div>))}
-            {typing && <p className="ccw-sys" data-testid="chat-typing">{conv?.agent ?? 'CarmaCars'} is typing</p>}
-            {writing && <p className="ccw-sys" data-testid="chat-ai-writing">The CarmaCars assistant is writing a reply</p>}
+            {typing && <p className="ccw-sys" data-testid="chat-typing">{CHAT.typing(conv?.agent)}</p>}
+            {writing && <p className="ccw-sys" data-testid="chat-ai-writing">{CHAT.writing}</p>}
           </div>
           {offerContact && (
             <div className="ccw-offer" data-testid="chat-contact-offer">
-              <p className="ccw-offer__t">Want a reply by email or text if you leave?</p>
+              <p className="ccw-offer__t">{CHAT.offer}</p>
               <button type="button" className="btn btn--quiet btn--sm" onClick={() => setContactOpen(true)} data-testid="chat-contact-open">Leave details</button>
               <button type="button" className="ccw-offer__x" aria-label="Dismiss" onClick={dismissContact} data-testid="chat-contact-skip">×</button>
             </div>
@@ -283,19 +274,19 @@ export function ChatWidget() {
             onSkip={mustContact ? undefined : () => setContactOpen(false)} />}
           {error && <p className="ccw-error" role="alert">{error}</p>}
           {conv?.status === 'closed' ? (
-            <div className="ccw-foot"><button type="button" className="btn btn--primary btn--sm" onClick={() => void start()}>Start a new chat</button></div>
+            <div className="ccw-foot"><button type="button" className="btn btn--primary btn--sm" onClick={() => void start()}>{CHAT.fresh}</button></div>
           ) : (
             <form className="ccw-form" onSubmit={send}>
               <label className="vh" htmlFor="ccw-input">Your message</label>
-              <textarea id="ccw-input" ref={input} className="ccw-input" rows={2} maxLength={2000} value={text} placeholder="Write a message"
+              <textarea id="ccw-input" ref={input} className="ccw-input" rows={2} maxLength={2000} value={text} placeholder={CHAT.placeholder}
                 onChange={(e) => onType(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(); } }} />
               <><button type="submit" className="btn btn--primary btn--sm ccw-send" disabled={busy || !text.trim()} aria-describedby="why-chatwidget-268">Send</button><WhyDisabled id="why-chatwidget-268" why={((!text.trim())) ? 'Type the message first' : null} /></>
             </form>
           )}
           {conv && conv.status !== 'closed' && (
             <div className="ccw-actions">
-              {conv.status === 'ai' && <button type="button" className="ccw-link" onClick={() => void person()} disabled={busy}>Talk to a person</button>}
-              <button type="button" className="ccw-link" onClick={() => void end()}>End chat</button>
+              {conv.status === 'ai' && <button type="button" className="ccw-link" onClick={() => void person()} disabled={busy}>{CHAT.person}</button>}
+              <button type="button" className="ccw-link" onClick={() => void end()}>{CHAT.end}</button>
             </div>
           )}
         </section>
@@ -322,21 +313,21 @@ function ContactForm({ token, onDone, onSkip }: { token: string; onDone: () => v
     <form className="ccw-contact" data-testid="chat-contact" onBlur={() => cap.capture({ name: v.name, email: v.email, phone: v.phone })} onSubmit={async (e) => {
       e.preventDefault();
       cap.cancel();
-      if (!v.email.trim() && !v.phone.trim()) { setErr('Give an email or a phone number.'); return; }
+      if (!v.email.trim() && !v.phone.trim()) { setErr(CHAT.needContact); return; }
       setBusy(true); setErr('');
       const r = await post<{ ok: boolean; error?: string }>({ action: 'contact', token, ...v }).catch(() => ({ ok: false, error: 'Try again.' }));
       setBusy(false);
       if (!r.ok) setErr(r.error ?? 'Try again.'); else onDone();
     }}>
-      <p className="ccw-contact__t">Leave an email or phone number and we can reply even after you close this chat.</p>
+      <p className="ccw-contact__t">{CHAT.contactLead}</p>
       <label className="ccw-field"><span>Name</span><input className="input" autoComplete="name" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></label>
       <label className="ccw-field"><span>Email</span><input className="input" type="email" autoComplete="email" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} /></label>
       <label className="ccw-field"><span>Phone</span><input className="input" type="tel" autoComplete="tel" value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} /></label>
-      <label className="check"><input type="checkbox" role="switch" className="switch" checked={v.transcript} onChange={(e) => setV({ ...v, transcript: e.target.checked })} /><span>Email me a copy of this chat</span></label>
+      <label className="check"><input type="checkbox" role="switch" className="switch" checked={v.transcript} onChange={(e) => setV({ ...v, transcript: e.target.checked })} /><span>{CHAT.transcript}</span></label>
       {err && <p className="ccw-error" role="alert">{err}</p>}
       <div className="ccw-contact__btns">
-        <button type="submit" className="btn btn--primary btn--sm" disabled={busy}>Send my details</button>
-        {onSkip && <button type="button" className="btn btn--quiet btn--sm" onClick={onSkip} data-testid="chat-contact-close">Not now</button>}
+        <button type="submit" className="btn btn--primary btn--sm" disabled={busy}>{CHAT.sendDetails}</button>
+        {onSkip && <button type="button" className="btn btn--quiet btn--sm" onClick={onSkip} data-testid="chat-contact-close">{CHAT.notNow}</button>}
       </div>
       <SavedAsYouType />
     </form>

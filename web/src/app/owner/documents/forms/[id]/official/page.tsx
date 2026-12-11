@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { COMMON, OFFICIAL } from '@/features/app-words/owner-docs';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
 import { rpc } from '@/lib/db/repo';
@@ -14,8 +15,8 @@ export default async function OwnerOfficialForm({ params }: { params: Promise<{ 
   const f = (await rpc('owner_form_official', { p_by: user.id, p_fill: id }, { role: 'service_role' }).catch(() => null)) as unknown as Official | null;
   if (!f) notFound();
   return (<>
-    <header className="stack"><p className="pt-kicker"><Link prefetch={false} className="link" href="/owner/documents">Documents</Link></p>
-      <h1 className="d2">{f.form_code}{f.title ? `: ${f.title.replace(f.form_code, '').trim()}` : ''}</h1><p className="muted">{f.vehicle_name}</p></header>
+    <header className="stack"><p className="pt-kicker"><Link prefetch={false} className="link" href="/owner/documents">{COMMON.documents}</Link></p>
+      <h1 className="d2">{OFFICIAL.heading(f.form_code, f.title)}</h1><p className="muted">{f.vehicle_name}</p></header>
     <OfficialForm f={f} />
   </>);
 }

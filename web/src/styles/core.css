@@ -459,7 +459,7 @@ dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env
   .ad .ad__who .hd-more__panel .gm-anchor { display: block; width: 100%; }
   .ad .ad__who .hd-more__panel .gm-menu { position: static; width: 100%; max-height: none; margin-top: var(--s-2); box-shadow: none; } }
 @media (max-width: 47.99rem) {
-  dialog, .popover, .cpop, .toasts, .ad-toasts, .mo-toasts, .stk, .stk-panel, .vd, .ccg, .ccw-panel, .fp-sheet, .mcal__panel, .as-toast { overflow-wrap: break-word; }
+  dialog, .popover, .cpop, .stk, .stk-panel, .vd, .ccg, .ccw-panel, .fp-sheet, .mcal__panel { overflow-wrap: break-word; }
   dialog :is(h1, h2, h3, p, li, label, legend, dd, dt) { min-width: 0; }
 }
 dialog.modal { --text: var(--black); --text-2: var(--grey-600); --line: var(--grey-200); --line-strong: var(--black); --accent-text: var(--red-600); border: 0; padding: 0; background: var(--white); color: var(--black); width: min(34rem, calc(100vw - 2rem)); max-height: min(44rem, calc(100dvh - 2rem)); border-radius: var(--r-3); box-shadow: var(--shadow-float); overflow: hidden; }
@@ -503,11 +503,6 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .pgate__fine a.link:hover { color: var(--black); }
 @keyframes pgate-spin { to { transform: rotate(360deg); } }
 
-/* ---------- toast ---------- */
-.toasts { position: fixed; z-index: 80; left: 50%; bottom: calc(var(--s-5) + var(--bar-h, 0px)); transform: translateX(-50%); display: grid; gap: var(--s-2); width: min(26rem, calc(100vw - 2rem)); pointer-events: none; }
-.toast { pointer-events: auto; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--s-3); padding: 0.85rem 0.6rem 0.85rem 1rem; background: var(--black); color: var(--white); border-radius: var(--r-3); border-left: 5px solid var(--red-600); font-size: var(--fs-sm); font-weight: 500; box-shadow: var(--shadow-float); animation: toast-in var(--t-3) var(--ease); }
-.toast button { background: none; border: 0; color: var(--grey-400); width: 36px; height: 36px; font-size: 1.3rem; }
-.toast.is-out { opacity: 0; transform: translateY(8px); transition: opacity var(--t-2), transform var(--t-2); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(14px); } }
 
 /* ---------- step indicator ---------- */
@@ -863,8 +858,6 @@ p, li, dd, figcaption, .muted { text-wrap: pretty; }
 /* prices, totals and counters keep their width as the digits change (no jiggle) */
 td, th, .badge, .ad-b, .pt__count, .ui-count, .bk-tabs__n, output,
 :where([class*="price"], [class*="money"], [class*="total"], [class*="__amt"], [class*="__count"]) { font-variant-numeric: tabular-nums; }
-/* the floating bars and toasts clear the phone's home bar */
-.toasts { bottom: calc(var(--s-5) + var(--bar-h, 0px) + env(safe-area-inset-bottom, 0px)); }
 .cookie { bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px)); }
 /* smooth continuous corners on cards where the browser draws them */
 @supports (corner-shape: squircle) {
@@ -884,3 +877,13 @@ td, th, .badge, .ad-b, .pt__count, .ui-count, .bk-tabs__n, output,
 @keyframes launch-turn { 0% { transform: rotate(-70deg) scale(.7); opacity: 0; } 40% { opacity: 1; } 100% { transform: rotate(0) scale(1); opacity: 1; } }
 .launch[data-out] { opacity: 0; transition: opacity 300ms var(--ease); pointer-events: none; }
 dialog.pgate--live { position: fixed; inset: auto 0 0 0; margin: 0 auto; z-index: 60; box-shadow: 0 -8px 32px rgb(0 0 0 / 0.25); } /* REQ-598: the gallery's box sits at the bottom, not modal */
+
+/* REQ-843 compact cookie bar: one short line, OK first, opt-out a small text link */
+.cookie--compact { padding: var(--s-2) var(--s-3); gap: var(--s-1) var(--s-3); max-width: 30rem; border-left-width: 3px; }
+.cookie--compact .cookie__line { -webkit-line-clamp: 2; font-size: 0.8125rem; line-height: 1.35; }
+.cookie--compact .cookie__accept { min-height: 40px; font-size: 0.9375rem; }
+.cookie--compact .cookie__more { text-align: left; }
+.cookie--notice .btn--sm { min-height: 36px; padding-inline: var(--s-5); }
+.cookie--notice .cookie__link, .cookie--compact .cookie__more .cookie__link { font-size: 0.75rem; opacity: 0.85; }
+@media (min-width: 48rem) { .cookie--compact { max-width: 36rem; } }
+.cookie-chip { position: fixed; z-index: 90; left: var(--s-3); bottom: calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); background: var(--black); color: var(--white); border: 0; border-radius: 999px; padding: 0.35rem 0.8rem; min-height: 32px; font: inherit; font-size: 0.75rem; cursor: pointer; box-shadow: var(--shadow-float); }

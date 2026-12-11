@@ -72,10 +72,28 @@ export function Effects() {
       // the car outline in its place (the photo box has no outline of its own when its file was the only content)
       if (!box.querySelector('[data-car-placeholder]')) box.insertAdjacentHTML('beforeend', CAR_OUTLINE_SVG);
     };
-    const onError = (e: Event) => { const t = e.target; if (t instanceof HTMLImageElement && t.matches(SEL)) broken(t); };
+    // Only a photo React already owns is changed: a part streamed in after the shell hydrates later, and a photo of it
+    // changed before then fails that hydration (React #418, Dec 11: every car photo missing on the preflight stack).
+    // A photo not owned yet waits for its hydration; one still not owned after about 5 seconds is not React's (a photo added
+    // by a script) and is changed then.
+    const waiting = new Map<HTMLImageElement, number>();
+    let t = 0;
+    const retry = () => {
+      t = 0;
+      waiting.forEach((n, img) => {
+        if (owned(img) || n >= 12) { waiting.delete(img); broken(img); } else waiting.set(img, n + 1);
+      });
+      if (waiting.size) t = window.setTimeout(retry, 400);
+    };
+    const handle = (img: HTMLImageElement) => {
+      if (owned(img)) { broken(img); return; }
+      if (!waiting.has(img)) waiting.set(img, 0);
+      if (!t) t = window.setTimeout(retry, 400);
+    };
+    const onError = (e: Event) => { const el = e.target; if (el instanceof HTMLImageElement && el.matches(SEL)) handle(el); };
     document.addEventListener('error', onError, true);
-    document.querySelectorAll<HTMLImageElement>(SEL).forEach((img) => { if (imageBroken(img)) broken(img); });
-    return () => document.removeEventListener('error', onError, true);
+    document.querySelectorAll<HTMLImageElement>(SEL).forEach((img) => { if (imageBroken(img)) handle(img); });
+    return () => { window.clearTimeout(t); document.removeEventListener('error', onError, true); };
   }, [path]);
 
   // page transitions: link clicks, back and forward

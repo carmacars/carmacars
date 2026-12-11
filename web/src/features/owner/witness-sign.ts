@@ -4,4 +4,4 @@ import type { EsignReady } from '@/features/signing/types';
 // A plain module so the server action can use ownerStepsHint (a 'use client' module exports only references).
 export type WitnessForm = 'C' | 'D';
 export interface WitnessSignInput { esign: EsignReady; witnesses: string[]; statement: string; initials?: string; acknowledgments?: string[] }
-export const ownerStepsHint = (form: WitnessForm) => `the code, the reading, ${form === 'C' ? 'the initials, ' : ''}the consents and the signature`;
+export { ownerStepsHint } from '@/features/app-words/owner-docs';

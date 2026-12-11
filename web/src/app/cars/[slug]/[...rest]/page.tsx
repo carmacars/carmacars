@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { modelPage, yearPage, type YearPlacePage } from '@/features/vehicles/data';
+import { modelPage, toGeneration, yearPage, type YearPlacePage } from '@/features/vehicles/data';
 import { ModelView, YearView, modelMeta, yearMeta } from '@/features/vehicles/views';
 import { matrixMeta, matrixPage, MatrixView } from '@/features/vehicles/year-place';
 
@@ -22,6 +22,8 @@ type Page =
 
 async function load(slug: string, rest: string[]): Promise<Page> {
   const [model, year, ...below] = rest;
+  // REQ-848: an older year of a generation answers 301 with the generation's page (its newest year)
+  if (model && year) await toGeneration('/cars', slug, model, year, below);
   switch (rest.length) {
     case 1: return { kind: 'model', p: await modelPage(slug, model!) };
     case 2: return { kind: 'year', p: await yearPage(slug, model!, year!) };

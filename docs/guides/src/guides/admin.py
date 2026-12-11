@@ -540,6 +540,7 @@ def build():
     g.task('Review a listing')
     g.steps([
         'Pipeline shows each step done, such as photo sizes, copy draft and backgrounds.',
+        f'Cars to buy (Marketing, Channels) ranks every make, model and class of the fleet by demand per car, from views, requests, offers, bookings, calls, messages, emails and leads, and says Buy more, Hold or Do not buy.',
         f'Similar cars on file lists possible duplicates. Press {B("Not a duplicate")} or {B("Same car")}. An open flag does not keep the car off the site; only Same car does.',
         'The copy is written by itself from the car\'s facts and published when it passes the checks: nothing to type. To change a line, press Change; that field is then locked and kept by every new version.',
         'Under Photos, each public photo shows its plate state: Plate not checked, Plate covered or No plate visible.',

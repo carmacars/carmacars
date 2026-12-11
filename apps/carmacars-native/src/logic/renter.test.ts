@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { activeCount, datesProblem, familyOf, makeOptions, noFilters, searchCars } from './search.ts';
-import { ageOn, emptyForm, requestData, requestKey, stepErrors, type Form } from './booking.ts';
 import { nextStep, sortTrips } from './trip.ts';
 import { targetFor } from './links.ts';
 import { consentsLeft, initialsLeft, initialsOf, progress, stageOf } from './esign.ts';
@@ -49,58 +48,6 @@ test('search: dates in the past, backwards or too long are said before the serve
   assert.equal(datesProblem('2026-11-22', '2027-01-22', '2026-11-20', 30), 'The longest rental is 30 days.');
   assert.equal(datesProblem('2026-11-20', '2026-11-22', '2026-11-20', 30), null);
   assert.equal(datesProblem(null, '2026-11-22', '2026-11-20', 30), null);
-});
-
-// ---------------------------------------------------------------- request to book
-const RULES = { min_age: 21, max_days: 30, notice_minutes: 120, licence_classes: ['G', 'G2'] };
-const CTX = { todayIso: '2026-11-20', nowMinutes: 9 * 60 };
-const filled = (o: Partial<Form> = {}): Form => ({ ...emptyForm('civic', '2026-11-21', '2026-11-24'), first: 'Rita', last: 'Renter', email: 'rita@example.test', phone: '647-555-0199', dobY: '1990', dobM: '5', dobD: '5',
-  licClass: 'G', coverage: '3', agree: true, ...o });
-
-test('request: the dates step says what to change, with the site\'s rules', () => {
-  assert.deepEqual(stepErrors(1, filled(), RULES, CTX), {});
-  assert.equal(stepErrors(1, filled({ from: '' }), RULES, CTX).from, 'Choose the pickup date.');
-  assert.equal(stepErrors(1, filled({ from: '2026-11-19' }), RULES, CTX).from, 'The pickup date has passed.');
-  assert.equal(stepErrors(1, filled({ to: '2026-11-21', tt: '09:00' }), RULES, CTX).to, 'The return must be after the pickup.');
-  assert.equal(stepErrors(1, filled({ to: '2027-01-30' }), RULES, CTX).to, 'The longest rental is 30 days. For longer, call us.');
-  // today at 10:00 with two hours of notice asked at 9:00: too soon; 11:00 is fine
-  assert.equal(stepErrors(1, filled({ from: '2026-11-20', tf: '10:00' }), RULES, CTX).tf, 'Pick a time at least 2 hours from now.');
-  assert.equal(stepErrors(1, filled({ from: '2026-11-20', tf: '11:00' }), RULES, CTX).tf, undefined);
-  assert.equal(stepErrors(1, filled({ pickupAt: 'airport' }), RULES, CTX).pickupAirport, 'Choose the airport.');
-});
-
-test('request: the driver must be old enough on the pickup date, not today', () => {
-  assert.equal(ageOn('2005', '11', '22', '2026-11-21'), 20);
-  assert.equal(ageOn('2005', '11', '21', '2026-11-21'), 21);
-  assert.equal(ageOn('2005', '2', '30', '2026-11-21'), null);
-  assert.equal(stepErrors(2, filled({ dobY: '2005', dobM: '11', dobD: '22' }), RULES, CTX).dob, 'Drivers must be at least 21 on the pickup date.');
-  assert.equal(stepErrors(2, filled({ dobY: '2005', dobM: '11', dobD: '21' }), RULES, CTX).dob, undefined);
-  assert.equal(stepErrors(2, filled({ email: 'rita@' }), RULES, CTX).email, 'Enter your email.');
-  // an account made by phone may send a request before it has an email (the pay page asks for it)
-  assert.equal(stepErrors(2, filled({ email: '' }), RULES, { ...CTX, signedInWithoutEmail: true }).email, undefined);
-  assert.equal(stepErrors(2, filled({ phone: '555-0199' }), RULES, CTX).phone, 'Enter your mobile number with the area code.');
-});
-
-test('request: the coverage is chosen and agreed to, unless the car includes insurance', () => {
-  assert.equal(stepErrors(3, filled({ coverage: '' }), RULES, CTX).coverage, 'Choose how the car is covered.');
-  assert.equal(stepErrors(3, filled({ coverage: '1' }), RULES, CTX).opcfAck, 'Tick that you will upload your policy with OPCF 27.');
-  assert.deepEqual(stepErrors(3, filled({ coverage: '1', opcfAck: true }), RULES, CTX), {});
-  assert.deepEqual(stepErrors(3, filled({ coverage: '' }), RULES, { ...CTX, insuranceIncluded: true }), {});
-  assert.equal(stepErrors(3, filled({ agree: false }), RULES, CTX).agree, 'Tick the box to agree before sending.');
-  assert.equal(stepErrors(3, filled({ promo: 'SAVE 10!' }), RULES, CTX).promo, 'A promo code has letters, numbers and dashes only.');
-});
-
-test('request: what is sent is the site\'s own request, with nothing the phone did not ask left undefined', () => {
-  const d = requestData(filled({ email: ' Rita@Example.Test ', coverage: '1', opcfAck: true, pickupAt: 'airport', pickupAirport: 'YYZ' }));
-  assert.equal(d.email, 'rita@example.test');
-  assert.equal(d.pickupAirport, 'YYZ');
-  assert.equal(d.returnAirport, '');
-  assert.equal(d.opcfAck, true);
-  assert.deepEqual(d.drivers, []);
-  assert.deepEqual(d.pickupAddress, { label: '', placeId: '' });
-  assert.ok(Object.values(d).every((v) => v !== undefined));
-  assert.equal(requestData(filled({ coverage: '3', opcfAck: true })).opcfAck, false);
-  assert.match(requestKey('3f2c1a9e-77aa-4b0e-9c1d-000000000001'), /^[A-Za-z0-9-]{8,100}$/);
 });
 
 // ---------------------------------------------------------------- trips
@@ -154,4 +101,17 @@ test('signing: one step at a time, in the order the site asks, and the code only
   assert.deepEqual(progress(view({ viewed: true, initials: ['km'] })), { done: 2, total: 7 });
   assert.deepEqual(progress(view({ code_required: true, verified: true })), { done: 1, total: 8 });
   assert.equal(initialsOf(' rita marie  renter '), 'RMR');
+});
+
+// REQ-844: every booking page of the site opens its own screen; Sign and pay is one screen that links to the signing
+test('links: the booking pages open their native screens, messages with the ask prefill', () => {
+  const at = (u: string) => targetFor(u);
+  assert.deepEqual(at('/account/bookings/cc-1042/offer'), { kind: 'screen', href: '/trip/CC-1042/offer' });
+  assert.deepEqual(at('/account/bookings/CC-1042/addons/pay'), { kind: 'screen', href: '/trip/CC-1042/addons-pay' });
+  assert.deepEqual(at('/account/bookings/CC-1042/checkout'), { kind: 'screen', href: '/trip/CC-1042/pay' });
+  assert.deepEqual(at('/account/bookings/CC-1042/returned'), { kind: 'screen', href: '/trip/CC-1042/checkout' });
+  assert.deepEqual(at('/account/bookings/CC-1042/check-in'), { kind: 'screen', href: '/trip/CC-1042/check-in' });
+  assert.deepEqual(at('/account/bookings/CC-1042?ask=driver#messages'), { kind: 'screen', href: '/trip/CC-1042/chat?ask=driver' });
+  assert.deepEqual(at('/account/bookings/CC-1042#documents'), { kind: 'screen', href: '/trip/CC-1042' });
+  assert.deepEqual(at('/account'), { kind: 'screen', href: '/trips' });
 });

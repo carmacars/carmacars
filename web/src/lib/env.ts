@@ -45,15 +45,7 @@ const schema = z.object({
   // r48 O (3080): the local background remover (rembg's server, `rembg s`, in a container on the company server) for the
   // cutouts of the decorative sections; unset: no cutout is made and the sections keep their photos
   REMBG_URL: z.string().url().optional(),
-  /** r48 part AI (3095), REQ-732: the server's own models (infra/vps/ai): Ollama (carmacars-llm) with a text and a vision model,
-   *  and whisper.cpp (carmacars-stt): the only AI of the site. Unset: no AI on this host. */
-  LOCAL_LLM_URL: z.string().optional(),
-  LOCAL_LLM_MODEL: z.string().optional(),
-  LOCAL_LLM_DIGEST: z.string().optional(),
-  LOCAL_VISION_MODEL: z.string().optional(),
-  LOCAL_VISION_DIGEST: z.string().optional(),
-  LOCAL_STT_URL: z.string().optional(),
-  /** REQ-836 (Dec 7): the paid AI API (src/integrations/ai/api.ts), asked first for text, images and speech. Any provider with
+  /** REQ-836 (Dec 7): the paid AI API (src/integrations/ai/api.ts): the site's only AI, for text, images and speech. Any provider with
    *  the OpenAI Chat Completions shape; without AI_API_BASE it is Cloudflare Workers AI on CLOUDFLARE_ACCOUNT_ID. Unset key: no API. */
   AI_API_KEY: z.string().optional(),
   AI_API_BASE: z.string().optional(),
@@ -78,7 +70,7 @@ const schema = z.object({
   LIVEKIT_API_KEY: z.string().optional(),
   LIVEKIT_API_SECRET: z.string().optional(),
   VIN_DECODER: z.enum(['vpic', 'fake']).default('fake'),
-  /** REQ-836: AI is the paid API (AI_API_KEY), then the server's own model while configured; `fake` turns it off (tests, local work). Any other value means the real ones. */
+  /** REQ-836: AI is the paid API (AI_API_KEY); `fake` turns it off (tests, local work). Any other value means the API. */
   LLM_PROVIDER: z.string().default('fake'),
   PHOTO_PROVIDER: z.enum(['cloudflare', 'fake']).default('fake'),
   PHOTO_FAKE_MODE: z.enum(['ok', 'not_enabled']).default('ok'),
@@ -108,6 +100,10 @@ const schema = z.object({
   /** r44 (2790): calls in the browser. The TwiML App whose Voice URL is /api/webhooks/twilio/client. Optional: unset, the
    *  server finds or makes the app "CarmaCars browser calls" in the account itself (src/server/twilio-call.ts). */
   TWILIO_TWIML_APP_SID: z.string().optional(),
+  /** REQ-844: Twilio push credentials (CR...) for the phone app: incoming calls ring the app (iOS VoIP push, Android
+   *  FCM). Unset: the app places calls but incoming calls ring only the browsers. */
+  TWILIO_PUSH_CREDENTIAL_IOS: z.string().optional(),
+  TWILIO_PUSH_CREDENTIAL_ANDROID: z.string().optional(),
   /** The partner CRM link (migration 0147): gohighlevel calls GoHighLevel's API with each partner's own token (kept in the
    *  vault, pasted in Admin); fake answers from an in-memory stand-in (local work and tests). Unset: gohighlevel in
    *  production, fake elsewhere. */

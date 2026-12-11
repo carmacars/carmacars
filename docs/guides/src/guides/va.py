@@ -419,6 +419,7 @@ def build():
     g.para(f'After each return, the field photo set waits under {B("Photo reviews")}. Compare it with the pickup set. '
            f'Press {B("Review done")}, or {B("Ask for a re-shoot")} if a photo is missing or unclear.')
 
+    g.task('Cars to buy', 'Fleet and Growth: open Cars to buy under Listings (Fleet) or in your Growth menu. Each make, model and class shows its views, requests, offers, bookings, calls, messages, emails and leads with an advice: Buy more, Hold, Do not buy or Too little data. Change the window to 30, 90, 180 or 365 days.')
     g.task('Similar cars', 'A possible duplicate never keeps a car off the site: it shows on the car\'s checklist until you decide. Only Same car takes it off.')
     g.steps([
         'Each flag shows the car, what it looks like (same VIN, plate, photo or specs) and the other car.',

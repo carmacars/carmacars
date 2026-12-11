@@ -139,9 +139,6 @@
     @starting-style { .popover:not([hidden]) { opacity: 0; transform: translateY(-6px) scale(0.98); } }
   }
   .popover-scrim { animation: fade-in 260ms var(--ease) backwards; }
-  .toast { animation: toast-up 300ms var(--ease-spring) backwards; position: relative; overflow: hidden; }
-  .toast::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--red-600); transform-origin: left; animation: toast-time var(--toast-ms, 4500ms) linear both; } /* design-allow: the toast's countdown bar (a progress bar) */
-  .toast.is-out { transform: translateY(10px) scale(0.98); }
   .cal__day { transition: background-color var(--t-1), color var(--t-1), box-shadow var(--t-1), transform 140ms var(--ease-out); }
   .cal__day:active:not([aria-disabled="true"]) { transform: scale(0.92); }
   .cal__day.is-start, .cal__day.is-end { animation: pop-in 260ms var(--ease-spring); }
@@ -246,10 +243,6 @@
 /* ---------- r35 S2: moments (src/features/motion/moment.ts) ----------
    Played once over the page on a dim scrim, never blocking it; nothing at all under reduced motion. A scene lasts 1 to 2 seconds (moment.ts), because a celebration that ends in 300 ms cannot be seen; its single moves still ease in 300 ms or less. */
 .mo { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; overflow: hidden; }
-.mo-toasts { position: fixed; right: 16px; top: 72px; z-index: 2147483001; display: grid; gap: 8px; max-width: min(360px, calc(100vw - 32px)); }
-.mo-toast { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--ui-r-tile); background: var(--grey-950); color: var(--white); text-decoration: none; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); font-size: .92rem; }
-.mo-toast__dot { position: relative; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--red-600); }
-.mo-toast.is-out { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .mo { display: none; } }
 @media (prefers-reduced-motion: no-preference) {
   /* Each moment is one clear scene: a dim scrim so white and red read on any page, the mark pops in (300 ms spring), the
@@ -302,9 +295,6 @@
   .mo--vault .mo-vault { position: absolute; left: 50%; top: 36%; margin: -56px 0 0 -56px; filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .5)); }
   .mo-vault__dial { transform-box: fill-box; transform-origin: center; animation: mo-dial 300ms 100ms var(--ease-out) forwards; }
   @keyframes mo-dial { 0% { transform: rotate(0); } 100% { transform: rotate(300deg); } }
-  .mo-toast { animation: mo-toast-in .3s var(--ease-spring); transition: opacity .25s; }
-  @keyframes mo-toast-in { from { opacity: 0; transform: translateY(-10px) scale(.96); } to { opacity: 1; transform: none; } }
-  .mo-toast__dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--red-600); animation: mo-pulse 300ms var(--ease-out) 3; }
   @keyframes mo-pulse { from { transform: scale(1); opacity: .7; } to { transform: scale(3); opacity: 0; } }
 }
 

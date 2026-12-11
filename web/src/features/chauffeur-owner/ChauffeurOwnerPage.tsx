@@ -21,11 +21,11 @@ export async function familyTokens(kind: 'chauffeur' | 'owner'): Promise<{ t: To
   return { t: { ...t0, chMin: String(c?.min_hours ?? 2) }, c };
 }
 
-const CHAUFFEUR_STEPS: Array<[string, string]> = [
+export const CHAUFFEUR_STEPS: Array<[string, string]> = [
   ['Send a request', 'The vehicle, the date and start time, the hours, where we pick you up and drop you off. No payment to ask.'],
   ['We confirm and quote', 'We check the vehicle and the driver for your time and send the quote by email.'],
   ['Your chauffeur arrives', 'On time, at the pickup address, for the hours you booked. Extra time is added by the hour.']];
-const OWNER_STEPS: Array<[string, string]> = [
+export const OWNER_STEPS: Array<[string, string]> = [
   ['Tell us about the car', 'Year, make, model, kilometres, and whether it is owned outright, financed or leased.'],
   ['Sign the agreements', 'An enrolment agreement and a title agreement, signed online.'],
   ['One registry visit', 'We fill in the forms, book the visit and attend with you. You pay ServiceOntario directly.'],

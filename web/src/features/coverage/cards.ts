@@ -48,7 +48,7 @@ export const NO_FILTER: CardFilter = { q: '', country: 'all', value: 'any', prim
 
 /** The rows a filter keeps. A value filter keeps only cards whose stated MSRP limit reaches it (a card with no stated
  *  limit is left out: it cannot be shown to cover that much). */
-export function filterCards(rows: CardRow[], f: CardFilter): CardRow[] {
+export function filterCards<T extends Omit<CardRow, 'sort_order' | 'is_active'>>(rows: T[], f: CardFilter): T[] {
   const words = f.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const min = f.value === 'any' ? 0 : Number(f.value) * 100;
   return rows.filter((c) => {

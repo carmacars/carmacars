@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import type { ActionResult } from '@/features/forms/schemas';
 import { EsignFlow, showMissing } from './EsignFlow';
 import { DOC_TERMS, type Term } from './terms';
+import { initialsOf } from './initials';
 import type { EsignContext, EsignMissing, EsignReady } from './types';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
@@ -20,7 +21,7 @@ export interface PackageInput {
 export type PackageResult = ActionResult<{ next?: string; signed: number; message?: string }>;
 export interface Statement { code: string; title?: string; text: string }
 
-export const initialsOf = (name: string) => name.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w)).map((w) => w[0]!.toUpperCase()).join('').slice(0, 4) || 'X';
+export { initialsOf };
 
 export function PackageSignForm({ docs, signerName, statements = [], investment = false, consent, button, action, esign, terms = DOC_TERMS, testId = 'package-sign-form' }: {
   docs: Array<{ key: string; title: string }>; signerName: string;

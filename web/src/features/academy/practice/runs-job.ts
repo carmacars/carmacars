@@ -75,8 +75,8 @@ function booking(cover: Cover): Run {
     code: `book_${cover}`, title, role: 'Customer service', real: 'the request form, the offer and the renter portal', renter: NAME, group: 'Bookings, both sides',
     blurb: `From the website to the confirmed booking, as ${NAME} and as you: the request, the code by text, your offer, the approval, the signature and the coverage check.`,
     paths: ['cs', 'sales_in_person', 'sales_remote'], guides: ['book-step-1', 'book-step-3', 'book-submit', 'offer-coverage', 'offer-send'],
-    labels: [['features/booking/RequestWizard.tsx', 'Continue to driver details'], ['features/booking/RequestWizard.tsx', 'How will the car be covered?'], ['features/booking/RequestWizard.tsx', COVER_LABEL[cover]],
-      ['features/booking/RequestWizard.tsx', 'Continue to add-ons'], ['features/booking/RequestWizard.tsx', 'Send request'], ['features/phone-gate/PhoneGateDialog.tsx', 'Check your texts'],
+    labels: [['features/booking/wizard-copy.ts', 'Continue to driver details'], ['features/booking/wizard-copy.ts', 'How will the car be covered?'], ['features/booking/wizard-copy.ts', COVER_LABEL[cover]],
+      ['features/booking/wizard-copy.ts', 'Continue to add-ons'], ['features/booking/wizard-copy.ts', 'Send request'], ['features/phone-gate/PhoneGateDialog.tsx', 'Check your texts'],
       ['features/offers/OfferComposer.tsx', 'How damage is covered'], ['features/offers/OfferComposer.tsx', 'Send the offer'], ['features/portal/OfferActions.tsx', 'Approve and continue'],
       ['features/signing/EsignFlow.tsx', '6-digit code'], ['features/admin/doc-approve.ts', 'Approve all'], ['features/admin/DocumentReview.tsx', 'Reject this one']],
     steps: [

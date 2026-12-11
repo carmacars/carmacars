@@ -2,6 +2,7 @@ import '@/styles/guide.css';
 import { getSettings } from '@/lib/site';
 import type { GuideData, GuidePortal } from '@/server/guides';
 import { GuideTools, GuideSeen } from './GuideClient';
+import { GUIDE as W } from '@/features/app-words/owner-account';
 
 const fmtDay = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(iso));
 
@@ -24,30 +25,30 @@ export async function GuideView({ g, portal, pdfHref, admin = false }: { g: Guid
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/carma-logo-white.svg" width={857} height={152} alt="" />
         </div>
-        <div><p className="gd-kicker">User guide</p><h1>{g.title}</h1><div className="gd-rule" />{g.promise && <p>{g.promise}</p>}</div>
-        <small>{s.site_url.replace(/^https?:\/\//, '')}{edition ? ` · Edition of ${edition}` : ''}</small>
+        <div><p className="gd-kicker">{W.kicker}</p><h1>{g.title}</h1><div className="gd-rule" />{g.promise && <p>{g.promise}</p>}</div>
+        <small>{s.site_url.replace(/^https?:\/\//, '')}{edition ? W.edition(edition) : ''}</small>
       </div>
       <header className="gd-head">
-        <p className="gd-kicker">User guide</p>
+        <p className="gd-kicker">{W.kicker}</p>
         <h1 className="gd-title" id="gd-title">{g.title}</h1>
         {g.promise && <p className="gd-promise">{g.promise}</p>}
         {g.version > 0 && <div className="gd-actions gd-noprint">
-          {g.pdf ? <a className="btn btn--primary btn--sm" href={pdfHref} data-testid="guide-pdf">Download PDF</a> : null}
+          {g.pdf ? <a className="btn btn--primary btn--sm" href={pdfHref} data-testid="guide-pdf">{W.pdf}</a> : null}
           <GuideTools mode="print" />
         </div>}
         {g.version > 0 && <p className="gd-pdfnote gd-noprint" data-testid="guide-pdf-note">
-          {g.pdf ? <>PDF updated <b>{fmtDay(g.pdf.generated_at)}</b>{g.pdf.stale ? <>; the web guide has newer edits (updated {fmtDay(g.published_at!)}). &quot;Print or save as PDF&quot; always prints this page as it is now.</> : '.'}</>
-            : <>No PDF is stored yet. &quot;Print or save as PDF&quot; makes one from this page.</>}
-          {edition && !g.pdf?.stale ? <> Web guide updated {edition}.</> : null}
+          {g.pdf ? <>{W.pdfUpdated} <b>{fmtDay(g.pdf.generated_at)}</b>{g.pdf.stale ? W.pdfStale(fmtDay(g.published_at!)) : '.'}</>
+            : W.noPdf}
+          {edition && !g.pdf?.stale ? W.webUpdated(edition) : null}
         </p>}
         {g.version > 0 && <GuideTools mode="search" />}
       </header>
       {g.version === 0 ? (
-        <div className="gd-empty" data-testid="guide-empty"><p className="d4">This guide is being written.</p>
-          <p className="muted">{admin ? 'Publish it in Admin > Settings > Guides.' : `Questions in the meantime: ${s.public_email ?? ''}${s.phone_display ? ` or ${s.phone_display}` : ''}.`}</p></div>
+        <div className="gd-empty" data-testid="guide-empty"><p className="d4">{W.emptyTitle}</p>
+          <p className="muted">{admin ? W.emptyAdmin : W.emptyAsk(s.public_email ?? '', s.phone_display)}</p></div>
       ) : (<>
         <details className="gd-toc" data-testid="guide-toc">
-          <summary>Contents</summary>
+          <summary>{W.contents}</summary>
           <nav aria-label="Guide contents"><ol>
             {numbered.map((x) => (
               <li key={x.id}><a href={`#${x.slug}`}><span className="gd-tn">{x.num ? String(x.num).padStart(2, '0') : '→'}</span><b>{x.title}</b></a>
@@ -59,16 +60,16 @@ export async function GuideView({ g, portal, pdfHref, admin = false }: { g: Guid
             <section key={x.id} id={x.slug} className={`gd-sec gd-sec--${x.kind}`} data-gd-section aria-labelledby={`${x.slug}-t`}>
               <header className="gd-sec-head">
                 {x.num ? <div className="gd-sec-num" aria-hidden="true">{String(x.num).padStart(2, '0')}</div> : null}
-                <div><p className="gd-sec-kicker">{x.num ? `Chapter ${x.num}` : x.kind === 'start' ? 'Before you begin' : 'Keep this page handy'}</p>
+                <div><p className="gd-sec-kicker">{x.num ? W.chapter(x.num) : x.kind === 'start' ? W.start : W.reference}</p>
                   <h2 className="gd-sec-title" id={`${x.slug}-t`}>{x.title}</h2></div>
               </header>
-              {x.kind === 'start' && <div className="gd-signin"><span>Sign in at</span><b>{g.signin_url}</b>{g.lands_on && <small>You land on {g.lands_on}.</small>}</div>}
+              {x.kind === 'start' && <div className="gd-signin"><span>{W.signInAt}</span><b>{g.signin_url}</b>{g.lands_on && <small>{W.landsOn(g.lands_on)}</small>}</div>}
               <div className="gd-content" dangerouslySetInnerHTML={{ __html: x.html }} />
               {x.kind === 'reference' && (
-                <div className="gd-contact" data-testid="guide-contact"><h3>Talk to us</h3>
-                  <dl>{s.public_email && <div><dt>Email</dt><dd><a href={`mailto:${s.public_email}`}>{s.public_email}</a></dd></div>}
-                    {s.phone_display && <div><dt>Phone</dt><dd><a href={`tel:${s.phone ?? s.phone_display}`}>{s.phone_display}</a></dd></div>}</dl>
-                  <p>Tell us your name, the booking or car, and what you see on the screen.</p></div>)}
+                <div className="gd-contact" data-testid="guide-contact"><h3>{W.talk}</h3>
+                  <dl>{s.public_email && <div><dt>{W.email}</dt><dd><a href={`mailto:${s.public_email}`}>{s.public_email}</a></dd></div>}
+                    {s.phone_display && <div><dt>{W.phone}</dt><dd><a href={`tel:${s.phone ?? s.phone_display}`}>{s.phone_display}</a></dd></div>}</dl>
+                  <p>{W.tell}</p></div>)}
             </section>))}
         </div>
       </>)}

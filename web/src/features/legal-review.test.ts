@@ -119,10 +119,11 @@ test('string search: the renter Protection Plan is never called insurance or cov
   const bad = /(coverage|insurance) you (buy|add|get) with your booking|(coverage|insurance)[^.\n"]{0,30}(bought|sold|purchased|offered) (through|by|from) (CarmaCars|us)|(buy|purchase|add) (rental )?(coverage|insurance) (through|from) (CarmaCars|us|you)|Coverage Option 3|coverage sold through/i;
   const hits = renterFacing.flatMap((f) => readFileSync(f, 'utf8').split('\n').map((l, i) => [f, i + 1, l] as const)).filter(([, , l]) => bad.test(l));
   assert.deepEqual(hits.map(([f, n]) => `${path.relative(ROOT, f)}:${n}`), []);
-  assert.match(read('web/src/features/booking/Estimate.tsx'), /case 'coverage_sold': return \{ k: 'Protection Plan' \}/);
+  assert.match(read('web/src/features/booking/estimate-words.ts'), /case 'coverage_sold': return \{ k: 'Protection Plan' \}/);
   // the requirements page's third option (found by the review of October 16: it said "Coverage you buy with your booking")
-  assert.match(read('web/src/app/requirements/page.tsx'), /<th scope="row">3\. Protection Plan<\/th><td>The \{s\.brand_name\} Protection Plan, added to your booking\./);
-  assert.doesNotMatch(read('web/src/app/requirements/page.tsx'), /Coverage you buy/);
+  // its words live in site-pages/copy.ts since REQ-844 (shared with the app)
+  assert.match(read('web/src/features/site-pages/copy.ts'), /\['3\. Protection Plan', 'The \{\{brand\}\} Protection Plan, added to your booking\./);
+  for (const f of ['web/src/app/requirements/page.tsx', 'web/src/features/site-pages/copy.ts']) assert.doesNotMatch(read(f), /Coverage you buy/, f);
 });
 
 // The lawyer approved every text flagged for review on October 19, 2026 (docs/changes/2026-10-19-turo-email-quiet-alerts.md):

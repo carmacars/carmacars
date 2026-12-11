@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { DeckFrame } from './DeckFrame';
 import { ABOUT, BUSINESS_LINES, COMPETITORS, COVER, DEMAND, DIFFERENCE, FOOTNOTES, MODEL, PER_CAR, PLATFORM, RAISE, SLIDES, dollars, monthlyInterest, perCarRevenue, type PitchSlide } from './pitch';
+import { DECK_PAGE } from '@/features/app-words/investor';
 
 // The investor pitch deck, 2026 (release 35): the owner's ten slides as responsive HTML (no images of slides), in the
 // deck frame (counter, previous and next, keyboard and swipe, Download PDF). Every word and number is in pitch.ts.
@@ -75,7 +76,7 @@ export function PitchDeck({ multiplier = PER_CAR.multiplier }: { multiplier?: nu
         <Head s={competitors} />
         <div className="dk-body"><div className="dk-cols" style={{ ['--dk-cols' as string]: 3 }}>
           {COMPETITORS.others.map((x) => <div key={x.title} className="dk-card"><h3>{x.title}</h3><p>{x.text}</p></div>)}
-          <div className="dk-card dk-card--accent" data-testid="deck-us"><h3>CarmaCars</h3><ul className="dk-list">{COMPETITORS.carmacars.map((x) => <li key={x}>{x}</li>)}</ul></div>
+          <div className="dk-card dk-card--accent" data-testid="deck-us"><h3>{DECK_PAGE.us}</h3><ul className="dk-list">{COMPETITORS.carmacars.map((x) => <li key={x}>{x}</li>)}</ul></div>
         </div></div>
       </Slide>
 
@@ -92,7 +93,7 @@ export function PitchDeck({ multiplier = PER_CAR.multiplier }: { multiplier?: nu
           </div>
           <p className="dk-lead" data-testid="deck-programmatic">{PLATFORM.programmatic}</p>
           <ul className="dk-grid" data-testid="deck-ai">{PLATFORM.ai.map((x) => <li key={x} className="dk-card dk-card--accent"><p>{x}</p></li>)}</ul>
-          <p className="dk-note">Google clicks and impressions, week by week, follow the slides.</p>
+          <p className="dk-note">{DECK_PAGE.searchFollows}</p>
         </div>
       </Slide>
 
@@ -107,9 +108,9 @@ export function PitchDeck({ multiplier = PER_CAR.multiplier }: { multiplier?: nu
         <Head s={perCar} />
         <div className="dk-body">
           <div className="dk-cols" style={{ ['--dk-cols' as string]: 3 }}>
-            <div className="dk-card dk-card--accent"><p className="dk-stat__big" data-testid="deck-per-day">{dollars(PER_CAR.perRentedDay)}</p><p>average earned per rented day (October actual)</p></div>
-            <div className="dk-card"><p className="dk-stat__big" data-testid="deck-per-car">{dollars(perCarRevenue())}</p><p>rental revenue per car in an example of {PER_CAR.exampleDays} rented days</p></div>
-            <div className="dk-card"><p className="dk-stat__big" data-testid="deck-multiplier">{mult}</p><p>CarmaCars&apos; figure: a {mult} multiplier on the money we invest in the fleet</p></div>
+            <div className="dk-card dk-card--accent"><p className="dk-stat__big" data-testid="deck-per-day">{dollars(PER_CAR.perRentedDay)}</p><p>{DECK_PAGE.perDay}</p></div>
+            <div className="dk-card"><p className="dk-stat__big" data-testid="deck-per-car">{dollars(perCarRevenue())}</p><p>{DECK_PAGE.perCar(PER_CAR.exampleDays)}</p></div>
+            <div className="dk-card"><p className="dk-stat__big" data-testid="deck-multiplier">{mult}</p><p>{DECK_PAGE.multiplier(mult)}</p></div>
           </div>
           <p className="dk-note">{FOOTNOTES.illustration} {FOOTNOTES.internal}</p>
         </div>
@@ -118,11 +119,11 @@ export function PitchDeck({ multiplier = PER_CAR.multiplier }: { multiplier?: nu
       <Slide s={ask} n={9}>
         <Head s={ask} />
         <div className="dk-body"><div className="dk-cols" style={{ ['--dk-cols' as string]: 3 }}>
-          <div className="dk-card" data-testid="deck-funds"><h3>Use of funds</h3><ul className="dk-list">{RAISE.funds.map((f) => <li key={f.label}><b>{dollars(f.amount)}</b> {f.label.toLowerCase()}</li>)}</ul></div>
-          <div className="dk-card" data-testid="deck-option-1"><h3>Option 1: {RAISE.option1.lowPct} to {RAISE.option1.highPct}% a year</h3>
-            <p>Paid monthly, simple interest: {dollars(monthlyInterest(RAISE.amount, RAISE.option1.lowPct))} to {dollars(monthlyInterest(RAISE.amount, RAISE.option1.highPct))} a month on {dollars(RAISE.amount)}.</p></div>
-          <div className="dk-card" data-testid="deck-option-2"><h3>Option 2: {RAISE.option2.lowPct} to {RAISE.option2.highPct}% profit share</h3>
-            <p>From the cars this money puts on the road.</p></div>
+          <div className="dk-card" data-testid="deck-funds"><h3>{DECK_PAGE.funds}</h3><ul className="dk-list">{RAISE.funds.map((f) => <li key={f.label}><b>{dollars(f.amount)}</b> {f.label.toLowerCase()}</li>)}</ul></div>
+          <div className="dk-card" data-testid="deck-option-1"><h3>{DECK_PAGE.option1(RAISE.option1.lowPct, RAISE.option1.highPct)}</h3>
+            <p>{DECK_PAGE.option1Text(dollars(monthlyInterest(RAISE.amount, RAISE.option1.lowPct)), dollars(monthlyInterest(RAISE.amount, RAISE.option1.highPct)), dollars(RAISE.amount))}</p></div>
+          <div className="dk-card" data-testid="deck-option-2"><h3>{DECK_PAGE.option2(RAISE.option2.lowPct, RAISE.option2.highPct)}</h3>
+            <p>{DECK_PAGE.option2Text}</p></div>
         </div><p className="dk-note">{FOOTNOTES.offer}.</p></div>
       </Slide>
 

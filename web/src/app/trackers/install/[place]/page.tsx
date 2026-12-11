@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { TRACKER_PLACE as W } from '@/features/site-pages/pages-b';
 import { seoMeta } from '@/features/seo/meta';
 import { metaOr, titleFromPath } from '@/features/seo/meta-fallback';
 import { getHub } from '@/features/places/data';
@@ -44,26 +45,20 @@ export default async function Page({ params }: Params) {
   const near = h.nearby.filter((n) => n.kind === 'city' || n.kind === 'neighbourhood' || n.kind === 'area').slice(0, 12);
   const region = p.region_name ?? 'Ontario';
   const path = `/trackers/install/${p.slug}`;
+  const install = f.installCents ? money(f.installCents) : null;
   return (
-    <TrackerTemplate path={path} testId="tracker-install-place" city={p.name} facts={f} kicker={`Install in ${p.name}`} icon="wrench"
+    <TrackerTemplate path={path} testId="tracker-install-place" city={p.name} facts={f} kicker={W.kicker(p.name)} icon="wrench"
       trail={[['Home', '/'], [f.name, '/trackers'], ['Install near you', '/trackers/install'], [p.name]]}
-      h1={`GPS tracker and kill switch install in ${p.name}`}
-      answer={`${f.brand} installs the ${f.name} for car owners in ${p.name}, ${region}${km !== null ? `, about ${km} km from us` : ''}. Live GPS, a remote kill switch, door locking and an alarm. ${PriceSentence(f)}. ${everyone(f)}.`}
-      own={{ h: `How an install in ${p.name} goes`, p: h.delivery.in_reach ? `${p.name} is inside the area we serve.` : `${p.name} is outside the area we drive to today: you bring the car to us, or we tell you when we come your way.`,
-        steps: [['Tell us where the car is', `Join the waitlist with ${p.name} as your city.`], ['We agree the day and place', h.delivery.in_reach ? `In ${p.name} or at our location, whichever suits you.` : 'At our location.'],
-          ['The tracker goes in', 'Out of sight, wired to the starter, and tested with you.'], ['Your car is on the map', 'From that minute, on your phone.']] }}
-      faq={[
-        { question: `How much is a GPS tracker install in ${p.name}?`, answer: `${f.installCents ? `${money(f.installCents)} once per car` : 'The install is quoted for your car'}. ${PriceSentence(f)}. Prices are before ${f.hst} HST.` },
-        { question: `Do you come to ${p.name}?`, answer: h.delivery.in_reach ? `Yes. ${p.name} is inside the area we serve${km !== null ? `, about ${km} km from us` : ''}. We agree the place with you.` : `${p.name} is beyond the area we drive to today. Bring the car to us, or join the waitlist and we tell you when we come your way.` },
-        { question: 'Can I book an install today?', answer: f.available ? 'Yes. Send the order request and we agree the day.' : `${f.launchNote}. Join the waitlist or pre-order: you hear first, and nothing is charged until we confirm your install.` },
-        { question: 'What does the tracker do?', answer: 'It shows the car live on a map, keeps a parked car from being started (a starter interrupt), locks and releases the doors, sounds the alarm, and keeps each trip with its route and times.' }]}
+      h1={W.h1(p.name)}
+      answer={W.answer({ brand: f.brand, product: f.name, name: p.name, region, km, price: PriceSentence(f), everyone: everyone(f) })}
+      own={W.own(p.name, !!h.delivery.in_reach)}
+      faq={W.faq({ name: p.name, reach: !!h.delivery.in_reach, km, install, price: PriceSentence(f), hst: f.hst, available: f.available, launchNote: f.launchNote })}
       lead={['Installed', 'Kill switch', 'Live GPS']}
-      places={near.map((n) => ({ href: `/trackers/install/${n.slug}`, label: `Tracker install in ${n.name}` }))} placesTitle={`Near ${p.name}`}
+      places={near.map((n) => ({ href: `/trackers/install/${n.slug}`, label: W.link(n.name) }))} placesTitle={W.near(p.name)}
       extraLd={[{ '@type': 'Service', name: `GPS tracker and kill switch installation in ${p.name}`, serviceType: 'GPS tracker installation', url: siteUrl() + path, provider: { '@id': `${siteUrl()}/#business` },
         areaServed: { '@type': p.kind === 'city' ? 'City' : 'Place', name: p.name, ...(p.lat !== null && p.lng !== null ? { geo: { '@type': 'GeoCoordinates', latitude: p.lat, longitude: p.lng } } : {}) } }]}
-      placeNote={<KitSection id="place" kicker={region} h={`${p.name} at a glance`}>
-        <KitFacts rows={[['Place', `${p.name}, ${region}`], ['Distance from us', km !== null ? `About ${km} km in a straight line` : null], ['Inside the area we serve', h.delivery.in_reach ? 'Yes' : 'You bring the car to us'],
-          ['Nearest airport', h.airport ? `${h.airport.name}, about ${Math.round(h.airport.km)} km` : null], ['The tracker', PriceSentence(f)], ['Monthly service', monthlySentence(f)], ['Install', f.installCents ? `${money(f.installCents)} once per car` : null]]} />
+      placeNote={<KitSection id="place" kicker={region} h={W.glanceH(p.name)}>
+        <KitFacts rows={W.glance({ name: p.name, region, km, reach: !!h.delivery.in_reach, airport: h.airport ? `${h.airport.name}, about ${Math.round(h.airport.km)} km` : null, price: PriceSentence(f), monthly: monthlySentence(f), install })} />
       </KitSection>} />
   );
 }
