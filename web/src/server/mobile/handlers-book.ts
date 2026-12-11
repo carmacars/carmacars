@@ -12,6 +12,7 @@ import { slidePhotos } from '@/lib/card-photos-model';
 import { blocksFromCalendar, dayState, partText, timeProblem, type Block } from '@/features/calendar/availability';
 import { ESTIMATE_WORDS, describe, rateRows, type Quote } from '@/features/booking/estimate-words';
 import * as CC from '@/features/car/car-copy';
+import { CARD_ACK, OPCF_ACK } from '@/features/protection/model';
 
 // REQ-844 slice 1: handlers for the cars list, the car page and the request flow (routes in
 // src/features/mobile-api/routes-book.ts). Each is a thin call to what the website already runs for the same page: the
@@ -19,6 +20,8 @@ import * as CC from '@/features/car/car-copy';
 // (saveRequestDraft, loadRequestDraft, coverageCards, coverageCardCheck) and the same words (car-copy, estimate-words).
 
 const SLUG = /^[a-z0-9-]{1,120}$/;
+/** the request form's hint under Text or Both for a renter with no verified phone (RequestWizard.tsx) */
+export const TEXT_LATER = 'Texts go to a mobile number you verify: sign in with your phone number after you send this. Until then we email you.';
 type Cal = { unavailable_from: string; unavailable_to: string };
 const colourOf = (c: { colour: string | null }) => (c.colour ?? '').trim().replace(/^./, (x) => x.toUpperCase());
 
@@ -184,7 +187,9 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
       car: c ? { slug: c.slug, vehicleId: c.vehicleId, name: c.name, year: c.year, trim: c.trim, cover: c.cover ? photoUrl(c.cover.path) : null, insuranceIncluded: !!c.insuranceIncluded,
         noCreditCard: !!c.noCreditCard, delivery: money(c.delivery), ownerLocation: c.ownerLocation, allowsYoung: c.allowsYoung, isSample: c.isSample, planOffered: c.planOffered !== false, from: c.from } : null,
       rules: p.rules, airports: p.airports.map((a) => ({ code: a.code, name: a.name })), tokens: p.tokens as unknown as Record<string, string>, agreeLine: p.agreeLine, ourAddress: p.ourAddress,
-      phone: p.phone ?? null, heard: HEARD_ABOUT as Array<[string, string]>, days: cal.days, nonRefOk: nonRefAllowed(addDays(today, 365), today, p.rules.nonRefMinDays), today
+      phone: p.phone ?? null, heard: HEARD_ABOUT as Array<[string, string]>, days: cal.days, nonRefOk: nonRefAllowed(addDays(today, 365), today, p.rules.nonRefMinDays), today,
+      acks: { card: CARD_ACK, opcf: OPCF_ACK }, textLater: TEXT_LATER,
+      estimate: c ? { words: { ...ESTIMATE_WORDS }, rates: rateRows({ daily: c.daily, weekend: c.weekend, weekly: c.weekly, monthly: c.monthly, multi: c.multi ?? null }) } : null
     });
   },
   'book.check': async ({ body }) => {
@@ -229,5 +234,35 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
     const hasMatch = enquiry ? !!(await rpc('enquiry_has_match', { p_reference: number }).catch(() => false)) : false;
     return ok({ enquiry, hasMatch, tokens: { brand: s.brand_name, reply: t.reply ?? '', offerHours: t.offerHours ?? '', verifyHours: t.verifyHours ?? '', depLead: t.depLead ?? '' },
       bookings: f.email_aliases.bookings ?? null, phone: s.phone, phoneDisplay: s.phone_display });
+  }
+  ,
+  'book.address': async ({ query }) => {
+    // the same lookup as the website's /api/address (one session token per lookup, 3 characters at least)
+    const q = (query.get('q') ?? '').slice(0, 120);
+    if (q.trim().length < 3) return ok({ items: [], limited: false });
+    const s = query.get('s') ?? '';
+    const m = await (await import('@/integrations/maps')).maps();
+    const token = /^[A-Za-z0-9_-]{8,64}$/.test(s) ? s : crypto.randomUUID();
+    const r = m.suggest ? await m.suggest(q, token, { anywhere: false }) : { items: await m.autocomplete(q, token, { anywhere: false }), limited: false };
+    return ok({ items: r.items.map((x: { id: string; label: string }) => ({ id: x.id, label: x.label })), limited: !!r.limited });
+  },
+  'book.referrers': async ({ query }) => ok(await (await import('@/server/actions/booking')).searchReferrers(query.get('q') ?? '')),
+  'book.prefill': async ({ body }) => {
+    // the website's wizard fills from requestAccount and profile-fill.ts; only empty fields are filled, so what was typed wins
+    const [{ requestAccount }, pf, { emptyRequest, migrateExtras }, { rules }, { formatPhone }] = await Promise.all([import('@/server/actions/booking'), import('@/features/booking/profile-fill'),
+      import('@/features/booking/schema'), import('@/server/booking-data'), import('@/features/auth/phone')]);
+    const acc = await requestAccount();
+    if (!acc.ok || !acc.data.signedIn) return ok(null);
+    const a = acc.data; const prof = a.profile;
+    const d0 = migrateExtras({ ...emptyRequest(), ...(body.data as object) } as ReturnType<typeof emptyRequest>);
+    const ph = a.phone ?? prof?.mobile ?? null;
+    const base = { ...d0, phone: d0.phone || (ph ? formatPhone(ph) : ''), email: d0.email || (a.email ?? '') };
+    const f = prof ? pf.fillFromProfile(base, prof, await rules()) : { data: base, filled: [] as string[] };
+    const channel = a.phone ? (a.email ? 'both' : 'text') : 'email';
+    return ok({ data: f.data as unknown as Record<string, unknown>, filled: f.filled, notes: prof ? pf.profileFlags(prof, { todayIso: torontoToday(), returnIso: d0.to || null }) : [],
+      onFile: prof ? pf.driversToOffer(f.data, prof).map((x) => ({ label: x.full_name, row: pf.driverRow(x) as unknown as Record<string, string> })) : [],
+      licence: prof?.licence ? pf.licenceWords(prof.licence) : null, address: prof?.address ? pf.addressWords(prof.address) : null, email: a.email, phone: a.phone, emailOptional: !a.email,
+      channel, channelHint: a.phone ? `We text ${formatPhone(a.phone)}. Signed documents and receipts are still emailed.` : TEXT_LATER,
+      discounts: a.discounts.map((x) => ({ code: x.code, what: x.what, days_left: x.days_left })), canBookNow: a.canBookNow, cardsOn: a.cardsOn });
   }
 };

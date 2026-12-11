@@ -30,7 +30,13 @@ export const BOOK_ROUTES = {
   'book.draft': get('/book/draft'),
   'book.draftSave': send('POST', '/book/draft', obj({ data: bag({ maxBytes: 60_000 }), step: num({ int: true, min: 1, max: 5 }) })),
   // /book/sent/[number]: the confirmation page's figures (an enquiry on an example car says whether a real car matched)
-  'book.sent': get('/book/sent/:number', 'public')
+  'book.sent': get('/book/sent/:number', 'public'),
+  // the address field's suggestions (/api/address: our own address list first, then the maps search), ?q=&s=session
+  'book.address': get('/book/address', 'public'),
+  // "Who referred you?": team members and referral partners whose name starts with ?q= (3 letters or more)
+  'book.referrers': get('/book/referrers', 'public'),
+  // a signed-in renter's profile fills the empty fields of the form (profile-fill.ts), with what is out of date
+  'book.prefill': send('POST', '/book/prefill', obj({ data: bag({ maxBytes: 60_000 }) }))
 } as const;
 
 export interface CardCar {
@@ -88,11 +94,17 @@ export interface BookResponses {
     rules: { minAge: number; maxDays: number; maxAdditional: number; licenceClasses: string[]; otherLicence: boolean; noticeMinutes: number; nonRefMinDays?: number; noteMax: number };
     airports: Array<{ code: string; name: string }>; tokens: Record<string, string>; agreeLine: string; ourAddress: string | null; phone: { tel: string; display: string } | null;
     heard: Array<[string, string]>; days: Record<string, DayInfo>; nonRefOk: boolean; today: string;
+    acks: { card: string; opcf: string }; textLater: string; estimate: { words: Record<string, string>; rates: Array<[string, string]> } | null;
   };
   'book.check': { errors: Record<string, string> };
   'book.cards': Array<{ id: string; label: string }>;
   'book.cardCheck': { result: 'covered' | 'not_covered' | 'review'; message: string } | null;
   'book.draft': { data: Record<string, unknown>; step: number } | null;
   'book.draftSave': { savedAt: string };
+  'book.address': { items: Array<{ id: string; label: string }>; limited: boolean };
+  'book.referrers': Array<{ key: string; kind: 'staff' | 'partner'; label: string; note: string }>;
+  'book.prefill': { data: Record<string, unknown>; filled: string[]; notes: Array<{ key: 'licence' | 'address'; message: string }>; onFile: Array<{ label: string; row: Record<string, string> }>;
+    licence: string | null; address: string | null; email: string | null; phone: string | null; emailOptional: boolean; channel: 'email' | 'text' | 'both'; channelHint: string;
+    discounts: Array<{ code: string; what: string; days_left: number | null }>; canBookNow: boolean; cardsOn: boolean } | null;
   'book.sent': { enquiry: boolean; hasMatch: boolean; tokens: { brand: string; reply: string; offerHours: string; verifyHours: string; depLead: string }; bookings: string | null; phone: string | null; phoneDisplay: string | null };
 }

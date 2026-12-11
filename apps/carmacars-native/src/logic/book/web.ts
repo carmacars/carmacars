@@ -10,3 +10,8 @@ export { instantWhyNot, type BookHow } from '../../../../../web/src/features/boo
 export { addDriver, removeLastDriver, stepperHint, type DriverRow } from '../../../../../web/src/features/booking/drivers-stepper.ts';
 export { CAPS, parseList, pick, pushRecent, toggle, type ListName } from '../../../../../web/src/features/car-lists/store.ts';
 export type { BookResponses, CardCar, DayInfo as ServerDay } from '../../../../../web/src/features/mobile-api/routes-book.ts';
+export { addonsFromQuery, addonsPayload, ageOn, band, noOwnerPlace, quoteOptions, stepOfKey, type AddonChoice, type Place } from '../../../../../web/src/features/booking/request-options.ts';
+export { nonRefAllowed } from '../../../../../web/src/features/booking/nonref.ts';
+export { CHANNELS, CHANNEL_HINT, CHANNEL_LABEL, type Channel } from '../../../../../web/src/features/phone/alerts.ts';
+export { ADDRESS_LIMITED } from '../../../../../web/src/features/forms/address-words.ts';
+export { MYREQ } from '../../../../../web/src/features/booking/my-request-copy.ts';

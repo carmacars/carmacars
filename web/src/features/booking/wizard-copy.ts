@@ -64,5 +64,10 @@ export const WIZ = {
   afterInstant: (cardsOff: boolean) => `Next you sign and pay${cardsOff ? ' by Interac e-Transfer' : ''}; the car is confirmed at the website price. If it cannot be booked at once, it goes to us as a request with no charge.`,
   afterSend: 'No payment now. No card needed. This sends a request, not a booking.',
   summary: 'Your request', estimate: '(estimate)', fromADay: (m: string) => `From ${m} a day`, chooseToSee: 'Choose a car to see the estimate.',
+  // "Who referred you?" (ReferrerPicker.tsx)
+  reach: 'How should we reach you?', referrer: 'Who referred you?', referrerChosen: 'They will be credited for your booking.', referrerHint: 'Type their name and choose them, or type the code from their flyer or card.',
+  // REQ-711: the call-us note on the pricing steps (StuckHelp.tsx)
+  stuckTitle: 'Stuck on the price or a step?', stuckBody: 'Call us and we help you through the request. It takes a few minutes, and we can answer anything about the price.',
+  stuckCall: (display: string) => `Call ${display}`, stuckClose: 'No thanks, I am fine',
   offline: 'We could not reach our server. Check your connection and press Send request again. Your answers are saved on this device.'
 } as const;

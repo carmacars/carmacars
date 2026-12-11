@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Dimensions, FlatList, LayoutAnimation, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Dimensions, FlatList, LayoutAnimation, Modal, Pressable, ScrollView, Share, StyleSheet, Switch, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
@@ -43,7 +43,7 @@ export default function CarScreen() {
   const [at, setAt] = useState(0);
   const [full, setFull] = useState<number | null>(null);
   const [faqOpen, setFaqOpen] = useState<number | null>(null);
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const tops = useRef<Record<string, number>>({});
   const gallery = useRef<FlatList>(null);
   const width = Dimensions.get('window').width;
@@ -62,7 +62,7 @@ export default function CarScreen() {
   const quote = useLoad<Quote>(qKey, () => api.call('book.quote', { body: { car: p.slug, from, to, tf, tt, options } }));
   const hasAddons = !!page.data?.addons;
   const addonList = useLoad<BookResponses['book.addons']>(hasAddons ? `book.addons:${p.slug}:${ready ? `${from}:${to}:${tf}:${tt}` : ''}` : null,
-    () => api.call('book.addons', { body: { car: p.slug, ...(ready ? { from, to, tf, tt } : {}) } }));
+    () => api.call('book.addons', { body: ready ? { car: p.slug, from, to, tf, tt } : { car: p.slug, from: undefined, to: undefined, tf: undefined, tt: undefined } }));
 
   if (page.loading && !page.data) return <Busy label="Loading the car" shape="cards" rows={1} />;
   if (!page.data) return page.code === 'not_found' ? <Busy /> : <Failed message={page.error ?? 'This car could not be loaded.'} onRetry={page.reload} />;
@@ -102,7 +102,7 @@ export default function CarScreen() {
           <Pressable onPress={save} accessibilityRole="button" accessibilityLabel={isSaved ? 'Saved' : 'Save'} accessibilityState={{ selected: isSaved }} hitSlop={10} testID="car-save"><Text style={[s.icon, isSaved && { color: color.red }]}>{isSaved ? '♥' : '♡'}</Text></Pressable>
           <Pressable onPress={share} accessibilityRole="button" accessibilityLabel="Share" hitSlop={10} testID="car-share"><Text style={s.icon}>⇪</Text></Pressable>
         </View>) }} />
-      <ScrollView ref={scroll} onRefresh={undefined} contentContainerStyle={{ paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
         {/* the gallery: swipe, a counter, thumbnails, a tap opens it full screen */}
         <View style={s.dark}>
           {photos.length ? (
