@@ -16,10 +16,21 @@ begin
   execute replace(d, p_old, p_new);
 end $$;
 
+select pg_temp.patch_fn('app.booking_app_before()'::regprocedure,
+  $q$(app.override_skips(new.id, 'deposit') or app.deposit_pending_ok(new.id))$q$,
+  $q$(app.override_skips(new.id, 'deposit') or app.deposit_pending_ok(new.id) or coalesce(current_setting('app.pickup_gap', true), '') = new.id::text)$q$);
+-- the deposit can be taken after the pickup while the pickup's To do is open
+select pg_temp.patch_fn('app.record_deposit_taken(uuid, uuid, uuid, timestamptz, timestamptz)'::regprocedure,
+  $q$(b.status = 'on_rent' and app.deposit_pending_ok(b.id))$q$,
+  $q$(b.status = 'on_rent' and (app.deposit_pending_ok(b.id) or exists (select 1 from tasks t where t.booking_id = b.id and t.task_type = 'pickup_gap' and t.status = 'open')))$q$);
 select pg_temp.patch_fn('app.handover_record_now(uuid, jsonb)'::regprocedure, E'  v_from text;\nbegin', E'  v_from text;\n  v_gaps text[] := ''{}'';\nbegin');
 select pg_temp.patch_fn('app.handover_record_now(uuid, jsonb)'::regprocedure,
   $q$raise exception 'The deposit is not taken: take it first, or an Admin waives it with the reason' using errcode = '23514';$q$,
-  $q$v_gaps := v_gaps || 'The deposit is not taken: take it, or an Admin waives it with the reason'::text;$q$);
+  $q$v_gaps := v_gaps || 'The deposit is not taken: take it, or an Admin waives it with the reason'::text; perform set_config('app.pickup_gap', b.id::text, true);$q$);
+-- the status trigger asks for the deposit too: it lets this one booking through, in this transaction only
+select pg_temp.patch_fn('app.booking_before_write()'::regprocedure,
+  $q$(app.override_skips(new.id, 'deposit') or app.deposit_pending_ok(new.id))$q$,
+  $q$(app.override_skips(new.id, 'deposit') or app.deposit_pending_ok(new.id) or coalesce(current_setting('app.pickup_gap', true), '') = new.id::text)$q$);
 select pg_temp.patch_fn('app.handover_record_now(uuid, jsonb)'::regprocedure,
   $q$raise exception 'The renter has not signed the check-in report: an Admin records the pickup without it, with the reason' using errcode = '23514';$q$,
   $q$v_gaps := v_gaps || 'The renter has not signed the check-in report: get the signature, or an Admin records it without, with the reason'::text;$q$);

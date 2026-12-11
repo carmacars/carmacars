@@ -26,7 +26,7 @@ select test.throws('pickup now: Finance does not record a pickup',
   format($$select test.rn_do('rn_fin', 'handover_record_now', jsonb_build_object('booking', %L, 'kind', 'pickup', 'reason', 'Phone died'))$$, test.b('rnA')), 'check-in or check-out');
 select test.throws('pickup now: the reason is asked',
   format($$select test.rn_do('rn_admin', 'handover_record_now', jsonb_build_object('booking', %L, 'kind', 'pickup', 'reason', ''))$$, test.b('rnA')), 'Say why');
-create temp table rn_p as select test.rn_do('rn_fleet', 'handover_record_now', jsonb_build_object('booking', test.b('rnA'), 'kind', 'pickup',
+create temp table rn_p as select test.rn_do('rn_admin', 'handover_record_now', jsonb_build_object('booking', test.b('rnA'), 'kind', 'pickup',
   'reason', 'Phone died at the lot', 'odometer_km', 20000, 'at', now() - interval '10 minutes')) r;
 select test.eq('pickup now: no deposit and no signature still records, and one Fleet To do lists both gaps (REQ-980)',
   (select count(*) || ':' || (min(detail) like '%deposit is not taken%') || ':' || (min(detail) like '%has not signed the check-in report%') from tasks where booking_id = test.b('rnA') and task_type = 'pickup_gap' and status = 'open'),
