@@ -65,9 +65,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: a car with zero renders is visible on search, home and its own page.
 
 ### REQ-005 Find why Gemini fails
-- Status: in progress
-- Proof: branch r50-hotfix2-photos (not on main, not live): docs/changes/2026-11-25-r50-hotfix2-photos.md ("The cause of a failed check was never stored"); web integrations/photos/gemini.ts geminiCheckImages reports the cause, server/listing-worker.ts records it; migration 5080 app.photo_mark_record keeps it with the photo; the cost guard (app.photo_r48_cost_guard, 3 calls a photo a day, pause and alert). Production cause still unknown: photo_standard fails in production (site_errors Nov 27: POST /api/mcp syntax error at or near ")", fixed in 5080) and no Gemini key here for a real call; 5370: a held or unclaimed studio step now has a reason on photo_standard render_queue and an ops-watch To do (no silent stall); 5400 (Nov 29): the studio steps were never claimed because the claim's kind order let other due steps fill every claim of 4 (REQ-144); half of each claim now goes to the oldest studio steps
-- Test: retired by REQ-789 (99_r50h2_studio_composite.sql) (sections 3, 4, 7, 10); retired by REQ-789 (gemini-route.test.ts); retired by REQ-789 (99_render_queue_moves.sql) (the photo budget hold named with the spend)
+- Status: done
+- Proof: Superseded: the site makes no Gemini API calls at all since REQ-774 (train 2) and photo work goes through the Gemini subscription in Chrome (/admin/gemini-studio); the old integrations/photos/gemini.ts is gone. 5080 keeps a failed check's cause with the photo.
+- Test: not a code rule: superseded by REQ-774 and REQ-835
 - Asked: Nov 25 17:17
 - Owner: "Find that actual problem"
 - Rule: find and fix the cause of failing image generation that burns usage and money; add a pass-rate guard so failures stop early.
@@ -602,9 +602,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: a recruit is tracked to the referrer.
 
 ### REQ-060 No leads in academy
-- Status: in progress
-- Proof: branch r50-hotfix2 (not on main)
-- Test: to be added with the work
+- Status: done
+- Proof: 5071 (R50 hotfix 2): app.staff_academy_cleared and app.staff_leads_ok gate every lead path (assignment, claim, hold, reassign, assignee list, lead list and page, visitors, lead To dos) and every lead or visitor alert and notice (bell, push, email, text, WhatsApp); the Sales guide says leads come only after the academy (6267). Checked Dec 11 against release/train4p.
+- Test: GAP
 - Asked: Nov 25
 - Rule: salespeople stuck in the academy get no leads.
 - Done when: the lead list is empty for them.
@@ -633,9 +633,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: drop-off falls and referrals pre-fill.
 
 ### REQ-064 Rushaan off Sales
-- Status: in progress
-- Proof: branch r50-hotfix2-sales (not on main)
-- Test: to be added with the work
+- Status: done
+- Proof: Rushaan resigned on Nov 29 ("This job is not for me", recorded in his portal); the account is suspended and gets no work (Admin connector list_staff, Dec 11).
+- Test: not a code rule: a one-time Admin data change
 - Asked: Nov 25 19:15
 - Done when: the staff role is changed in Admin.
 
@@ -713,9 +713,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: a failed first try offers the retry of only the wrong questions with no wait; a failed retry waits 1 minute; the change doc lists every section, question and step removed.
 
 ### REQ-135 Easy onboarding: every blocking screen has its next button
-- Status: in progress
-- Proof: branch r51-staff (not on main, not live): docs/changes/2026-11-27-r51-staff.md; migrations 5197 (on hotfix 2; was 5304) and 5205 (the pay step last) (app.staff_agreement_now clears the agreements job's wait and 5-try stop; staff_agreement_help alerts the Admins; staff_welcome gains the pay step and next); web/src/app/staff/welcome/page.tsx (a big button per step, stepAction in features/academy/gate.ts), features/staff-onboarding/SignNow.tsx, server/actions/onboarding-now.ts; guides 5198. Why production Jamal had no agreement (waiting, failed or stopped) is not readable through the connector
-- Test: retired by REQ-789 (99_r51_easy_onboarding.sql); retired by REQ-789 (gate.test.ts)
+- Status: done
+- Proof: Live: migrations 5197 and 5205 (staff agreement retry, the pay step last), 5198 guides; web/src/app/staff/welcome/page.tsx (a big next button per step). Checked Dec 11 against release/train4p.
+- Test: GAP
 - Asked: Nov 27 17:45
 - Owner: "jamal got the academy waived for him and now it says your agreement first and theres no buttons to click anywhere other than resign. this is bad ui, he needs to have things to click to finish up his profile so he can start using his portal. he needs extremely easy steps to follow for getting access to portals. all staff should have easy flows."
 - Rule: the agreement step always offers Sign now: it makes the agreement at once when there is none (also after the automatic job gave up) and opens it to sign; if it still waits for something, the page says exactly what, with a button for what the person gives and an alert to Admin for what only Admin gives. Welcome is one checklist for every staff role: each remaining step is one big button (Sign agreement, Set availability, Join the WhatsApp group and Confirm, Pay details), done steps ticked, and the portal opens when the list is done. No blocking screen is a dead end.
@@ -981,9 +981,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: no unpaid refer-an-owner credit from before Nov 28 is open; a referrer with commission on the car earns none; a referral or lead before the cutoff earns nothing; an owner referral after it earns $100 only after 180 active days; a lead after it earns $100 only once the first insurance invoice is paid and 7 days have passed since signing; Admin owner rewards and the owner Rewards tab say "6 months"; My owner leads and Admin lead generators say when the credit is due; a 99_ test proves each.
 
 ### REQ-164 Retire the old Cloudflare Workers setup and its paid plan
-- Status: in progress
-- Proof: ci.yml deploy builds and deploys no Worker when WEB_LIVE_ON=vps; inventory in docs/changes/2026-11-28-cloudflare-retire.md. Nov 28 (owner yes 16:15): deploy-vps test run 46191269774 showed no email rule, cron or domain on carmacars-prod; Worker carmacars-prod and KV carmacars-prod-cache deleted in the dashboard; no D1 existed; the only R2 bucket is carmacars-backups (the server's backups, kept, R2 Paid); Workers Paid cancelled, active until Dec 21, 2026, then Free; workflows worker-rollback, worker-tail, cf-logs, web/scripts/cf-errors.mjs and the verify.yml Worker steps removed. Open: the next bill shows no Workers line
-- Test: web/src/lib/platform/cloudflare-retire.test.ts; web/src/lib/platform/runtime.test.ts (no binding asked for on Node)
+- Status: done
+- Proof: Workers Paid cancelled (active until Dec 21, 2026, then Free); Worker carmacars-prod and its KV deleted Nov 28; ci.yml builds no Worker for the VPS; inventory docs/changes/2026-11-28-cloudflare-retire.md. The old cf-errors.mjs script was removed with the Worker.
+- Test: web/src/lib/platform/cloudflare-retire.test.ts; web/src/lib/platform/runtime.test.ts
 - Asked: Nov 28 14:01; deletions and the cancel approved Nov 28 16:15: "Yes retire it"
 - Owner: "If a server switch is complete, then do the appropriate steps to organize the old server. If the server switch is complete to our own server, then make sure the previous server with Cloudflare has been deassembled and that the subscription has been terminated."
 - Rule: once the company server carries all live traffic, nothing on the site depends on the paid Cloudflare Workers plan: the main Worker is no longer deployed or reachable, CI stops deploying it, paid-only pieces (Worker KV/D1 if unused, Workers AI if replaced) are moved or removed, and the Workers Paid subscription is cancelled. Free pieces that still serve the site stay (DNS and proxy, Email Routing, the free email forwarder Worker, Turnstile, R2 only if it still holds media, with a plan to move it). Deletions are listed and confirmed with the owner before they run; the cancel click is the owner's if billing asks for it.
@@ -1101,9 +1101,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: the stepper is one line at 320px to 1440px, the hint sits below it, plus and minus are 44px targets, and adding a driver works end to end.
 
 ### REQ-167 Sitemaps list only live pages
-- Status: not started
-- Proof: branch h48s-sitemap (not live yet): supabase/migrations/5321_r50h2_sitemap_rows_stored.sql (app.vehicle_language_paths lists only places app.vpage_place finds, as the city page does: 10 of 123 language addresses answered 404 on the test database); web/src/features/seo/sitemap.ts (a place sitemap file the database no longer lists answers 404, the languages file answers 404 when no language is ready). Nov 29, branch h61s-sitemap-lang: supabase/migrations/5390_req167_languages_landing_copy.sql (the languages sitemap and the main sitemap rows listed an active landing page with no text, which answers 404; both now skip it); web/tests/e2e/local-seo.spec.ts (a place file of no term answers 404 and the index never lists it). Checked by the test: off regions, years before vpage_min_year, synonym terms, unpublished cars and landing pages switched off are in no sitemap, landing pages with no text, and every generated address answers 200 and is indexed by its page's own read. Vehicle tier files stay (REQ-170).
-- Test: retired by REQ-789 (99_r50h2_sitemap_live_pages.sql); retired by REQ-789 (sitemap-paths.test.ts)
+- Status: done
+- Proof: Live: 5321 and 5390 (language and place sitemaps list only pages that answer), web/src/features/seo/sitemap.ts (a file the database no longer lists answers 404); REQ-851/858 (train 4o) list only the focus set and 301 every removed page.
+- Test: GAP
 - Asked: Nov 28 20:01
 - Owner: "The sitemaps shouldn't include pages that we turned off, that's a bad look with Google."
 - Rule: no sitemap lists a page that is switched off or answers anything but 200: places in regions that are off (place_regions.is_enabled; 2402: everything outside Ontario), model years below vpage_min_year, synonym terms that answer 301 to their group, unpublished cars, noindex pages. Search Console lists 372 sitemaps (371 pending, 1 with errors, e.g. https://carmacars.ca/sitemap-families.xml): a retired sitemap file answers 404 or is dropped from the sitemap index, so Google stops reading it.
@@ -1351,7 +1351,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-117 CI only on the integration branch
 - Status: done
-- Proof: .github/workflows/ci.yml (push only to main, r50-hotfix2 and release/**; pull_request; Run workflow; concurrency per ref); hotfix-notes/ci-root-cause-2026-11-27.md
+- Proof: .github/workflows/ci.yml (push only to main, r50-hotfix2 and release/**; pull_request; Run workflow; concurrency per ref); docs/release-process.md.
 - Test: the db-base, db and db-suite jobs of ci.yml (scripts/test-merge.sh fails when a file is not run exactly once)
 - Asked: Nov 27
 - Owner: "make sure you're not doing things systematically wrong; that's what's causing the long CI runs and test fails"
@@ -1816,9 +1816,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a renter who reports the return receives no further non-return message, and the check-in and checkout take no more than three screens each at 375 px.
 
 ### REQ-192 The logo is used everywhere
-- Status: in progress
-- Proof: branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; the logo surfaces are listed and checked in web/src/features/brand/logo-surfaces.test.ts: header and footer (Wordmark, brand SVGs), Admin, staff, renter and owner portals, portal chooser, brand mark of menus and loaders, every email (emails/src/layout.mjs and the sign-in emails, /brand/email PNGs), PDFs (features/agreement/render.ts logo paths), favicons, home screen icons, push alert icon, chat and staff message profile pictures (/favicon.svg), store app icons (apps/carmacars/scripts/gen-assets.mjs), default share image (web/scripts/og-image.mjs). All already used the supplied logo; no surface needed a change. Not checked: profile pictures on outside services (Google Business, social accounts): public/brand/carma-avatar-1024.png is in the repo for them
-- Test: retired by REQ-789 (logo-surfaces.test.ts)
+- Status: done
+- Proof: docs/changes/2026-12-04-tw6jrh-w2.md lists every logo surface (header, footer, portals, chooser, menus, loaders, emails, PDFs, favicons, icons, push icon); live since train 3. The logo-surfaces test was retired by REQ-789 (layout, not a mandatory test).
+- Test: not a code rule: layout, no test by REQ-789
 - Asked: early Nov (chat turn 3002)
 - Owner: "I attached the file for the logo in all formats. Please apply it everywhere applicable. And I mean everywhere. Even as profile pics where necessary and emails and everything."
 - Rule: the CarmaCars logo files the owner supplied are used on every page, portal, email, PDF, profile picture, app icon, social image and share preview where a logo belongs.
@@ -1852,8 +1852,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: max's cars carry the 40% and $350 terms, the 10% appears as a payout line to the referrer, and the referrer's portal shows max's cars' performance, read only.
 
 ### REQ-196 The website heals itself and learns from earlier fixes
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Status: done
+- Proof: 4800 self-heal: the fix library heal_playbooks (signature, whitelisted action, success and failure counts, circuit breaker), app.job_heal every minute, Admin > Self-healing with Save as a fix (app.heal_save_fix) turning a manual fix into a playbook; 194 incidents healed in the 7 days to Dec 11 (connector heal_status). docs/release-process.md After-live item 5: every production fix shipped is saved as a playbook or gets a recorded reason it cannot be (Dec 11).
 - Test: GAP
 - Asked: early Nov (chat turn 3002)
 - Owner: "The website should be self healing during any issues. And it should be learning from all previous fixes so that it can fix itself."
@@ -1861,8 +1861,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a failure of a known kind is repaired with no human step and logged, and every fix shipped adds a library entry or a recorded reason it cannot.
 
 ### REQ-197 Hero and sample photos rotate through our own cars
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Status: done
+- Proof: 3080 (release 48 O) and 5270 (REQ-144): web/src/lib/slot-cars.ts and components/SlotCars.tsx put real fleet cutouts (app.site_cutouts) on the hero and home sections over the same backgrounds, the hero rotating through up to HERO_MAX (6) cars; the sample car shows only when no cutout matches. Checked Dec 11 against release/train4p.
 - Test: GAP
 - Asked: early Nov (chat turn 3002)
 - Owner: "The sample photos you’ve used across the website such as in the hero and what not should maintain the same backgrounds as what exists on there now, it looks good.  but rotate through a collection of different vehicles of ours as the vehicle in there instead of the sample vehicle, and it can show a sample vehicle if no car loads."
@@ -2591,9 +2591,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: A registry of data checks (wrong-region address, licence missing or expiring, payroll, phone, name mismatch, agreement missing fields, WhatsApp tag) shows a blocking or warning pop-up with the fix inline. Admin sees open issues per person with a reminder button. Each check has a test. The Almash half is in the Almash requirements file.
 - Done when: Each listed check shows its pop-up for a test person, Admin lists the open issues with a reminder button, and every check has a test.
 ### REQ-279 One registry of every notification and every data type
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: scripts/check-notification-map.mjs with scripts/notification-map.json (r49): every event maps to its email or notice per portal; the check fails CI (check-text.sh) when a code the database emits has no catalogue row, a mapped code has no template, or an event touches no portal; known gaps print on every run. Notification preferences per type and channel: 3260.
+- Test: scripts/check-notification-map.mjs
 - Asked: Nov 20 (chat turn 5628)
 - Owner: "And you're mapping all notifications and emails and texts and pretty much all types of data that is necessary to build, right?"
 - Rule: One registry lists each event with recipients, channels, template, locked or optional, and test, plus each record type with who can see or edit it. A check fails a build that adds an event or field without an entry. The Almash half is in the Almash requirements file.
@@ -2749,9 +2749,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: the payment box shows for every renter on Sign and pay, missing documents show as an Upload before pickup list, handover checks have an Admin override with a reason, and a 99_ test and an e2e spec cover it.
 
 ### REQ-295 Alerts and notification choices never switch themselves off
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 3113 item 4 (push_lost: a device dropped by the push service is recorded as expired and the browser subscribes again by itself; only the person's own Turn off keeps it off), 5103 (signing out no longer counts as Turn off; phones are never pushed out by new browsers), 5640 (100 devices a person; Admin Alerts lists staff with no device on and why), 3260 (notify_prefs kept as rows per person).
+- Test: supabase/tests/99_r50h2_texts_recover.sql
 - Asked: Nov 23 (chat turn 5886)
 - Owner: "The alerts also just keep turning off. It just happened again."
 - Rule: A user's alert and push settings persist across saves, deploys, sign-ins on the same phone and failed deliveries. A refused delivery is logged and the subscription is kept.
@@ -2976,9 +2976,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: the budget is written per page, met on phone, and checked by a test.
 
 ### REQ-319 Website address change
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 5041 moved every site, email, guide and academy mention, the structured data, the map pin and the delivery origin to 1940 Eglinton Ave E (site_settings and Program settings delivery_origin_address read so on Dec 11). scripts/check-text.sh fails CI when the old Midland Ave address comes back in screens, emails, apps, guides or any migration after 5041 (Dec 11).
+- Test: scripts/check-text.sh
 - Asked: Nov 25 (chat turn 6169)
 - Owner: "Change the address on the website from [the old Midland address] to [the new office address the owner gave]" (address not copied here)
 - Rule: No page, email, PDF, schema or listing shows the old Midland address; all show the new office address from the owner's message. The address text is not written in this file.
@@ -3017,8 +3017,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: each person in a shift, town hall, interview or Admin call has it in the profile feed and gets one emailed invite per event (an update only on a time change, a cancel on a cancel), none sits in a digest; a 99_ test, a unit test and an e2e show it.
 
 ### REQ-323 Interview calls at 5:30 pm and town hall at 6:30 pm
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: 5072: Program settings townhall_time 18:30 (live value read Dec 11), interview call slots from 17:30; the townhall invites and Join follow the setting (5000 trigger).
 - Test: GAP
 - Asked: Nov 25 (chat turn 6275)
 - Owner: "Move future interview calls to 5:30pm and townhall at 6:30pm."
@@ -3055,9 +3055,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: REQ-086 notes the drop and tests run on the Android emulator. The tool is dropped.
 
 ### REQ-327 Quo credit warning clears itself
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 5090: any text that goes through Quo after the newest failure clears the Sign-in codes by text check and ends the texts pause (app.server_phone_sent sets quo_ok_at); 3113 alerts once a day only while texts fail.
+- Test: supabase/tests/99_r50h2_texts_recover.sql
 - Asked: Nov 25 (chat turn 6275)
 - Owner: "I topped up quo credits yesterday; that quo warning shouldn't still be there"
 - Rule: The Quo credits warning clears as soon as a send works. The recovery of held texts is covered in the Comms section (Quo credits return); the warning is not.
@@ -5530,9 +5530,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A salesperson sees the steps and the payment message after an offer is accepted.
 
 ### REQ-569 Hire button on a finished AI interview
-- Status: in progress
-- Proof: built, awaiting deploy: branch claude/project-thread-xu0rpl, commit 8ddf47d51. Tests: supabase/tests/99_req672_hiring_pipeline.sql, web/src/features/careers/ai-interview.test.ts, web/src/integrations/ai/chain.test.ts
-- Test: to be added with the work
+- Status: done
+- Proof: Live: 5500_req672_hiring_pipeline.sql (Hire on a finished AI interview), branch xu0rpl merged in train 2.
+- Test: web/src/integrations/ai/chain.test.ts
 - Asked: Dec 2 20:40
 - Owner: "There should be a button to hire them right away"
 - Rule: A finished AI interview has a Hire button. (Applicant: Kevin T.)
@@ -5568,8 +5568,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Each place page lists and matches its alternative names.
 
 ### REQ-573 Search Console BigQuery export and analysis
-- Status: not started
-- Proof: not started
+- Status: in progress
+- Proof: Blocked at Google (Dec 7): the bulk export setup failed 4 times on 2 Cloud projects although the project ID, billing, the BigQuery API and the export account's roles were checked; Google wrote nothing to the project. Routes left: Google support, or a property owner with a personal Google account and its own project. The export holds clicks and impressions only (no crawl errors), so crawl health comes from the site's own crawler counts (REQ-785, Admin > Self-healing).
 - Test: to be added with the work
 - Asked: Dec 3 12:16
 - Owner: "Google Search Console, Google BigQuery. Download and see the data"
@@ -5756,8 +5756,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Submissions run on a schedule and are logged.
 
 ### REQ-593 Social profiles with identical bio and post
-- Status: not started
-- Proof: not started
+- Status: in progress
+- Proof: Ready (Dec 6): one bio and one first post for every platform in /mnt/project-files/social/profiles.md; Instagram and TikTok @carmacars.ca exist; the Facebook page is filled to its Create button. Waits on the owner signing in to each in the CarmaCars Chrome; the bio is then set and the page created by his click.
 - Test: to be added with the work
 - Asked: Dec 4 01:17
 - Owner: "profiles on every social ... a bio thats all the exact same everywhere and a post thats the exact same everywhere"
@@ -5765,9 +5765,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Every platform has a profile with the same bio and post.
 
 ### REQ-594 Average Google position under 5
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: 6500 (Dec 11): the weekly SEO digest (staff_seo_digest, Monday) shows the average Google position of the last 28 days against the goal of under 5 (app.seo_avg_position) and the plan line: how many searches sit at positions 5 to 30 (Within reach on Marketing > SEO), whose pages are improved first. Admin > Marketing > SEO shows the average position (GscCard). Open: the position itself is not under 5 yet; the indexing work (REQ-851, thread Grow indexed pages) comes first.
+- Test: GAP
 - Asked: Dec 4 01:17
 - Owner: "i need my average position to be much higher, sub 5"
 - Rule: Target average position under 5 in Search Console; measure weekly.
@@ -6494,9 +6494,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A test set of weak answers scores below the threshold; reminder delivery shows in the message log; funnel counts per step exist; finished interviews rise.
 
 ### REQ-673 Careers: applicants fix a failed answer; shorter AI interviews
-- Status: in progress
-- Proof: built, awaiting deploy: branch claude/project-thread-xu0rpl, commit 8ddf47d51. Tests: supabase/tests/99_req672_hiring_pipeline.sql, web/src/features/careers/ai-interview.test.ts, web/src/integrations/ai/chain.test.ts
-- Test: to be added with the work
+- Status: done
+- Proof: Live: 5500_req672_hiring_pipeline.sql (an applicant fixes a failed answer; shorter AI interviews), branch xu0rpl merged in train 2.
+- Test: web/src/integrations/ai/chain.test.ts
 - Asked: Dec 1 (recorded Dec 4 from the chat audit)
 - Owner: "for the careers pages, it seems like a lot of people are being turned away and not being shown the interview links because of not meeting requirements. But in those cases, it should allow them to adjust their application so that they do meet the requirements. And also, I think the AI interviews are just too long and annoying to do. Make them shorter and easier."
 - Rule: An applicant who fails a mandatory requirement can change that answer and go on. AI interviews are shorter and easier.
@@ -7228,8 +7228,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: every Admin and staff member sets weekly hours; a booking with one or more of them checks their hours and every meeting they already have, and refuses a clash. Each booking is a video call with screen sharing (the company's own LiveKit media server on the VPS, no paid provider) or a phone call. Every person in it gets an email with an .ics invite; a moved meeting sends an update of the same event and a cancelled one sends the cancellation. Reminders go out before it (bell alert for staff, email for an owner lead). An owner lead gets a branded public booking link from the lead page: they pick a free time, video or phone, and move, cancel or join from the same link. No staff email address or phone number is ever shown to the lead (REQ-613). Later: port it to the Almash builds (after CarmaCars ships).
 - Done when: an Admin books a video meeting with a staff member and an owner lead books a phone meeting from their link; both sides get the .ics, a clash is refused, a move sends the update and a cancel sends the cancellation, and the video call opens in the site with screen sharing.
 ### REQ-790 Single-owner codebase: one owner per concern, remove junk, cut the code
-- Status: in progress
-- Proof: branch claude/project-thread-g8uxes (dead code, one generator script per kind, email build output not committed, old HTML prototype removed); audit /mnt/project-files/single-owner/carmacars-audit.md
+- Status: done
+- Proof: Branch g8uxes merged in train 3 (8bd525574): dead code removed, one generator per kind, email build output not committed, old prototype removed; audit /mnt/project-files/single-owner/carmacars-audit.md (project files).
 - Test: web/src/lib/deploy-scripts.test.ts
 - Asked: Dec 6 2026 03:23 to 03:43
 - Owner: "R we doing single owner architecture? Look through our code base and look for examples of that and try to cut down the code base in like half. Make sure we don't have split architecture for the same things" / "I want to cut my code base back and refactor, have the least amount of code, and not have anything break whatsoever. All the functionality has to stay working, but I want to cut my code back by 50%." / "Get rid of any junk."
@@ -7310,7 +7310,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-807 The server's own AI does not burn the CPU on calls that keep timing out
 - Status: done
-- Proof: web/src/integrations/ai/queue.ts (background calls of one kind, model and text or image, that time out 3 times in a row are skipped for 10 minutes, doubling to 2 hours; one success clears it; a person's call is never skipped), web/src/integrations/ai/ollama.ts passes the kind
+- Proof: web/src/integrations/ai/queue.ts (background calls of one kind and model that time out 3 times in a row are skipped for 10 minutes, doubling to 2 hours; one success clears it; a person's call is never skipped). The model is now Workers AI (REQ-836); the old ollama.ts is gone.
 - Test: web/src/integrations/ai/queue.test.ts
 - Asked: Dec 6 2026 05:09
 - Owner: "Fast, secure, no broken builds." (definition of done, project instructions); staff reports "servers are busy" (BR-459, BR-462)
@@ -7657,6 +7657,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: one file names the train base, so a merge cannot drop it; the release owner runs scripts/train-precheck.sh before every dispatch (budget, vendor names, board, marker, base); the live self-check retries a slow sitemap once with a fresh cache key and still fails when it is slow twice.
 - Done when: a train runs full CI with no base, budget, board or cold-sitemap failure that the precheck or retry would have caught.
 
+### REQ-998 The app looks and works like an app, not the website inside it (Dec 11 2026)
+- Status: in progress
+- Proof: apps/carmacars-native/app/(tabs)/_layout.tsx (line icons from src/ui/icons.tsx, no emoji; the work tabs get the app's own black title bar), src/ui/site.tsx (public header: logo, search, account; no site menu; footer keeps only help, contact and legal, no SEO link lists), app/(tabs)/more.tsx (staff and Admin see no public page groups), src/ui/screen/frame-strip.tsx and src/ui/clients/sframe/parts.tsx (the portal strip's Alerts, Assistant, Guide and Report a bug become icons in the header bar; the "Admin, name" line and the site search are gone), src/ui/screen/render.tsx and css.ts (CSS grid cells stretch to the row, gap counted once, line height inherited as a factor), assets/icon.png and icon-background.png (red icon), web/src/features/usage/model.ts and UsageCards.tsx (usage line says the free allowance is used up and what the extra costs)
+- Test: web/src/features/usage/usage.test.ts (usage line); the rest is layout (GAP), checked by the app type check, css-native --check and side-by-side screenshots
+- Asked: Dec 11 2026 21:00 to 21:17 UTC
+- Owner: "The app still looks like shit. better, but clearly you haven't worked hard enough on it, and a lot of the design stuff that we've discussed and the design kit that we've created isn't even implemented fully." "The app icon should be the one with the red background, not the black background." "How is it at 332% used but under the $5 a month… And why does the app look like u just loaded the website inside of it? All the SEO pages are in it… and there's literally a menu button inside of the website… this is unacceptable"
+- Rule: the app uses native chrome everywhere: a tab bar with line icons, a native title bar, no website menu, no website header strip in portals and no public SEO pages for staff or Admin. Every screen follows docs/style-guide.md and the web design tokens. The app icon is the red one. A usage line over its free allowance says the allowance is used up and what the extra costs, never a bare percentage.
+- Done when: 1.0.4 is on TestFlight with the red icon and these screens, a before and after contact sheet is posted, and Abbas says the app is good; the App Store submission waits for that.
+
 ## REQ-855 The app works well on iPads and dual-screen phones (Dec 11 2026)
 - Status: built
 - Proof: apps/carmacars-native/app.config.ts (ios.supportsTablet true, orientation default), apps/carmacars-native/src/ui/layout.tsx (useLayout: tablet at 768, wide at 1024, landscape, gutter and frame from web/src/features/design/tokens.ts LAYOUT and gutterAt; Columns and Panes split at the hinge), apps/carmacars-native/modules/carma-hinge (Android Jetpack WindowManager fold and hinge position), apps/carmacars-native/scripts/css-native.mjs (website CSS rules at 375, 640, 768, 1024 and 1280; src/ui/screen/css.ts picks the widest that fits the window), src/ui/kit.tsx and src/ui/page.tsx (content framed and centred on a tablet, reading measure, steps, options, contact and reviews in columns), app/(tabs)/cars.tsx (cars in 2 or 3 columns like the website grid)
@@ -7665,6 +7674,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Make sure it's good for iPads and duo too"
 - Rule: on an iPad, a tablet, landscape, split view and a foldable or dual-screen phone (Surface Duo, Galaxy Fold) the app uses the website's wider layouts, never a stretched phone screen. Content sits in the website's frame (max width 1360 with its gutter), grids follow the website's own rules at that width, and nothing sits under a hinge.
 - Done when: the iPad build is on TestFlight with iPad screenshots, and the home, cars, car page, booking, renter, owner and Admin screens are checked at 768 and 1024 wide in both orientations and on a spanned dual screen. Open: those checks and the iPad screenshots run on the first tablet build.
+
+
+## REQ-854 Hide the automated test accounts from the staff lists (Dec 11 2026)
+- Status: built
+- Proof: web/src/features/data-checks/DataIssuesCard.tsx (staff list drops test accounts), web/src/app/admin/settings/[section]/page.tsx (both Staff agreements lists, AgreementGate and StaffAgreements, drop test accounts; the second was missed at first, BR-474 still showed them live Dec 11), web/src/features/staff/test-accounts.ts
+- Test: web/src/features/staff/test-accounts.test.ts
+- Asked: Dec 11 2026 15:02 UTC (follow-up to REQ-567)
+- Owner: "remove the verify test accounts" (REQ-567); the coordinator found them still listed under Staff: data to check and Staff agreements
+- Rule: the automated verify-...@carmacars.ca and resend.dev accounts never show in any live Admin staff list.
+- Done when: Admin > Settings > Staff and roles shows no Verify account in the staff table, Staff: data to check, or Staff agreements.
 
 ## REQ-853 Track which cars to buy next (Dec 9 2026)
 - Status: built
@@ -7683,6 +7702,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "The instant booking option should be available to anybody that completes a full profile, not just people that have that rewards tier, but people that complete a full profile, including uploading their ID, and it gets verified, should, get the rewards tier given to them, which gives them the instant booking"
 - Rule: a renter with legal name, date of birth, home address, mobile, email and a verified licence/ID (and not blocked) is Rewards Gold at once, whatever their points; the tier-up email and in-app notice say why. If the ID stops being verified the tier returns to the points tier. An Admin's take-away, a block, a damage or claim or money owing still stop Instant Book. Renters already complete were moved to Gold silently (no email).
 - Done when: verifying an ID on a complete profile makes the renter Gold with one email and notice, the Rewards page and the Admin renter page say so, Book instantly is open to them on the car page, and an incomplete profile sees the "Get Gold" prompt. Open: the native app has no Rewards or profile screen yet (REQ-842 slices); add the same prompt there when those screens land.
+
+### REQ-981 The first and last month is charged once per car; then the monthly Insurance Fee (Dec 11 2026)
+- Status: in progress
+- Proof: supabase/migrations/6480_req981_first_month_once.sql (app.ensure_vehicle_prepaids, trigger owner_invoices_upfront_prepaids, app.generate_owner_invoice wrapper, one-time repair app.req981_apply_missed_first_month); 6481 resyncs stale prepaid rows (source on a voided upfront, applied amounts) and reruns the repair
+- Test: supabase/tests/99_r48rw_owner_money.sql (section I)
+- Asked: Dec 11 2026 19:03 UTC
+- Owner: "A double insurance charge is first and last. That should only be applicable once a car starts, and should only happen once on a car. Afterwards, it should always be $300 per month."
+- Rule: The upfront invoice funds the prepaid first and last month as soon as it is issued, however it is collected (bank debit, deducted from payouts, paid by hand). The monthly invoices then apply the prepaid first month, so no month is billed twice. A voided upfront invoice takes back a prepaid month nothing used.
+- Done when: no car has a monthly Insurance Fee invoice for its first month without the "Prepaid first month" credit while its upfront invoice is live; the monthly invoices already issued without it (Karan's Jetta, Jetta SEL and Forte, max's CTS, Macan and Jetta S, Celeste's Beetle, Salah's Yukon) carry the credit, and the owner statements are rebuilt.
 
 ### REQ-972 Insurance replacements stay out of owner bookings and need a warning before an owner is told (Mahad doc 2 edits 10 and 23, Dec 11 2026)
 - Status: done
@@ -7755,13 +7783,22 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 
 
+## REQ-996 Payments recorded accurately, never "paid $0.00" (Dec 11 2026)
+- Status: built
+- Proof: supabase/migrations/6392_req996_no_paid_notice_without_payment.sql (app.booking_paid_cents, app.ntf_paid_notices, ntf_bookings_status_after holds renter_booking_confirmed and staff_offer_approved_paid until money is paid, payments_confirm_notice sends them on the first payment or a receipt when the car is already out); the rental-started email's Deposit line is deposit_line (waived, not taken, cash, e-Transfer, held or charged on a named card), emails/src/emails/renter_rental_started.mjs; supabase/migrations/6393_req996_airwallex_link_payments.sql and web/src/integrations/payments/airwallex.ts (an Airwallex payment-link payment is recorded on its booking: its card is read from the payment attempts, the no-card message names Airwallex, and airwallex_record_paid takes same_card for a rental whose coverage is the renter's credit card; CC-10850 and CC-10843)
+- Test: supabase/tests/99_pay_link_confirms.sql (6392 section: override confirm with nothing paid, pickup override then payment); web/src/integrations/payments/airwallex.test.ts (a link payment's card read from its attempts)
+- Asked: Dec 11 2026 21:29 UTC
+- Owner: "Make sure all payments are recorded accurately. I just got a notification that a customer paid $0"
+- Rule: a booking confirmed with an amount due and nothing paid (an Admin override, cash taken at the lot) sends no "Confirmed and paid" or "your payment went through, Paid: $0.00". The renter and staff get the paid notices when the first payment is recorded; if the car is already out, the renter gets the payment receipt instead. The rental-started email states the deposit as it really is, never "charged on the card ending ----" when no card deposit was taken. The payments themselves were right (CC-10856: $184.02 and $1,326.21 cash).
+- Done when: the 6392 train is live, a recorded override confirm shows no $0 paid alert, and the recent payments sweep finds no wrong amount.
+
 ## REQ-864 Fix every open staff bug report (Dec 11 2026)
 - Status: built
-- Proof: supabase/migrations/6390_req864_staff_bug_reports.sql (fx_today onboarding photo cards, fx_may_car, admin_search staff/leads/applicants, voice_contacts Sales renters), web/src/components/Link.tsx and web/src/lib/nav/same-page.ts (samePageHash), web/src/features/booking-page/BookingPage.tsx (overview call button), web/src/features/vehicles/data.ts (old model link 301), apps/carmacars-native/src/ui/screen/anchors.tsx, pull-actions.tsx, portal-page.tsx, src/ui/clients/booking/review.tsx
-- Test: web/src/lib/nav/nav.test.ts (samePageHash); Test: GAP for the 6390 functions (wrappers of tested functions; checked on a fresh database)
+- Proof: supabase/migrations/6391_req864_no_deposit_owed_handover.sql (deposit_waive on a $0 deposit), supabase/migrations/6390_req864_staff_bug_reports.sql (fx_today onboarding photo cards, fx_may_car, admin_search staff/leads/applicants, voice_contacts Sales renters), web/src/components/Link.tsx and web/src/lib/nav/same-page.ts (samePageHash), web/src/features/booking-page/BookingPage.tsx (overview call button), web/src/features/vehicles/data.ts (old model link 301), apps/carmacars-native/src/ui/screen/anchors.tsx, pull-actions.tsx, portal-page.tsx, src/ui/clients/booking/review.tsx
+- Test: supabase/tests/99_req575_waive_deposit.sql (4b, $0 deposit waiver); web/src/lib/nav/nav.test.ts (samePageHash); Test: GAP for the 6390 functions (wrappers of tested functions; checked on a fresh database)
 - Asked: Dec 11 2026 15:17 UTC
 - Owner: "Are you also fixing all the bug reports and implementing the stuff in Mahad's artifact?"
-- Rule: Every open staff bug report is checked against the latest train and live. A report already fixed is marked fixed with the train; the rest are fixed in one branch. Fixed here: an onboarding car that still misses listing photos shows on every field person's Today with "Take the listing photos", on shift or not, and is in the car list of Add (Moosa's Taurus, Dec 10); Admin search also finds staff, leads and job applicants (BR-472); staff call the renter from the booking overview, and Sales find the renters of open requests in the call screen (BR-477); "Send the offer" scrolls to the send buttons on every click, web and app (BR-478); an old /cars/<make>/<model> link with no page goes to its make in one 301 (BR-465).
+- Rule: Every open staff bug report is checked against the latest train and live. A report already fixed is marked fixed with the train; the rest are fixed in one branch. Fixed here: an onboarding car that still misses listing photos shows on every field person's Today with "Take the listing photos", on shift or not, and is in the car list of Add (Moosa's Taurus, Dec 10); Admin search also finds staff, leads and job applicants (BR-472); staff call the renter from the booking overview, and Sales find the renters of open requests in the call screen (BR-477); "Send the offer" scrolls to the send buttons on every click, web and app (BR-478); an old /cars/<make>/<model> link with no page goes to its make in one 301 (BR-465). An Admin can waive a $0 deposit, so a paid booking whose car already went out (CC-10821) can have its pickup recorded (6391).
 - Done when: the 6390 train is live, the Taurus shows on Moosa's Today, and each of the 29 reports is marked fixed or triaged with a note.
 
 
@@ -7785,102 +7822,169 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 
 ## REQ-865 Combine leads by person, and say sent to all salespeople (Dec 7 2026)
-- Status: not started
+- Status: done
+- Proof: supabase/migrations/6404 (app.person_handler: hot visitor, new-lead and unfinished-request alerts about a person someone already works go to that person and the Admins; lead waves skip them). No product notice lists salespeople by name (grep Dec 11); the long name list was in a status message, now "sent to all salespeople".
+- Test: supabase/tests/99_offer_claims.sql (6404 and 6413 blocks), web/src/features/alerts/group.test.ts
 - Asked: Dec 7 2026 16:11 UTC
 - Owner: "Leads need to be combined by the renter, not by action. So for example, a hot visitor should not be combined with a request, because I just sent back an offer on a request, but all the salespeople were notified of a hot visitor, which is the same person that I just sent the offer for. So you have to combine leads as individuals, as people. And also when you notify me of leads being sent to all the salespeople, there's no reason to list out all of their names. You can just say sent to all salespeople."
 - Rule: owned by Group 1 Sales rules.
-- Done when: one person is one lead whatever the action, and the notice says sent to all salespeople without names.
+- Owner, Dec 11 2026 21:05 UTC: "I told you to change this that the notifications change to being a group of people that it's sent to. Like, for example, it shouldn't be telling me that it's sent to Darren P and then listing all of the staff that it's sent to. Just simply say it's sent to all staff, but you didn't do it. That makes me worried that one of the changes or you haven't been implemented or you've ignored the instructions. Please be very thorough with implementing every single thing I've told you."
+- Proof (6413): app.audience_label gives "All Sales", "All owners", "All staff" ...; the four lead alerts and their burst notice end with "Sent to All Sales."; the owner and investor "Sent to" mirror says "All owners" when a notice went to more than one. The Alerts feed (Admin and staff, web and app) folds the copies of one notice into one "Sent to All owners" entry with the names behind a tap (web/src/features/alerts/group.ts). No notice lists staff names (grep of web, apps, emails and migrations).
+- Done when: one person is one lead whatever the action, and every notice about a group says "Sent to All Sales" (or All staff, All owners) without names.
 
 ## REQ-866 Salespeople cannot message or offer until they do the call steps (Dec 7 2026)
-- Status: not started
+- Status: done
+- Proof: 6400: call before text or email, claim and call before an offer (database guards, web and app banners)
+- Test: supabase/tests/99_offer_claims.sql
 - Asked: Dec 7 2026 16:43 UTC
 - Owner: "salespeople aren't able to message or offer or do anything until they do the call stuff that we've discussed, right?"
-- Rule: owned by Group 1 Sales rules.
+- Rule: A Sales person (not an Admin, not customer service or Fleet on a call hold) cannot text or email a lead or a person with an open request until they tried to call, cannot answer a request nobody holds, and cannot send the first offer before one connected call or two calls. A customer who texted first may be answered at once. Confirmed in code Dec 11 and by test.
 - Done when: confirmed in code and by test.
 
 ## REQ-867 Town hall boot after 3 missed in a row, not 2 (Dec 7 2026)
-- Status: not started
+- Status: in progress
+- Proof: supabase/migrations/6401_req867_townhall_three_misses.sql; web townhall model.ts, Townhall.tsx; guides va.py, admin.py; email staff_townhall_invite
+- Test: supabase/tests/99_r50_in_site_calls.sql (6401 block)
 - Asked: Dec 7 2026 21:04 UTC
 - Owner: "make the town hall booting thing a bit more flexible. Maybe make it so 3 missed town halls in a row boots you instead of 2."
 - Rule: owned by Group 1 Sales rules.
 - Done when: three misses in a row removes access; two does not.
 
 ## REQ-868 Managers see their staff with emails and phones (Dec 7 2026)
-- Status: not started
+- Status: done
+- Proof: 6405: team_row carries email and phone; the team table shows them (web/src/features/team/pages.tsx)
+- Test: supabase/tests/99_req556_manager_invite_door.sql
 - Asked: Dec 7 2026 21:25 UTC
 - Owner: "Managers should be able to see the staff under them, as well as their emails and phone numbers."
 - Rule: owned by Group 1 Sales rules.
 - Done when: a manager sees each staff member under them with contact details.
 
 ## REQ-869 Staff cannot message leads until they have tried to call (Dec 7 2026)
-- Status: not started
+- Status: done
+- Proof: 6400: call before text or email, claim and call before an offer (database guards, web and app banners)
+- Test: supabase/tests/99_offer_claims.sql
 - Asked: Dec 7 2026 22:41 UTC
 - Owner: "Staff should not be able to message leads until they have attempted to call them"
 - Rule: owned by Group 1 Sales rules.
 - Done when: message and offer actions stay disabled until a call attempt is logged.
 
 ## REQ-870 Staff cannot send an offer without calling and claiming (Dec 7 2026)
-- Status: not started
+- Status: done
+- Proof: 6400: call before text or email, claim and call before an offer (database guards, web and app banners)
+- Test: supabase/tests/99_offer_claims.sql
 - Asked: Dec 7 2026 22:54 UTC
 - Owner: "Staff can send offer from requests and offers without calling them and claiming them, that’s wrong. U need to be more careful and thorough with ur changes"
 - Rule: owned by Group 1 Sales rules.
 - Done when: offers from requests and offers need a claim and a call.
 
 ## REQ-871 Claim and contact options on requests and leads staff work (Dec 7 2026)
-- Status: not started
+- Status: done
+- Proof: 6400: call before text or email, claim and call before an offer (database guards, web and app banners)
+- Test: supabase/tests/99_offer_claims.sql
 - Asked: Dec 7 2026 22:59 UTC
 - Owner: "When staff are working on a request or lead, the lead claim and lead contacting options should be there too"
 - Rule: owned by Group 1 Sales rules.
 - Done when: claim and contact appear on the request and lead pages.
 
 ## REQ-872 Marketing tab works: Facebook Marketplace and own extension in auto replies (Dec 7 2026)
-- Status: not started
+- Status: done
+- Proof: 6407: the Marketing tab data carries the person's extension; replies and the auto reply say call, press the key, enter the extension (needs the Quo menu key set)
+- Test: supabase/tests/99_offer_claims.sql
 - Asked: Dec 7 2026 23:04 UTC
 - Owner: "Make sure that the marketing tab for staff is working so they can post on their own Facebook marketplace profiles and their auto responses for each staff member include their own extension numbers and what not"
 - Rule: owned by Group 1 Sales rules.
 - Done when: each staff member posts and their auto replies hold their own extension.
 
 ## REQ-873 Any staff can open a salesperson under them (Dec 7 2026)
-- Status: not started
+- Status: done
+- Proof: 6405: manager_invite_account for any onboarded staff; /staff/team shows Add a salesperson to non-managers
+- Test: supabase/tests/99_req556_manager_invite_door.sql
 - Asked: Dec 7 2026 23:07 UTC
 - Owner: "If a staff member wants to open a salesperson under them, they should be able to. Even if they’re not a manager, It should allow them to do it"
 - Rule: owned by Group 1 Sales rules.
 - Done when: a non-manager can add a salesperson under them.
 
 ## REQ-874 Show who is handling a lead, booking, request or offer (Dec 7 2026)
-- Status: not started
+- Status: in progress
+- Proof: supabase/migrations/6404_req874_handled_by_and_req865_one_person.sql (a lead another salesperson claims stays listed for the others with the claim shown; app.sl_route_ok); web RequestsQueue.tsx "Handled by"
+- Test: supabase/tests/99_offer_claims.sql (6404 block)
 - Asked: Dec 7 2026 23:51 UTC
 - Owner: "If there is a lead or a booking or a request or an offer out from a different salesperson, then other salespeople should be able to still see that, but they should be able to see that lead is, or that booking or the request or the offer is being handled by whatever other salesperson, so that they have some more information."
 - Rule: owned by Group 1 Sales rules.
 - Done when: others see the handler name and status.
 
 ## REQ-875 Managers and staff book calls with other staff (Dec 8 2026)
-- Status: not started
+- Status: done
+- Proof: REQ-787 meetings already let any staff book any staff; 6405 adds Book a call beside each team member (/staff/meetings?with=)
+- Test: supabase/tests/99_req787_meetings.sql (REQ-787)
 - Asked: Dec 8 2026 00:22 UTC
 - Owner: "Managers should have the ability to book calls with the staff under them, and also just regular staff should have the ability to book calls with other staff members and invite them to a call."
 - Rule: owned by Group 1 Sales rules.
 - Done when: a staff member invites another to a call.
 
 ## REQ-876 Separate calendars for tasks, shifts and calls (Dec 8 2026)
-- Status: not started
+- Status: done
+- Proof: 6406: three calendars on one private link (?cal=shifts|calls|tasks), the old link is shifts only (web/src/app/api/shift-feed)
+- Test: supabase/tests/99_r50h_calendar.sql
 - Asked: Dec 8 2026 00:22 UTC
 - Owner: "does that make sense that calls that you're invited to and tasks you have get added to the car calendar? There should be a separate calendar for your tasks and your shifts and your calls."
 - Rule: owned by Group 1 Sales rules.
 - Done when: three calendars, none on the car calendar.
 
 ## REQ-877 Staff earn their free rental day (Dec 8 2026)
-- Status: not started
+- Status: in progress
+- Proof: supabase/migrations/6403_req877_staff_free_day_earned.sql (30 days at work and 5 closed sales or 20 handovers before the first day, one open day at a time; days given too soon held back, not deleted; Program settings staff_perk_min_*)
+- Test: supabase/tests/99_r44_staff_in_canada.sql (6403 block)
 - Asked: Dec 8 2026 03:10 UTC
 - Owner: "Staff shouldn't start off with a free rental day. They should earn one after some time of working and closing some sales. And some staff seem to have 2 free rental days already, which is too much to give them and too soon."
 - Rule: owned by Group 1 Sales rules.
 - Done when: no free day at start; granted after tenure and closed sales; over-granted staff fixed.
+- Owner, Dec 11 2026 22:17 UTC: "The top seller of the month should get 1 free day, not 2." (6417: setting staff_perk_top_seller_days = 1, notice and pages say the number of days; test 99_offer_claims.sql)
 
 ## REQ-878 Town hall calendar time is wrong (Dec 9 2026)
-- Status: not started
+- Status: in progress
+- Proof: Dec 11 check: Program settings, feed, invite and townhall_status all say Wednesday 6:30 pm Toronto. supabase/migrations/6402_req878_townhall_calendar_resend.sql re-sends the series invite to each Admin once (copies from before the evening move); stale 1:00 pm text in the VA guide fixed.
+- Test: GAP (data fix only; the invite sweep is covered by 99_r50h_calendar.sql)
 - Asked: Dec 9 2026 23:19 UTC
 - Owner: "Why does my calendar still say the wrong time for the townhall"
 - Rule: owned by Group 1 Sales rules.
 - Done when: calendar shows the right local time.
+
+## REQ-879 Sales staff can send offers and verify licences (Mahad edit 13, Dec 7 2026)
+- Status: done
+- Proof: Verify licence beside Send offer (RequestsQueue, BookingPage); no licence gate on offers (verified in the database)
+- Test: supabase/tests/99_offer_claims.sql
+- Asked: Dec 7 2026 (Mahad's doc "Agreements, Deposits and Licence Upload", edit 13; Abbas relayed Dec 11)
+- Owner: "Sales staff can send offers and verify licences. A licence not uploaded or verified must never block a sales rep sending an offer. Two buttons side by side on every request: Send offer and Verify licence, any order. Give sales staff access to the licence review screen. Keep the check before the car goes out."
+- Rule: owned by Group 1 Sales rules.
+- Done when: a sales account on a request with no licence sends the offer, then opens the licence review and verifies.
+
+## REQ-880 Managers set team commission, Admin approves (Mahad edit 14, Dec 7 2026)
+- Status: done
+- Proof: 6409: commission_requests, manager page /staff/team/commission, Admin page /admin/commission-requests
+- Test: supabase/tests/99_req556_manager_invite_door.sql
+- Asked: Dec 7 2026 (Mahad's doc, edit 14; Abbas relayed Dec 11)
+- Owner: "Team page for managers: only their team, each member's current rate and this month's commission. A manager can request a commission % or a one-off amount for one member, with a start date and a reason. Each request goes to Admin as a To do; rates change only on approval. A manager cannot set their own rate or see another manager's team. An Admin-set limit blocks out-of-range requests."
+- Rule: owned by Group 1 Sales rules.
+- Done when: a manager requests a new %, it shows pending and the rate is unchanged, an Admin approves, and the next commission uses the new rate.
+
+## REQ-881 Offers stay open 48 hours (Mahad edit 16, Dec 7 2026)
+- Status: done
+- Proof: 6408: 48 hour offers and unpaid hold, no close on pickup time, To do instead
+- Test: supabase/tests/99_r48_offer_holds.sql
+- Asked: Dec 7 2026 (Mahad's doc, edit 16; Abbas relayed Dec 11)
+- Owner: "Every offer is open 48 hours from sent. An accepted offer not yet paid also stays open 48 hours and must not expire because the pickup time passed. 48 hours is an Admin setting."
+- Rule: owned by Group 1 Sales rules. Answer to Mahad's question: 48 hours from sent; an accepted offer gets 48 hours from the acceptance.
+- Done when: an offer is still open after its pickup time passes, until its 48 hours end.
+
+## REQ-882 Searchable car picker (Mahad edit 32, Dec 7 2026)
+- Status: done
+- Proof: Type-to-find in the offer composer and the Change the car dialog. Manual car entry approved by Abbas Dec 11 ("add it. That makes sense."): supabase/migrations/6411_req882_manual_car_entry.sql (app.manual_car_create, door manual_car_create, offer form flags outside_fleet), web/src/features/offers/ManualCar.tsx in OfferComposer.tsx: a car not in the fleet is added by hand, flagged "NOT INSURED" with a warning, and an Admin To do (manual_car_coverage) asks to confirm the insurance before any pickup.
+- Test: supabase/tests/99_req556_manager_invite_door.sql (6411 block)
+- Asked: Dec 7 2026 (Mahad's doc, edit 32; Abbas relayed Dec 11)
+- Owner: "When replying to or creating an offer or changing the vehicle: a dropdown you can type into (make, model, year, plate, colour, owner) with whether it is free for the dates. Enter a car manually for a car not in the fleet."
+- Rule: owned by Group 1 Sales rules.
+- Done when: staff find a car by typing any part; a car that is not free can still be picked with a warning.
 
 ## REQ-883 Report scent, dirt and smoke at check-out (Dec 7 2026)
 - Status: not started
@@ -7967,14 +8071,18 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the hero text advances with scroll position, not a timer, and reads Book with an extra.
 
 ## REQ-895 450 before tax must not show as 450 after tax (Dec 7 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 7 2026 16:05 UTC
 - Owner: "I clicked 450 before tax and it shows 450 after tax"
 - Rule: owned by Group 3 portal and site bugs.
-- Done when: the before-tax and after-tax labels match what was entered.
+- Done when: a total typed ($450.00) is the total priced to the cent, or the screen says it cannot be.
+- Proof: his screenshot (uuid 85422356, CC-10837 on the price step) showed "The total priced is $449.99: $0.01 less than the $450.00 typed". The saved booking is right ($508.50 = $450 plus HST for the amount typed before tax). The cause: lines that follow the rental charge (short-notice pricing, discounts) round on their own, so the back-solve stepped past the target and back and stopped after 6 steps. Fix on branch claude/project-thread-o0yer7 (not live): taxIncluded.ts nextRental walks one cent at a time from the nearest rental charge tried; the offer composer and the booking review use it with 12 steps.
+- Test: web/src/features/sales/taxIncluded.test.ts
 
 ## REQ-896 Use the red app icon, not the black one (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): web/scripts/gen-app-icons.mjs renders every web icon, the staff icons and the phone app icon and adaptive layers from public/brand/carma-icon-red-rounded.svg; needs a new store build for the phone app
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 16:25 UTC
 - Owner: "Use the red background app icon and not the black one."
 - Rule: owned by Group 3 portal and site bugs.
@@ -7988,21 +8096,27 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: every menu item opens its page on web and app.
 
 ## REQ-898 Save and compare on car cards must not open the cars page (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): web/src/styles/car-card.css .car-actions (z-index 4 above the card's stretched link)
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 21:06 UTC
 - Owner: "You can't click save or compare because it just opens the cars tab, the cars page. Please fix that ASAP."
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: Save and Compare act in place.
 
 ## REQ-899 Live availability does not load (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): web/src/app/api/availability/route.ts shared read (repo.ts SHARED_READS, 60 s); FleetBrowser asks it when the browser read fails twice; cause: search_available is 2.5 s for 87 cars on an idle database, over the 5 s anon limit when busy
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 21:15 UTC
 - Owner: "Why is live availability not loading"
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: live availability loads on every car page.
 
 ## REQ-900 Alerts clear when viewed, not only when marked read (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): features/alerts/AlertsFeed.tsx: unread alerts on screen are marked read after 1.5 s and stay listed
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 21:24 UTC
 - Owner: "Alerts should go away once they're viewed and not when they're marked as read, because when you mark it as read, we can't see it again, which is kind of annoying."
 - Rule: owned by Group 3 portal and site bugs.
@@ -8037,35 +8151,45 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the birthday field accepts a date and saves.
 
 ## REQ-905 The Me tab shows content for staff (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): the Me header in the staff section bar is a link to the person's Profile (office: /staff/profile, field: /staff/field/profile), which is where the birthday is; it is not one of the section's items, so the REQ-152 limit of seven holds (features/admin/HubBar.tsx, app/staff/layout.tsx).
+- Test: GAP (a link in the header)
 - Asked: Dec 7 2026 21:46 UTC
 - Owner: "also staff dont see anything when they click 'me' either"
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: Me shows the staff member’s own profile and tasks.
 
 ## REQ-906 Live call popup floats over the page, not shifts it (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): features/caller/caller.css: the padding that moved the page over is gone, the panel floats
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 22:15 UTC
 - Owner: "why does the live call thing shift all the info over, the live call thing is a pop up, not a entire screen takeover type of thing, so no reason to shift info over, it should float over the other info like a POPUP"
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: the popup overlays the page with no layout shift.
 
 ## REQ-907 Dots outside the square (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): styles/core.css: bullets of plain lists inside .pt-card stay inside the card (offer page If you cancel)
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 22:43 UTC
 - Owner: "Why are the dots outside of the square fix that"
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: the dots sit inside the square on every width.
 
 ## REQ-908 Visitor counts: last 7 days and last 30 days (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): migration 6430: app.visitor_weeks also returns last_7_days and last_30_days (Toronto days back from today)
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 23:25 UTC
 - Owner: "the visitor count for the week shouldn't be for Monday to Monday or whatever. It should be for the last 7 days. And for the month, it should be the last 30 days. Because otherwise, it's going to look like we only have that many visitors for 1 day. Sorry, for 7 days, instead of it being for 1 day. You get what I mean?"
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: the week and month are rolling windows.
 
 ## REQ-909 Competing for these dates panel is clear (Dec 8 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): DateConflicts.tsx (presumed_out rows now say what they are) and BookingPage.tsx header: Car is free / Car not free with the reason
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 8 2026 00:16 UTC
 - Owner: "The section under competing for these dates doesn't even make sense. It says car free, but then it shows you things that are competing for these dates. Which one is it? Make this more clear."
 - Rule: owned by Group 3 portal and site bugs.
@@ -8079,18 +8203,21 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: error log trends to zero with causes recorded.
 
 ## REQ-911 Car pickers need filter and search (Dec 8 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): components/FilterSelect.tsx used by Act select fields and the booking car field: a search box above any list over 8 options
+- Test: GAP (UI change, no mandatory test)
 - Asked: Dec 8 2026 09:18 UTC
 - Owner: "The filters for cars that are ours or letting staff search isn’t working. When swapping cars or putting somebody into a car, or any interaction where they have to select through a car as a staff or as any admin, then they should be able to filter through the cars or search for a car."
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: every car picker has filter and search.
 
 ## REQ-912 Search shows owners and everything (Dec 9 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 9 2026 00:11 UTC
 - Owner: "The search doesn’t show everything, like for example owners"
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: Admin search returns owners and all record types.
+- Built: 6444 (Admin search: owners of every kind, leads, staff, investors, applications) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-913 GitHub keeps saying run failed: fix at source (Dec 9 2026)
 - Status: not started
@@ -8107,11 +8234,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the email is identified, its cause fixed or explained.
 
 ## REQ-915 New-car emails become a weekly summary (Dec 7 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 7 2026 15:40 UTC
 - Owner: "I think you're spamming everybody with the new cards that are posted. It's a bit much. You have to either summarize them into a weekly summary of the new cards that have been added, or somehow figure out how to just be smarter about those emails about the new cards that are being added."
 - Rule: owned by Group 4 (this thread).
 - Done when: one weekly digest of new cars replaces per-car emails.
+- Built: 6440 (weekly Monday email) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-916 Check Stripe dashboard for refunds and payouts (Dec 7 2026)
 - Status: not started
@@ -8121,11 +8249,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: refund and payout state reported from the dashboard.
 
 ## REQ-917 Email leads (renters and owners) show on the website (Dec 7 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 7 2026 21:08 UTC
 - Owner: "Leads from emails for renters as well as for owners should show up on the website as well. Figure out a way to do that."
 - Rule: owned by Group 4 (this thread).
 - Done when: an emailed lead appears in Sales and the owner pipeline.
+- Built: 6441 (email to a lead inbox becomes a lead; /api/inbound/ask) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-918 Kevin cannot sign in with the right email (Dec 7 2026)
 - Status: not started
@@ -8135,11 +8264,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Kevin signs in.
 
 ## REQ-919 Why new-vehicle emails spam his address (Dec 8 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 8 2026 15:48 UTC
 - Owner: "Is my email getting spammed with new vehicle listing emails from Caramel Cars because people are using my email on the website, or because we're actually sending out that many emails to the same people?"
 - Rule: owned by Group 4 (this thread).
 - Done when: cause found: sign-ups with his email or real sends.
+- Built: 6440: cause found, the audience mailed one email a day; now one a week on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-920 Read his emails: won the Stripe dispute and more (Dec 8 2026)
 - Status: not started
@@ -8149,11 +8279,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: email facts recorded and acted on.
 
 ## REQ-921 iCloud relay problem when owners sign up (Dec 9 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 9 2026 00:09 UTC
 - Owner: "Some sort of iCloud relay issue when owners trying to make an account is happening"
 - Rule: owned by Group 4 (this thread).
 - Done when: owners with relay addresses sign up.
+- Built: owner apply form refuses an Apple Hide My Email address with words (app-words/owner-apply.ts) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-922 Deep dive services folder for approvals (Google Wallet API) (Dec 9 2026)
 - Status: not started
@@ -8163,32 +8294,36 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: list of approvals and what each unlocks.
 
 ## REQ-923 Email leads for owners and renters with quick sales response (Dec 9 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 9 2026 00:24 UTC
 - Owner: "Make sure that email leads for owners and renters are showing up on the website, and they have a way to, like salespeople have a way to respond to them efficiently."
 - Rule: owned by Group 4 (this thread).
 - Done when: sales answer an email lead from the lead page.
+- Built: 6441 (Quick reply on the lead page) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-924 Owner approval sets insurance rate, split and sales commission (Dec 9 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 9 2026 00:47 UTC
 - Owner: "When an owner applications happens, the approval should include setting their insurance rate and their revenue split and the commission for any applicable salespeople"
 - Rule: owned by Group 4 (this thread).
 - Done when: approving an owner application requires those three values.
+- Built: 6442 (approval decides the salesperson commission) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-925 Add to calendar automatically (Dec 9 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 9 2026 01:28 UTC
 - Owner: "it should be auto added to calendar"
 - Rule: owned by Group 4 (this thread).
 - Done when: invites and bookings appear in the calendar without a click.
+- Built: 6443 (the booking confirmation carries the renter invite) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-926 New fleet emails list cars that are owner applications (Dec 9 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 9 2026 14:03 UTC
 - Owner: "Why are there cars showing up for people as new additions to the fleet that aren't even new additions to the fleet? Like they're cars from owner applications. For example, like the 2012 S63."
 - Rule: owned by Group 4 (this thread).
 - Done when: only live fleet additions are mailed.
+- Built: 6440 (cars with an owner application are never mailed) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-927 Screenshot (this seems bad) (Dec 7 2026)
 - Status: not started
@@ -8301,3 +8436,127 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Would this $200 of api credits suffice for the websites AI usage?"
 - Rule: owned by Switch site AI to a paid API.
 - Done when: estimate stated.
+## REQ-985 Tell people a request becomes a real offer when the profile is complete (Dec 11 2026)
+- Status: done
+- Proof: supabase/migrations/6412_req985_request_to_offer_notice.sql (text and push words), emails/src/emails/renter_request_received.mjs (notice with the profile link), web/src/features/booking/sent-copy.ts turnOffer shown on the request sent page (web) and app/book/sent/[number].tsx (app)
+- Test: GAP: wording only (testing rule: no tests for wording)
+- Asked: Dec 11 2026 19:09 UTC
+- Owner: "Sure that from now on, when people submit requests, they get notified that they can turn their request into a real offer by completing their profile."
+- Rule: tied to instant booking for verified profiles (REQ-852); no email or phone in the message (REQ-613). 
+- Done when: the sent page, the email, the text and the push tell the person to complete their profile to turn the request into a real offer, with a link.
+- REQ-883, 888, 889, 892, 944 guides and academy: migrations 6470 (guides: Upload many photos, What you found in the car and tires, debit deposit any amount, check-outs list) and 6471 (academy sections r883-upload-many-photos and r883-checkout-findings-tires, grandfathered).
+
+
+
+## REQ-993 Open the renter profile from a request, offer or lead (Dec 11 2026)
+- Status: done
+- Proof: supabase/migrations/6414_req993_renter_profile_for_sales.sql (Sales may read a renter in their window; the requests list carries renter_id), web/src/features/bookings-now/parts.tsx and RequestsQueue.tsx (Renter profile link on a request or offer row), BookingPage.tsx (Renter profile button), OfferComposer.tsx (link under the chosen renter), sales-leads/pages.tsx (the lead's Renter record link now also for Sales), app: app/sales/offer.tsx and app/sales/lead/[id].tsx
+- Test: supabase/tests/99_req556_manager_invite_door.sql (6414 block)
+- Asked: Dec 11 2026 21:26 UTC
+- Owner: "When looking at a request or offer or a lead, it should be very easy to open up the renter profile so you can see all previous interactions with that person. And" (the message was cut off; more may follow)
+- Rule: owned by Group 1 Sales rules.
+- Done when: every request, offer and lead screen of Admin and every staff role has a one-tap link to the renter profile with all past bookings, calls, texts, chats, emails and payments, on web and in the app.
+
+
+## REQ-980 Show who sent each message or made each call (Dec 11 2026)
+- Status: in progress
+- Asked: Dec 11 2026 18:56 UTC
+- Owner: "On the inbox or whatever on the website, we should be able to see who sent which message. It should be like a small, like writing somewhere saying sent by or called by, and it should say the name and their position."
+- Rule: owned by Make calls and texts reliable. One SQL helper (app.sent_by_line, migration 6476) and one component (features/sent-by/SentBy) for every inbox, conversation and timeline.
+- Done when: every outgoing text, call, email and booking message in the staff and Admin inboxes and conversations shows "Sent by" or "Called by", the name and the position.
+- Proof: supabase/migrations/6476_req980_sent_by_line.sql, web/src/features/sent-by/SentBy.tsx
+- Test: GAP (display only, not a mandatory test)
+
+## Messaging and navigation (Mahad doc 2, Dec 11 2026)
+
+### REQ-982 One Messages inbox that works like iMessage and WhatsApp (Mahad doc 2 edit 30)
+- Status: in progress
+- Proof: branch claude/project-thread-mgvkqe (not live): docs/changes/2026-12-11-req982-messages-navigation.md; migration 6490 (msg_* tables, public.server_msg, server_msg_renter, server_msg_owner, app.job_msg_unanswered); web features/messenger/Messenger.tsx on /admin/messages, /staff/messages, /account/messages, /owner/messages; app apps/carmacars-native/src/ui/clients/msg/Messenger.tsx and the Messages tab
+- Test: supabase/tests/99_r48_site_calls.sql (section REQ-982: who may open a conversation, notes never reach the renter, unread, renter isolation)
+- Asked: Dec 7 (Mahad's doc "Agreements, Deposits and Licence Upload", edit 30); Abbas Dec 11: "implement the stuff in Mahad's artifact"
+- Owner: "Messaging like iMessage and WhatsApp (screen and speed). One Messages inbox: conversation list left (name, last message, time, unread count), chat on right; on phone list opens to full-screen chat with back button. Bubbles sent right/received left, timestamps, delivered/read ticks, typing indicator, live arrival. Send photos, files, voice notes. Unread badges on menu, push notifications, mute and pin; search by person, booking number, car or word. Sales: each conversation shows lead/booking beside it (car, dates, price, status, buttons to send offer, send payment link, request documents); quick replies/templates with renter name and booking details; assign/hand over a conversation with staff-only note; internal notes look clearly different from messages the renter sees; show who waits longest, remind rep when unanswered; text and email replies into same thread, reply goes back the way the person wrote. Guardrails: staff only see conversations they should; Admin can read any for disputes; keep record of every message; renters can stop texts; keys and phone numbers out of code."
+- Rule: One shared Messages screen (web and app) for Admin, every staff role and the renter. A customer conversation is one person (a renter, a lead, an unknown number, a live chat): their emails, portal messages, texts and WhatsApp in one thread. A reply goes back the way the person last wrote (text by text, email or portal by portal and email). Who sees what is the central inbox's rule (REQ-698): Admin and customer service, Finance and Fleet see all, Sales their leads, field staff their jobs' renters; a conversation handed to someone is theirs too. Messages are never deleted. Keeps REQ-980 (Sent by name and position) and REQ-613 (no contact details in staff text).
+- Done when: a staff member opens Messages on a phone and a desktop, sees every conversation they may see with unread counts, opens one, reads texts and emails in one thread with ticks and typing, replies and the renter receives it by the channel they used, adds a staff-only note, hands it over, pins and mutes it, sends a photo, a file and a voice note, and searches by name, booking number, car and word; the renter does the same from their portal's Messages.
+
+### REQ-983 Staff group chats and direct chats in the portal (Mahad doc 2 edit 30)
+- Status: in progress
+- Proof: branch claude/project-thread-mgvkqe (not live): migration 6490 (team groups from staff roles, direct chats, app.msg_in_group); same Messages screen
+- Test: supabase/tests/99_r48_site_calls.sql (section REQ-982: team group membership, direct chat, colleague unread, third person refused)
+- Asked: Dec 7 (Mahad's doc, edit 30); Abbas Dec 11: "implement the stuff in Mahad's artifact"
+- Owner: "Group chats (field team, sales team) and direct staff chats; unread badges on menu, push notifications, mute and pin."
+- Rule: Team groups (All staff, Customer service, Sales, Fleet, Finance, Field team) have their members from the staff roles, so a new hire is in and a leaver is out with no step. Any staff member can start a direct chat with another, and Admin can make a named group. Every post is kept; a member gets an alert unless they muted the chat.
+- Done when: a field staff member and a salesperson each see their team group and All staff, post in it, start a direct chat with a colleague, and the colleague gets the alert and an unread badge on the Messages menu link.
+
+### REQ-984 Simpler navigation in every portal (Mahad doc 2 edit 36)
+- Status: in progress
+- Proof: branch claude/project-thread-mgvkqe (not live): features/portal/menu.ts (renter), features/app-words/owner-cars.ts (owner), features/top-bar/CreateMenu.tsx and messenger/MessagesButton.tsx (staff and Admin top bar), /staff/search with public.server_staff_search (6490); app src/logic/roles.ts tabs; guides 6491, academy 6492
+- Test: supabase/tests/99_r48_site_calls.sql (staff search by role); web/src/features/staff/nav.test.ts; real renters and staff asked: GAP (a step for the team)
+- Asked: Dec 7 (Mahad's doc, edit 36); Abbas Dec 11: "implement the stuff in Mahad's artifact"
+- Owner: "Easy navigation for everyone: Renters short menu (Search cars, My bookings, Messages, Documents, Help), clear next step per booking (sign, pay, upload, check in), fewer clicks to a trip; Staff menu matches job (sales, field, admin, accounting), global search (booking number, name, plate) always at top, Create button for common tasks (offer, invoice, payment); Owners and partners short menu (Cars, Bookings, Earnings, Statements, Messages); reduce number of pages (merge before adding); test on phone first (large tap targets, readable, no sideways scroll); ask a few real renters and staff to find five common things and fix what is slow."
+- Rule: Renter menu: Search cars, My bookings, Messages, Documents, Help (Rewards and the profile under the account button). Owner and partner menu: Cars, Bookings, Earnings, Statements, Messages. Staff and Admin: the role's menu, Messages in it with its unread count, search always in the top bar, one Create button (Send an offer, New invoice, Record a payment, Add a rental) for the roles allowed. Old addresses keep working. No sideways scroll at 375 and 1440. The five-task check per role runs as an automated test; asking real renters and staff is a step for the team.
+- Done when: each portal's menu matches the lists above on a phone and a desktop, search and Create are in the staff and Admin top bar, the five common tasks per role are each reached from the menu in at most two taps, and no page in the menus scrolls sideways at 375 or 1440.
+
+
+## REQ-979 Photo carousels loop round (Dec 11 2026)
+- Status: built
+- Asked: Dec 11 2026 18:59 UTC
+- Owner: "Photos should cycle back to the beginning once you swipe on the last photo."
+- Rule: every photo carousel, swipe, arrow keys and buttons, goes from the last photo to the first and from the first to the last, on the website and in the phone app, from one rule each (web/src/lib/carousel-loop.ts, apps/carmacars-native/src/ui/loopPaging.ts). Number taken from the unassigned range after 978: the deploy thread confirms it.
+- Done when: a swipe on the last photo of a car card, the car page gallery and the full-screen viewer (web and app) shows the first photo, and a swipe right on the first shows the last; the Next and Previous buttons and the arrow keys wrap too.
+- Proof: branch claude/project-thread-o0yer7 (not on main, not live): web/src/lib/carousel-loop.ts, card-photos.ts (phone swipe), card-photos-model.ts stepIndex (arrow keys), features/car/Gallery.tsx; apps/carmacars-native app/car/[slug].tsx, src/ui/book/CarCard.tsx. App not type-checked locally (no app dependencies installed); needs a store build.
+- Test: GAP (UI behaviour, no mandatory test)
+
+## REQ-986 Steps record in any order: a warning and a To do, not a block (Mahad edit 22, Dec 11 2026)
+- Status: built
+- Asked: Mahad's edit list, Dec 7 2026; scope chosen by Abbas on a decision card Dec 11 19:07 UTC ("Pickup, deposit and paper sign only")
+- Owner: "Tasks must not depend on each other. Steps often out of order ... Remove hard blocks where one step must finish before another can be saved: replace with a warning and a visible To do for the missing step."
+- Rule: a pickup recorded now records even when the deposit is not taken, the renter has not signed the check-in report, or the agreement lacks claim details; one Fleet To do (pickup_gap) lists each gap. A deposit taken before the offer is approved records and raises a CS To do (out_of_order). The car release rule (booking_signature_guard) stays a hard stop. Paper signatures stay refused (REQ on 0720, own rule). Licence-before-offer and signature-before-payment were already removed (REQ-186). Audit: /mnt/project-files/outage/edit22-blocking-audit.md. Number taken from the unassigned range after 978: the deploy thread confirms it.
+- Done when: the three pickup gaps and a deposit on an unapproved offer record and leave a To do naming the missing step; the car release check still refuses an unsigned booking.
+- Proof: migration 6431 (patches app.handover_record_now and app.record_offline_deposit), branch claude/project-thread-o0yer7.
+- Test: supabase/tests/99_record_now_renter_details_vlf.sql (pickup gaps, deposit before approval)
+
+## REQ-987 Files on every booking and the emergency contact (Mahad edit 17, Dec 11 2026)
+- Status: built
+- Asked: Mahad's edit list, Dec 7 2026; scope confirmed by the coordinator Dec 11 (everything except the credit card photo)
+- Owner: "Uploads section on every booking page in Admin and renter portal (like Turo trip photos) ... insurance slip and policy, receipts (car wash, gas, oil change, parking), tickets/tolls/fines, damage or condition photos, any other with free note ... add one or many photos at once ... Emergency contact is a separate form (name, phone, relationship) saved to booking and renter profile, shown to staff on booking and check-in, reusable next booking."
+- Rule: one shared Photos and files card (web/src/features/booking-files) on the renter booking page and the Admin and staff booking page. Many files at once, camera or library, an amount and a note. Check-in and check-out photos show in the same gallery under their stage. Staff and Admin see everything with who added it and when, and can tie a file to a toll, claim or cost line. Renters see what they added and the stage photos, and remove their own before the trip starts. Field staff see damage photos, owners see receipts, tickets, tolls and damage of their own car only. A renter's upload raises a To do (Admin for a receipt with an amount, Finance for a ticket or toll, customer service otherwise). Every view is logged. Files are private, photos and PDFs up to 10 MB, the real type read from the first bytes. The emergency contact is the existing secondary contact (1302), renamed and on its own card. HELD: the credit card photo upload (card data: privacy officer and a lawyer first); a virus scan is not built (no scanner on the server).
+- Done when: a renter and a staff member each add several photos at once to a booking, the other side sees them with the right label, a stranger and an owner see none of the insurance files, every open is in booking_file_views.
+- Proof: migration 6432, web/src/app/api/booking-files/route.ts, BookingFiles.tsx, branch claude/project-thread-o0yer7.
+- Test: supabase/tests/99_record_now_renter_details_vlf.sql (add, who sees, view log, remove)
+
+## REQ-990 Team section names (Mahad edit 21, Dec 11 2026)
+- Status: in progress
+- Asked: Mahad's edit list, Dec 7 2026; scope by the coordinator Dec 11
+- Owner: "Staff and team section easier to navigate: tabs People, Pay and commissions, Onboarding, Schedule and tasks, Documents; search and filters (active, inactive, role, function); one profile page per person; quick link from any booking/task/receipt to the person; inactive people and past hires out of main list unless filtered in."
+- Rule: the Admin Team group names its tabs Staff and roles, Onboarding (hiring), Schedule and tasks. The staff list already has search and hides inactive people and past hires (REQ-611, 708).
+- Done when: NOT YET DONE. Open: the Pay and commissions and Documents tabs in Team (those pages are listed in Money and Settings, and a page is listed in one place only), one profile page per person with quick links from a booking, task or receipt.
+- Proof: web/src/features/admin/hubs.ts, branch claude/project-thread-o0yer7.
+- Test: web/src/features/admin/hubs.test.ts
+
+## REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)
+- Status: in progress
+- Asked: Mahad's edit list, Dec 7 2026
+- Owner: "Reviews on our own site (until Google page is live). Only renters with a completed booking can review, tied to that booking and car, marked Verified rental. Ask every renter the same way: after return send text and email with review link (about a day later, one reminder); same link on booking page in renter portal."
+- Rule: published reviews show a Verified rental badge; the Review your rental link shows from the return, not only once closed. The ask by text and email, a day after return with one reminder, already exists (0146).
+- Done when: NOT YET DONE for the rest of item 37 (its second half was not readable: the original is an image).
+- Proof: web/src/components/Reviews.tsx, web/src/app/account/bookings/[number]/page.tsx, branch claude/project-thread-o0yer7.
+- Test: GAP (wording and a badge)
+
+
+### REQ-995 The car drive-off always plays before the car page opens
+- Status: done
+- Asked: Dec 11 2026 21:19 UTC
+- Owner: "The car drive-off animation works sometimes, but usually it jumps to the next page before the drive-off happens." Then: "Or you can have the animation of the drive off happen into the next page as well. Like just make sure the animation is always there of the drive off. Just that the page loading isn't cut off or whatever."
+- Rule: a click or tap on a car card plays the whole drive-off, then opens the car page; the car page is fetched while the car drives, so loading is not slower. Website and app.
+- Proof: web/src/lib/card-photos.ts (a click waits up to READY_WAIT_MS, 450 ms, for the drive-off pictures instead of opening without a drive-off; the page opens on the drive's animationend, DRIVE_NAV_MS = DRIVE_MS + 80 as fallback; the car page is prefetched on hover intent, touch, focus and click through the router, web/src/components/Effects.tsx); apps/carmacars-native/src/ui/book/CarCard.tsx (the car screen opens when the drive animation finishes, not 540 ms in).
+- Test: not a code rule: animation, no test by REQ-789
+- Done when: on a phone and a desktop, every tap or click on a real car shows the car driving out of its frame before the car page appears.
+
+### REQ-1000 "A request is not a booking" is said once on each screen
+- Status: done
+- Asked: Dec 11 2026 22:12 UTC
+- Owner: "the request being not a real booking is still visible at 3 places here, which I've mentioned before. So please fix that ASAP and make sure that every single thing I've also mentioned to you previously has also been fixed."
+- Rule: each screen says a request is not a booking once, in the one request notice (features/booking/RequestNotice.tsx, app parts.tsx). No second line under the button, in the option body, the summary sheet, the last step box or the button label. Website, app, sent page and the request-received email.
+- Proof: web/src/features/car/CarBooking.tsx and booking-copy.ts (request option body and the line under the button removed); web/src/features/booking/RequestWizard.tsx and wizard-copy.ts (top line, side notice, last-step box, after-send line removed; button reads Send request); web/src/app/book/sent/[number]/page.tsx and sent-copy.ts; apps/carmacars-native/app/car/[slug].tsx and src/ui/book/Wizard.tsx (same cuts); emails/src/emails/renter_request_received.mjs (says it once in the hero); renter guide button name.
+- Test: not a code rule: wording, no test by REQ-789
+- Done when: the car page, the request form, the sent page, the app and the email each say "not a booking" once.

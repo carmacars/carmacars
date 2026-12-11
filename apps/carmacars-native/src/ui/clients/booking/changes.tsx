@@ -161,7 +161,7 @@ export const BookingVersions: ClientComp<{ x: Data }> = ({ p, ctx }) => {
 
 // ---------------------------------------------------------------- RequestClaim, ClaimBanner, ClaimGate
 const POLL_MS = 30_000;
-interface ClaimCtx { state: ClaimState | null; takeOver: () => void; pending: boolean; problem: string | null }
+interface ClaimCtx { state: ClaimState | null; takeOver: () => void; claimNow: () => void; release: () => void; pending: boolean; problem: string | null }
 const C = createContext<ClaimCtx | null>(null);
 
 export const RequestClaim: ClientComp<{ booking: string; status: string; answering: boolean; va?: string | null }> = ({ p, kids, ctx }) => {
@@ -210,17 +210,21 @@ export const RequestClaim: ClientComp<{ booking: string; status: string; answeri
     return false;
   };
   const takeOver = () => run(async () => { await call('request_claim', { mode: 'takeover' }); ctx.reload(); });
-  return <C.Provider value={{ state, takeOver, pending, problem }}><View onStartShouldSetResponderCapture={mark}>{kids}</View></C.Provider>;
+  const claimNow = () => run(async () => { await call('request_claim', { mode: 'claim' }); ctx.reload(); });
+  const release = () => run(async () => { const r = await act('ops', 'request_release', { booking, ...extra }); if (!r.ok) setProblem(r.message); await call('request_state'); ctx.reload(); });
+  return <C.Provider value={{ state, takeOver, claimNow, release, pending, problem }}><View onStartShouldSetResponderCapture={mark}>{kids}</View></C.Provider>;
 };
 
 export const ClaimBanner: ClientComp = () => {
   const c = useContext(C);
   if (!c) return null;
   const v = claimView(c.state);
-  if (!v.note && !c.problem) return null;
+  const open = c.state?.status === 'requested' && !c.state.sales_waits && !v.locked;
+  if (!v.note && !v.call && !c.problem && !open) return null;
   return (
-    <Appear><View testID="request-claim"><Notice tone={v.locked ? 'warn' : 'ok'}>{v.note ?? c.problem ?? ''}</Notice>
-      {v.canTakeOver ? <Button label={c.pending ? 'Taking over' : 'Take over'} variant="outline" busy={c.pending} onPress={c.takeOver} testID="request-takeover" /> : null}</View></Appear>
+    <Appear><View testID="request-claim"><Notice tone={v.locked ? 'warn' : 'ok'}>{[v.note ?? c.problem, v.call].filter(Boolean).join(' ')}</Notice>
+      {v.canTakeOver ? <Button label={c.pending ? 'Taking over' : 'Take over'} variant="outline" busy={c.pending} onPress={c.takeOver} testID="request-takeover" /> : null}
+      {open ? (v.mine ? <Button label="Release" variant="outline" busy={c.pending} onPress={c.release} testID="request-release" /> : <Button label="Claim" busy={c.pending} onPress={c.claimNow} testID="request-claim-go" />) : null}</View></Appear>
   );
 };
 

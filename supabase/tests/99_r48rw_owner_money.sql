@@ -249,3 +249,43 @@ select test.eq('H after 7 days the Money tab says the invoice is deducted from t
   app.booking_money(test.id('zrm_admin'), '{"booking": "ZRM-N"}') #>> '{owner_use,invoices,0,state}', 'deducting');
 select test.ok('H it says when an unpaid invoice is deducted', (app.booking_money(test.id('zrm_admin'), '{"booking": "ZRM-P"}') #>> '{owner_use,invoices,0,deduct_after}') is not null);
 select test.ok('H a renter booking has no owner-use block', not (app.booking_money(test.id('zrm_admin'), jsonb_build_object('booking', (select booking_number from bookings where booking_type::text <> 'owner' order by created_at limit 1))) ? 'owner_use'));
+
+-- ================================================================ I. the first month is charged once per car (REQ-981, 6480)
+-- The upfront invoice is deducted from payouts (never paid): issued is enough to fund the prepaid months, so the
+-- enrollment month and the next month use the prepaid first month and nothing is billed twice.
+select test.mk_owner('zrm_fm');
+select test.mk_vehicle('ZRMF', 'zrm_fm', 'managed', 30000, 0, 3000, date '2026-10-31');
+select app.issue_upfront_invoice(test.id('vehicle:ZRMF'));
+update owner_invoices set status = 'issued' where vehicle_id = test.id('vehicle:ZRMF') and kind = 'upfront';
+select test.eq('I an issued upfront invoice (not paid) funds the prepaid first and last month',
+  (select string_agg(kind || ':' || amount_cents, ' ' order by kind) from vehicle_prepaids where vehicle_id = test.id('vehicle:ZRMF')),
+  'first_month_insurance:30000 last_month_insurance:30000');
+select app.generate_owner_invoice(test.id('vehicle:ZRMF'), date '2026-10-01');
+select app.generate_owner_invoice(test.id('vehicle:ZRMF'), date '2026-11-01');
+select test.eq('I October (1 day) and November use the prepaid first month: $0 then $300 - $290.32 = $9.68',
+  (select string_agg(to_char(i.period_month, 'MM') || ':' || (select sum(l.amount_cents) from owner_invoice_lines l where l.owner_invoice_id = i.id), ' ' order by i.period_month)
+     from owner_invoices i where i.vehicle_id = test.id('vehicle:ZRMF') and i.kind = 'monthly' and i.status <> 'void'), '10:0 11:968');
+select app.generate_owner_invoice(test.id('vehicle:ZRMF'), date '2026-12-01');
+select test.eq('I December is the plain monthly Insurance Fee', (select sum(l.amount_cents) from owner_invoice_lines l join owner_invoices i on i.id = l.owner_invoice_id
+  where i.vehicle_id = test.id('vehicle:ZRMF') and i.kind = 'monthly' and i.period_month = date '2026-12-01'), 30000::numeric);
+-- the repair: a monthly invoice made while no prepaid month existed gets the credit it missed, once
+select test.mk_owner('zrm_fm2');
+select test.mk_vehicle('ZRMG', 'zrm_fm2', 'managed', 30000, 0, 3000, date '2026-11-01');
+select app.issue_upfront_invoice(test.id('vehicle:ZRMG'));
+select app.generate_owner_invoice_pre6480(test.id('vehicle:ZRMG'), date '2026-11-01');
+update owner_invoices set status = 'issued' where vehicle_id = test.id('vehicle:ZRMG');
+delete from vehicle_prepaids where vehicle_id = test.id('vehicle:ZRMG');
+select test.eq('I before the repair November is billed in full', (select sum(l.amount_cents) from owner_invoice_lines l join owner_invoices i on i.id = l.owner_invoice_id
+  where i.vehicle_id = test.id('vehicle:ZRMG') and i.kind = 'monthly'), 30000::numeric);
+select app.req981_apply_missed_first_month(test.id('vehicle:ZRMG'));
+select app.req981_apply_missed_first_month(test.id('vehicle:ZRMG'));
+select test.eq('I the repair credits the prepaid first month once: November owes $0 and the prepaid first month is used',
+  (select m.total_cents || '/' || p.remaining_cents from owner_invoices m, vehicle_prepaids p
+    where m.vehicle_id = test.id('vehicle:ZRMG') and m.kind = 'monthly' and p.vehicle_id = m.vehicle_id and p.kind = 'first_month_insurance'), '0/0');
+-- void: an unused prepaid month goes with the upfront invoice that made it
+select test.mk_owner('zrm_fm3');
+select test.mk_vehicle('ZRMH', 'zrm_fm3', 'managed', 30000, 0, 3000, date '2026-12-01');
+select app.issue_upfront_invoice(test.id('vehicle:ZRMH'));
+update owner_invoices set status = 'issued' where vehicle_id = test.id('vehicle:ZRMH') and kind = 'upfront';
+update owner_invoices set status = 'void' where vehicle_id = test.id('vehicle:ZRMH') and kind = 'upfront';
+select test.eq('I a voided upfront invoice takes back the prepaid months nothing used', (select count(*) from vehicle_prepaids where vehicle_id = test.id('vehicle:ZRMH')), 0::bigint);

@@ -95,8 +95,8 @@ test('email: not sending says why in Cloudflare\'s words; the steps only while i
 });
 test('the quiet note is short', async () => {
   const { noteLine } = await import('./model.ts');
-  assert.equal(noteLine({ service: 'r2_storage', label: 'Photo and document storage (Cloudflare R2)', share_bps: 10300, level: 100, used_text: '', included_text: '', overage_usd: 0.005, resets_at: null, projected_usd: 0.01 }),
-    'Photo and document storage 103% used, about US$0.01 this month');
+  assert.equal(noteLine({ service: 'r2_storage', label: 'Backups (Cloudflare R2)', share_bps: 10300, level: 100, used_text: '', included_text: '', overage_usd: 0.005, resets_at: null, projected_usd: 0.01 }),
+    'Backups: free allowance used up, the extra costs about US$0.01 this month');
 });
 
 // 1750 (owner, 2026-11-11): today Cloudflare N of 100, Resend M of 100, the month's Cloudflare count of 3,000

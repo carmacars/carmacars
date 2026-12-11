@@ -669,8 +669,8 @@ export default async function Section({ params, searchParams }: { params: Promis
         return sm ? <SalesModesCard data={sm} /> : null;
       })()}
       <Card title="Voicemails and phone lines" testId="staff-voicemails-card"><StaffVoicemails data={voicemails} /></Card>
-      <Card title="Staff agreements" testId="staff-agreements"><AgreementGate rows={await door<AgreementGateRow[]>(user.id, 'ops_read', 'staff_agreements_status', {}).catch(() => [])} />
-        <StaffAgreements rows={await door<StaffAgreementRow[]>(user.id, 'ops_read', 'staff_agreements', {}).catch(() => [])} today={new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())} /></Card>
+      <Card title="Staff agreements" testId="staff-agreements"><AgreementGate rows={(await door<AgreementGateRow[]>(user.id, 'ops_read', 'staff_agreements_status', {}).catch(() => [] as AgreementGateRow[])).filter((r) => !isTestStaffEmail(r.email))} />
+        <StaffAgreements rows={(await door<StaffAgreementRow[]>(user.id, 'ops_read', 'staff_agreements', {}).catch(() => [] as StaffAgreementRow[])).filter((r) => !isTestStaffEmail(r.email))} today={new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())} /></Card>
     </>);
   }
   }

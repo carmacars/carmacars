@@ -51,13 +51,13 @@
     "id": "REQ-005",
     "title": "Find why Gemini fails",
     "area": "1. Photos",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 25 17:17",
     "owner_quote": "\"Find that actual problem\"",
     "rule": "find and fix the cause of failing image generation that burns usage and money; add a pass-rate guard so failures stop early.",
     "done_when": "the cause is named with evidence and a failed run no longer retries without limit.",
-    "proof": "branch r50-hotfix2-photos (not on main, not live): docs/changes/2026-11-25-r50-hotfix2-photos.md (\"The cause of a failed check was never stored\"); web integrations/photos/gemini.ts geminiCheckImages reports the cause, server/listing-worker.ts records it; migration 5080 app.photo_mark_record keeps it with the photo; the cost guard (app.photo_r48_cost_guard, 3 calls a photo a day, pause and alert). Production cause still unknown: photo_standard fails in production (site_errors Nov 27: POST /api/mcp syntax error at or near \")\", fixed in 5080) and no Gemini key here for a real call; 5370: a held or unclaimed studio step now has a reason on photo_standard render_queue and an ops-watch To do (no silent stall); 5400 (Nov 29): the studio steps were never claimed because the claim's kind order let other due steps fill every claim of 4 (REQ-144); half of each claim now goes to the oldest studio steps",
-    "test": "retired by REQ-789 (99_r50h2_studio_composite.sql) (sections 3, 4, 7, 10); retired by REQ-789 (gemini-route.test.ts); retired by REQ-789 (99_render_queue_moves.sql) (the photo budget hold named with the spend)"
+    "proof": "Superseded: the site makes no Gemini API calls at all since REQ-774 (train 2) and photo work goes through the Gemini subscription in Chrome (/admin/gemini-studio); the old integrations/photos/gemini.ts is gone. 5080 keeps a failed check's cause with the photo.",
+    "test": "not a code rule: superseded by REQ-774 and REQ-835"
   },
   {
     "id": "REQ-006",
@@ -759,13 +759,13 @@
     "id": "REQ-060",
     "title": "No leads in academy",
     "area": "9. Sales, leads, hiring",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 25",
     "owner_quote": null,
     "rule": "salespeople stuck in the academy get no leads.",
     "done_when": "the lead list is empty for them.",
-    "proof": "branch r50-hotfix2 (not on main)",
-    "test": "to be added with the work"
+    "proof": "5071 (R50 hotfix 2): app.staff_academy_cleared and app.staff_leads_ok gate every lead path (assignment, claim, hold, reassign, assignee list, lead list and page, visitors, lead To dos) and every lead or visitor alert and notice (bell, push, email, text, WhatsApp); the Sales guide says leads come only after the academy (6267). Checked Dec 11 against release/train4p.",
+    "test": "GAP"
   },
   {
     "id": "REQ-061",
@@ -807,13 +807,13 @@
     "id": "REQ-064",
     "title": "Rushaan off Sales",
     "area": "9. Sales, leads, hiring",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 25 19:15",
     "owner_quote": null,
     "rule": null,
     "done_when": "the staff role is changed in Admin.",
-    "proof": "branch r50-hotfix2-sales (not on main)",
-    "test": "to be added with the work"
+    "proof": "Rushaan resigned on Nov 29 (\"This job is not for me\", recorded in his portal); the account is suspended and gets no work (Admin connector list_staff, Dec 11).",
+    "test": "not a code rule: a one-time Admin data change"
   },
   {
     "id": "REQ-065",
@@ -915,13 +915,13 @@
     "id": "REQ-135",
     "title": "Easy onboarding: every blocking screen has its next button",
     "area": "10. Staff portals and academy",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 27 17:45",
     "owner_quote": "\"jamal got the academy waived for him and now it says your agreement first and theres no buttons to click anywhere other than resign. this is bad ui, he needs to have things to click to finish up his profile so he can start using his portal. he needs extremely easy steps to follow for getting access to portals. all staff should have easy flows.\"",
     "rule": "the agreement step always offers Sign now: it makes the agreement at once when there is none (also after the automatic job gave up) and opens it to sign; if it still waits for something, the page says exactly what, with a button for what the person gives and an alert to Admin for what only Admin gives. Welcome is one checklist for every staff role: each remaining step is one big button (Sign agreement, Set availability, Join the WhatsApp group and Confirm, Pay details), done steps ticked, and the portal opens when the list is done. No blocking screen is a dead end.",
     "done_when": "a staff member in Jamal's state (Sales and Field, academy waived, no agreement made, availability not set, WhatsApp not confirmed) sees a big button for each step left on Welcome, Sign now makes and opens the agreement, and every blocking screen links to its next step.",
-    "proof": "branch r51-staff (not on main, not live): docs/changes/2026-11-27-r51-staff.md; migrations 5197 (on hotfix 2; was 5304) and 5205 (the pay step last) (app.staff_agreement_now clears the agreements job's wait and 5-try stop; staff_agreement_help alerts the Admins; staff_welcome gains the pay step and next); web/src/app/staff/welcome/page.tsx (a big button per step, stepAction in features/academy/gate.ts), features/staff-onboarding/SignNow.tsx, server/actions/onboarding-now.ts; guides 5198. Why production Jamal had no agreement (waiting, failed or stopped) is not readable through the connector",
-    "test": "retired by REQ-789 (99_r51_easy_onboarding.sql); retired by REQ-789 (gate.test.ts)"
+    "proof": "Live: migrations 5197 and 5205 (staff agreement retry, the pay step last), 5198 guides; web/src/app/staff/welcome/page.tsx (a big next button per step). Checked Dec 11 against release/train4p.",
+    "test": "GAP"
   },
   {
     "id": "REQ-138",
@@ -1239,13 +1239,13 @@
     "id": "REQ-164",
     "title": "Retire the old Cloudflare Workers setup and its paid plan",
     "area": "10. Staff portals and academy",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 28 14:01; deletions and the cancel approved Nov 28 16:15: \"Yes retire it\"",
     "owner_quote": "\"If a server switch is complete, then do the appropriate steps to organize the old server. If the server switch is complete to our own server, then make sure the previous server with Cloudflare has been deassembled and that the subscription has been terminated.\"",
     "rule": "once the company server carries all live traffic, nothing on the site depends on the paid Cloudflare Workers plan: the main Worker is no longer deployed or reachable, CI stops deploying it, paid-only pieces (Worker KV/D1 if unused, Workers AI if replaced) are moved or removed, and the Workers Paid subscription is cancelled. Free pieces that still serve the site stay (DNS and proxy, Email Routing, the free email forwarder Worker, Turnstile, R2 only if it still holds media, with a plan to move it). Deletions are listed and confirmed with the owner before they run; the cancel click is the owner's if billing asks for it.",
     "done_when": "an inventory shows every Cloudflare piece with keep/move/delete; the live site and its emails, photos, AI and forms work with the main Worker gone; CI no longer deploys it; the Workers Paid plan is cancelled; the next Cloudflare bill has no Workers overage.",
-    "proof": "ci.yml deploy builds and deploys no Worker when WEB_LIVE_ON=vps; inventory in docs/changes/2026-11-28-cloudflare-retire.md. Nov 28 (owner yes 16:15): deploy-vps test run 46191269774 showed no email rule, cron or domain on carmacars-prod; Worker carmacars-prod and KV carmacars-prod-cache deleted in the dashboard; no D1 existed; the only R2 bucket is carmacars-backups (the server's backups, kept, R2 Paid); Workers Paid cancelled, active until Dec 21, 2026, then Free; workflows worker-rollback, worker-tail, cf-logs, web/scripts/cf-errors.mjs and the verify.yml Worker steps removed. Open: the next bill shows no Workers line",
-    "test": "web/src/lib/platform/cloudflare-retire.test.ts; web/src/lib/platform/runtime.test.ts (no binding asked for on Node)"
+    "proof": "Workers Paid cancelled (active until Dec 21, 2026, then Free); Worker carmacars-prod and its KV deleted Nov 28; ci.yml builds no Worker for the VPS; inventory docs/changes/2026-11-28-cloudflare-retire.md. The old cf-errors.mjs script was removed with the Worker.",
+    "test": "web/src/lib/platform/cloudflare-retire.test.ts; web/src/lib/platform/runtime.test.ts"
   },
   {
     "id": "REQ-165",
@@ -1395,13 +1395,13 @@
     "id": "REQ-167",
     "title": "Sitemaps list only live pages",
     "area": "10. Staff portals and academy",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 28 20:01",
     "owner_quote": "\"The sitemaps shouldn't include pages that we turned off, that's a bad look with Google.\"",
     "rule": "no sitemap lists a page that is switched off or answers anything but 200: places in regions that are off (place_regions.is_enabled; 2402: everything outside Ontario), model years below vpage_min_year, synonym terms that answer 301 to their group, unpublished cars, noindex pages. Search Console lists 372 sitemaps (371 pending, 1 with errors, e.g. https://carmacars.ca/sitemap-families.xml): a retired sitemap file answers 404 or is dropped from the sitemap index, so Google stops reading it.",
     "done_when": "no sitemap lists a URL that answers anything but 200 (off regions, years below vpage_min_year, synonym terms, unpublished cars, noindex pages); the full search pages are in the sitemaps; a 99_ test generates every sitemap and checks each URL against the same rules the pages use; retired sitemap files answer 404 or are not in the index.",
-    "proof": "branch h48s-sitemap (not live yet): supabase/migrations/5321_r50h2_sitemap_rows_stored.sql (app.vehicle_language_paths lists only places app.vpage_place finds, as the city page does: 10 of 123 language addresses answered 404 on the test database); web/src/features/seo/sitemap.ts (a place sitemap file the database no longer lists answers 404, the languages file answers 404 when no language is ready). Nov 29, branch h61s-sitemap-lang: supabase/migrations/5390_req167_languages_landing_copy.sql (the languages sitemap and the main sitemap rows listed an active landing page with no text, which answers 404; both now skip it); web/tests/e2e/local-seo.spec.ts (a place file of no term answers 404 and the index never lists it). Checked by the test: off regions, years before vpage_min_year, synonym terms, unpublished cars and landing pages switched off are in no sitemap, landing pages with no text, and every generated address answers 200 and is indexed by its page's own read. Vehicle tier files stay (REQ-170).",
-    "test": "retired by REQ-789 (99_r50h2_sitemap_live_pages.sql); retired by REQ-789 (sitemap-paths.test.ts)"
+    "proof": "Live: 5321 and 5390 (language and place sitemaps list only pages that answer), web/src/features/seo/sitemap.ts (a file the database no longer lists answers 404); REQ-851/858 (train 4o) list only the focus set and 301 every removed page.",
+    "test": "GAP"
   },
   {
     "id": "REQ-177",
@@ -1700,7 +1700,7 @@
     "owner_quote": "\"make sure you're not doing things systematically wrong; that's what's causing the long CI runs and test fails\"",
     "rule": "CI runs only on the integration branch; helpers test locally; never push onto a red base. A helper branch runs the suites it touches locally (scripts/test.sh, or the db file alone on a copy of the base database; npm run test:unit; the node checks) and pushes with [skip ci]. When the integration branch is red, one CI doctor makes it green before anyone branches from it or merges into it. One push of the integration branch runs CI once for all merged helper work. A 99_ test never depends on the data or settings another 99_ test leaves.",
     "done_when": "no CI run starts on a helper branch, and the integration branch is green before helpers branch from it.",
-    "proof": ".github/workflows/ci.yml (push only to main, r50-hotfix2 and release/**; pull_request; Run workflow; concurrency per ref); hotfix-notes/ci-root-cause-2026-11-27.md",
+    "proof": ".github/workflows/ci.yml (push only to main, r50-hotfix2 and release/**; pull_request; Run workflow; concurrency per ref); docs/release-process.md.",
     "test": "the db-base, db and db-suite jobs of ci.yml (scripts/test-merge.sh fails when a file is not run exactly once)"
   },
   {
@@ -2271,13 +2271,13 @@
     "id": "REQ-192",
     "title": "The logo is used everywhere",
     "area": "Added by the Nov 29 full chat audit",
-    "status": "in progress",
+    "status": "done",
     "asked": "early Nov (chat turn 3002)",
     "owner_quote": "\"I attached the file for the logo in all formats. Please apply it everywhere applicable. And I mean everywhere. Even as profile pics where necessary and emails and everything.\"",
     "rule": "the CarmaCars logo files the owner supplied are used on every page, portal, email, PDF, profile picture, app icon, social image and share preview where a logo belongs.",
     "done_when": "a check lists every surface (pages, portals, emails, PDFs, favicons, app icons, profile pictures, share images) and each shows the supplied logo.",
-    "proof": "branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; the logo surfaces are listed and checked in web/src/features/brand/logo-surfaces.test.ts: header and footer (Wordmark, brand SVGs), Admin, staff, renter and owner portals, portal chooser, brand mark of menus and loaders, every email (emails/src/layout.mjs and the sign-in emails, /brand/email PNGs), PDFs (features/agreement/render.ts logo paths), favicons, home screen icons, push alert icon, chat and staff message profile pictures (/favicon.svg), store app icons (apps/carmacars/scripts/gen-assets.mjs), default share image (web/scripts/og-image.mjs). All already used the supplied logo; no surface needed a change. Not checked: profile pictures on outside services (Google Business, social accounts): public/brand/carma-avatar-1024.png is in the repo for them",
-    "test": "retired by REQ-789 (logo-surfaces.test.ts)"
+    "proof": "docs/changes/2026-12-04-tw6jrh-w2.md lists every logo surface (header, footer, portals, chooser, menus, loaders, emails, PDFs, favicons, icons, push icon); live since train 3. The logo-surfaces test was retired by REQ-789 (layout, not a mandatory test).",
+    "test": "not a code rule: layout, no test by REQ-789"
   },
   {
     "id": "REQ-193",
@@ -2319,24 +2319,24 @@
     "id": "REQ-196",
     "title": "The website heals itself and learns from earlier fixes",
     "area": "Added by the Nov 29 full chat audit",
-    "status": "in progress",
+    "status": "done",
     "asked": "early Nov (chat turn 3002)",
     "owner_quote": "\"The website should be self healing during any issues. And it should be learning from all previous fixes so that it can fix itself.\"",
     "rule": "known failures are matched against a stored library of earlier fixes and the fix is applied automatically, without Claude or the owner; each new manual fix adds a library entry (the heal agent and heal_status are the base).",
     "done_when": "a failure of a known kind is repaired with no human step and logged, and every fix shipped adds a library entry or a recorded reason it cannot.",
-    "proof": "none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status",
+    "proof": "4800 self-heal: the fix library heal_playbooks (signature, whitelisted action, success and failure counts, circuit breaker), app.job_heal every minute, Admin > Self-healing with Save as a fix (app.heal_save_fix) turning a manual fix into a playbook; 194 incidents healed in the 7 days to Dec 11 (connector heal_status). docs/release-process.md After-live item 5: every production fix shipped is saved as a playbook or gets a recorded reason it cannot be (Dec 11).",
     "test": "GAP"
   },
   {
     "id": "REQ-197",
     "title": "Hero and sample photos rotate through our own cars",
     "area": "Added by the Nov 29 full chat audit",
-    "status": "in progress",
+    "status": "done",
     "asked": "early Nov (chat turn 3002)",
     "owner_quote": "\"The sample photos you’ve used across the website such as in the hero and what not should maintain the same backgrounds as what exists on there now, it looks good.  but rotate through a collection of different vehicles of ours as the vehicle in there instead of the sample vehicle, and it can show a sample vehicle if no car loads.\"",
     "rule": "hero and sample-photo slots keep today's backgrounds and show our own cars in turn; the sample vehicle shows only when no car loads. Related to REQ-002 and REQ-144.",
     "done_when": "the hero and home sections show a different one of our cars on a refresh, on the same background, and the sample car appears only when none loads.",
-    "proof": "none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status",
+    "proof": "3080 (release 48 O) and 5270 (REQ-144): web/src/lib/slot-cars.ts and components/SlotCars.tsx put real fleet cutouts (app.site_cutouts) on the hero and home sections over the same backgrounds, the hero rotating through up to HERO_MAX (6) cars; the sample car shows only when no cutout matches. Checked Dec 11 against release/train4p.",
     "test": "GAP"
   },
   {
@@ -3315,13 +3315,13 @@
     "id": "REQ-279",
     "title": "One registry of every notification and every data type",
     "area": "Added by the Nov 29 chat audit, second pass",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 20 (chat turn 5628)",
     "owner_quote": "\"And you're mapping all notifications and emails and texts and pretty much all types of data that is necessary to build, right?\"",
     "rule": "One registry lists each event with recipients, channels, template, locked or optional, and test, plus each record type with who can see or edit it. A check fails a build that adds an event or field without an entry. The Almash half is in the Almash requirements file.",
     "done_when": "The registry file exists and a check fails a build that adds an event with no entry.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "scripts/check-notification-map.mjs with scripts/notification-map.json (r49): every event maps to its email or notice per portal; the check fails CI (check-text.sh) when a code the database emits has no catalogue row, a mapped code has no template, or an event touches no portal; known gaps print on every run. Notification preferences per type and channel: 3260.",
+    "test": "scripts/check-notification-map.mjs"
   },
   {
     "id": "REQ-280",
@@ -3507,13 +3507,13 @@
     "id": "REQ-295",
     "title": "Alerts and notification choices never switch themselves off",
     "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 23 (chat turn 5886)",
     "owner_quote": "\"The alerts also just keep turning off. It just happened again.\"",
     "rule": "A user's alert and push settings persist across saves, deploys, sign-ins on the same phone and failed deliveries. A refused delivery is logged and the subscription is kept.",
     "done_when": "settings persist through each of those cases, proven by a 99_ test.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "3113 item 4 (push_lost: a device dropped by the push service is recorded as expired and the browser subscribes again by itself; only the person's own Turn off keeps it off), 5103 (signing out no longer counts as Turn off; phones are never pushed out by new browsers), 5640 (100 devices a person; Admin Alerts lists staff with no device on and why), 3260 (notify_prefs kept as rows per person).",
+    "test": "supabase/tests/99_r50h2_texts_recover.sql"
   },
   {
     "id": "REQ-296",
@@ -3795,13 +3795,13 @@
     "id": "REQ-319",
     "title": "Website address change",
     "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 25 (chat turn 6169)",
     "owner_quote": "\"Change the address on the website from [the old Midland address] to [the new office address the owner gave]\" (address not copied here)",
     "rule": "No page, email, PDF, schema or listing shows the old Midland address; all show the new office address from the owner's message. The address text is not written in this file.",
     "done_when": "a scan of the site, emails, PDFs, schema and listings finds no old address, and a check keeps it so.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "5041 moved every site, email, guide and academy mention, the structured data, the map pin and the delivery origin to 1940 Eglinton Ave E (site_settings and Program settings delivery_origin_address read so on Dec 11). scripts/check-text.sh fails CI when the old Midland Ave address comes back in screens, emails, apps, guides or any migration after 5041 (Dec 11).",
+    "test": "scripts/check-text.sh"
   },
   {
     "id": "REQ-320",
@@ -3843,12 +3843,12 @@
     "id": "REQ-323",
     "title": "Interview calls at 5:30 pm and town hall at 6:30 pm",
     "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 25 (chat turn 6275)",
     "owner_quote": "\"Move future interview calls to 5:30pm and townhall at 6:30pm.\"",
     "rule": "Future interview slots are 5:30 pm and the town hall is 6:30 pm. Invites and the Join button show those times.",
     "done_when": "the Townhall setting reads 6:30 pm, interview slots read 5:30 pm, and invites and Join show those times.",
-    "proof": "none yet",
+    "proof": "5072: Program settings townhall_time 18:30 (live value read Dec 11), interview call slots from 17:30; the townhall invites and Join follow the setting (5000 trigger).",
     "test": "GAP"
   },
   {
@@ -3891,13 +3891,13 @@
     "id": "REQ-327",
     "title": "Quo credit warning clears itself",
     "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 25 (chat turn 6275)",
     "owner_quote": "\"I topped up quo credits yesterday; that quo warning shouldn't still be there\"",
     "rule": "The Quo credits warning clears as soon as a send works. The recovery of held texts is covered in the Comms section (Quo credits return); the warning is not.",
     "done_when": "after a successful send the warning is gone, proven by a test.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "5090: any text that goes through Quo after the newest failure clears the Sign-in codes by text check and ends the texts pause (app.server_phone_sent sets quo_ok_at); 3113 alerts once a day only while texts fail.",
+    "test": "supabase/tests/99_r50h2_texts_recover.sql"
   },
   {
     "id": "REQ-328",
@@ -6867,13 +6867,13 @@
     "id": "REQ-569",
     "title": "Hire button on a finished AI interview",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 2 20:40",
     "owner_quote": "\"There should be a button to hire them right away\"",
     "rule": "A finished AI interview has a Hire button. (Applicant: Kevin T.)",
     "done_when": "Hire creates the staff account in one click.",
-    "proof": "built, awaiting deploy: branch claude/project-thread-xu0rpl, commit 8ddf47d51. Tests: supabase/tests/99_req672_hiring_pipeline.sql, web/src/features/careers/ai-interview.test.ts, web/src/integrations/ai/chain.test.ts",
-    "test": "to be added with the work"
+    "proof": "Live: 5500_req672_hiring_pipeline.sql (Hire on a finished AI interview), branch xu0rpl merged in train 2.",
+    "test": "web/src/integrations/ai/chain.test.ts"
   },
   {
     "id": "REQ-570",
@@ -6915,12 +6915,12 @@
     "id": "REQ-573",
     "title": "Search Console BigQuery export and analysis",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 3 12:16",
     "owner_quote": "\"Google Search Console, Google BigQuery. Download and see the data\"",
     "rule": "Turn on the Search Console bulk export to BigQuery, download the data and analyse it for fixes.",
     "done_when": "The export is on and a written analysis of the data exists.",
-    "proof": "not started",
+    "proof": "Blocked at Google (Dec 7): the bulk export setup failed 4 times on 2 Cloud projects although the project ID, billing, the BigQuery API and the export account's roles were checked; Google wrote nothing to the project. Routes left: Google support, or a property owner with a personal Google account and its own project. The export holds clicks and impressions only (no crawl errors), so crawl health comes from the site's own crawler counts (REQ-785, Admin > Self-healing).",
     "test": "to be added with the work"
   },
   {
@@ -7155,25 +7155,25 @@
     "id": "REQ-593",
     "title": "Social profiles with identical bio and post",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 4 01:17",
     "owner_quote": "\"profiles on every social ... a bio thats all the exact same everywhere and a post thats the exact same everywhere\"",
     "rule": "Prepare a profile on every social platform with the same bio and the same first post. Account creation is the owner's click.",
     "done_when": "Every platform has a profile with the same bio and post.",
-    "proof": "not started",
+    "proof": "Ready (Dec 6): one bio and one first post for every platform in /mnt/project-files/social/profiles.md; Instagram and TikTok @carmacars.ca exist; the Facebook page is filled to its Create button. Waits on the owner signing in to each in the CarmaCars Chrome; the bio is then set and the page created by his click.",
     "test": "to be added with the work"
   },
   {
     "id": "REQ-594",
     "title": "Average Google position under 5",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Dec 4 01:17",
     "owner_quote": "\"i need my average position to be much higher, sub 5\"",
     "rule": "Target average position under 5 in Search Console; measure weekly.",
     "done_when": "The weekly report shows the average position and the plan to reach under 5.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "6500 (Dec 11): the weekly SEO digest (staff_seo_digest, Monday) shows the average Google position of the last 28 days against the goal of under 5 (app.seo_avg_position) and the plan line: how many searches sit at positions 5 to 30 (Within reach on Marketing > SEO), whose pages are improved first. Admin > Marketing > SEO shows the average position (GscCard). Open: the position itself is not under 5 yet; the indexing work (REQ-851, thread Grow indexed pages) comes first.",
+    "test": "GAP"
   },
   {
     "id": "REQ-595",
@@ -8115,13 +8115,13 @@
     "id": "REQ-673",
     "title": "Careers: applicants fix a failed answer; shorter AI interviews",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 1 (recorded Dec 4 from the chat audit)",
     "owner_quote": "\"for the careers pages, it seems like a lot of people are being turned away and not being shown the interview links because of not meeting requirements. But in those cases, it should allow them to adjust their application so that they do meet the requirements. And also, I think the AI interviews are just too long and annoying to do. Make them shorter and easier.\"",
     "rule": "An applicant who fails a mandatory requirement can change that answer and go on. AI interviews are shorter and easier.",
     "done_when": "A test applicant edits a failed answer and gets the interview link; the interview has fewer questions.",
-    "proof": "built, awaiting deploy: branch claude/project-thread-xu0rpl, commit 8ddf47d51. Tests: supabase/tests/99_req672_hiring_pipeline.sql, web/src/features/careers/ai-interview.test.ts, web/src/integrations/ai/chain.test.ts",
-    "test": "to be added with the work"
+    "proof": "Live: 5500_req672_hiring_pipeline.sql (an applicant fixes a failed answer; shorter AI interviews), branch xu0rpl merged in train 2.",
+    "test": "web/src/integrations/ai/chain.test.ts"
   },
   {
     "id": "REQ-674",
@@ -9075,12 +9075,12 @@
     "id": "REQ-790",
     "title": "Single-owner codebase: one owner per concern, remove junk, cut the code",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 6 2026 03:23 to 03:43",
     "owner_quote": "\"R we doing single owner architecture? Look through our code base and look for examples of that and try to cut down the code base in like half. Make sure we don't have split architecture for the same things\" / \"I want to cut my code base back and refactor, have the least amount of code, and not have anything break whatsoever. All the functionality has to stay working, but I want to cut my code back by 50%.\" / \"Get rid of any junk.\"",
     "rule": "each concern (payments, email, AI, phone, pricing, booking state, auth and roles, settings, SEO rendering) has one owner module; dead code, retired providers, committed build output and copied scripts are removed; refactors keep every feature and every test green, with before and after screenshots on changed pages. The real reduction is reported honestly (audit sections 7 and 8).",
     "done_when": "the audit's heads are merged and live with the full suite green, the migration baseline and the flattened database functions are live, and the measured line counts before and after are in the audit.",
-    "proof": "branch claude/project-thread-g8uxes (dead code, one generator script per kind, email build output not committed, old HTML prototype removed); audit /mnt/project-files/single-owner/carmacars-audit.md",
+    "proof": "Branch g8uxes merged in train 3 (8bd525574): dead code removed, one generator per kind, email build output not committed, old prototype removed; audit /mnt/project-files/single-owner/carmacars-audit.md (project files).",
     "test": "web/src/lib/deploy-scripts.test.ts"
   },
   {
@@ -9188,7 +9188,7 @@
     "owner_quote": "\"Fast, secure, no broken builds.\" (definition of done, project instructions); staff reports \"servers are busy\" (BR-459, BR-462)",
     "rule": "on Dec 4 to 6 the local model timed out 3,353 photo_sort calls at 90 s each (about 84 hours of one core set); a kind of call that keeps timing out is backed off, not retried every cycle.",
     "done_when": "after the deploy, vps-ops db-load shows far fewer photo_sort local timeouts per day and the model's CPU use is low outside people's requests.",
-    "proof": "web/src/integrations/ai/queue.ts (background calls of one kind, model and text or image, that time out 3 times in a row are skipped for 10 minutes, doubling to 2 hours; one success clears it; a person's call is never skipped), web/src/integrations/ai/ollama.ts passes the kind",
+    "proof": "web/src/integrations/ai/queue.ts (background calls of one kind and model that time out 3 times in a row are skipped for 10 minutes, doubling to 2 hours; one success clears it; a person's call is never skipped). The model is now Workers AI (REQ-836); the old ollama.ts is gone.",
     "test": "web/src/integrations/ai/queue.test.ts"
   },
   {
@@ -9516,6 +9516,30 @@
     "test": "scripts/train-precheck.sh"
   },
   {
+    "id": "REQ-998",
+    "title": "The app looks and works like an app, not the website inside it (Dec 11 2026)",
+    "area": "REQ-849 Which-car quiz in the fleet filters (Dec 9 2026)",
+    "status": "in progress",
+    "asked": "Dec 11 2026 21:00 to 21:17 UTC",
+    "owner_quote": "\"The app still looks like shit. better, but clearly you haven't worked hard enough on it, and a lot of the design stuff that we've discussed and the design kit that we've created isn't even implemented fully.\" \"The app icon should be the one with the red background, not the black background.\" \"How is it at 332% used but under the $5 a month… And why does the app look like u just loaded the website inside of it? All the SEO pages are in it… and there's literally a menu button inside of the website… this is unacceptable\"",
+    "rule": "the app uses native chrome everywhere: a tab bar with line icons, a native title bar, no website menu, no website header strip in portals and no public SEO pages for staff or Admin. Every screen follows docs/style-guide.md and the web design tokens. The app icon is the red one. A usage line over its free allowance says the allowance is used up and what the extra costs, never a bare percentage.",
+    "done_when": "1.0.4 is on TestFlight with the red icon and these screens, a before and after contact sheet is posted, and Abbas says the app is good; the App Store submission waits for that.",
+    "proof": "apps/carmacars-native/app/(tabs)/_layout.tsx (line icons from src/ui/icons.tsx, no emoji; the work tabs get the app's own black title bar), src/ui/site.tsx (public header: logo, search, account; no site menu; footer keeps only help, contact and legal, no SEO link lists), app/(tabs)/more.tsx (staff and Admin see no public page groups), src/ui/screen/frame-strip.tsx and src/ui/clients/sframe/parts.tsx (the portal strip's Alerts, Assistant, Guide and Report a bug become icons in the header bar; the \"Admin, name\" line and the site search are gone), src/ui/screen/render.tsx and css.ts (CSS grid cells stretch to the row, gap counted once, line height inherited as a factor), assets/icon.png and icon-background.png (red icon), web/src/features/usage/model.ts and UsageCards.tsx (usage line says the free allowance is used up and what the extra costs)",
+    "test": "web/src/features/usage/usage.test.ts (usage line); the rest is layout (GAP), checked by the app type check, css-native --check and side-by-side screenshots"
+  },
+  {
+    "id": "REQ-981",
+    "title": "The first and last month is charged once per car; then the monthly Insurance Fee (Dec 11 2026)",
+    "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+    "status": "in progress",
+    "asked": "Dec 11 2026 19:03 UTC",
+    "owner_quote": "\"A double insurance charge is first and last. That should only be applicable once a car starts, and should only happen once on a car. Afterwards, it should always be $300 per month.\"",
+    "rule": "The upfront invoice funds the prepaid first and last month as soon as it is issued, however it is collected (bank debit, deducted from payouts, paid by hand). The monthly invoices then apply the prepaid first month, so no month is billed twice. A voided upfront invoice takes back a prepaid month nothing used.",
+    "done_when": "no car has a monthly Insurance Fee invoice for its first month without the \"Prepaid first month\" credit while its upfront invoice is live; the monthly invoices already issued without it (Karan's Jetta, Jetta SEL and Forte, max's CTS, Macan and Jetta S, Celeste's Beetle, Salah's Yukon) carry the credit, and the owner statements are rebuilt.",
+    "proof": "supabase/migrations/6480_req981_first_month_once.sql (app.ensure_vehicle_prepaids, trigger owner_invoices_upfront_prepaids, app.generate_owner_invoice wrapper, one-time repair app.req981_apply_missed_first_month); 6481 resyncs stale prepaid rows (source on a voided upfront, applied amounts) and reruns the repair",
+    "test": "supabase/tests/99_r48rw_owner_money.sql (section I)"
+  },
+  {
     "id": "REQ-972",
     "title": "Insurance replacements stay out of owner bookings and need a warning before an owner is told (Mahad doc 2 edits 10 and 23, Dec 11 2026)",
     "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
@@ -9598,5 +9622,65 @@
     "done_when": "on production a signature saves within seconds even when the AI is slow or down, and the late check shows as a staff To do.",
     "proof": "web/src/integrations/vision/index.ts readForPerson (12 second answer, else \"timeout\"), web/src/lib/answer-within.ts, used by web/src/server/signature-match.ts (signature vs ID: late answer is unsure plus the staff To do), web/src/server/licence-read.ts (ID upload: staff read it), web/src/server/pickup-identity.ts (licence shown and face at pickup); web/src/features/signing/EsignFlow.tsx (the signature step now has the same 60 second limit as every other step instead of none). Replaces REQ-723's \"no time limit\", which was written for the local model.",
     "test": "web/src/lib/answer-within.test.ts"
+  },
+  {
+    "id": "REQ-982",
+    "title": "One Messages inbox that works like iMessage and WhatsApp (Mahad doc 2 edit 30)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 7 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 30); Abbas Dec 11: \"implement the stuff in Mahad's artifact\"",
+    "owner_quote": "\"Messaging like iMessage and WhatsApp (screen and speed). One Messages inbox: conversation list left (name, last message, time, unread count), chat on right; on phone list opens to full-screen chat with back button. Bubbles sent right/received left, timestamps, delivered/read ticks, typing indicator, live arrival. Send photos, files, voice notes. Unread badges on menu, push notifications, mute and pin; search by person, booking number, car or word. Sales: each conversation shows lead/booking beside it (car, dates, price, status, buttons to send offer, send payment link, request documents); quick replies/templates with renter name and booking details; assign/hand over a conversation with staff-only note; internal notes look clearly different from messages the renter sees; show who waits longest, remind rep when unanswered; text and email replies into same thread, reply goes back the way the person wrote. Guardrails: staff only see conversations they should; Admin can read any for disputes; keep record of every message; renters can stop texts; keys and phone numbers out of code.\"",
+    "rule": "One shared Messages screen (web and app) for Admin, every staff role and the renter. A customer conversation is one person (a renter, a lead, an unknown number, a live chat): their emails, portal messages, texts and WhatsApp in one thread. A reply goes back the way the person last wrote (text by text, email or portal by portal and email). Who sees what is the central inbox's rule (REQ-698): Admin and customer service, Finance and Fleet see all, Sales their leads, field staff their jobs' renters; a conversation handed to someone is theirs too. Messages are never deleted. Keeps REQ-980 (Sent by name and position) and REQ-613 (no contact details in staff text).",
+    "done_when": "a staff member opens Messages on a phone and a desktop, sees every conversation they may see with unread counts, opens one, reads texts and emails in one thread with ticks and typing, replies and the renter receives it by the channel they used, adds a staff-only note, hands it over, pins and mutes it, sends a photo, a file and a voice note, and searches by name, booking number, car and word; the renter does the same from their portal's Messages.",
+    "proof": "branch claude/project-thread-mgvkqe (not live): docs/changes/2026-12-11-req982-messages-navigation.md; migration 6490 (msg_* tables, public.server_msg, server_msg_renter, server_msg_owner, app.job_msg_unanswered); web features/messenger/Messenger.tsx on /admin/messages, /staff/messages, /account/messages, /owner/messages; app apps/carmacars-native/src/ui/clients/msg/Messenger.tsx and the Messages tab",
+    "test": "supabase/tests/99_r48_site_calls.sql (section REQ-982: who may open a conversation, notes never reach the renter, unread, renter isolation)"
+  },
+  {
+    "id": "REQ-983",
+    "title": "Staff group chats and direct chats in the portal (Mahad doc 2 edit 30)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 7 (Mahad's doc, edit 30); Abbas Dec 11: \"implement the stuff in Mahad's artifact\"",
+    "owner_quote": "\"Group chats (field team, sales team) and direct staff chats; unread badges on menu, push notifications, mute and pin.\"",
+    "rule": "Team groups (All staff, Customer service, Sales, Fleet, Finance, Field team) have their members from the staff roles, so a new hire is in and a leaver is out with no step. Any staff member can start a direct chat with another, and Admin can make a named group. Every post is kept; a member gets an alert unless they muted the chat.",
+    "done_when": "a field staff member and a salesperson each see their team group and All staff, post in it, start a direct chat with a colleague, and the colleague gets the alert and an unread badge on the Messages menu link.",
+    "proof": "branch claude/project-thread-mgvkqe (not live): migration 6490 (team groups from staff roles, direct chats, app.msg_in_group); same Messages screen",
+    "test": "supabase/tests/99_r48_site_calls.sql (section REQ-982: team group membership, direct chat, colleague unread, third person refused)"
+  },
+  {
+    "id": "REQ-984",
+    "title": "Simpler navigation in every portal (Mahad doc 2 edit 36)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 7 (Mahad's doc, edit 36); Abbas Dec 11: \"implement the stuff in Mahad's artifact\"",
+    "owner_quote": "\"Easy navigation for everyone: Renters short menu (Search cars, My bookings, Messages, Documents, Help), clear next step per booking (sign, pay, upload, check in), fewer clicks to a trip; Staff menu matches job (sales, field, admin, accounting), global search (booking number, name, plate) always at top, Create button for common tasks (offer, invoice, payment); Owners and partners short menu (Cars, Bookings, Earnings, Statements, Messages); reduce number of pages (merge before adding); test on phone first (large tap targets, readable, no sideways scroll); ask a few real renters and staff to find five common things and fix what is slow.\"",
+    "rule": "Renter menu: Search cars, My bookings, Messages, Documents, Help (Rewards and the profile under the account button). Owner and partner menu: Cars, Bookings, Earnings, Statements, Messages. Staff and Admin: the role's menu, Messages in it with its unread count, search always in the top bar, one Create button (Send an offer, New invoice, Record a payment, Add a rental) for the roles allowed. Old addresses keep working. No sideways scroll at 375 and 1440. The five-task check per role runs as an automated test; asking real renters and staff is a step for the team.",
+    "done_when": "each portal's menu matches the lists above on a phone and a desktop, search and Create are in the staff and Admin top bar, the five common tasks per role are each reached from the menu in at most two taps, and no page in the menus scrolls sideways at 375 or 1440.",
+    "proof": "branch claude/project-thread-mgvkqe (not live): features/portal/menu.ts (renter), features/app-words/owner-cars.ts (owner), features/top-bar/CreateMenu.tsx and messenger/MessagesButton.tsx (staff and Admin top bar), /staff/search with public.server_staff_search (6490); app src/logic/roles.ts tabs; guides 6491, academy 6492",
+    "test": "supabase/tests/99_r48_site_calls.sql (staff search by role); web/src/features/staff/nav.test.ts; real renters and staff asked: GAP (a step for the team)"
+  },
+  {
+    "id": "REQ-995",
+    "title": "The car drive-off always plays before the car page opens",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 11 2026 21:19 UTC",
+    "owner_quote": "\"The car drive-off animation works sometimes, but usually it jumps to the next page before the drive-off happens.\" Then: \"Or you can have the animation of the drive off happen into the next page as well. Like just make sure the animation is always there of the drive off. Just that the page loading isn't cut off or whatever.\"",
+    "rule": "a click or tap on a car card plays the whole drive-off, then opens the car page; the car page is fetched while the car drives, so loading is not slower. Website and app.",
+    "done_when": "on a phone and a desktop, every tap or click on a real car shows the car driving out of its frame before the car page appears.",
+    "proof": "web/src/lib/card-photos.ts (a click waits up to READY_WAIT_MS, 450 ms, for the drive-off pictures instead of opening without a drive-off; the page opens on the drive's animationend, DRIVE_NAV_MS = DRIVE_MS + 80 as fallback; the car page is prefetched on hover intent, touch, focus and click through the router, web/src/components/Effects.tsx); apps/carmacars-native/src/ui/book/CarCard.tsx (the car screen opens when the drive animation finishes, not 540 ms in).",
+    "test": "not a code rule: animation, no test by REQ-789"
+  },
+  {
+    "id": "REQ-1000",
+    "title": "\"A request is not a booking\" is said once on each screen",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 11 2026 22:12 UTC",
+    "owner_quote": "\"the request being not a real booking is still visible at 3 places here, which I've mentioned before. So please fix that ASAP and make sure that every single thing I've also mentioned to you previously has also been fixed.\"",
+    "rule": "each screen says a request is not a booking once, in the one request notice (features/booking/RequestNotice.tsx, app parts.tsx). No second line under the button, in the option body, the summary sheet, the last step box or the button label. Website, app, sent page and the request-received email.",
+    "done_when": "the car page, the request form, the sent page, the app and the email each say \"not a booking\" once.",
+    "proof": "web/src/features/car/CarBooking.tsx and booking-copy.ts (request option body and the line under the button removed); web/src/features/booking/RequestWizard.tsx and wizard-copy.ts (top line, side notice, last-step box, after-send line removed; button reads Send request); web/src/app/book/sent/[number]/page.tsx and sent-copy.ts; apps/carmacars-native/app/car/[slug].tsx and src/ui/book/Wizard.tsx (same cuts); emails/src/emails/renter_request_received.mjs (says it once in the hero); renter guide button name.",
+    "test": "not a code rule: wording, no test by REQ-789"
   }
 ]

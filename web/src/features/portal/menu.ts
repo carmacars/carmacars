@@ -1,12 +1,19 @@
 import type { MenuLink, PageTab } from '../portal-nav/tabs.ts';
 
-// The renter portal's menu (r27 portals): four links. Trips is the home (the trip that needs you now, first); Account
-// holds the profile and the notifications (two links for one job before). Pure: PortalNav and the unit tests read it.
+// The renter portal's menu (REQ-984, Mahad doc 2 edit 36: "Renters short menu (Search cars, My bookings, Messages,
+// Documents, Help)"). My bookings is the home (the trip that needs you now, first, with its next step); Rewards and the
+// account (profile and notifications) moved into the account menu at the top. Pure: PortalNav and the unit tests read it.
 export const RENTER_MENU: MenuLink[] = [
-  { href: '/account', label: 'Trips', icon: 'car', exact: true, also: ['/account/bookings'] },
+  { href: '/cars', label: 'Search cars', icon: 'search', exact: true },
+  { href: '/account', label: 'My bookings', icon: 'car', exact: true, also: ['/account/bookings'] },
+  { href: '/account/messages', label: 'Messages', icon: 'chat', count: 'messages' },
   { href: '/account/documents', label: 'Documents', icon: 'doc' },
-  { href: '/account/rewards', label: 'Rewards', icon: 'star', also: ['/account/gift-cards'] },
-  { href: '/account/profile', label: 'Account', icon: 'user', count: 'unread', also: ['/account/notifications'] }
+  { href: '/account/guide', label: 'Help', icon: 'help' }
+];
+/** The account menu's links (top right): the pages the short menu left out. */
+export const RENTER_MORE: MenuLink[] = [
+  { href: '/account/profile', label: 'Account', icon: 'user', count: 'unread', also: ['/account/notifications'] },
+  { href: '/account/rewards', label: 'Rewards', icon: 'star', also: ['/account/gift-cards'] }
 ];
 
 /** Account: the profile (details, sign-in, card, drivers) and the notifications (messages and email preferences). */

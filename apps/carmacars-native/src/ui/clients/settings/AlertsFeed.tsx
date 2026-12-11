@@ -7,7 +7,7 @@ import { color, space, type } from '@/theme';
 import type { ClientComp } from '../types';
 
 type Tier = 'urgent' | 'normal' | 'digest';
-interface Item { id: string; code: string; tier: Tier; title: string; body: string | null; url: string; created_at: string; read_at: string | null; snoozed_until: string | null; group: string }
+interface Item { id: string; code: string; tier: Tier; title: string; body: string | null; url: string; created_at: string; read_at: string | null; snoozed_until: string | null; group: string; ids?: string[]; names?: string[] }
 type Filter = 'all' | 'unread' | 'urgent';
 const FILTERS: Array<[Filter, string]> = [['all', 'All'], ['unread', 'Unread'], ['urgent', 'Urgent']];
 const TIER_LABEL: Record<Tier, string> = { urgent: 'Urgent', normal: 'Alert', digest: 'For the digest' };
@@ -27,7 +27,7 @@ export const AlertsFeed: ClientComp<{ initial: Item[]; filter: Filter; base: str
   const unread = items.filter((x) => !x.read_at).length;
   const read = async (ids: string[] | null) => {
     const at = new Date().toISOString();
-    setItems((xs) => xs.map((x) => (ids === null || ids.includes(x.id) ? { ...x, read_at: x.read_at ?? at } : x)));
+    setItems((xs) => xs.map((x) => (ids === null || ids.includes(x.id) || x.ids?.some((i) => ids.includes(i)) ? { ...x, read_at: x.read_at ?? at } : x)));
     const r = await fn('settings.markAlertsRead', { ids }); if (!r.ok) setMsg(r.message);
   };
   const snooze = async (id: string) => {
@@ -51,10 +51,11 @@ export const AlertsFeed: ClientComp<{ initial: Item[]; filter: Filter; base: str
       ) : items.map((x, i) => (
         <Appear key={x.id} delay={Math.min(i, 6) * 30}>
           <View testID="alert-item" style={{ borderBottomWidth: 1, borderBottomColor: color.line, paddingVertical: space.md, gap: 4, borderLeftWidth: x.read_at ? 0 : 3, borderLeftColor: x.tier === 'urgent' ? color.red : color.black, paddingLeft: x.read_at ? 0 : space.sm }}>
-            <Pressable accessibilityRole="link" accessibilityLabel={`${x.read_at ? '' : 'Unread: '}${x.title}`} onPress={() => { if (!x.read_at) void read([x.id]); ctx.open(x.url || '/'); }}>
+            <Pressable accessibilityRole="link" accessibilityLabel={`${x.read_at ? '' : 'Unread: '}${x.title}`} onPress={() => { if (!x.read_at) void read(x.ids ?? [x.id]); ctx.open(x.url || '/'); }}>
               <Text style={[type.h3, { color: color.ink }]}>{x.title}</Text>
             </Pressable>
             {x.body ? <Text style={type.body}>{x.body}</Text> : null}
+            {x.names && x.ids && x.ids.length > 1 ? <Small>{`Who (${x.names.length}): ${x.names.join(', ')}`}</Small> : null}
             <Row style={{ flexWrap: 'wrap' }}>
               <Badge label={TIER_LABEL[x.tier]} tone={x.tier === 'urgent' ? 'red' : 'muted'} />
               <Small>{x.group}</Small>
@@ -64,7 +65,7 @@ export const AlertsFeed: ClientComp<{ initial: Item[]; filter: Filter; base: str
             {!x.read_at ? (
               <Row>
                 {x.tier === 'urgent' ? <Button label="Snooze 30 min" variant="outline" disabled={busy} onPress={() => void snooze(x.id)} testID="alert-snooze" /> : null}
-                <Button label="Mark read" variant="ghost" disabled={busy} onPress={() => void read([x.id])} testID="alert-read" />
+                <Button label="Mark read" variant="ghost" disabled={busy} onPress={() => void read(x.ids ?? [x.id])} testID="alert-read" />
               </Row>
             ) : null}
           </View>

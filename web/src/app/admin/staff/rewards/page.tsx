@@ -35,7 +35,7 @@ export default async function StaffRewardsAdmin() {
         ['Free days', `Sales: 1 per ${s.days_per_free_day} rental days booked. Field: 1 per ${s.handovers_per_free_day} handovers.`],
         ['Silver', `${s.silver_days} rental days booked in a month: ${pct(s.silver_bps)} off`],
         ['Gold', `${s.gold_days} rental days booked in a month: ${pct(s.gold_bps)} off and ${s.gold_bonus_days} bonus free day${s.gold_bonus_days === 1 ? '' : 's'}`],
-        ['Top seller of the month', `${s.top_seller_days} free days${s.top_seller_days === 2 ? ' (a weekend)' : ''}`],
+        ['Top seller of the month', `${s.top_seller_days} free day${s.top_seller_days === 1 ? '' : 's'}`],
         ['Never in the way of a renter', `Pickup within ${s.max_ahead_hours} hours of booking; never on dates a renter asked for; no exotic or partner cars`],
         ['A free day ends after', `${s.expiry_months} months`], ['Counted from', d(s.count_from)]]} />
       <p className="small muted">Free days go on CarmaCars&apos; and shareholders&apos; cars first; on a co-host owner&apos;s car the owner is paid as at the full rate. Each perk used is posted as a staff benefit expense. Change any number under <Link prefetch={false} className="link" href="/admin/settings/program">Settings &gt; Program settings &gt; Staff rewards</Link>.</p>

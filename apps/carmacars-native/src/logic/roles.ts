@@ -6,7 +6,7 @@ import { staffTop, type TopLink } from '../shared.ts';
 export type Tab = 'home' | 'explore' | 'trips' | 'field' | 'inbox' | 'leads' | 'owner' | 'investor' | 'more' | 'profile' | 'todo' | 'bookings' | 'fleet' | 'w1' | 'w2' | 'w3' | 'w4';
 /** The staff tabs w1 to w4: the staff portal's top bar buttons, in order (their labels come from staffTabs). */
 export const WORK_TABS = ['w1', 'w2', 'w3', 'w4'] as const;
-export const TAB_LABEL: Record<Tab, string> = { home: 'Home', explore: 'Cars', trips: 'Trips', field: 'Today', inbox: 'Inbox', leads: 'Leads', owner: 'My cars', investor: 'Investments', more: 'More', profile: 'Account',
+export const TAB_LABEL: Record<Tab, string> = { home: 'Home', explore: 'Cars', trips: 'Trips', field: 'Today', inbox: 'Messages', leads: 'Leads', owner: 'My cars', investor: 'Investments', more: 'More', profile: 'Account',
   todo: 'To do', bookings: 'Bookings', fleet: 'Cars', w1: 'To do', w2: 'Work', w3: 'Work', w4: 'Work' };
 /** At most five tabs, as on every phone app; the rest sits in More or Account. */
 const MAX_TABS = 5;
@@ -39,10 +39,13 @@ export function tabsFor(r: Roles | null, portal?: string | null): Tab[] {
   if (r.owner) t.push('owner');
   // REQ-844: the investor portal is native (app/(tabs)/investor.tsx and app/investor)
   if (r.investor) t.push('investor');
-  // REQ-844: renters open on the website's home page; staff and owners open on their work
+  // REQ-844: renters open on the website's home page (its menu holds the site's pages); staff and owners open on their
+  // work. REQ-984 (Mahad doc 2 edit 36): then the renter's short menu: Search cars, My bookings, Messages, and Account
   if (!t.length) t.push('home');
   t.push('explore');
   if (r.renter || (!r.staff && !r.owner && !r.admin && !r.investor)) t.push('trips');
+  // REQ-982, REQ-984: Messages for the owner and the renter too (the renter's short menu: Search cars, My bookings, Messages)
+  if (!t.includes('inbox') && (r.owner || r.renter)) t.push('inbox');
   if (t.length < MAX_TABS - 1) t.push('more');
   return [...t.slice(0, MAX_TABS - 1), 'profile'];
 }
