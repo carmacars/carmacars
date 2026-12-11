@@ -29,3 +29,14 @@ test('one or two rows going is a removal; a list replaced is not', () => {
   assert.equal(isRemoval(1, 1), false);
   assert.equal(isRemoval(0, 0), false);
 });
+
+import { readFileSync } from 'node:fs';
+const css = readFileSync(new URL('./feedback.css', import.meta.url), 'utf8');
+test('the reveal mask is a clip that runs only when motion is allowed', () => {
+  assert.match(css, /no-preference\)[\s\S]*\.mo-reveal \{ animation: mo-reveal var\(--mo-slow\)/);
+  assert.match(css, /@keyframes mo-reveal \{ from \{ clip-path: inset\(0 100% 0 0\)/);
+});
+test('stage the focus: a blur behind a modal, off under Pause animations', () => {
+  assert.match(css, /dialog:modal::backdrop \{[^}]*backdrop-filter: blur\(3px\)/);
+  assert.match(css, /\[data-motion="reduced"\] dialog:modal::backdrop \{[^}]*backdrop-filter: none/);
+});
