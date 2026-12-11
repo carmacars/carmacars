@@ -7595,3 +7595,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: (link only, no words)
 - Rule: one pill at the top of the screen, never a stack; a new message morphs it. No library: the spring is CSS linear() built in code. Almash: the same component goes in the kit (open, see Open).
 - Done when: a saved action, an Admin Undo, a failed action with Retry, a new request alert and an app alert all show in the one pill on the site, Admin, staff and the app at 375 and 1440, and nothing runs off the screen. Open: Almash kit port (separate repo, almashdev), renter and owner portals use toast() already so they are covered.
+
+### REQ-846 Design tips from the UI/UX reel (Dec 10 2026)
+- Status: done
+- Asked: Dec 10 2026 21:11 Toronto, Abbas sent only the link https://www.instagram.com/reel/DgwJeJExB-u/ (li.on.ai, "10 design tips for better UI/UX"). Tips read: pulse to confirm, expand the same element, crossfade icons with blur, rubber band past the edge, reveal with masks, stage the focus, Fitts's law. Tips 8 to 10 could not be read (login wall). Coordinator read it as "apply the idea", as with earlier reels.
+- Owner: shared kit, web/src/portable/motion (build-once rule)
+- Rule: pulse to confirm, icon crossfade, rubber band, 44px targets and the car photo expand already exist (feedback.css, design.css, motion-kit.css). Added: .mo-reveal (clip wipe when new content appears, motion-allowed only) and a blur behind every modal dialog (off under Pause animations). Used in the Change protection dialog.
+- Proof: web/src/portable/motion/feedback.css (mo-reveal, dialog backdrop blur), web/src/features/protection/ProtectionChange.tsx; change note docs/changes/2026-12-11-reel-ui-tips.md
+- Done when: the reveal and the blur are live in the kit and the protection dialog; open: tips 8 to 10 if the owner sends them.
+- Test: none (layout and motion get no test: REQ-789; typecheck and design-rules lint pass)
