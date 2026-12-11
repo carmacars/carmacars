@@ -3252,6 +3252,102 @@ export type Database = {
         };
         Relationships: [];
       };
+      booking_file_views: {
+        Row: {
+          id: number;
+          booking_id: string;
+          source: string;
+          ref_id: string;
+          viewer_id: string | null;
+          viewer_role: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: number;
+          booking_id: string;
+          source: string;
+          ref_id: string;
+          viewer_id?: string | null;
+          viewer_role: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: number;
+          booking_id?: string;
+          source?: string;
+          ref_id?: string;
+          viewer_id?: string | null;
+          viewer_role?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      booking_files: {
+        Row: {
+          id: string;
+          booking_id: string;
+          kind: string;
+          storage_bucket: string;
+          storage_path: string;
+          mime_type: string;
+          sha256: string | null;
+          amount_cents: number | null;
+          note: string | null;
+          batch: string | null;
+          uploaded_by: string | null;
+          uploaded_role: string;
+          attached_table: string | null;
+          attached_id: string | null;
+          attached_by: string | null;
+          attached_at: string | null;
+          deleted_at: string | null;
+          deleted_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          kind: string;
+          storage_bucket: string;
+          storage_path: string;
+          mime_type: string;
+          sha256?: string | null;
+          amount_cents?: number | null;
+          note?: string | null;
+          batch?: string | null;
+          uploaded_by?: string | null;
+          uploaded_role: string;
+          attached_table?: string | null;
+          attached_id?: string | null;
+          attached_by?: string | null;
+          attached_at?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          booking_id?: string;
+          kind?: string;
+          storage_bucket?: string;
+          storage_path?: string;
+          mime_type?: string;
+          sha256?: string | null;
+          amount_cents?: number | null;
+          note?: string | null;
+          batch?: string | null;
+          uploaded_by?: string | null;
+          uploaded_role?: string;
+          attached_table?: string | null;
+          attached_id?: string | null;
+          attached_by?: string | null;
+          attached_at?: string | null;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       booking_info_requests: {
         Row: {
           id: string;
@@ -40719,6 +40815,12 @@ export type Database = {
       blog_posts_all: { Args: never; Returns: Json };
       booking_car: { Args: { p_slug: string }; Returns: Json };
       booking_cars: { Args: never; Returns: Json };
+      booking_file_add: { Args: { p_by: string; p_booking: string; p: Json }; Returns: Json };
+      booking_file_attach: { Args: { p_by: string; p_booking: string; p_id: string; p_table: string; p_target: string }; Returns: Json };
+      booking_file_delete: { Args: { p_by: string; p_booking: string; p_id: string }; Returns: Json };
+      booking_file_open: { Args: { p_by: string; p_booking: string; p_source: string; p_id: string }; Returns: Json };
+      booking_file_targets: { Args: { p_by: string; p_booking: string }; Returns: Json };
+      booking_files_list: { Args: { p_by: string; p_booking: string }; Returns: Json };
       booking_takes_debit: { Args: { p_booking: string }; Returns: boolean };
       business_rating: { Args: never; Returns: Json };
       calc_billable_days: { Args: { p_pickup: string; p_return: string; p_tz?: string }; Returns: number };

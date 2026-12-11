@@ -1,3 +1,4 @@
+import { BookingFilesCard } from '@/features/booking-files/BookingFilesCard';
 import { signPayOf, signPayOpen } from '@/features/portal/sign-pay';
 import { TripDoneOnce } from '@/features/loyalty/TripDoneOnce';
 import { DepositReleasedOnce } from '@/features/loyalty/DepositReleasedOnce';
@@ -317,14 +318,20 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             </PortalCard>
           )}
           {/* r35a: the less-used things, folded: a secondary contact (1302) and rideshare documents (1303) */}
-          {(second || rideshareOpen) && <PortalCard id="pt-more" title="More" testId="trip-more">
+          {/* REQ-981 (Mahad edit 17): the emergency contact (the secondary contact of 1302, one form on the booking and the profile) and the files of this trip */}
+          {second && <PortalCard id="pt-emergency" title="Emergency contact" testId="trip-secondary-contact">
+            <p className="small muted">{second.booking ? `For this trip: ${second.booking.name} (${second.booking.relationship}).` : second.profile ? `From your profile: ${second.profile.name} (${second.profile.relationship}). Change it for this trip below.` : 'Someone we may call if we cannot reach you during the trip.'}</p>
+            <SecondaryContactForm initial={second.booking ?? second.profile} booking={b.booking_number} testId="trip-secondary-form" />
+          </PortalCard>}
+          {b.booking_type !== 'owner' && !['cancelled', 'declined', 'expired'].includes(b.status) && <PortalCard id="pt-files" title="Photos and files" testId="trip-files">
+            <p className="small muted">Add your insurance slip or policy, receipts, tickets or tolls, and photos of any damage. Our team sees them on your booking.</p>
+            <BookingFilesCard bookingId={b.id} staff={false} />
+          </PortalCard>}
+          {rideshareOpen && <PortalCard id="pt-more" title="More" testId="trip-more">
             <Disclosure summary="More options for this trip" open={false} testId="trip-more-menu">
               <ul className="pt-list">
-                {second && <li className="stack" data-testid="trip-secondary-contact"><b>Secondary contact</b>
-                  <p className="small muted">{second.booking ? `For this trip: ${second.booking.name} (${second.booking.relationship}).` : second.profile ? `From your profile: ${second.profile.name} (${second.profile.relationship}). Change it for this trip below.` : 'Someone we may call if we cannot reach you during the trip. Optional.'}</p>
-                  <SecondaryContactForm initial={second.booking ?? second.profile} booking={b.booking_number} testId="trip-secondary-form" /></li>}
-                {rideshareOpen && <li><Link prefetch={false} className="link" href={bookingPath(b.booking_number, 'rideshare')} data-testid="trip-rideshare-link">Rideshare or delivery documents</Link>
-                  <p className="small muted">For Uber, Lyft, DoorDash, Uber Eats, Instacart and others.</p></li>}
+                <li><Link prefetch={false} className="link" href={bookingPath(b.booking_number, 'rideshare')} data-testid="trip-rideshare-link">Rideshare or delivery documents</Link>
+                  <p className="small muted">For Uber, Lyft, DoorDash, Uber Eats, Instacart and others.</p></li>
               </ul>
             </Disclosure>
           </PortalCard>}
