@@ -15,7 +15,7 @@ export function LeadActions({ lead, admin, people, phonePeople, compact = false 
   const router = useRouter();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<Msg>(null);
-  const [panel, setPanel] = useState<'note' | 'outcome' | 'reassign' | null>(null);
+  const [panel, setPanel] = useState<'note' | 'outcome' | 'reassign' | 'reply' | null>(null);
   const c = claimWords(lead.claim);
   const h = holdWords(lead.hold);
   const blocked = (c.locked || h.locked) && !admin;   // another person's claim, or a hold Sales may not work through
@@ -53,6 +53,7 @@ export function LeadActions({ lead, admin, people, phonePeople, compact = false 
           : <span onClickCapture={logOn('text', 'lead-text')}><ContactButtons phone={lead.phone} name={lead.name} lead={lead.id} only="text" testId="lead" /></span>)}
         {!claimFirst && links.email && (h.locked && !admin ? <button type="button" className="btn btn--quiet btn--sm" disabled title={h.text ?? undefined} data-testid="lead-email">Email</button>
           : <a className="btn btn--quiet btn--sm" href={links.email} onClick={blocked ? undefined : log('email')} data-testid="lead-email">Email</a>)}
+        {lead.email && !closed && <button type="button" className="btn btn--quiet btn--sm" disabled={pending || blocked || (h.locked && !admin)} onClick={() => setPanel(panel === 'reply' ? null : 'reply')} aria-expanded={panel === 'reply'} data-testid="lead-quick-reply">Quick reply</button>}
         {!compact && <><button type="button" className="btn btn--ghost btn--sm" disabled={pending || blocked} onClick={() => setPanel(panel === 'note' ? null : 'note')} data-testid="lead-note" aria-describedby="why-leadactions-51">Note</button><WhyDisabled id="why-leadactions-51" why={((blocked)) ? (h.text ?? 'Another person is working this lead: ask an Admin') : null} /></>}
         {!closed && <><button type="button" className="btn btn--ghost btn--sm" disabled={pending || blocked} onClick={() => run('lead_handled', {}, 'Marked handled.')} data-testid="lead-handled" aria-describedby="why-leadactions-52">Mark handled</button><WhyDisabled id="why-leadactions-52" why={((blocked)) ? (h.text ?? 'Another person is working this lead: ask an Admin') : null} /></>}
         {lead.handled_at && lead.outcome !== 'won' && lead.outcome !== 'lost' && <button type="button" className="btn btn--ghost btn--sm" disabled={pending} onClick={() => run('lead_handled', { undo: true }, 'Open again.')}>Open again</button>}
@@ -67,6 +68,11 @@ export function LeadActions({ lead, admin, people, phonePeople, compact = false 
         <label className="small" htmlFor={`ln-${lead.id}`}>Note</label>
         <textarea className="input" id={`ln-${lead.id}`} name="note" rows={2} maxLength={1000} required />
         <button className="btn btn--primary btn--sm" type="submit" disabled={pending}>Save note</button></form>}
+      {panel === 'reply' && <form className="stack" data-testid="lead-reply-form" onSubmit={(e) => { e.preventDefault(); const body = String(new FormData(e.currentTarget).get('body') ?? ''); run('lead_reply', { body }, 'Sent. The reply is on the lead.'); }}>
+        <label className="small" htmlFor={`lq-${lead.id}`}>Reply by email</label>
+        <textarea className="input" id={`lq-${lead.id}`} name="body" rows={5} maxLength={3000} required defaultValue={`Thanks for writing to CarmaCars. `} />
+        <p className="small muted">Do not put a phone number or an email address in it. The customer can reply to the email.</p>
+        <button className="btn btn--primary btn--sm" type="submit" disabled={pending}>Send reply</button></form>}
       {panel === 'outcome' && <OutcomeForm id={lead.id} pending={pending} onSave={(p) => run('lead_outcome', p, 'Saved.')} />}
       {panel === 'reassign' && <form className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }} onSubmit={(e) => { e.preventDefault(); run('lead_reassign', { to: String(new FormData(e.currentTarget).get('to') ?? '') }, 'Reassigned.'); }}>
         <label className="vh" htmlFor={`lr-${lead.id}`}>Give the lead to</label>

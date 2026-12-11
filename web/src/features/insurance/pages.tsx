@@ -5,6 +5,7 @@ import { InsuranceRental, type InsRental } from './InsuranceRental';
 import { NewInsuranceRental, type InsDraft, type InsF } from './NewInsuranceRental';
 import { torontoInputOf } from '@/lib/dates';
 import { DraftGone } from './DraftGone';
+import { CLAIM_STATUS } from './model';
 
 // The three pages of Insurance replacements (5120), shared by Admin and the staff portal (Finance, customer service): each
 // route checks its portal first, then reads through the staff door, which checks the person again.
@@ -12,7 +13,7 @@ type Who = { userId: string; aal?: 'aal1' | 'aal2' | null };
 const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v : undefined);
 
 export async function ListPage({ who, base, sp }: { who: Who; base: InsBase; sp: Record<string, string | string[] | undefined> }) {
-  const s = { q: one(sp.q), stage: one(sp.stage), aging: /^\d{1,3}$/.test(one(sp.aging) ?? '') ? one(sp.aging) : undefined, insurer: one(sp.insurer) };
+  const s = { q: one(sp.q), stage: one(sp.stage), aging: /^\d{1,3}$/.test(one(sp.aging) ?? '') ? one(sp.aging) : undefined, insurer: one(sp.insurer), claim_status: one(sp.claim_status) && Object.hasOwn(CLAIM_STATUS, one(sp.claim_status)!) ? one(sp.claim_status) : undefined };
   const data = await door<InsList>(who.userId, 'ops_read', 'insurer_rentals', s, who.aal);
   return <InsuranceList data={data} base={base} sp={s} />;
 }

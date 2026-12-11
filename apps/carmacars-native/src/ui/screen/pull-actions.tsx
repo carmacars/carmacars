@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
@@ -8,6 +8,7 @@ import * as Haptics from 'expo-haptics';
 import { PULL, pullDistance, stageOf, trayIndex, turnOf, type Stage } from '@/logic/pull';
 import { color, font, motion, radius, shadow, space, TOUCH, type } from '@/theme';
 import { useReducedMotion } from '@/ui/kit';
+import { AnchorCtx, type Anchors } from './anchors';
 
 // REQ-845 (Abbas, Dec 7: "1 gesture, 10 different responses") and the r50 branded pull to refresh, one shared component
 // for every list of the app (build once, REQ-791): To do, Bookings, Leads, Chats, Cars, My bookings. Each list passes its
@@ -28,13 +29,25 @@ const haptic = (k: 'tick' | 'go' | 'tray') => {
   else void Haptics.impactAsync(k === 'go' ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
 };
 
-export function PullActions({ children, onRefresh, refreshing = false, search, actions = [], footer, header, padded = true, testID }: {
+export function PullActions({ children, onRefresh, refreshing = false, search, actions = [], footer, header, padded = true, testID, jump }: {
   children: ReactNode; onRefresh?: () => void; refreshing?: boolean; search?: PullSearch; actions?: PullAction[]; footer?: ReactNode;
   /** stays above the list and does not move with the pull (a page head with its tabs) */ header?: ReactNode; padded?: boolean; testID?: string;
+  /** REQ-864: set to a function that scrolls to a part of the page (#id); it returns false when the page has no such part */
+  jump?: MutableRefObject<((id: string) => boolean) | null>;
 }) {
   const reduce = useReducedMotion();
   const mover = useApp().config?.mover ?? null;
   const drive = !reduce && !!mover;
+  const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const content = useRef<React.ComponentRef<typeof View>>(null);
+  const parts = useRef(new Map<string, React.ComponentRef<typeof View>>());
+  const anchors = useMemo<Anchors>(() => ({ set(id, v) { if (v) parts.current.set(id, v); else parts.current.delete(id); } }), []);
+  if (jump) jump.current = (id: string) => {
+    const v = parts.current.get(id);
+    if (!v || !content.current) return false;
+    v.measureLayout(content.current, (_x: number, y: number) => scroller.current?.scrollTo({ y: Math.max(0, y - space.md), animated: !reduce }), () => {});
+    return true;
+  };
   // one cutout, loaded before the first pull
   useEffect(() => { if (mover?.url) void Image.prefetch(mover.url).catch(() => undefined); }, [mover?.url]);
   const [dist, setDist] = useState(0);
@@ -142,7 +155,7 @@ export function PullActions({ children, onRefresh, refreshing = false, search, a
           if (n === 'refresh') onRefresh?.(); else if (n === 'search') setSearchOpen(true);
           else actions.find((a) => `a:${a.key}` === n)?.onPress();
         }}>
-        <ScrollView contentContainerStyle={[padded && s.pad, { flexGrow: 1 }]} keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never"
+        <ScrollView ref={scroller} contentContainerStyle={[padded && s.pad, { flexGrow: 1 }]} keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never"
           scrollEventThrottle={16} onScroll={(e) => { top.current = e.nativeEvent.contentOffset.y <= 0; }} testID={testID ? `${testID}-list` : undefined}>
           {search && searchOpen ? (
             <View style={s.searchRow}>
@@ -153,7 +166,7 @@ export function PullActions({ children, onRefresh, refreshing = false, search, a
               </Pressable>
             </View>
           ) : null}
-          <View style={dist > 0 && !reduce ? { transform: [{ translateY: Math.round(dist * 0.35) }] } : undefined}>{children}</View>
+          <View ref={content} collapsable={false} style={dist > 0 && !reduce ? { transform: [{ translateY: Math.round(dist * 0.35) }] } : undefined}><AnchorCtx.Provider value={anchors}>{children}</AnchorCtx.Provider></View>
         </ScrollView>
 
         {drive && mover && width > 0 ? (() => {

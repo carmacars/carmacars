@@ -46,7 +46,7 @@ export async function OwnerVisibilityPanel({ userId, booking, refresh, aal, va }
           ? <Act ops action="booking_owner_visibility_set" payload={{ booking: v.booking_number }} label="Hide from the owner" testId="owner-hide" refresh={refresh} done="Hidden from the owner."
               fields={[{ name: 'visibility', label: 'Until', type: 'select', options: hideOptions, value: 'until_statement', required: true }, { name: 'reason', label: 'Reason (optional, kept in the history)', type: 'text' }]} />
           : <>
-              <Act ops action="booking_owner_visibility_set" payload={{ booking: v.booking_number, visibility: 'shown' }} label="Show to the owner" variant="primary" testId="owner-show" refresh={refresh} done="The owner can see it now."
+              <Act ops action="booking_owner_visibility_set" payload={{ booking: v.booking_number, visibility: 'shown' }} label="Show to the owner" variant="primary" testId="owner-show" confirm={v.hide_drops_revenue ? 'This is an insurance replacement. Are you sure the owner should be told? Showing it puts it on the owner\'s statement and tells them this car was on rent.' : undefined} refresh={refresh} done="The owner can see it now."
                 fields={[{ name: 'reason', label: 'Reason (optional, kept in the history)', type: 'text' }]} />
               <Act ops action="booking_owner_visibility_set" payload={{ booking: v.booking_number }} label="Change how it is hidden" refresh={refresh} done="Saved."
                 fields={[{ name: 'visibility', label: 'Until', type: 'select', options: hideOptions, value: v.visibility, required: true }, { name: 'reason', label: 'Reason (optional)', type: 'text' }]} />

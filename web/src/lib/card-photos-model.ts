@@ -4,9 +4,9 @@
 export const INTENT_MS = 60;
 /** The drive-off (car-card.css car-drive-*). */
 export const DRIVE_MS = 620;
-/** A click or tap starts the car page this long after the drive-off starts (the wind-up and the launch are seen; the
- *  owner's limit is about 250 ms). */
-export const DRIVE_NAV_MS = 140;
+/** A click or tap starts the car page this long after the drive-off starts (REQ-823 follow-up Dec 11: at 140 ms the page loaded during the wind-up and the car only shook; the car now drives out first; the
+ *  owner saw only a shake). */
+export const DRIVE_NAV_MS = 540;
 /** REQ-144: after the drive-off, the link has this long to open the car page before the page goes there itself. */
 export const OPEN_FALLBACK_MS = 1500;
 /** Still on the page this long after a drive-off (the navigation was refused or slow): the car comes back. */

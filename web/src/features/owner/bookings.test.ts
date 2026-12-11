@@ -26,6 +26,7 @@ test('the lists: trips by the return that comes first, upcoming by pickup, past 
   const s = sortBookings(list, NOW);
   assert.deepEqual([s.trip.map((x) => x.booking_id), s.upcoming.map((x) => x.booking_id), s.past.map((x) => x.booking_id)], [['d', 'c'], ['b', 'g', 'a'], ['f', 'e']]);
   assert.deepEqual(sortBookings(list, NOW, 'car2').upcoming.map((x) => x.booking_id), ['g']);
+  assert.equal(sortBookings([...list, b('z', 1, 3, { owner_view: 'unavailable', rental_charge_cents: null })], NOW).upcoming.some((x) => x.booking_id === 'z'), false, 'REQ-972: an unavailable (insurance replacement) booking is not in the owner lists');
   assert.equal(firstBucket(s), 'trip');
   assert.equal(firstBucket(sortBookings(list, NOW, 'car2')), 'upcoming');
   assert.equal(firstBucket(sortBookings([], NOW)), 'past');
