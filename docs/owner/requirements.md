@@ -7678,7 +7678,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-854 Hide the automated test accounts from the staff lists (Dec 11 2026)
 - Status: built
-- Proof: web/src/features/data-checks/DataIssuesCard.tsx (staff list drops test accounts), web/src/app/admin/settings/[section]/page.tsx (Staff agreements list drops test accounts), web/src/features/staff/test-accounts.ts
+- Proof: web/src/features/data-checks/DataIssuesCard.tsx (staff list drops test accounts), web/src/app/admin/settings/[section]/page.tsx (both Staff agreements lists, AgreementGate and StaffAgreements, drop test accounts; the second was missed at first, BR-474 still showed them live Dec 11), web/src/features/staff/test-accounts.ts
 - Test: web/src/features/staff/test-accounts.test.ts
 - Asked: Dec 11 2026 15:02 UTC (follow-up to REQ-567)
 - Owner: "remove the verify test accounts" (REQ-567); the coordinator found them still listed under Staff: data to check and Staff agreements
@@ -7782,6 +7782,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - REQ-883, 888, 889, 892, 944 guides and academy: migrations 6470 (guides: Upload many photos, What you found in the car and tires, debit deposit any amount, check-outs list) and 6471 (academy sections r883-upload-many-photos and r883-checkout-findings-tires, grandfathered).
 
 
+
+## REQ-996 Payments recorded accurately, never "paid $0.00" (Dec 11 2026)
+- Status: built
+- Proof: supabase/migrations/6392_req996_no_paid_notice_without_payment.sql (app.booking_paid_cents, app.ntf_paid_notices, ntf_bookings_status_after holds renter_booking_confirmed and staff_offer_approved_paid until money is paid, payments_confirm_notice sends them on the first payment or a receipt when the car is already out); the rental-started email's Deposit line is deposit_line (waived, not taken, cash, e-Transfer, held or charged on a named card), emails/src/emails/renter_rental_started.mjs; supabase/migrations/6393_req996_airwallex_link_payments.sql and web/src/integrations/payments/airwallex.ts (an Airwallex payment-link payment is recorded on its booking: its card is read from the payment attempts, the no-card message names Airwallex, and airwallex_record_paid takes same_card for a rental whose coverage is the renter's credit card; CC-10850 and CC-10843)
+- Test: supabase/tests/99_pay_link_confirms.sql (6392 section: override confirm with nothing paid, pickup override then payment); web/src/integrations/payments/airwallex.test.ts (a link payment's card read from its attempts)
+- Asked: Dec 11 2026 21:29 UTC
+- Owner: "Make sure all payments are recorded accurately. I just got a notification that a customer paid $0"
+- Rule: a booking confirmed with an amount due and nothing paid (an Admin override, cash taken at the lot) sends no "Confirmed and paid" or "your payment went through, Paid: $0.00". The renter and staff get the paid notices when the first payment is recorded; if the car is already out, the renter gets the payment receipt instead. The rental-started email states the deposit as it really is, never "charged on the card ending ----" when no card deposit was taken. The payments themselves were right (CC-10856: $184.02 and $1,326.21 cash).
+- Done when: the 6392 train is live, a recorded override confirm shows no $0 paid alert, and the recent payments sweep finds no wrong amount.
 
 ## REQ-864 Fix every open staff bug report (Dec 11 2026)
 - Status: built
