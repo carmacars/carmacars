@@ -17,6 +17,8 @@ import { AddonList, BookChoice, Calendar, Choice, Estimate, RequestNotice, Sheet
 import { AddressField } from './AddressField';
 import { clearDraft, readDraft, writeDraft } from './draft';
 import { keepLast } from './last';
+import { useBookingGame } from './games/BookingGame';
+import { memory as gameMemory } from './games/memory';
 
 // Request to book (/book, /book/[slug]): the website's RequestWizard, step by step in its words (wizard-copy.ts): five steps,
 // kept on the phone as it is filled (and on the server for a signed-in renter, so another device carries on), each step
@@ -65,6 +67,8 @@ export function RequestWizard({ params }: { params: WizardParams }) {
     void (async () => {
       const link: Partial<RequestForm> = fromLink(params, today);
       if (params.addons) link.addons = addonsFromQuery(params.addons);
+      // the code a discount game gave on this phone, when the link has none (the website's cc_game code)
+      if (!link.promo) { const g = (await gameMemory()).code; if (g && /^[A-Z0-9-]{3,40}$/.test(g)) link.promo = g; }
       const local = await readDraft();
       const fresh = !!local && ((!!params.slug && local.data.car !== params.slug) || (!!link.from && link.from !== local.data.from));
       let base: RequestForm | null = local && !fresh ? { ...emptyRequest(), ...local.data } : null;
@@ -114,11 +118,32 @@ export function RequestWizard({ params }: { params: WizardParams }) {
   const nonRefOk = nonRefAllowed(d.from, today, rules?.nonRefMinDays);
   const bookingType = nonRefOk ? d.bookingType : 'standard';
   const haveDates = !!(car && d.from && d.to);
-  const options = useMemo(() => quoteOptions(d, { todayIso: today, bookingType }), [d, today, bookingType]);
+  // 1202: the Protection Plan's price from a RentalCover quote for this renter and these dates, once their details are in
+  // (the website's checkoutCoverQuote, on the server); its id goes with the price check, null keeps the table price
+  const coverKey = car && d.coverage === '3' && car.planOffered !== false && d.from && d.to && d.first.trim() && d.last.trim() && d.email.includes('@') && d.dobY.length === 4 && d.dobM && d.dobD
+    ? JSON.stringify([car.vehicleId, d.from, d.to, d.tf, d.tt, d.first.trim(), d.last.trim(), d.email.trim(), d.dobY, d.dobM, d.dobD]) : '';
+  const [coverAsked, setCoverAsked] = useState<{ key: string; id: string | null }>({ key: '', id: null });
+  useEffect(() => {
+    if (!coverKey || !car) return;
+    let live = true;
+    const t = setTimeout(() => {
+      void api.call('book.coverQuote', { body: { vehicleId: car.vehicleId, from: d.from, to: d.to, tf: d.tf, tt: d.tt, first: d.first, last: d.last, email: d.email, dobY: d.dobY, dobM: d.dobM, dobD: d.dobD } })
+        .then((r) => { if (live) setCoverAsked({ key: coverKey, id: r.ok ? r.data.id : null }); });
+    }, 600);
+    return () => { live = false; clearTimeout(t); };
+  }, [coverKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const coverQuote = coverKey && coverAsked.key === coverKey ? coverAsked.id : null;
+  const options = useMemo(() => quoteOptions(d, { todayIso: today, bookingType, coverQuote }), [d, today, bookingType, coverQuote]);
   const quote = useLoad<Quote>(haveDates ? `book.quote:${d.car}:${d.from}:${d.to}:${d.tf}:${d.tt}:${JSON.stringify(options)}` : null,
     () => api.call('book.quote', { body: { car: d.car, from: d.from, to: d.to, tf: d.tf, tt: d.tt, options } }));
   const [q, setQ] = useState<Quote | null>(null);
   useEffect(() => { if (quote.data) setQ(quote.data); if (!haveDates) setQ(null); }, [quote.data, haveDates]);
+  // discount games (0081): the offer on the add-ons and review steps; a won code goes in the promo code box
+  const qPromo = q?.quote?.promo;
+  const promoText = !d.promo ? '' : !q ? 'The price beside the form is being updated.' : qPromo?.applied && q.promoOff ? WIZ.promoApplied(qPromo.code, q.promoOff)
+    : qPromo?.problem ? (/expired|no longer active|used up|already been used/.test(qPromo.problem) ? `${qPromo.problem}. You can still send your request without it.` : `${qPromo.problem}. The code stays yours until it expires.`) : '';
+  const game = useBookingGame({ step, steps: [4, 5], first: d.first, email: d.email, phone: d.phone, promoApplied: !!(d.promo && qPromo?.applied), applied: promoText,
+    onCode: (code) => setD((x) => ({ ...x, promo: code })) });
   const addons = useLoad<BookResponses['book.addons']>(car ? `book.addons:${d.car}:${haveDates ? `${d.from}:${d.to}:${d.tf}:${d.tt}` : ''}` : null,
     () => api.call('book.addons', { body: haveDates ? { car: d.car, from: d.from, to: d.to, tf: d.tf, tt: d.tt } : { car: d.car, from: undefined, to: undefined, tf: undefined, tt: undefined } }));
   const cards = useLoad<BookResponses['book.cards']>(d.coverage === '2' ? 'book.cards' : null, () => api.call('book.cards'));
@@ -274,6 +299,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
     <View style={{ flex: 1, backgroundColor: color.white }} testID="request">
       <Stack.Screen options={{ title: WIZ.title }} />
       {bot.sheet}
+      {game.popup}
       <ScrollView ref={scroll} contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
         <Text style={type.small}><Text style={s.link} onPress={() => router.push('/cars' as never)}>{WIZ.crumb}</Text> / {WIZ.title}</Text>
         <Text accessibilityRole="header" style={[type.d1, { marginTop: space.xs }]}>{WIZ.title}</Text>
@@ -425,6 +451,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
             <Text style={[type.small, { marginBottom: space.md }]}>{WIZ.addonsHint}</Text>
             {!car ? <Text style={type.body}>{WIZ.carFirst}</Text> : addons.loading && !addons.data ? <Busy rows={2} /> : <AddonList options={addons.data ?? []} value={d.addons} onChange={(v) => set('addons', v)} />}
             {err('addons') ? <ErrorText text={err('addons')!} /> : null}
+            {game.card(4)}
             {nav(3, WIZ.review, () => void go(4), 'rq-next-4')}
           </>) : null}
 
@@ -435,6 +462,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
                 <View style={{ flex: 1 }}><Text style={[type.small, { fontFamily: font.semi }]}>{k}</Text><Text style={[type.body, { color: color.ink }]}>{v}</Text></View>
                 <Text style={[type.small, s.link]} accessibilityRole="button" accessibilityLabel={`${WIZ.edit} ${k}`} onPress={() => show(n)}>{WIZ.edit}</Text>
               </View>))}
+            {game.card(5)}
             <View style={{ marginTop: space.lg }}>
               <Field label={`${WIZ.promo} (${WIZ.optional})`} value={d.promo} onChangeText={(v) => set('promo', v.toUpperCase().replace(/\s+/g, ''))} autoCapitalize="characters" autoCorrect={false} maxLength={40}
                 help={!d.promo ? WIZ.promoHint : promoLine} error={err('promo')} testID="promo-code" />

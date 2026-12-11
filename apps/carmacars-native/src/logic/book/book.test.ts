@@ -44,3 +44,20 @@ test('the request form takes the car page link and prices it as the website does
   assert.equal(o.promo_code, 'WIN-10');
   assert.equal(stepOfKey('drivers.0.email'), 2); assert.equal(stepOfKey('agree'), 5);
 });
+
+// moved from the first request screen's tests (src/logic/booking.ts, removed): the rules the request form still uses
+test('the driver\'s age counts on the pickup date, not today, and sets the young driver band the quote prices', async () => {
+  const { ageOn, band } = await import('./web.ts');
+  assert.equal(ageOn('2005', '11', '22', '2026-11-21'), 20);
+  assert.equal(ageOn('2005', '11', '21', '2026-11-21'), 21);
+  assert.equal(ageOn('2005', '2', '30', '2026-11-21'), null);
+  assert.equal(band(ageOn('2005', '11', '22', '2026-11-21')), '18_to_20');
+  assert.equal(band(ageOn('2005', '11', '21', '2026-11-21')), '21_to_25');
+  assert.equal(band(null), '26_plus');
+});
+
+test('one request has one key, however often Send is pressed', async () => {
+  const { requestKey } = await import('./form.ts');
+  assert.match(requestKey('3f2c1a9e-77aa-4b0e-9c1d-000000000001'), /^app-[A-Za-z0-9-]{8,100}$/);
+  assert.equal(requestKey('3f2c1a9e-77aa-4b0e-9c1d-000000000001'), requestKey('3f2c1a9e-77aa-4b0e-9c1d-000000000001'));
+});
