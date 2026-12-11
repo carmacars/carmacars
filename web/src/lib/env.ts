@@ -108,6 +108,10 @@ const schema = z.object({
   /** r44 (2790): calls in the browser. The TwiML App whose Voice URL is /api/webhooks/twilio/client. Optional: unset, the
    *  server finds or makes the app "CarmaCars browser calls" in the account itself (src/server/twilio-call.ts). */
   TWILIO_TWIML_APP_SID: z.string().optional(),
+  /** REQ-844: Twilio push credentials (CR...) for the phone app: incoming calls ring the app (iOS VoIP push, Android
+   *  FCM). Unset: the app places calls but incoming calls ring only the browsers. */
+  TWILIO_PUSH_CREDENTIAL_IOS: z.string().optional(),
+  TWILIO_PUSH_CREDENTIAL_ANDROID: z.string().optional(),
   /** The partner CRM link (migration 0147): gohighlevel calls GoHighLevel's API with each partner's own token (kept in the
    *  vault, pasted in Admin); fake answers from an in-memory stand-in (local work and tests). Unset: gohighlevel in
    *  production, fake elsewhere. */

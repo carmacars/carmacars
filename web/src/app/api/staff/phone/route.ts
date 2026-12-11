@@ -84,7 +84,7 @@ export async function GET(req: Request) {
   // r44 (2790): the browser's phone. Never while viewing as someone else: the token would be theirs
   if (what === 'voice_token') {
     if (await viewAs()) return NextResponse.json({ ok: false, message: 'Viewing as someone else: calls are not made or taken from this view.' }, { headers: H });
-    return NextResponse.json(plain(await voiceToken(w.user.id)), { headers: H });
+    return NextResponse.json(plain(await voiceToken(w.user.id, ((p) => (p === 'ios' || p === 'android' ? p : null))(u.searchParams.get('push')))), { headers: H });
   }
   // r50 hotfix 2 (5092): the call screen's contacts (Sales: their own leads, masked; the call goes by the record)
   if (what === 'voice_contacts') {

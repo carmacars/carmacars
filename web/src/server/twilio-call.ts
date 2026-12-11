@@ -18,7 +18,7 @@ function cfg() {
   const t = (v: string | undefined) => v?.trim() || undefined;
   const callerRaw = t(e.TWILIO_CALLER_ID);
   return { accountSid: t(e.TWILIO_ACCOUNT_SID), apiKey: t(e.TWILIO_API_KEY), apiSecret: t(e.TWILIO_API_SECRET), callerId: callerRaw ? (toE164(callerRaw) ?? callerRaw) : undefined,
-    authToken: t(e.TWILIO_AUTH_TOKEN), appSid: t(e.TWILIO_TWIML_APP_SID), base: e.NEXT_PUBLIC_APP_URL.replace(/\/$/, '') };
+    authToken: t(e.TWILIO_AUTH_TOKEN), appSid: t(e.TWILIO_TWIML_APP_SID), pushIos: t(e.TWILIO_PUSH_CREDENTIAL_IOS), pushAndroid: t(e.TWILIO_PUSH_CREDENTIAL_ANDROID), base: e.NEXT_PUBLIC_APP_URL.replace(/\/$/, '') };
 }
 /** R51 (5200): the same values for the staff lines (web/src/server/staff-lines.ts). */
 export const twilioConfig = cfg;
@@ -286,7 +286,7 @@ export type TokenResult = { ok: true; token: string; ring: boolean; ttl: number;
 
 /** A Voice SDK token for this staff member (an hour; the browser renews it before it ends). The database checks the person
  *  and says whether incoming calls ring them; it also marks them online (presence) for incoming calls. */
-export async function voiceToken(userId: string): Promise<TokenResult> {
+export async function voiceToken(userId: string, push?: 'ios' | 'android' | null): Promise<TokenResult> {
   const c = cfg();
   const r = twilioReady(c);
   if (!r.ready) return { ok: false, message: r.why };
@@ -299,7 +299,8 @@ export async function voiceToken(userId: string): Promise<TokenResult> {
   const ttl = 3600;
   // 5521 (REQ-547): what to say on a voicemail when a call is not answered (the person's extension)
   const script = (await rpc('server_ext_script', { p_user: userId }, SR).catch(() => null)) as unknown as string | null;
-  return { ok: true, ring: !!p.ring, ttl, script, token: await voiceAccessToken({ accountSid: c.accountSid!, apiKey: c.apiKey!, apiSecret: c.apiSecret!, appSid: app, identity: staffIdentity(userId), ring: !!p.ring, ttlSeconds: ttl }) };
+  return { ok: true, ring: !!p.ring, ttl, script, token: await voiceAccessToken({ accountSid: c.accountSid!, apiKey: c.apiKey!, apiSecret: c.apiSecret!, appSid: app, identity: staffIdentity(userId), ring: !!p.ring, ttlSeconds: ttl,
+    pushCredentialSid: push === 'ios' ? c.pushIos : push === 'android' ? c.pushAndroid : null }) };
 }
 
 /** The browser says it is still online (every minute while the page is open) or that it closed. */
