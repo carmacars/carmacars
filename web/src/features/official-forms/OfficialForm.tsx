@@ -19,15 +19,13 @@ export function OfficialForm({ f, templateHref, docBase }: { f: Official; templa
     setBusy(true); setMsg(null);
     try {
       const r = await fetch(templateHref ?? `/owner/documents/forms/${f.id}/template`);
-      if (!r.ok) throw new Error('The form could not be opened. Try again.');
+      if (!r.ok) throw new Error(OFFICIAL.notOpened);
       const { fillPdf } = await import('./fill');
       const out = await fillPdf(await r.arrayBuffer(), f.field_values, f.field_map);
       const url = URL.createObjectURL(new Blob([out.bytes as unknown as BlobPart], { type: 'application/pdf' }));
       const a = document.createElement('a'); a.href = url; a.download = `${f.form_code}-${f.vehicle_name.replace(/[^\w]+/g, '-')}.pdf`; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 30_000);
-      setMsg({ ok: true, text: out.xfaOnly
-        ? 'Downloaded. This form is an Adobe form: open it in Adobe Acrobat Reader (free) to see and print it; other PDF viewers show a blank page, as they do with the form from ServiceOntario.'
-        : 'Downloaded. Check every value, then print it.' });
+      setMsg({ ok: true, text: out.xfaOnly ? OFFICIAL.downloadedXfa : OFFICIAL.downloaded });
     } catch (e) { setMsg({ ok: false, text: e instanceof Error ? e.message : 'The form could not be made.' }); } finally { setBusy(false); }
   };
   return (

@@ -24,6 +24,8 @@ export const OWNER_DOCS = {
   'owner.formC': get('/owner/documents/form-c/:vehicle'),
   'owner.formD': get('/owner/documents/form-d'),
   'owner.official': get('/owner/documents/forms/:id/official'),
+  // the blank publisher's PDF of that form (as /owner/documents/forms/[id]/template): the phone fills it, as the browser does
+  'owner.officialTemplate': get('/owner/documents/forms/:id/template'),
   'owner.partnerAgreement': get('/owner/partner-agreement'),
   'owner.referralAgreement': get('/owner/referral-agreement/:id'),
   // a document made ready for signature (the website's POST /api/sign/prepare)

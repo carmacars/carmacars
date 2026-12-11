@@ -196,6 +196,9 @@ export const OFFICIAL = {
   inkBody: 'Your on-screen signature is kept with us as your agreement to the values; it is never put on the form. Tick its boxes and sign the printed form by hand, at the registry office or before you go, as we tell you.',
   download: 'Download the filled form',
   preparing: 'Preparing',
+  downloaded: 'Downloaded. Check every value, then print it.',
+  downloadedXfa: 'Downloaded. This form is an Adobe form: open it in Adobe Acrobat Reader (free) to see and print it; other PDF viewers show a blank page, as they do with the form from ServiceOntario.',
+  notOpened: 'The form could not be opened. Try again.',
   filed: 'Filed at the registry.',
   signedNote: 'Signed. We file it at the registry with you.'
 } as const;

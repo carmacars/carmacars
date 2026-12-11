@@ -74,8 +74,10 @@ const cssVar = (name) => (new RegExp(`--${name}:\\s*([^;]+);`).exec(css)?.[1] ??
 for (const m of tokensTs.matchAll(/'?([a-z0-9-]+)'?: '(#[0-9A-Fa-f]{6})'/g)) ok(cssVar(m[1]).toUpperCase() === m[2].toUpperCase(), `design token ${m[1]} is ${cssVar(m[1]) || 'missing'} in tokens.css, ${m[2]} in tokens.ts`);
 for (const m of tokensTs.matchAll(/'((?:ui-)?r-[a-z0-9-]+)': (\d+)/g)) ok(parseInt(cssVar(m[1]), 10) === Number(m[2]), `corner ${m[1]} is ${cssVar(m[1])} in tokens.css, ${m[2]} in tokens.ts`);
 
-// REQ-844: a website file the app imports (src -> web/src) imports nothing but other such files and react: metro bundles
-// it with the app's packages only, so an '@/' path or a web package there breaks the build on the phone.
+// REQ-844: a website file the app imports (src -> web/src) imports nothing but other such files, react and packages the
+// app itself lists (pdf-lib for the registry form filler): metro bundles it with the app's packages only, so an '@/' path
+// or a web-only package there breaks the build on the phone.
+const APP_PACKAGES = new Set(Object.keys(JSON.parse(readFileSync(path.join(APP, 'package.json'), 'utf8')).dependencies ?? {}));
 const WEB = path.resolve(APP, '../../web/src');
 const seen = new Set();
 const shared = (file, from) => {
@@ -84,7 +86,7 @@ const shared = (file, from) => {
   for (const m of readFileSync(file, 'utf8').matchAll(/^(?:import|export)(?!\s+type\b)[^;'"]*?from\s+'([^']+)'/gm)) {
     const spec = m[1];
     if (spec.startsWith('.')) shared(path.resolve(path.dirname(file), spec), path.relative(WEB, file));
-    else ok(spec === 'react', `web/src/${path.relative(WEB, file)} is shared with the app but imports '${spec}'`);
+    else ok(spec === 'react' || APP_PACKAGES.has(spec), `web/src/${path.relative(WEB, file)} is shared with the app but imports '${spec}'`);
   }
 };
 const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : /\.tsx?$/.test(e.name) ? [path.join(d, e.name)] : []));

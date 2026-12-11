@@ -7,6 +7,7 @@ import type { PackageInput } from '@/features/signing/PackageSignForm';
 import type { WitnessSignInput } from '@/features/owner/witness-sign';
 import type { WForm } from '@/features/owner/WitnessedForms';
 import type { SignForm } from '@/features/onboarding/GovFormSign';
+import type { Official } from '@/features/official-forms/OfficialForm';
 import type { EsignReady } from '@/features/signing/types';
 import type { OwnerPackageSpec } from '@/server/actions/signing';
 import { GOV_SIGN, inPackageOf, kindWord, ownerRows, partnerRows, SCHEDULE, SCREEN_FORM, SIGN, signItems, PARTNER, REFERRAL, type ChecklistItem } from '@/features/app-words/owner-docs';
@@ -142,10 +143,21 @@ export const OWNER_DOCS_H: AreaHandlers<keyof typeof OWNER_DOCS> = {
   'owner.official': async (c) => {
     const id = c.params.id ?? '';
     if (!/^[0-9a-f-]{36}$/.test(id)) return notFound();
-    const f = (await rpc('owner_form_official', { p_by: me(c).id, p_fill: id }, SR).catch(() => null)) as unknown as { id: string; form_code: string; title: string | null; vehicle_name: string; status: string; missing: string[]; signed_document_id: string | null } | null;
+    const f = (await rpc('owner_form_official', { p_by: me(c).id, p_fill: id }, SR).catch(() => null)) as unknown as (Official & { file_key?: string }) | null;
     if (!f) return notFound();
     const { readableMissing } = await import('@/features/onboarding/missing');
-    return ok({ id: f.id, form_code: f.form_code, title: f.title, vehicle_name: f.vehicle_name, status: f.status, missing: readableMissing(f.missing), signed_document_id: f.signed_document_id });
+    // the values and the mapping are what the web page hands its browser filler (features/official-forms/OfficialForm.tsx)
+    return ok({ id: f.id, form_code: f.form_code, title: f.title, vehicle_name: f.vehicle_name, status: f.status, missing: readableMissing(f.missing), signed_document_id: f.signed_document_id,
+      field_values: f.field_values, field_map: f.field_map });
+  },
+  'owner.officialTemplate': async (c) => {
+    const id = c.params.id ?? '';
+    if (!/^[0-9a-f-]{36}$/.test(id)) return notFound();
+    const f = (await rpc('owner_form_official', { p_by: me(c).id, p_fill: id }, SR).catch(() => null)) as unknown as { file_key: string; form_code: string } | null;
+    if (!f?.file_key) return notFound();
+    const bytes = await (await (await import('@/integrations/storage')).storage()).get('documents', f.file_key);
+    if (!bytes) return notFound();
+    return ok({ name: `${f.form_code}.pdf`, b64: Buffer.from(bytes as Uint8Array).toString('base64') });
   },
 
   // ---------------------------------------------------------------- the partner and referral agreements
