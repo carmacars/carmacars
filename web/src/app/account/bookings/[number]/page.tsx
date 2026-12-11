@@ -62,6 +62,7 @@ import type { CardList } from '@/features/coverage/cards';
 import { RequestNotice } from '@/features/booking/RequestNotice';
 import { TipPicker } from '@/features/portal/TipPicker';
 import type { TipOptions } from '@/features/money/tips';
+import { ASK } from '@/features/portal/ask-prefill';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: { params: Promise<{ number: string }> }) {
@@ -75,11 +76,6 @@ const CHANGE: Record<string, string> = { requested: 'asked for, waiting for our 
 const BADGE: Record<string, string> = { id_front: 'ID', id_back: 'ID', face: 'IMG', condition_report: 'PDF' };
 const KIND: Record<string, string> = { rental_amendment: 'Booking amendment', rental_agreement: 'Rental agreement', receipt: 'Receipt', renter_statement: 'Statement', condition_report: 'Condition Report', coverage_proof: 'Proof of coverage', id_front: 'Licence, front', id_back: 'Licence, back', face: 'Selfie' };
 // what the renter asks for in a message, from an action tile (?ask=): the message box starts with it
-const ASK: Record<string, string> = {
-  driver: 'I would like to add a driver to this booking. Their name: ',
-  problem: 'I have a problem with the car: ',
-  extend: 'I would like to keep the car longer, until: '
-};
 
 export default async function BookingPage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { b, user } = await myBooking((await params).number);

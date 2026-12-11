@@ -12,7 +12,7 @@ test('links: pages the app has open as screens', () => {
   assert.deepEqual(targetFor('https://carmacars.ca/cars/2023-honda-civic-lx'), screen('/car/2023-honda-civic-lx'));
   assert.deepEqual(targetFor('https://www.carmacars.ca/account/bookings/cc-1042'), screen('/trip/CC-1042'));
   assert.deepEqual(targetFor('/account/bookings/CC-1042/checkout?signed=1#pay'), screen('/trip/CC-1042/pay'));
-  assert.deepEqual(targetFor('/account/bookings/CC-1042/checkout'), screen('/trip/CC-1042/sign'));
+  assert.deepEqual(targetFor('/account/bookings/CC-1042/checkout'), screen('/trip/CC-1042/pay'));
   assert.deepEqual(targetFor('/account/bookings/CC-1042/verify'), screen('/trip/CC-1042/verify'));
   assert.deepEqual(targetFor('/account/bookings/CC-1042/pickup'), screen('/trip/CC-1042/checkin'));
   assert.deepEqual(targetFor(`/staff/field/jobs/${J}`), screen(`/field/job/${J}`));
@@ -29,7 +29,7 @@ test('links: pages the app has open as screens', () => {
 });
 test('links: every other page of the site opens in the in-app browser, with its query', () => {
   assert.deepEqual(targetFor('https://carmacars.ca/admin/bookings?status=on_rent'), { kind: 'web', path: '/admin/bookings?status=on_rent' });
-  assert.deepEqual(targetFor('/account/bookings/CC-1042/cancel'), { kind: 'web', path: '/account/bookings/CC-1042/cancel' });
+  assert.deepEqual(targetFor('/account/bookings/CC-1042/wallet'), { kind: 'web', path: '/account/bookings/CC-1042/wallet' });
   assert.deepEqual(targetFor('/account/profile'), { kind: 'web', path: '/account/profile' });
   assert.deepEqual(targetFor('/pay/abc123'), { kind: 'web', path: '/pay/abc123' });
 });

@@ -1,11 +1,64 @@
 // REQ-844 slice 1: the mobile API routes for the renter's booking pages. Handlers: web/src/server/mobile/handlers-renter.ts.
-import { arr, bag, bool, num, obj, oneOf, opt, str } from './shape.ts';
+// Each read answers with what the site's own page reads (and the words it builds from it); each write calls the server
+// action the site's page calls. The views' types are in renter-views.ts (no imports, shared with the app).
+import { arr, bool, num, obj, oneOf, opt, str } from './shape.ts';
 import { bare, get, photo, send } from './route-def.ts';
-void [arr, bag, bool, num, obj, oneOf, opt, str, bare, get, photo, send];
+import type { AccidentView, AddonPayView, BookingView, CancelView, ChangeView, CheckinVisitView, CheckoutView, ExtendView, HomeView, OfferView, ReportView, ReviewView, RideshareView, TipView, WalkView } from './renter-views.ts';
+import type { EsignView } from './contract.ts';
+
+const PLATFORMS = ['uber', 'lyft', 'doordash', 'uber_eats', 'instacart', 'other'] as const;
+const INSTANT = str({ min: 10, max: 40, what: 'The time' });
+const esignStep = obj({ kind: oneOf('viewed', 'initial', 'consent', 'geolocation', 'signature', 'full_name'), code: opt(str({ max: 60 })), typed: opt(str({ max: 10 })),
+  png: opt(str({ max: 600_000, trim: false })), fullName: opt(str({ max: 120 })), lat: opt(num({ min: -90, max: 90 })), lng: opt(num({ min: -180, max: 180 })), accuracy: opt(num({ min: 0, max: 100_000 })) });
 
 export const RENTER_ROUTES = {
+  // ---- reads: one per page of the site
+  'renter.home': get('/renter/home'),
+  'renter.booking': get('/renter/trips/:number'),
+  'renter.offer': get('/renter/trips/:number/offer'),
+  'renter.cancel': get('/renter/trips/:number/cancel'),
+  'renter.change': get('/renter/trips/:number/change'),
+  'renter.extend': get('/renter/trips/:number/extend'),
+  'renter.checkout': get('/renter/trips/:number/checkout'),
+  'renter.tip': get('/renter/trips/:number/tip'),
+  'renter.accident': get('/renter/trips/:number/accident-card'),
+  'renter.review': get('/renter/trips/:number/review'),
+  'renter.rideshare': get('/renter/trips/:number/rideshare'),
+  'renter.walkthrough': get('/renter/trips/:number/walkthrough'),
+  'renter.report': get('/renter/trips/:number/condition-report'),
+  'renter.checkinVisit': get('/renter/trips/:number/check-in'),
+  'renter.addonPay': get('/renter/trips/:number/addons-pay'),
+  // ---- writes: the site's server actions
+  'renter.withdraw': bare('POST', '/renter/trips/:number/withdraw'),
+  'renter.reopen': send('POST', '/renter/trips/:number/reopen', obj({ pickup: opt(INSTANT) })),
+  'renter.changePreview': send('POST', '/renter/trips/:number/change/preview', obj({ pickup_at: INSTANT, return_at: INSTANT })),
+  'renter.changeAsk': send('POST', '/renter/trips/:number/change', obj({ pickup_at: INSTANT, return_at: INSTANT, note: opt(str({ max: 500 })) })),
+  'renter.changeWithdraw': bare('POST', '/renter/trips/:number/change/:id/withdraw'),
+  'renter.changeEsign': send('POST', '/renter/trips/:number/change/:id/esign', obj({ op: oneOf('start', 'send_code', 'check_code', 'step'), session: opt(str({ max: 60 })), channel: opt(oneOf('sms', 'email')),
+    code: opt(str({ max: 12 })), step: opt(esignStep) })),
+  'renter.changeAccept': send('POST', '/renter/trips/:number/change/:id/accept', obj({ agree: bool, stamp: str({ max: 200 }), session: str({ min: 10, max: 60 }), drawnPath: opt(str({ max: 200 })) })),
+  'renter.changePay': bare('POST', '/renter/trips/:number/change/:id/pay'),
+  'renter.changeDecline': send('POST', '/renter/trips/:number/change/:id/decline', obj({ reason: opt(str({ max: 500 })) })),
+  'renter.extendLink': bare('POST', '/renter/trips/:number/extension/:id/link'),
+  'renter.balancePay': bare('POST', '/renter/trips/:number/balance'),
+  'renter.tipAdd': send('POST', '/renter/trips/:number/tip', obj({ cents: num({ int: true, min: 100, max: 1_000_000 }), percent: opt(num({ int: true, min: 0, max: 10_000 })), source: oneOf('checkout', 'receipt', 'link') })),
+  'renter.reviewHelper': send('POST', '/renter/trips/:number/review/helper', obj({ act: oneOf('opened', 'copied', 'google', 'reviewed', 'unhappy') })),
+  'renter.reviewSend': send('POST', '/renter/trips/:number/review', obj({ rating: num({ int: true, min: 0, max: 5 }), title: opt(str({ max: 120 })), body: opt(str({ max: 2000 })), consent: bool })),
+  'renter.rideshareMake': send('POST', '/renter/trips/:number/rideshare', obj({ platforms: arr(oneOf(...PLATFORMS), { max: 6 }), other: opt(str({ max: 80 })) })),
+  'renter.walkGot': send('POST', '/renter/trips/:number/walkthrough', obj({ step: str({ min: 2, max: 40 }) })),
+  'renter.checkinBook': send('POST', '/renter/trips/:number/check-in', obj({ slot_at: opt(INSTANT), place: opt(oneOf('office', 'request')), note: opt(str({ max: 500 })), cancel: opt(bool) })),
+  'renter.infoReply': send('POST', '/renter/trips/:number/questions/:id', obj({ body: str({ min: 1, max: 2000, what: 'Your answer' }) })),
+  'renter.requestNote': send('POST', '/renter/trips/:number/notes', obj({ body: str({ min: 1, max: 1000, what: 'Your note' }) })),
+  // the e-Transfer screenshot (the file is the form's "file"; amount, covers and sender_name ride along)
+  'renter.etransfer': photo('/renter/trips/:number/etransfer')
 } as const;
 
 /** What each route of this file answers with. */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-export interface RenterResponses {}
+export interface RenterResponses {
+  'renter.home': HomeView; 'renter.booking': BookingView; 'renter.offer': OfferView; 'renter.cancel': CancelView; 'renter.change': ChangeView; 'renter.extend': ExtendView;
+  'renter.checkout': CheckoutView; 'renter.tip': TipView; 'renter.accident': AccidentView; 'renter.review': ReviewView; 'renter.rideshare': RideshareView; 'renter.walkthrough': WalkView;
+  'renter.report': ReportView; 'renter.checkinVisit': CheckinVisitView; 'renter.addonPay': AddonPayView;
+  'renter.changePreview': Record<string, unknown>; 'renter.changeEsign': EsignView & { path?: string; devCode?: string }; 'renter.extendLink': { url: string };
+  'renter.tipAdd': { url?: string; amount_cents?: number; method?: string }; 'renter.walkGot': import('../walkthrough/model.ts').Walk; 'renter.etransfer': { report_number: string };
+  'renter.requestNote': Array<{ id: string; at: string; body: string }>;
+}

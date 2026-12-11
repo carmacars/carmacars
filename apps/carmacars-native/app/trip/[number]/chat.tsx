@@ -7,15 +7,17 @@ import { when } from '@/logic/format';
 import { color, radius, space, type } from '@/theme';
 import { Busy, Button, Empty, Failed, Notice } from '@/ui/kit';
 import { loadTrip, type TripData } from '@/trip-data';
+import { ASK } from '@/logic/renter/shared';
 
 // The trip's messages with the CarmaCars team: the same thread as on the booking's page. New messages are read every
 // 20 seconds while the screen is open, and arrive as alerts when it is not.
 export default function Chat() {
-  const { number } = useLocalSearchParams<{ number: string }>();
+  const { number, ask } = useLocalSearchParams<{ number: string; ask?: string }>();
   const { api, online } = useApp();
   const trip = useLoad<TripData>(`trip:${number}`, () => loadTrip(api, number));
   const { busy, error, act } = useAct();
-  const [text, setText] = useState('');
+  // a link with ?ask= (Add a driver, Report a problem) starts the message as the site's booking page does
+  const [text, setText] = useState(ask ? ASK[ask] ?? '' : '');
   const list = useRef<FlatList>(null);
   useEffect(() => { const t = setInterval(() => trip.reload(), 20_000); return () => clearInterval(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const send = async () => {
