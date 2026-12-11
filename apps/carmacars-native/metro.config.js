@@ -4,9 +4,9 @@
 const path = require('node:path');
 const { getDefaultConfig } = require('expo/metro-config');
 
-const web = path.resolve(__dirname, '../../web/src/features');
 const config = getDefaultConfig(__dirname);
-// REQ-844: the whole features folder, so each screen group's shared no-import word and rule files need no edit here
-config.watchFolders = [...(config.watchFolders ?? []), web];
+
+// the app imports the website's no-import word and rule files from web/src (features, lib, a few components)
+config.watchFolders = [...(config.watchFolders ?? []), path.resolve(__dirname, '../../web/src')];
 config.resolver.nodeModulesPaths = [path.resolve(__dirname, 'node_modules')];
 module.exports = config;

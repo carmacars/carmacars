@@ -31,7 +31,7 @@ test('only the listed routes work without a session: the public catalogue, the p
   assert.deepEqual(open, [
     'auth.confirmAgain', 'auth.link', 'auth.passkeyOptions', 'auth.passkeyVerify', 'auth.password', 'auth.phoneStart', 'auth.phoneVerify',
     'auth.refresh', 'auth.reset', 'auth.signIn', 'auth.signUp', 'auth.status', 'book.addons', 'book.address', 'book.car', 'book.cardCheck',
-    'book.cards', 'book.check', 'book.fleet', 'book.photos', 'book.quote', 'book.referrers', 'book.sent', 'book.wizard', 'car', 'car.quote',
+    'book.cards', 'book.check', 'book.coverQuote', 'book.fleet', 'book.game', 'book.photos', 'book.quote', 'book.referrers', 'book.sent', 'book.wizard', 'car', 'car.quote',
     'careers.book', 'careers.booking', 'careers.call', 'careers.cancel', 'careers.confirm', 'careers.interview', 'careers.interviewRenew',
     'careers.salesOffer', 'careers.salesYes', 'cars', 'cars.available', 'config', 'contact.send', 'content', 'content.deal', 'content.path',
     'link.driver', 'link.driverLicence', 'link.driverPhoto', 'link.driverSign', 'link.esign', 'link.giftCard', 'link.meet', 'link.meetAct',

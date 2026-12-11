@@ -24,8 +24,15 @@ export const AUTH_HANDLERS: { [I in keyof typeof AUTH_ROUTES]: Handler<I> } = {
   'auth.password': async ({ body }) => (await import('@/server/actions/auth')).updatePassword(null, form({ password: body.password, ...(body.token ? { token: body.token } : {}) })),
   'auth.channel': async ({ body }) => (await import('@/server/actions/notify-channel')).saveMyChannel(body.channel),
   'auth.twoStepReady': async ({ token }) => ok({ ready: await (await import('./auth')).twoStepReady(token) }),
-  'auth.twoStepEnroll': async ({ token }) => (await import('./auth')).twoStepEnroll(token),
-  'auth.twoStepEnrollVerify': async ({ token, body }) => {
+  // a second authenticator app is added only from a two-step session: a password alone never sets up the step that guards it
+  // (Supabase Auth refuses this too; checked here as well)
+  'auth.twoStepEnroll': async ({ token, user }) => {
+    const a = await import('./auth');
+    if (user?.aal !== 'aal2' && (await a.twoStepReady(token))) return fail('two_step', 'Two-step sign-in is already set up. Sign in with your authenticator app to add another.', 403);
+    return a.twoStepEnroll(token);
+  },
+  'auth.twoStepEnrollVerify': async ({ token, user, body }) => {
+    if (user?.aal !== 'aal2' && (await (await import('./auth')).twoStepReady(token))) return fail('two_step', 'Two-step sign-in is already set up. Sign in with your authenticator app to add another.', 403);
     const r = await (await import('./auth')).twoStepSession(token, body.code, body.factor_id);
     return r.ok ? ok(r.session) : fail(r.code, r.message, r.code === 'rate_limited' ? 429 : 400);
   },
