@@ -49,6 +49,7 @@ create table if not exists insurer_rental_notes (
   created_at timestamptz not null default now()
 );
 create index if not exists insurer_rental_notes_booking_idx on insurer_rental_notes (booking_id, created_at desc);
+create index if not exists insurer_rental_notes_created_by_idx on insurer_rental_notes (created_by);
 comment on table insurer_rental_notes is 'Notes on an insurance replacement (6360, REQ-859): each with its date and who wrote it. Written only by app.insurer_rental_update (add_note).';
 alter table insurer_rental_notes enable row level security;
 create policy admin_all on insurer_rental_notes for all to authenticated using (app.is_admin()) with check (app.is_admin());
