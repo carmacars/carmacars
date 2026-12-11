@@ -210,6 +210,50 @@ export function oldYearGone(headers: Record<string, string> = {}): Response {
   return new Response('Gone: CarmaCars has pages for newer model years.', { status: 410, headers: {
     'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400', 'x-robots-tag': 'noindex', ...headers } });
 }
+// ------------------------------------------------------------------ removed pages redirect (REQ-858)
+// Abbas Dec 11: a removed, merged or cut page never just answers 410 or 404: it moves (one hop, permanent) to its closest
+// live page, so its links and history count for that page. A deleted place's term page goes to the same term at its
+// country or province ("coming soon" page); a vehicle page of a deleted place or an older model year goes to the model's
+// renting page. With no live target (the region of the root is off, the term list not read yet) it stays 410.
+const ROOT_OF_CODE: Record<string, string> = { qc: 'quebec', bc: 'british-columbia', ab: 'alberta', mb: 'manitoba', sk: 'saskatchewan', ns: 'nova-scotia',
+  nb: 'new-brunswick-nouveau-brunswick', nl: 'newfoundland-and-labrador', pe: 'prince-edward-island', yt: 'yukon', nt: 'northwest-territories', nu: 'nunavut' };
+const MX_SET = new Set(MX_CODES.split('|'));
+/** The country or province page slug of a region code (Ontario has none: its places are live). */
+export function rootOfCode(code: string): string | null {
+  return US_SET.has(code) ? 'united-states' : MX_SET.has(code) ? 'mexico' : ROOT_OF_CODE[code] ?? null;
+}
+const VERTICAL_PATH: Record<string, string> = { rental: 'car-rental', sale: 'buy', detailing: 'detailing', bodyshop: 'body-shop' };
+/** The live place terms as "<path>/<term>" ("detailing/ceramic-coating", "car-rental/car-rental") from the stored list of
+ *  place sitemap files (sitemap_read('place_sitemap_files')). */
+export function liveTermKeys(files: unknown): Set<string> | null {
+  if (!Array.isArray(files) || !files.length) return null;
+  const out = new Set<string>();
+  for (const f of files as Array<{ vertical?: unknown; term?: unknown }>) {
+    const p = VERTICAL_PATH[String(f?.vertical)];
+    if (p && typeof f?.term === 'string') out.add(`${p}/${f.term}`);
+  }
+  return out.size ? out : null;
+}
+const LANG = '(\\/[a-z]{2,3}(?:-[a-z]{2,4})?)?';
+const TERM_PLACE = new RegExp(`^${LANG}\\/(car-rental|detailing|body-shop|buy)\\/([a-z0-9-]+)\\/[a-z0-9-]+?-(${CA_CODES.join('|')}|${US_CODES}|${MX_CODES})(?:-\\d+)?\\/?$`);
+const VEHICLE_MODEL = new RegExp(`^${LANG}\\/(?:cars|buy|t\\/[a-z0-9-]+)\\/([a-z0-9-]+)\\/([a-z0-9-]+)\\/(?:19|20)\\d\\d(?:\\/|$)`);
+/** Where a removed page (deletedPlace, offMarketPlace or oldModelYear said so) moves, or null to keep the 410. */
+export function removedPageTarget(pathname: string, liveTerms: Set<string> | null, mask: number): string | null {
+  const v = VEHICLE_MODEL.exec(pathname);
+  if (v) return `${v[1] ?? ''}/cars/${v[2]}/${v[3]}`;
+  const m = TERM_PLACE.exec(pathname);
+  if (!m || !liveTerms) return null;
+  const [, lang = '', path, term, code] = m;
+  const root = rootOfCode(code!);
+  const bit = root ? REGION_ROOTS[root] : undefined;
+  if (!root || bit === undefined || (mask & (1 << bit)) === 0) return null;
+  if (liveTerms.has(`${path}/${term}`)) return `${lang}/${path}/${term}/${root}`;
+  return path === 'car-rental' ? `${lang}/car-rental/${root}` : `${lang}/${path}`;
+}
+/** The one permanent hop to the closest live page, kept a day by every cache. */
+export function movedTo(location: string, headers: Record<string, string> = {}): Response {
+  return new Response(null, { status: 301, headers: { location, 'cache-control': 'public, max-age=86400', ...headers } });
+}
 export const BUSY_TRIP = 5;
 export const BUSY_WINDOW_MS = 60_000;
 

@@ -7674,3 +7674,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/seo/sitemap.ts (SITEMAP_FOCUS, unlistedVehicleFile). Brave submit Dec 11: carmacars.ca, ajar.rent, boook.ca, cleanguys.ca, zillions.ink, almash.ca (each "Success").
 - Done when: live, /sitemap.xml is the only sitemap index in robots.txt, a tier sitemap file answers 404 at once, crawlers see 0 server errors for 7 days, and the gsc coverage sample shows the indexed share by kind rising week over week.
 - Test: GAP (one-line switch; checked live by fetching /sitemap.xml and one tier file)
+
+### REQ-858 Removed pages move to their closest live page (Dec 11 2026)
+- Status: in progress
+- Asked: Dec 11 2026 15:15 UTC "Okay, if that's the case, then why haven't you done that for all of the pages that we've removed for all the neighborhoods in the States and Mexico?"; 15:16 UTC "Make sure that's done every single time from now on."
+- Owner: Abbas
+- Rule: every removed, merged or cut page answers one permanent redirect to its closest live page, never a bare 410 or 404, and is in no sitemap. A deleted place's term page goes to the same term at its country or province page (United States, Mexico, the province), or to the country page when the term is gone; a vehicle page of a deleted place or a model year before 2005 goes to the model's renting page. 410 only when no live target exists. Synonym terms (2402, 6250) and trim pages (5994) already answered 301. Standing rule in docs/engineering-rules.md; Almash brands get the same rule.
+- Proof: web/src/lib/edge/scraper-guard.ts (removedPageTarget, movedTo, liveTermKeys), web/scripts/vps-server.mjs (301 before the 410), web/src/app/car-rental/[slug]/page.tsx (one-segment foreign place pages, 308), web/scripts/verify-live.mjs (sitemap_page_moved).
+- Done when: live, /car-rental/suv-rental/austin-tx answers 301 to /car-rental/suv-rental/united-states, /cars/honda/civic/1998 answers 301 to /cars/honda/civic, no sitemap address answers 3xx/404/410, and every Almash brand follows the rule.
+- Test: web/src/lib/edge/scraper-guard.test.ts (REQ-858)
