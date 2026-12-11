@@ -264,3 +264,6 @@ select app.lead_alert_emit('staff_hot_visitor', 'visitor', gen_random_uuid(), 'g
 select test.ok('lead alert to the group ends "Sent to All Sales."', exists (select 1 from app_events e where e.code = 'staff_hot_visitor' and e.payload ->> 'alert_title' = 'Hot visitor: Test' and (e.payload ->> 'alert_body') = 'Score 9 Sent to All Sales.'));
 select app.lead_alert_emit('staff_hot_visitor', 'visitor', gen_random_uuid(), 'one6413', 'Hot visitor: Worked', 'Score 9', jsonb_build_object('assigned_to', gen_random_uuid()));
 select test.ok('a person someone already works is not announced as a group', exists (select 1 from app_events e where e.code = 'staff_hot_visitor' and e.payload ->> 'alert_title' = 'Hot visitor: Worked' and (e.payload ->> 'alert_body') = 'Score 9'));
+
+-- 6417 (REQ-877, Abbas Dec 11): the month's top seller gets 1 free day, not 2
+select test.eq('top seller of the month: 1 free day', (app.settings()).staff_perk_top_seller_days, 1);

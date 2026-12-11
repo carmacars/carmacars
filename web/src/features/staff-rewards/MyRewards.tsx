@@ -80,7 +80,7 @@ export function MyRewards({ r, refresh, bookHref = '/cars' }: { r: StaffRewards;
               </li>))}
           </ul>
           <Bar p={tierFill(r)} label="This month's tier" text={tierLine(r)} testId="my-rewards-tier-bar" complete={!r.month.next} />
-          <p className="small muted">A tier you reach lasts through the next month. The month&apos;s top seller gets {r.top_seller_days === 2 ? 'a free weekend' : `${days(r.top_seller_days ?? 0)} free`}.</p>
+          <p className="small muted">A tier you reach lasts through the next month. The month&apos;s top seller gets {`${days(r.top_seller_days ?? 0)} free`}.</p>
         </>)}
       </section>
 
