@@ -12,6 +12,7 @@ import { Badge, Busy, Button, Chip, Failed, Notice, Wrap } from '@/ui/kit';
 import { CarCard } from '@/ui/book/CarCard';
 import { rememberCar } from '@/ui/book/lists';
 import { img } from '@/ui/book/img';
+import { PageBlocks } from '@/ui/page';
 import { usePhoneGate } from '@/ui/book/Gate';
 import { AddonList, BookChoice, Calendar, Chevron, Choice, Estimate, Item, RequestNotice, Sheet, TimeSelect, Tween, type AddonPick } from '@/ui/book/parts';
 
@@ -260,6 +261,7 @@ export default function CarScreen() {
                 </View>))}
             </Section>) : null}
 
+          {d.depth.length ? <View style={{ marginHorizontal: -space.lg, marginTop: space.xl }}><PageBlocks doc={{ page: c.canonical_path, title: w.name, h1: w.name, blocks: d.depth }} /></View> : null}
           <Section id="questions" title={w.questions.title} mark={mark}>
             {w.questions.items.map((x, i) => (
               <View key={x.question} style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line }}>
@@ -281,6 +283,7 @@ export default function CarScreen() {
           </Wrap>
           {d.similar.map((x, i) => <CarCard key={x.slug} c={x} index={i} onOpen={() => router.push({ pathname: '/car/[slug]', params: { slug: x.slug, ...(ready ? { from, to, tf, tt } : {}) } } as never)} />)}
         </View>
+        {d.promo.length ? <PageBlocks doc={{ page: c.canonical_path, title: w.name, h1: w.name, blocks: d.promo }} /> : null}
       </ScrollView>
 
       {gate.sheet}

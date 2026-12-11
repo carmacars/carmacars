@@ -25,13 +25,14 @@ test('no two routes share a method and a path', () => {
 test('only the listed routes work without a session: the public catalogue, the public pages and contact form (REQ-844, the bot check guards it), and the ways to sign in', () => {
   const open = ROUTE_IDS.filter((id) => def(id).auth === 'public').sort();
   // REQ-844: the public pages by path and their forms (the bot check guards each, as on the site), the cars list, car page
-  // and request form checks (book.check writes nothing), the sign-up and password pages (the bot check guards the sign-up
+  // and request form checks (book.check writes nothing), the phone number box (book.gate: the database limits the texts
+  // per number, network address and day, as for the website's box), the sign-up and password pages (the bot check guards the sign-up
   // and the reset; an email link's token is the key), and the personal links of an email or text (a candidate's, a
   // signer's, a reviewer's, a gift card's, a meeting's: the link's own token is the key, exactly as on the site)
   assert.deepEqual(open, [
     'auth.confirmAgain', 'auth.link', 'auth.passkeyOptions', 'auth.passkeyVerify', 'auth.password', 'auth.phoneStart', 'auth.phoneVerify',
     'auth.refresh', 'auth.reset', 'auth.signIn', 'auth.signUp', 'auth.status', 'book.addons', 'book.address', 'book.car', 'book.cardCheck',
-    'book.cards', 'book.check', 'book.coverQuote', 'book.fleet', 'book.game', 'book.photos', 'book.quote', 'book.referrers', 'book.sent', 'book.wizard', 'car', 'car.quote',
+    'book.cards', 'book.check', 'book.coverQuote', 'book.fleet', 'book.game', 'book.gate', 'book.photos', 'book.quote', 'book.referrers', 'book.sent', 'book.wizard', 'car', 'car.quote',
     'careers.book', 'careers.booking', 'careers.call', 'careers.cancel', 'careers.confirm', 'careers.interview', 'careers.interviewRenew',
     'careers.salesOffer', 'careers.salesYes', 'cars', 'cars.available', 'config', 'contact.send', 'content', 'content.deal', 'content.path',
     'link.driver', 'link.driverLicence', 'link.driverPhoto', 'link.driverSign', 'link.esign', 'link.giftCard', 'link.meet', 'link.meetAct',

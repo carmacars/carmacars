@@ -94,6 +94,8 @@ export interface BookResponses {
     };
     tokens: { notice: string; offerHours: string; fullAge: string; youngA: string; youngB: string; hst: string };
     days: Record<string, DayInfo>; maxDays: number; similar: CardCar[]; addons: boolean;
+    /** the figures board (features/seo/Depth.tsx) and More from CarmaCars (ServicePromo), as page blocks */
+    depth: import('./contract.ts').PageBlock[]; promo: import('./contract.ts').PageBlock[];
     /** 0280: the phone number box settings (site_facts().phone_gate), null when there are none */
     gate: { gallery: boolean; free_photos: number; dates: boolean; verify: boolean; allow_unverified: boolean } | null;
   };
