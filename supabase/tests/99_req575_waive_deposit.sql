@@ -57,9 +57,8 @@ select test.eq('the e-Transfer owed is $500 for the deposit, and the open reques
 update bookings set status = 'cancelled' where booking_number = 'CC-WD3';
 select test.throws('a cancelled booking has no deposit to waive', $$select test.wd_do('wd_admin', '{"booking": "CC-WD3", "reason": "Agreed with the renter"}')$$, 'no deposit to waive');
 
--- 4b. 6391 (REQ-864, CC-10821): a $0 deposit still needs the Admin's waiver to hand the car over; the waiver is now given
-select test.mk_vehicle('WDD', 'wd_o');
-select test.mk_booking('CC-WD5', 'WDD', 'wd_r', test.wd_at(30), test.wd_at(80), 'confirmed');
+-- 4b. 6391 (REQ-864, CC-10821; WDC is free again, CC-WD3 is cancelled): a $0 deposit still needs the Admin's waiver to hand the car over; the waiver is now given
+select test.mk_booking('CC-WD5', 'WDC', 'wd_r', test.wd_at(30), test.wd_at(80), 'confirmed');
 update bookings set deposit_cents = 0 where booking_number = 'CC-WD5';
 select test.eq('a $0 deposit: the whole-deposit waiver is recorded with who and why',
   (test.wd_do('wd_admin', '{"booking": "CC-WD5", "reason": "No deposit agreed, car already out"}') ->> 'whole') || '/' ||
