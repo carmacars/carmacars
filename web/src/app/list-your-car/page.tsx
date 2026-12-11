@@ -2,7 +2,7 @@ import Link from '@/components/Link';
 import { ServicePromo } from '@/features/services/ServicePromo';
 import { KitSticky } from '@/features/seo/kit/Kit';
 import { Crumbs } from '@/components/Crumbs';
-import { OWNERS, OWNER_FACTS, OWNER_MODES, OWNER_MONEY, OWNER_STEPS } from '@/features/site-pages/copy';
+import { OWNERS, OWNER_FACTS, OWNER_MODES, OWNER_MONEY, OWNER_STEPS, CRUMB } from '@/features/site-pages/copy';
 import { EarningsCalculator } from '@/features/owner/EarningsCalculator';
 import type { CalcData } from '@/features/owner/earnings';
 import { rpc } from '@/lib/db/repo';
@@ -14,7 +14,7 @@ import { breadcrumbLd, faqLd, type Trail, seoMeta } from '@/features/seo/meta';
 import { faqItems, fill, getCutouts, getFacts, getSettings, getTokens, slotPhoto } from '@/lib/site';
 
 export const revalidate = 3600;
-const trail: Trail = [['Home', '/'], ['List your car']];
+const trail: Trail = [[CRUMB.home, '/'], [CRUMB['list-your-car']]];
 
 export async function generateMetadata() {
   const t = await getTokens();
@@ -96,7 +96,7 @@ export default async function Owners() {
       </section>
       {/* r48: the other services (the tracker first), and the phone's sticky action */}
       <ServicePromo exclude="owner" pageKey="/list-your-car" />
-      <KitSticky title="List your car and earn" sub="We find and check the renters" cta="Apply" href="/list-your-car/apply" />
+      <KitSticky title={OWNERS.sticky[0]} sub={OWNERS.sticky[1]} cta={OWNERS.sticky[2]} href="/list-your-car/apply" />
     </div>
   );
 }

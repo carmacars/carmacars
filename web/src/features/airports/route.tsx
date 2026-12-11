@@ -35,11 +35,11 @@ export async function AirportRoute({ code }: { code: string }) {
   if (!x) notFound();
   return <SeoShell {...x} />;
 }
-export async function AirportsHub() {
+/** The airports hub's shell (the website's page and the app's native page). */
+export async function airportsHubShell(): Promise<ShellProps> {
   const [all, s] = await Promise.all([getAirports(), getSettings()]);
-  return (
-    <SeoShell path="/airport-car-rental" testId="airports" trail={[['Home', '/'], ['Airports']]} h1="Airport car rental, delivered to the terminal"
-      lead={[`${s.brand_name} meets you at the terminal with the car, at the standard delivery price.`]}
-      links={all.map((x) => ({ href: `/airport-car-rental/${x.code.toLowerCase()}`, label: `${x.name} (${x.code})${x.delivery_from_cents ? `, delivery from ${money(x.delivery_from_cents)}` : ''}` }))} linksTitle="Airports" />
-  );
+  return { path: '/airport-car-rental', testId: 'airports', trail: [['Home', '/'], ['Airports']], h1: 'Airport car rental, delivered to the terminal',
+    lead: [`${s.brand_name} meets you at the terminal with the car, at the standard delivery price.`],
+    links: all.map((x) => ({ href: `/airport-car-rental/${x.code.toLowerCase()}`, label: `${x.name} (${x.code})${x.delivery_from_cents ? `, delivery from ${money(x.delivery_from_cents)}` : ''}` })), linksTitle: 'Airports' };
 }
+export async function AirportsHub() { return <SeoShell {...await airportsHubShell()} />; }

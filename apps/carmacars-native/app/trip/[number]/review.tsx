@@ -4,9 +4,10 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Busy, Button, Check, Chip, Failed, Field, Notice, P, Screen, Small, Wrap } from '@/ui/kit';
-import { Section } from '@/ui/renter/parts';
+import { Section, Vh } from '@/ui/renter/parts';
 import { forgetTrip, useView } from '@/ui/renter/load';
 import { draftReview, hasInput, LIKED, LIKED_LABEL, SENTENCE_MAX, unhappy, type Liked, type ReviewView } from '@/logic/renter/shared';
+import { RenterTop } from '@/ui/account/top';
 
 // Review your rental (the site's /account/bookings/[number]/review): the review helper first (what they liked, a star
 // feel, a sentence, then a draft to post on Google), then the review on our site, or the review already left.
@@ -17,7 +18,7 @@ function Stars({ value, onChange, label }: { value: number | null; onChange: (n:
     <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', gap: space.xs, marginBottom: space.sm }}>
       {[1, 2, 3, 4, 5].map((n) => (
         <Pressable key={n} accessibilityRole="radio" accessibilityState={{ checked: value === n }} accessibilityLabel={`${n} ${n === 1 ? 'star' : 'stars'}`} onPress={() => onChange(n)} hitSlop={6} testID={`star-${n}`}>
-          <Text style={[type.d1, { color: value !== null && n <= value ? color.red : color.line }]}>★</Text>
+          <Text style={[type.d1, { color: value !== null && n <= value ? color.red : color.line }]}>★</Text><Vh>{`${n} ${n === 1 ? 'star' : 'stars'}`}</Vh>
         </Pressable>))}
     </View>
   );
@@ -121,6 +122,7 @@ export default function Review() {
   return (
     <Screen testID="review" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
+      <RenterTop />
       <Text accessibilityRole="header" style={type.h1}>Review your rental</Text>
       {r.helper ? <Section title="Review us on Google" testID="review-helper-card"><Helper number={number} r={r} onDone={forgetTrip} /></Section> : null}
       {r.helper ? <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.sm }]}>Or review on our site</Text> : null}

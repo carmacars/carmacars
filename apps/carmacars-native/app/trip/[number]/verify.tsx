@@ -6,8 +6,10 @@ import { forgetLoaded, useApp, useLoad } from '@/app-state';
 import { API_URL, fileBlob, photoProblem, takePhoto, type Shot } from '@/native';
 import { loadTrip, type TripData } from '@/trip-data';
 import { radius, space, type } from '@/theme';
-import { Appear, Badge, Busy, Button, Card, Failed, Field, H1, H2, Notice, P, Row, Screen, Small } from '@/ui/kit';
-import { when } from '@/logic/format';
+import { Appear, Badge, Busy, Button, Card, Failed, Field, H2, Notice, P, Row, Screen, Small } from '@/ui/kit';
+import { whenTo } from '@/logic/renter/shared';
+import { StepHead } from '@/ui/renter/parts';
+import { RenterTop } from '@/ui/account/top';
 import { WhenField } from '@/ui/inputs';
 import { Coverage, LicenceConfirm, Readiness } from '@/ui/renter/verify';
 import { useView } from '@/ui/renter/load';
@@ -74,10 +76,11 @@ export default function Verify() {
 
   return (
     <Screen testID="verify" onRefresh={trip.reload} refreshing={trip.refreshing}>
-      <Stack.Screen options={{ title: early ? 'Your licence' : 'Licence and coverage' }} />
-      <H1>{early ? 'Your driver\'s licence' : 'Licence, selfie and coverage'}</H1>
+      <Stack.Screen options={{ title: `Booking ${number}` }} />
+      <RenterTop />
+      <StepHead title={early ? 'Your driver\'s licence' : 'Licence, selfie and coverage'} meta={v.data?.head.meta} photo={v.data?.head.photo} />
       <P>{early ? 'Needed before you accept the offer: the front and back of your licence and a selfie holding it. A licence already on file from an earlier rental is used again while it is valid.'
-        : `Needed by ${when(new Date(new Date(b.pickup_at).getTime() - 24 * 3600e3).toISOString())}, 24 hours before pickup.`}</P>
+        : `Needed by ${whenTo(new Date(new Date(b.pickup_at).getTime() - 24 * 3600e3).toISOString())}, 24 hours before pickup.`}</P>
       <Notice>You agreed to identity verification when you signed. Our staff who verify drivers, and our insurer where required, see these images. We delete licence and face photos 90 days after your rental ends.</Notice>
       {error ? <Notice tone="bad">{error}</Notice> : null}
       {v.data?.confirm.map((d) => <LicenceConfirm key={d.driver_id} number={number} d={d} onChange={d.mine ? () => setChange(true) : undefined} onDone={() => { v.reload(); trip.reload(); }} />)}

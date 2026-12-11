@@ -1,5 +1,5 @@
 import Link from '@/components/Link';
-import { HEADS } from '@/features/site-pages/copy';
+import { HEADS, CRUMB } from '@/features/site-pages/copy';
 import { CtaBand, PageHead } from '@/components/Blocks';
 import { JsonLd } from '@/components/JsonLd';
 import { breadcrumbLd, seoMeta, type Trail } from '@/features/seo/meta';
@@ -15,14 +15,14 @@ export async function generateMetadata() {
 }
 export default async function Careers() {
   const roles = await openRoles();
-  const trail: Trail = [['Home', '/'], ['Careers']];
+  const trail: Trail = [[CRUMB.home, '/'], [CRUMB['careers']]];
   return (
     <div className="p-careers">
       <JsonLd graph={[breadcrumbLd(trail, '/careers')]} />
       <PageHead trail={trail} h1={HEADS.careers.h1} lead={HEADS.careers.lead} />
       <section className="section" aria-labelledby="cr-open">
         <div className="wrap grid">
-          <div className="c-4 stack"><h2 className="d2" id="cr-open">Open roles</h2><p className="muted">Pick a role to read what it involves, then apply.</p></div>
+          <div className="c-4 stack"><h2 className="d2" id="cr-open">Open roles</h2><p className="muted">{HEADS.careers.pick}</p></div>
           <div className="c-8 stack-lg">
             {roles.length === 0
               ? <p className="lead" data-testid="careers-none">{HEADS.careers.none}</p>
@@ -39,7 +39,7 @@ export default async function Careers() {
           </div>
         </div>
       </section>
-      <CtaBand h="Renting a car?" p="Browse the fleet, then send a request. A person confirms the car and the price." />
+      <CtaBand h={HEADS.careers.ctaH} p={HEADS.careers.ctaP} />
     </div>
   );
 }

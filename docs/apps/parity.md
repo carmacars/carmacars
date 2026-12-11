@@ -9,139 +9,139 @@ Count: 512 web pages, 259 with a native screen.
 
 | Web page | Native screen | Status |
 | --- | --- | --- |
-| / | Home tab | native |
-| /[lang] |  | todo |
-| /[lang]/airport-car-rental/[code] |  | todo |
-| /[lang]/car-rental/[slug] |  | todo |
-| /[lang]/cars/[...rest] |  | todo |
-| /[lang]/events/[slug] |  | todo |
-| /[lang]/t/[...seg] |  | todo |
-| /about | info | native |
-| /accident-help |  | todo |
-| /accident-help/in/[city] |  | todo |
-| /accident-help/insurer/[insurer] |  | todo |
-| /account | Trips tab | native |
-| /account/bookings | Trips tab | native |
-| /account/bookings/[number] | trip/[number] | native |
-| /account/bookings/[number]/accident-card |  | todo |
-| /account/bookings/[number]/addons/pay |  | todo |
-| /account/bookings/[number]/cancel |  | todo |
-| /account/bookings/[number]/change |  | todo |
-| /account/bookings/[number]/check-in |  | todo |
-| /account/bookings/[number]/checkout | trip sign + pay | native |
-| /account/bookings/[number]/condition-report |  | todo |
-| /account/bookings/[number]/extend | trip extend | native |
-| /account/bookings/[number]/offer |  | todo |
-| /account/bookings/[number]/pay | trip pay | native |
-| /account/bookings/[number]/pickup | trip checkin | native |
-| /account/bookings/[number]/returned | trip checkout | native |
-| /account/bookings/[number]/review |  | todo |
-| /account/bookings/[number]/rideshare |  | todo |
-| /account/bookings/[number]/sign | trip sign | native |
-| /account/bookings/[number]/tip |  | todo |
-| /account/bookings/[number]/verify | trip verify | native |
-| /account/bookings/[number]/walkthrough |  | todo |
-| /account/documents |  | todo |
-| /account/gift-cards |  | todo |
-| /account/guide |  | todo |
-| /account/incident |  | todo |
-| /account/notifications | settings/notifications | native |
-| /account/profile |  | todo |
-| /account/rewards |  | todo |
-| /airport-car-rental | info | native |
-| /airport-car-rental/[code] |  | todo |
-| /alerts/call |  | todo |
-| /body-shop |  | todo |
-| /body-shop/[term]/[place] |  | todo |
-| /book |  | todo |
-| /book/[slug] |  | todo |
-| /book/sent/[number] |  | todo |
-| /buy/[[...seg]] |  | todo |
-| /call/i/[token] |  | todo |
-| /cancellation-policy | info | native |
-| /car-rental |  | todo |
-| /car-rental/[slug] |  | todo |
-| /car-rental/[slug]/[place] |  | todo |
-| /careers | info | native |
-| /careers/[slug] |  | todo |
-| /careers/[slug]/apply |  | todo |
-| /careers/book/[token] |  | todo |
-| /careers/book/[token]/confirm |  | todo |
-| /careers/interview/[token] |  | todo |
-| /careers/sales-yes/[token] |  | todo |
-| /cars | Cars tab | native |
-| /cars/[slug] | car/[slug] | native |
-| /cars/[slug]/[...rest] |  | todo |
-| /chauffeur |  | todo |
-| /chauffeur/[slug] |  | todo |
-| /chauffeur/request |  | todo |
-| /choose-portal |  | todo |
-| /compare |  | todo |
-| /contact | info | native |
-| /create-account |  | todo |
-| /credit-card-rental-coverage |  | todo |
-| /deals | info | native |
-| /deals/[slug] | deal/[slug] | native |
-| /delivery | info | native |
-| /detailing |  | todo |
-| /detailing/[term]/[place] |  | todo |
-| /events |  | todo |
-| /events/[slug] |  | todo |
-| /faq | info | native |
-| /gift-cards |  | todo |
-| /gift-cards/card/[token] |  | todo |
-| /guides | info | native |
-| /guides/[slug] |  | todo |
-| /how-it-works | info | native |
-| /kiosk |  | todo |
-| /link-expired |  | todo |
-| /list-your-car | info | native |
-| /makes |  | todo |
-| /meet/[token] |  | todo |
-| /my-request |  | todo |
-| /notes |  | todo |
-| /notes/[slug] |  | todo |
-| /oauth/authorize |  | todo |
-| /partners/body-shops |  | todo |
-| /partners/portal/[id]/[key] |  | todo |
-| /partners/rental-companies |  | todo |
-| /partners/rental-companies/[intent] |  | todo |
-| /partners/rental-companies/[intent]/[place] |  | todo |
-| /partners/rental-companies/apply |  | todo |
-| /partners/tow-trucks |  | todo |
-| /pay/[token] |  | todo |
-| /place-data |  | todo |
-| /places/[[...page]] |  | todo |
-| /privacy | info | native |
-| /read-only |  | todo |
-| /rent-vs-own |  | todo |
-| /rent-vs-own/[make]/[model]/[year] |  | todo |
-| /rent-vs-own/[make]/[model]/[year]/[city] |  | todo |
-| /rent/[hub] |  | todo |
-| /rental-software |  | todo |
-| /requirements | info | native |
-| /reset-password |  | todo |
-| /returned/[token] |  | todo |
-| /review/[token] |  | todo |
-| /saved |  | todo |
-| /services |  | todo |
-| /sign-in | sign-in | native |
-| /sign/agreement/[token] |  | todo |
-| /sign/driver/[token] |  | todo |
-| /sign/owner/[token] |  | todo |
-| /t/[...seg] |  | todo |
-| /terms | info | native |
-| /trackers |  | todo |
-| /trackers/[slug] |  | todo |
-| /trackers/install |  | todo |
-| /trackers/install/[place] |  | todo |
-| /turo-problems |  | todo |
-| /turo-problems/[slug] |  | todo |
-| /two-step | two-step | native |
-| /two-step/setup |  | todo |
-| /unsubscribe |  | todo |
-| /update-password |  | todo |
-| /verify |  | todo |
+| / | Home tab | native, checked at 375 px |
+| /[lang] | /p/[lang] | native |
+| /[lang]/airport-car-rental/[code] | /p/[lang]/airport-car-rental/[code] | native |
+| /[lang]/car-rental/[slug] | /p/[lang]/car-rental/[slug] | native |
+| /[lang]/cars/[...rest] | /p/[lang]/cars/... | native |
+| /[lang]/events/[slug] | /p/[lang]/events/[slug] | native |
+| /[lang]/t/[...seg] | /p/[lang]/t/... | native |
+| /about | /info/about | native, checked at 375 px |
+| /accident-help | /p/accident-help | native |
+| /accident-help/in/[city] | /p/accident-help/in/[city] | native |
+| /accident-help/insurer/[insurer] | /p/accident-help/insurer/[insurer] | native |
+| /account | /trips | native, checked at 375 px |
+| /account/bookings | /trips | native, checked at 375 px |
+| /account/bookings/[number] | /trip/[number] | native, checked at 375 px |
+| /account/bookings/[number]/accident-card | /trip/[number]/accident-card | native |
+| /account/bookings/[number]/addons/pay | /trip/[number]/addons-pay | native |
+| /account/bookings/[number]/cancel | /trip/[number]/cancel | native, checked at 375 px |
+| /account/bookings/[number]/change | /trip/[number]/change | native, checked at 375 px |
+| /account/bookings/[number]/check-in | /trip/[number]/check-in | native |
+| /account/bookings/[number]/checkout | /trip/[number]/pay | native, checked at 375 px |
+| /account/bookings/[number]/condition-report | /trip/[number]/condition-report | native |
+| /account/bookings/[number]/extend | /trip/[number]/extend | native, checked at 375 px |
+| /account/bookings/[number]/offer | /trip/[number]/offer | native, checked at 375 px |
+| /account/bookings/[number]/pay | /trip/[number]/pay | native, checked at 375 px |
+| /account/bookings/[number]/pickup | /trip/[number]/checkin | native, checked at 375 px |
+| /account/bookings/[number]/returned | /trip/[number]/checkout | native, checked at 375 px |
+| /account/bookings/[number]/review | /trip/[number]/review | native, checked at 375 px |
+| /account/bookings/[number]/rideshare | /trip/[number]/rideshare | native |
+| /account/bookings/[number]/sign | /trip/[number]/sign | native, checked at 375 px |
+| /account/bookings/[number]/tip | /trip/[number]/tip | native, checked at 375 px |
+| /account/bookings/[number]/verify | /trip/[number]/verify | native, checked at 375 px |
+| /account/bookings/[number]/walkthrough | /trip/[number]/walkthrough | native |
+| /account/documents | /account/documents | native |
+| /account/gift-cards | /account/gift-cards | native |
+| /account/guide | /account/guide | native |
+| /account/incident | /account/incident | native |
+| /account/notifications | /account/notifications | native, checked at 375 px |
+| /account/profile | /account/profile | native |
+| /account/rewards | /account/rewards | native |
+| /airport-car-rental | /info/airport-car-rental | native, checked at 375 px |
+| /airport-car-rental/[code] | /p/airport-car-rental/[code] | native |
+| /alerts/call | /auth/alert-call | native |
+| /body-shop | /p/body-shop | native |
+| /body-shop/[term]/[place] | /p/body-shop/[term]/[place] | native |
+| /book | /book | native, checked at 375 px |
+| /book/[slug] | /book/[slug] | native, checked at 375 px |
+| /book/sent/[number] | /book/sent/[number] | native, checked at 375 px |
+| /buy/[[...seg]] | /p/buy/toyota | native |
+| /call/i/[token] | /careers/call/[token] | native; the video call itself opens the site (no in-app video calling yet) |
+| /cancellation-policy | /info/cancellation-policy | native, checked at 375 px |
+| /car-rental | /p/car-rental | native |
+| /car-rental/[slug] | /p/car-rental/[slug] | native |
+| /car-rental/[slug]/[place] | /p/car-rental/[slug]/[place] | native |
+| /careers | /info/careers | native, checked at 375 px |
+| /careers/[slug] | /p/careers/[slug] | native |
+| /careers/[slug]/apply | /p/careers/[slug]/apply | native |
+| /careers/book/[token] | /careers/book/[token] | native |
+| /careers/book/[token]/confirm | /careers/book/[token]/confirm | native |
+| /careers/interview/[token] | /careers/interview/[token] | native; the recorded video answers open the site (no in-app camera recording yet) |
+| /careers/sales-yes/[token] | /careers/sales-yes/[token] | native |
+| /cars | /cars | native, checked at 375 px |
+| /cars/[slug] | /car/[slug] | native, checked at 375 px |
+| /cars/[slug]/[...rest] | /p/cars/[slug]/photos | native |
+| /chauffeur | /p/chauffeur | native |
+| /chauffeur/[slug] | /p/chauffeur/[slug] | native |
+| /chauffeur/request | /p/chauffeur/request | native |
+| /choose-portal | /auth/choose-portal | native |
+| /compare | /p/compare | native |
+| /contact | /info/contact | native, checked at 375 px |
+| /create-account | /auth/create-account | native |
+| /credit-card-rental-coverage | /p/credit-card-rental-coverage | native |
+| /deals | /info/deals | native, checked at 375 px |
+| /deals/[slug] | /deal/[slug] | native, checked at 375 px |
+| /delivery | /info/delivery | native, checked at 375 px |
+| /detailing | /p/detailing | native |
+| /detailing/[term]/[place] | /p/detailing/[term]/[place] | native |
+| /events | /p/events | native |
+| /events/[slug] | /p/events/[slug] | native |
+| /faq | /info/faq | native, checked at 375 px |
+| /gift-cards | /p/gift-cards | native |
+| /gift-cards/card/[token] | /link/gift-card/[token] | native |
+| /guides | /info/guides | native, checked at 375 px |
+| /guides/[slug] | /p/guides/[slug] | native |
+| /how-it-works | /info/how-it-works | native |
+| /kiosk | /cars | native |
+| /link-expired | /auth/link-expired | native |
+| /list-your-car | /info/list-your-car | native, checked at 375 px |
+| /makes | /p/makes | native |
+| /meet/[token] | /link/meet/[token] | native; Join the call opens the site |
+| /my-request | /my-request | native, checked at 375 px |
+| /notes | /p/notes | native |
+| /notes/[slug] | /p/notes/[slug] | native |
+| /oauth/authorize | site | by design: the consent page of the Claude connector finishes in the browser that started it (PKCE) |
+| /partners/body-shops | /p/partners/body-shops | native |
+| /partners/portal/[id]/[key] | /s?path=%2Fpartners%2Fportal%2F1%2Fk | native, checked at 375 px |
+| /partners/rental-companies | /p/partners/rental-companies | native |
+| /partners/rental-companies/[intent] | /p/partners/rental-companies/[intent] | native |
+| /partners/rental-companies/[intent]/[place] | /p/partners/rental-companies/[intent]/[place] | native |
+| /partners/rental-companies/apply | /p/partners/rental-companies/apply | native |
+| /partners/tow-trucks | /p/partners/tow-trucks | native |
+| /pay/[token] | /link/pay/[token] | native |
+| /place-data | /p/place-data | native |
+| /places/[[...page]] | /p/places | native |
+| /privacy | /info/privacy | native, checked at 375 px |
+| /read-only | / | native |
+| /rent-vs-own | /p/rent-vs-own | native |
+| /rent-vs-own/[make]/[model]/[year] | /p/rent-vs-own/[make]/[model]/[year] | native |
+| /rent-vs-own/[make]/[model]/[year]/[city] | /p/rent-vs-own/[make]/[model]/[year]/[city] | native |
+| /rent/[hub] | /p/rent/[hub] | native |
+| /rental-software | /p/rental-software | native |
+| /requirements | /info/requirements | native, checked at 375 px |
+| /reset-password | /auth/reset-password | native |
+| /returned/[token] | /link/returned/[token] | native |
+| /review/[token] | /link/review/[token] | native |
+| /saved | /saved | native, checked at 375 px |
+| /services | /p/services | native |
+| /sign-in | /sign-in | native |
+| /sign/agreement/[token] | /link/sign/agreement/[token] | native |
+| /sign/driver/[token] | /link/sign/driver/[token] | native |
+| /sign/owner/[token] | /link/sign/owner/[token] | native |
+| /t/[...seg] | /p/t/toyota | native |
+| /terms | /info/terms | native, checked at 375 px |
+| /trackers | /p/trackers | native |
+| /trackers/[slug] | /p/trackers/[slug] | native |
+| /trackers/install | /p/trackers/install | native |
+| /trackers/install/[place] | /p/trackers/install/[place] | native |
+| /turo-problems | /p/turo-problems | native |
+| /turo-problems/[slug] | /p/turo-problems/[slug] | native |
+| /two-step | /two-step | native |
+| /two-step/setup | /auth/two-step-setup | native |
+| /unsubscribe | /link/unsubscribe/[token] | native |
+| /update-password | /auth/update-password | native |
+| /verify | /auth/verify | native |
 
 ## Slice 2 Admin core (34 pages)
 

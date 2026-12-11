@@ -31,7 +31,9 @@ import type { GiftState, VerifyView } from '@/features/mobile-api/renter-views';
 import type { CardList } from '@/features/coverage/cards';
 import { verifySteps } from '@/features/portal/verify-steps';
 import { licenceReadState } from '@/features/portal/LicenceNotice';
-import { myCoverage } from '@/server/portal/data';
+import { myCoverage, myTripPhotos } from '@/server/portal/data';
+import { renterDetails, renterSignStop } from '@/server/portal/renter-details';
+import { photoUrl } from '@/lib/photo';
 import type { AccidentView, AddonPayView, CancelView, ChangeView, CheckinVisitView, CheckoutView, ExtendView, ExtOffers, OfferView, ReportView, ReviewView, RideshareView, WalkView } from '@/features/mobile-api/renter-views';
 import type { SessionUser } from '@/lib/auth';
 import { cancellationPreview, reviewState } from '@/server/portal/data';
@@ -171,6 +173,10 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
   const o = payOffline && offline ? offline : null;
   const l = renterMissing(lic);
   const words = signPayWords(s);
+  const sign = s.step === 'sign' && b.agreement?.status === 'open' ? await signWords(user, b, noPay, live, due) : null;
+  // the site's sign step: "Complete your details" while a blank no staff override covers still stops the signature (5921)
+  const rd = s.step === 'sign' ? await renterDetails(b, user.id) : { missing: [], known: {} };
+  const stop = rd.missing.length ? await renterSignStop(b, user.id) : [];
   return {
     number: b.booking_number, step: s.step, kicker: noPay ? 'Your rental agreement' : 'Sign and pay', title: noPay ? 'Sign your rental agreement' : live ? 'Sign and pay for your rental' : 'Sign and pay for your booking',
     words: words ? { title: words.title, left: words.left } : null, steps: signPaySteps(s), no_pay: noPay, due, deposit_line: depositLine, signed_at: s.signed_at ? when(s.signed_at) : null,
@@ -185,29 +191,42 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
     price: priceOf(b.lines.filter((x) => x.stage === 'booking'), b.hst_at_booking_cents, b.renter_due_at_booking_cents, 'Total due now', b.insurer_pays_cents, b.deposit_cents),
     tips: tips?.on ? tips : null,
     gift: !cardOff && !o ? gift : null, deposit_cents: b.deposit_cents,
-    sign: s.step === 'sign' && b.agreement?.status === 'open' ? await signWords(user, b, noPay, live, due) : null,
+    sign, head: await stepHead(user, b),
+    summary: s.step === 'sign' ? sign?.rows ?? summaryRows(b, noPay, live, due, null) : null,
+    details: s.step === 'sign' && stop.length ? { missing: rd.missing, known: rd.known } : null,
     debit_fee: debitFee > 0 ? `On a debit or prepaid card the deposit may be charged instead of held: then a non-refundable card processing fee for a debit deposit of ${c$(debitFee)} is added to it. The deposit itself is refunded after the return.` : null
   };
+}
+
+/** The summary strip above the signature (checkout/page.tsx sign-summary), shown while the step is Sign. */
+function summaryRows(b: MyBooking, noPay: boolean, live: boolean, due: string, charge: number | null): Array<[string, string]> {
+  return [['Car', carName(b)], ['Dates', `${when(b.pickup_at)} to ${when(b.return_at)}`],
+    ...(!noPay ? [[live ? 'Paid online after you sign' : 'Due now', due] as [string, string]] : []),
+    ...(charge !== null ? [['Charged when you sign', c$(charge)] as [string, string]] : []),
+    ['Deposit (on the day of pickup)', money(b.deposit_cents)], ['Deductible', money(b.deductible_cents)], ['Cancellation', b.booking_type === 'non_refundable' ? 'Non-refundable' : 'Standard tiers']];
 }
 
 /** The signing part of Sign and pay (checkout/page.tsx #sign): the summary strip and the words around the signature. */
 async function signWords(user: SessionUser, b: MyBooking, noPay: boolean, live: boolean, due: string): Promise<NonNullable<CheckoutView['sign']>> {
   const charge = addedLive(b) ? ((await rpc('server_manual_rental_sign_charge', { p_booking: b.id, p_by: user.id }, SR).catch(() => null)) as unknown as { amount_cents: number; last4: string | null } | null) : null;
   const companion = await companionOf(b.id).catch(() => null);
-  const rows: Array<[string, string]> = [['Car', carName(b)], ['Dates', `${when(b.pickup_at)} to ${when(b.return_at)}`],
-    ...(!noPay ? [[live ? 'Paid online after you sign' : 'Due now', due] as [string, string]] : []),
-    ...(charge ? [['Charged when you sign', c$(charge.amount_cents)] as [string, string]] : []),
-    ['Deposit (on the day of pickup)', money(b.deposit_cents)], ['Deductible', money(b.deductible_cents)], ['Cancellation', b.booking_type === 'non_refundable' ? 'Non-refundable' : 'Standard tiers']];
+  const rows = summaryRows(b, noPay, live, due, charge?.amount_cents ?? null);
   return { rows, button: charge ? 'Accept and sign' : noPay ? 'Sign the agreement' : `Sign, then pay ${due} below`,
     charge_note: charge ? `Read and sign your rental agreement; your card is charged when you sign. We charge ${c$(charge.amount_cents)} to the card ending ${charge.last4 ?? 'on file'} when you press Accept and sign.` : null,
     countersign: `We record the time, your IP address and device with your signature. CarmaCars countersigns ${noPay ? 'as soon as you sign' : 'when you pay'}.`,
     companion: companion?.document_id ?? null };
 }
 
+/** The site's StepHeader (features/portal/trip.tsx): the car's photo and "car (car code) · pickup to return". */
+async function stepHead(user: SessionUser, b: MyBooking): Promise<VerifyView['head']> {
+  const ph = (await myTripPhotos(user))[b.vehicle_id] ?? null;
+  return { meta: `${carName(b)} · ${when(b.pickup_at)} to ${when(b.return_at)}`, photo: ph ? { url: photoUrl(ph.path), alt: carName(b) } : null };
+}
+
 // ---------------------------------------------------------------- /verify: what the trip read does not carry
 export async function verifyView(user: SessionUser, b: MyBooking): Promise<VerifyView> {
   const early = ['requested', 'offered'].includes(b.status);
-  const [lic, rd] = await Promise.all([licenceState(b.id, user.id), licenceReadState(b.id, user.id)]);
+  const [lic, rd, head] = await Promise.all([licenceState(b.id, user.id), licenceReadState(b.id, user.id), stepHead(user, b)]);
   const me = lic?.drivers.find((d) => d.role === 'renter');
   const mine = rd?.drivers.find((x) => x.driver_id === me?.driver_id);
   const cov = early ? null : await myCoverage(user, b.id).catch(() => null);
@@ -217,6 +236,7 @@ export async function verifyView(user: SessionUser, b: MyBooking): Promise<Verif
   const sw = cov?.last_switch;
   return {
     number: b.booking_number, early, swap: rd?.swap?.state === 'needed' && !rd.swap.to_driver_id,
+    head,
     confirm: (rd?.drivers ?? []).filter((d) => d.read && !d.confirmed_at).map((d) => ({ driver_id: d.driver_id, mine: d.driver_id === me?.driver_id,
       title: d.role === 'renter' ? 'Your licence details' : `${d.name}'s licence details`,
       rows: [['Number', d.licence_number ?? 'Not read'], ['Class', d.licence_class ?? 'Not read'], ['Issued by', d.licence_issuer ?? 'Not read'], ['Expiry', d.licence_expiry ?? 'Not read']] })),

@@ -16,6 +16,17 @@ export const PAGES_HANDLERS: { [I in keyof typeof PAGES_ROUTES]: Handler<I> } = 
     return doc ? ok(doc) : fail('not_found', 'This page is not in the app.', 404);
   },
   // ---- group A handlers
+  'pages.vinModels': async ({ query }) => (await import('@/server/actions/vin')).vinModels(query.get('make') ?? '', Number(query.get('year')) || 0),
+  'pages.vinLookup': async ({ body }) => {
+    const r = await (await import('@/server/actions/apply')).lookupVin(body.vin);
+    return r.ok ? ok({ decode: (r.data.decode ?? null) as never }) : r;
+  },
+  'pages.ownerApply': async ({ body }) => {
+    const fd = new FormData();
+    for (const [k, x] of Object.entries(body.fields)) if (typeof x === 'string') fd.set(k, x);
+    fd.set('cf-turnstile-response', body.turnstile ?? '');
+    return (await import('@/server/actions/leads')).submitOwnerApplication(null, fd);
+  },
   // ---- end group A
   // ---- group B handlers
   // a public page's form: the web form's own server action, its FormData built as the web form posts it (seo-b/forms.ts)

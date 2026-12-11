@@ -33,6 +33,12 @@ export const RENTER_HANDLERS: { [I in keyof typeof RENTER_ROUTES]: Handler<I> } 
   'renter.checkinVisit': async ({ params }) => { const { user, b } = await mine(params.number!); return ok(await (await pages()).checkinVisitView(user, b)); },
   'renter.addonPay': async ({ params }) => { const { user, b } = await mine(params.number!); return ok(await (await pages()).addonPayView(user, b)); },
   'renter.verify': async ({ params }) => { const { user, b } = await mine(params.number!); return ok(await (await pages()).verifyView(user, b)); },
+  'renter.returnLink': async ({ params }) => {
+    const { user, b } = await mine(params.number!);
+    const { rpc } = await import('@/lib/db/repo');
+    const token = (await rpc('server_return_link', { p_booking: b.id, p_user: user.id }, { role: 'service_role', skipViewAs: true }).catch(() => null)) as unknown as string | null;
+    return token ? ok({ token }) : fail('not_found', 'Not found.', 404);
+  },
 
   'renter.withdraw': async ({ params }) => (await portal()).withdrawRequest(params.number!),
   'renter.reopen': async ({ params, body }) => (await import('@/server/actions/reopen-ask')).askReopenOffer(params.number!, body.pickup ?? null),

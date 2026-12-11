@@ -3,14 +3,14 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ChatButton, SiteFooter } from '@/ui/site';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
-import type { Available } from '@/shared';
+import { COLOR, type Available } from '@/shared';
 import { money, torontoDay } from '@/logic/format';
 import { FLEET as W, SEATS, SORTS, TRANS, fleetRows, type Avail } from '@/logic/book/web';
 import { shortDate } from '@/logic/book/dates';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Busy, Button, Check, Chip, Failed, Notice, Wrap } from '@/ui/kit';
 import { CarCard } from '@/ui/book/CarCard';
-import { Calendar, Choice, Sheet, TimeSelect } from '@/ui/book/parts';
+import { Chevron, Choice, DateRange, Sheet, TimeSelect } from '@/ui/book/parts';
 import { useCarList } from '@/ui/book/lists';
 
 // Cars (/cars): the fleet with the website's dates, sorts and filters (features/fleet: the same filter rule and words),
@@ -20,7 +20,7 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 export default function Cars() {
   const { api, open } = useApp();
   const router = useRouter();
-  const p = useLocalSearchParams<{ from?: string; to?: string; tf?: string; tt?: string }>();
+  const p = useLocalSearchParams<{ from?: string; to?: string; tf?: string; tt?: string; mode?: string }>();
   const fleet = useLoad('book.fleet', () => api.call('book.fleet'));
   const saved = useCarList('saved');
   const today = torontoDay();
@@ -38,7 +38,7 @@ export default function Cars() {
   const [max, setMax] = useState<number | null>(null);
   const [sort, setSort] = useState('featured');
   const [showBooked, setShowBooked] = useState(false);
-  const [sheet, setSheet] = useState<'' | 'dates' | 'sort' | 'filters' | 'make' | 'model'>('');
+  const [sheet, setSheet] = useState<'' | 'sort' | 'filters' | 'make' | 'model'>('');
   const hasDates = !!(dates.from && dates.to);
   const avail = useLoad<Available[]>(hasDates ? `avail:${dates.from}:${tf}:${dates.to}:${tt}` : null, () => api.call('cars.available', { body: { from: dates.from, to: dates.to, tf, tt } }));
   const d = fleet.data;
@@ -73,7 +73,7 @@ export default function Cars() {
   const loading = hasDates && avail.loading;
   const failed = hasDates && !avail.loading && !avail.data && !!avail.error;
   const heading = W.heading(hasDates, free, hasDates ? shortDate(dates.from) : '', hasDates ? shortDate(dates.to) : '', shown.length < cars.length);
-  const openCar = (slug: string) => router.push({ pathname: '/car/[slug]', params: hasDates ? { slug, from: dates.from, to: dates.to, tf, tt } : { slug } } as never);
+  const openCar = (slug: string) => router.push({ pathname: '/car/[slug]', params: hasDates ? { slug, from: dates.from, to: dates.to, tf, tt, ...(p.mode === 'delivery' ? { deliver: '1', collect: '1' } : {}) } : { slug } } as never);
 
   if (fleet.loading) return <Busy label="Loading the cars" shape="cards" rows={2} />;
   if (!d) return <Failed message={fleet.error ?? 'The cars could not be loaded.'} onRetry={fleet.reload} />;
@@ -86,19 +86,21 @@ export default function Cars() {
           <Text style={[type.lead, { color: color.quiet, marginTop: space.sm }]}>{W.lead}</Text></Appear>
       </View>
       <View style={s.bar}>
-        <Pressable accessibilityRole="button" onPress={() => setSheet('dates')} style={s.datesBtn} testID="fleet-dates">
-          <Text style={type.label}>{hasDates ? `${shortDate(dates.from)} to ${shortDate(dates.to)}` : W.anyDates}</Text>
-          <Text style={type.small}>{W.pickupTime} and {W.returnTime.toLowerCase()}</Text>
-        </Pressable>
-        <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.sm }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`${W.sortBy}: ${SORTS.find(([v]) => v === sort)?.[1]}`} onPress={() => setSheet('sort')} style={[s.pill, { flex: 1 }]}>
-            <Text style={type.label} numberOfLines={1}>{SORTS.find(([v]) => v === sort)?.[1]} ▾</Text></Pressable>
-          <Pressable accessibilityRole="button" onPress={() => setSheet('filters')} style={[s.pill, chips.length > 0 && { backgroundColor: color.black, borderColor: color.black }]} testID="filters">
-            <Text style={[type.label, chips.length > 0 && { color: color.white }]}>☰ {W.filters}{chips.length ? ` (${chips.length})` : ''}</Text></Pressable>
+        <DateRange small from={dates.from} to={dates.to} min={today} maxDays={d.maxDays} onChange={setDates} testID="fleet-dates" />
+        <View style={s.barRow}><TimeSelect small label={W.pickupTime} value={tf} onChange={setTf} /><TimeSelect small label={W.returnTime} value={tt} onChange={setTt} /></View>
+        <View style={[s.barRow, { alignItems: 'flex-end' }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={[type.label, { marginBottom: 6 }]}>{W.sortBy}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${W.sortBy}: ${SORTS.find(([v]) => v === sort)?.[1]}`} onPress={() => setSheet('sort')} style={s.select}>
+              <Text style={[type.body, { color: color.black, flexShrink: 1 }]} numberOfLines={1}>{SORTS.find(([v]) => v === sort)?.[1]}</Text><Chevron /></Pressable>
+          </View>
+          <Pressable accessibilityRole="button" onPress={() => setSheet('filters')} style={({ pressed }) => [s.filtersBtn, pressed && { transform: [{ scale: 0.97 }] }]} testID="filters">
+            <View style={s.filterIcon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><View style={[s.fl, { width: 14 }]} /><View style={[s.fl, { width: 8 }]} /><View style={[s.fl, { width: 3 }]} /></View>
+            <Text style={[type.button, { color: color.black }]}>{W.filters}{chips.length ? <Text style={{ fontFamily: font.display }}>{` (${chips.length})`}</Text> : null}</Text></Pressable>
         </View>
       </View>
       <View style={{ paddingHorizontal: space.lg }}>
-        <Text accessibilityLiveRegion="polite" style={[type.h2, { marginTop: space.md }]}>{heading}</Text>
+        <Text accessibilityLiveRegion="polite" style={[type.h2, { marginTop: space.xl, paddingBottom: space.lg, borderBottomWidth: 1.5, borderBottomColor: color.black }]}>{heading}</Text>
         {chips.length ? <Wrap style={{ marginVertical: space.sm }}>{chips.map(([k, l]) => <Chip key={k} label={`${l} ×`} on={false} onPress={() => removeChip(k)} />)}{chips.length > 1 ? <Chip label={W.clearAll} on={false} onPress={clearAll} /> : null}</Wrap> : null}
         {saved.list.length ? <Button label={`Saved (${saved.list.length})`} variant="outline" onPress={() => router.push('/saved' as never)} /> : null}
         {failed ? <Notice tone="warn" title={W.noLive}>{W.noLiveBody}</Notice> : null}
@@ -122,7 +124,7 @@ export default function Cars() {
   );
   return (
     <View style={{ flex: 1, backgroundColor: color.white }} testID="explore">
-      <FlatList data={shown} keyExtractor={(r) => r.c.slug} ListHeaderComponent={head} ListFooterComponent={foot} onRefresh={fleet.reload} refreshing={fleet.refreshing}
+      <FlatList data={shown} keyExtractor={(r) => r.c.slug} ListHeaderComponent={head} ListFooterComponent={<>{foot}<SiteFooter /></>} onRefresh={fleet.reload} refreshing={fleet.refreshing}
         contentContainerStyle={{ paddingBottom: space.xxl }}
         ListEmptyComponent={loading ? undefined : (
           <View style={s.empty}>
@@ -134,17 +136,10 @@ export default function Cars() {
           </View>)}
         renderItem={({ item, index }) => (
           <View style={{ paddingHorizontal: space.lg }}>
-            <CarCard c={item.c} index={index} booked={item.busy} onOpen={() => openCar(item.c.slug)}
+            <CarCard row c={item.c} index={index} booked={item.busy} onOpen={() => openCar(item.c.slug)}
               price={item.a ? money(item.a.rental_charge_cents) : undefined} unit={item.a ? W.card.days(item.a.billable_days) : undefined} />
           </View>)} />
 
-      <ChatButton />
-      <Sheet open={sheet === 'dates'} onClose={() => setSheet('')} title="Dates"
-        footer={<Button label={hasDates ? W.show(plural(shown.length, 'car')) : 'Done'} onPress={() => setSheet('')} />}>
-        <Calendar min={today} days={{}} maxDays={d.maxDays} from={dates.from} to={dates.to} onChange={setDates} />
-        <View style={{ flexDirection: 'row', gap: space.sm }}><TimeSelect label={W.pickupTime} value={tf} onChange={setTf} /><TimeSelect label={W.returnTime} value={tt} onChange={setTt} /></View>
-        {hasDates ? <Button label={W.clearDates} variant="ghost" onPress={() => setDates({ from: '', to: '' })} /> : null}
-      </Sheet>
       <Sheet open={sheet === 'sort'} onClose={() => setSheet('')} title={W.sortBy}>
         {SORTS.map(([v, l]) => <Choice key={v} label={l} on={sort === v} onPress={() => { setSort(v); setSheet(''); }} />)}
       </Sheet>
@@ -157,9 +152,9 @@ export default function Cars() {
         <Text style={s.legend}>{W.seats}</Text>
         <Wrap>{SEATS.map(([v, l]) => <Chip key={v} label={l} on={seats === v} onPress={() => setSeats(v)} />)}</Wrap>
         <Text style={s.legend}>{W.make}</Text>
-        <Pressable accessibilityRole="button" onPress={() => setSheet('make')} style={s.pill}><Text style={type.label}>{make || W.anyMake} ▾</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => setSheet('make')} style={s.select}><Text style={[type.body, { color: color.black }]}>{make || W.anyMake}</Text><Chevron /></Pressable>
         <Text style={s.legend}>{W.model}</Text>
-        <Pressable accessibilityRole="button" onPress={() => setSheet('model')} style={s.pill}><Text style={type.label}>{model || W.anyModel} ▾</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => setSheet('model')} style={s.select}><Text style={[type.body, { color: color.black }]}>{model || W.anyModel}</Text><Chevron /></Pressable>
         {colours.length > 1 ? <><Text style={s.legend}>{W.colour} <Text style={type.small}>{W.anyOf}</Text></Text>
           {colours.map((c) => <Check key={c} label={c} on={col.includes(c)} onChange={() => setCol(toggle(col, c))} />)}</> : null}
         <Text style={s.legend}>{W.transmission}</Text>
@@ -180,14 +175,20 @@ export default function Cars() {
         <Choice label={W.anyModel} on={!model} onPress={() => { setModel(''); setSheet('filters'); }} />
         {models.map(([m, n]) => <Choice key={m} label={`${m} (${n})`} on={model === m} onPress={() => { setModel(m); setSheet('filters'); }} />)}
       </Sheet>
+      <ChatButton />
     </View>
   );
 }
 
+const GREY500 = COLOR['grey-500'];
 const s = StyleSheet.create({
   head: { backgroundColor: color.black, padding: space.lg, paddingTop: space.xl, paddingBottom: space.xl },
-  bar: { padding: space.lg, paddingBottom: 0 },
-  datesBtn: { borderWidth: 1.5, borderColor: color.line, borderRadius: radius.md, padding: space.md, backgroundColor: color.field },
+  bar: { paddingHorizontal: space.lg, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: color.line, backgroundColor: color.white },
+  barRow: { flexDirection: 'row', gap: space.md, marginTop: space.md },
+  select: { minHeight: 46, borderRadius: radius.sm, borderWidth: 1.5, borderColor: GREY500, backgroundColor: color.white, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  filtersBtn: { flex: 1, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.black, backgroundColor: color.white },
+  filterIcon: { width: 14, gap: 3, alignItems: 'center' },
+  fl: { height: 2, backgroundColor: color.black },
   pill: { minHeight: 44, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, paddingHorizontal: space.md, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white },
   legend: { ...type.h3, marginTop: space.lg, marginBottom: space.sm },
   link: { color: color.red, fontFamily: font.semi, textDecorationLine: 'underline' },

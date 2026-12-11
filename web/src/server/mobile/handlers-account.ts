@@ -38,6 +38,13 @@ const jsonReq = (req: Request, body: unknown) => {
 const params = <T extends Record<string, string>>(p: T) => ({ params: Promise.resolve(p) });
 
 export const ACCOUNT_HANDLERS: { [I in Id]: Handler<I> } = {
+  // ---------------------------------------------------------------- the account frame (app/account/layout.tsx)
+  'account.shell': async (c) => {
+    const { GUIDE_NAME, GUIDE_PATH, guideBanner } = await import('@/server/guides');
+    const show = await guideBanner(me(c).id, 'renter').catch(() => false);
+    return ok({ email: me(c).email ?? '', guide: show ? { href: GUIDE_PATH.renter, name: GUIDE_NAME.renter } : null });
+  },
+  'account.guideDismiss': async () => (await import('@/server/actions/guides')).dismissGuideBanner('renter'),
   // ---------------------------------------------------------------- /account/documents
   'account.documents': async (c) => {
     const { myBookings, myDocuments } = await import('@/server/portal/data');
@@ -313,5 +320,24 @@ export const ACCOUNT_HANDLERS: { [I in Id]: Handler<I> } = {
     if (!UUID.test(q.token ?? '')) return fail('not_found', 'This link does not work.', 404);
     await rpc('server_unsubscribe', { p_token: q.token! }, SR);
     return ok({});
-  }
+  },
+  // ---------------------------------------------------------------- /partners/portal/[id]/[key]
+  // the same reads as the web page, after the same check of the link (loadPortal); the bank account comes as its last 4 digits only
+  'link.partner': async ({ params: q }) => {
+    const id = q.id!;
+    const { loadPortal, partnerLink } = await import('@/server/referral/portal');
+    const d = await loadPortal(id, q.key!);
+    if (!d) return fail('not_found', 'This link is no longer valid. Ask CarmaCars for a new one.', 404);
+    const SRV = { ...SR, skipViewAs: true };
+    const [invoices, notify, bank, s] = await Promise.all([
+      rpc('server_partner_invoices_of' as never, { p_partner: id } as never, SRV).catch(() => null),
+      rpc('server_partner_notify_prefs' as never, { p_partner: id } as never, SRV).catch(() => null),
+      rpc('server_partner_bank_of' as never, { p_partner: id } as never, SRV).catch(() => null),
+      getSettings()]);
+    const { business_name, kind, status, referral_code, rate_text } = d.partner;
+    return ok({ partner: { business_name, kind, status, referral_code, rate_text }, totals: d.totals, rows: d.rows, link: partnerLink(referral_code), site: s.site_url,
+      invoices: ((invoices as unknown) ?? []) as never, notify: (notify as unknown) ?? null, bank: ((bank as unknown) ?? { current: null, pending: null }) as never });
+  },
+  'link.partnerNotify': async ({ params: q, body }) => (await import('@/server/actions/notify-prefs')).savePartnerNotifyPref(q.id!, q.key!, body as never),
+  'link.partnerBank': async ({ params: q, body }) => (await import('@/server/actions/partner-bank')).savePartnerBank(q.id!, q.key!, body)
 };

@@ -7,6 +7,8 @@ import { Busy, Button, Failed, Field, Notice, P, Screen, Small } from '@/ui/kit'
 import { Dl, Section, useGo } from '@/ui/renter/parts';
 import { forgetTrip, useView } from '@/ui/renter/load';
 import { Withdraw } from '@/ui/renter/forms';
+import { RenterTop } from '@/ui/account/top';
+
 
 // Cancel (the site's /account/bookings/[number]/cancel): the times, the rule and the refund from
 // public.my_cancellation_preview, then type the booking number to confirm. Before confirmation a request is withdrawn.
@@ -39,6 +41,7 @@ export default function Cancel() {
   return (
     <Screen testID="cancel" onRefresh={v.reload} refreshing={v.refreshing}>
       <Stack.Screen options={{ title: `Booking ${number}` }} />
+      <RenterTop />
       <Text accessibilityRole="header" style={type.h1}>Cancel booking</Text>
       <Section title="What you get back" testID="cancel-preview">
         {c.non_refundable ? <Notice tone="warn">This booking is non-refundable.</Notice> : null}

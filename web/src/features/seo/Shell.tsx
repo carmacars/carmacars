@@ -70,7 +70,7 @@ export function SeoShell(x: ShellProps) {
       {/* r48: every search page carries the other services and, on a phone, one action within reach of the thumb */}
       {!x.lang && <ServicePromo exclude={x.service ?? null} pageKey={x.path} />}
       <CtaBand h={x.cta?.h ?? W.ctaH} p={x.cta?.p ?? W.ctaP} />
-      {x.sticky !== null && !x.lang && <KitSticky title={x.sticky?.title ?? 'Pick a car, send a request'} sub={x.sticky?.sub ?? 'No payment until we confirm'} cta={x.sticky?.cta ?? 'See the cars'} href={x.sticky?.href ?? (x.cars ? '#cars' : '/cars')} />}
+      {x.sticky !== null && !x.lang && <KitSticky title={x.sticky?.title ?? W.sticky.title} sub={x.sticky?.sub ?? W.sticky.sub} cta={x.sticky?.cta ?? W.sticky.cta} href={x.sticky?.href ?? (x.cars ? '#cars' : '/cars')} />}
     </div>
   );
 }

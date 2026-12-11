@@ -11,6 +11,7 @@ import { Appear, Button, Check, Field, Notice, P, Row, Small } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { AddonList, Choice, Sheet, type AddonPick } from '@/ui/book/parts';
 import { Radio, Say } from '@/ui/account/parts';
+import { AddressFields, type AddressValue } from '@/ui/account/address';
 import { forgetTrip } from './load';
 
 // The booking page's forms that change the booking (REQ-844 wave 2), each calling the server action the site's form calls:
@@ -18,14 +19,14 @@ import { forgetTrip } from './load';
 // secondary contact (SecondaryContactForm), the agreement's details (CompleteDetails), Add to calendar and the alerts invite.
 
 /** A drop-down of the site, as a sheet of choices. */
-export function Select({ label, value, options, onChange, placeholder = 'Choose', testID }: { label: string; value: string; options: Array<[string, string]>; onChange: (v: string) => void; placeholder?: string; testID?: string }) {
+export function Select({ label, value, options, onChange, placeholder = 'Choose', disabled, testID }: { label: string; value: string; options: Array<[string, string]>; onChange: (v: string) => void; placeholder?: string; disabled?: boolean; testID?: string }) {
   const [open, setOpen] = useState(false);
   const shown = options.find(([v]) => v === value)?.[1];
   return (
     <View style={{ marginBottom: space.md }}>
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
-      <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${shown ?? placeholder}`} onPress={() => setOpen(true)}
-        style={{ minHeight: 48, borderWidth: 1.5, borderColor: color.line, borderRadius: radius.md, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: color.white }}>
+      <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${shown ?? placeholder}`} accessibilityState={{ disabled }} disabled={disabled} onPress={() => setOpen(true)}
+        style={{ opacity: disabled ? 0.5 : 1, minHeight: 48, borderWidth: 1.5, borderColor: color.line, borderRadius: radius.md, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: color.white }}>
         <Text style={[type.body, { color: shown ? color.ink : color.muted, flexShrink: 1 }]}>{shown ?? placeholder}</Text><Text style={type.small}>▾</Text>
       </Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
@@ -226,8 +227,7 @@ export function SecondaryForm({ number, initial }: { number: string; initial: Bo
 }
 
 // ---------------------------------------------------------------- Complete your details (the agreement's blanks)
-const ADDRESS: Array<[string, string, boolean]> = [['address_line1', 'Home address', false], ['address_line2', 'Apartment or unit', true], ['city', 'City', false], ['province', 'Province or state', false], ['postal_code', 'Postal code', false], ['country', 'Country', false]];
-export function DetailsForm({ number, d, onDone }: { number: string; d: DetailsView; onDone: () => void }) {
+export function DetailsForm({ number, d, onDone, then }: { number: string; d: DetailsView; onDone: () => void; then?: 'sign' | 'pay' }) {
   const { api } = useApp();
   const a = useAct();
   const fields = detailFields(d.missing);
@@ -247,10 +247,11 @@ export function DetailsForm({ number, d, onDone }: { number: string; d: DetailsV
   };
   return (
     <View testID="complete-details">
-      <P>{`Your rental agreement needs ${n ? 'this' : 'these'} before you sign or pay. Add ${n ? 'it' : 'them'} once; the agreement then shows ${n ? 'it' : 'them'}.`}</P>
+      <P>{`Your rental agreement needs ${n ? 'this' : 'these'} before you ${then ?? 'sign or pay'}. Add ${n ? 'it' : 'them'} once; the agreement then shows ${n ? 'it' : 'them'}.`}</P>
       {Object.keys(d.known).length ? <Small style={{ marginBottom: space.sm }} >We filled in what you gave us last time. Check it is still right, then save.</Small> : null}
       {fields.map((f) => {
-        if (f.input === 'address') return <View key={f.name}>{ADDRESS.map(([k, l, opt]) => <Field key={k} label={opt ? `${l} (optional)` : l} value={v[k] ?? ''} onChangeText={set(k)} error={err(k)} />)}</View>;
+        if (f.input === 'address') return <AddressFields key={f.name} idp="pt-cd" value={v as unknown as AddressValue} onChange={(p) => setV((x) => ({ ...x, ...p }))} streetLabel="Home address" lookupLabel="Find your home address"
+          errors={{ address_line1: err('address_line1'), city: err('city'), province: err('province'), postal_code: err('postal_code'), country: err('country') }} />;
         if (f.input === 'insurer') return <View key={f.name}><InsurerSelect value={v[f.name] ?? ''} onChange={set(f.name)} testID="complete-insurer" />{err(f.name) ? <Small style={{ color: color.red }}>{err(f.name)}</Small> : null}</View>;
         if (f.input === 'issuer') return (
           <View key={f.name}>

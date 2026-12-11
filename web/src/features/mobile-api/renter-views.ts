@@ -6,7 +6,8 @@ export interface Line { label: string; amount_cents: number }
 export interface Price { lines: Line[]; hst_cents: number; total_cents: number; total_label: string; insurer_cents: number; deposit_cents: number | null }
 export interface Action { key: string; label: string; href: string; primary?: boolean }
 export interface NextActionView {
-  kicker: string; headline: string; detail: string | null; urgent: boolean; actions: Action[];
+  kicker: string; headline: string; detail: string | null; urgent: boolean;
+  /** shown first (the red one and at most two others), then the rest behind More: in_view says how many are shown */ actions: Action[]; in_view: number;
   deadline: { label: string; at: string; late: boolean; soon: boolean } | null;
 }
 export interface StageView { key: string; label: string; state: 'done' | 'now' | 'later'; hint: string | null; href: string | null; yours: boolean }
@@ -68,7 +69,7 @@ export interface BookingView {
   drivers: Array<{ id: string; name: string; role: string; line: string }>;
   changes: Array<{ id: string; text: string; status: string }>; extensions: Array<{ id: string; text: string; approved: boolean }>;
   more: { secondary: string | null; rideshare: boolean } | null;
-  messages: number; documents: DocRow[];
+  messages: number; thread: Array<{ id: string; direction: 'inbound' | 'outbound'; body: string; at: string; from: string }>; documents: DocRow[];
   money: { paid_cents: number; owing_cents: number; parts: MoneyPart[]; pay: { href: string; label: string } | null; price_title: string; price_open: boolean; price: Price; receipts: DocRow[] };
   /** the booking's id (the accident report's upload names it) */
   id: string;
@@ -144,6 +145,8 @@ export interface CheckoutView {
   gift: GiftState | null; deposit_cents: number; debit_fee: string | null;
   /** the signing part's words (the site's checkout #sign): the summary strip, the charge note, the button and the countersign line */
   sign: { rows: Array<[string, string]>; charge_note: string | null; button: string; countersign: string; companion: string | null } | null;
+  /** the site's StepHeader; the sign step's summary strip; "Complete your details" while a blank stops the signature */
+  head: VerifyView['head']; summary: Array<[string, string]> | null; details: DetailsView | null;
 }
 export interface GiftState {
   due_cents: number; applied_cents: number; card_due_cents: number; has_saved_card: boolean; min_card_cents: number; room_cents: number;
@@ -156,6 +159,7 @@ export interface GiftState {
  *  Before pickup list and the coverage (src/app/account/bookings/[number]/verify/page.tsx). */
 export interface VerifyView {
   number: string; early: boolean; swap: boolean;
+  /** the site's StepHeader: the car's photo and "car (car code) · pickup to return" */ head: { meta: string; photo: { url: string; alt: string } | null };
   confirm: Array<{ driver_id: string; title: string; rows: Array<[string, string]>; mine: boolean }>;
   licence: { number: string; class: string; issuer: string; expiry: string; ask: boolean; hint: string; complete: boolean } | null;
   ready: { done: number; total: number; steps: Array<{ key: string; text: string; done: boolean }> } | null;

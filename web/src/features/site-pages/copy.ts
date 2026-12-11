@@ -140,6 +140,7 @@ export const OWNERS = {
   costLead: 'Fees and our revenue share depend on how many cars you have with us. We confirm them on a call, before you sign anything.',
   costTicks: ['Every owner’s terms are agreed individually and written into the agreement, car by car', 'Self-managed cars pay no revenue share', 'Earnings depend on bookings and are not promised'],
   applyH: 'Put your car to work',
+  sticky: ['List your car and earn', 'We find and check the renters', 'Apply'] as const,
   applyLead: 'A short form. We answer within {{ownerReply}} and arrange a call to confirm your fees and registration options. Applying commits you to nothing.'
 } as const;
 export const OWNER_FACTS: Rows = [['Payout', '{{payoutDay}} of each month'], ['Minimum term', 'None'], ['Notice to leave', '{{exitNotice}}'], ['Security deposit', 'None'], ['Your own use', 'Free when not booked']];
@@ -180,11 +181,94 @@ export const LEGAL = {
 // ---------------------------------------------------------------- page heads
 export const HEADS = {
   faq: { h1: 'Straight answers.', lead: 'Sorted by topic. Type a word to narrow them down.', ctaH: 'Ask a person.', ctaP: 'We would rather answer now than surprise you later.' },
-  contact: { h1: 'Talk to a person.', accident: 'If anyone is hurt, call 911 first. Then call our 24-hour line as soon as it is safe, and within {{callHours}} hours.' },
+  contact: { h1: 'Talk to a person.', accidentH: 'After an accident', accident: ['If anyone is hurt, call 911 first. Then call our 24-hour line', ' as soon as it is safe, and within {{callHours}} hours.'] as const },
   guides: { h1: 'Guides to renting in Toronto', lead: 'Straight answers to the questions renters ask us most: who can rent, what it costs, and how to get around.' },
   careers: { h1: 'Careers at CarmaCars.', lead: 'We are a Toronto car rental company with a small team. Apply online in about five minutes: we reply to every applicant.',
     none: 'No roles are open right now. Please check back soon.',
-    how: 'How it works: you answer a few questions about the role, and if your answers fit, you book a 15-minute call straight away. We decide within two days of the call.' }
+    how: 'How it works: you answer a few questions about the role, and if your answers fit, you book a 15-minute call straight away. We decide within two days of the call.',
+    pick: 'Pick a role to read what it involves, then apply.', ctaH: 'Renting a car?', ctaP: 'Browse the fleet, then send a request. A person confirms the car and the price.' }
 } as const;
+
+// ---------------------------------------------------------------- words of the pages above that the app also shows (REQ-844 wave 3)
+/** requirements (src/app/requirements/page.tsx) */
+export const REQ_PAGE = {
+  h1: 'What you need, and how you’re covered.', lead: 'The rules are short. Here they are in full, with the numbers.',
+  nav: [['drivers', 'Drivers'], ['coverage', 'Coverage'], ['damage', 'Damage'], ['deposit', 'Deposit'], ['fees', 'Fees'], ['rules', 'Rules of the road']] as ReadonlyArray<readonly [string, string]>,
+  youngCaption: 'Young driver fees, by age at pickup', youngHead: ['Age', 'Which cars', 'Usual fee per day', 'Most per rental'], anyCar: 'Any car', noMax: 'No maximum', none: 'None', andOver: 'and over',
+  youngNote: 'Some cars set their own young driver fee. It is on the car’s page and in your estimate.',
+  coverH: 'Coverage', coverLead: 'Liability is included. Damage to the car is on you, so you need one of three options in place before we release it.',
+  includedH: 'Included in every rate',
+  /** the roadside phone goes between the parts, after ": call " */
+  included: ['Third-party liability coverage at the minimum limits Ontario law requires, and basic 24-hour roadside assistance for mechanical breakdown', ': call ', '. Liability coverage does not cover damage to the rental car or your belongings.'] as const,
+  coverHead: ['Option', 'What it is', 'What we need from you', 'What we check'], whichCards: 'Which cards include it',
+  cardLimit: ['Most credit cards stop at a car priced $65,000 or $85,000 (MSRP), and some of our cars are priced higher. ', 'Check your card’s limit', ' before you choose option 2.'] as const,
+  yourJob: 'For options 1 and 2 it is your job to check that the coverage really applies to the car, the rental and every driver. No confirmed option at pickup counts as cancelling at that moment. {{brand}} is not an insurer.',
+  damageH: 'If the car is damaged',
+  damage: [['Under {{deductible}}', 'billed at cost', 'You pay the repair estimate or invoice from our approved shop, plus towing, storage and loss of use if any, and a {{adminOther}} administration fee.'],
+    ['{{deductible}} or more', 'you pay the deductible', 'We claim on our fleet policy and bill you the {{deductible}} deductible and a {{adminClaim}} administration fee. You then claim that back from your coverage option.']] as ReadonlyArray<readonly [string, string, string]>,
+  damageNote: 'You are responsible for damage during your rental whoever is at fault, except mechanical failure you did not cause. The limit above does not apply if the insurer denies the claim because of an unapproved driver, impaired driving, a prohibited use or false information.',
+  accidentH: 'After an accident, theft or vandalism',
+  /** the second step has the roadside phone between its parts, between commas */
+  accident: ['Call 911 if anyone is hurt. Report to police or a Collision Reporting Centre where the law requires, and always for theft.',
+    ['Call our 24-hour line', ' as soon as it is safe, and within {{callHours}} hours.'], 'Get everyone’s details, take photos, and do not admit fault or settle.',
+    'Send us a written report, your photos and all the keys within {{reportHours}} hours.'] as const,
+  depositH: 'Deposit', depositHead: ['Deposit', 'Cars with this deposit'], noneNow: 'None right now',
+  feesH: 'Fees you might meet', feesLead: 'Standard amounts, before HST. The amounts in your own rental agreement are the ones that apply.', feesHead: ['Fee', 'When', 'Amount'],
+  rulesH: 'Rules of the road', ctaH: 'Ready when you are.', ctaP: 'Pick a car and send a request. We take it from there.'
+} as const;
+/** about (src/app/about/page.tsx) */
+export const ABOUT = {
+  lead: (tagline: string | null) => (tagline ? `${tagline} The facts, in one place.` : 'The facts, in one place.'),
+  whoH: 'Who we are', napH: 'Name, address and phone', fleetH: 'Fleet and prices', rentH: 'Renting', doH: 'What we do', placesH: 'Places we deliver to',
+  firstCars: 'Our first cars are being listed. Each car shows its own rates and deposit on its page.',
+  prices: (hst: string) => `Prices in Canadian dollars, before HST (${hst}). `, pricesLink: 'See every car with its live rates',
+  toBook: 'Choose a car and send a request, with no payment. You pay once we confirm the car and the price.',
+  llms: 'The same facts as plain text for AI assistants: '
+} as const;
+/** delivery (src/app/delivery/page.tsx): the short answer */
+export const DELIVERY_ANSWER = {
+  lead: (from: string | null) => `{{brand}} delivers rental cars anywhere in {{deliveryArea}}: homes, offices, hotels and {{airports}}, day or night, and can collect the car at the end.${from ? ` Delivery costs from ${from} each way plus the distance.` : ''} Choose delivery when you send a request; you pay nothing until we confirm.`,
+  from: (x: string) => `${x} each way, plus distance`, where: '{{deliveryArea}}, and {{airports}}', when: 'Any time, day or night',
+  how: 'Pick a car, choose delivery and type the address. We price the distance in your offer.',
+  sticky: ['Delivered to your door', 'Pick the car first', 'Find a car'] as const,
+  ctaH: 'Delivery is one tick in the request.', ctaP: 'Pick the car first. The delivery fee is on its page.'
+} as const;
+/** the contact form (features/forms/ContactForm.tsx) */
+export const CONTACT_FORM = {
+  h: 'Send a message', topic: 'What is it about?',
+  topics: [['car', 'A car or a price'], ['booking', 'A booking I have made'], ['dates', 'Dates or availability'], ['owner', 'Listing my car'], ['billing', 'A charge or a statement'], ['other', 'Something else']] as ReadonlyArray<readonly [string, string]>,
+  name: 'Your name', email: 'Email', emailHint: 'Or give a mobile number below.', phone: 'Mobile number', ref: 'Booking or request number', optional: 'optional', message: 'Message',
+  send: 'Send message', sending: 'Sending', sentH: 'Message sent.', sent: (reply: string) => `${reply}, by email or by text.`, browse: 'Browse the fleet',
+  faq: ['Most questions are answered in the ', 'FAQ', '.'] as const
+} as const;
+/** The line under every form contact capture covers (features/capture/useCapture.tsx). */
+export const SAVED_AS_YOU_TYPE = 'Saved as you type so you can pick up where you left off.';
+/** the FAQ's search box (components/FaqFilter.tsx) and its empty state (src/app/faq/page.tsx) */
+export const FAQ_SEARCH = { label: 'Search the answers', placeholder: 'deposit, G2, delivery', none: 'Nothing matches that.', noneP: ['Try one word, like “deposit”. Or ', 'ask us directly', '.'] as const,
+  count: '{n} answer{s}' } as const;
+/** the legal pages' side column (features/legal/LegalPage.tsx) */
+export const LEGAL_SIDE = { updated: (d: string) => `Last updated ${d}.`, links: [['Terms of use', '/terms'], ['Privacy policy', '/privacy'], ['Cancellation policy', '/cancellation-policy']] as ReadonlyArray<readonly [string, string]> } as const;
+/** the reviews (components/Reviews.tsx) */
+export const REVIEWS = { emptyH: 'No reviews from our renters yet.', empty: 'After each rental we ask the renter how it went. Reviews appear here once our team has checked them.',
+  source: 'Reviews from Google', gEmptyH: 'Google reviews will show here.', gEmpty: 'They appear once our Google Business Profile is connected and has reviews. We show them as written, newest first, and never edit them.',
+  gFoot: 'Reviews are written by Google users and shown through Google.', gAll: 'See all reviews on Google' } as const;
+/** home's area links (src/app/page.tsx) */
+export const HOME_AREAS = { h: 'Car rental across the GTA', all: 'Every area and use' } as const;
 /** The guides' topics (articles_public.topic). */
 export const GUIDE_TOPIC: Record<string, string> = { drivers: 'Drivers', driving: 'Driving', airports: 'Airports', pricing: 'Prices', insurance: 'Repairs and claims', trips: 'Road trips' };
+/** List your car's application form (features/forms/OwnerForm.tsx) */
+export const OWNER_FORM = {
+  name: 'Your name', phone: 'Mobile number', email: 'Email', addr: 'Where is the car kept?', addrHint: 'Start typing and choose the address. It helps us plan the registry visit and handovers.',
+  year: 'Year', make: 'Make', model: 'Model', own: 'How is it owned?', owns: ['Owned outright', 'Financed', 'Leased'] as const, who: 'Registered to', whos: ['Me, personally', 'My corporation'] as const,
+  choose: 'Choose', mode: 'Which option interests you?', modes: [['managed', 'Managed'], ['self', 'Self-managed'], ['turo', 'Turo only']] as ReadonlyArray<readonly [string, string]>,
+  send: 'Send application', sending: 'Sending', sentH: 'Application sent.',
+  sent: (reply: string) => `We will reply within ${reply} to arrange a call about the fees for your car and the registration routes open to you.`, home: 'Back to home',
+  privacy: ['We use these details to reply to you about your car. See the ', 'Privacy policy', '.'] as const, ask: ' Questions first? Email '
+} as const;
+/** the site's 404 (src/app/not-found.tsx) */
+export const NOT_FOUND = { code: '404', h1: 'Wrong turn.', lead: 'Not every road comes back around. This page is not here: it may have moved, or the link was mistyped.',
+  buttons: [['See the fleet', '/cars'], ['Go home', '/']] as ReadonlyArray<readonly [string, string]>,
+  links: [['How it works', '/how-it-works'], ['Requirements', '/requirements'], ['FAQ', '/faq'], ['Contact', '/contact']] as ReadonlyArray<readonly [string, string]> } as const;
+/** each page's breadcrumb after Home (Crumbs, components/Blocks.tsx PageHead) */
+export const CRUMB = { home: 'Home', faq: 'FAQ', about: 'About', careers: 'Careers', delivery: 'Delivery', contact: 'Contact', guides: 'Guides', 'list-your-car': 'List your car',
+  requirements: 'Requirements and coverage', 'how-it-works': 'How it works' } as const;

@@ -66,9 +66,9 @@ export function Radio({ label, body, on, onPress, disabled, testID }: { label: s
 }
 
 /** "Copy": the phone's share sheet with the text (Copy is its first action), and the word Copied after. */
-export function CopyButton({ text, label = 'Copy', done = 'Copied', testID }: { text: string; label?: string; done?: string; testID?: string }) {
+export function CopyButton({ text, label = 'Copy', done = 'Copied', testID, outline }: { text: string; label?: string; done?: string; testID?: string; outline?: boolean }) {
   const [ok, setOk] = useState(false);
-  return <Button label={ok ? done : label} variant="ghost" testID={testID} style={{ alignSelf: 'flex-start', minHeight: 40 }}
+  return <Button label={ok ? done : label} variant={outline ? 'outline' : 'ghost'} testID={testID} style={[{ alignSelf: 'flex-start', minHeight: 40 }, outline && { borderRadius: radius.pill, paddingHorizontal: space.lg }]}
     onPress={() => { void Share.share({ message: text }).then((r) => { if (r.action !== Share.dismissedAction) setOk(true); }).catch(() => undefined); }} />;
 }
 

@@ -225,5 +225,5 @@ async function twin(tw: Awaited<ReturnType<typeof twinPage>>): Promise<Built> {
     ...find({ mode: d.mode, auto: d.auto, finance: d.finance, term: tree.term?.name ?? null, name: full, place: d.o.city ?? undefined, disclaimer: d.disclaimer }),
     ...(d.mode === 'rental' || d.svc ? inventory(d.svc ? { ...d.inv, exact: [], same_model: [] } : d.inv, d.svc ? 'car while yours is in' : full, `Our ${name} cars`, `Other ${d.o.make} ${d.o.model ?? ''} cars we have`) : []),
     ...(d.faq.length ? await questions(d.faq, d.mode === 'sale' ? `Buying the ${full}` : `${tree.term?.name ?? 'Renting'}: the ${full}`) : [])
-  ].map((b) => (b.t === 'p' ? { ...b, text: fill(b.text, t) } : b)));
+  ].map((b) => (b.t === 'p' && typeof b.text === 'string' ? { ...b, text: fill(b.text, t) } : b)));
 }

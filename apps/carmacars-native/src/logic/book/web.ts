@@ -20,3 +20,6 @@ export { bookingIneligible, claimMemory, claimProblems, claimWait, coinFlip, cup
   PUMP_TARGET, pumpCents, pumpEnd, pumpMoney, savedWords, settle, shortScale, slotStops, slotStrip, tearProgress, TORN, wheelSlices, wheelStop, wonWords,
   type CoinSide, type GameCfg, type GameKind, type GameMemory, type HandResult, type PackCard, type PrizeWord, type PumpKnots } from '../../../../../web/src/features/games/rules.ts';
 export { GAME_OFFER, GAME_WORDS, SHORT_TERMS } from '../../../../../web/src/features/games/game-copy.ts';
+export { CAL, DATE_RANGE, SEARCH } from '../../../../../web/src/features/calendar/date-copy.ts';
+export { formatAsTyped, GATE_WHY, gateNumber, PASS_DAYS, photoLocked, type GateKind } from '../../../../../web/src/features/phone-gate/rules.ts';
+export { cleanCode } from '../../../../../web/src/features/auth/phone.ts';

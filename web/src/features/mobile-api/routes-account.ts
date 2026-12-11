@@ -19,6 +19,9 @@ export const ESIGN_LINKS = ['version', 'driver', 'cosigner'] as const;
 
 export const ACCOUNT_ROUTES = {
   // ---- the renter's account pages (signed in)
+  // the portal frame above every account page (app/account/layout.tsx): "Signed in as" and the guide's first-visit banner
+  'account.shell': get('/account/shell'),
+  'account.guideDismiss': bare('POST', '/account/guide/dismiss'),
   'account.documents': get('/account/documents'),
   'account.document': get('/account/documents/:id'),
   'account.giftCards': get('/account/gift-cards'),
@@ -66,7 +69,13 @@ export const ACCOUNT_ROUTES = {
   'link.meetAct': send('POST', '/links/meet/:token', obj({ action: oneOf('book', 'cancel'), starts_at: opt(str({ max: 40 })), mode: opt(oneOf('video', 'phone')), phone: opt(str({ max: 40 })),
     reason: opt(str({ max: 300 })) }), 'public'),
   'link.unsubscribe': get('/links/unsubscribe/:token', 'public'),
-  'link.unsubscribeDo': bare('POST', '/links/unsubscribe/:token', 'public')
+  'link.unsubscribeDo': bare('POST', '/links/unsubscribe/:token', 'public'),
+  // a referral partner's own page (/partners/portal/[id]/[key]): no sign-in, the id and key in the link are the key
+  'link.partner': get('/links/partner/:id/:key', 'public'),
+  'link.partnerNotify': send('PUT', '/links/partner/:id/:key/notifications', obj({ type: opt(str({ re: /^[a-z][a-z0-9_]{2,40}$/, what: 'the kind of notification' })),
+    channel: opt(oneOf('push', 'email', 'text')), on: opt(bool), quiet_on: opt(bool), quiet_from: opt(num({ int: true, min: 0, max: 1439 })), quiet_until: opt(num({ int: true, min: 0, max: 1439 })),
+    cadence: opt(oneOf('instant', 'daily', 'weekly')), all_off: opt(bool) }), 'public'),
+  'link.partnerBank': send('POST', '/links/partner/:id/:key/bank', obj({ holder: str({ max: 120 }), institution_no: str({ max: 10 }), transit_no: str({ max: 10 }), account_no: str({ max: 40 }) }), 'public')
 } as const;
 
 // ---------------------------------------------------------------- what comes back
@@ -105,6 +114,7 @@ export interface AccTerm { code: string; title: string; text: string }
 export interface AccBlock { t: string; text?: string; items?: string[]; head?: string[]; rows?: unknown[]; kv?: boolean }
 
 export interface AccountResponses {
+  'account.shell': { email: string; guide: { href: string; name: string } | null };
   'account.documents': { docs: AccDoc[]; reports: string[] };
   'account.document': { url: string };
   'account.giftCards': { cards: AccGiftCard[]; sent: AccGiftCard[]; balance_cents: number };
@@ -147,4 +157,17 @@ export interface AccountResponses {
     meeting?: { id: string; mode: 'video' | 'phone'; starts_at: string; ends_at: string; join_open: boolean; opens_at: string } | null; media: boolean };
   'link.meetAct': { ok: boolean; error?: string };
   'link.unsubscribe': { valid: boolean; masked_email: string | null; already_unsubscribed: boolean; brand: string; public_email: string | null };
+  'link.partner': AccPartner;
+  'link.partnerNotify': unknown;
+  'link.partnerBank': { last4: string };
+}
+/** A referral partner's own page: what server_referral_partner_portal returns, the short link, the invoices sent to them, their notification choices and the bank account (last 4 digits only). */
+export interface AccPartner {
+  partner: { business_name: string; kind: string; status: string; referral_code: string; rate_text: string };
+  totals: { referrals: number; accruing_cents: number; pending_cents: number; paid_cents: number };
+  rows: Array<{ first_name: string; month: string; status: string; amount_cents: number; paid_on: string | null }>;
+  link: string; site: string;
+  invoices: Array<{ invoice_number: string; state: string; issued_on: string; due_on: string | null; claim_number: string | null; total_cents: number; balance_cents: number; view_token: string }>;
+  notify: unknown;
+  bank: { current: { last4: string; holder: string } | null; pending: { last4: string } | null };
 }

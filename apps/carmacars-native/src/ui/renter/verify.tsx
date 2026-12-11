@@ -8,7 +8,7 @@ import { Appear, Button, Check, Field, Notice, P, Pair, Small } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { Say } from '@/ui/account/parts';
 import { InsurerSelect } from './booking';
-import { Section } from './parts';
+import { ChecklistProgress, Section, Tick, Vh } from './parts';
 import { forgetTrip } from './load';
 
 // The verify page's parts the camera steps do not cover (the site's verify/page.tsx): the licence read to confirm
@@ -29,23 +29,17 @@ export function LicenceConfirm({ number, d, onChange, onDone }: { number: string
   );
 }
 
-/** "Before pickup": how far along the checklist is, the bar filling to it (r36 ChecklistProgress), then the steps. */
+/** "Before pickup": how far along the checklist is (r36 ChecklistProgress), then the steps. */
 export function Readiness({ r }: { r: NonNullable<VerifyView['ready']> }) {
-  const p = r.total ? r.done / r.total : 0;
   return (
     <Section title="Before pickup" testID="readiness">
-      <View testID="readiness-progress" accessibilityRole="progressbar" accessibilityLabel="Before pickup" accessibilityValue={{ min: 0, max: r.total, now: r.done, text: `${r.done} of ${r.total} done` }}>
-        <View style={{ height: 8, borderRadius: radius.pill, backgroundColor: color.track, overflow: 'hidden' }}>
-          <Appear><View style={{ width: `${Math.round(p * 100)}%`, height: 8, backgroundColor: r.done >= r.total ? color.ok : color.red }} /></Appear>
-        </View>
-        <Small style={{ marginTop: space.xs }}>{r.done >= r.total ? 'All done' : `${r.done} of ${r.total} done`}</Small>
-      </View>
-      {r.steps.map((x, i) => (
-        <View key={x.key} style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start', marginTop: space.sm }} accessibilityLabel={`${x.text}, ${x.done ? 'done' : 'to do'}`}>
+      <ChecklistProgress done={r.done} total={r.total} label="Before pickup" testID="readiness-progress" />
+      {r.steps.map((x) => (
+        <View key={x.key} style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start', marginTop: space.sm }}>
           <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: x.done ? color.ok : color.line, backgroundColor: x.done ? color.ok : color.white, alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={[type.label, { color: x.done ? color.white : color.muted }]}>{x.done ? '✓' : i + 1}</Text>
+            {x.done ? <Tick /> : null}
           </View>
-          <Text style={[type.body, { flex: 1, color: x.done ? color.muted : color.ink }]}>{x.text}</Text>
+          <Text style={[type.body, { flex: 1, color: x.done ? color.muted : color.ink }]}>{x.text}<Vh>{x.done ? ', done' : ', to do'}</Vh></Text>
         </View>))}
     </Section>
   );

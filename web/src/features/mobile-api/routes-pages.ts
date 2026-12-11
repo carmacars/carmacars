@@ -8,6 +8,12 @@ export const PAGES_ROUTES = {
   // (web/src/server/mobile/content-seo-a.ts and content-seo-b.ts build them)
   'content.path': get('/pages', 'public'),
   // ---- group A routes
+  // List your car's earnings calculator: the models of a make and year, and a VIN looked up (the website's vinModels and
+  // lookupVin, both open on the public page)
+  'pages.vinModels': get('/vin/models', 'public'),
+  'pages.vinLookup': send('POST', '/vin/lookup', obj({ vin: str({ min: 11, max: 20, what: 'the VIN' }) }), 'public'),
+  // List your car's application form (features/forms/OwnerForm.tsx): the site's submitOwnerApplication
+  'pages.ownerApply': send('POST', '/owners/apply', obj({ fields: bag({ maxBytes: 4000 }), turnstile: opt(str({ max: 4096 })) }), 'public'),
   // ---- end group A
   // ---- group B routes
   // a form of a public page (src/ui/pagesb/form.tsx): the same server action the web form posts to (handlers-pages.ts)
@@ -26,6 +32,9 @@ export const PAGES_ROUTES = {
 export interface PagesResponses {
   'content.path': import('./contract.ts').PageDoc;
   // ---- group A responses
+  'pages.vinModels': string[];
+  'pages.vinLookup': { decode: { year?: number | null; make?: string | null; model?: string | null; trim?: string | null; body_class?: string | null } | null };
+  'pages.ownerApply': { leadId: string };
   // ---- end group A
   // ---- group B responses
   'pagesb.form': BFormDone;

@@ -33,6 +33,9 @@ export function accountTarget(path: string, full: string, hash: string): string 
     const done = screen === 'review' && q.get('done') === '1' ? '?done=1' : '';
     return `/link/${screen}/${m[1]}${done}`;
   }
+  // a referral partner's own page: the partner's id and the link's key
+  const pp = /^\/partners\/portal\/([0-9a-f-]{36})\/([0-9a-f]{40})$/.exec(path);
+  if (pp) return `/link/partner/${pp[1]}/${pp[2]}`;
   if (path === '/unsubscribe') {
     const t = q.get('token') ?? '';
     return /^[0-9a-f-]{36}$/i.test(t) ? `/link/unsubscribe/${t}` : null;
