@@ -7675,6 +7675,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: on an iPad, a tablet, landscape, split view and a foldable or dual-screen phone (Surface Duo, Galaxy Fold) the app uses the website's wider layouts, never a stretched phone screen. Content sits in the website's frame (max width 1360 with its gutter), grids follow the website's own rules at that width, and nothing sits under a hinge.
 - Done when: the iPad build is on TestFlight with iPad screenshots, and the home, cars, car page, booking, renter, owner and Admin screens are checked at 768 and 1024 wide in both orientations and on a spanned dual screen. Open: those checks and the iPad screenshots run on the first tablet build.
 
+
 ## REQ-854 Hide the automated test accounts from the staff lists (Dec 11 2026)
 - Status: built
 - Proof: web/src/features/data-checks/DataIssuesCard.tsx (staff list drops test accounts), web/src/app/admin/settings/[section]/page.tsx (Staff agreements list drops test accounts), web/src/features/staff/test-accounts.ts
