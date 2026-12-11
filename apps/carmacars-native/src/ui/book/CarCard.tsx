@@ -1,0 +1,146 @@
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, FlatList, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Image } from 'expo-image';
+import * as Haptics from 'expo-haptics';
+import { useApp } from '@/app-state';
+import type { CardCar } from '@/logic/book/web';
+import { money } from '@/logic/format';
+import { FLEET } from '@/logic/book/web';
+import { color, font, radius, shadow, space, type } from '@/theme';
+import { Appear, useReducedMotion } from '@/ui/kit';
+import { useCarList } from './lists';
+
+// The website's car card (components/CarCard.tsx, R50 and REQ-823) drawn natively: a 3:2 photo that swipes through the
+// car's studio photos with dots under it, the name and price in the display face, the spec line, Save, and the badges.
+// A tap sinks the card, then the car drives off its photo toward where it faces as the car page opens (the website's
+// drive-off, 620 ms, the page opening 140 ms in). With Reduce Motion on, the card simply opens.
+const W = FLEET.card;
+const DRIVE_MS = 620; const DRIVE_NAV_MS = 140; const DRIVE_RESET_MS = 1600;
+const photoCache = new Map<string, Promise<Array<{ url: string; alt: string }>>>();
+
+export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, testID }: {
+  c: CardCar; index?: number; onOpen: () => void; price?: string; unit?: string; booked?: boolean; testID?: string;
+}) {
+  const { api } = useApp();
+  const reduce = useReducedMotion();
+  const saved = useCarList('saved');
+  const isSaved = saved.list.includes(c.slug);
+  const [width, setWidth] = useState(0);
+  const [slides, setSlides] = useState<Array<{ url: string; alt: string }>>(c.cover ? [{ url: c.cover.url, alt: c.cover.alt }] : []);
+  const [at, setAt] = useState(0);
+  const scale = useRef(new Animated.Value(1)).current;
+  const drive = useRef(new Animated.Value(0)).current;
+  const busy = useRef(false);
+  const n = c.photos;
+  // the card's other photos load once it is about to be swiped (as the website fills its slides on intent)
+  const more = () => {
+    if (n < 2 || slides.length > 1) return;
+    if (!photoCache.has(c.slug)) photoCache.set(c.slug, api.call('book.photos', { params: { slug: c.slug } }).then((r) => (r.ok ? r.data : [])));
+    void photoCache.get(c.slug)!.then((list) => setSlides((s) => [...s.slice(0, 1), ...list.slice(0, n - 1)]));
+  };
+  const open = () => {
+    if (busy.current) return;
+    if (reduce || !c.cover || c.cover.sample || c.cover.placeholder) { onOpen(); return; }
+    busy.current = true;
+    const dir = c.cover.facing === 'right' ? 1 : -1;
+    Animated.timing(drive, { toValue: dir, duration: DRIVE_MS, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start();
+    setTimeout(onOpen, DRIVE_NAV_MS);
+    setTimeout(() => { drive.setValue(0); busy.current = false; }, DRIVE_RESET_MS);
+  };
+  const sink = (v: number) => { if (!reduce) Animated.spring(scale, { toValue: v, speed: 40, bounciness: 0, useNativeDriver: true }).start(); };
+  const name = `${c.make} ${c.model}`;
+  const specs = [c.class_text, c.seats ? `${c.seats} seats` : null, c.transmission, c.fuel_label].filter(Boolean).join(' · ');
+  const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
+  const tx = drive.interpolate({ inputRange: [-1, 0, 1], outputRange: [-(width || 400) * 1.3, 0, (width || 400) * 1.3] });
+
+  return (
+    <Appear delay={Math.min(index, 6) * 40}>
+      <Animated.View style={[s.card, booked && { opacity: 0.6 }, { transform: [{ scale }] }]} testID={testID ?? `car-${c.slug}`}>
+        <View style={s.media} onLayout={onLayout}>
+          {width > 0 && slides.length ? (
+            <FlatList data={slides} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(p, i) => `${i}-${p.url}`}
+              onScrollBeginDrag={more} onMomentumScrollEnd={(e) => setAt(Math.round(e.nativeEvent.contentOffset.x / width))} scrollEnabled={n > 1}
+              accessibilityLabel={n > 1 ? `Photos of the ${name}: ${n}. Swipe to see the next one.` : undefined}
+              renderItem={({ item, index: i }) => (
+                <Pressable onPress={open} onPressIn={() => sink(0.985)} onPressOut={() => sink(1)} accessibilityRole="link" accessibilityLabel={`${name}, ${price ?? money(c.daily_rate_cents)} ${unit ?? W.aDay}`}>
+                  <Animated.View style={{ width, aspectRatio: 3 / 2, transform: i === 0 ? [{ translateX: tx }] : [] }}>
+                    <Image source={{ uri: item.url }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
+                  </Animated.View>
+                </Pressable>
+              )} />
+          ) : <View style={{ aspectRatio: 3 / 2, backgroundColor: color.field }} />}
+          {width > 0 && c.studio?.length ? <StudioTurn photos={c.studio} width={width} reduce={reduce} /> : null}
+          {n > 1 ? <View style={s.dots} pointerEvents="none">{Array.from({ length: n }, (_, i) => <View key={i} style={[s.dot, i === at && s.dotOn]} />)}</View> : null}
+          {c.cover?.sample && !c.cover.placeholder ? <Text style={s.caption}>{W.repPhoto}</Text> : null}
+          {c.cover?.placeholder ? <Text style={s.caption}>{W.soon}</Text> : null}
+          {c.is_sample ? <Text style={[s.flag, { left: space.sm }]}>{W.example}</Text> : null}
+          {booked ? <Text style={[s.flag, { right: space.sm, backgroundColor: color.ink }]}>{W.booked}</Text> : c.hot ? <Text style={[s.flag, { right: space.sm, backgroundColor: color.red }]}>{W.hot}</Text> : null}
+        </View>
+        <Pressable onPress={open} onPressIn={() => sink(0.985)} onPressOut={() => sink(1)} accessibilityRole="link" accessibilityLabel={name} style={{ padding: space.lg, paddingBottom: space.sm }}>
+          <Text style={type.h3} numberOfLines={2}>{c.make} <Text style={{ fontFamily: font.displaySemi }}>{c.model}</Text></Text>
+          <Text style={[type.small, { marginTop: 2 }]}>{[c.year, c.trim].filter(Boolean).join(' ')}{c.car_code ? W.code(c.car_code) : ''}</Text>
+          {c.insurance_included ? <Text style={[type.small, { color: color.ok, fontFamily: font.semi, marginTop: space.xs }]}>{W.perk(c.no_credit_card)}</Text> : null}
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.xs, marginTop: space.sm, flexWrap: 'wrap' }}>
+            <Text style={[type.h2, { fontVariant: ['tabular-nums'] }]}>{price ?? money(c.daily_rate_cents)}</Text>
+            <Text style={type.small}>{unit ?? W.aDay}</Text>
+          </View>
+          <Text style={[type.small, { marginTop: space.xs }]}>{specs}</Text>
+        </Pressable>
+        {!c.is_sample ? (
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: isSaved }} accessibilityLabel={`${isSaved ? W.saved : W.save} ${name}`} hitSlop={8}
+            onPress={() => { if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined); void saved.flip(c.slug); }} style={s.save} testID={`save-${c.slug}`}>
+            <Text style={{ color: isSaved ? color.red : color.ink, fontSize: 16 }}>{isSaved ? '♥' : '♡'}</Text>
+            <Text style={[type.label, { color: color.ink }]}>{isSaved ? W.saved : W.save}</Text>
+          </Pressable>
+        ) : <View style={{ height: space.md }} />}
+      </Animated.View>
+    </Appear>
+  );
+}
+
+/** The website's StudioTurn (components/Picture.tsx, lib/studio-covers.ts): real cars' studio covers in turn over a sample
+ *  photo, each 5 seconds with a 1-second cross-fade, the room (plate) once under them; each car at the sample car's size and
+ *  place (lib/car-fit.ts). One clock on the native driver; with Reduce Motion the first one only, still. */
+const STEP = 5000, FADE = 1000;
+type Studio = CardCar['studio'][number];
+function StudioTurn({ photos, width, reduce }: { photos: Studio[]; width: number; reduce: boolean }) {
+  const n = photos.length;
+  const cycle = n * STEP;
+  const clock = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduce || n < 2) return;
+    clock.setValue(0);
+    const loop = Animated.loop(Animated.timing(clock, { toValue: cycle, duration: cycle, easing: Easing.linear, useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [clock, cycle, n, reduce]);
+  const height = (width * 2) / 3;
+  const plate = photos.find((p) => p.plate)?.plate;
+  // photo i fades in at i * 5 s - 1 s (the first one is in at the start), stays 4 s, fades out as the next one comes in
+  const opacity = (i: number) => {
+    if (reduce || n < 2) return i === 0 ? 1 : 0;
+    const start = (i * STEP - FADE + cycle) % cycle;
+    return Animated.modulo(Animated.add(clock, cycle - start), cycle).interpolate({ inputRange: [0, FADE, STEP, STEP + FADE, cycle], outputRange: [0, 1, 1, 0, 0] });
+  };
+  const fit = (f: Studio['fit']) => (f ? [{ translateX: f.tx * width }, { translateY: f.ty * height }, { scaleX: f.mirror ? -f.s : f.s }, { scaleY: f.s }] : []);
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="card-studio">
+      {plate ? <Image source={{ uri: plate }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+      {photos.map((p, i) => (
+        <Animated.View key={p.url} style={[StyleSheet.absoluteFill, { opacity: opacity(i), transform: fit(p.fit) }]}>
+          <Image source={{ uri: p.url }} style={StyleSheet.absoluteFill} contentFit="cover" />
+        </Animated.View>))}
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, marginBottom: space.md, overflow: 'hidden', ...shadow },
+  media: { backgroundColor: color.field, overflow: 'hidden', borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
+  dots: { position: 'absolute', bottom: space.sm, alignSelf: 'center', flexDirection: 'row', gap: 5 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: color.white, opacity: 0.55 },
+  dotOn: { opacity: 1, width: 14 },
+  caption: { position: 'absolute', bottom: space.sm, left: space.sm, ...type.small, color: color.white, backgroundColor: color.ink, paddingHorizontal: space.sm, borderRadius: radius.pill, overflow: 'hidden' },
+  flag: { position: 'absolute', top: space.sm, ...type.label, color: color.white, backgroundColor: color.black, paddingHorizontal: space.sm, paddingVertical: 3, borderRadius: radius.pill, overflow: 'hidden' },
+  save: { flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start', minHeight: 44, marginLeft: space.lg, marginBottom: space.sm, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line }
+});

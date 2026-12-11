@@ -312,8 +312,38 @@ export type PageBlock =
   | { t: 'search' }
   | { t: 'form'; form: 'contact' }
   // ---- group A blocks
+  // REQ-844 slice 1 (pages A): the search page kit (seo/kit/Kit.tsx) and the data board of REQ-815 (seo/Depth.tsx, seo/viz/Viz.tsx).
+  // seoCars: the page's own cars (a landing page's matching cars, the cars ready to book), with "Request this exact car"
+  | { t: 'seoCars'; title: string; lead?: string; ready?: string; cars: CarCard[]; request?: { title: string; body: string; label: string; to: string }; more?: PageLink }
+  // the trust band: an icon (features/design/seo-kit.ts) and a line each
+  | { t: 'trust'; items: Array<{ icon: string; text: string }> }
+  | { t: 'prices'; kicker?: string; title: string; lead?: string; cards: Array<{ tag?: string; forWhom: string; amount: string; per?: string; points: string[]; best?: boolean }>; fine?: string }
+  // the data board: "At a glance" (a score dial and key stat tiles), then a card per section, then the sources
+  | { t: 'board'; kicker?: string; title?: string; lead?: string; glance?: Array<{ value: string; unit?: string; label: string; icon: string; meter?: number }>;
+      gauge?: { value: number; max: number; label: string } | null; sources?: Array<[string, string]>;
+      cards: Array<{ id: string; heading: string; pre?: string; icon: string; gauge?: { value: number; max: number; label: string };
+        stats?: Array<{ value: string; unit?: string; label: string; icon: string; meter?: number }>; specs?: Array<[string, string]>;
+        chart?: { caption: string; bars: Array<{ label: string; value: number; text: string; best?: boolean }>; max: number; years: boolean };
+        swatches?: Array<{ name: string; code?: string; colour: string | null }>; timeline?: Array<{ when?: string; title: string; sub?: string; to?: string }>;
+        table?: { head: string[]; rows: string[][] }; tableBelow?: boolean; lead?: string; more?: string[]; links?: PageLink[]; luggage?: { litres: number; name: string } }> }
+  // compare up to 4 cars: the fleet's values by row; the app picks the cars of its own compare list (on the device)
+  | { t: 'compare'; rows: string[]; cars: Array<{ slug: string; name: string; sub: string; values: string[] }>; empty: string }
   // ---- end group A
   // ---- group B blocks
+  // REQ-844 slice 1 pages B (web/src/server/mobile/content-seo-b.ts builds them; src/ui/pagesb draws them)
+  | { t: 'b-buttons'; items: Array<PageLink & { primary?: boolean }> }
+  | { t: 'b-head'; kicker?: string; title: string; lead?: string }
+  | { t: 'b-trust'; items: string[] }
+  | { t: 'b-tiles'; items: Array<{ title: string; text?: string; to?: string; points?: string[] }> }
+  | { t: 'b-prices'; cards: Array<{ tag?: string; forWhom: string; amount: string; per?: string; points: string[]; best?: boolean }>; fine?: string }
+  | { t: 'b-stats'; items: Array<{ value: string; unit?: string; label: string }> }
+  | { t: 'b-box'; title: string; body: string; link?: PageLink }
+  | { t: 'b-photo'; photo: Photo; caption?: string }
+  | { t: 'b-depth'; glance: Array<{ value: string; unit?: string; label: string }>; gauge?: { value: number; max: number; label: string } | null; sections: import('./routes-pages.ts').BDepthSection[]; attributions: string[] }
+  | { t: 'b-promo'; title: string; lead: string; link: PageLink; cards: Array<{ title: string; line: string; fact: string | null; to: string; go: string; feature?: boolean }> }
+  | { t: 'b-form'; form: import('./routes-pages.ts').BForm }
+  | { t: 'b-cards'; rows: import('./routes-pages.ts').BCardRow[] }
+  | { t: 'b-gift'; facts: import('./routes-pages.ts').BGiftFacts; today: string; signedIn: boolean }
   // ---- end group B
   ;
 export interface PageDoc { page: string; title: string; eyebrow?: string; h1: string; lead?: string; hero?: Photo | null; dark?: boolean; blocks: PageBlock[]; updated?: string | null }

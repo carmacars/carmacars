@@ -96,6 +96,9 @@ export function deliveryText(c: City): string {
   return `Delivery to ${c.name} is priced in your offer by the distance from our location.`;
 }
 
+/** The city block's first sentence: where it is, the delivery price, the distance. */
+export const cityLead = (c: City) => `${c.parent ? `${c.name}, ${c.parent}. ` : ''}${deliveryText(c)}${c.km ? ` ${c.name} is ${km1(c.km)} km from our location in a straight line.` : ''} Collecting the car yourself is free.`;
+export const cityKm = (km: number) => km1(km);
 /** The city's own block: distance, delivery, the landing page's local notes, nearby cities. */
 export function CityBlock({ c, name, linkBase, colour }: { c: City; name: string; linkBase: string; colour?: string | null }) {
   const f = c.facts;
@@ -106,7 +109,7 @@ export function CityBlock({ c, name, linkBase, colour }: { c: City; name: string
   return (
     <section className="vp-sec" aria-labelledby="h-city" data-testid="vp-city">
       <h2 className="d3" id="h-city">The {name} in {c.name}</h2>
-      <p className="measure">{c.parent ? `${c.name}, ${c.parent}. ` : ''}{deliveryText(c)}{c.km ? ` ${c.name} is ${km1(c.km)} km from our location in a straight line.` : ''} Collecting the car yourself is free.</p>
+      <p className="measure">{cityLead(c)}</p>
       {notes.length > 0 && <dl className="kv vp-citynotes">{notes.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
       {c.landing && <p className="small"><Link prefetch={false} className="link" href={c.landing}>Car rental in {c.name}</Link></p>}
       {c.within.length > 0 && <><h3 className="d4">The {name} in places of {c.name}</h3>

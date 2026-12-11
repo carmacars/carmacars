@@ -1,4 +1,5 @@
 'use server';
+import type { ExtendOutcome } from '@/features/mobile-api/renter-views';
 import { CARD_OFF_RENTER, cardOffMessage, cardPaymentsOn, checkCardProcessor } from '@/server/card-provider';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
@@ -416,7 +417,8 @@ export async function extensionPayLink(number: string, extensionId: string): Pro
 /** 0480: one tap on an offer. Approved at once when nothing needs a person, then paid with the Card on File, or with a
  *  pay link when there is none (state "link": open url); otherwise a request for our team. "approved" with a message:
  *  approved, but the card was declined (pay with another card or call). */
-export interface ExtendOutcome { state: 'paid' | 'approved' | 'requested' | 'link'; newReturnAt: string; totalCents: number; extensionId?: string; url?: string; message?: string }
+// the outcome's shape is shared with the app (src/features/mobile-api/renter-views.ts)
+export type { ExtendOutcome };
 export async function extendWithOption(number: string, option: string): Promise<R<ExtendOutcome>> {
   if (!['1h', '3h', '6h', '1d', '3d', '1w', '1m'].includes(option)) return fail('Choose how long to extend.');
   try {

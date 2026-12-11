@@ -3,6 +3,7 @@ import { Tabs } from 'expo-router';
 import { useApp } from '@/app-state';
 import { staffTabs, TAB_LABEL, tabsFor, WORK_TABS, type Tab } from '@/logic/roles';
 import { color, font } from '@/theme';
+import { useChosenPortal } from '@/ui/auth/portal-choice';
 import { SiteHeader } from '@/ui/site';
 
 // REQ-844: the public tabs wear the website's header (logo, search, Find a car, menu); the work tabs keep a titled bar.
@@ -16,7 +17,7 @@ const ALL: Tab[] = ['w1', 'w2', 'w3', 'w4', 'todo', 'bookings', 'fleet', 'home',
 
 export default function TabsLayout() {
   const { me } = useApp();
-  const mine = tabsFor(me?.roles ?? null);
+  const mine = tabsFor(me?.roles ?? null, useChosenPortal(me?.user.id));
   // the staff tabs carry the names of the website's top bar buttons
   const work = staffTabs(me?.roles ?? null);
   const label = (t: Tab) => { const i = (WORK_TABS as readonly string[]).indexOf(t); return i >= 0 ? work[i]?.label ?? TAB_LABEL[t] : TAB_LABEL[t]; };

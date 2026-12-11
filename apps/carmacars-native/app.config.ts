@@ -19,7 +19,10 @@ const here = (f: string) => path.join(__dirname, f);
 const iosFirebase = existsSync(here('GoogleService-Info.plist')) ? './GoogleService-Info.plist' : undefined;
 const androidFirebase = existsSync(here('google-services.json')) ? './google-services.json' : undefined;
 // the pages the app shows natively; any other page of the site opens in the in-app browser
-const APP_LINK_PATHS = ['/cars', '/account', '/owner', '/staff', '/admin', '/app', '/sign-in'];
+// REQ-844 slice 1: the links an email or a text sends a renter, signer, applicant or guest open the native screen too
+const APP_LINK_PATHS = ['/cars', '/account', '/owner', '/staff', '/admin', '/app', '/sign-in', '/book', '/my-request', '/saved', '/auth/callback', '/update-password',
+  '/reset-password', '/link-expired', '/two-step', '/verify', '/careers/book', '/careers/interview', '/careers/sales-yes', '/call/i', '/pay/', '/review/', '/returned/',
+  '/sign/', '/gift-cards/card', '/meet/', '/unsubscribe'];
 // the phone's location questions (store review reads these): what it is for, and never off duty
 // REQ-844: the microphone, for the team's video calls only (every plugin that asks gets the same sentence)
 const CAMERA = 'CarmaCars uses the camera for your driver\'s licence, your selfie, and photos of the car at pickup and return.';

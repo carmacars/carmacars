@@ -7,9 +7,9 @@ import type { Channel } from '@/features/phone/alerts';
 import { cleanCode } from '@/features/auth/phone';
 import { describedBy, Field } from './Field';
 import { Turnstile, freshTurnstileToken } from './Turnstile';
+import { AUTH } from './auth-words';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
-import { SIGN_IN } from '@/features/app-words/owner-account';
 // Sign-in by phone (migration 0091): the number, then the 6-digit code from the text (autofilled on phones:
 // autocomplete one-time-code, numeric keypad), then, for a new account without a name on file, the name. Every answer
 // reads the same whether or not the number has an account.
@@ -18,7 +18,7 @@ const RESEND_SECONDS = 60;
 
 export function PhoneCodeInput({ id, value, onChange, error, autoFocus }: { id: string; value: string; onChange: (v: string) => void; error?: string; autoFocus?: boolean }) {
   return (
-    <Field id={id} label={SIGN_IN.code} error={error} hint={SIGN_IN.codeHint}>
+    <Field id={id} label={AUTH.code} error={error} hint={AUTH.codeHint}>
       <input className="input input--code" id={id} name="code" value={value} autoFocus={autoFocus}
         inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={7} enterKeyHint="go" spellCheck={false}
         aria-invalid={!!error || undefined} aria-describedby={describedBy(id, error, true)}
@@ -29,7 +29,7 @@ export function PhoneCodeInput({ id, value, onChange, error, autoFocus }: { id: 
 
 export function PhoneNumberInput({ id, value, onChange, error, hint }: { id: string; value: string; onChange: (v: string) => void; error?: string; hint?: string }) {
   return (
-    <Field id={id} label={SIGN_IN.mobile} error={error} hint={hint ?? SIGN_IN.hintCa}>
+    <Field id={id} label={AUTH.mobile} error={error} hint={hint ?? AUTH.mobileHint}>
       <input className="input" id={id} name="phone" type="tel" inputMode="tel" autoComplete="tel" value={value} placeholder="647 555 1234"
         aria-invalid={!!error || undefined} aria-describedby={describedBy(id, error, true)} onChange={(e) => onChange(e.target.value)} data-testid="phone-number" />
     </Field>
@@ -63,8 +63,8 @@ export function PhoneSignInForm({ next, onUseEmail, signUp, minAge, idPrefix = '
   const ask = () => start(async () => {
     setErr(null);
     if (signUp) {
-      if (name.trim().length < 2) { setErr({ field: 'name', message: 'Enter your name.' }); return; }
-      if (!agree) { setErr({ field: 'agree', message: 'Tick this box to create an account.' }); return; }
+      if (name.trim().length < 2) { setErr({ field: 'name', message: AUTH.enterName }); return; }
+      if (!agree) { setErr({ field: 'agree', message: AUTH.tickAgree }); return; }
     }
     // a fresh token for each request: a token is single use, so "Send a new code" needs its own
     const token = form.current ? await freshTurnstileToken(form.current) : null;
@@ -76,7 +76,7 @@ export function PhoneSignInForm({ next, onUseEmail, signUp, minAge, idPrefix = '
   const check = (value = code) => start(async () => {
     setErr(null);
     if (!sentTo) return;
-    if (!cleanCode(value)) { setErr({ field: 'code', message: 'Enter the 6 digits from the text.' }); return; }
+    if (!cleanCode(value)) { setErr({ field: 'code', message: AUTH.enterDigits }); return; }
     const r = await verifyPhoneCode({ phone: sentTo.phone, code: value, purpose: 'sign_in', next: next ?? null, name: signUp ? name : null, channel: signUp ? channel : null });
     // on success the action moves on to the next page; it comes back only to ask the name, or with an error
     if (!r) return;
@@ -97,32 +97,32 @@ export function PhoneSignInForm({ next, onUseEmail, signUp, minAge, idPrefix = '
       {/* kept mounted on the code step too, so "Send a new code" gets a token of its own */}
       <Turnstile action="phone_code" />
       {step === 'phone' && <>
-        {signUp && <Field id={`${idPrefix}-name`} label="Full name" error={fieldErr('name')}><input className="input" id={`${idPrefix}-name`} name="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={!!fieldErr('name') || undefined} aria-describedby={describedBy(`${idPrefix}-name`, fieldErr('name'))} /></Field>}
+        {signUp && <Field id={`${idPrefix}-name`} label={AUTH.fullName} error={fieldErr('name')}><input className="input" id={`${idPrefix}-name`} name="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} aria-invalid={!!fieldErr('name') || undefined} aria-describedby={describedBy(`${idPrefix}-name`, fieldErr('name'))} /></Field>}
         <PhoneNumberInput id={`${idPrefix}-phone`} value={phone} onChange={setPhone} error={fieldErr('phone')} />
         {signUp && <div className={`field${fieldErr('agree') ? ' has-error' : ''}`}>
-          <label className="check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} aria-invalid={!!fieldErr('agree') || undefined} aria-describedby={fieldErr('agree') ? `${idPrefix}-agree-err` : undefined} /><span className="small">I am {minAge ?? '21'} or older and agree to the <Link className="link" href="/terms">Terms of use</Link> and <Link className="link" href="/privacy">Privacy policy</Link>.</span></label>
+          <label className="check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} aria-invalid={!!fieldErr('agree') || undefined} aria-describedby={fieldErr('agree') ? `${idPrefix}-agree-err` : undefined} /><span className="small">{AUTH.agree(minAge ?? '21')} <Link className="link" href="/terms">{AUTH.terms}</Link> {AUTH.and} <Link className="link" href="/privacy">{AUTH.privacy}</Link>.</span></label>
           <p className="error" role="alert" id={`${idPrefix}-agree-err`}>{fieldErr('agree') ?? ''}</p>
         </div>}
-        {signUp && <ChannelChoice name={`${idPrefix}-channel`} value={channel} onChange={setChannel} testId="signup-channel" hint="Texts come from the CarmaCars number. Reply STOP to any text to stop them. You can change this in your profile." />}
-        <button className="btn btn--primary btn--lg btn--block" type="submit" disabled={pending} data-testid="phone-send">{pending ? 'Sending the code' : 'Text me a code'}</button>
-        <p className="small muted">We text the code from the CarmaCars number. Message and data rates may apply.</p>
+        {signUp && <ChannelChoice name={`${idPrefix}-channel`} value={channel} onChange={setChannel} testId="signup-channel" hint={AUTH.channelHint} />}
+        <button className="btn btn--primary btn--lg btn--block" type="submit" disabled={pending} data-testid="phone-send">{pending ? AUTH.sendingCode : AUTH.textCode}</button>
+        <p className="small muted">{AUTH.rates}</p>
       </>}
       {step === 'code' && sentTo && <>
-        <p role="status" data-testid="phone-sent">We texted a 6-digit code to <strong>{sentTo.display}</strong>.</p>
+        <p role="status" data-testid="phone-sent">{AUTH.codeSent} <strong>{sentTo.display}</strong>.</p>
         <PhoneCodeInput id={`${idPrefix}-code`} value={code} autoFocus error={fieldErr('code')}
           onChange={(v) => { setCode(v); if (cleanCode(v) && !pending) check(v); }} />
-        <button className="btn btn--primary btn--lg btn--block" type="submit" disabled={pending} data-testid="phone-verify">{pending ? 'Checking' : signUp ? 'Create my account' : 'Sign in'}</button>
+        <button className="btn btn--primary btn--lg btn--block" type="submit" disabled={pending} data-testid="phone-verify">{pending ? AUTH.checking : signUp ? AUTH.createMine : AUTH.signIn}</button>
         <p className="row small" style={{ flexWrap: 'wrap', gap: 'var(--s-3)' }}>
-          <><button type="button" className="link" disabled={pending || left > 0} onClick={ask} data-testid="phone-resend" aria-describedby="why-phonesignin-114">{left > 0 ? `Send a new code in ${left} s` : 'Send a new code'}</button><WhyDisabled id="why-phonesignin-114" why={((left > 0)) ? 'Wait for the countdown to end' : null} /></>
-          <button type="button" className="link" onClick={() => { setStep('phone'); setErr(null); }}>Use another number</button>
+          <><button type="button" className="link" disabled={pending || left > 0} onClick={ask} data-testid="phone-resend" aria-describedby="why-phonesignin-114">{left > 0 ? AUTH.newCodeIn(left) : AUTH.newCode}</button><WhyDisabled id="why-phonesignin-114" why={((left > 0)) ? 'Wait for the countdown to end' : null} /></>
+          <button type="button" className="link" onClick={() => { setStep('phone'); setErr(null); }}>{AUTH.anotherNumber}</button>
         </p>
       </>}
       {step === 'name' && <>
-        <p role="status">You are signed in. What is your name?</p>
-        <Field id={`${idPrefix}-newname`} label="Full name" error={fieldErr('name')} hint="As on your driver's licence."><input className="input" id={`${idPrefix}-newname`} name="name" autoComplete="name" autoFocus value={name} onChange={(e) => setName(e.target.value)} aria-invalid={!!fieldErr('name') || undefined} aria-describedby={describedBy(`${idPrefix}-newname`, fieldErr('name'), true)} data-testid="phone-name" /></Field>
-        <button className="btn btn--primary btn--lg btn--block" type="submit" disabled={pending} data-testid="phone-name-save">{pending ? 'Saving' : 'Continue'}</button>
+        <p role="status">{AUTH.askName}</p>
+        <Field id={`${idPrefix}-newname`} label={AUTH.fullName} error={fieldErr('name')} hint={AUTH.nameHint}><input className="input" id={`${idPrefix}-newname`} name="name" autoComplete="name" autoFocus value={name} onChange={(e) => setName(e.target.value)} aria-invalid={!!fieldErr('name') || undefined} aria-describedby={describedBy(`${idPrefix}-newname`, fieldErr('name'), true)} data-testid="phone-name" /></Field>
+        <button className="btn btn--primary btn--lg btn--block" type="submit" disabled={pending} data-testid="phone-name-save">{pending ? AUTH.saving : AUTH.continue}</button>
       </>}
-      {onUseEmail && step === 'phone' && <p className="small"><button type="button" className="link" onClick={onUseEmail} data-testid="use-email">Use my email instead</button></p>}
+      {onUseEmail && step === 'phone' && <p className="small"><button type="button" className="link" onClick={onUseEmail} data-testid="use-email">{AUTH.useEmail}</button></p>}
     </form>
   );
 }

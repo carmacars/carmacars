@@ -1,0 +1,273 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { useApp } from '@/app-state';
+import { money } from '@/logic/format';
+import { span, type ClockView, type DocRow, type Hero, type MoneyPart, type NextActionView, type Price, type QuickTile, type StatusView, type TodoView, type TrackView } from '@/logic/renter/shared';
+import { color, font, radius, space, type } from '@/theme';
+import { Appear, Badge, Button, Card, Pair, Row, Small } from '@/ui/kit';
+
+// The renter's booking pages, drawn as the site draws them (REQ-844): the trip hero, the Do this next band, the stepped
+// tracker with its to-do list, the action tiles, the money card, the price lines and the live countdowns. The words come
+// from the mobile API's views (the site's own word rules on the server); this file only lays them out for the phone.
+
+/** Opens what a site button opens: a phone number or an outside page as itself, a page of the site as its screen. */
+export function useGo() {
+  const { open } = useApp();
+  return (href: string) => (/^(tel|mailto|sms):|^https:\/\//.test(href) ? void Linking.openURL(href).catch(() => undefined) : open(href));
+}
+
+const toneOf = (s: StatusView) => (s.tone === 'red' ? 'red' : s.tone === 'muted' ? 'muted' : 'dark') as 'red' | 'muted' | 'dark';
+export const StatusBadge = ({ s }: { s: StatusView }) => <Badge label={s.label} tone={toneOf(s)} />;
+
+/** "Pickup in 2 days 4 h", ticking every 30 seconds as the site's LiveCountdown. */
+export function LiveCount({ c, style }: { c: Pick<ClockView, 'until' | 'before' | 'after' | 'initial'>; style?: object }) {
+  const [text, setText] = useState(c.initial);
+  useEffect(() => {
+    const at = new Date(c.until).getTime();
+    const run = () => { const left = at - Date.now(); setText(left > 0 ? `${c.before} ${span(left)}` : c.after.replace('{t}', span(left))); };
+    run();
+    const t = setInterval(run, 30_000);
+    return () => clearInterval(t);
+  }, [c.until, c.before, c.after]);
+  return <Text style={[type.body, { fontVariant: ['tabular-nums'] }, style]} accessibilityLiveRegion="polite">{text}</Text>;
+}
+
+/** The offer's and the change's "Open until ..." timer (the site's Countdown): the time left, red under 3 hours. */
+export function Timer({ until, label }: { until: string; label: string }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t); }, []);
+  const left = new Date(until).getTime() - now;
+  const text = left <= 0 ? 'Expired' : left < 3600e3 ? `${Math.max(1, Math.round(left / 60e3))} min left` : left < 48 * 3600e3 ? `${Math.floor(left / 3600e3)} h ${Math.floor((left % 3600e3) / 60e3)} min left` : `${Math.round(left / 86400e3)} days left`;
+  const late = left < 3 * 3600e3;
+  return (
+    <View style={[s.timer, late && { backgroundColor: color.redSoft }]} testID="offer-countdown">
+      <Text style={[type.small, { color: color.ink, flexShrink: 1 }]}>{label}</Text>
+      <Text style={[type.h3, { color: late ? color.red : color.ink, fontVariant: ['tabular-nums'] }]}>{text}</Text>
+    </View>
+  );
+}
+
+/** The pickup countdown (the site's PickupCountdown): days, hours, minutes and seconds, then "It's pickup time". */
+export function PickupCountdown({ until, place }: { until: string; place: string | null }) {
+  const [left, setLeft] = useState(new Date(until).getTime() - Date.now());
+  useEffect(() => { const t = setInterval(() => setLeft(new Date(until).getTime() - Date.now()), 1000); return () => clearInterval(t); }, [until]);
+  const two = (n: number) => String(n).padStart(2, '0');
+  const sec = Math.max(0, Math.floor(left / 1000));
+  const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60), x = sec % 60;
+  return (
+    <View style={s.now} testID="pickup-countdown" accessibilityLabel={left <= 0 ? 'It’s pickup time' : `Pickup in ${d} days ${h} hours ${m} minutes`}>
+      <Text style={type.eyebrow}>{left <= 0 ? 'It’s pickup time' : 'Pickup in'}</Text>
+      {left > 0 ? <Row style={{ marginTop: space.sm, gap: space.sm }}>
+        {([[String(d), d === 1 ? 'day' : 'days'], [two(h), 'hours'], [two(m), 'min'], [two(x), 'sec']] as Array<[string, string]>).map(([v, w]) => (
+          <View key={w} style={s.cd}><Text style={[type.h2, { color: color.white, fontVariant: ['tabular-nums'] }]}>{v}</Text><Text style={[type.small, { color: color.line }]}>{w}</Text></View>))}
+      </Row> : null}
+      {place ? <Text style={[type.body, { color: color.line, marginTop: space.sm }]}>{place}</Text> : null}
+    </View>
+  );
+}
+
+/** The header of a step page: the car's thumbnail, the kicker, the title, the car and the dates. */
+export function StepHead({ kicker, title, meta, photo }: { kicker?: string; title: string; meta?: string; photo?: { url: string; alt: string } | null }) {
+  return (
+    <Appear style={{ flexDirection: 'row', gap: space.md, alignItems: 'center', marginBottom: space.lg }}>
+      {photo ? <Image source={{ uri: photo.url }} style={s.thumb} contentFit="cover" accessibilityLabel={photo.alt} /> : null}
+      <View style={{ flex: 1 }}>
+        {kicker ? <Text style={[type.eyebrow, { color: color.red }]}>{kicker}</Text> : null}
+        <Text accessibilityRole="header" style={type.h1}>{title}</Text>
+        {meta ? <Small>{meta}</Small> : null}
+      </View>
+    </Appear>
+  );
+}
+
+export const Section = ({ title, children, aside, testID, next }: { title?: string; children: ReactNode; aside?: ReactNode; testID?: string; next?: boolean }) => (
+  <Appear><Card testID={testID} style={next ? { borderColor: color.red, borderWidth: 1.5 } : undefined}>
+    {title || aside ? <Row style={{ justifyContent: 'space-between', marginBottom: space.sm, alignItems: 'flex-start' }}>{title ? <Text accessibilityRole="header" style={[type.h3, { flex: 1 }]}>{title}</Text> : <View />}{aside}</Row> : null}
+    {children}
+  </Card></Appear>
+);
+export const Dl = ({ rows }: { rows: Array<[string, string]> }) => <View>{rows.filter(([, v]) => v).map(([k, v]) => <Pair key={k} k={k} v={v} />)}</View>;
+
+export function PriceLines({ p }: { p: Price }) {
+  return (
+    <View testID="price-breakdown">
+      {p.lines.map((l, i) => <Pair key={i} k={l.label} v={money(l.amount_cents)} />)}
+      <Pair k="HST" v={money(p.hst_cents)} />
+      {p.insurer_cents ? <Pair k="Billed to your insurer" v={money(-p.insurer_cents)} /> : null}
+      <Pair k={p.total_label} v={money(p.total_cents)} strong />
+      {p.deposit_cents !== null ? <Small style={{ marginTop: space.xs }}>Refundable deposit of {money(p.deposit_cents)} is a hold on the day of pickup, not today.</Small> : null}
+    </View>
+  );
+}
+
+/** "Do this next": the black band with the one red button, two others and the rest behind More (the site's Now panel). */
+export function NextPanel({ a, extra, testID = 'next-step' }: { a: NextActionView; extra?: ReactNode; testID?: string }) {
+  const go = useGo();
+  const [more, setMore] = useState(false);
+  const shown = a.actions.slice(0, 2);
+  const rest = a.actions.slice(2);
+  const d = a.deadline;
+  return (
+    <Appear><View style={s.now} testID={testID}>
+      <Text style={type.eyebrow}>{a.kicker}</Text>
+      <Text accessibilityRole="header" style={[type.h2, { color: color.white, marginTop: space.xs }]}>{a.headline}</Text>
+      {a.detail ? <Text style={[type.body, { color: color.line, marginTop: space.xs }]}>{a.detail}</Text> : null}
+      {d ? <Row style={{ marginTop: space.sm }}><Text style={[type.label, { color: d.late || d.soon ? color.redOnInk : color.line }]}>{d.late ? `${d.label} overdue by` : `${d.label} in`}</Text>
+        <LiveCount c={{ until: d.at, before: '', after: '{t}', initial: '' }} style={{ color: d.late || d.soon ? color.redOnInk : color.white, fontFamily: font.semi }} /></Row> : null}
+      <View style={{ marginTop: space.md }}>
+        {shown.map((x) => <Button key={x.key} label={x.label} variant={x.primary ? 'primary' : 'outline'} onPress={() => go(x.href)} style={!x.primary ? { borderColor: color.white } : undefined} testID={x.primary ? `${testID}-cta` : undefined} />)}
+        {rest.length || extra ? <Button label={more ? 'Less' : 'More'} variant="ghost" onPress={() => setMore(!more)} testID={`${testID}-more`} /> : null}
+        {more ? <Appear>{rest.map((x) => <Button key={x.key} label={x.label} variant="ghost" onPress={() => go(x.href)} />)}{extra}</Appear> : null}
+      </View>
+    </View></Appear>
+  );
+}
+
+export function Todos({ list }: { list: TodoView[] }) {
+  const go = useGo();
+  return (
+    <View testID="step-tracker-todo">
+      {list.map((t) => (
+        <View key={t.key} style={s.todo}>
+          <View style={[s.mark, t.tone === 'ok' && { backgroundColor: color.ok, borderColor: color.ok }, t.tone === 'bad' && { borderColor: color.red }]}>{t.tone === 'ok' ? <Text style={s.tick}>✓</Text> : null}</View>
+          <View style={{ flex: 1 }}>
+            <Text style={[type.body, { color: color.ink }]}>{t.label}</Text>
+            <Small style={t.tone === 'bad' ? { color: color.red } : undefined}>{t.state}{t.reason ? `: ${t.reason}` : ''}</Small>
+            {t.href && t.cta ? <Button label={t.cta} variant="outline" onPress={() => go(t.href!)} style={{ marginTop: space.xs, alignSelf: 'flex-start' }} testID="todo-action" /> : null}
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** The booking's stages on a line (done, now, later), each opening what it means, then the to-do list. */
+export function Tracker({ t, finish = false, children }: { t: TrackView; finish?: boolean; children?: ReactNode }) {
+  const go = useGo();
+  const [openKey, setOpen] = useState<string | null>(t.stages.find((x) => x.state === 'now')?.key ?? null);
+  const shown = t.stages.find((x) => x.key === openKey);
+  return (
+    <Section title={t.summary} testID="trip-progress">
+      <View style={s.track} accessibilityRole="list">
+        {t.stages.map((x, i) => (
+          <Pressable key={x.key} onPress={() => setOpen(x.key)} accessibilityRole="button" accessibilityLabel={`${x.label}, ${x.state === 'done' ? 'done' : x.state === 'now' ? 'now' : 'later'}`} style={s.node}>
+            <View style={[s.dot, x.state === 'done' && { backgroundColor: color.ok, borderColor: color.ok }, x.state === 'now' && { borderColor: color.red, backgroundColor: color.redSoft }]}>
+              {x.state === 'done' ? <Text style={s.tick}>✓</Text> : <Text style={[type.label, { color: x.state === 'now' ? color.red : color.muted }]}>{i + 1}</Text>}
+            </View>
+            <Text style={[type.small, { textAlign: 'center', color: x.key === openKey ? color.ink : color.muted }]} numberOfLines={2}>{x.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {shown?.hint ? <Appear key={shown.key}><Notice2>{shown.hint}</Notice2>{shown.href ? <Button label="Do it now" variant="outline" onPress={() => go(shown.href!)} /> : null}</Appear> : null}
+      {finish ? <Small>Trip complete. Thanks for driving with CarmaCars.</Small> : null}
+      {t.todos.length ? <><Text style={[type.eyebrow, { color: color.muted, marginTop: space.md }]}>To do</Text><Todos list={t.todos} /></> : null}
+      {children}
+    </Section>
+  );
+}
+const Notice2 = ({ children }: { children: ReactNode }) => <Text style={[type.small, { color: color.body, backgroundColor: color.field, padding: space.md, borderRadius: radius.md, marginBottom: space.sm }]}>{children}</Text>;
+
+/** The trip hero: the car's photo with its name and status, the clock, then pickup, return and the key numbers. */
+export function HeroCard({ h, children, onPress }: { h: Hero; children?: ReactNode; onPress?: () => void }) {
+  const go = useGo();
+  return (
+    <Appear><Card style={{ padding: 0, overflow: 'hidden' }} onPress={onPress} label={onPress ? h.car : undefined} testID="trip-hero">
+      {h.photo ? <Image source={{ uri: h.photo.url }} style={{ width: '100%', aspectRatio: 16 / 10 }} contentFit="cover" transition={200} accessibilityLabel={h.photo.alt} /> : <View style={{ width: '100%', aspectRatio: 16 / 10, backgroundColor: color.field }} />}
+      <View style={{ padding: space.lg }}>
+        <Row><StatusBadge s={h.status} /><Small>{h.number}</Small></Row>
+        <Text accessibilityRole="header" style={[type.h2, { marginTop: space.sm }]}>{h.car}</Text>
+        <Small>{h.subtitle}</Small>
+        {h.clock ? <Row style={{ marginTop: space.xs }}><Text accessibilityElementsHidden style={{ color: color.red }}>◷</Text><LiveCount c={h.clock} style={{ fontFamily: font.semi, color: color.ink }} /></Row> : null}
+        <View style={s.tiles}>
+          {h.tiles.map((t) => (
+            <Pressable key={t.key} disabled={!t.href} onPress={() => t.href && go(t.href)} accessibilityRole={t.href ? 'link' : undefined} style={({ pressed }) => [s.tile, pressed && { backgroundColor: color.track }]} testID={`trip-${t.key}`}>
+              <Text style={[type.small, { color: color.muted }]}>{t.label}</Text>
+              <Text style={[type.body, { color: color.ink, fontFamily: font.semi }]}>{t.value}</Text>
+              <Text style={type.small}>{t.sub}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {children}
+      </View>
+    </Card></Appear>
+  );
+}
+
+/** "Manage your trip": one tile per thing a renter can do now. */
+export function QuickTiles({ list }: { list: QuickTile[] }) {
+  const go = useGo();
+  return (
+    <View style={{ gap: space.sm }}>
+      {list.map((t) => (
+        <Card key={t.key} onPress={() => go(t.href)} label={t.title} testID={`action-${t.key}`} style={[{ marginBottom: 0, padding: space.md }, t.tone === 'brand' && { borderColor: color.red }, t.tone === 'warn' && { borderColor: color.warnLine, backgroundColor: color.warnSoft }]}>
+          <Row><View style={{ flex: 1 }}><Text style={[type.body, { color: color.ink, fontFamily: font.semi }]}>{t.title}</Text><Small>{t.note}</Small></View><Text accessibilityElementsHidden style={{ color: color.red, fontSize: 20 }}>›</Text></Row>
+        </Card>
+      ))}
+    </View>
+  );
+}
+
+const STATE_WORD: Record<MoneyPart['state'], string> = { paid: 'Paid', owing: 'To pay', held: 'Held', refunded: 'Refunded', info: '' };
+export function MoneyCard({ paid, owing, parts, pay, children }: { paid: number; owing: number; parts: MoneyPart[]; pay: { href: string; label: string } | null; children?: ReactNode }) {
+  const go = useGo();
+  return (
+    <Section title="Money" testID="money-summary">
+      <Row style={{ gap: space.md, marginBottom: space.md }}>
+        <View style={s.total}><Small>Paid</Small><Text style={[type.h2, { fontVariant: ['tabular-nums'] }]} testID="money-paid">{money(paid)}</Text></View>
+        <View style={[s.total, owing > 0 && { backgroundColor: color.redSoft }]}><Small>Owing</Small><Text style={[type.h2, { fontVariant: ['tabular-nums'], color: owing > 0 ? color.red : color.ink }]} testID="money-owing">{owing > 0 ? money(owing) : 'Nothing'}</Text></View>
+      </Row>
+      {pay ? <Button label={pay.label} onPress={() => go(pay.href)} testID="money-pay" /> : null}
+      {parts.map((p) => (
+        <View key={p.key} style={s.part} testID={`money-${p.key}`}>
+          <View style={{ flex: 1 }}><Text style={[type.body, { color: color.ink }]}>{p.label}</Text>
+            {STATE_WORD[p.state] || p.note ? <Small><Text style={{ fontFamily: font.semi }}>{STATE_WORD[p.state]}</Text>{STATE_WORD[p.state] && p.note ? ' ' : ''}{p.note}</Small> : null}</View>
+          <View style={{ alignItems: 'flex-end' }}><Text style={[type.body, { color: color.ink, fontVariant: ['tabular-nums'] }]}>{p.amount}</Text>
+            {p.href && p.cta ? <Text onPress={() => go(p.href!)} style={[type.small, { color: color.red, textDecorationLine: 'underline' }]}>{p.cta}</Text> : null}</View>
+        </View>
+      ))}
+      {children}
+    </Section>
+  );
+}
+
+export function Docs({ list, accent }: { list: DocRow[]; accent?: boolean }) {
+  const go = useGo();
+  return <View>{list.map((d) => (
+    <Pressable key={d.key} onPress={() => go(d.href)} accessibilityRole="link" accessibilityLabel={d.title} style={({ pressed }) => [s.doc, pressed && { backgroundColor: color.field }]}>
+      <View style={[s.docBadge, accent && { backgroundColor: color.redSoft }]}><Text style={[type.label, { fontSize: 10 }]}>{d.badge}</Text></View>
+      <View style={{ flex: 1 }}><Text style={[type.body, { color: color.ink }]}>{d.title}</Text><Small>{d.meta}</Small></View>
+      <Text accessibilityElementsHidden style={{ color: color.red, fontSize: 20 }}>›</Text>
+    </Pressable>))}</View>;
+}
+
+/** The check-in visit card (the site's CheckinCard): the next visit, why it helps, and Pick a time. */
+export function CheckinLine({ line, number }: { line: string; number: string }) {
+  const go = useGo();
+  return (
+    <Appear><Card testID="checkin-card">
+      <Text style={[type.h3, { marginBottom: space.xs }]}>{line}</Text>
+      <Small>A quick, free visit about once a month (about 15 minutes): we keep the car in top shape for you and catch maintenance early. Nothing to pay.</Small>
+      <Button label="Pick a time" variant="ghost" onPress={() => go(`/account/bookings/${number}/check-in`)} testID="checkin-pick" />
+    </Card></Appear>
+  );
+}
+
+const s = StyleSheet.create({
+  thumb: { width: 72, height: 54, borderRadius: radius.md, backgroundColor: color.field },
+  timer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: color.field, marginBottom: space.md },
+  cd: { flex: 1, alignItems: 'center', paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: color.ink },
+  now: { backgroundColor: color.black, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md },
+  track: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: space.md },
+  node: { flex: 1, alignItems: 'center', gap: 4, minHeight: 48 },
+  dot: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: color.line, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white },
+  tick: { color: color.white, fontFamily: font.displayHeavy, fontSize: 13 },
+  todo: { flexDirection: 'row', gap: space.md, paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
+  mark: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.md },
+  tile: { width: '48%', flexGrow: 1, padding: space.md, borderRadius: radius.md, backgroundColor: color.field, gap: 2 },
+  total: { flex: 1, padding: space.md, borderRadius: radius.md, backgroundColor: color.field },
+  part: { flexDirection: 'row', gap: space.md, paddingVertical: space.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
+  doc: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm, minHeight: 48 },
+  docBadge: { width: 36, height: 36, borderRadius: radius.badge, backgroundColor: color.track, alignItems: 'center', justifyContent: 'center' }
+});

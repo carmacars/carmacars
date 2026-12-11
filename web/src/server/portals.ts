@@ -2,31 +2,9 @@ import type { Roles } from '@/server/door';
 import { landingRole, rolesFor } from '@/features/access/roles';
 
 // The portals a person has, and where sign-in takes them. One list for the sign-in redirect, the "Choose a portal"
-// page, the switcher in each portal's frame and the refusal pages.
-export type PortalKey = 'admin' | 'va' | 'field' | 'investor' | 'owner' | 'account';
-export interface PortalLink { key: PortalKey; label: string; href: string; fn?: string }
-
-export const PORTAL_LABEL: Record<PortalKey, string> = {
-  admin: 'Admin', va: 'Staff portal', field: 'Staff portal', investor: 'Investor portal', owner: 'Owner portal', account: 'My rentals'
-};
-export const FN_NAME: Record<string, string> = { finance: 'Finance', fleet: 'Fleet', cs: 'Customer service', sales: 'Sales' };
-export const PORTAL_HOME: Record<PortalKey, string> = { admin: '/admin', va: '/staff', field: '/staff/field', investor: '/investor', owner: '/owner', account: '/account' };
-
-/** Every portal the person has, in this order: Admin, staff (every function, field work included), investor, owner, rentals
- *  (never for an Admin). */
-export function portalsFor(r: Roles): PortalLink[] {
-  const out: PortalLink[] = [];
-  if (r.admin) out.push({ key: 'admin', label: PORTAL_LABEL.admin, href: '/admin' });
-  // one staff portal (0197) for every kind of staff work: office functions and field work alike; it opens on the work
-  // queue with an office function, else on the field jobs (its own switcher picks the function)
-  if (r.va || r.field) out.push({ key: 'va', label: PORTAL_LABEL.va, href: r.va ? '/staff' : '/staff/field' });
-  if (r.investor) out.push({ key: 'investor', label: PORTAL_LABEL.investor, href: '/investor' });
-  if (r.owner) out.push({ key: 'owner', label: PORTAL_LABEL.owner, href: '/owner' });
-  // 0720 (the owner, November 7): an Admin account never gets the renter portal, even with a renter profile (the shared
-  // admin login rents too); the profile and its bookings stay on file
-  if (r.renter && !r.admin) out.push({ key: 'account', label: PORTAL_LABEL.account, href: '/account' });
-  return out;
-}
+// page, the switcher in each portal's frame and the refusal pages (the list itself: src/features/access/portal-list.ts,
+// shared with the native app).
+export { FN_NAME, PORTAL_HOME, PORTAL_LABEL, portalsFor, type PortalKey, type PortalLink } from '@/features/access/portal-list';
 
 /** Where a person goes after signing in when no page was asked for: the one portal they have, or with several roles the
  *  one used last on this device (r48 ops: one portal with a role switcher, no "Choose a portal" stop), else their first.

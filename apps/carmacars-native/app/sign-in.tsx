@@ -1,37 +1,45 @@
-import { useState } from 'react';
-import { View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { useApp, useAct } from '@/app-state';
 import { passkeysSupported, usePasskey } from '@/native';
-import { openSite } from '@/native';
-import { space } from '@/theme';
-import { Button, Field, H1, Line, Notice, P, Screen, Small } from '@/ui/kit';
-import { BOT_CHECK_FAILED, useBotCheck } from '@/ui/shell';
+import { AUTH } from '@/logic/auth/shared-auth';
+import { space, type } from '@/theme';
+import { Appear, Button, Field, H1, Line, Notice, Row, Screen } from '@/ui/kit';
+import { useAfterSignIn } from '@/ui/auth/after';
+import { AuthTabs, InlineLink, PasswordField, ResendConfirm } from '@/ui/auth/parts';
+import { PhoneForm } from '@/ui/auth/phone-form';
 
-// Sign in with the same account as the website: email and password, a texted code, or a passkey. Staff whose account
-// asks for two-step sign-in go on to the code of their authenticator app.
+// /sign-in, as the website draws it at 375 px (REQ-844): the heading, the staff lock notice, the Sign in / Create account
+// tabs, then email and password or the phone number and a texted code, whichever this phone used last or the one that works
+// while email or texts are held. The app adds the phone's passkey. Staff who need two-step sign-in go on to the code.
+// The site's "Continue with Google" is not offered: Apple then asks for Sign in with Apple too (App Review 4.8).
 export default function SignIn() {
-  const { api, signedIn, reloadMe, config } = useApp();
-  const router = useRouter();
+  const { api, signedIn, config } = useApp();
+  const q = useLocalSearchParams<{ locked?: string; method?: string; error?: string }>();
+  const after = useAfterSignIn();
   const { busy, error, fieldErrors, act, setError } = useAct();
-  const bot = useBotCheck();
-  const [mode, setMode] = useState<'email' | 'phone' | 'code'>('email');
+  const [held, setHeld] = useState<'capped' | 'no_codes' | null>(null);
+  const [chosen, setChosen] = useState<'email' | 'phone' | null>(q.method === 'phone' || q.method === 'email' ? q.method : null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [phone, setPhone] = useState('');
-  const [sentTo, setSentTo] = useState<{ phone: string; display: string } | null>(null);
-  const [code, setCode] = useState('');
-  const [name, setName] = useState('');
-  const [needsName, setNeedsName] = useState(false);
+  const [code, setCode] = useState<string | null>(null);
+  const minAge = String(config?.rules.min_age ?? 21);
 
-  const done = async (s: Parameters<typeof signedIn>[0]) => {
-    const me = await signedIn(s);
-    if (me?.needs_two_step) router.replace('/two-step');
-    else if (router.canGoBack()) router.back(); else router.replace('/');
-  };
+  // 0212 and 3410: while email is held the phone opens first; while texted codes fail the password form stays first
+  useEffect(() => {
+    let live = true;
+    void api.call('auth.status').then((r) => { if (live && r.ok) setHeld(r.data.sms_ok === false ? 'no_codes' : r.data.capped && r.data.phone_signin ? 'capped' : null); });
+    return () => { live = false; };
+  }, [api]);
+  const method = chosen ?? (held === 'capped' ? 'phone' : 'email');
+  const use = (m: 'email' | 'phone') => { setChosen(m); setError(null); setCode(null); };
+
   const withEmail = async () => {
+    setCode(null);
     const r = await act('email', () => api.call('auth.signIn', { body: { email, password } }));
-    if (r.ok) await done(r.data);
+    if (!r.ok) { setCode(r.code); return; }
+    after(await signedIn(r.data));
   };
   const withPasskey = async () => {
     setError(null);
@@ -40,69 +48,49 @@ export default function SignIn() {
     const a = await usePasskey(o.data);
     if (!a.ok) { if (a.reason !== 'cancelled') setError(a.reason === 'none' ? 'There is no CarmaCars passkey on this phone yet. Sign in another way, then add one in Profile.' : 'The passkey did not work. Sign in another way.'); return; }
     const r = await act('passkey', () => api.call('auth.passkeyVerify', { body: { challenge_id: o.data.challenge_id, credential: a.credential } }));
-    if (r.ok) await done(r.data);
-  };
-  const sendCode = async () => {
-    const token = await bot.ask();
-    if (token === null) { setError(BOT_CHECK_FAILED); return; }
-    const r = await act('send', () => api.call('auth.phoneStart', { body: { phone, turnstile: token || undefined } }));
-    if (r.ok) { setSentTo(r.data); setMode('code'); }
-  };
-  const checkCode = async () => {
-    const r = await act('code', () => api.call('auth.phoneVerify', { body: { phone: sentTo?.phone ?? phone, code, name: name.trim() || undefined } }));
-    if (!r.ok) return;
-    // a new account made by this number: its name, once
-    if (r.data.needs_name && !name.trim()) { await api.adopt(r.data); setNeedsName(true); return; }
-    await done(r.data);
-  };
-  const saveName = async () => {
-    const r = await act('name', () => api.call('me.name', { body: { name } }));
-    if (!r.ok) return;
-    await reloadMe();
-    if (router.canGoBack()) router.back(); else router.replace('/');
+    if (r.ok) after(await signedIn(r.data));
   };
 
   return (
     <Screen testID="sign-in">
-      {bot.sheet}
-      <H1>Sign in</H1>
-      <P>Use your CarmaCars account: the same one as on carmacars.ca.</P>
-      {error ? <Notice tone="bad">{error}</Notice> : null}
-      {needsName ? (
-        <View>
-          <Field label="Your full name" value={name} onChangeText={setName} autoCapitalize="words" autoComplete="name" textContentType="name" returnKeyType="done" onSubmitEditing={() => void saveName()} />
-          <Button label="Continue" onPress={() => void saveName()} busy={busy === 'name'} disabled={name.trim().length < 2} />
-        </View>
-      ) : mode === 'email' ? (
-        <View>
-          <Field label="Email" value={email} onChangeText={setEmail} error={fieldErrors.email} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="username" testID="email" />
-          <Field label="Password" value={password} onChangeText={setPassword} error={fieldErrors.password} secureTextEntry autoComplete="current-password" textContentType="password" returnKeyType="go" onSubmitEditing={() => void withEmail()} testID="password" />
-          <Button label="Sign in" onPress={() => void withEmail()} busy={busy === 'email'} disabled={!email.trim() || !password} testID="submit" />
-          <Button label="Forgot your password?" variant="ghost" onPress={() => void openSite('/reset-password', config?.site_url)} />
-        </View>
-      ) : mode === 'phone' ? (
-        <View>
-          <Field label="Mobile number" value={phone} onChangeText={setPhone} error={fieldErrors.phone} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" help="We text a 6-digit code. A new number makes a new account." />
-          <Button label="Text me a code" onPress={() => void sendCode()} busy={busy === 'send'} disabled={phone.replace(/\D/g, '').length < 10} />
-        </View>
-      ) : (
-        <View>
-          <P>We texted a code to {sentTo?.display ?? phone}.</P>
-          <Field label="Code" value={code} onChangeText={setCode} error={fieldErrors.code} keyboardType="number-pad" autoComplete="sms-otp" textContentType="oneTimeCode" maxLength={8} returnKeyType="go" onSubmitEditing={() => void checkCode()} />
-          <Button label="Sign in" onPress={() => void checkCode()} busy={busy === 'code'} disabled={code.replace(/\D/g, '').length < 4} />
-          <Button label="Use another number" variant="ghost" onPress={() => { setMode('phone'); setCode(''); }} />
-        </View>
-      )}
-      {!needsName ? (
-        <View style={{ marginTop: space.md }}>
-          <Line />
-          {passkeysSupported() ? <Button label="Sign in with a passkey" variant="dark" onPress={() => void withPasskey()} busy={busy === 'passkey'} testID="passkey" /> : null}
-          {mode === 'email' && config?.phone_sign_in.enabled !== false ? <Button label="Sign in with your phone number" variant="outline" onPress={() => { setMode('phone'); setError(null); }} /> : null}
-          {mode !== 'email' ? <Button label="Sign in with email" variant="outline" onPress={() => { setMode('email'); setError(null); }} /> : null}
-          <Small style={{ textAlign: 'center', marginTop: space.sm }}>New here? Sign in with your phone number to make an account, or create one with your email on carmacars.ca.</Small>
-          <Button label="Create an account with email" variant="ghost" onPress={() => void openSite('/create-account', config?.site_url)} />
-        </View>
-      ) : null}
+      <Appear>
+        <H1>{AUTH.signIn}</H1>
+        {q.locked === 'inactivity' ? <Notice tone="warn" title={AUTH.lockedTitle}>{AUTH.locked}</Notice> : null}
+        <AuthTabs current="in" />
+      </Appear>
+      <Appear delay={60}>
+        {method === 'phone' ? (
+          <View>
+            {held === 'capped' ? <Notice>{AUTH.emailHeld}</Notice> : null}
+            {held === 'no_codes' ? <Notice tone="warn"><Text style={type.body}>{AUTH.codesDown} <InlineLink label={AUTH.codesDownLink} onPress={() => use('email')} /> {AUTH.codesDownEnd}</Text></Notice> : null}
+            <PhoneForm minAge={minAge} onUseEmail={() => use('email')} onSignedIn={async (me) => after(me)} />
+          </View>
+        ) : (
+          <View testID="email-signin">
+            {held === 'no_codes' ? <Notice>{AUTH.passwordFirst}</Notice> : null}
+            {q.error === 'link' && !error ? <Notice tone="bad"><Text style={type.body}>{AUTH.linkError} <InlineLink label={AUTH.linkErrorLink} to="/reset-password" />.</Text></Notice> : null}
+            {code === 'unconfirmed'
+              ? <Notice tone="bad" title={AUTH.unconfirmedTitle}>{AUTH.unconfirmed}</Notice>
+              : error && !Object.keys(fieldErrors).length ? <Notice tone="bad">{error}</Notice> : null}
+            {code === 'credentials' ? <Text style={[type.small, { marginBottom: space.md }]} testID="signin-hint">{AUTH.credentialsHint} <InlineLink label={AUTH.credentialsLink} to="/reset-password" /> {AUTH.credentialsEnd}</Text> : null}
+            {code === 'unconfirmed' ? <ResendConfirm email={email} withField={false} /> : null}
+            <Field label={AUTH.email} value={email} onChangeText={setEmail} error={fieldErrors.email} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="username" returnKeyType="next" testID="email" />
+            <PasswordField label={AUTH.password} value={password} onChangeText={setPassword} error={fieldErrors.password} autoComplete="current-password" textContentType="password" returnKeyType="go" onSubmitEditing={() => void withEmail()} testID="password" />
+            <Button label={busy === 'email' ? AUTH.signingIn : AUTH.signIn} onPress={() => void withEmail()} busy={busy === 'email'} testID="submit" />
+            <Row style={{ flexWrap: 'wrap', gap: space.lg, marginBottom: space.sm }}>
+              <Text style={type.small}><InlineLink label={AUTH.forgot} to="/reset-password" /></Text>
+              <Text style={type.small}><InlineLink label={AUTH.usePhone} onPress={() => use('phone')} testID="use-phone" /></Text>
+            </Row>
+          </View>
+        )}
+        {passkeysSupported() ? (
+          <View style={{ marginTop: space.md }}>
+            <Line />
+            <Button label="Sign in with a passkey" variant="dark" onPress={() => void withPasskey()} busy={busy === 'passkey'} testID="passkey" />
+          </View>
+        ) : null}
+        <Text style={[type.small, { marginTop: space.md }]}>{AUTH.noAccount} <InlineLink label={AUTH.noAccountLink} to="/cars" />.</Text>
+      </Appear>
     </Screen>
   );
 }

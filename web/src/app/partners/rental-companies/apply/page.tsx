@@ -1,4 +1,5 @@
 import { PageHead } from '@/components/Blocks';
+import { PARTNER_HUB_WORDS } from '@/features/site-pages/pages-b';
 import { ApplyForm } from '@/features/partner-pages/ApplyForm';
 import { PARTNER_HUB } from '@/features/partner-pages/content';
 import { pageMeta } from '@/features/seo/meta';
@@ -11,7 +12,7 @@ export default async function Apply({ searchParams }: { searchParams: Promise<Re
   const sp = await searchParams;
   const from = /^\/[a-z0-9/-]{1,180}$/.test(sp.from ?? '') ? sp.from! : '';
   return (<>
-    <PageHead trail={[['Home', '/'], ['Partner program', PARTNER_HUB], ['Apply']]} h1="Apply to be a rental partner" lead="Tell us about your company and your cars. A person reads every application and replies by email. Applying costs nothing and commits you to nothing." />
+    <PageHead trail={[['Home', '/'], ['Partner program', PARTNER_HUB], ['Apply']]} h1={PARTNER_HUB_WORDS.applyH1} lead={PARTNER_HUB_WORDS.applyLead} />
     <section className="section--tight"><div className="wrap measure"><ApplyForm from={from} /></div></section>
   </>);
 }

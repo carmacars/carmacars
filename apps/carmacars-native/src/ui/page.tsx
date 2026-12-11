@@ -5,6 +5,7 @@ import { useApp } from '@/app-state';
 import type { PageBlock, PageDoc, PageLink } from '@/shared';
 import { color, font, radius, shadow, space, type } from '@/theme';
 import { Appear, Button, Card, Notice, Row, Wrap } from '@/ui/kit';
+import { PagesB } from '@/ui/pagesb/blocks';
 
 // A public page of the site, drawn natively from its blocks (REQ-844; the blocks come from the mobile API's content
 // route, web/src/server/mobile/content.ts, with the website's own words). One renderer for every page: a new page is new
@@ -180,8 +181,28 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
     case 'search': return slots.search ? <View style={pad}>{slots.search}</View> : null;
     case 'form': return slots.form ? <View style={[pad, { marginTop: space.lg }]}>{slots.form}</View> : null;
     // ---- group A blocks
+    // REQ-844 slice 1 (pages A): the search page kit and the data board, drawn by src/ui/pages/seo.tsx (loaded here so this
+    // shared file keeps its imports)
+    case 'seoCars': case 'trust': case 'prices': case 'board': case 'compare': {
+      const { SeoBlock } = require('./pages/seo') as typeof import('./pages/seo');
+      return <SeoBlock b={b} />;
+    }
     // ---- end group A
     // ---- group B blocks
+    case 'b-buttons':
+    case 'b-head':
+    case 'b-trust':
+    case 'b-tiles':
+    case 'b-prices':
+    case 'b-stats':
+    case 'b-box':
+    case 'b-photo':
+    case 'b-depth':
+    case 'b-promo':
+    case 'b-form':
+    case 'b-cards':
+    case 'b-gift':
+      return <PagesB b={b} />;
     // ---- end group B
   }
 }

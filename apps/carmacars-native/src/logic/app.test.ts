@@ -12,7 +12,7 @@ test('links: pages the app has open as screens', () => {
   assert.deepEqual(targetFor('https://carmacars.ca/cars/2023-honda-civic-lx'), screen('/car/2023-honda-civic-lx'));
   assert.deepEqual(targetFor('https://www.carmacars.ca/account/bookings/cc-1042'), screen('/trip/CC-1042'));
   assert.deepEqual(targetFor('/account/bookings/CC-1042/checkout?signed=1#pay'), screen('/trip/CC-1042/pay'));
-  assert.deepEqual(targetFor('/account/bookings/CC-1042/checkout'), screen('/trip/CC-1042/sign'));
+  assert.deepEqual(targetFor('/account/bookings/CC-1042/checkout'), screen('/trip/CC-1042/pay'));
   assert.deepEqual(targetFor('/account/bookings/CC-1042/verify'), screen('/trip/CC-1042/verify'));
   assert.deepEqual(targetFor('/account/bookings/CC-1042/pickup'), screen('/trip/CC-1042/checkin'));
   // REQ-844: staff pages are the website's own pages drawn natively
@@ -33,6 +33,9 @@ test('links: every other portal page is the page itself as a native screen, with
   assert.deepEqual(targetFor('/staff/tolls#x'), { kind: 'screen', href: '/s?path=%2Fstaff%2Ftolls' });
   assert.deepEqual(targetFor('/staffing'), { kind: 'web', path: '/staffing' });
   assert.deepEqual(targetFor('/pay/abc123'), { kind: 'web', path: '/pay/abc123' });
+  // REQ-844 slice 1: the account pages and the link pages are native screens now (links-account.ts)
+  assert.deepEqual(targetFor('/account/profile'), { kind: 'screen', href: '/account/profile' });
+  assert.deepEqual(targetFor('/pay/abc12345'), { kind: 'screen', href: '/link/pay/abc12345' });
 });
 test('links: the address the phone hands over when a link opens the app is read the same way', () => {
   // expo-router gives the whole link or only its path, depending on how the app was opened
