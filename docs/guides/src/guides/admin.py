@@ -771,6 +771,12 @@ def build():
         'Each charge to the insurer is a line of its own on the invoice (for example VLF (vehicle licence fee): 3 days at $5.00 a day).',
         'The invoice line says the rate and where it comes from (for example at $65.00 a day, Example Mutual rate sheet, Sedan), and the PDF prints the taxes note. Send it and record its payments in Money > Insurer invoices, as before.',
     ])
+    g.task('Payments from the insurer, and insurers we never email')
+    g.bullets([
+        f'{B("Record a payment")} on the rental emails the insurer nothing. Tick {B("Email the insurer a receipt")} only when you want it to get one.',
+        f'The insurer paid before the invoice was sent (it is still a draft): press {B("Paid without the invoice: record it")}. The draft becomes the invoice, marked as sent another way, the payment is recorded, and nothing is emailed.',
+        f'Settings, Insurers, {B("Never email this insurer (invoices go another way; REQ-1009)")}: nothing is ever emailed to it or its adjusters. Sending its invoice by email and Email the adjuster are refused, and any email already queued to it is stopped. CAA is set this way.',
+    ])
     g.task('Billing history', f'{P("Money", "Insurer rates")}, then the insurer\'s name.')
     g.steps([
         'The tiles: bookings, days used and authorized, billed, paid, outstanding, the average daily rate and the days the insurer takes to pay (from sent to paid).',

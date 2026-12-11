@@ -8472,6 +8472,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: A request, an offer or an unpaid offer waiting for payment has "Switch to insurance replacement" for Admins, Finance and customer service, on the website and the app. It opens Insurance replacements > Add with the renter, car and dates of the booking filled in (and any claim already on it); the person picks the insurer and types the claim and the billing. On Add the old booking closes (declined, history says switched to an insurance replacement and names the new rental) and the renter is told nothing about it; the new rental is made as Add always makes it, so the renter gets its agreement to sign and nothing goes to the insurer. A booking with a payment taken is refused until the payment is moved or refunded. The connector takes from_booking on insurer_rental_create.
 - Done when: the insurance test switches a request and an offer, the old booking is declined with no renter notice, the new rental has the renter, car and dates billed to the insurer, and a paid booking is refused.
 
+### REQ-1009 Never email CAA again; record an insurer's payment on an invoice never sent (Dec 11 2026)
+- Status: done
+- Proof: supabase/migrations/6465_req1009_insurer_never_email.sql (insurers.never_email, CAA set; notification_outbox trigger outbox_insurer_never_email suppresses any email to the insurer or its addresses; insurer_invoice_send, send_insurer_invoice_email and booking_email_send to the adjuster refuse; record_insurer_payment sends the receipt only with insurer_money send_receipt; insurer_money settle_draft), web/src/features/insurance/InsuranceRental.tsx, web/src/app/admin/settings/[section]/page.tsx, web/src/features/api-access/tools.ts
+- Test: supabase/tests/99_r50i_insurance_replacements.sql
+- Asked: Dec 11 2026
+- Owner: "CAA has paid us for all 4." "Do not email CAA again."
+- Rule: An insurer set to never be emailed (Settings, Insurers) gets no email by any path: its invoice is sent another way, Email the adjuster is refused, and any email queued to it or its adjusters is suppressed. CAA is set this way. Recording an insurer payment emails it nothing unless the person ticks Email the insurer a receipt. An insurer that paid a draft invoice is recorded with Paid without the invoice: the draft becomes the invoice, marked as sent another way, with no email.
+- Done when: the insurance test refuses every email to a never-email insurer, suppresses a queued one, records a payment on a draft with no email, and sends a receipt only when asked.
+
 ## REQ-985 Tell people a request becomes a real offer when the profile is complete (Dec 11 2026)
 - Status: done
 - Proof: supabase/migrations/6412_req985_request_to_offer_notice.sql (text and push words), emails/src/emails/renter_request_received.mjs (notice with the profile link), web/src/features/booking/sent-copy.ts turnOffer shown on the request sent page (web) and app/book/sent/[number].tsx (app)

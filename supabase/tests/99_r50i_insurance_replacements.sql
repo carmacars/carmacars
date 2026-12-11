@@ -271,6 +271,35 @@ select test.eq('an offer switches too, with the dates the person changed', (sele
   from bookings o, bookings n where o.id = test.id('booking:R50ISW-2') and n.booking_number = test.r50iv('sw2') ->> 'booking_number'), '(declined,t)');
 select test.eq('no offer withdrawn notice to the renter', (select count(*) from app_events e where e.entity_id = test.id('booking:R50ISW-2') and e.code like 'renter_%'), 0::bigint);
 
+-- 11. REQ-1009 (6465): an insurer set to never be emailed gets nothing; a payment sends no receipt unless asked; a payment
+-- on a draft settles it without sending it.
+insert into insurers (name, billing_email, never_email) values ('R50i Never Mutual', 'billing.never.r50i@example.test', true);
+insert into test.r50i select 'nev', app.insurer_rental_create(test.id('r50i_admin'), jsonb_build_object('renter_name', 'Nev Example', 'claim_number', 'R50I-NEV',
+  'insurer_id', (select id from insurers where name = 'R50i Never Mutual'), 'adjuster_email', 'adj.never.r50i@example.test',
+  'car', jsonb_build_object('year', 2024, 'make', 'Kia', 'model', 'Forte'), 'daily_rate_cents', 5000,
+  'pickup_at', timestamptz '2026-11-02 10:00 America/Toronto', 'return_at', timestamptz '2026-11-06 10:00 America/Toronto'));
+select test.throws('the invoice is never emailed to it', format($$select app.insurer_invoice_send(test.id('r50i_fin'), jsonb_build_object('booking', %L))$$, test.r50iv('nev') ->> 'booking_number'),
+  '%set to never be emailed%');
+select test.throws('nor is the adjuster', format($$select app.booking_email_send(test.id('r50i_admin'), jsonb_build_object('booking', %L, 'to', 'adjuster', 'subject', 'Hi', 'body', 'Hello'))$$, test.r50iv('nev') ->> 'booking_number'),
+  '%set to never be emailed%');
+select test.throws('nor a receipt', format($$select app.insurer_money(test.id('r50i_fin'), jsonb_build_object('booking', %L, 'action', 'payment', 'amount_cents', 100, 'method', 'cheque', 'settle_draft', true, 'send_receipt', true))$$, test.r50iv('nev') ->> 'booking_number'),
+  '%set to never be emailed%');
+insert into notification_outbox (code, category, priority, audience, to_address, entity, status, channel, dedupe_key)
+values ('insurance_staff_message', 'transactional', 3, 'renter', 'ADJ.never.r50i@example.test ', 'booking', 'queued', 'email', 'r50i-never-1');
+select test.eq('an email queued to its adjuster by any path is suppressed', (select status from notification_outbox where to_address = 'ADJ.never.r50i@example.test '), 'suppressed');
+-- CAA paid a draft it was never sent: recorded in one step, nothing emailed
+select app.insurer_money(test.id('r50i_fin'), jsonb_build_object('booking', test.r50iv('nev') ->> 'booking_number', 'action', 'payment', 'amount_cents', 22600,
+  'method', 'cheque', 'reference', 'R50I CHQ NEV', 'received_on', '2026-12-10', 'settle_draft', true));
+select test.eq('the draft became the invoice, sent another way, and is paid', (select (i.status, i.version, v.emailed_to is null)::text
+  from insurer_invoices i join insurer_invoice_versions v on v.invoice_id = i.id where i.booking_id = (test.r50ib('nev')).id), '(paid,1,t)');
+select test.eq('no email to the insurer was queued', (select count(*) from app_events e where e.code in ('insurer_invoice', 'insurer_estimate', 'insurer_payment_received')
+  and e.entity_id = (select i.id from insurer_invoices i where i.booking_id = (test.r50ib('nev')).id)), 0::bigint);
+-- any insurer: the receipt only when asked for
+select app.insurer_money(test.id('r50i_fin'), jsonb_build_object('booking', test.r50iv('ext') ->> 'booking_number', 'action', 'payment', 'amount_cents', 100, 'method', 'cheque'));
+select test.eq('a payment sends no receipt by default', (select count(*) from app_events e where e.code = 'insurer_payment_received' and e.entity_id = (select i.id from insurer_invoices i where i.booking_id = (test.r50ib('ext')).id)), 0::bigint);
+select app.insurer_money(test.id('r50i_fin'), jsonb_build_object('booking', test.r50iv('ext') ->> 'booking_number', 'action', 'payment', 'amount_cents', 100, 'method', 'cheque', 'send_receipt', true));
+select test.eq('and one when asked for', (select count(*) from app_events e where e.code = 'insurer_payment_received' and e.entity_id = (select i.id from insurer_invoices i where i.booking_id = (test.r50ib('ext')).id)), 1::bigint);
+
 select test.ok('the functions are for the server only', not has_function_privilege('authenticated', 'app.insurer_rental_create(uuid, jsonb)', 'execute')
   and not has_function_privilege('authenticated', 'app.insurer_money(uuid, jsonb)', 'execute') and not has_function_privilege('anon', 'app.draft_restore(uuid, jsonb)', 'execute')
   and not has_function_privilege('authenticated', 'app.insurer_switch_source(uuid, jsonb)', 'execute') and not has_function_privilege('authenticated', 'app.insurer_switch_booking(uuid, text, boolean)', 'execute')

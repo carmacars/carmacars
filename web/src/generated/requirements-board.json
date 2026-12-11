@@ -8060,6 +8060,16 @@
   "test": "supabase/tests/99_r50i_insurance_replacements.sql"
  },
  {
+  "id": "REQ-1009",
+  "title": "Never email CAA again; record an insurer's payment on an invoice never sent (Dec 11 2026)",
+  "area": "REQ-942 Would $200 API credits cover site AI (Dec 9 2026)",
+  "status": "done",
+  "asked": "Dec 11 2026",
+  "done_when": "the insurance test refuses every email to a never-email insurer, suppresses a queued one, records a payment on a draft with no email, and sends a receipt only when asked.",
+  "reason": "",
+  "test": "supabase/tests/99_r50i_insurance_replacements.sql"
+ },
+ {
   "id": "REQ-982",
   "title": "One Messages inbox that works like iMessage and WhatsApp (Mahad doc 2 edit 30)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",

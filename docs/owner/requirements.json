@@ -9672,6 +9672,18 @@
     "test": "supabase/tests/99_r50i_insurance_replacements.sql"
   },
   {
+    "id": "REQ-1009",
+    "title": "Never email CAA again; record an insurer's payment on an invoice never sent (Dec 11 2026)",
+    "area": "REQ-942 Would $200 API credits cover site AI (Dec 9 2026)",
+    "status": "done",
+    "asked": "Dec 11 2026",
+    "owner_quote": "\"CAA has paid us for all 4.\" \"Do not email CAA again.\"",
+    "rule": "An insurer set to never be emailed (Settings, Insurers) gets no email by any path: its invoice is sent another way, Email the adjuster is refused, and any email queued to it or its adjusters is suppressed. CAA is set this way. Recording an insurer payment emails it nothing unless the person ticks Email the insurer a receipt. An insurer that paid a draft invoice is recorded with Paid without the invoice: the draft becomes the invoice, marked as sent another way, with no email.",
+    "done_when": "the insurance test refuses every email to a never-email insurer, suppresses a queued one, records a payment on a draft with no email, and sends a receipt only when asked.",
+    "proof": "supabase/migrations/6465_req1009_insurer_never_email.sql (insurers.never_email, CAA set; notification_outbox trigger outbox_insurer_never_email suppresses any email to the insurer or its addresses; insurer_invoice_send, send_insurer_invoice_email and booking_email_send to the adjuster refuse; record_insurer_payment sends the receipt only with insurer_money send_receipt; insurer_money settle_draft), web/src/features/insurance/InsuranceRental.tsx, web/src/app/admin/settings/[section]/page.tsx, web/src/features/api-access/tools.ts",
+    "test": "supabase/tests/99_r50i_insurance_replacements.sql"
+  },
+  {
     "id": "REQ-982",
     "title": "One Messages inbox that works like iMessage and WhatsApp (Mahad doc 2 edit 30)",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
