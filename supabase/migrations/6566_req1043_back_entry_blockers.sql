@@ -280,7 +280,9 @@ create function app.etransfer_report_autoclose() returns trigger
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare r etransfer_reports;
 begin
-  if new.method <> 'e_transfer' or new.booking_id is null or new.voided_at is not null then return null; end if;
+  -- Check e-Transfer itself (etransfer_decide) closes its own report
+  if new.method <> 'e_transfer' or new.booking_id is null or new.voided_at is not null
+     or coalesce(current_setting('app.etransfer_deciding', true), '') = 'on' then return null; end if;
   for r in select * from etransfer_reports x where x.booking_id = new.booking_id and x.status = 'open' and x.amount_cents = new.amount_cents
               and (x.covers = 'both' or (x.covers = 'deposit') = (new.covers = 'deposit')) order by x.reported_at limit 1 loop
     update etransfer_reports set status = 'confirmed', decided_by = new.recorded_by, decided_at = now(),
@@ -297,8 +299,17 @@ begin
 end $$;
 create trigger manual_payments_etransfer_report after insert on manual_payments for each row execute function app.etransfer_report_autoclose();
 revoke all on function app.etransfer_report_autoclose() from public, anon, authenticated;
+grant execute on function app.etransfer_report_autoclose() to service_role;
 
 -- Check e-Transfer with the bank reference of a payment already recorded: the report is tied to that payment
+select pg_temp.patch_fn('app.etransfer_decide_pre3650(uuid,jsonb,text)'::regprocedure,
+  $o$  if (v_plan ->> 'rental_cents')::bigint > 0 then$o$,
+  $n$  perform set_config('app.etransfer_deciding', 'on', true);
+  if (v_plan ->> 'rental_cents')::bigint > 0 then$n$);
+select pg_temp.patch_fn('app.etransfer_decide_pre3650(uuid,jsonb,text)'::regprocedure,
+  $o$  update manual_payments set proof_document_id = r.proof_document_id where payment_id = any (v_ids) and proof_document_id is null;$o$,
+  $n$  perform set_config('app.etransfer_deciding', '', true);
+  update manual_payments set proof_document_id = r.proof_document_id where payment_id = any (v_ids) and proof_document_id is null;$n$);
 select pg_temp.patch_fn('app.etransfer_decide_pre3650(uuid,jsonb,text)'::regprocedure,
   $o$    if coalesce((v_res ->> 'repeat')::boolean, false) then
       raise exception 'An e-Transfer with the reference % is already recorded on %: enter the bank''s reference', v_ref, b.booking_number using errcode = '23505';

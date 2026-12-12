@@ -140,9 +140,9 @@ select test.eq('C the owner is not emailed about the booking (2620): the event i
   (select count(*) from notification_outbox where code = 'owner_new_booking' and entity_id = test.id('booking:NT-2')) || '/'
   || (select process_note from app_events where code = 'owner_new_booking' and entity_id = test.id('booking:NT-2')), '0/code disabled');
 select test.eq('C money and dates are formatted the catalogue way (Toronto time)',
-  (select payload ->> 'pickup_date' || ' ' || (payload ->> 'pickup_time') || ' ' || (payload ->> 'deposit_amount') || ' ' || (payload ->> 'km_allowance')
+  (select payload ->> 'pickup_date' || ' ' || (payload ->> 'pickup_time') || ' ' || (payload ->> 'deposit_line') || ' ' || (payload ->> 'km_allowance')
      from notification_outbox where code = 'renter_booking_confirmed' and entity_id = test.id('booking:NT-2')),
-  'Mon, Apr 7, 2031 10:00 am $1,000.00 600 km');
+  'Mon, Apr 7, 2031 10:00 am $1,000.00, a hold on your card on the day of pickup 600 km');
 
 -- C3 cancellations: small refund to the digests, a large one to the admins at once
 select test.mk_booking('NT-3', 'NT1', 'nt_rob', '2031-05-10 10:00', '2031-05-13 10:00', 'confirmed', null, 'standard', null, '2031-05-01 10:00');
@@ -173,9 +173,9 @@ select test.eq('C a card charge gets a receipt; each decline of a later charge a
   || (select count(*) from staff_digest_items where code = 'staff_payment_failed' and entity_id = test.id('pay:NT-2:toll')) || '/'
   || test.ob('renter_refund_issued', test.id('ref:NT-2')),
   '1/2/2/1');
-select test.eq('C the receipt shows the amount and the card',
-  (select payload ->> 'amount' || ' ' || (payload ->> 'card_brand') || ' ' || (payload ->> 'card_last4') from notification_outbox where code = 'renter_payment_receipt'
-      and entity_id = test.id('pay:NT-2:ext')), '$113.00 Visa 4242');
+select test.eq('C the receipt shows the amount and the card (REQ-1037: paid_with)',
+  (select payload ->> 'amount' || ' ' || (payload ->> 'paid_with') from notification_outbox where code = 'renter_payment_receipt'
+      and entity_id = test.id('pay:NT-2:ext')), '$113.00 Visa ending 4242');
 
 -- C5 owner invoices
 insert into owner_invoices (id, invoice_number, owner_id, vehicle_id, kind, period_month, billing_date, payment_method, status, fees_cents, hst_cents)
