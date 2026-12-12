@@ -42754,6 +42754,7 @@ export type Database = {
       server_owner_fee_audit: { Args: { p_month?: string }; Returns: Json };
       server_owner_form_ab_facts: { Args: { p_by: string; p_code: string }; Returns: Json };
       server_owner_handoffs: { Args: { p_by: string; p_vehicle: string }; Returns: Json };
+      server_owner_invoice_combine: { Args: { p_by: string; p: Json }; Returns: Json };
       server_owner_invoice_id: { Args: { p_number: string }; Returns: string };
       server_owner_invoice_payment_facts: { Args: { p_invoice: string; p_by: string }; Returns: Json };
       server_owner_mandate_inactive: { Args: { p_mandate: string }; Returns: Json };

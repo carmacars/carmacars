@@ -53,6 +53,8 @@ export interface OwnerInvoice extends OwnerInvoiceRow {
   partly_paid?: boolean;
   /** REQ-1023 (6540): the issued combined invoice this invoice is a line of; on a combined invoice (kind combined) the lines are invoices */
   combined_into?: string | null;
+  /** REQ-1023 (6541): a combined invoice this owner made and can split again */
+  can_split?: boolean;
 }
 /** A line of a combined invoice (kind combined): one of the owner's invoices. */
 export interface CombinedLine { invoice_number: string; what: string; vehicle_name: string | null; status: string; total_cents: number; balance_cents: number }
@@ -66,6 +68,8 @@ export interface OwnerHome {
   owner: OwnerProfile;
   vehicles: OwnerVehicle[];
   invoices: OwnerInvoiceRow[];
+  /** REQ-1023 (6541): how many open invoices the owner can combine into one now */
+  combinable?: number;
   statements: Array<{ id: string; statement_number: string; statement_month: string; payout_date: string; status: string; payout_cents: number }>;
   payouts: Array<{ id: string; kind: string; amount_cents: number; method: string; scheduled_for: string; status: string }>;
   /** 0046: program (an owner in the program), partner (a partner rental company), company (CarmaCars' own fleet). */

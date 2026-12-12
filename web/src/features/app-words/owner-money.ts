@@ -92,7 +92,12 @@ export const INVOICES = {
   empty: 'No invoices yet. Your upfront invoice appears here once your terms are set.',
   listLabel: 'Invoices',
   issued: (day: string) => `Issued ${day}`,
-  payNow: 'Pay now'
+  payNow: 'Pay now',
+  /** REQ-1023: the owner combines their open invoices into one */
+  combine: (n: number) => `Combine my ${n} open invoices into one`,
+  combineHow: 'You get one invoice with each open invoice as a line, to pay with one e-Transfer or deposit. Each invoice keeps its own amount, and a payment counts once.',
+  combineYes: 'Yes, combine them',
+  cancel: 'Cancel'
 };
 
 // ---------------------------------------------------------------- one statement
@@ -159,6 +164,9 @@ export const INVOICE = {
   /** REQ-1023: a combined invoice and the invoices on it */
   combinedCovers: 'Invoices on it',
   combinedHst: 'Each invoice includes its own HST.',
+  split: 'Split back into separate invoices',
+  splitHow: 'Each invoice stands alone again. Anything paid stays paid.',
+  splitYes: 'Yes, split it',
   onCombined: (n: string) => `This invoice is also a line of combined invoice ${n}. Pay either one: a payment counts once.`,
   pdf: 'Download PDF',
   partlyPaid: 'Partly paid',

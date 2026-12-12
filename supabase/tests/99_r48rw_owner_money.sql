@@ -358,6 +358,30 @@ select test.throws('J a void needs a reason', format('select app.owner_invoice_m
 select app.owner_invoice_master_void(test.id('zrm_admin'), jsonb_build_object('id', (select v ->> 'id' from zrm_m2), 'reason', 'Combined by mistake'));
 select test.eq('J voiding the master restores every original, unchanged',
   (select count(*) filter (where combined_into_id is null) || '/' || string_agg(status, ',') from owner_invoices where id in (test.id('oi:j4'), test.id('oi:j5'))), '2/draft,draft');
+select test.eq('J 6541 the connector tools are the master actions and show the master by number',
+  (select string_agg(app.api_action(t) ->> 'name', ',' order by t) from unnest(array['combine_owner_invoices', 'pay_combined_invoice', 'void_combined_invoice']) t)
+    || '/' || (app.api_target('combined_invoice', jsonb_build_object('id', (select v ->> 'invoice_number' from zrm_m2))) ->> 'status'),
+  'owner_invoice_combine,owner_invoice_master_pay,owner_invoice_master_void/void');
+-- 6541: the owner combines their own open invoices (never a draft) and can split again only what they combined
+select pg_temp.cmb_inv('jy', 'ZRML', 3000, date '2026-12-20');
+update owner_invoices set status = 'issued' where id = test.id('oi:jy');
+select test.throws('J an owner with one open invoice (a draft does not count) cannot combine',
+  format('select public.server_owner_invoice_combine(%L, %L)', (select user_id from owners where id = test.id('owner:zrm_cmb2')), '{"action":"combine"}'), '1 open invoice');
+update owner_invoices set status = 'issued' where id = test.id('oi:jx');
+select test.eq('J the owner home says 2 can be combined', (public.owner_portal_home((select user_id from owners where id = test.id('owner:zrm_cmb2'))) ->> 'combinable'), '2');
+create temp table zrm_m3 as select public.server_owner_invoice_combine((select user_id from owners where id = test.id('owner:zrm_cmb2')), '{"action":"combine"}') v;
+select test.eq('J the owner''s combine is issued at once with 2 lines, they can split it, and no email',
+  (select (v ->> 'status') || '/' || (v ->> 'line_count') from zrm_m3) || '/'
+    || (public.owner_portal_invoice((select user_id from owners where id = test.id('owner:zrm_cmb2')), (select v ->> 'invoice_number' from zrm_m3)) ->> 'can_split') || '/'
+    || (select count(*) from notification_outbox o where o.owner_id = test.id('owner:zrm_cmb2')), 'issued/2/true/0');
+select test.throws('J an owner cannot split a combined invoice Admin made',
+  format('select public.server_owner_invoice_combine(%L, %L)', (select user_id from owners where id = test.id('owner:zrm_cmb')), jsonb_build_object('action', 'split', 'id', (select v ->> 'invoice_number' from zrm_m))), 'call us');
+select test.throws('J an owner cannot split another owner''s combined invoice',
+  format('select public.server_owner_invoice_combine(%L, %L)', (select user_id from owners where id = test.id('owner:zrm_cmb')), jsonb_build_object('action', 'split', 'id', (select v ->> 'invoice_number' from zrm_m3))), 'not found');
+select public.server_owner_invoice_combine((select user_id from owners where id = test.id('owner:zrm_cmb2')), jsonb_build_object('action', 'split', 'id', (select v ->> 'invoice_number' from zrm_m3)));
+select test.eq('J the owner''s split voids it and both invoices stand alone, still issued',
+  (select status from owner_invoice_masters where id = (select (v ->> 'id')::uuid from zrm_m3)) || '/'
+    || (select count(*) filter (where combined_into_id is null) || ':' || string_agg(distinct status, ',') from owner_invoices where id in (test.id('oi:jx'), test.id('oi:jy'))), 'void/2:issued');
 
 -- 6482: an upfront invoice typed by hand with custom lines named "First month's Insurance Fee" still funds the prepaid months
 select test.mk_owner('zrm_fm4');

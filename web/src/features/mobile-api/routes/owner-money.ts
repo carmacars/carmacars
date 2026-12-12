@@ -14,6 +14,8 @@ export const OWNER_MONEY = {
   'owner.invoice': get('/owner/invoices/:number'),
   'owner.invoicePayStart': bare('POST', '/owner/invoices/:number/payment'),
   'owner.invoicePayFake': send('POST', '/owner/invoices/:number/payment/fake', obj({ intentId: str({ min: 3, max: 200 }), card: str({ max: 30, trim: false }), name: str({ max: 120 }), exp: str({ max: 10 }) })),
+  // REQ-1023 (6541): combine my open invoices into one, or split one I combined (features/owner/CombineInvoices.tsx)
+  'owner.invoiceCombine': send('POST', '/owner/invoices/combine', obj({ action: oneOf('combine', 'split'), id: opt(str({ max: 40 })) })),
   'owner.invoicePayFinish': send('POST', '/owner/invoices/:number/payment/finish', obj({ intentId: str({ min: 3, max: 200 }) })),
   // a statement or invoice PDF: the site's own /files/<kind>/<id>, with a five minute link for this person and this file
   'owner.fileLink': send('POST', '/owner/files', obj({ kind: oneOf('owner_statement', 'owner_invoice', 'owner_fee_breakdown'), id: str({ re: UUID, what: 'the document' }) })),

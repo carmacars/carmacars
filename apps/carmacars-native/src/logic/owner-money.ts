@@ -56,6 +56,8 @@ export interface OwnerMoney {
     kind?: 'program' | 'partner' | 'company'; fleet_supplier?: boolean; fleet_lease?: FleetLease | null; next_payout_date: string;
     owner: { owner_type: 'individual' | 'corporation'; legal_name: string; corporation_name: string | null };
     invoices: InvoiceRow[];
+    /** REQ-1023 (6541): how many open invoices the owner can combine now */
+    combinable?: number;
     statements: Array<{ id: string; statement_number: string; statement_month: string; payout_date: string; status: string; payout_cents: number }>;
     payouts: Array<{ id: string; kind: string; amount_cents: number; method: string; scheduled_for: string; status: string }>;
     payment_methods: Array<{ id: string; kind: string; status: string; brand_or_bank: string | null; last4: string | null; is_default: boolean }>;

@@ -75,6 +75,7 @@ export const OWNER_MONEY_H: AreaHandlers<K> = {
   // features/owner/OwnerPayForm.tsx
   'owner.invoicePayStart': async (c) => (await import('@/server/actions/owner')).startInvoicePayment(c.params.number!),
   'owner.invoicePayFake': async (c) => (await import('@/server/actions/owner')).fakeConfirmInvoiceCard(c.params.number!, c.body.intentId, { number: c.body.card, name: c.body.name, exp: c.body.exp }),
+  'owner.invoiceCombine': async (c) => (await import('@/server/actions/owner')).combineMyInvoices(c.body.action, c.body.id),
   'owner.invoicePayFinish': async (c) => (await import('@/server/actions/owner')).finalizeInvoicePayment(c.params.number!, c.body.intentId),
   // the "Download PDF" links (/files/owner_statement/<id>, /files/owner_invoice/<id>): the same access check, then the same address
   // with a link the phone's browser can open without a session, good for five minutes and for this one file (app/files/[kind]/[key])

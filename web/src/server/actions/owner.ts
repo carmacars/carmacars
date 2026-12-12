@@ -29,6 +29,16 @@ async function owner() {
   return { user, home };
 }
 
+// ---------------------------------------------------------------- REQ-1023 (6541): combine my open invoices into one, or split one I combined
+export async function combineMyInvoices(action: 'combine' | 'split', id?: string): Promise<R<{ invoice_number: string }>> {
+  try {
+    const { user } = await owner();
+    const r = (await rpc('server_owner_invoice_combine', { p_by: user.id, p: { action, ...(id ? { id } : {}) } }, SR)) as { invoice_number: string };
+    revalidatePath('/owner/money'); revalidatePath('/owner');
+    return { ok: true, data: { invoice_number: r.invoice_number } };
+  } catch (e) { return fail(dbMessage(e)); }
+}
+
 // ---------------------------------------------------------------- paying an invoice
 async function myInvoice(number: string, userId: string) {
   const id = await invoiceIdFor(number);

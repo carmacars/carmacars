@@ -3,7 +3,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { cash, day, dollars as dollarsOf, monthOf, monthShort, type MonthToDate, type OwnerMoney } from '@/logic/owner-money';
 import { color, font, space, type } from '@/theme';
 import { Appear, Badge, Busy, Card, Failed, H1, H2, Pair, Row, Screen, Small, Wrap } from '@/ui/kit';
-import { Bars, DocRow, useOwnerMoney, MoneyRow, More, Purpose, Stat, StatusBadge, Tabs, TimelineRow } from '@/ui/owner-money';
+import { Bars, CombineStep, DocRow, useOwnerMoney, MoneyRow, More, Purpose, Stat, StatusBadge, Tabs, TimelineRow } from '@/ui/owner-money';
 import { EXTRAS, FLEET_LEASE, INVOICES, MONEY, MTD, MTD_LINE, PAYOUT_STATUS, PAYOUTS, STATEMENTS } from '../../../../web/src/features/app-words/owner-money.ts';
 
 // Money (web app/owner/money/page.tsx): Statements (the month so far, then one statement a month), Payouts, Invoices. A
@@ -195,8 +195,10 @@ function InvoiceRows({ d }: { d: OwnerMoney }) {
   const items = d.home.invoices;
   if (!items.length) return <Small style={{ marginVertical: space.lg }}>{INVOICES.empty}</Small>;
   const open = (n: string) => router.push(`/owner/invoices/${encodeURIComponent(n)}` as never);
+  const can = d.home.combinable ?? 0;
   return (
     <View testID="invoice-rows" accessibilityLabel={INVOICES.listLabel}>
+      {can >= 2 ? <CombineStep action="combine" label={INVOICES.combine(can)} how={INVOICES.combineHow} yes={INVOICES.combineYes} testID="owner-combine" onDone={open} /> : null}
       {items.map((i, k) => {
         const w = d.view.invoices[i.id];
         return (
