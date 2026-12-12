@@ -8725,3 +8725,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/lib/slot-cars.ts, web/src/components/SlotCars.tsx, web/src/features/fleet/fleet-filter.ts, web/src/app/page.tsx
 - Test: slot-cars and fleet unit tests
 - Done when: the home page rotates its cars and the cars with edited photos lead on the home page and in All cars, checked live at 375 px.
+
+### REQ-1014 A page in the sitemap never answers 410 after a restart
+- Status: built
+- Asked: Dec 12 2026 00:22 UTC (deploy thread live check: listed pages /body-shop/brake-repair/united-states, a province page and other term pages answered 410)
+- Owner: Abbas (Dec 11 rule, REQ-858): a removed page gets one 301 to its closest live page, 410 only when nothing relevant exists; a redirected or removed page is in no sitemap.
+- Rule: the website server answers 410 for a place of a region that is off only after its first tick has read the regions that are on. Before that (a restart, a deploy, a busy database) it passes the page to the app, so the live check does not see the Ontario-only default as a removal. The sitemap and the edge then read the same regions.
+- Proof: web/scripts/vps-server.mjs (flags.marketKnown). Not proven live: if a listed page still answers 410 after the first tick, the database lists a page of a region that is off and place_sitemap must drop it.
+- Test: GAP (restart-window behaviour of vps-server.mjs, no unit harness); live check scripts/verify-live.mjs sitemap_page_moved stays strict.
+- Done when: right after a deploy and after the first tick, no address in a sitemap answers 3xx, 404 or 410.
