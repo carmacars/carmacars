@@ -138,3 +138,4 @@ select test.ok('sweep: logged in the booking history without telling the renter'
   (pg_temp.bk('OH4806')).status = 'expired'
   and exists (select 1 from booking_events e where e.booking_id = test.id('booking:OH4806') and e.kind = 'adjusted' and e.to_status = 'expired')
   and not exists (select 1 from booking_events e where e.booking_id = test.id('booking:OH4806') and e.kind = 'offer_expired'));
+

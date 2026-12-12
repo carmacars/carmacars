@@ -7820,6 +7820,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a booking confirmed with an amount due and nothing paid (an Admin override, cash taken at the lot) sends no "Confirmed and paid" or "your payment went through, Paid: $0.00". The renter and staff get the paid notices when the first payment is recorded; if the car is already out, the renter gets the payment receipt instead. The rental-started email states the deposit as it really is, never "charged on the card ending ----" when no card deposit was taken. The payments themselves were right (CC-10856: $184.02 and $1,326.21 cash).
 - Done when: the 6392 train is live, a recorded override confirm shows no $0 paid alert, and the recent payments sweep finds no wrong amount.
 
+## REQ-1037 Receipts show how the payment was actually made (Dec 12 2026)
+- Status: built
+- Proof: supabase/migrations/6398_req1037_receipt_paid_with.sql (app.payment_paid_with: the card and its last four only for a card payment, else Interac e-Transfer, Cash, Cheque, Bank transfer, Bank debit or Paid by your insurer; app.notification_payload adds paid_with to renter_payment_receipt and renter_booking_confirmed and drops the card on file from a payment not made by card; app.deposit_line gives the deposit's own method on the confirmation and on rental started, and a card hold names the card that was held, never the card on file); emails/src/emails/renter_payment_receipt.mjs and renter_booking_confirmed.mjs ("Paid with", "Security deposit" from deposit_line), emails/src/variables.mjs; supabase/seed/6398_gen_catalogue.mjs
+- Test: supabase/tests/99_req814_automated_senders.sql (REQ-1037 section: an e-Transfer receipt says Interac e-Transfer and names no card; a card receipt names the card used; a deposit to come by e-Transfer and a deposit paid by e-Transfer name no card)
+- Asked: Dec 12 2026 01:08 UTC (coordinator, from "Record every rental")
+- Owner: "receipt R-33DA4CA3 on CC-10131 shows 'Card: Visa ending 3753' for an e-Transfer. The receipt prints the card on file instead of the actual payment method. Fix it at the root so receipts show the method actually used, with a test, and ship it in the next train."
+- Rule: a receipt or booking confirmation names the way the money actually came in. A card is named only for a card payment; the card on file is never shown for an e-Transfer, cash, cheque or bank payment, for the payment or for the deposit.
+- Done when: the 6398 train is live and the next receipt for an e-Transfer says "Paid with Interac e-Transfer".
+
 ## REQ-1011 Silent back-entries contact no renter, owner or insurer (Dec 11 2026)
 - Status: built
 - Proof: supabase/migrations/6397_req1011_silent_back_entries.sql (app_events_silent marks every event written in a silent call; app.event_silent is that mark or the booking's do_not_email; notification_recipients keeps only staff audiences for such an event; phone_outbox_put drops every non-staff text for a silent call or a do_not_email booking; app.door and app.api_call take `silent` on every ops, va and admin write and every connector write); web/src/features/manual/ManualRecords.tsx and web/src/server/actions/manual-records.ts (Record payment "Don't notify the renter or owner"); web/src/features/handover/HandoverOverride.tsx (override and past trip "Don't notify"); web/src/features/api-access/tools.ts (silent on every write tool); web/src/app/api/mcp/route.ts and web/src/server/actions/ops.ts (a silent call sends no agreement or Sign and pay link); guides admin (Record payment)
@@ -8571,7 +8580,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-983 Staff group chats and direct chats in the portal (Mahad doc 2 edit 30)
 - Status: in progress
-- Proof: branch claude/project-thread-mgvkqe (not live): migration 6490 (team groups from staff roles, direct chats, app.msg_in_group); same Messages screen
+- Proof: branch claude/project-thread-mgvkqe (live in train 4s): migration 6490 (team groups from staff roles, direct chats, app.msg_in_group; 6493 lists a team chat before its first post); same Messages screen
 - Test: supabase/tests/99_r48_site_calls.sql (section REQ-982: team group membership, direct chat, colleague unread, third person refused)
 - Asked: Dec 7 (Mahad's doc, edit 30); Abbas Dec 11: "implement the stuff in Mahad's artifact"
 - Owner: "Group chats (field team, sales team) and direct staff chats; unread badges on menu, push notifications, mute and pin."
@@ -8580,7 +8589,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-984 Simpler navigation in every portal (Mahad doc 2 edit 36)
 - Status: in progress
-- Proof: branch claude/project-thread-mgvkqe (not live): features/portal/menu.ts (renter), features/app-words/owner-cars.ts (owner), features/top-bar/CreateMenu.tsx and messenger/MessagesButton.tsx (staff and Admin top bar), /staff/search with public.server_staff_search (6490); app src/logic/roles.ts tabs; guides 6491, academy 6492
+- Proof: branch claude/project-thread-mgvkqe (not live): features/portal/menu.ts (renter), features/app-words/owner-cars.ts (owner), features/top-bar/CreateMenu.tsx and messenger/MessagesButton.tsx (staff and Admin top bar), /staff/search with public.server_staff_search (6490); app src/logic/roles.ts tabs; guides 6491, academy 6492; Dec 12 hotfix ("There's just too many of them", Create items "just closes the menu"): phone top bar keeps 5 buttons (TopLinks PHONE_KEEP, PhoneMore puts the rest and every Create item in Menu), a menu link stays open marked "Opening..." until its page arrives (AccountMenu), header search hidden where the portal search field is; e2e signin.spec "top bar: five buttons on a phone, every Create item opens its page"
 - Test: supabase/tests/99_r48_site_calls.sql (staff search by role); web/src/features/staff/nav.test.ts; real renters and staff asked: GAP (a step for the team)
 - Asked: Dec 7 (Mahad's doc, edit 36); Abbas Dec 11: "implement the stuff in Mahad's artifact"
 - Owner: "Easy navigation for everyone: Renters short menu (Search cars, My bookings, Messages, Documents, Help), clear next step per booking (sign, pay, upload, check in), fewer clicks to a trip; Staff menu matches job (sales, field, admin, accounting), global search (booking number, name, plate) always at top, Create button for common tasks (offer, invoice, payment); Owners and partners short menu (Cars, Bookings, Earnings, Statements, Messages); reduce number of pages (merge before adding); test on phone first (large tap targets, readable, no sideways scroll); ask a few real renters and staff to find five common things and fix what is slow."
@@ -8717,6 +8726,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: not a code rule: data switch in Admin and one hidden link, no test by REQ-789
 - Done when: every owner's ServiceOntario form page offers the official form to download and print, and no data sheet.
 
+
 ### REQ-1013 The offers-expire scheduled job never fails on a missing To do rule
 - Status: done
 - Asked: Dec 12 2026 00:08 UTC
@@ -8726,6 +8736,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48_offer_holds.sql
 - Done when: the offers-expire job runs ok on the live site, the Scheduled jobs check is ok, and the two failed-job To dos are closed.
 
+### REQ-1027 The Admin connector works a lead (note, status, handled, assign)
+- Status: done
+- Asked: Dec 12 2026 00:50 UTC (coordinator: threads could not close junk leads or log follow-ups)
+- Owner: "Add update_lead (note, status, handled, assign) with preview then confirm."
+- Rule: update_lead {lead_id, note, status contacted|qualified|closed|spam, reason, handled, assign_to} runs app.lead_update as an Admin, through the same preview then confirm path as every connector write. closed and spam need a reason, end any claim and mark the lead handled; the Sales won/lost outcome is untouched. Nothing is sent to the lead.
+- Proof: supabase/migrations/6548_req1027_update_lead_connector.sql; web/src/features/api-access/tools.ts (update_lead).
+- Test: supabase/tests/99_req556_manager_invite_door.sql
+- Done when: live, an Admin closes the junk leads "parth" and the two "Google Workspace Alerts" with update_lead, each with a reason and a note.
 ### REQ-1017 Rotate home page cars and lead with edited photos (Dec 12 2026)
 - Status: in progress
 - Asked: Dec 12 2026 00:10 UTC
@@ -8752,3 +8770,39 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6511_req1015_job_failed_once_per_job.sql (app.job_fail, app.ntf_job_runs_after); supabase/tests/05_jobs.sql.
 - Test: supabase/tests/05_jobs.sql (not run: no database in this session)
 - Done when: a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.
+
+### REQ-1022 Clear the open To do pile and stop it coming back
+- Status: done
+- Asked: Dec 12 2026 00:27 UTC
+- Owner: "The staff task stuff has to just get fixed by you. It's not an app issue. It's just actually you having to sort through everything and resolve that." (Admin To do showed 913 open, 466 overdue)
+- Rule: the hourly To do sweep closes the live-rental checks, ID and signature reviews, renter replies, extension reviews and deposit notices of a booking that is returned, closed, cancelled, expired, declined or no show; it expires photo and reading records, owner document checks, sample car enquiries, phone checks and week-old detail schedules after 14 or 7 days, and field alerts after 1 to 3 days. Every closed To do keeps its reason. Money To do's (deposit release and review, payouts, refunds, prepared money, owner debit, statements) are never closed by it.
+- Proof: supabase/migrations/6535_req1022_todo_pile_up.sql (dh_resolved_tasks, todo_expires_after, and maint_backfill_rollup: one "Record the last service: N cars" To do instead of one per car); supabase/tests/99_offer_claims.sql (6535 block).
+- Test: supabase/tests/99_offer_claims.sql
+- Done when: after the deploy the open To do count falls from 912 to the real work only, every leftover is a decision for a person, and the sweep keeps it there.
+
+### REQ-1023 A separate owner invoice for each charge, and one click to combine them into one master invoice
+- Status: in progress
+- Asked: Dec 12 2026 00:29 UTC
+- Owner: "And also, there should be separate invoices for each thing, as well as just a way to combine all the invoices into one with a click of a button somehow, with making each separate invoice into a combined line item on one master invoice or something like that."
+- Rule: each charge stays its own owner invoice. On an owner's Invoices tab, Admin presses Combine open invoices into one: a master invoice (its own INV number) lists every open or draft invoice with something owing, one line each, and each original is marked as on it. The master holds no money: its total, paid and owing are read from its invoices, so no statement, debit or balance counts anything twice. Admin can remove a line, add more, issue it to the owner (no email: owner emails wait for Abbas), record one payment that is spread over its invoices oldest first, or void it with a reason (every original stands alone again). The owner sees an issued master in the portal, the app and as a PDF. Website and app.
+- Proof: supabase/migrations/6540_req1023_combined_owner_invoice.sql (owner_invoice_masters, owner_invoices.combined_into_id, app.owner_invoice_combine/_master_add/_remove/_issue/_void/_pay, owner portal, PDF, door); web/src/features/owner-billing/InvoiceList.tsx (button, combined rows), MasterInvoice.tsx (Admin page); web/src/app/owner/invoices/[number]/page.tsx and apps/carmacars-native/app/owner/invoices/[number].tsx (owner view).
+- Test: supabase/tests/99_r48rw_owner_money.sql section J
+- Done when: on the live site at 375 px, an Admin combines an owner's open invoices with one click, the master shows one line per invoice with the right total, one payment on it settles them all, voiding it restores them, and the owner sees the issued master on the web and in the app.
+
+### REQ-1024 Rideshare documents are staff-made: 2 to 12 hours, staff To do, upload, email when ready
+- Status: done
+- Asked: Dec 12 2026 00:40 UTC
+- Owner: "how can it be instant when some of the stuff needs to be manually made like insurance slip and safety certificate" (about renters requesting rideshare documents for Uber or Lyft, who must be told it takes 2 to 12 hours).
+- Rule: the agreement copy, the coverage letter and the vehicle letter stay instant. The insurance slip (pink slip) and the safety certificate are made by hand: the request tells the renter 2 to 12 hours, raises a Fleet To do (due in 12 hours) and the staff alert, staff upload each file on the booking's Rideshare documents page and press Mark ready, which closes the To do and emails the renter (renter_rideshare_docs_ready). The renter downloads the files from the booking page or the app. Website and app. No phone number or email address goes to the renter (REQ-613).
+- Proof: supabase/migrations/6545_req1024_rideshare_staff_made.sql and 6546_req1024_rideshare_ready_email.sql; web/src/features/rideshare/model.ts (the one wording), RideshareForm.tsx, RideshareStaffForm.tsx, RidesharePage.tsx; web/src/app/account/bookings/[number]/rideshare/page.tsx; web/src/server/actions/ops-uploads.ts; web/src/server/mobile/renter-pages.ts; apps/carmacars-native/app/trip/[number]/rideshare.tsx; emails/src/emails/renter_rideshare_docs_ready.mjs.
+- Test: supabase/tests/99_r35a_request_offers.sql
+- Done when: a renter's request on web and app says 2 to 12 hours; staff see a To do and an alert, upload the files and mark it ready; the renter gets the email and downloads both files.
+
+### REQ-1018 Vendor invoices we paid: auto-sorted to the car and owner, charged to the owner with a markup, never shown to owners (Dec 12 2026)
+- Status: in progress
+- Asked: Dec 12 2026 00:08 UTC
+- Owner: "Mahad is currently sending his Claude all of the invoices that we have paid. However, a lot of these invoices we're going to be upcharging and keeping a margin on with the owners. And also we need to be able to auto sort invoices into which vehicle it belongs to and which owner it belongs to. And we don't want to inform owners or show owners any of the invoices that we are paying. We want to only have them see the invoice that we are charging them. his api needs to be able to do this and even the carmacars whatsapp should behave as a bot that can automatically do this. make sure this is done asap as we are trying to input any expenses for owners."
+- Rule: a vendor invoice we paid is matched to its car by VIN, plate on the invoice date, the end of a VIN, a plate or VIN in the text, or a unique make and model (narrowed by year or colour); anything unsure waits in Expenses > Vendor invoices to sort with the likely cars and one Finance To do. CarmaCars pays the vendor (a company expense on the car, owner_id empty). A program owner's car gets a line on the car's open DRAFT "Car costs" owner invoice: the amount before HST plus the markup (Program setting owner_rebill_markup_bps, 15% by default, founder decision Dec 12), HST on it when the vendor charged HST or there is a markup. Government fees (registration, plates, tax), tolls and fines, and a shareholder's own car are charged at cost. Partner cars (01 Motors, Sauga City) and company cars get no owner charge. The owner line names what was done and the date, never the vendor. The vendor file is a document on no car and no owner, so no owner portal lists it, and nothing is emailed: an Admin issues the draft. Receipt capture "the owner pays" uses the same flow (no more owner deduction with the receipt and the owner_car_cost_added email). The same file or the same vendor and invoice number is taken once. Insurer rentals are not touched.
+- Proof: supabase/migrations/6520_req1018_vendor_invoices_owner_charges.sql (vendor_invoices, owner_rebill_markup_bps, vendor_invoice_match/charge/take/file/sort/list, expense_log wrapper, connector tools submit_vendor_invoice, list_vendor_invoices, sort_vendor_invoice, server_api_vendor_invoice_record, server_whatsapp_vendor_invoice, door vendor_invoices and vendor_invoice_sort), web/src/features/api-access/tools.ts (VENDOR_TOOLS), web/src/app/api/mcp/route.ts (vendorFile), web/src/integrations/meta-messaging.ts (incomingMedia, fetchWhatsAppMedia), web/src/server/vendor-invoice-bot.ts, web/src/features/vendor-invoices/caption.ts and reply.ts, web/src/app/api/webhooks/meta/route.ts, web/src/features/expenses/VendorInvoices.tsx (Admin and staff Expenses), web/src/features/expenses/ExpenseCapture.tsx, web/src/features/admin/fields.ts
+- Test: supabase/tests/99_r50h2_expense_receipts.sql (owner pays through our draft charge, vendor invoices, markup, at-cost rules, review queue, move and issue guard, connector preview and confirm), web/src/features/vendor-invoices/caption.test.ts
+- Done when: Mahad's Claude sends an invoice file with its amount through submit_vendor_invoice, the preview names the car, the owner and our charge, and on confirm the company expense and the owner's draft line exist; an invoice with no single car waits under Vendor invoices to sort and File puts it on a car; the owner portal shows no vendor file and no email goes to an owner; a WhatsApp photo from a staff number is filed and answered once the WhatsApp Cloud API number id and token are set (owner step: the CarmaCars WhatsApp number is not connected to the Cloud API yet, auto_reply_whatsapp_phone_id is empty).

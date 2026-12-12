@@ -19731,6 +19731,60 @@ export type Database = {
         };
         Relationships: [];
       };
+      owner_invoice_masters: {
+        Row: {
+          id: string;
+          invoice_number: string;
+          owner_id: string;
+          status: string;
+          title: string | null;
+          notes: string | null;
+          due_on: string | null;
+          issued_at: string | null;
+          issued_by: string | null;
+          void_reason: string | null;
+          voided_at: string | null;
+          voided_by: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          invoice_number?: string;
+          owner_id: string;
+          status?: string;
+          title?: string | null;
+          notes?: string | null;
+          due_on?: string | null;
+          issued_at?: string | null;
+          issued_by?: string | null;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          invoice_number?: string;
+          owner_id?: string;
+          status?: string;
+          title?: string | null;
+          notes?: string | null;
+          due_on?: string | null;
+          issued_at?: string | null;
+          issued_by?: string | null;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       owner_invoices: {
         Row: {
           id: string;
@@ -19789,6 +19843,7 @@ export type Database = {
           owner_use_reminded_at: string | null;
           owner_use_reminders: number;
           late_fee_reminded_at: string | null;
+          combined_into_id: string | null;
         };
         Insert: {
           id?: string;
@@ -19847,6 +19902,7 @@ export type Database = {
           owner_use_reminded_at?: string | null;
           owner_use_reminders?: number;
           late_fee_reminded_at?: string | null;
+          combined_into_id?: string | null;
         };
         Update: {
           id?: string;
@@ -19905,6 +19961,7 @@ export type Database = {
           owner_use_reminded_at?: string | null;
           owner_use_reminders?: number;
           late_fee_reminded_at?: string | null;
+          combined_into_id?: string | null;
         };
         Relationships: [];
       };
@@ -25624,6 +25681,7 @@ export type Database = {
           staff_perk_min_handovers: number;
           commission_request_max_bps: number;
           money_sync_day: number;
+          owner_rebill_markup_bps: number;
         };
         Insert: {
           id?: string;
@@ -26687,6 +26745,7 @@ export type Database = {
           staff_perk_min_handovers?: number;
           commission_request_max_bps?: number;
           money_sync_day?: number;
+          owner_rebill_markup_bps?: number;
         };
         Update: {
           id?: string;
@@ -27750,6 +27809,7 @@ export type Database = {
           staff_perk_min_handovers?: number;
           commission_request_max_bps?: number;
           money_sync_day?: number;
+          owner_rebill_markup_bps?: number;
         };
         Relationships: [];
       };
@@ -30588,6 +30648,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      rideshare_doc_files: {
+        Row: {
+          id: string;
+          request_id: string;
+          booking_id: string;
+          kind: string;
+          document_id: string;
+          uploaded_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          request_id: string;
+          booking_id: string;
+          kind: string;
+          document_id: string;
+          uploaded_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          request_id?: string;
+          booking_id?: string;
+          kind?: string;
+          document_id?: string;
+          uploaded_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       rideshare_doc_requests: {
         Row: {
           id: string;
@@ -30597,6 +30687,9 @@ export type Database = {
           other_platform: string | null;
           requested_by: string | null;
           created_at: string;
+          status: string;
+          ready_at: string | null;
+          ready_by: string | null;
         };
         Insert: {
           id?: string;
@@ -30606,6 +30699,9 @@ export type Database = {
           other_platform?: string | null;
           requested_by?: string | null;
           created_at?: string;
+          status?: string;
+          ready_at?: string | null;
+          ready_by?: string | null;
         };
         Update: {
           id?: string;
@@ -30615,6 +30711,9 @@ export type Database = {
           other_platform?: string | null;
           requested_by?: string | null;
           created_at?: string;
+          status?: string;
+          ready_at?: string | null;
+          ready_by?: string | null;
         };
         Relationships: [];
       };
@@ -39933,6 +40032,102 @@ export type Database = {
         };
         Relationships: [];
       };
+      vendor_invoices: {
+        Row: {
+          id: string;
+          source: string;
+          submitted_by: string;
+          vendor: string | null;
+          invoice_number: string | null;
+          invoice_on: string;
+          amount_cents: number | null;
+          hst_cents: number;
+          category: string | null;
+          description: string | null;
+          hints: Json;
+          match: Json;
+          document_id: string | null;
+          sha256: string | null;
+          status: string;
+          note: string | null;
+          vehicle_id: string | null;
+          owner_id: string | null;
+          company_expense_id: string | null;
+          created_expense: boolean;
+          charge_owner: boolean;
+          markup_bps: number | null;
+          markup_chosen: boolean;
+          charge_cents: number | null;
+          owner_invoice_id: string | null;
+          owner_invoice_line_id: string | null;
+          filed_by: string | null;
+          filed_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          source: string;
+          submitted_by: string;
+          vendor?: string | null;
+          invoice_number?: string | null;
+          invoice_on: string;
+          amount_cents?: number | null;
+          hst_cents?: number;
+          category?: string | null;
+          description?: string | null;
+          hints?: Json;
+          match?: Json;
+          document_id?: string | null;
+          sha256?: string | null;
+          status?: string;
+          note?: string | null;
+          vehicle_id?: string | null;
+          owner_id?: string | null;
+          company_expense_id?: string | null;
+          created_expense?: boolean;
+          charge_owner?: boolean;
+          markup_bps?: number | null;
+          markup_chosen?: boolean;
+          charge_cents?: number | null;
+          owner_invoice_id?: string | null;
+          owner_invoice_line_id?: string | null;
+          filed_by?: string | null;
+          filed_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          source?: string;
+          submitted_by?: string;
+          vendor?: string | null;
+          invoice_number?: string | null;
+          invoice_on?: string;
+          amount_cents?: number | null;
+          hst_cents?: number;
+          category?: string | null;
+          description?: string | null;
+          hints?: Json;
+          match?: Json;
+          document_id?: string | null;
+          sha256?: string | null;
+          status?: string;
+          note?: string | null;
+          vehicle_id?: string | null;
+          owner_id?: string | null;
+          company_expense_id?: string | null;
+          created_expense?: boolean;
+          charge_owner?: boolean;
+          markup_bps?: number | null;
+          markup_chosen?: boolean;
+          charge_cents?: number | null;
+          owner_invoice_id?: string | null;
+          owner_invoice_line_id?: string | null;
+          filed_by?: string | null;
+          filed_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       verification_uploads: {
         Row: {
           id: string;
@@ -42190,6 +42385,7 @@ export type Database = {
       server_api_oauth_register: { Args: { p_client_id: string; p_name: string; p_redirects: string[] }; Returns: Json };
       server_api_oauth_token: { Args: { p: Json }; Returns: Json };
       server_api_photo_record: { Args: { p_hash: string; p_preview: string; p_path: string; p_width: number; p_height: number; p_client?: string }; Returns: Json };
+      server_api_vendor_invoice_record: { Args: { p_hash: string; p_preview: string; p_path: string; p_mime: string; p_sha: string; p_client?: string }; Returns: Json };
       server_application_owner_reply: { Args: { p_by: string; p: Json }; Returns: Json };
       server_apply_booking_change: { Args: { p_request: string; p_by: string; p_processor?: Json; p_amount_cents?: number }; Returns: Json };
       server_attach_companion_signed: { Args: { p_companion: string; p_storage_path: string; p_sha256: string }; Returns: string };
@@ -42855,6 +43051,7 @@ export type Database = {
       server_webhook_event_claim: { Args: { p_provider: string; p_event_id: string; p_event_type?: string; p_booking?: string; p_summary?: Json }; Returns: Json };
       server_webhook_event_finish: { Args: { p_provider: string; p_event_id: string; p_result?: Json; p_error?: string }; Returns: undefined };
       server_whatsapp_call_claim: { Args: { p_call: string }; Returns: boolean };
+      server_whatsapp_vendor_invoice: { Args: { p: Json }; Returns: Json };
       server_withdraw_account_deletion: { Args: { p_user: string }; Returns: Json };
       server_witnessed_form_facts: { Args: { p_by: string; p_code: string; p_vehicle?: string }; Returns: Json };
       service_facts: { Args: never; Returns: Json };
@@ -42933,7 +43130,7 @@ export type Database = {
       booking_status: "requested" | "offered" | "tentative" | "pending_payment" | "confirmed" | "on_rent" | "returned" | "closed" | "cancelled" | "no_show" | "expired" | "declined";
       booking_type: "standard" | "non_refundable" | "owner";
       charge_stage: "booking" | "pickup" | "extension" | "check_in" | "after_return" | "on_decline" | "monthly" | "split";
-      document_kind: "rental_agreement" | "condition_report" | "renter_statement" | "coverage_proof" | "coverage_terms" | "coverage_activation" | "id_front" | "id_back" | "face_photo" | "enrollment_agreement" | "title_agreement" | "vehicle_schedule" | "additional_vehicle_schedule" | "title_schedule" | "form_a_trust_declaration" | "form_b_lease_summary" | "form_c_finance_permission_ack" | "form_d_power_of_attorney" | "form_e_exit_checklist" | "finance_party_permission" | "ownership_permit" | "insurer_confirmation" | "owner_insurance_proof" | "safety_certificate" | "appraisal" | "registry_form" | "owner_invoice" | "owner_statement" | "receipt" | "repair_estimate" | "repair_invoice" | "police_report" | "incident_report" | "toll_ticket_notice" | "investment_agreement" | "investment_schedule_a" | "investment_schedule_c" | "investment_schedule_d" | "investor_statement" | "securities_form" | "fleet_report" | "staff_agreement" | "notice" | "dispute_evidence" | "other" | "insurer_invoice" | "company_statement" | "rental_amendment" | "partner_agreement" | "partner_insurance" | "lien_payout_letter" | "uvip" | "new_registration" | "corporate_documents" | "owner_id" | "company_document";
+      document_kind: "rental_agreement" | "condition_report" | "renter_statement" | "coverage_proof" | "coverage_terms" | "coverage_activation" | "id_front" | "id_back" | "face_photo" | "enrollment_agreement" | "title_agreement" | "vehicle_schedule" | "additional_vehicle_schedule" | "title_schedule" | "form_a_trust_declaration" | "form_b_lease_summary" | "form_c_finance_permission_ack" | "form_d_power_of_attorney" | "form_e_exit_checklist" | "finance_party_permission" | "ownership_permit" | "insurer_confirmation" | "owner_insurance_proof" | "safety_certificate" | "appraisal" | "registry_form" | "owner_invoice" | "owner_statement" | "receipt" | "repair_estimate" | "repair_invoice" | "police_report" | "incident_report" | "toll_ticket_notice" | "investment_agreement" | "investment_schedule_a" | "investment_schedule_c" | "investment_schedule_d" | "investor_statement" | "securities_form" | "fleet_report" | "staff_agreement" | "notice" | "dispute_evidence" | "other" | "insurer_invoice" | "company_statement" | "rental_amendment" | "partner_agreement" | "partner_insurance" | "lien_payout_letter" | "uvip" | "new_registration" | "corporate_documents" | "owner_id" | "company_document" | "rideshare_document";
       field_function: "driver" | "detailer" | "driver_detailer";
       finance_permission: "not_applicable" | "attached" | "not_obtained";
       fuel_type: "gasoline" | "diesel" | "hybrid" | "plug_in_hybrid" | "electric";

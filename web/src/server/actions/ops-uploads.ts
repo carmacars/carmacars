@@ -13,7 +13,7 @@ type R<T = unknown> = ActionResult<T>;
 type Stored = UploadStored;
 
 /** An expense with its receipt photos (form: photos, and the fields as JSON in "expense"). */
-export async function logExpense(form: FormData): Promise<R<{ id: string; payer: string; vehicle_name: string | null; total_cents: number; reimbursement_status?: string | null }>> {
+export async function logExpense(form: FormData): Promise<R<{ id: string; payer: string; vehicle_name: string | null; total_cents: number; reimbursement_status?: string | null; owner_charge?: { invoice_number: string | null; charge_cents: number | null } }>> {
   const stored: Stored[] = [];
   try {
     const { user, aal } = await me();
@@ -26,7 +26,7 @@ export async function logExpense(form: FormData): Promise<R<{ id: string; payer:
     // REQ-977 (6463): a receipt sent in by email or text is logged from here; its waiting item closes with the expense
     const inbox = typeof fields.inbox_id === 'string' ? fields.inbox_id : null;
     delete fields.inbox_id;
-    const data = await door<{ id: string; payer: string; vehicle_name: string | null; total_cents: number; replayed?: boolean; reimbursement_status?: string | null }>(user.id, 'ops_do', 'expense_log', { ...fields, photos: stored }, aal);
+    const data = await door<{ id: string; payer: string; vehicle_name: string | null; total_cents: number; replayed?: boolean; reimbursement_status?: string | null; owner_charge?: { invoice_number: string | null; charge_cents: number | null } }>(user.id, 'ops_do', 'expense_log', { ...fields, photos: stored }, aal);
     if (inbox) await door(user.id, 'ops_do', 'receipt_inbox_done', { id: inbox, expense_entry_id: data.id }, aal);
     // the same expense sent again (a double tap, a retry): the one already logged comes back; this call's copies are removed
     if (data.replayed) await unstore(stored.map((s) => s.path));
@@ -62,5 +62,30 @@ export async function receiptInboxPhoto(id: string): Promise<R<{ data_url: strin
     const bytes = await (await storage()).get('documents', row.photo_path);
     if (!bytes) return { ok: false, code: 'not_found', message: 'The photo could not be found.' };
     return { ok: true, data: { data_url: `data:${row.mime};base64,${Buffer.from(bytes).toString('base64')}`, name: row.photo_path.split('/').pop() ?? 'receipt.jpg' } };
+  } catch (e) { return fail(e); }
+}
+
+/** REQ-1024: one file for a rideshare documents request: the insurance slip, the safety certificate or another document (form: file, request, kind, booking). */
+export async function uploadRideshareFile(form: FormData): Promise<R<{ document_id: string; kind: string }>> {
+  let stored: Stored | null = null;
+  try {
+    const { user, aal } = await me();
+    const file = form.get('file');
+    stored = await store(file, 'rideshare');
+    const data = await door<{ document_id: string; kind: string }>(user.id, 'ops_do', 'rideshare_docs_file', {
+      request: String(form.get('request') ?? ''), kind: String(form.get('kind') ?? ''), path: stored.path, mime: stored.mime, sha256: stored.sha256,
+      file_name: file instanceof File ? file.name.slice(0, 200) : null }, aal);
+    for (const p of ['/admin/bookings', '/staff/bookings']) revalidatePath(`${p}/${String(form.get('booking') ?? '')}/rideshare`);
+    return { ok: true, data };
+  } catch (e) { if (stored) await unstore([stored.path]); return fail(e); }
+}
+
+/** REQ-1024: the request's files are uploaded: it is ready, its To do closes and the renter is emailed. */
+export async function markRideshareReady(request: string, booking: string): Promise<R<null>> {
+  try {
+    const { user, aal } = await me();
+    await door(user.id, 'ops_do', 'rideshare_docs_ready', { request }, aal);
+    for (const p of ['/admin/bookings', '/staff/bookings']) revalidatePath(`${p}/${booking}/rideshare`);
+    return { ok: true, data: null };
   } catch (e) { return fail(e); }
 }

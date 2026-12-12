@@ -6,7 +6,7 @@
 set local check_function_bodies = off;
 
 create or replace function app.job_fail(p_run uuid, p_error text, p_summary jsonb default null) returns void
-language plpgsql security definer set search_path = public, app as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   j job_runs;
 begin
@@ -22,7 +22,7 @@ begin
 end $$;
 
 create or replace function app.ntf_job_runs_after() returns trigger
-language plpgsql security definer set search_path = public, app as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
   if new.status = 'failed' and old.status is distinct from 'failed'
      and not exists (select 1 from job_runs r where r.job_name = new.job_name and r.id <> new.id and r.status = 'failed'
