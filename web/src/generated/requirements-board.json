@@ -8070,7 +8070,7 @@
   "test": "not a code rule: wording, no test by REQ-789"
  },
  {
-  "id": "REQ-1001",
+  "id": "REQ-1012",
   "title": "ServiceOntario form pages give the official form, never a data sheet",
   "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
   "status": "done",
