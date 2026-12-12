@@ -143,6 +143,9 @@ jobs:
       - name: Applied migrations are never edited (names, numbers, history; docs/engineering-rules.md)
         working-directory: .
         run: node scripts/check-migrations.mjs
+      - name: Security definer functions end their search_path with pg_temp (REQ-1075; was a red run only the database suite found)
+        working-directory: .
+        run: node scripts/check-definer-search-path.mjs --self-test && node scripts/check-definer-search-path.mjs
       - name: The test suite stays inside its budget (REQ-789; docs/testing.md)
         working-directory: .
         run: node scripts/check-test-budget.mjs
