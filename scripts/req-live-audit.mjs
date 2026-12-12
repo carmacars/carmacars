@@ -63,8 +63,42 @@ async function resolvePath(p) {
   return carSlug ? p.replace('{car}', carSlug) : null
 }
 
+// "view" checks: the page in a real browser at 375 x 812 (a phone), the text it shows after its scripts ran.
+// Playwright comes from PLAYWRIGHT_DIR (a folder with node_modules/playwright) or web/node_modules.
+let browserP = null
+const views = new Map()
+async function viewText(p) {
+  if (!views.has(p)) views.set(p, (async () => {
+    if (!browserP) browserP = (async () => {
+      const { createRequire } = await import('node:module')
+      const req = createRequire(path.join(process.env.PLAYWRIGHT_DIR ?? path.join(root, 'web'), 'package.json'))
+      const { chromium } = req('playwright')
+      return chromium.launch()
+    })()
+    const browser = await browserP
+    const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, userAgent: UA })
+    const page = await ctx.newPage()
+    try {
+      const r = await page.goto(BASE + p, { waitUntil: 'networkidle', timeout: 45_000 }).catch(() => page.goto(BASE + p, { waitUntil: 'load', timeout: 45_000 }))
+      await page.waitForTimeout(1500)
+      return { status: r?.status() ?? 0, text: (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ') }
+    } catch (e) { return { status: 0, text: '', error: String(e?.message ?? e).slice(0, 120) } } finally { await ctx.close() }
+  })())
+  return views.get(p)
+}
+
 async function runCheck(line) {
   let m
+  if ((m = line.match(/^view (\/\S*) (has|lacks|count (\d+)) "(.+)"$/))) {
+    const p = await resolvePath(m[1]); if (!p) return { ok: false, detail: 'no car on /cars' }
+    let r
+    try { r = await viewText(p) } catch (e) { return { ok: false, detail: 'no browser: ' + String(e?.message ?? e).slice(0, 80) } }
+    if (r.status !== 200) return { ok: false, detail: `${p} answered ${r.status || r.error} at 375 px` }
+    const n = occurrences(r.text, m[4])
+    if (m[2] === 'has') return { ok: n > 0, detail: n > 0 ? null : 'not shown at 375 px' }
+    if (m[2] === 'lacks') return { ok: n === 0, detail: n === 0 ? null : `shown ${n} time(s) at 375 px` }
+    return { ok: n === Number(m[3]), detail: n === Number(m[3]) ? null : `shown ${n} time(s) at 375 px, want ${m[3]}` }
+  }
   if ((m = line.match(/^page (\/\S*) (has|lacks|count (\d+)) "(.+)"$/))) {
     const p = await resolvePath(m[1]); if (!p) return { ok: false, detail: 'no car on /cars' }
     const r = await fetchPage(p, false)
@@ -154,6 +188,7 @@ for (const r of results) {
   r.owner = r.checks.some((c) => c.owner)
   r.failed = r.checks.filter((c) => !c.ok).map((c) => `${c.line.slice(0, 160)} (${c.detail})`)
 }
+if (browserP) await (await browserP.catch(() => null))?.close()
 results.sort((a, b) => Number(a.id.slice(4)) - Number(b.id.slice(4)))
 const report = { base: BASE, at: new Date().toISOString(), results }
 if (arg('--out')) fs.writeFileSync(arg('--out'), JSON.stringify(report, null, 1))

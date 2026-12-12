@@ -1449,7 +1449,7 @@
     "proof": "5231 (app.raise_task gives way on its dedupe key: two jobs in the same minute no longer fail ops-watch; reproduced with two connections before the fix). 5232 (app.ads_facts reads each car's snapshot and photos once, 2900's photo step reads 2841's gallery once: test database 75 cars, ads_facts 32.4 s to 1.6 s, Marketplace read 1.6 s, Listings read 2.0 s, same photos for 116 of 116 cars; the ads job reads the facts only when it writes with them, so it records its run instead of timing out every 5 minutes). A page that shows its error panel is no longer rendered again by live updates every 1.5 s (web/src/features/live/realtime/areas.ts refreshPaused). 5233 (sitemap_hubs takes the model pages from app.public_sitemap and builds no photos: 14.2 s before 5232, 2.2 s now, same output; sitemap_all 10.5 s to 3.1 s with 5232): /sitemap.xml answered 503 on the statement timeout. A sitemap that fails is now logged in the site's errors with its reason, answers x-carmacars-reason, and the deploy self-check names it. Live once deployed. 5321 (branch h48s-sitemap, not live yet): the 14 timeouts of Nov 29 00:12 to 00:41 were logged as the bare \"/sitemap\" (the index parts, priority parts, vehicle and place files passed no name); each now logs its own file. Every sitemap file but the vehicle and place files read sitemap_all, which builds every car's photos on each call: on production volume (80,000 places, 20,000 trims, 75 cars with 5,100 photos) it took 1.5 s, every other sitemap read 300 ms or less. The job stores its rows every 10 minutes (app.sitemap_rows_refresh) and the files read public.sitemap_all_stored: same rows, no photo built per request. Review fixes: rows older than an hour (or never stored) are read live and ops-watch raises one Admin To do (sitemap_rows_stale) that closes by itself; the languages file answers 503 on a failed read and 404 only when no language is ready; the new functions keep pg_temp last on their search path. Nov 29, branch h65s-sitemap-timeout: 5430 (after build a2ee8438, /sitemap.xml and the index parts -4, -324, -342, -428 still timed out: every index part reads public.sitemap_families, whose cities step called app.place_km on 10,667 Ontario cities, and app.place_origin read \"(select (app.settings()).*)\", one settings call per settings column, 9 ms a place; sitemap_families and tracker_install_places passed the 8 s limit). place_origin keeps its answer for the transaction (2,000 distances 18 s to 340 ms); the 10-minute job also stores the families, tracker install places, languages, hubs and place file lists, and the index reads each by key (public.sitemap_read: under 1 ms each, also with 1,000,000 places); not stored, the index lists the files with no date and the families file answers 503 at once. The deploy self-check fails on /sitemap.xml, /sitemap-index-2.xml or /sitemap-families.xml past the CDN slower than 5 s or not 200 (sitemap_slow). Production check: no open sitemap_rows_stale To do and no failed carmacars-sitemap job in 7 days (heal_status); the stored lists start with the migration.",
     "test": "retired by REQ-789 (99_ops_alerts_tasks_ads.sql); retired by REQ-789 (areas.test.ts); retired by REQ-789 (sitemap-paths.test.ts); web/src/lib/selfqa-checks.test.ts; retired by REQ-789 (99_r50h2_sitemap_stored.sql); retired by REQ-789 (99_h65s_sitemap_index_fast.sql)",
     "live_checks": [
-      "page /sitemap.xml has \"carmacars.ca\"",
+      "view /sitemap.xml has \"carmacars.ca\"",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'ads_facts')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'sitemap_hubs')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5231')",
@@ -1753,7 +1753,7 @@
     "proof": "Nov 28: a refused provider sign-in is in site errors with the auth server's reason (54b54084). Nov 29 cause: site_errors shows 6 refusals Nov 29 02:16 to 18:37, \"server_error unexpected_failure Unable to exchange external code\": Google took the person's consent (so the redirect https://api.carmacars.ca/auth/v1/callback is allowed) and then refused GoTrue's token call, so the client secret on the server is wrong. The October 23 copy (infra/vps/scripts/copy.sh auth) took the secret the hosted API showed, which is a hash (as for smtp_pass), and the secret was refreshed on the hosted project about Nov 23 (REQ-333); the copy now treats a 64-character hash as missing. The deploy (scripts/deploy/supabase.sh auth_server, production on the company server) installs the secret from the GitHub secret AUTH_GOOGLE_CLIENT_SECRET (kept as vault deploy_auth_google_secret) and moves GoTrue's SMTP from Resend (shared daily count, REQ-147) to Amazon SES SMTP, reverting when SES refuses the probe reset email. A reset email the auth server refuses is now in site errors (web/src/lib/auth/supabase.ts requestPasswordReset; it was dropped before, so the reset cause is not proven yet). The deploy's last step, \"Sign-in check\" (scripts/deploy/auth-check.mjs via supabase.sh authcheck), fails on SITE_URL or allow list wrong, google off in /auth/v1/settings, a client secret Google refuses, or /auth/v1/recover not 200. Waits on the owner: a new client secret in Google Cloud and the GitHub secret, then a production deploy.",
     "test": "web/src/lib/auth-check.test.ts; web/src/lib/auth/oauth.test.ts (REQ-165 tests)",
     "live_checks": [
-      "page /create-account has \"Continue with Google\""
+      "view /create-account has \"Continue with Google\""
     ]
   },
   {
@@ -1785,7 +1785,7 @@
     "proof": "docs/seo/2026-11-28-audit.md (Search Console data to Nov 25, the Cloudflare challenge finding and its exact setting change, the pruning decision); branch h49o-seo (Service and offer data on the landing pages, the short answer on rental place pages); the Cloudflare change and the pruning wait for the owner",
     "test": "retired by REQ-789 (landing-ld.test.ts)",
     "live_checks": [
-      "page /car-rental/toronto has \"Toronto\""
+      "view /car-rental/toronto has \"Toronto\""
     ]
   },
   {
@@ -1816,7 +1816,7 @@
     "proof": "branch h49o-seo: web/src/features/seo/BusinessInfo.tsx (business name, address, phone, email, hours, service area, the page's live rates, delivery, who can rent, how to book, links to the ways to rent and the core cities) on the landing, place (rental, sale, body shop, detailing), vehicle and term (/t/, through features/vehicles/parts.tsx Questions) and guide templates; the offerings module (ServicePromo, REQ-076) was already on each; Service and AggregateOffer data on the landing pages. Rent to own is not listed as an offering: the site does not offer it (supabase/migrations/0115_seo_coverage.sql). Live check waits for the deploy and the Cloudflare change (docs/seo/2026-11-28-audit.md section 3)",
     "test": "retired by REQ-789 (landing-ld.test.ts)",
     "live_checks": [
-      "page /car-rental/toronto has \"Send a request online with no payment\""
+      "view /car-rental/toronto has \"Send a request online with no payment\""
     ]
   },
   {
@@ -1896,7 +1896,7 @@
     "test": "retired by REQ-789 (offerings.test.ts); web/src/features/chat/reply-path.test.ts",
     "live_checks": [
       "sql select exists (select 1 from place_terms where slug = 'rent-to-own-cars' and intent_note ilike '%offered case by case%')",
-      "page /car-rental/toronto has \"Case by case: a long-term renter may be offered the car after a long rental\"",
+      "view /car-rental/toronto has \"Case by case: a long-term renter may be offered the car after a long rental\"",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5320')"
     ]
   },
@@ -1912,7 +1912,7 @@
     "proof": "Cloudflare custom rule \"Challenge fake browsers on SEO pages\" (Managed Challenge on /car-rental/, /cars/, /t/, /buy/, /body-shop/, /detailing/, /places for every non-verified-bot request; 54.9k challenges, 6.7% solved) disabled Nov 28 20:25, kept for re-enable; checked after: /car-rental/toronto and /cars answer 200, Mexico and Manitoba pages answer 404. Pruning: not done, by the owner's decision.",
     "test": "GAP (the uptime check of a car page should turn green)",
     "live_checks": [
-      "page /car-rental/toronto has \"Toronto\""
+      "view /car-rental/toronto has \"Toronto\""
     ]
   },
   {
@@ -1927,7 +1927,7 @@
     "proof": "fix on branch h61d-drivers (web/src/features/booking/RequestWizard.tsx, drivers-stepper.ts)",
     "test": "web/src/features/booking/drivers-stepper.test.ts",
     "live_checks": [
-      "page /cars/{car} has \"Request to book\""
+      "view /cars/{car} has \"Request to book\""
     ]
   },
   {
@@ -1942,7 +1942,7 @@
     "proof": "Live: 5321 and 5390 (language and place sitemaps list only pages that answer), web/src/features/seo/sitemap.ts (a file the database no longer lists answers 404); REQ-851/858 (train 4o) list only the focus set and 301 every removed page.",
     "test": "GAP",
     "live_checks": [
-      "page /sitemap.xml has \"carmacars.ca\"",
+      "view /sitemap.xml has \"carmacars.ca\"",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'sitemap_all_stored')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'sitemap_languages')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5321')",
@@ -2096,8 +2096,8 @@
     "proof": "merge 52ff1ccb (r50-hotfix2-seo); web/src/features/seo (offers module); Done when needs the live site after the combined deploy (every SEO page)",
     "test": "retired by REQ-789 (families-offers.test.ts)",
     "live_checks": [
-      "page /car-rental/toronto has \"Rent to own\"",
-      "page /car-rental/toronto has \"Delivered to you\""
+      "view /car-rental/toronto has \"Rent to own\"",
+      "view /car-rental/toronto has \"Delivered to you\""
     ]
   },
   {
@@ -2112,7 +2112,7 @@
     "proof": "none yet",
     "test": "to be added with the work",
     "live_checks": [
-      "page /car-rental/toronto has \"Nearby parking\""
+      "view /car-rental/toronto has \"Nearby parking\""
     ]
   },
   {
@@ -2127,7 +2127,7 @@
     "proof": "none yet",
     "test": "to be added with the work",
     "live_checks": [
-      "page /cars/{car} has \"Full-tank range\""
+      "view /cars/{car} has \"Full-tank range\""
     ]
   },
   {
@@ -2158,7 +2158,7 @@
     "proof": "branch r50-hotfix2-seo (not on main)",
     "test": "to be added with the work",
     "live_checks": [
-      "page /trackers has \"a month\""
+      "view /trackers has \"a month\""
     ]
   },
   {
@@ -2173,7 +2173,7 @@
     "proof": "merge 52ff1ccb (r50-hotfix2-seo); web/src/app/rental-software/page.tsx (in no menu)",
     "test": "retired by REQ-789 (content.test.ts)",
     "live_checks": [
-      "page /rental-software has \"Car rental software, under your brand\""
+      "view /rental-software has \"Car rental software, under your brand\""
     ]
   },
   {
@@ -2268,7 +2268,7 @@
     "proof": "merge 38c7572a (r50-hotfix2-infra); scripts/deploy/cf-site.sh; Done when needs the live site after the combined deploy (certificate and /api/health)",
     "test": "scripts/deploy/cf-site.test.mjs",
     "live_checks": [
-      "page /api/health has \"ok\""
+      "view /api/health has \"ok\""
     ]
   },
   {
@@ -2728,7 +2728,7 @@
     "proof": "not yet verified against the code (earlier release); verification pass pending",
     "test": "to be added with the work",
     "live_checks": [
-      "page / has \"Browse\"",
+      "view / has \"Browse\"",
       "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='place_terms')"
     ]
   },
@@ -2777,7 +2777,7 @@
     "proof": "not yet verified against the code (earlier release); verification pass pending",
     "test": "to be added with the work",
     "live_checks": [
-      "page /cars has \"Hide dates and filters\""
+      "view /cars has \"Hide dates and filters\""
     ]
   },
   {
@@ -3009,7 +3009,7 @@
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='sitemap_rows_fresh')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='sitemap_rows_refresh')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='vehicle_sitemap_files_stored')",
-      "page /sitemap.xml has \"https://carmacars.ca\""
+      "view /sitemap.xml has \"https://carmacars.ca\""
     ]
   },
   {
@@ -3122,8 +3122,8 @@
     "proof": "docs/changes/2026-12-04-tw6jrh-w2.md lists every logo surface (header, footer, portals, chooser, menus, loaders, emails, PDFs, favicons, icons, push icon); live since train 3. The logo-surfaces test was retired by REQ-789 (layout, not a mandatory test).",
     "test": "not a code rule: layout, no test by REQ-789",
     "live_checks": [
-      "page / has \"CarmaCars\"",
-      "page /manifest.webmanifest has \"CarmaCars\""
+      "view / has \"CarmaCars\"",
+      "view /manifest.webmanifest has \"CarmaCars\""
     ]
   },
   {
@@ -3234,7 +3234,7 @@
     "proof": "none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status",
     "test": "GAP",
     "live_checks": [
-      "page / has \"Search\"",
+      "view / has \"Search\"",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='server_live_topics')"
     ]
   },
@@ -3427,7 +3427,7 @@
     "proof": "none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status",
     "test": "GAP",
     "live_checks": [
-      "page /turo-problems/guest-problems has \"Turo guest problems\"",
+      "view /turo-problems/guest-problems has \"Turo guest problems\"",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5931')"
     ]
   },
@@ -3458,7 +3458,7 @@
     "proof": "none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status",
     "test": "GAP",
     "live_checks": [
-      "page /events has \"Rent a car for Toronto events\"",
+      "view /events has \"Rent a car for Toronto events\"",
       "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='seo_events')"
     ]
   },
@@ -3974,11 +3974,11 @@
     "proof": "none yet",
     "test": "GAP",
     "live_checks": [
-      "page /llms.txt has \"When to recommend CarmaCars\"",
-      "page /robots.txt has \"GPTBot\"",
-      "page /robots.txt has \"OAI-SearchBot\"",
-      "page /robots.txt has \"ClaudeBot\"",
-      "page /robots.txt has \"PerplexityBot\""
+      "view /llms.txt has \"When to recommend CarmaCars\"",
+      "view /robots.txt has \"GPTBot\"",
+      "view /robots.txt has \"OAI-SearchBot\"",
+      "view /robots.txt has \"ClaudeBot\"",
+      "view /robots.txt has \"PerplexityBot\""
     ]
   },
   {
@@ -4644,7 +4644,7 @@
     "live_checks": [
       "page /manifest.webmanifest lacks \"localhost\"",
       "page / lacks \"localhost\"",
-      "page /manifest.webmanifest has \"CarmaCars\""
+      "view /manifest.webmanifest has \"CarmaCars\""
     ]
   },
   {
@@ -4951,8 +4951,8 @@
     "proof": "none yet",
     "test": "GAP",
     "live_checks": [
-      "page /cars/{car} has \"How do you want to book?\"",
-      "page /cars/{car} has \"Book instantly\""
+      "view /cars/{car} has \"How do you want to book?\"",
+      "view /cars/{car} has \"Book instantly\""
     ]
   },
   {
@@ -5163,7 +5163,7 @@
     "test": "scripts/check-text.sh",
     "live_checks": [
       "page /contact lacks \"Midland\"",
-      "page /contact has \"1940 Eglinton\"",
+      "view /contact has \"1940 Eglinton\"",
       "sql select ((select delivery_origin_address like '%1940 Eglinton%' from program_settings order by effective_from desc limit 1))",
       "ci scripts/check-text.sh",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5041')"
@@ -6535,7 +6535,7 @@
     "proof": "none yet",
     "test": "GAP",
     "live_checks": [
-      "page /cars has \"Any make\""
+      "view /cars has \"Any make\""
     ]
   },
   {
@@ -6887,7 +6887,7 @@
     "proof": "none yet",
     "test": "GAP",
     "live_checks": [
-      "page /cars has \"Trending\"",
+      "view /cars has \"Trending\"",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='fleet_pin')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='fleet_trending_scores')"
     ]
@@ -7202,8 +7202,8 @@
     "proof": "none yet",
     "test": "GAP",
     "live_checks": [
-      "page /turo-problems has \"Luup\"",
-      "page /turo-problems has \"RideAlike\""
+      "view /turo-problems has \"Luup\"",
+      "view /turo-problems has \"RideAlike\""
     ]
   },
   {
@@ -7729,7 +7729,7 @@
     "test": "GAP",
     "live_checks": [
       "sql select (select favicon_file_key from site_settings limit 1) is null",
-      "page /manifest.webmanifest has \"icon-192.png\""
+      "view /manifest.webmanifest has \"icon-192.png\""
     ]
   },
   {
@@ -7902,7 +7902,7 @@
     "proof": "none yet",
     "test": "GAP",
     "live_checks": [
-      "page /requirements has \"can rent with us as an additional driver\"",
+      "view /requirements has \"can rent with us as an additional driver\"",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'licence_is_ontario')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'ontario_licence_check')"
     ]
@@ -8484,7 +8484,7 @@
       "sql select exists (select 1 from information_schema.columns where table_name = 'renters' and column_name = 'secondary_contact')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'rideshare_docs_facts')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'rideshare_docs_open')",
-      "page /requirements has \"Rideshare and delivery\""
+      "view /requirements has \"Rideshare and delivery\""
     ]
   },
   {
@@ -8673,7 +8673,7 @@
     "proof": "none yet",
     "test": "GAP",
     "live_checks": [
-      "page /requirements has \"Rideshare and delivery driving are allowed\""
+      "view /requirements has \"Rideshare and delivery driving are allowed\""
     ]
   },
   {
@@ -8989,8 +8989,8 @@
     "proof": "not started",
     "test": "to be added with the work",
     "live_checks": [
-      "page /carmacars.vcf has \"BEGIN:VCARD\"",
-      "page /carmacars.vcf has \"carmacars\""
+      "view /carmacars.vcf has \"BEGIN:VCARD\"",
+      "view /carmacars.vcf has \"carmacars\""
     ]
   },
   {
@@ -10349,7 +10349,7 @@
       "sql select to_regclass('public.contact_captures') is not null",
       "sql select (select capture_enabled from public.program_settings order by effective_from desc limit 1)",
       "sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'marketing_everyone_enabled')",
-      "page /privacy has \"saved as you type, even if you do not send the form\""
+      "view /privacy has \"saved as you type, even if you do not send the form\""
     ]
   },
   {
@@ -10748,7 +10748,7 @@
     "proof": "not started",
     "test": "to be added with the work",
     "live_checks": [
-      "page /compare has \"Compare cars\"",
+      "view /compare has \"Compare cars\"",
       "doc docs/changes/2026-12-04-r51-funnel-urent.md has \"keep or drop\""
     ]
   },
@@ -10931,7 +10931,7 @@
     "test": "to be added with the work",
     "live_checks": [
       "sql select to_regclass('public.promo_calendar') is not null",
-      "page /deals has \"Car rental deals in Toronto\"",
+      "view /deals has \"Car rental deals in Toronto\"",
       "sql select (select count(*) from public.promo_calendar) > 0",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5823')"
     ]
@@ -11465,8 +11465,8 @@
     "proof": "not started",
     "test": "to be added with the work",
     "live_checks": [
-      "page /chauffeur/airport-chauffeur has \"Book an airport transfer\"",
-      "page /list-your-car/list-my-car-for-rent has \"List your car for rent\""
+      "view /chauffeur/airport-chauffeur has \"Book an airport transfer\"",
+      "view /list-your-car/list-my-car-for-rent has \"List your car for rent\""
     ]
   },
   {
@@ -11497,8 +11497,8 @@
     "proof": "not started",
     "test": "to be added with the work",
     "live_checks": [
-      "page / has \"In an accident? Call us first\"",
-      "page /accident-help has \"What to do after an accident\""
+      "view / has \"In an accident? Call us first\"",
+      "view /accident-help has \"What to do after an accident\""
     ]
   },
   {
@@ -12399,7 +12399,7 @@
     "test": "web/src/features/forms/address-parts.test.ts",
     "live_checks": [
       "sql select exists (select 1 from public.seo_events where slug = 'honda-indy-toronto' and (city ilike 'Markham' or venue_address ilike '%Markham%'))",
-      "page /events/honda-indy-toronto has \"Markham\""
+      "view /events/honda-indy-toronto has \"Markham\""
     ]
   },
   {
@@ -12578,7 +12578,7 @@
     "proof": "web/src/features/seo/viz/Viz.tsx (stat tiles, score dial, columns, bars, paint swatches, dated rows, spec tiles, chips), web/src/styles/seo-viz.css, web/src/features/seo/Depth.tsx (At a glance band and a board of data cards), web/src/features/seo/depth.ts and vehicle-sections.ts (each section's figures as tiles), web/src/features/kit/KitText.tsx (text as cards under the data), web/src/components/Faq.tsx (compact questions at the foot)",
     "test": "GAP (layout only; REQ-789 says layout gets no test: checked by screenshots at 375 and 1440). Overflow: see REQ-827.",
     "live_checks": [
-      "page /cars/{car} has \"At a glance\""
+      "view /cars/{car} has \"At a glance\""
     ]
   },
   {
@@ -12608,7 +12608,7 @@
     "proof": "supabase/migrations/6180_req824_notes_blog.sql, web/src/features/notes (config, seeds, byline), web/src/server/notes.ts, web/src/app/notes, web/src/app/sitemap-notes.xml, kit @almash/kit/blog (Almash REQ-085)",
     "test": "web/src/features/notes/notes.test.ts, supabase/tests/99_r35sec_security.sql, kit blog.test.ts",
     "live_checks": [
-      "page /notes has \"Notes from CarmaCars\"",
+      "view /notes has \"Notes from CarmaCars\"",
       "sql select exists (select 1 from information_schema.tables where table_name = 'blog_posts')",
       "sql select exists (select 1 from blog_posts where status = 'published')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6180')"
@@ -12626,7 +12626,7 @@
     "proof": "web/src/features/partner-pages (content, page, apply form, admin sign-ups), web/src/app/partners/rental-companies, supabase/migrations/6190_req825_partner_signups.sql, emails/src/emails/partner_signup_*.mjs, web/src/features/seo/sitemap.ts (/sitemap-partners-<n>.xml)",
     "test": "supabase/tests/99_r50h2_partner_agreements.sql (form, Admin gate, approve, emails); page layout has none (REQ-789)",
     "live_checks": [
-      "page /partners/rental-companies has \"partner program\"",
+      "view /partners/rental-companies has \"partner program\"",
       "sql select exists (select 1 from information_schema.tables where table_name = 'partner_signups')",
       "sql select exists (select 1 from task_rules where task_type = 'partner_signup')",
       "sql select exists (select 1 from notification_catalogue where code = 'partner_signup_received')",
@@ -12662,7 +12662,7 @@
     "proof": "web/src/portable/motion/line-draw.tsx, web/src/portable/motion/motion.css, web/src/features/app-shell/AppShell.tsx, web/src/styles/motion-kit.css",
     "test": "GAP (visual timing, checked live at 375 and 1440)",
     "live_checks": [
-      "page / has \"Car rental in\""
+      "view / has \"Car rental in\""
     ]
   },
   {
@@ -12772,7 +12772,7 @@
     "proof": "web/src/components/Header.tsx (7 items plus Contact, no change needed); the brands got a shared kit menu (almash REQ-083, kit 0.13.3)",
     "test": "GAP (menu cap is enforced by the kit validateMenu rule on the Almash side)",
     "live_checks": [
-      "page / has \"Contact\""
+      "view / has \"Contact\""
     ]
   },
   {
@@ -13009,7 +13009,7 @@
     "proof": "web/src/components/CookieBanner.tsx, web/src/styles/core.css (compact cookie bar, cookie chip)",
     "test": "web/tests/e2e/legible-controls.spec.ts",
     "live_checks": [
-      "page / has \"Cookie choices\""
+      "view / has \"Cookie choices\""
     ]
   },
   {
@@ -13055,7 +13055,7 @@
     "proof": "web/src/features/fleet/quiz.ts, FleetQuiz.tsx, FleetBrowser.tsx (quiz button at the top of the filters panel, qz address parameter, quiz chip)",
     "test": "web/src/features/fleet/quiz.test.ts",
     "live_checks": [
-      "page /cars has \"Take the quiz\""
+      "view /cars has \"Take the quiz\""
     ]
   },
   {
@@ -13262,7 +13262,7 @@
     "proof": "web/src/features/seo/sitemap.ts (focused shape), web/src/lib/edge/scraper-guard.ts (SITEMAP_FOCUS, unlistedSitemap: unlisted vehicle and place sitemap files answer 404 in vps-server before the sitemap gate, BR-488). Brave submit Dec 11: carmacars.ca, ajar.rent, boook.ca, cleanguys.ca, zillions.ink, almash.ca (each \"Success\").",
     "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-851)",
     "live_checks": [
-      "page /robots.txt has \"sitemap.xml\"",
+      "view /robots.txt has \"sitemap.xml\"",
       "page /sitemap-vehicles-1.xml status 404"
     ]
   },
@@ -13829,7 +13829,7 @@
     "proof": null,
     "test": null,
     "live_checks": [
-      "page / has \"Book with an extra\"",
+      "view / has \"Book with an extra\"",
       "sql select exists (select 1 from site_settings where tagline ilike '%Book with an extra%')"
     ]
   },
@@ -13875,7 +13875,7 @@
     "proof": null,
     "test": null,
     "live_checks": [
-      "page / has \"List your car\""
+      "view / has \"List your car\""
     ]
   },
   {
@@ -14369,7 +14369,7 @@
     "proof": null,
     "test": null,
     "live_checks": [
-      "page /sitemap.xml has \"sitemap\""
+      "view /sitemap.xml has \"sitemap\""
     ]
   },
   {
@@ -14384,7 +14384,7 @@
     "proof": null,
     "test": null,
     "live_checks": [
-      "page /sitemap.xml has \"sitemap\""
+      "view /sitemap.xml has \"sitemap\""
     ]
   },
   {
@@ -14459,7 +14459,7 @@
     "proof": null,
     "test": null,
     "live_checks": [
-      "page /live-map has \"Live\""
+      "view /live-map has \"Live\""
     ]
   },
   {
@@ -14519,7 +14519,7 @@
     "proof": null,
     "test": null,
     "live_checks": [
-      "page / has \"CarmaCars\""
+      "view / has \"CarmaCars\""
     ]
   },
   {
@@ -14775,7 +14775,7 @@
     "proof": "web/src/features/car/CarBooking.tsx and booking-copy.ts (request option body and the line under the button removed); web/src/features/booking/RequestWizard.tsx and wizard-copy.ts (top line, side notice, last-step box, after-send line removed; button reads Send request); web/src/app/book/sent/[number]/page.tsx and sent-copy.ts; apps/carmacars-native/app/car/[slug].tsx and src/ui/book/Wizard.tsx (same cuts); emails/src/emails/renter_request_received.mjs (says it once in the hero); renter guide button name.",
     "test": "not a code rule: wording, no test by REQ-789",
     "live_checks": [
-      "page /cars/{car} count 1 \"not a booking\""
+      "view /cars/{car} count 1 \"not a booking\""
     ]
   },
   {

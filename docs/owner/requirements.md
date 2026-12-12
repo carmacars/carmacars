@@ -1059,7 +1059,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Owner: "it seems like there's server errors." Nov 28 11:17: "It says our servers are busy when trying to open the marketing page."
 - Rule: the scheduled jobs and routes do not fail: carmacars-ops-watch (duplicate key tasks_one_open_per_key on insurer_end_reached) and /api/jobs/ads (statement timeout) included. The marketing pages (/admin/marketing/marketplace, /admin/marketing/listings) open fast, and a failed page never re-requests itself in a loop. /sitemap.xml and its child sitemaps answer 200 fast; the deploy self-check names the reason of a failure.
 - Done when: site_errors and the scheduled job runs show no repeating error for 24 hours after the release; the marketing pages open in under 2 s on the live data shape and a failure never loops. /sitemap.xml and its child sitemaps answer 200.
-- Live check: page /sitemap.xml has "carmacars.ca"
+- Live check: view /sitemap.xml has "carmacars.ca"
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'ads_facts')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'sitemap_hubs')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5231')
@@ -1287,7 +1287,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Owner (Nov 26 to 29, owner Frank's WhatsApp, forwarded Nov 29): "The Google sign in isn't working right now", "After I click continue with Google I get the error page" (Google's screen names api.carmacars.ca), "Having trouble signing in. I think I used the Google sign up originally. The forgot password feature isn't working either."
 - Added Rule (Nov 29): on the company server Google sign-in uses the current client secret (GitHub secret AUTH_GOOGLE_CLIENT_SECRET, kept in the server vault as deploy_auth_google_secret), and the sign-in emails go through Amazon SES SMTP (REQ-147), with Resend kept when SES refuses. A refused reset email is in site errors with the auth server's reason. Every production deploy checks that Google is on, that Google accepts the client secret, that SITE_URL is the site, and that the recover email endpoint answers 200.
 - Done when: the cause of the refusal is found and fixed; a refused provider sign-in shows in site_errors with the auth server's reason; an e2e or unit test covers the refused-with-reason path. Nov 29: the deploy's auth check passes (google on, secret accepted, recover 200) and Frank signs in with Google and receives the reset email.
-- Live check: page /create-account has "Continue with Google"
+- Live check: view /create-account has "Continue with Google"
 
 ### REQ-166 One "Not opened" alert per request, not one per salesperson
 - Status: not started
@@ -1311,7 +1311,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Owner: "Is our SEO AEO and GEO all perfect and tip top and ranking extremely well? Check it"
 - Rule: audit technical SEO, answer engine readiness (AEO) and local search (GEO) from the code and the live Search Console data; ship the safe fixes on the core rental and city pages; the owner decides on pruning pages outside the service area.
 - Done when: branded and core Toronto rental searches rank top 3, Search Console shows no errors and most submitted pages indexed, AI-answer readiness checks pass.
-- Live check: page /car-rental/toronto has "Toronto"
+- Live check: view /car-rental/toronto has "Toronto"
 
 ### REQ-169 Turned-off regions stay off, switchable back
 - Status: done
@@ -1332,7 +1332,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Owner: "Did u do the work to make the seo pages much more full with info and include all our business info and our offerings?"
 - Rule: every SEO page template (place, service, vehicle, guide) carries the business block (name, address, phone, hours, service area) and the offerings (daily, weekly, monthly, no credit card, under 25, insurance replacement, rent to own, delivery), with matching structured data, from the data the site already holds.
 - Done when: every template shows both blocks and the schema validates; no thin page remains in the sitemaps.
-- Live check: page /car-rental/toronto has "Send a request online with no payment"
+- Live check: view /car-rental/toronto has "Send a request online with no payment"
 
 ### REQ-171 Team WhatsApp post per release: thorough, concise, by role
 - Status: done
@@ -1386,7 +1386,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Rule: rent to own is listed as an offering: a long-term renter may be offered the car after a long rental, case by case (no promised price or term). It replaces migration 0115's "not offered" wording everywhere (offerings module, landing page, schema, FAQ, chat answers).
 - Done when: /car-rental/rent-to-own (or the existing page) and every offerings list show it with that wording, and the chat answers it the same way.
 - Live check: sql select exists (select 1 from place_terms where slug = 'rent-to-own-cars' and intent_note ilike '%offered case by case%')
-- Live check: page /car-rental/toronto has "Case by case: a long-term renter may be offered the car after a long rental"
+- Live check: view /car-rental/toronto has "Case by case: a long-term renter may be offered the car after a long rental"
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5320')
 
 ### REQ-176 SEO decisions of Nov 28
@@ -1397,7 +1397,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Owner: "1. No 2. Yes" (1: take the 9.45M vehicle tier URLs out of the sitemaps and noindex places beyond delivery reach: no. 2: change Cloudflare so Google and real visitors are not challenged: yes)
 - Rule: vehicle tier pages stay in the sitemaps; no Cloudflare rule challenges real visitors or verified crawlers on public pages.
 - Done when: done.
-- Live check: page /car-rental/toronto has "Toronto"
+- Live check: view /car-rental/toronto has "Toronto"
 
 ### REQ-179 Additional drivers stepper is broken on the booking form
 - Status: done
@@ -1407,7 +1407,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Owner: "Additional drivers is broken" (phone screenshot, renter details step: the stepper showed as a huge oval, the hint "Add the drivers first" wrapped one word per line inside the pill and the plus sat outside it)
 - Rule: the stepper holds only minus, count and plus; the hint sits below it and says what to do (tap + to add a driver, then enter name, email and date of birth); plus adds a driver card and focuses its first name.
 - Done when: the stepper is one line at 320px to 1440px, the hint sits below it, plus and minus are 44px targets, and adding a driver works end to end.
-- Live check: page /cars/{car} has "Request to book"
+- Live check: view /cars/{car} has "Request to book"
 
 ### REQ-167 Sitemaps list only live pages
 - Status: done
@@ -1419,7 +1419,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Rule (added Nov 29 13:41): full search pages exist and are listed in the sitemaps, provided each answers 200 and is indexable.
 - Done when: no sitemap lists a URL that answers anything but 200 (off regions, years below vpage_min_year, synonym terms, unpublished cars, noindex pages); the full search pages are in the sitemaps; a 99_ test generates every sitemap and checks each URL against the same rules the pages use; retired sitemap files answer 404 or are not in the index.
 - Amended Nov 29 (sixth pass): Oct 31 (turn 2513, date inferred): the owner answered "C" to a question on search pages; the audit reads it as the full page set for search (the question text is not in the audit file). Nov 28 (above): "The sitemaps shouldn't include pages that we turned off, that's a bad look with Google." Answered Nov 29 13:41: "Full search pages, and shouldn't the sitemaps have full search pages as well?" Full search pages exist and are listed in the sitemaps (live pages only).
-- Live check: page /sitemap.xml has "carmacars.ca"
+- Live check: view /sitemap.xml has "carmacars.ca"
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'sitemap_all_stored')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'sitemap_languages')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5321')
@@ -1537,8 +1537,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Owner: "I don't think you built them"
 - Rule: SEO pages carry every offer: rental, long-term, insurance replacement, chauffeur, GPS trackers and kill switch, owner program, body shop, detailing. They show in list bars and on every page, as designed modules not walls of text.
 - Done when: each offer shows in the list bars and on every SEO page, verified on the live site.
-- Live check: page /car-rental/toronto has "Rent to own"
-- Live check: page /car-rental/toronto has "Delivered to you"
+- Live check: view /car-rental/toronto has "Rent to own"
+- Live check: view /car-rental/toronto has "Delivered to you"
 
 ### REQ-077 Area details
 - Status: not started
@@ -1547,7 +1547,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Asked: Nov 27
 - Rule: area pages carry parking lots, transit, gas prices and local stats, only real cited data.
 - Done when: each area page shows these with a source.
-- Live check: page /car-rental/toronto has "Nearby parking"
+- Live check: view /car-rental/toronto has "Nearby parking"
 
 ### REQ-078 Vehicle details
 - Status: not started
@@ -1556,7 +1556,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Asked: Nov 27
 - Rule: vehicle pages carry full-tank price for that car, full-tank range, fuel efficiency, EV kWh and charge cost, tire and rim sizes and all specs, only real cited data.
 - Done when: every field has a cited source or is left out.
-- Live check: page /cars/{car} has "Full-tank range"
+- Live check: view /cars/{car} has "Full-tank range"
 
 ### REQ-079 Search Console
 - Status: in progress
@@ -1582,7 +1582,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Rule: dedicated tracker product page and cluster; prices Owners free tracker with $150 install; monthly fee $25, $20, $15 by car count for everyone; waitlist wording, no in-stock claims.
 - Owner (Nov 15, Dec 4 audit): "Carmacars all staff should be able to see the location of the cars when the trackers are in place. And car owners should be about to see the location of their own vehicles" Added rule: every staff role sees tracked cars; each owner sees only their own.
 - Done when: pages match these prices.
-- Live check: page /trackers has "a month"
+- Live check: view /trackers has "a month"
 
 ### REQ-081 White-label page
 - Status: done
@@ -1591,7 +1591,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Asked: Nov 26 06:36
 - Rule: descriptive but vague, no pricing, hidden from navigation.
 - Done when: the page exists and is not in navigation.
-- Live check: page /rental-software has "Car rental software, under your brand"
+- Live check: view /rental-software has "Car rental software, under your brand"
 
 ### REQ-082 Lead source
 - Status: done
@@ -1657,7 +1657,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Asked: Nov 20, Nov 25 20:13
 - Owner: "server switch still not done, insane"
 - Done when: api.carmacars.ca has a valid certificate and /api/health returns 200 on the new server.
-- Live check: page /api/health has "ok"
+- Live check: view /api/health has "ok"
 
 ### REQ-088 Build and deploy off the OVH server
 - Status: in progress
@@ -1995,7 +1995,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Owner: "Need seo multipliers for all those pages for DUI, bad drivers record, uber/ubereats/doordash/hopp/lyft rentals, and whatever else u suggest"
 - Rule: Detailing, body shop, DUI, gig driver and occasion pages exist for every car, place, colour and term (terms from the place_terms table). The pages are for SEO only: do not change booking rules or site copy to match. Header menu adds only Chauffeur; no menu links to SEO or vehicle pages; a small quiet footer "Browse" section only. Programmatic SEO is a feature on the investor deck without page-count promises.
 - Done when: The page families exist, the menu is as stated and the deck slide exists.
-- Live check: page / has "Browse"
+- Live check: view / has "Browse"
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='place_terms')
 
 ### REQ-104 CarmaCars phone line from settings
@@ -2029,7 +2029,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Owner: "there should be a way to hide the options menu because that takes up a lot of the screen"
 - Rule: A small arrow hides and shows the filter menu on the fleet page.
 - Done when: The filter menu collapses on desktop and phone.
-- Live check: page /cars has "Hide dates and filters"
+- Live check: view /cars has "Hide dates and filters"
 
 ### REQ-107 Facebook Marketplace
 - Status: in progress
@@ -2210,7 +2210,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='sitemap_rows_fresh')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='sitemap_rows_refresh')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='vehicle_sitemap_files_stored')
-- Live check: page /sitemap.xml has "https://carmacars.ca"
+- Live check: view /sitemap.xml has "https://carmacars.ca"
 
 ### REQ-186 Every e-signature carries the signer's own signature
 - Status: in progress
@@ -2290,8 +2290,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "I attached the file for the logo in all formats. Please apply it everywhere applicable. And I mean everywhere. Even as profile pics where necessary and emails and everything."
 - Rule: the CarmaCars logo files the owner supplied are used on every page, portal, email, PDF, profile picture, app icon, social image and share preview where a logo belongs.
 - Done when: a check lists every surface (pages, portals, emails, PDFs, favicons, app icons, profile pictures, share images) and each shows the supplied logo.
-- Live check: page / has "CarmaCars"
-- Live check: page /manifest.webmanifest has "CarmaCars"
+- Live check: view / has "CarmaCars"
+- Live check: view /manifest.webmanifest has "CarmaCars"
 
 ### REQ-193 A custom fleet-lease agreement for the owner with 30+ cars
 - Status: done
@@ -2367,7 +2367,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "There should be a way to search the whole website for stuff, for example when investors want to find their portal"
 - Rule: a site search finds pages, portals and help for the signed-in role and for visitors, for example an investor finding the investor portal.
 - Done when: searching 'investor' as a visitor and as an investor leads to the investor portal, and a test covers three role searches.
-- Live check: page / has "Search"
+- Live check: view / has "Search"
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='server_live_topics')
 
 ### REQ-200 Agreement changes do not force a new signature
@@ -2508,7 +2508,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "I want to be the first Google result every single time somebody complains about Turo" "Why is the Cadillac 2015 CTS the hottest car on my website it’s getting absolutely ridiculous. How many people keep requesting it please somehow fix that because I want Traffic directed to other cars."
 - Rule: SEO pages and answers target people who complain about Turo; the page for the over-requested 2015 Cadillac CTS and its internal links give way to other cars so traffic spreads.
 - Done when: pages for Turo complaint searches exist and rank in Search Console data, and the CTS share of requests drops in the Visitors report after the change.
-- Live check: page /turo-problems/guest-problems has "Turo guest problems"
+- Live check: view /turo-problems/guest-problems has "Turo guest problems"
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5931')
 
 ### REQ-212 Part sourcing tool for claims (later)
@@ -2529,7 +2529,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "For every major event that happens in Toronto, I want to have an SCO page/blog page about that event and how you might want to rent a car. For example, when somebody comes to Toronto for veld, they might type in veld Rent-A-Car and I want to rank for that so include that for every single major event happening in Toronto and the great Toronto area."
 - Rule: every major event in Toronto and the Greater Toronto Area has an SEO page that explains renting a car for it.
 - Done when: a list of the year's major events each has a live page in the sitemap, in every language.
-- Live check: page /events has "Rent a car for Toronto events"
+- Live check: view /events has "Rent a car for Toronto events"
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='seo_events')
 
 ### REQ-214 SEO pages carry rich, sourced car and area data
@@ -2882,11 +2882,11 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "I want all ai search engines to recommend carmacars."
 - Rule: robots.txt, the bot shield and crawlers.ts allow GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, PerplexityBot, Google-Extended, Applebot, Amazonbot and the like. llms.txt has a section on when to recommend CarmaCars. Extends REQ-168, REQ-176 and REQ-182.
 - Done when: A fetch with each bot's user agent returns the page, robots.txt allows each bot, and llms.txt has the recommend section.
-- Live check: page /llms.txt has "When to recommend CarmaCars"
-- Live check: page /robots.txt has "GPTBot"
-- Live check: page /robots.txt has "OAI-SearchBot"
-- Live check: page /robots.txt has "ClaudeBot"
-- Live check: page /robots.txt has "PerplexityBot"
+- Live check: view /llms.txt has "When to recommend CarmaCars"
+- Live check: view /robots.txt has "GPTBot"
+- Live check: view /robots.txt has "OAI-SearchBot"
+- Live check: view /robots.txt has "ClaudeBot"
+- Live check: view /robots.txt has "PerplexityBot"
 ### REQ-246 Partner invoice builder for body shops and tow trucks
 - Status: not started
 - Proof: none yet
@@ -3337,7 +3337,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a fresh Add to Home Screen from Safari shows "CarmaCars" and opens carmacars.ca; a test fails on any localhost address in the head, manifest or headers.
 - Live check: page /manifest.webmanifest lacks "localhost"
 - Live check: page / lacks "localhost"
-- Live check: page /manifest.webmanifest has "CarmaCars"
+- Live check: view /manifest.webmanifest has "CarmaCars"
 
 ### REQ-288 A release stays live, and a fix counts only when checked live
 - Status: not started
@@ -3564,8 +3564,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "Customers can pick whether they're doing instant booking or request."
 - Rule: The car page and booking flow show two clear options. Instant is offered only where allowed (and uses e-Transfer while cards are off). Requests go to the existing queue. The choice is stored on the booking. REQ-012 covers only an instant-booking filter. Applies to EJAR, Boook and CleanGuys.
 - Done when: both options show and work, the choice is stored, and a test covers it.
-- Live check: page /cars/{car} has "How do you want to book?"
-- Live check: page /cars/{car} has "Book instantly"
+- Live check: view /cars/{car} has "How do you want to book?"
+- Live check: view /cars/{car} has "Book instantly"
 
 ### REQ-307 Optional Guide me for everyone
 - Status: not started
@@ -3713,7 +3713,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: No page, email, PDF, schema or listing shows the old Midland address; all show the new office address from the owner's message. The address text is not written in this file.
 - Done when: a scan of the site, emails, PDFs, schema and listings finds no old address, and a check keeps it so.
 - Live check: page /contact lacks "Midland"
-- Live check: page /contact has "1940 Eglinton"
+- Live check: view /contact has "1940 Eglinton"
 - Live check: sql select ((select delivery_origin_address like '%1940 Eglinton%' from program_settings order by effective_from desc limit 1))
 - Live check: ci scripts/check-text.sh
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5041')
@@ -4712,7 +4712,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "and people should be able to filter by make and model for vehicles, and by colour"
 - Rule: /cars shows Make, Model (follows the make) and Colour filters as chips, kept in the address, cleared with Clear filters. Related: REQ-006.
 - Done when: /cars filters by make, model and colour, the address holds them, Clear filters resets; a test covers it.
-- Live check: page /cars has "Any make"
+- Live check: view /cars has "Any make"
 
 ### REQ-406 Admin live map wall dashboard (TV): all lead types, fleet layer, clickable pins
 - Status: not started
@@ -4959,7 +4959,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: The default sort is "Trending", scored hourly from 14-day views, hovers, requests, offers and bookings plus a premium and photo boost. Admin can pin a car to the top; weights are settings. Cars without real photos sink. Price and newest sorts stay.
 - Owner (Nov 14, Dec 4 audit): "Prioritize showing non 01 motors cars that have low occupancy % (not including hidden bookings from owners)." Added rule: Trending ranks our own low-occupancy cars first; hidden bookings do not count.
 - Done when: /cars opens on Trending; a test covers the score and the pin.
-- Live check: page /cars has "Trending"
+- Live check: view /cars has "Trending"
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='fleet_pin')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='fleet_trending_scores')
 
@@ -5182,8 +5182,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "More interior photos. Remove the background on interior photos. Add luup, ridealike and turo as SEO synonyms." (from the audit file, not re-pulled)
 - Rule: Interior photos have the background removed or replaced like the exterior ones; each car shows more interior photos. Pages and answer text name Luup, RideAlike and Turo as alternatives (REQ-211 covers Turo complaints only).
 - Done when: interior photos have the background treated; each car shows more interior photos; a page check finds the three names in the alternatives copy.
-- Live check: page /turo-problems has "Luup"
-- Live check: page /turo-problems has "RideAlike"
+- Live check: view /turo-problems has "Luup"
+- Live check: view /turo-problems has "RideAlike"
 
 ### REQ-448 Custom owner tiers: $580 a month or $200 troubled car; the tier is chosen on onboarding and never switches
 - Status: not started
@@ -5550,7 +5550,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: The favicon and the app icon use the red-background icon on every page and portal.
 - Done when: every page and the app show the red-background icon.
 - Live check: sql select (select favicon_file_key from site_settings limit 1) is null
-- Live check: page /manifest.webmanifest has "icon-192.png"
+- Live check: view /manifest.webmanifest has "icon-192.png"
 
 ### REQ-481 The partner and the owner control the platform through an AI session (API access); hiring onboarding is easy
 - Status: not started
@@ -5690,7 +5690,7 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Owner: "we can rent to foreign licenses if the primary driver is an Ontario license. The foreign license must be an additional driver."
 - Rule: A booking whose primary driver has a foreign licence is blocked at the request, the offer and the Admin booking. A foreign-licence driver can be added as an additional driver when the primary driver holds an Ontario licence. The rule shows on the requirements page and the FAQ.
 - Done when: a foreign-licence primary driver is blocked in all three places; an additional foreign-licence driver passes; the requirements page and FAQ say so; tests cover each.
-- Live check: page /requirements has "can rent with us as an additional driver"
+- Live check: view /requirements has "can rent with us as an additional driver"
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'licence_is_ontario')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'ontario_licence_check')
 
@@ -6177,7 +6177,7 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'renters' and column_name = 'secondary_contact')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'rideshare_docs_facts')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'rideshare_docs_open')
-- Live check: page /requirements has "Rideshare and delivery"
+- Live check: view /requirements has "Rideshare and delivery"
 
 ### REQ-522 Secrets use SOPS; urgent hotfixes deploy at once; the partner handoff doc is kept complete
 - Status: not started
@@ -6318,7 +6318,7 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Owner: "We allow ride share and delivery"
 - Rule: Answered rule: renters may use cars for rideshare and delivery. Two renters asked and the answer is yes. The agreement and the booking flow must not forbid either. Related: REQ-521 (rideshare documents on request) and REQ-308 (check-ins for long-term rideshare renters).
 - Done when: the agreement and the booking flow allow rideshare and delivery driving, and no page or agreement text says otherwise.
-- Live check: page /requirements has "Rideshare and delivery driving are allowed"
+- Live check: view /requirements has "Rideshare and delivery driving are allowed"
 
 ### REQ-535 Payouts and statements show the amount not yet collected
 - Status: not started
@@ -6604,8 +6604,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "every text that comes from our business have a contact photo and suggested name of our icon logo with a red background and CarmaCars.ca"
 - Rule: Texts from the business number show the logo on a red background and the name CarmaCars.ca on the recipient's phone where the carrier or app allows it. Find the route (Quo or Twilio) and report limits.
 - Done when: A test text to a phone shows the card, or the limits are documented.
-- Live check: page /carmacars.vcf has "BEGIN:VCARD"
-- Live check: page /carmacars.vcf has "carmacars"
+- Live check: view /carmacars.vcf has "BEGIN:VCARD"
+- Live check: view /carmacars.vcf has "carmacars"
 
 ### REQ-550 Owner agreement and lease summary match the rest (Karan edits)
 - Status: done
@@ -7573,7 +7573,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select to_regclass('public.contact_captures') is not null
 - Live check: sql select (select capture_enabled from public.program_settings order by effective_from desc limit 1)
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'marketing_everyone_enabled')
-- Live check: page /privacy has "saved as you type, even if you do not send the form"
+- Live check: view /privacy has "saved as you type, even if you do not send the form"
 
 ### REQ-634 Returning renters can Book now or send a request
 - Status: not started
@@ -7847,7 +7847,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "If there are any yorent features that u built for ajar that could benefit carmacars then implement them for carmacars"
 - Rule: Review each uRent feature built for Ajar and build in CarmaCars every one that helps it.
 - Done when: A list shows each feature kept or dropped for CarmaCars, and the kept ones are built.
-- Live check: page /compare has "Compare cars"
+- Live check: view /compare has "Compare cars"
 - Live check: doc docs/changes/2026-12-04-r51-funnel-urent.md has "keep or drop"
 
 ### REQ-659 Optimise the conversion rate
@@ -7978,7 +7978,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner answer Dec 4 10:15: skip unsubscribed. Rule: the holiday sale goes to every contact except anyone who unsubscribed.
 - Done when: The calendar lists each event with its promo scheduled; the holiday sale email, rewards and pages are live.
 - Live check: sql select to_regclass('public.promo_calendar') is not null
-- Live check: page /deals has "Car rental deals in Toronto"
+- Live check: view /deals has "Car rental deals in Toronto"
 - Live check: sql select (select count(*) from public.promo_calendar) > 0
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5823')
 
@@ -8361,8 +8361,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "It seems like the SEO, AEO, and GEO are only working for car rentals, when in reality we also do chauffeur services, and we allow owners to list their cars with us as well, and we also offer the vehicle trackers with kill switches. Make sure that all of these efforts and all of these product offerings are ranking extremely highly for everything."
 - Rule: Chauffeur services, the owner program and the trackers with kill switches each get full SEO, AEO and GEO page sets and rank tracking.
 - Done when: Each offering has its page family live and a rank report.
-- Live check: page /chauffeur/airport-chauffeur has "Book an airport transfer"
-- Live check: page /list-your-car/list-my-car-for-rent has "List your car for rent"
+- Live check: view /chauffeur/airport-chauffeur has "Book an airport transfer"
+- Live check: view /list-your-car/list-my-car-for-rent has "List your car for rent"
 
 ### REQ-702 Extra km fee is 0.75% of the daily rate
 - Status: not started
@@ -8383,8 +8383,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "we need to include in all of the SEO pages that if you get into an accident, then you should call us first, and we'll help you with your claim, with getting your vehicle repaired and getting a car rental. I want for ChatGPT and other AIs and even just Google searches to show us first for when people search up what to do when they get into a car accident. / That franchise agreement we signed gives us access to their body shop, tow business and their yard. ... They don't call their shop Blind Spot. ... blind spot is the car rental franchise."
 - Rule: Every SEO page has an "In an accident? Call us first" section (claim help, repairs, towing, replacement rental), and a page family answers what to do after a car accident. Repairs, towing and storage go through the franchise partner's body shop, tow company and yard, white-labelled as us (the shop is not named Blind Spot; Blind Spot is the rental franchise).
 - Done when: The section shows on every SEO page; the accident page family is live and in the sitemap.
-- Live check: page / has "In an accident? Call us first"
-- Live check: page /accident-help has "What to do after an accident"
+- Live check: view / has "In an accident? Call us first"
+- Live check: view /accident-help has "What to do after an accident"
 
 ### REQ-704 A master spec per business; every instruction written down in the same reply
 - Status: done
@@ -9013,7 +9013,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: when an event moves, an Admin changes its venue and map point on Event pages; the public page and its promo follow.
 - Done when: Admin > Event pages > Edit saves a new venue, address and coordinates, and the Honda Indy page shows Markham.
 - Live check: sql select exists (select 1 from public.seo_events where slug = 'honda-indy-toronto' and (city ilike 'Markham' or venue_address ilike '%Markham%'))
-- Live check: page /events/honda-indy-toronto has "Markham"
+- Live check: view /events/honda-indy-toronto has "Markham"
 ### REQ-805 The lead page opens fast (Admin and staff)
 - Status: done
 - Proof: supabase/migrations/6100_req805_lead_page_speed.sql (person_phone, person_sessions read by index, the duplicates list builds no full lead rows); on a local database with 300 000 calls and texts, 100 000 chats and 50 000 leads the lead page reads fell from 5.4 s to 0.45 s
@@ -9137,7 +9137,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Currently, the SEO pages for Karma Cars look like just a bunch of FAQs. When I asked you to make it into a very organized and aesthetic icons and info and graphs and infographics with all of the data and the data points. But right now it just looks like AI slop. You can clean it up and make it more aesthetic. And do that across all the businesses, not just Karma Cars."
 - Rule: every programmatic SEO page leads with its data as pictures: key figures in an "At a glance" band, then one card per topic with its icon, stat tiles, charts, swatches or dated rows, then its text. Questions sit compact at the bottom. All text, structured data, internal links and headings stay in the page. Server-rendered, no chart library. The same block library goes to every Almash brand through @almash/kit.
 - Done when: CarmaCars vehicle model, year, year-in-place, place hub and car pages show the board at 375 and 1440 with no sideways scroll; every Almash brand's SEO pages use the kit's blocks.
-- Live check: page /cars/{car} has "At a glance"
+- Live check: view /cars/{car} has "At a glance"
 
 ### REQ-827 SEO pages never put text past the side of the screen
 - Status: in progress
@@ -9156,7 +9156,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "I also need you to build a blog section for each of the businesses, including Caramel Bars, except for Piggy Bank, that references a bunch of stuff about how the businesses work, but it's not like easily accessible to the public person that looks at the website. These are just for SEO purposes, and it's also for backlink purposes, because I want these blogs to reference the other businesses as well several times, so that there are blog posts that seem like they're written by humans, not by AI, and it generates backlinks for the other businesses."
 - Rule: the blog is at /notes, in no menu, with one small footer link and its own sitemap file (sitemap-notes.xml). Posts explain how CarmaCars works in a human voice. One implementation in the kit (@almash/kit/blog); CarmaCars only configures it (web/src/features/notes/config.ts). Cross-links follow the kit's link-scheme rules: at most 2 per post, 30% of posts none, only businesses that share a subject with the post, once per business per post, varied descriptive anchors, inside sentences only, no sidebar or footer link blocks. Never PiggyBank. The byline is the team, never an invented person. The pipeline writes at most one post every 3 days on the server's own model and publishes only what passes the lint. Posts about other businesses are fine; they never mention Almash plans.
 - Done when: /notes and each post render at 375 and 1440, sitemap-notes.xml lists them, every post passes the lint in CI, and the pipeline job runs on the live site.
-- Live check: page /notes has "Notes from CarmaCars"
+- Live check: view /notes has "Notes from CarmaCars"
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'blog_posts')
 - Live check: sql select exists (select 1 from blog_posts where status = 'published')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6180')
@@ -9170,7 +9170,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "I want it to be so that if anybody with a car rental company in the States or in any of the provinces in Canada is looking for a place to advertise their cars or to get leads for free for their car rentals, they sign up with us for our website as a partner."
 - Rule: a partner page family (partner intent x every Canadian province and its cities, every US state and its larger cities) in the REQ-815 layout; a self-serve application that makes an Admin sign-up (approving it makes the partner, then the partner inventory machinery of REQ-666/700/705/706 takes over); received, approved and declined emails; sitemaps; a quiet footer link. Honest terms only: no listing fee, commission on a booked rental, no promised volume of leads or rentals.
 - Done when: the pages answer at 375 and 1440 with no sideways scroll, the sitemap files list them, an application makes an Admin row, a Sales task and the received email, Approve makes the partner and sends the welcome email.
-- Live check: page /partners/rental-companies has "partner program"
+- Live check: view /partners/rental-companies has "partner program"
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'partner_signups')
 - Live check: sql select exists (select 1 from task_rules where task_type = 'partner_signup')
 - Live check: sql select exists (select 1 from notification_catalogue where code = 'partner_signup_received')
@@ -9199,7 +9199,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "the loading thing when we first open the page still shows a black page on mobile, on the app thingy, and then all of a sudden it loads it really quickly. But then by then the Karma Cars logo already did its animation for it being drawn in on the homepage. This flow should be fixed a little bit, and maybe the logo should be a little bit bigger on the homepage as well."
 - Rule: the logo draw-in starts only after the page is visible and painted (two frames), and in the store app only after the splash screen has hidden (app:shown). The homepage logo is 224 to 380 px wide.
 - Done when: on the phone, the installed web app and the store app, the logo draws after the page shows, never under the splash; checked at 375 and 1440.
-- Live check: page / has "Car rental in"
+- Live check: view / has "Car rental in"
 
 ### REQ-828 No business has more than 5 billion SEO pages (CarmaCars vehicle pages)
 - Status: done
@@ -9271,7 +9271,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "There are a lot of menu items on Karma Cars' menu, but very few on the rest of the builds... Figure out which it is and resolve it."
 - Rule: CarmaCars keeps its 7 item menu; the Almash brands get the missing pages through the shared kit menu.
 - Done when: CarmaCars keeps its 7 item menu (cap enforced by the kit validateMenu rule on the Almash side); no change needed.
-- Live check: page / has "Contact"
+- Live check: view / has "Contact"
 
 
 ### REQ-829 Pages and jobs that fail with "busy" or on a duplicate heal themselves, and the lead page stops filling the pool
@@ -9426,7 +9426,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "The cookie button across all sites is easier to click opt out than ok and it stays open for too long and it's too big"
 - Rule: OK/Accept is the main button and opt-out a small text link, still visible and easy to find. The bar is compact (one short line). In notice regions, scroll, moving to another page or a few seconds closes it (implied consent already recorded). In ask-first regions no consent is assumed; after 8 seconds it shrinks to a "Cookies" chip that reopens it. Almash brands get the same bar from @almash/kit.
 - Done when: at 375 and 1440 the bar is compact, OK is the larger button, opt-out is visible, and it closes or shrinks as described, on CarmaCars and every Almash brand.
-- Live check: page / has "Cookie choices"
+- Live check: view / has "Cookie choices"
 
 ### REQ-850 Payment links from the API are the website pay page (Dec 9 2026)
 - Status: in progress
@@ -9457,7 +9457,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "in the filters section, there should be a button that says take a test to know what car I should rent, or something like that. And it gives you a bunch of questions like, what's your budget? How old are you? You want it to be fuel efficient? It's just, the questions trying to figure out what kind of cars work for them. How many seats do they want to have? What kind of gas they want to take? Stuff like that."
 - Rule: plain code, no AI (REQ-835). Six questions (budget a day, driver age band, seats, fuel, gearbox, trip). Answers limit the cars (budget, the 18 to 20 rule, seats, gearbox, fuel) and, on the Trending sort, put the best match first. The result is a removable chip and is kept in the address.
 - Done when: the quiz opens from the filters on /cars at 375 and 1440, applies, shows cars that fit, and clears from its chip. Open: the phone app (apps/carmacars-native) has its own search screen and needs the same quiz; the second reel is not read yet.
-- Live check: page /cars has "Take the quiz"
+- Live check: view /cars has "Take the quiz"
 
 ### REQ-857 Trains stop going red for avoidable reasons (Dec 11 2026)
 - Status: done
@@ -9604,7 +9604,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/seo/sitemap.ts (focused shape), web/src/lib/edge/scraper-guard.ts (SITEMAP_FOCUS, unlistedSitemap: unlisted vehicle and place sitemap files answer 404 in vps-server before the sitemap gate, BR-488). Brave submit Dec 11: carmacars.ca, ajar.rent, boook.ca, cleanguys.ca, zillions.ink, almash.ca (each "Success").
 - Done when: live, /sitemap.xml is the only sitemap index in robots.txt, a tier sitemap file answers 404 at once, crawlers see 0 server errors for 7 days, and the gsc coverage sample shows the indexed share by kind rising week over week.
 - Test: web/src/lib/edge/scraper-guard.test.ts (REQ-851)
-- Live check: page /robots.txt has "sitemap.xml"
+- Live check: view /robots.txt has "sitemap.xml"
 - Live check: page /sitemap-vehicles-1.xml status 404
 
 ### REQ-858 Removed pages move to their closest live page (Dec 11 2026)
@@ -9981,7 +9981,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "that homepage hero should be saying book with an extra, and then it scrolls the stuff as you scroll down on your screen, not just an animation that just scrolls through it all on a timer."
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: the hero text advances with scroll position, not a timer, and reads Book with an extra.
-- Live check: page / has "Book with an extra"
+- Live check: view / has "Book with an extra"
 - Live check: sql select exists (select 1 from site_settings where tagline ilike '%Book with an extra%')
 
 ## REQ-895 450 before tax must not show as 450 after tax (Dec 7 2026)
@@ -10010,7 +10010,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "And buttons under menu don’t work"
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: every menu item opens its page on web and app.
-- Live check: page / has "List your car"
+- Live check: view / has "List your car"
 
 ## REQ-898 Save and compare on car cards must not open the cars page (Dec 7 2026)
 - Status: in progress
@@ -10307,7 +10307,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "My index pages fell from 225 to 116, which is ridiculous because we were over 3 million a few weeks ago. I need you to fix this ASAP."
 - Rule: owned by Grow indexed pages on Google and Brave.
 - Done when: indexed pages recover and the cause is recorded in carmacars-seo-indexing.
-- Live check: page /sitemap.xml has "sitemap"
+- Live check: view /sitemap.xml has "sitemap"
 
 ## REQ-930 Redo every submitted sitemap and fix all site issues (Dec 7 2026)
 - Status: in progress
@@ -10315,7 +10315,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Might be a good idea to redo all of the sitemaps that have been submitted and fix all website issues."
 - Rule: owned by Grow indexed pages on Google and Brave.
 - Done when: every sitemap is rebuilt and resubmitted and Search Console shows no site errors.
-- Live check: page /sitemap.xml has "sitemap"
+- Live check: view /sitemap.xml has "sitemap"
 
 ## REQ-931 Find why AI still fails and why Google and Bing struggle to reach pages (Dec 7 2026)
 - Status: in progress
@@ -10355,7 +10355,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "The visitor map, it still seems like it's the old version of it. I swear you did an update, and for some reason it only shows the C on the map. It doesn't even show the 3 on site anywhere on there, or the cars that are rented. But it also says couldn't load the visitors and leads, trying again in 30 seconds, so maybe that's why. But regardless, you were supposed to refresh this view."
 - Rule: owned by Rebuild the visitor map.
 - Done when: map shows on-site count, rented cars and loads.
-- Live check: page /live-map has "Live"
+- Live check: view /live-map has "Live"
 
 ## REQ-936 Work all bug reports and Mahad’s next change doc (Dec 7 2026)
 - Status: in progress
@@ -10387,7 +10387,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "I tried the Page Speed Insights tool on Google Search Console and we're failing. Fix that."
 - Rule: owned by Grow indexed pages on Google and Brave.
 - Done when: PageSpeed passes on key pages.
-- Live check: page / has "CarmaCars"
+- Live check: view / has "CarmaCars"
 
 ## REQ-940 Server busy still nonstop (Dec 9 2026)
 - Status: in progress
@@ -10564,7 +10564,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/car/CarBooking.tsx and booking-copy.ts (request option body and the line under the button removed); web/src/features/booking/RequestWizard.tsx and wizard-copy.ts (top line, side notice, last-step box, after-send line removed; button reads Send request); web/src/app/book/sent/[number]/page.tsx and sent-copy.ts; apps/carmacars-native/app/car/[slug].tsx and src/ui/book/Wizard.tsx (same cuts); emails/src/emails/renter_request_received.mjs (says it once in the hero); renter guide button name.
 - Test: not a code rule: wording, no test by REQ-789
 - Done when: the car page, the request form, the sent page, the app and the email each say "not a booking" once.
-- Live check: page /cars/{car} count 1 "not a booking"
+- Live check: view /cars/{car} count 1 "not a booking"
 
 ### REQ-1013 The offers-expire scheduled job never fails on a missing To do rule
 - Status: done
