@@ -17,6 +17,10 @@ on:
         description: Only these REQs (comma separated), default all
         type: string
         default: ''
+      shots:
+        description: 'Screenshots only: page paths (comma separated) at 375 and 1440 px, pushed to branch live-shots/<run id>/'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -32,7 +36,7 @@ env:
 
 jobs:
   audit:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    if: (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && !inputs.shots
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -74,3 +78,40 @@ jobs:
           name: req-live-audit
           path: ${{ runner.temp }}/req-live.*
           retention-days: 30
+
+  # Any thread can ask for a live page at phone and desktop width (their containers cannot reach carmacars.ca):
+  #   gh api -X POST repos/carmacars/carmacars/actions/workflows/req-live-audit.yml/dispatches -f ref=<branch> -f inputs[shots]=/cars,/about
+  # The log lists status and sideways overflow per page and width; the pictures are at
+  #   https://raw.githubusercontent.com/carmacars/carmacars/live-shots/<run id>/<page>-<375|1440>.png
+  shots:
+    if: inputs.shots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write   # pushes the pictures to the live-shots branch
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Browser
+        run: |
+          npm i --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright@1.56.1 > /dev/null
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium > /dev/null
+          echo "PLAYWRIGHT_DIR=$RUNNER_TEMP/pw" >> "$GITHUB_ENV"
+      - name: Screenshots at 375 and 1440 px
+        env:
+          SHOTS: ${{ inputs.shots }}
+        run: |
+          status=0
+          node scripts/live-shots.mjs --out "$RUNNER_TEMP/shots/${{ github.run_id }}" "$SHOTS" | tee "$RUNNER_TEMP/shots.txt" || status=$?
+          { echo "## Live screenshots"; echo; echo '```'; cat "$RUNNER_TEMP/shots.txt"; echo '```'
+            echo "Pictures: https://raw.githubusercontent.com/${{ github.repository }}/live-shots/${{ github.run_id }}/"; } >> "$GITHUB_STEP_SUMMARY"
+          cd "$RUNNER_TEMP/shots"
+          R="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git init -q && git symbolic-ref HEAD refs/heads/live-shots
+          if git fetch -q "$R" live-shots 2>/dev/null; then git update-ref refs/heads/live-shots FETCH_HEAD && git read-tree FETCH_HEAD; fi
+          git add "${{ github.run_id }}"
+          git -c user.name=live-shots -c user.email=live-shots@users.noreply.github.com commit -qm "shots ${{ github.run_id }}"
+          git push -q "$R" HEAD:live-shots
+          exit "$status"
