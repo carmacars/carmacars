@@ -13510,19 +13510,6 @@
     "live_checks": []
   },
   {
-    "id": "REQ-1079",
-    "title": "The landing pages' snapshot job stops failing (Dec 12 2026)",
-    "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-    "status": "in progress",
-    "asked": "Dec 12 2026 12:47 UTC (coordinator: \"fix the failing server_seo_snapshots job (12 failures an hour) at its cause\")",
-    "owner_quote": "\"this can never happen again ... fix it permanently\" (REQ-561)",
-    "rule": "the website's SEO job asked server_seo_snapshots every 5 minutes; the refresh takes about 12 s (db-load Dec 12: 12.2 s) and the API's 8 s limit cancelled every call (12 errors an hour). pg_cron already refreshes the same snapshots every 10 minutes (carmacars-seo-snapshots, 0068) and succeeds. Fix: the website no longer asks for it.",
-    "done_when": "after the deploy, site_errors shows no server_seo_snapshots error for 24 hours and the pg_cron job keeps succeeding.",
-    "proof": "web/src/server/seo-job.ts; web/src/lib/db/postgrest.ts",
-    "test": "web/src/lib/db/postgrest.test.ts (server_seo_snapshots is not a public service call)",
-    "live_checks": []
-  },
-  {
     "id": "REQ-1053",
     "title": "Staff reads never fail as \"busy\" because of the Messages list (Dec 12 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
@@ -16021,21 +16008,6 @@
     ]
   },
   {
-    "id": "REQ-1086",
-    "title": "The live map shows everyone in a booking, everyone on the website and every active lead",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "status": "in progress",
-    "asked": "Dec 12 2026 14:10 UTC (Abbas)",
-    "owner_quote": "\"The live visitor map should have every single person that is currently in a booking, and it should have all of the people that are currently on the website. And all of the active leads.\" Then: \"it should still count gameplays and phone number boxes and everything. But again, isn't this based off of like a certain amount of time spent anyways? And there shouldn't be a 500 pin limit.\" And: \"If the tracker report isn't available, which it isn't right now, then people on rent should show up on the map with their last location that they've been on the site.\" Earlier: \"We've worked very hard on the live visitor map, and it feels like a lot of the changes you did aren't even live.\"",
-    "rule": "the Admin and staff Live map draws three layers at once, each with its own marker look and a filter chip: people in a booking (placed on the rented car's tracker, else the visit or home city), people on the website now, and active leads. Tapping a pin opens the booking, visitor or lead. Same on the website and in the app. Staff only. Earlier map REQs are audited against the live release.",
-    "done_when": "after the deploy the Visitors map at 375 and 1440 shows a person on rent on their car, and the three chips hide and show their layer.",
-    "proof": "supabase/migrations/6673_req1086_live_map_window.sql (no 500-pin cap, time windows, last visit position for people on rent; found on the live Visitors page Dec 12: the cap was full of 386,067 anonymous game plays and 474 pins had no place); web/src/features/live-map/model.ts (toView tracker placement, STAGES), engine.ts and canvas.ts (marker looks); docs/changes/2026-12-12-req1086-map-three-layers.md",
-    "test": "web/src/features/live-map/tracker-pin.test.ts",
-    "live_checks": [
-      "code web/src/features/live-map/model.ts has \"precision: 'tracker'\""
-    ]
-  },
-  {
     "id": "REQ-1078",
     "title": "Every staff car list and car picker is searchable and filters by owner and partner",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
@@ -16101,7 +16073,7 @@
     "id": "REQ-1086",
     "title": "The live map shows everyone in a booking, everyone on the website and every active lead",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "status": "built",
+    "status": "in progress",
     "asked": "Dec 12 2026 14:10 UTC (Abbas)",
     "owner_quote": "\"The live visitor map should have every single person that is currently in a booking, and it should have all of the people that are currently on the website. And all of the active leads.\" Then: \"We've worked very hard on the live visitor map, and it feels like a lot of the changes you did aren't even live.\"",
     "rule": "the Admin and staff Live map draws three layers at once, each with its own marker look and a filter chip: people in a booking (placed on the rented car's tracker, else the visit or home city), people on the website now, and active leads. Tapping a pin opens the booking, visitor or lead. Same on the website and in the app. Staff only. Earlier map REQs are audited against the live release.",
@@ -16136,6 +16108,36 @@
     "test": "web/tests/e2e/helpers.ts noDuplicateEditors (runs in every spec that checks overflow)",
     "live_checks": [
       "page /admin has \"Admin\""
+    ]
+  },
+  {
+    "id": "REQ-1096",
+    "title": "Lens: see where visitors click, scroll and get stuck, built on our own site",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 15:05 UTC (Abbas, Instagram reel Dg0mQw8ucw0)",
+    "owner_quote": "\"set this up for me by building it natively and not using whatever repo this person is advertising.\"",
+    "rule": "visitors who accepted analytics get recordings, click and scroll heat maps, rage and dead click flags, and an AI traffic channel line in Visitors > Lens (website and app). Public pages only, never what is typed, page copy masked in the browser and again on the server, no third-party service. A share of visits is recorded (setting), kept 30 days.",
+    "done_when": "6678 is live, Admin > Visitors > Lens shows recordings and a heat map on the website and in the app, and a recording never shows typed text.",
+    "proof": "supabase/migrations/6678_req1096_lens.sql, web/src/features/lens/, web/src/app/api/lens/route.ts, web/src/app/api/staff/lens/route.ts, apps/carmacars-native/src/ui/clients/ops/Lens.tsx",
+    "test": "web/src/lib/track/shared.test.ts (lens model), supabase/tests/99_r35sec_security.sql (lens tables)",
+    "live_checks": [
+      "code web/src/features/lens/capture.ts has \"startLens\""
+    ]
+  },
+  {
+    "id": "REQ-1097",
+    "title": "Watch the page a live visitor is on, right now",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 15:05 UTC (Abbas, Instagram reel Dg0mQw8ucw0)",
+    "owner_quote": "\"if it's possible, to have a screenshot of what page live visitors are actually looking at live, that would be nice.\"",
+    "rule": "on a live visitor with analytics consent, staff (Admin, Customer service, Sales) press Watch page and see a masked picture of the page, refreshed every 2 seconds for up to 10 minutes, with the visitor's cursor and scroll. Each watch is logged in the audit log.",
+    "done_when": "6678 is live and Watch page on a live visitor shows their page on the website and in the app.",
+    "proof": "supabase/migrations/6678_req1096_lens.sql (lens_watch, lens_frame), web/src/features/lens/WatchLive.tsx, web/src/features/live/LiveVisitors.tsx",
+    "test": "supabase/tests/99_r35sec_security.sql (watch is staff only and audited)",
+    "live_checks": [
+      "code web/src/features/lens/WatchLive.tsx has \"lens_watch\""
     ]
   }
 ]

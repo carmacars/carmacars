@@ -52,7 +52,7 @@ begin
 end $$;
 
 create or replace function public.photo_file_meta(p_path text) returns jsonb
-language sql stable security definer set search_path = public, app as $$ select app.photo_file_meta(p_path) $$;
+language sql stable security definer set search_path = public, app, pg_temp as $$ select app.photo_file_meta(p_path) $$;
 
 revoke all on function app.photo_file_meta(text), public.photo_file_meta(text) from public, anon, authenticated;
 grant execute on function app.photo_file_meta(text), public.photo_file_meta(text) to service_role;

@@ -9839,15 +9839,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/lib/db/postgrest.test.ts (server_seo_snapshots is not a public service call)
 - Done when: after the deploy, site_errors shows no server_seo_snapshots error for 24 hours and the pg_cron job keeps succeeding.
 
-### REQ-1079 The landing pages' snapshot job stops failing (Dec 12 2026)
-- Status: in progress
-- Asked: Dec 12 2026 12:47 UTC (coordinator: "fix the failing server_seo_snapshots job (12 failures an hour) at its cause")
-- Owner: "this can never happen again ... fix it permanently" (REQ-561)
-- Rule: the website's SEO job asked server_seo_snapshots every 5 minutes; the refresh takes about 12 s (db-load Dec 12: 12.2 s) and the API's 8 s limit cancelled every call (12 errors an hour). pg_cron already refreshes the same snapshots every 10 minutes (carmacars-seo-snapshots, 0068) and succeeds. Fix: the website no longer asks for it.
-- Proof: web/src/server/seo-job.ts; web/src/lib/db/postgrest.ts
-- Test: web/src/lib/db/postgrest.test.ts (server_seo_snapshots is not a public service call)
-- Done when: after the deploy, site_errors shows no server_seo_snapshots error for 24 hours and the pg_cron job keeps succeeding.
-
 
 ### REQ-1053 Staff reads never fail as "busy" because of the Messages list (Dec 12 2026)
 - Status: in progress
@@ -11535,15 +11526,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'staff_profiles_test_never_locked')
 
 
-### REQ-1086 The live map shows everyone in a booking, everyone on the website and every active lead
-- Status: in progress
-- Asked: Dec 12 2026 14:10 UTC (Abbas)
-- Owner: "The live visitor map should have every single person that is currently in a booking, and it should have all of the people that are currently on the website. And all of the active leads." Then: "it should still count gameplays and phone number boxes and everything. But again, isn't this based off of like a certain amount of time spent anyways? And there shouldn't be a 500 pin limit." And: "If the tracker report isn't available, which it isn't right now, then people on rent should show up on the map with their last location that they've been on the site." Earlier: "We've worked very hard on the live visitor map, and it feels like a lot of the changes you did aren't even live."
-- Rule: the Admin and staff Live map draws three layers at once, each with its own marker look and a filter chip: people in a booking (placed on the rented car's tracker, else the visit or home city), people on the website now, and active leads. Tapping a pin opens the booking, visitor or lead. Same on the website and in the app. Staff only. Earlier map REQs are audited against the live release.
-- Proof: supabase/migrations/6673_req1086_live_map_window.sql (no 500-pin cap, time windows, last visit position for people on rent; found on the live Visitors page Dec 12: the cap was full of 386,067 anonymous game plays and 474 pins had no place); web/src/features/live-map/model.ts (toView tracker placement, STAGES), engine.ts and canvas.ts (marker looks); docs/changes/2026-12-12-req1086-map-three-layers.md
-- Test: web/src/features/live-map/tracker-pin.test.ts
-- Live check: code web/src/features/live-map/model.ts has "precision: 'tracker'"
-- Done when: after the deploy the Visitors map at 375 and 1440 shows a person on rent on their car, and the three chips hide and show their layer.
 ### REQ-1078 Every staff car list and car picker is searchable and filters by owner and partner
 - Status: in progress
 - Asked: Dec 12 2026 10:43 UTC (Abbas, edited to add the car's reference number)
@@ -11592,7 +11574,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: page /about lacks "#1 car rental"
 
 ### REQ-1086 The live map shows everyone in a booking, everyone on the website and every active lead
-- Status: built
+- Status: in progress
 - Asked: Dec 12 2026 14:10 UTC (Abbas)
 - Owner: "The live visitor map should have every single person that is currently in a booking, and it should have all of the people that are currently on the website. And all of the active leads." Then: "We've worked very hard on the live visitor map, and it feels like a lot of the changes you did aren't even live."
 - Rule: the Admin and staff Live map draws three layers at once, each with its own marker look and a filter chip: people in a booking (placed on the rented car's tracker, else the visit or home city), people on the website now, and active leads. Tapping a pin opens the booking, visitor or lead. Same on the website and in the app. Staff only. Earlier map REQs are audited against the live release.

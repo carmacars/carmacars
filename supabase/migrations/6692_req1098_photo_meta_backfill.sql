@@ -30,9 +30,9 @@ language sql security definer set search_path = public, app, pg_temp as $$
 $$;
 
 create or replace function public.photo_meta_due(p_limit integer default 50) returns jsonb
-language sql stable security definer set search_path = public, app as $$ select app.photo_meta_due(p_limit) $$;
+language sql stable security definer set search_path = public, app, pg_temp as $$ select app.photo_meta_due(p_limit) $$;
 create or replace function public.photo_meta_mark(p_paths text[]) returns integer
-language sql security definer set search_path = public, app as $$ select app.photo_meta_mark(p_paths) $$;
+language sql security definer set search_path = public, app, pg_temp as $$ select app.photo_meta_mark(p_paths) $$;
 
 revoke all on function app.photo_meta_due(integer), app.photo_meta_mark(text[]), public.photo_meta_due(integer), public.photo_meta_mark(text[]) from public, anon, authenticated;
 grant execute on function app.photo_meta_due(integer), app.photo_meta_mark(text[]), public.photo_meta_due(integer), public.photo_meta_mark(text[]) to service_role;
