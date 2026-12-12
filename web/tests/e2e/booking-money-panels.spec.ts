@@ -39,7 +39,7 @@ async function mkUser(sql: Sql, role: 'admin' | 'renter') {
 async function confirmedUnpaid(sql: Sql, renter: { id: string; email: string }) {
   const ahead = 200 + Math.floor(Math.random() * 300);
   const ymd = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
-  const from = ymd(new Date(Date.now() + ahead * 86_400_000)); const to = ymd(new Date(Date.now() + (ahead + 3) * 86_400_000));
+  const from = ymd(new Date(Date.now() + ahead * 86_400_000)); const to = ymd(new Date(Date.now() + (ahead + 3) * 86_400_000)); // date-safe: the booking must be in the future for the live request flow
   const [car] = await sql`select v.id from vehicles v join vehicle_listings l on l.vehicle_id = v.id
     where l.status = 'published' and app.vehicle_bookable(v.id) and exists (select 1 from public_vehicle_listings pv where pv.vehicle_id = v.id) and v.partner_id is null and (not v.is_sample or v.sample_bookable) and app.vehicle_on_policy(v.id)
       and app.vehicle_is_available(v.id, ${`${from}T10:00:00-04:00`}::timestamptz - interval '1 day', ${`${to}T10:00:00-04:00`}::timestamptz + interval '1 day', null)
@@ -127,6 +127,22 @@ test('the Money tab: the deposit alone, then the rental alone, each balance unto
   expect(`${dep!.status}/${dep!.amount_cents}`).toBe(`captured/${CASH_DEPOSIT}`);
   await check(page, 'money after');
   await page.screenshot({ path: `${SHOTS}/${info.project.name}-2-after.png`, fullPage: true });
+
+  // REQ-1050: Extend at the top opens the form on the same page; Show the effect saves nothing and never reads Saved
+  const [was] = await sql`select return_at, rental_charge_cents from bookings where id = ${b.id}`;
+  await page.getByTestId('extend-top').click();
+  await expect(page.getByTestId('be-check')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Extend the booking')).toBeVisible();
+  const later = new Date(new Date(was!.return_at).getTime() + 86_400_000);
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(later).map((x) => [x.type, x.value]));
+  await page.getByTestId('be-return_at').fill(`${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`);
+  await page.getByTestId('be-return_at').blur();
+  await page.getByTestId('be-check').click();
+  await expect(page.getByTestId('be-preview')).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(1500);
+  await expect(page.getByTestId('be-save')).toHaveText('Save the changes');
+  const [now] = await sql`select return_at, rental_charge_cents from bookings where id = ${b.id}`;
+  expect(`${now!.return_at}/${now!.rental_charge_cents}`).toBe(`${was!.return_at}/${was!.rental_charge_cents}`);
   expect(errors.filter((e) => !/favicon|Download the React DevTools/.test(e))).toEqual([]);
   await sql.end();
 });

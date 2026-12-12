@@ -11,6 +11,7 @@ import { extWords, replyLink, type OwnExt } from './replies';
 import { TEAM_LABEL, freeVariant, takenCovers, teamPlan, type TeamAction, type TeamClaim, type TeamItem } from './team';
 import { variantKit, variantPhotos } from './variants';
 import { bestPhotos } from './kit';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 
 export type MarketingData = MarketplaceData & { me: string; team: TeamClaim[]; ext?: OwnExt | null };
 
@@ -78,8 +79,7 @@ export function MarketingView({ data, car, academyHref, scenes }: { data: Market
     if (v === null) return (
       <Card id="kit" title={`Kit: ${c.name}${c.car_code ? ` (${c.car_code})` : ''}`} testId="mp-kit" aside={<Badge s="closed">All listings up</Badge>}>
         <form method="get" action={`${SELF}#kit`} className="mp-pick">
-          <label className="label" htmlFor="mp-car">Car</label>
-          <select className="select" id="mp-car" name="car" defaultValue={c.vehicle_id} data-testid="mp-car">{options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>
+          <CarPicker id="mp-car" name="car" testId="mp-car" defaultValue={c.vehicle_id} cars={options} />
           <button className="btn btn--ghost btn--sm" type="submit">Show</button>
         </form>
         <p className="small" data-testid="mk-full">This car already has its {maxLive} live listings (or every photo is a cover already), each in its own copy. Choose another car so no ad is posted twice.</p>

@@ -7,6 +7,7 @@ import { instantOfTorontoInput } from '@/lib/dates';
 import { draftClose, draftSave } from '@/server/actions/supply';
 import { insuranceDo, insuranceParse } from '@/server/actions/insurance';
 import { PARSED_LABEL, type Parsed } from './model';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 
 type Car = { id: string; name: string; plate: string | null; retired: boolean };
 type Insurer = { id: string; name: string };
@@ -185,9 +186,7 @@ export function NewInsuranceRental({ cars, insurers, base, draft, seed = null }:
           <label className="ins-line__tax"><input type="radio" name="ins-car" checked={outside} onChange={() => setF((x) => ({ ...x, car_mode: 'outside' }))} data-testid="ins-car-outside" /> Not in the fleet (type it)</label>
         </fieldset>
         <div className="ins-grid">
-          {!outside ? <label className="ins-field"><span>Car<span className="ins-req" aria-hidden="true"> *</span></span>
-            <select className="input" value={f.vehicle_id ?? ''} onChange={set('vehicle_id')} data-testid="ins-vehicle_id">
-              <option value="">Choose</option>{cars.filter((c) => !c.retired).map((c) => <option key={c.id} value={c.id}>{c.name}{c.plate ? ` (${c.plate})` : ''}</option>)}</select></label>
+          {!outside ? <div className="ins-field"><CarPicker label="Car *" testId="ins-vehicle_id" value={f.vehicle_id ?? ''} onChange={(v) => set('vehicle_id')({ target: { value: v } })} placeholder="Choose" cars={cars.filter((c) => !c.retired).map((c) => ({ id: c.id, label: `${c.name}${c.plate ? ` (${c.plate})` : ''}` }))} /></div>
             : <>{field('car_year', 'Year', { inputMode: 'numeric', req: true })}{field('car_make', 'Make', { req: true })}{field('car_model', 'Model', { req: true })}{field('car_plate', 'Plate', { hint: 'Optional: add it later from the rental.' })}</>}
           <label className="ins-field"><span>The insurer pays a day ($)</span>
             <TypedInput className="input" inputMode="decimal" value={f.daily_rate ?? ''} onChange={setRate} data-testid="ins-daily_rate" />

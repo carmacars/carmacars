@@ -1,4 +1,5 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { FadeRow } from '@/ui/fade-row';
 import { placeOf, type Hub, type Section } from '../../../../../shared.ts';
 import { color, font, radius, space } from '@/theme';
 import { registerClient } from '../../../registry';
@@ -12,14 +13,14 @@ function Row({ label, items, sub }: { label: string; items: Item[]; sub: boolean
   const ctx = useScreen();
   return (
     <View style={sub ? null : s.track} accessibilityLabel={label}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.xs }}>
+      <FadeRow contentContainerStyle={{ gap: space.xs }}>
         {items.map((i) => (
           <Pressable key={i.key} accessibilityRole="link" accessibilityState={{ selected: i.on }} accessibilityLabel={i.n ? `${i.label}, ${i.n}` : i.label} onPress={() => ctx.open(i.href)}
             style={({ pressed }) => [sub ? s.pill : s.tab, i.on && (sub ? s.pillOn : s.tabOn), pressed && !i.on && { backgroundColor: color.white }]}>
             <Text style={[s.tabText, sub && s.pillText, i.on && !sub && { color: color.white }]} numberOfLines={1}>{i.label}</Text>
             {i.n ? <View style={s.count}><Text style={s.countText}>{i.n > 99 ? '99+' : i.n}</Text></View> : null}
           </Pressable>))}
-      </ScrollView>
+      </FadeRow>
     </View>
   );
 }

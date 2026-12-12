@@ -3,6 +3,7 @@ import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { storage } from '@/integrations/storage';
 import { shrunkKey } from '@/features/listing/shrink';
+import { loadSharp } from '@/server/sharp';
 
 // REQ-367 (migration 5813): listing photos' original uploads kept as WebP at most 2000 px on the long side (Program settings
 // photo_shrink_max_px), and once 90 days old at the second size (photo_shrink_old_px; empty: not done). On our server with
@@ -12,14 +13,6 @@ import { shrunkKey } from '@/features/listing/shrink';
 const SR = { role: 'service_role' as const };
 type Due = { photo: string; path: string; level: 1 | 2; px: number; quality: number };
 export interface ShrinkRun { shrunk: number; failed: number; saved_bytes: number; skipped?: string; errors: string[] }
-
-type Sharp = typeof import('sharp').default;
-let sharpMod: Sharp | null | undefined;
-async function loadSharp(): Promise<Sharp | null> {
-  if (sharpMod !== undefined) return sharpMod;
-  try { const name = 'sharp'; sharpMod = ((await import(/* webpackIgnore: true */ name)) as { default: Sharp }).default; } catch { sharpMod = null; }
-  return sharpMod;
-}
 
 export async function runPhotoShrinkNow({ max = 4, deadlineMs = 15_000 }: { max?: number; deadlineMs?: number } = {}): Promise<ShrinkRun> {
   const out: ShrinkRun = { shrunk: 0, failed: 0, saved_bytes: 0, errors: [] };

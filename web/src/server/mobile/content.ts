@@ -1,6 +1,8 @@
 import 'server-only';
 import type { PageBlock, PageDoc, PageId, PageLink, Photo, Rich } from '@/features/mobile-api/contract';
-import { block, deliveryFrom, faqItems, fill, getBlocks, getFacts, getFleet, getSettings, getTokens, listItems, photoUrl, siteUrl, slotPhoto, type Tokens } from '@/lib/site';
+import { isCutoutKey } from '@/lib/cutout-sizes';
+import { block, deliveryFrom, faqItems, fill, getBlocks, getCutouts, getFacts, getFleet, getSettings, getTokens, listItems, photoUrl, siteUrl, slotPhoto, type Tokens } from '@/lib/site';
+import { appScene, slotScene, type SiteCutout } from '@/lib/slot-cars';
 import type { CarRow, FaqItem, SlotPhoto } from '@/lib/types';
 import { rpc } from '@/lib/db/repo';
 import { money } from '@/lib/format';
@@ -18,6 +20,15 @@ import { answer, ctaBand, services, shellBlocks, sticky } from './content-seo-a-
 
 type Step = { title: string; body: string; who: string };
 type Opt = { title: string; body: string };
+/** A section photo with the fleet's cutouts on its plate, as the site's SlotCars (REQ-1039, Dec 12: the app showed the sample car). */
+const scened = (slot: string, p: SlotPhoto | null, cutouts: readonly SiteCutout[], o: { rotate?: boolean; offset?: number; parade?: boolean }): Photo | null => {
+  const base = photo(p); if (!base) return null;
+  // REQ-1039: a phone draws a car about 300 pt wide, so each cutout comes as the 960 px WebP (REQ-939 cutout route), not
+  // the full PNG (up to 830 KiB): the parade loads every car with a cutout
+  const car = (path: string) => (isCutoutKey(path) ? `${siteUrl()}/cutout/960/${path}` : photoUrl(path));
+  const sc = appScene(slotScene(slot, p, cutouts, o), car);
+  return sc ? { ...base, scene: { ...sc, plate: siteUrl() + sc.plate } } : base;
+};
 const photo = (p: SlotPhoto | null): Photo | null => (p ? { url: photoUrl(p.tall?.path ?? p.wide.path), alt: p.alt, width: p.tall?.width ?? p.wide.width, height: p.tall?.height ?? p.wide.height } : null);
 const rows = (r: Rows, F: (x: string) => string): Array<[string, string]> => r.map(([k, v]) => [F(k), F(v)]);
 const faqOf = (items: FaqItem[], F: (x: string) => string) => items.map((q) => ({ question: F(q.question), answer: F(q.answer) }));
@@ -46,19 +57,20 @@ async function build(page: PageId, t: Tokens, F: (x: string) => string): Promise
       const [s, f, faq, steps, reqs, cover, hero, deliv, owner, ef, pages] = await Promise.all([getSettings(), getFacts(), faqItems('home.faq'), listItems<Step>('home.how_steps'),
         listItems<{ label: string; text: string }>('home.requirements'), listItems<Opt>('home.coverage_options'), slotPhoto('home.hero'), slotPhoto('home.delivery'), slotPhoto('home.owner'),
         getEntityFacts(), getSeoPages().catch(() => [])]);
+      const cutouts = await getCutouts().catch(() => [] as SiteCutout[]);
       const airports = f.airports.map((a) => a.name.replace(/ (International|Toronto City) Airport$/, '')).join(' and ');
       const areas = homeAreaLinks(pages);
-      return { title: s.brand_name, eyebrow: `Car rental in ${s.city}`, h1: s.tagline ?? s.brand_name, lead: F(HOME.lead), hero: photo(hero), dark: true, blocks: [
+      return { title: s.brand_name, eyebrow: `Car rental in ${s.city}`, h1: s.tagline ?? s.brand_name, lead: F(HOME.lead), hero: scened('home.hero', hero, cutouts, { rotate: true }), dark: true, blocks: [
         { t: 'search' },
         { t: 'facts', rows: rows(HOME_FACTS, F), dark: true },
         ...answer(summary(ef), keyFacts(ef), ef.updated),
         { t: 'cars', title: HOME.fleetH, lead: F(HOME.fleetLead), limit: 7 },
         { t: 'h', text: HOME.howH }, { t: 'p', text: HOME.howLead, tone: 'lead' }, go('The full walkthrough', '/how-it-works'),
         { t: 'steps', items: steps.map((x) => ({ title: x.title, body: F(x.body), who: x.who })) },
-        { t: 'band', title: HOME.deliveryH, body: HOME.deliveryLead, photo: photo(deliv), tone: 'dark', facts: [['Each way', F('From {{delMin}}')], ['Airports', airports]], note: HOME.deliveryNote, link: { label: 'How delivery works', to: '/delivery' } },
+        { t: 'band', title: HOME.deliveryH, body: HOME.deliveryLead, photo: scened('home.delivery', deliv, cutouts, { rotate: true, offset: 9 }), tone: 'dark', facts: [['Each way', F('From {{delMin}}')], ['Airports', airports]], note: HOME.deliveryNote, link: { label: 'How delivery works', to: '/delivery' } },
         { t: 'h', text: HOME.reqH }, { t: 'facts', rows: reqs.map((r) => [r.label, F(r.text)]) }, go('Requirements in full', '/requirements'),
         { t: 'h', text: HOME.coverH }, { t: 'p', text: HOME.coverLead }, { t: 'options', items: cover.map((o) => ({ title: o.title, body: F(o.body) })) }, { t: 'p', text: F(HOME.coverNote), tone: 'small' },
-        { t: 'band', title: HOME.ownerH, body: F(HOME.ownerLead), photo: photo(owner), tone: 'red', link: { label: 'List your car', to: '/list-your-car' } },
+        { t: 'band', title: HOME.ownerH, body: F(HOME.ownerLead), photo: scened('home.owner', owner, cutouts, { parade: true }), tone: 'red', link: { label: 'List your car', to: '/list-your-car' } },
         { t: 'h', text: HOME.reviewsH }, await reviews(),
         ...(areas.places.length || areas.uses.length ? [{ t: 'h', text: HOME_AREAS.h } as PageBlock, go(HOME_AREAS.all, '/car-rental'),
           ...(areas.places.length ? [{ t: 'links', chips: true, items: areas.places.map((p) => ({ label: `Car rental in ${p.name.replace(/ \(.*\)$/, '')}`, to: p.path })) } as PageBlock] : []),

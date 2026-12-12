@@ -6,6 +6,7 @@ import type { ClientComp, ClientCtx } from '../types';
 import { Pick, Radio } from '../ssales/parts';
 import { SPEND_KINDS, toCents } from './model';
 import { FdIcon, failed, Msg, PhotoPick, Seg, Tick, useField, useJobPhoto, useRun, useWork, type IconName, type Picked } from './parts';
+import { CarPick } from '../common/car-pick';
 
 // web/src/features/field-portal/AddButton.tsx: the one Add button of the field portal. Money spent, a service record, photos
 // of a car, a problem with a car. Money spent goes to Finance to approve and pay back (a To do while the receipt is missing);
@@ -207,7 +208,7 @@ function FieldReport({ vehicles, ctx }: { vehicles: Array<{ id: string; name: st
   return (
     <View testID="field-report">
       {what === 'collision' && hurt ? <Notice tone="bad" title="Call 911 now. Then call CarmaCars." /> : null}
-      <Pick label="Car" value={vehicle} options={vehicles.map((v) => [v.id, v.name] as [string, string])} onChange={setVehicle} />
+      <CarPick label="Car" value={vehicle} options={vehicles.map((v) => [v.id, v.name] as [string, string])} onChange={setVehicle} />
       <Text style={[type.label, { marginBottom: space.xs }]}>What happened</Text>
       {WHAT.map(([k, l]) => <Button key={k} label={l} variant={what === k ? 'primary' : 'outline'} onPress={() => setWhat(k)} testID={`what-${k}`} />)}
       {what === 'collision' ? <>

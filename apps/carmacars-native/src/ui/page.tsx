@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type TextStyle, type StyleProp } from 'react-native';
+import { SlotScene } from '@/ui/slot-scene';
+import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type TextStyle, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useApp } from '@/app-state';
@@ -20,31 +21,29 @@ export interface Slots { search?: ReactNode; cars?: (b: Extract<PageBlock, { t: 
 type Ctx = { anchor: (id: string, y: number) => void; scrollTo: (id: string) => boolean; query: string; setQuery: (q: string) => void; blocks: PageBlock[] };
 const PageCtx = createContext<Ctx>({ anchor: () => undefined, scrollTo: () => false, query: '', setQuery: () => undefined, blocks: [] });
 
-/** The site's breadcrumbs: Home, then where the page sits. */
-function Crumbs({ items, dark }: { items: Array<{ label: string; to?: string }>; dark: boolean }) {
-  const go = useOpen();
-  const tone = { color: dark ? color.quiet : color.muted };
-  return (
-    <Text style={[type.small, tone, { marginBottom: space.sm }]} accessibilityRole="text">
-      {items.map((c, i) => <Text key={i}>{i > 0 ? '  /  ' : ''}{c.to && i < items.length - 1 ? <Text accessibilityRole="link" onPress={() => go(c.to!)} style={{ textDecorationLine: 'underline' }}>{c.label}</Text> : c.label}</Text>)}
-    </Text>
-  );
+/** REQ-1039 (Dec 12): the title bar's short name. The page's own H1 sits right under it, so the bar takes the last
+ *  breadcrumb ("Careers", "Detailing") rather than repeating a long H1 cut off with "..."; no breadcrumb row in the app
+ *  (the back chevron is the way up). */
+export function navTitle(doc: PageDoc): string {
+  const crumbs = doc.blocks[0]?.t === 'crumbs' ? doc.blocks[0].items : [];
+  const last = crumbs.length > 1 ? crumbs[crumbs.length - 1]!.label : '';
+  if (last && last.length <= 22) return last;
+  return doc.title.length <= 22 ? doc.title : '';
 }
 
 export function PageHead({ doc }: { doc: PageDoc }) {
   const dark = !!doc.dark || !!doc.hero;
-  const crumbs = doc.blocks[0]?.t === 'crumbs' ? doc.blocks[0] : null;
   return (
     <View style={[s.head, dark && { backgroundColor: color.black }]}>
       <Appear>
-        {crumbs ? <Crumbs items={crumbs.items} dark={dark} /> : null}
         {doc.eyebrow ? <Text style={[type.eyebrow, !dark && { color: color.red }]}>{doc.eyebrow}</Text> : null}
         <Text accessibilityRole="header" style={[type.d1, { marginTop: space.xs }, dark && { color: color.white }]}>{doc.h1}</Text>
         {doc.lead ? <Text style={[type.lead, { marginTop: space.md }, dark && { color: color.line }]}>{doc.lead}</Text> : null}
       </Appear>
       {/* the hero picture stands whole under the words, as on the site's phone layout (Dec 12: behind the words the car
           was cut off and the words sat on it) */}
-      {doc.hero ? <Image source={{ uri: doc.hero.url }} accessibilityLabel={doc.hero.alt ?? undefined} contentFit="cover" contentPosition="bottom" transition={200} accessibilityIgnoresInvertColors
+      {doc.hero?.scene ? <View style={{ marginTop: space.md }}><SlotScene sc={doc.hero.scene} alt={doc.hero.alt} radius={radius.lg} /></View>
+        : doc.hero ? <Image source={{ uri: doc.hero.url }} accessibilityLabel={doc.hero.alt ?? undefined} contentFit="cover" contentPosition="bottom" transition={200} accessibilityIgnoresInvertColors
         style={{ width: '100%', aspectRatio: 16 / 10, marginTop: space.md, borderRadius: radius.lg }} /> : null}
     </View>
   );
@@ -90,7 +89,7 @@ export function PageMissing() {
         <Text style={[type.lead, { color: color.quiet, marginTop: space.md, marginBottom: space.lg }]}>{N.lead}</Text>
         <Button label={N.buttons[0]![0]} onPress={() => go(N.buttons[0]![1])} />
         <Button label={N.buttons[1]![0]} variant="outline" style={{ backgroundColor: color.white, borderColor: color.white }} onPress={() => go(N.buttons[1]![1])} />
-        <View style={{ marginTop: space.lg, gap: space.sm }}>{N.links.map(([l, h]) => <Text key={h} accessibilityRole="link" onPress={() => go(h)} style={[type.body, s.link]}>{l}</Text>)}</View>
+        <View style={{ marginTop: space.lg, gap: space.sm }}>{N.links.map(([l, h]) => <Pressable key={h} accessibilityRole="link" onPress={() => go(h)} style={s.goLink}><Text style={[type.body, s.link]}>{l}</Text></Pressable>)}</View>
       </Appear>
     </ScrollView>
   );
@@ -121,10 +120,34 @@ function useOpen() {
 export function RichText({ text, style }: { text: Rich; style?: StyleProp<TextStyle> }) {
   const go = useOpen();
   if (typeof text === 'string') return <Text style={style}>{text}</Text>;
+  // a lone link (a phone number, an email, "RBC's guide") is a 44 pt tap target, not a 20 pt line of red text (REQ-1039)
+  const only = text.filter((x) => typeof x !== 'string' || x.trim());
+  if (only.length === 1 && typeof only[0] !== 'string') { const l = only[0]!; return <Pressable accessibilityRole="link" onPress={() => go(l.to)} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><Text style={[style, s.link]}>{l.label}</Text></Pressable>; }
   return (
     <Text style={style}>
       {text.map((x, i) => (typeof x === 'string' ? x : <Text key={i} accessibilityRole="link" onPress={() => go(x.to)} style={s.link}>{x.label}</Text>))}
     </Text>
+  );
+}
+
+/** REQ-1039 (Dec 12): a table cell that is only a list of links (Delivery: 40 car names joined by commas, each a tiny
+ *  red link) shows them as tappable pills, the first six and "N more" to see the rest. */
+const LINK_LIST_MIN = 4, LINK_LIST_SHOW = 6;
+function linkList(text: Rich): PageLink[] | null {
+  if (typeof text === 'string') return null;
+  const links = text.filter((x): x is PageLink => typeof x !== 'string');
+  const glue = text.every((x) => typeof x !== 'string' || /^[\s,;·]*$/.test(x));
+  return glue && links.length >= LINK_LIST_MIN ? links : null;
+}
+function LinkPills({ links, style }: { links: PageLink[]; style?: StyleProp<ViewStyle> }) {
+  const go = useOpen();
+  const [all, setAll] = useState(false);
+  const shown = all ? links : links.slice(0, LINK_LIST_SHOW);
+  return (
+    <View style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }, style]}>
+      {shown.map((l, i) => <Pressable key={`${l.to}-${i}`} accessibilityRole="link" onPress={() => go(l.to)} style={s.pill}><Text style={s.pillT} numberOfLines={1}>{l.label}</Text></Pressable>)}
+      {links.length > LINK_LIST_SHOW ? <Pressable accessibilityRole="button" onPress={() => setAll(!all)} style={[s.pill, { backgroundColor: color.white }]}><Text style={[s.pillT, { color: color.red }]}>{all ? 'Show fewer' : `${links.length - LINK_LIST_SHOW} more`}</Text></Pressable> : null}
+    </View>
   );
 }
 
@@ -173,7 +196,7 @@ function Table({ head, rows, caption }: { head: string[]; rows: Rich[][]; captio
       ) : null}
       {rows.map((r, i) => (
         <View key={i} style={s.tRow}>
-          {r.map((c, j) => <RichText key={j} text={c} style={[type.body, s.tCell, cell(j), { color: color.ink }, j === 0 && { fontFamily: font.semi }]} />)}
+          {r.map((c, j) => { const ls = linkList(c); return ls ? <LinkPills key={j} links={ls} style={[s.tCell, cell(j)]} /> : <RichText key={j} text={c} style={[type.body, s.tCell, cell(j), { color: color.ink }, j === 0 && { fontFamily: font.semi }]} />; })}
         </View>
       ))}
     </View>
@@ -262,7 +285,12 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
         {b.title ? <Text accessibilityRole="header" style={[type.h2, { marginBottom: space.sm, marginTop: space.md }]}>{b.title}</Text> : null}
         {b.chips ? <Wrap>{b.items.map((l, i) => <Pressable key={i} accessibilityRole="link" onPress={() => go(l.to)} style={({ pressed }) => [s.chip, pressed && { backgroundColor: color.field }]}><Text style={type.label}>{l.label}</Text></Pressable>)}</Wrap>
           : b.go ? b.items.map((l, i) => <Pressable key={i} accessibilityRole="link" onPress={() => go(l.to)} hitSlop={8} style={s.goLink}><Text style={[type.body, { color: color.red, fontFamily: font.semi }]}>{l.label} →</Text></Pressable>)
-          : b.items.map((l: PageLink, i) => <RichText key={i} text={[{ label: l.label, to: l.to }, ...(l.note ? [`: ${l.note}`] : [])]} style={[type.body, { color: color.muted, marginBottom: space.sm }]} />)}
+          // REQ-1039: a list of links is a list of 44 pt rows (a red name, its note under it), not lines of small text links
+          : b.items.map((l: PageLink, i) => <Pressable key={i} accessibilityRole="link" accessibilityLabel={l.note ? `${l.label}: ${l.note}` : l.label} onPress={() => go(l.to)}
+              style={({ pressed }) => [s.listLink, i > 0 && s.listLinkLine, pressed && { opacity: 0.7 }]}>
+              <Text style={[type.body, { color: color.red, fontFamily: font.semi }]}>{l.label}</Text>
+              {l.note ? <Text style={[type.small, { color: color.muted }]}>{l.note}</Text> : null}
+            </Pressable>)}
       </View>);
     case 'cta': return (
       <View style={[s.cta, b.tone === 'dark' && { backgroundColor: color.black }, !b.title && { backgroundColor: 'transparent', paddingVertical: space.sm }]}>
@@ -273,7 +301,8 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
       </View>);
     case 'band': return (
       <View style={[s.band, { backgroundColor: b.tone === 'red' ? color.red : color.black }]}>
-        {b.photo ? <Image source={{ uri: b.photo.url }} style={s.bandPhoto} contentFit="cover" transition={200} accessibilityLabel={b.photo.alt ?? ''} /> : null}
+        {b.photo?.scene ? <SlotScene sc={b.photo.scene} alt={b.photo.alt} />
+          : b.photo ? <Image source={{ uri: b.photo.url }} style={s.bandPhoto} contentFit="cover" transition={200} accessibilityLabel={b.photo.alt ?? ''} /> : null}
         <View style={{ padding: space.lg }}>
           <Text accessibilityRole="header" style={[type.d1, { color: color.white, fontSize: 30, lineHeight: 34 }]}>{b.title}</Text>
           <Text style={[type.lead, { color: color.line, marginTop: space.sm }]}>{b.body}</Text>
@@ -373,11 +402,15 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
 }
 
 const s = StyleSheet.create({
+  pill: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 999, backgroundColor: color.field, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line },
+  pillT: { fontFamily: font.medium, fontSize: 14, color: color.ink },
   screen: { flex: 1, backgroundColor: color.white },
   head: { paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: space.xl, backgroundColor: color.white, overflow: 'hidden' },
   link: { color: color.red, textDecorationLine: 'underline', textDecorationColor: color.red },
   goLink: { minHeight: 44, justifyContent: 'center' },
-  plainLink: { minHeight: 40, justifyContent: 'center' },
+  plainLink: { minHeight: 44, justifyContent: 'center' },
+  listLink: { minHeight: 44, justifyContent: 'center', paddingVertical: space.sm },
+  listLinkLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
   faq: { marginHorizontal: space.lg, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, paddingHorizontal: space.md, ...shadow },
   faqItem: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
   faqQ: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingVertical: space.md },

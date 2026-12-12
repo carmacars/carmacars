@@ -6,6 +6,7 @@ import { SPEND_KINDS, toCents } from './model';
 import { Msg, PhotoPick, sendWork, useRun } from './Steps';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 // The one Add button of the field portal (r35 part X): money spent, a service record, photos of a car, a problem with a car.
 // Money spent goes to Finance to approve and pay back (a To do while the receipt is missing); a service record goes on the
 // car, makes its expense line and tells Fleet and Finance (0930).
@@ -58,9 +59,7 @@ export function AddButton({ cars, bookings, reportCars, preps = {}, startOpen = 
 }
 
 function CarSelect({ id, cars, value, set, optional }: { id: string; cars: Car[]; value: string; set: (v: string) => void; optional?: boolean }) {
-  return <div className="field"><label className="label" htmlFor={id}>Car{optional ? ' (if it was for a car)' : ''}</label>
-    <select id={id} className="select" value={value} onChange={(e) => set(e.target.value)}>
-      {optional && <option value="">No car</option>}{cars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>;
+  return <CarPicker id={id} label={optional ? 'Car (if it was for a car)' : 'Car'} value={value} onChange={set} placeholder={optional ? 'No car' : 'Choose the car'} cars={cars.map((c) => ({ id: c.id, label: c.name }))} />;
 }
 
 /** r50 (3720): whose money paid for it, always chosen (nothing assumed): own money is paid back to the person. One tick

@@ -11667,6 +11667,27 @@ export type Database = {
         };
         Relationships: [];
       };
+      filter_use_counts: {
+        Row: {
+          list_id: string;
+          filter: string;
+          day: string;
+          uses: number;
+        };
+        Insert: {
+          list_id: string;
+          filter: string;
+          day?: string;
+          uses?: number;
+        };
+        Update: {
+          list_id?: string;
+          filter?: string;
+          day?: string;
+          uses?: number;
+        };
+        Relationships: [];
+      };
       finance_model_actuals: {
         Row: {
           month: string;
@@ -20825,6 +20846,7 @@ export type Database = {
           flat_payment_cents: number;
           period_starts_on: string | null;
           period_ends_on: string | null;
+          invoices_owing_cents: number;
           invoice_choice: string;
         };
         Insert: {
@@ -20861,6 +20883,7 @@ export type Database = {
           flat_payment_cents?: number;
           period_starts_on?: string | null;
           period_ends_on?: string | null;
+          invoices_owing_cents?: number;
           invoice_choice?: string;
         };
         Update: {
@@ -20897,6 +20920,7 @@ export type Database = {
           flat_payment_cents?: number;
           period_starts_on?: string | null;
           period_ends_on?: string | null;
+          invoices_owing_cents?: number;
           invoice_choice?: string;
         };
         Relationships: [];
@@ -42036,6 +42060,8 @@ export type Database = {
       effective_fee: { Args: { p_fee: string; p_vehicle: string; p_on?: string }; Returns: { amount_cents: number; cap_cents: number; percent_bps: number; source: string }[] };
       enquiry_has_match: { Args: { p_reference: string }; Returns: boolean };
       featured_cars: { Args: { p_limit?: number }; Returns: Json[] };
+      filter_use_record: { Args: { p_user: string; p: Json }; Returns: undefined };
+      filter_use_report: { Args: { p_user: string; p_days?: number }; Returns: Json };
       fleet: { Args: { p_filters?: Json }; Returns: Json[] };
       fleet_popular_ids: { Args: never; Returns: string[] };
       game_cfg: { Args: never; Returns: Json };
@@ -42705,7 +42731,9 @@ export type Database = {
       server_partner_notify_prefs: { Args: { p_partner: string }; Returns: Json };
       server_partner_notify_prefs_save: { Args: { p_partner: string; p: Json }; Returns: Json };
       server_partner_open_failed: { Args: { p_booking: string; p_error: string }; Returns: string };
+      server_partner_photo_resized: { Args: { p: Json }; Returns: undefined };
       server_partner_photo_todo: { Args: { p: Json }; Returns: Json };
+      server_partner_photos_oversized: { Args: { p_limit?: number }; Returns: Json };
       server_partner_place: { Args: { p_slug: string }; Returns: Json };
       server_partner_place_count: { Args: never; Returns: number };
       server_partner_places: { Args: { p_page: number; p_size: number }; Returns: Json };

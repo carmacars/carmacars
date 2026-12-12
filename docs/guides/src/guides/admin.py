@@ -1002,7 +1002,7 @@ def build():
     g.task('Owner statements', f'{P("Money", "Owner statements")}')
     g.steps([
         f'Press {B("Build all for a month")} (or {B("Build one")}).',
-        f'Open each draft. Check it, {B("Rebuild")} after a correction, {B("Preview PDF")}, then {B("Approve")}.',
+        f'Open each draft. Drafts update by themselves every 10 minutes ({B("Rebuild")} does it at once). A clean draft approves itself on its payout date and its payout goes out once the owner\'s profile, agreement and bank are done; a draft with a problem stays a draft with a To do: fix it, then {B("Approve")}. An unpaid owner invoice the payout cannot cover shows as Still owed and comes off the next statement.',
         f'Press {B("Issue to the owner")}. {B("Reissue")} sends a corrected copy; {B("CSV")} exports it.',
         f'{B("Every fee, booking by booking")}, at the foot of a statement: each booking\'s fees, payments and split, per car and in total, with {B("Download CSV")} and {B("Download PDF")}. A shareholder owner sees the same once the statement is approved.',
     ], shot=S('admin/16-statements-desktop', 0, 0, 1440, 400, pins=[(1, 1150, 109)]))

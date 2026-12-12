@@ -409,6 +409,7 @@
      "Your car page lists the monthly check-in visits of long rentals: the date, the kilometres, the tire tread and the car's condition as we found it"
     ],
     "admins": [
+     "Tolls inside a real rental match that renter even before the owner start date, and the connector can tie a toll to a booking",
      "Partner cars (Admin, Finance): write what we pay the partner for each booking; it becomes an expense and the booking shows the profit. Partners get no statement or payout",
      "Role agents (Admin, Agents): an agent for each staff role takes what the site's assistant cannot answer, and any task a staff member asks for. It works through the Admin connector with a preview before every change, never moves money, and hands anything unclear back as a To do. Admin sees every run, can retry it or ask the agent to undo its changes.",
      "Agent spend alert (Admin, To do): the office agents run on the plan's monthly API credit; at 75% and at 90% of it Admin gets one To do, and at 90% the agents stop taking new work and hand waiting items to people.",
@@ -501,13 +502,15 @@
    "summary": "What went live on December 12, 2026.",
    "sections": {
     "renters": [
-     "The home page hero says \"Book with an extra\", and the extra under it changes as you scroll",
      "Searching Luup or RideAlike finds the Turo alternatives page",
      "The car on a listing drives off faster when you open it.",
      "A simple question by text, email, Messenger, Instagram or WhatsApp gets an automatic answer from our FAQ again, and a person follows up when it cannot.",
      "The Contact page has a link to save CarmaCars.ca to your phone contacts, so our texts show the logo and name.",
      "Car pages, the home page and About are shorter: one \"Where we deliver\" link replaces the lists of cities.",
+     "Choosing dates shows the free cars and their prices faster.",
      "The FAQ now answers questions about all our services, not only rentals.",
+     "The price shows a short tip when 1 to 3 more days reach the weekly rate (or up to 9 more days the monthly rate), with a button that adds the days",
+     "Book instantly explains that the Gold Rewards tier comes from completing your profile and verifying your ID",
      "Messages in your account works like a chat app: your conversation with us in one place, with a reminder if we are slow",
      "Add photos and files to your booking: insurance slip, receipts, tickets and damage photos",
      "The menu is shorter: Search cars, My bookings, Messages, Documents, Help"
@@ -518,6 +521,11 @@
      "Booking pages open faster: the free cars for \"Change the car\" load when you open it.",
      "Messages, the live chat inbox and the live map open faster, and they no longer say \"The system was busy\" when many tabs are open.",
      "Unmatched: Not a customer on one email clears every email from that sender, now and later",
+     "Finance: an e-Transfer notice set aside by mistake can get the right reason or go back on the list (Unmatched, Set aside)",
+     "You can send our main number (289-312-5991) with an extension, and carmacars.ca email addresses, in chats, texts and emails. Any other phone number or email is still refused.",
+     "No change for staff",
+     "Every car list has a search box: type a make, model, year, plate or car ID to find a car fast",
+     "A Whose car choice filters the list to company cars, one partner or one owner",
      "Messages is one inbox: chats with renters and owners on the left, the chat on the right, an unread count, and a reminder after 15 minutes without an answer",
      "Team chats (Everyone, Customer service, Sales, Fleet, Finance, Field) and direct chats with a colleague are in Messages too",
      "The menu is shorter, and search at the top of the menu finds a booking by number, name or plate",
@@ -532,10 +540,19 @@
      "A To do now appears when something you asked for stops working on the live site.",
      "Owner bank debits wait while Owner bank debit on Airwallex is off in Settings.",
      "Admin > Settings > Program > AI auto-replies shows each automatic answer sent and each question handed to staff.",
+     "Draft owner statements now update by themselves every 10 minutes; Rebuild is only needed if you want it at once.",
+     "A statement now shows unpaid owner invoices it could not cover as \"Still owed on invoices\".",
      "An owner's Invoices tab shows their payout choice. Deduct from the payout instead releases a payout waiting on the owner.",
      "Unmatched: Not a customer on one email clears every email from that sender, now and later",
+     "Owner bank details are used as soon as the owner enters them: there is nothing to verify.",
+     "Clean owner statements now approve themselves on the payout date; a statement with a problem stays a draft with a To do.",
+     "Owner payouts are sent automatically once the owner's profile, agreement and bank account are done.",
      "An e-Transfer that waits more than 3 days with no booking now raises an Overdue e-Transfer To do for the Admins, once",
      "When the sender's name and the amount owed point to one booking, the e-Transfer is matched to it by itself and waits for Finance's one tap",
+     "Finance: an e-Transfer notice set aside by mistake can get the right reason or go back on the list (Unmatched, Set aside)",
+     "The Search chapter of the Admin guide now explains the Indexed share by page family card and the place sitemap ring fields.",
+     "The Vehicles list can be filtered to one owner or partner",
+     "Settings > Staff has \"Check the Team chat members\": paste the WhatsApp group's numbers to see who is in the group without a staff account, and who has access but is not in the group",
      "Record a payment from Finance for any method but card, with who paid and a receipt; unmatched payments wait in Finance for you to match",
      "Receipts can be sent in by email, text or WhatsApp from a staff address or number; money paid from a person's own pocket creates the reimbursement at once",
      "Cars to buy ranks the cars we hold by demand, with advice: Buy more, Hold, Do not buy",
@@ -543,9 +560,16 @@
      "Invoices to anyone, and Our claims with what is paid, expected and recovered",
      "Every pay request shows Sent, Opened, Paid, Expired, Cancelled or Failed, with Resend by text or email"
     ],
+    "investors": [
+     "Documents lists the 2026 pitch deck under Pitch deck, so it opens from there."
+    ],
     "owners": [
+     "Your statement now shows any unpaid invoice it could not cover as \"Still owed\", taken from your next statement.",
      "You can combine your open invoices into one on Money, Invoices, and split them again.",
      "When you owe invoices and a payout is coming, choose: take them off your payout, or pay them first and get your full payout.",
+     "Your bank account is used for your next payout as soon as you save it.",
+     "If you have open invoices, pick how to settle them on Money > Invoices: your payout is sent once you pick. We email you if your payout is waiting on this.",
+     "Your payout is now sent automatically once your profile is complete, your agreement is signed and your bank account is added.",
      "If you chose to pay invoices first, invoice and statement emails now say your payout waits until the invoices are paid.",
      "Insurance replacements no longer show in your bookings lists; the calendar shows a plain Unavailable block",
      "Your portal has Messages, and the menu is shorter: Cars, Bookings, Earnings, Statements, Messages"

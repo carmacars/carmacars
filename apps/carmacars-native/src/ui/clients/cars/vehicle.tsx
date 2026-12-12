@@ -6,6 +6,7 @@ import { WhenField } from '@/ui/inputs';
 import { ANGLES } from '@/shared';
 import type { ClientComp, ClientCtx } from '../types';
 import { Line, Msg, Section, Select, Sheet, pickPhotos, torontoInstant, torontoNow, useCall, useRun, wire, type Picked, type Res } from './parts';
+import { CarPick } from '../common/car-pick';
 
 // A vehicle's page (REQ-842): the native counterparts of the website's client components on Admin > Vehicles > a car.
 
@@ -319,7 +320,7 @@ export const RepairCostForm: ClientComp<{ vehicleId?: string | null; claimId?: s
   return (
     <Appear>
       <View testID={`rc-form-${id}`}>
-        {cars && cars.length > 0 && !vehicleId ? <Select label="Car" value={f.vehicle_id} none="Choose" options={cars.map((c) => [c.id, c.name] as const)} onChange={set('vehicle_id')} /> : null}
+        {cars && cars.length > 0 && !vehicleId ? <CarPick label="Car" value={f.vehicle_id} none="Choose" options={cars.map((c) => [c.id, c.name] as const)} onChange={set('vehicle_id')} /> : null}
         <DateOpt label="Date (empty: today)" value={f.spent_on} onChange={set('spent_on')} />
         <Select label="Shop (a partner)" value={f.vendor_partner_id} none="Another vendor (type it)" options={partners.map((x) => [x.id, x.name] as const)} onChange={set('vendor_partner_id')} />
         {!f.vendor_partner_id ? <Field label="Vendor" value={f.vendor_name} onChangeText={set('vendor_name')} testID="rc-vendor" /> : null}

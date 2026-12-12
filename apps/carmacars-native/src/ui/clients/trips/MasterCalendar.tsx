@@ -15,6 +15,7 @@ import { AVAIL_FILTERS, GROUPS, GROUP_H, JOB_H, NO_FILTER, chipWords, filterCoun
   type AvailFilter, type FleetFilter, type GroupBy, type JobEntry } from './pure/calendar-fleet';
 import { agreementWhen as when, instantOfTorontoInput as fromLocalInput, money, torontoInputOf as toLocalInput } from './pure/format';
 import { when as nowWords, type Car } from './pure/now-model';
+import { CarPick } from '../common/car-pick';
 
 // The fleet calendar (web/src/features/admin/MasterCalendar.tsx and CalendarSidePanel.tsx, CalendarFleetBar.tsx): cars
 // down, days across, a grid that scrolls sideways with the car column kept. Bookings are bars by status, blocks hatched,
@@ -36,7 +37,8 @@ type P = { initial: CalData; vehicleId?: string; defaultView?: string; vehicleLi
 const DAY = 86_400_000;
 const SNAP = 30 * 60_000;
 const DRAGGABLE = ['requested', 'offered', 'pending_payment', 'confirmed', 'on_rent'];
-const NAME_W = 132;
+const NAME_W = 164; // REQ-1039: a car name in two lines and its code in one, never cut with "..."
+const NAME_MIN_H = 84; // the name cell (photo, name, code, availability, its window) fits a quiet car's row
 const HEAD_H = 52;
 const snap = (ms: number) => Math.round(ms / SNAP) * SNAP;
 const torontoMidnight = (d: Date) => { const s = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); return new Date(`${s}T00:00:00`); };
@@ -166,7 +168,7 @@ export const MasterCalendar: ClientComp<P> = ({ p, ctx }) => {
     const st = stack(v.entries.filter((e) => !isCleaningJob(e)), end);
     const jobs = jobsOf(v.entries).filter((j) => { const t = Date.parse(j.starts_at); return t >= from && t < end; });
     const jr = jobRows(jobs, (iso) => (Date.parse(iso) - from) * pxPerMs, days * dw);
-    return [v.id, { st, jobs, jr, height: rowHeight(st) + (jr.rows ? jr.rows * JOB_H + 8 : 0) }] as const;
+    return [v.id, { st, jobs, jr, height: Math.max(NAME_MIN_H, rowHeight(st) + (jr.rows ? jr.rows * JOB_H + 8 : 0)) }] as const;
   })), [vehicles, from, days, dw, pxPerMs]);
   const groups = useMemo(() => groupCars(vehicles, vehicleId ? 'none' : groupBy, (id) => avail.get(id)), [vehicles, groupBy, avail, vehicleId]);
   const rows = useMemo(() => rowsOf(groups, folded), [groups, folded]);
@@ -327,7 +329,7 @@ function CarName({ v, car, a, h, links, base, ctx }: { v: Veh; car?: Car; a: Ret
   return (
     <View style={[st.name, { height: h }, a.kind === 'off' && { opacity: 0.6 }]} accessibilityLabel={[v.label, v.plate, a.now, a.window].filter(Boolean).join(', ')}>
       <View style={{ flexDirection: 'row', gap: 6, alignItems: 'flex-start' }}>
-        <CarPhoto car={{ name: v.label, photo: car?.photo }} size={36} />
+        <CarPhoto car={{ name: v.label, photo: car?.photo }} size={28} />
         <View style={{ flex: 1 }}>
           {links ? <Pressable accessibilityRole="link" accessibilityLabel={v.label} onPress={() => ctx.open(`${base}/vehicles/${v.id}`)}><Text numberOfLines={2} style={st.nameT}>{v.label}</Text></Pressable>
             : <Text numberOfLines={2} style={st.nameT}>{v.label}</Text>}
@@ -408,7 +410,7 @@ function BarItem({ e, now, left, width, top, dragging, drag, onPick, onStep }: {
   const hw = holdWords(e, now);
   const small = e.type === 'turo_trip' || e.type === 'vehicle_move';
   return (
-    <View {...body.panHandlers} accessible accessibilityRole="button" testID={e.booking_number ? `bar-${e.booking_number}` : `item-${e.type}`}
+    <View {...body.panHandlers} hitSlop={{ top: 5, bottom: 5 }} accessible accessibilityRole="button" testID={e.booking_number ? `bar-${e.booking_number}` : `item-${e.type}`}
       accessibilityLabel={`${text(e)}, ${when(e.starts_at)}${e.ends_at ? ` to ${when(e.ends_at)}` : ''}${e.returned_at ? `, came back ${when(e.returned_at)}` : ''}${hw ? `. ${hw}` : ''}${clash}`}
       accessibilityHint={drag ? 'Press and hold, then drag to move. Swipe up or down for the moves.' : undefined}
       accessibilityActions={drag ? [{ name: 'activate' }, { name: 'earlier', label: 'Earlier, 30 minutes' }, { name: 'later', label: 'Later, 30 minutes' }, { name: 'shorter', label: 'Shorter, 30 minutes' }, { name: 'longer', label: 'Longer, 30 minutes' }, { name: 'escape', label: 'Cancel the move' }] : [{ name: 'activate' }]}
@@ -555,7 +557,7 @@ function SidePanel({ sel, vehicles, base, ctx, onClose, onDone }: { sel: Sel; ve
             onPress={() => void run(cleaning ? 'turnaround_block_remove' : 'block_remove', { block: e.id, reason: f.remove })} />
         </View> : null}
         {!e && !sel.job ? <View testID="block-form">
-          <Pick label="Vehicle" value={f.vehicle} onChange={(x) => setF({ ...f, vehicle: x })} options={vehicles.map((v) => [v.id, `${v.label} ${v.plate ?? ''}`])} />
+          <CarPick label="Vehicle" value={f.vehicle} onChange={(x) => setF({ ...f, vehicle: x })} options={vehicles.map((v) => [v.id, `${v.label} ${v.plate ?? ''}`])} />
           <Pick label="Reason" value={f.reason} onChange={(x) => setF({ ...f, reason: x })} options={REASONS} />
           <DateTime label="From" value={f.starts_at} onChange={(x) => setF({ ...f, starts_at: x })} />
           <DateTime label="To (empty: until further notice)" value={f.ends_at} onChange={(x) => setF({ ...f, ends_at: x })} />

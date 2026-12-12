@@ -36,7 +36,7 @@ import { RevampScope } from '@/features/admin/revamp/RevampScope';
 import { REVAMP_STAFF } from '@/features/admin/revamp/scope';
 import { heldFunctions, STAFF_FN_LABEL } from '@/features/staff/nav';
 import { TermsGate } from '@/features/terms/TermsGate';
-import { HomeAddressCard, homeAddressOf, type HomeAddressState } from '@/features/staff/HomeAddress';
+import { HomeAddressBanner, homeAddressOf, type HomeAddressState } from '@/features/staff/HomeAddress';
 import { Counted } from '@/components/Counted';
 import { Suspense } from 'react';
 import { TownhallLink } from '@/features/townhall/TownhallLink';
@@ -63,7 +63,7 @@ async function loadCounts(userId: string, office: boolean, held: string[]): Prom
 async function DataChecks({ userId }: { userId: string }) { return <DataCheckModal issues={await dataChecks(userId, 'staff')} />; }
 async function AddressCard({ read, portal }: { read: Promise<HomeAddressState>; portal: 'va' | 'field' }) {
   const h = await read;
-  return h.missing ? <HomeAddressCard portal={portal} canada={h.canada} /> : null;
+  return h.missing ? <HomeAddressBanner portal={portal} /> : null;
 }
 // shows its children only once the home address is in
 async function AddressGate({ read, children }: { read: Promise<HomeAddressState>; children: React.ReactNode }) { return (await read).missing ? null : <>{children}</>; }

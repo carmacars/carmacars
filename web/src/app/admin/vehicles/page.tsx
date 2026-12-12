@@ -28,7 +28,7 @@ export default async function Vehicles({ searchParams }: { searchParams: Promise
     door<NotPublic[]>(user.id, 'ops_read', 'cars_not_public').catch(() => [] as NotPublic[])]);
   const s = (sp.q ?? '').toLowerCase();
   const rows = all.filter((v) => (!sp.status || v.status === sp.status) && (!sp.mode || v.management_mode === sp.mode)
-    && (!sp.supply || v.supply_type === sp.supply) && (sp.retired === 'show' ? true : sp.retired === 'only' ? !!v.retired_at : !v.retired_at) && (sp.photo !== 'not_exterior' || !!v.primary_not_exterior) && (!s || `${v.name} ${v.plate} ${v.fleet_number} ${v.owner_name} ${v.supply_type} ${v.management_mode} ${v.supply_type.replace(/_/g, ' ')} ${v.management_mode.replace(/_/g, ' ')}`.toLowerCase().includes(s)));
+    && (!sp.supply || v.supply_type === sp.supply) && (!sp.whose || (sp.whose === 'company' ? v.supply_type === 'company' : v.owner_name === sp.whose)) && (sp.retired === 'show' ? true : sp.retired === 'only' ? !!v.retired_at : !v.retired_at) && (sp.photo !== 'not_exterior' || !!v.primary_not_exterior) && (!s || `${v.name} ${v.plate} ${v.fleet_number} ${v.owner_name} ${v.supply_type} ${v.management_mode} ${v.supply_type.replace(/_/g, ' ')} ${v.management_mode.replace(/_/g, ' ')}`.toLowerCase().includes(s)));
   // the five chips are the statuses most cars are in (the rest under More)
   const statuses = [...all.reduce((m, v) => m.set(v.status, (m.get(v.status) ?? 0) + 1), new Map<string, number>())].sort((a, z) => z[1] - a[1]).map(([x]) => x);
   return (
@@ -43,7 +43,14 @@ export default async function Vehicles({ searchParams }: { searchParams: Promise
       </PageHead>
       {/* 0400: the list and Fleet tracking are the two views of Cars */}
       <ListFilters id="admin-vehicles" base="/admin/vehicles" sp={sp} search={{ placeholder: 'Plate, model, owner, fleet number, supplier or mode' }}
-        chips={{ name: 'status', label: 'Status', options: [['', 'All'], ...statuses.slice(0, 4).map((x) => [x, x.replace(/_/g, ' ')] as [string, string])] }} kept={['supply', 'mode', 'retired', 'photo']} />
+        chips={{ name: 'status', label: 'Status', options: [['', 'All'], ...statuses.slice(0, 4).map((x) => [x, x.replace(/_/g, ' ')] as [string, string])] }} kept={['supply', 'mode', 'retired', 'photo', 'whose']} />
+      <form className="ad-filters" action="/admin/vehicles" data-testid="vehicles-whose">
+        {Object.entries(sp).filter(([k, x]) => x && k !== 'whose').map(([k, x]) => <input key={k} type="hidden" name={k} value={x} />)}
+        <label className="vh" htmlFor="vh-whose">Owner or partner</label>
+        <select className="select" id="vh-whose" name="whose" defaultValue={sp.whose ?? ''}><option value="">All owners and partners</option>{all.some((v) => v.supply_type === 'company') && <option value="company">Company cars</option>}
+          {[...new Set(all.map((v) => v.owner_name).filter((x): x is string => !!x))].sort((a, z) => a.localeCompare(z)).map((o) => <option key={o} value={o}>{o}</option>)}</select>
+        <button className="btn btn--ghost btn--sm" type="submit">Show</button>
+      </form>
       {sp.deleted && <p className="alert alert--ok" role="status"><span>The car was deleted.</span></p>}
       {notPublic.length > 0 && (
         <Card title={`Not on the site yet (${notPublic.length})`} testId="cars-not-public">

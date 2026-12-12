@@ -201,3 +201,21 @@ test('API staff assistant: one step from the API', async () => {
   assert.ok(r.ok && r.step.action === 'reply');
 });
 
+test('REQ-931: a guide rewrite gets room for the whole chapter in its JSON answer', async () => {
+  const { rewriteMaxTokens } = await import('../../features/guides/upkeep.ts');
+  assert.equal(rewriteMaxTokens('short'), 4000);
+  assert.equal(rewriteMaxTokens('x'.repeat(24_000)), 9500);
+  assert.equal(rewriteMaxTokens('x'.repeat(90_000)), 16000);
+});
+
+test('REQ-934: guide buttons are renamed by code only when each has one clear new name, and the chapter then passes', async () => {
+  const { labelOnlyRewrite, labelsCodeSafe, rewriteProblems } = await import('../../features/guides/upkeep.ts');
+  const body = '## Send an offer\n\n1. Open the request.\n2. Press **Send offer**.\n';
+  const one = [{ label: 'Send offer', closest: ['Send the offer'] }];
+  assert.equal(labelsCodeSafe(one), true);
+  const out = labelOnlyRewrite(body, one);
+  assert.deepEqual(rewriteProblems(body, out.body_md, ['Send the offer']), []);
+  assert.equal(labelsCodeSafe([{ label: 'Send offer', closest: ['Send the offer', 'Send a quote'] }]), false);
+  assert.equal(labelsCodeSafe([]), false);
+});
+

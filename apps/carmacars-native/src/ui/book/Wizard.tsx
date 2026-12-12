@@ -6,7 +6,7 @@ import { Image } from 'expo-image';
 import { Stack, useRouter } from 'expo-router';
 import { forgetLoaded, useApp, useLoad } from '@/app-state';
 import { torontoDay } from '@/logic/format';
-import { clock, longDate, MONTHS } from '@/logic/book/dates';
+import { addDays, clock, longDate, MONTHS } from '@/logic/book/dates';
 import { emptyRequest, fromLink, requestKey, type Driver, type RequestForm } from '@/logic/book/form';
 import { addDriver, addonsFromQuery, ageOn, CHANNELS, CHANNEL_HINT, CHANNEL_LABEL, nonRefAllowed, noOwnerPlace, quoteOptions, removeLastDriver, stepOfKey, stepperHint, STEPS, WIZ,
   type BookHow, type BookResponses, type Channel, type Place } from '@/logic/book/web';
@@ -320,7 +320,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' }}>
           <Text style={[type.small, { fontFamily: font.semi, color: color.ink }]}>{WIZ.stepOf(step, LAST)}</Text>
           {saved ? <Text style={type.small}>{WIZ.saved}</Text> : null}
-          <Text style={[type.small, s.link]} accessibilityRole="button" onPress={startOver}>{WIZ.startOver}</Text>
+          <Pressable accessibilityRole="button" onPress={startOver} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><Text style={[type.small, s.link]}>{WIZ.startOver}</Text></Pressable>
         </View>
         {restored ? <Notice tone="ok" title={WIZ.kept}>{WIZ.keptBody}</Notice> : null}
         {failure ? <Notice tone="bad" title={WIZ.notSent}>{failure}</Notice> : null}
@@ -513,7 +513,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
           {car.cover ? <Image source={{ uri: img(car.cover) }} style={{ width: 96, height: 64, borderRadius: radius.sm }} contentFit="cover" /> : null}
           <View style={{ flex: 1 }}><Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{carName}</Text>{car.trim ? <Text style={type.small}>{car.trim}</Text> : null}</View>
         </View> : <Text style={type.body}>{carName || WIZ.chooseToSee}</Text>}
-        {car && w.estimate ? <Estimate words={w.estimate.words as never} rates={w.estimate.rates} q={haveDates ? q : null} loading={quote.loading} dated={haveDates} /> : null}
+        {car && w.estimate ? <Estimate words={w.estimate.words as never} rates={w.estimate.rates} q={haveDates ? q : null} loading={quote.loading} dated={haveDates} onAddDays={(n) => set('to', addDays(d.to, n))} /> : null}
       </Sheet>
     </View>
   );

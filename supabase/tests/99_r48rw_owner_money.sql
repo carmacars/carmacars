@@ -487,3 +487,131 @@ select test.throws('G cards off (the Airwallex switch): nothing is charged',
   format('select app.owner_card_charge_begin(%L, %L)', test.id('zrm_admin'), jsonb_build_object('invoice', (pg_temp.rw_inv('ZRM-W2')).invoice_number)), '%Card payments are off%');
 update program_settings set card_payments = true where id = (app.settings()).id;
 update program_settings set fee_evidence_gate = true where id = (app.settings()).id;
+
+
+-- ================================================================ L. every statement is complete by itself (REQ-1054, 6605)
+-- a car rented before its approval gets its fee terms from its schedule, so its Insurance Fee is billed
+select test.mk_owner('zrl_a');
+select test.mk_vehicle('ZRLA', 'zrl_a', 'managed', 30000, 0, 3000, date '2026-11-01');
+delete from vehicle_fee_history where vehicle_id = test.id('vehicle:ZRLA');
+update vehicles set enrollment_date = null where id = test.id('vehicle:ZRLA');
+select test.mk_renter('zrl_r', false);
+select test.mk_booking('ZRL-A', 'ZRLA', 'zrl_r', '2026-11-20 10:00', '2026-11-25 10:00', 'on_rent', 30000);
+select test.eq('L a car with no fee terms gets them from its schedule on its first rental',
+  (select insurance_fee_cents || '/' || effective_from from vehicle_fee_history where vehicle_id = test.id('vehicle:ZRLA')), '30000/2026-11-20');
+select test.ok('L and its Insurance Fee invoice is made', app.generate_owner_invoice(test.id('vehicle:ZRLA'), date '2026-12-01') is not null);
+
+-- an owner with no rentals: the unpaid Insurance Fee is on the statement as still owed
+select test.mk_owner('zrl_b');
+select test.mk_vehicle('ZRLB', 'zrl_b', 'managed', 30000, 0, 3000, date '2026-09-01');
+select app.generate_owner_invoice(test.id('vehicle:ZRLB'), date '2026-11-01');
+update owner_invoices set status = 'issued', billing_date = date '2026-11-15' where vehicle_id = test.id('vehicle:ZRLB') and period_month = date '2026-11-01';
+create temp table zrl_b_st as select app.build_owner_statement(test.id('owner:zrl_b'), date '2026-11-01') as id;
+select test.eq('L no revenue: the unpaid invoice shows as still owed, nothing is paid out',
+  (select payout_cents || '/' || invoices_owing_cents from owner_statements where id = (select id from zrl_b_st)),
+  '0/' || (select balance_cents from owner_invoices where vehicle_id = test.id('vehicle:ZRLB') and period_month = date '2026-11-01'));
+select test.eq('L one still-owed line names the invoice',
+  (select count(*)::int from owner_statement_lines l join owner_invoices i on i.id = l.owner_invoice_id
+    where l.owner_statement_id = (select id from zrl_b_st) and l.line_type = 'invoice_owing' and l.amount_cents = 0 and l.fee_cents = i.balance_cents), 1);
+
+-- an unpaid payout brought forward pays the unpaid insurance first
+select test.mk_user('zrl_admin', 'admin');
+select test.mk_owner('zrl_c');
+select test.mk_vehicle('ZRLC', 'zrl_c', 'managed', 30000, 0, 3000, date '2026-09-01');
+select test.mk_booking('ZRL-C', 'ZRLC', 'zrl_r', '2026-10-12 10:00', '2026-10-15 10:00', 'returned', 30000);
+update bookings set owner_id = test.id('owner:zrl_c') where id = test.id('booking:ZRL-C') and owner_id is null;
+select app.approve_owner_statement(app.build_owner_statement(test.id('owner:zrl_c'), date '2026-10-01'), test.id('zrl_admin'));
+select app.generate_owner_invoice(test.id('vehicle:ZRLC'), date '2026-11-01');
+update owner_invoices set status = 'issued', billing_date = date '2026-11-15' where vehicle_id = test.id('vehicle:ZRLC') and period_month = date '2026-11-01';
+create temp table zrl_c_st as select app.build_owner_statement(test.id('owner:zrl_c'), date '2026-11-01') as id;
+create temp table zrl_c_k as select
+  (select payout_cents from owner_statements where owner_id = test.id('owner:zrl_c') and statement_month = date '2026-10-01') as bf,
+  (select balance_cents from owner_invoices where vehicle_id = test.id('vehicle:ZRLC') and period_month = date '2026-11-01') as owed;
+select test.ok('L the October payout is brought forward', exists (select 1 from owner_statement_lines where owner_statement_id = (select id from zrl_c_st) and line_type = 'balance_brought_forward'));
+select test.eq('L the brought forward payout pays the unpaid invoice first; the rest is still owed',
+  (select payout_cents || '/' || invoices_owing_cents from owner_statements where id = (select id from zrl_c_st)),
+  (select greatest(bf - owed, 0) || '/' || greatest(owed - bf, 0) from zrl_c_k));
+select app.approve_owner_statement((select id from zrl_c_st), test.id('zrl_admin'));
+select test.eq('L approving deducts what was taken from the invoice',
+  (select deducted_cents from owner_invoices where vehicle_id = test.id('vehicle:ZRLC') and period_month = date '2026-11-01'), (select least(bf, owed) from zrl_c_k));
+
+-- drafts refresh on their own: a change shows at the next run, and a run with nothing new writes nothing
+update owner_invoices set status = 'void', voided_at = now(), void_reason = 'test' where vehicle_id = test.id('vehicle:ZRLB') and period_month = date '2026-11-01';
+select app.job_statements_refresh();
+select test.eq('L the refresh rebuilt the draft: the voided invoice is no longer owed',
+  (select invoices_owing_cents from owner_statements where id = (select id from zrl_b_st)), 0::bigint);
+select app.job_statements_refresh();   -- a statement built in a run can change another draft once more; then it is settled
+create temp table zrl_audit as select count(*) as n from audit_log;
+select test.eq('L a refresh with nothing new changes no statement', (app.job_statements_refresh() ->> 'changed')::int, 0);
+select test.eq('L and writes no audit rows', (select count(*) from audit_log), (select n from zrl_audit));
+
+-- ================================================================ M. statements and owner payouts need no hand step (REQ-1061, 6626)
+select test.mk_owner('zrm_o');
+update owners set payout_invoice_choice_at = now() where id = test.id('owner:zrm_o');  -- 6608: every owner picks first
+update owners set address_line1 = '1 Test St', city = 'Toronto', province = 'ON', postal_code = 'M1M 1M1' where id = test.id('owner:zrm_o');
+insert into owner_private_details (owner_id, licence_number, date_of_birth) values (test.id('owner:zrm_o'), 'T1234-56789-01234', date '1990-01-01');
+select test.mk_vehicle('ZRMO', 'zrm_o', 'managed', 30000, 0, 3000, date '2026-09-01');
+select test.mk_booking('ZRM-O', 'ZRMO', 'zrl_r', '2026-10-12 10:00', '2026-10-15 10:00', 'returned', 40000);
+update bookings set owner_id = test.id('owner:zrm_o') where id = test.id('booking:ZRM-O') and owner_id is null;
+select test.eq('M without a verified bank account the owner still has to give one', app.owner_payout_blockers(test.id('owner:zrm_o')), array['bank']);
+create temp table zrm_st as select app.build_owner_statement(test.id('owner:zrm_o'), date '2026-10-01') as id;
+select test.eq('M a clean statement has no problems', jsonb_array_length(app.owner_statement_problems((select id from zrm_st))), 0);
+select app.job_statements_finalize((date '2026-11-11' + time '10:00') at time zone 'America/Toronto');
+select test.eq('M on its payout date a clean statement approves itself', (select status from owner_statements where id = (select id from zrm_st)), 'approved');
+select test.eq('M its payout waits while the owner has no bank account',
+  (select count(*)::int from payouts where owner_statement_id = (select id from zrm_st) and call_approved_at is not null), 0);
+insert into owner_payout_accounts (owner_id, method, account_holder, institution_no, transit_no, account_no, account_last4, verified_at)
+values (test.id('owner:zrm_o'), 'bank_transfer', 'Zrm O', '001', '00011', '7654321', '4321', (date '2026-11-11' + time '10:00') at time zone 'America/Toronto');
+select app.job_statements_finalize((date '2026-11-11' + time '10:10') at time zone 'America/Toronto');
+select test.eq('M once the owner is ready the payout is released to be sent, once',
+  (select count(*)::int from payouts where owner_statement_id = (select id from zrm_st) and status = 'approved' and call_approved_at is not null), 1);
+
+-- a statement with a problem is held and the Admins get a To do
+select test.mk_booking('ZRM6-2', 'ZRMO', 'zrl_r', '2026-11-28 10:00', '2026-11-30 10:00', 'returned', 20000);
+update bookings set owner_id = test.id('owner:zrm_o') where id = test.id('booking:ZRM6-2') and owner_id is null;
+create temp table zrm_st2 as select app.build_owner_statement(test.id('owner:zrm_o'), date '2026-11-01') as id;
+delete from owner_statement_lines where owner_statement_id = (select id from zrm_st2) and booking_id = test.id('booking:ZRM6-2');
+select test.ok('M a rental left off the statement is a problem',
+  app.owner_statement_problems((select id from zrm_st2)) @> '[{"code": "missing_rental"}]');
+select app.job_statements_finalize((date '2026-12-11' + time '10:00') at time zone 'America/Toronto');
+select test.eq('M a statement with a problem stays a draft', (select status from owner_statements where id = (select id from zrm_st2)), 'draft');
+select test.ok('M and the Admins get a To do', exists (select 1 from tasks where dedupe_key = 'owner_statement_problem:' || (select id from zrm_st2)));
+-- M an owner with an open invoice gets no payout until they pick the invoice option (owner Dec 12 10:22 UTC)
+select test.mk_owner('zrm_ch');
+select test.mk_vehicle('ZRCH', 'zrm_ch', 'managed', 30000, 0, 3000, date '2026-11-01');
+insert into owner_invoices (owner_id, vehicle_id, kind, billing_date, status)
+values (test.id('owner:zrm_ch'), test.id('vehicle:ZRCH'), 'upfront', date '2026-11-01', 'draft');
+insert into owner_invoice_lines (owner_invoice_id, kind, description, amount_cents, hst_applies, hst_cents)
+select i.id, 'custom', 'Plate fee', 6608, false, 0 from owner_invoices i where i.vehicle_id = test.id('vehicle:ZRCH');
+update owner_invoices set status = 'issued' where vehicle_id = test.id('vehicle:ZRCH');
+select test.ok('M an open invoice and no option picked holds the payout', 'invoice_choice' = any (app.owner_payout_blockers(test.id('owner:zrm_ch'))));
+select app.owner_payout_notice('owner_payout_choice_needed', test.id('owner:zrm_ch'), 'owner_statement', test.id('zrm_ch_st'));
+select app.owner_payout_notice('owner_payout_choice_needed', test.id('owner:zrm_ch'), 'owner_statement', test.id('zrm_ch_st'));
+select app.owner_payout_notice('owner_payout_waiting_invoices', test.id('owner:zrm_ch'), 'payout', test.id('zrm_ch_po'), jsonb_build_object('invoice_numbers', 'INV-1'));
+select test.eq('M a pay-first owner is told once which invoices the payout waits for',
+  (select count(*)::text || '/' || max(payload ->> 'invoice_numbers') from notification_outbox where code = 'owner_payout_waiting_invoices' and entity_id = test.id('zrm_ch_po')), '1/INV-1');
+select test.eq('M the owner is asked once, by email, to pick an option (no amount in it)',
+  (select count(*)::text || '/' || bool_and(not (payload ? 'payout_amount'))::text from notification_outbox where code = 'owner_payout_choice_needed' and entity_id = test.id('zrm_ch_st')), '1/true');
+select app.owner_payout_choice_set(app.system_admin(), test.id('owner:zrm_ch'), 'deduct');
+select test.ok('M pressing the option already shown records the choice', not ('invoice_choice' = any (app.owner_payout_blockers(test.id('owner:zrm_ch')))));
+-- M 6608: every owner picks first, open invoices or not; the Admin mirror names each owner of a per-owner notice
+select test.mk_owner('zrm_nc');
+select test.ok('M no open invoices and no option picked still holds the payout', 'invoice_choice' = any (app.owner_payout_blockers(test.id('owner:zrm_nc'))));
+insert into notification_outbox (code, category, priority, audience, to_address, to_name, entity, entity_id, payload, dedupe_key) values
+  ('owner_statement_ready', 'transactional', 1, 'owner', 'zm1@zrm-owner-6608.ca', 'Zm One', 'owner_statement', gen_random_uuid(), '{"statement_month": "November"}', 'zrm6608:1'),
+  ('owner_statement_ready', 'transactional', 1, 'owner', 'zm2@zrm-owner-6608.ca', 'Zm Two', 'owner_statement', gen_random_uuid(), '{"statement_month": "November"}', 'zrm6608:2');
+select test.eq('M each owner''s own statement email is mirrored with their name, never "All owners"',
+  (select string_agg(e.payload ->> 'alert_title', ' | ' order by e.payload ->> 'alert_title') from app_events e
+    where e.payload ->> 'alert_title' like 'Sent to %: Your November statement is ready' and e.created_at >= now() - interval '1 minute'
+      and (e.payload ->> 'alert_title' like '%Zm %' or e.payload ->> 'alert_title' like '%All owners%')),
+  'Sent to Zm One: Your November statement is ready | Sent to Zm Two: Your November statement is ready');
+-- M the self-check names a lease payment owed with no statement of the month
+set session_replication_role = replica;
+insert into vehicle_owner_arrangements (id, vehicle_id, owner_id, kind, monthly_cents, starts_on)
+values (test.id('zrm_arr'), test.id('vehicle:ZRCH'), test.id('owner:zrm_ch'), 'flat_monthly', 58000, date '2026-12-01');
+insert into owner_credits (owner_id, vehicle_id, kind, description, amount_cents, incurred_on, status, flat_arrangement_id, flat_month)
+values (test.id('owner:zrm_ch'), test.id('vehicle:ZRCH'), 'flat_monthly', 'Lease payment, December 2026', 58000, date '2026-12-01', 'open', test.id('zrm_arr'), date '2026-12-01');
+set session_replication_role = default;
+select app.job_statements_selfcheck((date '2027-01-08' + time '10:00') at time zone 'America/Toronto');
+select test.ok('M the self-check lists a lease payment with no statement',
+  exists (select 1 from tasks where dedupe_key = 'owner_statement_selfcheck:2026-12' and detail like '%lease or flat monthly payment is owed%'));

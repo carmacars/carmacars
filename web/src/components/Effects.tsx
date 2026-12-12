@@ -74,14 +74,15 @@ export function Effects() {
     };
     // Only a photo React already owns is changed: a part streamed in after the shell hydrates later, and a photo of it
     // changed before then fails that hydration (React #418, Dec 11: every car photo missing on the preflight stack).
-    // A photo not owned yet waits for its hydration; one still not owned after about 5 seconds is not React's (a photo added
-    // by a script) and is changed then.
+    // A photo not owned yet waits for its hydration; one still not owned after 2 minutes is not React's (a photo added by a
+    // script) and is changed then. Dec 12: 5 seconds was too short: a slow streamed part (Admin car, owner and booking pages,
+    // the owner sign and checkout pages) hydrated later, and the placeholder put in before then failed it (React #418).
     const waiting = new Map<HTMLImageElement, number>();
     let t = 0;
     const retry = () => {
       t = 0;
       waiting.forEach((n, img) => {
-        if (owned(img) || n >= 12) { waiting.delete(img); broken(img); } else waiting.set(img, n + 1);
+        if (owned(img) || n >= 300) { waiting.delete(img); broken(img); } else waiting.set(img, n + 1);
       });
       if (waiting.size) t = window.setTimeout(retry, 400);
     };
@@ -190,10 +191,10 @@ export function Effects() {
         .sort((x, y) => { const a = x.getBoundingClientRect(), b = y.getBoundingClientRect(); return a.top - b.top || a.left - b.left; });
       inView.forEach((el, i) => {
         io.unobserve(el);
-        if (el.classList.contains('rv')) {
+        if (el.classList.contains('fx-rv')) {
           el.style.setProperty('--rv-d', `${Math.min(i, 6) * 70}ms`);
           el.classList.add('is-in');
-          const clean = () => { el.classList.remove('rv', 'is-in'); el.style.removeProperty('--rv-d'); };
+          const clean = () => { el.classList.remove('fx-rv', 'is-in'); el.style.removeProperty('--rv-d'); };
           window.setTimeout(clean, 1300 + Math.min(i, 6) * 70);
         }
         if (el.dataset.count !== undefined) countUp(el);
@@ -229,7 +230,8 @@ export function Effects() {
         done.add(el);
         if (el.getBoundingClientRect().top > h) io.observe(el);
       });
-      later.forEach((el) => { el.classList.add('rv'); io.observe(el); });
+      // Dec 12 (REQ-1073): a tab in the background (automation, a tab opened behind) never runs the observer, so nothing is held back there
+      if (document.visibilityState === 'visible') later.forEach((el) => { el.classList.add('fx-rv'); io.observe(el); });
       document.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((img) => {
         if (done.has(img)) return;
         if (!owned(img)) { waiting = true; return; }
@@ -253,14 +255,14 @@ export function Effects() {
     let sraf = 0;
     const net = () => { if (sraf) return; sraf = requestAnimationFrame(() => {
       sraf = 0; const h = vh();
-      document.querySelectorAll<HTMLElement>('.rv:not(.is-in)').forEach((el) => {
-        if (el.getBoundingClientRect().top < h) { io.unobserve(el); el.classList.add('is-in'); window.setTimeout(() => el.classList.remove('rv', 'is-in'), 1300); }
+      document.querySelectorAll<HTMLElement>('.fx-rv:not(.is-in)').forEach((el) => {
+        if (el.getBoundingClientRect().top < h) { io.unobserve(el); el.classList.add('is-in'); window.setTimeout(() => el.classList.remove('fx-rv', 'is-in'), 1300); }
       });
     }); };
     window.addEventListener('scroll', net, { passive: true });
     window.addEventListener('resize', net, { passive: true });
     // a control reached by Tab, a #link or a tool shows at once (a hidden card must never hold a button)
-    const show = (e: Event) => { const el = (e.target as Element | null)?.closest?.('.rv:not(.is-in)') as HTMLElement | null; if (el) { io.unobserve(el); el.classList.add('is-in'); window.setTimeout(() => el.classList.remove('rv', 'is-in'), 1300); } };
+    const show = (e: Event) => { const el = (e.target as Element | null)?.closest?.('.fx-rv:not(.is-in)') as HTMLElement | null; if (el) { io.unobserve(el); el.classList.add('is-in'); window.setTimeout(() => el.classList.remove('fx-rv', 'is-in'), 1300); } };
     document.addEventListener('focusin', show);
     return () => { document.removeEventListener('focusin', show); if (ric) window.cancelIdleCallback(idle as number); else clearTimeout(idle as ReturnType<typeof setTimeout>); io.disconnect(); mo.disconnect(); cancelAnimationFrame(raf); cancelAnimationFrame(sraf); window.removeEventListener('scroll', net); window.removeEventListener('resize', net); };
   }, [path]);

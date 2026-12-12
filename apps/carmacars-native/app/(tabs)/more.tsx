@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { ADMIN_GROUPS, ADMIN_HUBS, ADMIN_SECTIONS, DEMOS, sectionItems } from '@/shared';
 import { color, font, space, type } from '@/theme';
 import { Screen } from '@/ui/kit';
-import { PortalMenu } from '@/ui/screen/menu';
 import { SiteFooter } from '@/ui/site';
 import { Icon } from '@/ui/icons';
 import { FrameTools } from '@/ui/screen/frame-strip';
@@ -74,14 +73,14 @@ export default function More() {
   const { open, me, preview } = useApp();
   const router = useRouter();
   const admin = !!me?.roles.admin;
-  // REQ-844 slice 3: staff get the staff portal's own menu (the website's rail), above the public pages
+  // REQ-1039: staff More = the Help rows (Alerts, Profile, Academy, Assistant, Guide me, Report a bug, Townhall); their
+  // hubs are the tabs (the website's rail drew here as floating buttons and repeated them)
   const staff = !admin && !!(me?.roles.va || me?.roles.field);
   const work = admin || staff;
   return (
     <>
     <Screen padded={false} testID="more">
       <View style={[{ padding: space.lg }, work && { backgroundColor: GROUPED }]}>
-      {staff ? <PortalMenu home={me?.roles.va ? '/staff' : '/staff/field'} /> : null}
       {admin && !preview ? <PreviewGroup /> : null}
       {admin ? adminGroups().map(([title, items]) => <Group key={title} title={title} items={items} open={open} testPrefix="more-" />) : null}
       {/* the portal's tools (the website's header buttons): the assistant, Guide me, Report a bug, Alerts */}
