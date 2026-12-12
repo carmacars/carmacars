@@ -1,5 +1,6 @@
 import { Fragment, isValidElement, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FadeRow } from '@/ui/fade-row';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/ui/icons';
 import { useButtonPlace } from '@/ui/screen/place';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
@@ -23,9 +24,9 @@ export const TodoAreas: ClientComp<{ sections: AreaSection[] }> = ({ p }) => {
   const shown = sections.map((s) => ({ ...s, lines: s.lines.filter((l) => when === 'all' || l.when === when) })).filter((s) => s.lines.length > 0);
   return (
     <View style={{ gap: space.md }} testID="todo-areas">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.filter} accessibilityRole="radiogroup" accessibilityLabel="Show by urgency" testID="todo-filter">
-        {WHEN_LABEL.map(([w, l]) => <CountChip key={String(w)} label={l} n={total(w)} on={when === w} disabled={w !== 'all' && total(w) === 0} onPress={() => setWhen(w)} testID={`todo-filter-${w}`} />)}
-      </ScrollView>
+      <FadeRow contentContainerStyle={st.filter} accessibilityRole="radiogroup" accessibilityLabel="Show by urgency" testID="todo-filter">
+        {WHEN_LABEL.map(([w, l]) => <CountChip key={String(w)} label={l} n={total(w)} on={when === w} disabled={w !== 'all' && total(w) === 0} onPress={() => setWhen(w)} />)}
+      </FadeRow>
       {shown.map((s) => {
         const isOpen = !!open[s.area] || when !== 'all';
         return (

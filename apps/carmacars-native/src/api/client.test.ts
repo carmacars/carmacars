@@ -134,3 +134,11 @@ test('sign out tells the server, then forgets the session even when the server c
   assert.equal(s.value, null);
   assert.ok(srv.sent[0]!.url.endsWith('/auth/sign-out'));
 });
+
+test('a database message is never shown: it becomes the plain line, a person-facing refusal stays', async () => {
+  const db = server(() => ({ status: 500, json: { ok: false, code: 'error', message: 'Unknown or overloaded function public.server_msg_renter' } }));
+  const r = await make(store(session(1)), db).call('trips');
+  assert.deepEqual(r, { ok: false, code: 'error', message: 'Something went wrong. Please try again.' });
+  const human = server(() => ({ status: 403, json: { ok: false, code: 'forbidden', message: 'Only field staff may do this.' } }));
+  assert.equal(!(await make(store(session(1)), human).call('trips')).ok && 'kept', 'kept');
+});

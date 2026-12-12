@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { FadeRow } from '@/ui/fade-row';
+import { Animated, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useRouter } from 'expo-router';
 import { useAct, useApp, useLoad, type Loaded } from '@/app-state';
@@ -170,7 +171,7 @@ export function More({ summary, children }: { summary: string; children: ReactNo
 /** The page's tabs (PortalTabs): chips in a row that scrolls. */
 export function Tabs<K extends string>({ tabs, current, onChange, counts = {} }: { tabs: ReadonlyArray<{ key: K; label: string }>; current: K; onChange: (k: K) => void; counts?: Partial<Record<K, number>> }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: space.md, flexGrow: 0 }} contentContainerStyle={{ gap: space.sm }}>
+    <FadeRow style={{ marginBottom: space.md, flexGrow: 0 }} contentContainerStyle={{ gap: space.sm }}>
       {tabs.map((t) => {
         const on = t.key === current; const n = counts[t.key];
         return (
@@ -179,7 +180,7 @@ export function Tabs<K extends string>({ tabs, current, onChange, counts = {} }:
           </Pressable>
         );
       })}
-    </ScrollView>
+    </FadeRow>
   );
 }
 

@@ -21,24 +21,21 @@ export interface Slots { search?: ReactNode; cars?: (b: Extract<PageBlock, { t: 
 type Ctx = { anchor: (id: string, y: number) => void; scrollTo: (id: string) => boolean; query: string; setQuery: (q: string) => void; blocks: PageBlock[] };
 const PageCtx = createContext<Ctx>({ anchor: () => undefined, scrollTo: () => false, query: '', setQuery: () => undefined, blocks: [] });
 
-/** The site's breadcrumbs: Home, then where the page sits. */
-function Crumbs({ items, dark }: { items: Array<{ label: string; to?: string }>; dark: boolean }) {
-  const go = useOpen();
-  const tone = { color: dark ? color.quiet : color.muted };
-  return (
-    <Text style={[type.small, tone, { marginBottom: space.sm }]} accessibilityRole="text">
-      {items.map((c, i) => <Text key={i}>{i > 0 ? '  /  ' : ''}{c.to && i < items.length - 1 ? <Text accessibilityRole="link" onPress={() => go(c.to!)} style={{ textDecorationLine: 'underline' }}>{c.label}</Text> : c.label}</Text>)}
-    </Text>
-  );
+/** REQ-1039 (Dec 12): the title bar's short name. The page's own H1 sits right under it, so the bar takes the last
+ *  breadcrumb ("Careers", "Detailing") rather than repeating a long H1 cut off with "..."; no breadcrumb row in the app
+ *  (the back chevron is the way up). */
+export function navTitle(doc: PageDoc): string {
+  const crumbs = doc.blocks[0]?.t === 'crumbs' ? doc.blocks[0].items : [];
+  const last = crumbs.length > 1 ? crumbs[crumbs.length - 1]!.label : '';
+  if (last && last.length <= 22) return last;
+  return doc.title.length <= 22 ? doc.title : '';
 }
 
 export function PageHead({ doc }: { doc: PageDoc }) {
   const dark = !!doc.dark || !!doc.hero;
-  const crumbs = doc.blocks[0]?.t === 'crumbs' ? doc.blocks[0] : null;
   return (
     <View style={[s.head, dark && { backgroundColor: color.black }]}>
       <Appear>
-        {crumbs ? <Crumbs items={crumbs.items} dark={dark} /> : null}
         {doc.eyebrow ? <Text style={[type.eyebrow, !dark && { color: color.red }]}>{doc.eyebrow}</Text> : null}
         <Text accessibilityRole="header" style={[type.d1, { marginTop: space.xs }, dark && { color: color.white }]}>{doc.h1}</Text>
         {doc.lead ? <Text style={[type.lead, { marginTop: space.md }, dark && { color: color.line }]}>{doc.lead}</Text> : null}

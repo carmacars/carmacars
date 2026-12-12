@@ -1,17 +1,23 @@
-import { useMemo } from 'react';
 import { useApp, useLoad } from '@/app-state';
-import { Busy, Failed } from '@/ui/kit';
-import { ScreenNodes } from './render';
-import type { ScreenCtx } from './registry';
-import './c';
+import type { SNode } from '@/shared';
 
-// REQ-844: a portal's menu in the app's More tab: the website frame's side rail (its role pages with counts, the most used
-// pages, the portal switch, the townhall link, report a problem), as the screen route sends it with the portal's home.
-export function PortalMenu({ home }: { home: string }) {
-  const { api, open } = useApp();
+// REQ-844, REQ-1039: the staff rail's townhall line ("Townhall Wed 6:30 p.m.") for the native More list. The rest of the
+// website's rail is native in the app (hubs are tabs, tools are Help rows), so only this one fact is read from it.
+const text = (n: SNode): string => (n.t === 'text' ? n.v : 'kids' in n ? (n.kids ?? []).map(text).join('') : '');
+function find(ns: SNode[], id: string): SNode | null {
+  for (const n of ns) {
+    if (n.t === 'el' && n.a?.['data-testid'] === id) return n;
+    const got = n.t !== 'text' && 'kids' in n && n.kids ? find(n.kids, id) : null;
+    if (got) return got;
+  }
+  return null;
+}
+/** "Wed 6:30 p.m.", or null while loading or when there is no townhall. */
+export function useStaffMenu(home: string): string | null {
+  const { api } = useApp();
   const doc = useLoad(`screen:${home}`, () => api.call('screen', { query: { path: home } }));
-  const ctx = useMemo<ScreenCtx>(() => ({ path: home, reload: doc.reload, open }), [home, doc.reload, open]);
-  if (doc.loading && !doc.data) return <Busy label="Loading the menu" />;
-  if (!doc.data) return <Failed message={doc.error ?? 'The menu could not be loaded.'} onRetry={doc.reload} />;
-  return <ScreenNodes nodes={doc.data.menu ?? []} ctx={ctx} />;
+  const n = find(doc.data?.menu ?? [], 'townhall-link');
+  const first = n && n.t === 'el' ? n.kids[0] : null;
+  const w = first ? text(first).replace(/^\s*Townhall\s*/i, '').trim() : '';
+  return w || null;
 }

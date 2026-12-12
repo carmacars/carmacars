@@ -6,6 +6,7 @@ import { btn, color, font, radius, space, TOUCH, type } from '@/theme';
 import { Badge, Button, Check, Chip, Glow, Notice, Small, Wrap } from '@/ui/kit';
 import { useLayout } from '@/ui/layout';
 import { classes, clientFor, textOf, type ScreenCtx } from './registry';
+import { FadeRow } from '@/ui/fade-row';
 import { FloatRoom } from './overlay';
 import { SLICE2_CLIENTS } from '@/ui/clients';
 import { FormCtx as AreaForm, ScreenCtx as AreaScreen } from '@/ui/clients/common/parts';
@@ -166,7 +167,7 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
   const tag = n.tag;
   // a page's own actions: one row that scrolls sideways, never three rows of buttons (REQ-998 design pass: Cars had six)
   if (c.some((x) => ACTION_ROWS.includes(x))) return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.actRow} contentContainerStyle={s.actRowIn}><Nodes nodes={n.kids} /></ScrollView>
+    <FadeRow style={s.actRow} contentContainerStyle={s.actRowIn}><Nodes nodes={n.kids} /></FadeRow>
   );
   // a grid cell fills its row's height, as CSS grid stretches it (the To do tiles stood at uneven heights)
   // a flex item shrinks to its row as CSS's flex-shrink: 1 does, class or no class (Dec 12: the Bookings head's
@@ -351,10 +352,10 @@ function Chips({ n }: { n: SNode }) {
   n.t === 'el' && n.kids.forEach(visit);
   if (!items.length) return null;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingVertical: space.xs }} style={{ marginBottom: space.md, flexGrow: 0 }}
+    <FadeRow contentContainerStyle={{ gap: space.sm, paddingVertical: space.xs }} style={{ marginBottom: space.md, flexGrow: 0 }}
       accessibilityLabel={typeof n.t === 'string' && n.t === 'el' ? String(n.a?.['aria-label'] ?? '') : undefined}>
       {items.map((i) => <Chip key={i.href + i.label} label={i.label} on={i.on} onPress={() => ctx.open(i.href)} />)}
-    </ScrollView>
+    </FadeRow>
   );
 }
 
@@ -451,7 +452,10 @@ function Kv({ n }: { n: SNode }) {
 
 function List({ n, ordered }: { n: SNode; ordered: boolean }) {
   const items = n.t === 'el' ? n.kids.filter((k) => k.t !== 'text') : [];
-  const plain = classes(n).some((c) => /list--plain|ad-list|pt-list|unstyled|links/.test(c));
+  // the site's core.css: `ul[class], ol[class] { list-style: none }`, so a list with any class has no markers (REQ-1039:
+  // the staff welcome's numbered cards read "1. 1. Welcome"); only the guide article lists (gd-ul, gd-stepblock) keep them
+  const cs = classes(n);
+  const plain = cs.length > 0 && !cs.some((c) => /^gd-/.test(c));
   return (
     <View style={{ marginBottom: space.md, gap: space.xs }}>
       {items.map((li, i) => (
