@@ -8667,6 +8667,6 @@
   "asked": "Dec 12 09:32",
   "done_when": "a test chat asking \"Can I use the car for Uber Eats?\" gets the rideshare answer in seconds, not \"A person will reply shortly\".",
   "reason": "",
-  "test": "web/src/features/chat/rules.test.ts"
+  "test": "web/src/features/chat/rules.test.ts; supabase/tests/99_req1095_chat_away.sql"
  }
 ]
