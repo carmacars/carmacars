@@ -8040,6 +8040,16 @@
   "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-858)"
  },
  {
+  "id": "REQ-1103",
+  "title": "Urgent only when a real person is waiting (Dec 12 2026)",
+  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 15:07 UTC (Abbas's alerts review: \"Go look at the log of alerts on the website and tell me what you can see that's an issue.\")",
+  "done_when": "after the deploy, Admin > Alerts shows a contact-form or expired-offer lead as Alert, not Urgent, and no \"Not opened\" is Urgent.",
+  "reason": "migrations/6698_req1103_urgent_only_when_waiting.sql",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (6698 block)"
+ },
+ {
   "id": "REQ-1087",
   "title": "Alerts say one thing once, and name groups, never people (Dec 12 2026)",
   "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",

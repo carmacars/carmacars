@@ -9648,6 +9648,18 @@
     "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-858)"
   },
   {
+    "id": "REQ-1103",
+    "title": "Urgent only when a real person is waiting (Dec 12 2026)",
+    "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 15:07 UTC (Abbas's alerts review: \"Go look at the log of alerts on the website and tell me what you can see that's an issue.\")",
+    "owner_quote": "the Urgent level should apply only when a real person is waiting (a live text, call or chat, an unanswered request), not to \"Not opened\" repeats, form-contact leads or expired-offer leads.",
+    "rule": "a lead that only left a form (contact form, expired offer, discount game, phone number box, launch notice, sample car, insurer form, applicant email) raises a normal alert (rule lead_info) that ends \"Sent to All Sales.\"; the \"Not opened\" rules (escalation, escalation_duty) are normal. Live chat, a request typed and not sent, and a new request stay urgent.",
+    "done_when": "after the deploy, Admin > Alerts shows a contact-form or expired-offer lead as Alert, not Urgent, and no \"Not opened\" is Urgent.",
+    "proof": "supabase/migrations/6698_req1103_urgent_only_when_waiting.sql",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (6698 block)"
+  },
+  {
     "id": "REQ-1087",
     "title": "Alerts say one thing once, and name groups, never people (Dec 12 2026)",
     "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",

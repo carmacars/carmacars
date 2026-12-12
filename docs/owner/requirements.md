@@ -7843,6 +7843,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6393')
 - Live check: sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'payments_confirm_notice' and c.relname = 'payments' and t.tgenabled = 'O' and not t.tgisinternal)
 
+### REQ-1103 Urgent only when a real person is waiting (Dec 12 2026)
+- Status: in progress
+- Asked: Dec 12 2026 15:07 UTC (Abbas's alerts review: "Go look at the log of alerts on the website and tell me what you can see that's an issue.")
+- Owner: the Urgent level should apply only when a real person is waiting (a live text, call or chat, an unanswered request), not to "Not opened" repeats, form-contact leads or expired-offer leads.
+- Rule: a lead that only left a form (contact form, expired offer, discount game, phone number box, launch notice, sample car, insurer form, applicant email) raises a normal alert (rule lead_info) that ends "Sent to All Sales."; the "Not opened" rules (escalation, escalation_duty) are normal. Live chat, a request typed and not sent, and a new request stay urgent.
+- Proof: supabase/migrations/6698_req1103_urgent_only_when_waiting.sql
+- Test: supabase/tests/99_req556_manager_invite_door.sql (6698 block)
+- Done when: after the deploy, Admin > Alerts shows a contact-form or expired-offer lead as Alert, not Urgent, and no "Not opened" is Urgent.
+- Live check: sql select exists (select 1 from staff_alert_rules where rule = 'lead_info' and tier = 'normal')
+- Live check: sql select (select count(*) from staff_alert_rules where rule in ('escalation', 'escalation_duty') and tier = 'normal') = 2
+
 ### REQ-1087 Alerts say one thing once, and name groups, never people (Dec 12 2026)
 - Status: in progress
 - Asked: Dec 12 2026 14:22 UTC and 14:25 UTC (Abbas): "Lots of repeated alerts here." / "Notifications for leads not answered still tell me all the names of who the lead is being sent to, which is like just stupid information. It should just say it was sent to managers or to all sales staff or to customer service" / "I've requested that multiple times, by the way." / Dec 12 14:47: "Conversations can make more leads than one if there's unanswered responses though, right?"

@@ -322,3 +322,12 @@ select t.id, 'call', 'in', now() - interval '20 minutes', 'completed', false fro
 select test.ok('6674: a call that connected also clears it', not exists (select 1 from app.unanswered_rows(now()) u join phone_threads t on t.id = u.thread_id where t.number = '+14165550672'));
 insert into leads (kind, name, phone, source, status) values ('contact', 'Wh6674', '+14165550673', 'web', 'new');
 select test.ok('6674: a lead alert never shows the full number', (select app.lead_alert_who(l) from leads l where l.name = 'Wh6674') not like '%4165550673%' and (select app.lead_alert_who(l) from leads l where l.name = 'Wh6674') like 'Wh6674: (416) %73');
+
+-- 6698 (REQ-1103): Urgent is for a person waiting; a lead that only left a form is a normal alert, and Not opened is normal
+select test.mk_user('ur6698_sales', 'va', 'sales');
+insert into leads (kind, name, phone, source, status) values ('contact', 'Ur6698 Form', '+14165550698', 'web', 'new');
+select test.ok('6698: a contact-form lead raises a normal alert (lead_info), not an urgent new-lead alert',
+  exists (select 1 from app_events e where e.code = 'staff_alert_normal' and e.payload ->> 'rule' = 'lead_info' and e.entity_id = (select id from leads where name = 'Ur6698 Form'))
+  and not exists (select 1 from app_events e where e.code = 'staff_lead_new' and e.entity_id = (select id from leads where name = 'Ur6698 Form')));
+select test.ok('6698: that alert says the group, with no names', exists (select 1 from app_events e where e.code = 'staff_alert_normal' and e.payload ->> 'rule' = 'lead_info' and e.payload ->> 'alert_body' like '%Sent to All Sales.'));
+select test.ok('6698: the Not opened alerts are normal, not urgent', (select count(*)::integer from staff_alert_rules where rule in ('escalation', 'escalation_duty') and tier = 'normal') = 2);
