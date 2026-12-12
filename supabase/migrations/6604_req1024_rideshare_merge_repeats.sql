@@ -6,7 +6,7 @@
 set local check_function_bodies = off;
 
 create or replace function public.server_rideshare_docs_request(p_by uuid, p jsonb) returns jsonb
-language plpgsql security definer set search_path = public, app as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   b bookings;
   v_platforms text[];

@@ -37,7 +37,8 @@ const MARKER = '/* carmacars worker-size: inlined css and shared entries */';
 // runaway growth (a duplicated module).
 // Dec 5 (trim): back to 58. The Worker is built with Webpack and each manifest entry is written once (40.1 MiB; Turbopack
 // build 63.1). A move back to Turbopack for the Worker needs the repeats of its server chunks fixed first.
-const BUDGET_MIB = 58;
+// r50 train 4w: 58 -> 60 MiB (owner decision card, Dec 12): the combined train reached 58.1 MiB. The site runs on the company server; the Worker is standby. 4 MiB under the limit; trim back under 58 is a follow-up.
+const BUDGET_MIB = 60;
 
 const ANCHOR = `    return edits.length === 0
         ? valueText

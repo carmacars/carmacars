@@ -30,6 +30,26 @@ async function owner() {
   return { user, home };
 }
 
+// ---------------------------------------------------------------- REQ-1023 (6541): combine my open invoices into one, or split one I combined
+export async function combineMyInvoices(action: 'combine' | 'split', id?: string): Promise<R<{ invoice_number: string }>> {
+  try {
+    const { user } = await owner();
+    const r = (await rpc('server_owner_invoice_combine', { p_by: user.id, p: { action, ...(id ? { id } : {}) } }, SR)) as { invoice_number: string };
+    revalidatePath('/owner/money'); revalidatePath('/owner');
+    return { ok: true, data: { invoice_number: r.invoice_number } };
+  } catch (e) { return fail(dbMessage(e)); }
+}
+
+// 6613: take my open invoices off my payout, or pay them first and get the full payout
+export async function setPayoutChoice(choice: 'deduct' | 'pay_first'): Promise<R> {
+  try {
+    const { user } = await owner();
+    await rpc('server_owner_payout_choice', { p_by: user.id, p_choice: choice }, SR);
+    revalidatePath('/owner/money'); revalidatePath('/owner');
+    return { ok: true, data: null };
+  } catch (e) { return fail(dbMessage(e)); }
+}
+
 // ---------------------------------------------------------------- paying an invoice
 async function myInvoice(number: string, userId: string) {
   const id = await invoiceIdFor(number);

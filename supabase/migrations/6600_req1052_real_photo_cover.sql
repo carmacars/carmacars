@@ -83,7 +83,7 @@ end $$;
 -- views were flagged "stand-in with a real photo uploaded" on Dec 12; only a car with a real upload (an original that is not
 -- a Gemini render) counts. Same function as 2400 otherwise.
 create or replace function app.selfqa_db_findings(p_standin_slugs text[] default '{}') returns jsonb
-language sql stable security definer set search_path = public, app as $$
+language sql stable security definer set search_path = public, app, pg_temp as $$
   with s as (select (app.settings()).listing_cutout_min_quality as q),
   listed as (
     select l.vehicle_id, l.slug from vehicle_listings l join vehicles v on v.id = l.vehicle_id

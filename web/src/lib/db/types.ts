@@ -20894,6 +20894,7 @@ export type Database = {
           flat_payment_cents: number;
           period_starts_on: string | null;
           period_ends_on: string | null;
+          invoice_choice: string;
         };
         Insert: {
           id?: string;
@@ -20929,6 +20930,7 @@ export type Database = {
           flat_payment_cents?: number;
           period_starts_on?: string | null;
           period_ends_on?: string | null;
+          invoice_choice?: string;
         };
         Update: {
           id?: string;
@@ -20964,6 +20966,7 @@ export type Database = {
           flat_payment_cents?: number;
           period_starts_on?: string | null;
           period_ends_on?: string | null;
+          invoice_choice?: string;
         };
         Relationships: [];
       };
@@ -21185,6 +21188,9 @@ export type Database = {
           first_fees_from: string;
           first_fees_from_set_at: string | null;
           first_fees_from_set_by: string | null;
+          payout_invoice_choice: string;
+          payout_invoice_choice_at: string | null;
+          payout_invoice_choice_by: string | null;
         };
         Insert: {
           id?: string;
@@ -21244,6 +21250,9 @@ export type Database = {
           first_fees_from?: string;
           first_fees_from_set_at?: string | null;
           first_fees_from_set_by?: string | null;
+          payout_invoice_choice?: string;
+          payout_invoice_choice_at?: string | null;
+          payout_invoice_choice_by?: string | null;
         };
         Update: {
           id?: string;
@@ -21303,6 +21312,9 @@ export type Database = {
           first_fees_from?: string;
           first_fees_from_set_at?: string | null;
           first_fees_from_set_by?: string | null;
+          payout_invoice_choice?: string;
+          payout_invoice_choice_at?: string | null;
+          payout_invoice_choice_by?: string | null;
         };
         Relationships: [];
       };
@@ -42805,6 +42817,9 @@ export type Database = {
       server_owner_agreement_preview_facts: { Args: { p_owner: string; p_by: string }; Returns: Json };
       server_owner_application_task: { Args: { p_by: string }; Returns: Json };
       server_owner_car_terms: { Args: { p_by: string }; Returns: Json };
+      server_owner_card_charge_finish: { Args: { p: Json }; Returns: Json };
+      server_owner_card_facts: { Args: { p_by: string }; Returns: Json };
+      server_owner_card_save: { Args: { p_by: string; p: Json }; Returns: Json };
       server_owner_cosigner_facts: { Args: { p_token: string }; Returns: Json };
       server_owner_cosigner_sign: { Args: { p_token: string; p: Json }; Returns: Json };
       server_owner_debit_claim: { Args: { p_limit?: number }; Returns: Json };
@@ -42821,9 +42836,11 @@ export type Database = {
       server_owner_fee_audit: { Args: { p_month?: string }; Returns: Json };
       server_owner_form_ab_facts: { Args: { p_by: string; p_code: string }; Returns: Json };
       server_owner_handoffs: { Args: { p_by: string; p_vehicle: string }; Returns: Json };
+      server_owner_invoice_combine: { Args: { p_by: string; p: Json }; Returns: Json };
       server_owner_invoice_id: { Args: { p_number: string }; Returns: string };
       server_owner_invoice_payment_facts: { Args: { p_invoice: string; p_by: string }; Returns: Json };
       server_owner_mandate_inactive: { Args: { p_mandate: string }; Returns: Json };
+      server_owner_payout_choice: { Args: { p_by: string; p_choice: string }; Returns: Json };
       server_owner_price_limits: { Args: { p_by: string }; Returns: Json };
       server_owner_price_limits_save: { Args: { p_by: string; p: Json }; Returns: Json };
       server_owner_program_facts: { Args: never; Returns: Json };
