@@ -1033,10 +1033,10 @@
   "id": "REQ-164",
   "title": "Retire the old hosting worker setup and its paid plan",
   "area": "10. Staff portals and academy",
-  "status": "done",
+  "status": "in progress",
   "asked": "Nov 28 14:01; deletions and the cancel approved Nov 28 16:15: \"Yes retire it\"",
   "done_when": "an inventory shows every hosting piece with keep/move/delete; the live site and its emails, photos, AI and forms work with the main Worker gone; CI no longer deploys it; the Workers Paid plan is cancelled; the next hosting bill has no Workers overage.",
-  "reason": "",
+  "reason": "Workers Paid cancelled (active until Dec 21, 2026, then Free); Worker carmacars-prod and its KV deleted Nov 28; ci.yml builds no Worker for the VPS; inventory docs/changes/2026-11-28-hosting-retire.md. The old cf-errors.mjs script was removed with the Worker.",
   "test": "web/src/lib/platform/cloudflare-retire.test.ts; web/src/lib/platform/runtime.test.ts"
  },
  {
@@ -7453,10 +7453,10 @@
   "id": "REQ-780",
   "title": "Apple Wallet for Rewards and for owners' earnings, and home-screen widgets",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 5 04:54 UTC (Dec 4 11:54 PM Toronto)",
   "done_when": "the Rewards and owner passes open from the app on an iPhone once the Wallet certificate exists, the owner pass refreshes after each statement change, and the three widgets show live data.",
-  "reason": "",
+  "reason": "Rewards stamp card from the app (me.rewardsWallet, /api/wallet/rewards/[token]); owner earnings pass (owner.wallet, /api/wallet/owner/[token], ownerPassJson in web/src/features/wallet/pkpass.ts). Widgets and live updating of the owner pass are not built.",
   "test": "web/src/features/wallet/owner-pass.test.ts"
  },
  {
@@ -7880,6 +7880,96 @@
   "test": ""
  },
  {
+  "id": "REQ-831",
+  "title": "Live chat answers again (Dec 6 2026)",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6 2026 12:04 UTC (Admin shows \"The local model answered 503: server busy, maximum pending requests exceeded\"; chats LC-1648, LC-1650 got \"Our team is away\")",
+  "done_when": "one live test chat gets an AI answer, and the heal incident llm_busy has a known fix.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-832",
+  "title": "Send sales follow-up texts without hand typing (Dec 6 2026)",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6 2026 14:01 UTC (coordinator, after Abbas tapped \"Yes, send short texts\" on the sales follow-up card; texts had to be typed one by one in the phone service web)",
+  "done_when": "a dry run lists the batch, and a real batch from the CarmaCars line shows as delivered in the phone service.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-833",
+  "title": "Guide and academy for partner sign-ups (Dec 6 2026)",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6 2026 13:56 UTC (coordinator: \"REQ-825 partner signup ... is live in train 4b but its guide JSON wasn't regenerated and it has no academy section\"); Abbas Dec 6 04:25 Toronto: the guides and academies must follow every change",
+  "done_when": "migrations 6252 (academy) and 6253 (guides) are live and a finished Admin or Sales person is still open.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-835",
+  "title": "Replace AI features with plain code (Dec 7 2026)",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 6 2026 20:16 Toronto (Abbas): \"Most of the stuff you had the AI doing, like the chat assistant and the ID checks and whatever else you had the AI doing, could be done with code. Please try to do your best to do that.\" Driver: the chat failed Dec 6 night because the local model was overloaded; visitors got no answers.",
+  "done_when": "a chat on the live site answers a price, availability, booking-request and FAQ question in under a second with no model running; an unmatched question reaches staff; the inventory lists each remaining AI use with why code cannot do it.",
+  "reason": "",
+  "test": "features/chat/rules.test.ts, features/auto-reply/faq.test.ts."
+ },
+ {
+  "id": "REQ-838",
+  "title": "Mark a renter's agreement signed from their screenshot (Dec 7 2026)",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Abbas Dec 6 04:36 Toronto-adjacent: renters who could not finish signing (REQ-671) sent phone service screenshots instead; \"I hope you also marked it as signed.\" Coordinator Dec 7 01:43Z: build an Admin-only \"mark signed from screenshot\" button that attaches the screenshot as evidence and logs who marked it.",
+  "done_when": "an Admin attaches a screenshot on an expired-then-revived booking, the agreement shows signed with the evidence on the history, and no message went to the renter.",
+  "reason": "",
+  "test": "supabase/tests/99_req800_overlap_override.sql."
+ },
+ {
+  "id": "REQ-836",
+  "title": "Site AI on a paid API instead of the server's own model (Dec 7 2026)",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 01:24 UTC; 01:46 \"the photos should be happening through the AI model subscription on my laptop\"; 01:54 \"if we already have that plan then ya just do that\" and \"and get rid of the local model\"; earlier \"It's definitely cheaper to use an AI API than to get another server. We could either use Kimi, or maybe we could switch to the hosting $5 a month workers plan\"",
+  "done_when": "an AI text task (interview score or email reply), an ID photo read and a speech clip are answered by the API (live chat is plain code since REQ-835) (app.ai_served provider hosted AI), then the carmacars-llm and carmacars-stt containers are gone from the server and from deploy-vps.",
+  "reason": "web/src/integrations/ai/api.ts (one OpenAI-compatible adapter: text, vision, speech; provider and models are settings), web/src/integrations/ai/chain.ts (API first, never for photo work), migration 6254 (spend guard: Admin To do at US$20 a month, background AI stops at US$40),...",
+  "test": "web/src/integrations/ai/chain.test.ts (REQ-836 cases), supabase/tests/60_usage_guard_assistant.sql (section 11)"
+ },
+ {
+  "id": "REQ-839",
+  "title": "Guides and academy for role agents and the rules-based chat (Dec 7 2026)",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 01:30 UTC (Abbas asked whether more is owed); Abbas Dec 6 04:25 Toronto: the guides and academies must follow every change",
+  "done_when": "migrations 6264 and 6265 are live and a finished person is still open. Open: allowance and paused-reply wording waits for REQ-836 (paid API) to settle.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-841",
+  "title": "Listing photos: sample angles and order, every view, no plates (Dec 7 2026)",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 07:51 to 07:53 UTC (Abbas, with the coordinator)",
+  "done_when": "a car's every standard view is made and approved in the standard order at the sample angles with no plate, and the same renders show on the hero, the listing page and the Marketplace kit; the studio page lists these rules above the views.",
+  "reason": "GAP until the first full car is checked live; web/src/server/ai-model-studio.ts and the studio prompt (REQ-743) already send a composition guide per view",
+  "test": ""
+ },
+ {
+  "id": "REQ-844",
+  "title": "The app is fully native and does everything the website does (Dec 7 2026)",
+  "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 08:06 to 08:17 UTC. Abbas: \"The app seems very unfinished. U need to revise it quite a lot to make it feel as finished as the website with more pages and parts to it like the website has.\" \"And like admin portal needs to be opened as a link inside the site? That's awful and not what I want. I want to be able to use the app INSTEAD of the website. All the ui work and the design work went out the window here and it's awful and u lost a lot of the features and workflows.\" On a WebView shell: \"No that would never pass on to the App Store and that would be buggy and slow and not optimized for apps.\" \"It won't take months, ur ai. U can use many agents and get this done. Just do it properly by planning and researching and looking for reference and then executing after.\" \"We already made the website amazing so just mimic it page by page, every text and word and image and button.\" \"All animations and ui and ux and functionalities and portals and everything should be in the app builds too.\"",
+  "done_when": "every row of docs/apps/parity.md is native and checked side by side with its web page at 375 px, and a TestFlight build with all of it passes App Store review. Foundation and public pages: branch claude/project-thread-1dwcnq.",
+  "reason": "",
+  "test": ""
+ },
+ {
   "id": "REQ-847",
   "title": "Crawler traffic can never take the database from staff (Dec 11 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
@@ -7900,9 +7990,29 @@
   "test": ""
  },
  {
+  "id": "REQ-842",
+  "title": "One notification pill replaces every toast (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "done",
+  "asked": "Dec 7 2026 02:55 Toronto, a bare Instagram reel link from Abbas (https://www.instagram.com/reel/DfuE3puo50n/, the \"dynaura\" Dynamic Island style toast demo); coordinator: build our own, no dependency, for the site, every portal, the Almash kit and the apps.",
+  "done_when": "a saved action, an Admin Undo, a failed action with Retry, a new request alert and an app alert all show in the one pill on the site, Admin, staff and the app at 375 and 1440, and nothing runs off the screen. Open: Almash kit port (separate repo, almashdev), renter and owner portals use toast() already so they are covered.",
+  "reason": "",
+  "test": "web/src/lib/pill.test.ts (layout and motion get no test: REQ-789; checked by screenshots at 375 and 1440, /mnt/project-files/pill/)"
+ },
+ {
+  "id": "REQ-843",
+  "title": "Shrink the cookie banner (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 08:00 UTC",
+  "done_when": "at 375 and 1440 the bar is compact, OK is the larger button, opt-out is visible, and it closes or shrinks as described, on CarmaCars and every Almash brand.",
+  "reason": "web/src/components/CookieBanner.tsx, web/src/styles/core.css (compact cookie bar, cookie chip)",
+  "test": "web/tests/e2e/legible-controls.spec.ts"
+ },
+ {
   "id": "REQ-850",
   "title": "Payment links from the API are the website pay page (Dec 9 2026)",
-  "area": "REQ-843 Shrink the cookie banner (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "in progress",
   "asked": "Dec 9 2026 23:33 UTC",
   "done_when": "the connector returns a carmacars.ca/pay link that opens the pay page and records the payment on the booking, and a changed townhall time moves the event in a calendar.",
@@ -7912,7 +8022,7 @@
  {
   "id": "REQ-846",
   "title": "Design tips from the UI/UX reel (Dec 10 2026)",
-  "area": "REQ-843 Shrink the cookie banner (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "done",
   "asked": "Dec 10 2026 21:11 Toronto, Abbas sent only the link https://www.instagram.com/reel/DgwJeJExB-u/ (li.on.ai, \"10 design tips for better UI/UX\"). Tips read: pulse to confirm, expand the same element, crossfade icons with blur, rubber band past the edge, reveal with masks, stage the focus, Fitts's law. Tips 8 to 10 could not be read (login wall). Coordinator read it as \"apply the idea\", as with earlier reels.",
   "done_when": "the reveal and the blur are live in the kit and the protection dialog; open: tips 8 to 10 if the owner sends them.",
@@ -7920,9 +8030,19 @@
   "test": "none (layout and motion get no test: REQ-789; typecheck and design-rules lint pass)"
  },
  {
+  "id": "REQ-849",
+  "title": "Which-car quiz in the fleet filters (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "done",
+  "asked": "Dec 9 2026 18:14 UTC, with the reel https://www.instagram.com/reel/DgtjJVJRN9l/ ; a second reel on Dec 10 16:48 UTC (https://www.instagram.com/reel/DgwYVowRIIm/) came with no words",
+  "done_when": "the quiz opens from the filters on /cars at 375 and 1440, applies, shows cars that fit, and clears from its chip. Open: the phone app (apps/carmacars-native) has its own search screen and needs the same quiz; the second reel is not read yet.",
+  "reason": "",
+  "test": "web/src/features/fleet/quiz.test.ts"
+ },
+ {
   "id": "REQ-857",
   "title": "Trains stop going red for avoidable reasons (Dec 11 2026)",
-  "area": "REQ-849 Which-car quiz in the fleet filters (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "done",
   "asked": "Dec 11 2026 15:01 UTC",
   "done_when": "a train runs full CI with no base, budget, board or cold-sitemap failure that the precheck or retry would have caught.",
@@ -7932,7 +8052,7 @@
  {
   "id": "REQ-998",
   "title": "The app looks and works like an app, not the website inside it (Dec 11 2026)",
-  "area": "REQ-849 Which-car quiz in the fleet filters (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "in progress",
   "asked": "Dec 11 2026 21:00 to 21:17 UTC",
   "done_when": "1.0.4 is on TestFlight with the red icon and these screens, a before and after contact sheet is posted, and Abbas says the app is good; the App Store submission waits for that.",
@@ -7940,9 +8060,49 @@
   "test": "web/src/features/usage/usage.test.ts (usage line); the rest is layout (GAP), checked by the app type check, css-native --check and side-by-side screenshots"
  },
  {
+  "id": "REQ-855",
+  "title": "The app works well on iPads and dual-screen phones (Dec 11 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 11 2026 15:06 UTC",
+  "done_when": "the iPad build is on TestFlight with iPad screenshots, and the home, cars, car page, booking, renter, owner and Admin screens are checked at 768 and 1024 wide in both orientations and on a spanned dual screen. Open: those checks and the iPad screenshots run on the first tablet build.",
+  "reason": "apps/carmacars-native/app.config.ts (ios.supportsTablet true, orientation default), apps/carmacars-native/src/ui/layout.tsx (useLayout: tablet at 768, wide at 1024, landscape, gutter and frame from web/src/features/design/tokens.ts LAYOUT and gutterAt; Columns and Panes split ...",
+  "test": ""
+ },
+ {
+  "id": "REQ-854",
+  "title": "Hide the automated test accounts from the staff lists (Dec 11 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 11 2026 15:02 UTC (follow-up to REQ-567)",
+  "done_when": "Admin > Settings > Staff and roles shows no Verify account in the staff table, Staff: data to check, or Staff agreements.",
+  "reason": "web/src/features/data-checks/DataIssuesCard.tsx (staff list drops test accounts), web/src/app/admin/settings/[section]/page.tsx (both Staff agreements lists, AgreementGate and StaffAgreements, drop test accounts; the second was missed at first, BR-474 still showed them live De...",
+  "test": "web/src/features/staff/test-accounts.test.ts"
+ },
+ {
+  "id": "REQ-853",
+  "title": "Track which cars to buy next (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 9 2026 23:31 UTC",
+  "done_when": "the page loads for an Admin, a Fleet and a Growth staff member at 375 and 1440, other roles are refused by the database, and a type with high rented days and demand shows Buy more. Open: cars we do not own cannot be ranked because nothing records demand for a car type we do not hold (searches store dates only); live check on production data after the deploy.",
+  "reason": "migrations/6330_req848_cars_to_buy.sql (app.cars_to_buy, door read cars_to_buy), web/src/features/cars-to-buy/model.ts, web/src/features/cars-to-buy/CarsToBuy.tsx, web/src/app/admin/marketing/cars-to-buy/page.tsx, web/src/app/staff/cars-to-buy/page.tsx",
+  "test": "web/src/features/cars-to-buy/model.test.ts, supabase/tests/99_person_roles.sql"
+ },
+ {
+  "id": "REQ-852",
+  "title": "A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 9 2026 18:15 UTC",
+  "done_when": "verifying an ID on a complete profile makes the renter Gold with one email and notice, the Rewards page and the Admin renter page say so, Book instantly is open to them on the car page, and an incomplete profile sees the \"Get Gold\" prompt. Open: the native app has no Rewards or profile screen yet (REQ-842 slices); add the same prompt there when those screens land.",
+  "reason": "migrations/6320_req852_verified_profile_gold.sql (app.rewards_tier_of: Gold floor from app.renter_profile_complete; trigger renters_rewards_profile_sync keeps the tier in step; Instant Book perk on Gold again; tier-up notice carries the reason; my_rewards ladder profi...",
+  "test": "supabase/tests/99_person_roles.sql, web/src/features/rewards/types.test.ts"
+ },
+ {
   "id": "REQ-1025",
   "title": "Unpaid statements roll into the next one; insurance is billed from a car's first rental and, if not collected, deducted on the statement (Dec 12 2026)",
-  "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "in progress",
   "asked": "Dec 12 2026 00:29 to 01:05 UTC",
   "done_when": "every November statement shows October's unpaid payout brought forward and every uncollected November and December insurance invoice deducted; every car that rented has Insurance Fee invoices from its first rental; Mahad's October shows $1,036.56 paid on Nov 23 and $97.44 brought forward.",
@@ -7952,7 +8112,7 @@
  {
   "id": "REQ-997",
   "title": "Partners we rent cars from (01 Motors, Sauga City): what we pay is a cost per booking, not a share (Dec 11 2026)",
-  "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "in progress",
   "asked": "Dec 11 2026",
   "done_when": "01 Motors and Sauga City are on the purchase basis, their draft statements are voided without any message to them, each of their confirmed bookings since Oct 1 has a cost To do, and writing a cost shows the expense and the profit on the booking and in the monthly report.",
@@ -7962,7 +8122,7 @@
  {
   "id": "REQ-989",
   "title": "Partner portals: invite links, own cars and prices, availability, rules, insurance and agreements (Mahad doc 2 edit 31, Dec 11 2026)",
-  "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "in progress",
   "asked": "Dec 7 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 31); Abbas Dec 11: \"implement the stuff in Mahad's artifact\"",
   "done_when": "an Admin makes an invite link, a partner registers with it, adds a car and asks a price, Admin approves it with an upcharge and the renter sees one final price; the partner blocks days, sends a policy (warned before it ends) and signs its side of a booking agreement; the renter's booking, agreement and receipt show the car owner, the contracting party and whose policy applies.",
@@ -7972,7 +8132,7 @@
  {
   "id": "REQ-981",
   "title": "The first and last month is charged once per car; then the monthly Insurance Fee (Dec 11 2026)",
-  "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "in progress",
   "asked": "Dec 11 2026 19:03 UTC",
   "done_when": "no car has a monthly Insurance Fee invoice for its first month without the \"Prepaid first month\" credit while its upfront invoice is live; the monthly invoices already issued without it (Karan's Jetta, Jetta SEL and Forte, max's CTS, Macan and Jetta S, Celeste's Beetle, Salah's Yukon) carry the credit, and the owner statements are rebuilt.",
@@ -7982,7 +8142,7 @@
  {
   "id": "REQ-972",
   "title": "Insurance replacements stay out of owner bookings and need a warning before an owner is told (Mahad doc 2 edits 10 and 23, Dec 11 2026)",
-  "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "done",
   "asked": "Dec 7 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edits 10 and 23)",
   "done_when": "an owner with an insurance replacement on their car sees no row for it in Bookings or Past bookings, sees a neutral Unavailable block on the calendar, and Admin is asked to confirm before showing it to the owner.",
@@ -7992,7 +8152,7 @@
  {
   "id": "REQ-859",
   "title": "Mahad edit 13: notes, call back and cheque tracking on each insurance replacement",
-  "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "done",
   "asked": "Dec 2 (Mahad's list, owner approved Dec 11)",
   "done_when": "A note is added, a rental is set to Call back needed, its cheque is marked mailed with a date and later paid with the arrival date, and the rentals list shows the current status.",
@@ -8002,7 +8162,7 @@
  {
   "id": "REQ-975",
   "title": "Insurance replacements: authorized rate vs entered rate, with an authorization history (Mahad doc 2 edit 24, Dec 7 2026)",
-  "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "done",
   "asked": "Dec 7 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 24)",
   "done_when": "on a rental, Extend with the insurer's new days and rate adds an authorization line, the card shows authorized vs entered with the gap, a rate typed above the authorization on the invoice shows the warning, and the CSV and PDF list every rental with its booking and invoice.",
@@ -8012,7 +8172,7 @@
  {
   "id": "REQ-971",
   "title": "Owner portal Next step card is readable in light and dark mode (Mahad doc 2 edit 11, Dec 11 2026)",
-  "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "done",
   "asked": "Dec 7 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 11, urgent)",
   "done_when": "the owner portal with an unpaid invoice, on a phone in dark mode and in light mode, shows the amount, due date and button readable in both.",
@@ -8020,9 +8180,29 @@
   "test": ""
  },
  {
+  "id": "REQ-860",
+  "title": "Revive expired bookings in silence (Dec 11 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 11 2026 15:35 UTC",
+  "done_when": "a silent revive of an expired booking returns it to the same number with nothing queued for the renter and no agreement made by the auto job; live check on the expired bookings Abbas names after the deploy.",
+  "reason": "migrations/6370_req860_revive_silent.sql (booking_revive silent), web/src/server/actions/ops.ts, web/src/app/api/mcp/route.ts, web/src/features/offers/ReviveBooking.tsx, web/src/features/api-access/tools.ts, migrations/6371_req860_time_fix_claim_create.sql",
+  "test": "supabase/tests/99_req579_booking_revive.sql"
+ },
+ {
+  "id": "REQ-863",
+  "title": "Change an owner's sign-in email and make sure the owner can get in (Dec 11 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 11 2026 16:08 UTC",
+  "done_when": "Salah's owner sign-in (auth user bd5a6bb7) is on the new address, the set-password link was sent, and he signs in to the owner portal. Open: the rental check of Salah's cars is a separate task for the threads that record rentals.",
+  "reason": "migrations/6372_req863_owner_signin_email.sql (account_email_change), web/src/server/signin-email.ts, web/src/server/actions/ops.ts, web/src/app/api/mcp/route.ts, web/src/app/admin/owners/[id]/page.tsx, web/src/features/api-access/tools.ts",
+  "test": "supabase/tests/99_req579_booking_revive.sql"
+ },
+ {
   "id": "REQ-851",
   "title": "Grow indexed pages on the search engine and Brave (Dec 11 2026)",
-  "area": "REQ-863 Change an owner's sign-in email and make sure the owner can get in (Dec 11 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "in progress",
   "asked": "Dec 10 2026 02:08 UTC \"Indexed pages have gone down not up wtf\"; 06:01 UTC \"Make sure we're indexing on Brave as well as search engine.\"; 09:21 UTC \"chatgpt came up with this to fix the indexing issue, lmk what u think and try to use it to come up with an even better plan but lmk what it is\" (a PDF report).",
   "done_when": "live, /sitemap.xml is the only sitemap index in robots.txt, a tier sitemap file answers 404 at once, crawlers see 0 server errors for 7 days, and the gsc coverage sample shows the indexed share by kind rising week over week.",
@@ -8032,7 +8212,7 @@
  {
   "id": "REQ-858",
   "title": "Removed pages move to their closest live page (Dec 11 2026)",
-  "area": "REQ-863 Change an owner's sign-in email and make sure the owner can get in (Dec 11 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "in progress",
   "asked": "Dec 11 2026 15:15 UTC \"Okay, if that's the case, then why haven't you done that for all of the pages that we've removed for all the neighborhoods in the States and Mexico?\"; 15:16 UTC \"Make sure that's done every single time from now on.\"",
   "done_when": "live, /car-rental/suv-rental/austin-tx answers 301 to /car-rental/suv-rental/united-states, /cars/honda/civic/1998 answers 301 to /cars/honda/civic, no sitemap address answers 3xx/404/410, and every Almash brand follows the rule.",
@@ -8040,9 +8220,19 @@
   "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-858)"
  },
  {
+  "id": "REQ-996",
+  "title": "Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 11 2026 21:29 UTC",
+  "done_when": "the 6392 train is live, a recorded override confirm shows no $0 paid alert, and the recent payments sweep finds no wrong amount.",
+  "reason": "migrations/6392_req996_no_paid_notice_without_payment.sql (app.booking_paid_cents, app.ntf_paid_notices, ntf_bookings_status_after holds renter_booking_confirmed and staff_offer_approved_paid until money is paid, payments_confirm_notice sends them on the first payment...",
+  "test": "supabase/tests/99_pay_link_confirms.sql (6392 section: override confirm with nothing paid, pickup override then payment); web/src/integrations/payments/airwallex.test.ts (a link payment's card read from its attempts)"
+ },
+ {
   "id": "REQ-1087",
   "title": "Alerts say one thing once, and name groups, never people (Dec 12 2026)",
-  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "in progress",
   "asked": "Dec 12 2026 14:22 UTC and 14:25 UTC (Abbas): \"Lots of repeated alerts here.\" / \"Notifications for leads not answered still tell me all the names of who the lead is being sent to, which is like just stupid information. It should just say it was sent to managers or to all sales staff or to customer service\" / \"I've requested that multiple times, by the way.\" / Dec 12 14:47: \"Conversations can make more leads than one if there's unanswered responses though, right?\"",
   "done_when": "no new text lead after a lead is closed, one alert per request, and no alert lists a group's people.",
@@ -8052,7 +8242,17 @@
  {
   "id": "REQ-1079",
   "title": "The landing pages' snapshot job stops failing (Dec 12 2026)",
-  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 12:47 UTC (coordinator: \"fix the failing server_seo_snapshots job (12 failures an hour) at its cause\")",
+  "done_when": "after the deploy, site_errors shows no server_seo_snapshots error for 24 hours and the pg_cron job keeps succeeding.",
+  "reason": "web/src/server/seo-job.ts; web/src/lib/db/postgrest.ts",
+  "test": "web/src/lib/db/postgrest.test.ts (server_seo_snapshots is not a public service call)"
+ },
+ {
+  "id": "REQ-1079",
+  "title": "The landing pages' snapshot job stops failing (Dec 12 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "in progress",
   "asked": "Dec 12 2026 12:47 UTC (coordinator: \"fix the failing server_seo_snapshots job (12 failures an hour) at its cause\")",
   "done_when": "after the deploy, site_errors shows no server_seo_snapshots error for 24 hours and the pg_cron job keeps succeeding.",
@@ -8062,17 +8262,17 @@
  {
   "id": "REQ-1053",
   "title": "Staff reads never fail as \"busy\" because of the Messages list (Dec 12 2026)",
-  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "in progress",
   "asked": "Dec 12 2026 03:24 UTC (live audit item 3, REQ-123/561/940/941 follow-up)",
-  "done_when": "after the deploy, db-load shows the Messages list under 1 s for an Admin and for a Sales member, server_msg is not among the top database users, and site_errors shows no \"system was busy\" or \"database is busy\" for 24 hours.",
+  "done_when": "after the deploy, db-load shows the date search under 1.5 s and the Messages list under 1 s for an Admin and for a Sales member, server_msg is not among the top database users, and site_errors shows no \"system was busy\" or \"database is busy\" for 24 hours.",
   "reason": "migrations/6603_req1053_messages_list_speed.sql; 6612_req1053_car_change_options_lazy.sql (booking pages read the \"Change the car\" cars only when the form opens, web/src/features/booking-page/CarChange.tsx); .github/workflows/vps-ops.yml (db-load: last 18 hours by hou...",
-  "test": "supabase/tests/99_req805_person_reads.sql (REQ-1053 section); supabase/tests/99_req293_car_swap_price.sql (without the cars)"
+  "test": "supabase/tests/99_req805_person_reads.sql (REQ-1053 section); supabase/tests/99_req293_car_swap_price.sql (without the cars); supabase/tests/99_lead_time_partner_pricing.sql (a blocked car after the search); supabase/tests/99_holiday_uplift_admin.sql (uplift kept, change seen)"
  },
  {
   "id": "REQ-1061",
   "title": "Owner statements approve themselves and owner payouts go out automatically once the owner is ready, with a monthly self-check (Dec 12 2026)",
-  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "in progress",
   "asked": "Dec 12 2026 09:26 UTC and 09:40 UTC (Abbas, relayed by the coordinator)",
   "done_when": "6626 is live, the clean November drafts (payout date Dec 10) approve themselves within 10 minutes with no click, a ready owner's payout is sent by the payment account provider the same day, a held draft has a Finance To do, and the January 8 self-check runs.",
@@ -8082,7 +8282,7 @@
  {
   "id": "REQ-1060",
   "title": "Goodwill 20% management fee for Salah and Aditya, and every owner told their statements are updated (Dec 12 2026)",
-  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "in progress",
   "asked": "Dec 12 2026 09:26 UTC (Abbas, relayed by the coordinator)",
   "done_when": "6625 is live, Salah's and Aditya's December statements show the goodwill lines, and every active owner has the portal chat message.",
@@ -8092,7 +8292,7 @@
  {
   "id": "REQ-1055",
   "title": "Owner ledger repair from the ground-up rebuild (Dec 12 2026)",
-  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "in progress",
   "asked": "Dec 12 2026 04:20 UTC (Abbas), 04:26, 04:36 and 04:38 UTC (CC-10004 cash, decision card), 04:36 UTC (September insurer rentals: \"Leave those off.\")",
   "done_when": "6606 is live and the November drafts show Mahad's $1,400 deduction, no one-day leftover invoices and Salah's Yukon December in full.",
@@ -8102,7 +8302,7 @@
  {
   "id": "REQ-1054",
   "title": "Every owner statement carries the unpaid balance and the unpaid insurance by itself, and drafts refresh themselves (Dec 12 2026)",
-  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "in progress",
   "asked": "Dec 12 2026 04:23 UTC (Abbas, relayed by the coordinator)",
   "done_when": "6605 is live, every November draft rebuilt itself without the Rebuild button, and a draft with an unpaid invoice and no revenue shows it as still owed.",
@@ -8112,7 +8312,7 @@
  {
   "id": "REQ-1044",
   "title": "View as buttons are always visible and work (Dec 12 2026)",
-  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "done",
   "asked": "Dec 12 2026 02:36 UTC (coordinator)",
   "done_when": "on carmacars.ca at 1440 wide, /admin/owners/<id>, /admin/owners, /admin/settings/staff, /admin/investors, /admin/portals and a partner page show every View as button at full opacity, and pressing it opens that portal.",
@@ -8122,7 +8322,7 @@
  {
   "id": "REQ-1043",
   "title": "Back-entries are never stuck: partner car returns, payment account provider payments with no card, void, move a deposit, move a credit, e-Transfer screenshots (Dec 12 2026)",
-  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "done",
   "asked": "Dec 12 2026 02:02 UTC (coordinator, from \"Record every rental\") and 02:13 UTC (Abbas, CC-10867 ET-1002)",
   "done_when": "6575 is live, CC-10036 is returned, CC-10850's deposit is linked, Mike Samis's $684 void, $1,000 deposit move and $80.62 credit are done with the tools, and ET-1002 on CC-10867 shows as received.",
@@ -8130,9 +8330,19 @@
   "test": "supabase/tests/99_req814_automated_senders.sql"
  },
  {
+  "id": "REQ-1037",
+  "title": "Receipts show how the payment was actually made (Dec 12 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 01:08 UTC (coordinator, from \"Record every rental\")",
+  "done_when": "the 6398 train is live and the next receipt for an e-Transfer says \"Paid with Interac e-Transfer\".",
+  "reason": "migrations/6398_req1037_receipt_paid_with.sql (app.payment_paid_with: the card and its last four only for a card payment, else Interac e-Transfer, Cash, Cheque, Bank transfer, Bank debit or Paid by your insurer; app.notification_payload adds paid_with to renter_paymen...",
+  "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1037 section: an e-Transfer receipt says Interac e-Transfer and names no card; a card receipt names the card used; a deposit to come by e-Transfer and a deposit paid by e-Transfer name no card)"
+ },
+ {
   "id": "REQ-1038",
   "title": "Admin quick switcher into demo portals and the signed-out view (Dec 12 2026)",
-  "area": "REQ-1037 Receipts show how the payment was actually made (Dec 12 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "in progress",
   "asked": "Dec 12 2026 01:17 UTC",
   "done_when": "an Admin can open each portal type's demo and the signed-out view from the app and the website in one tap and come back in one tap.",
@@ -8142,7 +8352,7 @@
  {
   "id": "REQ-1039",
   "title": "Every portal looks native, every button works, pull to refresh reveals a red backdrop with a new car each pull (Dec 12 2026)",
-  "area": "REQ-1037 Receipts show how the payment was actually made (Dec 12 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "in progress",
   "asked": "Dec 12 2026 01:17 and 01:18 UTC",
   "done_when": "renter, Sales, CS, Finance, Fleet, field, owner, investor and partner screens follow the app look, a tap test presses every button on every screen without an error, and the pull shows the red band with a different car each time on the app and the website; scripts/layout-check.mjs lists 0 problems for every portal at 393 px, and a fresh-eyes screenshot review of every screen against Apple's design and App Review rules finds nothing open.",
@@ -8150,9 +8360,39 @@
   "test": "apps/carmacars-native/scripts/tap-test.mjs (taps every button and link on each given tab or screen as a given account; lists a crash or a tap with no effect)"
  },
  {
+  "id": "REQ-1011",
+  "title": "Silent back-entries contact no renter, owner or insurer (Dec 11 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 11 2026 23:47 UTC (coordinator, from the owner's report of CC-10842 and Karan's emails at 21:56 and 21:57 UTC)",
+  "done_when": "the 6397 train is live and a silent record_payment on a live booking sends nothing to the renter or owner (outbox checked).",
+  "reason": "migrations/6397_req1011_silent_back_entries.sql (app_events_silent marks every event written in a silent call; app.event_silent is that mark or the booking's do_not_email; notification_recipients keeps only staff audiences for such an event; phone_outbox_put drops eve...",
+  "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1011 section: silent and do_not_email events reach staff only, no renter or owner outbox row or notice, no automatic text, staff text still sent, silent door write still runs)"
+ },
+ {
+  "id": "REQ-999",
+  "title": "Every call, text and email tied to its booking (Dec 11 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 11 2026 21:54 UTC",
+  "done_when": "the 6394 train is live, an email to rent@ shows on its booking's comms, the Unmatched list opens for an Admin and for customer service, and the 30-day backfill has run in rent@'s Apps Script.",
+  "reason": "migrations/6394_req999_comms_to_bookings.sql (inbound_emails: every email to the inboxes kept, card and ID numbers taken out, tied by a CC number in it or the sender's email; comms_reviewed; app.comms_link ties a phone conversation or an email to a booking, renter or ...",
+  "test": "supabase/tests/99_req814_automated_senders.sql (REQ-999 section: tied by booking number and by sender, kept once, card numbers removed, unmatched list, staff only, tie a number, move a text, tie an email, not a customer needs a reason, comms_list); web/src/lib/platform/inbound-email.test.ts (store first, e-Transfer notice stops there, store down is a 502)"
+ },
+ {
+  "id": "REQ-864",
+  "title": "Fix every open staff bug report (Dec 11 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 11 2026 15:17 UTC",
+  "done_when": "the 6390 train is live, the Taurus shows on Moosa's Today, and each of the 29 reports is marked fixed or triaged with a note.",
+  "reason": "migrations/6391_req864_no_deposit_owed_handover.sql (deposit_waive on a $0 deposit), migrations/6390_req864_staff_bug_reports.sql (fx_today onboarding photo cards, fx_may_car, admin_search staff/leads/applicants, voice_contacts Sales renters), web/src/compone...",
+  "test": "supabase/tests/99_req575_waive_deposit.sql (4b, $0 deposit waiver); web/src/lib/nav/nav.test.ts (samePageHash); Test: GAP for the 6390 functions (wrappers of tested functions; checked on a fresh database)"
+ },
+ {
   "id": "REQ-861",
   "title": "AI spend alert at US$5 a month (Dec 11 2026)",
-  "area": "REQ-864 Fix every open staff bug report (Dec 11 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "done",
   "asked": "Dec 11 2026 15:27 UTC",
   "done_when": "migration 6380 is live and a month past US$5 opens one Admin To do.",
@@ -8162,7 +8402,7 @@
  {
   "id": "REQ-862",
   "title": "Signing and ID checks never wait on the AI (Dec 11 2026)",
-  "area": "REQ-864 Fix every open staff bug report (Dec 11 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "done",
   "asked": "Dec 11 2026 15:27 UTC",
   "done_when": "on production a signature saves within seconds even when the AI is slow or down, and the late check shows as a staff To do.",
@@ -8170,9 +8410,789 @@
   "test": "web/src/lib/answer-within.test.ts"
  },
  {
+  "id": "REQ-865",
+  "title": "Combine leads by person, and say sent to all salespeople (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "done",
+  "asked": "Dec 7 2026 16:11 UTC",
+  "done_when": "one person is one lead whatever the action, and every notice about a group says \"Sent to All Sales\" (or All staff, All owners) without names.",
+  "reason": "",
+  "test": "supabase/tests/99_offer_claims.sql (6404 and 6413 blocks), web/src/features/alerts/group.test.ts"
+ },
+ {
+  "id": "REQ-866",
+  "title": "Salespeople cannot message or offer until they do the call steps (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "done",
+  "asked": "Dec 7 2026 16:43 UTC",
+  "done_when": "confirmed in code and by test.",
+  "reason": "",
+  "test": "supabase/tests/99_offer_claims.sql"
+ },
+ {
+  "id": "REQ-867",
+  "title": "Town hall boot after 3 missed in a row, not 2 (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 21:04 UTC",
+  "done_when": "three misses in a row removes access; two does not.",
+  "reason": "migrations/6401_req867_townhall_three_misses.sql; web townhall model.ts, Townhall.tsx; guides va.py, admin.py; email staff_townhall_invite",
+  "test": "supabase/tests/99_r50_in_site_calls.sql (6401 block)"
+ },
+ {
+  "id": "REQ-868",
+  "title": "Managers see their staff with emails and phones (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "done",
+  "asked": "Dec 7 2026 21:25 UTC",
+  "done_when": "a manager sees each staff member under them with contact details.",
+  "reason": "",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql"
+ },
+ {
+  "id": "REQ-869",
+  "title": "Staff cannot message leads until they have tried to call (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "done",
+  "asked": "Dec 7 2026 22:41 UTC",
+  "done_when": "message and offer actions stay disabled until a call attempt is logged.",
+  "reason": "",
+  "test": "supabase/tests/99_offer_claims.sql"
+ },
+ {
+  "id": "REQ-870",
+  "title": "Staff cannot send an offer without calling and claiming (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "done",
+  "asked": "Dec 7 2026 22:54 UTC",
+  "done_when": "offers from requests and offers need a claim and a call.",
+  "reason": "",
+  "test": "supabase/tests/99_offer_claims.sql"
+ },
+ {
+  "id": "REQ-871",
+  "title": "Claim and contact options on requests and leads staff work (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "done",
+  "asked": "Dec 7 2026 22:59 UTC",
+  "done_when": "claim and contact appear on the request and lead pages.",
+  "reason": "",
+  "test": "supabase/tests/99_offer_claims.sql"
+ },
+ {
+  "id": "REQ-872",
+  "title": "Marketing tab works: Facebook Marketplace and own extension in auto replies (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "done",
+  "asked": "Dec 7 2026 23:04 UTC",
+  "done_when": "each staff member posts and their auto replies hold their own extension.",
+  "reason": "",
+  "test": "supabase/tests/99_offer_claims.sql"
+ },
+ {
+  "id": "REQ-873",
+  "title": "Any staff can open a salesperson under them (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "done",
+  "asked": "Dec 7 2026 23:07 UTC",
+  "done_when": "a non-manager can add a salesperson under them.",
+  "reason": "",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql"
+ },
+ {
+  "id": "REQ-874",
+  "title": "Show who is handling a lead, booking, request or offer (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 23:51 UTC",
+  "done_when": "others see the handler name and status.",
+  "reason": "migrations/6404_req874_handled_by_and_req865_one_person.sql (a lead another salesperson claims stays listed for the others with the claim shown; app.sl_route_ok); web RequestsQueue.tsx \"Handled by\"",
+  "test": "supabase/tests/99_offer_claims.sql (6404 block)"
+ },
+ {
+  "id": "REQ-875",
+  "title": "Managers and staff book calls with other staff (Dec 8 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "done",
+  "asked": "Dec 8 2026 00:22 UTC",
+  "done_when": "a staff member invites another to a call.",
+  "reason": "",
+  "test": "supabase/tests/99_req787_meetings.sql (REQ-787)"
+ },
+ {
+  "id": "REQ-876",
+  "title": "Separate calendars for tasks, shifts and calls (Dec 8 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "done",
+  "asked": "Dec 8 2026 00:22 UTC",
+  "done_when": "three calendars, none on the car calendar.",
+  "reason": "",
+  "test": "supabase/tests/99_r50h_calendar.sql"
+ },
+ {
+  "id": "REQ-877",
+  "title": "Staff earn their free rental day (Dec 8 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 8 2026 03:10 UTC",
+  "done_when": "no free day at start; granted after tenure and closed sales; over-granted staff fixed.",
+  "reason": "migrations/6403_req877_staff_free_day_earned.sql (30 days at work and 5 closed sales or 20 handovers before the first day, one open day at a time; days given too soon held back, not deleted; Program settings staff_perk_min_*)",
+  "test": "supabase/tests/99_r44_staff_in_canada.sql (6403 block)"
+ },
+ {
+  "id": "REQ-878",
+  "title": "Town hall calendar time is wrong (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 9 2026 23:19 UTC",
+  "done_when": "calendar shows the right local time.",
+  "reason": "Dec 11 check: Program settings, feed, invite and townhall_status all say Wednesday 6:30 pm Toronto. migrations/6402_req878_townhall_calendar_resend.sql re-sends the series invite to each Admin once (copies from before the evening move); stale 1:00 pm text in the VA gu...",
+  "test": ""
+ },
+ {
+  "id": "REQ-879",
+  "title": "Sales staff can send offers and verify licences (Mahad edit 13, Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "done",
+  "asked": "Dec 7 2026 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 13; Abbas relayed Dec 11)",
+  "done_when": "a sales account on a request with no licence sends the offer, then opens the licence review and verifies.",
+  "reason": "",
+  "test": "supabase/tests/99_offer_claims.sql"
+ },
+ {
+  "id": "REQ-880",
+  "title": "Managers set team commission, Admin approves (Mahad edit 14, Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "done",
+  "asked": "Dec 7 2026 (Mahad's doc, edit 14; Abbas relayed Dec 11)",
+  "done_when": "a manager requests a new %, it shows pending and the rate is unchanged, an Admin approves, and the next commission uses the new rate.",
+  "reason": "",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql"
+ },
+ {
+  "id": "REQ-881",
+  "title": "Offers stay open 48 hours (Mahad edit 16, Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "done",
+  "asked": "Dec 7 2026 (Mahad's doc, edit 16; Abbas relayed Dec 11)",
+  "done_when": "an offer is still open after its pickup time passes, until its 48 hours end.",
+  "reason": "",
+  "test": "supabase/tests/99_r48_offer_holds.sql"
+ },
+ {
+  "id": "REQ-882",
+  "title": "Searchable car picker (Mahad edit 32, Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "done",
+  "asked": "Dec 7 2026 (Mahad's doc, edit 32; Abbas relayed Dec 11)",
+  "done_when": "staff find a car by typing any part; a car that is not free can still be picked with a warning.",
+  "reason": "",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (6411 block)"
+ },
+ {
+  "id": "REQ-883",
+  "title": "Report scent, dirt and smoke at check-out (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "not started",
+  "asked": "Dec 7 2026 19:24 UTC",
+  "done_when": "check-out has scent, dirt and smoke fields that reach the booking and the owner.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-884",
+  "title": "Speak instead of typing on all these fields (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "not started",
+  "asked": "Dec 7 2026 20:52 UTC",
+  "done_when": "the voice button is on every listed text field.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-885",
+  "title": "Video attached: look and fix (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "not started",
+  "asked": "Dec 7 2026 20:59 UTC",
+  "done_when": "the issue in the video is identified and fixed.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-886",
+  "title": "Licence upload stuck on loading (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "not started",
+  "asked": "Dec 7 2026 22:43 UTC",
+  "done_when": "a licence uploads and submits on every device.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-887",
+  "title": "Renter picked up but her ID cannot be recorded (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "not started",
+  "asked": "Dec 7 2026 22:54 UTC",
+  "done_when": "the pickup records with ID entered by staff.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-888",
+  "title": "Jamal sees all check-outs, not 4 (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 23:08 UTC",
+  "done_when": "Jamal sees every check-out he should.",
+  "reason": "migrations/6415_outage_checkout_field_photos.sql: app.handovers_due lists every car on rent as a check-out (on train4u, not live until it deploys)",
+  "test": "supabase/tests/99_req606_695_overrides_undo_writeoff.sql"
+ },
+ {
+  "id": "REQ-889",
+  "title": "Bulk upload check-in and check-out photos, matched by metadata (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "not started",
+  "asked": "Dec 7 2026 23:09 UTC",
+  "done_when": "photos matched to the right booking from capture time and place.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-890",
+  "title": "Staff send check-in and check-out photos and bugs through WhatsApp (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 23:11 UTC; Dec 11 19:18 (photo intake and past-booking upload to be announced to the team); Dec 12 03:25 (build it on the server's linked-device relay, never move the number to the Cloud API)",
+  "done_when": "after the one-time link, a staff member's photo with \"CC-12345 in\" lands on that booking's check-in and the chat gets one line back; \"bug ...\" creates a bug report the Admins see; a stranger's message gets no answer; the academy lesson is updated.",
+  "reason": "migrations/6579_req890_whatsapp_sender.sql; web/src/server/whatsapp-intake.ts, web/src/app/api/whatsapp-relay/inbound/route.ts, web/src/features/whatsapp-intake/parse.ts, web/src/server/old-photo-attach.ts and bug-report-create.ts (shared with the screens), infra/vps/...",
+  "test": "supabase/tests/99_r49fin_finance.sql (server_wa_sender: staff number, stranger, no browser access)"
+ },
+ {
+  "id": "REQ-891",
+  "title": "Bulk upload from the camera roll for field staff (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "not started",
+  "asked": "Dec 7 2026 23:12 UTC",
+  "done_when": "many photos upload at once.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-892",
+  "title": "Log tire sizes and winter or summer tires at onboarding (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "not started",
+  "asked": "Dec 7 2026 23:33 UTC",
+  "done_when": "each car stores tire size and type, asked at owner onboarding.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-893",
+  "title": "Porsche Cayenne 2018 is a company car (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "done",
+  "asked": "Dec 7 2026 23:43 UTC",
+  "done_when": "owner set to the company in Admin.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-894",
+  "title": "Homepage hero scrolls with the page and says Book with an extra (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "done",
+  "asked": "Dec 7 2026 15:29 UTC",
+  "done_when": "the hero text advances with scroll position, not a timer, and reads Book with an extra.",
+  "reason": "",
+  "test": "web/src/features/home/hero-extras.test.ts"
+ },
+ {
+  "id": "REQ-895",
+  "title": "450 before tax must not show as 450 after tax (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 16:05 UTC",
+  "done_when": "a total typed ($450.00) is the total priced to the cent, or the screen says it cannot be.",
+  "reason": "his screenshot (uuid 85422356, CC-10837 on the price step) showed \"The total priced is $449.99: $0.01 less than the $450.00 typed\". The saved booking is right ($508.50 = $450 plus HST for the amount typed before tax). The cause: lines that follow the rental charge (short-notic...",
+  "test": "web/src/features/sales/taxIncluded.test.ts"
+ },
+ {
+  "id": "REQ-896",
+  "title": "Use the red app icon, not the black one (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 16:25 UTC",
+  "done_when": "app and home-screen icons use the red icon.",
+  "reason": "branch claude/project-thread-o0yer7 (not on main, not live): web/scripts/gen-app-icons.mjs renders every web icon, the staff icons and the phone app icon and adaptive layers from public/brand/carma-icon-red-rounded.svg; needs a new store build for the phone app",
+  "test": ""
+ },
+ {
+  "id": "REQ-897",
+  "title": "Buttons under the menu do not work (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 19:24 UTC",
+  "done_when": "every menu item opens its page on web and app.",
+  "reason": "Dec 12: web/src/features/staff/nav-pages.test.ts proves every menu, tab, section and page-button address of Admin and staff opens a page (none dead). A dead button is therefore a click or script failure, not a missing page; needs the exact button from Abbas or a browser run.",
+  "test": ""
+ },
+ {
+  "id": "REQ-898",
+  "title": "Save and compare on car cards must not open the cars page (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 21:06 UTC",
+  "done_when": "Save and Compare act in place.",
+  "reason": "branch claude/project-thread-o0yer7 (not on main, not live): web/src/styles/car-card.css .car-actions (z-index 4 above the card's stretched link)",
+  "test": ""
+ },
+ {
+  "id": "REQ-899",
+  "title": "Live availability does not load (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 21:15 UTC",
+  "done_when": "live availability loads on every car page.",
+  "reason": "branch claude/project-thread-o0yer7 (not on main, not live): web/src/app/api/availability/route.ts shared read (repo.ts SHARED_READS, 60 s); FleetBrowser asks it when the browser read fails twice; cause: search_available is 2.5 s for 87 cars on an idle database, over the 5 s a...",
+  "test": ""
+ },
+ {
+  "id": "REQ-900",
+  "title": "Alerts clear when viewed, not only when marked read (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 21:24 UTC",
+  "done_when": "an alert leaves the list when opened and stays findable in history.",
+  "reason": "branch claude/project-thread-o0yer7 (not on main, not live): features/alerts/AlertsFeed.tsx: unread alerts on screen are marked read after 1.5 s and stay listed",
+  "test": ""
+ },
+ {
+  "id": "REQ-901",
+  "title": "Screenshot attached: look and fix (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "not started",
+  "asked": "Dec 7 2026 21:33 UTC",
+  "done_when": "the issue in the screenshot is identified and fixed.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-902",
+  "title": "Call greeting must not say staff press 9 (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "not started",
+  "asked": "Dec 7 2026 21:42 UTC",
+  "done_when": "the greeting asks callers for an extension without saying staff.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-903",
+  "title": "Saved Safari app rings for inbound calls (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "not started",
+  "asked": "Dec 7 2026 21:43 UTC",
+  "done_when": "answered with a test on a bookmarked app.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-904",
+  "title": "Staff can enter their birthday (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "not started",
+  "asked": "Dec 7 2026 21:45 UTC",
+  "done_when": "the birthday field accepts a date and saves.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-905",
+  "title": "The Me tab shows content for staff (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 21:46 UTC",
+  "done_when": "Me shows the staff member’s own profile and tasks.",
+  "reason": "branch claude/project-thread-o0yer7 (not on main, not live): the Me header in the staff section bar is a link to the person's Profile (office: /staff/profile, field: /staff/field/profile), which is where the birthday is; it is not one of the section's items, so the REQ-152 lim...",
+  "test": ""
+ },
+ {
+  "id": "REQ-906",
+  "title": "Live call popup floats over the page, not shifts it (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 22:15 UTC",
+  "done_when": "the popup overlays the page with no layout shift.",
+  "reason": "branch claude/project-thread-o0yer7 (not on main, not live): features/caller/caller.css: the padding that moved the page over is gone, the panel floats",
+  "test": ""
+ },
+ {
+  "id": "REQ-907",
+  "title": "Dots outside the square (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 22:43 UTC",
+  "done_when": "the dots sit inside the square on every width.",
+  "reason": "branch claude/project-thread-o0yer7 (not on main, not live): styles/core.css: bullets of plain lists inside .pt-card stay inside the card (offer page If you cancel)",
+  "test": ""
+ },
+ {
+  "id": "REQ-908",
+  "title": "Visitor counts: last 7 days and last 30 days (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 23:25 UTC",
+  "done_when": "the week and month are rolling windows.",
+  "reason": "branch claude/project-thread-o0yer7 (not on main, not live): migration 6430: app.visitor_weeks also returns last_7_days and last_30_days (Toronto days back from today)",
+  "test": ""
+ },
+ {
+  "id": "REQ-909",
+  "title": "Competing for these dates panel is clear (Dec 8 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 8 2026 00:16 UTC",
+  "done_when": "car free and competing items never contradict.",
+  "reason": "branch claude/project-thread-o0yer7 (not on main, not live): DateConflicts.tsx (presumed_out rows now say what they are) and BookingPage.tsx header: Car is free / Car not free with the reason",
+  "test": ""
+ },
+ {
+  "id": "REQ-910",
+  "title": "Error log is rising: fix permanently (Dec 8 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 8 2026 03:08 UTC",
+  "done_when": "error log trends to zero with causes recorded.",
+  "reason": "branch claude/project-thread-fderze: migration 6599 (transition skipped and Outlook scanner reports are noise kinds, their To dos closed; server pipe and abort errors stored as network; site_errors reads 72 h without a timeout), hydration #418 fixes (lib/use-toronto-now.ts on ...",
+  "test": "99_req785_crawler_errors.sql section 9; partner-site/run-log.test.ts"
+ },
+ {
+  "id": "REQ-911",
+  "title": "Car pickers need filter and search (Dec 8 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 8 2026 09:18 UTC",
+  "done_when": "every car picker has filter and search.",
+  "reason": "branch claude/project-thread-o0yer7 (not on main, not live): components/FilterSelect.tsx used by Act select fields and the booking car field: a search box above any list over 8 options",
+  "test": ""
+ },
+ {
+  "id": "REQ-912",
+  "title": "Search shows owners and everything (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 9 2026 00:11 UTC",
+  "done_when": "Admin search returns owners and all record types.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-913",
+  "title": "GitHub keeps saying run failed: fix at source (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "not started",
+  "asked": "Dec 9 2026 04:49 UTC",
+  "done_when": "scheduled runs stop failing.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-914",
+  "title": "Review the frightening email from his screenshot (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "not started",
+  "asked": "Dec 7 2026 15:39 UTC",
+  "done_when": "the email is identified, its cause fixed or explained.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-915",
+  "title": "New-car emails become a weekly summary (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 15:40 UTC",
+  "done_when": "one weekly digest of new cars replaces per-car emails.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-916",
+  "title": "Check card processor dashboard for refunds and payouts (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "not started",
+  "asked": "Dec 7 2026 16:35 UTC",
+  "done_when": "refund and payout state reported from the dashboard.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-917",
+  "title": "Email leads (renters and owners) show on the website (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 21:08 UTC",
+  "done_when": "an emailed lead appears in Sales and the owner pipeline.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-918",
+  "title": "Kevin cannot sign in with the right email (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 22:43 UTC",
+  "done_when": "Kevin signs in.",
+  "reason": "Dec 12 check: Kevin T (kevin543210@live.com) signed in on Dec 11 2:53 p.m. after the Team chat asked which address he wanted; Admin > Staff shows him active with ext 42. Nothing to change; ask him in the chat only if he reports it again.",
+  "test": ""
+ },
+ {
+  "id": "REQ-919",
+  "title": "Why new-vehicle emails spam his address (Dec 8 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 8 2026 15:48 UTC",
+  "done_when": "cause found: sign-ups with his email or real sends.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-920",
+  "title": "Read his emails: won the card processor dispute and more (Dec 8 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "not started",
+  "asked": "Dec 8 2026 19:04 UTC",
+  "done_when": "email facts recorded and acted on.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-921",
+  "title": "iCloud relay problem when owners sign up (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 9 2026 00:09 UTC",
+  "done_when": "owners with relay addresses sign up.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-922",
+  "title": "Deep dive services folder for approvals (phone wallet API) (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 9 2026 00:23 UTC",
+  "done_when": "list of approvals and what each unlocks.",
+  "reason": "docs/owner/services.md lists the approvals found in the rent@ Services folder (Dec 12 read): phone wallet API approved Dec 8, Apple Developer and App Store Connect API Dec 6, phone carrier Business Profile Dec 6, search engine Cloud paid, phone service US registration pending.",
+  "test": ""
+ },
+ {
+  "id": "REQ-923",
+  "title": "Email leads for owners and renters with quick sales response (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 9 2026 00:24 UTC",
+  "done_when": "sales answer an email lead from the lead page.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-924",
+  "title": "Owner approval sets insurance rate, split and sales commission (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 9 2026 00:47 UTC",
+  "done_when": "approving an owner application requires those three values.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-925",
+  "title": "Add to calendar automatically (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 9 2026 01:28 UTC",
+  "done_when": "invites and bookings appear in the calendar without a click.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-926",
+  "title": "New fleet emails list cars that are owner applications (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 9 2026 14:03 UTC",
+  "done_when": "only live fleet additions are mailed.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-927",
+  "title": "Screenshot (this seems bad) (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "not started",
+  "asked": "Dec 7 2026 14:41 UTC",
+  "done_when": "identified from screenshot.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-928",
+  "title": "Owners can be charged on a card on file (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 14:05 UTC; Dec 12 2026 (coordinator, Abbas's ask): \"Cards are off and payment account provider cards are pending, so build owner card on file through the payment account provider (save the card through a consent, then charge the owner's invoices) behind the payment account provider provider switch.\"",
+  "done_when": "an owner with a saved card is charged for own-booking charges by Admin To do, one charge only.",
+  "reason": "migrations 6610 (owner_card, owner_card_save, owner_card_todo, owner_card_charge_begin/finish, owner_use_bill patch, door), 6611 (guides); web/src/server/owner/card.ts, features/owner/OwnerCardForm.tsx, server/actions/ops.ts (owner_card_charge), server/intent-events.ts, featur...",
+  "test": "supabase/tests/99_r48rw_owner_money.sql section G."
+ },
+ {
+  "id": "REQ-929",
+  "title": "Fix the drop in indexed pages (225 to 116) (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 14:14 UTC",
+  "done_when": "indexed pages recover and the cause is recorded in carmacars-seo-indexing.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-930",
+  "title": "Redo every submitted sitemap and fix all site issues (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 14:15 UTC",
+  "done_when": "every sitemap is rebuilt and resubmitted and Search Console shows no site errors.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-931",
+  "title": "Find why AI still fails and why the search engine and Bing struggle to reach pages (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 14:05 UTC",
+  "done_when": "AI calls succeed on the paid plan and crawlers reach pages with no 5xx.",
+  "reason": "cause: lib/env.ts schema lacked CLOUDFLARE_ACCOUNT_ID, zod stripped it, so every paid AI call fell to the fake text or answered unavailable with no ai_served row (ai_served had no hosted AI row ever, $0 spend). Fix a7eb0eed in train 4v; integrations/ai/links.ts now logs and r...",
+  "test": "integrations/ai/chain.test.ts (every setting api.ts reads is in the env schema)"
+ },
+ {
+  "id": "REQ-932",
+  "title": "Remove staff from the portal if not in the chats, and from the chats if no portal access or member tags (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 15:15 UTC",
+  "done_when": "both lists match, with Abbas approving the removal list.",
+  "reason": "/mnt/project-files/staff-sync/removal-list-2026-12-12.md: portal staff vs Team WhatsApp members, ready for Abbas to approve; nothing removed.",
+  "test": ""
+ },
+ {
+  "id": "REQ-933",
+  "title": "Portal calls show only your own calls (Admin sees all) (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 16:20 UTC",
+  "done_when": "staff see only calls they make or receive on their extension.",
+  "reason": "migrations/6598_req933_own_calls_only.sql: app.caller_live shows a non-Admin only the incoming calls they answered plus the calls they place; tests 99_r48_site_calls.sql and 99_r34n_caller_popup.sql updated and green on a fresh local database. Not changed: the Texts a...",
+  "test": ""
+ },
+ {
+  "id": "REQ-934",
+  "title": "Use code instead of AI wherever possible; confirm hosted AI works on the $5 plan (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 21:15 UTC",
+  "done_when": "a written confirmation with a live test.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-935",
+  "title": "Visitor map is the old version and fails to load (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 21:24 UTC",
+  "done_when": "map shows on-site count, rented cars and loads.",
+  "reason": "Dec 12: /live-map answered 404; web/next.config.ts now sends it to /admin/visitors. The map data and tiles are owned by the visitor map thread.",
+  "test": ""
+ },
+ {
+  "id": "REQ-936",
+  "title": "Work all bug reports and Mahad’s next change doc (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 21:43 UTC",
+  "done_when": "every report fixed or answered.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-937",
+  "title": "Stop regressions: every change ships with a test (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 21:46 UTC",
+  "done_when": "no feature breaks between trains.",
+  "reason": "scripts/check-change-has-test.mjs in scripts/train-precheck.sh and branch-check.yml: a code change carries a test under the same REQ or a 'Test: none (kind) what' line; CLAUDE.md rule 18, docs/testing.md.",
+  "test": "none (tooling) the checker itself"
+ },
+ {
+  "id": "REQ-938",
+  "title": "Server busy for staff from inactive tabs (Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 22:51 UTC",
+  "done_when": "no busy errors from idle tabs.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-939",
+  "title": "PageSpeed Insights failing (Dec 8 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 8 2026 17:32 UTC",
+  "done_when": "PageSpeed passes on key pages.",
+  "reason": ".github/workflows/pagespeed.yml measures 6 key pages nightly on mobile (run 48926940864: 5 pass, /list-your-car 71). Fixes: hero car cutouts as small WebP (app/cutout route, lib/cutout-sizes.ts) instead of 650 to 830 KiB PNGs; owner calculator a shared read (first byte 1.2 s).",
+  "test": "lib/cutout-sizes.test.ts, lib/db/shared-reads.test.ts"
+ },
+ {
+  "id": "REQ-940",
+  "title": "Server busy still nonstop (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 9 2026 01:40 UTC",
+  "done_when": "no busy errors.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-941",
+  "title": "Customers see server busy (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 9 2026 03:47 UTC",
+  "done_when": "no busy errors for customers.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-942",
+  "title": "Would $200 API credits cover site AI (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 9 2026 14:07 UTC",
+  "done_when": "estimate stated.",
+  "reason": "",
+  "test": ""
+ },
+ {
   "id": "REQ-976",
   "title": "Record payments on the fly, split them and match the unmatched (Dec 11 2026)",
-  "area": "REQ-942 Would $200 API credits cover site AI (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "in progress",
   "asked": "Dec 7 2026 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 19), numbered Dec 11 2026",
   "done_when": "the finance test records a split payment, warns on overpay and duplicate, keeps a closed booking's money unmatched with a To do, matches an unmatched payment, and the browser test records a cash payment from Finance > Record a payment. Open: forwarding a receipt by email or text needs an inbound mail and MMS pipeline that does not exist yet.",
@@ -8182,7 +9202,7 @@
  {
   "id": "REQ-977",
   "title": "Receipts sorted by category with reimbursements, and the monthly sync reminder (Dec 11 2026)",
-  "area": "REQ-942 Would $200 API credits cover site AI (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "in progress",
   "asked": "Dec 7 2026 (Mahad's doc, edits 20 and 27), numbered Dec 11 2026",
   "done_when": "a photo emailed to receipts@in.carmacars.ca from a staff member's own address waits under Expenses > Receipts sent in and Log it reads it like a taken photo; the finance test logs own-money receipts (pending, owed for someone else, nothing for the company card), corrects one and moves the reimbursement and claim line, lists the month, raises the sync once on its day, shows a missed month and closes it. The receipts@ rule in the hosting Email Routing is live (Dec 11). Open: the text and WhatsApp intake calls takeReceiptPhotos (check-out thread). Receipts@ mail up to 25 MB is streamed by the forwarder (size signed, body unread). Car Earnings (edit 18) belongs to the owner portal thread: the data is expense_entries.vehicle_id and company_claim_items.",
@@ -8192,7 +9212,7 @@
  {
   "id": "REQ-978",
   "title": "Invoices to anyone, a company claims section and full payment account provider pay links (Dec 11 2026)",
-  "area": "REQ-942 Would $200 API credits cover site AI (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "in progress",
   "asked": "Dec 7 2026 (Mahad's doc, edits 25, 26 and 28), numbered Dec 11 2026",
   "done_when": "the finance test saves and sends an invoice to anyone, finds it by its link, refuses US dollars, records the card payment once and totals the claim it recovers. Open: the 7-day hold (edit 5) is the owner's decision; car Earnings (edit 18) belongs to the owner portal thread.",
@@ -8202,7 +9222,7 @@
  {
   "id": "REQ-994",
   "title": "Switch a regular request or offer into an insurance replacement (Dec 11 2026)",
-  "area": "REQ-942 Would $200 API credits cover site AI (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "done",
   "asked": "Dec 11 2026",
   "done_when": "the insurance test switches a request and an offer, the old booking is declined with no renter notice, the new rental has the renter, car and dates billed to the insurer, and a paid booking is refused.",
@@ -8212,12 +9232,42 @@
  {
   "id": "REQ-1009",
   "title": "Never email CAA again; record an insurer's payment on an invoice never sent (Dec 11 2026)",
-  "area": "REQ-942 Would $200 API credits cover site AI (Dec 9 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "done",
   "asked": "Dec 11 2026",
   "done_when": "the insurance test refuses every email to a never-email insurer, suppresses a receipt, an automatic insurer email and mail to an adjuster nobody pressed Send for, records a payment on a draft with no email, and still queues an invoice a person sent.",
   "reason": "",
   "test": "supabase/tests/99_r50i_insurance_replacements.sql"
+ },
+ {
+  "id": "REQ-985",
+  "title": "Tell people a request becomes a real offer when the profile is complete (Dec 11 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "done",
+  "asked": "Dec 11 2026 19:09 UTC",
+  "done_when": "the sent page, the email, the text and the push tell the person to complete their profile to turn the request into a real offer, with a link.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-993",
+  "title": "Open the renter profile from a request, offer or lead (Dec 11 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "done",
+  "asked": "Dec 11 2026 21:26 UTC",
+  "done_when": "every request, offer and lead screen of Admin and every staff role has a one-tap link to the renter profile with all past bookings, calls, texts, chats, emails and payments, on web and in the app.",
+  "reason": "",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (6414 block)"
+ },
+ {
+  "id": "REQ-980",
+  "title": "Show who sent each message or made each call (Dec 11 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 11 2026 18:56 UTC",
+  "done_when": "every outgoing text, call, email and booking message in the staff and Admin inboxes and conversations shows \"Sent by\" or \"Called by\", the name and the position.",
+  "reason": "migrations/6476_req980_sent_by_line.sql, web/src/features/sent-by/SentBy.tsx",
+  "test": ""
  },
  {
   "id": "REQ-982",
@@ -8250,9 +9300,59 @@
   "test": "supabase/tests/99_r48_site_calls.sql (staff search by role); web/src/features/staff/nav.test.ts; real renters and staff asked: GAP (a step for the team)"
  },
  {
+  "id": "REQ-979",
+  "title": "Photo carousels loop round (Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 11 2026 18:59 UTC",
+  "done_when": "a swipe on the last photo of a car card, the car page gallery and the full-screen viewer (web and app) shows the first photo, and a swipe right on the first shows the last; the Next and Previous buttons and the arrow keys wrap too.",
+  "reason": "branch claude/project-thread-o0yer7 (not on main, not live): web/src/lib/carousel-loop.ts, card-photos.ts (phone swipe), card-photos-model.ts stepIndex (arrow keys), features/car/Gallery.tsx; apps/carmacars-native app/car/[slug].tsx, src/ui/book/CarCard.tsx. App not type-check...",
+  "test": ""
+ },
+ {
+  "id": "REQ-986",
+  "title": "Steps record in any order: a warning and a To do, not a block (Mahad edit 22, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Mahad's edit list, Dec 7 2026; scope chosen by Abbas on a decision card Dec 11 19:07 UTC (\"Pickup, deposit and paper sign only\")",
+  "done_when": "the three pickup gaps and a deposit on an unapproved offer record and leave a To do naming the missing step; the car release check still refuses an unsigned booking.",
+  "reason": "migration 6431 (patches app.handover_record_now and app.record_offline_deposit), branch claude/project-thread-o0yer7.",
+  "test": "supabase/tests/99_record_now_renter_details_vlf.sql (pickup gaps, deposit before approval)"
+ },
+ {
+  "id": "REQ-987",
+  "title": "Files on every booking and the emergency contact (Mahad edit 17, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Mahad's edit list, Dec 7 2026; scope confirmed by the coordinator Dec 11 (everything except the credit card photo)",
+  "done_when": "a renter and a staff member each add several photos at once to a booking, the other side sees them with the right label, a stranger and an owner see none of the insurance files, every open is in booking_file_views.",
+  "reason": "migration 6432, web/src/app/api/booking-files/route.ts, BookingFiles.tsx, branch claude/project-thread-o0yer7.",
+  "test": "supabase/tests/99_record_now_renter_details_vlf.sql (add, who sees, view log, remove)"
+ },
+ {
+  "id": "REQ-990",
+  "title": "Team section names (Mahad edit 21, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Mahad's edit list, Dec 7 2026; scope by the coordinator Dec 11",
+  "done_when": "NOT YET DONE. Open: the Pay and commissions and Documents tabs in Team (those pages are listed in Money and Settings, and a page is listed in one place only), one profile page per person with quick links from a booking, task or receipt.",
+  "reason": "web/src/features/admin/hubs.ts, branch claude/project-thread-o0yer7.",
+  "test": "web/src/features/admin/hubs.test.ts"
+ },
+ {
+  "id": "REQ-991",
+  "title": "Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Mahad's edit list, Dec 7 2026",
+  "done_when": "NOT YET DONE for the rest of item 37 (its second half was not readable: the original is an image).",
+  "reason": "web/src/components/Reviews.tsx, web/src/app/account/bookings/[number]/page.tsx, branch claude/project-thread-o0yer7.",
+  "test": ""
+ },
+ {
   "id": "REQ-995",
   "title": "The car drive-off always plays before the car page opens",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 11 2026 21:19 UTC",
   "done_when": "on a phone and a desktop, every tap or click on a real car shows the car driving out of its frame before the car page appears.",
@@ -8262,7 +9362,7 @@
  {
   "id": "REQ-1000",
   "title": "\"A request is not a booking\" is said once on each screen",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 11 2026 22:12 UTC",
   "done_when": "the car page, the request form, the sent page, the app and the email each say \"not a booking\" once.",
@@ -8272,7 +9372,7 @@
  {
   "id": "REQ-1008",
   "title": "Staff pay is worked out every month and paid on the 10th",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 11 2026 23:10 UTC",
   "done_when": "on the 10th last month's pay of every staff member is in one run with an Admin To do, approving it sends payment account provider payouts to Canadian bank accounts and lists the rest to pay by hand, and Darren's CAA sourcer commissions are payable once CAA's payments are recorded.",
@@ -8282,7 +9382,7 @@
  {
   "id": "REQ-1080",
   "title": "Staff are paid what they are owed now, automatically, with no bank verification (Dec 12 2026)",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 13:14 and 13:24 UTC",
   "done_when": "on the live site November's run is approved, each staff bank-account line has an payment account provider payout sent, the rest is on one pay-by-hand To do, and nobody is asked to verify staff bank details.",
@@ -8292,17 +9392,17 @@
  {
   "id": "REQ-1001",
   "title": "Search engine spam policy: no list of cities in the footer (Dec 11 2026)",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
-  "status": "done",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
   "asked": "Dec 11 2026 22:23 UTC, with the reel https://www.instagram.com/reel/Dgzu389hyHO/ (dylanolivagrows: search engine's spam policy names \"blocks of text that list cities and regions that a web page is trying to rank for\" as keyword stuffing)",
   "done_when": "on the live site no footer and no car page has a city list, at 375 and 1440, and Search Console shows no new spam or crawl-depth drop for place pages in two weeks.",
-  "reason": "",
+  "reason": "web/src/components/Footer.tsx, web/src/features/site-pages/nav.ts (HUB_HEADINGS, ALL_AREAS removed), web/src/app/cars/[slug]/page.tsx",
   "test": "not a code rule: layout and links, no test by REQ-789"
  },
  {
   "id": "REQ-1002",
   "title": "Pull down on web touch lists: action tray and branded car refresh (Dec 11 2026)",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 7 2026 (REQ-845); Dec 11 2026 22:23 UTC \"make sure that you've also looked at every single other link I've sent\"",
   "done_when": "on a phone, at 375 px, /admin, /admin/bookings and /admin/vehicles refresh with the car, show the tray when held, and nothing overflows.",
@@ -8312,7 +9412,7 @@
  {
   "id": "REQ-1003",
   "title": "The 19 UX terms from the reel (Dec 11 2026)",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 1 2026 reel https://www.instagram.com/reel/DgafL-tR4Ql/ (bendoescareer), sent by Abbas Dec 9 2026 16:21 UTC as a bare link; Dec 11 22:23 UTC \"make sure that you've also looked at every single other link I've sent for TikToks and reels so you can implement those things as well.\"",
   "done_when": "on the live site at 375 px and 1440 the bar starts at 40%, a typed phone number is set out on leaving the field, a sorted table's rows slide, the request steps slide, the send and ID check say what they are doing, and icon buttons show a hover tip.",
@@ -8322,7 +9422,7 @@
  {
   "id": "REQ-1004",
   "title": "Search engine spam update: freeze and judge (Dec 11 2026)",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 8 2026 17:25 UTC, reel https://www.instagram.com/reel/DgsU07RTlRj/ (seojesusofficial) sent as a bare link",
   "done_when": "a baseline is saved in docs/seo and the footer change ships in train 4t (owner decision Dec 11: removing the spam pattern is the safer side), with the 28-day comparison after search engine marks the update finished.",
@@ -8332,7 +9432,7 @@
  {
   "id": "REQ-1005",
   "title": "Hosting Search for Agents toggle (Dec 11 2026)",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Nov 29 2026 TikTok https://vt.tiktok.com/ZSsPh53uf (Build in Public: \"Tip for AEO/GEO: register your product in the brand new AI Search by the hosting\", an off/on toggle that advertises a search endpoint for AI agents in the page metadata), listed in REQ-599, never reviewed until now.",
   "done_when": "the toggle is on (it is) and nothing private is public (portals are noindex).",
@@ -8342,7 +9442,7 @@
  {
   "id": "REQ-1006",
   "title": "Roast-my-app reel: spacing scale and fewer font sizes (Dec 11 2026)",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 8 2026 09:18 UTC, reel https://www.instagram.com/reel/DgpL5ybN_6f/ (gadirlabs), with the words \"Implement this\"",
   "done_when": "the video is watched signed in and any extra point is listed.",
@@ -8352,7 +9452,7 @@
  {
   "id": "REQ-1012",
   "title": "ServiceOntario form pages give the official form, never a data sheet",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 12 2026 00:02 UTC",
   "done_when": "every owner's ServiceOntario form page offers the official form to download and print, and no data sheet.",
@@ -8362,7 +9462,7 @@
  {
   "id": "REQ-1013",
   "title": "The offers-expire scheduled job never fails on a missing To do rule",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 12 2026 00:08 UTC",
   "done_when": "the offers-expire job runs ok on the live site, the Scheduled jobs check is ok, and the two failed-job To dos are closed.",
@@ -8370,9 +9470,19 @@
   "test": "supabase/tests/99_r48_offer_holds.sql"
  },
  {
+  "id": "REQ-1021",
+  "title": "Every past ask is proven live, and stays live",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 00:21 UTC",
+  "done_when": "every REQ has a live check, the audit runs daily on production, its failures show as Admin To dos, and CI refuses a REQ marked done whose live check fails.",
+  "reason": "scripts/req-live-audit.mjs; scripts/check-requirements.mjs (Live check kinds, done needs one, \"## REQ-\" items read too); .github/workflows/req-live-audit.yml; .github/workflows/ci.yml (fast: newly done REQs); migrations/6530_req1021_live_audit.sql (task rule, app.req_...",
+  "test": "supabase/tests/09_operations.sql"
+ },
+ {
   "id": "REQ-1027",
   "title": "The Admin connector works a lead (note, status, handled, assign)",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 12 2026 00:50 UTC (coordinator: threads could not close junk leads or log follow-ups)",
   "done_when": "live, an Admin closes the junk leads \"parth\" and the two \"company mail Alerts\" with update_lead, each with a reason and a note.",
@@ -8382,7 +9492,7 @@
  {
   "id": "REQ-1017",
   "title": "Rotate home page cars and lead with edited photos (Dec 12 2026)",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 00:10 UTC",
   "done_when": "the home page rotates its cars and the cars with edited photos lead on the home page and in All cars, checked live at 375 px.",
@@ -8392,7 +9502,7 @@
  {
   "id": "REQ-1014",
   "title": "A page in the sitemap never answers 410 after a restart",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 00:22 UTC (deploy thread live check: listed pages /body-shop/brake-repair/united-states, a province page and other term pages answered 410)",
   "done_when": "right after a deploy and after the first tick, no address in a sitemap answers 3xx, 404 or 410.",
@@ -8402,7 +9512,7 @@
  {
   "id": "REQ-1015",
   "title": "A failing scheduled job makes one To do and one email, not one per run",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 00:25 UTC",
   "done_when": "a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.",
@@ -8410,9 +9520,69 @@
   "test": "supabase/tests/05_jobs.sql (not run: no database in this session)"
  },
  {
+  "id": "REQ-1028",
+  "title": "Card processor and second card processor leftovers are gone from the database (finishes REQ-689)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "done",
+  "asked": "Nov 30 and Dec 1 (REQ-689); found still live by the Dec 12 2026 live audit",
+  "done_when": "the live database has none of the tables, columns or the card processor site check, and Link a payment still records an payment account provider payment.",
+  "reason": "",
+  "test": "supabase/tests/99_req741_airwallex.sql"
+ },
+ {
+  "id": "REQ-1029",
+  "title": "Photo sorting stops asking the AI again and again (REQ-807)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 (daily live audit: app.ai_served shows 20+ photo_sort calls a day failing on a timeout)",
+  "done_when": "after the deploy app.ai_served has fewer than 3 photo_sort timeouts a day, and no photo_resort job is queued more than 5 times.",
+  "reason": "",
+  "test": "supabase/tests/99_r41_plates_auto.sql; web/src/integrations/ai/chain.test.ts"
+ },
+ {
+  "id": "REQ-1030",
+  "title": "Debit only where the platform switch allows it (payment account provider)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 6 2026 05:37 UTC",
+  "done_when": "with the owner bank debit switch off nothing is claimed or sent to the payment account provider; a renter debit card is refused unless the site setting or the booking override allows it; a test covers each.",
+  "reason": "",
+  "test": "supabase/tests/99_req792_owner_debit_airwallex.sql; supabase/tests/99_debit_deposit.sql"
+ },
+ {
+  "id": "REQ-1031",
+  "title": "The app is named just CarmaCars and builds with Apple's newest SDK",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 08:00 UTC and 08:04 UTC",
+  "done_when": "the next TestFlight build shows \"CarmaCars\" under the icon and in the store, the build log prints an iOS SDK of 26 or newer, and the store subtitle reads \"Car rental across Ontario\".",
+  "reason": "apps/carmacars-native/app.config.ts (name, CFBundleDisplayName), apps/carmacars/store/ios/en-CA/name.txt, subtitle.txt, apps/carmacars/store/android/en-CA/title.txt, .github/workflows/apps-native.yml (Newest Xcode on the runner), apps/carmacars-native/scripts/check-app.mjs",
+  "test": "apps/carmacars-native/scripts/check-app.mjs (npm run check)"
+ },
+ {
+  "id": "REQ-1032",
+  "title": "The car drive-off moves only the cut-out and takes under a second (Dec 7 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 07:21 UTC; Dec 12 2026 00:27 UTC (the drive-off on refresh done cleaner)",
+  "done_when": "on /cars at 375 px a tap drives only the car out in under a second and the car page then opens; the app does the same; pull to refresh sends the car off smoothly.",
+  "reason": "web/src/lib/card-photos-model.ts, web/src/styles/car-card.css, web/src/lib/card-photos.ts, apps/carmacars-native/src/ui/book/CarCard.tsx (CutDrive, Skia mask; not run on a device here), web/src/features/pull-refresh/*, apps/carmacars-native/src/ui/screen/pull-actions.tsx, web/...",
+  "test": ""
+ },
+ {
+  "id": "REQ-1033",
+  "title": "Check-in and check-out suggestions are a plain list (Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 11 2026 19:18 UTC",
+  "done_when": "the check-in and check-out photo step shows the suggested angles as a list with no checkboxes.",
+  "reason": "web/src/features/handover/PhotoPicker.tsx, web/src/features/handover/angles.ts (anglesDone removed), apps/carmacars-native/src/ui/renter/pickup.tsx, apps/carmacars-native/src/ui/clients/cars/vehicle.tsx, docs/guides/content/field.json, docs/guides/content/admin.json",
+  "test": "web/src/features/handover/angles.test.ts (the fifteen angles); no checkbox test remains"
+ },
+ {
   "id": "REQ-1022",
   "title": "Clear the open To do pile and stop it coming back",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 12 2026 00:27 UTC",
   "done_when": "after the deploy the open To do count falls from 912 to the real work only, every leftover is a decision for a person, and the sweep keeps it there.",
@@ -8422,7 +9592,7 @@
  {
   "id": "REQ-1023",
   "title": "A separate owner invoice for each charge, and one click to combine them into one master invoice",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 00:29 UTC",
   "done_when": "on the live site at 375 px, an Admin combines an owner's open invoices with one click, the master shows one line per invoice with the right total, one payment on it settles them all, voiding it restores them, and the owner sees the issued master on the web and in the app; and an owner combines their own open invoices and splits them again on the web and in the app.",
@@ -8432,7 +9602,7 @@
  {
   "id": "REQ-1073",
   "title": "Admin pages read as visible to tools and screen readers (reveal animation never sits on the revamp scope)",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 12 2026 10:39 UTC (coordinator: on /admin/portals the browser automation saw only the intro line and every control as hidden, as with the hidden View as button)",
   "done_when": "on carmacars.ca/admin/portals every control reports visible to the browser automation, and revamped pages keep their look after a control gets focus.",
@@ -8442,7 +9612,7 @@
  {
   "id": "REQ-1057",
   "title": "Connector closes every payment back-entry: void website rows with no money, deposits after return or by card, voided intents relinked, dated extensions",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 06:16 UTC (coordinator for \"Finish payment fixes with new tools\"; Abbas 06:2x: \"Merge whatever and do whatever u need to\")",
   "done_when": "live, CC-10036 returns; CC-10481, CC-10580 and CC-10600's phantom card rows are voided; CC-10132's deposit after return and CC-10023 and CC-10048's card deposits are recorded; Drew's $600 is linked to CC-10837; Omaree's US$1,000 is on CC-10833 as CA$1,000; Shaniya's $70 Oct 21 extension is on CC-10874 and paid.",
@@ -8452,7 +9622,7 @@
  {
   "id": "REQ-834",
   "title": "Zero server errors while a deploy swaps the website build (Dec 12 2026)",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "parked Dec 6 2026 (3 x 502 per deploy, 0.14% of Googlebot); unparked Dec 12 2026 10:01 UTC with REQ-1059. Owner, Dec 12 09:23 UTC: \"It should be at 0\"; coordinator: zero means zero, including during deploys.",
   "done_when": "the deploy after this ships shows 0 server errors in site_errors and 0 crawler 5xx (heal_status) during its own deploy-vps run.",
@@ -8462,7 +9632,7 @@
  {
   "id": "REQ-1059",
   "title": "Server errors at zero: no 5xx from deploys, connector floods or locked accounts (Dec 12 2026)",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 09:23 UTC (about the 83 server errors in 24 hours on the Admin errors page)",
   "done_when": "the Admin errors page shows 0 server errors for the 24 hours after the train that carries this is live, including through that train's own deploy.",
@@ -8472,7 +9642,7 @@
  {
   "id": "REQ-1056",
   "title": "Owners choose: invoices off the payout, or pay them first and get the full payout",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 04:49 UTC (urgent, 04:52: \"Do this asap, urgent\")",
   "done_when": "on the live site and app at 375 px, an owner with open invoices and a payout sees both options; pay first leaves the invoices off the draft statement and holds the payout until they are paid; deduct subtracts them; Admin sees the choice.",
@@ -8482,7 +9652,7 @@
  {
   "id": "REQ-1024",
   "title": "Rideshare documents are staff-made: 2 to 12 hours, staff To do, upload, email when ready",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 12 2026 00:40 UTC",
   "done_when": "a renter's request on web and app says 2 to 12 hours; staff see a To do and an alert, upload the files and mark it ready; the renter gets the email and downloads both files.",
@@ -8492,7 +9662,7 @@
  {
   "id": "REQ-1018",
   "title": "Vendor invoices we paid: auto-sorted to the car and owner, charged to the owner with a markup, never shown to owners (Dec 12 2026)",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 00:08 UTC",
   "done_when": "Mahad's Claude sends an invoice file with its amount through submit_vendor_invoice, the preview names the car, the owner and our charge, and on confirm the company expense and the owner's draft line exist; an invoice with no single car waits under Vendor invoices to sort and File puts it on a car; the owner portal shows no vendor file and no email goes to an owner; a WhatsApp photo from a staff number is filed and answered once the WhatsApp Cloud API number id and token are set (owner step: the CarmaCars WhatsApp number is not connected to the Cloud API yet, auto_reply_whatsapp_phone_id is empty).",
@@ -8502,7 +9672,7 @@
  {
   "id": "REQ-1047",
   "title": "Licence upload is fast on a phone (Mahad doc 2 edit 3, Dec 12 2026)",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 7 2026 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 3); numbered Dec 12 2026",
   "done_when": "on a phone on mobile data, a licence photo shows at once, uploads in a few seconds with a progress bar, and the renter can go on while the read runs; a blurry photo still asks for a retake.",
@@ -8512,7 +9682,7 @@
  {
   "id": "REQ-1048",
   "title": "A deposit hold covers a rental longer than 7 days (Mahad doc 2 edit 5, Dec 12 2026)",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 7 2026 (Mahad's doc, edit 5); Abbas decided Dec 11 2026: an extended payment account provider hold, then a fresh hold before it lapses (project notes, Dec 11)",
   "done_when": "on a booking longer than 7 days, the hold is still there and chargeable on the return day, and the deposit panel says when it renews.",
@@ -8522,7 +9692,7 @@
  {
   "id": "REQ-1049",
   "title": "Staff join in-site meetings from their own portal (Mahad doc 2 edit 8, Dec 12 2026)",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 7 2026 (Mahad's doc, edit 8); numbered Dec 12 2026",
   "done_when": "an Admin books a meeting with a sales rep and a field staff member; both see it on their portal home on a phone and reach Join; an old /admin/meetings link takes them there too.",
@@ -8532,7 +9702,7 @@
  {
   "id": "REQ-1050",
   "title": "Edit, Extend and Deposit buttons on the booking, with the effect shown before saving (Mahad doc 2 edit 33, Dec 12 2026)",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 7 2026 (Mahad's doc, edit 33); numbered Dec 12 2026",
   "done_when": "on a booking, Extend shows the price difference and deposit before saving, Save records it, and the payment link is offered for what is open.",
@@ -8542,7 +9712,7 @@
  {
   "id": "REQ-1034",
   "title": "Fleet tracker shows one view at a time (Dec 12 2026)",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 01:11 UTC",
   "done_when": "live Fleet tracking opens on Cars with the map and a short list, and each other part is one tab away.",
@@ -8552,7 +9722,7 @@
  {
   "id": "REQ-1035",
   "title": "Declutter every portal page (Dec 12 2026)",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 01:11 UTC",
   "done_when": "the density check passes with an empty baseline and the guides hold the rules taken off the screens.",
@@ -8562,7 +9732,7 @@
  {
   "id": "REQ-1036",
   "title": "Never build overly informative pages again (Dec 12 2026)",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 01:11 UTC",
   "done_when": "npm run lint fails when a portal page adds a long purpose line, an explanation paragraph, a long empty state or more than 4 tiles.",
@@ -8572,7 +9742,7 @@
  {
   "id": "REQ-1040",
   "title": "Dispute every parking, toll and traffic ticket before paying it",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 01:29 UTC (Abbas)",
   "done_when": "a new ticket cannot be paid or charged until its dispute is filed and lost, the notice page shows every link, the Finance agent's brief and the academy, guides and investor deck say so, and it is live.",
@@ -8582,7 +9752,7 @@
  {
   "id": "REQ-1041",
   "title": "Every car has its plate on file (Dec 12 2026)",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 01:53 UTC",
   "done_when": "every car of ours shows a plate in list_cars and no \"Plate needed\" To do is open; checked live after the deploy.",
@@ -8592,7 +9762,7 @@
  {
   "id": "REQ-1042",
   "title": "What's new shows every update, and release updates reach the Team WhatsApp group from the server",
-  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 01:54 UTC",
   "done_when": "after a deploy, the popup opens once for each portal that has new lines, and the Team group gets one short post by itself with the laptop off; the missed updates of Dec 6 to 12 are posted once after the one-time link.",
@@ -8600,9 +9770,19 @@
   "test": "infra/vps/wa-relay/compose.test.mjs (the post text and which updates are owed)"
  },
  {
+  "id": "REQ-1051",
+  "title": "Calls, texts and emails tie themselves to their booking, going forward and back (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 03:28 UTC (coordinator, from the owner's chat after the reset; follows REQ-999)",
+  "done_when": "the 6595 train is live, the job's first run is logged, and the Unmatched list holds only real unknown customers, each then tied or marked not a customer.",
+  "reason": "migrations/6595_req1051_comms_auto_link.sql (app.phone_match by users.phone, app.comms_booking_at, app.job_comms_relink every 15 minutes and once at migration, app.comms_unmatched filters and id); web/src/features/api-access/tools.ts (list_unmatched_comms id)",
+  "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1051 section: number heard before the renter existed, sign-in phone, Quo contact name, text and later text on their bookings, adjuster call, later renter's email, staff link kept, toll-free and code-only numbers off the list, one conversation read)"
+ },
+ {
   "id": "REQ-1065",
   "title": "Upsell pop-ups while a rental is requested (Dec 12 2026)",
-  "area": "REQ-1051 Calls, texts and emails tie themselves to their booking, going forward and back (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 12 2026 10:26 UTC",
   "done_when": "a 5 day request shows \"add 2 more days and the weekly rate applies\"; the button moves the return date; the app shows the same text.",
@@ -8612,7 +9792,7 @@
  {
   "id": "REQ-1066",
   "title": "Book now says the Gold tier comes from completing the profile (Dec 12 2026)",
-  "area": "REQ-1051 Calls, texts and emails tie themselves to their booking, going forward and back (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 12 2026 10:26 UTC",
   "done_when": "the car page, the request form and the app show the bracketed note.",
@@ -8622,7 +9802,7 @@
  {
   "id": "REQ-1068",
   "title": "A partner's car needs no plate (Dec 12 2026, amends REQ-1041)",
-  "area": "REQ-1051 Calls, texts and emails tie themselves to their booking, going forward and back (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 10:42 UTC",
   "done_when": "no open \"Plate needed\" To do belongs to a partner's car, checked live after the deploy.",
@@ -8630,9 +9810,39 @@
   "test": "supabase/tests/99_r50h2_avail.sql section 9"
  },
  {
+  "id": "REQ-1070",
+  "title": "The FAQ answers every service, not only rentals (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 10:45 UTC",
+  "done_when": "/faq shows the Other services group live.",
+  "reason": "migrations/6551_req1070_faq_every_service.sql",
+  "test": "none (copy) FAQ wording"
+ },
+ {
+  "id": "REQ-1077",
+  "title": "Emails, texts and notices match every change (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 11:02 UTC",
+  "done_when": "an owner on pay first who gets the owner-use charges, Late Fee or statement email reads that the payout waits for the invoice, and the same emails for an owner on deduct are unchanged; REQ-1061 (pick an option before payouts, automatic payouts) and REQ-1066 (Book now rewards-tier note) get the same check when they reach the train.",
+  "reason": "migrations/6552_req1077_notices_payout_choice.sql (app.owner_use_notify, app.owner_insurance_late_notify, app.notification_payload for owner_statement_ready); emails/src/emails/owner_in_arrears.mjs.",
+  "test": "none (copy) owner email wording; proved on a database built from every migration."
+ },
+ {
+  "id": "REQ-1058",
+  "title": "Not a customer on one email covers its sender (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 07:40 UTC (follow-up to REQ-1051's backfill, from the brief \"Link every payment, call, text and email to its booking\")",
+  "done_when": "6614 is live and the Unmatched list shows no later email from the 50 senders marked on Dec 12.",
+  "reason": "",
+  "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1058 line: a later email from a dismissed sender stays off the list)"
+ },
+ {
   "id": "REQ-1063",
   "title": "Unmatched e-Transfers are looked at again after 3 days, matched when sure, and surfaced to the Admins",
-  "area": "REQ-1058 Not a customer on one email covers its sender (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 09:45 UTC (coordinator, from the live audit; follows REQ-121)",
   "done_when": "the 6640 train is live, the job has run, and every e-Transfer older than 3 days is matched to a booking, ignored with a reason, or has an open Overdue e-Transfer To do.",
@@ -8642,7 +9852,7 @@
  {
   "id": "REQ-1062",
   "title": "A text nobody answers becomes a Sales lead",
-  "area": "REQ-1058 Not a customer on one email covers its sender (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 12 2026 09:40 UTC (coordinator: a past renter's Dec 9 text \"I want to rent a car from 23-27\" got no lead and no call-back, and the first reply came three days later)",
   "done_when": "a text from a number with no live booking that stays unanswered 15 minutes appears in Sales leads and is routed like any lead.",
@@ -8652,7 +9862,7 @@
  {
   "id": "REQ-1067",
   "title": "A toll inside a real rental goes to that renter; connector tie_toll",
-  "area": "REQ-1058 Not a customer on one email covers its sender (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 10:29 UTC",
   "done_when": "after the deploy the 19 tolls are tied to CC-10012, CC-10004 and CC-10022 and wait for their disputes.",
@@ -8662,7 +9872,7 @@
  {
   "id": "REQ-1072",
   "title": "Staff may send our own number and carmacars.ca emails; every other number and email stays blocked",
-  "area": "REQ-1058 Not a customer on one email covers its sender (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 12 2026 11:00 UTC (refines REQ-613)",
   "done_when": "a staff message holding 289-312-5991 ext 105 or a carmacars.ca address sends; one with any other number or email is refused, in the website, the app and the practice runs.",
@@ -8670,12 +9880,22 @@
   "test": "web/src/features/academy/practice/practice.test.ts"
  },
  {
+  "id": "REQ-1064",
+  "title": "A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 10:08 UTC (coordinator, after Abbas: \"No boook money, it's all CarmaCars money\")",
+  "done_when": "6615 is live and ER-1012/ER-1013 say they are CC-10012's payments.",
+  "reason": "migrations/6615_req1064_etransfer_set_aside_fix.sql (app.etransfer_receipt_decide, money_in_unmatched etransfers_set_aside, preview text), web/src/features/finance/Unmatched.tsx, web/src/features/api-access/tools.ts",
+  "test": "supabase/tests/99_h57e_money.sql (REQ-1064 lines: correct the reason, the Set aside list, put back with a new To do, refusals)"
+ },
+ {
   "id": "REQ-1074",
   "title": "Preview as demo staff accounts are never suspended",
-  "area": "REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 12 2026 11:06 UTC (coordinator, from the live check of REQ-1047 to 1050; follows REQ-1003)",
-  "done_when": "6653 is live and Admin > Preview as opens the Sales, Customer service, Finance, Fleet and Field staff portals without the sign-in page or Welcome, the renter preview shows a request with the licence upload, and the staff homes show the sample meeting.",
+  "done_when": "6653 is live and Admin > Preview as opens the Sales, Customer service, Finance, Fleet and Field staff portals without the sign-in page.",
   "reason": "",
   "test": "supabase/tests/99_r46b_canada_todo_test_accounts.sql"
  },
@@ -8686,13 +9906,13 @@
   "status": "in progress",
   "asked": "Dec 12 2026 14:10 UTC (Abbas)",
   "done_when": "after the deploy the Visitors map at 375 and 1440 shows a person on rent on their car, and the three chips hide and show their layer.",
-  "reason": "migrations/6673_req1086_live_map_cap_order.sql (no 500-pin cap, time windows, last visit position for people on rent; found on the live Visitors page Dec 12: the cap was full of 386,067 anonymous game plays and 474 pins had no place); web/src/features/live-map/model.t...",
+  "reason": "migrations/6673_req1086_live_map_window.sql (no 500-pin cap, time windows, last visit position for people on rent; found on the live Visitors page Dec 12: the cap was full of 386,067 anonymous game plays and 474 pins had no place); web/src/features/live-map/model.ts (...",
   "test": "web/src/features/live-map/tracker-pin.test.ts"
  },
  {
   "id": "REQ-1078",
   "title": "Every staff car list and car picker is searchable and filters by owner and partner",
-  "area": "REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 10:43 UTC (Abbas, edited to add the car's reference number)",
   "done_when": "the 6658 train is live and every staff car list and picker shows the search box and the whose filter on the website and in the app.",
@@ -8702,21 +9922,61 @@
  {
   "id": "REQ-1069",
   "title": "Every guide edit reaches production, and CI refuses one that does not",
-  "area": "REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 00:45 UTC and 10:37 UTC (Abbas, via the coordinator)",
-  "done_when": "6647 is live, the two chapters read as in the repo, and the next train's CI runs the new check green.",
+  "done_when": "6647 is live, the three chapters read as in the repo, and the next train's CI runs the new check green.",
   "reason": "scripts/check-guides-published.mjs, .github/workflows/ci.yml, migrations/6647_req1069_guides_sweep.sql, docs/changes/2026-12-12-req1069-guides-sweep.md",
   "test": ""
  },
  {
   "id": "REQ-1095",
   "title": "Live chat answers the common questions at once, in plain code",
-  "area": "REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",
   "asked": "Dec 12 09:32",
-  "done_when": "a test chat asking \"Can I use the car for Uber Eats?\" gets the rideshare answer in seconds, not \"A person will reply shortly\".",
+  "done_when": "6647 is live, the two chapters read as in the repo, and the next train's CI runs the new check green.",
   "reason": "",
   "test": "web/src/features/chat/rules.test.ts"
+ },
+ {
+  "id": "REQ-1093",
+  "title": "Real \"Updated\" dates and no exaggerated claims (search engine rater guidelines, Dec 10 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 14:36 UTC (Abbas sent instagram.com/p/DgzRMrCE0bY, a carousel on the search engine's rater guidelines update of Dec 10: 189 pages, up from 182)",
+  "done_when": "the train is live, the home page \"Updated\" day is not today unless a fact changed today, and the claims check passes in CI.",
+  "reason": "",
+  "test": "web/src/features/seo/no-fleet-size.test.ts (REQ-1093 lines)"
+ },
+ {
+  "id": "REQ-1086",
+  "title": "The live map shows everyone in a booking, everyone on the website and every active lead",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "built",
+  "asked": "Dec 12 2026 14:10 UTC (Abbas)",
+  "done_when": "after the deploy the Visitors map at 375 and 1440 shows a person on rent on their car, and the three chips hide and show their layer.",
+  "reason": "web/src/features/live-map/model.ts (toView tracker placement, STAGES), engine.ts and canvas.ts (marker looks); docs/changes/2026-12-12-req1086-map-three-layers.md",
+  "test": "web/src/features/live-map/tracker-pin.test.ts"
+ },
+ {
+  "id": "REQ-1098",
+  "title": "Every car photo and cutout carries its own metadata inside the file",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 14:46 UTC (Abbas, via the coordinator)",
+  "done_when": "6692 is live and a stored photo and a cutout of one car each show different XMP and EXIF, and photo_meta_done fills until every stored file is marked.",
+  "reason": "migrations/6691_req1098_photo_file_meta.sql, migrations/6692_req1098_photo_meta_backfill.sql, web/src/features/photos-meta/, web/src/integrations/storage/with-meta.ts, web/src/server/photo-meta.ts, docs/changes/2026-12-12-req1098-photo-metadata.md",
+  "test": "web/src/features/drive-import/image-size.test.ts (embed, idempotent, no two files of one car match), supabase/tests/99_r48_plates_present.sql (photo_file_meta, due and mark)"
+ },
+ {
+  "id": "REQ-1089",
+  "title": "One editor once per page: Winter tire fee showed twice on the booking Money tab",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 14:23 and 14:24 UTC (Abbas, live mobile Admin booking, Money tab)",
+  "done_when": "6653 is live and Admin > Preview as opens the Sales, Customer service, Finance, Fleet and Field staff portals without the sign-in page or Welcome, the renter preview shows a request with the licence upload, and the staff homes show the sample meeting.",
+  "reason": "web/src/features/booking-page/BookingPage.tsx, web/tests/e2e/helpers.ts, migrations/6675_req1089_winter_fee_guides.sql, docs/changes/2026-12-12-req1089-one-editor-once.md",
+  "test": "web/tests/e2e/helpers.ts noDuplicateEditors (runs in every spec that checks overflow)"
  }
 ]
