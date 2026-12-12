@@ -181,7 +181,7 @@ export function VinEntry({ value, onChange, prefix = 'vin', allowPlate = true, a
         </div>
       )}
       {value.mode === 'none' && (
-        <p className="alert alert--warn" role="status" data-testid={`${prefix}-none`}><span>VIN or plate needed later: the car is saved as an onboarding draft with its fleet number. It is not listed, booked or put on the fleet policy until the VIN or the plate is added on the car page.</span>
+        <p className="alert alert--warn" role="status" data-testid={`${prefix}-none`}><span>VIN or plate needed later: the car is saved as a draft and is not listed or booked until it is added.</span>
           {' '}<button type="button" className="link" onClick={() => set({ mode: 'vin', edits: {} })}>Use the VIN</button></p>)}
 
       {value.facts?.taken && value.mode === 'vin' && (

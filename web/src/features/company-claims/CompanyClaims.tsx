@@ -23,7 +23,7 @@ export async function CompanyClaims({ userId, aal, base, sp, financeBase }: { us
     sp.claim ? door<Claim>(userId, 'ops_read', 'company_claims', { id: sp.claim }, aal).catch(() => null) : null]);
   const docs = base.startsWith('/admin') ? '/admin' : '/staff';
   return (<>
-    <PageHead title="Our claims" purpose="Repairs and damage CarmaCars handles itself: estimates, what we paid, what we expect to recover and what came back. Company only: renters and owners never see this." />
+    <PageHead title="Our claims" purpose="Repairs and damage CarmaCars handles itself. Company only." />
     <Tabs label="Claims" current={one ? '' : `${base}?status=${status}`} items={[[`${base}?status=open`, 'Open'], [`${base}?status=closed`, 'Closed'], [`${base}?status=all`, 'All'], [`${base}?claim=new`, 'New claim']]} />
     {sp.claim === 'new' ? <Card title="New claim" testId="cc-new"><ClaimForm cars={l.cars} staff={l.staff} base={base} /></Card>
       : one ? (<>

@@ -20,7 +20,9 @@ registerClient('app/frame-strip#ToolLink', ({ p, ctx }) => {
   const href = String(p.href ?? '');
   if (mode !== 'row' || !href) return null;
   const alerts = /alerts/.test(href);
-  const label = alerts ? 'Alerts' : String(p.label || 'Guide');
+  // the link's own words are not sent with the header (icons only there): named from its page
+  const last = href.split('?')[0]!.split('/').filter(Boolean).pop() ?? '';
+  const label = alerts ? 'Alerts' : String(p.label || (last ? last[0]!.toUpperCase() + last.slice(1).replace(/-/g, ' ') : 'Guide'));
   return <HeadButton g={alerts ? 'bell' : 'book'} label={label} onPress={() => ctx.open(href)} testID={alerts ? 'frame-alerts' : 'frame-link'} />;
 });
 // What's new: the app's own store notes carry it

@@ -26,6 +26,6 @@ export async function Incidents({ ctx: { list }, tab }: { ctx: AdminPage; tab: '
   }
   const { rows } = await list('incidents', { limit: 200 });
   const photos = await carPhotos(rows);
-  return (<>{head}<Card title="Incidents"><Table<R> testId="incidents" rows={rows} empty="No incidents. Report one from the booking when a renter tells you about an accident, theft or damage." cols={[{ key: 'incident_number', label: 'Incident', render: (r) => <Link prefetch={false} className="link" href={`/admin/incidents/${String(r.id)}`}>{String(r.incident_number)}</Link> }, { key: 'kind', label: 'Kind', render: (r) => label(r.kind) },
+  return (<>{head}<Card title="Incidents"><Table<R> testId="incidents" rows={rows} empty="No incidents." cols={[{ key: 'incident_number', label: 'Incident', render: (r) => <Link prefetch={false} className="link" href={`/admin/incidents/${String(r.id)}`}>{String(r.incident_number)}</Link> }, { key: 'kind', label: 'Kind', render: (r) => label(r.kind) },
     { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> }, { key: 'vehicle_name', label: 'Vehicle', render: (r) => <CarCell name={r.vehicle_name} photo={photos[String(r.vehicle_id)]} /> }, { key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> }, { key: 'occurred_at', label: 'Happened', render: (r) => t(r.occurred_at) }, { key: 'drivable', label: 'Drivable' }]} /></Card></>);
 }

@@ -31,7 +31,7 @@ export default async function StaffExpenses({ searchParams }: { searchParams: Pr
   const [logged, subs] = await Promise.all([door<ExpenseEntry[]>(user.id, 'ops_read', 'expense_entries', { limit: 30 }, aal).catch(() => [] as ExpenseEntry[]),
     // REQ-475 (5842): Finance keeps the subscriptions with Admin
     fn === 'finance' ? door<SubData>(user.id, 'ops_read', 'subscriptions', {}, aal).catch(() => null) : Promise.resolve(null)]);
-  return (<><PageHead title="Expenses" purpose="Log what you paid for a car or the company from the receipt: a photo is enough. Check what was read, then save." />
+  return (<><PageHead title="Expenses" purpose="Log what you paid from the receipt. Check what was read, then save." />
     <ReceiptInbox rows={inbox} base="/staff" />
     <VendorInvoices review={viReview} filed={viFiled} ctx={viCtx} base="/staff" />
     <ExpenseCapture inbox={typeof sp.inbox === 'string' && /^[0-9a-f-]{36}$/.test(sp.inbox) ? sp.inbox : undefined} />

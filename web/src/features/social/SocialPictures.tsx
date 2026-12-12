@@ -67,7 +67,7 @@ export function SocialPictures({ vehicle }: { vehicle: string }) {
   return (
     <section className="stack" data-testid="social-pictures" aria-labelledby={`sp-${vehicle}`}>
       <h3 className="d4" id={`sp-${vehicle}`}>Social pictures</h3>
-      <p className="small muted">Pictures made for social media from one of this car&apos;s real approved photos: the right shape for the feed or a story, {kit.brand} at the top, the car and the call to action at the bottom. Posts use only these, never the website photos.</p>
+      <p className="small muted">Pictures made for social media from one of this car&apos;s real approved photos: the right shape for the feed or a story, {kit.brand} at the top, the car and the call to action at the bottom.</p>
       {kit.photos.length === 0 ? <p className="small">Approve a photo of the car first.</p> : (
         <div className="row" style={{ gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
           <label className="small">Photo{' '}

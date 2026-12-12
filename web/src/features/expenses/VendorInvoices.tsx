@@ -37,7 +37,7 @@ export function VendorInvoices({ review, filed, ctx, base }: { review: VendorInv
   return (
     <section className="pt-card ad-card stack" aria-labelledby="vi-h" id="vendor-invoices" data-testid="vendor-invoices">
       <h2 className="d4" id="vi-h">Vendor invoices to sort ({review.length})</h2>
-      <p className="small muted">Invoices we paid, sent by Claude through the connector, by WhatsApp to the CarmaCars number, or logged as &quot;the owner pays&quot;. Each one is a company expense on its car; a program owner is charged on the car&apos;s draft &quot;Car costs&quot; owner invoice with the markup. Owners never see the vendor&apos;s invoice and nothing is sent until an Admin issues the draft.</p>
+      <p className="small muted">Invoices we paid, each a company expense on its car. A program owner is charged on the car&apos;s draft &quot;Car costs&quot; invoice with the markup; nothing is sent until an Admin issues it.</p>
       {review.length > 0 && <Table<VendorInvoiceRow> testId="vendor-invoices-review" rows={review} cols={[
         { key: 'invoice_on', label: 'Date', render: (r) => d(r.invoice_on) },
         { key: 'vendor', label: 'Vendor', className: 'wrap', render: (r) => [r.vendor, r.invoice_number].filter(Boolean).join(' ') || SOURCE[r.source] },

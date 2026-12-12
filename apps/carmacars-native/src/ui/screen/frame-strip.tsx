@@ -26,6 +26,7 @@ function prune(n: SNode): SNode | null {
 }
 const CREATE = 'features/top-bar/CreateMenu.tsx#CreateMenu';
 const LINK = 'components/Link.tsx#default';
+const ACCOUNT_MENU = 'components/AccountMenu.tsx#AccountMenu';
 export const TOOL_LINK = 'app/frame-strip#ToolLink';
 export function frameParts(menu: SNode[] | undefined): { head: SNode[]; tools: SNode[]; run: SNode[] } {
   const taken: SNode[] = [], run: SNode[] = [];
@@ -43,6 +44,9 @@ export function frameParts(menu: SNode[] | undefined): { head: SNode[]; tools: S
   const split = (ns: SNode[]) => {
     for (const n of ns) {
       if (n.t === 'c' && n.c === CREATE) head.push(n);
+      // the account menu is only a box: its items are rows of their own (a staff portal's menu holds links: they drew as
+      // empty buttons over the page, Dec 12)
+      else if (n.t === 'c' && n.c === ACCOUNT_MENU) split(n.kids ?? []);
       // a header link (the Alerts bell, the plain Guide link): a named row
       else if (n.t === 'c' && n.c === LINK && typeof n.p.href === 'string') tools.push({ t: 'c', c: TOOL_LINK, p: { href: n.p.href, label: String(n.p['aria-label'] ?? n.p.title ?? '') } });
       else if (n.t === 'c') tools.push(n);

@@ -148,7 +148,7 @@ export function AddCarForm({ owners, partners, defaultCommission }: { owners: Op
         </div>
       </fieldset>
       <fieldset className="stack"><legend className="d4">Rates and kilometres</legend>
-        <p className="small muted">The daily rate starts from similar cars, else the class. Keep it to post the car in one pass, change it, or empty it and set the rates on the car&apos;s Rates tab. The kilometres start from the defaults.</p>
+        <p className="small muted">The daily rate starts from similar cars, else the class. Keep it to post the car in one pass, change it, or empty it and set the rates on the car&apos;s Rates tab.</p>
         <RateFields v={rates} set={(k, x) => setRates((s) => ({ ...s, [k]: x }))} context={{ class: car.class, make: ec.make ?? '', model: ec.model ?? '' }} prefix="add-car" optional onCheck={setChk} />
       </fieldset>
       {err && <p className="alert alert--error" role="alert" data-testid="add-car-error"><span>{err}</span></p>}

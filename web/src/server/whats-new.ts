@@ -23,5 +23,6 @@ export async function whatsNewFor(userId: string, portal: WnPortal): Promise<WnS
   if (e.PAYMENTS_PROVIDER === 'fake' && e.APP_ENV !== 'production' && (await headers().catch(() => null))?.get('x-cc-whats-new') !== 'show') return { latest, autoOpen: false };
   let seen: string[] = [];
   try { seen = ((await rpc('release_seen_list', { p_by: userId, p_portal: portal }, { role: 'service_role' })) as unknown as string[] | null) ?? []; } catch { return { latest, autoOpen: false }; }
-  return { latest, autoOpen: pickPopup(WN_DATA, portal, seen) !== null };
+  const popup = pickPopup(WN_DATA, portal, seen);
+  return { latest: popup ?? latest, autoOpen: popup !== null };
 }
