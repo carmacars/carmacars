@@ -298,3 +298,8 @@ select test.eq('money To do stays open', (select status::text from tasks where t
 select test.eq('old handover record is closed with its reason',
   (select count(*) from tasks where title = 'handover_details TP2001' and status::text = 'cancelled' and completion_note like 'Expired%'), 1::bigint);
 select test.eq('young handover record stays', (select count(*) from tasks where title = 'handover_details TP2002' and status::text = 'open'), 1::bigint);
+-- 6535: one roll-up To do for cars with no service record, never one per car
+select app.maint_backfill_rollup();
+select test.ok('service records: at most one open roll-up To do, no per-car ones',
+  (select count(*) from tasks where task_type = 'maintenance_backfill' and status::text = 'open') <= 1
+  and not exists (select 1 from tasks where task_type = 'maintenance_backfill' and status::text = 'open' and dedupe_key like 'maint_backfill:%'));
