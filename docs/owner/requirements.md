@@ -5561,8 +5561,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: An offer with delivery removed shows our address.
 
 ### REQ-572 SEO: all name variations for neighbourhoods, cities, regions
-- Status: not started
-- Proof: not started
+- Status: done
+- Proof: 5930 (places.alt_names from GeoNames, English and French, at most 8, place_alt_names, place_alt_name_index), web/src/features/places/alt-names.ts: the site search matches a place by its other names and the page schema carries alternateName. Dec 12 (Abbas: no location-list spam): the visible "Also known as" lines are removed from the place page, the app page and the app content; other names are for search, schema and nothing else. Open: redirect of an alternative-name address to the main place page (needs an indexed alt-slug column on millions of places).
 - Test: to be added with the work
 - Asked: Dec 3 02:10
 - Owner: "include all variations of all of the neighborhood names and the cities and the regions"

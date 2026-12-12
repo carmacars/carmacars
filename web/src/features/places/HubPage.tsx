@@ -64,8 +64,6 @@ export async function HubPage({ h }: { h: Hub }) {
           <Crumbs trail={trail} />
           <h1 className="d1 landing__h1">{c.h1}</h1>
           {c.lead.map((x, i) => <p key={i} className="lead muted">{x}</p>)}
-          {/* REQ-572: the place's other names */}
-          {altNames.length > 0 && <p className="small muted landing__also" data-testid="place-alt-names">{w.alsoKnown}</p>}
           {/* 2402: the group's synonyms, one page for all of them */}
           {alsoSearched(h.term.synonyms) && <p className="small muted landing__also" data-testid="also-searched">{alsoSearched(h.term.synonyms)}</p>}
           {/* 2402: a country page says where we operate (the provinces that are on: Ontario) */}

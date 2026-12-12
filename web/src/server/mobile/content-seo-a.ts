@@ -199,7 +199,7 @@ async function hubDoc(h: Hub): Promise<Built> {
   const [rv, biz, sv] = await Promise.all([reviews(), business(v === 'rental' ? { dailyCents: h.counts.min_daily_cents, weeklyCents: h.counts.min_weekly_cents, monthlyCents: h.counts.min_monthly_cents, deliveryCents: h.delivery.fee_from_cents ?? null } : undefined),
     services(v === 'detailing' ? 'detailing' : v === 'bodyshop' ? 'bodyshop' : v === 'rental' ? 'rental' : null, h.path)]);
   return { title: c.h1, eyebrow: head(trail), h1: c.h1, dark: true,
-    lead: [...c.lead, ...(w.alsoKnown ? [w.alsoKnown] : []), ...(also ? [also] : []), ...(h.operating?.length ? [`We operate in ${h.operating.map((y) => y.name).join(', ')}.`] : []), ...(h.disclaimer ? [h.disclaimer] : [])].join('\n\n'),
+    lead: [...c.lead, ...(also ? [also] : []), ...(h.operating?.length ? [`We operate in ${h.operating.map((y) => y.name).join(', ')}.`] : []), ...(h.disclaimer ? [h.disclaimer] : [])].join('\n\n'),
     blocks: [
       ...(h.operating?.length ? [{ t: 'links', chips: true, items: h.operating.map((y) => ({ label: y.name, to: hubPath(v, h.term.slug, y.slug) })) } as PageBlock] : []),
       ...(served ? [] : [{ t: 'cta', label: auto ? 'Rent a car meanwhile' : v === 'bodyshop' ? 'Rent a replacement car' : 'Rent a car', to: rentLinks[0]?.path ?? '/cars' } as PageBlock]),

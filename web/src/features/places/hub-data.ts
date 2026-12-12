@@ -74,8 +74,7 @@ export async function hubData(h: Hub) {
     landmarks: h.landmarks.length ? `Places nearby: ${h.landmarks.map((l) => `${l.name} (${l.km} km)`).join(', ')}.` : null,
     airport: h.airport && !wide ? `The nearest airport is ${h.airport.name}${h.airport.iata ? ` (${h.airport.iata})` : ''}, about ${Math.round(h.airport.km)} km away.${h.airport.iata === 'YYZ' || h.airport.iata === 'YTZ' ? ' We meet renters there with the car at the time we confirm.' : ''}` : null,
     moreH: `More for ${where}`,
-    allH: `Everything for ${h.place.name}`,
-    alsoKnown: altNames.length ? `Also known as ${altNames.join(', ')}.` : null
+    allH: `Everything for ${h.place.name}`
   };
   return { words, t, classes, s, allTerms, photo, svc, altNames, F, c, labels, where, v, trail, wide, auto, leadKind, showForm, rentLinks, related, text, local, fleet, depth, faq, kitLocal };
 }
