@@ -8,7 +8,7 @@ import { moneyOf } from '@/logic/renter/shared';
 const money = (c: number | null | undefined) => moneyOf(c ?? 0, { cents: true });
 import { span, type ClockView, type DocRow, type Hero, type MoneyPart, type NextActionView, type Price, type QuickTile, type StatusView, type TodoView, type TrackView } from '@/logic/renter/shared';
 import { color, font, radius, space, type } from '@/theme';
-import { Appear, Badge, Button, Card, Pair, Row, Small } from '@/ui/kit';
+import { Appear, Badge, Button, Card, Glow, Pair, Row, Small } from '@/ui/kit';
 
 // The renter's booking pages, drawn as the site draws them (REQ-844): the trip hero, the Do this next band, the stepped
 // tracker with its to-do list, the action tiles, the money card, the price lines and the live countdowns. The words come
@@ -138,6 +138,7 @@ export function NextPanel({ a, extra, testID = 'next-step' }: { a: NextActionVie
   const d = a.deadline;
   return (
     <Appear><View style={s.now} testID={testID}>
+      <Glow id={`glow-${testID}`} />
       <Text style={type.eyebrow}>{a.kicker}</Text>
       <Text accessibilityRole="header" style={[type.h2, { color: color.white, marginTop: space.xs }]}>{a.headline}</Text>
       {a.detail ? <Text style={[type.body, { color: color.line, marginTop: space.xs }]}>{a.detail}</Text> : null}

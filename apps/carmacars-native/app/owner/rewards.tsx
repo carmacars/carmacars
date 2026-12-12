@@ -11,6 +11,7 @@ import { More, Purpose } from '@/ui/owner-money';
 // build once (REQ-791): the same game card, with the 11 games, as the renter and staff Rewards
 import { RewardsGameClient } from '@/ui/clients/smisc/RewardsGameClient';
 import { REWARD_ACTIONS, REWARDS, SHIRT_SIZES } from '../../../../web/src/features/app-words/owner-money.ts';
+import { Icon } from '@/ui/icons';
 
 // Rewards (web app/owner/rewards/page.tsx, release 48): the game for Rewards points, the fleet discount while the owner's car is
 // out and the free upgrade to ask for, the friends and family code with its link and QR, the merch kits (a button, never
@@ -120,7 +121,7 @@ export default function RewardsScreen() {
             : <>{REWARDS.birthdayAsk}<Text style={{ color: color.red }} onPress={() => router.push('/owner/account' as never)}>{REWARDS.account}</Text>.</>}
         </Text>
         <View accessibilityLabel={REWARDS.perks}>{(d.perks ?? []).map((k) => (
-          <Row key={k.name} style={{ alignItems: 'flex-start', marginBottom: space.sm }}><Text style={{ color: color.red, fontFamily: font.semi }}>✓</Text>
+          <Row key={k.name} style={{ alignItems: 'flex-start', marginBottom: space.sm }}><Icon name="tick" size={16} tint={color.red} />
             <View style={{ flex: 1 }}><Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{k.name}</Text><Small>{k.detail}</Small></View></Row>))}</View>
       </Card></Appear>
 

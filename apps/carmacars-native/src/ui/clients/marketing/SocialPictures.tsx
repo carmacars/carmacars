@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import { radius, space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { Button, H3, Small, Wrap } from '@/ui/kit';
-import { MsgNotice, Muted, Pick, pickPhoto, shareFile, useSend, useStaff, useStaffRead, usePhotoUrl, type Msg } from './_ui';
+import { FIT, FIT_TEXT, MsgNotice, Muted, Pick, pickPhoto, shareFile, useSend, useStaff, useStaffRead, usePhotoUrl, type Msg } from './_ui';
 import { drawSocialPicture, loadSkImage } from './_social';
 import { IMAGE_MAX_BYTES, bigEnough, type ImageFormat, type ImageKit } from '../../../../../../web/src/features/social/image.ts';
 import { File, Paths } from 'expo-file-system';
@@ -77,7 +77,7 @@ export const SocialPictures: ClientComp<{ vehicle: string }> = ({ p }) => {
             <Button label="Make story picture" disabled={busy} onPress={() => void make('story')} testID="social-picture-story" />
           </Wrap>
         </View>)}
-      <View style={{ alignItems: 'flex-start' }}><Button label="Add a picture made in Gemini (4:5 or 9:16, from the car's real photos)" variant="outline" disabled={busy} onPress={() => void paste()} testID="social-picture-paste" /></View>
+      <View style={{ alignItems: 'flex-start' }}><Button label="Add a picture made in Gemini (4:5 or 9:16, from the car's real photos)" variant="outline" style={FIT} textStyle={FIT_TEXT} disabled={busy} onPress={() => void paste()} testID="social-picture-paste" /></View>
       {kit.budget ? <View testID="social-ai-budget"><Small>AI spend this month: ${(kit.budget.spent_microusd / 1e6).toFixed(2)} of ${(kit.budget.budget_microusd / 1e6).toFixed(0)}{kit.budget.over ? '. The budget is used up: no paid AI runs until next month.' : '.'}</Small></View> : null}
       <MsgNotice m={msg} />
       {kit.images.length > 0 ? <View testID="social-picture-list" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'flex-start' }}>{kit.images.map((i) => (
