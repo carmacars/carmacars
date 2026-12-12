@@ -547,6 +547,7 @@ select test.eq('L and writes no audit rows', (select count(*) from audit_log), (
 
 -- ================================================================ M. statements and owner payouts need no hand step (REQ-1061, 6626)
 select test.mk_owner('zrm_o');
+update owners set payout_invoice_choice_at = now() where id = test.id('owner:zrm_o');  -- 6608: every owner picks first
 update owners set address_line1 = '1 Test St', city = 'Toronto', province = 'ON', postal_code = 'M1M 1M1' where id = test.id('owner:zrm_o');
 insert into owner_private_details (owner_id, licence_number, date_of_birth) values (test.id('owner:zrm_o'), 'T1234-56789-01234', date '1990-01-01');
 select test.mk_vehicle('ZRMO', 'zrm_o', 'managed', 30000, 0, 3000, date '2026-09-01');
@@ -593,6 +594,17 @@ select test.eq('M the owner is asked once, by email, to pick an option (no amoun
   (select count(*)::text || '/' || bool_and(not (payload ? 'payout_amount'))::text from notification_outbox where code = 'owner_payout_choice_needed' and entity_id = test.id('zrm_ch_st')), '1/true');
 select app.owner_payout_choice_set(app.system_admin(), test.id('owner:zrm_ch'), 'deduct');
 select test.ok('M pressing the option already shown records the choice', not ('invoice_choice' = any (app.owner_payout_blockers(test.id('owner:zrm_ch')))));
+-- M 6608: every owner picks first, open invoices or not; the Admin mirror names each owner of a per-owner notice
+select test.mk_owner('zrm_nc');
+select test.ok('M no open invoices and no option picked still holds the payout', 'invoice_choice' = any (app.owner_payout_blockers(test.id('owner:zrm_nc'))));
+insert into notification_outbox (code, category, priority, audience, to_address, to_name, entity, entity_id, payload, dedupe_key) values
+  ('owner_statement_ready', 'transactional', 1, 'owner', 'zm1@zrm-owner-6608.ca', 'Zm One', 'owner_statement', gen_random_uuid(), '{"statement_month": "November"}', 'zrm6608:1'),
+  ('owner_statement_ready', 'transactional', 1, 'owner', 'zm2@zrm-owner-6608.ca', 'Zm Two', 'owner_statement', gen_random_uuid(), '{"statement_month": "November"}', 'zrm6608:2');
+select test.eq('M each owner''s own statement email is mirrored with their name, never "All owners"',
+  (select string_agg(e.payload ->> 'alert_title', ' | ' order by e.payload ->> 'alert_title') from app_events e
+    where e.payload ->> 'alert_title' like 'Sent to %: Your November statement is ready' and e.created_at >= now() - interval '1 minute'
+      and (e.payload ->> 'alert_title' like '%Zm %' or e.payload ->> 'alert_title' like '%All owners%')),
+  'Sent to Zm One: Your November statement is ready | Sent to Zm Two: Your November statement is ready');
 -- M the self-check names a lease payment owed with no statement of the month
 set session_replication_role = replica;
 insert into vehicle_owner_arrangements (id, vehicle_id, owner_id, kind, monthly_cents, starts_on)
