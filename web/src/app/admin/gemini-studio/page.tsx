@@ -15,7 +15,7 @@ export default async function GeminiStudioPage() {
   const cars = byCar(views);
   return (<>
     <PageHead title="Gemini studio" kicker="Listings"
-      purpose="Each car view waiting for an image, in the standard order. Copy the images and the words into the Gemini app, then paste the image it makes once you have checked it: the right angle, the car's own colour and wheels, and no licence plate. The site puts every outside view on the same dealership backdrop and publishes it in its place. Below them: the Marketplace and social copies that need a new place or a person." />
+      purpose="Car views waiting for an image, then copies that need a person." />
     <GeminiStudio cars={cars} copies={copies} />
   </>);
 }

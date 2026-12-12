@@ -41,7 +41,7 @@ function History({ rows, admin }: { rows: CrRequest[]; admin: boolean }) {
 export function ManagerCommission({ d }: { d: CrData }) {
   return (
     <>
-      <PageHead title="Team commission" kicker="Manager" purpose={`Ask an Admin for a commission rate or a one-off amount for someone on your team. Nothing changes until an Admin approves. You may ask for up to ${d.max_bps / 100}%.`} />
+      <PageHead title="Team commission" kicker="Manager" purpose={`Ask an Admin for a rate or a one-off amount. You may ask for up to ${d.max_bps / 100}%.`} />
       <Card title={`Your team (${d.members.length})`} testId="cr-members">
         <Table rows={d.members as unknown as Array<CrMember & Record<string, unknown>>} testId="cr-members-list" empty="Nobody is assigned to you yet." cols={[
           { key: 'name', label: 'Name' },
@@ -65,7 +65,7 @@ export function ManagerCommission({ d }: { d: CrData }) {
 export function AdminCommission({ d }: { d: CrData }) {
   return (
     <>
-      <PageHead title="Commission requests" purpose="What managers ask for their team. Approve (and change the rate if you want), or reject with a reason. A one-off amount becomes a To do for you to pay; nothing is paid by approving." />
+      <PageHead title="Commission requests" purpose="What managers ask for their team." />
       <Card title={`Requests (${d.requests.filter((r) => r.status === 'pending').length} waiting)`} testId="cr-admin"><History rows={d.requests} admin /></Card>
     </>
   );

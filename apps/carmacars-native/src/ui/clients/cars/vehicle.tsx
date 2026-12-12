@@ -223,7 +223,7 @@ export const DeleteSampleCars: ClientComp<{ count: number }> = ({ p: { count }, 
   const { pending, run } = useRun();
   return (
     <View testID="delete-samples">
-      <Line>Deletes each of the {count} sample cars that has nothing tied to money (no confirmed or paid booking, payment, issued invoice, statement or stored document). Booking requests that never confirmed and never took money go with their car; the renters stay. A sample car with any of the others stays, with the reason.</Line>
+      <Line>Deletes each of the {count} sample cars that has nothing tied to money (no confirmed or paid booking, payment, issued invoice, statement or stored document).</Line>
       <Field label="Type DELETE SAMPLE CARS to confirm" value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} testID="delete-samples-confirm" />
       <Msg r={res} />
       {res?.kept?.length ? <View testID="delete-samples-kept">{res.kept.map((k) => <Line key={k.name}>{'•'} {k.name}: kept ({k.why})</Line>)}</View> : null}

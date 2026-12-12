@@ -104,7 +104,7 @@ function FleetApprove({ plan, owner }: { plan: Plan; owner: string }) {
   };
   return (
     <form className="stack" noValidate aria-label="Approve the fleet supplier's cars" data-testid="approve-fleet" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-      <p className="small">Fleet supplier: each car goes on the lease at the tier the supplier chose. No fees and no invoice: he is paid the lease a month on the 10th, for the month before. He signs his agreements in the owner portal only.</p>
+      <p className="small">Fleet supplier: each car goes on the lease at the tier the supplier chose. No fees and no invoice: he is paid the lease a month on the 10th, for the month before.</p>
       <ul className="ad-list" data-testid="approve-fleet-cars">{cars.map((c) => (
         <li key={c.vehicle_id}><span><b>{c.name}</b></span><span>{c.lease_tier ? `${c.lease_tier === 'troubled' ? 'Troubled' : 'Regular'}, ${money(c.lease_cents ?? 0)} a month` : 'No tier yet'}</span></li>))}</ul>
       <div className="field"><label className="label" htmlFor={`${uid}-on`}>Delivered on (the lease starts)</label>

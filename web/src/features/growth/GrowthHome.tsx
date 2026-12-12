@@ -1,3 +1,4 @@
+import { More } from '@/features/portal/Chrome';
 import Link from '@/components/Link';
 import { $, Card, Table, Tiles, t as when } from '@/features/admin/ui';
 
@@ -23,10 +24,12 @@ export function GrowthHome({ g, base }: { g: GrowthData; base: '/admin' | '/staf
       <Tiles items={[
         { k: 'New leads, 30 days', v: g.leads.new_30 },
         { k: 'Open leads', v: g.leads.open, warn: g.leads.open > 0 },
-        { k: 'Won, 30 days', v: g.leads.won_30, sub: pct(g.leads.won_30, g.leads.new_30) ? `${pct(g.leads.won_30, g.leads.new_30)} of new leads` : undefined },
+        { k: 'Won, 30 days', v: g.leads.won_30, sub: pct(g.leads.won_30, g.leads.new_30) ? `${pct(g.leads.won_30, g.leads.new_30)} of new leads` : undefined }
+      ]} />
+      <More summary="Meetings" testId="growth-more-figures"><Tiles items={[
         { k: 'Next town hall', v: g.townhall ? when(g.townhall.meeting_at) : 'Not set', href: meetings.townhall },
         { k: 'Next Admin weekly call', v: g.admin_call ? when(g.admin_call.call_at) : 'Not set', sub: g.admin_call ? (g.admin_call.deck_built ? 'Deck ready' : 'Deck not built yet') : undefined, ...(meetings.call ? { href: meetings.call } : {}) }
-      ]} />
+      ]} /></More>
       <div className="ad-grid ad-grid--2">
         <Card title="Where leads came from" aside={<span className="small muted">last 30 days</span>} testId="growth-sources">
           <Table<{ source: string; n: number }> rows={g.leads.by_source} rowKey={(r) => r.source} empty="No leads in the last 30 days. New leads show here by where they came from."
@@ -38,12 +41,12 @@ export function GrowthHome({ g, base }: { g: GrowthData; base: '/admin' | '/staf
         </Card>
       </div>
       <Card title="Salespeople" aside={<span className="small muted">last 30 days</span>} testId="growth-sales-team">
-        <Table<GrowthData['sales_team'][number]> rows={g.sales_team} rowKey={(r) => r.id} empty="No one holds Sales yet. Salespeople show here with their open leads, offers and bookings."
+        <Table<GrowthData['sales_team'][number]> rows={g.sales_team} rowKey={(r) => r.id} empty="No one holds Sales yet."
           cols={[{ key: 'name', label: 'Name' }, { key: 'mode', label: 'Works', render: (r) => (r.mode === 'remote' ? 'Remote' : 'In person') },
             { key: 'open_leads', label: 'Open leads', num: true }, { key: 'offers_30', label: 'Offers sent', num: true }, { key: 'bookings_30', label: 'Bookings', num: true }]} />
       </Card>
       <Card title="Each car" aside={<span className="small muted">last 30 days</span>} testId="growth-cars">
-        <Table<GrowthData['cars'][number]> rows={g.cars} rowKey={(r) => r.id} empty="No car is listed yet. Each listed car shows here with its views, requests, bookings and revenue."
+        <Table<GrowthData['cars'][number]> rows={g.cars} rowKey={(r) => r.id} empty="No car is listed yet."
           cols={[{ key: 'name', label: 'Car', className: 'wrap', render: (r) => <>{r.fleet_number ? <span className="muted">{r.fleet_number} </span> : null}{r.name}</> },
             { key: 'views_30', label: 'Views', num: true }, { key: 'requests_30', label: 'Requests', num: true },
             { key: 'conv', label: 'Views to request', num: true, render: (r) => pct(r.requests_30, r.views_30) },

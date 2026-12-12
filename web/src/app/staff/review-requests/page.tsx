@@ -17,7 +17,7 @@ export default async function VaReviewRequests() {
     door<OutsideRow[]>(user.id, 'ops_read', 'outside_reviews', { _va: fn }, aal).catch(() => []), getFleet().catch(() => [])]);
   return (
     <>
-      <PageHead title="Review requests" purpose="Add customer reviews received elsewhere, bookings whose review request waits for open charges, and Google reviews to match to renters." />
+      <PageHead title="Review requests" purpose="Add outside reviews, held requests and Google reviews to match." />
       <OutsideReviews rows={outside} cars={fleet.filter((c) => !c.is_sample).map((c) => ({ id: c.vehicle_id, name: [c.year, c.make, c.model, c.trim].filter(Boolean).join(' ') }))} admin={false} refresh={['/staff/review-requests']} />
       {o ? <ReviewsDashboard o={o} base="/staff/review-requests" bookingBase="/staff/bookings" admin={false} canMatch={fn === 'cs'} /> : <p>Not available.</p>}
     </>

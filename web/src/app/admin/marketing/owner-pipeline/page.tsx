@@ -14,7 +14,7 @@ export default async function OwnerPipeline() {
   const [board, d] = await Promise.all([read<Board>('owner_stage_board').catch(() => null), read<PipelineData>('owner_pipeline')]);
   const refresh = ['/admin/marketing/owner-pipeline'];
   return (<>
-    <PageHead kicker="People" title="Owner pipeline" purpose="Every owner's car by step with its next action and whose turn it is; then every prospective owner by stage. Follow-ups go by themselves." />
+    <PageHead kicker="People" title="Owner pipeline" purpose="Owner cars by step, then prospective owners by stage." />
     {board && <StageBoard b={board} base="/admin" refresh={refresh} />}
     <h2 className="d4">Prospective owners</h2>
     <PipelineBoard d={d} refresh={refresh} />

@@ -1,3 +1,4 @@
+import { More } from '@/features/portal/Chrome';
 import Link from '@/components/Link';
 import { QuickRange } from '@/components/QuickRange';
 import { torontoToday } from '@/lib/nav/range';
@@ -21,17 +22,19 @@ export function PaymentsView({ l, base, bookingBase }: { l: Ledger; base: string
   return (
     <>
       <PageHead title="Payments" kicker={l.from === l.to ? d(l.from) : `${d(l.from)} to ${d(l.to)}`}
-        purpose="Every payment and refund by day and method, the cash drawer against the count, and the refunds waiting for a decision.">
+        purpose="Payments and refunds by day and method, and the cash drawer.">
         <a className="btn btn--ghost btn--sm" href={`/api/payments/export?${q.toString()}`} data-testid="payments-export" data-guide="payments-export" download>Export CSV</a>
       </PageHead>
       {/* r27: the range's money first, as the Now view's dark band (admin and Finance alike) */}
       <Tiles items={[
         { k: 'Received', v: $(sum('in')), sub: `${used.reduce((a, c) => a + (l.totals[c]?.count ?? 0), 0)} payments` },
-        { k: 'Refunded', v: $(sum('out')) },
         { k: 'Net', v: $(sum('in') - sum('out')), sub: l.from === l.to ? 'this day' : 'these days' },
         { k: 'Refunds waiting', v: String(l.refunds.filter((r) => r.status === 'pending_approval').length), sub: 'to approve or decline', href: '#c-refunds-waiting', warn: l.refunds.some((r) => r.status === 'pending_approval') },
         { k: 'Cash drawer', v: (() => { const off = l.days.filter((x) => x.cash_difference_cents); return off.length ? 'Off' : 'Balanced'; })(), sub: l.days.some((x) => x.cash_difference_cents) ? 'a count does not match' : 'every count matches', warn: l.days.some((x) => x.cash_difference_cents) }
       ]} />
+      <More summary="More figures" testId="payments-more-figures"><Tiles items={[
+        { k: 'Refunded', v: $(sum('out')) }
+      ]} /></More>
       {/* a base with its own query (Admin: /admin/money?tab=day) keeps it: a GET form drops the action's query */}
       <GetForm className="ad-filters pay-filters" action={base.split('?')[0]!} data-testid="payments-filters" data-guide="payments-filters">
         {[...new URLSearchParams(base.split('?')[1] ?? '')].map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
@@ -45,7 +48,7 @@ export function PaymentsView({ l, base, bookingBase }: { l: Ledger; base: string
       </GetForm>
 
       <Card title="Refunds waiting" testId="refund-queue" tone={l.refunds.some((r) => r.status === 'pending_approval') ? 'next' : undefined}>
-        <Table<RefundItem & R> rows={l.refunds as Array<RefundItem & R>} empty="No refund waiting. A refund requested anywhere (a cancellation, a booking, Finance) shows here." cols={[
+        <Table<RefundItem & R> rows={l.refunds as Array<RefundItem & R>} empty="No refund waiting." cols={[
           { key: 'created_at', label: 'Asked', render: (r) => <>{t(r.created_at)}{r.requested_by ? <span className="small muted"> by {r.requested_by}</span> : null}</> },
           { key: 'booking_number', label: 'Booking', render: (r) => <>{bk(r.booking_number)}{r.who ? <span className="small muted"> {r.who}</span> : null}</> },
           { key: 'reason_label', label: 'Why' },

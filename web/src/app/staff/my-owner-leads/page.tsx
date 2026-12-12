@@ -20,17 +20,17 @@ export default async function MyOwnerLeads() {
   const x = await read<Data>('my_owner_leads');
   const refresh = ['/staff/my-owner-leads'];
   return (<>
-    <PageHead title="My owner leads" purpose={`Car owners you found. A closer calls each one through the site. You earn ${$(x.flat_cents)} for each owner who signs${x.from ? ` (owners you found from ${d(x.from)} on)` : ''}. It is due once their first insurance invoice is paid, at the earliest ${x.wait_days ?? 7} days after signing, and an Admin approves it.`}>
+    <PageHead title="My owner leads" purpose={`Car owners you found. You earn ${$(x.flat_cents)} for each owner who signs.`}>
       {x.generator && <Act action="owner_lead_add" label="Add an owner" variant="primary" refresh={refresh} testId="owner-lead-add" title="Add an interested car owner"
         done="Added. A closer will call them." submitLabel="Add the owner"
         fields={[{ name: 'name', label: 'Owner\'s name', type: 'text', required: true }, { name: 'phone', label: 'Phone', type: 'tel', required: true },
           { name: 'email', label: 'Email (optional)', type: 'email' }, { name: 'city', label: 'City', type: 'text' },
           { name: 'car', label: 'Car (year, make, model)', type: 'text' }, { name: 'note', label: 'Note for the closer', type: 'textarea', wide: true }]} />}
     </PageHead>
-    <Tiles items={[{ k: 'Leads you found', v: x.totals.leads }, { k: 'Signed', v: x.totals.signed }, { k: 'Due after the first insurance invoice', v: $(x.totals.due_later_cents ?? 0) }, { k: 'Waiting for approval', v: $(x.totals.waiting_cents) },
+    <Tiles items={[{ k: 'Leads you found', v: x.totals.leads }, { k: 'Signed', v: x.totals.signed, sub: x.totals.due_later_cents ? `${$(x.totals.due_later_cents)} due after the first insurance invoice` : undefined }, { k: 'Waiting for approval', v: $(x.totals.waiting_cents) },
       { k: 'Earned', v: $(x.totals.earned_cents), sub: `${$(x.totals.paid_cents)} paid` }]} />
     <Card title="Your leads" testId="my-owner-leads">
-      <Table<Row> rows={x.rows} rowKey={(r) => r.id} empty="No leads yet. Press Add an owner for each car owner who is interested: a closer calls them." cols={[
+      <Table<Row> rows={x.rows} rowKey={(r) => r.id} empty="No leads yet." cols={[
         { key: 'name', label: 'Owner', className: 'wrap', render: (r) => <><b>{r.name}</b><br /><span className="small muted">{[r.phone, r.email].filter(Boolean).join(' · ')}</span></> },
         { key: 'car', label: 'Car', className: 'wrap', render: (r) => [r.car, r.city].filter(Boolean).join(', ') },
         { key: 'created_at', label: 'Added', render: (r) => d(r.created_at) },
