@@ -1,5 +1,5 @@
 // REQ-1106 (Abbas Dec 12): the profile page shows exactly which details are missing, with a bar and one action each. Pure
-// (no imports): the web Profile tab and the phone app read the same words. The data is public.server_profile_missing (6710).
+// (no imports): the web Profile tab and the phone app read the same words. The data is public.server_profile_missing (6703).
 export interface MissingItem { key: string; label: string; done: boolean; state?: string }
 export interface ProfileMissing { complete: boolean; items: MissingItem[]; requests: Array<{ booking_number: string }> }
 

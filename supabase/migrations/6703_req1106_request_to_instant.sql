@@ -1,4 +1,4 @@
--- 6710 (REQ-1106, Abbas Dec 12): "Make sure everyone that submits a request gets notified that they can complete their
+-- 6703 (REQ-1106, Abbas Dec 12): "Make sure everyone that submits a request gets notified that they can complete their
 -- profile to turn it into an instant booking. And make sure that requests can turn into instant booking once profile
 -- details all get completed. And make it very clear on the profile page what details are missing to complete the profile."
 --   1. app.profile_missing(renter): every detail of app.renter_profile_complete, each with done or not (the profile page,
@@ -42,7 +42,7 @@ $$;
 
 insert into staff_alert_rules (rule, label, grp, who, tier, topic, wired, fixed, hint, sort, pref_type) values
   ('request_turned_instant', 'A request became an instant booking', 'Bookings', '{admin,on_duty:cs,fn:sales}', 'normal', 'bookings', true, false,
-   '6710: the renter completed their profile, so their open request became an instant booking they approve, sign and pay.', 50, 'staff_bookings')
+   '6703: the renter completed their profile, so their open request became an instant booking they approve, sign and pay.', 50, 'staff_bookings')
 on conflict (rule) do nothing;
 
 create function app.request_to_instant(p_booking uuid) returns jsonb
@@ -76,7 +76,7 @@ begin
     return jsonb_build_object('instant', false, 'reason', sqlerrm);
   end;
   update bookings set instant_book = true where id = b.id;
-  update tasks set status = 'done', completed_at = now(), completion_note = 'The profile was completed: the request became an instant booking (6710)'
+  update tasks set status = 'done', completed_at = now(), completion_note = 'The profile was completed: the request became an instant booking (6703)'
    where booking_id = b.id and task_type = 'booking_request' and status in ('open', 'in_progress', 'waiting');
   perform app.log_booking_event(b.id, 'offer_sent', 'offered', 'offered', v_version,
     'The renter completed their profile: the request became an instant booking, waiting for them to approve, sign and pay', null, 'system', jsonb_build_object('instant_book', true, 'request_to_instant', true));
