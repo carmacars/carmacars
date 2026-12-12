@@ -273,3 +273,8 @@ select test.eq('the connector records it as the deposit', public.server_airwalle
   "reference":"int_c999usd1","card_last4":"1111","received_on":"2026-10-22","paid_currency":"USD","paid_amount_cents":100000,"note":"Paid in USD, recorded as CAD"}') ->> 'taken_cents', '100000');
 select test.ok('verified, with the currency it was paid in', (select m.stripe_verified and x.processor = 'airwallex' and x.raw ->> 'paid_currency' = 'USD'
   from manual_payments m join payment_processor_details x on x.payment_id = m.payment_id where m.booking_id = test.id('booking:CC-99931')));
+
+
+-- REQ-044 (6637): the auto-reply gate does not wait on an AI allowance (the answer is plain code)
+select test.ok('REQ-044 the gate no longer asks the AI allowance', pg_get_functiondef('public.server_auto_reply_gate(jsonb)'::regprocedure) not like '%ai_allow(''faq_reply''%');
+select test.ok('REQ-044 an email question is allowed through the gate', coalesce((public.server_auto_reply_gate('{"channel":"email","sender":"asker@example.test"}'::jsonb) ->> 'allowed')::boolean, false));

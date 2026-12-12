@@ -419,7 +419,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-044 Auto replies on
 - Status: in progress
-- Proof: branch r50-hotfix2-comms (not on main): 5091 (the auto-reply gate asks app.ai_allow('faq_reply'), so the server's own model answers once Workers AI's share of the day is used; faq_reply is private: never Gemini's free tier, the owner can change this). WhatsApp auto replies also need the WhatsApp Business phone number id (owner).
+- Proof: Dec 12 root causes: (1) the gate still asked the AI allowance (app.ai_allow) before every plain-code answer, 6637 removes it; (2) pickAnswer returned the word cover (0.5 to 1) while Program settings asks 90%, so almost every pick went to staff, faq.ts now returns 1 when its rules pass. Tests: faq.test.ts, 99_req814_automated_senders.sql. Admin > Settings > Program > AI auto-replies lists each answer. WhatsApp needs the number id (docs/runbooks/social-connections.md). Done only when a test text and a social message are answered on the live site.
 - Test: retired by REQ-789 (99_r50h2_email_meter_auto_replies.sql); web/src/integrations/ai/chain.test.ts
 - Asked: Nov 26 16:49
 - Rule: auto replies work for texts and socials; find why they stopped. A renter's message goes only to our own AI models by default (no owner quote on this default: it is the review's privacy choice, for the owner to confirm).
@@ -1112,8 +1112,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Amended Nov 29 (sixth pass): Oct 31 (turn 2513, date inferred): the owner answered "C" to a question on search pages; the audit reads it as the full page set for search (the question text is not in the audit file). Nov 28 (above): "The sitemaps shouldn't include pages that we turned off, that's a bad look with Google." Answered Nov 29 13:41: "Full search pages, and shouldn't the sitemaps have full search pages as well?" Full search pages exist and are listed in the sitemaps (live pages only).
 
 ### REQ-177 AI receptionist cheaper than Quo's Sona (later)
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: Cost comparison written: docs/owner/ai-provider.md "AI receptionist against Quo's Sona". Waits for the owner to pick an option; nothing is built before.
 - Test: GAP
 - Asked: Nov 28 22:23
 - Owner: "add it as a task that we want to do later, but I want to have a AI receptionist that is cheaper than Quos sona."
@@ -5345,9 +5345,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A finished call has a stored recording on our storage, a transcript and a summary on the lead and booking, and the file is deleted from Twilio.
 
 ### REQ-549 Texts from the business show a logo contact card
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/app/carmacars.vcf/route.ts, web/src/features/phone/contact-card.ts (card named CarmaCars.ca with the red logo; linked from the first text, 5650, and now from /contact). Carriers and Quo do not let a business set the picture on the recipient's phone, so the saved contact card is the route that works on every phone; Apple Business Connect and Google verified calls show a logo on calls only and are an owner account step (docs/changes/2026-12-04-calls-texts.md). The live audit failed only because its "view" check cannot open a download: the check is a page check.
+- Test: web/src/features/phone/contact-card.test.ts
 - Asked: Dec 3 20:29
 - Owner: "every text that comes from our business have a contact photo and suggested name of our icon logo with a red background and CarmaCars.ca"
 - Rule: Texts from the business number show the logo on a red background and the name CarmaCars.ca on the recipient's phone where the carrier or app allows it. Find the route (Quo or Twilio) and report limits.
@@ -6373,8 +6373,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A weekly funnel report exists and each fix names the step it improved.
 
 ### REQ-660 Connect CarmaCars directly to Instagram, TikTok, WhatsApp and Facebook
-- Status: not started
-- Proof: not started
+- Status: in progress
+- Proof: Everything is built (docs/runbooks/social-connections.md lists each connection and its one click). Blockers are owner sign-ins: Meta publishing token and ids, META_APP_SECRET, the webhook, the WhatsApp number id and token (and the coexistence choice for the shared number), TikTok stays through the CarmaCars Chrome.
 - Test: to be added with the work
 - Asked: Nov 17 (recorded Dec 4 from the chat audit)
 - Owner: "Connect all brands to Instagram and TikTok and WhatsApp and Facebook directly"
