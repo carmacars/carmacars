@@ -9,3 +9,9 @@ Why: Google crawls 4,000 to 10,000 of our pages a day. The place sitemap files l
 - **Demand.** The growth agent's weekly search job (`office-agent/briefs/growth.md`) reports the shares and lists the listing and backlink work for a person to submit.
 
 Not done on purpose: no ring on car, vehicle or guide files (they list every file already). Resubmit sitemaps after the deploy (REQ-930): gsc workflow, submit=true.
+
+## Guides
+Chapter `admin/search-car-pages-landing-pages-and-guides` (section "Index coverage"): docs/guides/content/admin.json now describes the family card, the ring settings, the daily job and the noindex rule outside the ring. The in-app guide is published by the guides thread's generator.
+
+## Towns outside the ring (6581)
+A city or neighbourhood page, and the year-in-a-place pages (and their /t/, /rent-vs-own and /buy twins) of a town outside the ring, answer noindex, follow with the canonical on the year or term page. They stay live and linked. They rejoin by themselves when the ring reaches the town (Search Console showed 3.5M such pages crawled and not indexed).
