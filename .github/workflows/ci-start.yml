@@ -1,0 +1,41 @@
+name: ci-start
+
+# Starts a workflow (default ci.yml) on a branch under github-actions[bot], not under the person who pressed the button.
+# GitHub emails a red run to the user who started it (Abbas, Dec 12: every red train run emailed him because the deploy
+# thread dispatches ci.yml with his token). A run started with the workflow's own GITHUB_TOKEN has the bot as its actor, so
+# a red train run emails nobody; the red run is still the deploy gate, and workflow-watch.yml lists it each week.
+# Use: gh workflow run ci-start.yml --ref main -f ref=release/trainX -f inputs='{"full":"true","deploy":"true"}'
+# This run ends green once the dispatch is accepted.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch to run the workflow on
+        required: true
+      workflow:
+        description: Workflow file to start
+        default: ci.yml
+      inputs:
+        description: 'The workflow inputs as one JSON object of strings, for example {"full":"true"}'
+        default: '{}'
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  start:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      REF: ${{ inputs.ref }}
+      WORKFLOW: ${{ inputs.workflow }}
+      INPUTS: ${{ inputs.inputs }}
+    steps:
+      - name: Start it
+        run: |
+          jq -e 'type == "object"' <<<"$INPUTS" >/dev/null || { echo "::error::inputs must be a JSON object"; exit 1; }
+          jq -c . <<<"$INPUTS" | gh workflow run "$WORKFLOW" --ref "$REF" --json
+          echo "::notice title=ci-start::started $WORKFLOW on $REF with $INPUTS"
