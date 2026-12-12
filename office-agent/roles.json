@@ -64,16 +64,13 @@
   },
   "admin": {
     "title": "Admin",
-    "browser": true,
+    "browser": false,
     "write": [
       "update_booking",
       "update_request",
       "update_renter",
-      "update_owner",
       "complete_todo",
-      "resend_agreement",
-      "match_toll",
-      "add_expense"
+      "match_toll"
     ]
   }
 }

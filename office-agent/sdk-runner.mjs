@@ -47,7 +47,7 @@ export class Ledger {
  * One Agent SDK call on the API key. Returns { code, out, err, cost }: code 0 with the answer text in `out`, as the runner expects.
  * `cost` is the SDK's own estimate (total_cost_usd); a call that was cut off without a result is charged its full budget cap.
  */
-export async function ask({ apiKey, model = DEFAULT_MODEL, system, prompt, mcpServers = {}, allowedTools = [], tools = [], addDirs = [], cwd, timeoutMs, budgetUsd, maxTurns = 40 }) {
+export async function ask({ apiKey, model = DEFAULT_MODEL, system, prompt, mcpServers = {}, allowedTools = [], tools = [], addDirs = [], guard, cwd, timeoutMs, budgetUsd, maxTurns = 40 }) {
   if (!apiKey) return { code: -1, out: '', err: 'No API key: set CARMA_ANTHROPIC_KEY.', cost: 0 };
   const { query } = await import('@anthropic-ai/claude-agent-sdk');
   // The API key only: never a subscription login. Every CLAUDE_* and ANTHROPIC_* setting is dropped, so a run started from inside another
@@ -65,6 +65,7 @@ export async function ask({ apiKey, model = DEFAULT_MODEL, system, prompt, mcpSe
         systemPrompt: system || undefined,
         tools, additionalDirectories: addDirs, // none by default: no shell, no file tools; the Almash agents pass Read, Grep, Glob on their knowledge folder
         mcpServers, strictMcpConfig: true, allowedTools, permissionMode: 'dontAsk', // anything not listed is refused
+        hooks: guard ? { PreToolUse: [{ hooks: [async (input) => { const why = guard(input.tool_name, input.tool_input); return why ? { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: why } } : {}; }] }] } : undefined,
         settingSources: [], persistSession: false
       }
     });

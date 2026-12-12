@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ask, Ledger, DEFAULT_MODEL } from './sdk-runner.mjs';
+import { guardCall } from './guardrails.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SITE = (process.env.CARMA_SITE ?? 'https://carmacars.ca').replace(/\/$/, '');
@@ -87,7 +88,7 @@ async function runClaude(role, sys, text, dir) {
     mcpServers.browser = { type: 'stdio', command, args };
     allowed.push('mcp__browser');
   }
-  return claude({ system: sys, prompt: text, mcpServers, allowedTools: allowed, cwd: dir, timeoutMs: RUN_LIMIT_MS });
+  return claude({ system: sys, prompt: text, mcpServers, allowedTools: allowed, guard: (tool, input) => guardCall(role, tool, input), cwd: dir, timeoutMs: RUN_LIMIT_MS });
 }
 
 /** The agent's last line: RESULT {...}. Anything else is a failure, never a silent success. */

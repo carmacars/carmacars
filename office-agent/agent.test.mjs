@@ -45,3 +45,21 @@ test('the digest keeps recent rules only', async () => {
   assert.match(out, /REQ-2 New: new rule/);
   assert.doesNotMatch(out, /REQ-1|REQ-3/);
 });
+
+// REQ-1071: the General Admin agent is preview-only; each blocked action is tried.
+test('the General Admin agent cannot confirm, use the browser, or leave the connector', async () => {
+  const { guardCall } = await import('./guardrails.mjs');
+  for (const t of ['update_booking', 'update_request', 'update_renter', 'complete_todo', 'match_toll', 'request_refund', 'record_payment', 'cancel_booking', 'set_setting', 'send_owner_agreement_reminder', 'waive_deposit', 'hire_applicant'])
+    assert.match(guardCall('admin', `mcp__carmacars__${t}`, { confirm: true, preview_id: 'x' }) ?? '', /only preview/, `${t} confirm must be refused`);
+  for (const t of ['update_booking', 'get_booking', 'list_bookings']) assert.equal(guardCall('admin', `mcp__carmacars__${t}`, { id: 'x' }), null, `${t} preview or read is fine`);
+  assert.match(guardCall('admin', 'mcp__browser__navigate', {}) ?? '', /only the CarmaCars connector/);
+  assert.match(guardCall('admin', 'mcp__carmacars__update_booking', { confirm: 'true' }) ?? '', /only preview/);
+  assert.equal(guardCall('sales', 'mcp__carmacars__update_booking', { confirm: true }), null);
+  const roles = JSON.parse(readFileSync(new URL('./roles.json', import.meta.url), 'utf8'));
+  assert.equal(roles.admin.browser, false);
+  for (const t of ['add_expense', 'resend_agreement', 'update_owner']) assert.ok(!roles.admin.write.includes(t), `admin must not write with ${t}`);
+});
+test('the runner passes the guard to the SDK as a PreToolUse hook', () => {
+  assert.match(readFileSync(new URL('./sdk-runner.mjs', import.meta.url), 'utf8'), /PreToolUse[\s\S]*permissionDecision: 'deny'/);
+  assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /guard: \(tool, input\) => guardCall\(role, tool, input\)/);
+});
