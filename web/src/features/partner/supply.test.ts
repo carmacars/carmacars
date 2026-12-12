@@ -36,3 +36,15 @@ test('car picker filters by company, partner and owner and keeps the chosen car'
   assert.deepEqual(filterCars(pickCars, pickIndex, 'corolla', '', 'a').map((c) => c.id), ['a', 'b']);
   assert.deepEqual(whoseChoices(pickCars, pickIndex).map((x) => x.label), ['All cars', 'Company cars', 'Partner: 01 Motors', 'Owner: Ali Khan']);
 });
+
+// REQ-1078: the car search with owner and partner names is for staff only: no public, renter or owner page or feature uses it
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+test('the staff car picker and its owner and partner index are never used by public, renter or owner code', () => {
+  const walk = (d: string): string[] => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : /\.(tsx?|mjs)$/.test(n) ? [p] : []; });
+  const banned = ['src/app/cars', 'src/app/account', 'src/app/owner', 'src/app/car-rental', 'src/app/[lang]', 'src/features/booking', 'src/features/car', 'src/features/fleet', 'src/features/places', 'src/features/seo', 'src/features/owner', 'src/features/vehicles/LeadForm.tsx'];
+  const hits = banned.flatMap((b) => (statSync(b, { throwIfNoEntry: false })?.isDirectory() ? walk(b) : statSync(b, { throwIfNoEntry: false }) ? [b] : []))
+    .filter((f) => /car-picker|car-index/.test(readFileSync(f, 'utf8')));
+  assert.deepEqual(hits, []);
+  assert.match(readFileSync('src/app/api/staff/car-index/route.ts', 'utf8'), /realUser\(\)[\s\S]*ops_read/);
+});
