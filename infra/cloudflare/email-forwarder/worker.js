@@ -13,6 +13,7 @@
 import { EmailMessage } from 'cloudflare:email';
 
 const MAX_EMAIL_BYTES = 1_000_000;
+const MAX_RECEIPT_BYTES = 25 * 1024 * 1024;
 
 async function hmacHex(secret, data) {
   const enc = new TextEncoder();
@@ -33,6 +34,23 @@ export default {
     if (inbox !== 'receipts' && inbox !== 'trips' && (isSystemSender(message.from) || isSystemSender(message.headers?.get?.('from')))) return;
     // not set up yet: a temporary failure (the sender retries), never a bounce
     if (!env.INBOUND_EMAIL_SECRET || !env.INBOUND_URL) throw new Error('inbound email: the forwarder has no secret or address yet');
+    // REQ-977 (6463): receipts@ carries phone photos (2 to 25 MB). The message is streamed to the server unread, so the
+    // free plan's 10 ms of CPU is never spent on it; the envelope and the exact size are signed (TLS carries the body).
+    if (/^receipts@/i.test(message.to)) {
+      if (message.rawSize > MAX_RECEIPT_BYTES) { message.setReject('Message too large'); return; }
+      const t = Math.floor(Date.now() / 1000);
+      const signature = `t=${t},v1=${await hmacHex(env.INBOUND_EMAIL_SECRET, `${t}\n${message.from}\n${message.to}\nstream:${message.rawSize}`)}`;
+      const { readable, writable } = new FixedLengthStream(message.rawSize);
+      const piped = message.raw.pipeTo(writable);
+      const r = await fetch(env.INBOUND_URL, {
+        method: 'POST', body: readable, signal: AbortSignal.timeout(300_000),
+        headers: { 'content-type': 'message/rfc822', 'x-envelope-from': message.from, 'x-envelope-to': message.to, 'x-cc-signature': signature, 'x-cc-stream': '1', 'user-agent': 'CarmaCars email forwarder' }
+      });
+      await piped.catch(() => undefined);
+      if (r.status === 413) { message.setReject('Message too large'); return; }
+      if (!r.ok) throw new Error(`inbound email: the site answered ${r.status}`);
+      return;
+    }
     if (message.rawSize > MAX_EMAIL_BYTES) { message.setReject('Message too large'); return; }
     const raw = await new Response(message.raw).text();
     const t = Math.floor(Date.now() / 1000);

@@ -1,0 +1,33 @@
+/* REQ-1039 (Abbas, Dec 12 03:05 UTC: "It looks way better on the app than website"): the portals on a phone-width
+   website take the app's look (apps/carmacars-native src/ui/screen/app-skin.ts): a grouped grey page, white rounded
+   cards with no borders, calm stat tiles, and the black and red panels Abbas asked for at 02:00 UTC ("gradients and
+   black are ok in some places"). Every selector starts with `html` so it wins over the portal layouts' own sheets,
+   which load after the root layout; the app does not read these (its chain has no html), it has app-skin.ts. */
+@media (max-width: 47.99rem) {
+  /* the grouped page */
+  html .pt, html .ad, html .ad__main { background: #F2F2F7; border-top: 0; }
+  html .pt-card, html .ad-card, html .va-lane, html .ad-board__tile { background: var(--white); border: 0; border-radius: 12px; box-shadow: none; }
+  html .ad-board { gap: var(--s-2); background: transparent; border: 0; }
+  html .ad-board__count, html .va-lane__top { font-size: 1.5rem; }
+
+  /* the portal hero: black with the red corner glow, its figures as glass tiles */
+  html .pu-hero { border-radius: 16px; background: radial-gradient(90% 120% at 100% 0%, rgb(208 17 27 / 0.28), transparent 60%), var(--black); }
+  html .pu-hero .pu-stat { background: rgb(255 255 255 / 0.1); border: 0; border-radius: 12px; padding: var(--s-2) var(--s-3); }
+  html .pu-hero__stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
+  html .va-hero-ring { background: rgb(255 255 255 / 0.1); border: 0; border-radius: 12px; }
+
+  /* "Next up": the page's one red panel, white words and white actions */
+  html .va-next { background: linear-gradient(135deg, #8E0A12, var(--red-600)); color: var(--white); border: 0; border-radius: 12px; }
+  html .va-next::before { display: none; }
+  html .va-next__icon, html .va-next--clear .va-next__icon { background: var(--white); color: var(--red-600); }
+  html .va-next__kicker, html .va-next--clear .va-next__kicker, html .va-next__meta, html .va-next__flag { color: rgb(255 255 255 / 0.85); }
+  html .va-next__actions .btn { color: var(--white); border-color: rgb(255 255 255 / 0.7); background: transparent; }
+  html .va-next__actions .btn--primary { background: var(--white); border-color: var(--white); color: var(--black); }
+
+  /* the trip's "Do this next": every button readable on the black panel (Pay and Extend were black on black) */
+  html .now__actions .btn:not(.btn--primary) { color: var(--white); background: transparent; border: 1px solid rgb(255 255 255 / 0.5); }
+
+  /* the guide offer: a quiet white card, not a black slab over the page */
+  html .gd-banner { background: var(--white); color: var(--text); border: 0; border-radius: 12px; }
+  html .gd-banner .btn--ghost, html .gd-banner .btn--quiet { color: var(--red-600); border-color: transparent; background: transparent; }
+}

@@ -1,7 +1,8 @@
 import { NextResponse, after } from 'next/server';
 import { rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
-import { incomingCalls, incomingMessages, sendMetaReply, verifyMetaSignature } from '@/integrations/meta-messaging';
+import { incomingCalls, incomingMedia, incomingMessages, sendMetaReply, verifyMetaSignature } from '@/integrations/meta-messaging';
+import { vendorInvoiceFromWhatsApp } from '@/server/vendor-invoice-bot';
 import { autoReply } from '@/server/auto-reply';
 import { sameSecret } from '@/lib/security/same-origin';
 
@@ -31,7 +32,8 @@ export async function POST(req: Request) {
   try { body = JSON.parse(raw); } catch { return NextResponse.json({ error: 'not JSON' }, { status: 400 }); }
   const msgs = incomingMessages(body).slice(0, 10);
   const calls = incomingCalls(body).slice(0, 5);
-  if (msgs.length || calls.length) {
+  const media = incomingMedia(body).slice(0, 5);
+  if (msgs.length || calls.length || media.length) {
     after(async () => {
       const cfg = (await rpc('server_meta_messaging', {}, SR).catch(() => null)) as unknown as Cfg | null;
       if (!cfg) return;
@@ -43,6 +45,17 @@ export async function POST(req: Request) {
           const r = await sendMetaReply({ channel: 'whatsapp', to: k.from, text: cfg.call_text, version: cfg.graph_version, pageToken: null, whatsappToken: env().WHATSAPP_TOKEN ?? null, whatsappPhoneId: cfg.whatsapp_phone_id });
           if (!r.ok) console.warn(`meta call reply: not sent (${r.error ?? 'error'})`);
         } catch (e) { console.warn(`meta call reply: ${e instanceof Error ? e.message.slice(0, 120) : 'error'}`); }
+      }
+      // REQ-1018 (6520): a vendor invoice photo or PDF from an Admin, Finance or Fleet number: sorted to its car and owner, answered
+      for (const m of media) {
+        const token = env().WHATSAPP_TOKEN ?? null;
+        if (!token || !cfg.whatsapp_phone_id || (m.to && m.to !== cfg.whatsapp_phone_id)) continue;
+        try {
+          const text = await vendorInvoiceFromWhatsApp(m, { version: cfg.graph_version, token });
+          if (!text) continue;
+          const r = await sendMetaReply({ channel: 'whatsapp', to: m.sender, text, version: cfg.graph_version, pageToken: null, whatsappToken: token, whatsappPhoneId: cfg.whatsapp_phone_id });
+          if (!r.ok) console.warn(`vendor invoice bot: reply not sent (${r.error ?? 'error'})`);
+        } catch (e) { console.warn(`vendor invoice bot: ${e instanceof Error ? e.message.slice(0, 120) : 'error'}`); }
       }
       for (const m of msgs) {
         if (!cfg.on[m.channel]) continue;
@@ -59,5 +72,5 @@ export async function POST(req: Request) {
       }
     });
   }
-  return NextResponse.json({ received: msgs.length, calls: calls.length });
+  return NextResponse.json({ received: msgs.length, calls: calls.length, media: media.length });
 }

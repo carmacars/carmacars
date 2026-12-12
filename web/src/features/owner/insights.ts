@@ -23,7 +23,7 @@ export const viewOf = (b: Pick<OwnerBooking, 'owner_view' | 'rental_charge_cents
 /** The amount cell of a booking: the owner's own booking, a hidden one ("Booked"), one not shown ("Unavailable"), or the money. */
 export function amountText(b: Pick<OwnerBooking, 'owner_view' | 'rental_charge_cents' | 'booking_type'>, fmt: (cents: number) => string): string {
   const v = viewOf(b);
-  if (v === 'unavailable') return 'Unavailable';
+  if (v === 'unavailable') return 'Booked';
   if (b.booking_type === 'owner') return 'Your booking';
   if (v === 'booked' || b.rental_charge_cents === null) return 'Booked';
   return fmt(b.rental_charge_cents);
@@ -117,9 +117,12 @@ export function monthStats(home: Pick<OwnerHome, 'vehicles' | 'invoices' | 'stat
 }
 
 /** The next payout: the approved statement not paid yet (its amount and date), else the next payout date alone. */
-export function nextPayout(home: Pick<OwnerHome, 'statements' | 'next_payout_date'>, today = torontoDay(new Date())): { date: string; cents: number | null; statement_id: string | null } {
-  const due = home.statements.filter((s) => s.status === 'approved' && s.payout_date >= today).sort((a, b) => a.payout_date.localeCompare(b.payout_date))[0];
-  return due ? { date: due.payout_date, cents: due.payout_cents, statement_id: due.id } : { date: home.next_payout_date, cents: null, statement_id: null };
+export function nextPayout(home: Pick<OwnerHome, 'statements' | 'next_payout_date'>, today = torontoDay(new Date())): { date: string; cents: number | null; statement_id: string | null; overdue?: boolean } {
+  // an approved statement is one not paid yet: its date can have passed (the Dec 10 payout showed as Jan 10 on Salah's screen)
+  const open = home.statements.filter((s) => s.status === 'approved').sort((a, b) => a.payout_date.localeCompare(b.payout_date));
+  const late = open.find((s) => s.payout_date < today);
+  const due = late ?? open[0];
+  return due ? { date: due.payout_date, cents: due.payout_cents, statement_id: due.id, ...(late ? { overdue: true } : {}) } : { date: home.next_payout_date, cents: null, statement_id: null };
 }
 
 /** The bookings still to come or under way, soonest first. */

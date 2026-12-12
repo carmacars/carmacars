@@ -18,7 +18,7 @@ export async function Leads({ ctx: { read, list }, sp }: { ctx: Pick<AdminPage, 
   // 2870: Show the phone to the lead's salesperson, as on the lead cards
   const ids = exp.rows.filter((r) => r.phone).map((r) => r.id);
   const phones = ids.length ? await read<LeadPhoneState>('lead_phone_state', { leads: ids }).catch(() => ({} as LeadPhoneState)) : ({} as LeadPhoneState);
-  return (<><PageHead title="Renter leads" purpose="People who are not renters yet: contact details typed into the site's forms, discount game leads, and offers that expired a week ago or more." />
+  return (<><PageHead title="Renter leads" purpose="People who are not renters yet." />
     <div className="stack">{fresh && <NewRenterLeads d={fresh} base="/admin/sales-leads" listHref="/admin/sales-leads?type=renter" />}
       <details data-testid="older-leads-expired"><summary className="link">Expired offers ({exp.count})</summary><ExpiredOfferLeads rows={exp.rows} count={exp.count} phones={phones} /></details>
       <details data-testid="older-leads-captured"><summary className="link">Contacts typed into forms ({cap.open})</summary><CapturedContacts d={cap} renterBase="/admin/renters" /></details>

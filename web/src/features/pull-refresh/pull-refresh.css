@@ -1,9 +1,36 @@
-/* r50 pull to refresh: a round button-sized mark that comes down from under the header and spins while the page refreshes */
-html[data-ptr="on"] body { overscroll-behavior-y: none; }
+/* r50, REQ-1002 pull to refresh: the page slides down and a red band with a road opens above it; one of our cars drives
+   in on the road, idles while the page reloads and drives off. With Reduce Motion: the round mark only. */
+html[data-ptr="on"], html[data-ptr="on"] body { overscroll-behavior-y: none; }
+html[data-ptr-pull] body > :not(.ptr-stage):not(.ptr):not(.ptr-tray):not(script):not(style) { transform: translateY(var(--ptr-y, 0px)); }
+html[data-ptr-pull="rest"] body > :not(.ptr-stage):not(.ptr):not(.ptr-tray):not(script):not(style),
+html[data-ptr-pull="back"] body > :not(.ptr-stage):not(.ptr):not(.ptr-tray):not(script):not(style) { transition: transform var(--t-2) var(--ease-out); }
+/* the header's skip link sits just above the header: keep it out of the band */
+html[data-ptr-pull] .skip:not(:focus) { visibility: hidden; }
+.ptr-stage { position: fixed; top: 0; left: 0; right: 0; z-index: 60; height: var(--ptr-y, 0px); overflow: hidden; pointer-events: none;
+  background: linear-gradient(180deg, var(--red-700), var(--red-600)); visibility: hidden; }
+.ptr-stage.is-open { visibility: visible; }
+html[data-ptr-pull="rest"] .ptr-stage, html[data-ptr-pull="back"] .ptr-stage { transition: height var(--t-2) var(--ease-out); }
+.ptr-stage__hint { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 6px); left: 0; right: 0; text-align: center; color: rgb(255 255 255 / 0.85);
+  font: 600 12px/1 var(--font-text); letter-spacing: 0.02em; }
+/* the road: a dashed white line the car rides on; it moves while the page reloads */
+.ptr-stage__road { position: absolute; left: 0; right: 0; bottom: 10px; height: 2px; opacity: 0.55;
+  background: repeating-linear-gradient(90deg, var(--white) 0 18px, transparent 18px 32px); }
+/* design-allow: the road moves under the idling car */
+.ptr-stage.is-busy .ptr-stage__road { animation: ptr-road 420ms linear infinite; }
+@keyframes ptr-road { to { background-position: -32px 0; } }
+.ptr-stage__car { position: absolute; left: 0; bottom: 12px; display: block; will-change: transform; transition: transform var(--t-2) var(--ease-out); }
+.ptr-stage__car.is-drag { transition: none; }
+.ptr-stage__car.is-leaving { transition: transform 290ms cubic-bezier(0.55, 0, 1, 0.45); }
+.ptr-stage__car img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.35)); }
+/* design-allow: the car's engine idle */
+.ptr-stage.is-busy .ptr-stage__car img { animation: ptr-idle 360ms ease-in-out infinite; }
+@keyframes ptr-idle { 50% { translate: 0 -1.5px; } }
 .ptr { position: fixed; top: calc(var(--header-h, 56px) + env(safe-area-inset-top, 0px)); left: 50%; z-index: 49; width: 40px; height: 40px; display: grid; place-items: center;
   border-radius: 50%; background: var(--white); box-shadow: 0 2px 10px rgb(0 0 0 / 0.18); opacity: 0; pointer-events: none;
   transition: opacity var(--t-1) var(--ease); will-change: transform; }
 .ptr.is-shown { opacity: 1; }
+/* no car made yet: the mark sits in the middle of the red band */
+.ptr.is-band { top: 0; z-index: 61; }
 .ptr:not(.is-shown):not(.is-busy) { transition: opacity var(--t-1) var(--ease), transform var(--t-2) var(--ease-out); }
 .ptr__dot { width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid var(--grey-300); border-top-color: var(--red-600); }
 .ptr.is-ready .ptr__dot { border-color: var(--red-600); border-right-color: transparent; }
@@ -12,3 +39,24 @@ html[data-ptr="on"] body { overscroll-behavior-y: none; }
 @keyframes ptr-spin { to { transform: rotate(360deg); } }
 /* design-allow: a spinner, slower for reduced motion */
 @media (prefers-reduced-motion: reduce) { .ptr.is-busy .ptr__dot { animation-duration: 1600ms; } }
+/* REQ-845: the branded refresh (a car cutout drives in with the pull, parks while it loads, leaves to the right: transform and opacity only) and the action tray */
+.ptr-car { position: fixed; top: calc(var(--header-h, 56px) + env(safe-area-inset-top, 0px)); left: 0; z-index: 49; height: 34px; pointer-events: none; opacity: 0; will-change: transform; }
+.ptr-car.is-shown { opacity: 1; }
+.ptr-car img { display: block; height: 34px; width: auto; max-width: none; }
+.ptr-car.is-leaving { transition: transform 300ms var(--ease-out), opacity 300ms var(--ease); }
+/* design-allow: the parked car idles at a steady pace while the page loads */
+.ptr-car.is-busy img { animation: ptr-bob 520ms ease-in-out infinite alternate; }
+@keyframes ptr-bob { to { transform: translateY(-1.5px); } }
+.ptr-tray { position: fixed; top: calc(var(--header-h, 56px) + env(safe-area-inset-top, 0px) + var(--s-2)); left: var(--s-3); right: var(--s-3); z-index: 50; display: flex; gap: var(--s-2); margin: 0; padding: var(--s-2);
+  list-style: none; border-radius: var(--r-3, 12px); background: var(--white); box-shadow: 0 6px 24px rgb(0 0 0 / 0.22); animation: ptr-tray-in 180ms var(--ease-out) both; }
+.ptr-tray li { flex: 1 1 0; min-width: 0; min-height: 44px; display: grid; place-items: center; gap: 2px; padding: var(--s-1); border-radius: var(--r-2, 8px); text-align: center; font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.ptr-tray li.is-hover { background: var(--red-600); color: var(--white); }
+@keyframes ptr-tray-in { from { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .ptr-tray { animation: none; } .ptr-car.is-leaving { transition: none; } .ptr-car.is-busy img { animation: none; } }
+/* REQ-845: the action tray (pulled further and held): it sits in the band, over the road */
+.ptr-tray { position: fixed; top: calc(env(safe-area-inset-top, 0px) + var(--s-2)); left: var(--s-3); right: var(--s-3); z-index: 62; display: flex; gap: var(--s-2); margin: 0; padding: var(--s-2);
+  list-style: none; border-radius: var(--r-3, 12px); background: var(--white); box-shadow: 0 6px 24px rgb(0 0 0 / 0.22); animation: ptr-tray-in 180ms var(--ease-out) both; }
+.ptr-tray li { flex: 1 1 0; min-width: 0; min-height: 44px; display: grid; place-items: center; gap: 2px; padding: var(--s-1); border-radius: var(--r-2, 8px); text-align: center; font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.ptr-tray li.is-hover { background: var(--red-600); color: var(--white); }
+@keyframes ptr-tray-in { from { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .ptr-tray { animation: none; } .ptr-stage__car.is-leaving { transition: none; } .ptr-stage.is-busy .ptr-stage__car img, .ptr-stage.is-busy .ptr-stage__road { animation: none; } }

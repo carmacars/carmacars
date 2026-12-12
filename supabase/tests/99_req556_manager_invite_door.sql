@@ -223,3 +223,33 @@ select test.mk_renter('pr6414_r');
 select test.ok('renter profile: Sales reads a renter in their window', (public.door(test.id('pr6414_sales'), null, 'va_read', 'renter', jsonb_build_object('id', test.id('renter:pr6414_r'))) ->> 'id') is not null);
 select test.throws('renter profile: Sales still has no search', format($$select public.door(%L, null, 'va_read', 'find_renter', jsonb_build_object('q', 'Pr6414'))$$, test.id('pr6414_sales')), 'Not permit%');
 select test.ok('renter profile: the requests list carries the renter id', not exists (select 1 from jsonb_array_elements(app.admin_requests(null, '{}'::jsonb)) x where (x ->> 'sample') is distinct from 'true' and x ->> 'renter_id' is null));
+
+-- 6548 (REQ-1027): the Admin connector works a lead: note, status (spam keeps the Sales lost count clean), handled, assign
+select test.mk_user('ul6548_admin', 'admin');
+select test.mk_user('ul6548_sales', 'va', 'sales');
+insert into leads (kind, name, phone, source, status, assigned_to) values ('contact', 'Ul6548 Junk', '+14165550177', 'web', 'new', null);
+select test.throws('update lead: only an Admin', format($$select app.lead_update(%L, jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'note', 'x'))$$, test.id('ul6548_sales')), '%');
+select test.throws('update lead: something to change is needed', format($$select app.lead_update(%L, jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk')))$$, test.id('ul6548_admin')), 'Give a note%');
+select test.throws('update lead: spam needs a reason', format($$select app.lead_update(%L, jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'status', 'spam'))$$, test.id('ul6548_admin')), 'Say why%');
+select public.door(test.id('ul6548_admin'), 'aal2', 'ops_do', 'lead_update', jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'note', 'Called, no answer'));
+select test.eq('update lead: the note is logged', (select count(*)::integer from lead_contacts where lead_id = (select id from leads where name = 'Ul6548 Junk') and channel = 'note' and note = 'Called, no answer'), 1);
+select app.lead_update(test.id('ul6548_admin'), jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'status', 'spam', 'reason', 'Google Alerts mail'));
+select test.ok('update lead: spam is closed, handled and has no sales outcome', exists (select 1 from leads where name = 'Ul6548 Junk' and status = 'spam' and handled_at is not null and closed_reason = 'Google Alerts mail' and sales_outcome is null));
+select app.lead_update(test.id('ul6548_admin'), jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'handled', false, 'assign_to', test.id('ul6548_sales')));
+select test.ok('update lead: opened again and given to the person', exists (select 1 from leads where name = 'Ul6548 Junk' and handled_at is null and assigned_to = test.id('ul6548_sales')));
+select test.ok('update lead: the connector names the action and the lead record', app.api_action('update_lead') ->> 'name' = 'lead_update' and (app.api_target('lead', jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'))) ->> 'status') = 'contacted');
+
+-- 6630 (REQ-1062): a text nobody answered becomes a Sales lead; codes, answered texts and live bookings do not
+insert into phone_threads (number, match_kind) values ('+14165550631', 'unknown'), ('+14165550632', 'unknown'), ('+14165550633', 'unknown');
+insert into phone_activity (thread_id, kind, direction, body, started_at, status)
+select t.id, 'text', 'in', v.b, now() - interval '2 hours', 'received' from phone_threads t join (values ('+14165550631', 'I want to rent a car from 23-27'), ('+14165550632', 'Your code is 482913'), ('+14165550633', 'Can I rent for the 24th?')) v(n, b) on v.n = t.number;
+insert into phone_activity (thread_id, kind, direction, body, started_at, status, sent_by)
+select t.id, 'text', 'out', 'Hi, calling you now', now() - interval '1 hour', 'delivered', test.id('ul6548_admin') from phone_threads t where t.number = '+14165550633';
+select app.sales_leads_sync(now());
+select test.ok('text lead: an unanswered text became a lead', exists (select 1 from leads where source = 'text_in' and phone = '+14165550631' and message like '%23-27%' and status = 'new'));
+select test.ok('text lead: the text now points to its lead', exists (select 1 from phone_activity a join phone_threads t on t.id = a.thread_id where t.number = '+14165550631' and a.lead_id is not null));
+select test.ok('text lead: a code text is not a lead', not exists (select 1 from leads where phone = '+14165550632'));
+select test.ok('text lead: a text staff answered is not a lead', not exists (select 1 from leads where phone = '+14165550633'));
+select app.sales_leads_sync(now());
+select test.eq('text lead: once only', (select count(*)::integer from leads where source = 'text_in' and phone = '+14165550631'), 1);
+select test.eq('text lead: the list names the source', (select app.sl_source(l) from leads l where l.source = 'text_in' and l.phone = '+14165550631'), 'Text nobody answered');

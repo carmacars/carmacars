@@ -53,6 +53,8 @@ export const LiveMap: ClientComp<{ initial: MapView | null; tv: boolean; at?: nu
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [contact]);
   useEffect(() => { if (!p.initial || contact) void refresh(); }, [refresh, p.initial, contact]);
+  // the people layer at once, as the website's usePeople does (the map itself came with the page)
+  useEffect(() => { void livePeople<PeopleView>().then(setPeople, () => setPeople(null)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   usePoll(() => void refresh(), REFRESH_MS);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 10_000); return () => clearInterval(t); }, []);
   // a booking just confirmed: the toast with the car and the Sales credit; each plays once on this screen
@@ -145,7 +147,7 @@ export const LiveMap: ClientComp<{ initial: MapView | null; tv: boolean; at?: nu
         </>) : null}
       {tv ? <Filmstrip pins={onTheRoad(pins, now)} onOpen={setCard} /> : null}
       {!embedded && layers.leads ? <LeadTable pins={shownPins} now={now} cap={view && view.pins.length >= view.cap ? view.cap : null} open={ctx.open} /> : null}
-      <Small>Score: the points of the signals added up, at most 100 (60 or more is hot). Places are approximate: the visit&apos;s network (about 1 km), else the centre of the renter&apos;s home city or the visit&apos;s city; nothing is looked up. Refreshes every 30 seconds.</Small>
+      <Small>Score: the points of the signals added up, at most 100 (60 or more is hot).</Small>
     </View>
   );
 };

@@ -5,6 +5,7 @@
 // Relative imports with their extension: the unit tests run these files in Node directly.
 import { money } from '../../lib/format.ts';
 import { keyTermNote, type Wording } from './wording.ts';
+import type { BookingParties, PartnerRules } from '../partner-portal/rules.ts';
 
 export interface AgreementVehicle { id: string; year: number | null; make: string; model: string; trim: string | null; colour: string | null; fuel: string | null; plate: string | null; vin: string | null; fleet_number: string | null }
 export interface Damage { label: string; location: string | null; description: string | null }
@@ -37,6 +38,9 @@ export interface AgreementExtra {
   return: ReturnRecord | null;
   /** r35 UX (1108): the charges for add-ons not returned (Program settings), on a booking with add-ons in the car */
   unreturned?: Unreturned | null;
+  /** REQ-989 (6433): a partner's car: the car owner, the contracting party and whose policy applies, and the partner's rules */
+  parties?: BookingParties | null;
+  partner_rules?: PartnerRules | null;
 }
 export interface Unreturned { ev_charger_cents: number; phone_mount_cents: number; child_seat_cents: number; booster_seat_cents: number; other_times: number | string; other_min_cents: number }
 /** The fine print of the add-ons not returned (1108), one sentence after the Schedule. */

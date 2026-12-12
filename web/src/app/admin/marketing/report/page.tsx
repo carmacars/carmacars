@@ -4,6 +4,7 @@ import { torontoToday } from '@/lib/nav/range';
 import { GetForm } from '@/components/GetForm';
 import { page } from '@/server/admin/api';
 import { $, Card, PageHead, Table, Tiles } from '@/features/admin/ui';
+import { More } from '@/features/portal/Chrome';
 import { ChannelChart, type ChannelRow } from '@/features/ads/ChannelChart';
 import { DateRangePicker } from '@/components/DateRangePicker';
 
@@ -24,7 +25,7 @@ export default async function ChannelReport({ searchParams }: { searchParams: Pr
   const r = await read<Data>('ads_report', { from: ok(sp.from), to: ok(sp.to), model });
   const conv = r.totals.requests ? Math.round((r.totals.bookings * 10000) / r.totals.requests) : 0;
   return (<>
-    <PageHead kicker="Sales and marketing" title="Bookings by channel" purpose="Where requests and bookings came from, by month. Set the source on a booking by hand when the renter told you (a Kijiji reply, a walk-in)." />
+    <PageHead kicker="Sales and marketing" title="Bookings by channel" purpose="Where requests and bookings came from, by month." />
     <GetForm className="vh-filters" action="/admin/marketing/report" data-testid="ads-report-filters">
       <QuickRange base="/admin/marketing/report" keep={{ model: sp.model }} from={r.from} to={r.to} today={torontoToday()} customId="rp-from" />
       <DateRangePicker id="rp-from" label="Dates" from={r.from} to={r.to} quick={false} />
@@ -32,8 +33,10 @@ export default async function ChannelReport({ searchParams }: { searchParams: Pr
         <select className="select" id="rp-model" name="model" defaultValue={model}><option value="last">The last visit before the request</option><option value="first">The first visit</option></select></div>
       <div className="vh-filters__go"><button className="btn btn--primary btn--sm" type="submit">Show</button></div>
     </GetForm>
-    <Tiles items={[{ k: 'Requests', v: r.totals.requests }, { k: 'Bookings', v: r.totals.bookings }, { k: 'Conversion', v: pct(conv) }, { k: 'Revenue', v: $(r.totals.revenue_cents), sub: 'rental charge after discounts' },
-      { k: 'Live ads', v: r.postings.live, sub: r.postings.needs_update ? `${r.postings.needs_update} to update` : undefined, href: '/admin/marketing/ads', warn: r.postings.needs_update > 0 }]} />
+    <Tiles items={[{ k: 'Requests', v: r.totals.requests }, { k: 'Bookings', v: r.totals.bookings }, { k: 'Conversion', v: pct(conv) }, { k: 'Revenue', v: $(r.totals.revenue_cents), sub: 'rental charge after discounts' }]} />
+    <More summary="Live ads" open={r.postings.needs_update > 0}>
+      <Tiles items={[{ k: 'Live ads', v: r.postings.live, sub: r.postings.needs_update ? `${r.postings.needs_update} to update` : undefined, href: '/admin/marketing/ads', warn: r.postings.needs_update > 0 }]} />
+    </More>
     <Card title="By channel" testId="ads-report-channels">
       <ChannelChart rows={r.channels} money={(c) => $(c)} />
       <Table<ChannelRow & Record<string, unknown>> rows={r.channels as Array<ChannelRow & Record<string, unknown>>} rowKey={(x) => x.channel} empty="No requests in these dates." cols={[
@@ -45,6 +48,6 @@ export default async function ChannelReport({ searchParams }: { searchParams: Pr
         { key: 'month', label: 'Month' }, { key: 'label', label: 'Channel' }, { key: 'requests', label: 'Requests', num: true }, { key: 'bookings', label: 'Bookings', num: true },
         { key: 'revenue_cents', label: 'Revenue', num: true, render: (x) => $(x.revenue_cents) }]} />
     </Card>
-    <p className="small muted">Tracked links carry utm_source (the channel), utm_medium and utm_campaign (the car code). A visit is kept with the request when it is sent, so the source outlives the 90 days of visit history. Visitors who refuse analytics cookies have no source; staff can set it on the booking (Came from).</p>
+    
   </>);
 }

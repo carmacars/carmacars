@@ -52,6 +52,7 @@ select test.eq('offer: a pickup within the hour, open until 2 hours after the pi
 -- 6408 (REQ-881): the pickup time passing does not close an open offer (the old rule is gone from expire_offers)
 select test.ok('6408: expire_offers closes only on the offer''s own expiry', position('pickup_at <= p_now - interval ''2 hours'' and coalesce' in pg_get_functiondef('app.expire_offers(timestamptz)'::regprocedure)) = 0
   and position('offer_pickup_passed' in pg_get_functiondef('app.expire_offers(timestamptz)'::regprocedure)) > 0);
+select test.ok('6510: offer_pickup_passed has a To do rule (expire_offers raises it)', exists (select 1 from task_rules where task_type = 'offer_pickup_passed'));
 select set_config('request.jwt.claim.sub', test.id('oh48_admin')::text, false);
 select test.eq('offer: the calendar shows an open offer as a hold until it expires',
   (select e ->> 'hold_until' from jsonb_array_elements(app.admin_calendar(now(), now() + interval '8 days') -> 'vehicles') v, jsonb_array_elements(v -> 'entries') e
@@ -137,3 +138,4 @@ select test.ok('sweep: logged in the booking history without telling the renter'
   (pg_temp.bk('OH4806')).status = 'expired'
   and exists (select 1 from booking_events e where e.booking_id = test.id('booking:OH4806') and e.kind = 'adjusted' and e.to_status = 'expired')
   and not exists (select 1 from booking_events e where e.booking_id = test.id('booking:OH4806') and e.kind = 'offer_expired'));
+

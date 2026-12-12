@@ -75,6 +75,7 @@ export function FormReview({ code, templateId, fieldMap, vehicles }: Props) {
       <button className="btn btn--primary btn--sm" type="button" onClick={open} aria-haspopup="dialog" data-testid={tid}>Review and check</button>
       <dialog ref={dlg} className="ad-dialog ad-dialog--wide" aria-labelledby={`${tid}-t`} data-testid={`${tid}-dialog`}>
         <h2 className="d4" id={`${tid}-t`}>Check {code}, filled for a car</h2>
+        {/* density-allow: owner money rule staff must see before acting */}
         <p className="small">Read each value against the form. Only the empty text boxes are filled; the form is otherwise exactly as ServiceOntario publishes it, and it is ticked and signed by hand, in ink. If the values are right, press {'"'}Checked: use for owners{'"'}: owners then get the official form instead of the data sheet.</p>
         {vehicles.length > 1 && (
           <div className="row">

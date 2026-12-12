@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { TextStyle, ViewStyle } from 'react-native';
 import { CSS_WIDTHS, cssRulesAt, ROOT_VARS, type CssRule } from './css.gen';
+import { appSkin } from './app-skin';
 
 // REQ-844: the website's CSS (css.gen.ts, made by scripts/css-native.mjs) matched to a drawn element by its tag, its
 // classes and its ancestors, as the browser does at the window's width (REQ-853: the widest of CSS_WIDTHS that fits, so an
@@ -24,7 +25,8 @@ function indexAt(w: (typeof CSS_WIDTHS)[number]): Index {
   const hit = INDEXES.get(w);
   if (hit) return hit;
   const index: Index = new Map();
-  (cssRulesAt(w) as CssRule[]).forEach(([sel, v, t], i) => {
+  // the app's own look (app-skin.ts) after the site's rules, so it wins
+  ([...(cssRulesAt(w) as CssRule[]), ...appSkin(w)]).forEach(([sel, v, t], i) => {
     const parts = sel.map(parse);
     const last = parts[parts.length - 1];
     if (!last) return;

@@ -22,7 +22,7 @@ export function FunnelCard({ f }: { f: Funnel | null }) {
   return (
     <>
       {f.whatsapp_links_missing.length > 0 && <p className="alert alert--error" role="alert" data-testid="whatsapp-links-missing"><span>
-        No WhatsApp link set for the {f.whatsapp_links_missing.map((k) => LINK_NAME[k] ?? k).join(' and the ')}: new staff see no link and cannot join. In WhatsApp: the group &gt; Invite via link &gt; Reset link (keep Add other members for admins only and Approve new participants on), then paste it in{' '}
+        No WhatsApp link set for the {f.whatsapp_links_missing.map((k) => LINK_NAME[k] ?? k).join(' and the ')}: new staff cannot join. Paste the invite link in{' '}
         <Link prefetch={false} className="link" href="/admin/settings/program">Settings &gt; Program</Link>.</span></p>}
       {f.steps && <Card title={`Hiring funnel, last ${f.steps.days} days`} testId="hiring-steps">
         <div data-testid="hiring-steps-list"><Kv rows={STEP_WORDS.map(([k, w]) => [w, String(f.steps![k])])} /></div>

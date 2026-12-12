@@ -3,7 +3,7 @@
 // features/vin/car-identity; the mobile API sends them ready).
 export interface FleetFilters { cls: string[]; seats: string; trans: string; inst: boolean; make: string; model: string; col: string[]; maxDollars: number; words: string[] }
 export interface FleetCar { vehicle_id: string; make: string; model: string; year: number | null; trim: string | null; body_style: string | null; fuel: string; classes: string[];
-  seats: number | null; transmission: string | null; instant_book?: boolean; is_sample?: boolean; daily_rate_cents: number }
+  seats: number | null; transmission: string | null; instant_book?: boolean; is_sample?: boolean; rendered?: number; daily_rate_cents: number }
 export interface Avail { vehicle_id: string; billable_days: number; rental_charge_cents: number; total_cents: number }
 export interface FleetRow<C> { c: C; i: number; ok: boolean; busy: boolean; a: Avail | undefined; sortPrice: number }
 
@@ -33,7 +33,7 @@ export function fleetRows<C extends FleetCar>(cars: C[], f: FleetFilters, o: { a
   const by: Record<string, (x: R, y: R) => number> = {
     'price-asc': (x, y) => x.sortPrice - y.sortPrice, 'price-desc': (x, y) => y.sortPrice - x.sortPrice,
     name: (x, y) => `${x.c.make} ${x.c.model}`.localeCompare(`${y.c.make} ${y.c.model}`),
-    seats: (x, y) => (y.c.seats ?? 0) - (x.c.seats ?? 0) || x.sortPrice - y.sortPrice, featured: (x, y) => (o.score ? o.score(y.c) - o.score(x.c) : 0) || x.i - y.i
+    seats: (x, y) => (y.c.seats ?? 0) - (x.c.seats ?? 0) || x.sortPrice - y.sortPrice, featured: (x, y) => (o.score ? o.score(y.c) - o.score(x.c) : 0) || Number((y.c.rendered ?? 0) > 0) - Number((x.c.rendered ?? 0) > 0) || x.i - y.i
   };
   // real cars always before the sample cars (0104), whatever the sort
   return list.sort((x, y) => Number(x.busy) - Number(y.busy) || Number(!!x.c.is_sample) - Number(!!y.c.is_sample) || (by[o.sort] ?? by.featured!)(x, y));

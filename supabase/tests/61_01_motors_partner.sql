@@ -20,9 +20,12 @@ create function test.pm_at(p_days integer, p_len integer) returns timestamptz la
   select (app.today() + p_days)::timestamp at time zone 'America/Toronto' + interval '10 hours' $$;
 
 -- ================================================================ 1. the import
-select test.eq('partner: 01 Motors, on the partner-rate basis, 20% kickback, 10% discount (0361), no portal sign-in',
+select test.eq('partner: 01 Motors, on the purchase basis (REQ-997), 20% kickback, 10% discount (0361), no portal sign-in',
   (select format('%s %s %s %s %s', p.payout_basis, p.commission_bps, p.discount_bps, o.kind, o.user_id is null) from partners p join owners o on o.id = p.owner_id where p.business_name = '01 Motors'),
-  'partner_rate 2000 1000 partner t');
+  'purchase 2000 1000 partner t');
+-- REQ-997 (6434): 01 Motors is now on the purchase basis. The partner-rate split below still serves any partner on that basis,
+-- so this file puts 01 Motors back on it to keep testing it.
+update partners set payout_basis = 'partner_rate' where business_name = '01 Motors';
 select test.eq('cars: 62, each a partner car with its sheet rates, a fleet number and a car code, no VIN or plate invented',
   (select format('%s %s %s %s %s %s', count(*), count(r.vehicle_id), count(distinct v.fleet_number), count(v.car_code), count(v.vin), count(v.plate))
      from vehicles v left join partner_rates r on r.vehicle_id = v.id where v.partner_id = (select id from partners where business_name = '01 Motors')),

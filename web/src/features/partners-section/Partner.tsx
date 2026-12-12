@@ -7,6 +7,7 @@ import { InviteRecordButton, PasswordLinkButton } from '@/features/admin/Account
 import { ViewAsButton } from '@/features/admin/ViewAs';
 import { PARTNER_FIELDS } from '@/features/supply/partner-fields';
 import { PartnerPayoutForm } from '@/features/supply/PartnerPayoutForm';
+import { PartnerPortalCards, type PortalDetail } from './PartnerPortalCards';
 
 
 type R = Record<string, unknown>;
@@ -16,11 +17,11 @@ type P = R & { id: string; owner_id: string; partner_number: string; business_na
   has_portal: boolean; portal_user_id: string | null; cars: R[]; bookings: R[]; statements: R[]; payouts: R[]; payout_accounts: R[]; documents: R[];
   paper: { id: string; signed_on: string; signer_name: string } | null;
   /** 0093: the basis, the chauffeur vehicles; 0361: the discount on the listed rates, the kickback, the money */
-  payout_basis: 'renter_price' | 'partner_rate'; chauffeur: R[];
+  payout_basis: 'renter_price' | 'partner_rate' | 'purchase'; chauffeur: R[];
   discount_bps: number | null; discount_effective_bps: number; kickback_bps: number | null; kickback_effective_bps: number;
   money?: { rentals: R[]; open_listed_cents: number; open_kickback_cents: number; open_payable_cents: number };
   /** REQ-220 (5820): the Protection Plan on this partner's cars */
-  rentalcover_enabled?: boolean };
+  rentalcover_enabled?: boolean } & PortalDetail;
 const pc = (bps: number) => `${bps / 100}%`;
 
 // One partner (migration 0046): the record, its cars and their commission, bookings, statements and payouts, the payout
@@ -48,7 +49,7 @@ export async function PartnerView({ userId, base, id }: { userId: string; base: 
           {p.insurance_warning && <p className="alert alert--warn" role="note"><span>{p.insurance_warning}. Ask the partner for their current insurance.</span></p>}
         </Card>
         <Card title="Portal and agreement">
-          <p className="small muted">The partner uses the owner portal: their cars, bookings, statements and payouts, and the partner agreement, signed on screen with the e-signature (a signature on paper is not recorded).</p>
+          <p className="small muted">The partner uses the partner portal. An invite link registers them without a password email from you.</p>
           {base === '/admin' && <div className="ad-actions">
             {p.portal_user_id ? <><ViewAsButton user={p.portal_user_id} portal="owner" testId="partner-view-as" /><PasswordLinkButton userId={p.portal_user_id} /></>
               : <InviteRecordButton role="owner" recordId={p.owner_id} email={p.email} name={p.business_name} testId="partner-invite" />}
@@ -60,14 +61,17 @@ export async function PartnerView({ userId, base, id }: { userId: string; base: 
         <Card title="Pricing" testId="partner-pricing" aside={<Act ops action="partner_pricing_save" payload={{ id }} label="Edit pricing" testId="partner-pricing-edit" refresh={refresh} fields={[
             { name: 'discount_bps', label: 'Discount on their listed rates, for our base rate (empty: Program settings)', type: 'percent', value: p.discount_bps },
             { name: 'kickback_bps', label: 'Kickback to CarmaCars, of their listed rental (empty: Program settings)', type: 'percent', value: p.kickback_bps },
-            { name: 'payout_basis', label: 'Paid on', type: 'select', value: p.payout_basis, options: [['partner_rate', 'Their listed rates, less the kickback'], ['renter_price', 'What the renter paid, less the commission']] }]} />}>
+            { name: 'payout_basis', label: 'Paid on', type: 'select', value: p.payout_basis, options: [['partner_rate', 'Their listed rates, less the kickback'], ['renter_price', 'What the renter paid, less the commission'], ['purchase', 'We buy each rental at the cost written on the booking (no statement)']] }]} />}>
           {p.payout_basis === 'partner_rate'
             ? <Kv rows={[['Our base rate', `Their listed rate less ${pc(p.discount_effective_bps)}, to the nearest dollar${p.discount_bps == null ? ' (Program settings)' : ''}. Then our own rules: the weekend rate, lead-time pricing, promo codes, the non-refundable discount`],
                 ['Fees and taxes', 'Every fee, the deposit and HST as on our own cars: 100% CarmaCars'],
                 ['Kickback to CarmaCars', `${pc(p.kickback_effective_bps)} of their listed rental (their rates times the days booked), a receivable`],
                 ['Payable to the partner', `${pc(10000 - p.kickback_effective_bps)} of their listed rental, on the monthly statement`]]} />
+            : p.payout_basis === 'purchase'
+            ? <Kv rows={[['How we pay them', 'We ask their rate for each rental and write it on the booking (Money, Partner cost). It is a company expense; we keep everything the renter pays'],
+                ['Our rates', 'Their listed rate less the discount, plus any upcharge, then our own rules'], ['Statements', 'None: no owner statement and no payout']]} />
             : <Kv rows={[['CarmaCars keeps', `${pc(p.commission_effective_bps)} of what the renter paid`], ['Partner is owed', `${pc(10000 - p.commission_effective_bps)} of what the renter paid`]]} />}
-          <p className="small muted">Each car keeps its own listed rates (1 to 2 days, 3 or more, 7 or more, a day) and may have its own discount or kickback: Edit on its row. Our rates follow at once. Replace the stand-in photos with real ones on the car page (Photos).</p>
+          <p className="small muted">Each car keeps its own listed rates (1 to 2 days, 3 or more, 7 or more, a day) and may have its own discount or kickback: Edit on its row. Our rates follow at once.</p>
         </Card>
         {/* REQ-220 (5820): the Protection Plan (RentalCover) on this partner's cars; a car's own switch wins */}
         <Card title="Protection Plan" testId="partner-rentalcover" aside={<Act ops action="rentalcover_switch_save" payload={{ partner_id: id }} label="Change" testId="partner-rentalcover-edit" refresh={refresh}
@@ -85,6 +89,7 @@ export async function PartnerView({ userId, base, id }: { userId: string; base: 
             { key: 'on_statement', label: 'Statement', render: (r) => (r.on_statement ? 'On a statement' : 'Next statement') + (r.markup_model ? ' · made on the old markup' : '') }]} />
           <p className="small muted">The partner&apos;s statement shows each rental at their listed rate, the kickback and the amount payable, never our price. Fees, kilometre overage and HST we charge are ours.</p>
         </Card>}
+        <PartnerPortalCards userId={userId} base={base} id={id} p={p} cars={p.cars} purchase={p.payout_basis === 'purchase'} />
         <Card title={`Cars (${p.cars.length})`} testId="partner-cars">
           <Table rows={p.cars} empty="No cars yet." cols={[{ key: 'name', label: 'Car', render: (r) => <><Link prefetch={false} className="link" href={`${base}/vehicles/${String(r.id)}`}>{String(r.name)}</Link>{r.year_approximate ? <span className="small muted"> · year {String(r.year)}, not confirmed</span> : null}{r.insurance_included ? <span className="small"> · insurance included</span> : null}{r.no_credit_card ? <span className="small"> · no credit card</span> : null}{!r.real_photos && r.base_cents != null ? <span className="small muted"> · stand-in photos</span> : null}</> },
             { key: 'base_cents', label: 'Listed a day (1-2, 3+, 7+)', num: true, render: (r) => (r.base_cents == null ? 'None' : `${$(r.base_cents)}, ${$(r.multi_day_cents)}, ${$(r.long_term_cents)}`) },
@@ -125,7 +130,7 @@ export async function PartnerView({ userId, base, id }: { userId: string; base: 
         <Card title="Bookings"><Table rows={p.bookings} empty="No bookings yet." cols={[{ key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> },
           { key: 'vehicle', label: 'Car' }, { key: 'pickup_at', label: 'Pickup', render: (r) => t(r.pickup_at) }, { key: 'total_cents', label: 'Total', num: true, render: (r) => $(r.total_cents) }]} /></Card>
         <Card title="Statements and payouts">
-          <Table rows={p.statements} empty="No statements yet. Partner statements are built with the owner statements each month." cols={[{ key: 'statement_number', label: 'Statement', render: (r) => <Link prefetch={false} className="link" href={`${base}/statements/${String(r.id)}`}>{String(r.statement_number ?? 'Draft')}</Link> },
+          <Table rows={p.statements} empty={p.payout_basis === 'purchase' ? 'No statements: this partner is paid the cost written on each booking.' : 'No statements yet. Partner statements are built with the owner statements each month.'} cols={[{ key: 'statement_number', label: 'Statement', render: (r) => <Link prefetch={false} className="link" href={`${base}/statements/${String(r.id)}`}>{String(r.statement_number ?? 'Draft')}</Link> },
             { key: 'statement_month', label: 'Month', render: (r) => d(r.statement_month) }, { key: 'status', label: 'Status' }, { key: 'payout_cents', label: 'Payout', num: true, render: (r) => $(r.payout_cents) }]} />
           <Table rows={p.payouts} empty="No payouts yet." cols={[{ key: 'created_at', label: 'Created', render: (r) => t(r.created_at) }, { key: 'status', label: 'Status' }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }]} />
         </Card>

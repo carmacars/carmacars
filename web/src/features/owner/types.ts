@@ -7,7 +7,7 @@ export interface OwnerVehicle {
   government_forms: string[] | null; next: { item: string; waits_on: string; action: string | null } | null; checklist: ChecklistItem[] | null;
 }
 export interface OwnerInvoiceRow {
-  id: string; invoice_number: string; vehicle_id: string; vehicle_name: string; kind: 'upfront' | 'monthly' | 'adjustment' | 'tracker_install' | 'custom' | 'credit_note'; period_month: string | null;
+  id: string; invoice_number: string; vehicle_id: string; vehicle_name: string; kind: 'upfront' | 'monthly' | 'adjustment' | 'tracker_install' | 'custom' | 'credit_note' | 'combined'; period_month: string | null;
   billing_date: string; retry_on: string | null; status: string; fees_cents: number; hst_cents: number; late_fee_cents: number; total_cents: number;
   balance_cents: number; paid_at: string | null; payment_method: string; pending: boolean; payable: boolean; partly_paid?: boolean;
   /** Taken from the revenue statement, not debited (0204). */
@@ -51,7 +51,13 @@ export interface OwnerInvoice extends OwnerInvoiceRow {
   manual?: Array<{ id: string; payment_id: string | null; method: string; method_label: string; amount_cents: number; received_on: string; reference: string | null; voided_at: string | null }>;
   paid_by?: string | null;
   partly_paid?: boolean;
+  /** REQ-1023 (6540): the issued combined invoice this invoice is a line of; on a combined invoice (kind combined) the lines are invoices */
+  combined_into?: string | null;
+  /** REQ-1023 (6541): a combined invoice this owner made and can split again */
+  can_split?: boolean;
 }
+/** A line of a combined invoice (kind combined): one of the owner's invoices. */
+export interface CombinedLine { invoice_number: string; what: string; vehicle_name: string | null; status: string; total_cents: number; balance_cents: number }
 export interface OwnerProfile {
   id: string; owner_type: 'individual' | 'corporation'; legal_name: string; first_name: string; corporation_name: string | null; corporation_number: string | null;
   email: string | null; phone: string | null; hst_number: string | null; address_line1: string | null; address_line2: string | null; city: string | null;
@@ -62,6 +68,10 @@ export interface OwnerHome {
   owner: OwnerProfile;
   vehicles: OwnerVehicle[];
   invoices: OwnerInvoiceRow[];
+  /** REQ-1023 (6541): how many open invoices the owner can combine into one now */
+  combinable?: number;
+  /** 6613: take open invoices off the payout (deduct) or pay them first (pay_first) */
+  payout_choice?: PayoutChoice;
   statements: Array<{ id: string; statement_number: string; statement_month: string; payout_date: string; status: string; payout_cents: number }>;
   payouts: Array<{ id: string; kind: string; amount_cents: number; method: string; scheduled_for: string; status: string }>;
   /** 0046: program (an owner in the program), partner (a partner rental company), company (CarmaCars' own fleet). */
@@ -201,3 +211,7 @@ export interface OwnerMonthToDate {
   /** 0156: rentals finished this month that are on the statement but not shown yet */
   held_back?: number;
 }
+
+/** 6613 (app.owner_payout_choice_json): the owner's choice for open invoices against the payout */
+export interface PayoutChoice { choice: 'deduct' | 'pay_first'; chosen_at: string | null; chosen_by_owner: boolean; open_count: number; open_cents: number; open_invoices: string[];
+  waiting: Array<{ statement_number: string; payout_cents: number }> }
