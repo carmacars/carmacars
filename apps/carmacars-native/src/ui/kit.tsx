@@ -1,6 +1,6 @@
 import Svg, { Defs, LinearGradient, Path as SvgPath, RadialGradient, Rect as SvgRect, Stop, SvgXml } from 'react-native-svg';
 import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, Easing, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Animated, Dimensions, Easing, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { btn, color, font, motion, radius, shadow, space, TOUCH, type } from '@/theme';
@@ -15,17 +15,42 @@ import { BrandLoader, Shimmer, useCountBusy } from '@/ui/loader';
 export { useReducedMotion } from '@/ui/motion';
 import { useReducedMotion } from '@/ui/motion';
 
-/** Content that arrives with a short fade and a small rise; with Reduce Motion it is simply there. */
+/** REQ-1039: the site's scroll reveal (Effects.tsx REVEAL): content still below the screen rises in once when it scrolls
+ *  into view (12% from the bottom, like the site's rootMargin). A scroll view gives its children this to listen to. */
+type Viewport = { on: (fn: () => void) => () => void };
+const ViewportCtx = createContext<Viewport | null>(null);
+export function useViewport() {
+  const fns = useRef(new Set<() => void>()).current;
+  const vp = useRef<Viewport>({ on: (fn) => { fns.add(fn); return () => { fns.delete(fn); }; } }).current;
+  return { vp, onScroll: () => fns.forEach((f) => f()), Provider: ViewportCtx.Provider };
+}
+
+/** Content that arrives with a short fade and a small rise, when it comes into view; with Reduce Motion it is simply there. */
 export function Appear({ children, delay = 0, style }: { children: ReactNode; delay?: number; style?: StyleProp<ViewStyle> }) {
   const reduce = useReducedMotion();
+  const vp = useContext(ViewportCtx);
   const v = useRef(new Animated.Value(0)).current;
+  const box = useRef<ComponentRef<typeof View>>(null);
+  const [seen, setSeen] = useState(!vp);
+  useEffect(() => {
+    if (seen || reduce || !vp) { if (!seen) setSeen(true); return; }
+    let off = () => {};
+    const check = () => box.current?.measureInWindow?.((_x: number, y: number, _w: number, h: number) => {
+      const win = Platform.OS === 'web' && typeof window !== 'undefined' ? window.innerHeight : Dimensions.get('window').height;
+      if (h > 0 || y > 0 ? y < win * 0.88 : true) { off(); setSeen(true); }
+    });
+    off = vp.on(check);
+    const t = setTimeout(check, 30);
+    return () => { clearTimeout(t); off(); };
+  }, [seen, reduce, vp]);
   useEffect(() => {
     if (reduce) { v.setValue(1); return; }
+    if (!seen) return;
     const a = Animated.timing(v, { toValue: 1, duration: motion.base, delay, useNativeDriver: true });
     a.start();
     return () => a.stop();
-  }, [reduce, delay, v]);
-  return <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [reduce ? 0 : motion.rise, 0] }) }] }]}>{children}</Animated.View>;
+  }, [reduce, delay, v, seen]);
+  return <Animated.View ref={box} style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [reduce ? 0 : motion.rise, 0] }) }] }]}>{children}</Animated.View>;
 }
 
 /** REQ-1039: a screen arrives like a page of the site (motion.css page-enter: 300 ms, a 10 px rise, tokens PAGE_ENTER). */
@@ -56,13 +81,14 @@ export function Screen({ children, onRefresh, refreshing = false, footer, padded
   // REQ-853: on an iPad or a spanned dual screen a padded screen sits in the website's page frame (centred, --maxw wide,
   // --gutter at the sides), never a phone screen stretched across the glass
   const l = useLayout();
+  const view = useViewport();
   const frame: ViewStyle | false = padded && l.tablet && { width: '100%', maxWidth: l.frame, alignSelf: 'center', paddingHorizontal: l.gutter };
   return (
     <GroupedCtx.Provider value={grouped}>
     <SafeAreaView style={[s.screen, grouped && { backgroundColor: GROUPED_BG }]} edges={['left', 'right', 'bottom']} testID={testID}>
-      <ScrollView ref={scroll} contentContainerStyle={[padded && (l.tablet ? { paddingVertical: space.lg, paddingBottom: space.xxl } : s.pad), { flexGrow: 1 }]} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic"
+      <ScrollView ref={scroll} contentContainerStyle={[padded && (l.tablet ? { paddingVertical: space.lg, paddingBottom: space.xxl } : s.pad), { flexGrow: 1 }]} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" onScroll={view.onScroll} scrollEventThrottle={100}
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={color.red} colors={[color.red]} /> : undefined}>
-        <ScrollCtx.Provider value={jump}><PageEnter>{frame ? <View style={frame}>{children}</View> : children}</PageEnter></ScrollCtx.Provider>
+        <view.Provider value={view.vp}><ScrollCtx.Provider value={jump}><PageEnter>{frame ? <View style={frame}>{children}</View> : children}</PageEnter></ScrollCtx.Provider></view.Provider>
       </ScrollView>
       {footer ? <View style={[s.footer, frame ? { alignItems: 'center' } : null]}>{frame ? <View style={{ width: '100%', maxWidth: 720 }}>{footer}</View> : footer}</View> : null}
     </SafeAreaView>
