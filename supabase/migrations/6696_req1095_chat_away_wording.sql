@@ -24,7 +24,8 @@ declare
   v_days integer[] := coalesce((select array_agg(d::integer) from jsonb_array_elements_text(v_hours -> 'days') d), array[1, 2, 3, 4, 5, 6, 7]);
   v_local timestamp := p_at at time zone 'America/Toronto';
 begin
-  if v_close <= v_open or cardinality(v_days) = 0 then return true; end if;      -- hours not usable: never say "away"
+  -- always open (settings: opening_hours.always_open, "Open 24 hours") or hours not usable: never say "away"
+  if coalesce((v_hours ->> 'always_open')::boolean, false) or v_close <= v_open or cardinality(v_days) = 0 then return true; end if;
   return extract(isodow from v_local)::integer = any (v_days) and v_local::time >= v_open and v_local::time < v_close;
 end $$;
 
