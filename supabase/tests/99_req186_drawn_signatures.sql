@@ -55,7 +55,7 @@ update drivers set licence_number = 'H6700-00000-00505', licence_expiry = '2031-
  where id = (select driver_id from booking_drivers where booking_id = test.h67b() and role = 'renter');
 update booking_drivers set licence_number = 'H6700-00000-00505', licence_expiry = '2031-05-05', licence_issuer = 'ON' where booking_id = test.h67b() and role = 'renter';
 insert into coverage_proofs (booking_id, coverage_option, status, insurer_name, policy_number, policy_expiry)
-values (test.h67b(), 1, 'submitted', 'Example Mutual', 'TEST-POLICY-67', current_date + 300);
+values (test.h67b(), 1, 'submitted', 'Example Mutual', 'TEST-POLICY-67', current_date + 300); -- date-safe: a policy expiry far ahead, not a due date
 select app.send_offer(test.h67b(), test.id('h67_cs'));
 select public.renter_approve_offer(test.h67b(), 1, test.h67u());
 -- a first agreement opened and voided: the next one keeps the same number (as CC-10468's RA-20038 did)
