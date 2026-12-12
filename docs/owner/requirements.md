@@ -8578,3 +8578,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/scripts/vps-server.mjs (flags.marketKnown). Not proven live: if a listed page still answers 410 after the first tick, the database lists a page of a region that is off and place_sitemap must drop it.
 - Test: GAP (restart-window behaviour of vps-server.mjs, no unit harness); live check scripts/verify-live.mjs sitemap_page_moved stays strict.
 - Done when: right after a deploy and after the first tick, no address in a sitemap answers 3xx, 404 or 410.
+
+### REQ-1015 A failing scheduled job makes one To do and one email, not one per run
+- Status: built
+- Asked: Dec 12 2026 00:25 UTC
+- Owner: "still many automatic tasks failing"
+- Rule: while a job keeps failing, Admins see one open To do for that job and one "Automatic task failed" email; a job still failing 6 hours later reminds again. The failure itself is fixed at its cause (REQ-1013).
+- Proof: supabase/migrations/6511_req1015_job_failed_once_per_job.sql (app.job_fail, app.ntf_job_runs_after); supabase/tests/05_jobs.sql.
+- Test: supabase/tests/05_jobs.sql (not run: no database in this session)
+- Done when: a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.
