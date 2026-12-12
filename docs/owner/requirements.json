@@ -10522,5 +10522,17 @@
     "done_when": "live /car-rental/sauga-city-rentals-alternative/<place> and /car-rental/carmacars-vs-sauga-city-rentals/<place> answer 200 and appear in the sitemap.",
     "proof": "supabase/migrations/6722_req1118_sauga_comparison_terms.sql",
     "test": "supabase/tests/99_r50h2_hotfix.sql (6722 lines)"
+  },
+  {
+    "id": "REQ-1121",
+    "title": "A total typed on the offer form is worked out at once, or says why it cannot be",
+    "area": "REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 20:35 UTC (Abbas, screenshot of Mahad's phone: Price, \"Amounts I type: Before tax\", total 318.60, stuck on \"Working out the rental charge...\")",
+    "owner_quote": "\"What's up with this\" (Mahad: \"Is the offer not working for you either\" / \"It's just stuck on working\"; Abbas: \"It's the ai thing\")",
+    "rule": "plain arithmetic, no model (REQ-835): the rental charge needed is (total - other lines) / the share of the lines that follow it (lead time, discounts), in one step, then single cents. A total below the other lines names them at once; a price limit names the nearest total; neither can be sent. The total box follows the Before tax / After tax choice. Same on the offer review, the offer form and Add a rental.",
+    "done_when": "on the live site a staff member on a phone types a total below the other lines and sees why at once, then types a reachable total (before or after tax) and sends the offer at that total.",
+    "proof": "web/src/features/sales/taxIncluded.ts (totalState, totalWords, totalSendable), web/src/features/admin/BookingReview.tsx, web/src/features/offers/OfferComposer.tsx, web/src/features/supply/ManualRentalForm.tsx",
+    "test": "web/src/features/sales/taxIncluded.test.ts (REQ-1121 lines), web/tests/e2e/offer-total-typed.spec.ts"
   }
 ]
