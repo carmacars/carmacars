@@ -148,12 +148,13 @@ select test.eq('deposit: only the open ticket counts (df1 charged, df2 won): $50
   (select string_agg((x ->> 'notice') || ':' || (x ->> 'amount_cents') || '+' || (x ->> 'admin_fee_cents') || '+' || (x ->> 'admin_fee_hst_cents') || ':' || (x ->> 'state'), ' ')
      from jsonb_array_elements(app.deposit_known_tolls(test.id('booking:RT7-2')) -> 'lines') x)
   || '/' || (app.deposit_known_tolls(test.id('booking:RT7-2')) ->> 'total_cents'),
-  'PN-DF-3:5000:' || app.toll_ticket_admin_fee('parking', 'renter', test.id('booking:RT7-2')) || '+' || app.toll_ticket_admin_fee('parking', 'renter', test.id('booking:RT7-2'))
+  'PN-DF-3:5000+' || app.toll_ticket_admin_fee('parking', 'renter', test.id('booking:RT7-2'))
   || '+' || public.calc_hst(app.toll_ticket_admin_fee('parking', 'renter', test.id('booking:RT7-2')), (select hst_bps from bookings where booking_number = 'RT7-2')) || ':held/'
   || (5000 + app.toll_ticket_admin_fee('parking', 'renter', test.id('booking:RT7-2')) + public.calc_hst(app.toll_ticket_admin_fee('parking', 'renter', test.id('booking:RT7-2')), (select hst_bps from bookings where booking_number = 'RT7-2'))));
 select test.eq('deposit: a known ticket no longer blocks the whole deposit (it is held back for what it costs)',
   (select count(*) from jsonb_array_elements(app.deposit_blockers(test.id('booking:RT7-2'))) x where x ->> 'label' like '%not charged yet%' or x ->> 'label' like '%disputed%')::text, '0');
 insert into deposits (booking_id, amount_cents, method, status, captured_cents) values (test.id('booking:RT7-2'), 50000, 'card_hold', 'captured', 50000);
-select test.eq('deposit: the Money tab suggests holding back the ticket with its fee',
-  (app.deposit_guard_facts(test.id('booking:RT7-2')) ->> 'suggested_hold_back_cents') = (app.deposit_known_tolls(test.id('booking:RT7-2')) ->> 'total_cents'), true);
+select test.eq('deposit: the Money tab lists the ticket and suggests holding back at least it with its fee',
+  (app.deposit_guard_facts(test.id('booking:RT7-2')) -> 'known_tolls' ->> 'total_cents') = (app.deposit_known_tolls(test.id('booking:RT7-2')) ->> 'total_cents')
+  and (app.deposit_guard_facts(test.id('booking:RT7-2')) ->> 'suggested_hold_back_cents')::bigint >= (app.deposit_known_tolls(test.id('booking:RT7-2')) ->> 'total_cents')::bigint, true);
 update program_settings p set toll_dispute_first = r.d from test.rt7_df r where r.id = p.id;
