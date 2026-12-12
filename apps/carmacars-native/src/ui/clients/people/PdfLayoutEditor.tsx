@@ -71,7 +71,7 @@ export const PdfLayoutEditor: ClientComp<{ document: string; version: string; si
       <PageBoxes uri={uri} pages={numPages} aspects={aspects} sel={sel === null ? null : String(sel)} readOnly={readOnly} onSelect={(id) => setSel(id === null ? null : Number(id))} onChange={(id, x) => patch(Number(id), x)}
         onPages={(n) => setNumPages((m) => m || n)}
         dimmed={(b) => p.mine !== undefined && boxes[Number(b.id)]?.signer !== p.mine}
-        footer={readOnly ? undefined : (n) => <Row style={{ flexWrap: 'wrap' }}><Small>Page {n}: add</Small>{KINDS.map((k) => <Button key={k} label={BOX_LABEL[k]} variant="ghost" onPress={() => add(n, k)} />)}</Row>}
+        footer={readOnly ? undefined : (n) => <Row style={{ flexWrap: 'wrap' }}><Small>Page {n}: add</Small>{KINDS.map((k) => <Button key={k} label={BOX_LABEL[k]} variant="outline" onPress={() => add(n, k)} />)}</Row>}
         boxes={boxes.map((b, i) => ({ id: String(i), page: b.page, x: b.x, y: b.y, w: b.w, h: b.h, tint: COLORS[b.signer % COLORS.length]!, label: `${BOX_LABEL[b.kind]}, ${p.signers[b.signer]?.name ?? ''}` }))} />
       {!readOnly ? (
         <>

@@ -197,7 +197,7 @@ export function TuroCar({ car, enabled, bookingBase, onDone, open: openHref }: {
         {ids.length ? (
           <View>
             <Small>Turo&apos;s emails call it {ids.map((i) => (i.kind === 'turo_car_id' ? `Turo car ${i.value}` : i.value)).join(', ')}. Learned from its emails.</Small>
-            {ids.map((i) => <Button key={i.id} label={`Forget ${i.value}`} variant="ghost" disabled={pending} onPress={() => sure(`Forget "${i.value}" for this car? Turo emails are then matched without it.`, () => void run('turo_identity_remove', { id: i.id }, 'Forgotten'), 'Forget')} />)}
+            {ids.map((i) => <Button key={i.id} label={`Forget ${i.value}`} variant="outline" disabled={pending} onPress={() => sure(`Forget "${i.value}" for this car? Turo emails are then matched without it.`, () => void run('turo_identity_remove', { id: i.id }, 'Forgotten'), 'Forget')} />)}
           </View>)
           : <Small>{onTuro ? 'Turo emails find this car by themselves (Turo car number, plate, VIN, year, make, model, trim and colour). Nothing to set up.' : 'A sample car: Turo emails match it only if you type its name on Turo below.'}</Small>}
       </View>
@@ -213,10 +213,10 @@ export function TuroCar({ car, enabled, bookingBase, onDone, open: openHref }: {
         : link ? (
           <View>
             <Small>Name on Turo (override): <Text style={{ fontWeight: '700' }}>{link.listing_name ?? `Turo car ${link.turo_vehicle_id}`}</Text>{link.turo_vehicle_id && link.listing_name ? ` · Turo car ${link.turo_vehicle_id}` : ''}{enabled ? '' : ' · Turo by email is off'}</Small>
-            <Button label="Change" variant="ghost" onPress={() => setEdit(true)} />
-            <Button label="Remove" variant="ghost" disabled={pending} onPress={() => sure('Remove the typed name? Turo emails are still matched by themselves.', () => void run('turo_link_remove', { vehicle: car.id }, 'Removed'), 'Remove')} />
+            <Button label="Change" variant="outline" onPress={() => setEdit(true)} />
+            <Button label="Remove" variant="outline" disabled={pending} onPress={() => sure('Remove the typed name? Turo emails are still matched by themselves.', () => void run('turo_link_remove', { vehicle: car.id }, 'Removed'), 'Remove')} />
           </View>)
-          : <Button label="Type its name on Turo (optional)" variant="ghost" onPress={() => setEdit(true)} />}
+          : <Button label="Type its name on Turo (optional)" variant="outline" onPress={() => setEdit(true)} />}
       {car.turo.trips.length > 0 ? (
         <View testID="turo-trips" accessibilityLabel={`Turo trips of ${car.name}`}>
           {car.turo.trips.map((t) => (

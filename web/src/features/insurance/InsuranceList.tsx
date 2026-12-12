@@ -37,7 +37,7 @@ export function InsuranceList({ data, base, sp }: { data: InsList; base: InsBase
       { k: 'Over 30 days', v: String(data.over_30), sub: data.over_60 > 0 ? `${data.over_60} over 60 days` : undefined, href: `${href}?aging=30`, warn: data.over_30 > 0 }
     ]} />
     <ListFilters id="insurance-replacements" base={href} sp={sp} kept={['aging', 'insurer', 'claim_status']}
-      search={{ placeholder: 'Claim, booking, renter, insurer, adjuster or plate' }}
+      search={{ placeholder: 'Claim, booking, name or plate' }}
       chips={{ name: 'stage', label: 'Stage', value: sp.stage ?? '', options: [['', 'All'], ['on_rent', 'On rent'], ['returned', 'To invoice'], ['invoiced', 'Invoiced'], ['negotiating', 'Negotiating'], ['approved', 'Approved']] }} />
     {sp.claim_status ? <p className="small" data-testid="ins-status-filter">Only {claimStatusLine(sp.claim_status, null, null).toLowerCase()}. <Link prefetch={false} className="link" href={href}>Show all</Link></p> : null}
     {sp.aging ? <p className="small" data-testid="ins-aging-filter">Outstanding for {sp.aging} days or more. <Link prefetch={false} className="link" href={href}>Show all</Link></p> : null}

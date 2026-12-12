@@ -34,9 +34,9 @@ export const StaffLine: ClientComp<{ user: string; name: string; line: Line | nu
         <Button label={line ? 'Change extension' : 'Set extension'} variant="outline" onPress={() => setSetting(!setting)} testID={`${testId}-ext`} />
         {line && line.status !== 'active' && !quote ? <Button label={busy ? 'Asking Twilio' : 'Get a number'} variant="outline" busy={busy} testID={`${testId}-quote`}
           onPress={() => void run({ action: 'line_quote' }, (j) => (j.ok ? setQuote(j as unknown as Quote) : setMsg(String(j.message ?? j.error ?? 'No price.'))))} /> : null}
-        {line?.status === 'active' ? <Button label="Release" variant="ghost" busy={busy} testID={`${testId}-release`}
+        {line?.status === 'active' ? <Button label="Release" variant="outline" busy={busy} testID={`${testId}-release`}
           onPress={() => Alert.alert(`Release ${name}'s number?`, `${line.extension ? `Calls to extension ${line.extension} stop ringing them` : 'Calls to their own number stop'}, and the monthly charge stops.`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Release', style: 'destructive', onPress: () => void run({ action: 'line_release' }) }])} /> : null}
-        {line?.status === 'active' && !line.quo_added ? <Button label="Added in Quo" variant="ghost" busy={busy} testID={`${testId}-quo`}
+        {line?.status === 'active' && !line.quo_added ? <Button label="Added in Quo" variant="outline" busy={busy} testID={`${testId}-quo`}
           onPress={async () => { const r = await call('admin', 'staff_line_quo_done', { user_id: user, done: true }); setMsg(r.ok ? 'Recorded.' : r.message); if (r.ok) ctx.reload(); }} /> : null}
       </Row>
       {setting ? (

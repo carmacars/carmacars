@@ -199,23 +199,23 @@ export function VinEntry({ value, onChange, prefix = 'vin', allowNone = false, e
           help={msg ?? "On the ownership permit, the insurance slip and the driver's door frame. The car's details come from it."}
           onChangeText={(t) => set({ vin: t.toUpperCase(), ...(cleanVin(t) !== value.facts?.vin ? { facts: null, edits: {}, rate: null } : {}) })} />
         <VinScan prefix={prefix} onVin={(vin) => { setProblem(null); set({ vin, facts: null, edits: {}, rate: null }); }} />
-        <Button variant="ghost" label="No VIN at hand? Add the car by its plate" onPress={() => { setProblem(null); set({ mode: 'plate', facts: null, edits: {} }); }} testID={`${prefix}-use-plate`} />
-        {allowNone ? <Button variant="ghost" label="Neither the VIN nor the plate yet?" onPress={() => { setProblem(null); set({ mode: 'none', facts: null, edits: {} }); }} testID={`${prefix}-use-none-vin`} /> : null}
+        <Button variant="outline" label="No VIN at hand? Add the car by its plate" onPress={() => { setProblem(null); set({ mode: 'plate', facts: null, edits: {} }); }} testID={`${prefix}-use-plate`} />
+        {allowNone ? <Button variant="outline" label="Neither the VIN nor the plate yet?" onPress={() => { setProblem(null); set({ mode: 'none', facts: null, edits: {} }); }} testID={`${prefix}-use-none-vin`} /> : null}
       </> : null}
       {value.mode === 'plate' ? <>
         <Field label="Plate" value={value.plate} autoCapitalize="characters" onChangeText={(t) => set({ plate: t.toUpperCase() })} testID={`${prefix}-plate`} help="The car's checklist asks for the VIN later; its details fill in once it is entered." />
-        <Button variant="ghost" label="Use the VIN instead" onPress={() => set({ mode: 'vin', edits: {} })} testID={`${prefix}-use-vin`} />
-        {allowNone ? <Button variant="ghost" label="Neither the VIN nor the plate yet? Save it with the year, make and model" onPress={() => set({ mode: 'none', facts: null, edits: {} })} testID={`${prefix}-use-none`} /> : null}
+        <Button variant="outline" label="Use the VIN instead" onPress={() => set({ mode: 'vin', edits: {} })} testID={`${prefix}-use-vin`} />
+        {allowNone ? <Button variant="outline" label="Neither the VIN nor the plate yet? Save it with the year, make and model" onPress={() => set({ mode: 'none', facts: null, edits: {} })} testID={`${prefix}-use-none`} /> : null}
       </> : null}
       {value.mode === 'none' ? <View testID={`${prefix}-none`} style={{ gap: space.xs }}>
         <Notice tone="warn">VIN or plate needed later: the car is saved as a draft and is not listed or booked until it is added.</Notice>
-        <Button variant="ghost" label="Use the VIN" onPress={() => set({ mode: 'vin', edits: {} })} />
+        <Button variant="outline" label="Use the VIN" onPress={() => set({ mode: 'vin', edits: {} })} />
       </View> : null}
       {value.facts?.taken && value.mode === 'vin' ? <View testID={`${prefix}-taken`}><Notice tone="bad">{`Already in the fleet: ${value.facts.taken.name} (${value.facts.taken.supply}${value.facts.taken.retired ? ', retired' : ''}).`}</Notice>
-        {onOpenCar ? <Button variant="ghost" label="Open it" onPress={() => onOpenCar(value.facts!.taken!.vehicle_id)} /> : null}</View> : null}
+        {onOpenCar ? <Button variant="outline" label="Open it" onPress={() => onOpenCar(value.facts!.taken!.vehicle_id)} /> : null}</View> : null}
       {d && !editing ? <View testID={`${prefix}-summary`} style={{ gap: space.xs }}>
         <Text style={[type.body, { fontWeight: '700', color: color.ink }]}>{carName(c)}</Text>
-        <Button variant="ghost" label="Edit" onPress={() => setEditing(true)} testID={`${prefix}-edit`} />
+        <Button variant="outline" label="Edit" onPress={() => setEditing(true)} testID={`${prefix}-edit`} />
         <Small>{detailLine(d, c.fuel) || 'No further details in the VIN.'}</Small>
         {(d.trim_candidates?.length ?? 0) > 1 ? <View testID={`${prefix}-trims`} style={{ gap: space.xs }}>
           <Text style={type.label}>{`Which trim is it? The VIN fits ${d.trim_candidates!.length}.`}</Text>

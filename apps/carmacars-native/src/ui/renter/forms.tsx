@@ -12,7 +12,7 @@ export function Withdraw({ number, onDone }: { number: string; onDone: () => voi
   const { api } = useApp();
   const [sure, setSure] = useState(false);
   const a = useAct();
-  if (!sure) return <Button label="Withdraw request" variant="ghost" onPress={() => setSure(true)} testID="withdraw" />;
+  if (!sure) return <Button label="Withdraw request" variant="outline" onPress={() => setSure(true)} testID="withdraw" />;
   return (
     <Notice>
       <P>Withdraw this request? No money has moved, so nothing is refunded or charged.</P>

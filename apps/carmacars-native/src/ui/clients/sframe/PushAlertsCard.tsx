@@ -132,7 +132,7 @@ export const PushAlertsCard: ClientComp<{ publicKey: string | null; portal: Push
       {on ? (
         <View style={[s.row, { marginTop: space.sm }]}>
           <Button label="Send a test alert" variant="outline" disabled={pending || busy} onPress={() => void test()} testID="push-test" style={s.btn} />
-          <Button label="Turn off on this device" variant="ghost" disabled={busy} onPress={() => void turnOff()} testID="push-off" style={s.btn} />
+          <Button label="Turn off on this device" variant="outline" disabled={busy} onPress={() => void turnOff()} testID="push-off" style={s.btn} />
         </View>
       ) : null}
 
@@ -174,7 +174,7 @@ export const PushAlertsCard: ClientComp<{ publicKey: string | null; portal: Push
                 {x.this ? <Badge label="This device" tone="muted" /> : null}
                 <Small>Since {since(x.created_at)}</Small>
               </View>
-              <Button label="Remove" variant="ghost" disabled={busy} onPress={() => void removeDevice(x.id)} testID={`push-remove-${x.id}`} style={{ marginBottom: 0 }} />
+              <Button label="Remove" variant="outline" disabled={busy} onPress={() => void removeDevice(x.id)} testID={`push-remove-${x.id}`} style={{ marginBottom: 0 }} />
             </View>
           ))}
         </View>

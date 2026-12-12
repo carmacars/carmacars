@@ -93,11 +93,11 @@ export function ScenePlayer({ lesson, onDone, testId = 'player', admin = false }
       <Row style={{ flexWrap: 'wrap' }}>
         <Button label={label} onPress={toggle} testID={`${testId}-play`} />
         <Button label="Back" variant="ghost" onPress={() => go(idx - 1)} disabled={idx === 0} hint={idx === 0 ? 'This is the first step' : undefined} />
-        <Button label="Next" variant="ghost" onPress={nextScene} testID={`${testId}-next`} />
-        <Button label="Replay" variant="ghost" onPress={() => play(0)} testID={`${testId}-replay`} />
+        <Button label="Next" variant="outline" onPress={nextScene} testID={`${testId}-next`} />
+        <Button label="Replay" variant="outline" onPress={() => play(0)} testID={`${testId}-replay`} />
       </Row>
       <Choice label="Speed" value={speed} options={SPEEDS.map((s) => ({ v: s as number, l: `${s}x` }))} onChange={(s) => { if (playing) restart.current = idx; setSpeed(s); }} testID={`${testId}-speed`} />
-      {voice ? <Button label={voiceOn ? 'Voice on' : 'Voice off'} variant="ghost" onPress={() => { if (playing) restart.current = idx; setVoiceOn((v) => !v); }} /> : null}
+      {voice ? <Button label={voiceOn ? 'Voice on' : 'Voice off'} variant="outline" onPress={() => { if (playing) restart.current = idx; setVoiceOn((v) => !v); }} /> : null}
       <View testID={`${testId}-scene`}><Small>Scene {idx + 1} of {n}{voiceKnown && (!voice || !voiceOn) ? ' · captions only' : ''}</Small></View>
     </View>
   );

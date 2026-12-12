@@ -67,7 +67,7 @@ export const PrepPanel: ClientComp<{ p: PrepList; vehicle?: { id: string; name: 
         <View key={t.id} style={{ marginBottom: space.sm }}>
           <Small><Text style={{ fontWeight: '700' }}>{t.vehicle_name}</Text>: {t.staff_name}, {t.day}, {t.status === 'done' ? 'done' : `${t.done_count} of ${t.total} done`}{t.spent_cents ? `, ${usd(t.spent_cents)} spent` : ''}</Small>
           <Small>{t.items.map((i) => `${i.done ? 'Done' : 'To do'}: ${i.label}`).join(' · ')}</Small>
-          {t.status === 'planned' ? <Button label="Take it off" variant="ghost" disabled={pending} onPress={() => void cancel(t.id)} /> : null}
+          {t.status === 'planned' ? <Button label="Take it off" variant="outline" disabled={pending} onPress={() => void cancel(t.id)} /> : null}
         </View>))}
       <Disclose title="Give onboarding prep to a field person">
         {!vehicle ? <CarPick label="Car" value={car} onChange={setCar} options={(p.cars ?? []).map((c) => [c.id, c.name])} /> : null}

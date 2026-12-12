@@ -96,7 +96,7 @@ export const AgreementActions: ClientComp<{ booking: string; waiting: boolean; f
       {p.disputes.map((d) => (
         <View key={d.id} testID="dispute-pack" style={{ marginBottom: space.sm }}>
           <Small>Dispute evidence pack: {d.status}{d.built_at ? `, built ${d.built_at.slice(0, 16).replace('T', ' ')}` : ''}{d.submitted_at ? `, submitted ${d.submitted_at.slice(0, 10)}` : ''}.{d.error ? ` ${d.error}` : ''}</Small>
-          {p.docBase && d.document_id ? <Button label="Download" variant="ghost" onPress={() => ctx.open(`${p.docBase}/${d.document_id}`)} /> : null}
+          {p.docBase && d.document_id ? <Button label="Download" variant="outline" onPress={() => ctx.open(`${p.docBase}/${d.document_id}`)} /> : null}
         </View>))}
       <Said m={msg} />
     </View>
@@ -220,7 +220,7 @@ export const AgreementWording: ClientComp<{ booking: string; clauses: WordingCla
         <View key={x.code} testID={`wording-clause-${x.code}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48, borderBottomWidth: 1, borderBottomColor: color.line }}>
           <Text style={[type.body, { flex: 1 }]}>{x.title}{!x.removable && x.editable ? <Text style={type.small}> · required</Text> : null}{!x.editable ? <Text style={type.small}> · fixed (the consents the signer ticks)</Text> : null}
             {p.now[x.code] ? <Text style={{ fontFamily: font.semi }}> · {ACTION[p.now[x.code]!.action] ?? p.now[x.code]!.action}</Text> : null}</Text>
-          {x.editable ? <Button label={x.code === 'additional' ? (p.now[x.code] ? 'Change' : 'Add') : 'Change'} variant="ghost" onPress={() => pick(x)} testID={`wording-pick-${x.code}`} /> : null}
+          {x.editable ? <Button label={x.code === 'additional' ? (p.now[x.code] ? 'Change' : 'Add') : 'Change'} variant="outline" onPress={() => pick(x)} testID={`wording-pick-${x.code}`} /> : null}
         </View>))}
       {c ? <Appear><View testID="wording-form" style={{ marginTop: space.md }}>
         <Field label={`${c.title}: the text for this booking (**bold** and lines starting with “- ” for a list)`} multiline value={text} onChangeText={setText} style={{ minHeight: 220 }} testID="wording-text" />
@@ -298,7 +298,7 @@ export const DisputePack: ClientComp<{ v: DisputePackView; docBase: string }> = 
       <Text accessibilityRole="header" style={[type.h3, { marginBottom: space.sm }]}>Dispute evidence pack</Text>
       {pk ? <Small testID="dispute-pack-due">{pk.status === 'submitted' ? `Submitted ${when(pk.submitted_at)}.` : pk.due_at ? <>Due <B>{when(pk.due_at)}</B>. {pk.document_id ? 'Download it, submit it in the Airwallex dashboard, then mark it submitted.' : 'It is being built.'}</> : 'No deadline set yet.'}</Small>
         : <Hint>No pack yet. Set the deadline to prepare it.</Hint>}
-      {p.docBase && pk?.document_id ? <Button label="Download the pack" variant="ghost" onPress={() => ctx.open(`${p.docBase}/${pk.document_id}`)} testID="dispute-pack-download" /> : null}
+      {p.docBase && pk?.document_id ? <Button label="Download the pack" variant="outline" onPress={() => ctx.open(`${p.docBase}/${pk.document_id}`)} testID="dispute-pack-download" /> : null}
       <View testID="dispute-pack-checklist" style={{ marginVertical: space.sm }}>
         {v.checklist.map((c) => <Small key={c.key} testID={`dispute-check-${c.key}`} style={c.done ? { color: color.ok } : undefined}>{c.done ? '✓' : '•'} {c.label}{c.done ? '' : ': missing'}</Small>)}
       </View>

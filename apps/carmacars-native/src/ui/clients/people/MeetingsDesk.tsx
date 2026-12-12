@@ -114,8 +114,8 @@ function MeetingRow({ m, me, portal, onDone, ctx }: { m: Meeting; me: string; po
       {m.status === 'booked' ? (
         <Row style={{ flexWrap: 'wrap', marginTop: space.xs }}>
           <Button label={m.join_open ? 'Join' : 'Open'} variant={m.join_open ? 'primary' : 'outline'} onPress={() => ctx.open(`${portal}/meetings/${m.id}`)} />
-          {m.lead ? <Button label="The lead" variant="ghost" onPress={() => ctx.open(`${portal}/sales-leads/${m.lead!.id}`)} /> : null}
-          {m.can_change ? <Button label="Move" variant="ghost" disabled={busy} onPress={loadMove} testID={`meeting-move-${m.id}`} /> : null}
+          {m.lead ? <Button label="The lead" variant="outline" onPress={() => ctx.open(`${portal}/sales-leads/${m.lead!.id}`)} /> : null}
+          {m.can_change ? <Button label="Move" variant="outline" disabled={busy} onPress={loadMove} testID={`meeting-move-${m.id}`} /> : null}
           {m.can_change ? <Button label="Cancel" variant="ghost" disabled={busy} onPress={() => { setOpen(open === 'cancel' ? null : 'cancel'); setErr(null); }} testID={`meeting-cancel-${m.id}`} /> : null}
         </Row>) : null}
       {open === 'move' && slots ? (

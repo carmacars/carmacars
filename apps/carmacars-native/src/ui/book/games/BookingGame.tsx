@@ -73,7 +73,7 @@ export function useBookingGame(a: BookingGameArgs): { card: (step: number) => Re
         <Text style={type.small}>{saved ? O.savedBody : O.body}</Text>
         <View style={s.row}>
           <Button label={saved ? O.useIt : O.play} onPress={() => setOpen(true)} testID="booking-game-play" />
-          <Button label={O.no} variant="ghost" onPress={() => done('closed')} testID="booking-game-no" />
+          <Button label={O.no} variant="outline" onPress={() => done('closed')} testID="booking-game-no" />
         </View>
       </View></Appear>);
   };

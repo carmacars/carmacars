@@ -90,7 +90,7 @@ export const Builder: ClientComp<{ partners: Partner[]; inv?: InvoiceIn; refresh
             : <><Field label="Quantity" value={l.quantity} onChangeText={(v) => setLine(i, { quantity: v })} keyboardType="decimal-pad" />
               <Field label="Amount ($)" value={l.unit} onChangeText={(v) => setLine(i, { unit: v })} keyboardType="decimal-pad" testID={`pi-l${i}-amount`} /></>}
           <Check label="HST 13%" on={l.hst} onChange={(v) => setLine(i, { hst: v })} />
-          {lines.length > 1 ? <Button variant="ghost" label="Remove" onPress={() => setLines((ls) => ls.filter((_, j) => j !== i))} /> : null}
+          {lines.length > 1 ? <Button variant="outline" label="Remove" onPress={() => setLines((ls) => ls.filter((_, j) => j !== i))} /> : null}
         </Sheet></Appear>))}
       <Button variant="outline" label="Add a line" onPress={() => setLines((ls) => [...ls, { description: DEFAULT_LINE[f.kind] ?? 'Outsourced services', quantity: '1', unit: '', percent: '', base: '', hst: true }])} />
       <Field label="Note on the invoice" value={f.notes} onChangeText={set('notes')} multiline />

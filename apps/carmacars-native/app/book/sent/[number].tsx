@@ -103,7 +103,7 @@ export default function Sent() {
           {contact('request')}
           <View style={{ gap: space.sm, marginTop: space.md }}>
             <Button label={SENT.back} variant="outline" onPress={() => router.replace('/cars' as never)} />
-            <Button label={SENT.how} variant="ghost" onPress={() => router.push('/info/how-it-works' as never)} />
+            <Button label={SENT.how} variant="outline" onPress={() => router.push('/info/how-it-works' as never)} />
           </View>
         </View>
       </Screen>

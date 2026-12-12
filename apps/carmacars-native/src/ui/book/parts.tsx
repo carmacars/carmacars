@@ -242,7 +242,7 @@ export function Estimate({ words, rates, q, loading, dated, onAddDays }: { words
       {q?.quote ? (
         <View style={{ opacity: loading ? 0.6 : 1 }}>
           {q.lines.map((l, i) => <Row key={i} k={l.k} note={l.note} v={l.amount} />)}
-          {q.nudge ? <View style={s.nudge} accessibilityRole="summary" testID="estimate-upsell"><Text style={[type.small, { color: color.ink }]}>{q.nudge.text}</Text>{onAddDays ? <Button label={q.nudge.button} variant="ghost" onPress={() => onAddDays(q.nudge!.addDays)} testID="estimate-upsell-add" /> : null}</View> : null}
+          {q.nudge ? <View style={s.nudge} accessibilityRole="summary" testID="estimate-upsell"><Text style={[type.small, { color: color.ink }]}>{q.nudge.text}</Text>{onAddDays ? <Button label={q.nudge.button} variant="outline" onPress={() => onAddDays(q.nudge!.addDays)} testID="estimate-upsell-add" /> : null}</View> : null}
           {q.plan ? <Row k={words.plan} note={words.planNote} v={q.plan} /> : null}
           <Row k={`HST`} v={q.hst} />
           <View style={s.total}>

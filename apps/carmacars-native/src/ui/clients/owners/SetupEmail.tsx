@@ -11,7 +11,7 @@ export const SetupEmail: ClientComp<{ applicationId: string; sentAt: string | nu
   return (
     <View testID="setup-email" style={{ gap: space.sm }}>
       <Small>{p.sentAt ? `The set-up email went on ${new Date(p.sentAt).toLocaleString('en-CA', { timeZone: 'America/Toronto', dateStyle: 'medium', timeStyle: 'short' })}.` : 'The set-up email has not gone yet (it could not be sent, or the owner was added to sign on paper before November 2026).'}</Small>
-      <Button variant="ghost" label={p.sentAt ? 'Send the set-up email again' : 'Send the set-up email'} disabled={a.pending} testID="setup-email-send"
+      <Button variant="outline" label={p.sentAt ? 'Send the set-up email again' : 'Send the set-up email'} disabled={a.pending} testID="setup-email-send"
         onPress={async () => { if (await ask('Email the owner to review and sign?', '', 'Send')) void a.fn('sendSetupEmail', { applicationId: p.applicationId }, (r) => { if (r.ok) ctx.reload(); }); }} />
       <Problem res={a.res} />
       {a.res?.ok ? <Notice tone="ok">{a.res.data.note}</Notice> : null}

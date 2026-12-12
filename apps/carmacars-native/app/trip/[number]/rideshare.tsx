@@ -62,10 +62,10 @@ export default function Rideshare() {
           <Section title="Your documents" testID="rideshare-docs">
             {f.requests.map((r) => <View key={r.id} testID="rideshare-request" style={{ marginBottom: space.md }}>
               <Text style={[type.body, { fontFamily: font.semi }]}>{r.labels}</Text>
-              {r.ready ? r.files.map((x) => <Button key={x.id} variant="ghost" label={x.label} testID="rideshare-file" onPress={() => go(`/account/documents/${x.document_id}`)} />)
+              {r.ready ? r.files.map((x) => <Button key={x.id} variant="outline" label={x.label} testID="rideshare-file" onPress={() => go(`/account/documents/${x.document_id}`)} />)
                 : <Notice tone="warn">Our team is making the insurance slip and the safety certificate. {f.waitNote}</Notice>}
             </View>)}
-            {f.agreement_doc ? <Button variant="ghost" label="Rental agreement (copy)" testID="rideshare-agreement" onPress={() => go(`/account/documents/${f.agreement_doc}`)} />
+            {f.agreement_doc ? <Button variant="outline" label="Rental agreement (copy)" testID="rideshare-agreement" onPress={() => go(`/account/documents/${f.agreement_doc}`)} />
               : <P>Rental agreement: ready once you sign it</P>}
             <P>Proof of insurance and coverage letter (below)</P>
             <P>Vehicle registration and ownership letter (below)</P>

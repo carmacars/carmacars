@@ -7,7 +7,7 @@ import { btn, color, font, radius, space, TOUCH, type } from '@/theme';
 import { Badge, Button, Check, Chip, Glow, Notice, Small, Wrap } from '@/ui/kit';
 import { useLayout } from '@/ui/layout';
 import { classes, clientFor, textOf, type ScreenCtx } from './registry';
-import { FadeRow } from '@/ui/fade-row';
+import { FadeRow, useFadeFocus } from '@/ui/fade-row';
 import { FloatRoom } from './overlay';
 import { SLICE2_CLIENTS } from '@/ui/clients';
 import { FormCtx as AreaForm, ScreenCtx as AreaScreen } from '@/ui/clients/common/parts';
@@ -400,7 +400,7 @@ function Chips({ n }: { n: SNode }) {
   return (
     <FadeRow contentContainerStyle={{ gap: space.sm, paddingVertical: space.xs }} style={{ marginBottom: space.md, flexGrow: 0 }}
       accessibilityLabel={typeof n.t === 'string' && n.t === 'el' ? String(n.a?.['aria-label'] ?? '') : undefined}>
-      {items.map((i) => <Chip key={i.href + i.label} label={i.label} on={i.on} onPress={() => ctx.open(i.href)} />)}
+      {items.map((i) => <FocusChip key={i.href + i.label} on={i.on}><Chip label={i.label} on={i.on} onPress={() => ctx.open(i.href)} /></FocusChip>)}
     </FadeRow>
   );
 }
@@ -727,3 +727,9 @@ const s = StyleSheet.create({
   smallBtn: { minHeight: btn.height.sm, alignSelf: 'flex-start', marginBottom: 0 },
   missing: { borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', borderColor: color.line, padding: space.md, marginBottom: space.md, gap: space.xs }
 });
+
+/** A pill of a sideways row that reports itself to the row when it is the chosen one (fade-row.tsx scrolls it into view). */
+function FocusChip({ on, children }: { on: boolean; children: React.ReactNode }) {
+  const focus = useFadeFocus();
+  return <View onLayout={on && focus ? (e) => focus(e.nativeEvent.layout.x, e.nativeEvent.layout.width) : undefined}>{children}</View>;
+}

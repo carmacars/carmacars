@@ -66,7 +66,7 @@ export default function PayLink() {
               {e.deposit > 0 ? <View testID="etp-deposit-note"><Small style={{ marginTop: space.sm }}>The deposit is refundable: we send it back to you by e-Transfer after the trip, less anything owed.{e.deposit_card_cents > 0 && e.deposit !== e.deposit_card_cents ? ` By e-Transfer it is ${cents(e.deposit)} (the card hold would be ${cents(e.deposit_card_cents)}).` : ''} You can also pay it in cash at pickup instead.</Small></View> : null}
               <View testID="etp-upload-elsewhere" style={{ marginTop: space.md }}>
                 <Small>Sent it? Upload the screenshot on your booking, or reply to our message with it.</Small>
-                <Button variant="ghost" label="Upload the screenshot on your booking" onPress={() => void openSite(`/account/bookings/${encodeURIComponent(e.booking_number)}/checkout`, config?.site_url)} />
+                <Button variant="outline" label="Upload the screenshot on your booking" onPress={() => void openSite(`/account/bookings/${encodeURIComponent(e.booking_number)}/checkout`, config?.site_url)} />
               </View>
             </>) : null}
           </Section>)}

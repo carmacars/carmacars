@@ -60,8 +60,8 @@ export const ShiftFeedControls: ClientComp<{ scope: Scope; url: string | null; s
         <Button label="Outlook" variant="outline" onPress={() => void Linking.openURL(outlookAddUrl(url))} testID={`shift-feed-outlook-${scope}`} />
       </Wrap>
       <Row style={{ flexWrap: 'wrap' }}>
-        <Button label={ask === 'regenerate' ? 'Yes, make a new link' : 'Regenerate link'} variant="ghost" busy={busy && ask === 'regenerate'} disabled={busy} onPress={() => (ask === 'regenerate' ? void run('regenerate') : setAsk('regenerate'))} testID={`shift-feed-regenerate-${scope}`} />
-        <Button label={ask === 'revoke' ? 'Yes, turn it off' : 'Turn off'} variant="ghost" busy={busy && ask === 'revoke'} disabled={busy} onPress={() => (ask === 'revoke' ? void run('revoke') : setAsk('revoke'))} testID={`shift-feed-revoke-${scope}`} />
+        <Button label={ask === 'regenerate' ? 'Yes, make a new link' : 'Regenerate link'} variant="outline" busy={busy && ask === 'regenerate'} disabled={busy} onPress={() => (ask === 'regenerate' ? void run('regenerate') : setAsk('regenerate'))} testID={`shift-feed-regenerate-${scope}`} />
+        <Button label={ask === 'revoke' ? 'Yes, turn it off' : 'Turn off'} variant="outline" busy={busy && ask === 'revoke'} disabled={busy} onPress={() => (ask === 'revoke' ? void run('revoke') : setAsk('revoke'))} testID={`shift-feed-revoke-${scope}`} />
       </Row>
       {ask ? <View><Small>{ask === 'regenerate' ? 'The old link stops working: calendars that use it stop updating. Add the new one.' : 'The link stops working and the calendar stops updating.'}</Small><Button label="Cancel" variant="ghost" onPress={() => setAsk(null)} /></View> : null}
       {err ? <Notice tone="bad">{err}</Notice> : null}

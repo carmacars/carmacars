@@ -35,7 +35,7 @@ function Verify({ p: { id, kind, src, pdf }, ctx }: ClientProps<P>) {
   const all = ticks.every(Boolean);
   return (
     <View testID={`upload-${kind}`} style={{ gap: space.sm }}>
-      {pdf ? <Button variant="ghost" label="Open the PDF (link valid for one minute)" onPress={() => void WebBrowser.openBrowserAsync(src)} style={{ alignSelf: 'flex-start' }} />
+      {pdf ? <Button variant="outline" label="Open the PDF (link valid for one minute)" onPress={() => void WebBrowser.openBrowserAsync(src)} style={{ alignSelf: 'flex-start' }} />
         : missing ? <Notice tone="warn">File missing: this upload is on record but its file is not in storage. Reject it so the renter uploads it again.</Notice>
         : <Image source={{ uri: src }} cachePolicy="none" contentFit="contain" onError={() => setMissing(true)} accessibilityLabel={kind.replace(/_/g, ' ')}
             style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md, backgroundColor: color.track }} />}

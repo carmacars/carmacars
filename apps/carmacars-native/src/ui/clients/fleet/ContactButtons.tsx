@@ -54,7 +54,7 @@ export function ContactButtons({ phone, name, booking, testId = 'contact' }: { p
   };
   return (
     <>
-      <Button label="Call" variant="ghost" onPress={() => void onCall()} testID={`${testId}-call`} />
+      <Button label="Call" variant="outline" onPress={() => void onCall()} testID={`${testId}-call`} />
       <Modal visible={sheet} transparent animationType="fade" onRequestClose={() => setSheet(false)}>
         <View style={{ flex: 1, justifyContent: 'center', padding: space.lg, backgroundColor: 'rgba(0,0,0,0.4)' }}>
           <View testID={`${testId}-call-sheet`} style={{ backgroundColor: color.white, borderRadius: radius.md, padding: space.lg, gap: space.sm }}>

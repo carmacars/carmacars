@@ -439,9 +439,9 @@ export const ManualRentalForm: ClientComp<P> = ({ p, ctx }) => {
         <Small>{saveErr ? `Not saved: ${saveErr}. Kept on this device.` : savedAt ? `Saved as a draft at ${new Date(savedAt).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })}. Finish it any time from Unfinished rentals.` : 'Saved as a draft as you type: nothing is required to save.'}</Small>
         <View style={st.row}>
           <Button label="Save draft" variant="outline" disabled={pending} onPress={() => start(async () => { await saveDraft(); })} testID="mr-save-draft" style={st.sm} />
-          {draftId ? <Button label="Discard" variant="ghost" onPress={discard} testID="mr-discard-draft" style={st.sm} /> : null}
+          {draftId ? <Button label="Discard" variant="outline" onPress={discard} testID="mr-discard-draft" style={st.sm} /> : null}
         </View>
-        {localDraft && !draftId ? <Button label="Restore what you were typing on this device" variant="ghost" testID="mr-restore-local" onPress={() => { const d = localDraft.data; if (d.f) setF((x) => ({ ...x, ...d.f })); if (d.renter) setRenter(d.renter); if (d.fees) setFees(d.fees); if (d.parts) setParts(d.parts); if (d.paid_by) setPaidBy(d.paid_by); if (d.deposit_by) setDepositBy(d.deposit_by); if (d.customs) setCustoms(d.customs); setTaxMode(d.tax_mode ?? (d.f?.price_tax === 'included' ? 'after' : 'before')); if (d.total) setTotalTyped(d.total); setLocalDraft(null); }} /> : null}
+        {localDraft && !draftId ? <Button label="Restore what you were typing on this device" variant="outline" testID="mr-restore-local" onPress={() => { const d = localDraft.data; if (d.f) setF((x) => ({ ...x, ...d.f })); if (d.renter) setRenter(d.renter); if (d.fees) setFees(d.fees); if (d.parts) setParts(d.parts); if (d.paid_by) setPaidBy(d.paid_by); if (d.deposit_by) setDepositBy(d.deposit_by); if (d.customs) setCustoms(d.customs); setTaxMode(d.tax_mode ?? (d.f?.price_tax === 'included' ? 'after' : 'before')); if (d.total) setTotalTyped(d.total); setLocalDraft(null); }} /> : null}
       </View>
 
       <Card testID="mr-quick" style={quick ? { borderColor: color.red, borderWidth: 1.5 } : undefined}>
@@ -495,7 +495,7 @@ export const ManualRentalForm: ClientComp<P> = ({ p, ctx }) => {
         {renter ? (<>
           <View testID="mr-renter-chosen" style={{ marginBottom: space.sm }}>
             <Text style={type.body}><Text style={{ fontFamily: font.semi, color: color.ink }}>{renter.legal_name}</Text> {renter.email} {renter.mobile} {renter.card ? `· card ${renter.card.brand} ending ${renter.card.last4}` : '· no saved card'}</Text>
-            <Button label="Change" variant="ghost" onPress={() => { setRenter(null); setQuote(null); }} style={st.sm} />
+            <Button label="Change" variant="outline" onPress={() => { setRenter(null); setQuote(null); }} style={st.sm} />
           </View>
           <RenterOnFile renterId={renter.id} returnIso={f.return_at} testId="mr-on-file"
             onDrivers={(ds) => setDrivers((s) => [...s, ...ds.filter((x) => !s.some((y) => y.full_name.trim().toLowerCase() === x.full_name.trim().toLowerCase())).map((x) => ({ full_name: x.full_name, date_of_birth: x.date_of_birth ?? '', email: x.email ?? '' }))])} />
@@ -506,7 +506,7 @@ export const ManualRentalForm: ClientComp<P> = ({ p, ctx }) => {
             <View>
               <Field label="Find a renter" placeholder="Name, email or phone" value={q} onChangeText={setQ} returnKeyType="search" onSubmitEditing={search} autoCapitalize="none" testID="mr-renter-q" />
               <Button label="Find" variant="outline" onPress={search} disabled={pending || q.trim().length < 3} hint={q.trim().length < 3 ? 'Type what to look for first (3 characters or more)' : undefined} testID="mr-renter-search" />
-              {found.length === 0 && q.trim().length >= 3 ? <View><Small>No renter found.</Small><Button label="Add them as a new renter" variant="ghost" testID="mr-new-from-search" onPress={() => { const t = q.trim();
+              {found.length === 0 && q.trim().length >= 3 ? <View><Small>No renter found.</Small><Button label="Add them as a new renter" variant="outline" testID="mr-new-from-search" onPress={() => { const t = q.trim();
                 setFlags((x) => ({ ...x, new_renter: true })); setF((x) => ({ ...x, email: t.includes('@') ? t : x.email ?? '', mobile: /^[\d\s()+-]{7,}$/.test(t) ? t : x.mobile ?? '', full_name: !t.includes('@') && !/\d/.test(t) ? t : x.full_name ?? '' })); }} /></View> : null}
               {found.length > 0 ? <View testID="mr-renter-results">{found.map((r) => (
                 <View key={r.id} style={{ marginBottom: space.sm }}>
@@ -534,7 +534,7 @@ export const ManualRentalForm: ClientComp<P> = ({ p, ctx }) => {
             <Field label="Name" value={d.full_name} onChangeText={(v) => setDrivers((s) => s.map((x, j) => (j === i ? { ...x, full_name: v } : x)))} />
             <DateOnly label="Date of birth" value={d.date_of_birth} onChange={(v) => setDrivers((s) => s.map((x, j) => (j === i ? { ...x, date_of_birth: v } : x)))} />
             <Field label="Email" value={d.email} keyboardType="email-address" autoCapitalize="none" onChangeText={(v) => setDrivers((s) => s.map((x, j) => (j === i ? { ...x, email: v } : x)))} />
-            <Button label="Remove" variant="ghost" onPress={() => setDrivers((s) => s.filter((_, j) => j !== i))} style={st.sm} />
+            <Button label="Remove" variant="outline" onPress={() => setDrivers((s) => s.filter((_, j) => j !== i))} style={st.sm} />
           </View>))}
         <Button label="Add a driver" variant="outline" onPress={() => setDrivers((s) => [...s, { full_name: '', date_of_birth: '', email: '' }])} />
       </Step>
@@ -551,7 +551,7 @@ export const ManualRentalForm: ClientComp<P> = ({ p, ctx }) => {
         {f.vehicle_id && addonOptions.length > 0 ? <Details summary={`Add-ons (${addons.length ? `${addons.length} chosen` : 'optional'})`} start={addons.length > 0} testID="mr-addons-block">
           <AddonPicker idPrefix="mr" staff options={addonOptions} value={addons} onChange={(v) => { setAddons(v); setFees((x) => liveFees(x, { addons: v.map((a) => a.code) })); setQuote(null); }} />
         </Details> : null}
-        <Button label={pending ? 'Checking' : quote ? 'Check again' : 'Check the calendar and the price'} variant="ghost" onPress={check} disabled={pending} testID="mr-check" />
+        <Button label={pending ? 'Checking' : quote ? 'Check again' : 'Check the calendar and the price'} variant="outline" onPress={check} disabled={pending} testID="mr-check" />
         {quote ? <View testID="mr-quote">
           {quote.free ? <View testID="mr-free"><Notice tone="ok">{`${quote.vehicle.name} is free for these dates (with ${quote.turnaround_minutes} minutes between trips).`}</Notice></View>
             : <View testID="mr-clash"><Notice tone="warn">{`Not free: ${quote.clashes.map((c) => c.kind === 'booking' ? `${c.booking_number}${c.renter ? ` (${c.renter})` : ''}${c.overlaps ? '' : ', turnaround'}` : `calendar block (${c.reason})`).join('; ')}.${quote.may_override_clash ? ' You may still add it, with the reason.' : ' Choose other dates or another car.'}`}</Notice></View>}
@@ -581,7 +581,7 @@ export const ManualRentalForm: ClientComp<P> = ({ p, ctx }) => {
               young_bands: dobs.some((d) => d) ? dobs.map((d) => youngBand(d, f.pickup_at)).filter((x): x is '18_20' | '21_25' => !!x) : undefined };
             const box = (k: string, label: string, ph: number) => <TextInput accessibilityLabel={`${label}: amount for the trip, ${taxMode === 'after' && hstFor(k) ? 'HST included' : 'before tax'} ($)`} placeholder={(ph / 100).toFixed(2)} placeholderTextColor={color.muted}
               keyboardType="decimal-pad" value={fees[k] ?? ''} onChangeText={(v) => setFees((x) => ({ ...x, [k]: v }))} testID={`mr-fee-${k}`} style={[st.input, { flex: 1 }]} />;
-            const remove = (k: string) => <Button label="Remove" variant="ghost" onPress={() => setFees((x) => ({ ...x, [k]: '0' }))} testID={`mr-remove-${k}`} hint="Remove this line" style={st.sm} />;
+            const remove = (k: string) => <Button label="Remove" variant="outline" onPress={() => setFees((x) => ({ ...x, [k]: '0' }))} testID={`mr-remove-${k}`} hint="Remove this line" style={st.sm} />;
             const addOpts: Array<[string, string]> = [['', '+ Add a line (a fee from the list, or a charge of its own)'], ...Object.entries(FEE_LABEL).filter(([k]) => !keys.has(k) && !(k in fees) && lineLive(k, addable)), ['custom', 'A charge of its own']];
             return <View testID="mr-price" accessibilityLabel="Price" style={st.price}>
               <Text style={[type.label, { color: color.muted, marginBottom: space.sm }]}>{taxMode === 'after' ? 'Amount (HST included)' : 'Amount (before tax)'}{edit ? ` · Change it ($, ${taxMode === 'after' ? 'after tax' : 'before tax'})` : ''}</Text>
@@ -600,12 +600,12 @@ export const ManualRentalForm: ClientComp<P> = ({ p, ctx }) => {
                     </View> : null : null}
                 </PriceRow>; })}
               {edit ? waiting.map((k) => <PriceRow key={k} testID={`mr-line-${k}`} name={FEE_LABEL[k] ?? k} info={lineHelp(k)} amount={fmt(cents(fees[k] ?? '') ?? 0)}>
-                <View style={st.row}>{box(k, FEE_LABEL[k] ?? k, 0)}<Button label="Remove" variant="ghost" onPress={() => setFees((x) => { const y = { ...x }; delete y[k]; return y; })} style={st.sm} /></View></PriceRow>) : null}
+                <View style={st.row}>{box(k, FEE_LABEL[k] ?? k, 0)}<Button label="Remove" variant="outline" onPress={() => setFees((x) => { const y = { ...x }; delete y[k]; return y; })} style={st.sm} /></View></PriceRow>) : null}
               {edit ? customs.map((c, i) => <View key={`c${i}`} testID={`mr-custom-${i}`} style={st.line}>
                 <View style={st.row}><TextInput accessibilityLabel="What the charge is for" placeholder="What it is for" placeholderTextColor={color.muted} value={c.label} onChangeText={(v) => setCustoms((a) => a.map((y, j) => (j === i ? { ...y, label: v } : y)))} testID={`mr-custom-${i}-label`} style={[st.input, { flex: 1 }]} /><Info text={lineHelp('custom_fee')} /></View>
                 <Toggle label="+ HST" on={c.hst} onChange={(v) => setCustoms((a) => a.map((y, j) => (j === i ? { ...y, hst: v } : y)))} />
                 <View style={st.row}><TextInput keyboardType="decimal-pad" accessibilityLabel={`Amount ${c.hst && taxMode === 'after' ? 'with HST' : 'before HST'} ($)`} placeholder="0.00" placeholderTextColor={color.muted} value={c.amount} onChangeText={(v) => setCustoms((a) => a.map((y, j) => (j === i ? { ...y, amount: v } : y)))} testID={`mr-custom-${i}-amount`} style={[st.input, { flex: 1 }]} />
-                  <Button label="Remove" variant="ghost" onPress={() => setCustoms((a) => a.filter((_, j) => j !== i))} style={st.sm} /></View>
+                  <Button label="Remove" variant="outline" onPress={() => setCustoms((a) => a.filter((_, j) => j !== i))} style={st.sm} /></View>
               </View>) : null}
               {edit ? <Pick label="Add a line to the price" hideLabel value="" testID="mr-add-line" options={addOpts} onChange={(k) => { if (k === 'custom') setCustoms((a) => [...a, { label: '', amount: '', hst: true }]); else if (k) setFees((x) => ({ ...x, [k]: '' })); }} /> : null}
               <PriceRow name={taxMode === 'after' ? 'HST (included in the amounts above)' : 'HST'} info={lineHelp('hst')} amount={fmt(quote.quote.lines.reduce((sum, l) => sum + l.hst_cents, 0))}>{edit ? <Small>worked out for you</Small> : null}</PriceRow>
@@ -678,7 +678,7 @@ export const ManualRentalForm: ClientComp<P> = ({ p, ctx }) => {
             <Pick label={`Payment ${i + 2}: how`} hideLabel value={x.method} onChange={(v) => setParts((a) => a.map((y, j) => (j === i ? { ...y, method: v as PayPart['method'] } : y)))} options={PART_METHODS} testID={`mr-part-${i}-method`} />
             <Field label={`Payment ${i + 2}: amount ($)`} placeholder="Amount ($)" keyboardType="decimal-pad" value={x.amount} onChangeText={(v) => setParts((a) => a.map((y, j) => (j === i ? { ...y, amount: v } : y)))} testID={`mr-part-${i}-amount`} />
             {needsReference(x.method) ? <Field label={`Payment ${i + 2}: reference`} placeholder="Reference" value={x.reference} onChangeText={(v) => setParts((a) => a.map((y, j) => (j === i ? { ...y, reference: v } : y)))} testID={`mr-part-${i}-reference`} /> : null}
-            <Button label="Remove" variant="ghost" onPress={() => setParts((a) => a.filter((_, j) => j !== i))} style={st.sm} />
+            <Button label="Remove" variant="outline" onPress={() => setParts((a) => a.filter((_, j) => j !== i))} style={st.sm} />
           </View>)) : null}
         {offline ? <Button label="Add another payment (paid in parts)" variant="outline" testID="mr-add-payment" onPress={() => setParts((a) => [...a, { method: paidBy === 'cash' ? 'e_transfer' : 'cash', amount: '', reference: '' }])} /> : null}
         <Pick label="The deposit is paid by" value={depositBy} onChange={(v) => setDepositBy(v as DepositPay)} testID="mr-deposit-by" options={DEPOSIT_PAY.filter(([v]) => isAdmin || v !== 'none').map(([v, l]) => [v, l])} hint={DEPOSIT_PAY.find(([v]) => v === depositBy)?.[2]} />

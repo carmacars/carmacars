@@ -146,7 +146,7 @@ function ContactForm({ token, post, onDone, onSkip }: { token: string; post: <T>
       <Field label="Phone" value={v.phone} onChangeText={(t) => setV({ ...v, phone: t })} keyboardType="phone-pad" autoComplete="tel" error={err || null} />
       <Check label={CHAT.transcript} on={v.transcript} onChange={(t) => setV({ ...v, transcript: t })} />
       <Button label={CHAT.sendDetails} onPress={() => void submit()} busy={busy} />
-      {onSkip ? <Button label={CHAT.notNow} variant="ghost" onPress={onSkip} testID="chat-contact-close" /> : null}
+      {onSkip ? <Button label={CHAT.notNow} variant="outline" onPress={onSkip} testID="chat-contact-close" /> : null}
     </View>
   );
 }
