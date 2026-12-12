@@ -15,6 +15,8 @@ export interface UnmatchedView {
     suggest: Array<{ booking: string; renter: string | null; open_cents: number; status: string }> }>;
   bank: Array<{ id: string; posted_on: string; amount_cents: number; description: string }>;
   airwallex: Array<{ task_id: string; title: string; detail: string | null; intent_id: string | null; created_at: string }>;
+  /** REQ-1064: e-Transfer notices set aside (Set aside view only) */
+  etransfers_set_aside?: Array<{ receipt_number: string; sender_name: string | null; amount_cents: number; sent_at: string | null; bank_reference: string | null; reason: string | null }>;
   counts: { manual: number; manual_cents: number; bank: number; airwallex: number };
   staff: Array<{ id: string; name: string }>;
 }
@@ -67,6 +69,28 @@ function MatchOne({ r, page }: { r: UnmatchedView['manual'][number]; page: strin
   );
 }
 
+// REQ-1064: a notice set aside with the wrong reason gets a new reason, or goes back on the list with its Match To do
+function SetAsideNotice({ e, page }: { e: NonNullable<UnmatchedView['etransfers_set_aside']>[number]; page: string }) {
+  const router = useRouter();
+  const [reason, setReason] = useState('');
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [pending, start] = useTransition();
+  const act = (decision: 'ignore' | 'reopen') => start(async () => {
+    const x = await moneyDo('etransfer_receipt_decide', { receipt: e.receipt_number, decision, reason }, [page]);
+    setMsg(x.ok ? { ok: true, text: decision === 'reopen' ? 'Back on the list.' : 'Reason changed.' } : { ok: false, text: x.message });
+    if (x.ok) { setReason(''); router.refresh(); }
+  });
+  return (
+    <form className="row" onSubmit={(ev) => { ev.preventDefault(); act('ignore'); }} data-testid={`um-et-${e.receipt_number}`}>
+      <label className="sr-only" htmlFor={`et-r-${e.receipt_number}`}>Reason</label>
+      <input className="input input--sm" id={`et-r-${e.receipt_number}`} value={reason} onChange={(ev) => setReason(ev.target.value)} placeholder="The right reason" />
+      <button className="btn btn--quiet btn--sm" type="submit" disabled={pending || reason.trim().length < 5}>Change the reason</button>
+      <button className="btn btn--quiet btn--sm" type="button" disabled={pending || reason.trim().length < 5} onClick={() => act('reopen')}>Put back</button>
+      {msg && <span className={msg.ok ? 'small' : 'small error'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</span>}
+    </form>
+  );
+}
+
 function LinkCard({ a }: { a: UnmatchedView['airwallex'][number] }) {
   const router = useRouter();
   const [booking, setBooking] = useState('');
@@ -105,6 +129,11 @@ export function Unmatched({ v, page, admin }: { v: UnmatchedView; page: string; 
             <MatchOne r={r} page={page} />
           </li>))}</ul>}
       </section>
+      {(v.etransfers_set_aside?.length ?? 0) > 0 && <section className="pt-card ad-card"><h2 className="d4">e-Transfer notices set aside</h2>
+        <ul className="stack ad-list">{v.etransfers_set_aside!.map((e) => (
+          <li key={e.receipt_number} className="stack"><p><b>{$(e.amount_cents)}</b> · {e.receipt_number}{e.sender_name ? ` · from ${e.sender_name}` : ''}{e.sent_at ? ` · ${e.sent_at.slice(0, 10)}` : ''}{e.reason ? ` · ${e.reason}` : ''}</p>
+            <SetAsideNotice e={e} page={page} /></li>))}</ul>
+      </section>}
       <section className="pt-card ad-card"><h2 className="d4">Bank deposits not matched</h2>
         {v.bank.length === 0 ? <p className="muted">None.</p> : <><ul className="ad-list">{v.bank.map((b) => <li key={b.id}>{b.posted_on} · {$(b.amount_cents)} · {b.description}</li>)}</ul>
           <p className="small"><Link prefetch={false} className="link" href={`${page}?tab=bank&status=unmatched`}>Match them on Bank lines</Link></p></>}

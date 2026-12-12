@@ -8994,3 +8994,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6614_req1058_not_customer_sender.sql (app.comms_unmatched from its 6595 definition, index on lower(from_address))
 - Test: supabase/tests/99_req814_automated_senders.sql (REQ-1058 line: a later email from a dismissed sender stays off the list)
 - Done when: 6614 is live and the Unmatched list shows no later email from the 50 senders marked on Dec 12.
+
+## REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)
+- Status: built
+- Asked: Dec 12 2026 10:08 UTC (coordinator, after Abbas: "No boook money, it's all CarmaCars money")
+- Owner: "No boook money, it's all CarmaCars money…" Two e-Transfer notices (ER-1012, ER-1013) had been set aside as Boook money and nothing could correct them.
+- Rule: Finance or an Admin can correct the reason of an e-Transfer notice set aside (ignore again), match it to a booking, or put it back on the list (reopen, with a reason) so its Match To do comes back. Finance > Unmatched, Set aside, lists the notices set aside with Change the reason and Put back; the connector's etransfer_receipt_match takes decision reopen.
+- Proof: supabase/migrations/6615_req1064_etransfer_set_aside_fix.sql (app.etransfer_receipt_decide, money_in_unmatched etransfers_set_aside, preview text), web/src/features/finance/Unmatched.tsx, web/src/features/api-access/tools.ts
+- Test: supabase/tests/99_h57e_money.sql (REQ-1064 lines: correct the reason, the Set aside list, put back with a new To do, refusals)
+- Done when: 6615 is live and ER-1012/ER-1013 say they are CC-10012's payments.
