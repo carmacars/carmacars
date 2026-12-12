@@ -11482,3 +11482,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the 6658 train is live and every staff car list and picker shows the search box and the whose filter on the website and in the app.
 
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sales_leads_sync' and p.prosrc like '%text_in%')
+
+### REQ-1069 Every guide edit reaches production, and CI refuses one that does not
+- Status: in progress
+- Asked: Dec 12 2026 00:45 UTC and 10:37 UTC (Abbas, via the coordinator)
+- Owner: "at the very end of doing all of these edits, make sure relevant academy and guide sections are updated too"; "I'm not confident that you've done a full sweep of all the threads."
+- Rule: a guide chapter changed in docs/guides/content is published by a migration of the same train; CI on release branches fails otherwise.
+- Proof: scripts/check-guides-published.mjs, .github/workflows/ci.yml, supabase/migrations/6647_req1069_guides_sweep.sql, docs/changes/2026-12-12-req1069-guides-sweep.md
+- Test: GAP (the check itself is the guard; run it against a train base)
+- Done when: 6647 is live, the three chapters read as in the repo, and the next train's CI runs the new check green.
