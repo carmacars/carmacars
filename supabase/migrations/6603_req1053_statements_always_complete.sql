@@ -141,6 +141,8 @@ declare
 begin
   select * into st from owner_statements where id = p_statement;
   if st.id is null or st.status <> 'draft' then return 0; end if;
+  -- REQ-1056 (6542): an owner who chose to pay the invoices first gets the full payout; nothing is taken here
+  if to_jsonb(st) ->> 'invoice_choice' = 'pay_first' then return 0; end if;
   v_room := greatest(st.payout_cents, 0);
   for inv in
     select i.id, i.invoice_number, i.vehicle_id, i.kind, i.period_month,
@@ -231,6 +233,7 @@ begin
              group by statement_month order by statement_month desc limit 1) m   -- the open month only
       cross join owners ow
      where ow.status in ('lead', 'active', 'in_default', 'exited')
+       and not (ow.status = 'exited' and exists (select 1 from owner_statements f where f.owner_id = ow.id and f.is_final and f.status in ('approved', 'paid')))
        and not exists (select 1 from owner_statements x where x.owner_id = ow.id and x.statement_month = m.statement_month and x.status <> 'void')
        and (exists (select 1 from app.owner_unpaid_statements(ow.id, m.statement_month))
             or exists (select 1 from owner_invoices i where i.owner_id = ow.id and i.balance_cents > 0
@@ -240,9 +243,14 @@ begin
   loop
     begin
       perform app.build_owner_statement(o.owner_id, o.statement_month, null);
+      -- kept only when it made a statement with something on it; otherwise rolled back, so it is not tried as new each run
+      if not exists (select 1 from owner_statements x where x.owner_id = o.owner_id and x.statement_month = o.statement_month
+                       and x.status = 'draft' and exists (select 1 from owner_statement_lines l where l.owner_statement_id = x.id)) then
+        raise exception '6603_nothing';
+      end if;
       v_new := v_new + 1;
     exception when others then
-      v_err := v_err || jsonb_build_object(o.owner_id::text, sqlerrm);
+      if sqlerrm <> '6603_nothing' then v_err := v_err || jsonb_build_object(o.owner_id::text, sqlerrm); end if;
     end;
   end loop;
 
