@@ -7822,7 +7822,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-1044 View as buttons are always visible and work (Dec 12 2026)
 - Status: done
-- Proof: web/src/components/Effects.tsx (the reveal animation never hides a card in a side column, .pt-split__aside; a control that gets focus shows at once; a side column taller than the screen gets is-tall), web/src/styles/portal.css (.pt-split__aside.is-tall is not sticky, so its lower cards scroll into view). Live check Dec 12 on /admin/owners/<id>: the "Owner portal sign-in" card was at opacity 0 (class rv) at the bottom of the sticky side column.
+- Proof: web/src/components/Effects.tsx (the reveal animation never hides a card in a side column, .pt-split__aside; a control that gets focus shows at once; a side column taller than the screen gets is-tall, also when it streams in after the page shell: MutationObserver on #main), web/src/styles/portal.css (.pt-split__aside.is-tall is not sticky, so its lower cards scroll into view). Live check Dec 12 on /admin/owners/<id>: the "Owner portal sign-in" card was at opacity 0 (class rv) at the bottom of the sticky side column.
 - Test: GAP
 - Asked: Dec 12 2026 02:36 UTC (coordinator)
 - Owner: Coordinator: "on /admin/owners/<id>, the 'View as (owner portal)' button sits inside a collapsed section, so clicking it does nothing (browser tools flag it as hidden). Make it visible and working, and check the same thing on the other View as buttons."
