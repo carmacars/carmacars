@@ -97,7 +97,7 @@ select test.ok('a staff member''s own text still goes', (app.phone_outbox_put('+
 select test.ok('a silent write still runs', (app.door(test.id('c999_admin'), 'aal2', 'ops_do', 'comms_link', jsonb_build_object('kind', 'email',
   'id', (select id from inbound_emails where message_id = '<c999-4@x>'), 'dismiss', true, 'reason', 'Bank notice', 'silent', true)) ->> 'ok')::boolean);
 
--- REQ-1034 (6398): a receipt says how the payment was made, never the card on file for an e-Transfer.
+-- REQ-1037 (6398): a receipt and the deposit line say how the money came in, never the card on file for an e-Transfer.
 create temp table t1034 (k text, id uuid);
 with p as (insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, currency, status, processed_at)
   select b.id, b.renter_id, 'booking_total', 'charge', 'e_transfer', 40000, 'CAD', 'succeeded', (date '2026-12-11' + time '10:00') at time zone 'America/Toronto'
@@ -112,3 +112,8 @@ create temp table r1034 as
 select test.eq('an e-Transfer receipt says Interac e-Transfer', (select x ->> 'paid_with' from r1034 where k = 'etr'), 'Interac e-Transfer');
 select test.ok('an e-Transfer receipt names no card', not ((select x from r1034 where k = 'etr') ? 'card_last4'));
 select test.eq('a card receipt names the card used', (select x ->> 'paid_with' from r1034 where k = 'card'), 'Visa ending 3753');
+update bookings set deposit_pay_method = 'e_transfer' where booking_number = 'CC-99903';
+select test.eq('a deposit still to come by e-Transfer is not a card hold', app.deposit_line((select id from bookings where booking_number = 'CC-99903'), '$400.00'), '$400.00 by e-Transfer before pickup');
+insert into deposits (booking_id, amount_cents, method, paid_method, status, taken_at)
+  select id, 40000, 'offline', 'e_transfer', 'held', (date '2026-12-11' + time '10:00') at time zone 'America/Toronto' from bookings where booking_number = 'CC-99903';
+select test.eq('a deposit paid by e-Transfer says so, with no card', app.deposit_line((select id from bookings where booking_number = 'CC-99903'), '$400.00'), '$400.00 paid by e-Transfer');
