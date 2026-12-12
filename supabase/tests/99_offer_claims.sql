@@ -352,3 +352,6 @@ select test.eq('a chat request expires after one day', app.todo_expires_after('c
 select test.eq('a deposit release is closed by a person, never by the clock', (select auto_close from task_rules where task_type = 'release_deposit') || '/' || coalesce(app.todo_expires_after('release_deposit')::text, 'none'), 'person/none');
 select test.throws('a new To do type without an auto-close rule is refused',
   $$insert into task_rules (task_type, queue, title) values ('tp20_no_rule', 'admin', 'x')$$, 'To do type tp20_no_rule has no auto-close%');
+-- 6678 (REQ-1093): one licence alert per booking and hour, one live-chat alert per chat and 10 minutes
+select test.eq('licence alert is keyed on the booking', position('''booking'', b.id, ''new:' in pg_get_functiondef('app.sa_licence_upload()'::regprocedure)) > 0, true);
+select test.eq('chat alert is keyed on a 10 minute bucket', position('/ 600' in pg_get_functiondef('app.server_chat_visitor_message(text, text)'::regprocedure)) > 0, true);

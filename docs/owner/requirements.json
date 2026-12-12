@@ -10402,5 +10402,17 @@
     "done_when": "no car without onboarding shows insurance not confirmed.",
     "proof": "supabase/migrations/6677_req1092_cars_insurer_confirmed.sql",
     "test": "none (one-off data change; the confirm action is tested in 99_guided_actions)"
+  },
+  {
+    "id": "REQ-1093",
+    "title": "One alert for one event: licence photos and live-chat lines",
+    "area": "REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 15:04 UTC",
+    "owner_quote": "\"Go look at the log of alerts on the website and tell me what you can see that's an issue.\"",
+    "rule": "a licence's two photos make one \"Licence to review\" alert per booking per hour; a chat's lines make one alert per 10 minutes.",
+    "done_when": "the Alerts log shows one licence alert per booking and one chat alert per chat burst.",
+    "proof": "supabase/migrations/6678_req1093_alert_duplicates.sql",
+    "test": "supabase/tests/99_offer_claims.sql (6678 block)"
   }
 ]

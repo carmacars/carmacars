@@ -9193,3 +9193,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6677_req1092_cars_insurer_confirmed.sql
 - Test: none (one-off data change; the confirm action is tested in 99_guided_actions)
 - Done when: no car without onboarding shows insurance not confirmed.
+
+### REQ-1093 One alert for one event: licence photos and live-chat lines
+- Status: in progress
+- Asked: Dec 12 2026 15:04 UTC
+- Owner: "Go look at the log of alerts on the website and tell me what you can see that's an issue."
+- Rule: a licence's two photos make one "Licence to review" alert per booking per hour; a chat's lines make one alert per 10 minutes.
+- Proof: supabase/migrations/6678_req1093_alert_duplicates.sql
+- Test: supabase/tests/99_offer_claims.sql (6678 block)
+- Done when: the Alerts log shows one licence alert per booking and one chat alert per chat burst.
