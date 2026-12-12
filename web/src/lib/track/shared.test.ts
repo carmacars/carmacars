@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanBeacon, cleanBeat, isBeat, within } from './shared.ts';
 import { cleanLens, createRage, lensSkip, maskText, sanitizeCopy, signedInCookie } from '../../features/lens/model.ts';
+import { toView } from '../../features/live-map/model.ts';
 
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
 const base = { sid: '6f1c2a5e-1111-4a2b-8c3d-1234567890ab', vid: '6f1c2a5e-2222-4a2b-8c3d-1234567890ab', consent: 'analytics' };
@@ -86,4 +87,17 @@ test('REQ-1096 Lens never records booking flows, portals or a signed-in person\'
   assert.equal(signedInCookie('a=1; sb-abcdef-auth-token=base64-xyz'), true);
   assert.equal(signedInCookie('sb-abcdef-auth-token.0=aa; x=2'), true);
   assert.equal(signedInCookie('cc_cookie_choice=analytics; theme=dark'), false);
+});
+
+
+// REQ-1090: a person on rent sits where the rented car is (its tracker), else where the visit or home city puts them
+test('an on-rent pin takes the tracker position of its car', () => {
+  const raw = { at: '', days: 1, cap: 500, live_minutes: 5, kpi: {}, totals: {}, failed: [],
+    fleet: [{ vehicle_id: 'v1', code: null, name: 'Car', lat: 43.7, lng: -79.4, heading: null, speed: null, status: 'on_rent', updated_at: '', photo: null }],
+    pins: [{ id: 'a', type: 'on_rent', types: ['on_rent'], at: '', detail: null, booking_number: null, renter_id: null, session_id: null, name: 'Sam Lee', email: null, phone: null,
+      city: 'Ajax', lat: 43.85, lng: -79.02, precision: 'home_city', online: false, device: null, from_ad: false, facts: {}, car: { id: 'v1', code: null, name: 'Car', daily_cents: null, photo: null, how: 'on_rent' } }] };
+  const v = toView(raw as never, false);
+  assert.equal(v.pins[0]?.lat, 43.7);
+  assert.equal(v.pins[0]?.lng, -79.4);
+  assert.equal(v.pins[0]?.precision, 'tracker');
 });
