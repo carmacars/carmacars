@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import type { SNode } from '../../shared.ts';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
@@ -14,6 +14,7 @@ import { SLICE3_CLIENTS } from '@/ui/clients/slice3';
 import type { ClientComp } from '@/ui/clients/types';
 import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Polyline, Rect } from 'react-native-svg';
 import { parseSort, sortItems, splitPath, type SortKey, type SortValues } from '@/ui/clients/common/rules';
+import { useButtonPlace } from './place';
 import { cssWidthFor, headingInherit, matchCss, rawStyles, ScopeCtx, setCssWidth, textOut, useScope, type Match } from './css';
 
 /** Counterparts kept by area (src/ui/clients, the Admin slices), next to the ones registered here. */
@@ -139,6 +140,10 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
   }
   const c = classes(n);
   const tag = n.tag;
+  // a page's own actions: one row that scrolls sideways, never three rows of buttons (REQ-998 design pass: Cars had six)
+  if (c.some((x) => ACTION_ROWS.includes(x))) return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.actRow} contentContainerStyle={s.actRowIn}><Nodes nodes={n.kids} /></ScrollView>
+  );
   // a grid cell fills its row's height, as CSS grid stretches it (the To do tiles stood at uneven heights)
   // a flex item shrinks to its row as CSS's flex-shrink: 1 does, class or no class (Dec 12: the Bookings head's
   // unclassed <div> took its lead's full width and ran the words off the screen)
@@ -180,7 +185,8 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
   if (m && m.h.grid && m.h.tracks) return <TrackGrid tracks={m.h.tracks} style={css} kids={n.kids} />;
   if (m && m.h.grid && (m.h.cols ?? 1) > 1) return <Grid cols={m.h.cols!} style={css} kids={n.kids} />;
   // the dark hero panels' red corner glow, which the site draws with ::before (admin-ui.css .ad-today)
-  const glow = c.includes('ad-today');
+  // (the To do hero is no longer a dark panel in the app, app-skin.ts: no glow there)
+  const glow = false;
   return <View style={[css ?? [boxStyle(c), ...fit], glow && { overflow: 'hidden' }]}>{glow ? <Glow id="glow-today" /> : null}<Nodes nodes={n.kids} text={text} /></View>;
 }
 
@@ -238,7 +244,8 @@ function Grid({ cols, style, kids }: { cols: number; style: unknown; kids: SNode
   const full: boolean[] = [];
   for (let i = 0, used = 0, row: number[] = []; i <= spans.length; i++) {
     const sp = spans[i];
-    if (sp === undefined || used + sp > cols) { row.forEach((j) => { full[j] = used === cols; }); row = []; used = 0; if (sp === undefined) break; }
+    // a lone last cell of a two-column grid takes the row (the To do board's seventh tile stood alone at half width)
+    if (sp === undefined || used + sp > cols) { row.forEach((j) => { full[j] = used === cols || (sp === undefined && cols === 2 && row.length === 1); }); row = []; used = 0; if (sp === undefined) break; }
     row.push(i); used += sp;
   }
   return (
@@ -305,6 +312,7 @@ function Chips({ n }: { n: SNode }) {
   );
 }
 
+const ACTION_ROWS = ['ad-head__actions', 'bk-head__acts', 'ad-today__actions'];
 const SORTED_BODY = 'features/admin/SortTable.tsx#SortedBody';
 /** Rows of a table as cards: the first cell is the card's title, every other cell is its column's label and value. */
 function TableCards({ n }: { n: SNode }) {
@@ -341,11 +349,22 @@ function TableCards({ n }: { n: SNode }) {
   );
   return (
     <View style={{ marginBottom: space.md }}>
-      {rows.map((cs, i) => (
-        <View key={i} style={s.rowCard}>
-          {cs.map((cell, j) => {
+      {rows.map((cs, i) => <RowCard key={i} cs={cs} head={head} />)}
+    </View>
+  );
+}
+/** One row of a card table: its title and first details, the rest behind "All details" (REQ-998 design pass: a car was a
+ *  ten-line table on the phone). */
+const ROW_SHOWN = 4;
+function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {
+  const [all, setAll] = useState(false);
+  const filled = cs.map((cell, j) => ({ cell, j })).filter(({ cell }) => { const kids = cell.t === 'el' ? cell.kids : []; return kids.length && (textOf(kids) || kids.some((x) => x.t === 'c' || (x.t === 'el' && x.tag !== 'span'))); });
+  const shown = all ? filled : filled.slice(0, ROW_SHOWN);
+  const more = filled.length - shown.length;
+  return (
+        <View style={s.rowCard}>
+          {shown.map(({ cell, j }) => {
             const kids = cell.t === 'el' ? cell.kids : [];
-            if (!kids.length || (!textOf(kids) && !kids.some((x) => x.t === 'c' || (x.t === 'el' && x.tag !== 'span')))) return null;
             if (j === 0) return <View key={j} style={{ marginBottom: space.sm }}><Nodes nodes={kids} text={{ fontFamily: font.semi, color: color.ink }} /></View>;
             const label = head[j] ?? '';
             return (
@@ -355,9 +374,10 @@ function TableCards({ n }: { n: SNode }) {
               </View>
             );
           })}
+          {more > 0 || all ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: all }} onPress={() => setAll(!all)} hitSlop={6} style={s.rowMore}>
+            <Text style={[type.small, { color: color.red, fontFamily: font.semi }]}>{all ? 'Fewer details' : `All details (${more} more)`}</Text>
+          </Pressable> : null}
         </View>
-      ))}
-    </View>
   );
 }
 
@@ -433,7 +453,7 @@ const siteOf = (_: ScreenCtx) => SITE;
 /** A link drawn as a block: a button when the kit says so, otherwise a pressable box (a tile, a card). */
 function LinkBlock({ href, kids, cls, css }: { href: string; kids: SNode[]; cls: string[]; css?: unknown }) {
   const ctx = useScreen();
-  if (cls.some((c) => c === 'btn' || c.startsWith('btn--'))) return <Button label={textOf(kids)} variant={variantOf(cls)} onPress={() => ctx.open(href)} style={cls.includes('btn--sm') ? s.smallBtn : undefined} />;
+  if (cls.some((c) => c === 'btn' || c.startsWith('btn--'))) return <ScreenButton label={textOf(kids)} cls={cls} onPress={() => ctx.open(href)} style={s.smallBtn} />;
   return <Pressable accessibilityRole="link" onPress={() => ctx.open(href)} style={({ pressed }) => [...(css ? [css as ViewStyle] : boxStyle(cls)), pressed && { opacity: 0.7 }]}><Nodes nodes={kids} /></Pressable>;
 }
 export const variantOf = (cls: string[]): 'primary' | 'dark' | 'outline' | 'ghost' | 'danger' =>
@@ -492,6 +512,19 @@ function Input({ n }: { n: SNode }) {
   );
 }
 
+/** Where a button of a portal page sits decides how it looks in the app (Dec 12 design pass, one rule for every page):
+ *  - a page's own actions (its head row): small flat buttons, the primary one filled;
+ *  - inside a card or a list row: a red text action, never a filled button (a screen had ten red pills);
+ *  - elsewhere: the kit's flat button (the 3D ledge stays for the app's own screens). */
+export function ScreenButton({ label, cls, onPress, disabled, style, textStyle }: { label: string; cls: string[]; onPress: () => void; disabled?: boolean; style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle> }) {
+  const place = useButtonPlace();
+  const v = variantOf(cls);
+  if (place === 'card' && v !== 'danger') return <Button label={label} variant="text" flat onPress={onPress} disabled={disabled} />;
+  // a page's own actions: the app's colours, not the site's (a white ghost button made for a dark panel vanished on grey)
+  if (place === 'head') return <Button label={label} variant={v === 'primary' || v === 'danger' ? v : 'outline'} flat size="sm" onPress={onPress} disabled={disabled} style={{ alignSelf: 'flex-start', marginBottom: 0 }} />;
+  return <Button label={label} variant={v} flat size={cls.includes('btn--sm') ? 'sm' : 'md'} onPress={onPress} disabled={disabled} style={style} textStyle={textStyle} />;
+}
+
 /** A host button: inside a GET form it sends the form; elsewhere it is the page's words only (its work runs on the site). */
 function HostButton({ n, m, inRow, even }: { n: SNode; m?: Match | null; inRow?: boolean; even?: boolean }) {
   const ctx = useScreen();
@@ -505,8 +538,8 @@ function HostButton({ n, m, inRow, even }: { n: SNode; m?: Match | null; inRow?:
   // in a row of buttons the words get the room (three of the site's buttons fit one line at 375 px, as on the site)
   const style = [cls.includes('btn--sm') ? s.smallBtn : null, look, inRow ? s.shrink : null, inRow ? { paddingHorizontal: space.md } : null, even ? s.even : null, inRow && !even ? { alignSelf: 'flex-start' as const } : null];
   const textStyle: TextStyle = { ...(t.color ? { color: t.color } : {}), ...(typeof t.fontSize === 'number' ? { fontSize: t.fontSize } : {}) };
-  if (typeof href === 'string') return <Button label={label} variant={variantOf(cls)} onPress={() => ctx.open(href)} style={style} textStyle={textStyle} />;
-  return <Button label={label} variant={variantOf(cls)} disabled={!f} onPress={() => f?.submit()} style={style} textStyle={textStyle} />;
+  if (typeof href === 'string') return <ScreenButton label={label} cls={cls} onPress={() => ctx.open(href)} style={style} textStyle={textStyle} />;
+  return <ScreenButton label={label} cls={cls} disabled={!f} onPress={() => f?.submit()} style={style} textStyle={textStyle} />;
 }
 
 /** A client component with no native counterpart: its inner content if it has any, else nothing. A development build
@@ -560,9 +593,12 @@ const s = StyleSheet.create({
   shrink: { flexShrink: 1, minWidth: 0 },
   even: { flexGrow: 1, flexBasis: 0, minWidth: 0 },
   gridCell: { flexGrow: 1 },
-  link: { color: color.red, textDecorationLine: 'underline' },
+  // links read as the app's tint colour, as iOS draws them (no web underline)
+  link: { color: color.red },
   head: { marginBottom: space.sm },
   p: { marginBottom: space.sm },
+  actRow: { flexGrow: 0, marginBottom: space.md },
+  actRowIn: { gap: space.sm, alignItems: 'center' },
   headBox: { marginBottom: space.lg, gap: space.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' },
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
@@ -574,7 +610,8 @@ const s = StyleSheet.create({
   emptyRow: { flexDirection: 'row', gap: space.md },
   emptyMark: { width: 28, height: 28, borderRadius: 14, backgroundColor: color.track, alignItems: 'center', justifyContent: 'center' },
   hr: { height: StyleSheet.hairlineWidth, backgroundColor: color.line, marginVertical: space.md },
-  rowCard: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, padding: space.md, marginBottom: space.sm, backgroundColor: color.white },
+  rowCard: { borderRadius: 12, padding: space.md, marginBottom: space.sm, backgroundColor: color.white },
+  rowMore: { minHeight: 36, justifyContent: 'center', marginTop: 2 },
   tRow: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   tCell: { width: 150, paddingVertical: space.sm, paddingRight: space.md },
   cell: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, paddingVertical: 4, alignItems: 'flex-start' },
