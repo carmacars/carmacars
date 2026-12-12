@@ -5,7 +5,7 @@ as its work (take the numbers, bump "next free", add a row). Two threads taking 
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
 ## Next free (Dec 12 2026 16:20Z)
-- REQ: 1121 (1109-1115 seen used on branches Dec 12 19:50Z)
+- REQ: 1122 (1109-1115 seen used on branches Dec 12 19:50Z; 1121 = offer total hotfix, no migration)
 - Migration: 6740 (6720-6721 seen used)
 
 ## Migration blocks in use
@@ -39,6 +39,7 @@ when the train merges, which is the point: the release thread resolves it before
 1091 c642qt auto-close guard (6676); 1092 c642qt insurer-confirmed (6677); 1093 mrt5gs rater rules; 1094 free;
 1095 a1nu0i chat; 1096/1097 irs1bt; 1098 jf29vp; 1099 dft002 scheduled jobs; 1100 c642qt; 1101 8tf9vh push self-heal;
 1102 8kyjzc; 1103/1104 mvz83z.
+1121 2izcyn offer-form total typed: plain arithmetic, never stuck on "Working out" (hotfix, no migration).
 6676 and 6677 (REQ-1091/1092, c642qt) are taken too.
 
 ## Rules
