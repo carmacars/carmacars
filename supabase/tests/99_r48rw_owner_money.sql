@@ -289,34 +289,6 @@ select app.issue_upfront_invoice(test.id('vehicle:ZRMH'));
 update owner_invoices set status = 'issued' where vehicle_id = test.id('vehicle:ZRMH') and kind = 'upfront';
 update owner_invoices set status = 'void' where vehicle_id = test.id('vehicle:ZRMH') and kind = 'upfront';
 select test.eq('I a voided upfront invoice takes back the prepaid months nothing used', (select count(*) from vehicle_prepaids where vehicle_id = test.id('vehicle:ZRMH')), 0::bigint);
--- 6482: an upfront invoice typed by hand with custom lines named "First month's Insurance Fee" still funds the prepaid months
-select test.mk_owner('zrm_fm4');
-select test.mk_vehicle('ZRMI', 'zrm_fm4', 'managed', 30000, 0, 3000, date '2026-11-01');
-insert into owner_invoices (owner_id, vehicle_id, kind, billing_date, status)
-values (test.id('owner:zrm_fm4'), test.id('vehicle:ZRMI'), 'upfront', date '2026-11-01', 'draft');
-insert into owner_invoice_lines (owner_invoice_id, kind, description, amount_cents, hst_applies, hst_cents)
-select i.id, 'custom', x.d, 30000, false, 0 from owner_invoices i, (values ('First month''s Insurance Fee'), ('Last month''s Insurance Fee')) x(d)
- where i.vehicle_id = test.id('vehicle:ZRMI') and i.kind = 'upfront';
-update owner_invoices set status = 'issued' where vehicle_id = test.id('vehicle:ZRMI') and kind = 'upfront';
-select test.eq('I typed custom first and last month lines are saved as the prepaid months',
-  (select string_agg(kind || ':' || amount_cents, ' ' order by kind) from vehicle_prepaids where vehicle_id = test.id('vehicle:ZRMI')),
-  'first_month_insurance:30000 last_month_insurance:30000');
--- 6484: a car that starts renting with no enrollment date is enrolled from that rental's pickup day, so its Insurance Fee starts
-select test.mk_owner('zrm_fm5');
-select test.mk_vehicle('ZRMQ', 'zrm_fm5', 'managed', 30000, 0, 3000, date '2026-11-01');
-update vehicles set enrollment_date = null where id = test.id('vehicle:ZRMQ');
-select test.mk_renter('zrm_r5', false);
-select test.mk_booking('ZRM-R5', 'ZRMQ', 'zrm_r5', '2026-11-20 10:00', '2026-11-25 10:00', 'on_rent', 30000);
-select test.eq('I a car on its first rental is enrolled from the pickup day', (select enrollment_date from vehicles where id = test.id('vehicle:ZRMQ')), date '2026-11-20');
-select test.ok('I and its November Insurance Fee invoice can be made', app.generate_owner_invoice(test.id('vehicle:ZRMQ'), date '2026-11-01') is not null);
--- 6484: insurance billed up front and not collected is an expense on the statement
-update owner_invoices set status = 'issued', billing_date = date '2026-11-15' where vehicle_id = test.id('vehicle:ZRMQ') and kind = 'monthly' and period_month = date '2026-11-01';
-select app.build_owner_statement(test.id('owner:zrm_fm5'), date '2026-11-01');
-select test.ok('I an uncollected Insurance Fee invoice on bank debit is deducted on the statement',
-  exists (select 1 from owner_statement_lines l join owner_statements s on s.id = l.owner_statement_id
-           join owner_invoices i on i.id = l.owner_invoice_id
-          where s.owner_id = test.id('owner:zrm_fm5') and i.vehicle_id = test.id('vehicle:ZRMQ') and i.period_month = date '2026-11-01'
-            and l.line_type in ('fees_deducted', 'arrears_moved')));
 
 -- J. REQ-1023 (6540): a separate invoice for each charge, combined into one master invoice with one click. The master holds
 -- no money: one payment on it is spread over its invoices, voiding it leaves every invoice standing alone.
@@ -386,3 +358,32 @@ select test.throws('J a void needs a reason', format('select app.owner_invoice_m
 select app.owner_invoice_master_void(test.id('zrm_admin'), jsonb_build_object('id', (select v ->> 'id' from zrm_m2), 'reason', 'Combined by mistake'));
 select test.eq('J voiding the master restores every original, unchanged',
   (select count(*) filter (where combined_into_id is null) || '/' || string_agg(status, ',') from owner_invoices where id in (test.id('oi:j4'), test.id('oi:j5'))), '2/draft,draft');
+
+-- 6482: an upfront invoice typed by hand with custom lines named "First month's Insurance Fee" still funds the prepaid months
+select test.mk_owner('zrm_fm4');
+select test.mk_vehicle('ZRMI', 'zrm_fm4', 'managed', 30000, 0, 3000, date '2026-11-01');
+insert into owner_invoices (owner_id, vehicle_id, kind, billing_date, status)
+values (test.id('owner:zrm_fm4'), test.id('vehicle:ZRMI'), 'upfront', date '2026-11-01', 'draft');
+insert into owner_invoice_lines (owner_invoice_id, kind, description, amount_cents, hst_applies, hst_cents)
+select i.id, 'custom', x.d, 30000, false, 0 from owner_invoices i, (values ('First month''s Insurance Fee'), ('Last month''s Insurance Fee')) x(d)
+ where i.vehicle_id = test.id('vehicle:ZRMI') and i.kind = 'upfront';
+update owner_invoices set status = 'issued' where vehicle_id = test.id('vehicle:ZRMI') and kind = 'upfront';
+select test.eq('I typed custom first and last month lines are saved as the prepaid months',
+  (select string_agg(kind || ':' || amount_cents, ' ' order by kind) from vehicle_prepaids where vehicle_id = test.id('vehicle:ZRMI')),
+  'first_month_insurance:30000 last_month_insurance:30000');
+-- 6484: a car that starts renting with no enrollment date is enrolled from that rental's pickup day, so its Insurance Fee starts
+select test.mk_owner('zrm_fm5');
+select test.mk_vehicle('ZRMQ', 'zrm_fm5', 'managed', 30000, 0, 3000, date '2026-11-01');
+update vehicles set enrollment_date = null where id = test.id('vehicle:ZRMQ');
+select test.mk_renter('zrm_r5', false);
+select test.mk_booking('ZRM-R5', 'ZRMQ', 'zrm_r5', '2026-11-20 10:00', '2026-11-25 10:00', 'on_rent', 30000);
+select test.eq('I a car on its first rental is enrolled from the pickup day', (select enrollment_date from vehicles where id = test.id('vehicle:ZRMQ')), date '2026-11-20');
+select test.ok('I and its November Insurance Fee invoice can be made', app.generate_owner_invoice(test.id('vehicle:ZRMQ'), date '2026-11-01') is not null);
+-- 6484: insurance billed up front and not collected is an expense on the statement
+update owner_invoices set status = 'issued', billing_date = date '2026-11-15' where vehicle_id = test.id('vehicle:ZRMQ') and kind = 'monthly' and period_month = date '2026-11-01';
+select app.build_owner_statement(test.id('owner:zrm_fm5'), date '2026-11-01');
+select test.ok('I an uncollected Insurance Fee invoice on bank debit is deducted on the statement',
+  exists (select 1 from owner_statement_lines l join owner_statements s on s.id = l.owner_statement_id
+           join owner_invoices i on i.id = l.owner_invoice_id
+          where s.owner_id = test.id('owner:zrm_fm5') and i.vehicle_id = test.id('vehicle:ZRMQ') and i.period_month = date '2026-11-01'
+            and l.line_type in ('fees_deducted', 'arrears_moved')));
