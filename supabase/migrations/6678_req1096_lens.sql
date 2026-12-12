@@ -144,7 +144,7 @@ begin
     case c ->> 'k' when 'r' then n_r := n_r + 1; when 'd' then n_d := n_d + 1; else n_c := n_c + 1; end case;
   end loop;
   insert into lens_views (session_id, view_key, path, device, vw, vh, doc_h, max_depth, active_ms, clicks, rage, dead)
-  values (v_sid, (p ->> 'pv')::uuid, p ->> 'path', v_dev, (p ->> 'vw')::int, (p ->> 'vh')::int, (p ->> 'dh')::int, (p ->> 'depth')::int, (p ->> 'act')::int,
+  values (v_sid, (p ->> 'pv')::uuid, p ->> 'path', v_dev, (p ->> 'vw')::int, (p ->> 'vh')::int, (p ->> 'dh')::int, coalesce((p ->> 'depth')::int, 0), coalesce((p ->> 'act')::int, 0),
           n_c + n_r + n_d, n_r, n_d)
   on conflict (session_id, view_key) do update
      set max_depth = greatest(lens_views.max_depth, excluded.max_depth), active_ms = greatest(lens_views.active_ms, excluded.active_ms),
