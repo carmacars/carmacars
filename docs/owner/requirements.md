@@ -8728,7 +8728,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/signing/EsignFlow.tsx has "REQ-722"
 
 ### REQ-723 The AI signature check answers before the signature is saved
-- Status: in progress
+- Status: done
+- Superseded by: REQ-1113 (Dec 12: the signature saves at once and the ID check runs after it; never put the wait back)
 - Proof: branch claude/project-thread-p8v847 (no time limit on the check, step-by-step prompt, unsure plus To do on failure)
 - Test: to be added with the work
 - Asked: Dec 4 11:00
@@ -8738,6 +8739,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: On production, 5 test signatures in a row each get match, unsure or mismatch from the server's own model while the signer waits; a forced model failure records unsure with a To do; no signature is left "not checked".
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'esign_strict')
 - Live check: code web/src/server/signature-match.ts has "unsure"
+
+- Live check: superseded REQ-1113 (Dec 12: the save no longer waits for the model; the check runs after it)
 
 ### REQ-724 A short sound plays for a new lead, a new visitor, a new live chat message and a new notification
 - Status: in progress
@@ -11254,6 +11257,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live, the Tesla campaign's remaining addresses show skipped on Admin > Email campaigns, and the next weekly email lists only ready cars, each with its picture.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'marketing_car_ready')
 
+### REQ-1117 Admin can undo a return recorded by mistake (booking goes back on rent)
+- Status: done
+- Asked: Dec 12 2026 20:08 UTC (coordinator: CC-10131 shows returned but the renter still has the car, and false deposit release To dos were raised)
+- Owner: "You don't need my permission to do the work that I'm asking you to do."
+- Rule: only an Admin, only from returned, with a reason. Undo the return (booking page More, connector undo_return) puts the booking back on rent, clears the check-out fields, voids unpaid return charges, removes an unstarted deposit review, cancels the deposit release and review To dos (including prepared deposit releases), reopens the car tracker block and writes an audit entry. Refused once any deposit money was released or applied. Nothing is sent to the renter. A plain status change from returned to on_rent stays refused.
+- Proof: supabase/migrations/6706_req1117_undo_return.sql, web/src/features/booking-page/BookingPage.tsx, web/src/features/api-access/tools.ts
+- Test: supabase/tests/99_r50_return_gate.sql
+- Done when: an Admin can put a booking marked returned by mistake back on rent from the booking page or the connector, its deposit release To dos are cancelled, and CC-10131 is back on rent.
+
 ### REQ-1073 Admin pages read as visible to tools and screen readers (reveal animation never sits on the revamp scope)
 - Status: done
 - Asked: Dec 12 2026 10:39 UTC (coordinator: on /admin/portals the browser automation saw only the intro line and every control as hidden, as with the hidden View as button)
@@ -11643,3 +11655,44 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/lens/WatchLive.tsx has "lens_watch"
 - Done when: 6678 is live and Watch page on a live visitor shows their page on the website and in the app.
 - Added Dec 12 16:09 UTC (Abbas): "The rendered photos should be first as they are now". The site self-check (app.selfqa_db_findings, 6692) flags a stand-in only for a car with a real exterior original that is approved and plate checked; an interior-only or pending upload is not a finding. Test: supabase/tests/99_req808_cover_name.sql
+
+
+### REQ-1110 Signing never waits for the signature check against the ID
+- Status: in progress
+- Asked: Dec 12 2026 17:59 UTC (Abbas, CC-10879), and 18:01 UTC
+- Owner: "This shouldn't be happening. Renter needs to pay asap". Then: "Well it shouldn't take that long".
+- Cause: the drawn signature was compared with the ID by the vision model during the save; the renter waited over 49 seconds and the Sign button stayed off.
+- Rule: the signature saves at once; the comparison runs after the answer is sent and writes its result (server_esign_id_match_set). A mismatch or unclear result raises the staff To do; the renter never waits and is never asked to redraw.
+- Proof: supabase/migrations/6716_req1110_signature_check_background.sql, web/src/server/actions/esign.ts, web/src/features/signing/EsignFlow.tsx, apps/carmacars-native/src/ui/clients/sself/EsignFlow.tsx, apps/carmacars-native/src/ui/clients/people/EsignFlow.tsx
+- Test: supabase/tests/99_req186_drawn_signatures.sql (6716 lines)
+- Done when: 6716 is live and a renter's signature saves in a few seconds on the live site.
+- Live check: code web/src/server/actions/esign.ts has "server_esign_id_match_set"
+
+### REQ-1113 The signature saves at once; the ID check never makes the signer wait (replaces REQ-723)
+- Status: in progress
+- Asked: Dec 12 2026 18:59 UTC (Abbas, while renter CC-10879 sat at "Checking your signature against the signature on your ID")
+- Owner: "This shouldn't be happening. Renter needs to pay asap" / "Well it shouldn't take that long" / "Fix that rental agreement signing shit asap"
+- Rule: REQ-723 (Dec 4: the signature save waits for the AI check) is replaced. The drawn signature is saved and the signer moves on straight away; the comparison with the ID runs in the background after the save (REQ-1110) and a mismatch or unclear answer raises the staff To do. No thread may put a wait for the model back in the signing step.
+- Proof: web/src/server/actions/esign.ts (after() runs compareSignatureWithId), supabase/migrations/6716_req1110_signature_check_background.sql
+- Test: supabase/tests/99_req186_drawn_signatures.sql (6716 lines)
+- Done when: on production a renter signs with no "Checking your signature" wait, and the signature record gets its id_match after the save.
+- Live check: code web/src/server/actions/esign.ts has "after(async"
+
+### REQ-1118 Sauga City Rentals comparison SEO pages, the same as 01 Motors
+- Status: in progress
+- Asked: Dec 12 2026 20:25 UTC (Abbas)
+- Owner: "Make sure our SEO pages for comparing companies like comparing to 01 also happens for comparing to Sauga city rentals"
+- Rule: the comparison family is data in place_terms (1102 added 01 Motors, 0522 Turo). Sauga City Rentals is a second partner set the same way: "Sauga City Rentals alternative" place pages and vehicle twins, and "CarmaCars vs Sauga City Rentals" place pages, with the same depth sections and visual board. No new code. Written by CarmaCars, never claims to be unaffiliated, no claim about its prices. Counts toward the 5B cap like any term (each term is one more page family on the same places).
+- Proof: supabase/migrations/6722_req1118_sauga_comparison_terms.sql
+- Test: supabase/tests/99_r50h2_hotfix.sql (6722 lines)
+- Done when: live /car-rental/sauga-city-rentals-alternative/<place> and /car-rental/carmacars-vs-sauga-city-rentals/<place> answer 200 and appear in the sitemap.
+### REQ-1121 A total typed on the offer form is worked out at once, or says why it cannot be
+- Status: in progress
+- Asked: Dec 12 2026 20:35 UTC (Abbas, screenshot of Mahad's phone: Price, "Amounts I type: Before tax", total 318.60, stuck on "Working out the rental charge...")
+- Owner: "What's up with this" (Mahad: "Is the offer not working for you either" / "It's just stuck on working"; Abbas: "It's the ai thing")
+- Cause: not AI. The rental charge is backed out of the total by repricing; when the other lines alone (CC-10880: Protection Plan $341.71 + young driver $135.60 = $477.31) came to more than the total typed, the step returned nothing and the note said "Working out the rental charge" forever; Send stayed on and would have sent the old price. The total box also said "after tax" while "Before tax" was selected.
+- Rule: plain arithmetic, no model (REQ-835): the rental charge needed is (total - other lines) / the share of the lines that follow it (lead time, discounts), in one step, then single cents. A total below the other lines names them at once; a price limit names the nearest total; neither can be sent. The total box follows the Before tax / After tax choice. Same on the offer review, the offer form and Add a rental.
+- Proof: web/src/features/sales/taxIncluded.ts (totalState, totalWords, totalSendable), web/src/features/admin/BookingReview.tsx, web/src/features/offers/OfferComposer.tsx, web/src/features/supply/ManualRentalForm.tsx
+- Test: web/src/features/sales/taxIncluded.test.ts (REQ-1121 lines), web/tests/e2e/offer-total-typed.spec.ts
+- Done when: on the live site a staff member on a phone types a total below the other lines and sees why at once, then types a reachable total (before or after tax) and sends the offer at that total.
+- Live check: code web/src/features/sales/taxIncluded.ts has "export function totalState"

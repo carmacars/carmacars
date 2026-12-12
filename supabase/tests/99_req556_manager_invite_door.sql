@@ -318,6 +318,7 @@ select test.ok('car index: a staff member reads the car with make, plate, fleet 
            where c ->> 'id' = test.id('vehicle:ci6658_car')::text and c ->> 'make' = 'Mercedes-Benz' and c ->> 'fleet' = 'F-ci6658_car' and c ->> 'whose' = 'Ci6658 Owner' and c ->> 'group' = 'owner'));
 select test.ok('6674: a group lead alert already says "Sent to All Sales", so the Not opened alert never adds a name to it', position($$'Not opened. %2$s'$$ in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) > 0);
 
+
 -- 6700 (REQ-1087 hotfix): the escalation job RUNS with the group wording (6674 had an invalid format specifier and failed every minute)
 select test.mk_user('ne6700_s1', 'va', 'sales');
 select test.mk_user('ne6700_s2', 'va', 'sales');
@@ -350,3 +351,15 @@ select test.ok('6698: a contact-form lead raises a normal alert (lead_info), not
   and not exists (select 1 from app_events e where e.code = 'staff_lead_new' and e.entity_id = (select id from leads where name = 'Ur6698 Form')));
 select test.ok('6698: that alert says the group, with no names', exists (select 1 from app_events e where e.code = 'staff_alert_normal' and e.payload ->> 'rule' = 'lead_info' and e.payload ->> 'alert_body' like '%Sent to All Sales.'));
 select test.ok('6698: the Not opened alerts are normal, not urgent', (select count(*)::integer from staff_alert_rules where rule in ('escalation', 'escalation_duty') and tier = 'normal') = 2);
+
+-- 6723 (REQ-1124 hotfix): "Not opened" once per alert, never a backlog burst
+select test.mk_user('no6723_s1', 'va', 'sales');
+insert into notifications (user_id, code, title, body, dedupe_key, created_at)
+select test.id('no6723_s1'), c, 'no6723 lead', 'Someone: (647) •••-••56 Sent to All Sales.', 'no6723:' || c, now() - interval '40 minutes' from unnest(array['staff_lead_new', 'staff_alert_urgent']) c;
+insert into notifications (user_id, code, title, body, dedupe_key, created_at)
+values (test.id('no6723_s1'), 'staff_lead_new', 'no6723 old lead', 'Someone: (289) •••-••58 Sent to All Sales.', 'no6723:old', now() - interval '5 hours');
+select app.job_staff_alerts(now());
+select app.job_staff_alerts(now());
+select test.eq('6723: one lead made under two codes escalates once', (select count(*)::integer from app_events e where e.payload ->> 'rule' = 'escalation' and e.payload ->> 'alert_title' = 'Not opened: no6723 lead'), 1);
+select test.ok('6723: an alert unopened for hours is not escalated one by one after a pause', not exists (select 1 from app_events e where e.payload ->> 'alert_title' = 'Not opened: no6723 old lead'));
+select test.eq('6723: the older unopened alerts make one digest a day', (select count(*)::integer from app_events e where e.payload ->> 'rule' = 'escalation' and e.payload ->> 'alert_title' like 'Not opened: % older alerts' and e.created_at > now() - interval '1 minute'), 1);
