@@ -634,3 +634,27 @@ export const DEPOSIT_WAIVE_TOOLS: Tool[] = [
     ['booking', 'approve'], { ...booking, approve: { type: 'boolean' }, reason: str('Decline: why (5 characters or more); approve: an optional note') })
 ];
 TOOLS.push(...DEPOSIT_WAIVE_TOOLS);
+
+// REQ-1018 (6520): vendor invoices CarmaCars paid, sorted to the car and its owner. A program owner is charged on our own DRAFT
+// owner invoice with the markup (Program setting, 15% by default; government fees, tolls and fines and a shareholder's car at
+// cost). Owners never see the vendor's invoice; nothing is sent to an owner.
+export const MAX_VENDOR_FILE_BYTES = 8 * 1024 * 1024;
+export const VENDOR_TOOLS: Tool[] = [
+  write('submit_vendor_invoice', 'Send in a vendor invoice we paid', 'A vendor invoice or receipt CarmaCars paid (a shop, parts, tires, towing, ServiceOntario, ...): the file plus the amount. It is matched to the car by vin, plate (on the invoice date) or car (make, model, year, colour, written as on the invoice), logged as a company expense on the car, and, for a program owner\'s car, charged to the owner on the car\'s DRAFT "Car costs" owner invoice: the amount before HST plus the markup, HST on it. The owner line says description and the date, never the vendor. Partner cars (01 Motors, Sauga City) and company cars get no owner charge. When no single car matches, it waits in Expenses > Vendor invoices to sort (list_vendor_invoices) with the likely cars. The same file or the same vendor and invoice number twice is refused. expense_id instead of a file sorts an expense already logged (add_expense, list_expenses) to its owner the same way. Nothing is emailed; an Admin issues the draft invoice when ready.',
+    ['amount_cents'], { file_base64: str('The invoice, base64 (PDF, JPEG or PNG, under 8 MB)'), amount_cents: cents('The amount before HST, in cents, as on the invoice'), hst_cents: cents('The HST on the invoice, in cents (0 if none)'),
+      vendor: str('Who was paid (kept for us only)'), invoice_number: str('The vendor\'s invoice or receipt number'), invoice_on: date('The invoice date'),
+      description: str('What was done, in words the owner reads on our invoice (for example "Front brake pads and rotors"); the vendor\'s name is taken out'),
+      category: str('An expense category code (maint_brakes, maint_tires, maint_oil, maint_service, maint_registration, field_towing, field_parts, ...); other by default'),
+      plate: str('The plate on the invoice'), vin: str('The VIN on the invoice (all 17 characters, or the end of it)'), car: str('The car as written (for example "2021 Tucson grey")'), vehicle_id: id('The car, when you know it'),
+      charge_owner: { type: 'boolean', description: 'false: CarmaCars keeps the cost, no owner charge. Default: a program owner\'s car is charged' },
+      markup_pct: { type: 'number', minimum: 0, maximum: 100, description: 'The markup for this one, in percent; leave out for the setting (15% by default, government fees at cost)' },
+      expense_id: id('An expense already logged, instead of a file and amount') }),
+  read('list_vendor_invoices', 'Vendor invoices', 'Vendor invoices sent in: status review (no single car found, or the amount missing: the likely cars are listed), filed (with the car, the owner, the markup, our charge and the draft owner invoice), discarded, or all. Newest first.',
+    { status: { type: 'string', enum: ['review', 'filed', 'discarded', 'all'], description: 'review by default' }, limit: { type: 'integer', minimum: 1, maximum: 200 } }),
+  write('sort_vendor_invoice', 'Sort a vendor invoice', 'File a vendor invoice on its car (vehicle_id or plate), with the amounts, the category, the markup or no owner charge; or set it aside (discard with the reason). A filed one moves to the other car while the owner\'s invoice is still a draft (refused once issued: void it first).',
+    ['id'], { id: id('The vendor invoice (list_vendor_invoices)'), vehicle_id: id('The car'), plate: str('Or the car\'s plate'), amount_cents: cents('The amount before HST'), hst_cents: cents('The HST'),
+      category: str('An expense category code'), description: str('What was done (the owner reads it)'), invoice_on: date('The invoice date'),
+      charge_owner: { type: 'boolean', description: 'false: no owner charge' }, markup_pct: { type: 'number', minimum: 0, maximum: 100, description: 'The markup in percent' },
+      discard: { type: 'boolean', description: 'Set it aside (not a cost of ours, sent twice)' }, reason: str('Why it is set aside') }, true)
+];
+TOOLS.push(...VENDOR_TOOLS);
