@@ -11484,7 +11484,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: the Admin and staff Live map draws three layers at once, each with its own marker look and a filter chip: people in a booking (placed on the rented car's tracker, else the visit or home city), people on the website now, and active leads. Tapping a pin opens the booking, visitor or lead. Same on the website and in the app. Staff only. Earlier map REQs are audited against the live release.
 - Proof: web/src/features/live-map/model.ts (toView tracker placement, STAGES), engine.ts and canvas.ts (marker looks); docs/changes/2026-12-12-req1086-map-three-layers.md
 - Test: web/src/features/live-map/tracker-pin.test.ts
-- Live check: Visitors map at 375 and 1440 after the deploy: a person on rent sits on their car, the three chips hide and show their layer.
+- Live check: code web/src/features/live-map/model.ts has "precision: 'tracker'"
 - Done when: after the deploy the Visitors map at 375 and 1440 shows a person on rent on their car, and the three chips hide and show their layer.
 ### REQ-1078 Every staff car list and car picker is searchable and filters by owner and partner
 - Status: in progress

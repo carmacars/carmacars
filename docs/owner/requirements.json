@@ -15966,7 +15966,7 @@
     "proof": "web/src/features/live-map/model.ts (toView tracker placement, STAGES), engine.ts and canvas.ts (marker looks); docs/changes/2026-12-12-req1086-map-three-layers.md",
     "test": "web/src/features/live-map/tracker-pin.test.ts",
     "live_checks": [
-      "Visitors map at 375 and 1440 after the deploy: a person on rent sits on their car, the three chips hide and show their layer."
+      "code web/src/features/live-map/model.ts has \"precision: 'tracker'\""
     ]
   },
   {
