@@ -42166,6 +42166,7 @@ export type Database = {
       owner_portal_bookings: { Args: { p_by: string; p_from?: string; p_to?: string }; Returns: Json };
       owner_portal_document: { Args: { p_by: string; p_document: string }; Returns: Json };
       owner_portal_documents: { Args: { p_by: string }; Returns: Json };
+      owner_portal_fee_breakdown: { Args: { p_by: string; p_statement?: string; p_booking?: string }; Returns: Json };
       owner_portal_forms: { Args: { p_by: string }; Returns: Json };
       owner_portal_home: { Args: { p_by: string }; Returns: Json };
       owner_portal_invoice: { Args: { p_by: string; p_number: string }; Returns: Json };

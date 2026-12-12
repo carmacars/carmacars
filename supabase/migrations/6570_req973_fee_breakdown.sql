@@ -6,7 +6,7 @@
 --           app.booking_line_allocation).
 --   Picked: by statement (its rental lines), by booking, or by the booking's return date (Toronto) between p_from and p_to,
 --           optionally one owner or one car. Bookings that do not count for the owner (insurer rentals off the calendar, 2480) and
---           owner-use bookings are left out. A cancelled or no-show booking shows only when it kept a charge.
+--           owner-use bookings are left out (p_company: Admin's company view keeps the first kind, with counts_for_owner false). A cancelled or no-show booking shows only when it kept a charge.
 --   Money:  charged before tax per fee, HST, paid (app.booking_paid_cents: payments less refunds paid), deposit applied to charges,
 --           balance; then the split (booking_splits): Owner Revenue, what comes off before the owner's share, the company's share and
 --           the owner's payout. On a statement, the amounts the statement itself carries (a rental spread over two months is part).
@@ -34,7 +34,7 @@ $$;
 
 -- ---------------------------------------------------------------- 2. the rows
 create function app.booking_fee_breakdown(p_from date default null, p_to date default null, p_owner uuid default null, p_vehicle uuid default null,
-                                          p_statement uuid default null, p_booking uuid default null)
+                                          p_statement uuid default null, p_booking uuid default null, p_company boolean default false)
 returns table (booking_id uuid, booking_number text, vehicle_id uuid, vehicle_name text, plate text, owner_id uuid, status text,
                pickup_at timestamptz, return_at timestamptz, ends_on date, in_progress boolean, shareholder boolean,
                fees jsonb, buckets jsonb, charged_cents bigint, hst_cents bigint, total_cents bigint,
@@ -42,7 +42,7 @@ returns table (booking_id uuid, booking_number text, vehicle_id uuid, vehicle_na
                has_split boolean, owner_revenue_cents bigint, kept_before_share_cents bigint, company_share_bps integer, company_share_cents bigint,
                owner_payout_cents bigint, kickback_cents bigint, owner_expense_cents bigint, partner_cost_cents bigint,
                statement_id uuid, statement_number text, on_statement_owner_revenue_cents bigint, on_statement_share_cents bigint,
-               on_statement_cents bigint, on_statement_partial boolean, earned_days integer, rental_days integer)
+               on_statement_cents bigint, on_statement_partial boolean, earned_days integer, rental_days integer, counts_for_owner boolean)
 language sql stable security definer set search_path = public, app, pg_temp as $$
   with st as (
     -- a statement's own rental lines: the booking and car, and what the statement carries for it
@@ -61,7 +61,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
             and (p_booking is not null or p_to is null or app.local_date(b.return_at) <= p_to)
             and (p_booking is not null or p_from is not null or p_to is not null or p_owner is not null or p_vehicle is not null)
             and b.booking_type::text <> 'owner'
-            and app.booking_counts_for_owner(b)
+            and (p_company or app.booking_counts_for_owner(b))
             and (b.status::text in ('confirmed', 'on_rent', 'returned', 'closed')
                  or (b.status::text in ('cancelled', 'no_show')
                      and exists (select 1 from booking_line_items x where x.booking_id = b.id and x.voided_at is null and x.charged_to_renter and x.amount_cents <> 0))))
@@ -138,7 +138,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
          sp.booking_id is not null, sp.owner_revenue_cents, case when sp.booking_id is not null then m.amt - sp.owner_revenue_cents end,
          sp.company_share_bps, sp.company_share_cents, sp.owner_payout_cents, sp.kickback_cents, sp.owner_expense_cents, b.partner_cost_cents,
          coalesce(p_statement, sp.owner_statement_id), (select os.statement_number from owner_statements os where os.id = coalesce(p_statement, sp.owner_statement_id)),
-         st.rev, st.share, st.amt, st.partial, st.earned, st.days
+         st.rev, st.share, st.amt, st.partial, st.earned, st.days, app.booking_counts_for_owner(b)
     from m2 m
     join bookings b on b.id = m.bid
     join vehicles v on v.id = m.vid
@@ -151,9 +151,9 @@ $$;
 
 -- ---------------------------------------------------------------- 3. per car and in total (the screens, the CSV and the PDF read this)
 create function app.fee_breakdown_view(p_from date default null, p_to date default null, p_owner uuid default null, p_vehicle uuid default null,
-                                       p_statement uuid default null, p_booking uuid default null) returns jsonb
+                                       p_statement uuid default null, p_booking uuid default null, p_company boolean default false) returns jsonb
 language sql stable security definer set search_path = public, app, pg_temp as $$
-  with r as (select * from app.booking_fee_breakdown(p_from, p_to, p_owner, p_vehicle, p_statement, p_booking)),
+  with r as (select * from app.booking_fee_breakdown(p_from, p_to, p_owner, p_vehicle, p_statement, p_booking, p_company)),
   tot as (
     -- the sums of a group of rows (one car, or all of them)
     select r.vehicle_id, grouping(r.vehicle_id) = 1 as all_cars,
