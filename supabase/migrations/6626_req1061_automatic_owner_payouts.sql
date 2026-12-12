@@ -157,6 +157,7 @@ begin
   on conflict (dedupe_key) do nothing;
 end $$;
 revoke all on function app.owner_payout_notice(text, uuid, text, uuid, jsonb) from public, anon, authenticated;
+grant execute on function app.owner_payout_notice(text, uuid, text, uuid, jsonb) to service_role;
 
 -- ================================================================ 3. finalize: approve clean statements, release payouts
 create function app.job_statements_finalize(p_now timestamptz default now()) returns jsonb
