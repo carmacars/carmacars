@@ -113,3 +113,8 @@ select test.ok('the new functions are the server''s only',
   not has_function_privilege('authenticated', 'app.photo_r48_plate_end(uuid, text)', 'execute')
   and not has_function_privilege('anon', 'app.photo_r48_plate_requeue()', 'execute')
   and has_function_privilege('service_role', 'app.photo_r48_plate_requeue()', 'execute'));
+
+-- ---------------------------------------------------------------- 6660 (REQ-1039): the parade shows every car with a cutout
+select test.ok('6660: site_cutouts gives up to 400 cars a shot (was 24), so the owner band parade shows every car',
+  position('limit least(greatest(coalesce(p_limit, 12), 1), 400)' in pg_get_functiondef('app.site_cutouts(text, integer)'::regprocedure)) > 0
+  and jsonb_typeof(public.site_cutouts('left', 400)) = 'array');
