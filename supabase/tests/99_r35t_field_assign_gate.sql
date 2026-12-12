@@ -2,6 +2,7 @@
 -- docs/changes/2026-11-08-r35-field-assign-gate.md). Fixtures "r35t"; example.test only.
 select test.suite('99 r35t field assignment gate');
 -- REQ-483 (5672): this file tests the older shift machinery, which the manual-shifts switch turns off
+create temp table r35t_ps as select id, field_shifts_manual m, field_jobs_auto_assign a, academy_gate g from program_settings;
 update program_settings set field_shifts_manual = false;
 grant usage on schema test to service_role;
 
@@ -127,3 +128,6 @@ select set_config('request.jwt.claim.sub', test.id('r35t_cs')::text, false);
 select test.eq('rls: customer service sees none', (select count(*) from field_shift_plans), 0::bigint);
 reset role;
 select test.ok('privileges: the board functions are for the service role only', has_function_privilege('service_role', 'app.field_board(uuid)', 'execute') and not has_function_privilege('authenticated', 'app.field_board(uuid)', 'execute'));
+-- REQ-1075: leave the settings as found: with auto assignment on, a field job another file makes is assigned at once (99_fleet_on_behalf_handover failed in reverse order)
+update program_settings s set field_shifts_manual = x.m, field_jobs_auto_assign = x.a, academy_gate = x.g from r35t_ps x where s.id = x.id;
+delete from field_shift_plans where staff_id in (select id from users where full_name like 'R35t %'); -- shifts left behind make the next file's field jobs auto-assign to these people
