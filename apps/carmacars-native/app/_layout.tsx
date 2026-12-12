@@ -13,6 +13,7 @@ import { LaunchScreen } from '@/ui/loader';
 import { SiteHeader } from '@/ui/site';
 // defines the live map's background location task before anything else runs (expo-task-manager needs it at the start)
 import '@/location';
+import { routeTitle } from '@/logic/route-title';
 
 // The root of the app: the shared state, the black header of every screen, the offline bar and the app lock. Links from
 // outside (universal links and app links to carmacars.ca, carmacars://) are turned into screens by app/+native-intent.tsx;
@@ -45,8 +46,8 @@ function Shell() {
   return (
     <>
       <StatusBar style="light" />
-      <Stack screenOptions={{ headerStyle: { backgroundColor: color.black }, headerTintColor: color.white, headerTitleStyle: { fontFamily: font.displayHeavy }, headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal',
-        contentStyle: { backgroundColor: color.white }, animation: 'default' }}>
+      <Stack screenOptions={({ route }) => ({ title: routeTitle(route.name), headerStyle: { backgroundColor: color.black }, headerTintColor: color.white, headerTitleStyle: { fontFamily: font.displayHeavy }, headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal',
+        contentStyle: { backgroundColor: color.white }, animation: 'default' })}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
         <Stack.Screen name="two-step" options={{ title: 'Two-step sign-in', presentation: 'modal' }} />
@@ -63,6 +64,7 @@ function Shell() {
   );
 }
 
+/** REQ-1116: the title bar before a screen names itself: never the route's file path ("owner/partner/index" showed). */
 export default function Root() {
   return (
     <SafeAreaProvider>

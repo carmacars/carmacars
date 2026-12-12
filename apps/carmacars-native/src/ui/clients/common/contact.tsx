@@ -106,7 +106,7 @@ function Masked({ p, kids, ctx, act, cfg }: Inner) {
       {shownText ? <Text testID={`${testId}-masked`} style={[type.body, { color: color.ink }]} accessibilityHint="Hidden for Sales: call or text from here">{shownText}</Text> : null}
       {only !== 'text' ? <Control kind="call" look={look === 'link' ? 'icons' : look} label={`Call ${who}`} onPress={() => { if (inBrowser(cfg)) { void placeCall({ number: m, booking, name, lead, renter }); return; } setSheet('call'); call.start(); }} testID={`${testId}-call`}>{kids ?? 'Call'}</Control> : null}
       {only !== 'call' ? <Control kind="text" look={look} quiet label={`Text ${who}`} onPress={() => setSheet('text')} testID={`${testId}-text`}>Text</Control> : null}
-      {cfg?.can_reveal && !shown ? <Button label="Reveal" variant="ghost" onPress={() => void reveal()} testID={`${testId}-reveal`} /> : null}
+      {cfg?.can_reveal && !shown ? <Button label="Reveal" variant="outline" onPress={() => void reveal()} testID={`${testId}-reveal`} /> : null}
       <Composer open={sheet === 'text'} act={act} ctx={ctx} n={m} who={who} booking={booking} from={cfg?.from ?? null} inbox={inbox} onClose={() => setSheet(null)} testId={testId} ref_={{ lead, renter }} name={name} />
       <TwilioSheet open={sheet === 'call'} act={act} who={who} state={call.st} again={call.start} onClose={() => setSheet(null)} testId={testId} />
     </Wrap>
@@ -216,7 +216,7 @@ function Composer({ open, act, ctx, n, who, booking, from, inbox, onClose, testI
           {left < 200 ? <Small style={{ marginBottom: space.sm }}>{`${left} characters left`}</Small> : null}
           {state.err ? <Notice tone="bad">{state.err}</Notice> : null}
           <Button label={state.busy ? 'Sending' : 'Send'} busy={state.busy} disabled={!body.trim()} hint={!body.trim() ? 'Type the message first' : undefined} onPress={() => void send()} testID="quo-send" />
-          {!isMasked(n) ? <Button label="Open in the Quo app" variant="ghost" onPress={() => void openUrl(quoMessage(n, from, body || undefined))} /> : null}
+          {!isMasked(n) ? <Button label="Open in the Quo app" variant="outline" onPress={() => void openUrl(quoMessage(n, from, body || undefined))} /> : null}
         </View>
       )}
     </Sheet>

@@ -259,8 +259,8 @@ function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false
         {v.chat ? <Button label={`Open chat ${v.chat.number}`} variant="outline" onPress={() => openHref(`${chatHref}&id=${v.chat!.id}`)} />
           : <Button label="Start a chat" onPress={() => setComposing(!composing)} hint={composing ? 'Hide the message box' : undefined} />}
         <Button label={open ? 'Hide pages' : 'Pages'} variant="ghost" onPress={onToggle} />
-        <Button label={v.label ? 'Edit name' : 'Name'} variant="ghost" onPress={() => setNaming(!naming)} testID="act-name" />
-        {inVisitors ? <Button label="Show on the map" variant="ghost" onPress={locate} testID="lv-locate" /> : null}
+        <Button label={v.label ? 'Edit name' : 'Name'} variant="outline" onPress={() => setNaming(!naming)} testID="act-name" />
+        {inVisitors ? <Button label="Show on the map" variant="outline" onPress={locate} testID="lv-locate" /> : null}
       </Wrap>
       {naming ? <NameForm v={v} contact={contact} onDone={(m) => { setNaming(false); setMsg(m); onChat(); }} /> : null}
       {sug && v.audience !== 'owner' ? (
@@ -269,7 +269,7 @@ function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false
           {preview && (sug.action === 'chat' || !sug.action) && !v.chat ? <Text style={type.small}>“{preview}”</Text> : null}
           <Wrap>
             {!v.chat && preview && sug.action !== 'similar' && sug.action !== 'discount' ? <Button label="Invite to chat with this message" disabled={busy} onPress={() => void invite(preview, sug.kind)} testID="act-invite" /> : null}
-            {!v.chat && preview ? <Button label="Edit the message" variant="ghost" onPress={() => { setText(preview); setComposing(true); }} /> : null}
+            {!v.chat && preview ? <Button label="Edit the message" variant="outline" onPress={() => { setText(preview); setComposing(true); }} /> : null}
             {(sug.action === 'similar' || v.signals.some((s) => s.kind === 'unavailable')) && !v.chat ? <Button label="Suggest a similar free car" variant="outline" disabled={busy} onPress={() => void similar()} testID="act-similar" /> : null}
             {cfg.discount.can ? <Button label={`Offer a ${cfg.discount.percent}% discount code`} variant={sug.action === 'discount' ? 'primary' : 'outline'} disabled={busy} onPress={() => void discount()} testID="act-discount" /> : null}
             {!v.assigned ? <Button label="Assign to Sales" variant={sug.action === 'assign' ? 'primary' : 'outline'} disabled={busy} onPress={() => void assign()} testID="act-assign" /> : null}

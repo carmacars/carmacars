@@ -147,7 +147,7 @@ export function GiftBuy({ facts, today }: { facts: BGiftFacts; today: string; si
           {msg ? <Notice tone={msg.wait ? 'warn' : 'bad'}>{msg.text}</Notice> : null}
           <Button label={busy ? 'Paying' : `Pay ${cents(pay.amountCents)}`} busy={busy} onPress={() => void sheet()} testID="gift-pay-card" />
         </>}
-        <Button label="Change the gift" variant="ghost" disabled={busy} onPress={() => { setPay(null); setMsg(null); }} />
+        <Button label="Change the gift" variant="outline" disabled={busy} onPress={() => { setPay(null); setMsg(null); }} />
         <Small>Charged now. No HST on a gift card: HST is in the rental it pays for.</Small>
       </Card>
       {summary}

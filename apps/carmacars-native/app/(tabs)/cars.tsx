@@ -140,7 +140,7 @@ export default function Cars() {
             <Text style={[type.body, { textAlign: 'center', color: color.muted }]}>{hasDates && booked ? W.emptyBookedBody : W.emptyBody}</Text>
             <Button label={W.clearFilters} variant="dark" onPress={clearAll} />
             <Button label={W.clearDates} variant="ghost" onPress={() => setDates({ from: '', to: '' })} />
-            {hasDates ? <Button label={W.askUs} variant="ghost" onPress={() => router.push('/info/contact' as never)} /> : null}
+            {hasDates ? <Button label={W.askUs} variant="outline" onPress={() => router.push('/info/contact' as never)} /> : null}
           </View>)}
         renderItem={({ item, index }) => (
           <View style={lay.cols > 1 ? { flex: 1 / lay.cols, marginBottom: space.lg } : { paddingHorizontal: space.lg }}>
@@ -159,7 +159,7 @@ export default function Cars() {
       <Sheet open={sheet === 'filters'} onClose={() => setSheet('')} title={W.filters}
         footer={<View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.md }}><Button label={W.clearAll} variant="ghost" onPress={clearAll} style={{ flex: 1 }} />
           <Button label={shown.length ? W.show(plural(shown.length, 'car')) : W.noneMatch} onPress={() => setSheet('')} style={{ flex: 2 }} testID="apply" /></View>}>
-        <Button label={QUIZ.open} variant="ghost" onPress={() => { setDraft(quiz ?? QUIZ_EMPTY); setSheet('quiz'); }} testID="fleet-quiz-open" />
+        <Button label={QUIZ.open} variant="outline" onPress={() => { setDraft(quiz ?? QUIZ_EMPTY); setSheet('quiz'); }} testID="fleet-quiz-open" />
         <Text style={s.legend}>{W.type} <Text style={type.small}>{W.anyOf}</Text></Text>
         {d.used.map((c) => <Check key={c} label={labels[c] ?? c} on={cls.includes(c)} onChange={() => setCls(toggle(cls, c))} />)}
         <Check label={`${W.instant} ${W.instantNote}`} on={inst} onChange={setInst} testID="filter-instant" />
@@ -182,7 +182,7 @@ export default function Cars() {
         {hasDates ? <Check label={W.showBooked} on={showBooked} onChange={setShowBooked} /> : null}
       </Sheet>
       <Sheet open={sheet === 'quiz'} onClose={() => setSheet('filters')} title={QUIZ.title}
-        footer={<View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.md }}><Button label={QUIZ.reset} variant="ghost" onPress={() => setDraft(QUIZ_EMPTY)} style={{ flex: 1 }} />
+        footer={<View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.md }}><Button label={QUIZ.reset} variant="outline" onPress={() => setDraft(QUIZ_EMPTY)} style={{ flex: 1 }} />
           <Button label={QUIZ.go} onPress={() => { setQuiz(draft); setSheet(''); }} style={{ flex: 2 }} testID="fleet-quiz-go" /></View>}>
         {QUIZ_QUESTIONS.map((q) => (
           <View key={q.key} accessibilityRole="radiogroup" accessibilityLabel={q.label}>

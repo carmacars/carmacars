@@ -46,10 +46,10 @@ export function SourceView({ readId, mime, name, mark, height = 340 }: { readId:
       <H2>The notice</H2>
       {isPdf && pages > 1 ? <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.sm }}>
         <Small>Page {page} of {pages}</Small>
-        <Button variant="ghost" label="Previous page" disabled={page <= 1} onPress={() => setPage(page - 1)} />
-        <Button variant="ghost" label="Next page" disabled={page >= pages} onPress={() => setPage(page + 1)} />
+        <Button variant="outline" label="Previous page" disabled={page <= 1} onPress={() => setPage(page - 1)} />
+        <Button variant="outline" label="Next page" disabled={page >= pages} onPress={() => setPage(page + 1)} />
       </View> : null}
-      {!isCsv ? <Button variant="ghost" label={zoom ? 'Fit' : 'Zoom'} onPress={() => setZoom(!zoom)} /> : null}
+      {!isCsv ? <Button variant="outline" label={zoom ? 'Fit' : 'Zoom'} onPress={() => setZoom(!zoom)} /> : null}
       <View accessibilityLabel="The notice, as uploaded" style={{ height: zoom ? height * 2 : height, backgroundColor: color.track, borderRadius: radius.md, overflow: 'hidden' }}
         onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
         {err ? <Small style={{ color: color.red, padding: space.md }}>{err}</Small>

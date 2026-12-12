@@ -48,7 +48,7 @@ export default function InvestorProfile() {
       <Text style={[type.small, { marginBottom: space.md }]}>{PROFILE.filesAt} <Text style={{ color: color.red }} accessibilityRole="link" onPress={() => router.push('/investor/documents?tab=files' as never)}>{PROFILE.filesLink}</Text>.</Text>
       <Panel title={PROFILE.twoStep} testID="two-step-offer">
         <Small>{two_step ? PROFILE.twoStepOn : PROFILE.twoStepOff}</Small>
-        {!two_step ? <Button label={PROFILE.twoStepSetup} variant="ghost" onPress={() => router.push('/two-step' as never)} /> : null}
+        {!two_step ? <Button label={PROFILE.twoStepSetup} variant="outline" onPress={() => router.push('/two-step' as never)} /> : null}
       </Panel>
       {/* as on the website's Account page: phone alerts, the notification choices (the shared card) and Delete my account */}
       <Panel title={PHONE_CARDS.alerts}>
@@ -60,7 +60,7 @@ export default function InvestorProfile() {
         <Small style={{ marginBottom: space.sm }}>Close your account and delete your personal details: profile, licence and selfie photos, saved choices and alerts. We keep rental agreements, receipts and tax records as the law requires.</Small>
         <Button label={PHONE_CARDS.delete} variant="danger" onPress={() => router.push('/settings/delete-account' as never)} testID="investor-delete" />
       </Panel>
-      <Button label="Account and settings" variant="ghost" onPress={() => router.push('/profile' as never)} />
+      <Button label="Account and settings" variant="outline" onPress={() => router.push('/profile' as never)} />
     </Screen>
   );
 }
@@ -87,7 +87,7 @@ function Requests({ investments, effective }: { investments: Array<{ id: string;
       </Panel>
       <Panel title={REQUESTS.bankTitle}>
         <Small>{REQUESTS.bankNote}</Small>
-        <Button label={REQUESTS.bankAsk} variant="ghost" onPress={() => void send('bank_change', {})} busy={busy === 'bank_change'} disabled={!!busy} />
+        <Button label={REQUESTS.bankAsk} variant="outline" onPress={() => void send('bank_change', {})} busy={busy === 'bank_change'} disabled={!!busy} />
       </Panel>
       {investments.length ? (
         <Panel title={REQUESTS.transferTitle}>
@@ -96,7 +96,7 @@ function Requests({ investments, effective }: { investments: Array<{ id: string;
           <Wrap style={{ marginVertical: space.sm }}>{investments.map((x) => <Chip key={x.id} label={x.label} on={inv === x.id} onPress={() => setInv(x.id)} />)}</Wrap>
           <Field label={REQUESTS.to} value={to} onChangeText={setTo} autoCapitalize="words" />
           <Field label={REQUESTS.note} value={note} onChangeText={setNote} multiline />
-          <Button label={REQUESTS.transferSend} variant="ghost" onPress={() => void send('transfer_request', { investment: inv, to_name: to, note })} busy={busy === 'transfer_request'} disabled={!!busy || !to.trim()} hint={!to.trim() ? REQUESTS.transferWhy : undefined} />
+          <Button label={REQUESTS.transferSend} variant="outline" onPress={() => void send('transfer_request', { investment: inv, to_name: to, note })} busy={busy === 'transfer_request'} disabled={!!busy || !to.trim()} hint={!to.trim() ? REQUESTS.transferWhy : undefined} />
         </Panel>
       ) : null}
       {msg ? <Appear><Notice tone={msg.ok ? 'ok' : 'bad'}>{msg.text}</Notice></Appear> : null}

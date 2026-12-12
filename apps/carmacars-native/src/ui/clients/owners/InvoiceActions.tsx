@@ -36,7 +36,7 @@ export const InvoiceActions: ClientComp<{ id: string; number: string; status?: s
         {can.resend ? <Button variant="outline" label="Resend email" disabled={a.pending} testID="invoice-resend" onPress={() => void a.fn('resendInvoice', { id, paths: all }, (r) => { if (r.ok) { setNote('The invoice email was sent again.'); ctx.reload(); } })} /> : null}
         {can.void ? <Button variant="outline" label="Void" onPress={() => toggle('void')} testID="invoice-void-open" /> : null}
         {can.credit ? <Button variant="outline" label="Credit note" onPress={() => toggle('credit')} testID="invoice-credit-open" /> : null}
-        <Button variant="ghost" label="PDF" onPress={() => ctx.open(`/files/owner_invoice/${id}`)} testID="invoice-pdf" />
+        <Button variant="outline" label="PDF" onPress={() => ctx.open(`/files/owner_invoice/${id}`)} testID="invoice-pdf" />
       </Wrap>
       {mode === 'paid' ? <Appear><Sheet testID="invoice-paid-outside">
         <Small>{status === 'draft' ? 'The invoice is issued without an email, then the payment is recorded. ' : ''}The owner gets no invoice email{pay.receipt ? '' : ' and no receipt'}.</Small>

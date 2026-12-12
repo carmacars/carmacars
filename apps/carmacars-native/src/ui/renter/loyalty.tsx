@@ -20,7 +20,7 @@ export function LoyaltyCard({ l, onRewards }: { l: LoyaltyView; onRewards: () =>
     <Appear><Card testID="loyalty-card">
       <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <View style={{ flex: 1 }}><Text style={[type.eyebrow, { color: color.red }]}>Booking direct</Text><Text accessibilityRole="header" style={type.h3}>{l.tier}</Text></View>
-        <Button label="Rewards" variant="ghost" onPress={onRewards} style={{ minHeight: 40 }} />
+        <Button label="Rewards" variant="outline" onPress={onRewards} style={{ minHeight: 40 }} />
       </Row>
       <Text style={[type.body, { marginTop: space.sm }]}><Text style={{ fontFamily: font.displayHeavy, color: color.ink, fontSize: 28 }}>{l.points}</Text> points</Text>
       {l.ladder ? (<>
@@ -38,7 +38,7 @@ export function LoyaltyCard({ l, onRewards }: { l: LoyaltyView; onRewards: () =>
             </View>))}
         </View>
         <Small style={{ color: color.muted, marginTop: space.xs }}>{l.stamps.line}</Small>
-        {showWallet ? <Button label={Platform.OS === 'ios' ? 'Add to Apple Wallet' : 'Add to Google Wallet'} variant="ghost" busy={!!a.busy} onPress={() => void wallet()} testID="loyalty-wallet" style={{ alignSelf: 'flex-start' }} /> : null}
+        {showWallet ? <Button label={Platform.OS === 'ios' ? 'Add to Apple Wallet' : 'Add to Google Wallet'} variant="outline" busy={!!a.busy} onPress={() => void wallet()} testID="loyalty-wallet" style={{ alignSelf: 'flex-start' }} /> : null}
       </View>
       {l.season ? <View testID="loyalty-season" style={{ backgroundColor: color.field, borderRadius: radius.md, padding: space.md, marginTop: space.md }}><Text style={type.body}>{l.season}</Text></View> : null}
       <View style={{ marginTop: space.md }}>

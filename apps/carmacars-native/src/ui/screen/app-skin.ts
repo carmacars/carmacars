@@ -36,13 +36,12 @@ export const appSkin = (w: number): CssRule[] => [
   [['.dk-slide__in'], { minHeight: 0, aspectRatio: undefined, overflow: 'visible' }, {}],
   [['.dk-body'], { flexGrow: 0, flexBasis: 'auto' }, {}],
   [['.dk-title--hero'], {}, { fontSize: 34, $lh: 1.1 }],
-  // the To do hero: no black slab or glow; the date line and the actions only
-  [['.ad-today'], { ...zero, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, marginBottom: 8, $gradient: '' }, { color: INK }],
-  [['.ad-today__day'], { marginBottom: 8 }, { color: GREY, fontSize: 15, fontFamily: 'inter-500' }],
-  // the site's white-on-black ghost button (admin-ui.css .ad-today .btn--ghost) on the app's light hero: dark words and a
-  // grey outline (Abbas Dec 12 19:24Z: "Overview" was white on white)
-  [['.ad-today', '.btn--ghost'], { $set: { '--btn-fg': INK, '--btn-bd': '#C7C7CC' } }, {}],
-  [['.ad-today__actions'], { $flex: true, flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, columnGap: 8, marginTop: 4, marginBottom: 8 }, { color: INK }],
+  // REQ-1116 (Abbas Dec 12 20:51Z: the app must look like the website for each portal): the To do hero is the site's black
+  // panel with the red corner glow (as every portal hero, .pu-hero below); its title stays off (the title bar names it), the
+  // site's white-on-black Overview button reads again on it
+  [['.ad-today'], { ...dark }, { color: WHITE }],
+  [['.ad-today__day'], { marginBottom: 8 }, { color: SOFT, fontSize: 15, fontFamily: 'inter-500' }],
+  [['.ad-today__actions'], { $flex: true, flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, columnGap: 8, marginTop: 4, marginBottom: 8 }, { color: WHITE }],
   // stat tiles: two calm white tiles a row
   [['.ad-board'], { ...zero, $grid: true, $cols: w >= 768 ? 4 : 2, $tracks: null, rowGap: 8, columnGap: 8, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, overflow: 'visible', marginTop: 8 }, {}],
   [['.ad-board', 'li'], { backgroundColor: 'transparent' }, {}],
@@ -58,6 +57,9 @@ export const appSkin = (w: number): CssRule[] => [
   // a search field sends on the keyboard's Search key: no separate Search button beside it
   [['.ad-search', '.btn'], none, {}],
   [['.bk-head__top'], { justifyContent: 'flex-start' }, {}],
+  // REQ-1116: a site notice (.alert) is a grid whose first column is its ::before icon; the app draws no pseudo element, so
+  // its words and its list stood side by side, a word a line (Admin > Field jobs): one column here
+  [['.alert'], { $cols: 1, $tracks: null }, {}],
   // cards and sections: white, rounded, no borders
   [['.pt-card'], card, {}], [['.ad-card'], card, {}],
   [['.pt-card__head'], { marginBottom: 8 }, {}],

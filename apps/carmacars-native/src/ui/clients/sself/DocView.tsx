@@ -32,7 +32,7 @@ export const DocView: ClientComp<{ upload: string; label: string; purgedAt?: str
   };
   return (
     <View testID={tid}>
-      {!shown ? <Button label={busy ? 'Opening' : 'View'} variant="ghost" busy={busy} style={small} onPress={() => void open()} hint={`View ${p.label}`} testID={`${tid}-open`} /> : null}
+      {!shown ? <Button label={busy ? 'Opening' : 'View'} variant="outline" busy={busy} style={small} onPress={() => void open()} hint={`View ${p.label}`} testID={`${tid}-open`} /> : null}
       {shown ? (shown.pdf
         ? <Button label="Open the PDF (link valid one minute)" variant="outline" style={small} onPress={() => void openSite(shown.url)} testID={`${tid}-link`} />
         : <Image source={{ uri: shown.url }} cachePolicy="none" contentFit="contain" accessibilityLabel={p.label} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md, marginBottom: space.sm }} testID={`${tid}-img`} />) : null}

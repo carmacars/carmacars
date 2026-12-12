@@ -126,23 +126,5 @@ export function availabilityWords(slots: string[] | null | undefined): string {
   return parts.join('; ');
 }
 
-// web/src/features/field-portal/model.ts: the field portal's tabs
-export interface Tab { href: string; label: string; icon: 'today' | 'shifts' | 'pay' | 'training' | 'sales' }
-export function fieldTabs(opts: { salesOptIn?: boolean }): Tab[] {
-  const t: Tab[] = [
-    { href: '/staff/field', label: 'Today', icon: 'today' },
-    { href: '/staff/field/shifts', label: 'My shifts', icon: 'shifts' },
-    { href: '/staff/field/pay', label: 'My pay', icon: 'pay' },
-    { href: '/staff/field/training', label: 'Training', icon: 'training' }
-  ];
-  if (opts.salesOptIn) t.push({ href: '/staff/field/sales', label: 'Sales', icon: 'sales' });
-  return t;
-}
-/** The tab a path belongs to (a job card is Today's; the old addresses redirect). */
-export function activeTab(path: string): Tab['icon'] {
-  if (/^\/staff\/field\/shifts/.test(path)) return 'shifts';
-  if (/^\/staff\/field\/(pay|hours)/.test(path)) return 'pay';
-  if (/^\/staff\/field\/(training|guide)/.test(path)) return 'training';
-  if (/^\/staff\/field\/(sales|rentals|referrals)/.test(path)) return 'sales';
-  return 'today';
-}
+// REQ-1116: the field portal's tabs come from the website's own model (build once; the copy here had lost Camera)
+export { activeTab, fieldTabs, type Tab } from '../../../../../../web/src/features/field-portal/model.ts';

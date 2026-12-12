@@ -33,9 +33,9 @@ export default function Profile() {
         <Text style={[type.body, { marginBottom: space.lg }]}>Sign in to book a car, sign your agreement, pay, check in and follow your trip.</Text>
         <Button label="Sign in" onPress={() => router.push('/sign-in')} testID="go-sign-in" />
         <Line />
-        <Button label="How it works" variant="ghost" onPress={() => open('/how-it-works')} />
-        <Button label="Privacy" variant="ghost" onPress={() => open('/privacy')} />
-        <Button label="Terms" variant="ghost" onPress={() => open('/terms')} />
+        <Button label="How it works" variant="outline" onPress={() => open('/how-it-works')} />
+        <Button label="Privacy" variant="outline" onPress={() => open('/privacy')} />
+        <Button label="Terms" variant="outline" onPress={() => open('/terms')} />
         <Small style={{ textAlign: 'center' }}>CarmaCars {APP_VERSION}</Small>
       </Screen>
     );

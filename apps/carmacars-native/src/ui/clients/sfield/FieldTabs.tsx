@@ -6,7 +6,7 @@ import { floating } from '@/ui/screen/overlay';
 import { FdIcon } from './parts';
 import { activeTab, fieldTabs } from './model';
 
-// The field portal's tabs (web/src/features/field-portal/FieldTabs.tsx): Today, My shifts, My pay, Training, plus Sales
+// The field portal's tabs (web/src/features/field-portal/FieldTabs.tsx): Today, Camera, My shifts, My pay, Training, plus Sales
 // for a person who opted in to sales; Today carries the count of what is left to do. Fixed at the thumb, as on the website,
 // above the app's own tabs; a spacer keeps the end of the page clear of it.
 const Bar: ClientComp<{ salesOptIn: boolean; todo?: number }> = ({ p: { salesOptIn, todo = 0 }, ctx }) => {

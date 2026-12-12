@@ -52,9 +52,9 @@ function Pitch({ multiplier }: { multiplier: number }) {
   return (
     <View testID="deck" style={{ marginBottom: space.lg }}>
       <Row style={{ justifyContent: 'space-between', marginBottom: space.sm }}>
-        <Button variant="ghost" label="Previous" hint={DECK_PAGE.previous} onPress={() => go(cur - 1)} disabled={cur === 0} testID="deck-prev" style={{ minWidth: 110 }} />
+        <Button variant="outline" label="Previous" hint={DECK_PAGE.previous} onPress={() => go(cur - 1)} disabled={cur === 0} testID="deck-prev" style={{ minWidth: 110 }} />
         <Text accessibilityLiveRegion="polite" style={[type.label, { fontVariant: ['tabular-nums'] }]} testID="deck-count">{DECK_PAGE.slideOf(cur + 1, slides.length)}</Text>
-        <Button variant="ghost" label="Next" hint={DECK_PAGE.next} onPress={() => go(cur + 1)} disabled={cur >= slides.length - 1} testID="deck-next" style={{ minWidth: 110 }} />
+        <Button variant="outline" label="Next" hint={DECK_PAGE.next} onPress={() => go(cur + 1)} disabled={cur >= slides.length - 1} testID="deck-next" style={{ minWidth: 110 }} />
       </Row>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingBottom: space.md }} accessibilityLabel="Go to slide">
         {SLIDES.map((x, i) => <Chip key={x.id} label={`${i + 1}. ${x.title}`} on={cur === i} onPress={() => go(i)} testID={`deck-jump-${i + 1}`} />)}

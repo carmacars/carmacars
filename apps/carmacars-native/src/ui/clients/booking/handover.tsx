@@ -202,7 +202,7 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
           <View key={`${x.path}-${i}`} style={{ width: 96 }}>
             {x.uri ? <Image source={{ uri: x.uri }} style={{ width: 96, height: 72, borderRadius: radius.sm }} contentFit="cover" accessibilityLabel={`Photo ${i + 1}`} /> : <View style={{ width: 96, height: 72, borderRadius: radius.sm, backgroundColor: color.field, alignItems: 'center', justifyContent: 'center' }}><Small>{x.angle?.replace(/_/g, ' ') ?? `Photo ${i + 1}`}</Small></View>}
             <Select label="Angle" value={x.angle ?? ''} options={[['', 'None'], ...angles.map(([k, l]) => [k, l] as [string, string])]} onChange={(a) => setPhotos((cur) => cur.map((y, j) => (j === i ? { ...y, angle: a || null } : y)))} />
-            <Button label="Remove" variant="ghost" onPress={() => setPhotos((cur) => cur.filter((_, j) => j !== i))} />
+            <Button label="Remove" variant="outline" onPress={() => setPhotos((cur) => cur.filter((_, j) => j !== i))} />
           </View>))}
       </Wrap>
       <View style={{ flexDirection: 'row', gap: space.sm }} testID={`os-${kind}-photos`}>

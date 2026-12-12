@@ -69,7 +69,7 @@ export const OwnerLeadSteps: ClientComp<{ lead: string; steps: OwnerSteps; porta
               {k === 'meeting' ? <Button label="Book in Meetings" onPress={() => ctx.open(`${portal}/meetings?lead=${lead}`)} testID="owner-step-meeting-book" /> : null}
               {k === 'meeting' ? <Button label="Email the booking page" variant="outline" disabled={pending} onPress={() => void sendPage()} testID="owner-step-meeting-page" /> : null}
               <Button label="Ask by text" variant="outline" disabled={pending} onPress={() => void run(k, 'ask')} testID={`owner-step-${k}-ask`} />
-              <Button label="Enter it myself" variant="ghost" disabled={pending} onPress={() => setOpen(open === k ? null : k)} testID={`owner-step-${k}-enter`} />
+              <Button label="Enter it myself" variant="outline" disabled={pending} onPress={() => setOpen(open === k ? null : k)} testID={`owner-step-${k}-enter`} />
             </Wrap>
             {k === 'meeting' && page ? <Text selectable style={[type.small, { color: color.body }]} testID="owner-step-meeting-url">The owner&apos;s page: {page}</Text> : null}
             {open === k ? (
