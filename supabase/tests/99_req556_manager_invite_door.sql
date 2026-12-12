@@ -318,3 +318,14 @@ select app.job_staff_alerts(now());
 select test.ok('6700: the escalation job runs and says Not opened with the group wording, no names',
   exists (select 1 from app_events e where e.payload ->> 'rule' = 'escalation' and e.payload ->> 'alert_title' = 'Not opened: ne6700 lead'
             and e.payload ->> 'alert_body' like 'Not opened. Someone:%Sent to All Sales.' and e.payload ->> 'alert_body' not like '%Ne6700%'));
+-- 6723 (REQ-1124 hotfix): "Not opened" once per alert, never a backlog burst
+select test.mk_user('no6723_s1', 'va', 'sales');
+insert into notifications (user_id, code, title, body, dedupe_key, created_at)
+select test.id('no6723_s1'), c, 'no6723 lead', 'Someone: (647) •••-••56 Sent to All Sales.', 'no6723:' || c, now() - interval '40 minutes' from unnest(array['staff_lead_new', 'staff_alert_urgent']) c;
+insert into notifications (user_id, code, title, body, dedupe_key, created_at)
+values (test.id('no6723_s1'), 'staff_lead_new', 'no6723 old lead', 'Someone: (289) •••-••58 Sent to All Sales.', 'no6723:old', now() - interval '5 hours');
+select app.job_staff_alerts(now());
+select app.job_staff_alerts(now());
+select test.eq('6723: one lead made under two codes escalates once', (select count(*)::integer from app_events e where e.payload ->> 'rule' = 'escalation' and e.payload ->> 'alert_title' = 'Not opened: no6723 lead'), 1);
+select test.ok('6723: an alert unopened for hours is not escalated one by one after a pause', not exists (select 1 from app_events e where e.payload ->> 'alert_title' = 'Not opened: no6723 old lead'));
+select test.eq('6723: the older unopened alerts make one digest a day', (select count(*)::integer from app_events e where e.payload ->> 'rule' = 'escalation' and e.payload ->> 'alert_title' like 'Not opened: % older alerts' and e.created_at > now() - interval '1 minute'), 1);
