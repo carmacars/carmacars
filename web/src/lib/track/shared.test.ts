@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanBeacon, cleanBeat, isBeat, within } from './shared.ts';
+import { cleanLens, createRage, lensSkip, maskText, sanitizeCopy, signedInCookie } from '../../features/lens/model.ts';
+import { toView } from '../../features/live-map/model.ts';
 
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
 const base = { sid: '6f1c2a5e-1111-4a2b-8c3d-1234567890ab', vid: '6f1c2a5e-2222-4a2b-8c3d-1234567890ab', consent: 'analytics' };
@@ -51,4 +53,51 @@ test('r50 hotfix 2: the app shell\'s beacon carries app "1" (monthly active user
   const sid = '11111111-1111-4111-8111-111111111111', vid = '22222222-2222-4222-8222-222222222222';
   assert.equal(cleanBeacon({ sid, vid, app: '1', events: [] }, null)!.app, '1');
   for (const v of [true, 1, 'yes', undefined]) assert.equal(cleanBeacon({ sid, vid, app: v, events: [] }, null)!.app, undefined, String(v));
+});
+
+test('REQ-1096 Lens never records personal pages and masks personal text', () => {
+  assert.equal(lensSkip('/admin/bookings'), true);
+  assert.equal(lensSkip('/fr/account/payments'), true);
+  assert.equal(lensSkip('/sign/abc'), true);
+  assert.equal(lensSkip('/cars/toyota-corolla'), false);
+  assert.equal(lensSkip('/'), false);
+  const m = maskText('Write a@b.com or call 416-555-0199, card 4111 1111 1111 1111');
+  assert.ok(!/a@b\.com|555|4111/.test(m));
+});
+
+test('REQ-1096 Lens rage click is three fast clicks close together', () => {
+  const r = createRage();
+  assert.equal(r.hit(10, 10, 0), false);
+  assert.equal(r.hit(12, 11, 300), false);
+  assert.equal(r.hit(11, 12, 600), true);
+  const far = createRage();
+  far.hit(0, 0, 0); far.hit(300, 0, 100);
+  assert.equal(far.hit(600, 0, 200), false);
+});
+
+test('REQ-1096 Lens copy is a picture: no script, no event attributes, and a bad batch is refused', () => {
+  const out = sanitizeCopy('<p onclick="x()">Hi</p><script>alert(1)</script><a href="javascript:alert(1)">go</a><iframe src="//e"></iframe>');
+  assert.ok(!/<script|onclick|javascript:|<iframe/i.test(out));
+  assert.equal(cleanLens({ sid: 'nope' }), null);
+  assert.equal(cleanLens(null), null);
+});
+
+test('REQ-1096 Lens never records booking flows, portals or a signed-in person\'s page copy', () => {
+  for (const p of ['/admin', '/staff/leads', '/owner/cars', '/renter/bookings', '/investor', '/sign-in', '/checkout', '/book/abc', '/fr/book/abc', '/pay/x', '/account']) assert.equal(lensSkip(p), true, p);
+  assert.equal(signedInCookie('a=1; sb-abcdef-auth-token=base64-xyz'), true);
+  assert.equal(signedInCookie('sb-abcdef-auth-token.0=aa; x=2'), true);
+  assert.equal(signedInCookie('cc_cookie_choice=analytics; theme=dark'), false);
+});
+
+
+// REQ-1090: a person on rent sits where the rented car is (its tracker), else where the visit or home city puts them
+test('an on-rent pin takes the tracker position of its car', () => {
+  const raw = { at: '', days: 1, cap: 500, live_minutes: 5, kpi: {}, totals: {}, failed: [],
+    fleet: [{ vehicle_id: 'v1', code: null, name: 'Car', lat: 43.7, lng: -79.4, heading: null, speed: null, status: 'on_rent', updated_at: '', photo: null }],
+    pins: [{ id: 'a', type: 'on_rent', types: ['on_rent'], at: '', detail: null, booking_number: null, renter_id: null, session_id: null, name: 'Sam Lee', email: null, phone: null,
+      city: 'Ajax', lat: 43.85, lng: -79.02, precision: 'home_city', online: false, device: null, from_ad: false, facts: {}, car: { id: 'v1', code: null, name: 'Car', daily_cents: null, photo: null, how: 'on_rent' } }] };
+  const v = toView(raw as never, false);
+  assert.equal(v.pins[0]?.lat, 43.7);
+  assert.equal(v.pins[0]?.lng, -79.4);
+  assert.equal(v.pins[0]?.precision, 'tracker');
 });

@@ -15,6 +15,7 @@ import { AVAIL_FILTERS, GROUPS, GROUP_H, JOB_H, NO_FILTER, chipWords, filterCoun
   type AvailFilter, type FleetFilter, type GroupBy, type JobEntry } from './pure/calendar-fleet';
 import { agreementWhen as when, instantOfTorontoInput as fromLocalInput, money, torontoInputOf as toLocalInput } from './pure/format';
 import { when as nowWords, type Car } from './pure/now-model';
+import { CarPick } from '../common/car-pick';
 
 // The fleet calendar (web/src/features/admin/MasterCalendar.tsx and CalendarSidePanel.tsx, CalendarFleetBar.tsx): cars
 // down, days across, a grid that scrolls sideways with the car column kept. Bookings are bars by status, blocks hatched,
@@ -556,7 +557,7 @@ function SidePanel({ sel, vehicles, base, ctx, onClose, onDone }: { sel: Sel; ve
             onPress={() => void run(cleaning ? 'turnaround_block_remove' : 'block_remove', { block: e.id, reason: f.remove })} />
         </View> : null}
         {!e && !sel.job ? <View testID="block-form">
-          <Pick label="Vehicle" value={f.vehicle} onChange={(x) => setF({ ...f, vehicle: x })} options={vehicles.map((v) => [v.id, `${v.label} ${v.plate ?? ''}`])} />
+          <CarPick label="Vehicle" value={f.vehicle} onChange={(x) => setF({ ...f, vehicle: x })} options={vehicles.map((v) => [v.id, `${v.label} ${v.plate ?? ''}`])} />
           <Pick label="Reason" value={f.reason} onChange={(x) => setF({ ...f, reason: x })} options={REASONS} />
           <DateTime label="From" value={f.starts_at} onChange={(x) => setF({ ...f, starts_at: x })} />
           <DateTime label="To (empty: until further notice)" value={f.ends_at} onChange={(x) => setF({ ...f, ends_at: x })} />

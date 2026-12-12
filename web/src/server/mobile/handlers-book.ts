@@ -12,6 +12,7 @@ import { slidePhotos } from '@/lib/card-photos-model';
 import { carFitOf } from '@/lib/car-fit';
 import { blocksFromCalendar, dayState, partText, timeProblem, type Block } from '@/features/calendar/availability';
 import { ESTIMATE_WORDS, describe, rateRows, type Quote } from '@/features/booking/estimate-words';
+import { upsell, upsellText } from '@/features/booking/upsell';
 import * as CC from '@/features/car/car-copy';
 import { CARD_ACK, OPCF_ACK } from '@/features/protection/model';
 import { carDepth } from '@/features/seo/car-depth';
@@ -37,7 +38,8 @@ function card(c: CarRow, labels: Record<string, string>, photosMax = 5): CardCar
     instant_book: c.instant_book === true, is_sample: !!c.is_sample, allows_18_to_20: !!c.allows_18_to_20, is_featured: !!c.is_featured, hot: !!c.hot, popular: !!c.popular, insurance_included: !!c.insurance_included, no_credit_card: !!c.no_credit_card,
     car_code: c.car_code ?? null, make_name: carMake(c.make), family: c.model_family || carIdentity(c.make, c.model, c.trim ?? null).model, colour_name: colourOf(c),
     cover: c.cover ? { url: photoUrl(c.cover.path), alt: c.cover.alt ?? '', sample: !!c.cover.sample, placeholder: !!c.cover.placeholder,
-      facing: c.cover.cutout?.facing ?? (real ? (/right/.test(c.cover.shot ?? '') ? 'right' : 'left') : null) } : null,
+      facing: c.cover.cutout?.facing ?? (real ? (/right/.test(c.cover.shot ?? '') ? 'right' : 'left') : null),
+      matte: real && c.cover.cutout?.kind === 'matte' && c.cover.cutout.plate ? { url: photoUrl(c.cover.cutout.path), plate: photoUrl(c.cover.cutout.plate) } : null } : null,
     photos: real ? Math.max(1, Math.min(photosMax, 5, c.rendered ?? 1)) : 1,
     // the card's studio turn (CarCard.tsx): only over a sample cover that is not the "Photos coming soon" one
     studio: c.cover?.sample && !c.cover.placeholder ? (c.studio ?? []).map((p) => {
@@ -176,6 +178,8 @@ export const BOOK_HANDLERS: { [I in keyof typeof BOOK_ROUTES]: Handler<I> } = {
       km: q ? `${q.km_allowance_total.toLocaleString('en-CA')} km` : null, kmAfter: q ? `then ${money(q.overage_cents_per_km, { cents: true })} per km` : null,
       plan: q && (opt.coverage_option ?? q.coverage.option) === 3 && q.coverage.priced_in_offer ? q.coverage.price_note ?? W.planPriced : null,
       promoOff: q?.promo?.applied ? money(-(q.lines.find((l) => l.charge_type === 'promo_discount')?.amount_cents ?? 0), { cents: true }) : null,
+      // REQ-UPSELL: add days for the weekly or monthly rate, from the car's real rates and this quote's rental charge
+      nudge: (() => { const u = q ? upsell({ days: q.billable_days, rentalCents: q.lines.find((l) => l.charge_type === 'rental_charge')?.amount_cents ?? 0, weekly: car.weekly_rate_cents, monthly: car.monthly_rate_cents, maxDays: f.max_rental_days }) : null; return u ? { ...upsellText(u), addDays: u.addDays } : null; })(),
       dates: { from: shortDate(body.from), tf: clock(tf), to: shortDate(body.to), tt: clock(tt), days: q?.billable_days ?? null }, problem, error, match
     });
   },

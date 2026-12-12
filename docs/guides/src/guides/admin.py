@@ -976,6 +976,7 @@ def build():
     g.para('Invoices issued before October 20, 2026 at the old default (for example $904.00, or $1,017.00 when the Insurance Fee was $450.00) are not changed by themselves. Where an owner agreed another amount, void them and reissue at the agreed amount.')
 
     g.task('The automatic debit', 'The debit runs by itself. Your job is to watch for returned debits and owners without a mandate.')
+    g.para(f'It runs only while {B("Owner bank debit on Airwallex")} is on in Settings, Owner debits and statement emails. Off, no bank debit is sent and the Debits tab says Automatic debits are off. A renter\'s debit card is a separate setting, Card types accepted.')
     g.flow([('Notice day', 'Invoices issued, one notice per owner, 10 days before'),
             ('Debit day', 'The 15th from 6:00: one debit per invoice'),
             ('Cleared', 'The invoice is paid'),
@@ -1028,16 +1029,16 @@ def build():
     ], head=['', 'Commission'])
     g.tip('A commission that changes after an owner statement was built (a refund, or the month\'s Sales tier) goes on the owner\'s next statement as an adjustment line.')
 
-    g.task('Field pay', f'{P("Money", "Payroll")}. Field staff clock in and out on their phones (My hours); you run the pay every two weeks. Nothing is paid automatically.')
+    g.task('Field pay', f'{P("Money", "Payroll")}. Field staff clock in and out on their phones (My hours); the pay of each month is worked out on the 10th of the next month and waits for your Approve.')
     g.flow([('Clocked in and out', 'Field staff press Clock in and Clock out; Fleet or you fix a forgotten clock-out'),
-            ('Pay run started', 'Hours times the hourly rate, plus the approved commissions'),
+            ('Pay run ready on the 10th', 'Hours times the hourly rate, plus the approved commissions and reimbursements; you get a To do'),
             ('Approved', 'The figures are frozen, the period\'s hours are locked, the statements are numbered'),
-            ('Paid', 'You recorded how each person was paid; they get their statement by email')])
+            ('Paid', 'Airwallex paid their bank account, or you recorded how you paid; they get their statement by email')])
     g.steps([
-        f'The tab {B("Pay run")} shows the current two-week period (Sunday to Saturday: the first day is Settings > Program, Field pay). {B("Earlier period")} and {B("Later period")} move between periods.',
-        f'After the period ends, press {B("Start the payroll")}: one line for each person with hours times their hourly rate, plus the staff commissions and referral fees approved by the end of the period (see Staff commissions). {B("Refresh the figures")} takes in a change made since.',
-        f'Press {B("Approve")}. The period\'s hours are locked, each line gets a statement number and the figures are frozen. Someone still clocked in blocks it: fix their shift under {B("Hours")} first. {B("Withdraw")} takes an approved run back while no payment is recorded.',
-        f'Press {B("Record payment")} on a line: choose e-Transfer, bank transfer or cash, the reference (not needed for cash) and the date. The commissions in the line are marked paid and the person gets their pay statement by email ({B("Send again")} repeats it). The statement\'s number opens its PDF; {B("CSV")} gives the run for your accountant.',
+        f'The tab {B("Pay run")} shows the month before (a pay period is a calendar month). {B("Earlier period")} and {B("Later period")} move between months.',
+        f'On the 10th (Settings > Program, payroll_pay_day) the run of the month before is made by itself, and you get an alert and the To do Approve the staff payroll. {B("Start the payroll")} makes it earlier once the month has ended: one line for each person with hours times their hourly rate, plus the staff commissions and referral fees approved by the time it is worked out (see Staff commissions). {B("Refresh the figures")} takes in a change made since.',
+        f'Press {B("Approve")}. The month\'s hours are locked, each line gets a statement number and the figures are frozen. On the 10th the run approves itself (setting payroll_auto_approve); a line to a Canadian bank account is sent by Airwallex that day, as the staff member entered it; a Canadian-dollar line without a bank account waits, the person gets an email and a card on their portal asking for one, and their pay goes out by itself the moment they save it. Only a line in another currency goes on the To do Pay overseas staff. Someone still clocked in blocks it: fix their shift under {B("Hours")} first. {B("Withdraw")} takes an approved run back while no payment is recorded.',
+        f'Press {B("Record payment")} on a line you paid by hand: choose e-Transfer, bank transfer or cash, the reference (not needed for cash) and the date. The commissions and reimbursements in the line are marked paid and the person gets their pay statement by email ({B("Send again")} repeats it). The statement\'s number opens its PDF; {B("CSV")} gives the run for your accountant.',
         f'{B("Hours")} lists everyone\'s shifts of the period. {B("Add hours")} enters a shift for someone who forgot to clock in, {B("Change")} fixes one and {B("Remove")} takes one out. Each needs a reason and is kept in a log. Fleet does the same under Field hours but sees no pay.',
         f'{B("Hourly rates")} shows each person\'s rate: CA$18.00 an hour unless you give them their own with {B("Set the rate")} (a reason is needed). A pay run keeps the rate it was started with.',
     ])
@@ -1048,11 +1049,11 @@ def build():
         ['Commissions that net to nothing', 'A person whose approved commissions add up to nothing or less (a clawback) is not paid them this period: they carry to the next'],
     ], head=['', 'Field pay'])
     g.tip('A shift of more than 16 hours (a setting) is refused, and so are hours that overlap another shift of the same person. The field staff member sees their hours and statements under My hours on their phone.')
-    g.task('Payroll for everyone', f'{P("Money", "Payroll")} is one run every two weeks for the field staff (hours) and for customer service, Fleet and Finance (salary).')
+    g.task('Payroll for everyone', f'{P("Money", "Payroll")} is one run a month for the field staff (hours), customer service, Fleet and Finance (salary) and everyone\'s approved commissions and reimbursements, Sales included.')
     g.steps([
-        f'A salaried person is paid their monthly salary x 12 / 26, for the days they were employed in the period. The salary is their own ({B("Set the salary")}, with a reason), else the monthly pay they were hired at, else their role\'s (Program settings, va_salary_defaults), in US dollars unless set otherwise.',
-        f'Finance prepares it: {B("Start the payroll")}, {B("Add a bonus or deduction")} with the reason, then {B("Send for approval")}. You get an alert.',
-        f'You press {B("Approve")}, then {B("Record all payments")} (one method and reference; each stub number is added to it) or {B("Record payment")} line by line. Each person gets their stub by email and in their portal.',
+        f'A salaried person is paid their monthly salary, for the days they were employed in the month. A US-dollar salary has its own line, paid by hand (OnlineJobs); that person\'s Canadian-dollar commissions and reimbursements are a second line. The salary is their own ({B("Set the salary")}, with a reason), else the monthly pay they were hired at, else their role\'s (Program settings, va_salary_defaults), in US dollars unless set otherwise.',
+        f'It is ready on the 10th with a To do for you. Finance can add a bonus or deduction ({B("Add a bonus or deduction")}, with the reason) before you approve, or prepare it earlier with {B("Start the payroll")} and {B("Send for approval")}.',
+        f'You press {B("Approve")}: Airwallex sends the lines to Canadian bank accounts. For the rest, pay as the To do lists, then {B("Record all payments")} (one method and reference; each stub number is added to it) or {B("Record payment")} line by line. Each person gets their stub by email and in their portal.',
     ])
     g.tip('Admin > Team also has Schedules (each role\'s days and hours, anyone\'s own, who is late today) and KPIs (every staff member\'s KPIs for a week against the targets in Program settings).')
     g.tip('The townhall page: pick the craziest story, enter the week\'s social media figures, add the recording link, and mark anyone present or absent. Staff who miss three townhalls in a row are locked until you press Unlock on the staff list.', 'Good to know')
@@ -1152,6 +1153,11 @@ def build():
         f'Suggested: the best next step and the message to send. Press {B("Invite to chat with this message")} to send it at once, {B("Edit the message")} to change it first, {B("Offer a 10% discount code")}, {B("Assign to Sales")} or, when their dates are taken, {B("Suggest a similar free car")}.',
         f'Press {B("Pages")} for every page and event of the visit with each signal\'s points, or {B("Start a chat")} to write your own message. They see it in a bubble and reply from it.',
         'Below: hot visitors today (and whether someone acted), the signals of the last 24 hours, and the most viewed cars of the week with prices shown and the car most compared with each. The page refreshes by itself every 15 seconds.',
+    ])
+    g.task('Watch a visitor\'s page and see where people click', 'For visitors who accepted analytics only. Public pages only; nothing a visitor types is ever shown.')
+    g.steps([
+        f'On a live visitor, press {B("Watch page")}. A picture of the page they are on opens, with their cursor and scroll, and refreshes every 2 seconds for up to 10 minutes. Press {B("Stop watching")} to close it. Each watch is logged.',
+        f'Open {P("Today", "Visitors")} then {B("Lens")}. Overview shows where visitors come from (including AI assistants), the pages with rage clicks and dead clicks. {B("Recordings")} replays a visit. {B("Heat maps")} shows clicks and how far people scroll on a page.',
     ])
     g.task('Name a visitor', 'When you learn who a visitor is (they called, or told you in the chat), give them a name. Only staff see it.')
     g.steps([
@@ -1629,7 +1635,7 @@ def build():
         'Live visitors and live chat: recording visits, the signal thresholds, follow-up tasks, the chat and its assistant, and how long visits and chats are kept.',
         'Discount games: the same values as Settings, Discount games (the prize table and the games are easier to change there).',
         'Deposits: the toll and ticket window after the return (7 days: settling sooner suggests a hold-back), the longest hold-back (30 days after the return), how long before a card hold lapses it is collected (36 hours), and collecting what is owed after the deposit by itself (the card on file, then a pay link, then a Finance task). A deposit is never released by itself.',
-        'Field jobs and handovers: field jobs made from each confirmed booking (on) and who gets them (the least busy field staff member, or nobody so Fleet assigns), how field staff may take a deposit at the check-in besides a card (e-Transfer and cash), and whether they may release a car whose tracker is not reporting, with a reason (on; you get an urgent task). Field pay: the first day of a pay period (every period is two weeks), the default hourly rate (CA$18.00), whether overtime is paid (off), after how many hours in a week (44) and at what share of the rate (150%), vacation pay added to each statement (off; Ontario 4%) and the longest shift (16 hours).',
+        'Field jobs and handovers: field jobs made from each confirmed booking (on) and who gets them (the least busy field staff member, or nobody so Fleet assigns), how field staff may take a deposit at the check-in besides a card (e-Transfer and cash), and whether they may release a car whose tracker is not reporting, with a reason (on; you get an urgent task). Field pay: the default hourly rate (CA$18.00), whether overtime is paid (off), after how many hours in a week (44) and at what share of the rate (150%), vacation pay added to each statement (off; Ontario 4%) and the longest shift (16 hours).',
         'Sign-in by phone: codes by text from the CarmaCars number (on), US numbers (off until the Quo number is registered for US texting, A2P 10DLC), codes per number and per connection an hour, and whether a verified phone confirms an account like a confirmed email. Accepting an offer, signing and paying need a confirmed account; an account made by phone gives its email on the pay page before its first payment.',
         'Calendar sync, Turo by email, Booking recovery emails and Site check: how often calendar links are read, the Turo inbound address and who may forward to it, the reminder delays and sending hours, and the site check with the address its alerts go to (rent@carmacars.ca), the minutes before an email, the daily limit and the quiet hours.',
         f'Change a value and press {B("Save")}. It is saved as a new row from today; the rows before stay as they were.',
@@ -1939,7 +1945,7 @@ def build():
         'Every 5 minutes the site checks itself: the home page, a car page, the sign-in page and the site\'s health check, and also emails, scheduled jobs, the nightly backup and Stripe payments.',
         'Each line shows Working, Problem, Waiting for the website deploy or Not checked yet, what was found and how many checks failed in the last 24 hours.',
         'Short problems, such as a single Error 1102, only show here and in your morning digest ("Site check: 6 failed checks in the last 24 hours, no alert email").',
-        'An email goes to rent@carmacars.ca only for a real outage: a page failing every check for 15 minutes, emails failing for 30 minutes, the nightly backup failing, or Stripe failing for 30 minutes. It also raises an urgent task and "Site problems found by the site check" first on To do. A failed scheduled job is never emailed.',
+        'An email goes to rent@carmacars.ca only for a real outage: a page failing every check for 15 minutes, emails failing for 30 minutes, or the nightly backup failing. It also raises an urgent task and "Site problems found by the site check" first on To do. A failed scheduled job is never emailed.',
         'At most 3 alert emails a day, and none from 11 pm to 7 am unless the whole site has been down for an hour. An outage held overnight is emailed at 7 am if it lasts. One "Recovered" email follows each alert, and the task closes by itself.',
         '"Waiting for the website deploy" on the health check means the database was updated before the website: nothing is wrong, and it turns to Working after the deploy.',
     ])

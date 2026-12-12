@@ -37,6 +37,24 @@ export async function noOverflow(page: Page) {
   });
   await net.evaluate((e) => (e as Element).remove());
   expect(over, `horizontal overflow in px; past the edge: ${wide.join(' | ') || 'none found'}`).toBeLessThanOrEqual(0);
+  await noDuplicateEditors(page);
+}
+
+/** REQ-1089: one editor or form once per page. Fails on an id used twice, or on one data-testid held by two boxes that each hold a
+ *  form control (the Winter tire fee card showed twice on the booking Money tab). Runs inside noOverflow, so every page a spec
+ *  checks at 375 or 1440 is covered. */
+export async function noDuplicateEditors(page: Page) {
+  const dups = await page.evaluate(() => {
+    const out: string[] = [];
+    const ids = new Map<string, number>();
+    document.querySelectorAll('[id]').forEach((e) => ids.set(e.id, (ids.get(e.id) ?? 0) + 1));
+    ids.forEach((n, id) => { if (n > 1 && id) out.push(`id "${id}" x${n}`); });
+    const tids = new Map<string, number>();
+    document.querySelectorAll('[data-testid]').forEach((e) => { if (e.querySelector('input, select, textarea')) tids.set(e.getAttribute('data-testid')!, (tids.get(e.getAttribute('data-testid')!) ?? 0) + 1); });
+    tids.forEach((n, t) => { if (n > 1) out.push(`editor data-testid "${t}" x${n}`); });
+    return out;
+  });
+  expect(dups, 'the same editor or form shows twice on this page').toEqual([]);
 }
 
 /** Accepts the cookie banner so it does not cover what a test clicks. */

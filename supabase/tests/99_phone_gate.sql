@@ -127,3 +127,34 @@ select test.eq('and back on', app.door(test.id('pg_admin'), 'aal2', 'admin_do', 
 select test.throws('switches are for Admins', $$select app.door(test.id('pg_cs'), 'aal2', 'admin_do', 'phone_gate_switch', '{"gate": "dates", "on": false}')$$, 'for Admins');
 select test.throws('a box that does not exist', $$select app.door(test.id('pg_admin'), 'aal2', 'admin_do', 'phone_gate_switch', '{"gate": "nope", "on": false}')$$, 'which box');
 select test.ok('earlier doors still answer (the chain)', (app.door(test.id('pg_admin'), 'aal2', 'admin_read', 'quo_contacts_status', '{}') ? 'enabled'));
+
+-- ================================================================ 6. REQ-1104 (6699): one confirmation text and email a day to whoever leaves a contact
+update program_settings set contact_confirm_enabled = true;
+delete from contact_confirmations;
+select test.pg_do('c1', 'server_phone_gate_save', jsonb_build_object('visitor_id', test.id('pg-vis-c'), 'phone', '(647) 555-0192', 'gate', 'dates', 'page', '/cars/x', 'ip_key', 'k9'));
+select test.eq('a number left in the box: one text, about the car, with STOP, no number or address in it',
+  (select count(*) || '/' || bool_and(body like '%looking at one of our cars%' and body like '%Reply STOP%' and body !~ '[0-9]{3}[ -.]?[0-9]{4}' and body !~ '@') from phone_outbox where to_number = '+16475550192' and sms_kind = 'contact_confirm'),
+  '1/true');
+select test.pg_do('c2', 'server_phone_gate_save', jsonb_build_object('visitor_id', test.id('pg-vis-c'), 'phone', '6475550192', 'gate', 'gallery', 'page', '/cars', 'ip_key', 'k9'));
+select test.eq('the same number again the same day, another box: still one text', (select count(*)::text from phone_outbox where to_number = '+16475550192' and sms_kind = 'contact_confirm'), '1');
+select test.eq('and one line in the day registry', (select count(*)::text from contact_confirmations where channel = 'text' and contact = '+16475550192'), '1');
+insert into contact_captures (visitor_id, form, email, name, page) values (test.id('pg-vis-d'), 'contact', 'pg_conf@example.test', 'Sam Doe', '/contact');
+select test.eq('an email typed in a form: one email, first name, what they did, a stop link',
+  (select count(*) || '/' || max(payload ->> 'first_name') || '/' || max(payload ->> 'what') || '/' || bool_and(unsubscribe_token is not null and payload ->> 'stop_url' like '%token=%') from notification_outbox where code = 'contact_confirm' and to_address = 'pg_conf@example.test'),
+  '1/Sam/your message/true');
+insert into contact_captures (visitor_id, form, email) values (test.id('pg-vis-d'), 'chat', 'pg_conf@example.test');
+select test.eq('the same address in the chat: still one email', (select count(*)::text from notification_outbox where code = 'contact_confirm' and to_address = 'pg_conf@example.test'), '1');
+insert into contact_captures (visitor_id, form, email) values (test.id('pg-vis-e'), 'contact', 'pg_cs@example.test'), (test.id('pg-vis-e'), 'chat', 'verify-pg@carmacars.ca'), (test.id('pg-vis-e'), 'signup', 'pg_signup@example.test');
+select test.eq('nothing to staff, a test account or a sign-up form', (select count(*)::text from notification_outbox where code = 'contact_confirm' and to_address in ('pg_cs@example.test', 'verify-pg@carmacars.ca', 'pg_signup@example.test')), '0');
+insert into email_suppressions (email, scope, reason) values ('pg_unsub@example.test', 'marketing', 'unsubscribe');
+insert into contact_captures (visitor_id, form, email) values (test.id('pg-vis-f'), 'contact', 'pg_unsub@example.test');
+select test.eq('nothing to an address that unsubscribed', (select count(*)::text from notification_outbox where code = 'contact_confirm' and to_address = 'pg_unsub@example.test'), '0');
+select app.phone_thread_for('+16475550193');
+update phone_threads set opted_out_at = now() where number = '+16475550193';
+select test.eq('nothing to a number that texted STOP', app.contact_confirm('Al', null, '+16475550193', 'test', 'x')::text, '{}');
+select test.eq('nothing to a number outside Canada and the US', app.contact_confirm('Al', null, '+442071234567', 'test', 'x')::text, '{}');
+insert into leads (kind, name, email, source, status) values ('buyer', 'Bo Lee', 'pg_buyer@example.test', 'web', 'new');
+select test.eq('a car search form sent on the site: its own words', (select payload ->> 'what' from notification_outbox where code = 'contact_confirm' and to_address = 'pg_buyer@example.test'), 'your car search request');
+update program_settings set contact_confirm_enabled = false;
+insert into contact_captures (visitor_id, form, email) values (test.id('pg-vis-g'), 'contact', 'pg_off@example.test');
+select test.eq('Program settings switch it off', (select count(*)::text from notification_outbox where code = 'contact_confirm' and to_address = 'pg_off@example.test'), '0');

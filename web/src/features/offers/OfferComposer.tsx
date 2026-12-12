@@ -27,6 +27,7 @@ import { WhyDisabled } from '@/components/WhyDisabled';
 import { PartnerCheck } from '@/features/partner/PartnerCheck';
 import { ManualCar, NotInsured } from './ManualCar';
 import { SUPPLY_FILTERS, filterBySupply, supplyFilter, type PartnerCheck as Check } from '@/features/partner/supply';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 // Send an offer without a request (migration 0129): one screen for an Admin, customer service and sales. The customer
 // found by name, phone or email (or added; one person, one record), the car with whether it is free, the dates, the
 // places, the price (the rate sheet, a total or a rate per day), fees, the deposit, the Protection Plan, how the rental
@@ -92,7 +93,6 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
   const [found, setFound] = useState<Found[]>([]);
   const [chosen, setChosen] = useState<Found | null>(draft?.data.chosen ?? null);
   const [adding, setAdding] = useState(false);
-  const [carQ, setCarQ] = useState('');
   const [supply, setSupply] = useState('all');
   // 0148 (sim item 9): narrow the cars to a type and to the ones free for the dates
   const [carType, setCarType] = useState('');
@@ -327,8 +327,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
   const hstShown = b ? b.hst_at_booking_cents + b.lines.filter((l) => l.stage === 'booking').reduce((x, l) => x + hstDelta(l), 0) : 0;
   const difference = b && fresh ? totalDifference(b.total_due_at_booking_cents, totalCents, fmt) : '';
   const tw = taxMode === 'after' ? 'HST included' : 'before tax';
-  const cars = filterBySupply(form?.cars ?? [], supplyFilter(supply)).filter((c) => { const k = carQ.trim().toLowerCase(); const hay = `${c.name} ${c.plate ?? ''} ${c.car_code ?? ''} ${c.body_type ?? ''} ${c.class ?? ''}`.toLowerCase(); return (!k || k.split(/\s+/).every((w) => hay.includes(w)))
-    && (!carType || c.body_type === carType || c.class === carType) && (!freeOnly || c.free !== false || c.id === f.vehicle_id); });
+  const cars = filterBySupply(form?.cars ?? [], supplyFilter(supply)).filter((c) => { return (!carType || c.body_type === carType || c.class === carType) && (!freeOnly || c.free !== false || c.id === f.vehicle_id); });
   const bodyTypes = [...new Set((form?.cars ?? []).map((c) => c.body_type).filter((x): x is string => !!x))].sort();
   const classes = [...new Set((form?.cars ?? []).map((c) => c.class).filter((x): x is string => !!x))].sort();
   const car = form?.cars.find((c) => c.id === f.vehicle_id);
@@ -431,21 +430,13 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
 
         {step(n, 'Which car', 'Type any part: make, model, year, plate, type or car code. Each car says whether it is free for these dates; a car that is not free can still be picked, with a warning.', <>
           <div className="ad-fields">
-            <div className="field ad-field ad-field--wide"><label className="label" htmlFor="oc-car-q">Find the car</label>
-              <input className="input" id="oc-car-q" type="search" placeholder="Make, model, year, plate, type or car code" value={carQ} onChange={(e) => {
-                setCarQ(e.target.value); const k = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-                const hit = k.length >= 4 ? form?.cars.find((c) => (c.car_code ?? '').replace(/[^A-Z0-9]/g, '') === k || (c.car_code ?? '').replace(/[^A-Z0-9]/g, '') === `CC${k}` || (c.plate ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '') === k) : undefined;
-                if (hit) set('vehicle_id')(hit.id);
-              }} data-testid="oc-car-q" /></div>
-            <div className="field ad-field"><label className="label" htmlFor="oc-supply">Whose car</label>
+                        <div className="field ad-field"><label className="label" htmlFor="oc-supply">Whose car</label>
               <select className="select" id="oc-supply" value={supply} onChange={(e) => setSupply(e.target.value)} data-testid="oc-supply">
                 {SUPPLY_FILTERS.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
               </select></div>
-            <div className="field ad-field ad-field--wide"><label className="label" htmlFor="oc-vehicle_id">Car</label>
-              <select className={`select${tried && needOf('vehicle_id') ? ' is-invalid' : ''}`} id="oc-vehicle_id" value={f.vehicle_id} onChange={(e) => set('vehicle_id')(e.target.value)} data-testid="oc-vehicle_id">
-                <option value="">Choose the car ({cars.length})</option>
-                {cars.map((c) => <option key={c.id} value={c.id}>{c.outside_fleet ? 'NOT INSURED · ' : ''}{c.free === false ? 'Not free · ' : c.free ? 'Free · ' : ''}{c.name}{c.car_code ? `, ${c.car_code}` : ''}{c.plate ? `, ${c.plate}` : ''}</option>)}
-              </select>
+            <div className="field ad-field ad-field--wide">
+              <CarPicker id="oc-vehicle_id" testId="oc-vehicle_id" value={f.vehicle_id} onChange={set('vehicle_id')} invalid={tried && !!needOf('vehicle_id')} placeholder={`Choose the car (${cars.length})`}
+                cars={cars.map((c) => ({ id: c.id, label: `${c.outside_fleet ? 'NOT INSURED · ' : ''}${c.free === false ? 'Not free · ' : c.free ? 'Free · ' : ''}${c.name}${c.car_code ? `, ${c.car_code}` : ''}${c.plate ? `, ${c.plate}` : ''}` }))} />
               {car && <p className="hint" data-testid="oc-car-free">{car.free === false ? <b className="ad-late">Not free for these dates: another rental, a block or the cleaning time is in the way.</b> : car.free ? 'Free for these dates.' : ''}</p>}
               {needMsg('vehicle_id')}</div>
           </div>
@@ -453,7 +444,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
           <ManualCar onAdded={async (id) => {
             const r = await offersRead<Form>('offer_form', { pickup_at: f.pickup_at ? new Date(f.pickup_at).toISOString() : null, return_at: f.return_at ? new Date(f.return_at).toISOString() : null });
             if (r.ok) setForm(r.data);
-            setCarQ(''); setSupply('all'); set('vehicle_id')(id);
+            setSupply('all'); set('vehicle_id')(id);
           }} />
           {car?.partner_check && <PartnerCheck check={car.partner_check} />}
           <details className="oc-disclose oc-more" open={!!carType || freeOnly || undefined} data-testid="oc-rate-card"><summary>More options: rate card and filters</summary>

@@ -63,7 +63,7 @@ defaults:
 jobs:
   # where Supabase is: the repository variable DB_BACKEND when set, else the committed infra/vps/backend
   gate:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.OPS_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5
     outputs:
       backend: ${{ steps.b.outputs.backend }}
@@ -97,7 +97,7 @@ jobs:
 
   configure:
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'configure'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.OPS_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -113,7 +113,7 @@ jobs:
   backup:
     needs: gate
     if: (github.event_name == 'schedule' && github.event.schedule != '17 9 * * 1' && needs.gate.outputs.backend == 'vps' && needs.gate.outputs.due == 'true') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'backup')
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.OPS_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -167,7 +167,7 @@ jobs:
   pitr-test:
     needs: gate
     if: (github.event_name == 'schedule' && github.event.schedule == '17 9 * * 1' && needs.gate.outputs.backend == 'vps') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'pitr-test')
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.OPS_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
@@ -188,7 +188,7 @@ jobs:
 
   status:
     if: github.event_name == 'workflow_dispatch' && inputs.mode == 'status'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.OPS_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4

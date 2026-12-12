@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { reportClientError } from './report';
 
-import { NOISE, foreignError } from './noise';
+import { HYDRATION, NOISE, foreignError, hydrationHints } from './noise';
 import { reloadIfStale } from './recover';
 import { keepInputs, restoreInputs } from './keep-input';
 import { toast } from '@/lib/toast';
@@ -14,7 +14,10 @@ export function ClientErrorListener() {
   useEffect(() => {
     const o = window.location.origin;
     const onError = (ev: ErrorEvent) => { const m = ev.error instanceof Error ? ev.error.message : ev.message; if (!m || NOISE.test(m)) return;
-      if (foreignError(o, ev.filename, ev.error instanceof Error ? ev.error.stack : '')) return; if (reloadIfStale(ev.error ?? m)) return; reportClientError(ev.error ?? m); };
+      if (foreignError(o, ev.filename, ev.error instanceof Error ? ev.error.stack : '')) return; if (reloadIfStale(ev.error ?? m)) return;
+      // REQ-1059: a hydration error carries what changed the page before React (noise.ts hydrationHints)
+      if (HYDRATION.test(m)) { const e = new Error(m); e.stack = `${hydrationHints(document)}\n${ev.error instanceof Error ? ev.error.stack ?? '' : ''}`; reportClientError(e); return; }
+      reportClientError(ev.error ?? m); };
     const onRejection = (ev: PromiseRejectionEvent) => { const r = ev.reason; const m = r instanceof Error ? r.message : String(r ?? ''); if (!m || NOISE.test(m)) return;
       if (r instanceof Error && foreignError(o, null, r.stack)) return; if (reloadIfStale(r)) return; reportClientError(r); };
     // REQ-721: what was typed before a reload for a new build is put back once the page has woken up (the guard in <head> calls __ccKeep)

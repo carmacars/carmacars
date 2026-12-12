@@ -12,6 +12,7 @@ import {
   isInsurerFee, lineLive, offerChannels, pickupPassed, prefillRate, rateCheck, rateLine, rateProblem, solveRental, toBeforeTax, totalDifference, typedFrom, withTax,
   type LineChoices, type Revert, type SheetRate, type TaxMode
 } from './rules';
+import { CarPick } from '../common/car-pick';
 
 // The native counterpart of web/src/features/admin/BookingReview.tsx#BookingReview: review and adjust a booking request
 // or an offer that is out, priced live by the database (adminPreview booking_preview), and one main action: Send the
@@ -385,7 +386,7 @@ export const BookingReview: ClientComp<{ b: B; insurers: Array<{ id: string; nam
 
           <Fold summary={`${quick ? 'Change the car, dates, price or extras (only if needed)' : 'Car, dates, price and extras'}${dirty || addonsChanged ? ' (changed)' : ''}`} open={changeOpen} testID="review-change">
             <Sec t="Car and dates" />
-            <Select label="Car" value={String(v.vehicle_id)} disabled={!editable} onChange={set('vehicle_id')} testID="review-car"
+            <CarPick label="Car" value={String(v.vehicle_id)} disabled={!editable} onChange={set('vehicle_id')} testID="review-car"
               options={[...(!opts.some((o) => o.id === b.vehicle_id) ? [[b.vehicle_id, `${b.vehicle?.name ?? ''} ${b.vehicle?.plate ?? ''}`] as [string, string]] : []),
                 ...opts.map((o) => [o.id, `${o.name} ${o.plate ?? ''}${o.free ? '' : ' (not free)'}${o.daily_rate_cents ? `, ${money(o.daily_rate_cents)} a day` : ''}`] as [string, string])]} />
             <DT k="pickup_at" l="Pickup" />

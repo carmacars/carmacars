@@ -20,8 +20,10 @@ step "text and release notes" bash scripts/check-text.sh
 step "change notes name their guides" node scripts/check-change-guides.mjs
 step "guides accuracy" node scripts/check-guides-accuracy.mjs
 step "migrations" node scripts/check-migrations.mjs
+step "format() strings PostgreSQL accepts (REQ-1059)" node scripts/cron-jobs.mjs --check
 step "duplicates" node scripts/check-duplicates.mjs
 step "security definer search_path ends with pg_temp (REQ-1075)" node scripts/check-definer-search-path.mjs
+step "scheduled workflows run on our own server (REQ-1099)" node scripts/check-scheduled-runner.mjs
 step "web lint (eslint, design and density rules)" bash -c 'cd web && npm run lint'
 step "web unit tests (emails build, then every *.test.ts)" bash -c 'cd web && npm run test:unit'
 before=$(git diff | sha1sum)

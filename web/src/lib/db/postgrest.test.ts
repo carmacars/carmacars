@@ -126,7 +126,7 @@ test('REQ-561: staff calls choose the staff pool; public page reads stay on the 
   assert.equal(staffPool('my_notifications', 'authenticated', {}), true);
   assert.equal(staffPool('server_request_failures', 'service_role', { p_by: 'u' }), true);
   for (const fn of ['fleet', 'vehicle_tier_page', 'place_hub', 'seo_links']) assert.equal(staffPool(fn, 'anon', { p_slug: 'x' }), false);
-  for (const fn of ['vehicle_tier_sitemap', 'server_seo_snapshots', 'server_error_log']) assert.equal(staffPool(fn, 'service_role', { p: {} }), false);
+  for (const fn of ['vehicle_tier_sitemap', 'server_error_log']) assert.equal(staffPool(fn, 'service_role', { p: {} }), false);
   // REQ-247 (BR-463): an Admin's offer or any other write made as the service role goes to the staff pool too
   for (const fn of ['server_offer_send', 'server_booking_change', 'server_request_update', 'server_twilio_inbound']) assert.equal(staffPool(fn, 'service_role', { p: {} }), true, fn);
 });
@@ -198,4 +198,10 @@ test('a failed call gives its turn back', async () => {
   const lane = new Lane(1, 1_000);
   await assert.rejects(lane.run('fleet', async () => { throw new Error('boom'); }), /boom/);
   assert.equal(lane.inUse, 0);
+});
+
+test('REQ-1079: the website never asks for the SEO snapshot refresh (12 s, over the API limit; pg_cron does it)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../../server/seo-job.ts', import.meta.url), 'utf8');
+  assert.equal(/rpc\(\s*'server_seo_snapshots'/.test(src), false);
 });

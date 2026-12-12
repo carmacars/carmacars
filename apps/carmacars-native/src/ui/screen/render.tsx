@@ -1,4 +1,5 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { useReducedMotion } from '@/ui/motion';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import type { SNode } from '../../shared.ts';
@@ -107,10 +108,35 @@ export function Nodes({ nodes, text, inText }: { nodes: SNode[] | undefined; tex
   return <>{out}</>;
 }
 
+// The site's count-up (components/Effects.tsx countUp, data-count): the first number of the part counts up from zero in
+// 300 ms when it appears, ending on the exact text; never with Reduce Motion.
+const CountCtx = createContext<{ node: SNode | null } | null>(null);
+function CountText({ v }: { v: string }) {
+  const reduce = useReducedMotion();
+  const m = v.match(/\d[\d,]*(\.\d+)?/);
+  const target = m ? Number(m[0].replace(/,/g, '')) : 0;
+  const [shown, setShown] = useState(reduce || !m || !target ? v : v.replace(m[0], '0'));
+  const raf = useRef(0);
+  useEffect(() => {
+    if (reduce || !m || !Number.isFinite(target) || !target) { setShown(v); return; }
+    const dec = m[1] ? m[1].length - 1 : 0; const grouped = m[0].includes(',');
+    const fmt = (x: number) => (grouped ? x.toLocaleString('en-CA', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : x.toFixed(dec));
+    const t0 = Date.now();
+    const step = () => { const p = Math.min(1, (Date.now() - t0) / 300); const e = 1 - Math.pow(1 - p, 3); setShown(p < 1 ? v.replace(m[0], fmt(target * e)) : v); if (p < 1) raf.current = requestAnimationFrame(step); };
+    raf.current = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf.current);
+  }, [v]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <>{shown}</>;
+}
+
 function Inline({ n: n0 }: { n: SNode }) {
   const ctx = useScreen();
+  const count = useContext(CountCtx);
   const n = asHost(n0);
-  if (n.t === 'text') return <>{n.v}</>;
+  if (n.t === 'text') {
+    if (count && /\d/.test(n.v) && (count.node ?? (count.node = n0)) === n0) return <CountText v={n.v} />;
+    return <>{n.v}</>;
+  }
   if (n.t === 'c') { const C = clientFor(n.c)!; return <C p={n.p} kids={n.kids} ctx={ctx} />; }
   if (n.tag === 'br') return <>{'\n'}</>;
   return <InlineEl n={n} />;
@@ -152,8 +178,10 @@ function Block({ n }: { n: SNode }) {
   const vars = useMemo(() => (m0 && Object.keys(m0.set).length ? { ...parent.vars, ...m0.set } : parent.vars ?? {}), [m0, parent.vars]);
   const m = useMemo(() => { if (!m0 || !Object.keys(m0.raw).length) return m0; const r = rawStyles(m0.raw, vars); return { ...m0, v: { ...m0.v, ...r.v }, t: { ...m0.t, ...r.t } }; }, [m0, vars]);
   const scope = useMemo(() => (el && m ? { vars, chain: [...parent.chain, { tag: el.tag, cls }], text: { ...parent.text, ...m.t }, parentText: parent.text, row: m.v.flexDirection === 'row', container: !!(m.h.flex || m.h.grid), even: !!(m.h.grid && m.h.autocol), cell: !!(parent.cell && m.h.grid && (m.h.cols ?? 1) <= 1 && !m.h.tracks && el.kids.filter((k) => k.t !== 'text' || k.v.trim()).length === 1) } : parent), [parent, el, m, vars]);
+  const counted = useMemo(() => (el && el.a?.['data-count'] !== undefined ? { node: null as SNode | null } : null), [el]);
   if (m?.hide) return null;
-  const inner = <ScopeCtx.Provider value={scope}><BlockInner n={n} m={m} inRow={parent.row} even={!!parent.even} cell={!!parent.cell} /></ScopeCtx.Provider>;
+  const body = <ScopeCtx.Provider value={scope}><BlockInner n={n} m={m} inRow={parent.row} even={!!parent.even} cell={!!parent.cell} /></ScopeCtx.Provider>;
+  const inner = counted ? <CountCtx.Provider value={counted}>{body}</CountCtx.Provider> : body;
   // a part with an id is where the page's #id links jump to (a Finance tile's "#deposits-back"), as on the site
   const id = el && typeof el.a?.id === 'string' && el.a.id && !parent.row ? el.a.id : null;
   return id ? <AnchorPart id={id}>{inner}</AnchorPart> : inner;

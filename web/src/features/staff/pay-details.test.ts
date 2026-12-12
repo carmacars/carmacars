@@ -1,7 +1,7 @@
 // Pay details (release 33): the form's checks.   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkPayDetails } from './pay-details.ts';
+import { checkPayDetails, needsBankAccount } from './pay-details.ts';
 
 test('a bank account needs the bank and the number', () => {
   assert.deepEqual(Object.keys(checkPayDetails({ method: 'bank_transfer', account_holder: 'Ana Example' })).sort(), ['account_no', 'bank_name']);
@@ -15,4 +15,13 @@ test('GCash takes a mobile number; PayPal, Wise and e-Transfer an email; OnlineJ
   assert.ok(checkPayDetails({ method: 'paypal', account_holder: 'Ana Example', email: 'nope' }).email);
   assert.deepEqual(checkPayDetails({ method: 'wise', account_holder: 'Ana Example', email: 'ana@example.test' }), {});
   assert.deepEqual(checkPayDetails({ method: 'onlinejobs', account_holder: 'Ana Example' }), {});
+});
+
+test('REQ-1080: staff in Canada without a bank account are asked for one, e-Transfer included', () => {
+  const at = '2026-12-12T10:00:00-05:00';
+  const with_ = (method: 'bank_transfer' | 'e_transfer') => ({ current: { id: 'x', method, shown: '1234', account_holder: 'Ana', verified: false, at }, methods: [] });
+  assert.equal(needsBankAccount({ current: null, methods: [] }, true), true);
+  assert.equal(needsBankAccount(with_('e_transfer'), true), true);
+  assert.equal(needsBankAccount(with_('bank_transfer'), true), false);
+  assert.equal(needsBankAccount({ current: null, methods: [] }, false), false);
 });

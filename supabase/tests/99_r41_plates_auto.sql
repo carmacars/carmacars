@@ -1,7 +1,8 @@
 -- 99: migration 2530: the licence plate on every listing photo is checked by itself. A processed public photo whose plate
 -- is not checked is queued (plate_auto, the lowest priority); the worker's answer covers it, marks it "No plate visible" or
 -- leaves it for a person, only while the photo is still the file it saw; a person undoes it in one click; "Cover the
--- plate" saves the CARMA plate. Fixtures start with "rpa"; addresses example.test.
+-- plate" saves the CARMA plate. REQ-1029 (6550): a photo sorted again gives up after 5 deferrals. Fixtures start with "rpa";
+-- addresses example.test.
 select test.suite('99 r41 plates checked by themselves (2530)');
 
 create temp table rpa_prev as select listing_plate_check_required as plate, plate_auto_enabled as auto, ai_vision_enabled as vision from app.settings();
@@ -125,3 +126,20 @@ update listing_jobs set status = 'cancelled' where vehicle_id = test.id('vehicle
 select test.eq('with the check off nothing is queued', app.plate_auto_queue(null, test.id('vehicle:rpa_car')), 0);
 
 update program_settings set listing_plate_check_required = (select plate from rpa_prev), plate_auto_enabled = (select auto from rpa_prev), ai_vision_enabled = (select vision from rpa_prev) where id = (select id from app.settings());
+
+-- ---------------------------------------------------------------- REQ-1029 (6550): a photo sorted again gives up after 5 deferrals
+create temp table rpa_rs as select test.rpa_up('other') as ph;
+select test.ok('an "Other detail" photo is queued to be sorted again', app.photo_resort_queue(test.id('rpa_admin'), (select ph from rpa_rs)));
+create or replace function test.rpa_defer() returns jsonb language plpgsql as $$
+declare j listing_jobs;
+begin
+  select * into j from listing_jobs where vehicle_photo_id = (select ph from rpa_rs) and kind = 'photo_resort' order by created_at desc limit 1;
+  update listing_jobs set status = 'running', attempts = attempts + 1, locked_at = now(), locked_by = 'rpa' where id = j.id;
+  perform public.server_listing_result(j.id, jsonb_build_object('ok', true, 'provider', 'carmacars', 'output', jsonb_build_object('resort', jsonb_build_object('photo_id', j.vehicle_photo_id, 'decision', 'deferred'))));
+  select * into j from listing_jobs where id = j.id;
+  return jsonb_build_object('status', j.status, 'hours', round(extract(epoch from j.next_attempt_at - now()) / 3600), 'resort', (select resort ->> 'decision' from vehicle_photos where id = j.vehicle_photo_id));
+end $$;
+select test.eq('deferred: again after 1, 2, 4, then 8 hours',
+  (select string_agg(x ->> 'status' || ' ' || (x ->> 'hours'), ', ') from (select test.rpa_defer() x from generate_series(1, 4)) s), 'queued 1, queued 2, queued 4, queued 8');
+select test.eq('the 5th deferral gives up: the photo stays as it is, the job ends', test.rpa_defer() - 'hours', '{"status": "succeeded", "resort": "unsure"}'::jsonb);
+select test.eq('and why', (select resort ->> 'why' from vehicle_photos where id = (select ph from rpa_rs)), 'gave_up');
