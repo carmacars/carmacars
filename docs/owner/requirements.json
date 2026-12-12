@@ -15989,9 +15989,9 @@
     "status": "done",
     "asked": "Dec 12 09:32",
     "owner_quote": "\"It seems like the site’s AI is not responding to live chat messages. I’m kind of confused why not though. And there’s questions being asked in the live chat that could definitely be responded to with auto responses that are code.\"",
-    "rule": "the chat has no AI model (REQ-835): code answers or hands over. Evidence Dec 5 to 12 (Admin chats): rideshare, a licence from another province or country, age and G2, returns when the office is closed, withdrawing a request, driving outside Ontario, one-way returns, tolls, winter tires and kilometres got only \"A person will reply shortly\". Each now gets the site's own answer at once, and the dates question after it. Anything still unmatched, and every complaint, payment, damage and insurance question, still goes to a person.",
+    "rule": "code answers first (REQ-835), Workers AI second (REQ-836), a person last. Evidence Dec 5 to 12 (Admin chats): rideshare, a licence from another province or country, age and G2, returns when the office is closed, withdrawing a request, driving outside Ontario, one-way returns, tolls, winter tires and kilometres got only \"A person will reply shortly\". Each now gets the site's own answer at once, and the dates question after it. Anything still unmatched gets one Workers AI call (5 s at most, grounded only in the site facts and policies, same reply rules: no amount it was not given, no insurance words); if it times out or is not confident, a person replies. Every complaint, payment, damage and insurance question goes straight to a person, never to the model.",
     "done_when": "a test chat asking \"Can I use the car for Uber Eats?\" gets the rideshare answer in seconds, not \"A person will reply shortly\".",
-    "proof": "web/src/features/chat/policy.ts (nine topic answers from the site's own words), agent.ts (runAgent answers them before any hand-over)",
+    "proof": "web/src/features/chat/policy.ts (nine topic answers from the site's own words), agent.ts (runAgent answers them before any hand-over; aiAnswer is the 5 s fallback), server/chat.ts (aiFallback)",
     "test": "web/src/features/chat/policy.test.ts, rules.test.ts",
     "live_checks": [
       "code web/src/features/chat/policy.ts has \"rideshare\""
