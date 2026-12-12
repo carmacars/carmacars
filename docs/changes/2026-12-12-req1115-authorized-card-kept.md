@@ -1,4 +1,4 @@
-# A card the bank authorized is never released for its type (REQ-1114)
+# A card the bank authorized is never released for its type (REQ-1115)
 
 A renter paid twice with a debit card. The bank approved both, but the site refused a non-credit card and released each hold, so the renter saw "Payment not available" while the bank showed the charge. Now a debit or prepaid card the bank authorized is taken: the booking takes debit from then on, with the 2x debit deposit. Card coverage (option 2) still needs a credit card.
 

@@ -1,4 +1,4 @@
--- REQ-1114 (Dec 12 2026, CC-10865): an authorized card payment is never released because of its card type.
+-- REQ-1115 (Dec 12 2026, CC-10865): an authorized card payment is never released because of its card type.
 -- Renat paid $222.16 with a debit card twice (18:18 and 18:22 UTC). The bank authorized both; the database refused them
 -- ("The Card on File must be a credit card in the renter's name", card_types_accepted = credit) and the site released
 -- each hold ("Released by CarmaCars"), so the renter saw "Payment not available" while his bank showed the charge.
@@ -30,7 +30,7 @@ begin
   if b.id is not null and b.status = 'pending_payment' and b.booking_type <> 'owner' and b.coverage_option is distinct from 2
      and p_card is not null and (p_card ->> 'is_credit') = 'false' and not app.booking_card_ok(b.id, p_card) then
     update bookings set debit_allowed_at = now(), debit_allowed_by = null,
-           debit_allowed_reason = 'The renter paid with a debit or prepaid card the bank authorized (REQ-1114)', updated_at = now()
+           debit_allowed_reason = 'The renter paid with a debit or prepaid card the bank authorized (REQ-1115)', updated_at = now()
      where id = b.id;
     if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'bookings' and column_name = 'renter_pay_choice') then
       execute 'update bookings set renter_pay_choice = ''debit'' where id = $1' using b.id;
@@ -57,7 +57,7 @@ begin
      and not app.booking_card_ok(q.booking_id, p_card)
      and exists (select 1 from bookings b where b.id = q.booking_id and b.booking_type <> 'owner' and b.coverage_option is distinct from 2) then
     update bookings set debit_allowed_at = now(), debit_allowed_by = null,
-           debit_allowed_reason = 'The renter paid a pay link with a debit or prepaid card the bank authorized (REQ-1114)', updated_at = now()
+           debit_allowed_reason = 'The renter paid a pay link with a debit or prepaid card the bank authorized (REQ-1115)', updated_at = now()
      where id = q.booking_id;
   end if;
   return app.server_payreq_card_ok_pre6719(p_id, p_card);

@@ -942,7 +942,7 @@ select test.ba_new('p1', 'ned.nash@example.test', 'BA3', test.soon('70 days'), t
 select test.ba_offer('p1'); select test.ba_open('p1'); select test.ba_sign('p1');
 select test.eq('N a booking on which the renter owes an amount is confirmed by its payment only',
   (select (v ->> 'reason') || '/' || (v ->> 'expected_cents') from app.confirm_unpaid_booking(test.ba('p1'), test.id('ba_cs')) v), 'payment_required/63280');
--- REQ-1114 (CC-10865): a debit card the bank authorized is taken (never released); the booking takes debit from then on.
+-- REQ-1115 (CC-10865): a debit card the bank authorized is taken (never released); the booking takes debit from then on.
 -- Tried and rolled back, so the credit card payment below is the one recorded.
 create function pg_temp.ba_debit_try() returns text language plpgsql as $$
 declare v text;
