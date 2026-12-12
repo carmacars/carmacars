@@ -5,7 +5,6 @@ import { GuideMe } from './GuideMe';
 import { AssistantLauncher } from './AssistantLauncher';
 import { PushAlertsCard } from './PushAlertsCard';
 import { LivePortal, LiveRefresh } from './Live';
-import { GuideBanner } from './GuideBanner';
 import { ActivityBeat } from './ActivityBeat';
 
 // REQ-844 slice 3 (sframe): the parts of the staff and Admin portal frame: Stuck? help, Report a bug, Guide me, the
@@ -18,6 +17,7 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/push/PushAlertsCard.tsx#PushAlertsCard': PushAlertsCard as ClientComp,
   'features/live/realtime/LiveRefresh.tsx#LiveRefresh': LiveRefresh as ClientComp,
   'features/live/realtime/LiveRefresh.tsx#LivePortal': LivePortal as ClientComp,
-  'features/guides/GuideClient.tsx#GuideBannerClient': GuideBanner as ClientComp,
+  // the "New here? Read the guide" banner sat on top of every tab; in the app the guide is Guide me in More (Dec 12)
+  'features/guides/GuideClient.tsx#GuideBannerClient': (() => null) as ClientComp,
   'features/staff-clock/ActivityBeat.tsx#ActivityBeat': ActivityBeat as ClientComp
 };

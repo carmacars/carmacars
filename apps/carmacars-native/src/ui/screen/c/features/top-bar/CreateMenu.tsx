@@ -17,7 +17,8 @@ registerClient('features/top-bar/CreateMenu.tsx#CreateMenu', ({ p }) => {
   const links = (p.links ?? []) as L[];
   if (!links.length) return null;
   // in the app's title bar: a plus that opens the starts as a sheet from the bottom, in thumb reach
-  if (compact) return (
+  if (compact === 'row') return null;
+  if (compact === 'head') return (
     <>
       <Pressable testID="create-menu" accessibilityRole="button" accessibilityLabel="Create" accessibilityState={{ expanded: open }} onPress={() => setOpen(true)} hitSlop={6}
         style={({ pressed }) => [{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
