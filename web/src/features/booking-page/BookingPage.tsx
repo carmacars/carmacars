@@ -167,6 +167,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
   const arranging = ARRANGING.includes(b.status) && can.offer;
   // the six sections (features/booking-sections); the old tab names open the section that holds them now
   const section = bookingSection(sp.tab);
+  // Mahad doc 2 edit 33: ?edit=1 opens the edit form, ?edit=extend opens it on the new return
+  const editStart: 'edit' | 'extend' | null = sp.edit === 'extend' ? 'extend' : sp.edit === '1' ? 'edit' : null;
   // staff keep the overview's tools under the review while an offer is arranged (the Protection card, the e-Transfer line);
   // REQ-818: only the trip cards are left out there, since the summary at the top holds those facts
   const on = (x: string) => (x === 'overview' && !can.admin ? section === 'overview' : shows(section, x, arranging));
@@ -330,6 +332,10 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         {can.handover && showReturned(b) && <ReturnedButton booking={b.id} number={b.booking_number} refresh={refresh} testId="returned-top" />}
         {b.renter?.id && <Link prefetch={false} className="btn btn--ghost btn--sm" href={can.admin ? `/admin/renters/${b.renter.id}` : `/staff/renters?id=${b.renter.id}`} data-testid="renter-profile-link">Renter profile</Link>}
         {b.renter && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=messages`} data-testid="email-renter-link">Email the renter</Link>}
+        {/* Mahad doc 2 edit 33: Edit, Extend and the deposit one tap from the top of a booking (the form shows the effect before saving) */}
+        {(can.admin || can.extras) && notOwner && (['confirmed', 'on_rent', 'returned'].includes(b.status) || (can.admin && b.status === 'closed')) && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=overview&edit=1#booking-edit`} data-testid="edit-top">Edit</Link>}
+        {(can.admin || can.extras) && notOwner && ['confirmed', 'on_rent'].includes(b.status) && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=overview&edit=extend#booking-edit`} data-testid="extend-top">Extend</Link>}
+        {can.money && notOwner && ['pending_payment', 'confirmed', 'on_rent', 'returned', 'closed'].includes(b.status) && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=money#bm-deposit-h`} data-testid="deposit-top">Deposit</Link>}
         {can.licenceReview && b.status === 'requested' && <DocumentReview booking={b.booking_number} refresh={refresh} label="Verify licence" />}
         <MoreActions>
         {can.offer && b.status === 'requested' && <ClaimGate testId="claim-gate-head"><Act action="ask_info" payload={P} label="Ask the renter" fields={[{ name: 'question', label: 'Question', type: 'textarea', required: true }]} refresh={refresh} done="Question sent." />
@@ -484,7 +490,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       )}
       {/* conflicting dates on this car (0284), once the booking is past the request */}
       {can.admin && on('overview') && b.competing.length > 0 && <Card title="Also on this car for these dates" testId="date-conflicts-card"><DateConflicts items={b.competing} self={{ placeholder: !!b.placeholder?.on }} /></Card>}
-      {on('overview') && editForm && <More summary={versions?.versions.length ? `Edit the booking, or restore one of its ${versions.versions.length} versions` : 'Edit the booking'} testId="booking-edit-fold"><div className="stack"><BookingEdit x={editForm} fees={fees} />{versions && <BookingVersions x={versions} />}</div></More>}
+      {on('overview') && editForm && <div id="booking-edit"><More summary={versions?.versions.length ? `Edit the booking, or restore one of its ${versions.versions.length} versions` : 'Edit the booking'} open={!!editStart} testId="booking-edit-fold"><div className="stack"><BookingEdit x={editForm} fees={fees} start={editStart} />{versions && <BookingVersions x={versions} />}</div></More></div>}
       {/* REQ-989, REQ-997: a partner's car: the parties, its rules, what we pay the partner and the profit */}
       {(on('overview') || on('money')) && <BookingPartnerCard userId={user.id} aal={aal} va={fn} booking={b.booking_number} refresh={[base]} showMoney={can.admin || fn === 'finance'} />}
       {(on('overview') || on('money')) && insurerCard?.billed_to_insurer && <BookingInsurer x={insurerCard} />}
@@ -548,7 +554,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
           {/* r29 C0: Rental charges and Security deposit, two panels; every money tool sits in the panel it belongs to, and the
               database decides who may do each */}
           {moneyByPart && <BookingMoney m={moneyByPart} reasons={reasons} lines={(b.lines as PanelLine[] | undefined) ?? []} totalCents={(b.total_due_at_booking_cents as number | null | undefined) ?? null}
-            waived={!!(b as unknown as R).deposit_waived_at} lineAdmin={can.admin} expiredSettle={can.admin || can.settleDeposit || (viewer.role === 'staff' && viewer.fn === 'fleet')}
+            waived={!!(b as unknown as R).deposit_waived_at} lineAdmin={can.admin} returnAt={(b.return_at as string | null | undefined) ?? null} expiredSettle={can.admin || can.settleDeposit || (viewer.role === 'staff' && viewer.fn === 'fleet')}
             rentalExtras={<>
               {fees && <BookingFees key="bm-fees" x={fees} withBalance={false} />}
               {mayWinter && <Card key="bm-winter" title="Winter tire fee" testId="booking-winter-card"><WinterTireCard booking={b.booking_number} addons={b.addons ?? []} insurer={insurerBilled} /></Card>}

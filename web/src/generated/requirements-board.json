@@ -8308,5 +8308,45 @@
   "done_when": "Mahad's Claude sends an invoice file with its amount through submit_vendor_invoice, the preview names the car, the owner and our charge, and on confirm the company expense and the owner's draft line exist; an invoice with no single car waits under Vendor invoices to sort and File puts it on a car; the owner portal shows no vendor file and no email goes to an owner; a WhatsApp photo from a staff number is filed and answered once the WhatsApp Cloud API number id and token are set (owner step: the CarmaCars WhatsApp number is not connected to the Cloud API yet, auto_reply_whatsapp_phone_id is empty).",
   "reason": "migrations/6520_req1018_vendor_invoices_owner_charges.sql (vendor_invoices, owner_rebill_markup_bps, vendor_invoice_match/charge/take/file/sort/list, expense_log wrapper, connector tools submit_vendor_invoice, list_vendor_invoices, sort_vendor_invoice, server_api_vend...",
   "test": "supabase/tests/99_r50h2_expense_receipts.sql (owner pays through our draft charge, vendor invoices, markup, at-cost rules, review queue, move and issue guard, connector preview and confirm), web/src/features/vendor-invoices/caption.test.ts"
+ },
+ {
+  "id": "REQ-1047",
+  "title": "Licence upload is fast on a phone (Mahad doc 2 edit 3, Dec 12 2026)",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 7 2026 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 3); numbered Dec 12 2026",
+  "done_when": "on a phone on mobile data, a licence photo shows at once, uploads in a few seconds with a progress bar, and the renter can go on while the read runs; a blurry photo still asks for a retake.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1048",
+  "title": "A deposit hold covers a rental longer than 7 days (Mahad doc 2 edit 5, Dec 12 2026)",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 7 2026 (Mahad's doc, edit 5); Abbas decided Dec 11 2026: an extended payment account provider hold, then a fresh hold before it lapses (project notes, Dec 11)",
+  "done_when": "on a booking longer than 7 days, the hold is still there and chargeable on the return day, and the deposit panel says when it renews.",
+  "reason": "",
+  "test": "web/src/integrations/payments/airwallex.test.ts"
+ },
+ {
+  "id": "REQ-1049",
+  "title": "Staff join in-site meetings from their own portal (Mahad doc 2 edit 8, Dec 12 2026)",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 7 2026 (Mahad's doc, edit 8); numbered Dec 12 2026",
+  "done_when": "an Admin books a meeting with a sales rep and a field staff member; both see it on their portal home on a phone and reach Join; an old /admin/meetings link takes them there too.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1050",
+  "title": "Edit, Extend and Deposit buttons on the booking, with the effect shown before saving (Mahad doc 2 edit 33, Dec 12 2026)",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 7 2026 (Mahad's doc, edit 33); numbered Dec 12 2026",
+  "done_when": "on a booking, Extend shows the price difference and deposit before saving, Save records it, and the payment link is offered for what is open.",
+  "reason": "",
+  "test": "supabase/tests/99_r35h_extension_all_in.sql"
  }
 ]
