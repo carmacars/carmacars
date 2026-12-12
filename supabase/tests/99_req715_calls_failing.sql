@@ -13,3 +13,4 @@ update staff_profiles set functions = '{sales,cs}' where user_id = test.id('cf_s
 select test.eq('sent-by line of a sales person', app.sent_by_line(test.id('cf_sales')), 'Cf Sales, Sales & Customer Service');
 select test.eq('sent-by line of an Admin', app.sent_by_line(test.id('cf_staff')), 'Cf Staff, Admin');
 select test.eq('sent-by line of nobody', app.sent_by_line(gen_random_uuid()), null::text);
+select test.ok('the chat staff view returns the Sent by line', (select pg_get_functiondef(oid) like '%app.sent_by_line(m.staff_id)%' from pg_proc where proname = 'chat_messages_json_pre0370'));
