@@ -28,7 +28,7 @@ insert into test.sw293 select 'car' || i, app.vehicle_add(test.id('sw293_admin')
 -- car 2 is in a class whose Protection Plan costs more ($60): a swap that keeps the price must keep the booked $40
 create temp table sw293_lux as select id, amount_cents, note from fee_defaults where fee_type_code = 'coverage_sold' and vehicle_class = 'luxury';
 insert into fee_defaults (fee_type_code, vehicle_class, amount_cents, note, effective_from)
-select 'coverage_sold', 'luxury', 6000, 'test sw293', current_date - 400 where not exists (select 1 from sw293_lux);
+select 'coverage_sold', 'luxury', 6000, 'test sw293', current_date - 400 where not exists (select 1 from sw293_lux); -- date-safe: a start date long before every test date
 update fee_defaults set amount_cents = 6000 where id in (select id from sw293_lux);
 update vehicles set class = 'luxury' where id = test.swcar('car2');
 
