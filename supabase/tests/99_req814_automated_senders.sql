@@ -223,3 +223,7 @@ select test.ok('recording the same e-Transfer confirms the renter''s screenshot 
   from etransfer_reports where booking_id = test.id('booking:CC-99916')));
 select test.eq('the deposit line says e-Transfer, not a card hold', public.server_deposit_line(test.id('booking:CC-99916')), '$1,000.00 paid by e-Transfer');
 select test.ok('a card deposit not yet taken keeps the card wording', public.server_deposit_line(test.id('booking:CC-99915')) is null);
+
+-- REQ-044 (6637): the auto-reply gate does not wait on an AI allowance (the answer is plain code)
+select test.ok('REQ-044 the gate no longer asks the AI allowance', pg_get_functiondef('public.server_auto_reply_gate(jsonb)'::regprocedure) not like '%ai_allow(''faq_reply''%');
+select test.ok('REQ-044 an email question is allowed through the gate', coalesce((public.server_auto_reply_gate('{"channel":"email","sender":"asker@example.test"}'::jsonb) ->> 'allowed')::boolean, false));

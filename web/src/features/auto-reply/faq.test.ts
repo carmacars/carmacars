@@ -19,6 +19,7 @@ test('REQ-835: plain code picks the FAQ entry that clearly answers, else not sur
   const a = pickAnswer('How old must I be to rent a car?', FAQ, 'email');
   assert.deepEqual(a.faq, ['f1']);
   assert.equal(a.confident, true);
+  assert.equal(a.confidence, 1, 'REQ-044: a pick that passes the rules clears any confidence bar of Program settings');
   assert.equal(a.answer, `${AI_LABEL.other.before}You must be 21 or older. Drivers aged 18 to 20 can rent selected cars.${AI_LABEL.other.after}`);
   assert.equal(pickAnswer('Can you deliver to the airport?', FAQ, 'sms').faq[0], 'f3');
   assert.equal(pickAnswer('Can I rent a tractor for my farm wedding?', FAQ, 'email').confident, false);
