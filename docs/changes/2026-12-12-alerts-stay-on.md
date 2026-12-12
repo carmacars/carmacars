@@ -1,4 +1,4 @@
-# Alerts stay on after the browser drops them (REQ-1085)
+# Alerts stay on after the browser drops them (REQ-1101)
 
 Owner words: "It seems like the alerts have turned off on the website again, and there should be a full screen thing that says to turn on alerts if it's off. I've seen it pop up once, but it doesn't pop up consistently."
 
