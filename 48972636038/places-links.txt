@@ -1,0 +1,43 @@
+body	/car-rental/monthly	Monthly and long-termOne car for a month or more at the mont
+body	/car-rental/insurance-replacement	Insurance replacementA car while yours is repaired. We can b
+footer	/car-rental/airport	Airport car rental
+footer	/car-rental/monthly	Monthly and long-term car rental
+footer	/car-rental/weekly	Weekly car rental
+footer	/car-rental/weekend	Weekend car rental
+footer	/car-rental/under-25	Car rental under 25
+footer	/car-rental/g2-licence	Car rental with a G2 licence
+footer	/car-rental/young-drivers	Car rental at 18 to 20
+footer	/car-rental/rideshare	Car rental for rideshare drivers
+footer	/car-rental/no-credit-card	Car rental with no credit card
+footer	/car-rental/opcf-27	Car rental with your own insurance (OPCF 27)
+footer	/car-rental/insurance-included	Car rental with insurance included
+footer	/car-rental/car-delivery	Car rental delivery
+footer	/car-rental/insurance-replacement	Insurance replacement car rental
+footer	/car-rental/suv	SUV rental
+footer	/car-rental/convertible	Convertible rental
+footer	/car-rental/luxury	Luxury car rental
+footer	/car-rental/exotic	Exotic car rental
+footer	/car-rental/minivan	Van and minivan rental
+footer	/car-rental/electric	Electric and hybrid car rental
+footer	/car-rental/economy	Cheap and economy car rental
+footer	/car-rental/turo-trip-cancelled	Turo trip cancelled? Rent a car
+footer	/car-rental/turo-deposit-alternative	Car rental deposit explained
+footer	/car-rental/with-a-charger	Car rental with a phone charger
+footer	/car-rental/turo-fees-alternative	Car rental with every fee up front
+footer	/car-rental/with-flowers	Car rental with flowers
+footer	/car-rental/with-child-seat	Car rental with a child seat
+footer	/car-rental/turo-damage-claim-alternative	Car rental damage process, step by step
+footer	/car-rental/turo-host-no-show-alternative	Host did not show up? Rent a car today
+footer	/car-rental/toronto	Car rental in Toronto
+footer	/car-rental/gta	Car rental across the GTA
+footer	/car-rental/cheap-car-rental/golden-mile-toronto-on	Cheap Car Rental in Golden Mile
+footer	/car-rental/luxury-car-rental/golden-mile-toronto-on	Luxury Car Rental in Golden Mile
+footer	/car-rental/exotic-car-rental/golden-mile-toronto-on	Exotic Car Rental in Golden Mile
+footer	/car-rental/suv-rental/golden-mile-toronto-on	SUV Rental in Golden Mile
+footer	/car-rental/van-rental/golden-mile-toronto-on	Van Rental in Golden Mile
+footer	/car-rental/truck-rental/golden-mile-toronto-on	Truck Rental in Golden Mile
+footer	/car-rental/monthly-car-rental/golden-mile-toronto-on	Monthly Car Rental in Golden Mile
+footer	/car-rental/weekly-car-rental/golden-mile-toronto-on	Weekly Car Rental in Golden Mile
+footer	/car-rental/airport-car-rental/golden-mile-toronto-on	Airport Car Rental in Golden Mile
+footer	/car-rental/insurance-replacement-rental/golden-mile-toronto-on	Insurance Replacement Rental in Golden Mile
+footer	/car-rental/car-rental-delivery/golden-mile-toronto-on	Car Rental Delivery in Golden Mile
