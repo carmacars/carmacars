@@ -325,6 +325,7 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
     else if ((f.rental_charge ?? '').trim()) setF((x) => ({ ...x, rental_charge: conv1(x.rental_charge ?? '', true) }));
     setFees((x) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, v.trim() ? conv1(v, hstFor(k)) : v])));
     setCustoms((a) => a.map((c) => (c.amount.trim() && c.hst ? { ...c, amount: conv1(c.amount, true) } : c)));
+    if (totalTyped) { setTotalTyped(''); setSolvedW(null); }   // REQ-1121: the total box changes meaning with the toggle
     setTaxMode(m);
   };
   // what the database priced against what was typed after tax: the total typed, or each line typed after tax

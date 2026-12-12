@@ -179,5 +179,5 @@ export function totalWords(s: TotalState, mode: TaxMode, target: number, money: 
     : `The nearest total the price can make is ${money(target + s.off)} ${tax} (${money(Math.abs(s.off))} off, from rounding).`;
   return 'Working out the rental charge…';
 }
-/** A typed total may be sent: it matches, or rounding leaves it at most 2 cents off. */
-export const totalSendable = (s: TotalState | null) => !s || s.kind === 'match' || (s.kind === 'closest' && !s.limited && Math.abs(s.off) <= 2);
+/** A typed total may be sent: it matches, or rounding leaves it at most 2 cents off (null: not priced yet, never sent). */
+export const totalSendable = (s: TotalState | null) => !!s && (s.kind === 'match' || (s.kind === 'closest' && !s.limited && Math.abs(s.off) <= 2));
