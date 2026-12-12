@@ -312,6 +312,15 @@ jobs:
           P "select count(*) as messages_30d from messages where occurred_at > now() - interval '30 days'"
           P "select count(*) as phone_30d from phone_activity where started_at > now() - interval '30 days'"
           P "select count(*) as open_leads_30d from leads where created_at > now() - interval '30 days' and status not in ('closed', 'converted', 'spam') and merged_into is null"
+          echo "== date search (search_available, a week from 7 days out): rows, time with JIT as set, time without JIT"
+          P "select count(*) from public.search_available(now() + interval '7 days', now() + interval '14 days', '{}'::jsonb)"
+          P "explain (analyze, timing off, summary on) select count(*) from public.search_available(now() + interval '7 days', now() + interval '14 days', '{}'::jsonb)" | grep -E 'Execution Time'
+          docker exec supabase-db psql -U supabase_admin -d postgres -XAt -c "set jit = off" -c "explain (analyze, timing off, summary on) select count(*) from public.search_available(now() + interval '7 days', now() + interval '14 days', '{}'::jsonb)" 2>&1 | grep -E 'Execution Time'
+          echo "== Sales Messages list: time, and keys checked vs allowed by kind"
+          P "explain (analyze, timing off, summary on) select count(*) from app.msg_list_rows((select u.id from users u where u.status = 'active' and app.inbox_scope(u.id) = 'sales' order by u.created_at limit 1))" | grep -E 'Execution Time'
+          P "with u as (select u.id from users u where u.status = 'active' and app.inbox_scope(u.id) = 'sales' order by u.created_at limit 1) select split_part(k, ':', 1), count(*), count(*) filter (where app.msg_can(u.id, k, true)) from u, (select 'l:' || l.id as k from leads l where l.created_at >= now() - interval '30 days' and l.status not in ('closed', 'converted', 'spam') union all select 'c:' || c.id from chat_conversations c where c.last_message_at >= now() - interval '7 days' union all select 'r:' || r.id from renters r where exists (select 1 from messages m where m.renter_id = r.id and m.occurred_at >= now() - interval '30 days')) x group by 1"
+          echo "== seo_snapshot_refresh: time"
+          P "explain (analyze, timing off, summary on) select app.seo_snapshot_refresh()" | grep -E 'Execution Time'
           echo "== AI calls by feature and provider (96 h; app.ai_served)"
           P "select purpose, provider, ok, coalesce(reason,'') as reason, count(*) as n, round(avg(ms)) as avg_ms, max(at)::text as last from app.ai_served where at > now() - interval '96 hours' group by 1,2,3,4 order by n desc limit 30"
           echo "== paid AI spend this month (REQ-836; app.ai_spend)"
