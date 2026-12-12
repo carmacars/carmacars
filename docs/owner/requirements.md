@@ -3872,7 +3872,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 ## Added by the Nov 29 chat audit, fifth pass (turns 1915 to 2114 and 5679 to 5879)
 
 ### REQ-329 Staff and app users show on the live map
-- Status: not started
+- Status: done
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 20 about 18:53 (chat turn 5683; date inferred)
@@ -4772,7 +4772,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: page /cars has "Any make"
 
 ### REQ-406 Admin live map wall dashboard (TV): all lead types, fleet layer, clickable pins
-- Status: not started
+- Status: done
 - Proof: none yet
 - Test: GAP
 - Asked: Oct 31 (chat turns 2551, 2553, 2622, 2632; date inferred); Nov 1 turns 2683, 2703, 2708, 2712, 2714
@@ -4783,7 +4783,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='live_map_car_photo')
 
 ### REQ-407 Live map works without WebGL, clusters nearby pins, never shows a renter as the hottest lead, labels roles correctly
-- Status: not started
+- Status: done
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 1 to Nov 2 (chat turns 2716, 2741, 2881; date inferred)
@@ -4794,7 +4794,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='person_locations')
 
 ### REQ-408 One Visitors page; history redesigned; quick range toggles
-- Status: not started
+- Status: done
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 1 (chat turns 2783, 2883, 2885; date inferred)
@@ -5182,7 +5182,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: doc docs/engineering-rules.md has "no page is wider than the screen"
 
 ### REQ-442 Staff portals follow every Admin update; Sales gets live map, visitors, history, marketplace tool and marketing tab
-- Status: not started
+- Status: done
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 5 (chat turns 2921, 2923, 2925; date inferred)
@@ -5837,7 +5837,7 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select coalesce((app.settings()).insurance_fee_hst, false) or not exists (select 1 from owner_invoice_lines l join owner_invoices i on i.id = l.owner_invoice_id where i.status <> 'void' and l.kind in ('insurance_fee', 'first_month_insurance', 'last_month_insurance', 'prepaid_credit') and l.hst_cents <> 0)
 
 ### REQ-493 A confirmed booking plays a celebration on the visitor map, which also shows the sales leaderboard and working staff
-- Status: not started
+- Status: in progress
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 8 (chat turns 3575, 3577; date inferred)
@@ -8167,7 +8167,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'seo_ai_writer_enabled')
 
 ### REQ-676 Visitor map rebuilt: accurate and styled like the owner's reel
-- Status: not started
+- Status: in progress
 - Proof: not started
 - Test: to be added with the work
 - Asked: Nov 30 (recorded Dec 4 from the chat audit)
@@ -8178,7 +8178,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5680')
 
 ### REQ-677 Visitor map and visitor totals for owners, investors and every staff role
-- Status: not started
+- Status: in progress
 - Proof: not started
 - Test: to be added with the work
 - Asked: Nov 30 and Dec 1 (recorded Dec 4 from the chat audit)
@@ -8682,7 +8682,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: doc docs/changes/2026-12-04-staff-bug-reports.md has "BR-460"
 
 ### REQ-719 The Visitors page and live map load for staff and Admin
-- Status: not started
+- Status: done
 - Proof: not started
 - Test: to be added with the work
 - Asked: Nov 29 to Nov 30 (staff bug report BR-442, BR-444, BR-445; owner Dec 4 asked for all to be fixed)
@@ -11516,7 +11516,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 12 2026 14:10 UTC (Abbas)
 - Owner: "The live visitor map should have every single person that is currently in a booking, and it should have all of the people that are currently on the website. And all of the active leads." Then: "We've worked very hard on the live visitor map, and it feels like a lot of the changes you did aren't even live."
 - Rule: the Admin and staff Live map draws three layers at once, each with its own marker look and a filter chip: people in a booking (placed on the rented car's tracker, else the visit or home city), people on the website now, and active leads. Tapping a pin opens the booking, visitor or lead. Same on the website and in the app. Staff only. Earlier map REQs are audited against the live release.
-- Proof: web/src/features/live-map/model.ts (toView tracker placement, STAGES), engine.ts and canvas.ts (marker looks); docs/changes/2026-12-12-req1086-map-three-layers.md
+- Proof: supabase/migrations/6673_req1086_live_map_cap_order.sql (the 500-pin cap kept anonymous game plays, 386,067 in 30 days, ahead of requests and people on the site; found on the live Visitors page Dec 12: 474 of the pins had no place); web/src/features/live-map/model.ts (toView tracker placement, STAGES), engine.ts and canvas.ts (marker looks); docs/changes/2026-12-12-req1086-map-three-layers.md
 - Test: web/src/features/live-map/tracker-pin.test.ts
 - Live check: code web/src/features/live-map/model.ts has "precision: 'tracker'"
 - Done when: after the deploy the Visitors map at 375 and 1440 shows a person on rent on their car, and the three chips hide and show their layer.

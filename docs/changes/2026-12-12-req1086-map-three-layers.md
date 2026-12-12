@@ -11,7 +11,9 @@ This change makes them readable at a glance and puts rented cars where they real
 - Tapping a pin still opens the booking, visitor or lead card. The app's Live map is the same screen. Staff-only, nothing public.
 - Audit of earlier map REQs against the live release is in the thread report (REQ-062/406/407/408/442/493/676/677/719 are in release/train4y).
 
-Test: `web/src/features/live-map/tracker-pin.test.ts`.
+- Migration 6673: the Live map kept the newest 500 pins, and 386,067 anonymous game plays (30 days) pushed out requests, forms and people on the site, so 474 of the pins had no place and the map looked empty. A game play now counts only when the player claimed the prize, and the cap keeps bookings, requests, forms, people on the site now, then games, then past renters.
+
+Test: `web/src/features/live-map/tracker-pin.test.ts`; supabase/tests/99_person_roles.sql reads the same function.
 
 ## Guides
 No guide change: same screen, same buttons; only marker looks, legend names and the position of a car on rent changed.
