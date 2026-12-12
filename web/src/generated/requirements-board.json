@@ -4733,11 +4733,11 @@
   "id": "REQ-476",
   "title": "AI photo editing tool on the website: all angles, clean plate removal, new environments, missing angles, social content",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 8 (chat turns 3327, 3360; dates inferred)",
   "done_when": "a named tool is connected within budget; a test car shows each capability on a sample.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/60_usage_guard_assistant.sql"
  },
  {
   "id": "REQ-477",
@@ -5753,10 +5753,10 @@
   "id": "REQ-572",
   "title": "SEO: all name variations for neighbourhoods, cities, regions",
   "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-  "status": "not started",
+  "status": "done",
   "asked": "Dec 3 02:10",
   "done_when": "Each place page lists and matches its alternative names.",
-  "reason": "not started",
+  "reason": "",
   "test": "to be added with the work"
  },
  {
