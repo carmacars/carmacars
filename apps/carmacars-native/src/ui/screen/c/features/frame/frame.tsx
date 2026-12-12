@@ -1,4 +1,6 @@
+import { useContext } from 'react';
 import { View } from 'react-native';
+import { HeadButton, HeadCompact } from '@/ui/clients/sframe/parts';
 import { registerClient } from '../../../registry';
 import { Nodes } from '../../../render';
 
@@ -11,4 +13,15 @@ for (const id of ['features/admin/door.tsx#DoorProvider', 'features/admin/revamp
 for (const id of ['features/push/PushPrompt.tsx#PushPrompt', 'features/push/PushAlerts.tsx#PushInvite', 'features/location/LocationSharer.tsx#LocationSharer',
   'features/motion/AlertPulse.tsx#AlertPulse', 'features/sounds/SoundAlerts.tsx#SoundAlerts']) registerClient(id, () => null);
 // the header's Menu: its items (Profile, Academy, the assistant, Guide me, Report a bug) in one wrapping row
-registerClient('components/AccountMenu.tsx#AccountMenu', ({ kids }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}><Nodes nodes={kids} /></View>);
+registerClient('components/AccountMenu.tsx#AccountMenu', ({ kids }) => <View><Nodes nodes={kids} /></View>);
+// a header link of the frame (the Alerts bell, the plain Guide link) as a row of More (frame-strip.tsx makes these)
+registerClient('app/frame-strip#ToolLink', ({ p, ctx }) => {
+  const mode = useContext(HeadCompact);
+  const href = String(p.href ?? '');
+  if (mode !== 'row' || !href) return null;
+  const alerts = /alerts/.test(href);
+  const label = alerts ? 'Alerts' : String(p.label || 'Guide');
+  return <HeadButton g={alerts ? 'bell' : 'book'} label={label} onPress={() => ctx.open(href)} testID={alerts ? 'frame-alerts' : 'frame-link'} />;
+});
+// What's new: the app's own store notes carry it
+for (const id of ['features/whats-new/WhatsNewClient.tsx#WhatsNewClient']) registerClient(id, () => null);

@@ -63,7 +63,7 @@ export const H3 = ({ children, style }: { children: ReactNode; style?: StyleProp
 export const P = ({ children, style, testID }: { children: ReactNode; style?: StyleProp<TextStyle>; testID?: string }) => <Text testID={testID} style={[type.body, { marginBottom: space.sm }, style]}>{children}</Text>;
 export const Small = ({ children, style, testID, accessibilityLiveRegion }: { children: ReactNode; style?: StyleProp<TextStyle>; testID?: string; accessibilityLiveRegion?: 'none' | 'polite' | 'assertive' }) => <Text testID={testID} accessibilityLiveRegion={accessibilityLiveRegion} style={[type.small, style]}>{children}</Text>;
 
-type Variant = 'primary' | 'dark' | 'outline' | 'ghost' | 'danger';
+type Variant = 'primary' | 'dark' | 'outline' | 'ghost' | 'danger' | 'text';
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 /** r49 (reel 8, every state): a press sinks the control a little with a spring that a release interrupts at once; with
  *  Reduce Motion only the colour changes. */
@@ -74,12 +74,13 @@ function usePress(depth = 0.97) {
   const to = (v: number) => { if (!reduce) Animated.spring(scale, { toValue: v, speed: 40, bounciness: 0, useNativeDriver: true }).start(); };
   return { pressed, transform: [{ scale }], onPressIn: () => { setPressed(true); to(depth); }, onPressOut: () => { setPressed(false); to(1); } };
 }
-export function Button({ label, onPress, variant = 'primary', busy = false, disabled = false, hint, testID, style, textStyle }: { label: string; onPress: () => void; variant?: Variant; busy?: boolean; disabled?: boolean; hint?: string; testID?: string; style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle> }) {
+export function Button({ label, onPress, variant = 'primary', busy = false, disabled = false, hint, testID, style, textStyle, size = 'md', flat = false }: { label: string; onPress: () => void; variant?: Variant; busy?: boolean; disabled?: boolean; hint?: string; testID?: string; style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle>;
+  /** sm: a 36 pt button for rows of page actions (the app's portal pages) */ size?: 'md' | 'sm'; /** no 3D ledge (buttons inside lists and cards) */ flat?: boolean }) {
   const off = disabled || busy;
   const press = usePress();
   const fill = variant === 'primary' ? color.red : variant === 'dark' ? color.black : 'transparent';
   const pressedFill = variant === 'primary' ? color.redPressed : variant === 'dark' ? color.ink : color.field;
-  const text = variant === 'primary' || variant === 'dark' ? color.white : variant === 'danger' ? color.red : color.ink;
+  const text = variant === 'primary' || variant === 'dark' ? color.white : variant === 'danger' || variant === 'text' ? color.red : color.ink;
   return (
     <AnimatedPressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled: off, busy }} disabled={off}
       onPressIn={press.onPressIn} onPressOut={press.onPressOut} hitSlop={4}
@@ -87,12 +88,13 @@ export function Button({ label, onPress, variant = 'primary', busy = false, disa
       style={[s.button, { backgroundColor: press.pressed && !off ? pressedFill : fill, opacity: disabled && !busy ? 0.45 : 1 },
         (variant === 'outline' || variant === 'danger') && { borderWidth: 1.5, borderColor: variant === 'danger' ? color.red : color.ink },
         // the website's 3D ledge under a primary button (motion-kit.css, the button reel): the press squashes it
-        variant === 'primary' && !off ? (press.pressed ? s.ledgeDown : s.ledge) : null,
-        style, { transform: press.pressed && variant === 'primary' && !off ? [...press.transform, { translateY: 3 }] : press.transform }]}>
+        variant === 'primary' && !off && !flat ? (press.pressed ? s.ledgeDown : s.ledge) : null,
+        size === 'sm' ? s.buttonSm : null, variant === 'text' ? s.buttonText : null,
+        style, { transform: press.pressed && variant === 'primary' && !off && !flat ? [...press.transform, { translateY: 3 }] : press.transform }]}>
       {/* busy: the label stays (the button keeps its width and says what it is doing), a small spinner before it */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         {busy ? <ActivityIndicator color={text} size="small" /> : null}
-        <Text style={[type.button, { color: text, opacity: busy ? 0.85 : 1, textAlign: 'center', flexShrink: 1 }, textStyle]}>{label}</Text>
+        <Text style={[type.button, size === 'sm' || variant === 'text' ? { fontSize: 15 } : null, { color: text, opacity: busy ? 0.85 : 1, textAlign: 'center', flexShrink: 1 }, textStyle]}>{label}</Text>
       </View>
     </AnimatedPressable>
   );
@@ -179,6 +181,8 @@ export function Notice({ tone = 'info', children, title, testID }: { tone?: 'inf
   );
 }
 
+/** A filter chip as iOS draws one: 34 pt, grey fill, no outline; black when chosen (REQ-998 design pass). Every chip row of the app uses it. */
+export const CHIP: ViewStyle = { maxWidth: '100%', minHeight: 34, paddingHorizontal: 14, borderRadius: radius.pill, borderWidth: 0, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center', backgroundColor: '#E5E5EA' };
 export function Chip({ label, on, onPress, testID }: { label: string; on: boolean; onPress: () => void; testID?: string }) {
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={onPress} hitSlop={6}
@@ -258,6 +262,8 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.white },
   pad: { padding: space.lg, paddingBottom: space.xxl },
   footer: { padding: space.lg, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, backgroundColor: color.white },
+  buttonSm: { minHeight: 36, paddingHorizontal: 14, marginBottom: 0 },
+  buttonText: { minHeight: 36, paddingHorizontal: 0, marginBottom: 0, alignSelf: 'flex-start' },
   button: { minHeight: TOUCH + 4, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.lg, marginBottom: space.sm },
   input: { minHeight: TOUCH + 2, borderRadius: radius.sm, fontFamily: font.text, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md, fontSize: 16, color: color.ink },
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, ...shadow },
@@ -265,7 +271,7 @@ const s = StyleSheet.create({
   noticeWarn: { backgroundColor: color.white, borderWidth: 1.5, borderColor: color.black, borderLeftWidth: 4 },
   mark: { width: 22, height: 22, borderRadius: 11, backgroundColor: color.black, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   markText: { color: color.white, fontFamily: font.displayHeavy, fontSize: 13, lineHeight: 16 },
-  chip: { maxWidth: '100%', minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white },
+  chip: CHIP,
   check: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start', minHeight: TOUCH, paddingVertical: space.sm },
   box: { width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   badge: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.pill },

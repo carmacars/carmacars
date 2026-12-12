@@ -168,8 +168,8 @@ function Tile({ label, n, note, urgent }: { label: string; n: number; note: stri
   return (
     <View accessible accessibilityLabel={`${label}: ${n}. ${urgent ? 'Needs you: ' : ''}${note}`} style={[st.tile, urgent && st.urgent]}>
       <Text style={st.tileK} numberOfLines={2}>{label}</Text>
-      <Text style={[st.tileN, n === 0 && { color: color.quiet }, urgent && { color: color.redOnInk }]}>{n}</Text>
-      <Text style={[st.tileK, { fontSize: 12 }, urgent && { color: color.redOnInk }]} numberOfLines={2}>{note}</Text>
+      <Text style={[st.tileN, n === 0 && { color: color.quiet }, urgent && { color: color.red }]}>{n}</Text>
+      <Text style={[st.tileK, urgent && { color: color.red }]} numberOfLines={2}>{note}</Text>
     </View>
   );
 }
@@ -208,9 +208,9 @@ function Tick({ ok, label, state }: { ok: boolean; label: string; state?: 'wait'
   const words = ok ? 'done' : state === 'wait' ? 'scheduled' : state === 'later' ? 'at handover' : 'missing';
   const c = ok ? color.ok : state ? color.warn : color.red;
   return (
-    <View accessible accessibilityLabel={`${label}: ${words}`} style={[st.tick, { borderColor: c }]}>
-      <Text style={{ color: c, fontFamily: font.displayHeavy, fontSize: 12 }}>{ok ? '✓' : state ? '◷' : '✕'}</Text>
-      <Text style={{ fontFamily: font.medium, fontSize: 12, color: color.ink }}>{label}</Text>
+    <View accessible accessibilityLabel={`${label}: ${words}`} style={st.tick}>
+      <View style={[st.tickDot, { backgroundColor: c }]} />
+      <Text style={{ fontFamily: font.medium, fontSize: 13, color: ok ? color.muted : color.ink }}>{label}</Text>
     </View>
   );
 }
@@ -296,15 +296,17 @@ function FreeTile({ c, now, base, ctx }: { c: FreeCar; now: number; base: string
 }
 
 const st = StyleSheet.create({
-  sum: { flexDirection: 'row', flexWrap: 'wrap', gap: 2, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: color.black },
-  tile: { flexBasis: '48%', flexGrow: 1, minHeight: 100, padding: space.md, backgroundColor: color.ink, gap: 2 },
-  urgent: { borderTopWidth: 3, borderTopColor: color.red },
-  tileK: { fontFamily: font.semi, fontSize: 13, color: color.quiet },
-  tileN: { fontFamily: font.display, fontSize: 34, lineHeight: 36, color: color.white, fontVariant: ['tabular-nums'], marginTop: space.xs },
+  // calm white tiles, two a row, red only when something is late (REQ-998 design pass, Dec 12)
+  sum: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tile: { flexBasis: '47%', flexGrow: 1, padding: 12, backgroundColor: color.white, borderRadius: 12, gap: 2 },
+  urgent: {},
+  tileK: { fontFamily: font.medium, fontSize: 13, color: '#6E6E73' },
+  tileN: { fontFamily: font.display, fontSize: 24, lineHeight: 28, color: color.ink, fontVariant: ['tabular-nums'] },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.ok },
   late: { borderColor: color.red, borderWidth: 1.5 },
   tag: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: color.track, marginTop: space.xs },
-  tick: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 8, paddingVertical: 3 },
+  tick: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingRight: 8, paddingVertical: 2 },
+  tickDot: { width: 7, height: 7, borderRadius: 4 },
   cell: { marginTop: space.sm, gap: 2 },
   k: { fontFamily: font.semi, fontSize: 12, color: color.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
   pill: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: color.track },
