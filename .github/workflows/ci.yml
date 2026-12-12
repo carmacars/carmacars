@@ -172,6 +172,7 @@ jobs:
         working-directory: .
         run: node scripts/check-definer-search-path.mjs --self-test && node scripts/check-definer-search-path.mjs
       - name: Scheduled workflows run on our server (REQ-1078)
+        working-directory: .
         run: node scripts/check-scheduled-runner.mjs
       - name: The test suite stays inside its budget (REQ-789; docs/testing.md)
         working-directory: .
