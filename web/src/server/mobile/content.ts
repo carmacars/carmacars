@@ -62,7 +62,7 @@ async function build(page: PageId, t: Tokens, F: (x: string) => string): Promise
       const cutouts = await getCutouts().catch(() => [] as SiteCutout[]);
       const airports = f.airports.map((a) => a.name.replace(/ (International|Toronto City) Airport$/, '')).join(' and ');
       const areas = homeAreaLinks(pages);
-      return { title: s.brand_name, eyebrow: `Car rental in ${s.city}`, h1: s.tagline ?? s.brand_name, lead: F(HOME.lead), hero: scened('home.hero', hero, cutouts, { rotate: true }), dark: true, blocks: [
+      return { title: s.brand_name, logo: true, eyebrow: `Car rental in ${s.city}`, h1: s.tagline ?? s.brand_name, lead: F(HOME.lead), hero: scened('home.hero', hero, cutouts, { rotate: true }), dark: true, blocks: [
         { t: 'search' },
         { t: 'facts', rows: rows(HOME_FACTS, F), dark: true },
         ...answer(summary(ef), keyFacts(ef), ef.updated),
