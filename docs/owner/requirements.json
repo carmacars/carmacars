@@ -9636,6 +9636,30 @@
     "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-858)"
   },
   {
+    "id": "REQ-1054",
+    "title": "Owner ledger repair from the ground-up rebuild (Dec 12 2026)",
+    "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 04:20 UTC (Abbas), 04:26, 04:36 and 04:38 UTC (CC-10004 cash, decision card), 04:36 UTC (September insurer rentals: \"Leave those off.\")",
+    "owner_quote": "\"There are numerous owners here who I can spot that definitely had more revenue than that, but you didn't record the revenue properly. And also they had balances from before and insurance payments from before, and you're not recording them properly. And also, like, looking through the drafts for the invoices, it's a huge mess.\" \"Is Mahad being paid for the Ariane booking? Because he already took cash for that one.\" \"I'm pretty sure Ariane paid a flat amount in cash. I don't think it was an odd number like that. But yeah, you should take it off of his balance.\"",
+    "rule": "every rental, invoice, payout and cash an owner kept is in the owner's ledger once; a one-day leftover of the prepaid first month is not billed.",
+    "done_when": "6604 is live and the November drafts show Mahad's $1,400 deduction, no one-day leftover invoices and Salah's Yukon December in full.",
+    "proof": "supabase/migrations/6604_req1054_owner_ledger_repair.sql (the prepaid first month stays used after the six one-day November invoices were voided; Salah's Yukon December billed in full, INV-1191 voided quietly; deduction kind owner_kept_cash and $1,400 for CC-10004 on Mahad's Malibu); Admin connector voids Dec 12 (INV-1163, 1175, 1177, 1171, 1174, 1158, no emails)",
+    "test": "supabase/tests/99_r48rw_owner_money.sql (section L)"
+  },
+  {
+    "id": "REQ-1053",
+    "title": "Every owner statement carries the unpaid balance and the unpaid insurance by itself, and drafts refresh themselves (Dec 12 2026)",
+    "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 04:23 UTC (Abbas, relayed by the coordinator)",
+    "owner_quote": "\"make sure that it is automatically done, where every single statement includes the last month's unpaid balance if it hasn't been paid out, and it includes the insurance if the insurance was never paid to us, and make sure all that stuff is automatically tracked.\"",
+    "rule": "a statement always shows the unpaid payout brought forward and every unpaid invoice it may collect (taken from the payout, or listed as still owed); a car that rents has fee terms and is billed; a draft is never stale.",
+    "done_when": "6603 is live, every November draft rebuilt itself without the Rebuild button, and a draft with an unpaid invoice and no revenue shows it as still owed.",
+    "proof": "supabase/migrations/6603_req1053_statements_always_complete.sql (app.vehicle_open_fee_terms and trigger vehicles_fee_terms_on_enroll: a car enrolled from its first rental gets its fee terms from its schedule, backfill plus quiet October to December invoices; app.owner_statement_take_owed after every build: unpaid invoices are taken from the payout, the rest is a Still owed line (invoice_owing) and owner_statements.invoices_owing_cents; app.job_statements_refresh every 10 minutes rebuilds every draft and rolls back a build that changes nothing, and builds a statement for an owner with money to settle); web/src/app/admin/statements/[id]/page.tsx, web/src/app/owner/statements/[id]/page.tsx, web/src/features/documents/pdf.ts, web/src/features/app-words/owner-money.ts (Still owed on invoices)",
+    "test": "supabase/tests/99_r48rw_owner_money.sql (section L)"
+  },
+  {
     "id": "REQ-1044",
     "title": "View as buttons are always visible and work (Dec 12 2026)",
     "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",

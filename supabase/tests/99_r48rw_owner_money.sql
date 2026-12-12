@@ -387,3 +387,58 @@ select test.ok('I an uncollected Insurance Fee invoice on bank debit is deducted
            join owner_invoices i on i.id = l.owner_invoice_id
           where s.owner_id = test.id('owner:zrm_fm5') and i.vehicle_id = test.id('vehicle:ZRMQ') and i.period_month = date '2026-11-01'
             and l.line_type in ('fees_deducted', 'arrears_moved')));
+
+-- ================================================================ L. every statement is complete by itself (REQ-1053, 6603)
+-- a car rented before its approval gets its fee terms from its schedule, so its Insurance Fee is billed
+select test.mk_owner('zrl_a');
+select test.mk_vehicle('ZRLA', 'zrl_a', 'managed', 30000, 0, 3000, date '2026-11-01');
+delete from vehicle_fee_history where vehicle_id = test.id('vehicle:ZRLA');
+update vehicles set enrollment_date = null where id = test.id('vehicle:ZRLA');
+select test.mk_renter('zrl_r', false);
+select test.mk_booking('ZRL-A', 'ZRLA', 'zrl_r', '2026-11-20 10:00', '2026-11-25 10:00', 'on_rent', 30000);
+select test.eq('L a car with no fee terms gets them from its schedule on its first rental',
+  (select insurance_fee_cents || '/' || effective_from from vehicle_fee_history where vehicle_id = test.id('vehicle:ZRLA')), '30000/2026-11-20');
+select test.ok('L and its Insurance Fee invoice is made', app.generate_owner_invoice(test.id('vehicle:ZRLA'), date '2026-12-01') is not null);
+
+-- an owner with no rentals: the unpaid Insurance Fee is on the statement as still owed
+select test.mk_owner('zrl_b');
+select test.mk_vehicle('ZRLB', 'zrl_b', 'managed', 30000, 0, 3000, date '2026-09-01');
+select app.generate_owner_invoice(test.id('vehicle:ZRLB'), date '2026-11-01');
+update owner_invoices set status = 'issued', billing_date = date '2026-11-15' where vehicle_id = test.id('vehicle:ZRLB') and period_month = date '2026-11-01';
+create temp table zrl_b_st as select app.build_owner_statement(test.id('owner:zrl_b'), date '2026-11-01') as id;
+select test.eq('L no revenue: the unpaid invoice shows as still owed, nothing is paid out',
+  (select payout_cents || '/' || invoices_owing_cents from owner_statements where id = (select id from zrl_b_st)),
+  '0/' || (select balance_cents from owner_invoices where vehicle_id = test.id('vehicle:ZRLB') and period_month = date '2026-11-01'));
+select test.eq('L one still-owed line names the invoice',
+  (select count(*)::int from owner_statement_lines l join owner_invoices i on i.id = l.owner_invoice_id
+    where l.owner_statement_id = (select id from zrl_b_st) and l.line_type = 'invoice_owing' and l.amount_cents = 0 and l.fee_cents = i.balance_cents), 1);
+
+-- an unpaid payout brought forward pays the unpaid insurance first
+select test.mk_user('zrl_admin', 'admin');
+select test.mk_owner('zrl_c');
+select test.mk_vehicle('ZRLC', 'zrl_c', 'managed', 30000, 0, 3000, date '2026-09-01');
+select test.mk_booking('ZRL-C', 'ZRLC', 'zrl_r', '2026-10-12 10:00', '2026-10-15 10:00', 'returned', 30000);
+update bookings set owner_id = test.id('owner:zrl_c') where id = test.id('booking:ZRL-C') and owner_id is null;
+select app.approve_owner_statement(app.build_owner_statement(test.id('owner:zrl_c'), date '2026-10-01'), test.id('zrl_admin'));
+select app.generate_owner_invoice(test.id('vehicle:ZRLC'), date '2026-11-01');
+update owner_invoices set status = 'issued', billing_date = date '2026-11-15' where vehicle_id = test.id('vehicle:ZRLC') and period_month = date '2026-11-01';
+create temp table zrl_c_st as select app.build_owner_statement(test.id('owner:zrl_c'), date '2026-11-01') as id;
+create temp table zrl_c_k as select
+  (select payout_cents from owner_statements where owner_id = test.id('owner:zrl_c') and statement_month = date '2026-10-01') as bf,
+  (select balance_cents from owner_invoices where vehicle_id = test.id('vehicle:ZRLC') and period_month = date '2026-11-01') as owed;
+select test.ok('L the October payout is brought forward', exists (select 1 from owner_statement_lines where owner_statement_id = (select id from zrl_c_st) and line_type = 'balance_brought_forward'));
+select test.eq('L the brought forward payout pays the unpaid invoice first; the rest is still owed',
+  (select payout_cents || '/' || invoices_owing_cents from owner_statements where id = (select id from zrl_c_st)),
+  (select greatest(bf - owed, 0) || '/' || greatest(owed - bf, 0) from zrl_c_k));
+select app.approve_owner_statement((select id from zrl_c_st), test.id('zrl_admin'));
+select test.eq('L approving deducts what was taken from the invoice',
+  (select deducted_cents from owner_invoices where vehicle_id = test.id('vehicle:ZRLC') and period_month = date '2026-11-01'), (select least(bf, owed) from zrl_c_k));
+
+-- drafts refresh on their own: a change shows at the next run, and a run with nothing new writes nothing
+update owner_invoices set status = 'void', voided_at = now(), void_reason = 'test' where vehicle_id = test.id('vehicle:ZRLB') and period_month = date '2026-11-01';
+select app.job_statements_refresh();
+select test.eq('L the refresh rebuilt the draft: the voided invoice is no longer owed',
+  (select invoices_owing_cents from owner_statements where id = (select id from zrl_b_st)), 0::bigint);
+create temp table zrl_audit as select count(*) as n from audit_log;
+select test.eq('L a refresh with nothing new changes no statement', (app.job_statements_refresh() ->> 'changed')::int, 0);
+select test.eq('L and writes no audit rows', (select count(*) from audit_log), (select n from zrl_audit));
