@@ -36,7 +36,9 @@ export const ADMIN_HUBS: Hub[] = [
     { href: '/admin/damages?tab=damage', label: 'Damage' }, { href: '/admin/damages?tab=incidents', label: 'Incidents' }, { href: '/admin/damages?tab=claims', label: 'Claims' }, { href: '/admin/company-claims', label: 'Our claims' }] },
   { key: 'logs', label: 'Logs', tabs: [
     { href: '/admin/logs?tab=emails', label: 'Emails' }, { href: '/admin/logs?tab=blocked', label: 'Blocked addresses' },
-    { href: '/admin/logs?tab=changes', label: 'Changes' }, { href: '/admin/logs?tab=access', label: 'Data access' }, { href: '/admin/contact-blocks', label: 'Blocked contacts' }] },
+    { href: '/admin/logs?tab=changes', label: 'Changes' }, { href: '/admin/logs?tab=access', label: 'Data access' }, { href: '/admin/contact-blocks', label: 'Blocked contacts' },
+    // REQ-453: how often each list filter is used
+    { href: '/admin/filter-use', label: 'Filter use' }] },
   // r35 (0950): every lead in one place (renters, owners, partners), with the Sales team's numbers
   // REQ-152: the renters and their unanswered conversations; every lead and the Sales team's work is the Leads group
   // REQ-999 (6394): calls, texts and emails tied to no booking yet

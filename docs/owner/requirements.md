@@ -4252,9 +4252,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a booking with a non-Ontario primary licence moves that person to additional driver and sends the Ontario licence request; a test covers the case.
 
 ### REQ-453 Fewer tabs, pages and filters in every portal
-- Status: in progress
-- Proof: No "More filters" panel exists in the code (web/src/features/visitors/HistoryList.tsx comment, r35). Open: the per-portal list of merged tabs and the filter use counts are not built.
-- Test: web/src/features/list-filters/no-more-filters.test.ts
+- Status: done
+- Proof: No "More filters" panel in the code; Dec 12: Admin Portals group became tabs of Site health (web/src/features/admin/hubs.ts); filter use counts: supabase/migrations/6639_req453_filter_use_counts.sql, web/src/app/api/filter-use/route.ts, web/src/features/list-filters/RememberFilters.tsx, report at /admin/filter-use (Logs tab Filter use)
+- Test: supabase/tests/99_req606_695_overrides_undo_writeoff.sql; web/src/features/list-filters/use-counts.test.ts
 - Asked: Nov 6 (chat turns 3150, 3153, 3156; date inferred)
 - Owner: "Combine as many tabs and portal pages as possible. Make shit simple to do" | "It's about combining the filters or reducing them" | "Just try to reduce filters so there's no need for a more filters panel" (from the audit file, not re-pulled)
 - Rule: Merge tabs and pages where one does the job of two. No page has a "More filters" panel; each remaining filter has a count of uses. Extends REQ-151.
