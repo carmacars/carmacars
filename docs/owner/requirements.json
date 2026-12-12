@@ -9864,6 +9864,18 @@
     "test": "supabase/tests/99_r48_offer_holds.sql"
   },
   {
+    "id": "REQ-1027",
+    "title": "The Admin connector works a lead (note, status, handled, assign)",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 12 2026 00:50 UTC (coordinator: threads could not close junk leads or log follow-ups)",
+    "owner_quote": "\"Add update_lead (note, status, handled, assign) with preview then confirm.\"",
+    "rule": "update_lead {lead_id, note, status contacted|qualified|closed|spam, reason, handled, assign_to} runs app.lead_update as an Admin, through the same preview then confirm path as every connector write. closed and spam need a reason, end any claim and mark the lead handled; the Sales won/lost outcome is untouched. Nothing is sent to the lead.",
+    "done_when": "live, an Admin closes the junk leads \"parth\" and the two \"Google Workspace Alerts\" with update_lead, each with a reason and a note.",
+    "proof": "supabase/migrations/6548_req1027_update_lead_connector.sql; web/src/features/api-access/tools.ts (update_lead).",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql"
+  },
+  {
     "id": "REQ-1017",
     "title": "Rotate home page cars and lead with edited photos (Dec 12 2026)",
     "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
