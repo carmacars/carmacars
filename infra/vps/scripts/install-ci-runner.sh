@@ -17,7 +17,7 @@ ver="$(curl -fsSL https://api.github.com/repos/actions/runner/releases/latest | 
 arch="$(uname -m)"; case "$arch" in x86_64) a=x64;; aarch64) a=arm64;; *) echo "unsupported $arch" >&2; exit 1;; esac
 sudo -u ghrunner bash -c "cd $DIR && curl -fsSL -o r.tgz https://github.com/actions/runner/releases/download/v$ver/actions-runner-linux-$a-$ver.tar.gz && tar xzf r.tgz && rm r.tgz"
 "$DIR/bin/installdependencies.sh"
-sudo -u ghrunner bash -c "cd $DIR && ./config.sh --unattended --replace --url '$REPO_URL' --token '$TOKEN' --name carma-ci-1 --labels carma-ci --work _work"
+sudo -u ghrunner bash -c "cd $DIR && ./config.sh --unattended --replace --url '$REPO_URL' --token '$TOKEN' --name carma-ci-1 --labels "${LABELS:-carma-ci}" --work _work"
 (cd "$DIR" && ./svc.sh install ghrunner && ./svc.sh start)
 echo "Runner carma-ci-1 is online. Next, in the repo: Settings > Secrets and variables > Actions > Variables > New: CI_RUNNER = carma-ci"
 echo "To go back to GitHub's runners, delete the variable CI_RUNNER."
