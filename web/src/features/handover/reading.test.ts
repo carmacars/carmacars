@@ -70,7 +70,7 @@ test('the dashboard photo of a side: its own tag first, then odometer or fuel, t
 });
 
 // REQ-1120: the handover photo catch-up (old-photos/catchup.ts, group.ts, exif.ts)
-import { actionWords, checkWords, flagPills, readyForAll, type Option, type Suggestion } from '../old-photos/catchup.ts';
+import { actionWords, checkWords, flagPills, pickerGps, readyForAll, type Option, type Suggestion } from '../old-photos/catchup.ts';
 import { groupByTime } from '../old-photos/group.ts';
 import { captureGps } from '../old-photos/exif.ts';
 
@@ -109,4 +109,10 @@ test('catch-up: flags, Check words, the button and Add all', () => {
   const sugg = { 0: s(0, false), 1: s(1, true), 2: s(2, true), 3: { ...s(3, false), options: [] } };
   assert.deepEqual(readyForAll([{ i: 0 }, { i: 1 }, { i: 2 }, { i: 3 }], sugg, {}, { 2: true }, {}), [0, 2]);
   assert.deepEqual(readyForAll([{ i: 0 }, { i: 1 }], sugg, { 1: 0 }, {}, { 0: true }), [1]);
+});
+
+test('catch-up: the app picker GPS (iOS {GPS}, Android GPSLatitude with refs, none)', () => {
+  assert.deepEqual(pickerGps({ '{GPS}': { Latitude: 43.65, LatitudeRef: 'N', Longitude: 79.38, LongitudeRef: 'W' } }), { lat: 43.65, lng: -79.38 });
+  assert.deepEqual(pickerGps({ GPSLatitude: 43.65, GPSLatitudeRef: 'N', GPSLongitude: 79.38, GPSLongitudeRef: 'W' }), { lat: 43.65, lng: -79.38 });
+  assert.equal(pickerGps({}), null);
 });

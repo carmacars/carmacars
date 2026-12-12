@@ -32,9 +32,9 @@ Upload many photos (6415) and Add old photos (5185) are one screen now: Add old 
 ## For Field
 - Upload many photos from the camera roll opens the catch-up screen: Check mark, readings from the photos, Tagged to me
 
-## Not changed
+## Phone app
 
-- The phone app's Add old photos gets the same screen in the next head.
+- The app's Upload many photos screen is the same catch-up on the same doors (apps/carmacars-native/src/ui/clients/fleet/Bulk.tsx); the dashboard read goes through the fleet.catchup_dash fn.
 
 ## Tests
 
