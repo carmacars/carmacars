@@ -11411,12 +11411,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select pg_get_functiondef('app.notification_payload(text,app_events,jsonb)'::regprocedure) like '%ntf_payload_pre6552%'
 ## REQ-1058 Not a customer on one email covers its sender (Dec 12 2026)
 - Status: in progress
+
+- Status: done
 - Asked: Dec 12 2026 07:40 UTC (follow-up to REQ-1051's backfill, from the brief "Link every payment, call, text and email to its booking")
 - Owner: "Link every payment, call, text and email to its booking, both automatically going forward and as a backfill of past items." The Dec 12 backfill found 174 bank, broker, vendor, pitch and applicant emails from only 50 senders, who keep writing.
 - Rule: marking one email Not a customer on the Unmatched list hides every email from that address (any case), before and after. Only the list changes: auto-linking still ties that sender's mail to a renter, owner or booking.
 - Proof: supabase/migrations/6614_req1058_not_customer_sender.sql (app.comms_unmatched from its 6595 definition, index on lower(from_address))
 - Test: supabase/tests/99_req814_automated_senders.sql (REQ-1058 line: a later email from a dismissed sender stays off the list)
 - Done when: 6614 is live and the Unmatched list shows no later email from the 50 senders marked on Dec 12.
+- Live check: Dec 12 2026 ~12:00 UTC after train 4x: list_unmatched_comms (90 days) shows no email from any of the 50 senders; 6 more senders marked, every one of their emails left the list (39 to 25).
 
 ### REQ-1063 Unmatched e-Transfers are looked at again after 3 days, matched when sure, and surfaced to the Admins
 - Status: in progress
@@ -11455,7 +11458,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a staff message holding 289-312-5991 ext 105 or a carmacars.ca address sends; one with any other number or email is refused, in the website, the app and the practice runs.
 
 ## REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)
-- Status: built
+- Status: in progress
 - Asked: Dec 12 2026 10:08 UTC (coordinator, after Abbas: "No boook money, it's all CarmaCars money")
 - Owner: "No boook money, it's all CarmaCars money…" Two e-Transfer notices (ER-1012, ER-1013) had been set aside as Boook money and nothing could correct them.
 - Rule: Finance or an Admin can correct the reason of an e-Transfer notice set aside (ignore again), match it to a booking, or put it back on the list (reopen, with a reason) so its Match To do comes back. Finance > Unmatched, Set aside, lists the notices set aside with Change the reason and Put back; the connector's etransfer_receipt_match takes decision reopen.
