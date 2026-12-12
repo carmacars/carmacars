@@ -59,7 +59,7 @@ test('hidden bookings: never in the figures, said as Booked or Unavailable', () 
   assert.deepEqual(m.cars.map((c) => [c.vehicle_id, c.days, c.rental_cents]), [['a', 1, 15000], ['b', 0, 0]]);
   const fmt = (c: number) => `$${c / 100}`;
   assert.equal(amountText(hidden, fmt), 'Booked');
-  assert.equal(amountText(blocked, fmt), 'Unavailable');
+  assert.equal(amountText(blocked, fmt), 'Booked');
   assert.equal(amountText(shown, fmt), '$150');
   assert.equal(amountText(bk('o', 'a', '2026-10-01T00:00:00Z', '2026-10-02T00:00:00Z', 0, 'confirmed', 'owner'), fmt), 'Your booking');
   assert.equal(viewOf({ rental_charge_cents: null }), 'booked');

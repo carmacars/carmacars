@@ -2,7 +2,7 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from 're
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import type { SNode } from '../../shared.ts';
-import { color, font, radius, space, TOUCH, type } from '@/theme';
+import { btn, color, font, radius, space, TOUCH, type } from '@/theme';
 import { Badge, Button, Check, Chip, Glow, Notice, Small, Wrap } from '@/ui/kit';
 import { useLayout } from '@/ui/layout';
 import { classes, clientFor, textOf, type ScreenCtx } from './registry';
@@ -657,6 +657,6 @@ const s = StyleSheet.create({
   summary: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   form: { gap: space.sm, marginBottom: space.md },
   input: { minHeight: TOUCH, borderRadius: radius.sm, fontFamily: font.text, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md, fontSize: 16, color: color.ink, marginBottom: space.sm },
-  smallBtn: { minHeight: TOUCH, alignSelf: 'flex-start', marginBottom: 0 },
+  smallBtn: { minHeight: btn.height.sm, alignSelf: 'flex-start', marginBottom: 0 },
   missing: { borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', borderColor: color.line, padding: space.md, marginBottom: space.md, gap: space.xs }
 });

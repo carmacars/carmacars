@@ -194,3 +194,26 @@ select test.eq('every function of 5350 runs with pg_temp last on its search_path
         or (n.nspname = 'public' and p.proname in ('server_etransfer_receive', 'server_renter_etransfer_request')))
       and p.proname not like '%_pre3610' and p.proname not like '%_pre3650' and p.proname not like '%_pre5255'
       and not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%pg_temp')), 0::bigint);
+
+-- ================================================================ 6. 6640 (REQ-1063): an e-Transfer unmatched for more than 3 days
+select test.h57_offer('b5', 'Sven Ostergaard', 'sven.h57e@example.test', interval '30 days');
+insert into test.h57 select 'o1', public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<h57-o1@example.test>', 'sender_name', 'SVEN OSTERGAARD',
+  'amount_cents', test.h57_owed('b5'), 'memo', 'rental', 'bank_reference', 'CAH57REF0009', 'sent_at', now() - interval '5 days', 'verified', true));
+insert into test.h57 select 'o2', public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<h57-o2@example.test>', 'sender_name', 'Unknown Payer',
+  'amount_cents', 7777, 'memo', 'hi', 'sent_at', now() - interval '6 days'));
+insert into test.h57 select 'o3', public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<h57-o3@example.test>', 'sender_name', 'SVEN OSTERGAARD',
+  'amount_cents', 1111, 'memo', 'new', 'sent_at', now() - interval '1 day'));
+select test.eq('all three start unmatched', (test.h57v('o1') ->> 'status') || '/' || (test.h57v('o2') ->> 'status') || '/' || (test.h57v('o3') ->> 'status'), 'unmatched/unmatched/unmatched');
+select app.job_etransfer_overdue();
+select app.job_etransfer_overdue();
+select test.eq('over 3 days, the sender''s name and the amount owed: matched to the one booking, waiting for Finance (nothing recorded)',
+  (select status || '/' || (booking_id = (test.h57b('b5')).id)::text from etransfer_receipts where id = (test.h57v('o1') ->> 'id')::uuid)
+  || '/' || (select count(*) from tasks where task_type = 'etransfer_check' and booking_id = (test.h57b('b5')).id and status = 'open')::text
+  || '/' || (select count(*) from manual_payments where booking_id = (test.h57b('b5')).id)::text, 'matched/true/2/0');
+select test.eq('its Match e-Transfer To dos are closed',
+  (select count(*) from tasks where task_type = 'etransfer_match' and related_id = (test.h57v('o1') ->> 'id')::uuid and status = 'open'), 0::bigint);
+select test.eq('no name or amount match: stays unmatched with one Admin Overdue To do however often the job runs',
+  (select status from etransfer_receipts where id = (test.h57v('o2') ->> 'id')::uuid) || '/'
+  || (select count(*) from tasks where dedupe_key = 'etransfer_overdue:' || (test.h57v('o2') ->> 'id') and status = 'open')::text, 'unmatched/1');
+select test.eq('under 3 days is left alone', (select status || '/' || (overdue_at is null)::text from etransfer_receipts where id = (test.h57v('o3') ->> 'id')::uuid), 'unmatched/true');
+select test.eq('the job is closed to the browser roles', has_function_privilege('authenticated', 'app.job_etransfer_overdue(timestamptz, integer)', 'execute')::text, 'false');
