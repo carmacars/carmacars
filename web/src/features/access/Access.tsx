@@ -54,11 +54,14 @@ export async function NoAccess({ portal }: { portal: Exclude<PortalKey, 'account
   const roles = await rolesOf(user.id).catch(() => null);
   const mine = roles ? portalsFor(roles) : [];
   const v = await viewAs();
+  // REQ-1116: a field staff member on an office page was told the account "does not have a staff role"
+  const fieldOnly = portal === 'va' && !!roles?.field && !roles.va && !roles.admin;
+  const t = fieldOnly ? { title: 'This page is for office staff', text: 'Your work is in Field work.' } : w;
   return (
     <div className="pt-empty" data-testid="no-access">
-      <h1 className="d3">{w.title}</h1>
+      <h1 className="d3">{t.title}</h1>
       <p>{v ? <>Viewing as <b data-testid="no-access-email">{user.email}</b>.</> : <>You are signed in as <b data-testid="no-access-email">{user.email}</b>.</>}</p>
-      <p className="muted">{w.text}</p>
+      <p className="muted">{t.text}</p>
       {portal === 'owner' && !mine.some((p) => p.key === 'owner') && <p><Link className="link" href="/list-your-car/apply">Apply to list your car</Link></p>}
       {mine.length > 0 && <>
         <p className="small muted">{v ? 'Their portals' : 'Your portals'}</p>

@@ -135,7 +135,7 @@ function Offers({ data, onDone, children }: { data: ExtOffers; onDone: () => voi
           <Small style={{ color: color.muted }}>HST included. Approved at once when the car is free; otherwise our team confirms it first and nothing is charged until then.{data.card ? '' : ' You enter the card on the secure card page.'}</Small>
         </View>
       ) : null}
-      <Button label="Another date and time" variant="ghost" onPress={() => setAnother(!another)} testID="extend-custom" />
+      <Button label="Another date and time" variant="outline" onPress={() => setAnother(!another)} testID="extend-custom" />
       {another ? <Appear>{children}</Appear> : null}
     </View>
   );
@@ -163,7 +163,7 @@ function Custom({ e, onDone }: { e: { number: string; return_date: string; retur
         <WhenField label="Date" mode="date" value={day} min={e.return_date} onChange={(x) => { setDay(x); setP(null); }} testID="new-day" />
         <WhenField label="Time" mode="time" value={time} onChange={(x) => { setTime(x); setP(null); }} />
       </Row>
-      <Button label={a.busy === 'preview' ? 'Pricing' : 'See the price'} variant="ghost" busy={a.busy === 'preview'} onPress={() => void price()} testID="preview" />
+      <Button label={a.busy === 'preview' ? 'Pricing' : 'See the price'} variant="outline" busy={a.busy === 'preview'} onPress={() => void price()} testID="preview" />
       {a.error ? <Notice tone="bad">{a.error}</Notice> : null}
       {problems ? <Notice tone="warn">{problems}</Notice> : null}
       {p && p.ok !== false ? (<Appear>

@@ -471,7 +471,7 @@ export function UploadTiles({ vehicleId, tiles, onDone }: { vehicleId: string; t
           {msg[t.kind]?.text ? <Notice tone={msg[t.kind]!.ok ? 'ok' : 'bad'}>{msg[t.kind]!.text}</Notice> : null}
           <Row style={{ marginTop: space.sm }}>
             <Button label={t.done ? VEHICLE.addPage : 'Take a photo'} variant={t.done ? 'outline' : 'primary'} busy={busy === t.kind} disabled={!!busy} onPress={() => void upload(t.kind, false)} style={{ flex: 1 }} testID={`upload-${t.kind}-camera`} />
-            <Button label="Choose a photo" variant="ghost" disabled={!!busy} onPress={() => void upload(t.kind, true)} style={{ flex: 1 }} testID={`upload-${t.kind}-library`} />
+            <Button label="Choose a photo" variant="outline" disabled={!!busy} onPress={() => void upload(t.kind, true)} style={{ flex: 1 }} testID={`upload-${t.kind}-library`} />
           </Row>
         </Card>
       ))}

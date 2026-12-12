@@ -106,8 +106,8 @@ export function Protection({ number, x, onDone }: { number: string; x: Protectio
     <View testID="my-protection">
       <P><Text style={type.small}>How damage to the car is covered: </Text><Text style={{ fontFamily: font.semi }} testID="my-protection-now">{x.now}</Text></P>
       {x.request ? <Say tone={x.request.tone} testID="my-protection-request"><Text style={[type.body, { fontFamily: font.semi }]}>{x.request.title}</Text>{x.request.text ? <Text style={type.body}>{x.request.text}</Text> : null}</Say> : null}
-      {x.waiting ? <Button label="Withdraw my request" variant="ghost" busy={a.busy === 'withdraw'} onPress={() => void withdraw()} testID="my-protection-withdraw" /> : null}
-      {!x.waiting && !open ? <Button label="Change my protection" variant="ghost" onPress={() => { setOpen(true); setMsg(null); }} testID="my-protection-open" /> : null}
+      {x.waiting ? <Button label="Withdraw my request" variant="outline" busy={a.busy === 'withdraw'} onPress={() => void withdraw()} testID="my-protection-withdraw" /> : null}
+      {!x.waiting && !open ? <Button label="Change my protection" variant="outline" onPress={() => { setOpen(true); setMsg(null); }} testID="my-protection-open" /> : null}
       {open ? (
         <Appear><View testID="my-protection-panel">
           <Text style={[type.label, { marginBottom: space.xs }]}>Choose how the car is covered</Text>
@@ -126,9 +126,9 @@ export function Protection({ number, x, onDone }: { number: string; x: Protectio
               <Field label="Policy number" maxLength={60} value={d.policy_number} onChangeText={(v) => setD({ ...d, policy_number: v })} />
               <WhenField label="Policy expiry" mode="date" value={d.policy_expiry} onChange={(v) => setD({ ...d, policy_expiry: v })} />
             </>) : null}
-            <Button variant="ghost" busy={uploading} testID="my-protection-proof" onPress={() => void upload(false)}
+            <Button variant="outline" busy={uploading} testID="my-protection-proof" onPress={() => void upload(false)}
               label={uploading ? 'Uploading' : ticket ? 'Proof added: replace it' : to === 1 ? 'Add your policy (pink slip and OPCF 27 page)' : 'Add your card’s coverage letter'} />
-            {!ticket ? <Button variant="ghost" label="Choose a photo instead" onPress={() => void upload(true)} /> : null}
+            {!ticket ? <Button variant="outline" label="Choose a photo instead" onPress={() => void upload(true)} /> : null}
           </View>) : null}
           <Field label="Anything we should know (optional)" maxLength={500} value={reason} onChangeText={setReason} />
           {to && local ? <Small style={{ marginBottom: space.sm }}>{local}</Small> : null}
@@ -194,8 +194,8 @@ export function DriverLink({ number, l }: { number: string; l: BookingView['driv
     <View testID={`driver-link-${l.signer_id}`} style={{ marginTop: space.xs }}>
       <Small>{fresh ? (fresh.emailed ? `New link emailed to ${fresh.emailed}.` : 'New link made. Copy it and send it to them.') : l.expired ? `The link for ${l.name} has expired.` : `Link valid until ${l.expires}.`}{!fresh && l.sent ? ` ${l.sent}` : ''}</Small>
       <Row style={{ flexWrap: 'wrap', gap: space.sm }}>
-        {link ? <Button label="Copy their signing link" variant="ghost" onPress={() => void Share.share({ message: link }).catch(() => undefined)} /> : null}
-        <Button label={a.busy ? 'Sending' : 'Send a new link'} variant="ghost" busy={!!a.busy} onPress={() => void resend()} testID="driver-link-resend" />
+        {link ? <Button label="Copy their signing link" variant="outline" onPress={() => void Share.share({ message: link }).catch(() => undefined)} /> : null}
+        <Button label={a.busy ? 'Sending' : 'Send a new link'} variant="outline" busy={!!a.busy} onPress={() => void resend()} testID="driver-link-resend" />
       </Row>
       {a.error ? <Small style={{ color: color.red }}>{a.error}</Small> : null}
     </View>
@@ -222,7 +222,7 @@ export function SecondaryForm({ number, initial }: { number: string; initial: Bo
       <Radio label="This trip and my profile" on={scope === 'both'} onPress={() => setScope('both')} />
       {a.error ? <Say tone="warn">{a.error}</Say> : null}
       {ok ? <Say tone="ok">Saved.</Say> : null}
-      <Button variant="ghost" label={a.busy ? 'Saving' : 'Save the contact'} busy={!!a.busy} onPress={() => void save()} testID="trip-secondary-form-save" />
+      <Button variant="outline" label={a.busy ? 'Saving' : 'Save the contact'} busy={!!a.busy} onPress={() => void save()} testID="trip-secondary-form-save" />
     </View>
   );
 }
@@ -290,7 +290,7 @@ export function AddToCalendar({ number, c, site }: { number: string; c: { car: s
     </Pressable>);
   return (
     <View testID="add-to-calendar">
-      <Button label="Add to calendar" variant="ghost" onPress={() => setOpen(true)} testID="add-to-calendar-open" style={{ alignSelf: 'flex-start' }} />
+      <Button label="Add to calendar" variant="outline" onPress={() => setOpen(true)} testID="add-to-calendar-open" style={{ alignSelf: 'flex-start' }} />
       <Sheet open={open} onClose={() => setOpen(false)} title="Add to calendar">
         {Platform.OS === 'ios' ? <Item id="apple" title="Apple Calendar" note="iPhone, iPad and Mac: pickup and return" onPress={() => void ics()} /> : null}
         <Item id="google" title="Google Calendar" note="Opens Google with your pickup filled in" onPress={() => web(googleLink(events[0]!))} />

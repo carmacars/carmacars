@@ -145,7 +145,7 @@ function UseHandoverPhotos({ vehicleId, shots, required, ctx }: { vehicleId: str
 }
 export const NeedCell: ClientComp<{ r: NeedRow }> = ({ p: { r }, ctx }) => {
   if (r.handover_shots > 0) return <UseHandoverPhotos vehicleId={r.vehicle_id} shots={r.handover_shots} required={r.handover_required} ctx={ctx} />;
-  if (r.intake) return <Button variant="ghost" label={`Open the listing (${r.intake.state.replace(/_/g, ' ')})`} onPress={() => ctx.open(`/admin/listings/${r.intake!.id}`)} />;
+  if (r.intake) return <Button variant="outline" label={`Open the listing (${r.intake.state.replace(/_/g, ' ')})`} onPress={() => ctx.open(`/admin/listings/${r.intake!.id}`)} />;
   return <Text style={type.small}>No handover photos yet: take them at the next handover, or Start a listing.</Text>;
 };
 
@@ -537,7 +537,7 @@ export const ListingReview: ClientComp<{ l: L; plates?: Plates | null; copy?: Ca
           if (r.ok) ctx.reload();
         })} /> : null}
         <Msg r={res} />
-        {l.listing?.status === 'published' && l.listing.slug ? <Button variant="ghost" label="See the public page" onPress={() => ctx.open(`/cars/${l.listing!.slug}`)} /> : null}
+        {l.listing?.status === 'published' && l.listing.slug ? <Button variant="outline" label="See the public page" onPress={() => ctx.open(`/cars/${l.listing!.slug}`)} /> : null}
       </Section>
     </View>
   );
@@ -639,7 +639,7 @@ export const ListingCapture: ClientComp<{ initial: Capture; refresh?: string[] }
             <Text style={[type.small, { flex: 1, color: color.ink }]} numberOfLines={2}>{x.shot.label}</Text>
             {c.may_remove !== false ? (sure === x.id
               ? <View><Button label="Remove it" disabled={pending} onPress={() => remove(x.id)} testID={`photo-remove-yes-${x.id}`} /><Button label="Keep" variant="ghost" onPress={() => setSure(null)} /></View>
-              : <Button label="Remove" variant="ghost" hint={`Remove the ${x.shot.label} photo`} disabled={pending || !!busy} onPress={() => setSure(x.id)} testID={`photo-remove-${x.id}`} />) : null}
+              : <Button label="Remove" variant="outline" hint={`Remove the ${x.shot.label} photo`} disabled={pending || !!busy} onPress={() => setSure(x.id)} testID={`photo-remove-${x.id}`} />) : null}
           </View>);
       })}</View> : null}
       <View accessibilityRole="progressbar" accessibilityLabel="Photos added" accessibilityValue={{ min: 0, max: MIN, now: done }} testID="capture-progress" style={{ marginVertical: space.md }}>
@@ -661,7 +661,7 @@ export const ListingCapture: ClientComp<{ initial: Capture; refresh?: string[] }
             {c.may_upload ? <Row style={{ flexWrap: 'wrap' }}>
               <Button label={has && x.max_count === 1 ? 'Retake' : 'Take photo'} hint={`for ${x.label}`} variant="outline" disabled={!!busy} testID={`shot-${x.code}`}
                 onPress={() => void choose({ camera: true }, async (f) => upload(x.code, { ...f[0]!, name: `${x.code}.jpg` }))} />
-              <Button label="From photos" hint={`for ${x.label}`} variant="ghost" disabled={!!busy} testID={`shot-pick-${x.code}`}
+              <Button label="From photos" hint={`for ${x.label}`} variant="outline" disabled={!!busy} testID={`shot-pick-${x.code}`}
                 onPress={() => void choose({ many: x.max_count > 1 }, async (f) => { if (x.max_count > 1 && f.length > 1) await addMany(f, x.code); else await upload(x.code, f[0] && { ...f[0], name: `${x.code}.jpg` }); })} />
               {failed[x.code] ? <Button label="Send again" disabled={!!busy} onPress={() => void upload(x.code, failed[x.code])} testID={`shot-retry-${x.code}`} /> : null}
             </Row> : null}

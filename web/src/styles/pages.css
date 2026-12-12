@@ -262,6 +262,8 @@
 .keyspecs > div:first-child { border-left: 0; padding-left: 0; }
 .keyspecs dt { font-size: var(--fs-2xs); color: var(--grey-400); }
 .keyspecs dd { font: 700 1.2rem/1.05 var(--font-display); letter-spacing: -0.02em; margin-top: 0.25rem; }
+/* REQ-1116: four specs in a 375 px row broke "Automatic" mid-word; a phone shows two a row */
+@media (max-width: 30rem) { .keyspecs { grid-template-columns: repeat(2, 1fr); } .keyspecs > div:nth-child(3) { border-left: 0; padding-left: 0; } .keyspecs > div:nth-child(n+3) { border-top: 1px solid var(--grey-800); } }
 .car-top__cta { display: grid; gap: var(--s-3); }
 .car-top__price b { font: 700 2.2rem/1.05 var(--font-display); letter-spacing: -0.02em; }
 @media (min-width: 64rem) {

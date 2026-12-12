@@ -29,6 +29,7 @@ import { ClockCard } from '@/features/staff-clock/ClockCard';
 import { TeamGroupCard } from '@/features/staff-clock/TeamGroupCard';
 import { TownhallCard } from '@/features/townhall/TownhallCard';
 import { MeetingsCard } from '@/features/meetings/MeetingsCard';
+import { PayDetailsPrompt } from '@/features/staff/PayDetailsPrompt';
 import { MyRewardsCard } from '@/features/staff-rewards/MyRewards';
 
 export const dynamic = 'force-dynamic';
@@ -121,6 +122,7 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
       {(fn === 'cs' || fn === 'fleet' || fn === 'finance') && <ClockCard userId={user.id} aal={aal} />}
       <TeamGroupCard userId={user.id} aal={aal} refresh="/staff" />
       {/* 2590: the weekly townhall, from the day before until it ends */}
+      <PayDetailsPrompt userId={user.id} portal="va" />
       <TownhallCard userId={user.id} />
       {/* Mahad doc 2 edit 8: the meetings this person is invited to, Join from 15 minutes before */}
       <MeetingsCard userId={user.id} />

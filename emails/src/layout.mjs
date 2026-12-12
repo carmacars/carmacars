@@ -123,6 +123,7 @@ const H = {
   rows: (b) => section(
     `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="rule" style="border-top:1px solid ${C.rule};">\n{{#each ${b.each}}}` +
     `<tr><td class="rule" valign="top" style="padding:12px 0;border-bottom:1px solid ${C.rule};">` +
+    (b.image ? `{{#if ${b.image}}}<a href="${href(b.href)}" style="text-decoration:none;"><img src="{{${b.image}}}" width="480" alt="${esc(b.title)}" style="display:block;width:100%;max-width:480px;height:auto;border:0;outline:none;border-radius:4px;background-color:${C.slot};margin:0 0 10px 0;"></a>{{/if}}` : '') +
     `<a href="${href(b.href)}" class="tx" style="font-family:${FONT};font-size:15px;line-height:22px;font-weight:700;color:${C.ink};text-decoration:none;">${esc(b.title)}</a>` +
     (b.meta ? `<div class="tx-mid" style="font-family:${FONT};font-size:14px;line-height:21px;color:${C.mid};padding-top:2px;">${esc(b.meta)}</div>` : '') +
     `</td><td class="rule" width="24" align="right" valign="middle" style="width:24px;border-bottom:1px solid ${C.rule};font-family:${FONT};font-size:18px;line-height:22px;color:${C.red};"><a href="${href(b.href)}" style="color:${C.red};text-decoration:none;">&rsaquo;</a></td></tr>{{/each}}\n</table>`, 28),

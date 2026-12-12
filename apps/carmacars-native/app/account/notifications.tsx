@@ -40,7 +40,7 @@ export default function Notifications() {
         {items.length === 0 ? (
           <View style={{ paddingVertical: space.lg }}><Text style={[type.h3, { marginBottom: space.xs }]}>No notifications yet.</Text><Small>Offers, payments and pickup details appear here and by email.</Small></View>
         ) : (<>
-          {unread.length > 0 ? <Button variant="ghost" label="Mark all as read" disabled={!!a.busy} onPress={() => void read(null)} testID="notices-read-all" /> : null}
+          {unread.length > 0 ? <Button variant="outline" label="Mark all as read" disabled={!!a.busy} onPress={() => void read(null)} testID="notices-read-all" /> : null}
           {items.map((n) => (
             <View key={n.id} style={{ borderLeftWidth: 3, borderLeftColor: n.read_at ? color.line : color.red, paddingLeft: space.md, paddingVertical: space.sm, marginBottom: space.sm, backgroundColor: n.read_at ? color.white : color.field, borderRadius: radius.sm }}
               accessibilityLabel={`${noTags(n.title)}${n.read_at ? '' : ' (unread)'}`}>
@@ -48,8 +48,8 @@ export default function Notifications() {
               {n.body ? <Small>{noTags(n.body)}</Small> : null}
               <Small style={{ color: color.quiet }}>{when(n.created_at)}</Small>
               <View style={{ flexDirection: 'row', gap: space.sm }}>
-                {n.url && /^\/(?!\/)/.test(n.url) ? <Button variant="ghost" label="Open" style={{ marginBottom: 0, minHeight: 40 }} onPress={() => open(n.url!)} /> : null}
-                {!n.read_at ? <Button variant="ghost" label="Mark as read" style={{ marginBottom: 0, minHeight: 40 }} onPress={() => void read([n.id])} /> : null}
+                {n.url && /^\/(?!\/)/.test(n.url) ? <Button variant="outline" label="Open" style={{ marginBottom: 0, minHeight: 40 }} onPress={() => open(n.url!)} /> : null}
+                {!n.read_at ? <Button variant="outline" label="Mark as read" style={{ marginBottom: 0, minHeight: 40 }} onPress={() => void read([n.id])} /> : null}
               </View>
             </View>))}
         </>)}

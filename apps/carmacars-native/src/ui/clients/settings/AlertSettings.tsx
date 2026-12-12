@@ -39,7 +39,7 @@ export const AlertSettings: ClientComp<{ initial: Prefs }> = ({ p }) => {
         <Row style={{ flexWrap: 'wrap' }}>
           <Button label="1 hour" variant="outline" disabled={busy} onPress={() => void save({ focus_minutes: 60 }, 'Focus mode on for 1 hour.')} testID="alert-focus-60" />
           <Button label="3 hours" variant="outline" disabled={busy} onPress={() => void save({ focus_minutes: 180 }, 'Focus mode on for 3 hours.')} testID="alert-focus-180" />
-          {focus ? <Button label="Turn off" variant="ghost" disabled={busy} onPress={() => void save({ focus_minutes: 0 }, 'Focus mode off.')} testID="alert-focus-off" /> : null}
+          {focus ? <Button label="Turn off" variant="outline" disabled={busy} onPress={() => void save({ focus_minutes: 0 }, 'Focus mode off.')} testID="alert-focus-off" /> : null}
         </Row>
       </View>
       {err ? <Notice tone="bad">{err}</Notice> : msg ? <Notice tone="ok">{msg}</Notice> : null}

@@ -43,8 +43,8 @@ export function LessonPlayer({ lesson, onDone, testId = 'lesson-video', admin = 
     <View testID={testId}>
       <Played url={url} label={`Lesson video: ${lesson.title}`} testID={`${testId}-player`} onDone={onDone} />
       <Row style={{ flexWrap: 'wrap' }}>
-        <Button label="Play as slides" variant="ghost" onPress={() => setSlides(true)} testID={`${testId}-slides`} />
-        <Button label={`Download (${mb(video.bytes)})`} variant="ghost" onPress={() => void Linking.openURL(url)} testID={`${testId}-download`} />
+        <Button label="Play as slides" variant="outline" onPress={() => setSlides(true)} testID={`${testId}-slides`} />
+        <Button label={`Download (${mb(video.bytes)})`} variant="outline" onPress={() => void Linking.openURL(url)} testID={`${testId}-download`} />
       </Row>
     </View>
   );

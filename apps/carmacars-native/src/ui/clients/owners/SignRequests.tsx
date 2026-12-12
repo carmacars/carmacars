@@ -48,7 +48,7 @@ export const SignRequestList: ClientComp<{ rows: SignRequestRow[]; refresh: stri
         <View key={r.id} style={{ gap: space.xs, opacity: r.status === 'voided' ? 0.6 : 1 }}>
           <Text style={type.body}><Text style={{ fontWeight: '700' }}>{r.title}</Text>: {r.status === 'signed' ? `signed ${r.method === 'paper' ? 'on paper' : 'in the portal'} ${fmtWhen(r.signed_at)}` : r.status === 'sent' ? `sent ${fmtWhen(r.sent_at)}, waiting for ${r.signer_name}` : `withdrawn${r.void_reason ? `: ${r.void_reason}` : ''}`}</Text>
           <Row>
-            {(r.signed_document_id ?? r.document_id) ? <Button variant="ghost" label={r.signed_document_id ? 'Signed copy' : 'Document'} onPress={() => ctx.open(`/admin/documents/${r.signed_document_id ?? r.document_id}`)} /> : null}
+            {(r.signed_document_id ?? r.document_id) ? <Button variant="outline" label={r.signed_document_id ? 'Signed copy' : 'Document'} onPress={() => ctx.open(`/admin/documents/${r.signed_document_id ?? r.document_id}`)} /> : null}
             {r.status === 'sent' ? <Withdraw id={r.id} refresh={p.refresh} reload={ctx.reload} /> : null}
           </Row>
         </View>
@@ -61,7 +61,7 @@ function Withdraw({ id, refresh, reload }: { id: string; refresh: string[]; relo
   const a = useAct<null>();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
-  if (!open) return <Button variant="ghost" label="Withdraw" onPress={() => setOpen(true)} />;
+  if (!open) return <Button variant="outline" label="Withdraw" onPress={() => setOpen(true)} />;
   return (
     <View style={{ flex: 1, gap: space.sm }}>
       <Field label="Why is it withdrawn?" value={reason} onChangeText={setReason} placeholder="Why? For example: sent the wrong version" error={a.res && !a.res.ok ? a.res.fieldErrors?.reason ?? a.res.message : null} />

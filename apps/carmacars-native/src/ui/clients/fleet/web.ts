@@ -12,6 +12,8 @@ export { PREP_ITEMS, clockText } from '../../../../../../web/src/features/field-
 export { VIN_LIST_MAX, parseVinList } from '../../../../../../web/src/features/onboarding/vin-list.ts';
 export { groupByTime, retryDelay } from '../../../../../../web/src/features/old-photos/group.ts';
 export { captureInstant, captureTime } from '../../../../../../web/src/features/old-photos/exif.ts';
+export { actionWords, checkWords, flagPills, pickerGps, readyForAll, type Option, type Suggestion } from '../../../../../../web/src/features/old-photos/catchup.ts';
+export { FUEL_EIGHTHS, eighthsToPct } from '../../../../../../web/src/features/handover/reading.ts';
 export type { Viewer } from '../../../../../../web/src/features/onboarding/steps.ts';
 export { addressWords, licenceWords, profileFlags, type ProfileDriver, type RenterProfile } from '../../../../../../web/src/features/booking/profile-words.ts';
 export { ownerChoiceInitial, ownerChoicePayload, VISIBILITY, type OwnerDefaults, type OwnerChoiceValue } from '../../../../../../web/src/features/supply/owner-choice.ts';

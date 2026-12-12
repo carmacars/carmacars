@@ -47,7 +47,7 @@ function SpendActions({ r, reload }: { r: SpendRow; reload: () => void }) {
         </> : null}
         <Button label="Approve" disabled={busy} onPress={() => void go('claims.fieldSpendDecide', true)} testID={`spend-approve-${r.id}`} />
         <Field label="Why declined" value={note} onChangeText={setNote} placeholder="Why declined" testID={`spend-reason-${r.id}`} />
-        <Button variant="ghost" label="Decline" disabled={busy} onPress={() => void go('claims.fieldSpendDecide', false)} testID={`spend-decline-${r.id}`} /></> : null}
+        <Button variant="outline" label="Decline" disabled={busy} onPress={() => void go('claims.fieldSpendDecide', false)} testID={`spend-decline-${r.id}`} /></> : null}
       {r.status === 'approved' && r.paid_with === 'own' ? <Button label="Mark paid back" disabled={busy} onPress={() => void go('claims.fieldSpendPaidBack')} testID={`spend-paid-${r.id}`} /> : null}
       <Err e={err} />
     </View>
@@ -66,7 +66,7 @@ export const SpendingPanel: ClientComp<{ rows: SpendRow[] }> = ({ p, ctx }) => (
         <Text style={[type.body, { marginTop: space.sm }]}>{money(r.amount_cents + r.hst_cents, { cents: true })}</Text>
         <Small>{r.paid_with === 'own' ? 'Their own money: pay back' : 'Company card/cash'}</Small>
         {r.charge_to ? <View testID={`spend-tag-${r.id}`}><Small>{FOR[r.charge_to]}{r.charge_to === 'renter' && r.charge_booking ? ` ${r.charge_booking}` : ''}{r.charge_to === 'staff' && r.charge_driver ? `: ${r.charge_driver}` : ''}{r.plate ? `, ${r.plate}` : ''}</Small></View> : null}
-        {r.receipt_url ? <Button variant="ghost" label="Open" onPress={() => void Linking.openURL(r.receipt_url!)} /> : <Small>Missing</Small>}
+        {r.receipt_url ? <Button variant="outline" label="Open" onPress={() => void Linking.openURL(r.receipt_url!)} /> : <Small>Missing</Small>}
         <Small>{STATUS[r.status] ?? r.status}</Small>{r.note ? <Small>{r.note}</Small> : null}
         <SpendActions r={r} reload={ctx.reload} />
       </Card>))}
@@ -77,7 +77,7 @@ function PaidBack({ id, label, reload }: { id: string; label: string; reload: ()
   const { busy, fn } = useCall();
   const [err, setErr] = useState<string | null>(null);
   return (<View>
-    <Button variant="ghost" label={busy ? 'Saving' : label} disabled={busy} testID={`reimb-paid-${id}`} onPress={async () => {
+    <Button variant="outline" label={busy ? 'Saving' : label} disabled={busy} testID={`reimb-paid-${id}`} onPress={async () => {
       setErr(null);
       const x = await fn('claims.reimbursementPaid', { p: { id } });
       if (!x.ok) { setErr(x.message); return; }
@@ -116,7 +116,7 @@ function Reveal({ r, what }: { r: PayIdRow; what: 'sin' | 'cheque' }) {
   };
   return (<View>
     <Text style={type.body}>{v ?? (what === 'sin' ? r.sin : '')}</Text>
-    <Button variant="ghost" label={what === 'sin' ? (v ? 'Shown' : 'Show') : 'Open'} disabled={busy} onPress={() => setAsking(true)} />
+    <Button variant="outline" label={what === 'sin' ? (v ? 'Shown' : 'Show') : 'Open'} disabled={busy} onPress={() => setAsking(true)} />
     {asking ? <View>
       <Field label={`Why do you need ${what === 'sin' ? 'the SIN' : 'the void cheque'}? It is recorded.`} value={reason} onChangeText={setReason} />
       <Button label="OK" disabled={busy || !reason.trim()} onPress={() => void go()} />

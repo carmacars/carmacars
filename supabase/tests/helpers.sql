@@ -294,6 +294,9 @@ update program_settings set booking_licence_required = false, booking_return_aut
 -- 99_req691_lead_first_touch.sql switches it on and tests it.
 alter table program_settings alter column lead_first_touch_enabled set default false;
 update program_settings set lead_first_touch_enabled = false;
+alter table program_settings alter column contact_confirm_enabled set default false;
+update program_settings set contact_confirm_enabled = false;
+-- 99_phone_gate.sql switches it on and tests it (REQ-1104).
 
 -- The review request program of 0146 (on by default) replaces 0023's and 0061's review emails, which the earlier suites
 -- test: it is off for them. 91_review_requests.sql switches it on and tests it.

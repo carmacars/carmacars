@@ -40,7 +40,7 @@ export function NoAccess() {
     <Screen testID="no-access">
       <Empty title={NO_ACCESS.title} body={me ? NO_ACCESS.text : NO_ACCESS.signIn} />
       {me ? <Text style={[type.body, { textAlign: 'center' }]}>{NO_ACCESS.signedInAs} <Text style={{ fontFamily: font.semi }} testID="no-access-email">{me.user.email}</Text>.</Text> : null}
-      {me ? <Button label="Sign out" variant="ghost" onPress={() => void signOut()} /> : <Button label="Sign in" onPress={() => router.push('/sign-in')} />}
+      {me ? <Button label="Sign out" variant="outline" onPress={() => void signOut()} /> : <Button label="Sign in" onPress={() => router.push('/sign-in')} />}
     </Screen>
   );
 }
@@ -338,7 +338,7 @@ export function WhatsNew({ feed, compact: small, onAll }: { feed: FeedItem[]; co
           {f.items.length ? f.items.slice(0, small ? 3 : undefined).map((i) => <Text key={i} style={[type.small, { color: color.body }]}>• {i}</Text>) : <Text style={[type.small, { color: color.body }]}>{f.summary}</Text>}
         </View>
       ))}
-      {small && onAll ? <Button label={WHATS_NEW.all} variant="ghost" onPress={onAll} testID="whats-new-all" /> : null}
+      {small && onAll ? <Button label={WHATS_NEW.all} variant="outline" onPress={onAll} testID="whats-new-all" /> : null}
     </Panel>
   );
 }

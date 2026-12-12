@@ -9,6 +9,7 @@ import type { ClientComp } from '../types';
 import { Small, Disclose, Select } from './parts';
 import { torontoToUtc } from './web';
 import { ContactButtons } from './ContactButtons';
+import { CarPick } from '../common/car-pick';
 
 export interface TuroTrip { id: string; trip_id: string; starts_at: string; ends_at: string; guest_first_name: string | null; guest_name?: string | null; guest_phone?: string | null;
   guest_email?: string | null; source: 'email' | 'manual'; last_kind: string; blocked: boolean }
@@ -76,7 +77,7 @@ export function TripForm({ cars, carId, email, initial, onDone }: { cars?: Array
   const why = !vehicle ? 'Choose the car first' : !from.day ? 'Choose the start date first' : !to.day ? 'Enter who it goes to first' : null;
   return (
     <View testID="turo-trip-form">
-      {cars ? <Select label="Car" value={vehicle} onChange={setVehicle} placeholder="Choose the car" options={cars.map((c) => [c.id, c.name])} /> : null}
+      {cars ? <CarPick label="Car" value={vehicle} onChange={setVehicle} placeholder="Choose the car" options={cars.map((c) => [c.id, c.name])} /> : null}
       <Text style={type.label}>Trip start (Toronto time)</Text>
       <Row><WhenField label="Date" mode="date" value={from.day} onChange={(v) => setFrom((x) => ({ day: v, time: x.time || '10:00' }))} /><WhenField label="Time" mode="time" value={from.time} onChange={(v) => setFrom((x) => ({ ...x, time: v }))} /></Row>
       <Text style={type.label}>Trip end</Text>
@@ -196,7 +197,7 @@ export function TuroCar({ car, enabled, bookingBase, onDone, open: openHref }: {
         {ids.length ? (
           <View>
             <Small>Turo&apos;s emails call it {ids.map((i) => (i.kind === 'turo_car_id' ? `Turo car ${i.value}` : i.value)).join(', ')}. Learned from its emails.</Small>
-            {ids.map((i) => <Button key={i.id} label={`Forget ${i.value}`} variant="ghost" disabled={pending} onPress={() => sure(`Forget "${i.value}" for this car? Turo emails are then matched without it.`, () => void run('turo_identity_remove', { id: i.id }, 'Forgotten'), 'Forget')} />)}
+            {ids.map((i) => <Button key={i.id} label={`Forget ${i.value}`} variant="outline" disabled={pending} onPress={() => sure(`Forget "${i.value}" for this car? Turo emails are then matched without it.`, () => void run('turo_identity_remove', { id: i.id }, 'Forgotten'), 'Forget')} />)}
           </View>)
           : <Small>{onTuro ? 'Turo emails find this car by themselves (Turo car number, plate, VIN, year, make, model, trim and colour). Nothing to set up.' : 'A sample car: Turo emails match it only if you type its name on Turo below.'}</Small>}
       </View>
@@ -212,10 +213,10 @@ export function TuroCar({ car, enabled, bookingBase, onDone, open: openHref }: {
         : link ? (
           <View>
             <Small>Name on Turo (override): <Text style={{ fontWeight: '700' }}>{link.listing_name ?? `Turo car ${link.turo_vehicle_id}`}</Text>{link.turo_vehicle_id && link.listing_name ? ` · Turo car ${link.turo_vehicle_id}` : ''}{enabled ? '' : ' · Turo by email is off'}</Small>
-            <Button label="Change" variant="ghost" onPress={() => setEdit(true)} />
-            <Button label="Remove" variant="ghost" disabled={pending} onPress={() => sure('Remove the typed name? Turo emails are still matched by themselves.', () => void run('turo_link_remove', { vehicle: car.id }, 'Removed'), 'Remove')} />
+            <Button label="Change" variant="outline" onPress={() => setEdit(true)} />
+            <Button label="Remove" variant="outline" disabled={pending} onPress={() => sure('Remove the typed name? Turo emails are still matched by themselves.', () => void run('turo_link_remove', { vehicle: car.id }, 'Removed'), 'Remove')} />
           </View>)
-          : <Button label="Type its name on Turo (optional)" variant="ghost" onPress={() => setEdit(true)} />}
+          : <Button label="Type its name on Turo (optional)" variant="outline" onPress={() => setEdit(true)} />}
       {car.turo.trips.length > 0 ? (
         <View testID="turo-trips" accessibilityLabel={`Turo trips of ${car.name}`}>
           {car.turo.trips.map((t) => (

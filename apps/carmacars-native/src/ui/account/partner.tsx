@@ -80,7 +80,7 @@ export function PartnerBankForm({ id, k, view }: { id: string; k: string; view: 
       {view.current ? <Text style={s.small} testID="pb-current">{W.current(view.current.last4, view.current.holder)}</Text> : null}
       {pending ? <Text style={s.small} testID="pb-pending">{W.pending(pending)}</Text> : null}
       {!view.current && !pending ? <Text style={s.small}>{W.none}</Text> : null}
-      {!open ? <Button label={W.change} variant="ghost" onPress={() => setOpen(true)} testID="pb-change" style={{ alignSelf: 'flex-start', minHeight: 40 }} /> : (
+      {!open ? <Button label={W.change} variant="outline" onPress={() => setOpen(true)} testID="pb-change" style={{ alignSelf: 'flex-start', minHeight: 40 }} /> : (
         <View accessibilityLabel="Bank account">
           {input('holder', { autoComplete: 'name', textContentType: 'name' })}
           {input('institution_no', { keyboardType: 'number-pad', maxLength: 3 })}

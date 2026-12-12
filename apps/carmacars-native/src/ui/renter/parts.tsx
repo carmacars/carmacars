@@ -155,7 +155,7 @@ export function NextPanel({ a, extra, testID = 'next-step' }: { a: NextActionVie
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' }}>
           {shown.filter((x) => !x.primary).map((x) => <Button key={x.key} label={x.label} variant="outline" size="sm" flat onPress={() => go(x.href)}
             style={{ borderColor: 'rgba(255,255,255,0.7)', marginBottom: 0 }} textStyle={{ color: color.white }} />)}
-          {rest.length || extra ? <Button label={more ? 'Less' : 'More'} variant="ghost" size="sm" flat onPress={() => setMore(!more)} testID={`${testID}-more`} style={{ marginBottom: 0 }} textStyle={{ color: color.white }} /> : null}
+          {rest.length || extra ? <Button label={more ? 'Less' : 'More'} variant="outline" size="sm" flat onPress={() => setMore(!more)} testID={`${testID}-more`} style={{ marginBottom: 0 }} textStyle={{ color: color.white }} /> : null}
         </View>
         {more ? <Appear>{rest.map((x) => <Button key={x.key} label={x.label} variant="text" onPress={() => go(x.href)} textStyle={{ color: color.white }} />)}{extra}</Appear> : null}
       </View>
@@ -319,7 +319,7 @@ export function CheckinLine({ line, number }: { line: string; number: string }) 
     <Appear><Card testID="checkin-card">
       <Text style={[type.h3, { marginBottom: space.xs }]}>{line}</Text>
       <Small>A quick, free visit about once a month (about 15 minutes): we keep the car in top shape for you and catch maintenance early. Nothing to pay.</Small>
-      <Button label="Pick a time" variant="ghost" onPress={() => go(`/account/bookings/${number}/check-in`)} testID="checkin-pick" />
+      <Button label="Pick a time" variant="outline" onPress={() => go(`/account/bookings/${number}/check-in`)} testID="checkin-pick" />
     </Card></Appear>
   );
 }

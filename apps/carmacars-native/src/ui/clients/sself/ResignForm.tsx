@@ -111,7 +111,7 @@ export const ResignForm: ClientComp<{ facts: ResignFacts; refresh: string[]; tes
     return (
       <View>
         <T>Leaving CarmaCars? Give your notice here: {facts.notice_days} days, as your agreement says{facts.can_today ? ' (while you are still in onboarding or your trial period you may leave today)' : ''}. You can withdraw it until your last day.</T>
-        <Button label="Resign" variant="ghost" style={small} onPress={() => { setErr(null); setStep('form'); }} testID={`${testId}-open`} />
+        <Button label="Resign" variant="outline" style={small} onPress={() => { setErr(null); setStep('form'); }} testID={`${testId}-open`} />
       </View>
     );
   }

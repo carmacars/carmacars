@@ -14,11 +14,11 @@ export type PayStaff = { id: string; name: string; active: boolean; rate_cents?:
 export type Clocked = { staff_id: string; name: string; started_at: string; shift_id: string };
 export type Period = { start: string; end: string; label: string; ended: boolean; prev: string; next: string | null };
 export type PayData = { today: string; admin: boolean; period: Period; shifts: PayShift[]; clocked_in: Clocked[]; staff: PayStaff[];
-  settings: { anchor: string; default_rate_cents: number; overtime_on: boolean; overtime_weekly_hours: number; overtime_bps: number; vacation_pay_bps: number; shift_max_hours: number } };
+  settings: { /** 6503 */ pay_day_text?: string; anchor: string; default_rate_cents: number; overtime_on: boolean; overtime_weekly_hours: number; overtime_bps: number; vacation_pay_bps: number; shift_max_hours: number } };
 
 
 // Hours of a pay period (0165): who is clocked in, every shift with the office's edits (a reason for each, logged), hours entered
-// for someone who forgot to clock, and the period's two-week navigation. Used by Admin > Money > Field pay and Fleet > Field hours.
+// for someone who forgot to clock, and the month-by-month navigation. Used by Admin > Money > Field pay and Fleet > Field hours.
 export function HoursBoard({ data, base, extra = '' }: { data: PayData; base: string; extra?: string }) {
   const R = [base];
   const staff = data.staff.filter((s) => s.active).map((s) => [s.id, s.name] as [string, string]);

@@ -168,8 +168,8 @@ function Tile({ label, n, note, urgent }: { label: string; n: number; note: stri
   return (
     <View accessible accessibilityLabel={`${label}: ${n}. ${urgent ? 'Needs you: ' : ''}${note}`} style={[st.tile, urgent && st.urgent]}>
       <Text style={st.tileK} numberOfLines={2}>{label}</Text>
-      <Text style={[st.tileN, n === 0 && { color: color.quiet }, urgent && { color: color.red }]}>{n}</Text>
-      <Text style={[st.tileK, urgent && { color: color.red }]} numberOfLines={2}>{note}</Text>
+      <Text style={[st.tileN, n === 0 && { color: '#6E6E73' }, urgent && { color: '#FF453A' }]}>{n}</Text>
+      <Text style={[st.tileK, { fontFamily: font.text, fontSize: 12 }, urgent && { color: '#FF6961' }]}>{note}</Text>
     </View>
   );
 }
@@ -186,7 +186,7 @@ function CarLine({ car, number, href, compact, ctx }: { car: Car; number: string
     <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center', marginVertical: space.xs }}>
       {!compact ? <CarPhoto car={car} size={56} /> : null}
       <View style={{ flex: 1 }}>
-        <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]} numberOfLines={2}>{car.name}</Text>
+        <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{car.name}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
           <Text style={type.small}>{id}{id && number ? ' · ' : ''}</Text>
           {number ? href ? <Go label={number} href={href} ctx={ctx} /> : <Text style={type.small}>{number}</Text> : null}
@@ -284,7 +284,7 @@ function FreeTile({ c, now, base, ctx }: { c: FreeCar; now: number; base: string
     <Card testID={`bn-car-${c.code ?? c.id}`} style={[{ flexDirection: 'row', gap: space.md }, shop && { backgroundColor: color.field }]}>
       <CarPhoto car={c} size={96} />
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]} numberOfLines={2}>{c.name}</Text>
+        <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{c.name}</Text>
         <Text style={type.small}>{[c.code, c.plate].filter(Boolean).join(' · ')}</Text>
         {shop ? <Text style={[type.label, { color: color.ink }]}>{why}{c.until ? ` until ${day(c.until)}` : ''}</Text>
           : <Text style={[type.label, { color: color.ok }]}>{c.idle_days === null ? 'Never rented yet' : c.idle_days === 0 ? 'Back today' : `Idle ${c.idle_days} day${c.idle_days === 1 ? '' : 's'}`}</Text>}
@@ -296,12 +296,13 @@ function FreeTile({ c, now, base, ctx }: { c: FreeCar; now: number; base: string
 }
 
 const st = StyleSheet.create({
-  // calm white tiles, two a row, red only when something is late (REQ-998 design pass, Dec 12)
-  sum: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tile: { flexBasis: '47%', flexGrow: 1, padding: 12, backgroundColor: color.white, borderRadius: 12, gap: 2 },
-  urgent: {},
-  tileK: { fontFamily: font.medium, fontSize: 13, color: '#6E6E73' },
-  tileN: { fontFamily: font.display, fontSize: 24, lineHeight: 28, color: color.ink, fontVariant: ['tabular-nums'] },
+  // REQ-1116 (Abbas Dec 12 20:51Z: look like the website): the site's black panel of tiles (bookings-now.css .bn-sum), two a
+  // row, a red top line on a tile that needs you
+  sum: { flexDirection: 'row', flexWrap: 'wrap', gap: 1, padding: 1, backgroundColor: color.black, borderRadius: radius.lg, overflow: 'hidden' },
+  tile: { flexBasis: '48%', flexGrow: 1, padding: 12, minHeight: 100, backgroundColor: '#1A1A1A', gap: 2 },
+  urgent: { borderTopWidth: 3, borderTopColor: color.red, backgroundColor: '#2A1214' },
+  tileK: { fontFamily: font.semi, fontSize: 13, color: '#A1A1A6' },
+  tileN: { fontFamily: font.display, fontSize: 32, lineHeight: 36, color: color.white, fontVariant: ['tabular-nums'] },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.ok },
   late: { borderColor: color.red, borderWidth: 1.5 },
   tag: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: color.track, marginTop: space.xs },

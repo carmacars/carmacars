@@ -15,6 +15,7 @@ import { AVAIL_FILTERS, GROUPS, GROUP_H, JOB_H, NO_FILTER, chipWords, filterCoun
   type AvailFilter, type FleetFilter, type GroupBy, type JobEntry } from './pure/calendar-fleet';
 import { agreementWhen as when, instantOfTorontoInput as fromLocalInput, money, torontoInputOf as toLocalInput } from './pure/format';
 import { when as nowWords, type Car } from './pure/now-model';
+import { CarPick } from '../common/car-pick';
 
 // The fleet calendar (web/src/features/admin/MasterCalendar.tsx and CalendarSidePanel.tsx, CalendarFleetBar.tsx): cars
 // down, days across, a grid that scrolls sideways with the car column kept. Bookings are bars by status, blocks hatched,
@@ -493,7 +494,7 @@ function FleetBar({ cars, filter, onFilter, groupBy, onGroupBy, shown, freeToday
       <Pick label="Availability" value={filter.avail} onChange={(v) => set({ avail: v as AvailFilter })} options={AVAIL_FILTERS} testID="cal-f-avail" />
       {dirty ? <Button label={`Clear${n ? ` ${n} filter${n === 1 ? '' : 's'}` : ' filters'}`} variant="ghost" onPress={onClear} testID="cal-clear" /> : null}
       <Pick label="Group by" value={groupBy} onChange={(v) => onGroupBy(v as GroupBy)} options={GROUPS.filter(([v]) => v !== 'owner' || owners.length > 0)} testID="cal-group" />
-      {groupBy !== 'none' && groups > 0 ? <Button label={allFolded ? 'Open every group' : 'Fold every group'} variant="ghost" onPress={() => onFoldAll(!allFolded)} testID="cal-fold-all" /> : null}
+      {groupBy !== 'none' && groups > 0 ? <Button label={allFolded ? 'Open every group' : 'Fold every group'} variant="outline" onPress={() => onFoldAll(!allFolded)} testID="cal-fold-all" /> : null}
       <Text accessibilityLiveRegion="polite" testID="cal-count" style={[type.small, { marginBottom: space.sm }]}><Text style={{ fontFamily: font.semi, color: color.ink }}>{shown}</Text> of {cars.length} cars{shown ? ` · ${freeToday} free today` : ''}</Text>
     </View>
   );
@@ -556,11 +557,11 @@ function SidePanel({ sel, vehicles, base, ctx, onClose, onDone }: { sel: Sel; ve
             onPress={() => void run(cleaning ? 'turnaround_block_remove' : 'block_remove', { block: e.id, reason: f.remove })} />
         </View> : null}
         {!e && !sel.job ? <View testID="block-form">
-          <Pick label="Vehicle" value={f.vehicle} onChange={(x) => setF({ ...f, vehicle: x })} options={vehicles.map((v) => [v.id, `${v.label} ${v.plate ?? ''}`])} />
+          <CarPick label="Vehicle" value={f.vehicle} onChange={(x) => setF({ ...f, vehicle: x })} options={vehicles.map((v) => [v.id, `${v.label} ${v.plate ?? ''}`])} />
           <Pick label="Reason" value={f.reason} onChange={(x) => setF({ ...f, reason: x })} options={REASONS} />
           <DateTime label="From" value={f.starts_at} onChange={(x) => setF({ ...f, starts_at: x })} />
           <DateTime label="To (empty: until further notice)" value={f.ends_at} onChange={(x) => setF({ ...f, ends_at: x })} />
-          {f.ends_at ? <Button label="Until further notice" variant="ghost" onPress={() => setF({ ...f, ends_at: '' })} /> : null}
+          {f.ends_at ? <Button label="Until further notice" variant="outline" onPress={() => setF({ ...f, ends_at: '' })} /> : null}
           <Field label={`Note${f.reason === 'admin' ? ' (required)' : ''}`} value={f.note} onChangeText={(x) => setF({ ...f, note: x })} />
           {conflicts ? <Notice tone="warn"><Text style={[type.body, { color: color.warn }]}><Text style={{ fontFamily: font.semi }}>Confirmed bookings in this range:</Text> {conflicts.map((c) => c.booking_number).join(', ')}. Creating anyway raises an urgent fleet task for each.</Text>
             <Button label="Create anyway" disabled={pending} onPress={() => void run('block_create', blockBody(true))} /></Notice> : null}

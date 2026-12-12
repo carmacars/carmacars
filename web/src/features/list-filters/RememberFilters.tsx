@@ -1,6 +1,7 @@
 'use client';
 import { useEffect } from 'react';
 import { afterReset, RESET } from './model';
+import { newlyUsed } from './use-counts';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 // r32: the last filters of a list are remembered for this person on this device (a convenience: nothing else depends
@@ -29,6 +30,17 @@ export function RememberFilters({ id, names, kept = [] }: { id: string; names: s
         return;
       }
       const mine = names.filter((n) => sp.get(n) && !kept.includes(n));
+      // REQ-453: count each filter when its value is new on this list (names only), once per change
+      try {
+        const lk = `lfu:${id}`;
+        // a filter remembered from an earlier visit and put back by this component is not a new use
+        const last = JSON.parse(sessionStorage.getItem(lk) ?? localStorage.getItem(key) ?? '{}') as Record<string, string>;
+        const used = newlyUsed([...names.filter((n) => !kept.includes(n)), 'q'], (n) => sp.get(n), last);
+        if (used.length) {
+          sessionStorage.setItem(lk, JSON.stringify(Object.fromEntries([...names, 'q'].map((n) => [n, sp.get(n) ?? '']))));
+          void fetch('/api/filter-use', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ list: id.toLowerCase().replace(/[^a-z0-9_.:-]/g, '-').slice(0, 60), filters: used.map((n) => n.toLowerCase().replace(/[^a-z0-9_.-]/g, '-')) }), keepalive: true }).catch(() => undefined);
+        }
+      } catch { /* a count never blocks a click */ }
       if (mine.length) {
         localStorage.setItem(key, JSON.stringify(Object.fromEntries(mine.map((n) => [n, sp.get(n)]))));
         return;

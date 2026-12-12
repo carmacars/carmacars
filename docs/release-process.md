@@ -103,3 +103,7 @@ change that may go out on its own.
 3. Only items that need Abbas's hands (passwords, codes, payments, final account clicks) go to him, in one short numbered list.
 4. Standing items: tell every waiting thread it is live; post the team update in the CarmaCars Team WhatsApp (web.whatsapp.com in the CarmaCars Chrome only); run the live smoke test and report it; apply data steps (resends, revives, settings, imports) through the Admin connector (preview, then confirm); dispatch post-deploy workflows (seo-data, map tiles, imports).
 5. The fix library learns from every fix (REQ-196). For each production problem a release fixes by hand, the release owner either saves the fix as a playbook (Admin > Self-healing > Save as a fix on the incident: app.heal_save_fix, one action of the whitelist) or writes in the release notes one line on why no whitelisted action can repair it (a code bug, money, data only a person can judge). The site then repairs that kind of failure by itself next time (app.job_heal every minute).
+
+## Guides reach production by migration only (Dec 12)
+
+A chapter edited in docs/guides/content is invisible on the site until a migration with a GUIDES block publishes it. CI runs scripts/check-guides-published.mjs on release branches: every chapter that differs from the train base must be called in a migration added since. Fix: add a migration with GUIDES markers and run `node supabase/seed/gen-guides.mjs NNNN`.

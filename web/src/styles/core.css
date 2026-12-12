@@ -11,8 +11,12 @@ html, body { overflow-x: clip; }
 img, svg, picture { display: block; max-width: 100%; }
 img { height: auto; }
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote, fieldset { margin: 0; padding: 0; }
+/* REQ-1116: a long name in a heading wraps inside its card instead of running past it (Admin > KPIs) */
+h1, h2, h3, h4 { overflow-wrap: break-word; }
 fieldset { border: 0; min-width: 0; }
 ul[class], ol[class], nav ul, nav ol { list-style: none; }
+/* REQ-1116: a numbered list that only sets its text size (steps on the incident card, settings how-tos) keeps its numbers */
+ol.small { list-style: decimal; padding-left: 1.25rem; }
 /* a plain bullet list keeps its bullets inside its card (Dec 7: they hung outside the box) */
 .pt-card ul:not([class]), .pt-card ol:not([class]) { padding-left: 1.25em; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -879,6 +883,7 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
   .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) tr { padding: var(--s-3) 0; border-bottom: var(--bw) solid var(--grey-200); }
   .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) :is(th, td) { display: block; min-width: 0; padding: 0.15rem 0; border: 0; background: none; text-align: start; }
   .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) td::before { content: attr(data-label) ": "; font-weight: 600; color: var(--text); }
+  .table-scroll:has(td[data-label]):has(th:nth-child(3)):not(#\#) td:is([data-label=""], :not([data-label]))::before { content: none; }
 }
 h1, h2, h3, h4, .lead { text-wrap: balance; }
 p, li, dd, figcaption, .muted { text-wrap: pretty; }

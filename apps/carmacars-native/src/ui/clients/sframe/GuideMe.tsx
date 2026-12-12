@@ -150,7 +150,7 @@ export const GuideMe: ClientComp<{ portal: GuidePortal; admin?: boolean; functio
       ) : null}
       {onPageToo && store.done ? <View style={s.card} accessibilityRole="alert" testID="guide-me-done"><Text style={[type.body, { color: color.white }]}>✓ {store.done}: all done.</Text></View> : null}
       <Sheet open={menu} title="Guide me" onClose={() => setMenu(false)} testID="guide-me-menu">
-        {guideHref ? <Button label="Read the guide" variant="ghost" onPress={() => { setMenu(false); ctx.open(guideHref); }} testID="guide-link" /> : null}
+        {guideHref ? <Button label="Read the guide" variant="outline" onPress={() => { setMenu(false); ctx.open(guideHref); }} testID="guide-link" /> : null}
         <View style={s.keep}>
           <View style={{ flex: 1, flexShrink: 1 }}>
             <Text style={[type.body, { fontFamily: font.semi }]}>Keep Guide me on</Text>
@@ -160,7 +160,7 @@ export const GuideMe: ClientComp<{ portal: GuidePortal; admin?: boolean; functio
         </View>
         {groups.here.length ? <><Text style={s.h}>On this page</Text><View testID="guide-me-here">{groups.here.map(item)}</View></> : null}
         {groups.rest.length ? <><Text style={s.h}>{groups.here.length ? 'Everything else' : 'Walk me through'}</Text><View testID="guide-me-all">{groups.rest.map(item)}</View></> : null}
-        {view ? <Button label="Stop the guide" variant="ghost" onPress={() => { setMenu(false); finish('exited'); }} testID="guide-me-stop" /> : null}
+        {view ? <Button label="Stop the guide" variant="outline" onPress={() => { setMenu(false); finish('exited'); }} testID="guide-me-stop" /> : null}
       </Sheet>
     </View>
   );

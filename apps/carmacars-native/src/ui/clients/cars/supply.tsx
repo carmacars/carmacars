@@ -202,17 +202,17 @@ function VinEntry({ value, onChange, onOpenCar }: { value: VinValue; onChange: (
           onChangeText={(x) => set({ vin: x.toUpperCase(), ...(cleanVin(x) !== value.facts?.vin ? { facts: null, edits: {}, rate: null } : {}) })}
           help={msg ?? 'On the ownership permit, the insurance slip and the driver\'s door frame. The car\'s details come from it.'}
           error={st.kind === 'bad_chars' || st.kind === 'too_long' ? msg : null} />
-        <Button label="No VIN at hand? Add the car by its plate" variant="ghost" onPress={() => { setProblem(null); set({ mode: 'plate', facts: null, edits: {} }); }} testID="add-car-use-plate" />
+        <Button label="No VIN at hand? Add the car by its plate" variant="outline" onPress={() => { setProblem(null); set({ mode: 'plate', facts: null, edits: {} }); }} testID="add-car-use-plate" />
       </> : <>
         <Field label="Plate" value={value.plate} autoCapitalize="characters" onChangeText={(x) => set({ plate: x.toUpperCase() })} help="The car's checklist asks for the VIN later; its details fill in once it is entered." testID="add-car-plate" />
-        <Button label="Use the VIN instead" variant="ghost" onPress={() => set({ mode: 'vin', edits: {} })} testID="add-car-use-vin" />
+        <Button label="Use the VIN instead" variant="outline" onPress={() => set({ mode: 'vin', edits: {} })} testID="add-car-use-vin" />
       </>}
       {value.facts?.taken && value.mode === 'vin' ? <Notice tone="bad">
         <Text style={[type.body, { color: color.red }]}>Already in the fleet: {value.facts.taken.name} ({value.facts.taken.supply}{value.facts.taken.retired ? ', retired' : ''}).</Text>
-        <Button label="Open it" variant="ghost" onPress={() => onOpenCar(value.facts!.taken!.vehicle_id)} />
+        <Button label="Open it" variant="outline" onPress={() => onOpenCar(value.facts!.taken!.vehicle_id)} />
       </Notice> : null}
       {d && !editing ? <View style={s.sum} testID="add-car-summary">
-        <Row><Text style={[type.label, { fontSize: 16, flexShrink: 1 }]}>{carName(c)}</Text><Button label="Edit" variant="ghost" onPress={() => setEditing(true)} testID="add-car-edit" /></Row>
+        <Row><Text style={[type.label, { fontSize: 16, flexShrink: 1 }]}>{carName(c)}</Text><Button label="Edit" variant="outline" onPress={() => setEditing(true)} testID="add-car-edit" /></Row>
         <Line muted>{detailLine(c) || 'No further details in the VIN.'}</Line>
         {(d.trim_candidates?.length ?? 0) > 1 ? <View testID="add-car-trims">
           <Text style={type.label}>Which trim is it? The VIN fits {d.trim_candidates!.length}.</Text>
@@ -255,7 +255,7 @@ function DocPick({ label, file, onPick, testID }: { label: string; file: Picked 
   return (
     <View style={{ marginBottom: space.md }} testID={testID}>
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
-      <Row style={{ flexWrap: 'wrap' }}><Button label="Take a photo" variant="outline" onPress={() => void pick(true)} /><Button label="From photos" variant="ghost" onPress={() => void pick(false)} /></Row>
+      <Row style={{ flexWrap: 'wrap' }}><Button label="Take a photo" variant="outline" onPress={() => void pick(true)} /><Button label="From photos" variant="outline" onPress={() => void pick(false)} /></Row>
       {file ? <Line>Chosen: {file.name}</Line> : null}
       {err ? <Line>{err}</Line> : null}
     </View>
@@ -312,7 +312,7 @@ export const AddCarForm: ClientComp<{ owners: Opt[]; partners: Opt[]; defaultCom
         {car.mode === 'vin' ? <Field label="Plate (optional)" value={v.plate ?? ''} onChangeText={set('plate')} autoCapitalize="characters" help="Optional when the VIN is given." testID="add-car-plate" /> : null}
         <Field label="Ontario permit number (optional)" value={permit.permit_number} onChangeText={(x) => setPermit((y) => ({ ...y, permit_number: x.toUpperCase() }))} testID="add-car-permit_number" />
         {dateOpt('Plate sticker expires (optional)', permit.sticker_expires_on, (x) => setPermit((y) => ({ ...y, sticker_expires_on: x })), 'Fleet gets a task 30 and 7 days before.')}
-        {!more ? <Button label="Odometer and home area (optional)" variant="ghost" onPress={() => setMore(true)} testID="add-car-more" /> : <Appear>
+        {!more ? <Button label="Odometer and home area (optional)" variant="outline" onPress={() => setMore(true)} testID="add-car-more" /> : <Appear>
           <Field label="Odometer (km) (optional)" keyboardType="number-pad" value={v.odometer_km ?? ''} onChangeText={set('odometer_km')} testID="add-car-odometer_km" />
           <Field label="Home area (optional)" value={v.home_location ?? ''} onChangeText={set('home_location')} testID="add-car-home_location" />
         </Appear>}
@@ -324,7 +324,7 @@ export const AddCarForm: ClientComp<{ owners: Opt[]; partners: Opt[]; defaultCom
           </Pressable>))}
         {supply === 'program_owner' ? <Notice>
           <Text style={type.body}>Setting up a car for an owner with their terms, documents and first invoice, or for a new owner? Use Add a car for an owner: the owner gets one email to review and sign.</Text>
-          <Button label="Add a car for an owner" variant="ghost" onPress={() => ctx.open('/admin/owners/add-car')} testID="add-car-owner-flow" />
+          <Button label="Add a car for an owner" variant="outline" onPress={() => ctx.open('/admin/owners/add-car')} testID="add-car-owner-flow" />
         </Notice> : null}
         {supply === 'program_owner' ? <>
           <Select label="Owner" value={v.owner_id ?? ''} none="Choose the owner" options={owners.map((o) => [o.id, o.name] as const)} onChange={set('owner_id')} testID="add-car-owner" />
@@ -334,7 +334,7 @@ export const AddCarForm: ClientComp<{ owners: Opt[]; partners: Opt[]; defaultCom
         </> : null}
         {supply === 'partner' ? <>
           <Select label="Partner rental company" value={v.partner_id ?? ''} none="Choose the partner" options={partners.map((o) => [o.id, `${o.name}${o.note ? ` (${o.note})` : ''}`] as const)} onChange={set('partner_id')} testID="add-car-partner" />
-          {!partners.length ? <><Line muted>No partner yet: add one in Partners first.</Line><Button label="Partners" variant="ghost" onPress={() => ctx.open('/admin/partners')} /></> : null}
+          {!partners.length ? <><Line muted>No partner yet: add one in Partners first.</Line><Button label="Partners" variant="outline" onPress={() => ctx.open('/admin/partners')} /></> : null}
           <Field label="Commission for this car (%) (optional)" keyboardType="decimal-pad" value={v.commission ?? ''} onChangeText={set('commission')} help={`Empty: the partner's commission (the default is ${defaultCommission / 100}%).`} testID="add-car-commission" />
         </> : null}
       </Section>

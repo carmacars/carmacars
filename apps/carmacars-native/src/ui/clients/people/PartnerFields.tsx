@@ -107,8 +107,8 @@ export const PartnerFields: ClientComp<{ document: string; version: string; save
       <Field label={applies === 'chosen_bookings' ? 'Bookings (numbers, separated by commas)' : 'Also these bookings (optional; numbers, separated by commas)'} value={bookings} onChangeText={setBookings} placeholder="CC-10001, CC-10002" testID="pa-bookings" />
       <Choice label="Add on page" value={addPage} testID="pa-add-page" onChange={setAddPage} options={Array.from({ length: pageCount }, (_, i) => ({ v: i + 1, l: String(i + 1) }))} />
       <Row style={{ flexWrap: 'wrap' }}>
-        {FIELD_KINDS.map((k) => <Button key={k.kind} label={`Add ${k.label.toLowerCase()}`} variant="ghost" disabled={!pages.length} hint={!pages.length ? 'The PDF is still opening' : undefined} onPress={() => add(k.kind)} testID={`pa-add-${k.kind}`} />)}
-        <Button label="Find the fields again" variant="ghost" disabled={!uri || busy || finding} hint={!uri ? 'The PDF is still opening' : busy ? 'Saving' : undefined} onPress={() => void detect()} testID="pa-detect" />
+        {FIELD_KINDS.map((k) => <Button key={k.kind} label={`Add ${k.label.toLowerCase()}`} variant="outline" disabled={!pages.length} hint={!pages.length ? 'The PDF is still opening' : undefined} onPress={() => add(k.kind)} testID={`pa-add-${k.kind}`} />)}
+        <Button label="Find the fields again" variant="outline" disabled={!uri || busy || finding} hint={!uri ? 'The PDF is still opening' : busy ? 'Saving' : undefined} onPress={() => void detect()} testID="pa-detect" />
       </Row>
       {cur ? (
         <View testID="pa-selected" accessibilityLabel={`Selected: ${fieldName(cur)}`} style={{ marginVertical: space.md }}>
@@ -117,7 +117,7 @@ export const PartnerFields: ClientComp<{ document: string; version: string; save
           <Field label="Label" maxLength={80} value={cur.label ?? ''} onChangeText={(x) => patch(cur.id, { label: x })} testID="pa-label" />
           {cur.kind === 'text' ? <Choice label="Filled with" value={cur.source ?? 'fixed'} testID="pa-source" options={SOURCES.map((s) => ({ v: s.source, l: s.label }))} onChange={(s) => patch(cur.id, { source: s })} /> : null}
           {cur.kind === 'text' && (cur.source ?? 'fixed') === 'fixed' ? <Field label="The text" maxLength={200} value={cur.value ?? ''} onChangeText={(x) => patch(cur.id, { value: x })} testID="pa-value" /> : null}
-          <Row><Button label="Remove this field" variant="ghost" onPress={() => { setFields((xs) => xs.filter((x) => x.id !== cur.id)); setSel(null); }} testID="pa-remove" /><Button label="Done" variant="outline" onPress={() => setSel(null)} /></Row>
+          <Row><Button label="Remove this field" variant="outline" onPress={() => { setFields((xs) => xs.filter((x) => x.id !== cur.id)); setSel(null); }} testID="pa-remove" /><Button label="Done" variant="outline" onPress={() => setSel(null)} /></Row>
         </View>) : null}
       {uri ? <PageBoxes uri={uri} pages={pages.length} aspects={pages.map((s) => s.w / s.h)} sel={sel} onSelect={setSel} onChange={(id, x) => patch(id, x)}
         boxes={fields.map((f) => ({ id: f.id, page: f.page, x: f.x, y: f.y, w: f.w, h: f.h, tint: TINT[f.kind], label: f.label || FIELD_KINDS.find((k) => k.kind === f.kind)?.label || f.kind }))} /> : null}

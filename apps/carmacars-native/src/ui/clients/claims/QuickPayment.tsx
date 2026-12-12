@@ -44,7 +44,7 @@ export const QuickPayment: ClientComp<{ bookingBase: string; refresh: string }> 
       <Button label={busy ? 'Recording' : 'Record the payment'} busy={busy} disabled={busy || !!why} onPress={() => void go()} testID="qp-go" />
       <Why why={why} />
       {msg ? <View testID="qp-result"><Status s={msg} />
-        {msg.ok && msg.booking ? <Button variant="ghost" label="Open the booking" onPress={() => ctx.open(`${p.bookingBase}/${encodeURIComponent(msg.booking!)}?tab=money`)} /> : null}</View> : null}
+        {msg.ok && msg.booking ? <Button variant="outline" label="Open the booking" onPress={() => ctx.open(`${p.bookingBase}/${encodeURIComponent(msg.booking!)}?tab=money`)} /> : null}</View> : null}
     </Card></Appear>
   );
 };

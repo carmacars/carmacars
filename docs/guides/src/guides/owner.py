@@ -173,7 +173,7 @@ def build():
     g.steps([
         f'Open {P("Account", "Banking")}. Under Where we pay you, choose Bank transfer or e-Transfer.',
         'Fill in Account holder, Institution number, Transit number and Account number (or your e-Transfer email).',
-        f'Press {B("Submit payout details")}. For your security we confirm new details by phone before we use them.',
+        f'Press {B("Submit payout details")}. A bank account is used for your next payout right away, and we email you whenever your payout details change.',
     ], shot=S('owner/07-banking-desktop', 0, 330, 990, 900, pins=[(1, 500, 423), (2, 900, 550), (3, 300, 834)]), fig_w=3.9)
 
     g.task('Statements and payouts')

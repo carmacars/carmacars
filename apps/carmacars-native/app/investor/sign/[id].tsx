@@ -27,13 +27,13 @@ export default function SignOne() {
       {f.status === 'signed' ? (
         <Panel title={SIGN.signed} testID="sign-one-signed">
           <Small>{SIGN.oneSigned(f.method === 'paper', f.signed_at ? day(f.signed_at) : null)}</Small>
-          <Button label={SIGN.openSigned} variant="ghost" onPress={() => void file.open(FILE_PATHS.signDoc(doc))} busy={!!file.busy} />
+          <Button label={SIGN.openSigned} variant="outline" onPress={() => void file.open(FILE_PATHS.signDoc(doc))} busy={!!file.busy} />
         </Panel>
       ) : f.status !== 'sent' ? <Small>{SIGN.withdrawn}</Small> : <>
         <Small style={{ color: color.body, marginVertical: space.sm }}>{SIGN.oneNext}</Small>
         <SignSummary rows={f.summary} next={SIGN.checkNextOne} />
         <Panel title={SIGN.read}>
-          <Button label={SIGN.openPdf} variant="ghost" onPress={() => void file.open(FILE_PATHS.signDoc(f.document_id))} busy={!!file.busy} testID="sign-read" />
+          <Button label={SIGN.openPdf} variant="outline" onPress={() => void file.open(FILE_PATHS.signDoc(f.document_id))} busy={!!file.busy} testID="sign-read" />
           <Small>{SIGN.questions}</Small>
         </Panel>
         <Panel title={SIGN.sign}><SignForm docs={[f]} words={f} onDone={l.reload} /></Panel>

@@ -49,7 +49,7 @@ export default function Returned() {
         <ReturnedForm token={token} />
         <Small style={{ marginTop: space.sm }}>Not back yet? Return it now or extend in your booking. The late notices go on until the car is back.</Small>
       </>) : null}
-      <Button variant="ghost" label="Your bookings" onPress={() => open('/account')} style={{ marginTop: space.md }} />
+      <Button variant="outline" label="Your bookings" onPress={() => open('/account')} style={{ marginTop: space.md }} />
     </Screen>
   );
 }

@@ -170,6 +170,17 @@ for f in "${FILES[@]}"; do
   if [ -n "$RESULTS" ]; then awk -v b="$b" -v t0="$t0" -v t1="$(date +%s.%N)" 'BEGIN { printf "%s\t%.1f\n", b, t1 - t0 }' >> "$RESULTS/timings.tsv"; fi
   if [ -n "$RESULTS" ] && { [ "$SLICE_I" = 1 ] || ! is_base "$b"; }; then echo "$b" >> "$RESULTS/files.txt"; fi
 done
+# REQ-1059 (Dec 12): every pg_cron job of the migrations runs once on this database (each in its own subtransaction, all
+# rolled back), so a job that fails on every run fails here and never reaches production. Slice 1 and local runs only.
+if [ "$PHASE" != release ] && [ "$SLICE_I" = 1 ]; then
+  echo "== every scheduled job once (scripts/cron-jobs.mjs)"
+  CRON_OUT="$(node "$ROOT/scripts/cron-jobs.mjs" --sql | "$PSQL" -X -q "$DB_URL" 2>&1)" || { echo "$CRON_OUT"; exit 1; }
+  echo "$CRON_OUT" | grep -o 'CRON-JOB.*' | sed 's/^/   /'
+  # no failed job: grep finds nothing and exits 1, which pipefail and set -e would turn into a failed run (4z, Dec 12)
+  CRON_FAILED="$(echo "$CRON_OUT" | { grep -o 'CRON-JOB-FAILED.*' || true; } | sed 's/CRON-JOB-FAILED //' | tr '\n' ';' | tr -d "'")"
+  "$PSQL" -X -q -v ON_ERROR_STOP=1 "$DB_URL" \
+    -c "select test.ok('every scheduled job runs once without an error (REQ-1059)', '${CRON_FAILED}' = '', nullif('${CRON_FAILED}', ''))" >/dev/null
+fi
 if [ -n "$RESULTS" ]; then
   # a slice other than 1 that ran no release file reports nothing
   if [ "$BASE_DONE" = 0 ] && [ "$SLICE_I" != 1 ]; then FROM_ID="$("$PSQL" -X -q -At "$DB_URL" -c "select coalesce(max(id), 0) from test.results")"; fi

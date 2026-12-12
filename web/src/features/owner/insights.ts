@@ -135,3 +135,9 @@ export function upcoming(bookings: OwnerBooking[], now = new Date(), limit = 6):
 export function carThisMonth(months: MonthStat[], vehicleId: string): MonthCar | null {
   return months.find((m) => m.current)?.cars.find((c) => c.vehicle_id === vehicleId) ?? null;
 }
+
+/** REQ-1061 (6626/6690): no statement is finished and no payout sent until the owner picks the invoice option
+ *  (Money > Invoices). The owner portal says so wherever the statement would show, instead of showing nothing. */
+export function needsPayoutChoice(home: Pick<OwnerHome, 'payout_choice' | 'vehicles'>): boolean {
+  return !!home.payout_choice && !home.payout_choice.chosen_at && home.vehicles.length > 0;
+}

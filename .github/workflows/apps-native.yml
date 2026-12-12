@@ -204,6 +204,9 @@ jobs:
           x=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
           sudo xcode-select -s "$x"
           xcodebuild -version
+          # REQ-1031: Apple rejects uploads built with an SDK older than iOS 26 (ITMS-90725, since Apr 28 2026)
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version); echo "iOS SDK $sdk"
+          [ "${sdk%%.*}" -ge 26 ] || { echo "::error::the iOS SDK is $sdk, Apple needs 26 or newer"; exit 1; }
       - name: Install and check
         if: steps.has.outputs.ok == '1'
         run: |

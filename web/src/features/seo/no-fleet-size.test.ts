@@ -36,3 +36,22 @@ test('REQ-934: when the code page repeats another car, the model still writes it
   await writeCar(model, { vehicle_id: 'v1', facts: carFacts, locked: [], current: {}, others: [twin], all_intros: [twin] }, { tries: 1, banned: [], maxSimilarity: 0.5 });
   assert.equal(called, 1);
 });
+
+// REQ-1093 (Google rater guidelines, Dec 10 2026): honest "Updated" dates and no exaggerated claims.
+import { factsUpdated } from './lastmod.ts';
+import { claimHits, claimSource } from './copy-lint.ts';
+test('REQ-1093: the Updated day ignores a car row edit and takes the real fact dates', () => {
+  const cars = [{ published_at: '2026-10-01T10:00:00Z', updated_at: '2026-12-12T09:00:00Z' }];
+  assert.equal(factsUpdated(cars, '2026-11-20T10:00:00Z', ['2026-11-02']), '2026-11-20');
+  assert.equal(factsUpdated([], null, []), null);
+  const src = readFileSync(new URL('./facts.ts', import.meta.url), 'utf8');
+  assert.ok(!/updated_at \?\? x\.published_at/.test(src), 'facts.ts must not date the facts by car updated_at');
+});
+test('REQ-1093: exaggerated claims are caught in shown text, not in code names', () => {
+  for (const t of ['The #1 car rental in Toronto', 'Lowest prices guaranteed', "Toronto's best car rental", 'Award-winning service', '100% satisfaction'])
+    assert.ok(claimHits(t).length > 0, t);
+  for (const t of ['From $49 a day', 'Our lowest rate this week', '## 1. What this agreement is for', 'We know shops around Toronto best'])
+    assert.equal(claimHits(t).length, 0, t);
+  assert.equal(claimSource('const cheapest = cars[0];').length, 0);
+  assert.equal(claimSource("const h = 'The best car rental in town';").length, 1);
+});

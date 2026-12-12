@@ -7,6 +7,7 @@ import type { ClientComp } from '../types';
 import { ACTION_WORDS, agoWords, clock, EVENT_WORDS, GROUP_WORDS, STRENGTH_WORDS, liveWithoutContact, personPages, roleLabel, type LiveCfg, type LiveData, type SessionDetail, type Signal, type Visitor } from './_web';
 import { Bold, Lnk, Pick, Tag, useOps, usePoll, sentence } from './_kit';
 import { showOnMap, useContact } from './_live';
+import { WatchPage } from './Lens';
 
 // Admin > Today > Live visitors and the assistants' My work > Live visitors (migration 0060). Refreshed every 15 seconds
 // while the app is in front, and at once when it is shown again. 0086: each visit has a booking likelihood (0 to 100) with its
@@ -228,6 +229,7 @@ function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false
     try { const r = await liveRead<{ message: string; cars: unknown[] }>('live_similar', { session_id: v.id }); setText(r.message); setComposing(true); setMsg(r.cars.length ? 'Check the message, then press Send.' : 'No similar car is free for those dates.'); }
     catch (er) { setMsg(sentence(er, 'That did not work')); } finally { setBusy(false); }
   };
+  const [watching, setWatching] = useState(false);
   const band = v.band ?? null;
   const k = liveKind(v);
   const locate = () => { if (!showOnMap({ session_id: v.id, renter_id: v.renter_id })) setMsg('This visit has no place on the map.'); };
@@ -259,9 +261,11 @@ function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false
         {v.chat ? <Button label={`Open chat ${v.chat.number}`} variant="outline" onPress={() => openHref(`${chatHref}&id=${v.chat!.id}`)} />
           : <Button label="Start a chat" onPress={() => setComposing(!composing)} hint={composing ? 'Hide the message box' : undefined} />}
         <Button label={open ? 'Hide pages' : 'Pages'} variant="ghost" onPress={onToggle} />
-        <Button label={v.label ? 'Edit name' : 'Name'} variant="ghost" onPress={() => setNaming(!naming)} testID="act-name" />
-        {inVisitors ? <Button label="Show on the map" variant="ghost" onPress={locate} testID="lv-locate" /> : null}
+        <Button label={v.label ? 'Edit name' : 'Name'} variant="outline" onPress={() => setNaming(!naming)} testID="act-name" />
+        {inVisitors ? <Button label="Show on the map" variant="outline" onPress={locate} testID="lv-locate" /> : null}
+        {v.consent === 'analytics' ? <Button label={watching ? 'Stop watching' : 'Watch page'} variant="outline" onPress={() => setWatching(!watching)} testID="act-watch" /> : null}
       </Wrap>
+      {watching ? <WatchPage session={v.id} who={v.who} onClose={() => setWatching(false)} /> : null}
       {naming ? <NameForm v={v} contact={contact} onDone={(m) => { setNaming(false); setMsg(m); onChat(); }} /> : null}
       {sug && v.audience !== 'owner' ? (
         <View testID="suggested" style={{ backgroundColor: color.field, borderRadius: 12, padding: space.md, gap: space.xs }}>
@@ -269,7 +273,7 @@ function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false
           {preview && (sug.action === 'chat' || !sug.action) && !v.chat ? <Text style={type.small}>“{preview}”</Text> : null}
           <Wrap>
             {!v.chat && preview && sug.action !== 'similar' && sug.action !== 'discount' ? <Button label="Invite to chat with this message" disabled={busy} onPress={() => void invite(preview, sug.kind)} testID="act-invite" /> : null}
-            {!v.chat && preview ? <Button label="Edit the message" variant="ghost" onPress={() => { setText(preview); setComposing(true); }} /> : null}
+            {!v.chat && preview ? <Button label="Edit the message" variant="outline" onPress={() => { setText(preview); setComposing(true); }} /> : null}
             {(sug.action === 'similar' || v.signals.some((s) => s.kind === 'unavailable')) && !v.chat ? <Button label="Suggest a similar free car" variant="outline" disabled={busy} onPress={() => void similar()} testID="act-similar" /> : null}
             {cfg.discount.can ? <Button label={`Offer a ${cfg.discount.percent}% discount code`} variant={sug.action === 'discount' ? 'primary' : 'outline'} disabled={busy} onPress={() => void discount()} testID="act-discount" /> : null}
             {!v.assigned ? <Button label="Assign to Sales" variant={sug.action === 'assign' ? 'primary' : 'outline'} disabled={busy} onPress={() => void assign()} testID="act-assign" /> : null}

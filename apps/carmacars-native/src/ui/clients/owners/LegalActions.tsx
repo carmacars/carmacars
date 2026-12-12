@@ -23,8 +23,8 @@ export const Cosigners: ClientComp<{ ownerId: string; ownerName: string; rows: C
         <View key={r.id} testID="cosigner-row" style={{ gap: space.xs }}>
           <Text style={type.small}>{r.name} ({r.email}): {r.status === 'signed' ? `signed ${fmtWhen(r.signed_at)}` : r.link_sent_at ? `link sent ${fmtWhen(r.link_sent_at)}${r.link_sent_count > 1 ? `, ${r.link_sent_count} times` : ''}` : 'link not sent yet (sent when the documents open)'}</Text>
           {r.status === 'pending' ? <Row>
-            <Button variant="ghost" label="Send the link again" disabled={a.pending} onPress={() => void a.fn('resendCosigner', { ownerId: p.ownerId, id: r.id }, () => ctx.reload())} />
-            <Button variant="ghost" label="Remove" disabled={a.pending} onPress={() => { setRemoving(r.id); setWhy(''); }} />
+            <Button variant="outline" label="Send the link again" disabled={a.pending} onPress={() => void a.fn('resendCosigner', { ownerId: p.ownerId, id: r.id }, () => ctx.reload())} />
+            <Button variant="outline" label="Remove" disabled={a.pending} onPress={() => { setRemoving(r.id); setWhy(''); }} />
           </Row> : null}
           {removing === r.id ? <View style={{ gap: space.sm }}>
             <Field label={`Why is ${r.name} removed?`} value={why} onChangeText={setWhy} />

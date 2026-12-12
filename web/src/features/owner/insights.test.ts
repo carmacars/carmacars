@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { amountText, liveStatus, monthStats, nextPayout, upcoming, viewOf } from './insights.ts';
+import { amountText, liveStatus, monthStats, needsPayoutChoice, nextPayout, upcoming, viewOf } from './insights.ts';
 import type { OwnerBooking, OwnerVehicle } from './types.ts';
 
 // The owner portal's figures (2026-10-24-owner-investor-portal-design.md): the owner's own bookings, invoices and
@@ -90,4 +90,12 @@ test('fee breakdown CSV: a row per booking, car and all-car totals, formula-safe
   assert.ok(!/,=HYPERLINK/.test(lines[1]!));
   assert.match(lines[2]!, /^Car totals: 2024 VW Jetta,ABC,/);
   assert.match(lines[3]!, /^All cars,,/);
+});
+
+test('REQ-1061: an owner who has not picked the invoice option is told where, until they pick', () => {
+  const pc = (chosen_at: string | null) => ({ choice: 'deduct' as const, chosen_at, chosen_by_owner: !!chosen_at, open_count: 0, open_cents: 0, open_invoices: [] }) as never;
+  assert.equal(needsPayoutChoice({ vehicles: [car('a')], payout_choice: pc(null) }), true);
+  assert.equal(needsPayoutChoice({ vehicles: [car('a')], payout_choice: pc('2026-12-12T16:09:12Z') }), false);
+  assert.equal(needsPayoutChoice({ vehicles: [], payout_choice: pc(null) }), false);
+  assert.equal(needsPayoutChoice({ vehicles: [car('a')] }), false);
 });
