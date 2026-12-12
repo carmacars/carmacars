@@ -18,9 +18,6 @@ import { getEntityFacts } from '@/features/seo/facts';
 import { keyFacts, summary } from '@/features/seo/llms';
 import { faqLd, seoMeta } from '@/features/seo/meta';
 import { faqItems, fill, getClasses, getCutouts, getFacts, getFleet, getSettings, getTokens, listItems, slotPhoto, siteUrl } from '@/lib/site';
-import { HeroExtras } from '@/features/home/HeroExtras';
-import { HERO_HEAD, heroExtras } from '@/features/home/hero-extras';
-import { rpc } from '@/lib/db/repo';
 import { LineDraw } from '@/portable/motion/line-draw';
 import { LOGO_PATHS, LOGO_VIEWBOX } from '@/features/home/logo-paths';
 import { HOME, HOME_AREAS, HOME_FACTS } from '@/features/site-pages/copy';
@@ -49,8 +46,6 @@ export default async function Home() {
   ]);
   // 5080: real cars only as cutouts (the side profile keyed out of its studio render) where the sample car stood; the hero in turn
   const cutouts = await getCutouts();
-  // REQ-894: the hero's extras are the add-ons the catalogue returns (the first car's list), never a made-up list
-  const extras = fleet[0]?.vehicle_id ? heroExtras(await rpc('addons_for_car', { p_vehicle: fleet[0].vehicle_id }).catch(() => null)) : [];
   // 2350: links from home to the indexable landing pages (the GTA areas and the ways to rent)
   const areas = homeAreaLinks(await getSeoPages().catch(() => []));
   const F = (x: string) => fill(x, t);
@@ -61,7 +56,6 @@ export default async function Home() {
   return (
     <div className="p-home">
       <JsonLd graph={[businessLd(s, siteUrl(), { areas: bf.areas, price: bf.price, rating: bf.rating }), faqLd(faq.map((q) => ({ ...q, answer: F(q.answer) })))]} />
-      <div className={extras.length > 1 ? 'hero-pin' : undefined} style={extras.length > 1 ? ({ '--hx-n': extras.length } as React.CSSProperties) : undefined}>
       <section className="hero on-dark">
         <div className="hero__media"><SlotCars slot="home.hero" photo={hero} cutouts={cutouts} rotate eager /></div>
         <div className="wrap hero__inner">
@@ -69,15 +63,12 @@ export default async function Home() {
             {/* r48 AN: the logo's strokes draw along their lines, then fill (once a session; at once with reduced motion) */}
             <LineDraw className="hero__logo" d={LOGO_PATHS} viewBox={LOGO_VIEWBOX} width={857} height={152} title={s.brand_name} sessionKey="cc-hero-logo" strokeWidth={2.5} ms={1500} />
             <h1 className="eyebrow">Car rental in {s.city}</h1>
-            <p className="d-hero">{HERO_HEAD}</p>
-            <HeroExtras items={extras} />
-            <p className="hero__tag">{t1}{t2 && <> {t2}</>}</p>
+            <p className="d-hero">{t1}{t2 && <> <br className="br-xl" />{t2}</>}</p>
             <p className="lead">{F(HOME.lead)}</p>
           </div>
           <SearchForm maxDays={f.max_rental_days} />
         </div>
       </section>
-      </div>
 
       <section className="facts on-dark" aria-label="The short version">
         <div className="wrap"><dl className="facts__list">
