@@ -8946,6 +8946,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48rw_owner_money.sql section J
 - Done when: on the live site at 375 px, an Admin combines an owner's open invoices with one click, the master shows one line per invoice with the right total, one payment on it settles them all, voiding it restores them, and the owner sees the issued master on the web and in the app; and an owner combines their own open invoices and splits them again on the web and in the app.
 
+### REQ-1117 Admin can undo a return recorded by mistake (booking goes back on rent)
+- Status: done
+- Asked: Dec 12 2026 20:08 UTC (coordinator: CC-10131 shows returned but the renter still has the car, and false deposit release To dos were raised)
+- Owner: "You don't need my permission to do the work that I'm asking you to do."
+- Rule: only an Admin, only from returned, with a reason. Undo the return (booking page More, connector undo_return) puts the booking back on rent, clears the check-out fields, voids unpaid return charges, removes an unstarted deposit review, cancels the deposit release and review To dos (including prepared deposit releases), reopens the car tracker block and writes an audit entry. Refused once any deposit money was released or applied. Nothing is sent to the renter. A plain status change from returned to on_rent stays refused.
+- Proof: supabase/migrations/6706_req1117_undo_return.sql, web/src/features/booking-page/BookingPage.tsx, web/src/features/api-access/tools.ts
+- Test: supabase/tests/99_r50_return_gate.sql
+- Done when: an Admin can put a booking marked returned by mistake back on rent from the booking page or the connector, its deposit release To dos are cancelled, and CC-10131 is back on rent.
+
 ### REQ-1073 Admin pages read as visible to tools and screen readers (reveal animation never sits on the revamp scope)
 - Status: done
 - Asked: Dec 12 2026 10:39 UTC (coordinator: on /admin/portals the browser automation saw only the intro line and every control as hidden, as with the hidden View as button)

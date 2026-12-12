@@ -8410,6 +8410,16 @@
   "test": "supabase/tests/99_r48rw_owner_money.sql section J"
  },
  {
+  "id": "REQ-1117",
+  "title": "Admin can undo a return recorded by mistake (booking goes back on rent)",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 20:08 UTC (coordinator: CC-10131 shows returned but the renter still has the car, and false deposit release To dos were raised)",
+  "done_when": "an Admin can put a booking marked returned by mistake back on rent from the booking page or the connector, its deposit release To dos are cancelled, and CC-10131 is back on rent.",
+  "reason": "",
+  "test": "supabase/tests/99_r50_return_gate.sql"
+ },
+ {
   "id": "REQ-1073",
   "title": "Admin pages read as visible to tools and screen readers (reveal animation never sits on the revamp scope)",
   "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
