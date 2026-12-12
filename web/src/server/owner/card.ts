@@ -3,7 +3,7 @@ import { rpc } from '@/lib/db/repo';
 import { payments, type Intent } from '@/integrations/payments';
 import { cardOffMessage } from '@/server/card-provider';
 
-// REQ-928 (6998): the owner's card on file, on Airwallex. Account > Banking > Save a card: a zero-dollar payment with "save for
+// REQ-928 (6610): the owner's card on file, on Airwallex. Account > Banking > Save a card: a zero-dollar payment with "save for
 // later" (merchant initiated, unscheduled), confirmed in Airwallex's own form; the web reads the payment again and the database
 // keeps its consent (public.server_owner_card_save). An Admin charges it from the To do or the invoice page, one charge per
 // invoice: the database gives the attempt its one key (ops_do owner_card_charge_begin), the same key finds the same Airwallex

@@ -36,7 +36,7 @@ async function issueRefund(userId: string, aal: 'aal1' | 'aal2' | null, id: stri
 export async function opsAct<T = Record<string, unknown>>(action: string, p: Record<string, unknown> = {}, refresh: string[] = []): Promise<R<T>> {
   try {
     const { user, aal } = await me();
-    // REQ-928 (6998): an Admin charges an owner invoice to the owner's card on file: the database begins it, Airwallex charges once
+    // REQ-928 (6610): an Admin charges an owner invoice to the owner's card on file: the database begins it, Airwallex charges once
     const data = action === 'refund_issue'
       ? (await issueRefund(user.id, aal, String(p.id ?? ''))) as unknown as T
       : action === 'owner_card_charge'

@@ -388,7 +388,7 @@ select test.ok('I an uncollected Insurance Fee invoice on bank debit is deducted
           where s.owner_id = test.id('owner:zrm_fm5') and i.vehicle_id = test.id('vehicle:ZRMQ') and i.period_month = date '2026-11-01'
             and l.line_type in ('fees_deducted', 'arrears_moved')));
 
--- ================================================================ G. REQ-928 (6998): a card saved on Airwallex, charged by an Admin from the To do, once
+-- ================================================================ G. REQ-928 (6610): a card saved on Airwallex, charged by an Admin from the To do, once
 select test.mk_owner('zrm_awx');
 select test.mk_vehicle('ZRMW', 'zrm_awx', p_enrolled => date '2026-01-01');
 select test.mk_booking('ZRM-W', 'ZRMW', 'zrm_r', '2026-11-12 10:00', '2026-11-13 10:00', 'returned', null, 'owner');

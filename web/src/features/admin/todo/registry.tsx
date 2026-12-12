@@ -54,7 +54,7 @@ export const TASK_PROMPTS: Record<string, (p: Prompt) => ReactNode> = {
       <Act ops action="dispute_pack_mark_submitted" payload={{ booking: p.booking_number }} label="Mark submitted" refresh={['/admin']} testId={`todo-act-${p.key}-submitted`}
         confirm="Only after you submitted the pack in the Airwallex dashboard." done="Marked submitted." />
     </span>) : null),
-  // REQ-928 (6998): an owner invoice to charge to the owner's card on file: one tap, one charge (a second press finds the same payment)
+  // REQ-928 (6610): an owner invoice to charge to the owner's card on file: one tap, one charge (a second press finds the same payment)
   owner_card_charge: (p) => (p.related_id ? (
     <span className="ad-actions">
       <Act ops action="owner_card_charge" payload={{ invoice: p.related_id }} label="Charge the card" variant="primary" refresh={['/admin', '/admin/owner-money']} testId={`todo-act-${p.key}-charge`}

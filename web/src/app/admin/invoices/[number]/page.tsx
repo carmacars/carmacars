@@ -46,7 +46,7 @@ export default async function AdminInvoice({ params, searchParams }: { params: P
     return <MasterInvoice m={m} today={today} />;
   }
   const facts = await door<{ hst_bps: number; insurance_fee_hst?: boolean }>(user.id, 'ops_read', 'owner_add_car_facts', {});
-  // REQ-928 (6998): the owner's card on file (Airwallex), when cards are on: charge the balance once
+  // REQ-928 (6610): the owner's card on file (Airwallex), when cards are on: charge the balance once
   const card = await door<{ brand: string | null; last4: string | null; under_way: boolean } | null>(user.id, 'ops_read', 'owner_card_of_invoice', { id: i.id }).catch(() => null);
   const paths = [`/admin/owners/${i.owner_id}`, '/admin/owner-money'];
   return (

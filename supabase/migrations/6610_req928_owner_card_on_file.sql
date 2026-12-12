@@ -1,4 +1,4 @@
--- 6998_req928_owner_card_on_file.sql
+-- 6610_req928_owner_card_on_file.sql
 -- REQ-928 (Dec 7 2026, Abbas: "Owners should be able to get charged by a card on file as well."; Dec 12: build it through
 -- Airwallex behind the card switch, save the card through a consent, then charge the owner's invoices).
 --
@@ -32,7 +32,7 @@ create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) ret
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '6998: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
+  if position(p_old in d) = 0 then raise exception '6610: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
   execute replace(d, p_old, p_new);
 end $$;
 
@@ -129,7 +129,7 @@ grant execute on function public.server_owner_card_facts(uuid) to service_role;
 select pg_temp.patch_fn('app.owner_use_bill(uuid, uuid, timestamptz)'::regprocedure,
   $o$   where false -- 6266: no owner card is saved since Stripe closed (REQ-689); a card pays from the invoice's pay link
      and mth.owner_id = i.owner_id and mth.kind = 'card' and mth.status = 'active'$o$,
-  $n$   where mth.owner_id = i.owner_id and mth.kind = 'card' and mth.status = 'active' and sec.processor <> 'stripe' -- REQ-928 (6998): an Airwallex card$n$);
+  $n$   where mth.owner_id = i.owner_id and mth.kind = 'card' and mth.status = 'active' and sec.processor <> 'stripe' -- REQ-928 (6610): an Airwallex card$n$);
 select pg_temp.patch_fn('app.owner_use_bill(uuid, uuid, timestamptz)'::regprocedure,
   $o$  if i.balance_cents > 0 and app.owner_debit_block(i.id) is null and c.id is not null then
     insert into owner_debit_attempts (owner_invoice_id, owner_id, attempt_no, debit_on, amount_cents, idempotency_key, bank_last4, immediate, method_kind,
@@ -138,7 +138,7 @@ select pg_temp.patch_fn('app.owner_use_bill(uuid, uuid, timestamptz)'::regproced
     v_state := 'card';$o$,
   $n$  if i.balance_cents > 0 and app.owner_debit_block(i.id) is null and c.id is not null and app.card_payments_on()
      and not (m is not null and s.owner_debit_enabled and app.owner_debit_awx(i.owner_id)) then
-    -- REQ-928 (6998): an Admin charges the card on file from the To do (one charge, ops_do owner_card_charge_begin)
+    -- REQ-928 (6610): an Admin charges the card on file from the To do (one charge, ops_do owner_card_charge_begin)
     update owner_invoices set payment_method = 'card' where id = i.id;
     perform app.owner_card_todo(i.id);
     v_state := 'card';$n$);
@@ -254,7 +254,7 @@ begin
 end $$;
 
 -- ================================================================ 4. the door
-alter function app.door(uuid, text, text, text, jsonb) rename to door_pre6998;
+alter function app.door(uuid, text, text, text, jsonb) rename to door_pre6610;
 create function app.door(p_user uuid, p_aal text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
@@ -266,11 +266,11 @@ begin
     perform app.door_begin(p_user, p_aal);
     return app.owner_card_of_invoice(p_user, coalesce(p, '{}'::jsonb) - '_va');
   end if;
-  return app.door_pre6998(p_user, p_aal, p_call, p_name, p);
+  return app.door_pre6610(p_user, p_aal, p_call, p_name, p);
 end $$;
-select pg_temp.copy_grants('app.door(uuid, text, text, text, jsonb)'::regprocedure, 'app.door_pre6998(uuid, text, text, text, jsonb)'::regprocedure);
-revoke all on function app.door_pre6998(uuid, text, text, text, jsonb) from public, anon, authenticated;
-grant execute on function app.door_pre6998(uuid, text, text, text, jsonb) to service_role;
+select pg_temp.copy_grants('app.door(uuid, text, text, text, jsonb)'::regprocedure, 'app.door_pre6610(uuid, text, text, text, jsonb)'::regprocedure);
+revoke all on function app.door_pre6610(uuid, text, text, text, jsonb) from public, anon, authenticated;
+grant execute on function app.door_pre6610(uuid, text, text, text, jsonb) to service_role;
 
 -- ================================================================ 5. the To do closes with the invoice
 select pg_temp.patch_fn('app.owner_invoice_tasks_close()'::regprocedure,
