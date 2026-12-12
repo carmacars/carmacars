@@ -28,8 +28,8 @@ begin
     if r.status <> 'ignored' then raise exception 'e-Transfer % is not set aside: nothing to put back', r.receipt_number using errcode = '23514'; end if;
     if v_reason is null or length(v_reason) < 5 then raise exception 'Say why it goes back on the list (5 characters or more)' using errcode = '22023'; end if;
     if length(v_reason) > 500 then raise exception 'The reason is too long (500 characters at most)' using errcode = '22023'; end if;
-    update etransfer_receipts set ignore_reason = null, decided_by = p_by where id = r.id;
     v := app.etransfer_receipt_unmatched(r.id, 'Put back on the list by ' || v_name || ': ' || v_reason);
+    update etransfer_receipts set ignore_reason = null, decided_by = p_by where id = r.id;
   elsif v_dec = 'ignore' then
     if v_reason is null or length(v_reason) < 5 then raise exception 'Say why it is not a booking payment (5 characters or more)' using errcode = '22023'; end if;
     if length(v_reason) > 500 then raise exception 'The reason is too long (500 characters at most)' using errcode = '22023'; end if;

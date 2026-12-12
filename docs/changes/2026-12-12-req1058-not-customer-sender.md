@@ -16,4 +16,4 @@ supabase/tests/99_req814_automated_senders.sql (REQ-1058 line).
 - Unmatched: Not a customer on one email clears every email from that sender, now and later
 
 ## Guides
-`admin/texts-and-calls-the-quo-phone-line`, `va` Unmatched chapter (migration 6614 publishes both).
+`admin/texts-and-calls-the-quo-phone-line`, `va/texts-and-calls` (migration 6614 publishes both).

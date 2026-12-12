@@ -17,4 +17,4 @@ supabase/tests/99_h57e_money.sql (REQ-1064 lines).
 - Finance: an e-Transfer notice set aside by mistake can get the right reason or go back on the list (Unmatched, Set aside)
 
 ## Guides
-`va` Finance chapter (migration 6615 publishes it).
+`va/finance` (migration 6615 publishes it).
