@@ -8030,6 +8030,16 @@
   "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-858)"
  },
  {
+  "id": "REQ-1043",
+  "title": "Back-entries are never stuck: partner car returns, payment account provider payments with no card, void, move a deposit, move a credit, e-Transfer screenshots (Dec 12 2026)",
+  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 02:02 UTC (coordinator, from \"Record every rental\") and 02:13 UTC (Abbas, CC-10867 ET-1002)",
+  "done_when": "6566 is live, CC-10036 is returned, CC-10850's deposit is linked, Mike Samis's $684 void, $1,000 deposit move and $80.62 credit are done with the tools, and ET-1002 on CC-10867 shows as received.",
+  "reason": "",
+  "test": "supabase/tests/99_req814_automated_senders.sql"
+ },
+ {
   "id": "REQ-861",
   "title": "AI spend alert at US$5 a month (Dec 11 2026)",
   "area": "REQ-864 Fix every open staff bug report (Dec 11 2026)",
