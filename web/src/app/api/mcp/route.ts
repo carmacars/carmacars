@@ -1,4 +1,5 @@
 import { rpc } from '@/lib/db/repo';
+import { Lane, RpcError } from '@/lib/db/postgrest';
 import { siteUrl } from '@/lib/site';
 import { MAX_CLAIM_FILE_BYTES, MAX_VENDOR_FILE_BYTES, TOOLS, bearer, claimFileKind, normalizeToolArgs, sha256Hex } from '@/features/api-access/tools';
 import { oneStepHire } from '@/server/hire';
@@ -53,10 +54,25 @@ export async function GET() {
   return new Response(null, { status: 405, headers: { allow: 'POST' } });
 }
 
+// REQ-1059 (Dec 12): one key runs at most KEY_CALLS messages at once; the rest wait their turn (up to 30 s), then get a
+// 429 to try again. On Dec 12 at 03:29 UTC one key sent dozens of calls at once: 38 ended in statement timeouts or a full
+// pool, and staff pages that share the staff pool failed with them.
+const KEY_CALLS = 3;
+const keyLanes = new Map<string, Lane>();
 export async function POST(req: Request) {
   const secret = bearer(req.headers.get('authorization'));
   if (!secret) return unauthorized('Sign in to CarmaCars to connect, or send an API key as a Bearer token.');
   const hash = await sha256Hex(secret);
+  let lane = keyLanes.get(hash);
+  if (!lane) { lane = new Lane(KEY_CALLS, 30_000); keyLanes.set(hash, lane); }
+  try { return await lane.run('connector', () => handle(req, hash)); } catch (e) {
+    if (e instanceof RpcError && e.code === '57014' && /connector gave up/.test(e.message)) {
+      return json(fail(null, -32002, `Too many calls at once from this key (at most ${KEY_CALLS}): wait for the answers, then try again`), 429, { 'retry-after': '5' });
+    }
+    throw e;
+  }
+}
+async function handle(req: Request, hash: string): Promise<Response> {
   const client = (req.headers.get('user-agent') ?? '').slice(0, 64);
   let msg: Rpc;
   try { msg = (await req.json()) as Rpc; } catch { return json(fail(null, -32700, 'Parse error'), 400); }
