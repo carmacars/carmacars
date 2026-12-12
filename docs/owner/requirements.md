@@ -8716,3 +8716,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6510_req1013_offer_pickup_passed_rule.sql (adds the rule, queue cs); supabase/tests/99_r48_offer_holds.sql (6510 line).
 - Test: supabase/tests/99_r48_offer_holds.sql
 - Done when: the offers-expire job runs ok on the live site, the Scheduled jobs check is ok, and the two failed-job To dos are closed.
+
+### REQ-1017 Rotate home page cars and lead with edited photos (Dec 12 2026)
+- Status: in progress
+- Asked: Dec 12 2026 00:10 UTC
+- Owner: asked in the thread "Rotate home page cars and lead with edited photos" (his words are in that thread)
+- Rule: the home page owner band is a drive-through carousel, the delivery band starts at the 10th car, and the All cars list shows cars with studio (edited) photos first
+- Proof: web/src/lib/slot-cars.ts, web/src/components/SlotCars.tsx, web/src/features/fleet/fleet-filter.ts, web/src/app/page.tsx
+- Test: slot-cars and fleet unit tests
+- Done when: the home page rotates its cars and the cars with edited photos lead on the home page and in All cars, checked live at 375 px.

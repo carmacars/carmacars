@@ -8218,5 +8218,15 @@
   "done_when": "the offers-expire job runs ok on the live site, the Scheduled jobs check is ok, and the two failed-job To dos are closed.",
   "reason": "",
   "test": "supabase/tests/99_r48_offer_holds.sql"
+ },
+ {
+  "id": "REQ-1017",
+  "title": "Rotate home page cars and lead with edited photos (Dec 12 2026)",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 00:10 UTC",
+  "done_when": "the home page rotates its cars and the cars with edited photos lead on the home page and in All cars, checked live at 375 px.",
+  "reason": "web/src/lib/slot-cars.ts, web/src/components/SlotCars.tsx, web/src/features/fleet/fleet-filter.ts, web/src/app/page.tsx",
+  "test": "slot-cars and fleet unit tests"
  }
 ]

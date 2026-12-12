@@ -9862,5 +9862,17 @@
     "done_when": "the offers-expire job runs ok on the live site, the Scheduled jobs check is ok, and the two failed-job To dos are closed.",
     "proof": "supabase/migrations/6510_req1013_offer_pickup_passed_rule.sql (adds the rule, queue cs); supabase/tests/99_r48_offer_holds.sql (6510 line).",
     "test": "supabase/tests/99_r48_offer_holds.sql"
+  },
+  {
+    "id": "REQ-1017",
+    "title": "Rotate home page cars and lead with edited photos (Dec 12 2026)",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 00:10 UTC",
+    "owner_quote": "asked in the thread \"Rotate home page cars and lead with edited photos\" (his words are in that thread)",
+    "rule": "the home page owner band is a drive-through carousel, the delivery band starts at the 10th car, and the All cars list shows cars with studio (edited) photos first",
+    "done_when": "the home page rotates its cars and the cars with edited photos lead on the home page and in All cars, checked live at 375 px.",
+    "proof": "web/src/lib/slot-cars.ts, web/src/components/SlotCars.tsx, web/src/features/fleet/fleet-filter.ts, web/src/app/page.tsx",
+    "test": "slot-cars and fleet unit tests"
   }
 ]
