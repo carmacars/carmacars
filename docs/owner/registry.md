@@ -5,8 +5,8 @@ as its work (take the numbers, bump "next free", add a row). Two threads taking 
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
 ## Next free (Dec 12 2026 16:20Z)
-- REQ: 1109
-- Migration: 6720
+- REQ: 1121 (1109-1115 seen used on branches Dec 12 19:50Z)
+- Migration: 6740 (6720-6721 seen used)
 
 ## Migration blocks in use
 | Block | Owner (thread) | Note |
@@ -28,6 +28,7 @@ when the train merges, which is the point: the release thread resolves it before
 | 6699 | mvz83z | REQ-1104 daily confirmation text and email |
 | 6700 | mvz83z | REQ-1087 corrective: job_staff_alerts format fix (live in 4z) |
 | 6701 | mvz83z | REQ-1087: connected call answers waiting text, lead alert masks number |
+| 6730-6739 | xi7bua | REQ-1120 handover photo catch-up (one screen for bulk photos, GPS, Check flag, push) |
 | 6702 | 8kyjzc | REQ-1105 marketing audience reach (past customers) |
 | 6703-6704 | iqyd8g | REQ-1106 request becomes instant booking when profile complete (they also hold 6710-6711 in an older head: use 6703/6704) |
 | 6705 | c642qt | REQ-1108 auto-checkout / open staff tasks |
