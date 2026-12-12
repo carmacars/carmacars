@@ -9297,3 +9297,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req186_drawn_signatures.sql (6716 lines)
 - Done when: on production a renter signs with no "Checking your signature" wait, and the signature record gets its id_match after the save.
 - Live check: code web/src/server/actions/esign.ts has "after(async"
+
+### REQ-1121 A total typed on the offer form is worked out at once, or says why it cannot be
+- Status: in progress
+- Asked: Dec 12 2026 20:35 UTC (Abbas, screenshot of Mahad's phone: Price, "Amounts I type: Before tax", total 318.60, stuck on "Working out the rental charge...")
+- Owner: "What's up with this" (Mahad: "Is the offer not working for you either" / "It's just stuck on working"; Abbas: "It's the ai thing")
+- Cause: not AI. The rental charge is backed out of the total by repricing; when the other lines alone (CC-10880: Protection Plan $341.71 + young driver $135.60 = $477.31) came to more than the total typed, the step returned nothing and the note said "Working out the rental charge" forever; Send stayed on and would have sent the old price. The total box also said "after tax" while "Before tax" was selected.
+- Rule: plain arithmetic, no model (REQ-835): the rental charge needed is (total - other lines) / the share of the lines that follow it (lead time, discounts), in one step, then single cents. A total below the other lines names them at once; a price limit names the nearest total; neither can be sent. The total box follows the Before tax / After tax choice. Same on the offer review, the offer form and Add a rental.
+- Proof: web/src/features/sales/taxIncluded.ts (totalState, totalWords, totalSendable), web/src/features/admin/BookingReview.tsx, web/src/features/offers/OfferComposer.tsx, web/src/features/supply/ManualRentalForm.tsx
+- Test: web/src/features/sales/taxIncluded.test.ts (REQ-1121 lines), web/tests/e2e/offer-total-typed.spec.ts
+- Done when: on the live site a staff member on a phone types a total below the other lines and sees why at once, then types a reachable total (before or after tax) and sends the offer at that total.
+- Live check: code web/src/features/sales/taxIncluded.ts has "export function totalState"

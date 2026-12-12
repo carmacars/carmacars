@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { beforeTax, bpsOf, breakdown, convertBoxes, convertTyped, dollarsToCents, hstOf, linesBeforeTax, nextRental, solveRental, shownAmount, splitIncluded, taxWords, toBeforeTax, totalDifference, withTax } from './taxIncluded.ts';
+import { beforeTax, bpsOf, breakdown, convertBoxes, convertTyped, dollarsToCents, hstOf, linesBeforeTax, solveRental, shownAmount, splitIncluded, taxWords, toBeforeTax, totalDifference, newMemo, totalSendable, totalState, totalWords, withTax } from './taxIncluded.ts';
 
 const HST = 1300;   // the tests' setting; the screens read it from the quote or the booking
 
@@ -128,11 +128,62 @@ test('the price step shows each line in the way of typing chosen', () => {
   assert.equal(convertTyped(41019, 'after', 'before', true, HST), 36300);
 });
 
-test('a total that the rental charge overshoots by a cent is found by walking from the nearest rental charge (Dec 7: 449.99 for 450.00)', () => {
-  // a line that follows the rental, rounded on its own: the priced total jumps from 44999 to 45001 and never lands on 45000 by the linear step
-  const priced = (w: number) => (w % 2 === 0 ? w + 20000 : w + 20002);
-  const tried = new Map<number, number>();
-  let w = 24999; let t = priced(w);
-  for (let i = 0; i < 12 && t !== 45000; i++) { const n = nextRental(45000, t, w, tried); if (n === null) break; w = n; t = priced(w); }
-  assert.equal(t, 45000);
+test('a total the linear step misses by cents is found by walking from the nearest rental charge (Dec 7: 449.99 for 450.00)', () => {
+  // a line the screen does not know follows the rental (rounded on its own): the linear step lands a few cents off
+  const priced = (w: number) => { const lines = [{ charge_type: 'rental_charge', amount_cents: w, hst_cents: 0 }, { charge_type: 'surcharge', amount_cents: 20000 + Math.floor(w / 7), hst_cents: 0 }]; return { total: w + lines[1]!.amount_cents, hst: 0, lines }; };
+  const tried = newMemo();
+  let w = 24999;
+  for (let i = 0; i < 12; i++) { const s = totalState(45000, 'after', HST, priced(w), tried); if (s.kind !== 'step') break; w = s.w; }
+  assert.equal(priced(w).total, 45000);
+});
+
+// REQ-1121 (Dec 12, CC-10880 on a phone: "It's just stuck on working"). The total typed ($318.60) was below the other lines
+// (Protection Plan $341.71 + young driver $135.60): the screen said "Working out the rental charge" forever.
+const L = (charge_type: string, amount_cents: number, description = charge_type) => ({ charge_type, amount_cents, hst_cents: hstOf(amount_cents, HST), description });
+const priceOf = (lines: ReturnType<typeof L>[]) => ({ total: lines.reduce((s, l) => s + l.amount_cents + l.hst_cents, 0), hst: lines.reduce((s, l) => s + l.hst_cents, 0), lines });
+const cc10880 = (rentalBefore: number) => priceOf([L('rental_charge', rentalBefore), L('lead_time', bpsOf(rentalBefore, 1500)), L('young_driver_18_20', 12000, 'Young driver'), L('coverage_sold', 30240, 'Protection Plan')]);
+
+test('REQ-1121: a total below the other lines says so at once, names them, and cannot be sent', () => {
+  const p = cc10880(37000);
+  assert.equal(p.total, 95813);
+  const s = totalState(31860, 'after', HST, p, newMemo());
+  assert.equal(s.kind, 'impossible');
+  assert.equal(s.kind === 'impossible' && s.others, 13560 + 34171);
+  const words = totalWords(s, 'after', 31860, (c) => `$${(c / 100).toFixed(2)}`, (l) => l.description ?? l.charge_type);
+  assert.match(words, /already come to \$477\.31 with HST \(Young driver \$135\.60, Protection Plan \$341\.71\)/);
+  assert.doesNotMatch(words, /Working out/);
+  assert.equal(totalSendable(s), false);
+});
+
+test('REQ-1121: a reachable total lands in one step with a +15% short-notice line (cents walked after), before and after tax', () => {
+  for (const [mode, target] of [['after', 70000], ['before', 60000], ['after', 81234]] as const) {
+    const tried = newMemo();
+    let rental = 37000; let steps = 0; let s = totalState(target, mode, HST, cc10880(rental), tried);
+    while (s.kind === 'step') { rental = beforeTax(s.w, HST); steps++; s = totalState(target, mode, HST, cc10880(rental), tried); }
+    if (s.kind === 'closest') rental = beforeTax(s.w, HST);   // the screen goes back to the nearest rental charge
+    const p = cc10880(rental);
+    const got = mode === 'after' ? p.total : p.total - p.hst;
+    assert.ok(s.kind === 'match' || (s.kind === 'closest' && totalSendable(s)), `${mode} ${target}: ${JSON.stringify(s)}`);
+    assert.ok(Math.abs(got - target) <= 2, `${mode} ${target}: priced ${got}`);
+    assert.ok(steps <= 6, `${mode} ${target}: ${steps} steps`);
+    // the first step alone is within a few cents (plain arithmetic, no guessing loop)
+    const first = totalState(target, mode, HST, cc10880(37000), newMemo());
+    const p1 = cc10880(beforeTax(first.kind === 'step' ? first.w : 0, HST));
+    assert.ok(Math.abs((mode === 'after' ? p1.total : p1.total - p1.hst) - target) <= 3, `${mode} ${target}: first step`);
+  }
+});
+
+test('REQ-1121: a price limit stops at the closest total instead of looping, and cannot be sent', () => {
+  // the car's minimum brings the rental back up: the database adds a price_limit line whatever rental is asked
+  const p = priceOf([L('rental_charge', 10000), L('price_limit', 20000), L('coverage_sold', 5000)]);
+  const tried = newMemo();
+  const s1 = totalState(25000, 'after', HST, p, tried);
+  assert.equal(s1.kind, 'step');
+  const s2 = totalState(25000, 'after', HST, p, tried);   // priced again: the limit held the total where it was
+  assert.equal(s2.kind, 'closest');
+  assert.equal(s2.kind === 'closest' && s2.limited, true);
+  assert.equal(totalSendable(s2), false);
+  assert.match(totalWords(s2, 'after', 25000, (c) => `$${(c / 100).toFixed(2)}`, (l) => l.charge_type), /price limits stop the total at \$395\.50/);
+  assert.equal(totalSendable({ kind: 'closest', off: 1, limited: false, w: 0 }), true);
+  assert.equal(totalSendable(null), true);
 });
