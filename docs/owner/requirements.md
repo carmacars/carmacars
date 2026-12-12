@@ -8569,3 +8569,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6510_req1013_offer_pickup_passed_rule.sql (adds the rule, queue cs); supabase/tests/99_r48_offer_holds.sql (6510 line).
 - Test: supabase/tests/99_r48_offer_holds.sql
 - Done when: the offers-expire job runs ok on the live site, the Scheduled jobs check is ok, and the two failed-job To dos are closed.
+
+### REQ-1022 Clear the open To do pile and stop it coming back
+- Status: done
+- Asked: Dec 12 2026 00:27 UTC
+- Owner: "The staff task stuff has to just get fixed by you. It's not an app issue. It's just actually you having to sort through everything and resolve that." (Admin To do showed 913 open, 466 overdue)
+- Rule: the hourly To do sweep closes the live-rental checks, ID and signature reviews, renter replies, extension reviews and deposit notices of a booking that is returned, closed, cancelled, expired, declined or no show; it expires photo and reading records, owner document checks, sample car enquiries, phone checks and week-old detail schedules after 14 or 7 days, and field alerts after 1 to 3 days. Every closed To do keeps its reason. Money To do's (deposit release and review, payouts, refunds, prepared money, owner debit, statements) are never closed by it.
+- Proof: supabase/migrations/6535_req1022_todo_pile_up.sql (dh_resolved_tasks and todo_expires_after); supabase/tests/99_offer_claims.sql (6535 block).
+- Test: supabase/tests/99_offer_claims.sql
+- Done when: after the deploy the open To do count falls from 912 to the real work only, every leftover is a decision for a person, and the sweep keeps it there.
