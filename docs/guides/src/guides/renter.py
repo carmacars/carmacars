@@ -360,9 +360,10 @@ def build():
     g.steps([
         f'{B("Documents")}: your agreements, receipts, statements and uploads. Press {B("View")} or {B("Download")}.',
         f'{B("Notifications")}: notices from us. Use {B("Mark as read")} or {B("Mark all as read")}, and choose which optional emails you get.',
-        f'{B("Profile")}: your contact details ({B("Save")}), drivers, your Card on File and your marketing choice.',
+        f'{B("Profile")}: {B("Finish your profile")} shows what is missing, with a bar and a button for each item. Then your contact details ({B("Save")}), drivers, your Card on File and your marketing choice.',
     ], shot=S('renter/15-documents-desktop', 0, 0, 1440, 560, pins=[(1, 1322, 200)]))
     g.tip('Your legal name is locked once you are verified. To change it or your email, call or message us.')
+    g.tip('Sent a request? Finish your profile and verify your ID: your request becomes an instant booking by itself, and we send you the offer to approve, sign and pay.')
 
     g.task('Sign in with your phone number', 'No password needed: we text you a 6-digit code from the CarmaCars number.')
     g.steps([

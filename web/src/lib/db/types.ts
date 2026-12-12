@@ -43050,6 +43050,7 @@ export type Database = {
       server_places_stage_clear: { Args: never; Returns: undefined };
       server_plate_auto_apply: { Args: { p: Json }; Returns: Json };
       server_pound_lot_pins: { Args: { p: Json }; Returns: number };
+      server_profile_missing: { Args: { p_user: string }; Returns: Json };
       server_push_device_topics: { Args: { p_user: string; p_endpoint: string; p_topics: string[] }; Returns: Json };
       server_push_due: { Args: { p_limit?: number; p_kinds?: string[] }; Returns: Json };
       server_push_result: { Args: { p: Json }; Returns: Json };

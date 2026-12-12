@@ -129,6 +129,19 @@ select test.eq('the new functions are the server''s only', (select count(*) from
   where n.nspname = 'app' and p.proname in ('booking_pay_later', 'booking_start_pay_later', 'pay_later_todo', 'owner_instant_book_set', 'setting_connector_keys', 'setting_screen_only', 'renter_profile_complete', 'vehicle_instant_ok', 'setting_table', 'setting_key_secret', 'api_call_pre5112')
     and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))), 0::bigint);
 
+-- ---------------------------------------------------------------- 6. a request turns into an instant booking when the profile is complete (6695, REQ-1105)
+select test.mk_renter('h2f_r3');
+select test.eq('the missing list names the home address, city and postal code, not the rest', (select string_agg(x ->> 'key', ',' order by n) from jsonb_array_elements(app.profile_missing(test.id('renter:h2f_r3')) -> 'items') with ordinality t(x, n) where x ->> 'done' = 'false'), 'address_line1,city,postal_code');
+select test.mk_booking('H2F-RQ3', 'H2FA', 'h2f_r3', test.h2ft(interval '30 days'), test.h2ft(interval '32 days'), 'requested');
+select test.eq('the profile page reads the open request', (select public.server_profile_missing((select user_id from renters where id = test.id('renter:h2f_r3'))) #>> '{requests,0,booking_number}'), 'H2F-RQ3');
+select test.eq('an incomplete profile leaves the request a request', (select status::text from bookings where booking_number = 'H2F-RQ3'), 'requested');
+update renters set address_line1 = '2 Example Street', city = 'Toronto', postal_code = 'M5V 1A1' where id = test.id('renter:h2f_r3');
+select test.eq('the profile is complete: the request is now an offer the renter approves, flagged instant', (select status::text || ':' || instant_book from bookings where booking_number = 'H2F-RQ3'), 'offered:true');
+select test.eq('...staff are alerted once and the booking shows why', (select count(*)::text from app_events where payload ->> 'rule' = 'request_turned_instant' and entity_id = test.id('booking:H2F-RQ3')) || ':' || (select count(*)::text from booking_events where booking_id = test.id('booking:H2F-RQ3') and details ->> 'request_to_instant' = 'true'), '1:1');
+select test.mk_booking('H2F-RQ4', 'H2FB', 'h2f_r3', test.h2ft(interval '16 days'), test.h2ft(interval '18 days'), 'requested');
+update rate_cards set daily_rate_cents = daily_rate_cents + 500 where vehicle_id = test.id('vehicle:H2FB');
+select test.eq('a price that changed since the request stays a request', app.request_to_instant(test.id('booking:H2F-RQ4')) ->> 'reason', 'The price changed since the request');
+
 -- the dated Program settings row the connector's confirm made goes; the row before it is restored (no setting left for other files)
 -- (an earlier file may have left more than one dated row: every row of the start is kept, the rows this file made go)
 delete from program_settings where id not in (select id from h2f_ps) and created_by = test.id('h2f_admin');

@@ -132,3 +132,13 @@
 /* REQ-UPSELL: the "add days for the weekly rate" nudge under the estimate's lines */
 .estimate__nudge { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin: var(--s-3) 0 0; padding: var(--s-3) var(--s-4); border-radius: var(--ui-r-card); background: var(--grey-100, rgb(0 0 0 / 0.05)); color: var(--black); font-size: var(--fs-small, 0.9rem); }
 .estimate__nudge span { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+
+/* REQ-1105: the profile checklist (ProfileChecklist.tsx) */
+.profile-missing__bar { height: 8px; border-radius: 4px; background: var(--grey-100, rgb(0 0 0 / 0.08)); overflow: hidden; margin: var(--s-3) 0; }
+.profile-missing__bar span { display: block; height: 100%; background: var(--red-600); border-radius: 4px; }
+.profile-missing__list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.profile-missing__list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); min-width: 0; }
+.profile-missing__mark { flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 2px solid var(--grey-300, rgb(0 0 0 / 0.25)); display: grid; place-items: center; font-size: var(--fs-sm); }
+.profile-missing__list .is-done .profile-missing__mark { background: var(--black); border-color: var(--black); color: var(--white); }
+.profile-missing__label { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+.profile-missing__list .is-done .profile-missing__label { color: var(--grey-600, rgb(0 0 0 / 0.6)); }

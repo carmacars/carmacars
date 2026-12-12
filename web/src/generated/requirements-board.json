@@ -9978,5 +9978,15 @@
   "done_when": "6678 is live and Watch page on a live visitor shows their page on the website and in the app.",
   "reason": "migrations/6678_req1096_lens.sql (lens_watch, lens_frame), web/src/features/lens/WatchLive.tsx, web/src/features/live/LiveVisitors.tsx",
   "test": "supabase/tests/99_r35sec_security.sql (watch is staff only and audited)"
+ },
+ {
+  "id": "REQ-1105",
+  "title": "A request turns into an instant booking when the profile is complete (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 16:48 UTC",
+  "done_when": "a renter with an open request completes the last detail and the request is offered as an instant booking; the Profile page lists exactly the missing details; the request received email, text and sent page say it.",
+  "reason": "",
+  "test": "supabase/tests/99_r50h2_hotfix.sql section 6; web/src/features/booking/book-choice.test.ts"
  }
 ]

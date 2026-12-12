@@ -98,10 +98,11 @@ export const ACCOUNT_HANDLERS: { [I in Id]: Handler<I> } = {
   'account.profile': async (c) => {
     const u = me(c);
     const [{ myProfile }, { notifyReach, signInState }, { selfProfile }] = await Promise.all([import('@/server/portal/data'), import('@/server/sign-in-settings'), import('@/server/self-profile')]);
-    const [p, si, nc, sp, sc, bd] = await Promise.all([myProfile(u), signInState(u.id), notifyReach(u.id), selfProfile(u.id),
+    const [p, si, nc, sp, sc, bd, pm] = await Promise.all([myProfile(u), signInState(u.id), notifyReach(u.id), selfProfile(u.id),
       rpc('server_secondary_contact', { p_by: u.id }, SR).then((x) => (x as unknown as { profile: unknown }).profile).catch(() => null),
-      rpc('my_rewards', {}, asUser(u.id)).then((x) => (x as unknown as { birthday?: unknown }).birthday ?? null).catch(() => null)]);
-    return ok({ email: u.email, renter: (p.renter ?? null) as never, user: (p.user ?? null) as never, cards: (p.cards ?? []) as never, drivers: (p.drivers ?? []) as never,
+      rpc('my_rewards', {}, asUser(u.id)).then((x) => (x as unknown as { birthday?: unknown }).birthday ?? null).catch(() => null),
+      rpc('server_profile_missing' as never, { p_user: u.id } as never, SR).then((x) => x as never).catch(() => null)]);
+    return ok({ missing: pm, email: u.email, renter: (p.renter ?? null) as never, user: (p.user ?? null) as never, cards: (p.cards ?? []) as never, drivers: (p.drivers ?? []) as never,
       sign_in: si as never, reach: nc as never, self: sp as never, secondary: sc as never, birthday: bd as never });
   },
   'account.profileAct': async ({ body }) => {
