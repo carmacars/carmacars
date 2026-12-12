@@ -89,7 +89,7 @@ export function PullActions({ children, onRefresh, refreshing = false, search, a
     if (was.current) {
       was.current = false;
       setLeaving(true);
-      Animated.timing(off, { toValue: 1, duration: 290, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => { setLeaving(false); off.setValue(0); });
+      Animated.timing(off, { toValue: 1, duration: PULL.leaveMs, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => { setLeaving(false); off.setValue(0); });
     }
   }, [refreshing, drive, bob, off]);
   useEffect(() => {

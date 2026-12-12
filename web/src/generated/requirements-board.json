@@ -8248,5 +8248,25 @@
   "done_when": "a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.",
   "reason": "migrations/6511_req1015_job_failed_once_per_job.sql (app.job_fail, app.ntf_job_runs_after); tests/05_jobs.sql.",
   "test": "supabase/tests/05_jobs.sql (not run: no database in this session)"
+ },
+ {
+  "id": "REQ-1032",
+  "title": "The car drive-off moves only the cut-out and takes under a second (Dec 7 2026)",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 07:21 UTC; Dec 12 2026 00:27 UTC (the drive-off on refresh done cleaner)",
+  "done_when": "on /cars at 375 px a tap drives only the car out in under a second and the car page then opens; the app does the same; pull to refresh sends the car off smoothly.",
+  "reason": "web/src/lib/card-photos-model.ts, web/src/styles/car-card.css, web/src/lib/card-photos.ts, apps/carmacars-native/src/ui/book/CarCard.tsx (CutDrive, Skia mask; not run on a device here), web/src/features/pull-refresh/*, apps/carmacars-native/src/ui/screen/pull-actions.tsx, web/...",
+  "test": ""
+ },
+ {
+  "id": "REQ-1033",
+  "title": "Check-in and check-out suggestions are a plain list (Dec 11 2026)",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 11 2026 19:18 UTC",
+  "done_when": "the check-in and check-out photo step shows the suggested angles as a list with no checkboxes.",
+  "reason": "web/src/features/handover/PhotoPicker.tsx, web/src/features/handover/angles.ts (anglesDone removed), apps/carmacars-native/src/ui/renter/pickup.tsx, apps/carmacars-native/src/ui/clients/cars/vehicle.tsx, docs/guides/content/field.json, docs/guides/content/admin.json",
+  "test": "web/src/features/handover/angles.test.ts (the fifteen angles); no checkbox test remains"
  }
 ]
