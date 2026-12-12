@@ -52,6 +52,8 @@ const config: ExpoConfig = {
     associatedDomains: [`applinks:${SITE}`, `applinks:www.${SITE}`, `webcredentials:${SITE}`],
     infoPlist: {
       CFBundleDevelopmentRegion: 'en_CA',
+      // REQ-1031: the name under the icon is just CarmaCars; "car rental" is only in the App Store subtitle
+      CFBundleDisplayName: 'CarmaCars',
       // export compliance: only the system's own encryption (HTTPS, the keychain), so no yearly report and no question at each upload
       ITSAppUsesNonExemptEncryption: false,
       NSCameraUsageDescription: CAMERA,
