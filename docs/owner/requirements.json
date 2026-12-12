@@ -10044,6 +10044,54 @@
     "test": "supabase/tests/99_r50h2_expense_receipts.sql (owner pays through our draft charge, vendor invoices, markup, at-cost rules, review queue, move and issue guard, connector preview and confirm), web/src/features/vendor-invoices/caption.test.ts"
   },
   {
+    "id": "REQ-1047",
+    "title": "Licence upload is fast on a phone (Mahad doc 2 edit 3, Dec 12 2026)",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 7 2026 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 3); numbered Dec 12 2026",
+    "owner_quote": "Mahad, edit 3: \"Make the driver's licence upload faster. Shrink photo on phone before upload; upload straight to storage with progress bar and instant preview; renter carries on while checks run in background; smaller files. Open: measure where the time goes first. Done when: licence uploads from phone on mobile data in a few seconds, no spinner wait.\"",
+    "rule": "the renter's licence and selfie photos are redrawn on the phone at 2000 px and sent at about 900 KB at most (was 3 MB), straight to private storage through the short-lived link, with the photo shown at once and a progress bar. The upload is saved first; the licence read (barcode, OCR, then the model) runs after, once per upload and only on the registered newest file, so the renter is never held on a spinner; a photo it cannot use still comes back as \"take it again\". Where the time went (code read, Dec 12): the website waited for the whole server read (JPEG decode, PDF417, OCR, and a model call when OCR fails) before it answered, on top of up to 3 MB of upload. The app (native) still reads before it answers until its next build.",
+    "done_when": "on a phone on mobile data, a licence photo shows at once, uploads in a few seconds with a progress bar, and the renter can go on while the read runs; a blurry photo still asks for a retake.",
+    "proof": "web/src/features/portal/UploadCard.tsx, web/src/features/uploads/put-progress.ts, web/src/features/uploads/formats.ts (ID_TARGET_BYTES), web/src/features/uploads/standard-image.ts, web/src/server/actions/portal.ts (confirmUpload later, checkUpload), supabase/migrations/6585_req1050_booking_edit_preview.sql (server_licence_check_due)",
+    "test": "supabase/tests/99_licence_reader.sql"
+  },
+  {
+    "id": "REQ-1048",
+    "title": "A deposit hold covers a rental longer than 7 days (Mahad doc 2 edit 5, Dec 12 2026)",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 7 2026 (Mahad's doc, edit 5); Abbas decided Dec 11 2026: an extended Airwallex hold, then a fresh hold before it lapses (project notes, Dec 11)",
+    "owner_quote": "Mahad, edit 5: \"Airwallex deposit holds lapse after 7 days (Abbas decides). Suggested: (1) request extended authorization window (up to 30 days) on every hold; (2) for longer bookings place a fresh hold a day or two before expiry then release the old one; (3) show hold expiry date on deposit page and warn when booking end is after it; (4) fallback: charge deposit as normal payment and refund after return. Do 1 and 3, add 2 only for bookings longer than the extended window. Done when: hold on a booking longer than 7 days still there and chargeable on return day.\"",
+    "rule": "every deposit hold asks for the extended (pre_auth, 30-day) authorization on Visa and Mastercard (program_settings.deposit_extended_holds, on since 2650; web/src/integrations/payments/airwallex.ts). About 24 hours before a hold expires on a booking not settled, the deposit guard places a fresh hold on the saved card for what is still held and then releases the old one; with no saved card or a refusal it alerts Finance and an Admin (0750 app.deposit_reauth_due, web/src/server/deposit-guard.ts reauthorizeDueHolds). The agreement says the hold is renewed before it lapses (web/src/features/agreement/extra.ts). New: the deposit panel shows \"Longer than the hold\" when the return is after the hold's expiry, with what will happen.",
+    "done_when": "on a booking longer than 7 days, the hold is still there and chargeable on the return day, and the deposit panel says when it renews.",
+    "proof": "web/src/features/money/BookingMoney.tsx (bm-hold-renews), web/src/features/booking-page/BookingPage.tsx (returnAt)",
+    "test": "web/src/integrations/payments/airwallex.test.ts"
+  },
+  {
+    "id": "REQ-1049",
+    "title": "Staff join in-site meetings from their own portal (Mahad doc 2 edit 8, Dec 12 2026)",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 7 2026 (Mahad's doc, edit 8); numbered Dec 12 2026",
+    "owner_quote": "Mahad, edit 8: \"Staff can join in-site meetings. Admin > Meetings link (/admin/meetings/...) gave sales reps 'no access'. Change: staff-side page (/staff/meetings/:id) for any invited signed-in staff with large Join button and call link; every alert/reminder/calendar invite/push links there, never /admin; Meetings card on each staff portal home (today/upcoming, Join like townhall); non-invited sees 'You are not on this meeting, ask the office'; no meeting alerts if no join link set (warn on Admin meeting page); invite staff by email on the calendar event. Test: Admin creates meeting, invites a sales rep and a field staff, both reach Join on phone.\"",
+    "rule": "/staff/meetings and /staff/meetings/<id> already existed (REQ-787, 6040) and alerts and invites already pick the staff link for a non-Admin. New: an Admin meeting link opened by a non-Admin staff member goes to the same meeting in the staff portal; a person not on the meeting sees \"You are not on this meeting. Ask the office to add you.\"; the office and field portal homes show the next meetings for 7 days with Join from 15 minutes before. Meetings are calls in the site, so a meeting always has its join room: the \"no join link\" warning does not apply.",
+    "done_when": "an Admin books a meeting with a sales rep and a field staff member; both see it on their portal home on a phone and reach Join; an old /admin/meetings link takes them there too.",
+    "proof": "web/src/features/meetings/MeetingsCard.tsx, web/src/features/meetings/staff-redirect.ts, web/src/features/meetings/MeetingPage.tsx, web/src/app/admin/meetings/page.tsx, web/src/app/admin/meetings/[id]/page.tsx, web/src/app/staff/page.tsx, web/src/app/staff/field/page.tsx",
+    "test": "GAP (browser test budget full)"
+  },
+  {
+    "id": "REQ-1050",
+    "title": "Edit, Extend and Deposit buttons on the booking, with the effect shown before saving (Mahad doc 2 edit 33, Dec 12 2026)",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 7 2026 (Mahad's doc, edit 33); numbered Dec 12 2026",
+    "owner_quote": "Mahad, edit 33: \"Change deposit, extend and edit on the fly. Money tab: editable deposit amount and method (card hold or cash) with Save and reason, show collected/held/released. Edit and Extend buttons on the booking page (Extend picks new return date/time, shows price difference, fees, deposit change, offers to send payment link). Inline edits for dates/times, car, delivery, extras, fees, discounts, notes, each showing price effect before saving. Every change logged who/when/why; renter gets clear message if affected. Price/deposit/refund changes need permission and show before/after. Releases and refunds prepared as Admin To do (money out), not done silently.\"",
+    "rule": "Edit, Extend and Deposit sit at the top of a confirmed, on-trip or returned booking (Edit also on a closed one for an Admin). Extend opens the edit form on the new return only. The form first shows the effect (dates, days, rental, total with fees and tax, deposit, what is left to collect): ops_read booking_edit_preview runs the real booking_staff_edit through the door and rolls it back, so the same permission and refusals apply and nothing is kept or sent. Save appears only for the values shown. After saving, the open amount offers the payment link (BalanceActions). Already built: the deposit amount change with a reason on the deposit panel (REQ-944, 6416), every edit logged with who, when and why (0139), money out only as an Admin To do.",
+    "done_when": "on a booking, Extend shows the price difference and deposit before saving, Save records it, and the payment link is offered for what is open.",
+    "proof": "supabase/migrations/6585_req1050_booking_edit_preview.sql, web/src/features/money/BookingEdit.tsx, web/src/features/booking-page/BookingPage.tsx, web/src/server/actions/offers.ts",
+    "test": "supabase/tests/99_r35h_extension_all_in.sql"
+  },
+  {
     "id": "REQ-1034",
     "title": "Fleet tracker shows one view at a time (Dec 12 2026)",
     "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
