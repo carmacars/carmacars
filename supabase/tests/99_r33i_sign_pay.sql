@@ -218,6 +218,20 @@ create function test.ri_fee(p text) returns text language sql stable as $$
 create function test.ri_pay(p text, p_funding text) returns jsonb language sql as $$
   select app.record_booking_payment((test.rib(p)).id, jsonb_build_object('processor', 'stripe', 'payment_id', 'int_ri_' || p || p_funding), (test.rib(p)).renter_due_at_booking_cents,
     (test.rib(p)).offer_approved_version, jsonb_build_object('funding', p_funding, 'is_credit', p_funding = 'credit'), null, test.riu(p)) $$;
+-- a payment tried and rolled back: what it left (status, choice, fee lines, the refund To do)
+create function test.ri_try(p text, p_funding text) returns text language plpgsql as $$
+declare v text;
+begin
+  begin
+    perform test.ri_pay(p, p_funding);
+    v := (test.rib(p)).status::text || '/' || coalesce((test.rib(p)).renter_pay_choice, '-') || '/' || test.ri_fee(p) || '/'
+      || (select count(*) from tasks where task_type = 'card_fee_refund' and booking_id = (test.rib(p)).id and status = 'open');
+    raise exception 'ri_try:%', v;
+  exception when raise_exception then
+    get stacked diagnostics v = message_text;
+    return replace(v, 'ri_try:', '');
+  end;
+end $$;
 insert into test.ri select 'p1due', to_jsonb((test.rib('p1')).renter_due_at_booking_cents);
 select test.eq('signed, waiting for payment, a $300 deposit', (test.rib('p1')).status::text || '/' || (test.rib('p1')).deposit_cents || '/' || (test.ri_state('p1') ->> 'step'), 'pending_payment/30000/pay');
 select test.eq('the owner''s rate: 3% of the debit deposit, no fixed part', (select debit_deposit_fee_bps || '/' || debit_deposit_fee_cents from program_settings limit 1), '300/0');
@@ -231,12 +245,14 @@ select test.ri_choose('p1', 'debit');
 select public.server_booking_card_fee_sync((test.rib('p1')).id);
 select test.eq('chosen again and synced again: never a second fee', test.ri_fee('p1'), '1800+234');
 select test.eq('a debit card is taken once Debit is chosen', app.booking_card_ok((test.rib('p1')).id, '{"funding": "debit"}'::jsonb), true);
-select test.eq('a credit card under Debit is refused: no fee is due on it', test.ri_pay('p1', 'credit') ->> 'reason', 'card_choice_credit');
+select test.eq('a credit card under Debit is taken (CC-10865: never released): the choice becomes credit, Finance gives the fee back',
+  test.ri_try('p1', 'credit'), 'confirmed/credit/1800+234/1');
 -- credit: the fee goes, the total is back
 select test.ri_choose('p1', 'credit');
 select test.eq('credit: the fee voided, the total back', test.ri_fee('p1') || '/' || ((test.rib('p1')).renter_due_at_booking_cents = (test.riv('p1due') #>> '{}')::bigint)::text, '-/true');
-select test.eq('a debit card under Credit is refused (the fee was not added)', test.ri_pay('p1', 'debit') ->> 'reason', 'card_choice_debit');
-select test.eq('nothing was recorded by the refusals', (test.rib('p1')).status::text, 'pending_payment');
+select test.eq('a debit card under Credit is taken: the choice becomes debit, the fee added as still owed',
+  test.ri_try('p1', 'debit'), 'confirmed/debit/1800+234/0');
+select test.eq('the tries were rolled back', (test.rib('p1')).status::text, 'pending_payment');
 -- a deposit staff put on e-Transfer is not on the debit card: debit adds no fee then
 update bookings set deposit_pay_method = 'e_transfer' where id = (test.rib('p1')).id;
 select test.ri_choose('p1', 'debit');

@@ -8,7 +8,7 @@ Sign and pay now starts with How you pay. Credit card holds the normal deposit w
 
 ## For Admin
 - A debit choice adds one "Card processing fee" line to the rental (3% of the debit deposit, setting debit_deposit_fee_bps)
-- A card that does not match the renter's choice is refused with a plain message
+- A card that does not match the renter's choice is taken and the choice follows it (REQ-1114)
 
 ## For Finance
 - An e-Transfer choice covers the rental and the 2x deposit; match it in Unmatched as before

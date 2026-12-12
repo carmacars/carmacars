@@ -19,9 +19,11 @@
 --      app.booking_card_fee_sync keeps exactly one such line while nothing is paid: added on debit, voided on any other
 --      choice, priced again when the total changed. It never adds a second one.
 --   3. The deposit never carries a fee: app.debit_deposit_fee is 0 (the 0750 fee on a deposit charged to a debit card).
---   4. The card must match the choice: a debit or prepaid card is refused unless Debit was chosen (the fee), a credit card
---      when Debit was chosen (no fee is due). Nothing is charged; the page says which choice to make. A card of unknown
---      type follows the choice.
+--   4. A card that does not match the choice is never refused once the bank authorized it (CC-10865, Dec 12: a good
+--      debit authorization was released over the old credit-only rule and the renter saw "Payment not available"). The
+--      choice follows the card: a debit or prepaid card makes the choice debit (its 2x deposit, and the fee line added to
+--      the rental as an amount still owed), a credit card paid on a debit choice makes it credit, and Finance gets a To do
+--      to give back the debit fee it paid. Card coverage (option 2) still needs a credit card.
 --   5. Debit is offered on every booking (app.booking_card_ok takes it once chosen), except card coverage (option 2).
 
 set local check_function_bodies = off;
@@ -78,7 +80,7 @@ $$;
 
 -- ================================================================ 2. the one debit fee line
 -- Keeps one fee line on a booking waiting for payment whose renter chose Debit; none otherwise. Returns the fee (before HST).
-create or replace function app.booking_card_fee_sync(p_booking uuid, p_by uuid default null) returns bigint
+create or replace function app.booking_card_fee_sync(p_booking uuid, p_by uuid default null, p_after_paid boolean default false) returns bigint
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   b bookings;
@@ -92,7 +94,10 @@ begin
   if b.id is null then return 0; end if;
   select * into li from booking_line_items l where l.booking_id = b.id and l.charge_type = 'card_processing_fee' and l.stage = 'booking' and l.voided_at is null
    order by l.created_at limit 1;
-  if b.status <> 'pending_payment' or app.booking_any_paid(b.id) then return coalesce(li.amount_cents, 0); end if;
+  -- p_after_paid (a debit card paid on another choice): only adds the missing line, as an amount still owed
+  if p_after_paid then
+    if li.id is not null or b.renter_pay_choice is distinct from 'debit' then return coalesce(li.amount_cents, 0); end if;
+  elsif b.status <> 'pending_payment' or app.booking_any_paid(b.id) then return coalesce(li.amount_cents, 0); end if;
   -- only when the deposit itself goes on the debit card (staff may have put it on e-Transfer or cash: then no fee)
   v_want := b.renter_pay_choice = 'debit' and coalesce(b.rental_pay_method, 'card') = 'card' and coalesce(b.deposit_pay_method, 'card') = 'card'
             and b.coverage_option is distinct from 2 and b.booking_type <> 'owner';
@@ -120,8 +125,8 @@ begin
   end if;
   return case when v_want then v_fee else 0 end;
 end $$;
-revoke all on function app.booking_card_fee_sync(uuid, uuid) from public, anon, authenticated;
-grant execute on function app.booking_card_fee_sync(uuid, uuid) to service_role;
+revoke all on function app.booking_card_fee_sync(uuid, uuid, boolean) from public, anon, authenticated;
+grant execute on function app.booking_card_fee_sync(uuid, uuid, boolean) to service_role;
 
 create or replace function public.server_booking_card_fee_sync(p_booking uuid) returns bigint
 language sql security definer set search_path = public, app, pg_temp as $$ select app.booking_card_fee_sync(p_booking, null) $$;
@@ -237,7 +242,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
                    and coalesce(p_card ->> 'funding', 'debit') in ('credit', 'debit', 'unknown'))))
 $$;
 
--- ================================================================ 6. the card matches the choice (website and webhook)
+-- ================================================================ 6. the choice follows the card (website and webhook)
 alter function app.record_booking_payment(uuid, jsonb, bigint, integer, jsonb, text, uuid) rename to record_booking_payment_pre6715;
 create function app.record_booking_payment(p_booking uuid, p_processor jsonb, p_amount_cents bigint, p_offer_version integer,
                                            p_card jsonb default null, p_event_id text default null, p_by uuid default null) returns jsonb
@@ -246,30 +251,45 @@ declare
   b bookings;
   v_funding text := lower(coalesce(p_card ->> 'funding', ''));
   v_fee bigint;
-  v_renter boolean;
+  v_paid_fee bigint;
+  v_res jsonb;
 begin
-  select * into b from bookings where id = p_booking;
-  v_renter := p_by is null or exists (select 1 from renters r where r.id = b.renter_id and r.user_id = p_by);
-  if b.id is not null and b.status = 'pending_payment' and b.booking_type <> 'owner' then
-    -- the renter's own payment only (a payment staff record is not refused), and only while the renter can still choose
-    if v_renter and v_funding in ('debit', 'prepaid') and b.renter_pay_choice is distinct from 'debit'
-       and coalesce(b.rental_pay_method, 'card') = 'card' and not app.booking_any_paid(b.id) then
-      v_fee := case when coalesce(b.deposit_cents, 0) > 0 and coalesce(b.deposit_pay_method, 'card') = 'card' then app.debit_card_fee(app.debit_deposit_cents(b)) else 0 end;
-      return app.refuse_confirmation(p_booking, 'payment', 'card_choice_debit',
-        format('This is a %s card. Choose Debit card above (the deposit is %s and its processing fee of %s plus HST is added to the rental), or pay with a credit card. Nothing was charged.',
-               v_funding, app.fmt_money(app.debit_deposit_cents(b)), app.fmt_money(v_fee)), jsonb_build_object('funding', v_funding));
-    end if;
-    if v_renter and v_funding = 'credit' and b.renter_pay_choice = 'debit' then
-      return app.refuse_confirmation(p_booking, 'payment', 'card_choice_credit',
-        'This is a credit card. Choose Credit card above (no card processing fee), then pay again. Nothing was charged.', jsonb_build_object('funding', v_funding));
+  select * into b from bookings where id = p_booking for update;
+  if b.id is null or b.status <> 'pending_payment' or b.booking_type = 'owner' or coalesce(b.rental_pay_method, 'card') <> 'card'
+     or b.coverage_option is not distinct from 2 or app.booking_any_paid(b.id) then
+    return app.record_booking_payment_pre6715(p_booking, p_processor, p_amount_cents, p_offer_version, p_card, p_event_id, p_by);
+  end if;
+  -- an authorized card is never released over the choice: the choice follows the card
+  if v_funding in ('debit', 'prepaid') and b.renter_pay_choice is distinct from 'debit' then
+    update bookings set renter_pay_choice = 'debit', updated_at = now() where id = b.id;
+  elsif v_funding = 'credit' and b.renter_pay_choice = 'debit' then
+    select coalesce(sum(l.amount_cents + l.hst_cents), 0) into v_paid_fee from booking_line_items l
+     where l.booking_id = b.id and l.charge_type = 'card_processing_fee' and l.stage = 'booking' and l.voided_at is null;
+    update bookings set renter_pay_choice = 'credit', updated_at = now() where id = b.id;
+  end if;
+  v_res := app.record_booking_payment_pre6715(p_booking, p_processor, p_amount_cents, p_offer_version, p_card, p_event_id, p_by);
+  if coalesce((v_res ->> 'ok')::boolean, false) then
+    if v_funding in ('debit', 'prepaid') then
+      -- the fee of the debit deposit, on the rental as an amount still owed (the card paid the amount it was shown)
+      v_fee := app.booking_card_fee_sync(b.id, p_by, true);
+    elsif coalesce(v_paid_fee, 0) > 0 then
+      perform app.raise_task(p_type => 'card_fee_refund', p_title => 'Give back a debit card fee paid on a credit card',
+        p_detail => format('%s chose Debit card, then paid with a credit card. The payment includes the debit card fee of %s (with HST), which a credit card does not pay. The booking is on Credit card now; give the fee back.',
+                           b.booking_number, app.fmt_money(v_paid_fee)),
+        p_booking => b.id, p_queue => 'finance', p_priority => 'normal', p_dedupe => 'card_fee_refund:' || b.id::text);
     end if;
   end if;
-  return app.record_booking_payment_pre6715(p_booking, p_processor, p_amount_cents, p_offer_version, p_card, p_event_id, p_by);
+  return v_res;
 end $$;
 select pg_temp.copy_grants('app.record_booking_payment(uuid, jsonb, bigint, integer, jsonb, text, uuid)'::regprocedure,
                            'app.record_booking_payment_pre6715(uuid, jsonb, bigint, integer, jsonb, text, uuid)'::regprocedure);
 revoke all on function app.record_booking_payment_pre6715(uuid, jsonb, bigint, integer, jsonb, text, uuid) from public, anon, authenticated;
 grant execute on function app.record_booking_payment_pre6715(uuid, jsonb, bigint, integer, jsonb, text, uuid) to service_role;
+
+insert into task_rules (task_type, queue, title, priority, due_kind, due_amount, description)
+values ('card_fee_refund', 'finance', 'Give back a debit card fee paid on a credit card', 'normal', 'none', null,
+        'The renter chose Debit card and then paid with a credit card, so the payment included the debit card fee. Give the fee back (Refunds on the Money tab).')
+on conflict (task_type) do nothing;
 
 -- ================================================================ 7. the payment facts name the choice (one card intent per choice)
 alter function public.server_booking_payment_facts(uuid) rename to server_booking_payment_facts_pre6715;
