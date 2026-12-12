@@ -3873,8 +3873,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 ### REQ-329 Staff and app users show on the live map
 - Status: done
 - Proof: web/src/features/live-map/usePeople.tsx and people.ts (People layer with role filters); seen live on /admin/visitors Dec 12
-- Proof: none yet
-- Test: GAP
+- Test: supabase/tests/99_person_roles.sql
 - Asked: Nov 20 about 18:53 (chat turn 5683; date inferred)
 - Owner: "Staff's location and any users on the app's locations should show up on the map as well."
 - Rule: Admin and Fleet see staff (only on shift or on a job, after they accept the Ontario electronic-monitoring policy) and app users (only with OS permission, precise only around an active booking, pickup or return) as a People layer with role filters. Everyone can switch it off except staff on an active job. Only the latest position and job points are kept. Other staff see only what their portal map shows. The Expo app shares location with the background-permission text. Built as r48-map and r48-loc (not verified).
@@ -4774,8 +4773,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 ### REQ-406 Admin live map wall dashboard (TV): all lead types, fleet layer, clickable pins
 - Status: done
 - Proof: web/src/features/live-map/LiveMap.tsx (TV mode ?tv=1, legend chips, Show contact); seen live on /admin/visitors Dec 12
-- Proof: none yet
-- Test: GAP
+- Test: supabase/tests/99_person_roles.sql
 - Asked: Oct 31 (chat turns 2551, 2553, 2622, 2632; date inferred); Nov 1 turns 2683, 2703, 2708, 2712, 2714
 - Owner: "make a cool dashboard for the admin portal that has a map of the greater toronto area with little pins with information below it on what kind of lead they are (game, incomplete form, complete form, request, booking, current renter, previous renter, active session on the website), their info, their score and signals, and maybe throw in the most recent car they looked at as well as an image or something. this dashboard will be put on a tv or monitor so make sure its aesthetic and cool and impressive." | "once the trackers are in and theyre working too, this map should be layered as well with the cars real locations on the road, with a visual for each vehicle" | "That looks so ugly it's ridiculous. Read what I sent again." | "Map needs more to it. Maybe colour or photos." | "the map focuses more on the water than on the land and we're literally trying to display cars. It needs to look nicer." | "the map needs like outlines of each city and roads and highways, like a real map. and zoom it in a little bit, hamilton should be the furthest point south and barrie should be the furthest point north, try to center toronto but its not necessary to." | "looks waaay better." | "the leads on the map should be clickable and they should show names and there should be a toggle to show their phone numbers and emails too or hide that" | "When hovering a cursor over a lead, it should temporarily open the card while it's hovered over."
 - Rule: Admin live map with all eight lead types, score and signals, last car viewed with photo, TV mode with masked details, city outlines, roads, Hamilton to Barrie framing, clickable pins with a card, names on pins, a Show contact switch (default hidden; contact data not sent to the browser while off), hover opens the card, and a Fleet layer that lights up when tracker positions arrive. Related: REQ-329, REQ-340.
@@ -4786,8 +4784,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 ### REQ-407 Live map works without WebGL, clusters nearby pins, never shows a renter as the hottest lead, labels roles correctly
 - Status: done
 - Proof: web/src/features/live-map/canvas.ts (Canvas 2D map without WebGL); seen live on /admin/visitors Dec 12 in a browser without hardware acceleration
-- Proof: none yet
-- Test: GAP
+- Test: supabase/tests/99_person_roles.sql
 - Asked: Nov 1 to Nov 2 (chat turns 2716, 2741, 2881; date inferred)
 - Owner: "also the map wont load on my laptop because of this: 'The map needs WebGL, which this browser has turned off. The leads are listed below.'" | "in ur map screenshot it shows the hottest lead as a car that is currently on rent, that doesnt even make sense lol thats not a lead thats a rental" | "[a person] says renter but he's an owner. And the live map is too clustered"
 - Rule: With WebGL off the same map draws (Canvas or SVG) with pins, clicks, hover cards and the contact switch. Hottest lead only picks people with no confirmed, on-rent or upcoming booking (empty state "No hot leads right now"). A person's role comes from all records (owner, renter, investor, partner, staff; "Owner · renter" when both) and owners never count as renter leads. Nearby pins cluster into count bubbles that split on zoom or click. Related: REQ-406.
@@ -4798,8 +4795,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 ### REQ-408 One Visitors page; history redesigned; quick range toggles
 - Status: done
 - Proof: web/src/app/admin/visitors/page.tsx (map, Live now, Chat, History, Funnel in one page; /admin/live-map redirects); seen live Dec 12
-- Proof: none yet
-- Test: GAP
+- Test: supabase/tests/99_person_roles.sql
 - Asked: Nov 1 (chat turns 2783, 2883, 2885; date inferred)
 - Owner: "The visitor history tab looks awful btw. And again u have redundant and ugly tabs. Like why is there live visitors, visitor history and live map all as separate tabs. U can merge all 3 into one and make the whole thing more appealing." | "Visitor history still looks fucked. And button clicks still scroll up it's annoying fix that everywhere" | "Add quick toggles wherever necessary. For example on the visitor history for 1 day, 1 week, 1 month etc"
 - Rule: One "Visitors" menu item with the map, a Live now and History switch and filters; old URLs redirect. History is one compact list grouped by day. One Today / 7 / 30 / 90 days / Custom control sits on Visitors History and on every list or report with a date filter, defaults unchanged. Related: REQ-152, REQ-406.
@@ -5187,8 +5183,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 ### REQ-442 Staff portals follow every Admin update; Sales gets live map, visitors, history, marketplace tool and marketing tab
 - Status: done
 - Proof: web/src/app/staff/visitors/page.tsx and docs/staff/admin-tool-matrix.md (Sales row)
-- Proof: none yet
-- Test: GAP
+- Test: supabase/tests/99_person_roles.sql
 - Asked: Nov 5 (chat turns 2921, 2923, 2925; date inferred)
 - Owner: "Why don't the portals for each staff member match the portal updates we did for admin? These things we're doing should update each relevant staff members portal too. For example the live map/visitors/history should be applied to sales for sure" | "I shouldn't be giving u examples, u should be discovering this on ur own." | "Live chat belongs with visitors. Call and text must go through Quo." (turns 2921 and 2923 are from the audit file, not re-pulled) | "Sales should have access to the fb marketplace listing tool and auto responder setup and what not that ur gonna do for me, they should have their own marketing tab with everything you've given me so they can do it too but u need to make sure that none of us are posting the exact same ad/copy twice. They can use their own Claude to execute it with instructions that u put into there, maybe in the academy." (turn 2925)
 - Rule: Every Admin tool is decided for each staff role in a written matrix. Sales gets the live map, visitors, history, live chat beside visitors, the marketplace tool, the auto responder and its own marketing tab with no duplicate ad copy, and its own Claude instructions (academy). Every call and text from a portal goes through Quo. Extends REQ-107 and REQ-329.
