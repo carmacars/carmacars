@@ -6,7 +6,6 @@ import { billingWords, hstOf, kmText, preselect, SEASON_LABEL, SEASONS, STATUS_L
 import { DateInput } from '@/components/DateInput';
 
 type Extra = { expires_on?: string; tread_mm?: string; tire_set_id?: string; store_removed_at?: string; new_tires?: boolean; season?: Season; size?: string; brand?: string; made_on?: string };
-const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 const dollars = (cents: number) => (cents / 100).toFixed(2);
 const cents = (s: string) => { const n = Number(s.replace(/[$,\s]/g, '')); return Number.isFinite(n) && s.trim() !== '' ? Math.round(n * 100) : null; };
 
@@ -30,7 +29,7 @@ export function RecordService({ vehicleId, car: given, label = 'Record a service
   const [shown, setShown] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const [extra, setExtra] = useState<Record<string, Extra>>({});
-  const [f, setF] = useState(() => ({ done_on: today(), odometer: '', shop: '', cost: '', hst: '', hstTouched: false, payer: '' as Payer | '', billed: true, claim_id: '', booking_id: '', notes: '' }));
+  const [f, setF] = useState(() => ({ done_on: '', odometer: '', shop: '', cost: '', hst: '', hstTouched: false, payer: '' as Payer | '', billed: true, claim_id: '', booking_id: '', notes: '' }));
 
   const begin = (c: CarMaintenance) => {
     setCar(c);

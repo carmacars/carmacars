@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { calendarEvents, googleLink, icsOf, outlookLink, type CalendarEvent } from './booking-ics';
 
 // Add to calendar (02 section 7.2; r50 hotfix 2: one menu for every calendar). Apple Calendar and any other app take the
@@ -7,7 +7,11 @@ import { calendarEvents, googleLink, icsOf, outlookLink, type CalendarEvent } fr
 // Outlook open their own new-event page with the pickup filled in. Nothing is sent to us.
 export function AddToCalendar({ number, car, pickup, ret, place, testId = 'add-to-calendar' }: { number: string; car: string; pickup: string; ret: string; place: string; testId?: string }) {
   const box = useRef<HTMLDetailsElement>(null);
-  const page = typeof window === 'undefined' ? '' : `${window.location.origin}/account/bookings/${number}`;
+  // REQ-910: the page address is read after hydration; read during render it differed between server and browser (React #418)
+  const [origin, setOrigin] = useState('');
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- window exists only in the browser
+  useEffect(() => setOrigin(window.location.origin), []);
+  const page = origin ? `${origin}/account/bookings/${number}` : '';
   const events: CalendarEvent[] = calendarEvents(number, car, pickup, ret, place, page);
   useEffect(() => {
     const d = box.current;

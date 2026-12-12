@@ -1,4 +1,6 @@
 'use client';
+import { useTorontoNow } from '@/lib/use-toronto-now';
+import { instantOfTorontoInput } from '@/lib/dates';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { DateInput } from '@/components/DateInput';
@@ -8,16 +10,14 @@ import { PhotoPicker } from './PhotoPicker';
 import type { PickedPhoto } from './angles';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
-function localNow(): string {
-  const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000);
-  return d.toISOString().slice(0, 16);
-}
 
 /** A new pickup from or return to the owner, or (addTo) more photos onto one. */
 export function OwnerHandoffForm({ vehicleId, addTo, refresh = [] }: { vehicleId: string; addTo?: string; refresh?: string[] }) {
   const router = useRouter();
   const [kind, setKind] = useState<'pickup_from_owner' | 'return_to_owner'>('pickup_from_owner');
-  const [at, setAt] = useState(localNow());
+  const now = useTorontoNow();
+  const [typed, setAt] = useState<string | null>(null);
+  const at = typed ?? now;
   const [km, setKm] = useState('');
   const [fuel, setFuel] = useState('');
   const [notes, setNotes] = useState('');
@@ -28,7 +28,7 @@ export function OwnerHandoffForm({ vehicleId, addTo, refresh = [] }: { vehicleId
   const save = () => start(async () => {
     const ph = photos.map(({ bucket, path, angle }) => ({ bucket, path, angle }));
     const r = await staffDo('owner_handoff_save', addTo ? { vehicle: vehicleId, id: addTo, photos: ph, notes }
-      : { vehicle: vehicleId, kind, at: at ? new Date(at).toISOString() : null, odometer_km: km.replace(/[\s,]/g, '') || null, fuel_pct: fuel || null, notes, photos: ph }, refresh);
+      : { vehicle: vehicleId, kind, at: at ? instantOfTorontoInput(at) : null, odometer_km: km.replace(/[\s,]/g, '') || null, fuel_pct: fuel || null, notes, photos: ph }, refresh);
     setMsg(r.ok ? { ok: true, text: 'Saved.' } : { ok: false, text: r.message });
     if (r.ok) { setPhotos([]); setNotes(''); router.refresh(); }
   });
@@ -41,7 +41,7 @@ export function OwnerHandoffForm({ vehicleId, addTo, refresh = [] }: { vehicleId
             <select className="input" id={`ohf-kind-${vehicleId}`} value={kind} onChange={(e) => setKind(e.target.value as typeof kind)}>
               <option value="pickup_from_owner">Pickup from owner</option><option value="return_to_owner">Return to owner</option></select></div>
           <div className="field"><label className="label" htmlFor={`ohf-at-${vehicleId}`}>When</label>
-            <DateInput className="input" id={`ohf-at-${vehicleId}`} type="datetime-local" value={at} max={localNow()} onChange={(e) => setAt(e.target.value)} /></div>
+            <DateInput className="input" id={`ohf-at-${vehicleId}`} type="datetime-local" value={at} max={now || undefined} onChange={(e) => setAt(e.target.value)} /></div>
           <div className="field"><label className="label" htmlFor={`ohf-km-${vehicleId}`}>Odometer (km)</label>
             <input className="input" id={`ohf-km-${vehicleId}`} inputMode="numeric" value={km} onChange={(e) => setKm(e.target.value)} /></div>
           <div className="field"><label className="label" htmlFor={`ohf-fuel-${vehicleId}`}>Fuel</label>
