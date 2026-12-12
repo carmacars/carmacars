@@ -503,6 +503,7 @@
    "sections": {
     "renters": [
      "Searching Luup or RideAlike finds the Turo alternatives page",
+     "When you leave your number or email on the site, you get one short text and email from CarmaCars, at most once a day. Reply STOP or use the Stop link to stop them.",
      "The car on a listing drives off faster when you open it.",
      "A simple question by text, email, Messenger, Instagram or WhatsApp gets an automatic answer from our FAQ again, and a person follows up when it cannot.",
      "The Contact page has a link to save CarmaCars.ca to your phone contacts, so our texts show the logo and name.",
@@ -532,6 +533,8 @@
      "An alert nobody opened says which group it went to (\"Sent to All Sales\"), not every name.",
      "Staff alerts are made again (they were not for a short time after the last release).",
      "Customer service and Sales see Watch page on a live visitor who accepted analytics",
+     "Alerts for form leads and expired offers are no longer marked Urgent.",
+     "\"Not opened\" alerts are no longer marked Urgent.",
      "Messages is one inbox: chats with renters and owners on the left, the chat on the right, an unread count, and a reminder after 15 minutes without an answer",
      "Team chats (Everyone, Customer service, Sales, Fleet, Finance, Field) and direct chats with a colleague are in Messages too",
      "The menu is shorter, and search at the top of the menu finds a booking by number, name or plate",

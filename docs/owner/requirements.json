@@ -13481,6 +13481,22 @@
     ]
   },
   {
+    "id": "REQ-1103",
+    "title": "Urgent only when a real person is waiting (Dec 12 2026)",
+    "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 15:07 UTC (Abbas's alerts review: \"Go look at the log of alerts on the website and tell me what you can see that's an issue.\")",
+    "owner_quote": "the Urgent level should apply only when a real person is waiting (a live text, call or chat, an unanswered request), not to \"Not opened\" repeats, form-contact leads or expired-offer leads.",
+    "rule": "a lead that only left a form (contact form, expired offer, discount game, phone number box, launch notice, sample car, insurer form, applicant email) raises a normal alert (rule lead_info) that ends \"Sent to All Sales.\"; the \"Not opened\" rules (escalation, escalation_duty) are normal. Live chat, a request typed and not sent, and a new request stay urgent.",
+    "done_when": "after the deploy, Admin > Alerts shows a contact-form or expired-offer lead as Alert, not Urgent, and no \"Not opened\" is Urgent.",
+    "proof": "supabase/migrations/6698_req1103_urgent_only_when_waiting.sql",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (6698 block)",
+    "live_checks": [
+      "sql select exists (select 1 from staff_alert_rules where rule = 'lead_info' and tier = 'normal')",
+      "sql select (select count(*) from staff_alert_rules where rule in ('escalation', 'escalation_duty') and tier = 'normal') = 2"
+    ]
+  },
+  {
     "id": "REQ-1087",
     "title": "Alerts say one thing once, and name groups, never people (Dec 12 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
@@ -13489,7 +13505,7 @@
     "owner_quote": null,
     "rule": "(0) \"Geovanni is waiting for an answer\" fired after Abbas called him: the waiting list cleared only on a later outbound record, now any later outbound text or call or any call that connected clears it; a lead alert shows the number masked. (1) the text-lead job (6630/6649) made 5 more junk leads after 4y: closing a lead let earlier texts of its thread make new ones, a reply sent from the Quo app (quo_user_id, no sent_by) did not count as staff answering, and it looked back 7 days. Now it looks back 1 day, counts Quo-app replies, keeps one OPEN lead per conversation, and a lead takes every text of its thread up to then; after it is closed a newer unanswered text makes a fresh lead, from that new text, never from texts already linked. Staff texting or calling in the hour before, or any time after, counts as answering. A text lead makes no alert of its own. (2) One new request made two alerts (booking_requested of 5102, and staff_booking_request_new); only the second stays. (3) Why REQ-865 (6413) did not stick: it fixed the lead alert text only, and its check read \"no notice lists salespeople by name\" from a grep; the \"Not opened\" escalation (app.job_staff_alerts, 5330) still listed every person and \"Passed to you\" named one. The same alert also showed 'Sent to <name> and not opened' plus 'Sent to All Sales' on the end, one per lead; a group alert now reads 'Not opened.' and keeps its group wording. Now both say \"Sent to All Sales\" (All Customer service, All staff), one person alone keeps their name. The live check reads the live function.",
     "done_when": "no new text lead after a lead is closed, one alert per request, and no alert lists a group's people.",
-    "proof": "supabase/migrations/6674_req1087_text_leads_once_one_alert.sql",
+    "proof": "supabase/migrations/6674_req1087_text_leads_once_one_alert.sql; 6700_req1087_fix_not_opened_format.sql; 6701_req1087_connected_call_answers_mask_number.sql",
     "test": "supabase/tests/99_req556_manager_invite_door.sql (6674 block)",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.escalation_group_label')",
@@ -15583,14 +15599,15 @@
   {
     "id": "REQ-1102",
     "title": "The new-car email goes out only for a ready car: live, terms signed, studio photos made, with its picture",
-    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
     "status": "done",
     "asked": "Dec 12 2026 15:08 UTC (coordinator, with a screenshot of \"New in the fleet: the 2023 Tesla Model Y\" sent to him at 10:05 Toronto, \"Hi Test\")",
     "owner_quote": "\"Who has this car? I'm confused.\" Then: \"It should probably be only once the car is not only live, but it has the cutouts completely done.\"",
     "rule": "a new-car email (the weekly list, or a one-car email still being sent) names a car only while it is on the site (published, bookable), its owner terms are signed (or it is a company or shareholder car) and its studio photos are made (a live side render, no view still waiting). Each car in the weekly email shows its picture. A car is announced once (one new-cars email per car, one email per address per campaign). No marketing email goes to a test account's address (already true: marketing_can_email, 2520). Cars from owner applications stay out of it (REQ-926).",
     "done_when": "live, the Tesla campaign's remaining addresses show skipped on Admin > Email campaigns, and the next weekly email lists only ready cars, each with its picture.",
     "proof": "supabase/migrations/6695_req1102_new_car_email_ready.sql (app.marketing_car_ready, app.marketing_car_photo, the weekly list, the send step); emails/src/emails/marketing_new_vehicles.mjs (picture per car).",
-    "test": "supabase/tests/99_req814_automated_senders.sql"
+    "test": "supabase/tests/99_req814_automated_senders.sql",
+    "live_checks": []
   },
   {
     "id": "REQ-1073",
@@ -15640,10 +15657,10 @@
     "status": "in progress",
     "asked": "Dec 12 2026 09:23 UTC (about the 83 server errors in 24 hours on the Admin errors page)",
     "owner_quote": "\"It should be at 0\"",
-    "rule": "a deploy's migrations wait at most 5 s for a table lock and try again (scripts/deploy/supabase.sh), then end the database API's idle sessions so no page runs a plan made before the migration. At run time a call that never reached the API (connection refused while it restarts) or a plan that failed before it ran (42P13) is tried again; a broken connection after sending is not. One Admin connector key runs at most 3 calls at once; more are answered 429 (try again) instead of filling the pool. The Academy page shows \"Account locked\" for an account the townhall rule locked instead of a server error. The site_errors read that timed out (03:29 UTC, 34 errors) was fixed by REQ-910 (6599).",
+    "rule": "a deploy's migrations wait at most 5 s for a table lock and try again (scripts/deploy/supabase.sh), then end the database API's idle sessions so no page runs a plan made before the migration. At run time a call that never reached the API (connection refused while it restarts) or a plan that failed before it ran (42P13) is tried again; a broken connection after sending is not. One Admin connector key runs at most 3 calls at once; more are answered 429 (try again) instead of filling the pool. The Academy page shows \"Account locked\" for an account the townhall rule locked instead of a server error. The site_errors read that timed out (03:29 UTC, 34 errors) was fixed by REQ-910 (6599). The Admin connector's photo_standard fleet read (21.6 s for 164 cars, Bad Gateway) reads the kept listing row (6697).",
     "done_when": "the Admin errors page shows 0 server errors for the 24 hours after the train that carries this is live, including through that train's own deploy.",
-    "proof": "scripts/deploy/supabase.sh migrate and fresh_api_sessions; web/src/lib/db/postgrest.ts didNotRun; web/src/app/api/mcp/route.ts key lanes; web/src/features/academy/pages.tsx.",
-    "test": "web/src/lib/db/postgrest.test.ts",
+    "proof": "scripts/deploy/supabase.sh migrate and fresh_api_sessions; web/src/lib/db/postgrest.ts didNotRun; web/src/app/api/mcp/route.ts key lanes; web/src/features/academy/pages.tsx; supabase/migrations/6697_req1059_photo_standard_kept_row.sql.",
+    "test": "web/src/lib/db/postgrest.test.ts; supabase/tests/99_req288_no_blip_rollback.sql",
     "live_checks": []
   },
   {
