@@ -38,7 +38,9 @@ const MARKER = '/* carmacars worker-size: inlined css and shared entries */';
 // Dec 5 (trim): back to 58. The Worker is built with Webpack and each manifest entry is written once (40.1 MiB; Turbopack
 // build 63.1). A move back to Turbopack for the Worker needs the repeats of its server chunks fixed first.
 // r50 train 4w: 58 -> 60 MiB (owner decision card, Dec 12): the combined train reached 58.1 MiB. The site runs on the company server; the Worker is standby. 4 MiB under the limit; trim back under 58 is a follow-up.
-const BUDGET_MIB = 60;
+// Dec 12 trim (REQ-790): back to 58. The browser PDF reader uses the server's legacy pdf.js build (one copy) and the mobile
+// API route's manifest is factored like the pages' (route manifests too, above): 57.7 -> 55.4 MiB in a local build.
+const BUDGET_MIB = 58;
 
 const ANCHOR = `    return edits.length === 0
         ? valueText
@@ -89,18 +91,42 @@ rule:
     return out;
 `;
 
+// Dec 12 (REQ-790): OpenNext factors only the pages' manifests (page_client-reference-manifest.js); a route handler's
+// manifest is bundled whole by require(). The mobile API route (app/api/m/v1, the app's screens run the website's pages)
+// references 430 client components: its manifest alone was 1.89 MiB of the Worker. Factored like a page's, its entries
+// are the ones the pages already share. Same values, written once.
+const ROUTE_ANCHOR = 'if (path.endsWith("page_client-reference-manifest.js")) {';
+const ROUTE_PATCHED = 'if (path.endsWith("_client-reference-manifest.js")) { /* carmacars worker-size: route manifests too */';
+
+function patchRoutes(src) {
+  if (src.includes(ROUTE_PATCHED)) return src;
+  const at = src.indexOf(ROUTE_ANCHOR);
+  if (at < 0 || src.indexOf(ROUTE_ANCHOR, at + 1) >= 0) {
+    console.error(`worker-size: the OpenNext load-manifest plugin changed (${path.relative(WEB, PLUGIN)}); see the notes in scripts/worker-size.mjs`);
+    process.exit(1);
+  }
+  return src.slice(0, at) + ROUTE_PATCHED + src.slice(at + ROUTE_ANCHOR.length);
+}
+
+function write(src) {
+  const tmp = `${PLUGIN}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, src);
+  fs.renameSync(tmp, PLUGIN);
+}
+
 function patch() {
-  const src = fs.readFileSync(PLUGIN, 'utf8');
-  if (src.includes(MARKER)) { console.log('worker-size: OpenNext load-manifest plugin already patched'); return; }
+  let src = fs.readFileSync(PLUGIN, 'utf8');
+  if (src.includes(MARKER)) {
+    if (!src.includes(ROUTE_PATCHED)) { write(patchRoutes(src)); console.log('worker-size: OpenNext load-manifest plugin patched (route manifests too)'); return; }
+    console.log('worker-size: OpenNext load-manifest plugin already patched'); return;
+  }
   const at = src.indexOf(ANCHOR);
   if (at < 0 || src.indexOf(ANCHOR, at + 1) >= 0) {
     console.error(`worker-size: the OpenNext load-manifest plugin changed (${path.relative(WEB, PLUGIN)}); see the notes in scripts/worker-size.mjs`);
     process.exit(1);
   }
-  const tmp = `${PLUGIN}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, src.slice(0, at) + ADDITION + src.slice(at + ANCHOR.length));
-  fs.renameSync(tmp, PLUGIN);
-  console.log('worker-size: OpenNext load-manifest plugin patched (stylesheets and module map entries written once)');
+  write(patchRoutes(src.slice(0, at) + ADDITION + src.slice(at + ANCHOR.length)));
+  console.log('worker-size: OpenNext load-manifest plugin patched (stylesheets and module map entries written once, route manifests too)');
 }
 
 // r48: what each input adds, from esbuild's metafile, printed with every check so a CI log shows the cause of growth

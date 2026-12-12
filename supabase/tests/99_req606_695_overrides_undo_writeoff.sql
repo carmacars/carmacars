@@ -93,3 +93,6 @@ select test.eq('REQ-694: a fax marked as sent by hand is kept and in the history
 select test.ok('REQ-577: by_adjuster is on the rate sheet and adds up to the billed rows', jsonb_typeof(app.insurer_rate_sheet(test.id('rn6_admin'), '{}') -> 'by_adjuster') = 'array'
   and coalesce((select sum((a ->> 'bookings')::int) from jsonb_array_elements(app.insurer_rate_sheet(test.id('rn6_admin'), '{}') -> 'by_adjuster') a), 0)
     = coalesce((select sum((a ->> 'bookings')::int) from jsonb_array_elements(app.insurer_rate_sheet(test.id('rn6_admin'), '{}') -> 'billed') a), 0));
+
+-- REQ-606 (6642): every typed box has a log row, as the live audit checks
+select test.ok('REQ-606: every typed Blind Spot box has a log row', not exists (select 1 from blindspot_box_overrides o where not exists (select 1 from blindspot_box_override_log l where l.booking_id = o.booking_id and l.box = o.box)));

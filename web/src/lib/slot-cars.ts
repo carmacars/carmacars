@@ -1,5 +1,6 @@
 import type { SlotPhoto } from './types.ts';
 import { SLOT_CARS, type SlotCarBox } from './slot-cars-data.ts';
+import type { AppScene } from '../features/mobile-api/contract.ts';
 
 // Release 48 O (3080). The owner (Nov 15): the decorative sections and the home hero (not the listings or the car cards)
 // show a real fleet car as a background-removed cutout at the exact angle, size and position of the sample car of the
@@ -18,7 +19,7 @@ export interface SceneCar { path: string; width: number; height: number; mirror:
 export interface SceneFrame { width: number; height: number; plate: string; boxes: SlotCarBox[] }
 /** One section: the wide frame (48rem and up) and the tall frame, and for each position the cars it shows (in turn when
  *  more than one: the hero). */
-export interface SlotScene { slot: string; /** -1: the nose points left (the cars drive off to the left), 1: right */ dir: -1 | 1; wide: SceneFrame; tall: SceneFrame; cars: SceneCar[][] }
+export interface SlotScene { slot: string; /** every car with a cutout in one slow line across the middle spot (the owner band) */ parade?: boolean; /** -1: the nose points left (the cars drive off to the left), 1: right */ dir: -1 | 1; wide: SceneFrame; tall: SceneFrame; cars: SceneCar[][] }
 
 /** REQ-144 (5270), the owner (Nov 28): "The cutout photos should be going on the angles of the sample photos on the home
  *  pages." The angle of the sample car in every section, the hero and the sample cards (features/car/studio.ts carShot and
@@ -53,10 +54,21 @@ export function fitAngle(pool: readonly SiteCutout[], box: SlotCarBox, frame: { 
 
 /** The scene of one section, or null when the section keeps its photo. `rotate`: the one position shows every car in turn
  *  (the hero); otherwise each position shows one car, the sections starting at different cars. */
-export function slotScene(slot: string, p: SlotPhoto | null, cutouts: readonly SiteCutout[], { rotate = false, offset = 0 }: { rotate?: boolean; offset?: number } = {}): SlotScene | null {
+export function slotScene(slot: string, p: SlotPhoto | null, cutouts: readonly SiteCutout[], { rotate = false, offset = 0, parade = false }: { rotate?: boolean; offset?: number; parade?: boolean } = {}): SlotScene | null {
   const place = SLOT_CARS[slot];
   if (!place || !p || !isStandIn(slot, p)) return null;
-  const pool = fitAngle(cutouts.filter((c) => c.path && c.width > 0 && c.height > 0), place.wide[0]!, p.wide);
+  const usable = cutouts.filter((c) => c.path && c.width > 0 && c.height > 0);
+  // Dec 12 (Abbas: "it should be a slow carousel of every car that has a cutout"): the parade takes every car, one each
+  if (parade) {
+    const seen = new Set<string>(); const all = usable.filter((c) => (seen.has(c.vehicle_id) ? false : (seen.add(c.vehicle_id), true)));
+    if (!all.length) return null;
+    const b = slot.replace('.', '-'); const mid = Math.floor(place.wide.length / 2);
+    return { slot, parade: true, dir: place.facing === 'left' ? -1 : 1,
+      cars: [all.map((c) => ({ path: c.path, width: c.width, height: c.height, mirror: c.facing !== place.facing, alt: c.alt ?? '' }))],
+      wide: { width: p.wide.width, height: p.wide.height, plate: `/site-plates/${b}-wide-plate.svg`, boxes: [place.wide[mid]!] },
+      tall: { width: p.tall.width, height: p.tall.height, plate: `/site-plates/${b}-tall-plate.svg`, boxes: [place.tall[mid] ?? place.wide[mid]!] } };
+  }
+  const pool = fitAngle(usable, place.wide[0]!, p.wide);
   if (!pool.length) return null;
   const b = slot.replace('.', '-');
   const car = (c: SiteCutout): SceneCar => ({ path: c.path, width: c.width, height: c.height, mirror: c.facing !== place.facing, alt: c.alt ?? '' });
@@ -80,4 +92,15 @@ export function slotScene(slot: string, p: SlotPhoto | null, cutouts: readonly S
 export function carPlace(box: SlotCarBox): { left: number; width: number; bottom: number } {
   const r = (v: number) => Math.round(v * 100) / 100;
   return { left: r(box.left), width: r(box.width), bottom: r(100 - box.top - box.height) };
+}
+
+/** Seconds a car of the parade takes to cross one car length: slow, so a person can read each car (Dec 12). */
+export const PARADE_STEP = 5;
+
+/** REQ-1039: a section's scene for the phone app (the tall frame, as the site's phone layout): the plate, then each spot
+ *  with where it stands (percent of the frame) and its cars. `url` turns a Storage path into an address. */
+export function appScene(sc: SlotScene | null, url: (path: string) => string, mode: 'fade' | 'drive' = 'fade', step = 6, fade = 1): AppScene | null {
+  if (!sc) return null;
+  return { plate: sc.tall.plate, width: sc.tall.width, height: sc.tall.height, mode: sc.parade ? 'parade' : mode, dir: sc.dir, step: sc.parade ? PARADE_STEP : step, fade,
+    spots: sc.cars.map((cars, i) => ({ ...carPlace(sc.tall.boxes[i] ?? sc.wide.boxes[i]!), cars: cars.map((c) => ({ url: url(c.path), width: c.width, height: c.height, mirror: c.mirror })) })) };
 }

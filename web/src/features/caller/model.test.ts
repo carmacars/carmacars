@@ -71,7 +71,7 @@ test('the pop-up is in the Admin frame and every office staff frame, live, and i
   const route = src('../../app/api/staff/phone/route.ts');
   for (const n of ['caller_live', 'renter_notes', 'renter_note_add', 'renter_note_remove', 'caller_open']) assert.ok(route.includes(`'${n}'`), n);
   assert.match(src('../../app/admin/renters/[id]/page.tsx'), /<RenterNotes /);
-  assert.match(src('../renters-page/RentersPage.tsx'), /<RenterNotes /);
+  assert.match(src('../shared-pages/RentersPage.tsx'), /<RenterNotes /);
   assert.match(src('./CallerPopup.tsx'), /poller\(every\)/);
   assert.match(src('./CallerPopup.tsx'), /useLive\(/);
 });

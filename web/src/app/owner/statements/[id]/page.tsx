@@ -15,7 +15,7 @@ export const metadata = pageMeta({ title: 'Statement', path: '/owner/statements'
 const c = (v?: number) => (v === undefined || v === null ? '' : money(v, { cents: true }));
 function LineRow({ l }: { l: StatementLine }) {
   const { title, detail } = statementLine(l, c, day);
-  return <li><span>{title}</span><span className="ow-amount">{c(l.amount_cents)}</span><span className="ow-meta">{detail.map((d, i) => <span key={i}>{d}</span>)}</span></li>;
+  return <li><span>{title}</span><span className="ow-amount">{c(l.line_type === 'invoice_owing' ? -(l.fee_cents ?? 0) : l.amount_cents)}</span><span className="ow-meta">{detail.map((d, i) => <span key={i}>{d}</span>)}</span></li>;
 }
 
 // The statement as stored (11-statements-and-reports.md section 2.1): owner totals, then each vehicle
@@ -64,6 +64,7 @@ export default async function OwnerStatementPage({ params }: { params: Promise<{
               {st.kickbacks_earned_cents !== 0 && <div><dt>{STATEMENT.kickbacks}</dt><dd>{c(st.kickbacks_earned_cents)}</dd></div>}
               {st.hst_on_payout_cents !== 0 && <div><dt>{STATEMENT.hst}</dt><dd>{c(st.hst_on_payout_cents)}</dd></div>}
               {st.balance_brought_forward_cents !== 0 && <div><dt>{STATEMENT.broughtForward}</dt><dd>{c(st.balance_brought_forward_cents)}</dd></div>}
+              {(st.invoices_owing_cents ?? 0) > 0 && <div><dt>{STATEMENT.stillOwed}</dt><dd>{c(-(st.invoices_owing_cents ?? 0))}</dd></div>}
               <div><dt><b>{st.balance_carried_forward_cents < 0 ? STATEMENT.owing : STATEMENT.payout}</b></dt><dd className="pt-total" data-testid="statement-payout">{c(st.balance_carried_forward_cents < 0 ? -st.balance_carried_forward_cents : st.payout_cents)}</dd></div>
             </dl>
             {s.not_collected?.line && <div className="stack" data-testid="statement-not-collected">

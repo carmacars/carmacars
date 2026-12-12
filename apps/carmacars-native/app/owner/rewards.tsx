@@ -144,7 +144,7 @@ function Code({ label, value, share, copy, testID }: { label: string; value: str
     <View style={s.code}>
       <Text style={type.label}>{label}</Text>
       <Text selectable style={[type.h3, { fontFamily: font.displayHeavy, letterSpacing: 0.5 }]} testID={testID}>{value}</Text>
-      <Text accessibilityRole="button" style={{ color: color.red, fontFamily: font.semi, paddingVertical: space.xs }} onPress={() => void Share.share({ message: share ?? value }).catch(() => undefined)}>{copy}</Text>
+      <Text accessibilityRole="button" style={{ color: color.red, fontFamily: font.semi, paddingVertical: 12, minHeight: 44, alignSelf: 'flex-start' }} onPress={() => void Share.share({ message: share ?? value }).catch(() => undefined)}>{copy}</Text>
     </View>
   );
 }

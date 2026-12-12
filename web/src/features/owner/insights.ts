@@ -23,7 +23,7 @@ export const viewOf = (b: Pick<OwnerBooking, 'owner_view' | 'rental_charge_cents
 /** The amount cell of a booking: the owner's own booking, a hidden one ("Booked"), one not shown ("Unavailable"), or the money. */
 export function amountText(b: Pick<OwnerBooking, 'owner_view' | 'rental_charge_cents' | 'booking_type'>, fmt: (cents: number) => string): string {
   const v = viewOf(b);
-  if (v === 'unavailable') return 'Unavailable';
+  if (v === 'unavailable') return 'Booked';
   if (b.booking_type === 'owner') return 'Your booking';
   if (v === 'booked' || b.rental_charge_cents === null) return 'Booked';
   return fmt(b.rental_charge_cents);

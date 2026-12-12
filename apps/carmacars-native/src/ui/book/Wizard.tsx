@@ -320,7 +320,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' }}>
           <Text style={[type.small, { fontFamily: font.semi, color: color.ink }]}>{WIZ.stepOf(step, LAST)}</Text>
           {saved ? <Text style={type.small}>{WIZ.saved}</Text> : null}
-          <Text style={[type.small, s.link]} accessibilityRole="button" onPress={startOver}>{WIZ.startOver}</Text>
+          <Pressable accessibilityRole="button" onPress={startOver} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><Text style={[type.small, s.link]}>{WIZ.startOver}</Text></Pressable>
         </View>
         {restored ? <Notice tone="ok" title={WIZ.kept}>{WIZ.keptBody}</Notice> : null}
         {failure ? <Notice tone="bad" title={WIZ.notSent}>{failure}</Notice> : null}
