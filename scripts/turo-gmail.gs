@@ -42,8 +42,9 @@ function backfillEmails() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'backfillEmails') ScriptApp.deleteTrigger(t); });
   while (day.getTime() < Date.now() + 864e5) {
     const next = new Date(day.getTime() + 864e5);
+    // e-Transfer notices are left out: an old one would raise a Match e-Transfer To do and a staff email (Dec 12: 13 did).
     const q = 'in:inbox after:' + Utilities.formatDate(day, tz, 'yyyy/MM/dd') + ' before:' + Utilities.formatDate(next, tz, 'yyyy/MM/dd') +
-      ' -from:turo.com -from:(mailer-daemon OR postmaster) -from:me';
+      ' -from:turo.com -from:(mailer-daemon OR postmaster) -from:me -from:interac.ca';
     for (let start = 0; start < 1000; start += 100) {
       const threads = GmailApp.search(q, start, 100);
       threads.forEach(function (thread) {
