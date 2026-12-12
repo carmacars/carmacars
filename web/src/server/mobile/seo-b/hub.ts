@@ -22,7 +22,7 @@ export async function hubPage(vertical: Exclude<Vertical, 'rental'>, term: strin
   const [{ hubCopy, isAutoService, placeLabel }, { alsoSearched }, kit, { hubKit }, { genericPhoto }, { buildDepth }, DD, { getArticles }, { getServiceFacts }] = await Promise.all([
     import('@/features/places/copy'), import('@/features/places/synonyms'), import('@/features/kit'), import('@/features/kit/pages'), import('@/features/vehicles/photo'),
     import('@/features/seo/depth'), import('@/features/seo/depth-data'), import('@/features/seo/data'), import('@/features/services/data')]);
-  const [t, allTerms, photo, svc, altNames] = await Promise.all([getTokens(), P.getTerms(), genericPhoto(h.term.vertical, h.path), getServiceFacts().catch(() => null), P.getPlaceAltNames(h.place.slug)]);
+  const [t, allTerms, photo, svc] = await Promise.all([getTokens(), P.getTerms(), genericPhoto(h.term.vertical, h.path), getServiceFacts().catch(() => null)]);
   const F = (x: string) => fill(x, t);
   const c = hubCopy(h, { fill: F });
   const where = placeLabel(h);
@@ -58,7 +58,6 @@ export async function hubPage(vertical: Exclude<Vertical, 'rental'>, term: strin
   const src = h.place.sources;
   const also = alsoSearched(h.term.synonyms);
   return { page: h.path.slice(1), title: c.h1, h1: c.h1, lead: c.lead.join('\n\n'), hero: stockPhoto(photo, photo?.alt ?? c.h1), dark: true, blocks: [
-    ...(altNames.length ? [{ t: 'p', tone: 'small', text: `Also known as ${altNames.join(', ')}.` } as PageBlock] : []),
     ...(also ? [{ t: 'p', tone: 'small', text: also } as PageBlock] : []),
     ...(h.operating?.length ? [{ t: 'links', title: 'We operate in', chips: true, items: h.operating.map((x) => ({ label: x.name, to: P.hubPath(v, h.term.slug, x.slug) })) } as PageBlock] : []),
     ...(h.disclaimer ? [{ t: 'p', tone: 'small', text: h.disclaimer } as PageBlock] : []),
