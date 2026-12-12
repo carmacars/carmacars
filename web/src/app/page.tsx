@@ -160,12 +160,12 @@ export default async function Home() {
         </div>
       </section>
 
-      {(areas.places.length > 0 || areas.uses.length > 0) && (
+      {areas.uses.length > 0 && (
         <section className="section" aria-labelledby="h-areas" data-testid="home-areas">
           <div className="wrap grid">
             <div className="c-4"><h2 className="d2" id="h-areas">{HOME_AREAS.h}</h2><p><Link className="link link--go" href="/car-rental">{HOME_AREAS.all} <Icon name="arrow" /></Link></p></div>
             <div className="c-8 stack">
-              {areas.places.length > 0 && <nav aria-label="Areas we deliver to"><ul className="chips">{areas.places.map((p) => <li key={p.slug}><Link prefetch={false} className="chip" href={p.path}>Car rental in {p.name.replace(/ \(.*\)$/, '')}</Link></li>)}</ul></nav>}
+              {/* REQ-1001 (Google spam policy: no block of cities a page wants to rank for): one link to the places page, no city chips */}
               {areas.uses.length > 0 && <nav aria-label="Ways to rent"><ul className="chips">{areas.uses.map((p) => <li key={p.slug}><Link prefetch={false} className="chip" href={p.path}>{p.name}</Link></li>)}</ul></nav>}
             </div>
           </div>

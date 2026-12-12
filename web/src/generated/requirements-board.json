@@ -9303,10 +9303,10 @@
   "id": "REQ-1001",
   "title": "Search engine spam policy: no list of cities in the footer (Dec 11 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 11 2026 22:23 UTC, with the reel https://www.instagram.com/reel/Dgzu389hyHO/ (dylanolivagrows: search engine's spam policy names \"blocks of text that list cities and regions that a web page is trying to rank for\" as keyword stuffing)",
   "done_when": "on the live site no footer and no car page has a city list, at 375 and 1440, and Search Console shows no new spam or crawl-depth drop for place pages in two weeks.",
-  "reason": "",
+  "reason": "web/src/components/Footer.tsx, web/src/features/site-pages/nav.ts (HUB_HEADINGS, ALL_AREAS removed), web/src/app/cars/[slug]/page.tsx",
   "test": "not a code rule: layout and links, no test by REQ-789"
  },
  {

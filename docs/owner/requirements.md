@@ -10902,7 +10902,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: view /cars/{car} most 1 "not a booking"
 
 ### REQ-1001 Google spam policy: no list of cities in the footer (Dec 11 2026)
-- Status: done
+- Status: in progress
 - Asked: Dec 11 2026 22:23 UTC, with the reel https://www.instagram.com/reel/Dgzu389hyHO/ (dylanolivagrows: Google's spam policy names "blocks of text that list cities and regions that a web page is trying to rank for" as keyword stuffing)
 - Owner: "Implement everything from this reel and make sure that you've also looked at every single other link I've sent for TikToks and reels so you can implement those things as well."
 - Rule: no page lists cities or regions it wants to rank for in a block. The footer's Locations column and its Cities row are gone; the footer keeps the Browse links (Car rental in Toronto, the GTA, All rental areas, Every place we cover). A car page no longer lists ten "make model rental in city" chips; it has one link, Where we deliver. Place pages stay reachable from /car-rental, /places and the sitemaps. Open for the owner: the place pages themselves must each carry real local content (reviews, jobs, specifics), not a swapped city name; REQ-828 caps the grid, a content check per page is the next step.
@@ -10912,6 +10912,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/components/Footer.tsx has "REQ-1001"
 - Live check: view / has "Every place we cover"
 - Live check: view / lacks "Locations"
+- Dec 12 live audit (screenshot job, link list per page): the car page still had 14 "Car rental in <city>" chips, the home page an "Areas we deliver to" row of 14 cities, /about a list of 14 cities, and the footer a Services row of 12 "<service> in Golden Mile" links. All four removed (one link to /places instead); the checks below catch any return.
+- Live check: view / lacks "Car rental in Brampton"
+- Live check: view /cars/{car} lacks "Car rental in Brampton"
+- Live check: view / lacks "Rental in Golden Mile"
+- Live check: view /about lacks "Richmond Hill"
 
 ### REQ-1002 Pull down on web touch lists: action tray and branded car refresh (Dec 11 2026)
 - Status: done
