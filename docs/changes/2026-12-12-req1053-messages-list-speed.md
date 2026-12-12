@@ -1,6 +1,6 @@
 # REQ-1053: the Messages list no longer slows every staff screen (Dec 12)
 
-Migrations 6603 and 6604. Follows REQ-561, REQ-123, REQ-940 and REQ-941 (live audit item 3, Dec 12).
+Migrations 6603 and 6612. Follows REQ-561, REQ-123, REQ-940 and REQ-941 (live audit item 3, Dec 12).
 
 ## Evidence (vps-ops db-load, Dec 12 03:20 to 03:45 UTC)
 - Visitor "database is busy" errors stopped when REQ-846 went live (Dec 11 08:20 UTC). Crawler 503s stopped when REQ-848 went live (17:30 UTC). PostgREST 5xx fell from about 5,000 an hour to about 12.
@@ -17,7 +17,7 @@ Migrations 6603 and 6604. Follows REQ-561, REQ-123, REQ-940 and REQ-941 (live au
 ## Tests
 supabase/tests/99_req805_person_reads.sql (REQ-1053 section); supabase/tests/99_req293_car_swap_price.sql (without the cars).
 
-## The "Change the car" options (6604)
+## The "Change the car" options (6612)
 - `app.car_change_options` priced every car in the fleet on each staff booking page (2 to 6 s, 195 slow reads in 96 h). The page now asks with `cars: false` (only whether the car may change); the form reads the cars and their prices when it opens. It also runs without JIT.
 
 ## Guides

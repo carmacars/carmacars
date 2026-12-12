@@ -8036,7 +8036,7 @@
   "status": "in progress",
   "asked": "Dec 12 2026 03:24 UTC (live audit item 3, REQ-123/561/940/941 follow-up)",
   "done_when": "after the deploy, db-load shows the Messages list under 1 s for an Admin and for a Sales member, server_msg is not among the top database users, and site_errors shows no \"system was busy\" or \"database is busy\" for 24 hours.",
-  "reason": "migrations/6603_req1053_messages_list_speed.sql; 6604_req1053_car_change_options_lazy.sql (booking pages read the \"Change the car\" cars only when the form opens, web/src/features/booking-page/CarChange.tsx); .github/workflows/vps-ops.yml (db-load: last 18 hours by hou...",
+  "reason": "migrations/6603_req1053_messages_list_speed.sql; 6612_req1053_car_change_options_lazy.sql (booking pages read the \"Change the car\" cars only when the form opens, web/src/features/booking-page/CarChange.tsx); .github/workflows/vps-ops.yml (db-load: last 18 hours by hou...",
   "test": "supabase/tests/99_req805_person_reads.sql (REQ-1053 section); supabase/tests/99_req293_car_swap_price.sql (without the cars)"
  },
  {

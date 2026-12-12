@@ -8,7 +8,7 @@ import { carChangePayload, carLabel, previewLine, typedRental, type CarOptions, 
 // "Keep the same price" (the default) leaves the rental, the fees and the total as booked; "Adjust the price" takes the
 // new car's rate sheet or a rental charge typed for the whole trip. The preview is the database's own result of the
 // change, rolled back (app.car_change_preview). A lower price only prepares the refund To do; money never goes by itself.
-// REQ-1053 (6604): the cars and their prices are read when the form opens, not with the page.
+// REQ-1053 (6612): the cars and their prices are read when the form opens, not with the page.
 export function CarChange({ booking, refresh }: { booking: string; refresh: string[] }) {
   const router = useRouter();
   const id = useId().replace(/:/g, '');

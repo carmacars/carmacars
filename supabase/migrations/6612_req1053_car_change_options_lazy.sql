@@ -1,4 +1,4 @@
--- 6604 (REQ-1053, Dec 12): the booking page's "Change the car" options took 2 to 6 s on every staff booking page (live
+-- 6612 (REQ-1053, Dec 12): the booking page's "Change the car" options took 2 to 6 s on every staff booking page (live
 -- db-load, Dec 11 to 12: 195 slow reads in 96 h), because app.car_change_options prices every car in the fleet for the
 -- booking's dates. The page only needs to know whether the booking's car may change; the list of cars and their prices
 -- is needed only when the person opens the form.
@@ -11,7 +11,7 @@ language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
   for n in 1 .. array_length(p_old, 1) loop
-    if position(p_old[n] in d) = 0 then raise exception '6604: the text to change was not found in %: %', p_sig, left(p_old[n], 120); end if;
+    if position(p_old[n] in d) = 0 then raise exception '6612: the text to change was not found in %: %', p_sig, left(p_old[n], 120); end if;
     d := replace(d, p_old[n], p_new[n]);
   end loop;
   execute d;

@@ -186,7 +186,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
   const helped = await ops<{ helped_by: HelpedBy[] }>('booking_helped', { booking: b.id }).then((r) => r.helped_by).catch(none([] as HelpedBy[]));
   const helpedRow: Array<[string, React.ReactNode]> = helped.length
     ? [['Helped by', <span key="hb" data-testid="booking-helped-by">{helped.map((h) => `${h.name} (${h.what.join(', ')})`).join('; ')}</span>]] : [];
-  // 0910: may this booking's car change before pickup, and its accident card. REQ-1053 (6604): the cars and their prices
+  // 0910: may this booking's car change before pickup, and its accident card. REQ-1053 (6612): the cars and their prices
   // are read only when the form opens (pricing every car took 2 to 6 s on each page)
   const [carOpts, accident] = await Promise.all([
     can.changeCar && ['requested', 'offered', 'pending_payment', 'confirmed'].includes(b.status) && !b.handed_over_at && (section === 'overview' || section === 'car')
