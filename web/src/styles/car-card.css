@@ -85,8 +85,8 @@
   .car-card img.img-in { transition: opacity 200ms var(--ease-out); }
 
   /* the cards rise in once as a public list scrolls into view (Effects marks them), staggered by --rv-d */
-  .rv.car-card { opacity: 0; transform: translate3d(0, 16px, 0); }
-  .rv.car-card.is-in { opacity: 1; transform: none; transition: opacity 260ms var(--ease-out) var(--rv-d, 0ms), transform 300ms var(--ease-out) var(--rv-d, 0ms); }
+  .fx-rv.car-card { opacity: 0; transform: translate3d(0, 16px, 0); }
+  .fx-rv.car-card.is-in { opacity: 1; transform: none; transition: opacity 260ms var(--ease-out) var(--rv-d, 0ms), transform 300ms var(--ease-out) var(--rv-d, 0ms); }
 
   @media (hover: hover) and (pointer: fine) {
     .car-card { transition: transform 200ms var(--ease-out); }
