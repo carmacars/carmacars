@@ -87,3 +87,11 @@ select test.throws('a sales assistant cannot sort photos again', format('select 
   jsonb_build_object('vehicle', test.id('vehicle:rcp_car'))::text), 'Admin');
 select test.eq('a queued photo with no job is cleared', public.door(test.id('cvn_admin'), null, 'admin_do', 'photo_resort', jsonb_build_object('vehicle', test.id('vehicle:rcp_car'))) ->> 'stuck_cleared', '1');
 select test.ok('it is no longer marked queued', (select resort is null or resort ->> 'decision' is distinct from 'queued' from vehicle_photos where vehicle_id = test.id('vehicle:rcp_car') and sort_order = 2));
+-- the self-check counts a real upload only: a car with only a Gemini view is not "a stand-in with a real photo"
+select test.mk_vehicle('rcp_ai', 'rcp_olive');
+insert into vehicle_listings (vehicle_id) values (test.id('vehicle:rcp_ai')) on conflict (vehicle_id) do nothing;
+update vehicle_listings set status = 'published', slug = 'rcp-ai-' || left(vehicle_id::text, 6), seats = 5 where vehicle_id = test.id('vehicle:rcp_ai');
+insert into vehicle_photos (vehicle_id, angle, shot_type, original_path, processed_path, status, is_public, plate_status, ai_generated, r48)
+  values (test.id('vehicle:rcp_ai'), 'front_left', 'front_left', 'vehicles/rcp2/o.jpg', 'vehicles/rcp2/o-r48.jpg', 'approved', false, 'covered', true, true);
+select test.ok('a car with real photos on the stand-in is flagged', app.selfqa_db_findings(array[(select slug from vehicle_listings where vehicle_id = test.id('vehicle:rcp_car'))])::text like '%rcp-car-%');
+select test.ok('a car with only a Gemini view is not flagged', app.selfqa_db_findings(array[(select slug from vehicle_listings where vehicle_id = test.id('vehicle:rcp_ai'))])::text not like '%rcp-ai-%');
