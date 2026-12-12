@@ -30,7 +30,7 @@ async function mkUser(sql: Sql, role: 'admin' | 'renter') {
 // two cars free around the dates (the second is the one the offer moves to)
 async function freeCars(sql: Sql) {
   // weeks ahead, where the sample bookings leave cars free (a random day, so runs side by side do not meet)
-  const from = new Date(Date.now() + (40 + Math.floor(Math.random() * 20)) * 86_400_000); const to = new Date(from.getTime() + 2 * 86_400_000);
+  const from = new Date(Date.now() + (40 + Math.floor(Math.random() * 20)) * 86_400_000); const to = new Date(from.getTime() + 2 * 86_400_000);   // date-safe: a free window weeks ahead; nothing depends on the day itself
   const rows = await sql`select v.id from vehicles v join vehicle_listings l on l.vehicle_id = v.id
     where l.status = 'published' and app.vehicle_bookable(v.id) and exists (select 1 from public_vehicle_listings p where p.vehicle_id = v.id) and v.partner_id is null and (not v.is_sample or v.sample_bookable) and app.vehicle_on_policy(v.id)
       and not exists (select 1 from bookings b where b.vehicle_id = v.id and b.status in ('requested','offered','pending_payment','confirmed','on_rent','returned','closed')
