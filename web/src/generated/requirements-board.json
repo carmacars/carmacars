@@ -8570,6 +8570,26 @@
   "test": "infra/vps/wa-relay/compose.test.mjs (the post text and which updates are owed)"
  },
  {
+  "id": "REQ-1065",
+  "title": "Upsell pop-ups while a rental is requested (Dec 12 2026)",
+  "area": "REQ-1051 Calls, texts and emails tie themselves to their booking, going forward and back (Dec 12 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 10:26 UTC",
+  "done_when": "a 5 day request shows \"add 2 more days and the weekly rate applies\"; the button moves the return date; the app shows the same text.",
+  "reason": "",
+  "test": "web/src/features/booking/book-choice.test.ts"
+ },
+ {
+  "id": "REQ-1066",
+  "title": "Book now says the Gold tier comes from completing the profile (Dec 12 2026)",
+  "area": "REQ-1051 Calls, texts and emails tie themselves to their booking, going forward and back (Dec 12 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 10:26 UTC",
+  "done_when": "the car page, the request form and the app show the bracketed note.",
+  "reason": "",
+  "test": "web/src/features/booking/book-choice.test.ts"
+ },
+ {
   "id": "REQ-1068",
   "title": "A partner's car needs no plate (Dec 12 2026, amends REQ-1041)",
   "area": "REQ-1051 Calls, texts and emails tie themselves to their booking, going forward and back (Dec 12 2026)",
