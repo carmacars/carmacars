@@ -8478,5 +8478,15 @@
   "done_when": "after a deploy, the popup opens once for each portal that has new lines, and the Team group gets one short post by itself with the laptop off; the missed updates of Dec 6 to 12 are posted once after the one-time link.",
   "reason": "web/scripts/whats-new.mjs, web/src/lib/whats-new.ts, docs/changes/2026-12-12-whats-new-catchup.md, infra/vps/wa-relay/, scripts/deploy/wa-relay.sh, .github/workflows/wa-relay.yml, deploy-vps.yml (last step)",
   "test": "infra/vps/wa-relay/compose.test.mjs (the post text and which updates are owed)"
+ },
+ {
+  "id": "REQ-1067",
+  "title": "A toll inside a real rental goes to that renter; connector tie_toll",
+  "area": "REQ-1051 Calls, texts and emails tie themselves to their booking, going forward and back (Dec 12 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 10:29 UTC",
+  "done_when": "after the deploy the 19 tolls are tied to CC-10012, CC-10004 and CC-10022 and wait for their disputes.",
+  "reason": "migrations/6644_req1067_toll_tie.sql; web/src/features/api-access/tools.ts (tie_toll)",
+  "test": "supabase/tests/99_offer_claims.sql (6644 block)"
  }
 ]
