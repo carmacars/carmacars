@@ -2,8 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { extraIndex } from './hero-extras';
 
-// REQ-894: the extras line under the hero's "Book with an extra". The one shown follows the scroll position (no timer);
-// all of them stay in the page text for readers and search engines, only the current one is drawn.
+// REQ-894: the word wheel under the hero's "Book with an extra", after Boook's home hero (boook.ca HeroSection): the extra in the
+// middle follows the scroll position (no timer) with the one before and after it faded; all stay in the page text.
 export function HeroExtras({ items }: { items: string[] }) {
   const [i, setI] = useState(0);
   const ref = useRef<HTMLUListElement>(null);
@@ -23,8 +23,10 @@ export function HeroExtras({ items }: { items: string[] }) {
   }, [items.length]);
   if (!items.length) return null;
   return (
-    <ul className="hero-extras" ref={ref} aria-label="Extras you can add" data-testid="hero-extras" data-on={i}>
-      {items.map((n, k) => <li key={n} className={k === i ? 'is-on' : undefined} data-testid="hero-extra">{n}</li>)}
-    </ul>
+    <div className="hero-extras" aria-label="Extras you can add" data-testid="hero-extras" data-on={i}>
+      <ul ref={ref} style={{ transform: `translateY(calc(${1 - i} * var(--hx-h)))` }}>
+        {items.map((n, k) => <li key={n} className={k === i ? 'is-on' : Math.abs(k - i) === 1 ? 'is-near' : undefined} data-testid="hero-extra">{n}</li>)}
+      </ul>
+    </div>
   );
 }
