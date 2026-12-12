@@ -5,7 +5,7 @@ import { storage } from '@/integrations/storage';
 import { crmClient } from '@/integrations/crm';
 import { runSync, testConnection, type Job, type Report } from '@/features/partner-crm/sync';
 import { redact } from '@/features/partner-crm/ghl';
-import { shrinkPartnerPhoto, type SharpLike } from '@/features/partner-crm/shrink';
+import { shrinkPartnerPhoto, shrinkStoredPhoto, type SharpLike, type SharpStored } from '@/features/partner-crm/shrink';
 import { loadSharp } from '@/server/sharp';
 
 // The partner CRM link's server side (migration 0147). The database decides what is shared (never a partner car), when a
@@ -142,4 +142,25 @@ export async function runDuePartnerCrm(): Promise<Record<string, unknown>> {
     catch (e) { out.push({ id, ok: false, error: e instanceof Error ? e.message.slice(0, 200) : 'failed' }); }
   }
   return { ok: true, links: out.length, failed: out.filter((x) => !x.ok).length };
+}
+
+/** REQ-1076: the partner photos stored before copies were shrunk, a few per run (the 15-minute CRM tick). Same file, same address. */
+export async function shrinkStoredPartnerPhotos(max = 3): Promise<{ shrunk: number; kept: number; failed: number; skipped?: string }> {
+  const sharp = (await loadSharp()) as unknown as SharpStored | null;
+  if (!sharp) return { shrunk: 0, kept: 0, failed: 0, skipped: 'sharp is not installed' };
+  const due = ((await rpc('server_partner_photos_oversized', { p_limit: max }, SR)) ?? []) as unknown as Array<{ photo: string; path: string; mime: string | null }>;
+  const s = await storage();
+  const out = { shrunk: 0, kept: 0, failed: 0 };
+  for (const d of due) {
+    try {
+      const src = await s.get('vehicle-public', d.path);
+      if (!src) { out.failed++; continue; }
+      const type = d.path.endsWith('.png') ? 'image/png' : d.path.endsWith('.webp') ? 'image/webp' : 'image/jpeg';
+      const r = await shrinkStoredPhoto(sharp, src, type);
+      if (r.changed) await s.put('vehicle-public', d.path, r.bytes, type);
+      await rpc('server_partner_photo_resized', { p: { photo: d.photo, bytes: r.bytes.byteLength, width: r.width, height: r.height, mime: type } as unknown as Json }, SR);
+      if (r.changed) out.shrunk++; else out.kept++;
+    } catch { out.failed++; }
+  }
+  return out;
 }

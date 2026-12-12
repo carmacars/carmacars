@@ -18,3 +18,24 @@ export async function shrinkPartnerPhoto(sharp: SharpLike | null, img: { bytes: 
     return out.byteLength > 0 && out.byteLength < img.bytes.byteLength ? { bytes: out, type: 'image/webp' } : img;
   } catch { return img; }
 }
+
+/** A photo already stored: the same format (the file keeps its address and type), upright, at most MAX_PX; the new size to record.
+ *  When shrinking does not make it smaller the original stays and only its size is recorded, so the photo is not looked at again. */
+export type SharpStored = (input: Uint8Array) => {
+  rotate: () => ReturnType<SharpStored>;
+  resize: (o: { width: number; height: number; fit: 'inside'; withoutEnlargement: true }) => ReturnType<SharpStored>;
+  jpeg: (o: { quality: number; mozjpeg: boolean }) => ReturnType<SharpStored>;
+  webp: (o: { quality: number; effort: number }) => ReturnType<SharpStored>;
+  png: (o: { compressionLevel: number; palette: boolean }) => ReturnType<SharpStored>;
+  metadata: () => Promise<{ width?: number; height?: number }>;
+  toBuffer: (o: { resolveWithObject: true }) => Promise<{ data: Uint8Array; info: { width: number; height: number } }>;
+};
+export async function shrinkStoredPhoto(sharp: SharpStored, bytes: Uint8Array, type: string): Promise<{ bytes: Uint8Array; width: number; height: number; changed: boolean }> {
+  const kept = async () => { const m = await sharp(bytes).metadata(); return { bytes, width: m.width ?? 1, height: m.height ?? 1, changed: false }; };
+  try {
+    let p = sharp(bytes).rotate().resize({ width: MAX_PX, height: MAX_PX, fit: 'inside', withoutEnlargement: true });
+    p = type === 'image/png' ? p.png({ compressionLevel: 9, palette: true }) : type === 'image/webp' ? p.webp({ quality: 80, effort: 4 }) : p.jpeg({ quality: 82, mozjpeg: true });
+    const { data, info } = await p.toBuffer({ resolveWithObject: true });
+    return data.byteLength > 0 && data.byteLength < bytes.byteLength ? { bytes: data, width: info.width, height: info.height, changed: true } : await kept();
+  } catch { return kept(); }
+}
