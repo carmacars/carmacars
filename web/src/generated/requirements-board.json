@@ -9648,5 +9648,15 @@
   "done_when": "the 6595 train is live, the job's first run is logged, and the Unmatched list holds only real unknown customers, each then tied or marked not a customer.",
   "reason": "migrations/6595_req1051_comms_auto_link.sql (app.phone_match by users.phone, app.comms_booking_at, app.job_comms_relink every 15 minutes and once at migration, app.comms_unmatched filters and id); web/src/features/api-access/tools.ts (list_unmatched_comms id)",
   "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1051 section: number heard before the renter existed, sign-in phone, Quo contact name, text and later text on their bookings, adjuster call, later renter's email, staff link kept, toll-free and code-only numbers off the list, one conversation read)"
+ },
+ {
+  "id": "REQ-1070",
+  "title": "The FAQ answers every service, not only rentals (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 10:45 UTC",
+  "done_when": "/faq shows the Other services group live.",
+  "reason": "migrations/6551_req1070_faq_every_service.sql",
+  "test": "none (copy) FAQ wording"
  }
 ]
