@@ -9160,3 +9160,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6653_req1074_preview_demo_never_locked.sql (trigger staff_profiles_test_never_locked), docs/changes/2026-12-12-req1074-preview-demo-never-locked.md
 - Test: supabase/tests/99_r46b_canada_todo_test_accounts.sql
 - Done when: 6653 is live and Admin > Preview as opens the Sales, Customer service, Finance, Fleet and Field staff portals without the sign-in page.
+
+### REQ-1078 Every staff car list and car picker is searchable and filters by owner and partner
+- Status: in progress
+- Asked: Dec 12 2026 10:43 UTC (Abbas, edited to add the car's reference number)
+- Owner: "Make sure every single place that references a list of all cars on any of the staff portals at all, including the admin portal, has a list that can be searched easily and filtered by owner / partner and a search that works for your make or model." Added: the search also matches the car's reference number (the car or fleet ID).
+- Rule: one shared picker (web features/car-picker, app common/car-pick) is used by every staff car list and form picker in Admin, Sales, Customer service, Fleet, Finance and Field, on the website and in the app. It searches make, model, year, trim, plate, car code (CC-xxxx), fleet number and the owner or partner name, any word order and with or without dashes. A "whose car" choice filters to Company cars, one partner (01 Motors, Sauga City and others) or one owner. The Admin Vehicles list has the same owner or partner filter. The chosen car always stays in the list. Owner, renter and public pages are not changed.
+- Proof: supabase/migrations/6658_req1078_car_index.sql (app.car_index, door read car_index), web/src/app/api/staff/car-index/route.ts, web/src/features/car-picker/ (model.ts, CarPicker.tsx), apps/carmacars-native/src/ui/clients/common/car-pick.tsx, docs/changes/2026-12-12-req1078-car-search.md
+- Test: web/src/features/partner/supply.test.ts (search and whose filter), supabase/tests/99_req556_manager_invite_door.sql (car index)
+- Done when: the 6658 train is live and every staff car list and picker shows the search box and the whose filter on the website and in the app.

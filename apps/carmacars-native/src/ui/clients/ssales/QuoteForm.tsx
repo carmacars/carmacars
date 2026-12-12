@@ -5,6 +5,7 @@ import { Button, Field } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import type { ClientComp, ClientProps } from '../types';
 import { Msg, Pick, Radio, useVa } from './parts';
+import { CarPick } from '../common/car-pick';
 
 // web features/va/QuoteForm.tsx: a quote from a phone, email or WhatsApp lead. It becomes a request (the database prices
 // it and checks the car, the ages and the licence); the offer is then sent from the booking's review screen.
@@ -59,7 +60,7 @@ function Quote({ p: { vehicles, minNotice }, ctx }: ClientProps<P>) {
   };
   return (
     <View testID="quote-form">
-      <Pick label="Car" value={f.vehicle_id} placeholder="Choose the car" options={vehicles.map((v) => [v.id, v.name] as [string, string])} onChange={set('vehicle_id')} error={need('vehicle_id', PICK)} />
+      <CarPick label="Car" value={f.vehicle_id} placeholder="Choose the car" options={vehicles.map((v) => [v.id, v.name] as [string, string])} onChange={set('vehicle_id')} error={need('vehicle_id', PICK)} />
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <WhenField label="Pickup" mode="date" value={f.from_day} onChange={set('from_day')} error={need('from_day')} />
         <WhenField label="Time" mode="time" value={f.from_time} onChange={set('from_time')} error={need('from_time')} />

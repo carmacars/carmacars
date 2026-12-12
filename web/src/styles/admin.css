@@ -710,3 +710,8 @@ ul.sd-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
   border: 3px solid var(--white); cursor: nwse-resize; touch-action: none; }
 @media (pointer: coarse) { .pa-field__size { width: 30px; height: 30px; right: -15px; bottom: -15px; } }
 .pa-panel { padding: var(--s-3); border-radius: var(--r-2); background: var(--grey-50); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08); }
+
+/* REQ-1078: the shared car picker (search and whose filter above the car list) */
+.cpk__bar { display: grid; gap: var(--s-2); grid-template-columns: minmax(0, 1fr); margin-bottom: var(--s-2); }
+@media (min-width: 40rem) { .cpk__bar { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); } }
+.cpk__q, .cpk__w { min-width: 0; max-width: 100%; }
