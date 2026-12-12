@@ -7,5 +7,8 @@ No migration. Live audit Dec 12 found these marked not started; the code check s
 - REQ-455: the agreement tools already fold into one details block. Status set to done.
 - REQ-441: viewport has minimumScale 1, so a phone cannot zoom out. Test viewport.test.ts.
 - REQ-410: five more same-page router calls keep the scroll; nav.test.ts checks `${base}?` and location.pathname calls.
-- REQ-453: test that no screen says "More filters". Open: per-portal merged-tab list and filter use counts.
+- REQ-453: Portals merged into Site health tabs; test that no screen says "More filters". Open: filter use counts.
 - REQ-478: Documents > Business documents > Pitch deck lists the in-portal 2026 deck when the deck is shown to investors.
+
+## REQ-453 tab merge (Dec 12)
+Admin > Settings: the Portals group (Portals and view as, Demo portals, Agents) is now three tabs of Site health. Settings has four items instead of five. Addresses are unchanged. The staff portal had no such group. Filter use counts are not built.
