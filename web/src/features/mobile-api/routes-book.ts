@@ -59,12 +59,7 @@ export interface CardCar {
   /** the filters' make and model family (features/vin/car-identity) and colour, as the website's filters read them */
   make_name: string; family: string; colour_name: string;
   cover: { url: string; alt: string; sample: boolean; placeholder: boolean; facing: 'left' | 'right' | null;
-<<<<<<< HEAD
     /** REQ-1032: the car's matte (alpha = the car, in the render's frame) and the empty studio behind it: the app moves only the car */
-=======
-    /** Dec 12 (Abbas: "the drive off animation is including the background"): the side render's matte (the car alone, in the
-     *  render's frame) and its plate (the floor without the car); the app drives only the matte off, as the site's card */
->>>>>>> 6f9b9a521 (REQ-1039: app drive-off moves only the car cutout; one launch loader with no flash [skip ci])
     matte?: { url: string; plate: string } | null } | null;
   /** how many photos the card may swipe through, the cover included */
   photos: number;
