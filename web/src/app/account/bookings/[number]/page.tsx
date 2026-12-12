@@ -36,6 +36,7 @@ import { EtransferPay } from '@/features/money/EtransferPay';
 import { cardOn, type RenterEtransfer } from '@/features/money/card-pay';
 import { cardPayments } from '@/server/card-provider';
 import type { HandoverReportData } from '@/features/handover/types';
+import { partyLines, ruleLines, type BookingParties } from '@/features/partner-portal/rules';
 import { AnimatedNumber, Disclosure, DocumentList, DocumentRow, MoneyCard, PortalCard, ProgressRing, QuickAction, QuickActions, type MoneyPart } from '@/components/portal-ui';
 import { TripHero, ourAddress, tripPhoto } from '@/features/portal/trip';
 import { CheckinCard } from '@/features/checkins/CheckinCard';
@@ -86,6 +87,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
     // the booking's messages, read as the signed-in renter (migration 0033)
     rpc('my_booking_messages', { p_number: b.booking_number }, { role: 'authenticated', userId: user.id }).then((x) => (x ?? []) as unknown as Msg[]).catch(() => [] as Msg[]),
     myTripPhotos(user), getFleet().catch(() => [])]);
+  // REQ-989 (6433): a partner's car: who owns it, who you contract with, whose policy applies and the owner's rules (null for our cars)
+  const parties = (await rpc('server_booking_parties', { p_booking: b.id, p_by: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as BookingParties | null;
   const [sp, s, addons, report, walk] = await Promise.all([searchParams, getSettings(),
     // the add-ons on the booking and what may still be added (0066)
     b.booking_type === 'owner' ? Promise.resolve(null) : rpc('server_my_booking_addons', { p_booking: b.id, p_by: user.id }, { role: 'service_role' }).then((x) => x as unknown as MyAddons).catch(() => null),
@@ -275,6 +278,11 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           </PortalCard>}
 
           {tips?.on && <TipPicker number={b.booking_number} options={tips} source="receipt" />}
+          {parties?.supply_type === 'partner' && (
+            <PortalCard id="pt-parties" title="Who owns this car" testId="renter-parties">
+              <dl className="kv">{[...partyLines(parties), ...ruleLines(parties.rules)].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+            </PortalCard>
+          )}
           {protection && protection.option !== 4 && (
             <PortalCard id="pt-protection" title="Protection" testId="renter-protection">
               <MyProtection number={b.booking_number} x={protection} cards={protectionCards} />

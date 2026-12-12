@@ -12,6 +12,7 @@ export type { ScreenDoc, SNode } from './screen.ts';
 import { OWNER_CARS } from './routes/owner-cars.ts';
 import { OWNER_MONEY } from './routes/owner-money.ts';
 import { OWNER_DOCS } from './routes/owner-docs.ts';
+import { PARTNER } from './routes/partner.ts';
 import { OWNER_ACCOUNT } from './routes/owner-account.ts';
 import { INVESTOR } from './routes/investor.ts';
 import { MESSAGES } from './routes/messages.ts';
@@ -193,6 +194,7 @@ export const ROUTES = {
   ...OWNER_CARS,
   ...OWNER_MONEY,
   ...OWNER_DOCS,
+  ...PARTNER,
   ...MESSAGES,
   ...OWNER_ACCOUNT,
   ...INVESTOR

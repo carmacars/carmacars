@@ -23,6 +23,7 @@ import { SCREEN_HANDLERS } from './handlers-screen';
 import { OWNER_CARS_H } from './areas/owner-cars';
 import { OWNER_MONEY_H } from './areas/owner-money';
 import { OWNER_DOCS_H } from './areas/owner-docs';
+import { PARTNER_H } from './areas/partner';
 import { MESSAGES_H } from './areas/messages';
 import { OWNER_ACCOUNT_H } from './areas/owner-account';
 import { INVESTOR_H } from './areas/investor';
@@ -483,6 +484,7 @@ export const HANDLERS: Handlers = {
   ...OWNER_CARS_H,
   ...OWNER_MONEY_H,
   ...OWNER_DOCS_H,
+  ...PARTNER_H,
   ...MESSAGES_H,
   ...OWNER_ACCOUNT_H,
   ...INVESTOR_H
