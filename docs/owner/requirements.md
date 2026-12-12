@@ -11676,3 +11676,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_h57e_money.sql (section 7)
 - Done when: 6717 is live and the next renter e-Transfer without a booking number goes straight to Check e-Transfer.
 - Live check: sql select exists (select 1 from pg_proc where proname = 'etransfer_receipt_unmatched_pre6717')
+
+### REQ-1112 e-Transfers also match by timing: a renter's screenshot and what is owed then
+- Status: in progress
+- Asked: Dec 12 2026 18:34 UTC (Abbas, after ER-1035 "bankrollz" turned out to be a renter's $500 deposit on CC-10869)
+- Owner: "Incoming e-transfers should look at timing and see if it could possibly match up with a screenshot that a renter sends, as well as the timing of amounts that are owed."
+- Rule: when the booking number, an open request and the name with the amount owed all fail, the e-Transfer is matched to the one booking still owed at least that much by e-Transfer whose renter texted the CarmaCars line a picture or about the e-Transfer from 30 minutes before to 30 minutes after it was sent. Finance still confirms in one tap; two such bookings leave it unmatched.
+- Proof: supabase/migrations/6717_req1111_etransfer_match_name_amount.sql (the timing step)
+- Test: supabase/tests/99_h57e_money.sql (section 7, REQ-1112 lines)
+- Done when: 6717 is live and the next e-Transfer from a nickname with a screenshot texted around it goes straight to Check e-Transfer.
+- Live check: sql select exists (select 1 from pg_proc where proname = 'etransfer_receipt_unmatched' and prosrc like '%REQ-1112%')

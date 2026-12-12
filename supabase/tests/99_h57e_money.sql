@@ -246,3 +246,16 @@ select test.eq('two bookings of that name owe that amount: unmatched, saying so'
 insert into test.h57 select 'n3', public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<h57-n3@example.test>', 'sender_name', 'MARCO DORESCA',
   'amount_cents', 1234));
 select test.eq('the name without an amount owed is not enough', test.h57v('n3') ->> 'status', 'unmatched');
+-- REQ-1112: the timing. A nickname sender, part of what is owed, and the renter texted a screenshot around then
+select test.h57_offer('b9', 'Tomas Quintero', 'tomas.h57i@example.test', interval '54 days');
+insert into phone_threads (number, match_kind, renter_id, booking_id) values ('+12895550990', 'renter', (test.h57b('b9')).renter_id, (test.h57b('b9')).id);
+insert into phone_activity (thread_id, kind, direction, body, media, started_at, renter_id)
+select id, 'text', 'in', null, '[{"url": "https://example.test/shot.jpg", "type": "image/jpeg"}]'::jsonb, timestamptz '2026-12-12 18:21:00+00', (test.h57b('b9')).renter_id
+  from phone_threads where number = '+12895550990';
+insert into test.h57 select 'n4', public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<h57-n4@example.test>', 'sender_name', 'bankrollz',
+  'amount_cents', 5000, 'sent_at', '2026-12-12T18:23:03Z'));
+select test.eq('a screenshot texted within 30 minutes and the booking owes at least this much: matched',
+  (test.h57v('n4') ->> 'status') || '/' || (test.h57v('n4') ->> 'booking_number'), 'matched/' || (test.h57b('b9')).booking_number);
+insert into test.h57 select 'n5', public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<h57-n5@example.test>', 'sender_name', 'bankrollz',
+  'amount_cents', 5000, 'sent_at', '2026-12-12T20:23:03Z'));
+select test.eq('two hours later, no text around it: unmatched', test.h57v('n5') ->> 'status', 'unmatched');

@@ -10028,5 +10028,15 @@
   "done_when": "6717 is live and the next renter e-Transfer without a booking number goes straight to Check e-Transfer.",
   "reason": "migrations/6717_req1111_etransfer_match_name_amount.sql",
   "test": "supabase/tests/99_h57e_money.sql (section 7)"
+ },
+ {
+  "id": "REQ-1112",
+  "title": "e-Transfers also match by timing: a renter's screenshot and what is owed then",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 18:34 UTC (Abbas, after ER-1035 \"bankrollz\" turned out to be a renter's $500 deposit on CC-10869)",
+  "done_when": "6717 is live and the next e-Transfer from a nickname with a screenshot texted around it goes straight to Check e-Transfer.",
+  "reason": "migrations/6717_req1111_etransfer_match_name_amount.sql (the timing step)",
+  "test": "supabase/tests/99_h57e_money.sql (section 7, REQ-1112 lines)"
  }
 ]
