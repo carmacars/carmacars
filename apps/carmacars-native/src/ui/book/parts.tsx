@@ -7,7 +7,7 @@ import { pickDay, type DayInfo } from '@/logic/book/pick';
 import { COLOR } from '@/shared';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Icon } from '@/ui/icons';
-import { Notice, useReducedMotion } from '@/ui/kit';
+import { Button, Notice, useReducedMotion } from '@/ui/kit';
 
 // The parts the car page and the request form share: the calendar of free days, the time list, the estimate with its
 // running total, the "request, not a booking" callout, the sent moment and a pill choice.
@@ -219,7 +219,7 @@ export function Tween({ text, cents, style }: { text: string; cents: number; sty
 
 type QuoteView = BookResponses['book.quote'];
 /** The estimate (features/booking/Estimate.tsx): the server's lines in the website's words, the total, the deposit and km. */
-export function Estimate({ words, rates, q, loading, dated }: { words: Record<"empty" | "checkTimes" | "noPrice" | "noPriceBody" | "plan" | "planNote" | "total" | "totalNote" | "deposit" | "km" | "pickup" | "return", string>; rates: Array<[string, string]>; q: QuoteView | null; loading: boolean; dated: boolean }) {
+export function Estimate({ words, rates, q, loading, dated, onAddDays }: { words: Record<"empty" | "checkTimes" | "noPrice" | "noPriceBody" | "plan" | "planNote" | "total" | "totalNote" | "deposit" | "km" | "pickup" | "return", string>; rates: Array<[string, string]>; q: QuoteView | null; loading: boolean; dated: boolean; onAddDays?: (n: number) => void }) {
   if (!dated) return (
     <View>
       <Text style={[type.body, { marginBottom: space.sm }]}>{words.empty}</Text>
@@ -242,6 +242,7 @@ export function Estimate({ words, rates, q, loading, dated }: { words: Record<"e
       {q?.quote ? (
         <View style={{ opacity: loading ? 0.6 : 1 }}>
           {q.lines.map((l, i) => <Row key={i} k={l.k} note={l.note} v={l.amount} />)}
+          {q.nudge ? <View style={s.nudge} accessibilityRole="summary" testID="estimate-upsell"><Text style={[type.small, { color: color.ink }]}>{q.nudge.text}</Text>{onAddDays ? <Button label={q.nudge.button} variant="ghost" onPress={() => onAddDays(q.nudge!.addDays)} testID="estimate-upsell-add" /> : null}</View> : null}
           {q.plan ? <Row k={words.plan} note={words.planNote} v={q.plan} /> : null}
           <Row k={`HST`} v={q.hst} />
           <View style={s.total}>
@@ -411,6 +412,7 @@ const s = StyleSheet.create({
   total: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
   dot: { width: 5, height: 5, borderRadius: 3, marginTop: 9 },
   tick: { width: 6, height: 11, borderRightWidth: 2, borderBottomWidth: 2, transform: [{ rotate: '45deg' }], marginTop: 3, marginLeft: 3, marginRight: 2 },
+  nudge: { backgroundColor: color.track, borderRadius: radius.md, padding: space.md, marginVertical: space.sm, gap: space.sm },
   rqn: { backgroundColor: color.track, borderLeftWidth: 4, borderLeftColor: color.red, paddingVertical: space.md, paddingHorizontal: space.md, marginVertical: space.md },
   link: { color: color.red, textDecorationLine: 'underline', marginTop: -space.xs, marginBottom: space.sm },
   addon: { borderWidth: 1.5, borderColor: color.line, borderRadius: radius.md, padding: space.md, marginBottom: space.sm },
