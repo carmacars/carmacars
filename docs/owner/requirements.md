@@ -11295,6 +11295,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: /faq shows the Other services group live.
 - Live check: page /faq has "Other services"
 - Live check: page /faq has "kill switch"
+### REQ-1071 Emails, texts and notices match every change (Dec 12 2026)
+- Status: in progress
+- Asked: Dec 12 2026 11:02 UTC
+- Owner: "Make sure any relevant emails or notifications or texts that have to be mapped out or adjusted due to all of the changes does get done as well."
+- Rule: after each behaviour change, every email, text, push, in-app notice and WhatsApp template it touches says what now happens, for renters, owners, staff, partners and investors. Train 4x: an owner who pays invoices first (REQ-1056) is never told an invoice comes off the next statement, and the statement email says the payout waits for the open invoices (6552); the in-arrears email names both choices. Checked and unchanged: an unanswered text lead (REQ-1062) gets no welcome and staff see "New lead: Text nobody answered"; the e-Transfer auto-match (REQ-1063) only raises Finance and Admin To do's; a charge added with bill: false (REQ-1057) sends no notice; Not a customer (REQ-1058) changes only the staff list; deploy reliability (REQ-1059) needs no notice; renter emails say check-out for the return.
+- Proof: supabase/migrations/6552_req1071_notices_payout_choice.sql (app.owner_use_notify, app.owner_insurance_late_notify, app.notification_payload for owner_statement_ready); emails/src/emails/owner_in_arrears.mjs.
+- Test: none (copy) owner email wording; proved on a database built from every migration.
+- Done when: an owner on pay first who gets the owner-use charges, Late Fee or statement email reads that the payout waits for the invoice, and the same emails for an owner on deduct are unchanged; REQ-1061 (pick an option before payouts, automatic payouts) and REQ-1066 (Book now rewards-tier note) get the same check when they reach the train.
+- Live check: sql select pg_get_functiondef('app.owner_use_notify(uuid,text,text)'::regprocedure) like '%your payout waits until it is paid%'
+- Live check: sql select pg_get_functiondef('app.owner_insurance_late_notify(uuid,text)'::regprocedure) like '%owner_pays_invoices_first%'
+- Live check: sql select pg_get_functiondef('app.notification_payload(text,app_events,jsonb)'::regprocedure) like '%ntf_payload_pre6552%'
 ## REQ-1058 Not a customer on one email covers its sender (Dec 12 2026)
 - Status: in progress
 - Asked: Dec 12 2026 07:40 UTC (follow-up to REQ-1051's backfill, from the brief "Link every payment, call, text and email to its booking")
