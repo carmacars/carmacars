@@ -12,7 +12,7 @@ Migrations 6680 to 6682. REQ-1008 (supersedes the biweekly cadence of REQ-219).
 - **6683 staff paid now, no verify gate (REQ-1079).** Staff are paid to the bank account they entered, with no Admin verify step (as owners). The monthly run is approved by itself once built (setting payroll_auto_approve), so its Airwallex transfers go out at once. Once, at deploy: earned commissions pending approval (months already ended) and own-money field spending waiting for approval (as our own expense) are approved, so November's run pays everything owed. Lines paid by e-Transfer or another method stay on the pay-by-hand To do.
 
 ## Not code
-- Staff pay details are unverified, so the first run is paid by hand until each person's bank account is verified.
+- Airwallex pays every staff line with a Canadian bank account on file; no verify step (REQ-1079). e-Transfer lines go on the pay-by-hand To do. The CAD wallet must hold enough to cover the run.
 - Current staff signed agreements that say every two weeks; they should be told about the monthly date.
 
 ## Tests
