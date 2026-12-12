@@ -20,7 +20,7 @@ export default {
     h('What happens now'),
     steps(
       ['You can pay today', 'Paying now clears the arrears and stops everything below.'],
-      ['Otherwise we deduct it on {{next_payout_date}}', 'The amount comes out of this car\'s revenue at the next payout.'],
+      ['Otherwise it is settled at the {{next_payout_date}} payout', 'If invoices come off your payout, it comes out of this car\'s revenue. If you chose to pay invoices first, the payout waits until it is paid.'],
       ['Any balance left becomes a debt payable on demand', 'We may deduct it from the revenue of your other vehicles.'],
       ['After {{removal_date}} we may remove the vehicle', 'That is {{arrears_removal_days}} days after the failed retry. You would pay the fees to transfer the registration back.'],
     ),
