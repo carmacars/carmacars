@@ -469,6 +469,8 @@ select test.eq('report: Admin sees the booking with its profit',
 select test.throws('report: customer service cannot read it', $$select public.door(test.id('zzpp_cs'), 'aal2', 'admin_read', 'partner_profit', '{}')$$, '%');
 select test.eq('statement: the monthly run and an Admin rebuild skip the partner', app.build_owner_statement((select owner_id from partners where id = test.zzpp_v('pid')::uuid), date '2026-11-01') is null
   and app.build_owner_statement((select owner_id from partners where id = test.zzpp_v('pid')::uuid), date '2026-11-01', test.id('zzpp_admin')) is null, true);
+select test.throws('statement: Build one in Admin says the partner has no statement',
+  format($q$select public.door(%L, 'aal2', 'admin_do', 'statement_build', jsonb_build_object('owner', %L, 'month', '2026-11-01'))$q$, test.id('zzpp_admin'), (select owner_id from partners where id = test.zzpp_v('pid')::uuid)), '%paid per booking%');
 insert into booking_cancellations (booking_id, received_at, cancelled_by, reason, channel, total_paid_cents)
 values (test.id('booking:ZZPP-2'), timestamp '2026-11-20 10:00' at time zone 'America/Toronto', 'renter', 'renter_request', 'email', 0);
 update bookings set status = 'cancelled' where id = test.id('booking:ZZPP-2');

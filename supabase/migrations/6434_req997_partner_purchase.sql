@@ -273,6 +273,9 @@ begin
     if v_fin then perform app.staff_view(null); perform set_config('app.door_va', '', true); end if;
     return v;
   end if;
+  if p_name = 'statement_build' and exists (select 1 from partners pr where pr.owner_id = nullif(p_ ->> 'owner', '')::uuid and pr.payout_basis = 'purchase') then
+    raise exception 'This partner is paid per booking (the cost on each booking), so it has no owner statement' using errcode = '23514';
+  end if;
   return app.door_pre6434(p_user, p_aal, p_call, p_name, p);
 end $$;
 select pg_temp.copy_grants('app.door(uuid, text, text, text, jsonb)'::regprocedure, 'app.door_pre6434(uuid, text, text, text, jsonb)'::regprocedure);
