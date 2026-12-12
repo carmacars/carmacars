@@ -5,6 +5,7 @@ import { DepositReleasedOnce } from '@/features/loyalty/DepositReleasedOnce';
 import { Moment } from '@/features/motion/Moment';
 import { ConfirmedOnce } from '@/features/motion/Progress';
 import Link from '@/components/Link';
+import { More } from '@/features/portal/Chrome';
 import { InfoTip } from '@/components/InfoTip';
 import { seoMeta } from '@/features/seo/meta';
 import { money } from '@/lib/format';
@@ -220,7 +221,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       {showEtDep && etDep && <EtransferPay s={etDep} title="Send the deposit by e-Transfer" />}
       {depOwed?.pending && !showEtDep && (
         <section className="pu-panel pu-panel--next" aria-labelledby="pt-dep" data-testid="renter-deposit-owed" data-guide="renter-deposit-owed"><h2 className="pu-title" id="pt-dep">Deposit still owed: {money(Number(depOwed.amount_cents ?? b.deposit_cents ?? 0), { cents: true })}</h2>
-          <p>You have the car, but the deposit hold is not placed yet. It is a hold on your credit card, not a charge, and it is released after the rental. We try your saved card each morning; if that does not work, we send you a secure link by text or email. Tap the link to place the hold, or call us{phone ? ` at ${phone}` : ''}.</p></section>
+          <p>The deposit hold is not placed yet. It is a hold on your card, not a charge. Tap the link we send by text or email to place it, or call us{phone ? ` at ${phone}` : ''}.</p></section>
       )}
       {balanceDue > 0 && (
         <section className="pu-panel pu-panel--next" aria-labelledby="pt-bal" data-testid="renter-balance"><h2 className="pu-title" id="pt-bal">Balance due: {money(balanceDue, { cents: true })}</h2>
@@ -278,11 +279,6 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           </PortalCard>}
 
           {tips?.on && <TipPicker number={b.booking_number} options={tips} source="receipt" />}
-          {parties?.supply_type === 'partner' && (
-            <PortalCard id="pt-parties" title="Who owns this car" testId="renter-parties">
-              <dl className="kv">{[...partyLines(parties), ...ruleLines(parties.rules)].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-            </PortalCard>
-          )}
           {protection && protection.option !== 4 && (
             <PortalCard id="pt-protection" title="Protection" testId="renter-protection">
               <MyProtection number={b.booking_number} x={protection} cards={protectionCards} />
@@ -308,6 +304,12 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             </PortalCard>
           )}
           {addons && (addons.items.length > 0 || addons.can_add) && <PortalAddons number={b.booking_number} data={addons} />}
+          <More summary="Trip details: drivers, changes, files" open={b.drivers.some((x) => x.role === 'additional' && !x.accepted_at) || b.change_requests.some((c) => ['proposed', 'approved'].includes(c.status))} testId="trip-details-more">
+          {parties?.supply_type === 'partner' && (
+            <PortalCard id="pt-parties" title="Who owns this car" testId="renter-parties">
+              <dl className="kv">{[...partyLines(parties), ...ruleLines(parties.rules)].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+            </PortalCard>
+          )}
           {b.drivers.length > 0 && <PortalCard id="pt-drivers" title="Drivers">
             <ul className="pt-list">{b.drivers.map((d) => (
               <li key={d.id} className="stack" style={{ gap: 'var(--s-2)' }}>
@@ -335,6 +337,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             <p className="small muted">Add your insurance slip or policy, receipts, tickets or tolls, and photos of any damage. Our team sees them on your booking.</p>
             <BookingFilesCard bookingId={b.id} staff={false} />
           </PortalCard>}
+          </More>
           {rideshareOpen && <PortalCard id="pt-more" title="More" testId="trip-more">
             <Disclosure summary="More options for this trip" open={false} testId="trip-more-menu">
               <ul className="pt-list">

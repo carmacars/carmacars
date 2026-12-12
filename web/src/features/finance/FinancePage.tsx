@@ -23,7 +23,7 @@ export function FinancePage({ tab, dash, lines, base, bookingBase, invoices, unm
   const waiting = (unmatched?.counts.manual ?? 0) + (unmatched?.counts.airwallex ?? 0);
   const at = (t: FinanceTab) => (t === 'overview' ? page : `${page}?tab=${t}`);
   return (<>
-    <PageHead title="Finance" purpose="Cash in the bank, money in and out, HST, what renters and insurers owe, and the bank lines matched to their records.">
+    <PageHead title="Finance" purpose="Cash, money in and out, HST and the bank lines.">
       {lines && lines.provider !== 'file' ? <FeedSync provider={lines.provider} /> : null}
     </PageHead>
     <Tabs label="Finance" current={at(tab)} items={[[page, 'Overview'], [at('record'), 'Record a payment'], [at('unmatched'), 'Unmatched', waiting], [at('invoices'), 'Invoices'], [at('bank'), 'Bank lines', open]]} />

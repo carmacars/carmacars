@@ -44,7 +44,7 @@ export function MarketplaceView({ data, car, staff = false, scenes }: { data: Ma
   };
 
   return (<>
-    <PageHead kicker={staff ? 'Sales' : 'Marketing'} title="Marketplace" purpose={`Facebook Marketplace, posted from the owner's own profile: a kit for every car, ${data.settings.posts_per_day} posts or renewals a day, the inbox replies, and what was done. Playbook: docs/runbooks/marketplace.md.`} />
+    <PageHead kicker={staff ? 'Sales' : 'Marketing'} title="Marketplace" purpose={`A kit for every car, ${data.settings.posts_per_day} posts or renewals a day, the replies and the log.`} />
     <Tiles items={[
       { k: 'Live listings', v: plan.live, sub: plan.waiting ? `${plan.waiting} cars not posted yet` : 'Every car is up' },
       { k: 'Left today', v: `${plan.left_today} of ${data.settings.posts_per_day}`, sub: 'New posts and renewals' },
@@ -84,7 +84,7 @@ export function MarketplaceView({ data, car, staff = false, scenes }: { data: Ma
     })()}
 
     {!staff && <Card title="The team's listings" testId="mp-team">
-      <p className="small muted">Sales post from their own Facebook profiles in the Marketing tab, each in a copy variant of their own: at most {data.settings.max_live ?? 5} live listings a car, yours (variant 1) included. A listing ends when it is taken down or {data.settings.listing_days ?? 30} days after it was posted or renewed.</p>
+      <p className="small muted">Sales post from their own Facebook profiles in the Marketing tab, each in a copy variant of their own: at most {data.settings.max_live ?? 5} live listings a car, yours (variant 1) included.</p>
       <Table testId="mp-team-table" caption="The team's listings" empty="No team listings yet." rowKey={(r) => String(r.id)} rows={(data.team ?? []) as unknown as Array<Record<string, unknown>>} cols={[
         { key: 'car', label: 'Car' }, { key: 'variant', label: 'Variant', num: true }, { key: 'poster', label: 'Posted by' },
         { key: 'status', label: 'Status', render: (r) => <><Badge s={r.status === 'live' ? 'published' : r.status === 'claimed' ? 'draft' : 'closed'}>{r.status === 'live' ? 'Live' : r.status === 'claimed' ? 'Claimed' : 'Ended'}</Badge>{r.ended_reason ? <span className="muted"> {String(r.ended_reason)}</span> : null}</> },

@@ -11,7 +11,7 @@ export default async function AdminPromos() {
   const { read } = await page('/admin/marketing/promos');
   const d = await read<PromoData>('promo_calendar');
   return (<>
-    <PageHead title="Promo calendar" kicker="Sales and marketing" purpose="Set the discount, the reward and the end date of each holiday, sale and event promo. Each goes by itself once they are filled in." />
+    <PageHead title="Promo calendar" kicker="Sales and marketing" purpose="Discount, reward and end date of each promo." />
     <PromoCalendar d={d} refresh={['/admin/marketing/promos']} />
   </>);
 }

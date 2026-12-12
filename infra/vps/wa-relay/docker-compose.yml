@@ -1,0 +1,24 @@
+# REQ-1042: runs next to the website (project carmacars-wa). State (the linked session, the outbox, sent and failed posts)
+# is /var/lib/carmacars-wa on the host, owned by uid 1000 (the image's node user).
+name: carmacars-wa
+services:
+  wa-relay:
+    build: .
+    image: carmacars-wa-relay:local
+    container_name: carmacars-wa-relay
+    restart: unless-stopped
+    env_file: relay.env
+    environment:
+      WA_STATE_DIR: /state
+      WA_GROUP_NAME: ${WA_GROUP_NAME:-CarmaCars Team}
+    volumes:
+      - /var/lib/carmacars-wa:/state
+    mem_limit: 384m
+    pids_limit: 128
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    logging:
+      driver: json-file
+      options: { max-size: 5m, max-file: "3" }

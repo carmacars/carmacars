@@ -65,7 +65,7 @@ export function LeadTimeSettings({ enabled, insurer, tiers }: { enabled: boolean
     <form onSubmit={save} className="stack lt" data-testid="lead-time-settings">
       <label className="switch lt-switch"><input type="checkbox" role="switch" checked={on} onChange={(e) => setOn(e.target.checked)} data-testid="lt-on" />
         <span><b>Lead-time pricing is {on ? 'on' : 'off'}</b><span className="small muted lt-sub">A premium for short notice, a little off for booking ahead</span></span></label>
-      <p className="small muted">A percentage of the rental charge only, before tax: never the fees, the deposit or add-ons. It is worked out when the quote is made and locked on the request, so the offer and the payment keep it. The car page and the cars list show it once dates are chosen; &quot;From $X a day&quot; stays at the base rate.</p>
+      <p className="small muted">A percentage of the rental charge only, before tax: never the fees, the deposit or add-ons.</p>
       <TierTable rows={rows} setRows={setRows} idp={idp} disabled={!on} />
       <label className="switch lt-switch"><input type="checkbox" role="switch" checked={ins} onChange={(e) => setIns(e.target.checked)} disabled={!on} data-testid="lt-insurer" />
         <span><b>Also adjust bookings billed to an insurer</b><span className="small muted lt-sub">Off: an insurer pays its own rate, never a short-notice premium</span></span></label>

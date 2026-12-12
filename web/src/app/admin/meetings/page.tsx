@@ -15,6 +15,6 @@ export default async function AdminMeetings({ searchParams }: { searchParams: Pr
   await staffToStaffPage('/admin/meetings', '/staff/meetings');
   const [{ user }, sp] = await Promise.all([page('/admin/meetings'), searchParams]);
   const [v, lead] = await Promise.all([door<MeetingsPage>(user.id, 'admin_read', 'meetings', { scope: sp.scope === 'all' ? 'all' : 'mine' }), leadForMeeting(user.id, sp.lead)]);
-  return (<><PageHead title="Meetings" purpose="Book a video or phone call with anyone on the team or an owner lead. Everyone gets the calendar invite and a reminder." />
+  return (<><PageHead title="Meetings" purpose="Book a video or phone call with the team or an owner lead." />
     <MeetingsDesk v={v} portal="/admin" lead={lead} /></>);
 }

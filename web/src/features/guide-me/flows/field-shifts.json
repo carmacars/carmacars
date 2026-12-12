@@ -46,7 +46,7 @@
       "id": "owed",
       "target": "owed-to-you",
       "text": "Owed to you: expenses to be paid back.",
-      "on": "/staff/field/shifts",
+      "on": "/staff/field/shifts?tab=money",
       "page": "page-head",
       "when": {
         "exists": "owed-to-you"

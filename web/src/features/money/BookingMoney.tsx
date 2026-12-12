@@ -426,7 +426,7 @@ export function BookingMoney({ m, lines = [], totalCents, waived = false, rental
               const r = await holdAction({ booking: m.booking_number, action: 'release', reason: rel });
               done('deposit', r.ok && r.data.ok, r.ok ? (r.data.ok ? 'Hold released.' : r.data.message ?? 'Not released.') : r.message);
             }); }}>
-              <p className="small muted">The deposit stays held while the car is out, until tolls and tickets have had time to come in, and while anything is still open. After the return, settle it instead; an Admin may release it now with the reason.</p>
+              <p className="small muted">The deposit stays held while the car is out, until tolls and tickets have had time to come in, and while anything is still open.</p>
               <div className="field ad-field ad-field--wide"><label className="label" htmlFor="bm-rreason">Reason (an Admin, 10 characters or more)</label><input className="input" id="bm-rreason" value={rel} onChange={(e) => setRel(e.target.value)} /></div>
               <button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid="bm-release-go">Release</button>
             </form>)}

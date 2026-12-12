@@ -33,7 +33,7 @@ export const MissingAngles: ClientComp<{ vehicle: string }> = ({ p }) => {
   return (
     <View testID="missing-angles" style={{ gap: space.sm }}>
       <H3>Make the missing angle</H3>
-      <Muted>An AI view of an angle never photographed, made from this car&apos;s photos. You approve it before it shows; it shows after the real photos as &ldquo;AI view&rdquo;, never as the cover, and is never used for damage or condition records. A real photo always replaces it.</Muted>
+      <Muted>An AI view of an angle never photographed, made from this car&apos;s photos.</Muted>
       {!d.ai_on ? <View testID="missing-angles-off"><Small>The image model is off (Program settings &gt; Listings &gt; Showroom image model). It only uses the free daily allowance.</Small></View> : null}
       {d.ai_on && d.sources === 0 ? <Small>Approve at least one photo of the car first.</Small> : null}
       {todo.length === 0 && d.made.length === 0 ? <Small>Every required angle has a photo.</Small> : null}

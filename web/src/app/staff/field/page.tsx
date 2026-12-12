@@ -26,7 +26,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Today', path: '/staff/field', noindex: true, description: 'Your shift and your work list for the day.' });
 
 const dateText = (d: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(`${d}T12:00:00Z`));
-const TODO_HREF: Record<string, string> = { field_receipt_missing: '/staff/field/shifts#spending', field_pay_details: '/staff/field/pay#pay-details', first_day: '/staff/welcome' };
+const TODO_HREF: Record<string, string> = { field_receipt_missing: '/staff/field/shifts?tab=money#spending', field_pay_details: '/staff/field/pay#pay-details', first_day: '/staff/welcome' };
 const tomorrowIso = () => { const d = new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date()) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
 
 // Today (r35 part X; 06-field.md section 2): the shift and Clock in at the top, then one ordered list of the day's work built from
