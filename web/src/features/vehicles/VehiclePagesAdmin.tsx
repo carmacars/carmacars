@@ -37,7 +37,7 @@ export function VehiclePagesAdmin({ d, program }: { d: VpData; program: Record<s
   const total = all.total, indexed = all.indexed;
   const li = d.last_import;
   return (<>
-    <p className="small muted">A page for every make, model and model year from the oldest year set below, at /cars/make/model/year, with our cars below it; each model year again in every place (Canada down to its neighbourhoods, the rest of the world by country and region); and every page again for sale (/buy) and for each search term (/t/car-hire, /t/financing, /t/ceramic-coating, /t/bumper-repair...). Terms that mean the same thing share one set of pages: the others answer 301 to it and are listed on it as &ldquo;Also searched as&rdquo; (Admin, Settings, Search). Specs and fuel use come from the US EPA catalog, model names and Canadian dimensions from NHTSA vPIC, recalls and complaints from NHTSA. The catalog is imported by itself every {String(program.vpage_import_every_days ?? 30)} days. The whole site stays under 5 billion pages. Which pages search engines are invited to read is the search scope below; so the Worker&apos;s CPU time stays within its allowance.</p>
+    <p className="small muted">A page for every make, model and model year from the oldest year set below, with our cars below it. The catalog is imported by itself every {String(program.vpage_import_every_days ?? 30)} days.</p>
     <Card title="Pages" testId="vp-counts">
       <Table rows={rows} rowKey={(r) => String(r.level)} cols={[{ key: 'level', label: 'Level' }, { key: 'total', label: 'Pages', num: true }, { key: 'indexed', label: 'Indexed', num: true }, { key: 'noindex', label: 'Not indexed', num: true }]} />
       <Kv rows={[['Total', `${total.toLocaleString('en-CA')} pages, ${indexed.toLocaleString('en-CA')} indexed, in ${d.sitemaps} sitemaps`], ['Rules now', gateRules(d.settings).map(([, r]) => r).join(' ')],
@@ -54,7 +54,7 @@ export function VehiclePagesAdmin({ d, program }: { d: VpData; program: Record<s
       <Act action="vehicle_pages_import" label="Import now" variant="primary" done="Asked for. The import runs at the next daily check." testId="vp-import-now" />
     </Card>
     <Card title="Settings" testId="vp-settings">
-      <p className="small muted">One switch per tier takes it out of search at once (the pages stay up with noindex and leave the sitemaps): places, colours, renting searches, for sale (with the sale searches), detailing and body shop. All are on by default. Every page is indexed (release 35: the rules mode is retired; empty pages are filled with their own data).</p>
+      <p className="small muted">One switch per tier takes it out of search at once. All are on by default.</p>
       <SaveForm table="program_settings" rowKey="current" testId="vp-settings-form" fields={fieldsFrom(program, KEYS, { db_plan: [['pro', 'Standard (the standard cap below)'], ['free', 'Small (the small cap below)']] })} />
     </Card>
     <Card title={`Popular models (${d.popular.length})`} testId="vp-popular">
@@ -63,7 +63,7 @@ export function VehiclePagesAdmin({ d, program }: { d: VpData; program: Record<s
         fields={[{ name: 'lines', label: 'Popular models', type: 'textarea', wide: true, value: d.popular.map((p) => p.name).join('\n') }]} />
     </Card>
     <Card title={`Canadian trims (${d.trim_models.length} models)`} testId="vp-trims">
-      <p className="small muted">One line per run of years, entry trim first: &ldquo;2020-2021: Comfortline, Highline, Sportline, Execline&rdquo;. Your lines replace the list&apos;s for that model and are kept by every import; empty them to go back to the list.</p>
+      <p className="small muted">One line per run of years, entry trim first: &ldquo;2020-2021: Comfortline, Highline, Sportline, Execline&rdquo;.</p>
       {d.trim_models.map((m) => (
         <details key={`${m.make}/${m.model}`}><summary className="link">{m.name}{m.source === 'admin' ? ' (edited)' : ''}</summary>
           <Act action="vehicle_pages_trims" payload={{ make: m.make, model: m.model }} label={`Save ${m.name} trims`} inline done="Saved. The trim pages are rebuilt."

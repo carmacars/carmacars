@@ -55,7 +55,9 @@ const SQL = readFileSync(new URL('../../../../supabase/migrations/0732_connector
   // REQ-863 (6372): change_signin_email
   + readFileSync(new URL('../../../../supabase/migrations/6372_req863_owner_signin_email.sql', import.meta.url), 'utf8')
   // REQ-1027 (6548): update_lead
-  + readFileSync(new URL('../../../../supabase/migrations/6548_req1027_update_lead_connector.sql', import.meta.url), 'utf8');
+  + readFileSync(new URL('../../../../supabase/migrations/6548_req1027_update_lead_connector.sql', import.meta.url), 'utf8')
+  // REQ-1043 (6575): void_payment, move_deposit, apply_credit
+  + readFileSync(new URL('../../../../supabase/migrations/6575_req1043_back_entry_blockers.sql', import.meta.url), 'utf8');
 
 test('every Admin write is two-step: confirm and preview_id in its input, and the database knows it', () => {
   const inDb = [...SQL.matchAll(/when '([a-z_]+)'\s+then '\{"call"/g)].map((m) => m[1]).sort();

@@ -21,11 +21,11 @@ export async function DriveImportPage({ ctx }: { ctx: PageCtx }) {
     <>
       <PageHead title="Import photos from Drive"
         kicker={<><Link prefetch={false} className="link" href={`${portal}/listings`}>Listings</Link></>}
-        purpose="Paste a public Google Drive folder link. Each car's folder is matched to a car on the platform; confirm the table, and the photos are added to each car's listing." />
+        purpose="Paste a public Google Drive folder link." />
       <DriveImport runs={runs} refresh={[`${portal}/listings`]} />
       {/* REQ-001 (5812): every photo the owner gave is on a car, or listed here with why */}
       {un && <Card title={`Photos on no car (${un.folders.reduce((n, f) => n + f.photos, 0) + un.files.length})`} testId="drive-unmatched">
-        <p className="small muted">Folders that were not matched to a car or were left out, and photos that were skipped or failed. Match a folder by pasting its link again above. Photos from a laptop or a chat are added in each car&apos;s listing (Add photos) or by putting them in a Drive folder first.</p>
+        <p className="small muted">Folders that were not matched to a car or were left out, and photos that were skipped or failed. Match a folder by pasting its link again above.</p>
         <Table caption="Folders not on a car" testId="drive-unmatched-folders" rows={un.folders as unknown as Record<string, unknown>[]} rowKey={(r) => String(r.folder)}
           empty="Every folder with photos is on a car." cols={[
             { key: 'path', label: 'Folder' }, { key: 'photos', label: 'Photos', num: true }, { key: 'why', label: 'Why' },

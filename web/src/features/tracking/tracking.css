@@ -96,3 +96,13 @@
 .te-owner { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); }
 .te-owner > li { display: grid; gap: var(--s-1); padding-bottom: var(--s-3); border-bottom: 1px solid var(--line); min-width: 0; overflow-wrap: anywhere; }
 .te-owner > li:last-child { border-bottom: 0; padding-bottom: 0; }
+
+/* REQ-1034: one view per tab; a late car's flag; seen alerts folded */
+.ft-flag--late { color: var(--red); border-color: color-mix(in srgb, var(--red) 50%, transparent); }
+.ft-more { margin-top: 12px; }
+.ft-more > summary { cursor: pointer; color: var(--quiet); font-weight: 600; min-height: 40px; display: flex; align-items: center; }
+@media (max-width: 39.99rem) {
+  /* REQ-1034: on a phone the layer chips sit under the map (not over it) and the car list scrolls in its own box */
+  .ft-mapwrap .lm-layers { position: static; display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px 0; }
+  .ft-list { max-height: 70vh; overflow: auto; overscroll-behavior: contain; }
+}

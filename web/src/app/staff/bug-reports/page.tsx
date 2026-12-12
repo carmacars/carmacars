@@ -25,7 +25,7 @@ export default async function MyBugReports({ searchParams }: { searchParams: Pro
   </>);
   const data = await door<BugList>(user.id, 'ops_read', 'bug_reports', {}, aal).catch(() => ({ reports: [], counts: { new: 0, triaged: 0, fixed: 0, wont_fix: 0 } }) as BugList);
   return (<>
-    <PageHead title="My bug reports" purpose='Something not working? Press "Report a bug" at the top of any page: a picture of the page and its errors go with your words. Here you see what happened to each report.' />
+    <PageHead title="My bug reports" purpose="What happened to each bug report you sent." />
     <BugTable rows={data.reports} href={(r) => `/staff/bug-reports?id=${r.id}`} who={false} />
   </>);
 }

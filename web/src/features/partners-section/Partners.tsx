@@ -37,8 +37,8 @@ export async function PartnersView({ userId, base, month }: { userId: string; ba
           { key: 'profit_cents', label: 'Profit', num: true, render: (r) => (r.cost_cents == null ? '' : $(r.profit_cents)) }]} />
         <p className="small muted">Partners on the purchase basis (Pricing, Paid on): we ask their rate, write it on the booking (Money, Partner cost) and keep the rest. The cost is a company expense.</p>
       </Card>}
-      <p className="small muted">A partner rental company supplies cars that CarmaCars rents out. CarmaCars keeps its commission; the partner gets the rest on a monthly statement and payout, like an owner but with no fees. Partners may use the owner portal to see their cars, bookings, statements and payouts and to sign the partner agreement.</p>
-      <Table<P> testId="partners" defaultSort="newest" rows={rows} rowKey={(r) => r.id} empty="No partners yet. Press Add a partner to add a rental company whose cars CarmaCars rents out." cols={[
+      <p className="small muted">A partner rental company supplies cars that CarmaCars rents out. CarmaCars keeps its commission; the partner gets the rest on a monthly statement and payout, like an owner but with no fees.</p>
+      <Table<P> testId="partners" defaultSort="newest" rows={rows} rowKey={(r) => r.id} empty="No partners yet." cols={[
         { key: 'business_name', label: 'Partner', render: (r) => <Link prefetch={false} className="link" href={`${base}/partners/${r.id}`}>{r.business_name}</Link> },
         { key: 'partner_number', label: 'No.' }, { key: 'contact_name', label: 'Contact' },
         { key: 'vehicles', label: 'Cars', num: true },

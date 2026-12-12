@@ -68,7 +68,7 @@ export const SocialPictures: ClientComp<{ vehicle: string }> = ({ p }) => {
   return (
     <View testID="social-pictures" style={{ gap: space.sm }}>
       <H3>Social pictures</H3>
-      <Muted>Pictures made for social media from one of this car&apos;s real approved photos: the right shape for the feed or a story, {kit.brand} at the top, the car and the call to action at the bottom. Posts use only these, never the website photos.</Muted>
+      <Muted>Pictures made for social media from one of this car&apos;s real approved photos: the right shape for the feed or a story, {kit.brand} at the top, the car and the call to action at the bottom.</Muted>
       {kit.photos.length === 0 ? <Small>Approve a photo of the car first.</Small> : (
         <View>
           <Pick label="Photo" value={photo} options={kit.photos.map((_, i) => [String(i), i === 0 ? 'Cover photo' : `Photo ${i + 1}`] as [string, string])} onChange={setPhoto} testID="social-picture-photo" />

@@ -140,7 +140,7 @@ function Car({ car, minutes, turo, bookingBase }: { car: CarRow; minutes: number
         </div>
         <div>
           <h3 className="cs-h">This car&apos;s CarmaCars calendar</h3>
-          <p className="small muted">Paste the link for each platform into that platform&apos;s calendar import. It shows only &quot;Booked&quot; times, nothing about renters. Turo cannot import a calendar: see &quot;Block on Turo&quot; above.</p>
+          <p className="small muted">Paste the link for each platform into that platform&apos;s calendar import. It shows only &quot;Booked&quot; times, nothing about renters.</p>
           <Copy url={`${base}?for=getaround`} label="For Getaround" testId={`export-getaround-${car.id}`} />
           <Copy url={`${base}?for=google`} label="For Google Calendar" testId={`export-google-${car.id}`} />
           <Copy url={`${base}?for=other`} label="For any other platform" testId={`export-other-${car.id}`} />

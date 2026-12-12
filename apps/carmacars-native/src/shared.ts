@@ -31,3 +31,7 @@ export * as Msg from '../../../web/src/features/messenger/model.ts';
 export { RENTER_MENU, RENTER_MORE } from '../../../web/src/features/portal/menu.ts';
 export { OWNER_MENU, OWNER_MORE } from '../../../web/src/features/owner/menu.ts';
 export { DRIVE_MS } from '../../../web/src/lib/card-photos-model.ts';
+// REQ-1002: the pull to refresh backdrop and the car on each pull (web/src/features/pull-refresh/cars.ts)
+export { BAND, carWidth, carX, nextCar, type PullCar } from '../../../web/src/features/pull-refresh/cars.ts';
+// REQ-1003: the Admin's quick switcher, the same demo accounts as the website's "Preview as" (web/src/features/view-as/demo.ts)
+export { DEMOS, previewLine, type Demo, type DemoKey } from '../../../web/src/features/view-as/demo.ts';

@@ -14,7 +14,7 @@ export default async function AgentsPage() {
   const data = await agentOverview(user.id);
   return (<>
     <PageHead title="Agents" kicker="Settings"
-      purpose="An agent for each staff role takes what the site assistant cannot answer. It works through the Admin connector, previews before it changes anything, and hands money and anything unclear back to a person as a To do. Anyone on staff can also ask an agent to do an Admin task." />
+      purpose="An agent for each staff role. Money and unclear cases come back as a To do." />
     <AgentsPanel data={data} />
   </>);
 }

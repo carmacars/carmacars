@@ -2,6 +2,7 @@ import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { vaPage, FN_LABEL } from '@/server/va';
 import { Card, PageHead, Tiles, t, label } from '@/features/admin/ui';
+import { More } from '@/features/portal/Chrome';
 import { HandoversToday } from '@/features/handover/HandoversToday';
 import { BookedBoard } from '@/features/handover/BookedBoard';
 import { UnfinishedRentals } from '@/features/supply/UnfinishedRentals';
@@ -27,10 +28,13 @@ export default async function Today() {
       <PageHead title="Today at a glance" kicker={FN_LABEL[fn]} purpose="Your open tasks in numbers, today's pickups and returns, and what comes next." />
       <div data-testid="digest"><Tiles items={[
         { k: 'Open', v: d.open, href: '/staff' }, { k: 'Overdue', v: d.overdue, warn: d.overdue > 0, href: '/staff?only=overdue' }, { k: 'Due today', v: d.due_today, href: '/staff?only=today' },
-        { k: 'Escalated', v: d.escalated, href: '/staff?only=escalated' }, { k: 'Mine', v: d.mine, href: '/staff?tab=mine' }, { k: 'Done today', v: d.done_today },
-        { k: 'Pickups today', v: d.pickups_today }, { k: 'Returns today', v: d.returns_today },
-        ...(d.requests_waiting !== null ? [{ k: 'Requests waiting', v: d.requests_waiting, href: '/staff/requests', warn: d.requests_waiting > 0 }] : []),
-        ...(d.payments_failed !== null ? [{ k: 'Payments failed (30 days)', v: d.payments_failed, href: '/staff/money', warn: d.payments_failed > 0 }] : [])]} /></div>
+        { k: 'Mine', v: d.mine, href: '/staff?tab=mine' }]} />
+        {/* REQ-1035: a figure that needs someone (above zero) stays in view; the rest fold */}
+        <Tiles items={[...(d.escalated > 0 ? [{ k: 'Escalated', v: d.escalated, href: '/staff?only=escalated', warn: true }] : []),
+          ...(d.requests_waiting ? [{ k: 'Requests waiting', v: d.requests_waiting, href: '/staff/requests', warn: true }] : []),
+          ...(d.payments_failed ? [{ k: 'Payments failed (30 days)', v: d.payments_failed, href: '/staff/money', warn: true }] : [])]} />
+        <More summary="More numbers" testId="digest-more"><Tiles items={[...(d.escalated > 0 ? [] : [{ k: 'Escalated', v: d.escalated, href: '/staff?only=escalated' }]), { k: 'Done today', v: d.done_today },
+        { k: 'Pickups today', v: d.pickups_today }, { k: 'Returns today', v: d.returns_today }]} /></More></div>
       <TownhallCard userId={user.id} />
       <FieldToday userId={user.id} aal={aal} />
       <UnfinishedRentals rows={drafts} base="/staff" />

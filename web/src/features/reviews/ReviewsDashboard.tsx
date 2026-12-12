@@ -40,7 +40,7 @@ export function ReviewsDashboard({ o, base, bookingBase, admin, canMatch }: { o:
         { k: 'Average rating', v: avg(o.rating.all_avg), sub: `Google ${avg(o.rating.google_avg)} (${o.rating.google_n}), site ${avg(o.rating.onsite_avg)} (${o.rating.onsite_n})` }
       ]} />
       <Card title="Review requests on hold" testId="review-holds" tone={o.held.length ? 'warn' : undefined}>
-        <p className="small muted">No review request goes while a return or later charge (late, kilometres, fuel, cleaning, smoking, damage, tolls) is open. Each booking leaves this list by itself once its charges are settled or waived.</p>
+        <p className="small muted">No review request goes while a return or later charge (late, kilometres, fuel, cleaning, smoking, damage, tolls) is open.</p>
         <Table<Row> rows={o.held as unknown as Row[]} rowKey={(r) => String(r.booking_id)} empty="Nothing on hold." cols={[
           { key: 'booking_number', label: 'Booking', render: (r) => <Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(String(r.booking_number))}`}>{String(r.booking_number)}</Link> },
           { key: 'renter', label: 'Renter' }, { key: 'vehicle', label: 'Car' },

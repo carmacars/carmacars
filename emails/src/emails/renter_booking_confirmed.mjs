@@ -21,9 +21,9 @@ export default {
     price({ each: 'line_items', total: ['Paid', '{{amount_paid}}'] }),
     facts(
       ['Receipt no.', '{{receipt_number}}'],
-      ['Card', '{{card_brand}} ending {{card_last4}}'],
+      ['Paid with', '{{paid_with}}'],
       ['Kilometres included', '{{km_allowance}}, then {{overage_rate}} per km'],
-      ['Security deposit', '{{deposit_amount}}, a hold on this card on the day of pickup'],
+      ['Security deposit', '{{deposit_line}}'],
     ),
     when('needs_verification', [
       notice('alert', 'One step left before pickup', '{{needed_line}} by {{verify_by}}. No car is released without them.'),
@@ -40,5 +40,5 @@ export default {
     ]),
   ],
   allowButtons: true,
-  sample: { calendar_url: 'https://carmacars.ca/api/booking-ics/6b1f0c7e-2d4a-4f5e-9a1b-3c2d1e0f9a8b', wallet_url: 'https://carmacars.ca/account/bookings/CC-10042', needs_verification: true, needed_line: 'We need each driver\'s licence photos and a selfie, plus proof of coverage,', verify_by: 'Thu, Oct 22 at 10:00 am', is_non_refundable: false },
+  sample: { deposit_line: '$500.00, a hold on your card on the day of pickup', calendar_url: 'https://carmacars.ca/api/booking-ics/6b1f0c7e-2d4a-4f5e-9a1b-3c2d1e0f9a8b', wallet_url: 'https://carmacars.ca/account/bookings/CC-10042', needs_verification: true, needed_line: 'We need each driver\'s licence photos and a selfie, plus proof of coverage,', verify_by: 'Thu, Oct 22 at 10:00 am', is_non_refundable: false },
 };

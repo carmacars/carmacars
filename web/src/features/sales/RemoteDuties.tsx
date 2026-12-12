@@ -53,8 +53,7 @@ export function ModeRate({ p, own }: { p: SalesProgress; own: boolean }) {
     <p className="small" data-testid="sales-mode-rate"><b>Remote.</b> {p.days} rental days: {pctBps(p.tier_bps)}.{' '}
       {p.drop_tiers > 0 && (p.dropped ? <span className="va-warn">Under {p.min_touches} touches: the month&apos;s rate is {dropWords(p.drop_tiers)} lower, {pctBps(p.rate_bps)}.</span>
         : p.below_minimum ? <>If the month ended now ({p.touches} of {p.min_touches} touches) the rate would drop {dropWords(p.drop_tiers)} to <b>{pctBps(p.projected_bps)}</b>.</>
-          : <>Minimum of {p.min_touches} touches met.</>)}
-    </p>
+          : <>Minimum of {p.min_touches} touches met.</>)}</p>
   );
 }
 
@@ -99,7 +98,7 @@ export function RemoteDuties({ d, own, touchAction }: { d: SalesDuties; own: boo
         <li><span>Replies within {rw.target_minutes} minutes this week</span><span>{rw.count ? `${rw.within} of ${rw.count}` : 'none assigned yet'}</span></li>
         <li><span>Median reply this month</span><span>{rm.median_minutes !== null && rm.median_minutes !== undefined ? `${rm.median_minutes} min` : 'none yet'}{rm.late_open ? `, ${rm.late_open} late and open` : ''}</span></li>
       </ul>
-      <p className="small muted">The reply time counts chats, texts, calls and requests assigned to {own ? 'you' : 'them'} during {own ? 'your' : 'their'} blocks. A website request {own ? 'you answer' : 'they answer'} with the first offer during a block is credited as sourced. Walk-ins and partner deals earn remote staff no commission.</p>
+      <p className="small muted">The reply time counts chats, texts, calls and requests assigned to {own ? 'you' : 'them'} during {own ? 'your' : 'their'} blocks. A website request {own ? 'you answer' : 'they answer'} with the first offer during a block is credited as sourced.</p>
 
       {own ? <AvailabilityForm week={week} next={d.next_week!} today={d.today!} />
         : <ul className="sd-rows" data-testid="remote-blocks">{[...week.blocks, ...d.next_week!.blocks].map((b) => <li key={b.id}><span>{b.day_label}</span><span>{b.from} to {b.to}</span></li>)}
