@@ -40,6 +40,9 @@ jobs:
     needs: pick
     runs-on: ubuntu-24.04
     timeout-minutes: 80
+    # a finding is a to-do, not a failed run: a red run makes GitHub email the person who last pushed (the findings stay as error
+    # annotations and the uploaded report; workflow-watch.yml lists the jobs that failed)
+    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:

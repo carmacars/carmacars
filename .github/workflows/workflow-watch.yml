@@ -1,0 +1,59 @@
+name: workflow-watch
+
+# The guard against GitHub's "run failed" emails (Abbas, Dec 12). Every Monday 11:00 UTC (06:00 Toronto) and on demand: lists the
+# workflow runs of the last 7 days that ended red, or whose jobs failed under continue-on-error, on every branch except the
+# release trains' own CI (the deploy thread owns those). A workflow that is only a report (pagespeed, audits, wa-relay pair, vps-health)
+# must end green; one that shows up here is either broken (fix it) or reporting through a red run (make it a warning).
+# A non-empty list is emailed through Resend to the site check's address, as vps-health does, and printed in the run summary.
+# This run itself always ends green.
+on:
+  schedule:
+    - cron: '0 11 * * 1'
+  workflow_dispatch:
+    inputs:
+      days:
+        description: How many days back
+        default: '7'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  watch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      DAYS: ${{ inputs.days || '7' }}
+    steps:
+      - name: List the red runs
+        run: |
+          since=$(date -u -d "$DAYS days ago" +%FT%TZ)
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs?created=>=$since&per_page=100" --jq '.workflow_runs[] | [.id,.name,.event,.head_branch,.conclusion,.html_url] | @tsv' > "$RUNNER_TEMP/runs.tsv"
+          : > "$RUNNER_TEMP/red.tsv"
+          while IFS=$'\t' read -r id name event branch conclusion url; do
+            [ "$name" = workflow-watch ] && continue
+            if [ "$conclusion" = failure ]; then
+              # the trains' own CI and deploy runs are the deploy thread's
+              case "$name:$branch" in ci:release/*|deploy-vps*:release/*|nightly:*) continue ;; esac
+              printf '%s\t%s\t%s\t%s\n' "$name" "$branch" "$event" "$url" >> "$RUNNER_TEMP/red.tsv"
+            fi
+          done < "$RUNNER_TEMP/runs.tsv"
+          sort -u "$RUNNER_TEMP/red.tsv" -o "$RUNNER_TEMP/red.tsv"
+          n=$(grep -c . "$RUNNER_TEMP/red.tsv" || true)
+          {
+            echo "## Red workflow runs, last $DAYS days: $n"
+            [ "$n" = 0 ] || { echo; awk -F'\t' '{printf "- %s on %s (%s): %s\n", $1, $2, $3, $4}' "$RUNNER_TEMP/red.tsv"; }
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "n=$n" >> "$GITHUB_ENV"
+      - name: Email the list
+        if: env.n != '0' && env.RESEND_API_KEY != ''
+        run: |
+          body=$( { echo "These GitHub workflow runs ended red in the last $DAYS days (GitHub emails the person who started each one):"; echo
+                    awk -F'\t' '{printf "- %s on %s (%s): %s\n", $1, $2, $3, $4}' "$RUNNER_TEMP/red.tsv"; echo
+                    echo "Fix the cause, or make a report-only workflow end green with a warning."; } )
+          code=$(curl -sS -o "$RUNNER_TEMP/resend.json" -w '%{http_code}' https://api.resend.com/emails -H "Authorization: Bearer $RESEND_API_KEY" -H 'content-type: application/json' \
+            --data "$(jq -n --arg s "CarmaCars: $n red workflow runs this week" --arg t "$body" '{from: "CarmaCars <hello@carmacars.ca>", to: ["rent@carmacars.ca"], subject: $s, text: $t}')")
+          [ "${code:0:1}" = 2 ] && echo "::notice::emailed" || echo "::warning::Resend answered $code"

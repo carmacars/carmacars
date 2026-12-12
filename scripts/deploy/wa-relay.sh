@@ -95,7 +95,9 @@ pair() {
     if [ "$state" = group_missing ]; then die "linked, but the number is in no group named exactly \"${WA_GROUP_NAME:-CarmaCars Team}\""; fi
     if [ -n "$code" ] && [ "$code" != "$last" ]; then last="$code"; echo "::notice title=wa-relay pairing code::$code"; say "pairing code: $code"; fi
   done
-  die "not linked after 10 minutes: run the pair action again"
+  # nobody typed the code in time: an expected end, not a failure (GitHub emails every red run). The run ends green with a warning.
+  warn "not linked after 10 minutes: no code was typed. Run the pair action again when the phone is in hand."
+  return 0
 }
 
 post() {

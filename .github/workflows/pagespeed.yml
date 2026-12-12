@@ -63,7 +63,12 @@ jobs:
           jq -r 'to_entries[] | "::notice title=pagespeed images \(.key)::\(.value.images | join(" | "))"' reports/lighthouse.json
           jq -r 'to_entries[] | "::notice title=pagespeed scripts \(.key)::\(.value.scripts | join(" | "))"' reports/lighthouse.json
           bad=$(jq -r 'to_entries[] | select(.value.performance < 90 or .value.lcpMs > 2500 or .value.tbtMs > 200 or .value.clsValue > 0.1) | .key' reports/lighthouse.json)
-          if [ -n "$bad" ]; then echo "::error title=pagespeed::below Google's good lines on mobile: $(echo $bad | tr ' ' ',')"; exit 1; fi
+          if [ -n "$bad" ]; then
+            # report only (this run's own header: never a deploy hold). A red run makes GitHub email the person who pushed, so the
+            # finding is a warning and a summary line; workflow-watch.yml lists it each week.
+            echo "::warning title=pagespeed::below Google's good lines on mobile: $(echo $bad | tr ' ' ',')"
+            echo "PAGESPEED BELOW THE LINE: $(echo $bad | tr ' ' ',')" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

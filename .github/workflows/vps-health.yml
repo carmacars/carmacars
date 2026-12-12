@@ -148,10 +148,10 @@ jobs:
           FAILED: ${{ steps.check.outputs.failed || 'true' }}
         run: |
           # the previous runs of this workflow (completed): a streak of failures started when?
-          prev=$(gh run list -R "$GITHUB_REPOSITORY" -w vps-health.yml -L 30 --json conclusion,createdAt,status \
-                 --jq '[.[] | select(.status == "completed" and (.conclusion == "success" or .conclusion == "failure"))]' 2>/dev/null || echo '[]')
-          last=$(jq -r '.[0].conclusion // "success"' <<<"$prev")
-          streak=$(jq '[foreach .[] as $r ({go: true, n: 0}; if .go and $r.conclusion == "failure" then .n += 1 else .go = false end; .n)] | max // 0' <<<"$prev")
+          # this run ends green even when a check failed (GitHub emails every red run, on top of the alert below), so the state of the
+          # streak is the open outage issue: open = the previous check failed, its age = how long
+          since=$(gh issue list -R "$GITHUB_REPOSITORY" --label outage --state open --json createdAt --jq '.[0].createdAt // ""' 2>/dev/null || true)
+          if [ -n "$since" ]; then last=failure; streak=$(( ( $(date -u +%s) - $(date -u -d "$since" +%s) ) / 300 )); else last=success; streak=0; fi
           fp=$(sort "$RUNNER_TEMP/problems.txt" 2>/dev/null | sed -E 's/[0-9]+(\.[0-9]+)?/N/g' | sha256sum | cut -c1-16)
           prev_fp=$(gh issue list -R "$GITHUB_REPOSITORY" --label outage --state open --json body --jq '.[0].body // ""' 2>/dev/null | sed -nE 's/.*problems-fingerprint: ([0-9a-f]+).*/\1/p' | head -1)
           echo "fp=$fp" >> "$GITHUB_ENV"
@@ -178,7 +178,7 @@ jobs:
           body=$( { echo "$intro"; echo; if [ "$send" != recovered ]; then while IFS= read -r p; do [ -n "$p" ] && printf -- '- %s\n  Open: %s\n' "$p" "$(link "$p")"; done < "$RUNNER_TEMP/problems.txt"; fi; echo; echo "The site tries its own fixes first (Admin > Self-healing). The details of this check: $run"; } )
           code=$(curl -sS -o "$RUNNER_TEMP/resend.json" -w '%{http_code}' https://api.resend.com/emails -H "Authorization: Bearer $key" -H 'content-type: application/json' \
             --data "$(jq -n --arg to "$to" --arg s "$subject" --arg t "$body" '{from: "CarmaCars <hello@carmacars.ca>", to: [$to], subject: $s, text: $t}')")
-          if [ "${code:0:1}" = 2 ]; then echo "::notice title=vps-health::$send email sent to $to"; else echo "::error::Resend answered $code: $(head -c 300 "$RUNNER_TEMP/resend.json")"; exit 1; fi
+          if [ "${code:0:1}" = 2 ]; then echo "::notice title=vps-health::$send email sent to $to"; [ "$send" != recovered ] || gh issue close "$(gh issue list -R "$GITHUB_REPOSITORY" --label outage --state open --json number --jq '.[0].number')" -R "$GITHUB_REPOSITORY" --comment "Back to normal ($(date -u +%FT%TZ), vps-health)." >/dev/null 2>&1 || true; else echo "::error::Resend answered $code: $(head -c 300 "$RUNNER_TEMP/resend.json")"; exit 1; fi
       # r27b (the owner: "this can't happen again"): the outage issue opens on the first failed check, not after self-heal's
       # three runs; self-heal comments on it and closes it when the site and the API answer again
       - name: Outage issue (opened on the first failure)
@@ -195,6 +195,13 @@ jobs:
           # the fingerprint follows the problems, so the next run emails only when they change
           if [ -n "$num" ]; then gh issue edit "$num" -R "$GITHUB_REPOSITORY" --body "$body" >/dev/null; echo "outage issue #$num updated"; exit 0; fi
           gh issue create -R "$GITHUB_REPOSITORY" --label outage --title "Outage: the CarmaCars server is failing its checks" --body "$body"
+      # r27c (the owner: GitHub kept emailing "run failed"): a failed check is reported by the alert email, the outage issue and
+      # Admin > Self-healing, not by a red run. Only a check that could not run at all (no result) still fails the run.
       - name: Result
         if: always()
-        run: '[ "${{ steps.check.outputs.failed }}" = false ]'
+        run: |
+          case "${{ steps.check.outputs.failed }}" in
+            false) ;;
+            true) echo "::warning title=vps-health::problems found, see the alert email and the outage issue" ;;
+            *) echo "::error::the check did not finish"; exit 1 ;;
+          esac
