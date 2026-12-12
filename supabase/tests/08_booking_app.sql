@@ -957,9 +957,10 @@ begin
     update vehicles set no_credit_card = false where id = (select vehicle_id from bookings where id = test.ba('p1'));
     update program_settings set card_types_accepted = 'credit' where id = (app.settings()).id;
     perform set_config('app.settings_gen', gen_random_uuid()::text, true);
+    -- two statements, so the read below sees what the payment changed
     v := (select (r ->> 'ok') from app.record_booking_payment(test.ba('p1'), '{"payment_id": "pi_p1_debit", "method_id": "pm_p1_debit"}', 63280, 1,
-            '{"brand": "visa", "last4": "1111", "is_credit": false, "funding": "debit"}') r)
-      || '/' || (select (debit_allowed_at is not null)::text from bookings where id = test.ba('p1'));
+            '{"brand": "visa", "last4": "1111", "is_credit": false, "funding": "debit"}') r);
+    v := v || '/' || (select (debit_allowed_at is not null)::text from bookings where id = test.ba('p1'));
     raise exception 'ba_try:%', v;
   exception when raise_exception then
     get stacked diagnostics v = message_text;
