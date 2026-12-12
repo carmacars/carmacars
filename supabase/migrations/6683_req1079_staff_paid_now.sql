@@ -28,8 +28,7 @@ comment on column program_settings.payroll_auto_approve is 'REQ-1079 (6683): the
 select set_config('app.settings_gen', gen_random_uuid()::text, true);
 
 select pg_temp.patch_fn('app.payroll_month_tick(timestamptz)'::regprocedure,
-  $o$  return jsonb_build_object('due', true, 'run_id', r.id, 'lines', n);
-end $$;$o$,
+  $o$  return jsonb_build_object('due', true, 'run_id', r.id, 'lines', n);$o$,
   $n$  if (app.settings()).payroll_auto_approve and app.system_admin() is not null then
     begin
       v_total := (app.field_pay_run_approve(app.system_admin(), jsonb_build_object('run_id', r.id))) ->> 'status';
@@ -43,8 +42,7 @@ end $$;$o$,
         jsonb_build_object('path_admin', '/admin/money/field-pay?date=' || r.period_start));
     end;
   end if;
-  return jsonb_build_object('due', true, 'run_id', r.id, 'lines', n);
-end $$;$n$);
+  return jsonb_build_object('due', true, 'run_id', r.id, 'lines', n);$n$);
 
 -- 3. once: what is already owed is approved
 do $$

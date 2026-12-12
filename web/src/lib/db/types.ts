@@ -25772,6 +25772,7 @@ export type Database = {
           toll_dispute_first: boolean;
           payroll_pay_day: number;
           payroll_approval_sends: boolean;
+          payroll_auto_approve: boolean;
         };
         Insert: {
           id?: string;
@@ -26839,6 +26840,7 @@ export type Database = {
           toll_dispute_first?: boolean;
           payroll_pay_day?: number;
           payroll_approval_sends?: boolean;
+          payroll_auto_approve?: boolean;
         };
         Update: {
           id?: string;
@@ -27906,6 +27908,7 @@ export type Database = {
           toll_dispute_first?: boolean;
           payroll_pay_day?: number;
           payroll_approval_sends?: boolean;
+          payroll_auto_approve?: boolean;
         };
         Relationships: [];
       };
