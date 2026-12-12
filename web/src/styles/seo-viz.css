@@ -22,7 +22,7 @@
 .vz-stat__v b { font: 700 clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem)/1.1 var(--font-display); letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .vz-stat__v small { font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); }
 .vz-stat[data-text] .vz-stat__v b { font-size: 1.0625rem; line-height: 1.25; letter-spacing: -0.01em; }
-/* REQ-1109: a stat that is words ("forward collision avoidance") takes the whole row on a phone; in half a row it stood one word a line */
+/* REQ-1116: a stat that is words ("forward collision avoidance") takes the whole row on a phone; in half a row it stood one word a line */
 @media (max-width: 39.99rem) { .vz-stats > .vz-stat[data-text] { grid-column: 1 / -1; } }
 .vz-stat__l { grid-area: l; font-size: var(--fs-xs); color: var(--text-2); line-height: 1.3; overflow-wrap: break-word; }
 .vz-meter { grid-area: m; height: 0.3rem; margin-top: var(--s-1); border-radius: var(--r-pill); background: rgb(0 0 0 / 0.08); overflow: hidden; }

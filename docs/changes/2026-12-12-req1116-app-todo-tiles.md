@@ -1,4 +1,4 @@
-# App To do tiles and Overview button (REQ-1109)
+# App To do tiles and Overview button (REQ-1116)
 
 The app's To do page drew its number tiles as tall blank white cards and its Overview button as white on white. The app now ignores a website percentage height where the parent has no set height (as a browser does), and the Overview button has dark words on the app's light background.
 

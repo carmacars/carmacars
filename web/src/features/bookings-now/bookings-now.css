@@ -301,9 +301,9 @@
 /* r48: the field portal shows these lists inside its phone-width frame on a wide screen: the wide layouts squeezed a car's name to a few letters a line */
 .fd__frame .bn-grid { grid-template-columns: minmax(0, 1fr); }
 .fd__frame .bn-sum { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-/* REQ-1109: two cars a row only where a card gets 15rem (at 375 the names stood a word a line and ran out of their cards) */
+/* REQ-1116: two cars a row only where a card gets 15rem (at 375 the names stood a word a line and ran out of their cards) */
 .fd__frame .bn-cars { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
-/* REQ-1109: the frame stays phone width on a wide screen, so "Out now" keeps its phone cards there (the six wide columns cut the names) */
+/* REQ-1116: the frame stays phone width on a wide screen, so "Out now" keeps its phone cards there (the six wide columns cut the names) */
 @media (min-width: 64rem) {
   .fd__frame .bn-table { gap: var(--s-2); border: 0; border-radius: 0; overflow: visible; }
   .fd__frame .bn-thead { display: none; }

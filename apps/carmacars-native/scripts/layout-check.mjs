@@ -7,7 +7,7 @@
 //   truncated   words shortened with "..." (a label or figure that does not fit its place)
 //   small       a button or link under 32 pt high (a finger needs 44)
 //   overlap     two controls on top of each other
-//   unreadable  words nearly the colour of what is behind them (contrast under 1.6, REQ-1109)
+//   unreadable  words nearly the colour of what is behind them (contrast under 1.6, REQ-1116)
 // Runs on the app's web export beside a local site, as scripts/tap-test.mjs:
 //   node scripts/layout-check.mjs --app http://localhost:4600 --who sample.renter@example.test --password <local> \
 //        --paths tabs --deep 30 --out /tmp/layout
@@ -82,7 +82,7 @@ const inspect = () => page.evaluate(() => {
     if (t && (r.right > vw + 1 || r.left < -1) && !sideways(e)) found.push({ kind: 'offscreen', what: t.slice(0, 50), px: Math.round(Math.max(r.right - vw, -r.left)) });
     if (t) {
       const cs = getComputedStyle(e);
-      // REQ-1109 (Dec 12: "Overview" white on the app's white hero): words in the colour of what is behind them
+      // REQ-1116 (Dec 12: "Overview" white on the app's white hero): words in the colour of what is behind them
       const rgb = (v) => { const m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/.exec(v); return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null; };
       const lum = (c) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
       // what is painted behind the words: the first opaque box under their middle (a title bar's colour is often a sibling)
