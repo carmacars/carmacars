@@ -7716,7 +7716,7 @@
   "status": "in progress",
   "asked": "Dec 5 09:23",
   "done_when": "one sweep is done with the owner's approved list, and the REQ-510 check covers both directions.",
-  "reason": "Staff outside the group lose access: migration 5673 (REQ-510 follow-up and deadline). The other direction: migration 6631 (app.staff_team_roster, door admin_read staff_team_roster) and the card \"Check the Team chat members\" on Admin > Settings > Staff (web/src/app/admin/settin...",
+  "reason": "Staff outside the group lose access: migration 5673 (REQ-510 follow-up and deadline). The other direction: migration 6634 (app.staff_team_roster, door admin_read staff_team_roster) and the card \"Check the Team chat members\" on Admin > Settings > Staff (web/src/app/admin/settin...",
   "test": "supabase/tests/99_req786_academy_practice.sql"
  },
  {

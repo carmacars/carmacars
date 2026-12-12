@@ -100,7 +100,7 @@ select test.throws('no academy waiver before 6 sections are passed', $$ select p
 select test.eq('role pay is stored: customer service 350 a month, Fleet 400, Finance 200',
   (select (a #>> '{va,by_function,cs,rate}') || '/' || (a #>> '{va,by_function,fleet,rate}') || '/' || (a #>> '{va,by_function,finance,rate}') from (select (app.settings()).staff_agreement_defaults as a) x), '350.00/400.00/200.00');
 
--- ================================================================ REQ-784 (6631): the Team chat roster, both ways
+-- ================================================================ REQ-784 (6634): the Team chat roster, both ways
 update users set phone = '+14165550101' where id = test.id('rp786_cs');
 update users set phone = '+14165550102' where id = test.id('rp786_fin');
 update users set phone = '+14165550100' where id = test.id('rp786_admin');

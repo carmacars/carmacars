@@ -7369,7 +7369,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-784 Team WhatsApp group and staff portal access must match both ways
 - Status: in progress
-- Proof: Staff outside the group lose access: migration 5673 (REQ-510 follow-up and deadline). The other direction: migration 6631 (app.staff_team_roster, door admin_read staff_team_roster) and the card "Check the Team chat members" on Admin > Settings > Staff (web/src/app/admin/settings/[section]/page.tsx): paste the group member numbers, it lists numbers with no staff account (not the two owners or the CarmaCars number), staff not in the group, staff with no phone, and lines with no number. Nothing is removed by the check.
+- Proof: Staff outside the group lose access: migration 5673 (REQ-510 follow-up and deadline). The other direction: migration 6634 (app.staff_team_roster, door admin_read staff_team_roster) and the card "Check the Team chat members" on Admin > Settings > Staff (web/src/app/admin/settings/[section]/page.tsx): paste the group member numbers, it lists numbers with no staff account (not the two owners or the CarmaCars number), staff not in the group, staff with no phone, and lines with no number. Nothing is removed by the check.
 - Test: supabase/tests/99_req786_academy_practice.sql
 - Asked: Dec 5 09:23
 - Owner: "Make sure that staff that aren't in the group get kicked out of their admin portal." and "Also make sure that any members of the chat that are not in the portal get kicked out of the group."
