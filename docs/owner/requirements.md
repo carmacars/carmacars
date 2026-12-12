@@ -8743,3 +8743,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6511_req1015_job_failed_once_per_job.sql (app.job_fail, app.ntf_job_runs_after); supabase/tests/05_jobs.sql.
 - Test: supabase/tests/05_jobs.sql (not run: no database in this session)
 - Done when: a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.
+
+### REQ-1031 The app is named just CarmaCars and builds with Apple's newest SDK
+- Status: in progress
+- Asked: Dec 7 2026 08:00 UTC and 08:04 UTC
+- Owner: "Apple also told u to build with the new sdk though"; "Why's it called CarmaCars car rental instead of just CarmaCars"
+- Rule: the app name (home screen, App Store name, Play title) is exactly "CarmaCars"; "car rental" is only in the App Store subtitle. The iOS build runs on the xcode-27 runner, selects the newest installed Xcode and fails if the iPhone SDK is older than 26 (Apple ITMS-90725, uploads since Apr 28 2026 need the iOS 26 SDK or newer).
+- Proof: apps/carmacars-native/app.config.ts (name, CFBundleDisplayName), apps/carmacars/store/ios/en-CA/name.txt, subtitle.txt, apps/carmacars/store/android/en-CA/title.txt, .github/workflows/apps-native.yml (Newest Xcode on the runner), apps/carmacars-native/scripts/check-app.mjs
+- Test: apps/carmacars-native/scripts/check-app.mjs (npm run check)
+- Done when: the next TestFlight build shows "CarmaCars" under the icon and in the store, the build log prints an iOS SDK of 26 or newer, and the store subtitle reads "Car rental across Ontario".
+- Live check: code apps/carmacars/store/ios/en-CA/subtitle.txt has "Car rental"
+- Live check: code apps/carmacars-native/app.config.ts has "CFBundleDisplayName: 'CarmaCars'"
+- Live check: code .github/workflows/apps-native.yml has "show-sdk-version"
