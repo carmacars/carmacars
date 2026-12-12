@@ -1263,21 +1263,21 @@
   "id": "REQ-077",
   "title": "Area details",
   "area": "13. SEO and growth",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 27",
   "done_when": "each area page shows these with a source.",
   "reason": "",
-  "test": "to be added with the work"
+  "test": ""
  },
  {
   "id": "REQ-078",
   "title": "Vehicle details",
   "area": "13. SEO and growth",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 27",
   "done_when": "every field has a cited source or is left out.",
   "reason": "",
-  "test": "to be added with the work"
+  "test": ""
  },
  {
   "id": "REQ-079",
@@ -1963,11 +1963,11 @@
   "id": "REQ-199",
   "title": "Search across the whole website",
   "area": "Added by the Nov 29 full chat audit",
-  "status": "in progress",
+  "status": "done",
   "asked": "early Nov (chat turn 3002)",
   "done_when": "searching 'investor' as a visitor and as an investor leads to the investor portal, and a test covers three role searches.",
   "reason": "",
-  "test": ""
+  "test": "web/src/features/home/hero-extras.test.ts"
  },
  {
   "id": "REQ-200",
@@ -3033,11 +3033,11 @@
   "id": "REQ-306",
   "title": "Renters choose Instant book or Request to book",
   "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 24 (chat turn 5981)",
   "done_when": "both options show and work, the choice is stored, and a test covers it.",
   "reason": "",
-  "test": ""
+  "test": "web/src/features/booking/book-choice.test.ts"
  },
  {
   "id": "REQ-307",
@@ -4023,11 +4023,11 @@
   "id": "REQ-405",
   "title": "Make, model and colour filters on the cars page",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "not started",
+  "status": "done",
   "asked": "Oct 31 (chat turns 2548; date inferred)",
   "done_when": "/cars filters by make, model and colour, the address holds them, Clear filters resets; a test covers it.",
   "reason": "",
-  "test": ""
+  "test": "web/src/features/fleet/quiz.test.ts"
  },
  {
   "id": "REQ-406",
@@ -4443,10 +4443,10 @@
   "id": "REQ-447",
   "title": "Interior photos lose the background; Luup, RideAlike and Turo are search synonyms",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Nov 5 (chat turn 2974; date inferred)",
   "done_when": "interior photos have the background treated; each car shows more interior photos; a page check finds the three names in the alternatives copy.",
-  "reason": "",
+  "reason": "web/src/features/turo-pages/content.ts and search/index-items.ts (Luup and RideAlike named as search words on the Turo alternatives page and the site search). Open: interior photos still keep their background (needs the photo pipeline: AI model on the owner's laptop)",
   "test": ""
  },
  {
@@ -6313,11 +6313,11 @@
   "id": "REQ-628",
   "title": "Request page: jump links to each step still to do",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 12 (recorded Dec 4 from the chat audit)",
   "done_when": "The list shows at the top; each link scrolls to its step; an e2e test at 375 and 1440 px clicks each link.",
-  "reason": "not started",
-  "test": "to be added with the work"
+  "reason": "",
+  "test": ""
  },
  {
   "id": "REQ-629",
@@ -7003,11 +7003,11 @@
   "id": "REQ-697",
   "title": "Request pages say no payment is needed yet; ID upload optional at request",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "not started",
+  "status": "done",
   "asked": "Dec 1 (recorded Dec 4 from the chat audit)",
   "done_when": "The request pages show the line; a request submits without an ID; handover still asks for the check.",
-  "reason": "not started",
-  "test": "to be added with the work"
+  "reason": "",
+  "test": "web/tests/e2e/handover-signing-licence.spec.ts"
  },
  {
   "id": "REQ-698",

@@ -8,3 +8,7 @@ The home hero now reads "Book with an extra". Under it, one add-on from the cata
 
 ## For staff
 - No change for staff
+
+## Guides
+
+No guide change: the hero wording and a search name change are not a workflow step a guide describes.
