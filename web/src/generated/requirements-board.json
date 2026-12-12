@@ -8068,5 +8068,15 @@
   "done_when": "the car page, the request form, the sent page, the app and the email each say \"not a booking\" once.",
   "reason": "",
   "test": "not a code rule: wording, no test by REQ-789"
+ },
+ {
+  "id": "REQ-1013",
+  "title": "Offers expire again: the pickup-passed To do names its queue",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 00:19 UTC",
+  "done_when": "after the deploy the offers-expire job runs green (no new \"offers-expire failed\" To do for 15 minutes) and the open failed-job To dos are closed.",
+  "reason": "",
+  "test": "supabase/tests/99_r48_offer_holds.sql"
  }
 ]

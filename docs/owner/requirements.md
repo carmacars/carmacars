@@ -8560,3 +8560,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/car/CarBooking.tsx and booking-copy.ts (request option body and the line under the button removed); web/src/features/booking/RequestWizard.tsx and wizard-copy.ts (top line, side notice, last-step box, after-send line removed; button reads Send request); web/src/app/book/sent/[number]/page.tsx and sent-copy.ts; apps/carmacars-native/app/car/[slug].tsx and src/ui/book/Wizard.tsx (same cuts); emails/src/emails/renter_request_received.mjs (says it once in the hero); renter guide button name.
 - Test: not a code rule: wording, no test by REQ-789
 - Done when: the car page, the request form, the sent page, the app and the email each say "not a booking" once.
+
+### REQ-1013 Offers expire again: the pickup-passed To do names its queue
+- Status: done
+- Asked: Dec 12 2026 00:19 UTC
+- Owner: "email came in about supabase and we've had a bunch of other emails come in that are relevant to u, ive told u in the past to address all of that and clearly u havent". Found in the same sweep: the urgent Admin To do "Scheduled job offers-expire failed" every 5 minutes.
+- Rule: app.expire_offers raises the 'offer_pickup_passed' task (6408, REQ-881) with a queue (cs). Before, the call had no queue and the task type has no rule, so the whole offers-expire job failed every 5 minutes and no offer could expire.
+- Proof: supabase/migrations/6510_req1013_offer_pickup_task_queue.sql, supabase/tests/99_r48_offer_holds.sql (6510 check).
+- Test: supabase/tests/99_r48_offer_holds.sql
+- Done when: after the deploy the offers-expire job runs green (no new "offers-expire failed" To do for 15 minutes) and the open failed-job To dos are closed.

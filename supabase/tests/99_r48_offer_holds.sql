@@ -52,6 +52,8 @@ select test.eq('offer: a pickup within the hour, open until 2 hours after the pi
 -- 6408 (REQ-881): the pickup time passing does not close an open offer (the old rule is gone from expire_offers)
 select test.ok('6408: expire_offers closes only on the offer''s own expiry', position('pickup_at <= p_now - interval ''2 hours'' and coalesce' in pg_get_functiondef('app.expire_offers(timestamptz)'::regprocedure)) = 0
   and position('offer_pickup_passed' in pg_get_functiondef('app.expire_offers(timestamptz)'::regprocedure)) > 0);
+-- 6510 (REQ-1013): that task names its queue (the type has no task_rules row, so a missing queue failed the whole offers-expire job)
+select test.ok('6510: the pickup-passed task names its queue', position('p_queue => ''cs'',' in pg_get_functiondef('app.expire_offers(timestamptz)'::regprocedure)) > 0);
 select set_config('request.jwt.claim.sub', test.id('oh48_admin')::text, false);
 select test.eq('offer: the calendar shows an open offer as a hold until it expires',
   (select e ->> 'hold_until' from jsonb_array_elements(app.admin_calendar(now(), now() + interval '8 days') -> 'vehicles') v, jsonb_array_elements(v -> 'entries') e
