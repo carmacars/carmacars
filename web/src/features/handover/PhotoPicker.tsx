@@ -6,7 +6,7 @@ import { ANGLES, type PickedPhoto, type PhotoScope } from './angles';
 
 // Many photos at once, from the camera roll or the camera (migration 0545): each is made a smaller JPEG on the device
 // first (storage limits), uploaded on its own, and can be tagged with an angle. The suggested angles are a plain list
-// of ideas (Abbas Dec 11: nothing to tick): guidance, never one upload per angle.
+// of ideas (Abbas Dec 11 (REQ-889): nothing to tick): guidance, never one upload per angle.
 export function PhotoPicker({ scope, id, upload, photos, onChange, onBusy, max = 40, label = 'Photos of the car', testId = 'photo-picker' }: {
   scope: PhotoScope; id: string; photos: PickedPhoto[]; onChange: (p: PickedPhoto[]) => void; max?: number; label?: string; testId?: string;
   /** where the photo goes; defaults to the shared upload route */
