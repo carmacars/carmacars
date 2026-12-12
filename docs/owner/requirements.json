@@ -9668,7 +9668,7 @@
     "owner_quote": "Coordinator: \"on /admin/owners/<id>, the 'View as (owner portal)' button sits inside a collapsed section, so clicking it does nothing (browser tools flag it as hidden). Make it visible and working, and check the same thing on the other View as buttons.\"",
     "rule": "a card that holds a button is never invisible on a portal page, and every card in a side column can be scrolled to.",
     "done_when": "on carmacars.ca at 1440 wide, /admin/owners/<id>, /admin/owners, /admin/settings/staff, /admin/investors, /admin/portals and a partner page show every View as button at full opacity, and pressing it opens that portal.",
-    "proof": "web/src/components/Effects.tsx (the reveal animation never hides a card in a side column, .pt-split__aside; a control that gets focus shows at once; a side column taller than the screen gets is-tall), web/src/styles/portal.css (.pt-split__aside.is-tall is not sticky, so its lower cards scroll into view). Live check Dec 12 on /admin/owners/<id>: the \"Owner portal sign-in\" card was at opacity 0 (class rv) at the bottom of the sticky side column.",
+    "proof": "web/src/components/Effects.tsx (the reveal animation never hides a card in a side column, .pt-split__aside; a control that gets focus shows at once; a side column taller than the screen gets is-tall, also when it streams in after the page shell: MutationObserver on #main), web/src/styles/portal.css (.pt-split__aside.is-tall is not sticky, so its lower cards scroll into view). Live check Dec 12 on /admin/owners/<id>: the \"Owner portal sign-in\" card was at opacity 0 (class rv) at the bottom of the sticky side column.",
     "test": "GAP"
   },
   {
