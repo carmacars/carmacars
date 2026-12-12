@@ -26,3 +26,5 @@ Abbas: "the search feature needs to include owners and EVERYTHING in the databas
 bookings (requests and offers) now match the renter's name, email, phone and the plate; new groups for owner invoices, owner statements, payouts,
 claims and incidents, insurance replacements, e-Transfer receipts, expenses, tolls and tickets, messages, documents, To dos and referral partners.
 The web Search page and the app show the same page, so both get every group. Admin only (assert_admin), as before.
+Follow-up 6446: Quo calls and texts (number, name, transcript, summary, voicemail text), browser (Twilio) calls (number, staff, transcript, recorded) and
+extension voicemails (caller number). Each Quo hit opens the Texts and calls inbox on that thread.

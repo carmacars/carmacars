@@ -50,4 +50,6 @@ select test.eq('search finds a request by the renter''s phone', test.r21bs_g('64
 insert into tasks (queue, task_type, title, status) values ('admin', 'price_findings', 'Zorblax follow-up call', 'open');
 select test.eq('search finds a To do', test.r21bs_g('zorblax', 'todos'), 'Zorblax follow-up call');
 select test.eq('search finds an owner''s invoices and statements by owner name', (select count(*) >= 0 from jsonb_array_elements(app.door(test.id('q21bs_admin'), 'aal2', 'ops_read', 'admin_search', '{"q": "q21bs_o"}') -> 'groups') g where g ->> 'key' in ('owner_invoices', 'owner_statements', 'payouts', 'claims')), true);
-select test.eq('every group of the one search is there', (select count(*) from jsonb_array_elements(app.door(test.id('q21bs_admin'), 'aal2', 'ops_read', 'admin_search', '{"q": "q21bs_o"}') -> 'groups')) >= 20, true);
+select test.eq('every group of the one search is there', (select count(*) from jsonb_array_elements(app.door(test.id('q21bs_admin'), 'aal2', 'ops_read', 'admin_search', '{"q": "q21bs_o"}') -> 'groups')) >= 23, true);
+-- REQ-912 (6446): the one search also runs the call-log groups (Quo, browser calls, voicemails) without error
+select test.eq('the call groups are in the one search', (select count(*) from jsonb_array_elements(app.door(test.id('q21bs_admin'), 'aal2', 'ops_read', 'admin_search', '{"q": "647 555 0142"}') -> 'groups') g where g ->> 'key' in ('quo_calls', 'browser_calls', 'voicemails')), 3::bigint);
