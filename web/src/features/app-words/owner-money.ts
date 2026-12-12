@@ -155,6 +155,10 @@ export const INVOICE = {
   voidTitle: 'Cancelled: nothing to pay',
   replacedBy: (n: string) => ` It is replaced by invoice ${n}.`,
   replaces: (n: string) => `This invoice replaces ${n}.`,
+  /** REQ-1023: a combined invoice and the invoices on it */
+  combinedCovers: 'Invoices on it',
+  combinedHst: 'Each invoice includes its own HST.',
+  onCombined: (n: string) => `This invoice is also a line of combined invoice ${n}. Pay either one: a payment counts once.`,
   pdf: 'Download PDF',
   partlyPaid: 'Partly paid',
   stillPayByCard: ' You can still pay it now by card; we then do not debit it.',
