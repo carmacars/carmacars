@@ -41,7 +41,7 @@ defaults:
 jobs:
   # where Supabase is: the repository variable DB_BACKEND when set, else the committed infra/vps/backend
   gate:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.OPS_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5
     outputs:
       backend: ${{ steps.b.outputs.backend }}
@@ -63,7 +63,7 @@ jobs:
   health:
     needs: gate
     if: github.event_name == 'workflow_dispatch' || needs.gate.outputs.health == 'on'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.OPS_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 8
     env:
       VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
