@@ -8198,5 +8198,25 @@
   "done_when": "the video is watched signed in and any extra point is listed.",
   "reason": "",
   "test": "web/tests/lint/design-rules.mjs"
+ },
+ {
+  "id": "REQ-1012",
+  "title": "ServiceOntario form pages give the official form, never a data sheet",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 00:02 UTC",
+  "done_when": "every owner's ServiceOntario form page offers the official form to download and print, and no data sheet.",
+  "reason": "",
+  "test": "not a code rule: data switch in Admin and one hidden link, no test by REQ-789"
+ },
+ {
+  "id": "REQ-1013",
+  "title": "The offers-expire scheduled job never fails on a missing To do rule",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 00:08 UTC",
+  "done_when": "the offers-expire job runs ok on the live site, the Scheduled jobs check is ok, and the two failed-job To dos are closed.",
+  "reason": "",
+  "test": "supabase/tests/99_r48_offer_holds.sql"
  }
 ]

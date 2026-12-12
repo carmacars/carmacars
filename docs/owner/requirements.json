@@ -9838,5 +9838,29 @@
     "done_when": "the video is watched signed in and any extra point is listed.",
     "proof": "web/tests/lint/design-rules.mjs, docs/style-guide.md",
     "test": "web/tests/lint/design-rules.mjs"
+  },
+  {
+    "id": "REQ-1012",
+    "title": "ServiceOntario form pages give the official form, never a data sheet",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 12 2026 00:02 UTC",
+    "owner_quote": "\"all service ontario form pages should be the actual downloadable and printable service ontario forms rather than data sheets\"",
+    "rule": "every ServiceOntario form (SR-LV-006, SR-LV-012, ON00453, 013-0169, 013-1155) is the publisher's PDF filled from the records, downloadable and printable. Once a form is in use as the official PDF, its page shows no data sheet link.",
+    "done_when": "every owner's ServiceOntario form page offers the official form to download and print, and no data sheet.",
+    "proof": "an earlier version made before the switch opens the current version (GovFormPage.tsx redirect), so no page shows a data sheet. Dec 12 00:10 UTC the four forms still on \"Mapping to check\" were previewed filled for a real car and checked in Admin > Settings > Forms (owner's card tap): all five forms show \"Official PDF in use\", 51 owner forms with the official PDF, 0 with the data sheet. web/src/features/onboarding/GovFormPage.tsx hides the data sheet link when the official form is in use.",
+    "test": "not a code rule: data switch in Admin and one hidden link, no test by REQ-789"
+  },
+  {
+    "id": "REQ-1013",
+    "title": "The offers-expire scheduled job never fails on a missing To do rule",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 12 2026 00:08 UTC",
+    "owner_quote": "\"seeing a bunch of site self check errors and other errors, fix those asap\"",
+    "rule": "every task type the database raises has a row in task_rules. offer_pickup_passed (raised by app.expire_offers since 6408) had none, so every offers-expire run failed and opened an urgent Admin To do and a Scheduled jobs self-check alert.",
+    "done_when": "the offers-expire job runs ok on the live site, the Scheduled jobs check is ok, and the two failed-job To dos are closed.",
+    "proof": "supabase/migrations/6510_req1013_offer_pickup_passed_rule.sql (adds the rule, queue cs); supabase/tests/99_r48_offer_holds.sql (6510 line).",
+    "test": "supabase/tests/99_r48_offer_holds.sql"
   }
 ]
