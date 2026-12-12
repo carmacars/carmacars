@@ -127,6 +127,18 @@ test('the Money tab: the deposit alone, then the rental alone, each balance unto
   expect(`${dep!.status}/${dep!.amount_cents}`).toBe(`captured/${CASH_DEPOSIT}`);
   await check(page, 'money after');
   await page.screenshot({ path: `${SHOTS}/${info.project.name}-2-after.png`, fullPage: true });
+
+  // REQ-1050: Extend at the top opens the form on the same page; Show the effect saves nothing and never reads Saved
+  const [was] = await sql`select return_at, rental_charge_cents from bookings where id = ${b.id}`;
+  await page.getByTestId('extend-top').click();
+  await expect(page.getByTestId('be-check')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Extend the booking')).toBeVisible();
+  await page.getByTestId('be-check').click();
+  await expect(page.getByTestId('be-preview')).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(1500);
+  await expect(page.getByTestId('be-save')).toHaveText('Save the changes');
+  const [now] = await sql`select return_at, rental_charge_cents from bookings where id = ${b.id}`;
+  expect(`${now!.return_at}/${now!.rental_charge_cents}`).toBe(`${was!.return_at}/${was!.rental_charge_cents}`);
   expect(errors.filter((e) => !/favicon|Download the React DevTools/.test(e))).toEqual([]);
   await sql.end();
 });
