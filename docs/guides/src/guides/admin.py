@@ -976,6 +976,7 @@ def build():
     g.para('Invoices issued before October 20, 2026 at the old default (for example $904.00, or $1,017.00 when the Insurance Fee was $450.00) are not changed by themselves. Where an owner agreed another amount, void them and reissue at the agreed amount.')
 
     g.task('The automatic debit', 'The debit runs by itself. Your job is to watch for returned debits and owners without a mandate.')
+    g.para(f'It runs only while {B("Owner bank debit on Airwallex")} is on in Settings, Owner debits and statement emails. Off, no bank debit is sent and the Debits tab says Automatic debits are off. A renter\'s debit card is a separate setting, Card types accepted.')
     g.flow([('Notice day', 'Invoices issued, one notice per owner, 10 days before'),
             ('Debit day', 'The 15th from 6:00: one debit per invoice'),
             ('Cleared', 'The invoice is paid'),
