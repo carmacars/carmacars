@@ -1,4 +1,4 @@
--- 6633 (REQ-1008, Dec 12): Airwallex pays only a verified Canadian bank account, and the proof for verifying one is the void
+-- 6683 (REQ-1008, Dec 12): Airwallex pays only a verified Canadian bank account, and the proof for verifying one is the void
 -- cheque the staff member uploads (0931). No staff member with a bank account had uploaded one, so nobody could be verified.
 --   1. Every active staff member (not test) whose current pay details are a Canadian bank account, not verified yet, and who has
 --      no void cheque on file gets their own To do: upload a void cheque (My pay for field staff, Profile for the office).
@@ -108,5 +108,5 @@ do $$
 begin
   perform app.pay_cheque_todos();
 exception when others then
-  raise warning '6633: the void cheque reminders were not raised now (%): the daily job raises them', sqlerrm;
+  raise warning '6683: the void cheque reminders were not raised now (%): the daily job raises them', sqlerrm;
 end $$;

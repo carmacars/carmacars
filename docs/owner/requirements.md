@@ -419,7 +419,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-044 Auto replies on
 - Status: in progress
-- Proof: branch r50-hotfix2-comms (not on main): 5091 (the auto-reply gate asks app.ai_allow('faq_reply'), so the server's own model answers once Workers AI's share of the day is used; faq_reply is private: never Gemini's free tier, the owner can change this). WhatsApp auto replies also need the WhatsApp Business phone number id (owner).
+- Proof: Dec 12 root causes: (1) the gate still asked the AI allowance (app.ai_allow) before every plain-code answer, 6637 removes it; (2) pickAnswer returned the word cover (0.5 to 1) while Program settings asks 90%, so almost every pick went to staff, faq.ts now returns 1 when its rules pass. Tests: faq.test.ts, 99_req814_automated_senders.sql. Admin > Settings > Program > AI auto-replies lists each answer. WhatsApp needs the number id (docs/runbooks/social-connections.md). Done only when a test text and a social message are answered on the live site.
 - Test: retired by REQ-789 (99_r50h2_email_meter_auto_replies.sql); web/src/integrations/ai/chain.test.ts
 - Asked: Nov 26 16:49
 - Rule: auto replies work for texts and socials; find why they stopped. A renter's message goes only to our own AI models by default (no owner quote on this default: it is the review's privacy choice, for the owner to confirm).
@@ -1112,8 +1112,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Amended Nov 29 (sixth pass): Oct 31 (turn 2513, date inferred): the owner answered "C" to a question on search pages; the audit reads it as the full page set for search (the question text is not in the audit file). Nov 28 (above): "The sitemaps shouldn't include pages that we turned off, that's a bad look with Google." Answered Nov 29 13:41: "Full search pages, and shouldn't the sitemaps have full search pages as well?" Full search pages exist and are listed in the sitemaps (live pages only).
 
 ### REQ-177 AI receptionist cheaper than Quo's Sona (later)
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: Cost comparison written: docs/owner/ai-provider.md "AI receptionist against Quo's Sona". Waits for the owner to pick an option; nothing is built before.
 - Test: GAP
 - Asked: Nov 28 22:23
 - Owner: "add it as a task that we want to do later, but I want to have a AI receptionist that is cheaper than Quos sona."
@@ -1183,6 +1183,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-075 Tracker alerts
 - Status: done
+- Dec 12 live audit: the audit found tracker_settings events_on off (default false since 3320). Migration 6641 turns events_on, renter_notices and owner_notices on; Admin can still switch them off.
 - Proof: docs/changes/2026-11-20-r48-tracker-alerts.md
 - Test: retired by REQ-789 (99_r48trk_tracker_events.sql)
 - Asked: Nov 20
@@ -1202,17 +1203,17 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: each offer shows in the list bars and on every SEO page, verified on the live site.
 
 ### REQ-077 Area details
-- Status: not started
-- Proof: none yet
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/seo/local-data.ts (parking rule with its source), depth.ts (transit stops, parking lots, gas)
+- Test: GAP: no per-field source test
 - Asked: Nov 27
 - Rule: area pages carry parking lots, transit, gas prices and local stats, only real cited data.
 - Done when: each area page shows these with a source.
 
 ### REQ-078 Vehicle details
-- Status: not started
-- Proof: none yet
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/seo/vehicle-sections.ts (fuel, tires and rims, tank, EV range and kWh, only what a source gives; a figure no source gives is left out)
+- Test: GAP (no per-field source test)
 - Asked: Nov 27
 - Rule: vehicle pages carry full-tank price for that car, full-tank range, fuel efficiency, EV kWh and charge cost, tire and rim sizes and all specs, only real cited data.
 - Done when: every field has a cited source or is left out.
@@ -1879,9 +1880,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a build check fails when an email template contains a vendor name, and the live emails show none.
 
 ### REQ-199 Search across the whole website
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Status: done
+- Proof: web/src/features/search/SiteSearch.tsx, index-items.ts (pages, portals, help, cars, places, guides, the signed-in role's records), app/api/search/index/route.ts
+- Test: web/src/features/home/hero-extras.test.ts
 - Asked: early Nov (chat turn 3002)
 - Owner: "There should be a way to search the whole website for stuff, for example when investors want to find their portal"
 - Rule: a site search finds pages, portals and help for the signed-in role and for visitors, for example an investor finding the investor portal.
@@ -2858,9 +2859,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: both rules work and a 99_ test covers each.
 
 ### REQ-306 Renters choose Instant book or Request to book
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/booking/BookChoice.tsx (two options on the car page and in the request form), book-choice-rules.ts (instant only where the database allows it; e-Transfer wording while cards are off), web/src/features/car/CarBooking.tsx, web/src/features/booking/RequestWizard.tsx
+- Test: web/src/features/booking/book-choice.test.ts
 - Asked: Nov 24 (chat turn 5981)
 - Owner: "Customers can pick whether they're doing instant booking or request."
 - Rule: The car page and booking flow show two clear options. Instant is offered only where allowed (and uses e-Transfer while cards are off). Requests go to the existing queue. The choice is stored on the booking. REQ-012 covers only an instant-booking filter. Applies to EJAR, Boook and CleanGuys.
@@ -3808,9 +3809,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: Admin Hiring Calls has no sideways scroll at 375 and 1440; Previous and Next call work in time order; a test covers both.
 
 ### REQ-405 Make, model and colour filters on the cars page
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/fleet/fleet-filter.ts, FleetBrowser.tsx (Make, Model that follows the make, Colour chips, kept in the address, Clear filters), apps/carmacars-native/app/(tabs)/cars.tsx
+- Test: web/src/features/fleet/quiz.test.ts
 - Asked: Oct 31 (chat turns 2548; date inferred)
 - Owner: "and people should be able to filter by make and model for vehicles, and by colour"
 - Rule: /cars shows Make, Model (follows the make) and Colour filters as chips, kept in the address, cleared with Clear filters. Related: REQ-006.
@@ -4199,8 +4200,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: every car's primary photo shows the model name behind the car; an image or e2e check compares it with the sample.
 
 ### REQ-447 Interior photos lose the background; Luup, RideAlike and Turo are search synonyms
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: web/src/features/turo-pages/content.ts and search/index-items.ts (Luup and RideAlike named as search words on the Turo alternatives page and the site search). Open: interior photos still keep their background (needs the photo pipeline: Gemini on the owner's laptop)
 - Test: GAP
 - Asked: Nov 5 (chat turn 2974; date inferred)
 - Owner: "More interior photos. Remove the background on interior photos. Add luup, ridealike and turo as SEO synonyms." (from the audit file, not re-pulled)
@@ -5346,9 +5347,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A finished call has a stored recording on our storage, a transcript and a summary on the lead and booking, and the file is deleted from Twilio.
 
 ### REQ-549 Texts from the business show a logo contact card
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/app/carmacars.vcf/route.ts, web/src/features/phone/contact-card.ts (card named CarmaCars.ca with the red logo; linked from the first text, 5650, and now from /contact). Carriers and Quo do not let a business set the picture on the recipient's phone, so the saved contact card is the route that works on every phone; Apple Business Connect and Google verified calls show a logo on calls only and are an owner account step (docs/changes/2026-12-04-calls-texts.md). The live audit failed only because its "view" check cannot open a download: the check is a page check.
+- Test: web/src/features/phone/contact-card.test.ts
 - Asked: Dec 3 20:29
 - Owner: "every text that comes from our business have a contact photo and suggested name of our icon logo with a red background and CarmaCars.ca"
 - Rule: Texts from the business number show the logo on a red background and the name CarmaCars.ca on the recipient's phone where the carrier or app allows it. Find the route (Quo or Twilio) and report limits.
@@ -5367,6 +5368,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-551 Next oil change due and current odometer are mandatory
 - Status: done
+- Dec 12 live audit: the audit failed on live cars with no odometer or oil service row. They are 01 Motors partner cars (REQ-666), whose odometer the partner does not give us; no value is invented. The rule is for owner onboarding and owner Add a car, so the audit check should skip partner supply cars (app.vehicle_supply_group <> owner).
 - Proof: Migration 5610: the odometer and the next oil change are required on the owner application and Add a vehicle (apply-schema vehicleErrors, used by the server action), Admin and staff Add a car (AddOwnerCar and staffAddOwnerCar, a draft with only year, make and model may wait) and the VIN list (VinList and vinListCreate). The stated km is the Oil and filter item's next due in the maintenance tracker until a service is recorded after it; Admin or Fleet can set it later (app.maint_set_stated_due). Karan's five next oil changes (107k, 133k, 118k, 136k, 65k) are loaded by 5610. The refusal is in the actions, not the database: 27 database test files add cars without the fields (follow-up).
 - Test: retired by REQ-789 (99_req551_oil_odometer.sql); retired by REQ-789 (owner-onboarding.spec.ts)
 - Asked: Dec 2 14:26
@@ -5879,6 +5881,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-606 Mahad edit 7: manual override of agreement details and a Blind Spot version
 - Status: done
+- Dec 12 live audit: the audit found typed boxes with no log row (typed before 5561 added the trigger). Migration 6642 backfills one log row per box; test line added to 99_req606_695_overrides_undo_writeoff.sql.
 - Proof: 5561 (typed boxes keep the original and an edit log, every drawn box typeable), web/src/features/blindspot/box-positions.ts, layout.ts; Blind Spot version never names CarmaCars.
 - Test: supabase/tests/99_req606_695_overrides_undo_writeoff.sql; web/src/features/blindspot/boxes.test.ts
 - Asked: Dec 2 (owner approved Dec 4)
@@ -6086,9 +6089,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Admin > Partners lists Boshi at 60% and Darren at 10% as sourcer; a 99_ test with a CAA rental of a known amount shows both commissions before tax.
 
 ### REQ-628 Request page: jump links to each step still to do
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/portal/StepTracker.tsx and next-action.ts todos(): the To do list at the top of the renter booking page, one button per step still needed (pay, agreement, ID, coverage), each opens that step
+- Test: GAP: e2e at 375 and 1440 not written (needs a signed-in renter fixture)
 - Asked: Nov 12 (recorded Dec 4 from the chat audit)
 - Owner: "Right now on the request page, when it's turning into a booking, when a customer is there and trying to pay and trying to do the rental agreement, to locate through the whole page to find each thing that has to be clicked on, it's very hard. So make some hot links from the top, from the list of stuff that has to be clicked."
 - Rule: When a request is becoming a booking, the top of the request page lists every step still to do (pay, agreement, ID, coverage) and each item jumps to its place on the page.
@@ -6374,8 +6377,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A weekly funnel report exists and each fix names the step it improved.
 
 ### REQ-660 Connect CarmaCars directly to Instagram, TikTok, WhatsApp and Facebook
-- Status: not started
-- Proof: not started
+- Status: in progress
+- Proof: Everything is built (docs/runbooks/social-connections.md lists each connection and its one click). Blockers are owner sign-ins: Meta publishing token and ids, META_APP_SECRET, the webhook, the WhatsApp number id and token (and the coexistence choice for the shared number), TikTok stays through the CarmaCars Chrome.
 - Test: to be added with the work
 - Asked: Nov 17 (recorded Dec 4 from the chat audit)
 - Owner: "Connect all brands to Instagram and TikTok and WhatsApp and Facebook directly"
@@ -6719,9 +6722,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A quote for each tier shows the fee $5 lower; a test pins the values.
 
 ### REQ-697 Request pages say no payment is needed yet; ID upload optional at request
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/booking/request-copy.ts (nothing is charged yet) shown by RequestNotice on the car page, the request form, the confirmation and the portal; sent-copy.ts (licence optional, needed before accepting); handover still checks identity
+- Test: web/tests/e2e/handover-signing-licence.spec.ts
 - Asked: Dec 1 (recorded Dec 4 from the chat audit)
 - Owner: "Make sure that the request process is very clear that a payment is not needed yet. / make the ID upload optional but suggested. / the license and selfie check should definitely be required before handover. But again, there should be a bypass."
 - Rule: Request pages state that no payment is needed yet. ID upload at request is optional but suggested. The licence and selfie check stays required before handover, with the Admin bypass (REQ-294).
@@ -7586,13 +7589,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## Added Dec 7 (pull-down gesture, Instagram link)
 ### REQ-847 Crawler traffic can never take the database from staff (Dec 11 2026)
-- Status: in progress
+- Status: done
 - Asked: staff bug BR-486, Dec 10 2026 23:29 UTC, Jamal (Sales): "server going down every 5 minutes while trying to close a lead." Expected: "for server not to be shutting off." Coordinator Dec 11 07:03 UTC: Admin shows about 2,970 server errors in 24 h, mostly "database is busy" on /, /cars and the SEO pages; React #441 on /staff/sales-leads; find the real cause and fix it so public crawl traffic cannot starve staff. Follows REQ-561 and REQ-829.
 - Cause (vps-ops db-load run 48733292358, Dec 11 07:04 UTC): the server's 8 cores were full (load 33): the database 4.1 cores, the old local AI model 1.6 (removed by REQ-836 in train 4l). The fleet read ran again for every public page render with no shared copy (15,557 of the 23,756 statements over 2 s in 96 h); vehicle tier sitemaps caused 63,210 of the API's 5xx. The self-heal restarted the website on each busy spike (7 times on Dec 10-11) because the restart playbook's success rate beat the database-busy fix; each restart dropped every shared read and kept copy, so the next minutes rendered everything again. The staff pool (REQ-561) kept staff connections apart but the same CPU served both. React #441 is how a staff page shows a server render that failed as busy: the portal error panel then retries by itself.
 - Fix: the fleet and the other small reads every public page makes are shared reads (one call a minute for the fleet, five for the rest; web/src/lib/db/repo.ts); every public call waits for one of DB_PUBLIC_LANE turns (6) before it reaches the database (postgrest.ts Lane), so crawls can never fill every core; kept page and sitemap copies count from the build's first start, not the process's (scripts/vps-server.mjs), so a restart keeps them; migration 6290: the restart playbook never matches database-busy errors, and the app's busy texts never count as a bad build. With the crawler thread: sitemap files at most 2 at once, kept 24 h (REQ-785, e2475c85f).
 - Gemini studio (coordinator Dec 11 07:41 UTC: "servers are busy" on every load for 30+ min): its list looks up each photo's render job by listing_jobs.vehicle_photo_id with no index on it, so each photo read the whole job table; migration 6291 adds listing_jobs_photo_kind_idx.
 - Done when: live, the Admin site errors show no "database is busy" spike for 24 h, heal_status shows no db_pool_timeouts, staff lead pages load, and no restart_web runs for a busy spike.
-- Test: web/src/lib/db/postgrest.test.ts (Lane), supabase/tests/99_req288_no_blip_rollback.sql (REQ-847 lines)
+- Proof: live in train 4l (Dec 11 08:30 UTC) and 4m (6291, 12:40 UTC). 24 h after (Dec 12 08:35 UTC): 83 server errors against about 2,970 the day before; no restart_web since Dec 11 06:31; load 33 to 4.8 on 8 cores (vps-ops db-load 48748806854); Googlebot and Bing 0 server errors on Dec 12. The rest is REQ-1059.
+- Test: web/src/lib/db/postgrest.test.ts; supabase/tests/99_req288_no_blip_rollback.sql
 
 ### REQ-845 Pull down on a list to reveal actions (Dec 7 2026)
 - Status: in progress
@@ -7643,7 +7647,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-849 Which-car quiz in the fleet filters (Dec 9 2026)
 - Status: built
+- Proof: Dec 12: the phone app has the quiz too: apps/carmacars-native/app/(tabs)/cars.tsx (fleet-quiz-open, fleet-quiz-go) on the same quiz.ts rule. Live check after deploy.
 - Proof: web/src/features/fleet/quiz.ts, FleetQuiz.tsx, FleetBrowser.tsx (quiz button at the top of the filters panel, qz address parameter, quiz chip)
+
+- Status: done
+- Proof: web/src/features/fleet/quiz.ts, FleetQuiz.tsx, FleetBrowser.tsx (website); apps/carmacars-native/app/(tabs)/cars.tsx (the app: quiz button in the filters sheet, quiz sheet, removable chip)
 - Test: web/src/features/fleet/quiz.test.ts
 - Asked: Dec 9 2026 18:14 UTC, with the reel https://www.instagram.com/reel/DgtjJVJRN9l/ ; a second reel on Dec 10 16:48 UTC (https://www.instagram.com/reel/DgwYVowRIIm/) came with no words
 - Owner: "in the filters section, there should be a button that says take a test to know what car I should rent, or something like that. And it gives you a bunch of questions like, what's your budget? How old are you? You want it to be fuel efficient? It's just, the questions trying to figure out what kind of cars work for them. How many seats do they want to have? What kind of gas they want to take? Stuff like that."
@@ -7842,7 +7850,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ### REQ-1044 View as buttons are always visible and work (Dec 12 2026)
 - Status: done
 - Proof: web/src/components/Effects.tsx (the reveal animation never hides a card in a side column, .pt-split__aside; a control that gets focus shows at once; a side column taller than the screen gets is-tall, also when it streams in after the page shell: MutationObserver on #main), web/src/styles/portal.css (.pt-split__aside.is-tall is not sticky, so its lower cards scroll into view). Live check Dec 12 on /admin/owners/<id>: the "Owner portal sign-in" card was at opacity 0 (class rv) at the bottom of the sticky side column.
-- Test: GAP
+- Test: none (layout): a reveal animation and sticky position are layout, not a mandatory test (REQ-789); checked live on /admin/owners/<id> Dec 12.
 - Asked: Dec 12 2026 02:36 UTC (coordinator)
 - Owner: Coordinator: "on /admin/owners/<id>, the 'View as (owner portal)' button sits inside a collapsed section, so clicking it does nothing (browser tools flag it as hidden). Make it visible and working, and check the same thing on the other View as buttons."
 - Rule: a card that holds a button is never invisible on a portal page, and every card in a side column can be scrolled to.
@@ -8132,7 +8140,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the pickup records with ID entered by staff.
 
 ## REQ-888 Jamal sees all check-outs, not 4 (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: supabase/migrations/6415_outage_checkout_field_photos.sql: app.handovers_due lists every car on rent as a check-out (on train4u, not live until it deploys)
 - Asked: Dec 7 2026 23:08 UTC
 - Owner: "Why does Jamal only see 4 of the checkouts? He should see all of them."
 - Rule: owned by Group 2 check-out and photos.
@@ -8178,7 +8187,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: owner set to the company in Admin.
 
 ## REQ-894 Homepage hero scrolls with the page and says Book with an extra (Dec 7 2026)
-- Status: not started
+- Status: done
 - Asked: Dec 7 2026 15:29 UTC
 - Owner: "that homepage hero should be saying book with an extra, and then it scrolls the stuff as you scroll down on your screen, not just an animation that just scrolls through it all on a timer."
 - Rule: owned by Group 3 portal and site bugs.
@@ -8203,7 +8212,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: app and home-screen icons use the red icon.
 
 ## REQ-897 Buttons under the menu do not work (Dec 7 2026)
-- Status: not started
+- Status: in progress
+- Proof: Dec 12: web/src/features/staff/nav-pages.test.ts proves every menu, tab, section and page-button address of Admin and staff opens a page (none dead). A dead button is therefore a click or script failure, not a missing page; needs the exact button from Abbas or a browser run.
 - Asked: Dec 7 2026 19:24 UTC
 - Owner: "And buttons under menu don’t work"
 - Rule: owned by Group 3 portal and site bugs.
@@ -8373,7 +8383,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Built: 6441 (email to a lead inbox becomes a lead; /api/inbound/ask) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-918 Kevin cannot sign in with the right email (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: Dec 12 check: Kevin T (kevin543210@live.com) signed in on Dec 11 2:53 p.m. after the Team chat asked which address he wanted; Admin > Staff shows him active with ext 42. Nothing to change; ask him in the chat only if he reports it again.
 - Asked: Dec 7 2026 22:43 UTC
 - Owner: "Kevin gave the right email, and he's still not getting the right email and not able to sign in. Something's wrong, fix it ASAP."
 - Rule: owned by Group 4 (this thread).
@@ -8403,7 +8414,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Built: owner apply form refuses an Apple Hide My Email address with words (app-words/owner-apply.ts) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-922 Deep dive services folder for approvals (Google Wallet API) (Dec 9 2026)
-- Status: not started
+- Status: built
+- Proof: docs/owner/services.md lists the approvals found in the rent@ Services folder (Dec 12 read): Google Wallet API approved Dec 8, Apple Developer and App Store Connect API Dec 6, Twilio Business Profile Dec 6, Google Cloud paid, Quo US registration pending.
 - Asked: Dec 9 2026 00:23 UTC
 - Owner: "There's more emails in the services folder for Karma Cars that mean that we got approved for other stuff. For example, like the Google Wallet API. Just do a deep dive because I'm probably missing some stuff that are in there that are approved and I just haven't even noticed."
 - Rule: owned by Group 4 (this thread).
@@ -8482,13 +8494,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-932 Remove staff from the portal if not in the chats, and from the chats if no portal access or member tags (Dec 7 2026)
 - Status: in progress
+- Proof: /mnt/project-files/staff-sync/removal-list-2026-12-12.md: portal staff vs Team WhatsApp members, ready for Abbas to approve; nothing removed.
 - Asked: Dec 7 2026 15:15 UTC
 - Owner: "Boot staff out of the portal access if they’re not in the chats and boot people out of the chats if they don’t have portal access and if they haven’t done their member tags properly"
 - Rule: owned by Remove staff not in the team group.
 - Done when: both lists match, with Abbas approving the removal list.
 
 ## REQ-933 Portal calls show only your own calls (Admin sees all) (Dec 7 2026)
-- Status: in progress
+- Status: built
+- Proof: supabase/migrations/6598_req933_own_calls_only.sql: app.caller_live shows a non-Admin only the incoming calls they answered plus the calls they place; tests 99_r48_site_calls.sql and 99_r34n_caller_popup.sql updated and green on a fresh local database. Not changed: the Texts and calls inbox (phone_inbox), which stays a shared lane by REQ-698.
 - Asked: Dec 7 2026 16:20 UTC
 - Owner: "I also want to confirm that the calls that show up when you're signed into a portal are only showing up for the calls that you personally are on. So as admin, I see all of the calls that I'm taking on QUO and I'm making outbound, but a regular staff member would only see the calls that they are making themselves and they're getting to their extension, right?"
 - Rule: owned by Make calls and texts reliable.
@@ -8503,6 +8517,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-935 Visitor map is the old version and fails to load (Dec 7 2026)
 - Status: in progress
+- Proof: Dec 12: /live-map answered 404; web/next.config.ts now sends it to /admin/visitors. The map data and tiles are owned by the visitor map thread.
 - Asked: Dec 7 2026 21:24 UTC
 - Owner: "The visitor map, it still seems like it's the old version of it. I swear you did an update, and for some reason it only shows the C on the map. It doesn't even show the 3 on site anywhere on there, or the cars that are rented. But it also says couldn't load the visitors and leads, trying again in 30 seconds, so maybe that's why. But regardless, you were supposed to refresh this view."
 - Rule: owned by Rebuild the visitor map.
@@ -8740,8 +8755,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner Dec 11 23:28 UTC: "Kulthum is currently not being paid at the moment." Her salary stays unset, so she gets no payroll line.
 - Owner Dec 12 09:40 UTC: "Make sure automatic payouts are setup for staff and owners" (owners: REQ-1061).
 - Owner Dec 11 23:28 UTC: "Darren is also owed commission on Boshi's referrals." 23:29: "CAA has paid us for all 4." "Do not email CAA again."
-- Rule: the pay period is the calendar month. On the pay day (program setting payroll_pay_day, the 10th) the run of the month before is built by itself: field hours, office salaries, every approved commission (Sales included), approved reimbursements, bonuses and deductions. Admins get an alert and one To do to approve it. Approving numbers each statement; Airwallex sends each Canadian-dollar line to a verified Canadian bank account (setting payroll_approval_sends), and the other lines go on one To do to pay by hand. Nothing is paid without that approval; nothing is paid twice (a commission or reimbursement on an approved, unpaid line is paid only with it). Supersedes the two-week cadence of REQ-219. A commission on an insurance replacement is earned once the insurer has paid it (6632).
-- Proof: supabase/migrations/6630_req1008_monthly_payroll.sql (fp_period month, payroll_month_tick and cron carmacars-payroll-monthly, fp_run_refresh, field_pay_run_approve wrapper, field_pay_line_paid wrapper, payroll_line_guard triggers); 6631 guides and academy; 6632_req1008_insurer_paid_commissions.sql; 6633_req1008_void_cheque_todos.sql (void cheque To do per person, daily job carmacars-pay-cheques); web/src/features/payroll/Payroll.tsx, web/src/features/documents/pdf.ts.
+- Rule: the pay period is the calendar month. On the pay day (program setting payroll_pay_day, the 10th) the run of the month before is built by itself: field hours, office salaries, every approved commission (Sales included), approved reimbursements, bonuses and deductions. Admins get an alert and one To do to approve it. Approving numbers each statement; Airwallex sends each Canadian-dollar line to a verified Canadian bank account (setting payroll_approval_sends), and the other lines go on one To do to pay by hand. Nothing is paid without that approval; nothing is paid twice (a commission or reimbursement on an approved, unpaid line is paid only with it). Supersedes the two-week cadence of REQ-219. A commission on an insurance replacement is earned once the insurer has paid it (6682).
+- Proof: supabase/migrations/6680_req1008_monthly_payroll.sql (fp_period month, payroll_month_tick and cron carmacars-payroll-monthly, fp_run_refresh, field_pay_run_approve wrapper, field_pay_line_paid wrapper, payroll_line_guard triggers); 6681 guides and academy; 6682_req1008_insurer_paid_commissions.sql; 6683_req1008_void_cheque_todos.sql (void cheque To do per person, daily job carmacars-pay-cheques); web/src/features/payroll/Payroll.tsx, web/src/features/documents/pdf.ts.
 - Test: supabase/tests/99_r35c_payroll.sql (monthly run, the 10th tick, Airwallex or by hand, no double pay)
 - Done when: on the 10th last month's pay of every staff member is in one run with an Admin To do, approving it sends Airwallex payouts to verified bank accounts and lists the rest to pay by hand, and Darren's CAA sourcer commissions are payable once CAA's payments are recorded.
 
@@ -8874,6 +8889,33 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48rw_owner_money.sql section J
 - Done when: on the live site at 375 px, an Admin combines an owner's open invoices with one click, the master shows one line per invoice with the right total, one payment on it settles them all, voiding it restores them, and the owner sees the issued master on the web and in the app; and an owner combines their own open invoices and splits them again on the web and in the app.
 
+### REQ-1057 Connector closes every payment back-entry: void website rows with no money, deposits after return or by card, voided intents relinked, dated extensions
+- Status: in progress
+- Asked: Dec 12 2026 06:16 UTC (coordinator for "Finish payment fixes with new tools"; Abbas 06:2x: "Merge whatever and do whatever u need to")
+- Owner: "Please make sure to finish linking every single card payment to a booking, and also make sure all the transfers are connected to bookings ... and everything is recorded properly."
+- Rule: (1) a split off the partner rate keeps no partner markup (the CC-10036 return failed the owner revenue rule; rows 6434 left are put right). (2) void_payment with no_money true voids a website card row that has no money behind it (reversed at the processor, or never at it), with a reason of 10 characters or more; its refund rows go with it, a deposit it took is open again; Admins only. (3) An Admin records a deposit received after the return; record_payment covers deposit, method card or card_terminal, records a card deposit charged outside the site as a charged deposit with the processor id, refusing one already recorded. (4) A cancelled (voided) payment no longer counts as already recorded, so its Stripe or Airwallex payment can be linked to the right booking. (5) change_booking_fees adds an extension (or another charge) to a closed booking, with the day it happened (on) and, for an Admin, without billing (bill false). (6) airwallex_record_paid: as "deposit" records an untied payment as the deposit whatever is open (after the return too); cad_amount_cents records a payment taken in another currency at the CAD amount an Admin decided (Abbas: Omaree's US$1,000 as CA$1,000 on CC-10833). Nothing is sent to a renter.
+- Proof: supabase/migrations/6620_req1057_payment_closures.sql; web/src/features/api-access/tools.ts (void_payment, record_payment, change_booking_fees, airwallex_record_paid); web/src/app/api/mcp/route.ts (airwallexTool).
+- Test: supabase/tests/99_req814_automated_senders.sql (REQ-1057 section)
+- Done when: live, CC-10036 returns; CC-10481, CC-10580 and CC-10600's phantom card rows are voided; CC-10132's deposit after return and CC-10023 and CC-10048's card deposits are recorded; Drew's $600 is linked to CC-10837; Omaree's US$1,000 is on CC-10833 as CA$1,000; Shaniya's $70 Oct 21 extension is on CC-10874 and paid.
+
+### REQ-834 Zero server errors while a deploy swaps the website build (Dec 12 2026)
+- Status: in progress
+- Asked: parked Dec 6 2026 (3 x 502 per deploy, 0.14% of Googlebot); unparked Dec 12 2026 10:01 UTC with REQ-1059. Owner, Dec 12 09:23 UTC: "It should be at 0"; coordinator: zero means zero, including during deploys.
+- Cause: the server's entry (web/scripts/vps-server.mjs) opened its port before the app answered and replied 502 "Starting" meanwhile, and on SIGTERM stopped the app with requests still in flight. Caddy's 30 s hold only covers a refused connection.
+- Rule: the port opens only once the app answers; on SIGTERM the port closes, the requests in flight finish (up to 25 s), then the app stops. A deploy starts the new build as carmacars-web-next (cron off) next to the live site when it is healthy and the server has 3.5 GB free, then recreates carmacars-web and stops web-next; Caddy lists both (lb_policy first, fail_duration 2 s), so traffic goes to whichever answers. Otherwise it is a plain restart, which Caddy now holds without errors.
+- Proof: web/scripts/vps-server.mjs (drain, listen after ready); infra/vps/web/docker-compose.yml web-next; infra/vps/web/site.caddy; scripts/deploy/web-vps-remote.sh swap_in, swap_out. Local run with Caddy 2.10.2 and a stub app under 40 parallel clients: the swap served 66,186 requests with 0 errors and a plain restart 19,868 with 0; the old entry under the same restart gave 71,300 502s.
+- Test: web/src/lib/platform/node-edge.test.ts
+- Done when: the deploy after this ships shows 0 server errors in site_errors and 0 crawler 5xx (heal_status) during its own deploy-vps run.
+
+### REQ-1059 Server errors at zero: no 5xx from deploys, connector floods or locked accounts (Dec 12 2026)
+- Status: in progress
+- Asked: Dec 12 2026 09:23 UTC (about the 83 server errors in 24 hours on the Admin errors page)
+- Owner: "It should be at 0"
+- Rule: a deploy's migrations wait at most 5 s for a table lock and try again (scripts/deploy/supabase.sh), then end the database API's idle sessions so no page runs a plan made before the migration. At run time a call that never reached the API (connection refused while it restarts) or a plan that failed before it ran (42P13) is tried again; a broken connection after sending is not. One Admin connector key runs at most 3 calls at once; more are answered 429 (try again) instead of filling the pool. The Academy page shows "Account locked" for an account the townhall rule locked instead of a server error. The site_errors read that timed out (03:29 UTC, 34 errors) was fixed by REQ-910 (6599).
+- Proof: scripts/deploy/supabase.sh migrate and fresh_api_sessions; web/src/lib/db/postgrest.ts didNotRun; web/src/app/api/mcp/route.ts key lanes; web/src/features/academy/pages.tsx.
+- Test: web/src/lib/db/postgrest.test.ts
+- Done when: the Admin errors page shows 0 server errors for the 24 hours after the train that carries this is live, including through that train's own deploy.
+
 ### REQ-1056 Owners choose: invoices off the payout, or pay them first and get the full payout
 - Status: in progress
 - Asked: Dec 12 2026 04:49 UTC (urgent, 04:52: "Do this asap, urgent")
@@ -8999,3 +9041,30 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6595_req1051_comms_auto_link.sql (app.phone_match by users.phone, app.comms_booking_at, app.job_comms_relink every 15 minutes and once at migration, app.comms_unmatched filters and id); web/src/features/api-access/tools.ts (list_unmatched_comms id)
 - Test: supabase/tests/99_req814_automated_senders.sql (REQ-1051 section: number heard before the renter existed, sign-in phone, Quo contact name, text and later text on their bookings, adjuster call, later renter's email, staff link kept, toll-free and code-only numbers off the list, one conversation read)
 - Done when: the 6595 train is live, the job's first run is logged, and the Unmatched list holds only real unknown customers, each then tied or marked not a customer.
+
+## REQ-1058 Not a customer on one email covers its sender (Dec 12 2026)
+- Status: built
+- Asked: Dec 12 2026 07:40 UTC (follow-up to REQ-1051's backfill, from the brief "Link every payment, call, text and email to its booking")
+- Owner: "Link every payment, call, text and email to its booking, both automatically going forward and as a backfill of past items." The Dec 12 backfill found 174 bank, broker, vendor, pitch and applicant emails from only 50 senders, who keep writing.
+- Rule: marking one email Not a customer on the Unmatched list hides every email from that address (any case), before and after. Only the list changes: auto-linking still ties that sender's mail to a renter, owner or booking.
+- Proof: supabase/migrations/6614_req1058_not_customer_sender.sql (app.comms_unmatched from its 6595 definition, index on lower(from_address))
+- Test: supabase/tests/99_req814_automated_senders.sql (REQ-1058 line: a later email from a dismissed sender stays off the list)
+- Done when: 6614 is live and the Unmatched list shows no later email from the 50 senders marked on Dec 12.
+
+### REQ-1063 Unmatched e-Transfers are looked at again after 3 days, matched when sure, and surfaced to the Admins
+- Status: in progress
+- Asked: Dec 12 2026 09:45 UTC (coordinator, from the live audit; follows REQ-121)
+- Owner: "The e-transfers u don't know for sure what they correlate to should go to the rental desk doc" (Nov 27, REQ-121); live audit Dec 12: 11 of 12 unmatched e-Transfers had waited over 3 days.
+- Rule: every hour each unmatched e-Transfer older than 3 days is looked at again. If the sender's full name is one renter's, that renter has exactly one booking owed that amount by e-Transfer and no e-Transfer of that amount is recorded on it, it is matched to that booking and Finance confirms it (nothing is recorded, no money moves). Anything else stays unmatched and the Admins get one Overdue e-Transfer To do; a bank reference already on a recorded payment is named on that To do so no payment is placed twice.
+- Proof: supabase/migrations/6640_req1063_etransfer_overdue.sql (app.job_etransfer_overdue, hourly), docs/changes/2026-12-12-req1063-etransfer-overdue.md
+- Test: supabase/tests/99_h57e_money.sql (section 6)
+- Done when: the 6640 train is live, the job has run, and every e-Transfer older than 3 days is matched to a booking, ignored with a reason, or has an open Overdue e-Transfer To do.
+
+### REQ-1062 A text nobody answers becomes a Sales lead
+- Status: done
+- Asked: Dec 12 2026 09:40 UTC (coordinator: a past renter's Dec 9 text "I want to rent a car from 23-27" got no lead and no call-back, and the first reply came three days later)
+- Owner: "find out why the auto-reply went out 3 days late and that no lead was created from his text, and fix that cause in your lead-handling work."
+- Rule: app.sales_leads_sync makes a lead (source text_in, shown as "Text nobody answered") from an inbound text no staff member has answered for 15 minutes, from a number with no live booking, no staff or owner record and no open lead, never a code or machine sender (REQ-814) or an opted-out number. One lead per thread.
+- Proof: supabase/migrations/6630_req1062_unanswered_text_becomes_lead.sql
+- Test: supabase/tests/99_req556_manager_invite_door.sql
+- Done when: a text from a number with no live booking that stays unanswered 15 minutes appears in Sales leads and is routed like any lead.

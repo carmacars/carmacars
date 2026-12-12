@@ -1,4 +1,4 @@
--- 6632 (REQ-1008, Dec 11): a commission on an insurance replacement is earned once the insurer has paid it.
+-- 6682 (REQ-1008, Dec 11): a commission on an insurance replacement is earned once the insurer has paid it.
 -- Found while paying Darren's sourcer commissions on Boshi's CAA rentals (REQ-627): CAA paid INS-5007 (CC-10661) in full and
 -- the commission stayed "accruing". app.booking_paid_in_full counts only payments from the renter, and an insurer payment is
 -- recorded on insurer_invoices, so an insurer-billed booking never counted as paid: no partner earning, sourcer or staff
@@ -25,7 +25,7 @@ begin
     n := n + 1;
   end loop;
   if n = 0 and not exists (select 1 from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'app' and position(p_new in p.prosrc) > 0) then
-    raise exception '6632: the text to change was not found: %', left(p_old, 160);
+    raise exception '6682: the text to change was not found: %', left(p_old, 160);
   end if;
   return n;
 end $$;
@@ -63,7 +63,7 @@ begin
       perform app.commission_sync(v);
       perform app.referral_partner_sync(v);
     exception when others then
-      raise warning '6632: commissions of booking % not synced (%)', v, sqlerrm;
+      raise warning '6682: commissions of booking % not synced (%)', v, sqlerrm;
     end;
   end loop;
 end $$;
@@ -72,7 +72,7 @@ end $$;
 alter table staff_commissions
   add column if not exists earned_override_at timestamptz,
   add column if not exists earned_override_note text check (earned_override_note is null or length(earned_override_note) between 3 and 500);
-comment on column staff_commissions.earned_override_at is 'REQ-1008 (6632): earned on an Admin''s word (the money is in but not recorded yet); the sync keeps it earned.';
+comment on column staff_commissions.earned_override_at is 'REQ-1008 (6682): earned on an Admin''s word (the money is in but not recorded yet); the sync keeps it earned.';
 
 select pg_temp.patch_all($o$when e.status = 'accruing' then 'accruing' else 'pending_approval' end;$o$,
                          $n$when e.status = 'accruing' and c.earned_override_at is null then 'accruing' else 'pending_approval' end;$n$);

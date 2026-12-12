@@ -1,4 +1,4 @@
--- 99: payroll (1503, monthly since 6630 REQ-1008). Salaried office staff are paid their monthly salary (by the days employed),
+-- 99: payroll (1503, monthly since 6680 REQ-1008). Salaried office staff are paid their monthly salary (by the days employed),
 -- field staff keep their hours and rate; on the 10th the run of the month before is built with an Admin To do; approving sends
 -- verified bank accounts through Airwallex and lists the rest to pay by hand; nothing is paid twice; Finance prepares the run (start, adjust, send for approval), only an Admin approves and records
 -- the payments (one by one or all at once); nothing is paid by itself; each person reads their own pay stubs.
@@ -108,7 +108,7 @@ select test.prx_do('prx_admin', 'field_pay_line_paid', jsonb_build_object('line_
   'method', 'e_transfer', 'reference', 'ET-FEB'));
 select test.eq('paying the line pays the reimbursement back', (select status from staff_reimbursements where description = 'prx parking paid by Ann'), 'paid');
 
--- 6633: a bank account waits for a void cheque; the person gets a To do, the cheque closes it and the Admin check says so
+-- 6683: a bank account waits for a void cheque; the person gets a To do, the cheque closes it and the Admin check says so
 update staff_payout_accounts set is_current = false where user_id = test.id('prx_ann') and is_current;
 insert into staff_payout_accounts (user_id, method, account_holder, institution_no, transit_no, account_no, account_last4, is_current)
 values (test.id('prx_ann'), 'bank_transfer', 'Prx Ann', '003', '54321', 'v1.cccc.dddd', '5678', true);

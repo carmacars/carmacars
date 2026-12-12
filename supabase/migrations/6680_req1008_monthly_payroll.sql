@@ -1,4 +1,4 @@
--- 6630 (REQ-1008): staff pay is worked out every month and ready on the 10th.
+-- 6680 (REQ-1008): staff pay is worked out every month and ready on the 10th.
 -- Abbas, Dec 11 2026: "Make sure that employee payouts are also getting automatically calculated and paid out for the 10th
 -- every single month, because right now we owe money to a few employees." Supersedes the two-week cadence (REQ-219).
 -- No applied migration is edited; functions are replaced with the same signature, wrapped (renamed *_pre6503) or patched.
@@ -42,7 +42,7 @@ begin
   end loop;
   if n = 0 and not exists (select 1 from pg_proc p join pg_namespace s on s.oid = p.pronamespace
                             where s.nspname = 'app' and position(p_new in p.prosrc) > 0) then
-    raise exception '6630: the text to change was not found: %', left(p_old, 160);
+    raise exception '6680: the text to change was not found: %', left(p_old, 160);
   end if;
   return n;
 end $$;
@@ -51,8 +51,8 @@ end $$;
 alter table program_settings
   add column if not exists payroll_pay_day smallint not null default 10 check (payroll_pay_day between 1 and 28),
   add column if not exists payroll_approval_sends boolean not null default true;
-comment on column program_settings.payroll_pay_day is 'REQ-1008 (6630): the day of the month last month''s staff pay is worked out and put up for approval (default the 10th).';
-comment on column program_settings.payroll_approval_sends is 'REQ-1008 (6630): approving the monthly payroll also approves its Airwallex payouts to verified Canadian bank accounts (no wait for the Sunday call).';
+comment on column program_settings.payroll_pay_day is 'REQ-1008 (6680): the day of the month last month''s staff pay is worked out and put up for approval (default the 10th).';
+comment on column program_settings.payroll_approval_sends is 'REQ-1008 (6680): approving the monthly payroll also approves its Airwallex payouts to verified Canadian bank accounts (no wait for the Sunday call).';
 select set_config('app.settings_gen', gen_random_uuid()::text, true);
 
 -- the agreements say when staff are paid
@@ -74,12 +74,12 @@ begin
   end loop;
 end $$;
 alter table field_pay_runs add constraint field_pay_runs_period_check check (period_end >= period_start and period_end <= period_start + 31);
-comment on table field_pay_runs is 'A staff pay run (0165, monthly from 6630): one per pay period (a calendar month since REQ-1008; two weeks before); draft (recomputed on request), approved (figures and statements frozen, the period''s shifts locked), paid (every line paid), or void.';
+comment on table field_pay_runs is 'A staff pay run (0165, monthly from 6680): one per pay period (a calendar month since REQ-1008; two weeks before); draft (recomputed on request), approved (figures and statements frozen, the period''s shifts locked), paid (every line paid), or void.';
 
 alter table field_pay_lines
   add column if not exists reimbursement_cents bigint not null default 0,
   add column if not exists reimbursement_ids uuid[] not null default '{}';
-comment on column field_pay_lines.reimbursement_cents is 'REQ-1008 (6630): approved reimbursements paid back with this line (staff_reimbursements in reimbursement_ids).';
+comment on column field_pay_lines.reimbursement_cents is 'REQ-1008 (6680): approved reimbursements paid back with this line (staff_reimbursements in reimbursement_ids).';
 
 -- a person may have a US-dollar salary line and a Canadian-dollar line for commissions and reimbursements
 do $$
@@ -537,5 +537,5 @@ do $$
 begin
   perform app.payroll_month_tick(now());
 exception when others then
-  raise warning '6630: the monthly payroll could not be built now (%): the daily job builds it', sqlerrm;
+  raise warning '6680: the monthly payroll could not be built now (%): the daily job builds it', sqlerrm;
 end $$;

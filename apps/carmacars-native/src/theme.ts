@@ -1,6 +1,6 @@
 // CarmaCars: red, black and white, from the website's own tokens (web/src/styles/tokens.css, as values in
 // web/src/features/design/tokens.ts; REQ-844). One place for every colour, size and space in the app.
-import { COLOR as C, FONT_SIZE as FS, LINE_HEIGHT as LH, MOTION_MS, RADIUS as R, SPACE as S } from './shared.ts';
+import { BUTTON, COLOR as C, FONT_SIZE as FS, LINE_HEIGHT as LH, MOTION_MS, RADIUS as R, SPACE as S, TYPE as T } from './shared.ts';
 
 export const color = {
   red: C['red-600'], redPressed: C['red-700'], redOnInk: C['red-400'], redSoft: C['red-50'], redLine: C['red-100'],
@@ -13,17 +13,25 @@ export const radius = { sm: R['r-2'], md: R['ui-r-tile'], lg: R['ui-r-card'], ba
 /** The site's faces (loaded in app/_layout.tsx from assets/fonts, made from web/src/fonts). */
 export const font = { display: 'inter-display-700', displayHeavy: 'inter-display-800', displaySemi: 'inter-display-600', text: 'inter-400', medium: 'inter-500', semi: 'inter-600' } as const;
 const lh = (size: number, k: number) => Math.round(size * k);
+/** A site type class (tokens TYPE, core.css .d-hero to .d4, .eyebrow, .lead) as a phone text style: the display face at
+ *  the class's weight, its size at 375 px, line height and letter spacing in points. */
+const DISPLAY = { 600: font.displaySemi, 700: font.display, 800: font.displayHeavy } as const;
+const TEXT = { 400: font.text, 500: font.medium, 600: font.semi } as const;
+const cls = (k: keyof typeof T, face: 'display' | 'text' = 'display') => {
+  const t = T[k]; const size = FS[t.size];
+  return { fontFamily: face === 'display' ? DISPLAY[t.weight as 600 | 700] : TEXT[t.weight as 400 | 600], fontSize: size, lineHeight: lh(size, t.lh), letterSpacing: Math.round(t.ls * size * 100) / 100 };
+};
 export const type = {
-  hero: { fontFamily: font.displayHeavy, fontSize: FS.hero, lineHeight: lh(FS.hero, LH.display), letterSpacing: -0.8, color: color.ink },
-  h1: { fontFamily: font.displayHeavy, fontSize: FS.d2, lineHeight: lh(FS.d2, LH.tight), letterSpacing: -0.4, color: color.ink },
-  d1: { fontFamily: font.displayHeavy, fontSize: FS.d1, lineHeight: lh(FS.d1, LH.display), letterSpacing: -0.6, color: color.ink },
-  h2: { fontFamily: font.display, fontSize: FS.d3, lineHeight: lh(FS.d3, LH.tight), color: color.ink },
-  h3: { fontFamily: font.display, fontSize: FS.d4, lineHeight: lh(FS.d4, LH.tight), color: color.ink },
-  lead: { fontFamily: font.text, fontSize: FS.lead, lineHeight: lh(FS.lead, LH.body), color: color.body },
+  hero: { ...cls('d-hero'), color: color.ink },
+  h1: { ...cls('d2'), color: color.ink },
+  d1: { ...cls('d1'), color: color.ink },
+  h2: { ...cls('d3'), color: color.ink },
+  h3: { ...cls('d4'), color: color.ink },
+  lead: { ...cls('lead', 'text'), color: color.body },
   body: { fontFamily: font.text, fontSize: FS.body, lineHeight: lh(FS.body, LH.body), color: color.body },
   small: { fontFamily: font.text, fontSize: FS.sm, lineHeight: lh(FS.sm, LH.body), color: color.muted },
   label: { fontFamily: font.semi, fontSize: FS.xs, lineHeight: lh(FS.xs, LH.body), color: color.ink },
-  eyebrow: { fontFamily: font.semi, fontSize: FS['2xs'], lineHeight: 16, letterSpacing: 1.2, textTransform: 'uppercase' as const, color: color.redOnInk },
+  eyebrow: { ...cls('eyebrow', 'text'), textTransform: 'uppercase' as const, color: color.redOnInk },
   button: { fontFamily: font.semi, fontSize: FS.body, lineHeight: 20 }
 } as const;
 /** Every move 300 ms or less, like the site; with Reduce Motion on in the phone's settings nothing moves (src/ui/kit.tsx). */
@@ -32,3 +40,10 @@ export const motion = { fast: MOTION_MS[1], base: MOTION_MS[2], slow: MOTION_MS[
 export const shadow = { shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 } as const;
 /** The smallest touch target (Apple: 44 pt, Android: 48 dp). */
 export const TOUCH = 48;
+
+/** REQ-1039: the site's button, from the shared tokens (web/src/features/design/tokens.ts BUTTON), with colours resolved. */
+export const btn = {
+  ...BUTTON,
+  pressed: { primary: C[BUTTON.pressed.primary], dark: C[BUTTON.pressed.dark], light: C[BUTTON.pressed.light], ghost: C[BUTTON.pressed.ghost] },
+  disabled: { bg: C[BUTTON.disabled.bg], fg: C[BUTTON.disabled.fg] }
+} as const;

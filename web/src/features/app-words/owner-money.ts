@@ -38,7 +38,7 @@ export const MTD = {
   heldBack: (n: number) => `${n === 1 ? 'One more rental' : `${n} more rentals`} finished this month will show with the approved statement, which includes them.`,
   underWay: 'Still under way',
   joins: 'These join the month once the car is back.',
-  unavailableBooking: 'Unavailable',
+  unavailableBooking: 'Booked',
   onRent: 'On rent',
   booked: 'Booked'
 };
