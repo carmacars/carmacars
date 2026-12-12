@@ -1,6 +1,7 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import { visionModel } from '@/integrations/vision';
+import { providerOrder } from '@/integrations/ai/chain';
 import { SORT_PROMPT, SORT_SYSTEM, fileAs, parseSort } from '@/features/listing/photo-sort';
 
 // "Add photos" sorts each photo to its shot with the vision model (release 28, migration 0566), within the day's AI share:
@@ -17,7 +18,8 @@ export async function sortShot(by: string, bytes: Uint8Array, type: string, take
   const t0 = Date.now();
   let parsed: ReturnType<typeof parseSort> = null;
   let model: string | undefined; let neurons = 0; let ok = false;
-  const gate = (await rpc('server_photo_sort_gate', { p_by: by }, { role: 'service_role' }).catch(() => null)) as unknown as { allowed?: boolean; model?: string; fallback_model?: string | null } | null;
+  // REQ-1029: no call while no AI serves photo work (chain.ts providerOrder): the photo is filed by plain code (fileAs)
+  const gate = !providerOrder('photo_sort').length ? null : (await rpc('server_photo_sort_gate', { p_by: by }, { role: 'service_role' }).catch(() => null)) as unknown as { allowed?: boolean; model?: string; fallback_model?: string | null } | null;
   if (gate?.allowed && gate.model && bytes.length < SORT_MAX_BYTES) {
     const r = await (await visionModel()).read({ purpose: 'photo_sort', imageDataUrl: `data:${type};base64,${b64(bytes)}`, system: SORT_SYSTEM, prompt: SORT_PROMPT,
       schema: { type: 'object' }, maxOutputTokens: 60 }, [gate.model, gate.fallback_model ?? ''].filter(Boolean)).catch(() => null);

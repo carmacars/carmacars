@@ -64,6 +64,8 @@ for (const [f, max] of [['ios/en-CA/name.txt', 30], ['ios/en-CA/subtitle.txt', 3
   const t = text(f);
   ok(t !== null && t.length > 0 && t.length <= max, `${f}: present and at most ${max} characters${t ? ` (it has ${t.length})` : ''}`);
 }
+// REQ-1031: the app's name is just CarmaCars in both stores; "car rental" belongs in the App Store subtitle only
+for (const f of ['ios/en-CA/name.txt', 'android/en-CA/title.txt']) ok(text(f) === 'CarmaCars', `${f} is exactly CarmaCars`);
 for (const f of ['android/play-icon-512.png', 'android/feature-graphic.png']) ok(existsSync(path.join(STORE, f)), `${f} exists`);
 for (const f of ['assets/icon.png', 'assets/icon-foreground.png', 'assets/icon-background.png', 'assets/splash-mark.png', 'assets/notification/icon.png']) ok(existsSync(path.join(APP, f)), `${f} exists`);
 

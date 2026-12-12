@@ -58,7 +58,9 @@ export interface CardCar {
   allows_18_to_20: boolean; is_featured: boolean; popular: boolean; insurance_included: boolean; no_credit_card: boolean; car_code: string | null;
   /** the filters' make and model family (features/vin/car-identity) and colour, as the website's filters read them */
   make_name: string; family: string; colour_name: string;
-  cover: { url: string; alt: string; sample: boolean; placeholder: boolean; facing: 'left' | 'right' | null } | null;
+  cover: { url: string; alt: string; sample: boolean; placeholder: boolean; facing: 'left' | 'right' | null;
+    /** REQ-1032: the car's matte (alpha = the car, in the render's frame) and the empty studio behind it: the app moves only the car */
+    matte?: { url: string; plate: string } | null } | null;
   /** how many photos the card may swipe through, the cover included */
   photos: number;
   /** r48 (3040): over a sample cover, real cars' studio covers shown in turn (Picture.tsx StudioTurn): the photo, the room under

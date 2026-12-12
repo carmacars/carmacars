@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { color, font, space, TOUCH, type } from '@/theme';
 import { Appear, Badge, Button, Check, Field, Notice, Row } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
-import { ANGLES, anglesDone } from '@/shared';
+import { ANGLES } from '@/shared';
 import type { ClientComp, ClientCtx } from '../types';
 import { Line, Msg, Section, Select, Sheet, pickPhotos, torontoInstant, torontoNow, useCall, useRun, wire, type Picked, type Res } from './parts';
 import { CarPick } from '../common/car-pick';
@@ -348,8 +348,6 @@ function PhotoPicker({ scope, id, photos, onChange, onBusy, max = 40, label = 'P
   const [busy, setBusy0] = useState(0);
   const setBusy = (f: (n: number) => number) => setBusy0((n) => { const v = f(n); onBusy?.(v); return v; });
   const [err, setErr] = useState<string | null>(null);
-  const [ticked, setTicked] = useState<Set<string>>(new Set());
-  const done = anglesDone(photos, ticked);
   const add = async (camera: boolean) => {
     const r = await pickPhotos({ camera, many: true, limit: Math.max(1, max - photos.length) });
     if (!r.ok) { if (r.text) setErr(r.text); return; }
@@ -383,8 +381,8 @@ function PhotoPicker({ scope, id, photos, onChange, onBusy, max = 40, label = 'P
           <Select label={`Angle of ${x.name || `photo ${i + 1}`}`} value={x.angle ?? ''} none="Angle (optional)" options={ANGLES} onChange={(v) => onChange(photos.map((y) => (y.path === x.path ? { ...y, angle: v || null } : y)))} />
           <Button label="Remove" variant="ghost" onPress={() => onChange(photos.filter((y) => y.path !== x.path))} />
         </View>))}
-      <Line bold>Suggested angles ({done.size} of {ANGLES.length})</Line>
-      {ANGLES.map(([k, l]) => <Check key={k} label={l} on={done.has(k)} onChange={(v) => setTicked((t) => { const n = new Set(t); if (v) n.add(k); else n.delete(k); return n; })} />)}
+      <Line bold>Suggested angles</Line>
+      <View accessibilityRole="list">{ANGLES.map(([k, l]) => <Text key={k} style={type.small}>{l}</Text>)}</View>
       {err ? <Notice tone="bad">{err}</Notice> : null}
     </View>
   );
