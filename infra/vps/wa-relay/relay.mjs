@@ -36,6 +36,8 @@ const MAX_PHOTO_BYTES = 8 * 1024 * 1024, BURST_MS = 6000, CAPTION_MS = 3 * 60_00
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 const dirs = { outbox: join(STATE, 'outbox'), sent: join(STATE, 'sent'), failed: join(STATE, 'failed'), auth: join(STATE, 'auth') };
 
+let nextCodeAt = 0;
+const CODE_GAP_MS = 4 * 60_000, RATE_REST_MS = 30 * 60_000;
 let sock = null, connected = false, groupJid = null, stopped = false;
 const sentAt = [], repliedAt = [];
 let status = { state: 'starting' };
@@ -44,6 +46,8 @@ const setStatus = async (s) => {
   await writeFile(join(STATE, 'status.json'), JSON.stringify(status) + '\n').catch(() => {});
   log('status', s.state, s.code ? '(code shown in status.json)' : '');
 };
+const restFile = () => join(STATE, 'code-rest-until');
+async function setRest(at) { nextCodeAt = at; await writeFile(restFile(), String(at)).catch(() => {}); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const phoneOf = async () => (await readFile(join(STATE, 'pair-phone'), 'utf8').catch(() => '')).replace(/\D/g, '');
 
@@ -60,15 +64,19 @@ async function start() {
   sock = makeWASocket({ version, auth: state, logger: pino({ level: 'warn' }), printQRInTerminal: false, markOnlineOnConnect: false, syncFullHistory: false, browser: ['CarmaCars server', 'Chrome', '1.0'] });
   sock.ev.on('creds.update', saveCreds);
   sock.ev.on('messages.upsert', ({ messages, type }) => { if (type === 'notify') for (const m of messages) void onMessage(m).catch((e) => log('message skipped', e.message)); });
-  let asked = false;
   sock.ev.on('connection.update', async (u) => {
     const { connection, lastDisconnect, qr } = u;
-    if (qr && !state.creds.registered && !asked) {
+    // One pairing code per CODE_GAP_MS at the most, and a long rest after WhatsApp says "rate-overlimit": asking on every
+    // reconnect got the number rate limited (Dec 12). The socket stays up while the owner types the code.
+    if (qr && !state.creds.registered && Date.now() >= nextCodeAt) {
       const phone = await phoneOf();
       if (!phone) { await setStatus({ state: 'waiting_for_link', note: 'run wa-relay.sh pair' }); return; }
-      asked = true;
+      await setRest(Date.now() + CODE_GAP_MS);
       try { await setStatus({ state: 'waiting_for_link', code: await sock.requestPairingCode(phone) }); }
-      catch (e) { asked = false; await setStatus({ state: 'waiting_for_link', note: `code not made: ${e.message}` }); }
+      catch (e) {
+        if (/rate/i.test(String(e.message))) await setRest(Date.now() + RATE_REST_MS);
+        await setStatus({ state: 'waiting_for_link', note: `code not made: ${e.message}`, retry_after: new Date(nextCodeAt).toISOString() });
+      }
     }
     if (connection === 'open') {
       connected = true; await rm(join(STATE, 'pair-phone'), { force: true });
@@ -203,6 +211,7 @@ async function loop() {
 }
 
 for (const d of Object.values(dirs)) await mkdir(d, { recursive: true });
+nextCodeAt = Number(await readFile(restFile(), 'utf8').catch(() => '0')) || 0; // a restart does not forget a rest after rate-overlimit
 await stat(STATE);
 process.on('SIGTERM', () => { stopped = true; process.exit(0); });
 await start();
