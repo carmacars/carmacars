@@ -1,0 +1,7 @@
+# 99_ files known to fail when the release tests run in reverse order (REQ-1075). Found Dec 12 on a local full pass over 215 files:
+# 6 failed; 5 are fixed (r44_calls_a, r35c_payroll, flat_monthly_owner_pay, kickbacks_repair_costs by cleaning up what the file before
+# it left; r33f_signatures_terms declares "-- slice-with:" so the slicer keeps it after its file). scripts/check-order-leaks.mjs
+# (ci.yml db-order) fails on any file NOT listed here. Fix the last one, then delete its line (the check says when it passes).
+# After 99_r35t_field_assign_gate.sql its last check fails: the job closed for the field person stays unassigned (a cleanup the
+# gate leaves is still missing; settings and shift rows are already restored).
+99_fleet_on_behalf_handover.sql
