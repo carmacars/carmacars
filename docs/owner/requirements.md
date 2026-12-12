@@ -1202,17 +1202,17 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: each offer shows in the list bars and on every SEO page, verified on the live site.
 
 ### REQ-077 Area details
-- Status: not started
-- Proof: none yet
-- Test: to be added with the work
+- Status: built
+- Proof: web/src/features/seo/local-data.ts (parking rule with its source), depth.ts (transit stops, parking lots, gas)
+- Test: GAP: no per-field source test
 - Asked: Nov 27
 - Rule: area pages carry parking lots, transit, gas prices and local stats, only real cited data.
 - Done when: each area page shows these with a source.
 
 ### REQ-078 Vehicle details
-- Status: not started
-- Proof: none yet
-- Test: to be added with the work
+- Status: built
+- Proof: web/src/features/seo/vehicle-sections.ts (fuel, tires and rims, tank, EV range and kWh, only what a source gives; a figure no source gives is left out)
+- Test: web/src/features/seo/vehicle-sections.ts is covered by the SEO section tests (GAP for a per-field source test)
 - Asked: Nov 27
 - Rule: vehicle pages carry full-tank price for that car, full-tank range, fuel efficiency, EV kWh and charge cost, tire and rim sizes and all specs, only real cited data.
 - Done when: every field has a cited source or is left out.
@@ -1879,9 +1879,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a build check fails when an email template contains a vendor name, and the live emails show none.
 
 ### REQ-199 Search across the whole website
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Status: built
+- Proof: web/src/features/search/SiteSearch.tsx, index-items.ts (pages, portals, help, cars, places, guides, the signed-in role's records), app/api/search/index/route.ts
+- Test: web/src/features/search/search.test.ts
 - Asked: early Nov (chat turn 3002)
 - Owner: "There should be a way to search the whole website for stuff, for example when investors want to find their portal"
 - Rule: a site search finds pages, portals and help for the signed-in role and for visitors, for example an investor finding the investor portal.
@@ -2857,9 +2857,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: both rules work and a 99_ test covers each.
 
 ### REQ-306 Renters choose Instant book or Request to book
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: built
+- Proof: web/src/features/booking/BookChoice.tsx (two options on the car page and in the request form), book-choice-rules.ts (instant only where the database allows it; e-Transfer wording while cards are off), web/src/features/car/CarBooking.tsx, web/src/features/booking/RequestWizard.tsx
+- Test: web/src/features/booking/book-choice.test.ts
 - Asked: Nov 24 (chat turn 5981)
 - Owner: "Customers can pick whether they're doing instant booking or request."
 - Rule: The car page and booking flow show two clear options. Instant is offered only where allowed (and uses e-Transfer while cards are off). Requests go to the existing queue. The choice is stored on the booking. REQ-012 covers only an instant-booking filter. Applies to EJAR, Boook and CleanGuys.
@@ -3807,9 +3807,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: Admin Hiring Calls has no sideways scroll at 375 and 1440; Previous and Next call work in time order; a test covers both.
 
 ### REQ-405 Make, model and colour filters on the cars page
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: built
+- Proof: web/src/features/fleet/fleet-filter.ts, FleetBrowser.tsx (Make, Model that follows the make, Colour chips, kept in the address, Clear filters), apps/carmacars-native/app/(tabs)/cars.tsx
+- Test: web/src/features/fleet/fleet-filter.test.ts
 - Asked: Oct 31 (chat turns 2548; date inferred)
 - Owner: "and people should be able to filter by make and model for vehicles, and by colour"
 - Rule: /cars shows Make, Model (follows the make) and Colour filters as chips, kept in the address, cleared with Clear filters. Related: REQ-006.
@@ -4198,8 +4198,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: every car's primary photo shows the model name behind the car; an image or e2e check compares it with the sample.
 
 ### REQ-447 Interior photos lose the background; Luup, RideAlike and Turo are search synonyms
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: web/src/features/turo-pages/content.ts and search/index-items.ts (Luup and RideAlike named as search words on the Turo alternatives page and the site search). Open: interior photos still keep their background (needs the photo pipeline: Gemini on the owner's laptop)
 - Test: GAP
 - Asked: Nov 5 (chat turn 2974; date inferred)
 - Owner: "More interior photos. Remove the background on interior photos. Add luup, ridealike and turo as SEO synonyms." (from the audit file, not re-pulled)
@@ -6085,9 +6085,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Admin > Partners lists Boshi at 60% and Darren at 10% as sourcer; a 99_ test with a CAA rental of a known amount shows both commissions before tax.
 
 ### REQ-628 Request page: jump links to each step still to do
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: built
+- Proof: web/src/features/portal/StepTracker.tsx and next-action.ts todos(): the To do list at the top of the renter booking page, one button per step still needed (pay, agreement, ID, coverage), each opens that step
+- Test: GAP: e2e at 375 and 1440 not written (needs a signed-in renter fixture)
 - Asked: Nov 12 (recorded Dec 4 from the chat audit)
 - Owner: "Right now on the request page, when it's turning into a booking, when a customer is there and trying to pay and trying to do the rental agreement, to locate through the whole page to find each thing that has to be clicked on, it's very hard. So make some hot links from the top, from the list of stuff that has to be clicked."
 - Rule: When a request is becoming a booking, the top of the request page lists every step still to do (pay, agreement, ID, coverage) and each item jumps to its place on the page.
@@ -6718,9 +6718,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A quote for each tier shows the fee $5 lower; a test pins the values.
 
 ### REQ-697 Request pages say no payment is needed yet; ID upload optional at request
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: built
+- Proof: web/src/features/booking/request-copy.ts (nothing is charged yet) shown by RequestNotice on the car page, the request form, the confirmation and the portal; sent-copy.ts (licence optional, needed before accepting); handover still checks identity
+- Test: web/tests/e2e/handover-signing-licence.spec.ts (sent-licence)
 - Asked: Dec 1 (recorded Dec 4 from the chat audit)
 - Owner: "Make sure that the request process is very clear that a payment is not needed yet. / make the ID upload optional but suggested. / the license and selfie check should definitely be required before handover. But again, there should be a bypass."
 - Rule: Request pages state that no payment is needed yet. ID upload at request is optional but suggested. The licence and selfie check stays required before handover, with the Admin bypass (REQ-294).
@@ -7642,7 +7642,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-849 Which-car quiz in the fleet filters (Dec 9 2026)
 - Status: built
-- Proof: web/src/features/fleet/quiz.ts, FleetQuiz.tsx, FleetBrowser.tsx (quiz button at the top of the filters panel, qz address parameter, quiz chip)
+- Proof: web/src/features/fleet/quiz.ts, FleetQuiz.tsx, FleetBrowser.tsx (website); apps/carmacars-native/app/(tabs)/cars.tsx (the app: quiz button in the filters sheet, quiz sheet, removable chip)
 - Test: web/src/features/fleet/quiz.test.ts
 - Asked: Dec 9 2026 18:14 UTC, with the reel https://www.instagram.com/reel/DgtjJVJRN9l/ ; a second reel on Dec 10 16:48 UTC (https://www.instagram.com/reel/DgwYVowRIIm/) came with no words
 - Owner: "in the filters section, there should be a button that says take a test to know what car I should rent, or something like that. And it gives you a bunch of questions like, what's your budget? How old are you? You want it to be fuel efficient? It's just, the questions trying to figure out what kind of cars work for them. How many seats do they want to have? What kind of gas they want to take? Stuff like that."
@@ -8177,7 +8177,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: owner set to the company in Admin.
 
 ## REQ-894 Homepage hero scrolls with the page and says Book with an extra (Dec 7 2026)
-- Status: not started
+- Status: built
 - Asked: Dec 7 2026 15:29 UTC
 - Owner: "that homepage hero should be saying book with an extra, and then it scrolls the stuff as you scroll down on your screen, not just an animation that just scrolls through it all on a timer."
 - Rule: owned by Group 3 portal and site bugs.
