@@ -490,12 +490,28 @@ jobs:
           P=/cars/chevrolet/express
           UA='Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'
           for i in 1 2 3; do curl -s -o /dev/null -A "$UA" -w "cloudflare %{http_code} %{time_total}s -> %{redirect_url}\n" "https://carmacars.ca$P"; done
-          for i in 1 2 3; do docker exec supabase-caddy wget -S -q -O /dev/null --max-redirect=0 -U "$UA" "http://carmacars-web:3000$P" 2>&1 | grep -E "HTTP/|Location" | tr '\n' ' '; echo; done
+          cat > /tmp/probe.mjs <<'JS'
+          const P = process.argv[2];
+          const sets = { googlebot: { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' },
+            chrome: { 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36', accept: 'text/html,application/xhtml+xml', 'accept-encoding': 'gzip, deflate, br' },
+            node: {} };
+          for (const [n, h] of Object.entries(sets)) for (const port of [3000]) {
+            const t0 = Date.now();
+            try { const r = await fetch(`http://127.0.0.1:${port}${P}`, { headers: { host: 'carmacars.ca', 'x-forwarded-proto': 'https', ...h }, redirect: 'manual' });
+              const hd = [...r.headers].filter(([k]) => /location|content-length|transfer-encoding|content-encoding|content-type|cache|x-carmacars/.test(k)).map(([k, v]) => `${k}=${v.slice(0, 80)}`).join(' ');
+              let len = 0, err = '';
+              try { const b = await r.arrayBuffer(); len = b.byteLength; } catch (e) { err = String(e?.cause?.code ?? e?.message ?? e); }
+              console.log(`${n} ${r.status} ${Date.now() - t0}ms body=${len} ${err ? 'BODY-ERROR ' + err : ''} | ${hd}`);
+            } catch (e) { console.log(`${n} FETCH-ERROR ${String(e?.cause?.code ?? e?.message)}`); }
+          }
+          JS
+          docker cp /tmp/probe.mjs carmacars-web:/tmp/probe.mjs
+          for p in "$P" /cars/chevrolet /cars/chevrolet/expres-van /cars/zz-nomake/x; do echo "-- $p"; docker exec carmacars-web node /tmp/probe.mjs "$p"; done
           echo "== caddy log lines for $P (status, time, ua start)"
           docker logs --since 30h supabase-caddy 2>&1 | grep -F "\"uri\":\"$P" | head -n 40 | sed -E 's/.*"ts":([0-9.]+).*"uri":"([^"]+)".*"status":([0-9]+).*/\1 \2 \3/' 
           docker logs --since 30h supabase-caddy 2>&1 | grep -F "$P" | grep -oE '"status":[0-9]+' | sort | uniq -c
           echo "== web container log lines for $P"
-          docker logs --since 30h carmacars-web 2>&1 | grep -F "$P" | tail -n 20 | cut -c1-400
+          docker logs --since 3h carmacars-web 2>&1 | grep -iE "express|redirect|ERR_|abort|premature" | tail -n 30 | cut -c1-400
           REMOTE
 
   db-explain:
