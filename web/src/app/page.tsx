@@ -111,7 +111,7 @@ export default async function Home() {
       </section>
 
       <section className="band on-dark" aria-labelledby="h-deliv">
-        <div className="band__media photo fx-drift"><SlotCars slot="home.delivery" photo={deliv} studio={studio} /></div>
+        <div className="band__media photo fx-drift"><SlotCars slot="home.delivery" photo={deliv} studio={studio} offset={9} /></div>
         <div className="wrap band__inner"><div className="band__copy stack">
           <h2 className="d1" id="h-deliv">Delivered to your door.</h2>
           <p className="lead">Home, office, hotel or the airport, anywhere. Tell us the address in your request, at any hour, and we price the trip in your offer.</p>
@@ -144,7 +144,7 @@ export default async function Home() {
             <p className="lead">{F('List yours with {{brand}} and it earns its keep while you are not driving it. We handle the renters, the handovers and the paperwork, it goes on our fleet insurance policy, and you are paid on the {{payoutDay}} of each month.')}</p>
             <p><Link className="btn btn--light btn--lg" href="/list-your-car">List your car</Link></p>
           </div>
-          <div className="owner-band__media photo fx-wipe"><SlotCars slot="home.owner" photo={owner} studio={studio} sizes="(min-width: 48rem) 50vw, 100vw" /></div>
+          <div className="owner-band__media photo fx-wipe"><SlotCars slot="home.owner" photo={owner} studio={studio} offset={4} drive sizes="(min-width: 48rem) 50vw, 100vw" /></div>
         </div>
       </section>
 

@@ -167,10 +167,11 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
       const sortPrice = a ? a.rental_charge_cents : c.daily_rate_cents;
       return { c, i, ok, busy, a, sortPrice };
     });
+    // Trending: cars with studio (Gemini-edited) photos first, the most appealing, then the usual order
     const by: Record<string, (x: typeof list[number], y: typeof list[number]) => number> = {
       'price-asc': (x, y) => x.sortPrice - y.sortPrice, 'price-desc': (x, y) => y.sortPrice - x.sortPrice,
       name: (x, y) => `${x.c.make} ${x.c.model}`.localeCompare(`${y.c.make} ${y.c.model}`),
-      seats: (x, y) => (y.c.seats ?? 0) - (x.c.seats ?? 0) || x.sortPrice - y.sortPrice, featured: (x, y) => x.i - y.i
+      seats: (x, y) => (y.c.seats ?? 0) - (x.c.seats ?? 0) || x.sortPrice - y.sortPrice, featured: (x, y) => Number((y.c.rendered ?? 0) > 0) - Number((x.c.rendered ?? 0) > 0) || x.i - y.i
     };
     // real cars always before the sample cars (0104), whatever the sort
     return list.sort((x, y) => Number(x.busy) - Number(y.busy) || Number(!!x.c.is_sample) - Number(!!y.c.is_sample) || (by[sort] ?? by.featured!)(x, y));
