@@ -8230,6 +8230,16 @@
   "test": "supabase/tests/99_pay_link_confirms.sql (6392 section: override confirm with nothing paid, pickup override then payment); web/src/integrations/payments/airwallex.test.ts (a link payment's card read from its attempts)"
  },
  {
+  "id": "REQ-1080",
+  "title": "Alerts say one thing once, and name groups, never people (Dec 12 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 14:22 UTC and 14:25 UTC (Abbas): \"Lots of repeated alerts here.\" / \"Notifications for leads not answered still tell me all the names of who the lead is being sent to, which is like just stupid information. It should just say it was sent to managers or to all sales staff or to customer service\" / \"I've requested that multiple times, by the way.\"",
+  "done_when": "no new text lead after a lead is closed, one alert per request, and no alert lists a group's people.",
+  "reason": "migrations/6661_req1080_text_leads_once_one_alert.sql",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (6661 block)"
+ },
+ {
   "id": "REQ-1079",
   "title": "The landing pages' snapshot job stops failing (Dec 12 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",

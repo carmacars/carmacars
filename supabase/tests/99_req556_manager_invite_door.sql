@@ -280,3 +280,30 @@ select test.throws('car index: staff only', format($$select app.car_index(%L)$$,
 select test.ok('car index: a staff member reads the car with make, plate, fleet number and owner',
   exists (select 1 from jsonb_array_elements(public.door(test.id('ul6548_sales'), 'aal2', 'ops_read', 'car_index', '{}'::jsonb)) c
            where c ->> 'id' = test.id('vehicle:ci6658_car')::text and c ->> 'make' = 'Mercedes-Benz' and c ->> 'fleet' = 'F-ci6658_car' and c ->> 'whose' = 'Ci6658 Owner' and c ->> 'group' = 'owner'));
+
+-- 6661 (REQ-1080): a text lead is made once, from a new text only; one request is one alert; a group is named, never its people
+select test.mk_user('tl6661_s1', 'va', 'sales');
+select test.mk_user('tl6661_s2', 'va', 'sales');
+insert into phone_threads (number, match_kind) values ('+14165550661', 'unknown'), ('+14165550662', 'unknown'), ('+14165550663', 'unknown');
+insert into phone_activity (thread_id, kind, direction, body, started_at, status)
+select t.id, 'text', 'in', v.b, now() - v.ago, 'received' from phone_threads t join (values
+  ('+14165550661', 'Is the grey one still free for Friday', interval '2 hours'),
+  ('+14165550662', 'What is the price of a seven seater minivan', interval '23 hours'),
+  ('+14165550662', 'Yes I am trying to finalize the price today', interval '2 hours'),
+  ('+14165550663', 'Do you have any cheap cars for next week', interval '3 days')) v(n, b, ago) on v.n = t.number;
+-- a reply sent from the Quo app carries quo_user_id and no sent_by
+insert into phone_activity (thread_id, kind, direction, body, started_at, status, quo_user_id)
+select t.id, 'text', 'out', 'Yes, it is free, call me', now() - interval '1 hour', 'delivered', 'US-quo-6661' from phone_threads t where t.number = '+14165550661';
+select app.sales_leads_sync(now());
+select test.ok('6661: a reply sent from the Quo app counts as staff answering', not exists (select 1 from leads where phone = '+14165550661'));
+select test.eq('6661: one lead for a thread that texted twice', (select count(*)::integer from leads where phone = '+14165550662' and source = 'text_in'), 1);
+select test.ok('6661: that lead takes every earlier text of the thread', not exists (select 1 from phone_activity a join phone_threads t on t.id = a.thread_id where t.number = '+14165550662' and a.direction = 'in' and a.lead_id is null));
+select test.ok('6661: a text older than a day is not swept up', not exists (select 1 from leads where phone = '+14165550663'));
+update leads set status = 'closed', handled_at = now() where phone = '+14165550662';
+select app.sales_leads_sync(now());
+select test.eq('6661: closing the lead never lets the thread make another', (select count(*)::integer from leads where phone = '+14165550662'), 1);
+select test.ok('6661: a text lead raises no alert of its own', not exists (select 1 from app_events e where e.code = 'staff_lead_new' and e.entity_id = (select id from leads where phone = '+14165550662')));
+select test.ok('6661: the duplicate request rule alert is off (staff_booking_request_new is the one alert)', position('staff_alert' in pg_get_functiondef('app.booking_requested_alert()'::regprocedure)) = 0);
+insert into notifications (user_id, code, title, dedupe_key) select test.id('tl6661_s1'), 'staff_lead_new', 'tl6661 lead', 'tl6661:a' union all select test.id('tl6661_s2'), 'staff_lead_new', 'tl6661 lead', 'tl6661:b';
+select test.eq('6661: the Not opened alert names the group, not its people', app.escalation_group_label('staff_lead_new', null::bigint, 'tl6661 lead', now()), 'All Sales');
+select test.ok('6661: the escalation code lists no names', position('array_to_string(v_names' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0 and position('did not open it in' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0);

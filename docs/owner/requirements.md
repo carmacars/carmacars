@@ -9819,6 +9819,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6393')
 - Live check: sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'payments_confirm_notice' and c.relname = 'payments' and t.tgenabled = 'O' and not t.tgisinternal)
 
+### REQ-1080 Alerts say one thing once, and name groups, never people (Dec 12 2026)
+- Status: in progress
+- Asked: Dec 12 2026 14:22 UTC and 14:25 UTC (Abbas): "Lots of repeated alerts here." / "Notifications for leads not answered still tell me all the names of who the lead is being sent to, which is like just stupid information. It should just say it was sent to managers or to all sales staff or to customer service" / "I've requested that multiple times, by the way."
+- Rule: (1) the text-lead job (6630/6649) made 5 more junk leads after 4y: closing a lead let earlier texts of its thread make new ones, a reply sent from the Quo app (quo_user_id, no sent_by) did not count as staff answering, and it looked back 7 days. Now it looks back 1 day, counts Quo-app replies, makes nothing for a thread or number with any lead in 14 days, nothing for a follow-up in a running conversation, and a lead takes every earlier text of its thread. A text lead makes no alert of its own. (2) One new request made two alerts (booking_requested of 5102, and staff_booking_request_new); only the second stays. (3) Why REQ-865 (6413) did not stick: it fixed the lead alert text only, and its check read "no notice lists salespeople by name" from a grep; the "Not opened" escalation (app.job_staff_alerts, 5330) still listed every person and "Passed to you" named one. Now both say "Sent to All Sales" (All Customer service, All staff), one person alone keeps their name. The live check reads the live function.
+- Proof: supabase/migrations/6661_req1080_text_leads_once_one_alert.sql
+- Test: supabase/tests/99_req556_manager_invite_door.sql (6661 block)
+- Done when: no new text lead after a lead is closed, one alert per request, and no alert lists a group's people.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.escalation_group_label')
+- Live check: sql select position('array_to_string(v_names' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0
+
 ### REQ-1079 The landing pages' snapshot job stops failing (Dec 12 2026)
 - Status: in progress
 - Asked: Dec 12 2026 12:47 UTC (coordinator: "fix the failing server_seo_snapshots job (12 failures an hour) at its cause")
@@ -11440,6 +11450,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6630_req1062_unanswered_text_becomes_lead.sql, 6649_req1062_text_leads_only_prospects.sql
 - Test: supabase/tests/99_req556_manager_invite_door.sql
 - Done when: a text from a number with no live booking that stays unanswered 15 minutes appears in Sales leads and is routed like any lead.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.sales_leads_sync_pre6630')
 
 ### REQ-1067 A toll inside a real rental goes to that renter; connector tie_toll
 - Status: in progress
@@ -11458,6 +11469,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/contact-guard/contact-leaks.ts; practice/model.ts and the app's people/rules.ts use it; hints in both LeadActions say so.
 - Test: web/src/features/academy/practice/practice.test.ts
 - Done when: a staff message holding 289-312-5991 ext 105 or a carmacars.ca address sends; one with any other number or email is refused, in the website, the app and the practice runs.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.contact_leaks')
 
 ## REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)
 - Status: in progress
