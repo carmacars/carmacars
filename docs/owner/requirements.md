@@ -3873,6 +3873,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-329 Staff and app users show on the live map
 - Status: done
+- Proof: web/src/features/live-map/usePeople.tsx and people.ts (People layer with role filters); seen live on /admin/visitors Dec 12
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 20 about 18:53 (chat turn 5683; date inferred)
@@ -4773,6 +4774,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-406 Admin live map wall dashboard (TV): all lead types, fleet layer, clickable pins
 - Status: done
+- Proof: web/src/features/live-map/LiveMap.tsx (TV mode ?tv=1, legend chips, Show contact); seen live on /admin/visitors Dec 12
 - Proof: none yet
 - Test: GAP
 - Asked: Oct 31 (chat turns 2551, 2553, 2622, 2632; date inferred); Nov 1 turns 2683, 2703, 2708, 2712, 2714
@@ -4784,6 +4786,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-407 Live map works without WebGL, clusters nearby pins, never shows a renter as the hottest lead, labels roles correctly
 - Status: done
+- Proof: web/src/features/live-map/canvas.ts (Canvas 2D map without WebGL); seen live on /admin/visitors Dec 12 in a browser without hardware acceleration
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 1 to Nov 2 (chat turns 2716, 2741, 2881; date inferred)
@@ -4795,6 +4798,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-408 One Visitors page; history redesigned; quick range toggles
 - Status: done
+- Proof: web/src/app/admin/visitors/page.tsx (map, Live now, Chat, History, Funnel in one page; /admin/live-map redirects); seen live Dec 12
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 1 (chat turns 2783, 2883, 2885; date inferred)
@@ -5183,6 +5187,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-442 Staff portals follow every Admin update; Sales gets live map, visitors, history, marketplace tool and marketing tab
 - Status: done
+- Proof: web/src/app/staff/visitors/page.tsx and docs/staff/admin-tool-matrix.md (Sales row)
 - Proof: none yet
 - Test: GAP
 - Asked: Nov 5 (chat turns 2921, 2923, 2925; date inferred)
