@@ -75,19 +75,28 @@ select test.eq('an unassigned job closed for the field person is theirs', (selec
 create function test.fb_sugg(p_user text, p_mid interval, p_plate text default null, p_weak boolean default false) returns jsonb language sql as $$
   select public.door(test.id(p_user), 'aal2', 'ops_read', 'old_photo_suggest', jsonb_build_object('groups', jsonb_build_array(jsonb_build_object(
     'i', 0, 'from', now() + p_mid - interval '5 minutes', 'to', now() + p_mid + interval '5 minutes', 'mid', now() + p_mid, 'plate', p_plate, 'weak', p_weak)))) -> 'groups' -> 0 $$;
--- fbB is still out, due back in 1 hour; fbA came back just now (above)
-select test.eq('a session now on the car still out: its check-out, to record, clear match',
+-- fbA and fbB both came back just now (above)
+select test.eq('a session at a car already back: its check-out, already recorded, clear match',
   (select (g -> 'options' -> 0 ->> 'booking_number' = (select booking_number from bookings where id = test.b('fbB'))) || ':' || (g -> 'options' -> 0 ->> 'kind') || ':' || (g -> 'options' -> 0 ->> 'needs_record') || ':' || (g ->> 'check')
      from (select test.fb_sugg('fb_field', interval '1 hour', (select plate from vehicles where id = (select vehicle_id from bookings where id = test.b('fbB'))))) x(g)),
-  'true:return:true:false');
+  'true:return:false:false');
 select test.eq('two check-outs 1 hour apart, no plate: flagged Check (close runner-up)',
   (select (g ->> 'check') || ':' || (g ->> 'check_why') from (select test.fb_sugg('fb_field', interval '0 minutes')) x(g)), 'true:close_runner_up');
 select test.eq('a time from the file date is always Check', (select g ->> 'check_why' from (select test.fb_sugg('fb_field', interval '1 hour',
   (select plate from vehicles where id = (select vehicle_id from bookings where id = test.b('fbB'))), true)) x(g)), 'weak_time');
 select test.eq('each option carries its flags and deposit word',
   (select (o -> 'flags') ?& array['checkin_not_recorded', 'due_back_days', 'other_open', 'insurer', 'deposit'] from (select test.fb_sugg('fb_field', interval '0 minutes') -> 'options' -> 0) x(o)), true);
-select test.eq('nothing near the time: no option, no Check', (select jsonb_array_length(g -> 'options') || ':' || coalesce(g ->> 'check', '') from (select test.fb_sugg('fb_field', interval '-30 days')) x(g)), '0:false');
+select test.eq('nothing near the time: no option, no Check', (select jsonb_array_length(g -> 'options') || ':' || coalesce(g ->> 'check', '') from (select test.fb_sugg('fb_field', interval '-3 years')) x(g)), '0:false');
 select test.throws('a renter cannot ask', $$select public.door(test.id('fb_r'), 'aal2', 'ops_read', 'old_photo_suggest', '{"groups": []}'::jsonb)$$, 'Only an Admin');
+-- fbB still out a day past its return: the check-out is to record, at half the cost, flagged due back
+set session_replication_role = replica;
+update bookings set status = 'on_rent', checked_in_at = null, pickup_at = pickup_at - interval '25 hours', handed_over_at = handed_over_at - interval '25 hours',
+       return_at = return_at - interval '25 hours' where id = test.b('fbB');
+set session_replication_role = origin;
+select test.eq('a car still out past its return: its check-out, to record, due back 1 day ago',
+  (select (g -> 'options' -> 0 ->> 'kind') || ':' || (g -> 'options' -> 0 ->> 'needs_record') || ':' || (g -> 'options' -> 0 -> 'flags' ->> 'due_back_days')
+     from (select test.fb_sugg('fb_field', interval '0 minutes', (select plate from vehicles where id = (select vehicle_id from bookings where id = test.b('fbB'))))) x(g)),
+  'return:true:1');
 
 set session_replication_role = replica;
 update condition_reports set odometer_km = null, fuel_pct = null where booking_id = test.b('fbA') and kind = 'pickup';

@@ -151,12 +151,12 @@ begin
     if not v_lead and v_who <> p_by then raise exception 'Field staff tag only themselves' using errcode = '42501'; end if;
     if c.performed_by is distinct from v_who then
       update condition_reports set performed_by = v_who where id = c.id;
-      v_done := v_done || 'tagged';
+      v_done := v_done || 'tagged'::text;
     end if;
   end if;
   -- a reading on file is never overwritten here (a typed reading on the report wins)
-  if v_km is not null and c.odometer_km is null then update condition_reports set odometer_km = v_km where id = c.id; v_done := v_done || 'odometer'; end if;
-  if v_fuel is not null and c.fuel_pct is null then update condition_reports set fuel_pct = v_fuel where id = c.id; v_done := v_done || 'fuel'; end if;
+  if v_km is not null and c.odometer_km is null then update condition_reports set odometer_km = v_km where id = c.id; v_done := v_done || 'odometer'::text; end if;
+  if v_fuel is not null and c.fuel_pct is null then update condition_reports set fuel_pct = v_fuel where id = c.id; v_done := v_done || 'fuel'::text; end if;
   if cardinality(v_done) > 0 then
     perform app.log_booking_event(b.id, 'adjusted', b.status::text, b.status::text, null,
       format('The %s %s added later by %s', v_word,
