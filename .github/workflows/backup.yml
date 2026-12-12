@@ -48,7 +48,7 @@ env:
 jobs:
   # where Supabase is: the repository variable DB_BACKEND when set, else the committed infra/vps/backend
   gate:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.OPS_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5
     outputs:
       backend: ${{ steps.b.outputs.backend }}
@@ -70,7 +70,7 @@ jobs:
   backup:
     needs: gate
     if: needs.gate.outputs.backend != 'vps' && ((github.event_name == 'schedule' && github.event.schedule == '23 7 * * *') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'backup'))
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.OPS_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 45
     env:
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
@@ -115,7 +115,7 @@ jobs:
   # deploy-reports retention: the list every night; the removal when PRUNE_REPORTS is '1' or by hand with prune_now
   prune-reports:
     if: (github.event_name == 'schedule' && github.event.schedule == '23 7 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.prune_now || inputs.mode == 'prune'))
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.OPS_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 20
     env:
       PRUNE_REPORTS: '1'  # the owner approved the nightly removal (October 21, 2026)
@@ -133,7 +133,7 @@ jobs:
   check:
     needs: gate
     if: needs.gate.outputs.backend != 'vps' && ((github.event_name == 'schedule' && github.event.schedule == '41 13 * * 1') || (github.event_name == 'workflow_dispatch' && inputs.mode == 'check'))
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.OPS_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4

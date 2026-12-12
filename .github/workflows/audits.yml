@@ -22,7 +22,7 @@ env:
 
 jobs:
   pick:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.OPS_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 5
     outputs:
       ref: ${{ steps.pick.outputs.ref }}
@@ -38,7 +38,7 @@ jobs:
   audit:
     name: ${{ matrix.label }}
     needs: pick
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.OPS_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 80
     strategy:
       fail-fast: false
