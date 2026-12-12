@@ -46,3 +46,13 @@ export function actionWords(o: Option, photos: number): string {
 export function readyForAll(groups: Array<{ i: number }>, sugg: Record<number, Suggestion>, chosen: Record<number, number>, checked: Record<number, boolean>, done: Record<number, unknown>): number[] {
   return groups.map((g) => g.i).filter((i) => !done[i] && !!sugg[i]?.options[chosen[i] ?? 0] && (!sugg[i]!.check || checked[i] || chosen[i] !== undefined));
 }
+
+/** Where a photo was taken, from a phone picker's EXIF object (the app: iOS nests it under {GPS}, Android gives GPSLatitude
+ * and its Ref), or null. */
+export function pickerGps(x: Record<string, unknown>): { lat: number; lng: number } | null {
+  const g = (x['{GPS}'] ?? {}) as Record<string, unknown>;
+  const lat = Number(g.Latitude ?? x.GPSLatitude), lng = Number(g.Longitude ?? x.GPSLongitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) return null;
+  const s = String(g.LatitudeRef ?? x.GPSLatitudeRef ?? 'N'), w = String(g.LongitudeRef ?? x.GPSLongitudeRef ?? 'E');
+  return { lat: s === 'S' ? -Math.abs(lat) : Math.abs(lat), lng: w === 'W' ? -Math.abs(lng) : Math.abs(lng) };
+}

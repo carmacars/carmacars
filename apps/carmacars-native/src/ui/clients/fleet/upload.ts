@@ -6,8 +6,9 @@ import * as DocumentPicker from 'expo-document-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { Alert } from 'react-native';
 import { useApp } from '@/app-state';
+import { pickerGps as gpsOf } from './web';
 
-export interface Picked { uri: string; name: string; type: string; takenAt: string | null; size: number }
+export interface Picked { uri: string; name: string; type: string; takenAt: string | null; size: number; gps?: { lat: number; lng: number } | null }
 export type Sent<T = Record<string, unknown>> = { ok: true; data: T } | { ok: false; message: string };
 
 /** Photos from the camera roll (many at once) or one from the camera. exif is on so the time each was taken is kept. */
@@ -21,7 +22,7 @@ export async function pickPhotos(o: { many?: boolean; camera?: boolean } = {}): 
     return { ok: true, files: r.assets.map((a) => {
       const x = (a.exif ?? {}) as Record<string, unknown>;
       const m = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/.exec(String(x.DateTimeOriginal ?? x.DateTimeDigitized ?? ''));
-      return { uri: a.uri, name: a.fileName ?? `photo-${Date.now()}.jpg`, type: a.mimeType ?? 'image/jpeg', takenAt: m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}` : null, size: a.fileSize ?? 0 };
+      return { uri: a.uri, name: a.fileName ?? `photo-${Date.now()}.jpg`, type: a.mimeType ?? 'image/jpeg', takenAt: m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}` : null, size: a.fileSize ?? 0, gps: gpsOf(x) };
     }) };
   } catch { return { ok: false, message: 'The photo could not be read. Try again.' }; }
 }
@@ -71,7 +72,7 @@ export async function uploadKey(uri: string): Promise<string> {
 }
 
 // the steps that hand the server a picture to read: the website sends them as a JPEG of 1600 px at most
-const READS = new Set(['old_photo_plate', 'permit_read', 'vin_read']);
+const READS = new Set(['old_photo_plate', 'permit_read', 'vin_read', 'catchup_dash']);
 
 /** Sends one file to a website upload step by name ('checkin_photo', 'old_photo', 'onboarding_photo_add', ...). */
 export function useFleetUpload() {
