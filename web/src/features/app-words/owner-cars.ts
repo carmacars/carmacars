@@ -9,7 +9,7 @@ export interface MenuEntry { href: string; label: string; icon: string; exact?: 
 export const OWNER_MENU_LINKS: MenuEntry[] = [
   { href: '/owner/vehicles', label: 'Cars', icon: 'car' },
   { href: '/owner/vehicles?tab=bookings', label: 'Bookings', icon: 'doc', also: ['/owner/bookings'] },
-  { href: '/owner', label: 'Earnings', icon: 'chart', exact: true },
+  { href: '/owner', label: 'Earnings', icon: 'chart', exact: true, also: ['/owner/earnings'] },
   { href: '/owner/money', label: 'Statements', icon: 'card', also: ['/owner/statements', '/owner/payouts', '/owner/invoices'] },
   { href: '/owner/messages', label: 'Messages', icon: 'chat', count: 'messages' }
 ];

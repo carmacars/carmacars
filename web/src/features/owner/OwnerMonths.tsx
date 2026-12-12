@@ -73,6 +73,8 @@ export function OwnerMonths({ months, only, testId = 'owner-months' }: { months:
         </div>
       )}
       <p className="pu-chart__cap">Rental charges are before tax and after discounts, counted by rental day, so a rental over two months counts in each. Your monthly statement has the final numbers.</p>
+      {/* REQ-974 (6576): every booking of the month, car by car, with CSV and PDF */}
+      <p className="small"><Link prefetch={false} className="link" href={`/owner/earnings?month=${m.key.slice(0, 7)}${car !== 'all' ? `&car=${car}` : ''}`} data-testid="months-earnings">Every booking of {m.label}, with CSV and PDF</Link></p>
     </section>
   );
 }

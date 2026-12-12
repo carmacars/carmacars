@@ -1067,6 +1067,15 @@ def build():
         f'{B("Finalize")} freezes the month. {B("Rebuild")} works until then.',
     ], shot=S('admin/18-company-statements-desktop', 0, 0, 1440, 760, pins=[(1, 300, 213), (2, 279, 451), (3, 1110, 118), (4, 676, 118)]))
 
+    g.task('Car earnings', f'{P("Money", "Car earnings")}: every dollar each car made and cost in a month.')
+    g.steps([
+        'Choose the month (or the arrows). Every car is listed, the most money in first: bookings, money in, the owner\'s share, other costs and what CarmaCars kept. A car with nothing this month shows $0.',
+        'Press a car, or choose it under Car, for its month line by line: rental, extensions, delivery, protection plan, extras, late and return charges, tolls and fines recovered, insurance replacement income, what the owner was billed, kickbacks and claim money; then the owner\'s share, expenses and receipts, repairs, claim costs and tolls paid. Each amount shows for the month and since the car was added.',
+        'Bookings lists each booking that ended in the month with its lines, what was paid and what is still owed. Other money lists each expense, repair, invoice, claim or ticket. Every line names what it comes from.',
+        f'{B("CSV")} or {B("PDF")} downloads the view on screen.',
+    ])
+    g.tip('A booking counts in the month it ends; one still on rent shows as in progress. Amounts are before HST. The management fee and the deposit are shown for information and are not added twice.', 'Good to know')
+
     g.task('Record a payment and match the unmatched', f'{P("Money", "Finance")}, or {B("Create")} in the top bar, then {B("Record a payment")}. The booking\'s Money tab has the same button.')
     g.steps([
         'Type the amount, the date, how it came and who received it. Add who paid, a note and a photo or PDF of the receipt if you have one.',

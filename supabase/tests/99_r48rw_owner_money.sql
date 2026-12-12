@@ -387,3 +387,59 @@ select test.ok('I an uncollected Insurance Fee invoice on bank debit is deducted
            join owner_invoices i on i.id = l.owner_invoice_id
           where s.owner_id = test.id('owner:zrm_fm5') and i.vehicle_id = test.id('vehicle:ZRMJ') and i.period_month = date '2026-11-01'
             and l.line_type in ('fees_deducted', 'arrears_moved')));
+
+-- ================================================================ K. per-car monthly earnings (REQ-974, 6576)
+-- Every dollar of a car's month ties to a booking or a cost record; insurance replacements are company income, never the owner's;
+-- a regular owner never sees the protection plan or what the renter was charged; only Admin or Finance read the company view.
+select test.mk_user('zce_cs', 'va', 'cs');
+select test.mk_owner('zce_o');
+select test.mk_owner('zce_sh', p_shareholder => true);
+select test.mk_vehicle('ZCEA', 'zce_o', p_enrolled => date '2026-09-01');
+select test.mk_vehicle('ZCEB', 'zce_sh', p_enrolled => date '2026-09-01', p_shareholder => true);
+select test.mk_booking('ZCE-OCT', 'ZCEA', 'zrm_r', '2026-10-18 10:00', '2026-10-20 10:00', 'returned', 20000);
+select test.mk_booking('ZCE-1', 'ZCEA', 'zrm_r', '2026-11-02 10:00', '2026-11-05 10:00', 'returned', 30000);
+select test.mk_line('ZCE-1', 'coverage_sold', 5000);
+select test.mk_line('ZCE-1', 'delivery', 4000);
+select test.mk_booking('ZCE-INS', 'ZCEA', 'zrm_r', '2026-11-10 10:00', '2026-11-12 10:00', 'returned', 20000);
+insert into insurers (id, name) values (test.id('insurer:zce'), 'ZCE Insurer');
+update bookings set bill_to = 'insurer', insurer_id = test.id('insurer:zce'), blocks_calendar = false where id = test.id('booking:ZCE-INS');
+select test.mk_booking('ZCE-SH', 'ZCEB', 'zrm_r', '2026-11-03 10:00', '2026-11-04 10:00', 'returned', 15000);
+select test.mk_line('ZCE-SH', 'coverage_sold', 2500);
+update bookings set owner_id = v.owner_id from vehicles v where v.id = bookings.vehicle_id and bookings.booking_number like 'ZCE-%';
+select app.compute_booking_split(id) from bookings where booking_number like 'ZCE-%';
+insert into company_expenses (expense_on, category, description, amount_cents, vehicle_id) values (date '2026-11-15', 'maint_oil', 'ZCE oil change', 7000, test.id('vehicle:ZCEA'));
+insert into vehicle_repair_costs (vehicle_id, spent_on, vendor_name, description, amount_cents, paid_by) values
+  (test.id('vehicle:ZCEA'), date '2026-11-16', 'ZCE Garage', 'Bumper', 3000, 'company'),
+  (test.id('vehicle:ZCEA'), date '2026-11-16', 'ZCE Garage', 'Owner paid this one', 9900, 'owner');
+create temp table zce_car as select app.car_earnings_read(test.id('zrm_admin'), jsonb_build_object('vehicle', test.id('vehicle:ZCEA'), 'month', '2026-11')) v;
+create temp table zce_l as select (l ->> 'kind') k, l ->> 'line' line, (l ->> 'cents')::bigint c, l ->> 'booking_number' bn, l ->> 'source' src, l ->> 'source_id' sid
+  from zce_car, jsonb_array_elements(v -> 'lines') l;
+select test.throws('K only an Admin or Finance reads car earnings',
+  format('select app.car_earnings_read(%L, %L)', test.id('zce_cs'), jsonb_build_object('month', '2026-11')), 'Admin or Finance');
+select test.eq('K money in by line: rental, protection plan, delivery and the insurer rental as insurance replacement income',
+  (select string_agg(line || ':' || c, ' ' order by line) from (select line, sum(c) c from zce_l where k = 'in' group by line) x),
+  'delivery:4000 insurance_replacement:20000 protection:5000 rental:30000');
+select test.eq('K money out: the owner''s share of ZCE-1 (the split), the expense, the repair CarmaCars paid (not the owner''s)',
+  (select string_agg(line || ':' || c, ' ' order by line) from (select line, sum(c) c from zce_l where k = 'out' group by line) x),
+  'expenses:7000 owner_share:' || (select owner_payout_cents from booking_splits where booking_id = test.id('booking:ZCE-1')) || ' repairs:3000');
+select test.eq('K the insurer rental pays the owner nothing',
+  (select coalesce(sum(c), 0) from zce_l where line = 'owner_share' and bn = 'ZCE-INS'), 0::numeric);
+select test.eq('K every line ties to a booking or a record', (select count(*) from zce_l where coalesce(bn, sid) is null), 0::bigint);
+select test.eq('K the running total since the car was added includes October',
+  (select (s ->> 'cents')::bigint from zce_car, jsonb_array_elements(v -> 'since') s where s ->> 'line' = 'rental'), 50000::bigint);
+select test.eq('K every car of the month: ZCEA money in and kept (in less out)',
+  (select (c ->> 'in_cents') || '/' || (c ->> 'kept_cents') from jsonb_array_elements(app.car_earnings_read(test.id('zrm_admin'), jsonb_build_object('month', '2026-11')) -> 'cars') c
+    where c ->> 'vehicle_id' = test.id('vehicle:ZCEA')::text),
+  '59000/' || (59000 - 10000 - (select owner_payout_cents from booking_splits where booking_id = test.id('booking:ZCE-1'))));
+-- the owner's own view
+create temp table zce_o as select public.owner_portal_car_earnings((select user_id from owners where id = test.id('owner:zce_o')), date '2026-11-01') v;
+select test.eq('K a regular owner: ZCE-1 only (no insurer rental), no protection plan, no charged amount, their share',
+  (select string_agg(b ->> 'booking_number', ',') || '/' || (v::text ~ '(protection|coverage|charged_cents|paid_cents)')::text || '/' || (c -> 'month' ->> 'owner_payout_cents')
+     from zce_o, jsonb_array_elements(v -> 'cars') c, jsonb_array_elements(c -> 'bookings') b where c ->> 'vehicle_id' = test.id('vehicle:ZCEA')::text group by c),
+  'ZCE-1/false/' || (select owner_payout_cents from booking_splits where booking_id = test.id('booking:ZCE-1')));
+select test.eq('K a shareholder owner sees the protection plan and what the renter was charged',
+  (select (b -> 'groups' ->> 'protection') || '/' || (b ->> 'charged_cents')
+     from jsonb_array_elements(public.owner_portal_car_earnings((select user_id from owners where id = test.id('owner:zce_sh')), date '2026-11-01') -> 'cars') c,
+          jsonb_array_elements(c -> 'bookings') b where b ->> 'booking_number' = 'ZCE-SH'), '2500/17500');
+select test.throws('K an owner cannot read another owner''s car',
+  format('select app.owner_car_earnings(%L, %L, %L)', (select user_id from owners where id = test.id('owner:zce_o')), date '2026-11-01', test.id('vehicle:ZCEB')), 'Car not found');

@@ -9,6 +9,7 @@ import { Reconciliation } from './Reconciliation';
 import { Deposits, Payments, Refunds } from './Lists';
 import { PartnerInvoices } from '@/features/partner-invoices/PartnerInvoices';
 import { ProfitExtras } from '@/features/profit-extras/ProfitExtras';
+import { CarEarnings } from '@/features/car-earnings/CarEarnings';
 import { CountdownTable } from '@/features/deposit-review/Countdowns';
 import type { Countdowns } from '@/features/deposit-review/model';
 import { PageHead } from '@/features/admin/ui';
@@ -18,7 +19,7 @@ import type { GiftCardRow } from '@/features/gift-cards/model';
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Money', path: '/staff/money', noindex: true, description: 'Money to handle, payments by day, every payment, refunds, deposits and the processor payouts.' });
 
-const TABS = ['handle', 'countdowns', 'day', 'payments', 'refunds', 'deposits', 'reconciliation', 'kickbacks', 'partners', 'gift'] as const;
+const TABS = ['handle', 'countdowns', 'day', 'payments', 'refunds', 'deposits', 'reconciliation', 'kickbacks', 'earnings', 'partners', 'gift'] as const;
 
 // Finance > Money (r27 consolidation: Admin's merged Payments for the finance role, the owner: "every Admin upgrade
 // reaches each staff role's portal"): To handle, By day (with the quick ranges), All payments, Refunds, Deposits and
@@ -51,6 +52,8 @@ export default async function Money({ searchParams }: { searchParams: Promise<Re
   // 0547: invoices to partners (body shops, tow trucks, storage) and the money they send
   // r29 (0581): kickbacks and repair costs for the business, by owner and by car
   if (tab === 'kickbacks') return <ProfitExtras userId={ctx.user.id} aal={ctx.aal} level="business" sp={Object.fromEntries(['from', 'to'].map((k) => [k, one(k)]))} base="/staff/money?tab=kickbacks" carLink={(v) => `/staff/vehicles/${v}`} />;
+  // REQ-974 (6576): every dollar per car and month, as Admin has it
+  if (tab === 'earnings') return <CarEarnings userId={ctx.user.id} aal={ctx.aal} va={ctx.fn} sp={{ month: one('month'), car: one('car') }} base="/staff/money?tab=earnings" bookingBase="/staff/bookings" />;
   if (tab === 'partners') return <PartnerInvoices userId={ctx.user.id} aal={ctx.aal} base="/staff/money?tab=partners" sp={Object.fromEntries(['invoice', 'claim', 'partner'].map((k) => [k, one(k)]))} />;
   if (tab === 'reconciliation') return <Reconciliation ctx={ctx} sp={{ month: one('month') }} />;
   return <ToHandle ctx={ctx} />;

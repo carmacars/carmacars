@@ -75,6 +75,14 @@ def build():
               pins=[(1, 275, 163), (2, 1050, 450), (3, 450, 1140)]))
     g.tip('When something needs you (a signature, a payment or an upload), it is the first thing on Home.')
 
+    g.task('Earnings by car', 'Under Your earnings, press "Every booking of" the month.')
+    g.steps([
+        'Each car shows the month and the total since it was added: bookings, your revenue, the management fee and your share.',
+        'Below, every booking that ended in the month with its charges and your share, and what you were billed for the car.',
+        f'Use the arrows for another month, {B("Only this car")} for one car, and {B("CSV")} or {B("PDF")} to download it.',
+    ])
+    g.tip('A booking counts in the month it ends. Your statement runs to the 7th of the next month, so a booking can show in a different month there. The statement is what is paid.', 'Good to know')
+
     g.task('A car\'s page', 'Open Vehicles, then a car.')
     g.steps([
         'The top shows the car\'s photo, its plate, how it is enrolled and its status right now.',

@@ -9,6 +9,7 @@ import type { Photo } from '@/lib/types';
 import { getFleet } from '@/lib/site';
 import { liveStatus, monthStats, type Live, type MonthStat } from '@/features/owner/insights';
 import { HISTORY_PAGE, historyOffset, type HistoryQuery, type RentalHistory } from '@/features/owner/history';
+import type { OwnerEarnings } from '@/features/car-earnings/model';
 
 // Reads for the owner portal (migration 0029). The portal functions take the signed-in user's id and
 // answer only for an active owner account (app.portal_owner_id); the service role calls them because
@@ -104,4 +105,9 @@ export async function ownerMonthToDate(u: SessionUser, month?: string): Promise<
     console.error('owner month to date', e instanceof Error ? e.message : e);
     return null;
   }
+}
+
+/** Earnings by car and month (REQ-974, 6576): the owner's own cars and bookings, redacted for a regular owner (1830). */
+export async function ownerCarEarnings(u: SessionUser, month: string, car?: string | null): Promise<OwnerEarnings> {
+  return (await rpc('owner_portal_car_earnings', { p_by: u.id, p_month: `${month}-01`, ...(car && /^[0-9a-f-]{36}$/i.test(car) ? { p_vehicle: car } : {}) }, SR)) as unknown as OwnerEarnings;
 }
