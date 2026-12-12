@@ -10,7 +10,7 @@ create table filter_use_counts (
 );
 comment on table filter_use_counts is 'REQ-453: how many times each filter of each list was applied per day (names only, no values).';
 alter table filter_use_counts enable row level security;
-create policy admin_read on filter_use_counts for select to authenticated using (app.is_admin());
+create policy admin_all on filter_use_counts for all to authenticated using (app.is_admin()) with check (app.is_admin());
 revoke all on filter_use_counts from anon, authenticated;
 grant select on filter_use_counts to authenticated;
 
