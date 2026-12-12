@@ -3636,7 +3636,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from public.notification_catalogue where code='staff_checkin_booked')
 
 ### REQ-309 Academy: relevant joke answers and visuals
-- Status: done
+- Status: in progress
 - Proof: Jokes as extra options only: web/src/features/academy/jokes-by-question.json (122 of 407 questions, none on safety, legal, money, ID, damage or insurance), migration 4720, docs/changes/2026-11-24-r50-question-jokes.md; no To do exists for jokes; every scene carries a visual with alt text (web/src/features/academy/Visuals.tsx, model.ts visualAlt). Almash port steps are in the change note.
 - Test: GAP (academy wording and content get no test under REQ-789; the joke tests were cut in 0da4b9cc6). Checked Dec 12: jokes-by-question.json holds the 122 jokes, no To do rule for jokes exists
 - Asked: Nov 24 (chat turns 6028, 6108, 6110)
@@ -5304,7 +5304,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select ((select licence_primary_ontario is not null from program_settings order by effective_from desc limit 1))
 
 ### REQ-453 Fewer tabs, pages and filters in every portal
-- Status: done
+- Status: in progress
 - Proof: No "More filters" panel in the code; Dec 12: Admin Portals group became tabs of Site health (web/src/features/admin/hubs.ts); filter use counts: supabase/migrations/6639_req453_filter_use_counts.sql, web/src/app/api/filter-use/route.ts, web/src/features/list-filters/RememberFilters.tsx, report at /admin/filter-use (Logs tab Filter use)
 - Test: supabase/tests/99_req606_695_overrides_undo_writeoff.sql
 - Live check: code web/src/features/admin/hubs.ts has "/admin/filter-use"
@@ -5590,7 +5590,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'renter_activity')
 
 ### REQ-478 The investor portal shows the terms and numbers of the shorter pitch deck, and the deck itself
-- Status: done
+- Status: in progress
 - Proof: web/src/app/investor/deck/page.tsx (the 2026 deck, terms in web/src/features/deck/pitch.ts, r35-r); Dec 12: web/src/app/investor/documents/LibraryTab.tsx lists the deck under Pitch deck so it opens from Documents
 - Test: web/src/features/investor/library.test.ts
 - Live check: code web/src/features/app-words/investor-library.ts has "PORTAL_DECK"
@@ -5988,7 +5988,7 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'users' and column_name = 'greeting_name')
 
 ### REQ-503 Sales applicants who pass the AI interview are hired at once; AI interviews run for every role; Field passers book 10 minute slots
-- Status: done
+- Status: in progress
 - Proof: AI interview for every role: web/src/features/careers/ai-interview.ts, migrations 5500 to 5509 (Fleet no longer skips it; 5509 every role books the live call). Field passers: app.townhall_field_slots makes 10 minute slots in the hour before the townhall (live check Dec 12: townhall_status lists 6 slots, one booked by a Field applicant). Declined Field applicants get the Sales referral: migrations 5500, 5505 (Refer to Sales in one click). Sales one-step hire: program_settings.hiring_auto_hire_sales (migrations 1060, 2590, 5504) works but is OFF since 5509.
 - Test: supabase/tests/99_r35k_rates_location.sql; supabase/tests/99_r44_calls_a.sql
 - Asked: Nov 8 (chat turns 3541, 3589; dates inferred)
@@ -6006,7 +6006,7 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Decision (Dec 12, coordinator, later rule wins): the Sales one-step hire of this item is superseded by REQ-674 (Dec 2): every passer of the AI interview, Sales included, books the Wednesday live call. hiring_auto_hire_sales stays off. The rest of this item (AI interview for every role, Field 10 minute slots, Sales referral) is built.
 
 ### REQ-504 Customer service, Fleet and Finance clock in and out; Finance opens all of Partners; role pay is stored per role
-- Status: done
+- Status: in progress
 - Proof: Clock in and out for customer service, Fleet and Finance: migration 1061 (va_clock_in, va_clock_out, timesheet, reminder 15 minutes after the start time from program_settings.va_clock_starts), web/src/features/staff-clock/ClockCard.tsx on web/src/app/staff/page.tsx:121, hours on /staff/hours and /staff/timesheet. Finance opens every Partners page: web/src/app/staff/partners/page.tsx and web/src/app/staff/referral-partners/page.tsx (vaPage finance). Role pay stored per role: staff_agreement_defaults va.by_function cs 350, fleet 400, finance 200 (migrations 0057, 0059). Signing at first sign-in: migrations 1060, 1151 (staff onboarding gate), web/src/app/staff/sign.
 - Test: supabase/tests/99_req786_academy_practice.sql; web/src/features/staff-clock/model.test.ts
 - Asked: Nov 8 (chat turn 3541, 3543; dates inferred)
@@ -8007,7 +8007,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5720')
 
 ### REQ-663 Academy waivers are removed
-- Status: done
+- Status: in progress
 - Proof: supabase/migrations/5640_r50h3_academy_waivers_alerts_off.sql: app.academy_waive refuses a waiver before 6 sections are passed, and every standing waiver of a person with fewer than 6 passed was revoked (kept as history). Abbas Dec 4 narrowed this: the waiver stays, but nobody is waived before the 6 sections.
 - Test: supabase/tests/99_req786_academy_practice.sql
 - Asked: Nov 29 (recorded Dec 4 from the chat audit)
@@ -8407,7 +8407,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5563')
 
 ### REQ-695 Undo an insurer invoice write-off; a total change regenerates the documents
-- Status: done
+- Status: in progress
 - Proof: supabase/migrations/5561_req606_695_overrides_undo_writeoff.sql: undo_write_off (insurer_money) and a charge change makes the invoice next version; the agreement follows through agreement_touch (0154); web/src/features/insurance/InsuranceRental.tsx button "Undo the write-off"
 - Test: supabase/tests/99_req606_695_overrides_undo_writeoff.sql
 - Live check: code supabase/migrations/5561_req606_695_overrides_undo_writeoff.sql has "undo_write_off"
@@ -10338,8 +10338,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/home/HeroExtras.tsx, web/src/features/home/hero-extras.ts, web/src/app/page.tsx
 - Test: web/src/features/home/hero-extras.test.ts
 - Done when: the hero text advances with scroll position, not a timer, and reads Book with an extra.
-- Live check: view / has "Book with an extra"
-- Live check: sql select exists (select 1 from site_settings where tagline ilike '%Book with an extra%')
+- Live check: superseded by the owner on Dec 12: the wheel was removed and the earlier hero is back
 
 ## REQ-895 450 before tax must not show as 450 after tax (Dec 7 2026)
 - Status: in progress
@@ -11159,7 +11158,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.
 
 ### REQ-1028 Stripe and Helcim leftovers are gone from the database (finishes REQ-689)
-- Status: done
+- Status: in progress
 - Asked: Nov 30 and Dec 1 (REQ-689); found still live by the Dec 12 2026 live audit
 - Owner: "We're not taking card anymore, right? / there's still a bunch of irrelevant remnants all over the portals from services we no longer use. / Remove helcim and stripe. Stripe closed our account and helcim rejected us. Airwallex is pending verification" (REQ-689), found still live by the Dec 12 live audit
 - Rule: no table, column, function, site check or setting of Stripe or Helcim is left: helcim_intents, helcim_calls, stripe_unlinked, stripe_unlinked_checks, program_settings.stripe_moto_enabled and uptime_stripe_alert_minutes, the Helcim store calls and hold plan, the nightly unlinked Stripe list (its job and Money door), the "Card payment updates from Stripe" site check. Past payments stay readable (payments and payment_processor_details are untouched; no statement or invoice read the dropped tables). Link a payment (Airwallex) stays.
@@ -11179,7 +11178,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: after the deploy app.ai_served has fewer than 3 photo_sort timeouts a day, and no photo_resort job is queued more than 5 times.
 - Live check: sql select count(*) < 3 from app.ai_served where purpose = 'photo_sort' and not ok and reason like '%timeout%' and at > now() - interval '1 day'
 ### REQ-1030 Debit only where the platform switch allows it (Airwallex)
-- Status: done
+- Status: in progress
 - Asked: Dec 6 2026 05:37 UTC
 - Owner: "don't allow debit for everyone, but ... allow debit from Air wallets if the debit option is turned on the platform"
 - Rule: no debit runs unless an Admin setting turns it on. Renter debit and prepaid cards: refused by default; Program settings, Card types accepted (Credit only by default) opens them for every booking, and the Admin or Sales override opens one booking (REQ-400); one gate, app.booking_card_ok (0230), read by checkout, pay links and deposit holds. Owner bank debit on Airwallex (REQ-792): only while Settings, Owner debits and statement emails, Owner bank debit on Airwallex (program_settings.owner_debit_enabled) is on; read by the job plan, the debit day claim, the owner-use charge and now the claim of an owner-use charge due at once (6553). Renters have no bank debit at checkout (the Airwallex direct debit is only the owner consent, web/src/server/owner/debit.ts). Gating only: nothing moves money.
@@ -11245,7 +11244,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site at 375 px, an Admin combines an owner's open invoices with one click, the master shows one line per invoice with the right total, one payment on it settles them all, voiding it restores them, and the owner sees the issued master on the web and in the app; and an owner combines their own open invoices and splits them again on the web and in the app.
 
 ### REQ-1102 The new-car email goes out only for a ready car: live, terms signed, studio photos made, with its picture
-- Status: done
+- Status: in progress
 - Asked: Dec 12 2026 15:08 UTC (coordinator, with a screenshot of "New in the fleet: the 2023 Tesla Model Y" sent to him at 10:05 Toronto, "Hi Test")
 - Owner: "Who has this car? I'm confused." Then: "It should probably be only once the car is not only live, but it has the cutouts completely done."
 - Rule: a new-car email (the weekly list, or a one-car email still being sent) names a car only while it is on the site (published, bookable), its owner terms are signed (or it is a company or shareholder car) and its studio photos are made (a live side render, no view still waiting). Each car in the weekly email shows its picture. A car is announced once (one new-cars email per car, one email per address per campaign). No marketing email goes to a test account's address (already true: marketing_can_email, 2520). Cars from owner applications stay out of it (REQ-926).
@@ -11429,7 +11428,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the 6595 train is live, the job's first run is logged, and the Unmatched list holds only real unknown customers, each then tied or marked not a customer.
 
 ### REQ-1065 Upsell pop-ups while a rental is requested (Dec 12 2026)
-- Status: done
+- Status: in progress
 - Proof: web/src/features/booking/upsell.ts (the rule, from the car's real weekly and monthly rates and the quote's rental charge), Estimate.tsx (nudge with an Add days button on the request form and the car page), web/src/server/mobile/handlers-book.ts and apps/carmacars-native/src/ui/book/parts.tsx (the app)
 - Test: web/src/features/booking/book-choice.test.ts
 - Asked: Dec 12 2026 10:26 UTC
@@ -11439,7 +11438,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/booking/upsell.ts has "weekly"
 
 ### REQ-1066 Book now says the Gold tier comes from completing the profile (Dec 12 2026)
-- Status: done
+- Status: in progress
 - Proof: web/src/features/booking/book-choice-rules.ts (instantWhyNot, shared by the website and the app)
 - Test: web/src/features/booking/book-choice.test.ts
 - Asked: Dec 12 2026 10:26 UTC
@@ -11584,7 +11583,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sales_leads_sync' and p.prosrc like '%text_in%')
 - Done when: 6647 is live, the two chapters read as in the repo, and the next train's CI runs the new check green.
 ### REQ-1093 Real "Updated" dates and no exaggerated claims (Google rater guidelines, Dec 10 2026)
-- Status: done
+- Status: in progress
 - Asked: Dec 12 2026 14:36 UTC (Abbas sent instagram.com/p/DgzRMrCE0bY, a carousel on Google's rater guidelines update of Dec 10: 189 pages, up from 182)
 - Owner: sent the post with no words; the coordinator's brief: "build what applies to CarmaCars on web and the app". The post's three points: fake dates that make old content look new are rated Low; a product page with clearly exaggerated claims can be rated Low; a long search is judged part by part and a result must answer most parts.
 - Rule: the "Updated" day on the home, About, Car rental and Delivery answer blocks (web and app) is the last day the facts shown really changed: the content epoch (site facts, fuel, fees, template; migration 1100), a car going live, a landing page's content date or a guide's date. A car row's updated_at (moved by any photo or status write) never dates the facts. No public page, email or app text makes a claim no fact backs (#1, best car rental, lowest prices, guaranteed, award-winning, 100%, always available, hassle-free): scripts/check-seo-copy.mjs fails CI on one. Long searches: each combination page already answers its parts from merged data (REQ-815, REQ-828), so nothing new is built for the third point.
