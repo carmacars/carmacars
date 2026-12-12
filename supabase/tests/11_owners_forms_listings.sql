@@ -454,10 +454,10 @@ select test.eq('I signed: the new schedule supersedes the old one and the share 
 create temp table ofl_bank as select app.submit_payout_account(test.id('owner:ofl_olga'), test.id('ofl_olga'),
   '{"method": "bank_transfer", "institution_no": "004", "transit_no": "12345", "account_no": "enc:v1:abc", "account_last4": "6621", "key_version": 1}') as id;
 grant all on ofl_bank to authenticated, anon;
-select test.eq('I new payout details: not current until an Admin verifies them; the owner is told at once; an Admin task',
+select test.eq('I new bank details from the owner are in use at once, no manual check (6627, owner Dec 12); the owner is told at once; no To do left open',
   (select (not is_current)::text || ':' || (verified_at is null)::text || ':' || (submitted_by = test.id('ofl_olga'))::text from owner_payout_accounts where id = (select id from ofl_bank))
   || '/' || (select count(*) from app_events where code = 'owner_bank_details_changed' and dedupe_key = 'owner_bank_details_changed:' || (select id from ofl_bank) || ':submitted')
-  || '/' || (select queue from tasks where task_type = 'verify_payout_account' and related_id = (select id from ofl_bank)), 'true:true:true/1/admin');
+  || '/' || (select status from tasks where task_type = 'verify_payout_account' and related_id = (select id from ofl_bank)), 'false:false:true/1/done');
 select test.throws('I another owner cannot change these details', format($$select app.submit_payout_account(%L, %L, '{"method": "e_transfer", "e_transfer_email": "x@y.test"}')$$, test.id('owner:ofl_olga'), test.id('ofl_omar')), 'Only the owner');
 select test.throws('I bank numbers are checked', format($$select app.submit_payout_account(%L, %L, '{"method": "bank_transfer", "institution_no": "4", "transit_no": "1", "account_no": "x", "account_last4": "1"}')$$, test.id('owner:ofl_olga'), test.id('ofl_olga')), 'institution number');
 select app.verify_payout_account((select id from ofl_bank), test.id('ofl_admin'), 'Called the number on file');

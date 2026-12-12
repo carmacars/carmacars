@@ -79,6 +79,7 @@ export const SCREEN_PAGES: Record<string, () => Promise<PageModule>> = {
   "/admin/expenses": () => import("@/app/admin/expenses/page"),
   "/admin/field-jobs": () => import("@/app/admin/field-jobs/page"),
   "/admin/field-jobs/plan": () => import("@/app/admin/field-jobs/plan/page"),
+  "/admin/filter-use": () => import("@/app/admin/filter-use/page"),
   "/admin/finance": () => import("@/app/admin/finance/page"),
   "/admin/gemini-studio": () => import("@/app/admin/gemini-studio/page"),
   "/admin/government-forms/[id]": () => import("@/app/admin/government-forms/[id]/page"),

@@ -20,7 +20,7 @@ export async function savePayDetails(portal: 'va' | 'field' | 'payee', p: PayDet
     const user = await currentUser();
     if (!user) throw new Error('Sign in first.');
     const roles = await rolesOf(user.id);
-    // REQ-1098: ended staff still owed money save through their own door call (My pay); the database checks it again
+    // REQ-1114: ended staff still owed money save through their own door call (My pay); the database checks it again
     if (portal === 'payee' ? !roles.payee_only : portal === 'va' ? !roles.va : !roles.field) throw new Error('Only staff may do this.');
     const aal = await sessionAal();
     if (portal !== 'payee' && roles.two_step_required && aal !== 'aal2') throw new Error('Two-step sign-in is required.');

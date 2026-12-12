@@ -62,6 +62,10 @@ async function rootMetadata(): Promise<Metadata> {
     // installable on phones (migration 0300): the manifest, and iOS's Home Screen name and full-screen mode
     manifest: '/manifest.webmanifest',
     appleWebApp: { capable: true, title: s.brand_name, statusBarStyle: 'black' },
+    // REQ-1059: iPhone Safari turned phone numbers, dates and addresses into its own links before React hydrated the page,
+    // so the page no longer matched the server's HTML (React #418 on /account/profile, /owner/sign, checkout). Phone links
+    // we want are written as tel: links ourselves.
+    formatDetection: { telephone: false, date: false, address: false, email: false },
     openGraph: { siteName: s.brand_name, type: 'website', locale: 'en_CA' },
     twitter: { card: 'summary_large_image' },
     // Search Console and Bing Webmaster Tools (Admin > Settings > Site, 0061)
@@ -70,7 +74,7 @@ async function rootMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = { themeColor: '#0A0A0A', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#0A0A0A', width: 'device-width', initialScale: 1, minimumScale: 1 };
 
 // the brand's tab bars, dashboard figures, lists and save statuses for the motion kit
 const MOTION_HOOKS = {

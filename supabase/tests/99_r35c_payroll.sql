@@ -140,7 +140,7 @@ values (test.id('prx_fleet'), 'bank_transfer', 'Prx Fleet', '004', '12345', 'v1.
 select test.eq('saving a bank account sends the held pay through Airwallex at once',
   (select format('%s|%s', q.status, q.call_approved_at is not null) from payouts q where q.field_pay_line_id = (select id from prx_fl)), 'approved|t');
 
--- ================================================================ 6. REQ-1098: ended staff still owed money get My pay only
+-- ================================================================ 6. REQ-1114: ended staff still owed money get My pay only
 select test.mk_user('prx_gone', 'field');
 select app.staff_access_end(test.id('prx_gone'), date '2026-03-20');
 insert into company_expenses (expense_on, category, description, amount_cents, created_by) values (date '2026-03-14', 'other', 'prx parking paid by Gone', 900, test.id('prx_admin'));

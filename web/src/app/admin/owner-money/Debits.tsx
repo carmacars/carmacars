@@ -100,7 +100,7 @@ export async function Debits({ ctx: { read }, sp = {} }: { ctx: AdminPage; sp?: 
     <FixCard x={x} sp={sp} />
     <PreviewCard p={preview} />
     <AuditCard a={audit} />
-    {!s.enabled && <Card title="Automatic debits are off" tone="warn"><p className="small">Nothing is scheduled or sent. Turn on owner_debit_enabled in Program settings.</p></Card>}
+    {!s.enabled && <Card title="Automatic debits are off" tone="warn"><p className="small">Nothing is sent to Airwallex. Turn on Owner bank debit on Airwallex in Settings, Owner debits and statement emails.</p></Card>}
     <Tiles items={[
       { k: 'Next debit day', v: d(x.next_debit_on), sub: `Notices on ${d(x.next_notice_on)}` },
       { k: 'Scheduled', v: String(x.counts.scheduled), sub: $(x.counts.scheduled_cents) },

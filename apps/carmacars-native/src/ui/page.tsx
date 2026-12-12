@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { LogoDraw } from '@/ui/logo-draw';
 import { SlotScene } from '@/ui/slot-scene';
 import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type TextStyle, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -6,7 +7,7 @@ import { Image } from 'expo-image';
 import { useApp } from '@/app-state';
 import type { PageBlock, PageDoc, PageLink, Rich } from '@/shared';
 import { color, font, radius, shadow, space, type } from '@/theme';
-import { Appear, Button, Card, Notice, Row, Wrap } from '@/ui/kit';
+import { Appear, useViewport, Button, Card, Notice, Row, Wrap } from '@/ui/kit';
 import { PagesB } from '@/ui/pagesb/blocks';
 import { NOT_FOUND } from '../../../../web/src/features/site-pages/copy.ts';
 import { Columns, useLayout } from '@/ui/layout';
@@ -36,6 +37,7 @@ export function PageHead({ doc }: { doc: PageDoc }) {
   return (
     <View style={[s.head, dark && { backgroundColor: color.black }]}>
       <Appear>
+        {doc.logo ? <View style={{ marginBottom: space.md }}><LogoDraw width={224} label={doc.title} /></View> : null}
         {doc.eyebrow ? <Text style={[type.eyebrow, !dark && { color: color.red }]}>{doc.eyebrow}</Text> : null}
         <Text accessibilityRole="header" style={[type.d1, { marginTop: space.xs }, dark && { color: color.white }]}>{doc.h1}</Text>
         {doc.lead ? <Text style={[type.lead, { marginTop: space.md }, dark && { color: color.line }]}>{doc.lead}</Text> : null}
@@ -63,13 +65,16 @@ export function PageScreen({ doc, slots = {}, onRefresh, refreshing = false, tes
   }, []);
   const ctx = useMemo<Ctx>(() => ({ anchor: (id, y) => { at.current.set(id, y); }, scrollTo, query, setQuery, blocks: doc.blocks }), [scrollTo, query, doc.blocks]);
   const bar = doc.blocks.find((b): b is Extract<PageBlock, { t: 'sticky' }> => b.t === 'sticky');
+  const view = useViewport();
   return (
     <PageCtx.Provider value={ctx}>
       <SafeAreaView style={s.screen} edges={['left', 'right', 'bottom']} testID={testID}>
-        <ScrollView ref={ref} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic"
+        <ScrollView ref={ref} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" onScroll={view.onScroll} scrollEventThrottle={100}
           refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={color.red} colors={[color.red]} /> : undefined}>
+          <view.Provider value={view.vp}>
           <PageHead doc={doc} />
           <View onLayout={(e) => { base.current = e.nativeEvent.layout.y; }}><PageBlocks doc={doc} slots={slots} /></View>
+          </view.Provider>
         </ScrollView>
         {bar ? <Sticky b={bar} /> : null}
       </SafeAreaView>

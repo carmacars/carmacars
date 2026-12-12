@@ -10,7 +10,7 @@ import { payeeState, type PayeeSummary } from '@/features/staff/pay-details';
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'My pay', path: '/staff/my-pay', noindex: true, description: 'Your pay details and what is still owed to you.' });
 
-// REQ-1098 (6684, Abbas Dec 12): the one page a staff member whose access ended can open while they are still owed money:
+// REQ-1114 (6684, Abbas Dec 12): the one page a staff member whose access ended can open while they are still owed money:
 // their pay details, their pay statements and where each payment is. No menu, no other page; it closes by itself once
 // nothing is owed. Active staff are sent to their own pay page.
 export default async function MyPay() {

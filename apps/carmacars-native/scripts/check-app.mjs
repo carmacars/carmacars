@@ -64,6 +64,8 @@ for (const [f, max] of [['ios/en-CA/name.txt', 30], ['ios/en-CA/subtitle.txt', 3
   const t = text(f);
   ok(t !== null && t.length > 0 && t.length <= max, `${f}: present and at most ${max} characters${t ? ` (it has ${t.length})` : ''}`);
 }
+// REQ-1031: the app's name is just CarmaCars in both stores; "car rental" belongs in the App Store subtitle only
+for (const f of ['ios/en-CA/name.txt', 'android/en-CA/title.txt']) ok(text(f) === 'CarmaCars', `${f} is exactly CarmaCars`);
 for (const f of ['android/play-icon-512.png', 'android/feature-graphic.png']) ok(existsSync(path.join(STORE, f)), `${f} exists`);
 for (const f of ['assets/icon.png', 'assets/icon-foreground.png', 'assets/icon-background.png', 'assets/splash-mark.png', 'assets/notification/icon.png']) ok(existsSync(path.join(APP, f)), `${f} exists`);
 
@@ -129,7 +131,7 @@ for (const m of tokensTs.matchAll(/'((?:ui-)?r-[a-z0-9-]+)': (\d+)/g)) ok(parseI
   const x = /@keyframes car-drive-x \{[^@]*?18% \{ transform: translateX\(calc\(var\(--dir, 1\) \* ([0-9.]+)%\)\)[^@]*?100% \{ transform: translateX\(calc\(var\(--dir, 1\) \* -([0-9.]+)%\)\)/.exec(cc);
   const y = /@keyframes car-drive-y \{ 0% \{ transform: none; \} 18% \{ transform: translateY\(([0-9.]+)%\); \} 100% \{ transform: translateY\(-([0-9.]+)%\)/.exec(cc);
   const sq = /@keyframes car-drive-squat \{[^}]*\}\s*18% \{ transform: rotate\(calc\(var\(--dir, 1\) \* (-?[0-9.]+)deg\)\); \}\s*40% \{ transform: rotate\(calc\(var\(--dir, 1\) \* (-?[0-9.]+)deg\)\)[^}]*\}\s*100% \{ transform: rotate\(calc\(var\(--dir, 1\) \* (-?[0-9.]+)deg/.exec(cc);
-  const ms = /\.car-drive__car \{ animation: car-drive-x (\d+)ms/.exec(cc)?.[1];
+  const ms = /\.car-drive__car \{ animation: car-drive-x (?:var\(--drive-ms, )?(\d+)ms/.exec(cc)?.[1];
   ok(!!x && Number(x[1]) / 100 === n('back') && Number(x[2]) / 100 === n('out'), `car drive-off x is ${x?.slice(1)} % on the site, CAR_DRIVE back/out differ`);
   ok(!!y && Number(y[1]) / 100 === n('dip') && Number(y[2]) / 100 === n('lift'), `car drive-off y is ${y?.slice(1)} % on the site, CAR_DRIVE dip/lift differ`);
   ok(!!sq && D.includes(`squat: [${sq[1]}, ${sq[2]}, ${sq[3]}]`), `car drive-off squat is ${sq?.slice(1)} deg on the site, CAR_DRIVE squat differs`);

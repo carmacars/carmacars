@@ -1,8 +1,9 @@
-import { describe, it } from 'node:test';
+import { describe, it, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { samePageHash, scrollOption, staysOnPage } from './same-page.ts';
+import { filterUseRows, newlyUsed } from '../../features/list-filters/use-counts.ts';
 
 describe('staysOnPage: a click on the page you are on keeps the scroll', () => {
   it('knows a tab, a filter, a page and a clear on the same path', () => {
@@ -59,9 +60,35 @@ describe('the code keeps clicks from jumping the page', () => {
     for (const [p, s] of files) s.split('\n').forEach((line, i) => { if (/<button\b/.test(line) && /onClick=/.test(line) && !/\btype=/.test(line)) bad.push(`${p}:${i + 1}`); });
     assert.deepEqual(bad, []);
   });
+  it('REQ-410: router.push / replace to the same base with a query (${base}?x, location.pathname) keep the scroll', () => {
+    const bad: string[] = [];
+    for (const [p, s] of files) s.split('\n').forEach((line, i) => { if (/router\.(push|replace)\(\s*(`\$\{(base|form)\}\?|location\.pathname)/.test(line) && !/scroll/.test(line)) bad.push(`${p}:${i + 1}`); });
+    assert.deepEqual(bad, []);
+  });
   it('router.push / replace with only a query keep the scroll', () => {
     const bad: string[] = [];
     for (const [p, s] of files) s.split('\n').forEach((line, i) => { if (/router\.(push|replace)\(\s*[`'"]\?/.test(line) && !/scroll/.test(line)) bad.push(`${p}:${i + 1}`); });
     assert.deepEqual(bad, []);
   });
+});
+
+// REQ-441: a phone never lets the page be zoomed out; pinch-zoom in stays allowed.
+test('REQ-441: the viewport has minimumScale 1 and does not block zoom in', () => {
+  const line = readFileSync(new URL('../../app/layout.tsx', import.meta.url), 'utf8').split('\n').find((l) => l.startsWith('export const viewport')) ?? '';
+  assert.match(line, /minimumScale: 1/);
+  assert.doesNotMatch(line, /maximumScale|userScalable/);
+});
+
+// REQ-453: no screen says "More filters"; filter use counts count a filter once per new value
+test('REQ-453: no screen text says "More filters"', () => {
+  const walkTsx = (d: string, out: string[] = []): string[] => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walkTsx(p, out); else if (/\.tsx$/.test(f)) out.push(p); } return out; };
+  const bad = walkTsx(new URL('../../', import.meta.url).pathname).filter((p) => /(>|'|`|=")More filters/.test(readFileSync(p, 'utf8')));
+  assert.deepEqual(bad, []);
+});
+test('REQ-453: only a filter whose value is new counts as a use, and the report lists the most used first', () => {
+  const cur: Record<string, string> = { status: 'paid', sort: '', q: 'abc' };
+  assert.deepEqual(newlyUsed(['status', 'sort', 'q'], (n) => cur[n] ?? null, {}), ['status', 'q']);
+  assert.deepEqual(newlyUsed(['status', 'sort', 'q'], (n) => cur[n] ?? null, { status: 'paid', q: 'abc' }), []);
+  const r = filterUseRows([{ list: 'b', filter: 'x', uses: 1, days: 1 }, { list: 'a', filter: 'y', uses: 5, days: 2 }, { list: 'a', filter: 'x', uses: 1, days: 1 }]);
+  assert.deepEqual(r.map((x) => `${x.list}.${x.filter}`), ['a.y', 'a.x', 'b.x']);
 });

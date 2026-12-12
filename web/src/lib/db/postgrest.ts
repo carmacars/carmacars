@@ -13,7 +13,7 @@ export class RpcError extends Error {
  *  any call as the signed-in user, every service-role call (Admin writes and offers, the phone, the jobs) except the few
  *  that the public pages and sitemaps make for every crawler hit, and any call made for a person. An anonymous call is
  *  public. */
-const PUBLIC_SERVICE_FN = /^(vehicle_tier_sitemap|vehicle_tiers|vehicle_tier_files_count|vehicle_sitemap_tree|vehicle_sitemap_index|place_sitemap|place_sitemap_files|server_seo_snapshots|server_error_log|service_facts|seo_fuel_prices|site_facts|seo_links|seo_hub_links|fleet|place_hub|app_links)$/;
+const PUBLIC_SERVICE_FN = /^(vehicle_tier_sitemap|vehicle_tiers|vehicle_tier_files_count|vehicle_sitemap_tree|vehicle_sitemap_index|place_sitemap|place_sitemap_files|server_error_log|service_facts|seo_fuel_prices|site_facts|seo_links|seo_hub_links|fleet|place_hub|app_links)$/;
 export function staffPool(fn: string, role: 'anon' | 'authenticated' | 'service_role', args: Record<string, unknown>): boolean {
   if ('p_user' in args || 'p_by' in args) return true;
   if (role === 'anon') return false;
