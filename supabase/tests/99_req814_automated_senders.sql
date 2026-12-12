@@ -66,6 +66,9 @@ select test.ok('a tied number leaves the list', not (app.comms_unmatched(test.id
 select app.inbound_email_store('{"message_id":"<c999-5@x>","from":"spam.c999@example.test","subject":"SEO offer"}');
 select app.comms_link(test.id('c999_admin'), jsonb_build_object('kind', 'email', 'id', (select id from inbound_emails where message_id = '<c999-5@x>'), 'dismiss', true, 'reason', 'Marketing'));
 select test.ok('not a customer leaves the list', not (app.comms_unmatched(test.id('c999_admin'), '{}') -> 'emails' @> '[{"from":"spam.c999@example.test"}]'));
+-- REQ-1058 (6614): one mark covers the sender, later mail included
+select app.inbound_email_store('{"message_id":"<c999-6@x>","from":"SPAM.c999@example.test","subject":"SEO offer, again"}');
+select test.ok('a later email from a sender marked not a customer stays off the list', not (app.comms_unmatched(test.id('c999_admin'), '{}') -> 'emails' @> '[{"from":"SPAM.c999@example.test"}]'));
 select test.ok('the booking''s comms show the emails received', app.comms_list('{"booking":"CC-99902","kinds":["email"]}') -> 'items' @> '[{"from":"stranger.c999@example.test"}]');
 
 -- REQ-1011 (6397): a silent call or a do_not_email booking emails and texts no renter or owner; staff still hear.
