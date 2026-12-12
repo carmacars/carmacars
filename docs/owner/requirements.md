@@ -8875,7 +8875,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48rw_owner_money.sql section J
 - Done when: on the live site at 375 px, an Admin combines an owner's open invoices with one click, the master shows one line per invoice with the right total, one payment on it settles them all, voiding it restores them, and the owner sees the issued master on the web and in the app; and an owner combines their own open invoices and splits them again on the web and in the app.
 
-<<<<<<< HEAD
 ### REQ-1073 Admin pages read as visible to tools and screen readers (reveal animation never sits on the revamp scope)
 - Status: done
 - Asked: Dec 12 2026 10:39 UTC (coordinator: on /admin/portals the browser automation saw only the intro line and every control as hidden, as with the hidden View as button)
@@ -8884,7 +8883,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/components/Effects.tsx, web/src/styles/motion.css, web/src/styles/car-card.css. Live check Dec 12: /admin/portals had div.rv (data-revamp, display: contents) at opacity 0 around the whole page.
 - Test: none (layout): a class name and an animation are layout, not a mandatory test (REQ-789); checked live on /admin/portals after deploy.
 - Done when: on carmacars.ca/admin/portals every control reports visible to the browser automation, and revamped pages keep their look after a control gets focus.
-=======
+
 ### REQ-1057 Connector closes every payment back-entry: void website rows with no money, deposits after return or by card, voided intents relinked, dated extensions
 - Status: in progress
 - Asked: Dec 12 2026 06:16 UTC (coordinator for "Finish payment fixes with new tools"; Abbas 06:2x: "Merge whatever and do whatever u need to")
@@ -8911,7 +8910,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: scripts/deploy/supabase.sh migrate and fresh_api_sessions; web/src/lib/db/postgrest.ts didNotRun; web/src/app/api/mcp/route.ts key lanes; web/src/features/academy/pages.tsx.
 - Test: web/src/lib/db/postgrest.test.ts
 - Done when: the Admin errors page shows 0 server errors for the 24 hours after the train that carries this is live, including through that train's own deploy.
->>>>>>> origin/release/train4x
 
 ### REQ-1056 Owners choose: invoices off the payout, or pay them first and get the full payout
 - Status: in progress
