@@ -11,7 +11,7 @@ export const FNS: Record<string, PortalFn> = {
   // Act on the staff portal goes through the assistant's door (features/admin/door.ts, DoorProvider kind="va")
   'common.va': async (p) => (await import('@/server/actions/va')).vaAct(String(p.action), (p.p ?? {}) as Record<string, unknown>),
   'common.phoneRead': async (p) => answer(await (await phoneRoute()).GET(new Request(`https://app.invalid/api/staff/phone?${new URLSearchParams(p as Record<string, string>)}`))),
-  // REQ-1070: the staff car picker's facts (make, model, plate, car ID, owner, partner)
+  // REQ-1078: the staff car picker's facts (make, model, plate, car ID, owner, partner)
   'common.carIndex': async () => answer(await (await carIndexRoute()).GET()),
   'common.phonePost': async (p) => answer(await (await phoneRoute()).POST(new Request('https://app.invalid/api/staff/phone', { method: 'POST', body: JSON.stringify(p) })))
 };

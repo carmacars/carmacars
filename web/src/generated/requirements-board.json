@@ -8530,13 +8530,13 @@
   "test": "supabase/tests/99_req556_manager_invite_door.sql"
  },
  {
-  "id": "REQ-1070",
+  "id": "REQ-1078",
   "title": "Every staff car list and car picker is searchable and filters by owner and partner",
   "area": "REQ-1058 Not a customer on one email covers its sender (Dec 12 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 10:43 UTC (Abbas, edited to add the car's reference number)",
   "done_when": "the 6649 train is live and every staff car list and picker shows the search box and the whose filter on the website and in the app.",
-  "reason": "migrations/6649_req1070_car_index.sql (app.car_index, door read car_index), web/src/app/api/staff/car-index/route.ts, web/src/features/car-picker/ (model.ts, CarPicker.tsx), apps/carmacars-native/src/ui/clients/common/car-pick.tsx, docs/changes/2026-12-12-req1070-car-...",
+  "reason": "migrations/6649_req1078_car_index.sql (app.car_index, door read car_index), web/src/app/api/staff/car-index/route.ts, web/src/features/car-picker/ (model.ts, CarPicker.tsx), apps/carmacars-native/src/ui/clients/common/car-pick.tsx, docs/changes/2026-12-12-req1078-car-...",
   "test": "web/src/features/partner/supply.test.ts (search and whose filter), supabase/tests/99_req556_manager_invite_door.sql (car index)"
  }
 ]

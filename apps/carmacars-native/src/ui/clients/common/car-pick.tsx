@@ -6,7 +6,7 @@ import { space, type } from '@/theme';
 import { Field } from '@/ui/kit';
 import { Picker } from './parts';
 
-// REQ-1070: the website's CarPicker (web/src/features/car-picker/CarPicker.tsx) on the phone: a search box (make, model, year,
+// REQ-1078: the website's CarPicker (web/src/features/car-picker/CarPicker.tsx) on the phone: a search box (make, model, year,
 // plate, car ID, owner), a "whose car" choice (company cars, a partner, an owner) and the car list. Same rules as the website:
 // they come from the one model file. Takes the same props as the old Pick and Select, so every car picker swaps in place.
 let loaded: Promise<Map<string, CarFacts>> | null = null;
