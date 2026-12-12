@@ -18,6 +18,8 @@
 --     e-transfer covers his invoice"; terms changed through the connector, schedule VS-1037). His upfront invoice INV-1128
 --     billed first and last month at $350 and was recorded as $700 paid; he sent $600. Its two lines, the payment recorded
 --     and the two prepaid months become $300 each (the 0873 correction pattern), so it stays paid at $600.
+--     max's three upfront invoices (INV-1129 to 1131, $759 each recorded) get the same rule: KV Enterprise's $2,100 of
+--     Oct 15 paid them, $700 each (first and last month at $350, any other line removed).
 -- SCHEMA_MARKER 6606. No applied migration is edited.
 
 -- ================================================================ 1. the voided one-day leftovers keep their prepaid credit used
@@ -109,42 +111,58 @@ begin
   perform set_config('app.silent', '', true);
 end $$;
 
--- ================================================================ 5. Rajinder's first and last month at $300
-do $$
+-- ================================================================ 5. first and last month invoices match the e-Transfer received
+-- Rajinder INV-1128: $700 recorded, $600 received, two months at $300. max INV-1129 to 1131: $759 each recorded, $2,100
+-- received from KV Enterprise on Oct 15 = $700 each, two months at $350 (same rule, coordinator Dec 12 07:43 UTC).
+-- Each invoice: its first and last month lines take the month amount, any other line is removed, the one payment recorded
+-- for it is lowered to the new total, and the car's two prepaid months take the month amount. Silent, audited.
+create function pg_temp.req1055_upfront_to(p_number text, p_month bigint, p_old_total bigint, p_reason text) returns void
+language plpgsql as $$
 declare
   i owner_invoices;
   v_pay uuid;
+  v_new bigint := 2 * p_month;
 begin
-  select * into i from owner_invoices where invoice_number = 'INV-1128';
-  if i.id is null or i.kind <> 'upfront' or i.total_cents <> 70000 or i.paid_cents <> 70000 or i.deducted_cents <> 0
-     or (select count(*) from owner_invoice_lines l where l.owner_invoice_id = i.id) <> 2
-     or exists (select 1 from owner_invoice_lines l where l.owner_invoice_id = i.id and (l.amount_cents <> 35000 or l.hst_cents <> 0)) then
-    raise notice '6606: INV-1128 is not the $700 upfront paid in full, left as it is';
+  select * into i from owner_invoices where invoice_number = p_number;
+  if i.id is null or i.kind <> 'upfront' or i.total_cents <> p_old_total or i.paid_cents <> p_old_total or i.deducted_cents <> 0
+     or (select count(*) from owner_invoice_lines l where l.owner_invoice_id = i.id
+          and l.kind in ('first_month_insurance', 'last_month_insurance')) <> 2 then
+    raise notice '6606: % is not the % upfront paid in full with two month lines, left as it is', p_number, app.fmt_money(p_old_total);
     return;
   end if;
-  -- the payment recorded for it absorbs the $100 (one payment in practice: a hand-recorded one first, else the processor's)
   select mp.payment_id into v_pay from manual_payments mp
-   where mp.owner_invoice_id = i.id and mp.voided_at is null and mp.amount_cents = 70000 limit 1;
+   where mp.owner_invoice_id = i.id and mp.voided_at is null and mp.amount_cents = p_old_total limit 1;
   if v_pay is not null then
-    update manual_payments set amount_cents = 60000,
-           note = concat_ws(' ', nullif(note, ''), '(6606: insurance is $300 a month, the owner sent $600)')
+    update manual_payments set amount_cents = v_new,
+           note = concat_ws(' ', nullif(note, ''), '(6606: ' || p_reason || ')')
      where owner_invoice_id = i.id and payment_id = v_pay;
   else
     select p.id into v_pay from payments p
-     where p.owner_invoice_id = i.id and p.status = 'succeeded' and p.kind = 'charge' and p.amount_cents = 70000 limit 1;
+     where p.owner_invoice_id = i.id and p.status = 'succeeded' and p.kind = 'charge' and p.amount_cents = p_old_total limit 1;
   end if;
-  if v_pay is null then raise notice '6606: INV-1128 has no single $700 payment, left as it is'; return; end if;
-  update payments set amount_cents = 60000 where id = v_pay;
-  update owner_invoices set paid_cents = 60000 where id = i.id;
+  if v_pay is null then raise notice '6606: % has no single payment of its total, left as it is', p_number; return; end if;
+  update payments set amount_cents = v_new where id = v_pay;
+  update owner_invoices set paid_cents = v_new where id = i.id;
   perform set_config('app.owner_line_correction', 'on', true);
-  update owner_invoice_lines set amount_cents = 30000 where owner_invoice_id = i.id;
+  delete from owner_invoice_lines where owner_invoice_id = i.id and kind not in ('first_month_insurance', 'last_month_insurance');
+  update owner_invoice_lines set amount_cents = p_month, hst_applies = false, hst_cents = 0 where owner_invoice_id = i.id;
   perform set_config('app.owner_line_correction', '', true);
-  update vehicle_prepaids set amount_cents = 30000, applied_cents = least(applied_cents, 30000)
-   where vehicle_id = i.vehicle_id and amount_cents = 35000;
+  update vehicle_prepaids set amount_cents = p_month, hst_cents = 0, applied_cents = least(applied_cents, p_month)
+   where vehicle_id = i.vehicle_id and kind in ('first_month_insurance', 'last_month_insurance');
   insert into audit_log (actor_user_id, action, entity_table, entity_id, before, after)
   values (null, 'owner_invoice_corrected', 'owner_invoices', i.id::text,
-          jsonb_build_object('invoice', 'INV-1128', 'total_cents', 70000, 'paid_cents', 70000),
-          jsonb_build_object('total_cents', 60000, 'paid_cents', 60000, 'reason', 'REQ-1055 insurance $300 a month', 'migration', '6606'));
+          jsonb_build_object('invoice', p_number, 'total_cents', p_old_total, 'paid_cents', p_old_total),
+          jsonb_build_object('total_cents', v_new, 'paid_cents', v_new, 'reason', 'REQ-1055 ' || p_reason, 'migration', '6606'));
+end $$;
+
+do $$
+begin
+  perform set_config('app.silent', 'on', true);
+  perform pg_temp.req1055_upfront_to('INV-1128', 30000, 70000, 'insurance is $300 a month, the owner sent $600');
+  perform pg_temp.req1055_upfront_to('INV-1129', 35000, 75900, 'first and last month $700, paid by the $2,100 e-Transfer of Oct 15');
+  perform pg_temp.req1055_upfront_to('INV-1130', 35000, 75900, 'first and last month $700, paid by the $2,100 e-Transfer of Oct 15');
+  perform pg_temp.req1055_upfront_to('INV-1131', 35000, 75900, 'first and last month $700, paid by the $2,100 e-Transfer of Oct 15');
+  perform set_config('app.silent', '', true);
 end $$;
 
 do $$ begin raise notice '6606: %', app.job_statements_refresh(); end $$;
