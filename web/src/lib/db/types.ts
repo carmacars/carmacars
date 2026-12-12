@@ -10308,6 +10308,7 @@ export type Database = {
           todo_task_ids: string[];
           created_at: string;
           updated_at: string;
+          overdue_at: string | null;
         };
         Insert: {
           id?: string;
@@ -10329,6 +10330,7 @@ export type Database = {
           todo_task_ids?: string[];
           created_at?: string;
           updated_at?: string;
+          overdue_at?: string | null;
         };
         Update: {
           id?: string;
@@ -10350,6 +10352,7 @@ export type Database = {
           todo_task_ids?: string[];
           created_at?: string;
           updated_at?: string;
+          overdue_at?: string | null;
         };
         Relationships: [];
       };
