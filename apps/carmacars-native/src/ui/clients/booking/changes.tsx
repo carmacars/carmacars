@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { AppState, Pressable, Share, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { color, font, radius, space, type } from '@/theme';
-import { Appear, Button, Card, Field, Notice } from '@/ui/kit';
+import { Appear, Button, Card, Field, Notice, StepBar } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { when } from '@/logic/format';
 import type { ClientComp } from '../types';
@@ -252,7 +252,6 @@ export const Milestones: ClientComp<{ steps: Milestone[]; storageKey: string; te
   const { steps, storageKey, testId = 'milestones', label, finish = 'All done', finishNote } = p;
   const done = steps.filter((s) => s.state === 'done').length;
   const cur = steps.find((s) => s.state === 'now');
-  const text = cur ? `Step ${steps.indexOf(cur) + 1} of ${steps.length}: ${cur.label}` : done === steps.length ? finish : `${done} of ${steps.length} done`;
   const complete = steps.length > 0 && done === steps.length;
   const [open, setOpen] = useState<string | null>(cur?.key ?? null);
   const [fresh, setFresh] = useState<string[]>([]);
@@ -271,10 +270,7 @@ export const Milestones: ClientComp<{ steps: Milestone[]; storageKey: string; te
   );
   return (
     <View testID={testId}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm, marginBottom: space.sm }}>
-        <Text accessibilityElementsHidden style={[type.h2]}>{done}<Text style={type.small}>/{steps.length}</Text></Text>
-        <Text style={[type.body, { color: color.ink, flexShrink: 1 }]}>{text}</Text>
-      </View>
+      <StepBar done={done} total={steps.length} finish={finish} />
       <View accessibilityRole="list" accessibilityLabel={label}>
         {steps.map((s, i) => {
           const isOpen = open === s.key;

@@ -8,7 +8,6 @@ import { color, font, radius, shadow, space, type } from '@/theme';
 import { Appear, Button, Card, Notice, Row, Wrap } from '@/ui/kit';
 import { PagesB } from '@/ui/pagesb/blocks';
 import { NOT_FOUND } from '../../../../web/src/features/site-pages/copy.ts';
-import { ChatButton } from '@/ui/site';
 import { Columns, useLayout } from '@/ui/layout';
 
 // A public page of the site, drawn natively from its blocks (REQ-844; the blocks come from the mobile API's content
@@ -37,14 +36,16 @@ export function PageHead({ doc }: { doc: PageDoc }) {
   const crumbs = doc.blocks[0]?.t === 'crumbs' ? doc.blocks[0] : null;
   return (
     <View style={[s.head, dark && { backgroundColor: color.black }]}>
-      {doc.hero ? <Image source={{ uri: doc.hero.url }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} accessibilityIgnoresInvertColors /> : null}
-      {doc.hero ? <View style={[StyleSheet.absoluteFill, s.scrim]} /> : null}
       <Appear>
         {crumbs ? <Crumbs items={crumbs.items} dark={dark} /> : null}
         {doc.eyebrow ? <Text style={[type.eyebrow, !dark && { color: color.red }]}>{doc.eyebrow}</Text> : null}
         <Text accessibilityRole="header" style={[type.d1, { marginTop: space.xs }, dark && { color: color.white }]}>{doc.h1}</Text>
         {doc.lead ? <Text style={[type.lead, { marginTop: space.md }, dark && { color: color.line }]}>{doc.lead}</Text> : null}
       </Appear>
+      {/* the hero picture stands whole under the words, as on the site's phone layout (Dec 12: behind the words the car
+          was cut off and the words sat on it) */}
+      {doc.hero ? <Image source={{ uri: doc.hero.url }} accessibilityLabel={doc.hero.alt ?? undefined} contentFit="cover" contentPosition="bottom" transition={200} accessibilityIgnoresInvertColors
+        style={{ width: '100%', aspectRatio: 16 / 10, marginTop: space.md, borderRadius: radius.lg }} /> : null}
     </View>
   );
 }
@@ -71,7 +72,7 @@ export function PageScreen({ doc, slots = {}, onRefresh, refreshing = false, tes
           <PageHead doc={doc} />
           <View onLayout={(e) => { base.current = e.nativeEvent.layout.y; }}><PageBlocks doc={doc} slots={slots} /></View>
         </ScrollView>
-        {bar ? <Sticky b={bar} /> : <ChatButton />}
+        {bar ? <Sticky b={bar} /> : null}
       </SafeAreaView>
     </PageCtx.Provider>
   );
@@ -374,7 +375,6 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.white },
   head: { paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: space.xl, backgroundColor: color.white, overflow: 'hidden' },
-  scrim: { backgroundColor: 'rgba(0,0,0,0.55)' },
   link: { color: color.red, textDecorationLine: 'underline', textDecorationColor: color.red },
   goLink: { minHeight: 44, justifyContent: 'center' },
   plainLink: { minHeight: 40, justifyContent: 'center' },

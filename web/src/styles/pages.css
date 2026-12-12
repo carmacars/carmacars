@@ -749,3 +749,19 @@ code { font: 500 var(--fs-xs)/1.4 var(--font-text); color: var(--grey-600); font
 .gallery__signin { position: absolute; left: 50%; top: 42%; transform: translateX(-50%); z-index: 2; } /* REQ-598: on the greyed photo, above the phone number box */
 .slot-credit { display: block; margin-top: var(--s-1); font-size: var(--fs-2xs); line-height: 1.4; color: var(--grey-600); overflow-wrap: break-word; }
 .slot-credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* REQ-894: the hero's word wheel (after Boook's home hero): the extra in the middle follows the scroll (HeroExtras), the one
+   before and after it faded, the rest stay in the page text */
+.hero-extras { --hx-h: 1.5em; margin: var(--s-3) 0 0; height: calc(var(--hx-h) * 3); overflow: hidden; font-size: var(--fs-d2, 2rem); font-weight: 700; line-height: var(--hx-h); color: var(--red-400); }
+.hero-extras ul { list-style: none; margin: 0; padding: 0; transition: transform 250ms var(--ease-out); }
+.hero-extras li { height: var(--hx-h); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0; transition: opacity 250ms var(--ease-out); }
+.hero-extras li.is-on { opacity: 1; }
+.hero-extras li.is-near { opacity: 0.3; }
+.hero__tag { margin: var(--s-3) 0 0; max-width: 28em; color: var(--grey-300, var(--white)); }
+@media (prefers-reduced-motion: reduce) { .hero-extras ul, .hero-extras li { transition: none; } }
+/* REQ-894: on a tall desktop screen the hero stays in view while the extras step through, so the search form stays visible;
+   on phones and short screens the hero scrolls as usual and the extra still follows the scroll */
+@media (min-width: 64rem) and (min-height: 56rem) {
+  .hero-pin { height: calc(100svh + var(--hx-n) * 22svh); }
+  .hero-pin > .hero { position: sticky; top: var(--header-h); }
+}
