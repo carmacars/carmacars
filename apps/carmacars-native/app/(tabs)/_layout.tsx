@@ -6,6 +6,7 @@ import { color, font } from '@/theme';
 import { useChosenPortal } from '@/ui/auth/portal-choice';
 import { SiteHeader } from '@/ui/site';
 import { Icon, type IconName } from '@/ui/icons';
+import { InTabs } from '@/ui/layout';
 
 // REQ-844: the public tabs wear the website's header (logo, search, Find a car, menu); the work tabs keep a titled bar.
 const PUBLIC: Tab[] = ['home', 'explore', 'more'];
@@ -27,6 +28,7 @@ export default function TabsLayout() {
   const work = staffTabs(me?.roles ?? null);
   const label = (t: Tab) => { const i = (WORK_TABS as readonly string[]).indexOf(t); return i >= 0 ? work[i]?.label ?? TAB_LABEL[t] : TAB_LABEL[t]; };
   return (
+    <InTabs.Provider value>
     <Tabs screenOptions={{ headerStyle: { backgroundColor: color.black }, headerTintColor: color.white, headerTitleStyle: { fontFamily: font.display },
       tabBarActiveTintColor: color.red, tabBarInactiveTintColor: color.muted, tabBarStyle: { backgroundColor: color.white, borderTopColor: color.line, height: 66 + bottom, paddingTop: 6, paddingBottom: Math.max(bottom, 6) }, tabBarLabelStyle: { fontSize: 11, lineHeight: 14, fontFamily: font.semi } }}>
       {ALL.map((t) => (
@@ -34,5 +36,6 @@ export default function TabsLayout() {
           tabBarAccessibilityLabel: label(t), tabBarIcon: ({ color: c }) => <Icon name={GLYPH[t]} tint={String(c)} size={24} /> }} />
       ))}
     </Tabs>
+    </InTabs.Provider>
   );
 }

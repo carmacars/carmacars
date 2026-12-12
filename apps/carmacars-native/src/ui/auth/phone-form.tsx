@@ -6,7 +6,7 @@ import { AUTH, type Channel } from '@/logic/auth/shared-auth';
 import { space, type } from '@/theme';
 import { Button, Field, Notice, Row, Small } from '@/ui/kit';
 import { BOT_CHECK_FAILED, useBotCheck } from '@/ui/shell';
-import { AgreeBox, ChannelChoice, InlineLink } from './parts';
+import { AgreeBox, ChannelChoice, InlineLink, LinkLine } from './parts';
 
 // Sign-in and sign-up by phone (0091), as the site's PhoneSignInForm: the number, then the 6-digit code from the text
 // (filled in from the message on the phone, sent by itself once all 6 digits are there), then the name for a new account.
@@ -69,7 +69,7 @@ export function PhoneForm({ signUp, minAge, onUseEmail, onSignedIn }: { signUp?:
           {signUp ? <ChannelChoice value={channel} onChange={setChannel} hint={AUTH.channelHint} /> : null}
           <Button label={busy === 'send' ? AUTH.sendingCode : AUTH.textCode} onPress={() => void ask()} busy={busy === 'send'} testID="phone-send" />
           <Small style={{ marginBottom: space.md }}>{AUTH.rates}</Small>
-          <Text style={type.small}><InlineLink label={AUTH.useEmail} onPress={onUseEmail} testID="use-email" /></Text>
+          <LinkLine style={type.small} label={AUTH.useEmail} onPress={onUseEmail} testID="use-email" />
         </View>
       ) : step === 'code' ? (
         <View>

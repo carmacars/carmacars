@@ -5,7 +5,7 @@ import { openSite } from '@/native';
 import { CAREER } from '@/logic/auth/shared-auth';
 import { space, type } from '@/theme';
 import { Appear, Busy, Button, Failed, H1, Notice, Screen } from '@/ui/kit';
-import { InlineLink } from '@/ui/auth/parts';
+import { LinkLine } from '@/ui/auth/parts';
 
 // /call/i/[token], as the website (REQ-844): a candidate's interview call from the booking email, no account. The app
 // shows who, when and whether the call is open (the site's peek). The call itself is a video call with camera and
@@ -32,7 +32,7 @@ export default function InterviewCall() {
             <Text style={[type.small, { marginBottom: space.md }]}>{CAREER.joinHint}</Text>
             <Button label={CAREER.join} onPress={() => void openSite(`/call/i/${token}`, config?.site_url)} testID="guest-join" />
           </> : null}
-          {peek?.booking_url ? <Text style={[type.small, { marginTop: space.md }]}><InlineLink label={CAREER.moveOrCancel} to={peek.booking_url} /></Text> : null}
+          {peek?.booking_url ? <LinkLine style={[type.small, { marginTop: space.md }]} label={CAREER.moveOrCancel} to={peek.booking_url} /> : null}
         </Appear>
       )}
     </Screen>

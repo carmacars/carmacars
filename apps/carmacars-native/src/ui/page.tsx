@@ -92,7 +92,7 @@ export function PageMissing() {
         <Text style={[type.lead, { color: color.quiet, marginTop: space.md, marginBottom: space.lg }]}>{N.lead}</Text>
         <Button label={N.buttons[0]![0]} onPress={() => go(N.buttons[0]![1])} />
         <Button label={N.buttons[1]![0]} variant="outline" style={{ backgroundColor: color.white, borderColor: color.white }} onPress={() => go(N.buttons[1]![1])} />
-        <View style={{ marginTop: space.lg, gap: space.sm }}>{N.links.map(([l, h]) => <Text key={h} accessibilityRole="link" onPress={() => go(h)} style={[type.body, s.link]}>{l}</Text>)}</View>
+        <View style={{ marginTop: space.lg, gap: space.sm }}>{N.links.map(([l, h]) => <Pressable key={h} accessibilityRole="link" onPress={() => go(h)} style={s.goLink}><Text style={[type.body, s.link]}>{l}</Text></Pressable>)}</View>
       </Appear>
     </ScrollView>
   );
@@ -264,7 +264,12 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
         {b.title ? <Text accessibilityRole="header" style={[type.h2, { marginBottom: space.sm, marginTop: space.md }]}>{b.title}</Text> : null}
         {b.chips ? <Wrap>{b.items.map((l, i) => <Pressable key={i} accessibilityRole="link" onPress={() => go(l.to)} style={({ pressed }) => [s.chip, pressed && { backgroundColor: color.field }]}><Text style={type.label}>{l.label}</Text></Pressable>)}</Wrap>
           : b.go ? b.items.map((l, i) => <Pressable key={i} accessibilityRole="link" onPress={() => go(l.to)} hitSlop={8} style={s.goLink}><Text style={[type.body, { color: color.red, fontFamily: font.semi }]}>{l.label} →</Text></Pressable>)
-          : b.items.map((l: PageLink, i) => <RichText key={i} text={[{ label: l.label, to: l.to }, ...(l.note ? [`: ${l.note}`] : [])]} style={[type.body, { color: color.muted, marginBottom: space.sm }]} />)}
+          // REQ-1039: a list of links is a list of 44 pt rows (a red name, its note under it), not lines of small text links
+          : b.items.map((l: PageLink, i) => <Pressable key={i} accessibilityRole="link" accessibilityLabel={l.note ? `${l.label}: ${l.note}` : l.label} onPress={() => go(l.to)}
+              style={({ pressed }) => [s.listLink, i > 0 && s.listLinkLine, pressed && { opacity: 0.7 }]}>
+              <Text style={[type.body, { color: color.red, fontFamily: font.semi }]}>{l.label}</Text>
+              {l.note ? <Text style={[type.small, { color: color.muted }]}>{l.note}</Text> : null}
+            </Pressable>)}
       </View>);
     case 'cta': return (
       <View style={[s.cta, b.tone === 'dark' && { backgroundColor: color.black }, !b.title && { backgroundColor: 'transparent', paddingVertical: space.sm }]}>
@@ -380,7 +385,9 @@ const s = StyleSheet.create({
   head: { paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: space.xl, backgroundColor: color.white, overflow: 'hidden' },
   link: { color: color.red, textDecorationLine: 'underline', textDecorationColor: color.red },
   goLink: { minHeight: 44, justifyContent: 'center' },
-  plainLink: { minHeight: 40, justifyContent: 'center' },
+  plainLink: { minHeight: 44, justifyContent: 'center' },
+  listLink: { minHeight: 44, justifyContent: 'center', paddingVertical: space.sm },
+  listLinkLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
   faq: { marginHorizontal: space.lg, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, paddingHorizontal: space.md, ...shadow },
   faqItem: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line },
   faqQ: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingVertical: space.md },

@@ -12,7 +12,7 @@
 //        --paths tabs --deep 30 --out /tmp/layout
 // Exit 1 when anything is listed. Screens with problems are saved as pictures in --out.
 import { createRequire } from 'node:module';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const APP = arg('app', 'http://localhost:4600');
@@ -20,6 +20,10 @@ const who = arg('who'); const password = arg('password', process.env.TAP_PASSWOR
 const W = Number(arg('width', '393'));
 const deep = Number(arg('deep', '0'));
 let paths = (arg('paths', 'tabs') || '').split(',').filter(Boolean);
+// --paths-file: a JSON list of app paths to open as well (every portal page, for a full pass); --all: save a picture of
+// every screen and every scrolled stretch (for a person or a reviewer to look at), not only of screens with problems
+if (arg('paths-file')) paths = paths.concat(JSON.parse(readFileSync(arg('paths-file'), 'utf8')));
+const ALL = process.argv.includes('--all');
 const out = arg('out', '/tmp/layout'); mkdirSync(out, { recursive: true });
 const { chromium } = createRequire(import.meta.url)('playwright');
 
@@ -99,7 +103,9 @@ const inspect = () => page.evaluate(() => {
     if (ctl[i].contains(ctl[j]) || ctl[j].contains(ctl[i])) continue;
     // a small control set on a bigger one (a heart on a photo) and the page sliding under the tab bar are by design
     const inside = (x, y) => x.left >= y.left - 1 && x.right <= y.right + 1 && x.top >= y.top - 1 && x.bottom <= y.bottom + 1;
-    if (inside(a, b) || inside(b, a) || ctl[i].getAttribute('role') === 'tab' || ctl[j].getAttribute('role') === 'tab') continue;
+    // (the bar pinned above the tabs, data-testid bottom-bar, is chrome like the tab bar: pages scroll under it)
+    const bar = (e) => e.getAttribute('role') === 'tab' || !!e.closest('[data-testid=bottom-bar]');
+    if (inside(a, b) || inside(b, a) || bar(ctl[i]) || bar(ctl[j])) continue;
     const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
     if (w > 4 && h > 4) found.push({ kind: 'overlap', what: `${name(ctl[i])} / ${name(ctl[j])}` });
   }
@@ -111,6 +117,7 @@ async function check(p) {
   const all = []; let links = [];
   for (let step = 0; step < 8; step++) {
     const r = await inspect(); all.push(...r.found); links = links.concat(r.links);
+    if (ALL) await page.screenshot({ path: `${out}/${p.replace(/[^a-z0-9]+/gi, '_').slice(0, 80)}~${step}.png` });
     const moved = await page.evaluate(() => { const s = [...document.querySelectorAll('div')].filter((d) => d.scrollHeight > d.clientHeight + 20 && getComputedStyle(d).overflowY !== 'visible' && d.getBoundingClientRect().left >= 0 && d.getBoundingClientRect().left < innerWidth).sort((a, b) => b.clientHeight - a.clientHeight)[0];
       if (!s || s.scrollTop + s.clientHeight >= s.scrollHeight - 2) return false; s.scrollTop += s.clientHeight * 0.8; return true; });
     if (!moved) break; await page.waitForTimeout(600);
