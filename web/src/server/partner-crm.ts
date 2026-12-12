@@ -5,6 +5,8 @@ import { storage } from '@/integrations/storage';
 import { crmClient } from '@/integrations/crm';
 import { runSync, testConnection, type Job, type Report } from '@/features/partner-crm/sync';
 import { redact } from '@/features/partner-crm/ghl';
+import { shrinkPartnerPhoto, type SharpLike } from '@/features/partner-crm/shrink';
+import { loadSharp } from '@/server/sharp';
 
 // The partner CRM link's server side (migration 0147). The database decides what is shared (never a partner car), when a
 // run is due and what their cars become; this file reads the token from the vault for the call only, talks to their CRM
@@ -62,13 +64,15 @@ async function sha(s: string): Promise<string> {
 
 export async function importPhotos(list: Array<{ vehicle_id: string; urls: string[] }>, budget = 24): Promise<{ copied: number; failed: number }> {
   const s = await storage();
+  const sharp = (await loadSharp()) as unknown as SharpLike | null;
   let copied = 0, failed = 0;
   for (const p of list) {
     for (const url of p.urls) {
       if (copied + failed >= budget) return { copied, failed };
       try {
-        const img = await fetchCapped(url, 8_000_000, /^image\/(jpeg|png|webp)$/);
-        if (!img) { failed++; continue; }
+        const got = await fetchCapped(url, 8_000_000, /^image\/(jpeg|png|webp)$/);
+        if (!got) { failed++; continue; }
+        const img = await shrinkPartnerPhoto(sharp, got); // REQ-1076: at most 1600 px, never the 8 MB original
         const ext = img.type === 'image/png' ? 'png' : img.type === 'image/webp' ? 'webp' : 'jpg';
         const key = `partners/${p.vehicle_id}/${await sha(url)}.${ext}`;
         await s.put('vehicle-public', key, img.bytes, img.type);
