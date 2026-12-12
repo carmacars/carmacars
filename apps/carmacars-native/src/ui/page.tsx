@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { SlotScene } from '@/ui/slot-scene';
-import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type TextStyle, type StyleProp } from 'react-native';
+import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type TextStyle, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useApp } from '@/app-state';
@@ -120,10 +120,34 @@ function useOpen() {
 export function RichText({ text, style }: { text: Rich; style?: StyleProp<TextStyle> }) {
   const go = useOpen();
   if (typeof text === 'string') return <Text style={style}>{text}</Text>;
+  // a lone link (a phone number, an email, "RBC's guide") is a 44 pt tap target, not a 20 pt line of red text (REQ-1039)
+  const only = text.filter((x) => typeof x !== 'string' || x.trim());
+  if (only.length === 1 && typeof only[0] !== 'string') { const l = only[0]!; return <Pressable accessibilityRole="link" onPress={() => go(l.to)} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><Text style={[style, s.link]}>{l.label}</Text></Pressable>; }
   return (
     <Text style={style}>
       {text.map((x, i) => (typeof x === 'string' ? x : <Text key={i} accessibilityRole="link" onPress={() => go(x.to)} style={s.link}>{x.label}</Text>))}
     </Text>
+  );
+}
+
+/** REQ-1039 (Dec 12): a table cell that is only a list of links (Delivery: 40 car names joined by commas, each a tiny
+ *  red link) shows them as tappable pills, the first six and "N more" to see the rest. */
+const LINK_LIST_MIN = 4, LINK_LIST_SHOW = 6;
+function linkList(text: Rich): PageLink[] | null {
+  if (typeof text === 'string') return null;
+  const links = text.filter((x): x is PageLink => typeof x !== 'string');
+  const glue = text.every((x) => typeof x !== 'string' || /^[\s,;·]*$/.test(x));
+  return glue && links.length >= LINK_LIST_MIN ? links : null;
+}
+function LinkPills({ links, style }: { links: PageLink[]; style?: StyleProp<ViewStyle> }) {
+  const go = useOpen();
+  const [all, setAll] = useState(false);
+  const shown = all ? links : links.slice(0, LINK_LIST_SHOW);
+  return (
+    <View style={[{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }, style]}>
+      {shown.map((l, i) => <Pressable key={`${l.to}-${i}`} accessibilityRole="link" onPress={() => go(l.to)} style={s.pill}><Text style={s.pillT} numberOfLines={1}>{l.label}</Text></Pressable>)}
+      {links.length > LINK_LIST_SHOW ? <Pressable accessibilityRole="button" onPress={() => setAll(!all)} style={[s.pill, { backgroundColor: color.white }]}><Text style={[s.pillT, { color: color.red }]}>{all ? 'Show fewer' : `${links.length - LINK_LIST_SHOW} more`}</Text></Pressable> : null}
+    </View>
   );
 }
 
@@ -172,7 +196,7 @@ function Table({ head, rows, caption }: { head: string[]; rows: Rich[][]; captio
       ) : null}
       {rows.map((r, i) => (
         <View key={i} style={s.tRow}>
-          {r.map((c, j) => <RichText key={j} text={c} style={[type.body, s.tCell, cell(j), { color: color.ink }, j === 0 && { fontFamily: font.semi }]} />)}
+          {r.map((c, j) => { const ls = linkList(c); return ls ? <LinkPills key={j} links={ls} style={[s.tCell, cell(j)]} /> : <RichText key={j} text={c} style={[type.body, s.tCell, cell(j), { color: color.ink }, j === 0 && { fontFamily: font.semi }]} />; })}
         </View>
       ))}
     </View>
@@ -378,6 +402,8 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
 }
 
 const s = StyleSheet.create({
+  pill: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 999, backgroundColor: color.field, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line },
+  pillT: { fontFamily: font.medium, fontSize: 14, color: color.ink },
   screen: { flex: 1, backgroundColor: color.white },
   head: { paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: space.xl, backgroundColor: color.white, overflow: 'hidden' },
   link: { color: color.red, textDecorationLine: 'underline', textDecorationColor: color.red },

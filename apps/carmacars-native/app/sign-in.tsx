@@ -79,7 +79,7 @@ export default function SignIn() {
             <Button label={busy === 'email' ? AUTH.signingIn : AUTH.signIn} onPress={() => void withEmail()} busy={busy === 'email'} testID="submit" />
             <Row style={{ flexWrap: 'wrap', gap: space.lg, marginBottom: space.sm }}>
               <LinkLine style={type.small} label={AUTH.forgot} to="/reset-password" />
-              <Text style={type.small}><InlineLink label={AUTH.usePhone} onPress={() => use('phone')} testID="use-phone" /></Text>
+              <LinkLine style={type.small} label={AUTH.usePhone} onPress={() => use('phone')} testID="use-phone" />
             </Row>
           </View>
         )}
