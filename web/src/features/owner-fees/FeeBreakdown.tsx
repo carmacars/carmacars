@@ -22,7 +22,7 @@ function Booking({ r, bookingHref }: { r: FeeRow; bookingHref?: (n: string) => s
     <li data-testid={`fee-booking-${r.booking_number}`}>
       <details>
         <summary className="ow-fee-sum">
-          <span>{bookingHref ? <a className="link" href={bookingHref(r.booking_number)}>{name}</a> : name}</span>
+          <span>{name}</span>
           <span className="ow-amount">{c(r.total_cents)}</span>
           <span className="ow-meta">
             <span>{day(r.pickup_at)} to {day(r.return_at)}</span>
@@ -32,6 +32,7 @@ function Booking({ r, bookingHref }: { r: FeeRow; bookingHref?: (n: string) => s
           </span>
         </summary>
         <div className="stack" style={{ paddingTop: 'var(--s-3)' }}>
+          {bookingHref && <a className="link small" href={bookingHref(r.booking_number)}>{name}</a>}
           <h4 className="small">{FEES.fees}</h4>
           <dl className="pt-dl pt-dl--money">
             {r.fees.map((f) => <div key={f.code}><dt>{f.label}</dt><dd>{c(f.amount_cents)}</dd></div>)}

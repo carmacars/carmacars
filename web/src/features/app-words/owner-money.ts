@@ -280,6 +280,14 @@ export const BANKING = {
   payByCard: ' You can always pay an invoice by card from its page before its debit day.'
 };
 
+/** OwnerCardForm (REQ-928): the card on file for the fees, saved on Airwallex. */
+export const OWNER_CARD = {
+  add: 'Save a card for your fees',
+  replace: 'Replace the card',
+  lead: 'Nothing is charged now. We charge this card for an invoice, once, and email you each time. A new card replaces the one on file.',
+  save: 'Save the card'
+};
+
 /** PayoutForm: where we pay you (submitPayoutAccount checks the same numbers). */
 export const PAYOUT_FORM = {
   label: 'Payout details',

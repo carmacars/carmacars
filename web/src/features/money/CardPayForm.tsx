@@ -26,8 +26,10 @@ export interface CardPayActions {
   finalize(id: string, intentId: string): Promise<ActionResult<CardPaySettle>>;
 }
 
-/** number: the invoice (shown); id: what the actions take (the number, or a pay link's token); page: where it lives. */
-export function CardPayForm({ number, id, amountCents, page, actions }: { number: string; id: string; amountCents: number; page: string; actions: CardPayActions }) {
+/** number: the invoice (shown); id: what the actions take (the number, or a pay link's token); page: where it lives.
+ *  REQ-928: saving a card (no money) passes its own lead, button word and the page to go back to. */
+export function CardPayForm({ number, id, amountCents, page, actions, lead, submitLabel, doneHref }: { number: string; id: string; amountCents: number; page: string; actions: CardPayActions;
+  lead?: string; submitLabel?: string; doneHref?: string }) {
   const router = useRouter();
   const [p, setP] = useState<CardPayStarted | null>(null);
   const [card, setCard] = useState({ name: '', number: '', exp: '', cvc: '' });
@@ -56,7 +58,8 @@ export function CardPayForm({ number, id, amountCents, page, actions }: { number
   const finish = async (intentId: string) => {
     setMsg({ kind: 'wait', text: PAY_FORM.approved });
     const r = await actions.finalize(id, intentId);
-    if (r.ok && r.data.ok && r.data.status === 'succeeded') { router.push(`${page}?paid=1`, scrollOption(`${page}?paid=1`)); router.refresh(); return; }
+    const done = doneHref ?? `${page}?paid=1`;
+    if (r.ok && r.data.ok && r.data.status === 'succeeded') { router.push(done, scrollOption(done)); router.refresh(); return; }
     if (r.ok && r.data.ok && r.data.status === 'pending') { router.refresh(); return; }
     setMsg({ kind: 'error', text: r.ok ? (r.data.ok ? r.data.message ?? PAY_FORM.notThrough : r.data.message) : r.message });
     setBusy(false);
@@ -101,8 +104,8 @@ export function CardPayForm({ number, id, amountCents, page, actions }: { number
   );
 
   return (
-    <form className="pt-pay" noValidate onSubmit={pay} aria-label={`Pay invoice ${number}`} aria-busy={busy}>
-      <p className="small">{PAY_FORM.lead}</p>
+    <form className="pt-pay" noValidate onSubmit={pay} aria-label={submitLabel ?? `Pay invoice ${number}`} aria-busy={busy}>
+      <p className="small">{lead ?? PAY_FORM.lead}</p>
       {!p && !msg && <div className="skeleton sk-line" aria-hidden="true" />}
       {p && (p.provider === 'fake' ? (
         <div className="pt-cardbox" data-testid="fake-card">
@@ -117,7 +120,7 @@ export function CardPayForm({ number, id, amountCents, page, actions }: { number
       ) : null)}
       <div className="pt-cardbox" ref={mount} role="group" aria-label="Card details" hidden={!p || p.provider === 'fake'} />
       {msg && <p className={`alert ${msg.kind === 'wait' ? 'alert--warn' : 'alert--error'}`} role={msg.kind === 'wait' ? 'status' : 'alert'}><span>{msg.text}</span></p>}
-      <button className="btn btn--primary btn--lg btn--block pay-thumb" type="submit" disabled={!p || busy} aria-describedby="why-ownerpayform-195">{busy ? PAY_FORM.sending : INVOICE.pay(money(p?.amountCents ?? amountCents, { cents: true }))}</button><WhyDisabled id="why-ownerpayform-195" why={!p ? PAY_FORM.waitLoad : null} />
+      <button className="btn btn--primary btn--lg btn--block pay-thumb" type="submit" disabled={!p || busy} aria-describedby="why-ownerpayform-195">{busy ? PAY_FORM.sending : submitLabel ?? INVOICE.pay(money(p?.amountCents ?? amountCents, { cents: true }))}</button><WhyDisabled id="why-ownerpayform-195" why={!p ? PAY_FORM.waitLoad : null} />
       <p className="pt-lock"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 0 0-4 0z" fill="currentColor" /></svg>{PAY_FORM.lock}</p>
     </form>
   );

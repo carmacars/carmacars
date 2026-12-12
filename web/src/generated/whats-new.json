@@ -500,6 +500,19 @@
    "seq": 0,
    "summary": "What went live on December 12, 2026.",
    "sections": {
+    "staff": [
+     "Booking pages open faster: the free cars for \"Change the car\" load when you open it.",
+     "Messages, the live chat inbox and the live map open faster, and they no longer say \"The system was busy\" when many tabs are open.",
+     "Messages is one inbox: chats with renters and owners on the left, the chat on the right, an unread count, and a reminder after 15 minutes without an answer",
+     "Team chats (Everyone, Customer service, Sales, Fleet, Finance, Field) and direct chats with a colleague are in Messages too",
+     "The menu is shorter, and search at the top of the menu finds a booking by number, name or plate",
+     "Booking files: add photos and files (insurance slip, receipts, tickets, tolls, damage photos) to any booking, many at once; check-in and check-out photos show in the same place",
+     "Insurance replacements have Notes, a status list (Call back needed, Email sent, Still negotiating, Cheque mailed, Paid) and a cheque card; an insurer is never emailed unless a person presses Send",
+     "A request or an offer can be switched into an insurance replacement: More actions, Switch to insurance replacement",
+     "Sales: call before you text or email, claim a request before you answer it, and every request shows who handles it",
+     "Book a meeting with a colleague or an owner lead: video or phone, free times only, an invite by email",
+     "Fleet can do a check-in or check-out for a field person"
+    ],
     "owners": [
      "You can combine your open invoices into one on Money, Invoices, and split them again.",
      "When you owe invoices and a payout is coming, choose: take them off your payout, or pay them first and get your full payout.",
@@ -514,17 +527,6 @@
      "Vendor invoices we pay are sorted to the car and owner by themselves; owners never see them, and the owner's charge carries the markup",
      "Invoices to anyone, and Our claims with what is paid, expected and recovered",
      "Every pay request shows Sent, Opened, Paid, Expired, Cancelled or Failed, with Resend by text or email"
-    ],
-    "staff": [
-     "Messages is one inbox: chats with renters and owners on the left, the chat on the right, an unread count, and a reminder after 15 minutes without an answer",
-     "Team chats (Everyone, Customer service, Sales, Fleet, Finance, Field) and direct chats with a colleague are in Messages too",
-     "The menu is shorter, and search at the top of the menu finds a booking by number, name or plate",
-     "Booking files: add photos and files (insurance slip, receipts, tickets, tolls, damage photos) to any booking, many at once; check-in and check-out photos show in the same place",
-     "Insurance replacements have Notes, a status list (Call back needed, Email sent, Still negotiating, Cheque mailed, Paid) and a cheque card; an insurer is never emailed unless a person presses Send",
-     "A request or an offer can be switched into an insurance replacement: More actions, Switch to insurance replacement",
-     "Sales: call before you text or email, claim a request before you answer it, and every request shows who handles it",
-     "Book a meeting with a colleague or an owner lead: video or phone, free times only, an invite by email",
-     "Fleet can do a check-in or check-out for a field person"
     ],
     "renters": [
      "Messages in your account works like a chat app: your conversation with us in one place, with a reminder if we are slow",

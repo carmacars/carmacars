@@ -14505,6 +14505,54 @@ export type Database = {
         };
         Relationships: [];
       };
+      insurer_authorizations: {
+        Row: {
+          id: string;
+          seq: number;
+          booking_id: string;
+          kind: string;
+          daily_rate_cents: number | null;
+          days: number | null;
+          total_cents: number | null;
+          return_at: string | null;
+          authorized_on: string | null;
+          reference: string | null;
+          note: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          seq?: number;
+          booking_id: string;
+          kind: string;
+          daily_rate_cents?: number | null;
+          days?: number | null;
+          total_cents?: number | null;
+          return_at?: string | null;
+          authorized_on?: string | null;
+          reference?: string | null;
+          note?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          seq?: number;
+          booking_id?: string;
+          kind?: string;
+          daily_rate_cents?: number | null;
+          days?: number | null;
+          total_cents?: number | null;
+          return_at?: string | null;
+          authorized_on?: string | null;
+          reference?: string | null;
+          note?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       insurer_faxes: {
         Row: {
           id: string;
@@ -17829,6 +17877,24 @@ export type Database = {
           assigned_by?: string | null;
           assigned_at?: string;
           reminded_at?: string | null;
+        };
+        Relationships: [];
+      };
+      msg_badge: {
+        Row: {
+          user_id: string;
+          n: number;
+          at: string;
+        };
+        Insert: {
+          user_id: string;
+          n: number;
+          at?: string;
+        };
+        Update: {
+          user_id?: string;
+          n?: number;
+          at?: string;
         };
         Relationships: [];
       };
@@ -42696,6 +42762,7 @@ export type Database = {
       server_jobs_due: { Args: never; Returns: Json };
       server_lead_call_done: { Args: { p: Json }; Returns: undefined };
       server_lead_calls_due: { Args: { p_limit?: number }; Returns: Json };
+      server_licence_check_due: { Args: { p_booking: string; p_driver: string; p_side: string; p_path: string }; Returns: boolean };
       server_licence_read_gate: { Args: never; Returns: Json };
       server_licence_read_record: { Args: { p: Json }; Returns: Json };
       server_licence_state: { Args: { p_booking: string; p_by: string }; Returns: Json };
@@ -42750,6 +42817,9 @@ export type Database = {
       server_owner_agreement_preview_facts: { Args: { p_owner: string; p_by: string }; Returns: Json };
       server_owner_application_task: { Args: { p_by: string }; Returns: Json };
       server_owner_car_terms: { Args: { p_by: string }; Returns: Json };
+      server_owner_card_charge_finish: { Args: { p: Json }; Returns: Json };
+      server_owner_card_facts: { Args: { p_by: string }; Returns: Json };
+      server_owner_card_save: { Args: { p_by: string; p: Json }; Returns: Json };
       server_owner_cosigner_facts: { Args: { p_token: string }; Returns: Json };
       server_owner_cosigner_sign: { Args: { p_token: string; p: Json }; Returns: Json };
       server_owner_debit_claim: { Args: { p_limit?: number }; Returns: Json };

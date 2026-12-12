@@ -6,7 +6,7 @@
 //   APP_API_URL=<proxy> npx expo export --platform web --clear --output-dir <dir>, a proxy serving it on APP.
 //   node scripts/tap-test.mjs --app http://localhost:4600 --who sample.renter@example.test --password <local> \
 //        --paths tab:Trips,tab:Account,/account/profile --out /tmp/tap
-// A tap passes when, within 1.5 s, the address changes, a sheet or dialog opens, the app calls its API, or the words on
+// A tap passes when, within 1.5 s, the address changes, the page jumps to a part of it, a sheet or dialog opens, the app calls its API, or the words on
 // screen change. Otherwise it is listed as "no effect"; a page error is listed as "crash". Exit 1 on any crash or no effect
 // (a tap that only opens the phone's own app, tel: or mailto:, counts as a pass).
 import { createRequire } from 'node:module';
@@ -69,37 +69,41 @@ const controls = () => page.evaluate(() => {
     const name = (e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60);
     const n = seen.get(name) ?? 0; seen.set(name, n + 1);
     e.setAttribute('data-tap', String(i++));
-    // the tab already in front does nothing when tapped again, as on iOS
-    return { name, nth: n, id: e.getAttribute('data-tap'), here: e.getAttribute('aria-selected') === 'true' };
+    // the tab or chip already chosen does nothing when tapped again, as on iOS
+    return { name, nth: n, id: e.getAttribute('data-tap'), phone: /^(tel|mailto|sms):/.test(e.getAttribute('href') ?? ''), here: ['aria-selected', 'aria-pressed'].some((k) => e.getAttribute(k) === 'true') && e.getAttribute('role') !== 'switch' };
   }).filter((c) => c.name);
 });
-const snapshot = () => page.evaluate(() => ({ url: location.href, text: document.body.innerText.length + ':' + document.body.innerText.slice(0, 4000), dialogs: document.querySelectorAll('[role=dialog],[aria-modal=true]').length, opened: (window.__opened || []).length }));
+const snapshot = () => page.evaluate(() => ({ url: location.href, text: document.body.innerText.length + ':' + document.body.innerText.slice(0, 4000), dialogs: document.querySelectorAll('[role=dialog],[aria-modal=true]').length, opened: (window.__opened || []).length, scroll: [...document.querySelectorAll('div')].reduce((a, d) => a + d.scrollTop, 0) }));
 
 const report = [];
 await signIn();
 if (paths.includes('tabs')) {
   const tabs = await page.evaluate(() => [...document.querySelectorAll('[role="tab"]')].filter((e) => e.getBoundingClientRect().top > innerHeight - 120).map((e) => e.innerText.trim()).filter(Boolean));
-  paths = paths.flatMap((p) => (p === 'tabs' ? tabs.map((t) => `tab:${t}`) : [p]));
+  // --skip-tabs Cars: a tab already covered by another run (the public car list is the same for everyone)
+  const skipTabs = (arg('skip-tabs', '') || '').split(',').filter(Boolean);
+  paths = paths.flatMap((p) => (p === 'tabs' ? tabs.filter((t) => !skipTabs.includes(t)).map((t) => `tab:${t}`) : [p]));
 }
 for (const p of paths) {
   await go(p);
   const list = await controls();
   console.log(`${p}: ${list.length} controls`);
   for (const c of list) {
+    if (c.phone) { report.push({ page: p, name: c.name, nth: c.nth, result: 'ok' }); continue; } // opens the phone's own app
     if (c.here) { report.push({ page: p, name: c.name, nth: c.nth, result: 'skipped' }); continue; }
     if (skip.test(c.name)) { report.push({ page: p, ...c, result: 'skipped' }); continue; }
     errors = []; calls = 0;
-    const before = await snapshot();
+    let before;
     let result;
     try {
       // tagged on this load; after a reload the same control is found again by its name and place
       if (!(await page.locator(`[data-tap="${c.id}"]`).count())) { const again = await controls(); const m = again.find((x) => x.name === c.name && x.nth === c.nth); if (m) c.id = m.id; }
       const target = page.locator(`[data-tap="${c.id}"]`);
       await target.scrollIntoViewIfNeeded({ timeout: 2000 });
+      before = await snapshot();
       await target.click({ timeout: 2000 });
       await page.waitForTimeout(1500);
       const after = await snapshot();
-      result = errors.length ? 'crash' : after.url !== before.url || after.dialogs !== before.dialogs || after.opened !== before.opened || calls > 0 || after.text !== before.text ? 'ok' : 'no effect';
+      result = errors.length ? 'crash' : after.url !== before.url || after.dialogs !== before.dialogs || after.opened !== before.opened || Math.abs(after.scroll - before.scroll) > 40 || calls > 0 || after.text !== before.text ? 'ok' : 'no effect';
       if (result === 'ok' && after.url !== before.url) await go(p);
       else if (after.dialogs !== before.dialogs) { await page.keyboard.press('Escape'); await page.waitForTimeout(500); }
     } catch (e) { result = errors.length ? 'crash' : `not tappable: ${String(e.message).split('\n')[0].slice(0, 120)}`; await go(p); }

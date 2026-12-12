@@ -64,3 +64,34 @@ select test.eq('a mark keeps the word', (select showroom ->> 'named' from vehicl
 update vehicles set trim = 'C' where id = test.id('vehicle:cvn_car');
 select test.ok('a trim change makes the cover due again', exists (select 1 from jsonb_array_elements(public.cover_name_due(10)) e where e ->> 'photo' = (select id::text from cvn)));
 select test.throws('a client cannot call the job''s functions', $$set local role authenticated; select public.cover_name_due(1)$$);
+
+-- ---------------------------------------------------------------- 4. REQ-1052 (6600, 6601): real public photos beat a sample cover; sort again
+select test.mk_owner('rcp_olive');
+select test.mk_vehicle('rcp_car', 'rcp_olive');
+insert into vehicle_listings (vehicle_id) values (test.id('vehicle:rcp_car')) on conflict (vehicle_id) do nothing;
+update vehicle_listings set status = 'published', slug = 'rcp-car-' || left(vehicle_id::text, 6), seats = 5 where vehicle_id = test.id('vehicle:rcp_car');
+select test.ok('a car with no photo at all has no real gallery', jsonb_array_length(app.photo_real_public_gallery(test.id('vehicle:rcp_car'))) = 0);
+-- only detail photos are public (an outside photo waits for its plate check): the gallery used to come back empty, so the card showed a sample
+insert into vehicle_photos (vehicle_id, angle, shot_type, original_path, processed_path, status, is_public, plate_status, width, height, sort_order, resort)
+  select test.id('vehicle:rcp_car'), 'other', 'other', 'vehicles/rcp/original/' || n || '.jpg', 'vehicles/rcp/' || n || '.jpg', 'approved', true, 'not_visible', 1800, 1200, n,
+         case when n = 2 then jsonb_build_object('decision', 'queued', 'spec', 'old', 'at', now()) end
+    from generate_series(1, 2) n;
+insert into vehicle_photos (vehicle_id, angle, shot_type, original_path, processed_path, status, is_public, plate_status, width, height, sort_order)
+  values (test.id('vehicle:rcp_car'), 'front', 'front', 'vehicles/rcp/original/f.jpg', 'vehicles/rcp/f.jpg', 'approved', false, 'unchecked', 1800, 1200, 0);
+select test.eq('the gallery is the two public photos, the unchecked one is left out', jsonb_array_length(app.photo_real_public_gallery(test.id('vehicle:rcp_car'))), 2);
+select test.eq('the first public photo is the cover of the gallery', app.public_listing_photos(test.id('vehicle:rcp_car')) -> 0 ->> 'path', 'vehicles/rcp/1.jpg');
+select test.ok('the gallery is not a sample', not coalesce((app.public_listing_photos(test.id('vehicle:rcp_car')) -> 0 ->> 'sample')::boolean, false));
+select test.ok('the listing row has a real cover, not a sample', not coalesce((app.public_listing_row_live(test.id('vehicle:rcp_car')) ->> 'sample_photos')::boolean, false)
+  and app.public_listing_row_live(test.id('vehicle:rcp_car')) #>> '{cover,path}' = 'vehicles/rcp/1.jpg');
+select test.throws('a sales assistant cannot sort photos again', format('select public.door(%L, null, %L, %L, %L)', test.id('cvn_sales'), 'ops_do', 'photo_resort',
+  jsonb_build_object('vehicle', test.id('vehicle:rcp_car'))::text), 'Admin');
+select test.eq('a queued photo with no job is cleared', public.door(test.id('cvn_admin'), null, 'admin_do', 'photo_resort', jsonb_build_object('vehicle', test.id('vehicle:rcp_car'))) ->> 'stuck_cleared', '1');
+select test.ok('it is no longer marked queued', (select resort is null or resort ->> 'decision' is distinct from 'queued' from vehicle_photos where vehicle_id = test.id('vehicle:rcp_car') and sort_order = 2));
+-- the self-check counts a real upload only: a car with only a Gemini view is not "a stand-in with a real photo"
+select test.mk_vehicle('rcp_ai', 'rcp_olive');
+insert into vehicle_listings (vehicle_id) values (test.id('vehicle:rcp_ai')) on conflict (vehicle_id) do nothing;
+update vehicle_listings set status = 'published', slug = 'rcp-ai-' || left(vehicle_id::text, 6), seats = 5 where vehicle_id = test.id('vehicle:rcp_ai');
+insert into vehicle_photos (vehicle_id, angle, shot_type, original_path, processed_path, status, is_public, plate_status, ai_generated, r48)
+  values (test.id('vehicle:rcp_ai'), 'front_left', 'front_left', 'vehicles/rcp2/o.jpg', 'vehicles/rcp2/o-r48.jpg', 'approved', false, 'covered', true, true);
+select test.ok('a car with real photos on the stand-in is flagged', app.selfqa_db_findings(array[(select slug from vehicle_listings where vehicle_id = test.id('vehicle:rcp_car'))])::text like '%rcp-car-%');
+select test.ok('a car with only a Gemini view is not flagged', app.selfqa_db_findings(array[(select slug from vehicle_listings where vehicle_id = test.id('vehicle:rcp_ai'))])::text not like '%rcp-ai-%');

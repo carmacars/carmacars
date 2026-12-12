@@ -13,6 +13,7 @@ import { door } from '@/server/door';
 import { invoiceFacts, invoiceIdFor, invoiceIntent, settleInvoiceIntent, type InvoiceSettle, type StartedInvoicePayment } from '@/server/owner/payment';
 import { bankProblem, type DebitBank } from '@/features/owner/debit-rules';
 import { startDebitSetup } from '@/server/owner/debit';
+import { settleOwnerCardSave, startOwnerCardSave } from '@/server/owner/card';
 
 // Every owner action: a server action run for the signed-in user. The database checks again that
 // the user is the owner of what is touched (p_by); nothing is taken from the browser on trust.
@@ -112,6 +113,42 @@ export async function setUpDebit(bank: DebitBank): Promise<R<{ active: boolean; 
     revalidatePath('/owner/account'); revalidatePath('/owner');
     return { ok: true, data: { active: r.active, message: r.message } };
   } catch (e) { return fail(dbMessage(e, 'The bank account could not be sent to Airwallex. Try again in a moment, or call us.')); }
+}
+
+// ---------------------------------------------------------------- the card on file for the fees (REQ-928)
+/** Banking > Save a card: the zero-dollar Airwallex payment that saves the card (the shared card form, features/money/CardPayForm). */
+export async function startOwnerCard(): Promise<R<{ provider: 'airwallex' | 'fake' | 'off'; intentId: string; clientSecret: string; amountCents: number }>> {
+  try {
+    const { user } = await owner();
+    const r = await startOwnerCardSave(user.id);
+    if (!r.ok) return fail(r.message, 'card_off');
+    return { ok: true, data: { provider: r.provider, intentId: r.intentId, clientSecret: r.clientSecret, amountCents: 0 } };
+  } catch (e) { return fail(dbMessage(e, 'The card form could not open. Try again in a moment, or call us.')); }
+}
+
+/** Fake adapter only: what the processor's card frame does in the browser. */
+export async function fakeConfirmOwnerCard(_id: string, intentId: string, card: { number: string; name: string; exp: string }): Promise<R<{ status: string; error: string | null }>> {
+  const fake = await fakeOnly();
+  if (!fake) return fail('Not available.');
+  try {
+    const { home } = await owner();
+    const i = await (await payments()).retrieveIntent(intentId);
+    if (i.metadata.purpose !== 'owner_card_setup' || i.metadata.owner_id !== home.owner.id) return fail('This card set-up is not yours.');
+    const [mm, yy] = (card.exp ?? '').split('/').map((x) => Number(x.trim()));
+    if (!mm || mm > 12 || !yy) return invalid({ exp: 'Use MM / YY.' }, 'Check the expiry date (MM / YY).');
+    const r = await fake.confirm(intentId, { number: card.number, name: card.name, expMonth: mm, expYear: 2000 + (yy % 100) });
+    return { ok: true, data: { status: r.status, error: r.lastError } };
+  } catch (e) { return fail(dbMessage(e)); }
+}
+
+export async function finishOwnerCard(_id: string, intentId: string): Promise<R<{ ok: true; status: string; message?: string | null } | { ok: false; message: string }>> {
+  try {
+    const { user } = await owner();
+    const r = await settleOwnerCardSave(intentId, user.id);
+    revalidatePath('/owner/account'); revalidatePath('/owner');
+    if (r.status === 'failed') return { ok: true, data: { ok: false, message: r.message ?? 'The card was not saved.' } };
+    return { ok: true, data: { ok: true, status: r.status === 'saved' ? 'succeeded' : 'pending', message: r.message ?? null } };
+  } catch (e) { return fail(dbMessage(e, 'The card was confirmed but could not be saved. Call us and we will check it.')); }
 }
 
 // ---------------------------------------------------------------- banking, profile, exit, own booking
