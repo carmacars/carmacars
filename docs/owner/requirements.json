@@ -10004,7 +10004,7 @@
     "owner_quote": "\"The staff task stuff has to just get fixed by you. It's not an app issue. It's just actually you having to sort through everything and resolve that.\" (Admin To do showed 913 open, 466 overdue)",
     "rule": "the hourly To do sweep closes the live-rental checks, ID and signature reviews, renter replies, extension reviews and deposit notices of a booking that is returned, closed, cancelled, expired, declined or no show; it expires photo and reading records, owner document checks, sample car enquiries, phone checks and week-old detail schedules after 14 or 7 days, and field alerts after 1 to 3 days. Every closed To do keeps its reason. Money To do's (deposit release and review, payouts, refunds, prepared money, owner debit, statements) are never closed by it.",
     "done_when": "after the deploy the open To do count falls from 912 to the real work only, every leftover is a decision for a person, and the sweep keeps it there.",
-    "proof": "supabase/migrations/6535_req1022_todo_pile_up.sql (dh_resolved_tasks, todo_expires_after, and maint_backfill_rollup: one \"Record the last service: N cars\" To do instead of one per car); supabase/tests/99_offer_claims.sql (6535 block); 6645_req1022_toll_tie.sql (Abbas Dec 12 10:29 \"Bill the renter\": a toll inside a real rental matches that renter even when the owner start date is later; connector tie_toll ties a toll to a chosen booking that had the car then, preview then confirm).",
+    "proof": "supabase/migrations/6535_req1022_todo_pile_up.sql (dh_resolved_tasks, todo_expires_after, and maint_backfill_rollup: one \"Record the last service: N cars\" To do instead of one per car); supabase/tests/99_offer_claims.sql (6535 block).",
     "test": "supabase/tests/99_offer_claims.sql"
   },
   {
@@ -10174,5 +10174,17 @@
     "done_when": "after a deploy, the popup opens once for each portal that has new lines, and the Team group gets one short post by itself with the laptop off; the missed updates of Dec 6 to 12 are posted once after the one-time link.",
     "proof": "web/scripts/whats-new.mjs, web/src/lib/whats-new.ts, docs/changes/2026-12-12-whats-new-catchup.md, infra/vps/wa-relay/, scripts/deploy/wa-relay.sh, .github/workflows/wa-relay.yml, deploy-vps.yml (last step)",
     "test": "infra/vps/wa-relay/compose.test.mjs (the post text and which updates are owed)"
+  },
+  {
+    "id": "REQ-1067",
+    "title": "A toll inside a real rental goes to that renter; connector tie_toll",
+    "area": "REQ-1051 Calls, texts and emails tie themselves to their booking, going forward and back (Dec 12 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 10:29 UTC",
+    "owner_quote": "\"Bill the renter\" (decision card: 17 tolls on three cars before the owner's start date).",
+    "rule": "a toll inside a real rental matches that renter even when the owner start date is later; connector tie_toll ties a toll to a chosen booking that had the car then (preview then confirm, reason required); the notice then waits for its dispute (REQ-1040).",
+    "done_when": "after the deploy the 19 tolls are tied to CC-10012, CC-10004 and CC-10022 and wait for their disputes.",
+    "proof": "supabase/migrations/6644_req1067_toll_tie.sql; web/src/features/api-access/tools.ts (tie_toll)",
+    "test": "supabase/tests/99_offer_claims.sql (6644 block)"
   }
 ]

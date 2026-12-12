@@ -206,7 +206,9 @@ export const ADMIN_TOOLS: Tool[] = [
   write('rename_staff', 'Change a staff member\'s name', 'Change a staff member\'s full name (the name on their account and agreements). Approves their waiting name change request with this name, or records one; the To do closes.', ['user_id', 'full_name'],
     { user_id: id('The person (list_staff)'), full_name: str('The full name as it should appear on their agreements'), reason: str('Why (kept in the log)') }),
   write('end_staff_access', 'End a person\'s access', 'End a staff member\'s access (they can no longer sign in to the staff portal).', ['user'], { user: id('The person') }, true),
-  write('verify_staff_pay_details', 'Verify pay details', 'Mark a staff member\'s new pay details verified, saying how they were checked.', ['id', 'method'], { id: id('The pay details (from get_hire_status or list_staff)'), method: str('How they were checked') })
+  write('verify_staff_pay_details', 'Verify pay details', 'Mark a staff member\'s new pay details verified, saying how they were checked.', ['id', 'method'], { id: id('The pay details (from get_hire_status or list_staff)'), method: str('How they were checked') }),
+  write('tie_toll', 'Tie a toll to a booking', 'Tie a toll or ticket to the booking whose renter had the car at that time (id from list_tolls, booking = its number). Use it when the automatic match is only "review" (near the pickup or return time, or the owner start date came later). The booking must be one the matcher found for that time; give why in note. The notice then waits for its dispute (dispute_ticket) before anyone pays; nothing is charged or sent here.',
+    ['id', 'booking', 'note'], { id: id('The toll or ticket (list_tolls)'), booking: str('The booking number, e.g. CC-10012'), note: str('Why this renter had the car (at least 10 characters)') })
 ];
 TOOLS.push(...ADMIN_TOOLS);
 
@@ -699,8 +701,6 @@ TOOLS.push(...VENDOR_TOOLS);
 // list_tolls rows carry dispute_stage and flow (the steps, the next step and every direct link); this writes the stages, as the notice page does.
 export const TICKET_TOOLS: Tool[] = [
   write('dispute_ticket', 'Record a ticket dispute', 'Record a step of the dispute of a toll, parking or traffic ticket (id from list_tolls; its flow lists the links). stage filed (default): you filed the dispute with the issuer; give the grounds in reason and the issuer\'s reference. stage won: the issuer cancelled it, give the decision in note (the notice closes, nobody pays). stage lost: the issuer kept it, give the decision in note (an Admin To do opens to pay it; the renter is then charged from the deposit first). Nothing is paid or charged here, and a notice is never paid before its dispute is lost.',
-    ['id'], { id: id('The toll or ticket (list_tolls)'), stage: { type: 'string', enum: ['filed', 'won', 'lost'] }, reason: str('filed: the grounds given to the issuer'), reference: str('filed: the number the issuer gave'), note: str('won or lost: what the issuer decided') }),
-  write('tie_toll', 'Tie a toll to a booking', 'Tie a toll or ticket to the booking whose renter had the car at that time (id from list_tolls, booking = its number). Use it when the automatic match is only "review" (near the pickup or return time, or the owner start date came later). The booking must be one the matcher found for that time; give why in note. The notice then waits for its dispute (dispute_ticket) before anyone pays; nothing is charged or sent here.',
-    ['id', 'booking', 'note'], { id: id('The toll or ticket (list_tolls)'), booking: str('The booking number, e.g. CC-10012'), note: str('Why this renter had the car (at least 10 characters)') })
+    ['id'], { id: id('The toll or ticket (list_tolls)'), stage: { type: 'string', enum: ['filed', 'won', 'lost'] }, reason: str('filed: the grounds given to the issuer'), reference: str('filed: the number the issuer gave'), note: str('won or lost: what the issuer decided') })
 ];
 TOOLS.push(...TICKET_TOOLS);

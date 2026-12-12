@@ -8844,7 +8844,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 12 2026 00:27 UTC
 - Owner: "The staff task stuff has to just get fixed by you. It's not an app issue. It's just actually you having to sort through everything and resolve that." (Admin To do showed 913 open, 466 overdue)
 - Rule: the hourly To do sweep closes the live-rental checks, ID and signature reviews, renter replies, extension reviews and deposit notices of a booking that is returned, closed, cancelled, expired, declined or no show; it expires photo and reading records, owner document checks, sample car enquiries, phone checks and week-old detail schedules after 14 or 7 days, and field alerts after 1 to 3 days. Every closed To do keeps its reason. Money To do's (deposit release and review, payouts, refunds, prepared money, owner debit, statements) are never closed by it.
-- Proof: supabase/migrations/6535_req1022_todo_pile_up.sql (dh_resolved_tasks, todo_expires_after, and maint_backfill_rollup: one "Record the last service: N cars" To do instead of one per car); supabase/tests/99_offer_claims.sql (6535 block); 6645_req1022_toll_tie.sql (Abbas Dec 12 10:29 "Bill the renter": a toll inside a real rental matches that renter even when the owner start date is later; connector tie_toll ties a toll to a chosen booking that had the car then, preview then confirm).
+- Proof: supabase/migrations/6535_req1022_todo_pile_up.sql (dh_resolved_tasks, todo_expires_after, and maint_backfill_rollup: one "Record the last service: N cars" To do instead of one per car); supabase/tests/99_offer_claims.sql (6535 block).
 - Test: supabase/tests/99_offer_claims.sql
 - Done when: after the deploy the open To do count falls from 912 to the real work only, every leftover is a decision for a person, and the sweep keeps it there.
 
@@ -8985,3 +8985,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6595_req1051_comms_auto_link.sql (app.phone_match by users.phone, app.comms_booking_at, app.job_comms_relink every 15 minutes and once at migration, app.comms_unmatched filters and id); web/src/features/api-access/tools.ts (list_unmatched_comms id)
 - Test: supabase/tests/99_req814_automated_senders.sql (REQ-1051 section: number heard before the renter existed, sign-in phone, Quo contact name, text and later text on their bookings, adjuster call, later renter's email, staff link kept, toll-free and code-only numbers off the list, one conversation read)
 - Done when: the 6595 train is live, the job's first run is logged, and the Unmatched list holds only real unknown customers, each then tied or marked not a customer.
+
+### REQ-1067 A toll inside a real rental goes to that renter; connector tie_toll
+- Status: in progress
+- Asked: Dec 12 2026 10:29 UTC
+- Owner: "Bill the renter" (decision card: 17 tolls on three cars before the owner's start date).
+- Rule: a toll inside a real rental matches that renter even when the owner start date is later; connector tie_toll ties a toll to a chosen booking that had the car then (preview then confirm, reason required); the notice then waits for its dispute (REQ-1040).
+- Proof: supabase/migrations/6644_req1067_toll_tie.sql; web/src/features/api-access/tools.ts (tie_toll)
+- Test: supabase/tests/99_offer_claims.sql (6644 block)
+- Done when: after the deploy the 19 tolls are tied to CC-10012, CC-10004 and CC-10022 and wait for their disputes.

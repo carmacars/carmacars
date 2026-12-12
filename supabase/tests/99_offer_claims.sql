@@ -304,7 +304,7 @@ select test.ok('service records: at most one open roll-up To do, no per-car ones
   (select count(*) from tasks where task_type = 'maintenance_backfill' and status::text = 'open') <= 1
   and not exists (select 1 from tasks where task_type = 'maintenance_backfill' and status::text = 'open' and dedupe_key like 'maint_backfill:%'));
 
--- 6645 (REQ-1022, Abbas Dec 12 "Bill the renter"): a toll inside a real rental matches that renter although the owner start date came later;
+-- 6644 (REQ-1067, Abbas Dec 12 "Bill the renter"): a toll inside a real rental matches that renter although the owner start date came later;
 -- tie_toll ties a toll the matcher only calls "review" (near the pickup) to a chosen booking, and only to a booking that had the car then.
 select test.mk_user('tp20_adm', 'admin');
 update vehicles set enrollment_date = '2026-10-31' where id = test.id('vehicle:TP20V');

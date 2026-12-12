@@ -1,4 +1,4 @@
--- REQ-1022 (Abbas Dec 12: "Bill the renter" for the tolls before the owner's start date)
+-- REQ-1067 (Abbas Dec 12: "Bill the renter" for the tolls before the owner's start date)
 -- 1. match_toll_candidates: a real rental that had the car wins over "before the Enrollment Date" / "after the Exit Date".
 --    The owner candidate stays only when no rental, staff move or block had the car (as the Self-Managed branch already did).
 -- 2. connector tie_toll: tie a toll or ticket to a chosen booking (an Admin's choice, preview then confirm). The booking must be
@@ -7,7 +7,7 @@ create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) ret
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '6645: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
+  if position(p_old in d) = 0 then raise exception '6644: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
   execute replace(d, p_old, p_new);
 end $$;
 
@@ -41,7 +41,7 @@ $new$if c ->> 'kind' = 'renter' and coalesce(v_conf, 'low') <> 'high'
      and coalesce(current_setting('app.toll_tie', true), '') <> t.id::text
      and$new$);
 
-alter function app.admin_do(uuid, text, jsonb) rename to admin_do_pre6645;
+alter function app.admin_do(uuid, text, jsonb) rename to admin_do_pre6644;
 create function app.admin_do(p_admin uuid, p_action text, p jsonb default '{}'::jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
@@ -51,7 +51,7 @@ declare
   v_ref text := nullif(btrim(coalesce(p ->> 'booking', '')), '');
   v_note text := btrim(coalesce(p ->> 'note', ''));
 begin
-  if p_action <> 'toll_tie' then return app.admin_do_pre6645(p_admin, p_action, p); end if;
+  if p_action <> 'toll_tie' then return app.admin_do_pre6644(p_admin, p_action, p); end if;
   if not app.user_runs_finance(p_admin) then raise exception 'Finance or an Admin ties a toll' using errcode = '42501'; end if;
   select * into t from toll_tickets where id = (p ->> 'id')::uuid for update;
   if t.id is null then raise exception 'Toll or ticket not found' using errcode = 'P0002'; end if;
@@ -72,15 +72,15 @@ begin
   update toll_tickets set note = left(trim(both ' ' from coalesce(note || E'\n', '') || 'Tied to ' || b.booking_number || ': ' || v_note), 2000) where id = t.id;
   return jsonb_build_object('tied', true, 'toll', t.id, 'booking', b.booking_number);
 end $$;
-select pg_temp.copy_grants('app.admin_do(uuid, text, jsonb)'::regprocedure, 'app.admin_do_pre6645(uuid, text, jsonb)'::regprocedure);
-revoke all on function app.admin_do_pre6645(uuid, text, jsonb) from public, anon, authenticated;
-grant execute on function app.admin_do_pre6645(uuid, text, jsonb) to service_role;
+select pg_temp.copy_grants('app.admin_do(uuid, text, jsonb)'::regprocedure, 'app.admin_do_pre6644(uuid, text, jsonb)'::regprocedure);
+revoke all on function app.admin_do_pre6644(uuid, text, jsonb) from public, anon, authenticated;
+grant execute on function app.admin_do_pre6644(uuid, text, jsonb) to service_role;
 
-alter function app.api_action(text) rename to api_action_pre6645;
+alter function app.api_action(text) rename to api_action_pre6644;
 create function app.api_action(p_tool text) returns jsonb
 language sql immutable as $$
   select case p_tool
     when 'tie_toll' then '{"call":"admin_do","name":"toll_tie","target":"toll"}'::jsonb
-    else app.api_action_pre6645(p_tool) end
+    else app.api_action_pre6644(p_tool) end
 $$;
-select pg_temp.copy_grants('app.api_action(text)'::regprocedure, 'app.api_action_pre6645(text)'::regprocedure);
+select pg_temp.copy_grants('app.api_action(text)'::regprocedure, 'app.api_action_pre6644(text)'::regprocedure);
