@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { currentHinge, watchHinge, type Hinge } from '../../modules/carma-hinge';
 import { gutterAt, LAYOUT } from '@/shared';
@@ -75,3 +75,7 @@ export function Panes({ a, b, first = 0.5, gap = 24 }: { a: ReactNode; b: ReactN
   if (l.split) return <View style={{ flexDirection: 'row' }}><View style={{ width: l.split.at }}>{a}</View><View style={{ width: l.split.gap }} /><View style={{ flex: 1 }}>{b}</View></View>;
   return <View style={{ flexDirection: 'row', gap }}><View style={{ flex: first }}>{a}</View><View style={{ flex: 1 - first }}>{b}</View></View>;
 }
+
+/** True on a screen of the tab bar (its page ends above the bar); a pushed screen reaches the phone's bottom edge. */
+export const InTabs = createContext(false);
+export const useInTabs = () => useContext(InTabs);

@@ -35,3 +35,44 @@ export const HEADER_H = 60;
  *  the site's layouts change at (min-width 48rem and 64rem): an iPad upright, an iPad on its side or a spanned dual screen. */
 export const LAYOUT = { maxw: 1360, tablet: 768, wide: 1024 } as const;
 export const gutterAt = (width: number) => Math.min(48, Math.max(20, 9.6 + 0.028 * width));
+
+/** REQ-1039 (Abbas Dec 12: "make sure the app follows the design kit from the site with buttons"): the site's .btn
+ *  (core.css buttons, motion.css press and ripple, motion-kit.css ledge) as numbers at a phone, where (pointer: coarse)
+ *  makes a small button 44 px. Colours are COLOR names. check-app.mjs reads core.css and motion.css against these. */
+export const BUTTON = {
+  height: { sm: 44, md: 48, lg: 56 },
+  padX: { sm: 14.4, md: 21.6, lg: 28 },
+  fontSize: { sm: 14, md: 16, lg: 17 },
+  border: 1.5,
+  ledge: 3,
+  pressScale: 0.97,
+  ripple: { ms: 300, opacity: 0.22, scale: 36 },
+  pressed: { primary: 'red-700', dark: 'grey-800', light: 'grey-200', ghost: 'grey-100' },
+  disabled: { bg: 'grey-200', fg: 'grey-600' }
+} as const;
+
+/** REQ-1039: the site's type classes (core.css "type"): size (FONT_SIZE key), weight, line height and letter spacing in
+ *  em. check-app.mjs reads core.css against these; apps/carmacars-native/src/theme.ts builds the app's type from them. */
+export const TYPE = {
+  'd-hero': { size: 'hero', weight: 700, lh: 1, ls: -0.034 },
+  d1: { size: 'd1', weight: 700, lh: 1.03, ls: -0.03 },
+  d2: { size: 'd2', weight: 700, lh: 1.08, ls: -0.025 },
+  d3: { size: 'd3', weight: 600, lh: 1.15, ls: -0.018 },
+  d4: { size: 'd4', weight: 600, lh: 1.25, ls: -0.012 },
+  eyebrow: { size: '2xs', weight: 600, lh: 1.2, ls: 0.14 },
+  lead: { size: 'lead', weight: 400, lh: 1.45, ls: 0 }
+} as const;
+
+/** REQ-1039: the car card's drive-off (car-card.css car-drive-x, -y, -squat): 620 ms; at 18% the car has rolled back 3%
+ *  (the load before it pulls), then it leaves 122% of the photo's width toward its nose, lifting 2.5% on a slight arc while
+ *  the body squats and settles. check-app.mjs reads car-card.css against these. */
+export const CAR_DRIVE = { ms: 620, at: 0.18, back: 0.03, out: 1.22, dip: 0.004, lift: 0.025, squat: [-0.5, 1.4, 0.6] } as const;
+
+/** REQ-1039 (Abbas Dec 12: "Website has way better loading screen and animations than app. They should be the same"):
+ *  the site's loader (components/loader/BrandLoader.tsx LOADER_CSS: the mark's pulse and ring, the shimmer), its launch
+ *  screen (core.css .launch, launch-turn) and the page's arrival (motion.css page-enter). The app draws the same from
+ *  these; apps/carmacars-native/scripts/check-app.mjs fails when the site's CSS and these differ. */
+export const LOADER = { size: { sm: 18, md: 32, lg: 56 }, pulseMs: 1400, pulse: [0.92, 1], pulseOpacity: [0.82, 1], ring: [0.85, 1.25], ringOpacity: 0.5,
+  shimmerMs: 1300, base: 'grey-200', shine: 0.72, darkBase: 'grey-900', darkShine: 0.08, barHeight: 3 } as const;
+export const LAUNCH = { turnMs: 300, delayMs: 120, fromDeg: -70, fromScale: 0.7, outAtMs: 850, endMs: 1150, fadeMs: 300, mark: 72 } as const;
+export const PAGE_ENTER = { ms: 300, rise: 10 } as const;

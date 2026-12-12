@@ -101,9 +101,9 @@ export function InvoiceRows({ items, empty = 'No invoices yet.' }: { items: Owne
 }
 
 const EXPENSE: Record<string, string> = { cleaning: 'Cleaning', repair: 'Repair', fuel: 'Fuel', platform_fee: 'Platform fee', other: 'Other' };
-const bookingStatus = (b: OwnerBooking) => (viewOf(b) === 'unavailable' ? 'Unavailable' : b.status === 'on_rent' ? 'On rent now' : b.status.replace(/_/g, ' '));
+const bookingStatus = (b: OwnerBooking) => (viewOf(b) === 'unavailable' ? 'Booked' : b.status === 'on_rent' ? 'On rent now' : b.status.replace(/_/g, ' '));
 /** A booking's title for the owner: its number (none for a booking not shown to the owner). */
-export const bookingTitle = (b: OwnerBooking, withCar = true) => (viewOf(b) === 'unavailable' ? `${withCar ? `${b.vehicle_name} · ` : ''}Unavailable`
+export const bookingTitle = (b: OwnerBooking, withCar = true) => (viewOf(b) === 'unavailable' ? `${withCar ? `${b.vehicle_name} · ` : ''}Booked`
   : [b.booking_number, withCar ? b.vehicle_name : null].filter(Boolean).join(' · ') + (b.booking_type === 'owner' && !withCar ? ' · Your booking' : ''));
 
 /**

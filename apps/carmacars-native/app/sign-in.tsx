@@ -7,7 +7,7 @@ import { AUTH } from '@/logic/auth/shared-auth';
 import { space, type } from '@/theme';
 import { Appear, Button, Field, H1, Line, Notice, Row, Screen } from '@/ui/kit';
 import { useAfterSignIn } from '@/ui/auth/after';
-import { AuthTabs, InlineLink, PasswordField, ResendConfirm } from '@/ui/auth/parts';
+import { AuthTabs, InlineLink, LinkLine, PasswordField, ResendConfirm } from '@/ui/auth/parts';
 import { PhoneForm } from '@/ui/auth/phone-form';
 
 // /sign-in, as the website draws it at 375 px (REQ-844): the heading, the staff lock notice, the Sign in / Create account
@@ -78,8 +78,8 @@ export default function SignIn() {
             <PasswordField label={AUTH.password} value={password} onChangeText={setPassword} error={fieldErrors.password} autoComplete="current-password" textContentType="password" returnKeyType="go" onSubmitEditing={() => void withEmail()} testID="password" />
             <Button label={busy === 'email' ? AUTH.signingIn : AUTH.signIn} onPress={() => void withEmail()} busy={busy === 'email'} testID="submit" />
             <Row style={{ flexWrap: 'wrap', gap: space.lg, marginBottom: space.sm }}>
-              <Text style={type.small}><InlineLink label={AUTH.forgot} to="/reset-password" /></Text>
-              <Text style={type.small}><InlineLink label={AUTH.usePhone} onPress={() => use('phone')} testID="use-phone" /></Text>
+              <LinkLine style={type.small} label={AUTH.forgot} to="/reset-password" />
+              <LinkLine style={type.small} label={AUTH.usePhone} onPress={() => use('phone')} testID="use-phone" />
             </Row>
           </View>
         )}
