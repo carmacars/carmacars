@@ -543,6 +543,9 @@
      "When you owe invoices and a payout is coming, choose: take them off your payout, or pay them first and get your full payout.",
      "Insurance replacements no longer show in your bookings lists; the calendar shows a plain Unavailable block",
      "Your portal has Messages, and the menu is shorter: Cars, Bookings, Earnings, Statements, Messages"
+    ],
+    "investors": [
+     "The platform deck now shows the Messages inbox, booking files, owner invoice choices and the partner rental company portal."
     ]
    }
   }
