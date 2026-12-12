@@ -36,6 +36,7 @@ export const PAGES: Item[] = [
   { t: 'Investors', s: 'Invest in CarmaCars', h: '/investors', g: 'pages', w: 'invest investment investor returns' },
   { t: 'Body shops', s: 'Partner with us', h: '/partners/body-shops', g: 'pages', w: 'partner body shop collision repair referral' },
   { t: 'Tow trucks', s: 'Partner with us', h: '/partners/tow-trucks', g: 'pages', w: 'partner tow towing referral' },
+  { t: 'Turo alternatives in Toronto', s: 'Other names people search: Luup, RideAlike', h: '/turo-problems/alternatives-toronto', g: 'pages', w: 'turo luup ridealike getaround peer to peer car share alternative' },
   { t: 'Detailing', h: '/detailing', g: 'pages', w: 'detail wash cleaning' },
   { t: 'Body shop', h: '/body-shop', g: 'pages', w: 'repair collision' },
   { t: 'Cars for sale', h: '/buy', g: 'pages', w: 'buy purchase sale used' },

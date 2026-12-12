@@ -491,7 +491,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       )}
       {/* conflicting dates on this car (0284), once the booking is past the request */}
       {can.admin && on('overview') && b.competing.length > 0 && <Card title="Also on this car for these dates" testId="date-conflicts-card"><DateConflicts items={b.competing} self={{ placeholder: !!b.placeholder?.on }} /></Card>}
-      {on('overview') && editForm && <div id="booking-edit"><More summary={versions?.versions.length ? `Edit the booking, or restore one of its ${versions.versions.length} versions` : 'Edit the booking'} open={!!editStart} testId="booking-edit-fold"><div className="stack"><BookingEdit x={editForm} fees={fees} start={editStart} />{versions && <BookingVersions x={versions} />}</div></More></div>}
+      {on('overview') && editForm && <div id="booking-edit"><More summary={versions?.versions.length ? `Edit the booking, or restore one of its ${versions.versions.length} versions` : 'Edit the booking'} open={!!editStart} testId="booking-edit-fold"><div className="stack"><BookingEdit key={editStart ?? 'closed'} x={editForm} fees={fees} start={editStart} />{versions && <BookingVersions x={versions} />}</div></More></div>}
       {/* REQ-989, REQ-997: a partner's car: the parties, its rules, what we pay the partner and the profit */}
       {(on('overview') || on('money')) && <BookingPartnerCard userId={user.id} aal={aal} va={fn} booking={b.booking_number} refresh={[base]} showMoney={can.admin || fn === 'finance'} />}
       {(on('overview') || on('money')) && insurerCard?.billed_to_insurer && <BookingInsurer x={insurerCard} />}

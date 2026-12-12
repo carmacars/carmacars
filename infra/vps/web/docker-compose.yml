@@ -6,7 +6,7 @@
 name: carmacars-web
 
 services:
-  web:
+  web: &web
     container_name: carmacars-web
     image: carmacars-web:${WEB_IMAGE_TAG:-latest}
     # r50 (4800): always back after a crash, a Docker restart or a reboot (the image's HEALTHCHECK says when it is healthy;
@@ -31,13 +31,29 @@ services:
       - /opt/carmacars/tiles:/data/tiles:ro
     networks:
       - supabase
-    stop_grace_period: 20s
+    # REQ-834: a stopping site finishes the requests in flight first (web/scripts/vps-server.mjs, DRAIN_MS 25 s)
+    stop_grace_period: 30s
     mem_limit: 3g
     logging:
       driver: json-file
       options:
         max-size: 20m
         max-file: "5"
+
+  # REQ-834 (zero server errors through a deploy, Dec 12): the new build, started next to the live site only while the
+  # deploy swaps it in (scripts/deploy/web-vps-remote.sh swap_in, swap_out). Caddy sends traffic to it only while
+  # carmacars-web is stopped or starting (site.caddy: lb_policy first). Never the jobs: cron off.
+  web-next:
+    <<: *web
+    container_name: carmacars-web-next
+    profiles: ["swap"]
+    restart: "no"
+    # environment replaces web's map (no merge): keep it the same as web's, with cron off
+    environment:
+      HOSTING_TARGET: node
+      PORT: "3000"
+      NODE_OPTIONS: --max-old-space-size=2048
+      CRON_ENABLED: "0"
 
   # r48 O (3080): the local background remover for the cutouts of the decorative sections (src/server/site-cutouts.ts,
   # REMBG_URL=http://carmacars-rembg:7000 in web.env, added by the deploy). Only the site reaches it, on the Docker network.

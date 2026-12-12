@@ -6,7 +6,7 @@ import { ADMIN_GROUPS, ADMIN_HUBS, ADMIN_SECTIONS, DEMOS, sectionItems } from '@
 import { color, font, space, type } from '@/theme';
 import { Screen } from '@/ui/kit';
 import { PortalMenu } from '@/ui/screen/menu';
-import { ChatButton, SiteFooter } from '@/ui/site';
+import { SiteFooter } from '@/ui/site';
 import { Icon } from '@/ui/icons';
 import { FrameTools } from '@/ui/screen/frame-strip';
 
@@ -94,7 +94,7 @@ export default function More() {
       {/* the website's footer (accident help, talk to us, legal) is for renters and visitors, not a work app */}
       {work ? null : <SiteFooter />}
     </Screen>
-    {work ? null : <ChatButton />}
+    
     </>
   );
 }

@@ -35,6 +35,10 @@ export function SiteHeader({ back = false }: { back?: boolean }) {
         <Pressable accessibilityRole="button" accessibilityLabel="Search" onPress={() => setSearch(true)} hitSlop={8} style={s.icon} testID="site-search">
           <Icon name="search" tint={color.white} />
         </Pressable>
+        {/* chat sits in the bar, never as a floating bubble over the page (Dec 12: loose floating icons covered cards) */}
+        <Pressable accessibilityRole="button" accessibilityLabel="Chat with us" onPress={() => router.push('/chat')} hitSlop={8} style={s.icon} testID="chat-button">
+          <Icon name="mail" tint={color.white} />
+        </Pressable>
         {me ? null : (
           <Pressable accessibilityRole="link" accessibilityLabel="Sign in" onPress={() => router.push('/sign-in' as never)} hitSlop={8} style={s.icon} testID="site-account">
             <Icon name="user" tint={color.white} />
@@ -149,14 +153,6 @@ export function SiteFooter() {
 }
 
 /** The chat button in the corner of the public screens: opens the live chat (app/chat.tsx). */
-export function ChatButton() {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Chat with us" onPress={() => router.push('/chat')} style={[s.chat, { bottom: space.lg }]} testID="chat-button">
-      <Icon name="mail" tint={color.white} size={24} />
-    </Pressable>
-  );
-}
-
 export type { SiteShell };
 const s = StyleSheet.create({
   header: { backgroundColor: color.black },
@@ -187,5 +183,4 @@ const s = StyleSheet.create({
   footH: { color: color.white, fontFamily: font.display, fontSize: 18 },
   footLink: { color: '#DDDDDD', fontFamily: font.text, fontSize: 15, paddingVertical: 4 },
   footMuted: { color: '#AAAAAA', fontFamily: font.text, fontSize: 14, lineHeight: 20 },
-  chat: { position: 'absolute', right: space.lg, width: 56, height: 56, borderRadius: 28, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center', ...shadow }
 });

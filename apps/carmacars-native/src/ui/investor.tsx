@@ -93,9 +93,10 @@ export function Stat({ label, value, sub, ink, big, testID }: { label: string; v
   const vs = [type.h2, { color: fg }, big && type.d1, big && { color: fg }];
   return (
     <View style={[s.stat, ink && { backgroundColor: 'rgba(255,255,255,0.10)', borderWidth: 0 }]}>
-      <Text style={[type.label, { color: ink ? color.quiet : color.muted }]}>{label}</Text>
-      {typeof value === 'number' ? <NumberRoll value={value} format={(n) => cents(n)} style={vs} testID={testID} /> : <Text style={vs} testID={testID}>{value}</Text>}
-      {sub ? <Text style={[type.small, { color: ink ? color.quiet : color.muted }]}>{sub}</Text> : null}
+      {/* the figure on one line, shrunk to fit; label and note at most two lines */}
+      <Text numberOfLines={2} style={[type.label, { color: ink ? color.quiet : color.muted }]}>{label}</Text>
+      {typeof value === 'number' ? <NumberRoll value={value} format={(n) => cents(n)} style={vs} testID={testID} /> : <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={vs} testID={testID}>{value}</Text>}
+      {sub ? <Text numberOfLines={2} style={[type.small, { color: ink ? color.quiet : color.muted }]}>{sub}</Text> : null}
     </View>
   );
 }
