@@ -575,3 +575,19 @@ select test.ok('M a rental left off the statement is a problem',
 select app.job_statements_finalize((date '2026-12-11' + time '10:00') at time zone 'America/Toronto');
 select test.eq('M a statement with a problem stays a draft', (select status from owner_statements where id = (select id from zrm_st2)), 'draft');
 select test.ok('M and the Admins get a To do', exists (select 1 from tasks where dedupe_key = 'owner_statement_problem:' || (select id from zrm_st2)));
+-- M staff pay goes out by itself once the pay run is approved and the bank account is verified
+select test.mk_user('zrm_staff', 'field');
+set session_replication_role = replica;
+insert into field_pay_runs (id, period_start, period_end, status, approved_by, approved_at)
+values (test.id('zrm_run'), date '2031-03-02', date '2031-03-15', 'approved', app.system_admin(), now());
+insert into field_pay_lines (id, run_id, staff_id, rate_cents, gross_cents, wage_cents, statement_number)
+values (test.id('zrm_line'), test.id('zrm_run'), test.id('zrm_staff'), 2000, 50000, 50000, 'PS-ZRM-1');
+set session_replication_role = default;
+select app.job_statements_finalize((date '2026-12-11' + time '10:20') at time zone 'America/Toronto');
+select test.eq('M staff pay without a bank account waits and is not sent',
+  (select status || '/' || (call_approved_at is null)::text from payouts where field_pay_line_id = test.id('zrm_line')), 'pending_approval/true');
+insert into staff_payout_accounts (user_id, method, account_holder, institution_no, transit_no, account_no, account_last4, is_current, verified_at)
+values (test.id('zrm_staff'), 'bank_transfer', 'Zrm Staff', '003', '54321', 'v1.zzzz.yyyy', '4321', true, now());
+select app.job_statements_finalize((date '2026-12-11' + time '10:30') at time zone 'America/Toronto');
+select test.eq('M staff pay is approved for Airwallex by itself once the bank account is verified',
+  (select status || '/' || (call_approved_at is not null)::text || '/' || amount_cents from payouts where field_pay_line_id = test.id('zrm_line')), 'approved/true/50000');

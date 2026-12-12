@@ -8051,11 +8051,11 @@
  },
  {
   "id": "REQ-1061",
-  "title": "Owner statements approve themselves and owner payouts go out automatically once the owner is ready, with a monthly self-check (Dec 12 2026)",
+  "title": "Owner statements approve themselves, and owner and staff payouts go out automatically once the payee is ready, with a monthly self-check (Dec 12 2026)",
   "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
   "status": "in progress",
-  "asked": "Dec 12 2026 09:26 UTC (Abbas, relayed by the coordinator)",
-  "done_when": "6626 is live, the December statements approve themselves on Jan 10 with no click, a ready owner's payout is sent by the payment account provider the same day, and the Dec 8 self-check To do lists any held statement.",
+  "asked": "Dec 12 2026 09:26 UTC and 09:40 UTC (Abbas, relayed by the coordinator)",
+  "done_when": "6626 is live, the clean November drafts (payout date Dec 10) approve themselves within 10 minutes with no click, a ready owner's payout is sent by the payment account provider the same day, a held draft has a Finance To do, and the January 8 self-check runs.",
   "reason": "migrations/6626_req1061_automatic_owner_payouts.sql (app.owner_statement_problems: no fee terms, a returned rental on no statement, an unpaid statement not brought forward, a void invoice line, a payout above the earnings, an invoice the build left out; app.owner_payo...",
   "test": "supabase/tests/99_r48rw_owner_money.sql (section M)"
  },
