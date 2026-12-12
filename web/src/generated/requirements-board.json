@@ -8050,6 +8050,46 @@
   "test": "supabase/tests/99_req805_person_reads.sql (REQ-1053 section); supabase/tests/99_req293_car_swap_price.sql (without the cars)"
  },
  {
+  "id": "REQ-1061",
+  "title": "Owner statements approve themselves and owner payouts go out automatically once the owner is ready, with a monthly self-check (Dec 12 2026)",
+  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 09:26 UTC and 09:40 UTC (Abbas, relayed by the coordinator)",
+  "done_when": "6626 is live, the clean November drafts (payout date Dec 10) approve themselves within 10 minutes with no click, a ready owner's payout is sent by the payment account provider the same day, a held draft has a Finance To do, and the January 8 self-check runs.",
+  "reason": "migrations/6626_req1061_automatic_owner_payouts.sql (app.owner_statement_problems: no fee terms, a returned rental on no statement, an unpaid statement not brought forward, a void invoice line, a payout above the earnings, an invoice the build left out; app.owner_payo...",
+  "test": "supabase/tests/99_r48rw_owner_money.sql (section M)"
+ },
+ {
+  "id": "REQ-1060",
+  "title": "Goodwill 20% management fee for Salah and Aditya, and every owner told their statements are updated (Dec 12 2026)",
+  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 09:26 UTC (Abbas, relayed by the coordinator)",
+  "done_when": "6625 is live, Salah's and Aditya's December statements show the goodwill lines, and every active owner has the portal chat message.",
+  "reason": "migrations/6625_req1060_goodwill_fee_salah_aditya.sql (one correction credit per car, 10% of the October plus November rental revenue, so the fee is 20% instead of 30%; on the next statement; idempotent; audit owner_goodwill_credit); owner portal chat message to every...",
+  "test": "none (data repair and messages; the credit path is covered by section L)"
+ },
+ {
+  "id": "REQ-1055",
+  "title": "Owner ledger repair from the ground-up rebuild (Dec 12 2026)",
+  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 04:20 UTC (Abbas), 04:26, 04:36 and 04:38 UTC (CC-10004 cash, decision card), 04:36 UTC (September insurer rentals: \"Leave those off.\")",
+  "done_when": "6606 is live and the November drafts show Mahad's $1,400 deduction, no one-day leftover invoices and Salah's Yukon December in full.",
+  "reason": "migrations/6606_req1055_owner_ledger_repair.sql (the prepaid first month stays used after the six one-day November invoices were voided; Salah's Yukon December billed in full, INV-1191 voided quietly; deduction kind owner_kept_cash and $1,400 for CC-10004 on Mahad's M...",
+  "test": "supabase/tests/99_r48rw_owner_money.sql (section L)"
+ },
+ {
+  "id": "REQ-1054",
+  "title": "Every owner statement carries the unpaid balance and the unpaid insurance by itself, and drafts refresh themselves (Dec 12 2026)",
+  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 04:23 UTC (Abbas, relayed by the coordinator)",
+  "done_when": "6605 is live, every November draft rebuilt itself without the Rebuild button, and a draft with an unpaid invoice and no revenue shows it as still owed.",
+  "reason": "migrations/6605_req1054_statements_always_complete.sql (app.vehicle_open_fee_terms and trigger vehicles_fee_terms_on_enroll: a car enrolled from its first rental gets its fee terms from its schedule, backfill plus quiet October to December invoices; app.owner_statemen...",
+  "test": "supabase/tests/99_r48rw_owner_money.sql (section L)"
+ },
+ {
   "id": "REQ-1044",
   "title": "View as buttons are always visible and work (Dec 12 2026)",
   "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
