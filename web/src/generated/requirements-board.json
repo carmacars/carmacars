@@ -8480,7 +8480,7 @@
   "test": "infra/vps/wa-relay/compose.test.mjs (the post text and which updates are owed)"
  },
  {
-  "id": "REQ-1063",
+  "id": "REQ-1065",
   "title": "Upsell pop-ups while a rental is requested (Dec 12 2026)",
   "area": "REQ-1051 Calls, texts and emails tie themselves to their booking, going forward and back (Dec 12 2026)",
   "status": "done",
@@ -8490,7 +8490,7 @@
   "test": "web/src/features/booking/book-choice.test.ts"
  },
  {
-  "id": "REQ-1064",
+  "id": "REQ-1066",
   "title": "Book now says the Gold tier comes from completing the profile (Dec 12 2026)",
   "area": "REQ-1051 Calls, texts and emails tie themselves to their booking, going forward and back (Dec 12 2026)",
   "status": "done",

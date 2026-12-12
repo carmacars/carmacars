@@ -8986,7 +8986,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req814_automated_senders.sql (REQ-1051 section: number heard before the renter existed, sign-in phone, Quo contact name, text and later text on their bookings, adjuster call, later renter's email, staff link kept, toll-free and code-only numbers off the list, one conversation read)
 - Done when: the 6595 train is live, the job's first run is logged, and the Unmatched list holds only real unknown customers, each then tied or marked not a customer.
 
-### REQ-1063 Upsell pop-ups while a rental is requested (Dec 12 2026)
+### REQ-1065 Upsell pop-ups while a rental is requested (Dec 12 2026)
 - Status: done
 - Proof: web/src/features/booking/upsell.ts (the rule, from the car's real weekly and monthly rates and the quote's rental charge), Estimate.tsx (nudge with an Add days button on the request form and the car page), web/src/server/mobile/handlers-book.ts and apps/carmacars-native/src/ui/book/parts.tsx (the app)
 - Test: web/src/features/booking/book-choice.test.ts
@@ -8995,7 +8995,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: under the estimate, a short nudge says how many more days reach the weekly or monthly rate, what it costs in total and what each day then costs, with a button that adds those days. Only real figures from the car's rates; never shown when the day does not get cheaper or the stay would pass the longest rental. Same on the website and in the app. Add-on nudges are not built: no add-on rule gives a saving.
 - Done when: a 5 day request shows "add 2 more days and the weekly rate applies"; the button moves the return date; the app shows the same text.
 
-### REQ-1064 Book now says the Gold tier comes from completing the profile (Dec 12 2026)
+### REQ-1066 Book now says the Gold tier comes from completing the profile (Dec 12 2026)
 - Status: done
 - Proof: web/src/features/booking/book-choice-rules.ts (instantWhyNot, shared by the website and the app)
 - Test: web/src/features/booking/book-choice.test.ts

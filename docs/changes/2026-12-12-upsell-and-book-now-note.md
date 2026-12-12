@@ -1,4 +1,4 @@
-# Upsell nudge on the request and the Book now note (REQ-1063, REQ-1064)
+# Upsell nudge on the request and the Book now note (REQ-1065, REQ-1066)
 
 While a rental is requested, the price now suggests the cheaper rate when a few more days reach it: "Add 2 more days and the weekly rate applies, for $50 more in total. Each day costs $42.86 instead of $50." An Add days button moves the return date. The Book instantly line now says in brackets that the Gold tier comes from completing your profile and verifying your ID.
 
