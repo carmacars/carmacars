@@ -253,3 +253,8 @@ select test.ok('text lead: a text staff answered is not a lead', not exists (sel
 select app.sales_leads_sync(now());
 select test.eq('text lead: once only', (select count(*)::integer from leads where source = 'text_in' and phone = '+14165550631'), 1);
 select test.eq('text lead: the list names the source', (select app.sl_source(l) from leads l where l.source = 'text_in' and l.phone = '+14165550631'), 'Text nobody answered');
+
+-- REQ-1071 (6342): the lesson "Passing a quiz" matches the quiz rules (fix at once, 1 minute, 10 tries a day)
+select test.ok('academy lesson passing a quiz is current (6342)',
+  (select scenes::text like '%10 tries a day%' and scenes::text not like '%30 minutes%' and scenes::text not like '%3 tries a day%'
+   from academy_lessons where title = 'Passing a quiz' and section_id = (select id from academy_sections where slug = 'new-r35-team-rules')));
