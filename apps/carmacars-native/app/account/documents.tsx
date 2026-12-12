@@ -37,7 +37,7 @@ export default function Documents() {
                 {i > 0 ? <Line /> : null}
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm }}>
                   <Text style={[type.body, { flexShrink: 1 }]}>Check-in and check-out, booking {n}</Text>
-                  <Button label="View" variant="ghost" style={{ marginBottom: 0, minHeight: 40 }} onPress={() => go(`/account/bookings/${encodeURIComponent(n)}/condition-report`)} />
+                  <Button label="View" variant="outline" style={{ marginBottom: 0, minHeight: 40 }} onPress={() => go(`/account/bookings/${encodeURIComponent(n)}/condition-report`)} />
                 </View>
               </View>
             ))}

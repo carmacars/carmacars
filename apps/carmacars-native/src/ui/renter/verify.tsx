@@ -24,7 +24,7 @@ export function LicenceConfirm({ number, d, onChange, onDone }: { number: string
       {d.rows.map(([k, v]) => <Pair key={k} k={k} v={v} />)}
       {a.error ? <Notice tone="bad">{a.error}</Notice> : null}
       <Button label="These are right" busy={!!a.busy} onPress={() => void a.act('ok', () => api.call('renter.licenceConfirm', { params: { number, id: d.driver_id } })).then((r) => { if (r.ok) { forgetTrip(); onDone(); } })} testID="lr-confirm" />
-      {onChange ? <Button label="Change them" variant="ghost" onPress={onChange} testID="lr-change" /> : null}
+      {onChange ? <Button label="Change them" variant="outline" onPress={onChange} testID="lr-change" /> : null}
     </Section>
   );
 }
@@ -107,7 +107,7 @@ export function Coverage({ number, v, onDone, onChange }: { number: string; v: V
             <Text style={type.h3}>{sent(k) ? `${title}: sent (add another page)` : needs.some((n) => n.page_kind === k) ? `${title}: still needed` : title}</Text>
             <Small>{hint}</Small>
             <Button label="Open the camera" busy={up.busy === k} onPress={() => upload(k, { ...d, coverage_option: '1', page_kind: k }, false)} />
-            <Button label="Choose a photo instead" variant="ghost" onPress={() => upload(k, { ...d, coverage_option: '1', page_kind: k }, true)} />
+            <Button label="Choose a photo instead" variant="outline" onPress={() => upload(k, { ...d, coverage_option: '1', page_kind: k }, true)} />
           </View>)) : <Small style={{ color: color.muted }}>Enter the insurer, the policy number and the expiry to send the pink slip and the OPCF 27 endorsement page.</Small>) : null}
       </View>) : null}
 
@@ -122,14 +122,14 @@ export function Coverage({ number, v, onDone, onChange }: { number: string; v: V
           <Text style={type.h3}>Card benefit document (optional)</Text>
           <Small>It helps our check: the page of your card's benefits that covers rental cars.</Small>
           <Button label="Open the camera" variant="outline" busy={up.busy === 'benefit'} onPress={() => upload('benefit', { coverage_option: '2' }, false)} />
-          <Button label="Choose a photo instead" variant="ghost" onPress={() => upload('benefit', { coverage_option: '2' }, true)} />
+          <Button label="Choose a photo instead" variant="outline" onPress={() => upload('benefit', { coverage_option: '2' }, true)} />
         </View>) : null}
       </View>) : null}
 
       {c.option === 4 ? <View testID="coverage-included"><Small>Insurance is included with this car: no personal auto policy is needed and there is nothing to send.</Small></View> : null}
       {c.option === 3 ? <Small>{c.confirmed ? 'The CarmaCars Protection Plan is active for this rental.' : 'You chose the CarmaCars Protection Plan. We send you its terms before pickup.'}</Small> : null}
       {up.err ? <Notice tone="bad">{up.err}</Notice> : null}
-      {c.can_change && !c.confirmed ? <Button label="Change my protection" variant="ghost" onPress={onChange} testID="coverage-change-link" /> : null}
+      {c.can_change && !c.confirmed ? <Button label="Change my protection" variant="outline" onPress={onChange} testID="coverage-change-link" /> : null}
     </View>
   );
 }

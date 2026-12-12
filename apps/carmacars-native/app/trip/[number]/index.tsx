@@ -141,7 +141,7 @@ export default function TripScreen() {
       {b.protection ? <Section title="Protection" testID="renter-protection"><Protection number={b.number} x={b.protection} onDone={again} /></Section> : null}
 
       {b.accident ? (
-        <Section title="Accident card" testID="renter-accident" aside={<Button label="Print it" variant="ghost" onPress={() => go(path('accident-card'))} testID="accident-card-open" />}>
+        <Section title="Accident card" testID="renter-accident" aside={<Button label="Print it" variant="outline" onPress={() => go(path('accident-card'))} testID="accident-card-open" />}>
           <Button label="Open the digital incident card" onPress={() => go(b.accident!.incident)} testID="incident-card-open" />
           {b.accident_report?.on ? <AccidentReport booking={b.id} number={b.number} phone={b.accident_report.phone} /> : null}
           <View accessibilityRole="list" testID="accident-summary">{b.accident.steps.map((s, i) => (
@@ -184,7 +184,7 @@ export default function TripScreen() {
             <View key={c.id} style={{ marginBottom: space.sm }}>
               <P><Text style={{ fontFamily: font.semi }}>Change:</Text> {c.text}</P>
               {c.status === 'proposed' || c.status === 'approved' ? <Button label="Review and answer" onPress={() => go(path('change'))} /> : null}
-              {c.status === 'requested' ? <Button label="Withdraw" variant="ghost" busy={busy === `chg-${c.id}`} onPress={() => void changeAct(c.id)} /> : null}
+              {c.status === 'requested' ? <Button label="Withdraw" variant="outline" busy={busy === `chg-${c.id}`} onPress={() => void changeAct(c.id)} /> : null}
             </View>
           ))}
           {b.extensions.map((e) => (
@@ -198,7 +198,7 @@ export default function TripScreen() {
 
       {b.more ? (
         <Section title="More" testID="trip-more">
-          <Button label="More options for this trip" variant="ghost" onPress={() => setMoreOpen(!moreOpen)} testID="trip-more-menu" />
+          <Button label="More options for this trip" variant="outline" onPress={() => setMoreOpen(!moreOpen)} testID="trip-more-menu" />
           {moreOpen ? <Appear>
             {b.more.secondary ? <View testID="trip-secondary-contact" style={{ marginBottom: space.md }}><Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>Secondary contact</Text><Small style={{ marginBottom: space.sm }}>{b.more.secondary}</Small>
               <SecondaryForm number={b.number} initial={b.secondary} /></View> : null}
@@ -215,7 +215,7 @@ export default function TripScreen() {
       </Section>
 
       <MoneyCard paid={b.money.paid_cents} owing={b.money.owing_cents} parts={b.money.parts} pay={b.money.pay}>
-        <Button label={b.money.price_title} variant="ghost" onPress={() => setPriceOpen(!showPrice)} testID="price-details" />
+        <Button label={b.money.price_title} variant="outline" onPress={() => setPriceOpen(!showPrice)} testID="price-details" />
         {showPrice ? <Appear><PriceLines p={b.money.price} /></Appear> : null}
         {b.money.receipts.length ? <View testID="money-receipts" style={{ marginTop: space.md }}><Text style={[type.eyebrow, { color: color.muted }]}>Receipts</Text><Docs list={b.money.receipts} accent /></View> : null}
       </MoneyCard>

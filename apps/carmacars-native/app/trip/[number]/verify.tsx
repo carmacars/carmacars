@@ -132,7 +132,7 @@ export default function Verify() {
                   </View>) : null}
                 <View style={{ marginTop: space.md }}>
                   <Button label={need ? 'Open the camera' : 'Take it again'} variant={need ? 'primary' : 'outline'} onPress={() => void capture(s.kind, d.driver_id, { front: s.front })} busy={busy === key} testID={`camera-${s.kind}`} />
-                  {s.kind !== 'selfie' ? <Button label="Choose a photo instead" variant="ghost" onPress={() => void capture(s.kind, d.driver_id, { library: true })} /> : null}
+                  {s.kind !== 'selfie' ? <Button label="Choose a photo instead" variant="outline" onPress={() => void capture(s.kind, d.driver_id, { library: true })} /> : null}
                 </View>
               </Card>
             );

@@ -200,7 +200,7 @@ function Upgrade({ d, onDone }: { d: Rewards; onDone: () => void }) {
     <>
       {u?.status === 'declined' ? <Text style={type.small} testID="or-upgrade-state">{REWARDS.lastRequest(u.decision_note)}</Text> : null}
       <Small style={{ marginVertical: space.xs }}>{REWARDS.askLead}</Small>
-      {!open ? <Button label={REWARD_ACTIONS.ask} variant="ghost" onPress={() => setOpen(true)} testID="or-upgrade-open" /> : (
+      {!open ? <Button label={REWARD_ACTIONS.ask} variant="outline" onPress={() => setOpen(true)} testID="or-upgrade-open" /> : (
         <Appear style={s.sheet}>
           <Text style={[type.small, { color: color.body, marginBottom: space.sm }]}><Text style={{ fontFamily: font.semi }}>{REWARD_ACTIONS.askLead}</Text>{REWARD_ACTIONS.askBody}</Text>
           <Text style={[type.label, { marginBottom: space.xs }]}>{REWARD_ACTIONS.whichCar}</Text>
@@ -208,7 +208,7 @@ function Upgrade({ d, onDone }: { d: Rewards; onDone: () => void }) {
           <Field label={REWARD_ACTIONS.what} value={note} onChangeText={(t) => { setNote(t); a.setError(null); }} multiline maxLength={600} testID="or-upgrade-note" />
           {a.error ? <Notice tone="bad">{a.error}</Notice> : null}
           <Button label={a.busy ? REWARD_ACTIONS.sending : REWARD_ACTIONS.send} busy={a.busy === 'upgrade_ask'} onPress={() => void run('upgrade_ask', { vehicle, note })} testID="or-upgrade-send" />
-          <Button label={REWARD_ACTIONS.notNow} variant="ghost" disabled={!!a.busy} onPress={() => setOpen(false)} />
+          <Button label={REWARD_ACTIONS.notNow} variant="outline" disabled={!!a.busy} onPress={() => setOpen(false)} />
         </Appear>
       )}
     </>
@@ -244,7 +244,7 @@ function RedeemKit({ kind, name, address, onDone }: { kind: KitKind; name: strin
         <Wrap style={{ marginBottom: space.md }}>{SHIRT_SIZES.map((z) => <Chip key={z} label={z} on={f.size === z} onPress={() => set('size')(z)} />)}</Wrap>
         {a.error ? <Notice tone="bad">{a.error}</Notice> : null}
         <Button label={a.busy ? REWARD_ACTIONS.sending : REWARD_ACTIONS.confirm} busy={!!a.busy} onPress={() => void send()} testID={`or-redeem-confirm-${kind}`} />
-        <Button label={REWARD_ACTIONS.notNow} variant="ghost" disabled={!!a.busy} onPress={() => setOpen(false)} />
+        <Button label={REWARD_ACTIONS.notNow} variant="outline" disabled={!!a.busy} onPress={() => setOpen(false)} />
       </View>
     </Appear>
   );

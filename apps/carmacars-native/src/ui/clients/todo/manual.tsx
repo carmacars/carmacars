@@ -68,7 +68,7 @@ function VoidButton({ what, id, refresh, reload }: { what: 'payment' | 'signatur
   const [res, setRes] = useState<Res<null>>(null);
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
-  if (!open) return <Button label="Void" variant="ghost" onPress={() => setOpen(true)} testID={`void-${what}`} />;
+  if (!open) return <Button label="Void" variant="outline" onPress={() => setOpen(true)} testID={`void-${what}`} />;
   const submit = async () => {
     const r = await run((act) => act<null>('fn', what === 'payment' ? 'todo.manualPaymentVoid' : 'todo.paperSignatureVoid', { id, reason, refresh }));
     setRes(r);

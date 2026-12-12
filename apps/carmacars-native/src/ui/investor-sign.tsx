@@ -86,7 +86,7 @@ export function SignForm({ docs, words, onDone }: { docs: SignDoc[]; words: Sign
 
       {stage === 'read' ? <Appear>
         <H2>{SIGN.readTitle}</H2>
-        {docs.map((d) => <Button key={d.id} variant="ghost" label={`${SIGN.openPdf}: ${d.title}`} onPress={() => void file.open(FILE_PATHS.signDoc(d.document_id))} busy={file.busy === FILE_PATHS.signDoc(d.document_id)} testID="sign-read" />)}
+        {docs.map((d) => <Button key={d.id} variant="outline" label={`${SIGN.openPdf}: ${d.title}`} onPress={() => void file.open(FILE_PATHS.signDoc(d.document_id))} busy={file.busy === FILE_PATHS.signDoc(d.document_id)} testID="sign-read" />)}
         {file.error ? <Notice tone="bad">{file.error}</Notice> : null}
         <Check label={SIGN.haveRead(SIGN.docsLabel(docs.length))} on={view.viewed} onChange={(v) => { if (v) void step('viewed', { kind: 'viewed' }); }} testID="esign-viewed" />
       </Appear> : null}

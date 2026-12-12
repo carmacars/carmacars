@@ -34,7 +34,7 @@ export function BirthdayForm({ b, idp = 'bd', onSaved }: { b: RewardBirthday | n
       </Wrap>
       {err ?? a.error ? <Small style={{ color: color.red, marginBottom: space.sm }}>{err ?? a.error}</Small> : null}
       {ok ? <Small style={{ marginBottom: space.sm }}>Saved.</Small> : null}
-      <Button variant="ghost" label={a.busy ? 'Saving' : 'Save my birthday'} busy={!!a.busy} onPress={() => void save()} testID={`${idp}-save`} />
+      <Button variant="outline" label={a.busy ? 'Saving' : 'Save my birthday'} busy={!!a.busy} onPress={() => void save()} testID={`${idp}-save`} />
     </View>
   );
 }

@@ -93,7 +93,7 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
       <Text style={s.dim}>{a.detail ? `${a.detail} ` : ''}{ago(a.at, now) === 'now' ? 'Just now' : `${ago(a.at, now)} ago`}{a.booking_number ? ' · ' : ''}{a.booking_number ? <Text style={s.link} accessibilityRole="link" onPress={() => ctx.open(bookingHref(a.booking_number!))}>{a.booking_number}</Text> : null}</Text>
       {a.ack_at ? <Text style={s.dim}>Seen by {a.ack_by ?? 'staff'}{a.ack_note ? `: ${a.ack_note}` : ''}</Text> : null}
       <Row style={{ flexWrap: 'wrap' }}>
-        {a.vehicle_id && here ? <Button label="Show" variant="ghost" onPress={() => ctx.open(carsHref({ car: a.vehicle_id! }))} /> : null}
+        {a.vehicle_id && here ? <Button label="Show" variant="outline" onPress={() => ctx.open(carsHref({ car: a.vehicle_id! }))} /> : null}
         {!ro && !a.ack_at && !a.demo ? <Button label="Seen" variant="outline" busy={busy === a.id} onPress={() => void ack(a)} testID="ft-ack" /> : null}
       </Row>
     </View>);
@@ -249,9 +249,9 @@ export const IngestKey: ClientComp<{ hasKey: boolean; hint: string | null }> = (
       {key ? <Notice tone="ok">
         <Text>Copy it now, it is shown only once: <Text selectable style={{ fontFamily: 'monospace' }} testID="ingest-key-value">{key}</Text></Text>
       </Notice> : null}
-      {key ? <Button label={copied ? 'Copied' : 'Copy'} variant="ghost" onPress={() => { void Share.share({ message: key }).then((r) => { if (r.action === Share.sharedAction) setCopied(true); }); }} /> : null}
+      {key ? <Button label={copied ? 'Copied' : 'Copy'} variant="outline" onPress={() => { void Share.share({ message: key }).then((r) => { if (r.action === Share.sharedAction) setCopied(true); }); }} /> : null}
       {err ? <Notice tone="bad">{err}</Notice> : null}
-      <Button label={pending ? 'Working' : p.hasKey ? 'Make a new key' : 'Make the ingest key'} variant="ghost" busy={pending} onPress={make} testID="ingest-key-make" />
+      <Button label={pending ? 'Working' : p.hasKey ? 'Make a new key' : 'Make the ingest key'} variant="outline" busy={pending} onPress={make} testID="ingest-key-make" />
     </View>
   );
 };
@@ -270,7 +270,7 @@ export const FindPins: ClientComp<{ count: number; refresh: string[] }> = ({ p, 
   return (
     <View testID="find-pins" style={{ gap: space.sm }}>
       <Text style={type.small}><Text style={{ fontFamily: type.label.fontFamily }}>{p.count} lot{p.count === 1 ? ' has' : 's have'} no pin yet</Text>, so a car parked there is not flagged.</Text>
-      <Button label={pending ? 'Finding the pins' : 'Find the pins from the addresses'} variant="ghost" busy={pending} onPress={run} testID="find-pins-run" />
+      <Button label={pending ? 'Finding the pins' : 'Find the pins from the addresses'} variant="outline" busy={pending} onPress={run} testID="find-pins-run" />
       {msg ? <Notice tone={msg.ok ? 'ok' : 'bad'}>{msg.text}</Notice> : null}
     </View>
   );

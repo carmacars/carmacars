@@ -114,7 +114,7 @@ export const StuckHelp: ClientComp<{ portal: HelpPortal }> = ({ p, ctx }) => {
     </Modal>
     <Sheet open={!!panel} title={panel?.section?.title ?? 'The guide'} onClose={close} testID="stuck-panel">
       <Button label="Back to what I was doing" onPress={close} testID="stuck-back" />
-      <Button label="Open the whole guide" variant="ghost" onPress={() => { setPanel(null); ctx.open(help.guideHref); }} />
+      <Button label="Open the whole guide" variant="outline" onPress={() => { setPanel(null); ctx.open(help.guideHref); }} />
       {panel?.loading ? <Small>Opening the guide...</Small> : panel?.section ? (<>
         {panel.section.blurb ? <Small style={{ marginBottom: space.sm }}>{panel.section.blurb}</Small> : null}
         <HtmlText html={panel.section.html} />

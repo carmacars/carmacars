@@ -74,7 +74,7 @@ export default function OfferScreen() {
       <Screen testID="offer-sent">
         <Notice tone="ok" title="Offer sent">{sent.booking_number} · {money(sent.total_cents)}{sent.notified ? ' · the renter has the link to accept, sign and pay.' : ' · saved; the renter was not notified.'}</Notice>
         <Button label="Done" onPress={() => router.back()} />
-        <Button label="Open it on carmacars.ca" variant="ghost" onPress={() => void openSite('/staff/offers', config?.site_url)} />
+        <Button label="Open it on carmacars.ca" variant="outline" onPress={() => void openSite('/staff/offers', config?.site_url)} />
       </Screen>
     );
   }
@@ -88,8 +88,8 @@ export default function OfferScreen() {
       {renter ? (
         <Card><Text style={type.h3}>{renter.legal_name}</Text><Small>{[renter.email, renter.mobile].filter(Boolean).join(' · ')}</Small>
           {renter.is_blocked ? <Notice tone="bad">This renter is blocked.</Notice> : null}
-          <Button label="Renter profile: all past activity" variant="ghost" onPress={() => router.push(screenHref(`/staff/renters?id=${encodeURIComponent(renter.id)}`) as never)} testID="renter-profile" />
-          <Button label="Someone else" variant="ghost" onPress={() => { setRenter(null); setPriced(null); }} /></Card>
+          <Button label="Renter profile: all past activity" variant="outline" onPress={() => router.push(screenHref(`/staff/renters?id=${encodeURIComponent(renter.id)}`) as never)} testID="renter-profile" />
+          <Button label="Someone else" variant="outline" onPress={() => { setRenter(null); setPriced(null); }} /></Card>
       ) : (<>
         <Field label="Find a renter (name, email or phone)" value={q} onChangeText={setQ} autoCorrect={false} />
         {found.slice(0, 5).map((f) => <Card key={f.id} onPress={() => { setRenter(f); setPriced(null); }} label={`Choose ${f.legal_name}`}><Text style={type.h3}>{f.legal_name}</Text><Small>{[f.email, f.mobile].filter(Boolean).join(' · ')}</Small></Card>)}
@@ -123,7 +123,7 @@ export default function OfferScreen() {
           <Pair k="Deposit" v={money(priced.booking.deposit_cents)} />
         </Card>
       )) : null}
-      <View style={{ marginTop: space.md }}><Button label="A custom price, delivery or add-ons: the site's offer page" variant="ghost" onPress={() => void openSite('/staff/offers', config?.site_url)} /></View>
+      <View style={{ marginTop: space.md }}><Button label="A custom price, delivery or add-ons: the site's offer page" variant="outline" onPress={() => void openSite('/staff/offers', config?.site_url)} /></View>
     </Screen>
   );
 }

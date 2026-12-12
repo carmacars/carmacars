@@ -36,7 +36,7 @@ export const ExtraOrder: ClientComp<{ vehicle: string; photos: P[] }> = ({ p: { 
           {src ? <Image source={{ uri: src }} style={s.img} contentFit="cover" accessibilityLabel={x.alt_text ?? x.shot_label ?? x.shot_type} /> : <Text style={[type.small, { color: color.muted }]}>no file</Text>}
           <Text style={[type.small, { flex: 1, color: color.ink }]}>{n + 1}. {x.shot_label ?? x.shot_type}</Text>
           <Row style={{ flexWrap: 'wrap' }}>
-            <Button label="Earlier" variant="ghost" hint={`photo ${n + 1}`} disabled={n === 0} onPress={() => step(id, -1)} />
+            <Button label="Earlier" variant="outline" hint={`photo ${n + 1}`} disabled={n === 0} onPress={() => step(id, -1)} />
             <Button label="Later" variant="ghost" hint={`photo ${n + 1}`} disabled={n === ids.length - 1} onPress={() => step(id, 1)} />
           </Row>
         </View>); })}

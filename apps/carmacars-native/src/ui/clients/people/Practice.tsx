@@ -83,7 +83,7 @@ export const Practice: ClientComp<{ run: Run; base: string; done: boolean }> = (
       {finished === 'saved' && opened ? <View testID="practice-opened"><Notice tone="ok">Your academy is done: your portal is open.</Notice></View> : null}
       {finished === 'error' ? <Button label="Try again" onPress={() => void finish()} /> : null}
       <Button label="Back to the academy" onPress={() => ctx.open(base)} />
-      <Button label={mistakes ? 'Do it again on my own' : 'Do it again'} variant="ghost" onPress={() => start(mistakes ? 'own' : mode)} testID="practice-again" />
+      <Button label={mistakes ? 'Do it again on my own' : 'Do it again'} variant="outline" onPress={() => start(mistakes ? 'own' : mode)} testID="practice-again" />
     </Card>
   );
 

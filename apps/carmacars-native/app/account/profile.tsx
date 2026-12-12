@@ -104,7 +104,7 @@ function SecondaryContact({ initial, onSaved }: { initial: AccProfile['secondary
       <Field label="Email" keyboardType="email-address" autoCapitalize="none" value={f.email} onChangeText={set('email')} help="A phone, an email or both. Leave the name empty to remove the contact." />
       {a.error ? <View style={{ marginBottom: space.sm }}><Say tone="warn">{a.error}</Say></View> : null}
       {ok ? <View style={{ marginBottom: space.sm }}><Say tone="ok">Saved.</Say></View> : null}
-      <Button variant="ghost" label={a.busy ? 'Saving' : 'Save the contact'} busy={!!a.busy} onPress={() => void save()} testID="secondary-contact-form-save" />
+      <Button variant="outline" label={a.busy ? 'Saving' : 'Save the contact'} busy={!!a.busy} onPress={() => void save()} testID="secondary-contact-form-save" />
     </View>
   );
 }

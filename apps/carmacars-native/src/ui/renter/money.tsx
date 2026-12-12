@@ -66,7 +66,7 @@ export function EtransferBox({ s, title = 'Pay by e-Transfer', onDone }: { s: Et
           </View>
           <Small>Press and hold a value to copy it.</Small>
           {d ? <>
-            <Button label="Or pay by direct deposit (bank transfer)" variant="ghost" onPress={() => setDd(!dd)} />
+            <Button label="Or pay by direct deposit (bank transfer)" variant="outline" onPress={() => setDd(!dd)} />
             {dd ? <View testID="etp-direct-deposit">
               {d.account_name ? <Pair k="Account name" v={d.account_name} /> : null}
               {d.bank ? <Pair k="Bank" v={d.bank} /> : null}

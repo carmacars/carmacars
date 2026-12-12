@@ -108,8 +108,8 @@ function PhoneThread({ id, portal, fn, open, onChange }: { id: string; portal: '
       <Wrap>
         <Button label="Call" variant="outline" disabled={busy} onPress={() => void call()} testID="ph-contact" />
         {c.opted_out
-          ? <Button label="Allow texts again" variant="ghost" disabled={busy} onPress={() => void act('phone_opt_out', { on: false }, 'Texts allowed again.')} />
-          : <Button label="Stop texts" variant="ghost" disabled={busy} onPress={() => Alert.alert('Stop texts', 'Stop all texts to this number, booking texts included?', [{ text: 'Cancel', style: 'cancel' }, { text: 'Stop texts', style: 'destructive', onPress: () => void act('phone_opt_out', { on: true }, 'No more texts to this number.') }])} />}
+          ? <Button label="Allow texts again" variant="outline" disabled={busy} onPress={() => void act('phone_opt_out', { on: false }, 'Texts allowed again.')} />
+          : <Button label="Stop texts" variant="outline" disabled={busy} onPress={() => Alert.alert('Stop texts', 'Stop all texts to this number, booking texts included?', [{ text: 'Cancel', style: 'cancel' }, { text: 'Stop texts', style: 'destructive', onPress: () => void act('phone_opt_out', { on: true }, 'No more texts to this number.') }])} />}
       </Wrap>
       <View accessibilityLabel="Calls and texts" style={{ gap: space.md, marginVertical: space.md }}>
         {t.items.map((m) => m.kind === 'call' ? (
@@ -130,7 +130,7 @@ function PhoneThread({ id, portal, fn, open, onChange }: { id: string; portal: '
         <View>
           <Field label={`Text to ${c.display}`} multiline maxLength={1600} value={text} placeholder="Text from the CarmaCars number" onChangeText={setText} />
           <Wrap>
-            {t.ai.drafts ? <Button label="Suggest a reply" variant="ghost" disabled={busy || !canDraft} hint={canDraft ? undefined : 'The AI allowance for today is used'} onPress={() => void draft()} testID="phone-suggest" /> : null}
+            {t.ai.drafts ? <Button label="Suggest a reply" variant="outline" disabled={busy || !canDraft} hint={canDraft ? undefined : 'The AI allowance for today is used'} onPress={() => void draft()} testID="phone-suggest" /> : null}
             <Button label="Send text" busy={busy} disabled={!text.trim()} hint={!text.trim() ? 'Type the message first' : undefined} onPress={() => void send()} />
           </Wrap>
         </View>)}
@@ -176,10 +176,10 @@ function Who({ t, portal, fn, open, onLinked }: { t: PhoneThreadData; portal: 'a
         <View testID="phone-link">
           {!t.lead ? <View><Field label="Name" value={name} onChangeText={setName} placeholder="Name (if you know it)" maxLength={120} /><Button label="Create lead" onPress={() => void run('phone_create_lead', { name }, 'Lead created.')} /></View> : null}
           <Field label="Find a renter" value={q} onChangeText={setQ} placeholder="Renter name, email or phone" />
-          <Button label="Find" variant="ghost" onPress={() => { void (async () => { try { setFound(await phoneRead('phone_renter_search', { q })); } catch { setFound([]); } })(); }} />
-          {found.map((r) => <View key={r.id}><Button label={`Link to ${r.name}`} variant="ghost" onPress={() => void run('phone_link', { renter_id: r.id }, `Linked to ${r.name}.`)} /><Small>{r.email ?? r.mobile ?? ''}</Small></View>)}
+          <Button label="Find" variant="outline" onPress={() => { void (async () => { try { setFound(await phoneRead('phone_renter_search', { q })); } catch { setFound([]); } })(); }} />
+          {found.map((r) => <View key={r.id}><Button label={`Link to ${r.name}`} variant="outline" onPress={() => void run('phone_link', { renter_id: r.id }, `Linked to ${r.name}.`)} /><Small>{r.email ?? r.mobile ?? ''}</Small></View>)}
         </View>) : null}
-      {t.thread.manual ? <Button label="Match automatically again" variant="ghost" onPress={() => void run('phone_link', { automatic: true }, 'Matched automatically again.')} /> : null}
+      {t.thread.manual ? <Button label="Match automatically again" variant="outline" onPress={() => void run('phone_link', { automatic: true }, 'Matched automatically again.')} /> : null}
       {msg ? <Text accessibilityLiveRegion="polite" style={type.small}>{msg}</Text> : null}
     </View>
   );

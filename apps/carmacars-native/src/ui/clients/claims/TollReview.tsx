@@ -120,15 +120,15 @@ export const TollReview: ClientComp<{ read: Read; base: '/admin' | '/staff' }> =
             onPress={() => void act(() => fn('claims.tollReadConfirm', { p: { read: read.id, charge, release_hold: held.length > 0 && release }, refresh: [...here, `${base}/tolls`] }), 'Confirmed: the lines went to the toll work queue.')} />
           <Why why={(!read.lines.some((l) => l.status !== 'excluded') || Object.keys(drafts).length > 0) ? 'Keep at least one line and save every draft first' : null} />
           {Object.keys(drafts).length > 0 ? <Small style={{ color: color.red }}>Save or undo your changes first.</Small> : null}
-          <Button variant="ghost" label="Add a line" disabled={pending} testID="read-add" onPress={() => void act(() => fn('claims.tollReadLineAdd', { p: { read: read.id }, refresh: here }), 'A line was added.')} />
+          <Button variant="outline" label="Add a line" disabled={pending} testID="read-add" onPress={() => void act(() => fn('claims.tollReadLineAdd', { p: { read: read.id }, refresh: here }), 'A line was added.')} />
           <Disclosure title="Discard this read">
             <Field label="Why" value={discard} onChangeText={setDiscard} />
-            <Button variant="ghost" label="Discard" disabled={pending || !discard.trim()} onPress={() => void act(() => fn('claims.tollReadDiscard', { p: { read: read.id, reason: discard }, refresh: here }), 'Discarded.')} />
+            <Button variant="outline" label="Discard" disabled={pending || !discard.trim()} onPress={() => void act(() => fn('claims.tollReadDiscard', { p: { read: read.id, reason: discard }, refresh: here }), 'Discarded.')} />
             <Why why={!discard.trim() ? 'Say why it is discarded first' : null} />
           </Disclosure>
         </View> : null}
         <Status s={msg} />
-        {read.status === 'confirmed' ? <Button variant="ghost" label="Open the toll work queue" onPress={() => ctx.open(`${base}/tolls`)} /> : null}
+        {read.status === 'confirmed' ? <Button variant="outline" label="Open the toll work queue" onPress={() => ctx.open(`${base}/tolls`)} /> : null}
       </Card>
 
       {read.lines.length === 0 ? <P>No lines were read. Add each trip or offence by hand, with the notice beside it.</P> : null}
@@ -139,7 +139,7 @@ export const TollReview: ClientComp<{ read: Read; base: '/admin' | '/staff' }> =
         return (
           <Card key={l.id} testID={`read-line-${l.line_no}`} style={{ marginBottom: space.md }}>
             <H3>Line {l.line_no}</H3>
-            {read.document_id ? <Button variant="ghost" label="Show it on the notice" onPress={() => { setFocus(l.id); setSheet(true); }} /> : null}
+            {read.document_id ? <Button variant="outline" label="Show it on the notice" onPress={() => { setFocus(l.id); setSheet(true); }} /> : null}
             <View style={{ flexDirection: 'row', gap: space.sm, marginVertical: space.xs }}>
               <Badge label={`${l.confidence}% sure`} tone={low ? 'red' : 'muted'} />
               <Badge label={STATUS[l.status]} tone={l.status === 'imported' ? 'dark' : l.status === 'exception' ? 'red' : 'muted'} />
@@ -157,22 +157,22 @@ export const TollReview: ClientComp<{ read: Read; base: '/admin' | '/staff' }> =
             <WhenField label="Due date" mode="date" value={d.due_on} onChange={(v) => put(l, { due_on: v })} testID={`line-${l.line_no}-due_on`} />
             <Small>{l.vehicle_name ? `Car: ${l.vehicle_name}` : l.plate ? 'No car of the fleet has this plate on that date' : ''}{l.source_text ? ` · Read as: ${l.source_text}` : ''}</Small>
             {l.ticket ? <View><Small>Logged: {l.ticket.status.replace(/_/g, ' ')}, matched to {l.ticket.matched_to.replace(/_/g, ' ')}{l.ticket.booking_number ? ` ${l.ticket.booking_number}` : ''}{l.ticket.match_confidence ? ` (${l.ticket.match_confidence})` : ''}{l.ticket.charged_at ? ', charged' : ''}</Small>
-              <Button variant="ghost" label="Open it" onPress={() => ctx.open(`${base}/tolls${base === '/admin' ? `/${l.ticket!.id}` : ''}`)} /></View> : null}
+              <Button variant="outline" label="Open it" onPress={() => ctx.open(`${base}/tolls${base === '/admin' ? `/${l.ticket!.id}` : ''}`)} /></View> : null}
             {errs[l.id] ? <Text accessibilityRole="alert" style={[type.small, { color: color.red }]}>{errs[l.id]}</Text> : null}
             {editable(l) ? <View>
               {drafts[l.id] ? <><Button label="Save" disabled={pending} testID={`line-${l.line_no}-save`} onPress={() => void saveLine(l)} />
                 <Button variant="ghost" label="Undo" disabled={pending} onPress={() => setDrafts((x) => omit(x, l.id))} /></> : null}
-              {open && l.status !== 'checked' ? <Button variant="ghost" label={drafts[l.id] ? 'Save as checked' : 'Checked against the notice'} disabled={pending} testID={`line-${l.line_no}-check`} onPress={() => void saveLine(l, 'checked')} /> : null}
+              {open && l.status !== 'checked' ? <Button variant="outline" label={drafts[l.id] ? 'Save as checked' : 'Checked against the notice'} disabled={pending} testID={`line-${l.line_no}-check`} onPress={() => void saveLine(l, 'checked')} /> : null}
               {read.status === 'confirmed' && ['exception', 'pending', 'checked'].includes(l.status) && !drafts[l.id] ? <Button label="Import this line" disabled={pending} testID={`line-${l.line_no}-import`}
                 onPress={() => void act(() => fn('claims.tollReadLineImport', { p: { line: l.id }, refresh: here }), `Line ${l.line_no} imported.`)} /> : null}
               <Field label={`Why line ${l.line_no} is left out`} placeholder="Why it is left out" value={exclude[l.id] ?? ''} onChangeText={(v) => setExclude({ ...exclude, [l.id]: v })} />
-              <Button variant="ghost" label="Leave out" disabled={pending || !(exclude[l.id] ?? '').trim()} onPress={() => void saveLine(l, 'excluded')} />
+              <Button variant="outline" label="Leave out" disabled={pending || !(exclude[l.id] ?? '').trim()} onPress={() => void saveLine(l, 'excluded')} />
               <Why why={!(exclude[l.id] ?? '').trim() ? 'Say why the line is left out first' : null} />
             </View> : null}
             {open && l.status === 'excluded' ? <Button variant="ghost" label="Put it back" disabled={pending} onPress={() => void saveLine(l, 'pending')} /> : null}
           </Card>);
       })}
-      {read.lines.length > shown ? <Button variant="ghost" label={`Show ${Math.min(30, read.lines.length - shown)} more of ${read.lines.length - shown} lines`} testID="read-more" onPress={() => setShown(shown + 30)} /> : null}
+      {read.lines.length > shown ? <Button variant="outline" label={`Show ${Math.min(30, read.lines.length - shown)} more of ${read.lines.length - shown} lines`} testID="read-more" onPress={() => setShown(shown + 30)} /> : null}
     </View></Appear>
   );
 };

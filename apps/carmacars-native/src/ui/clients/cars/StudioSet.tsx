@@ -70,8 +70,8 @@ export const StudioSet: ClientComp<{ vehicle: string }> = ({ p: { vehicle } }) =
               : <Line muted>None: made from the car&apos;s other photos</Line>}
             <Row style={{ flexWrap: 'wrap', marginTop: space.sm }}>
               <Button label="Make again" variant="outline" disabled={pending} testID={`studio-redo-${a.shot}`} hint={a.label} onPress={() => act({ shot: a.shot, action: 'redo' }, `${a.label}: being made again.`)} />
-              {g?.path && !g.hidden && g.public ? <Button label="Take off the site" variant="ghost" disabled={pending} testID={`studio-hide-${a.shot}`} hint={a.label} onPress={() => act({ shot: a.shot, action: 'hide' }, `${a.label}: taken off the site.`)} /> : null}
-              {g?.path && (g.hidden || !g.public) ? <Button label="Put on the site" variant="ghost" disabled={pending} testID={`studio-show-${a.shot}`} hint={a.label} onPress={() => act({ shot: a.shot, action: 'show' }, `${a.label}: on the site.`)} /> : null}
+              {g?.path && !g.hidden && g.public ? <Button label="Take off the site" variant="outline" disabled={pending} testID={`studio-hide-${a.shot}`} hint={a.label} onPress={() => act({ shot: a.shot, action: 'hide' }, `${a.label}: taken off the site.`)} /> : null}
+              {g?.path && (g.hidden || !g.public) ? <Button label="Put on the site" variant="outline" disabled={pending} testID={`studio-show-${a.shot}`} hint={a.label} onPress={() => act({ shot: a.shot, action: 'show' }, `${a.label}: on the site.`)} /> : null}
             </Row>
           </View>); })}
       </View>

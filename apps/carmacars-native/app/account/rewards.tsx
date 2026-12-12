@@ -44,7 +44,7 @@ export default function Rewards() {
     <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="account-rewards">
       <Stack.Screen options={{ title: 'Rewards' }} />
       <Head title="Rewards" purpose="Points on every rental, off your next rental charge. Earn more to reach Gold, Platinum and Black."
-        action={<Button variant="ghost" label="Gift cards" onPress={() => open('/account/gift-cards')} testID="rewards-gift-cards" />} />
+        action={<Button variant="outline" label="Gift cards" onPress={() => open('/account/gift-cards')} testID="rewards-gift-cards" />} />
       {Platform.OS === 'ios' && config?.wallet && me?.roles.renter ? <Button variant="dark" label="Add my Rewards card to Apple Wallet" busy={a.busy === 'wallet'} onPress={() => void addCard()} testID="rewards-wallet" /> : null}
       {wallet ? <View style={{ marginBottom: space.md }}><Say tone="bad">{wallet}</Say></View> : null}
 
@@ -107,7 +107,7 @@ export default function Rewards() {
           <View testID="rewards-google">
             <Text style={[type.h3, { marginTop: space.md, marginBottom: space.xs }]}>Review us on Google</Text>
             <Small>{w.google.points} points for each rental, for any honest review, good or bad. Post it, then come back and press I posted my review.</Small>
-            <Button variant="ghost" label="Open Google reviews" onPress={() => void openSite(w.google!.url, config?.site_url)} />
+            <Button variant="outline" label="Open Google reviews" onPress={() => void openSite(w.google!.url, config?.site_url)} />
             {w.google.bookings.map((b) => (
               <View key={b.number} style={{ marginBottom: space.sm }}>
                 <Text style={type.body}>{b.vehicle} ({b.number})</Text>
@@ -231,7 +231,7 @@ function GoogleClaim({ number, onDone }: { number: string; onDone: () => void })
   const [name, setName] = useState('');
   const [done, setDone] = useState<number | null>(null);
   if (done !== null) return <Small>Thank you. {done} points added.</Small>;
-  if (!open) return <Button variant="ghost" label="I posted my review" onPress={() => setOpen(true)} testID={`rewards-google-posted-${number}`} />;
+  if (!open) return <Button variant="outline" label="I posted my review" onPress={() => setOpen(true)} testID={`rewards-google-posted-${number}`} />;
   const send = async () => {
     const x = await a.act('google', () => api.call('account.rewardsAct', { body: { action: 'google', p: { number, name } } }));
     if (x.ok) { setDone((x.data as { points: number }).points); onDone(); }
