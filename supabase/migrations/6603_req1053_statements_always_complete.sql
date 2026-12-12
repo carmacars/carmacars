@@ -225,6 +225,27 @@ declare
   v_new integer := 0;
   v_err jsonb := '{}'::jsonb;
 begin
+  -- every draft first: a rebuild can hand an owner's uncollected invoices to the statement (6484), which the next step reads
+  for s in select st.id, st.owner_id, st.statement_month, st.statement_number from owner_statements st
+            where st.status = 'draft' and coalesce(st.statement_number, '') not like 'MTD-%'
+            order by st.statement_month, st.statement_number, st.id
+  loop
+    begin
+      perform 1 from owner_statements where id = s.id and status = 'draft' for update skip locked;
+      if not found then continue; end if;
+      v_before := app.owner_statement_fingerprint(s.id);
+      perform app.build_owner_statement(s.owner_id, s.statement_month, null);
+      if app.owner_statement_fingerprint(s.id) = v_before then
+        raise exception '6603_unchanged';   -- rolls the build back: nothing written
+      end if;
+      v_changed := v_changed + 1;
+    exception when others then
+      if sqlerrm = '6603_unchanged' then v_same := v_same + 1;
+      else v_err := v_err || jsonb_build_object(coalesce(s.statement_number, s.id::text), sqlerrm);
+      end if;
+    end;
+  end loop;
+
   -- owners a month's run left out who still have money to settle: an unpaid statement or an owed invoice
   for o in
     select distinct ow.id as owner_id, m.statement_month
@@ -254,25 +275,6 @@ begin
     end;
   end loop;
 
-  for s in select st.id, st.owner_id, st.statement_month, st.statement_number from owner_statements st
-            where st.status = 'draft' and coalesce(st.statement_number, '') not like 'MTD-%'
-            order by st.statement_month, st.statement_number, st.id
-  loop
-    begin
-      perform 1 from owner_statements where id = s.id and status = 'draft' for update skip locked;
-      if not found then continue; end if;
-      v_before := app.owner_statement_fingerprint(s.id);
-      perform app.build_owner_statement(s.owner_id, s.statement_month, null);
-      if app.owner_statement_fingerprint(s.id) = v_before then
-        raise exception '6603_unchanged';   -- rolls the build back: nothing written
-      end if;
-      v_changed := v_changed + 1;
-    exception when others then
-      if sqlerrm = '6603_unchanged' then v_same := v_same + 1;
-      else v_err := v_err || jsonb_build_object(coalesce(s.statement_number, s.id::text), sqlerrm);
-      end if;
-    end;
-  end loop;
   if v_err <> '{}'::jsonb then raise warning '6603 statements refresh: %', v_err; end if;
   return jsonb_build_object('changed', v_changed, 'unchanged', v_same, 'built', v_new, 'errors', v_err);
 end $$;
