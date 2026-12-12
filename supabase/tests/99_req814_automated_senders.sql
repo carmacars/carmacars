@@ -119,6 +119,9 @@ select t.id, x.kind, x.dir, x.body, (x.d + time '10:00') at time zone 'America/T
                ('+14165550887', 'text', 'out', 'CarmaCars code: 123456. It expires in 5 minutes. Don''t share it.', date '2026-12-06')) x(n, kind, dir, body, d)
   join phone_threads t on t.number = x.n;
 select app.inbound_email_store('{"message_id":"<cyy-1@x>","from":"later.cyy@example.test","subject":"my trip","received_at":"2026-12-02T15:00:00Z"}');
+select app.inbound_email_store('{"message_id":"<cyy-2@x>","from":"applicant-1@indeedemail.com","subject":"My application","received_at":"2026-12-02T16:00:00Z"}');
+select test.ok('an email that is not hiring mail shows on the list', app.comms_unmatched(test.id('c999_admin'), '{"days":90}') -> 'emails' @> '[{"from":"later.cyy@example.test"}]');
+select test.ok('hiring mail never shows on the list', not (app.comms_unmatched(test.id('c999_admin'), '{"days":90}') -> 'emails' @> '[{"from":"applicant-1@indeedemail.com"}]'));
 select test.ok('the stranger number shows on the list first', app.comms_unmatched(test.id('c999_admin'), '{"days":90}') -> 'threads' @> '[{"number":"+14165550883"}]');
 select test.eq('one conversation reads in full', jsonb_array_length(app.comms_unmatched(test.id('c999_admin'), jsonb_build_object('id', (select id from phone_threads where number = '+14165550883'))) -> 'items'), 1);
 update renters set email = 'later.cyy@example.test' where id = test.id('renter:cyy_sam');

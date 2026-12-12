@@ -216,6 +216,11 @@ begin
         from inbound_emails e
        where e.renter_id is null and e.owner_id is null and e.booking_id is null and not e.automated and e.received_at >= v_since
          and not exists (select 1 from comms_reviewed c where c.kind = 'email' and c.item_id = e.id)
+         -- hiring mail (job boards' reply relays, applicants) and staff are not customers (Dec 12 backfill: 81 of 147 were Indeed)
+         and split_part(lower(e.from_address), '@', 2) not in ('indeedemail.com', 'indeed.com')
+         and lower(e.from_address) not in (select lower(j.email) from job_applications j where j.email is not null)
+         and lower(e.from_address) not in (select lower(u.email) from users u join user_roles r on r.user_id = u.id
+                                          where r.role in ('admin', 'va', 'field') and u.email is not null)
        order by e.received_at desc limit 200) x), '[]'::jsonb));
 end $$;
 
