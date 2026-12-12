@@ -1,13 +1,15 @@
--- 99: payroll (1503). Salaried office staff are paid monthly x 12 / 26 every two weeks (by the days employed), field staff
--- keep their hours and rate; Finance prepares the run (start, adjust, send for approval), only an Admin approves and records
+-- 99: payroll (1503, monthly since 6680 REQ-1008). Salaried office staff are paid their monthly salary (by the days employed),
+-- field staff keep their hours and rate; on the 10th the run of the month before is built with an Admin To do; approving sends
+-- verified bank accounts through Airwallex and lists the rest to pay by hand; nothing is paid twice; Finance prepares the run (start, adjust, send for approval), only an Admin approves and records
 -- the payments (one by one or all at once); nothing is paid by itself; each person reads their own pay stubs.
 -- Fixtures start with "prx"; every address is example.test; amounts are made up.
 select test.suite('99 r35c payroll');
 
 create function test.prx_do(p_user text, p_name text, p jsonb default '{}') returns jsonb language sql as $$ select public.door(test.id(p_user), null, 'ops_do', p_name, p) $$;
 create function test.prx_read(p_user text, p_name text, p jsonb default '{}') returns jsonb language sql as $$ select public.door(test.id(p_user), null, 'ops_read', p_name, p) $$;
--- two periods back: the field pay suite (0165) uses the last and the current periods
-create function test.prx_prev() returns date language sql stable as $$ select (select period_start from app.fp_period(app.today())) - 28 $$;
+-- two months back: the field pay suite (0165) uses the last and the current periods
+create function test.prx_prev() returns date language sql stable as $$ select (date_trunc('month', app.today()) - interval '2 months')::date $$;
+create function test.prx_len() returns integer language sql stable as $$ select ((test.prx_prev() + interval '1 month')::date - test.prx_prev()) $$;
 
 select test.mk_user('prx_admin', 'admin');
 select test.mk_user('prx_cs', 'va', 'cs');
@@ -16,7 +18,7 @@ select test.mk_user('prx_fin', 'va', 'finance');
 select test.mk_user('prx_new', 'va', 'cs');
 select test.mk_user('prx_ann', 'field');
 update staff_profiles set functions = array[va_function::text] where user_id in (test.id('prx_cs'), test.id('prx_fleet'), test.id('prx_fin'), test.id('prx_new'));
--- the new hire started on the 8th day of the period: 7 of 14 days
+-- the new hire started on the 8th day of the month
 update staff_profiles set started_on = test.prx_prev() + 7 where user_id = test.id('prx_new');
 update program_settings set va_salary_defaults = '{"cs": 123400, "fleet": 234500}'::jsonb, va_salary_currency = 'USD';
 -- field hours in the period: 8 hours
@@ -26,9 +28,13 @@ insert into staff_clock_entries (user_id, started_at, ended_at, created_by)
 values (test.id('prx_cs'), app.local_midnight(test.prx_prev() + 1) + interval '8 hours', app.local_midnight(test.prx_prev() + 1) + interval '18 hours', test.id('prx_cs'));
 
 -- ================================================================ 1. the salary
-select test.eq('biweekly: monthly x 12 / 26 (role default 1234.00 -> 569.54)', (app.pay_salary_period(test.id('prx_cs'), test.prx_prev(), test.prx_prev() + 13) ->> 'cents')::bigint, 56954::bigint);
-select test.eq('a hire in the middle of the period: 7 of 14 days', (app.pay_salary_period(test.id('prx_new'), test.prx_prev(), test.prx_prev() + 13) ->> 'cents')::bigint, 28477::bigint);
-select test.eq('no salary set for the role (Finance): nothing', (app.pay_salary_period(test.id('prx_fin'), test.prx_prev(), test.prx_prev() + 13) ->> 'cents')::bigint, 0::bigint);
+select test.eq('the period is the calendar month', (select format('%s|%s', period_start, period_end) from app.fp_period(test.prx_prev() + 9)),
+  format('%s|%s', test.prx_prev(), test.prx_prev() + test.prx_len() - 1));
+select test.eq('a month pays the monthly salary (role default 1234.00)', (app.pay_salary_period(test.id('prx_cs'), test.prx_prev(), test.prx_prev() + test.prx_len() - 1) ->> 'cents')::bigint, 123400::bigint);
+select test.eq('a hire in the middle of the month: the days employed', (app.pay_salary_period(test.id('prx_new'), test.prx_prev(), test.prx_prev() + test.prx_len() - 1) ->> 'cents')::bigint,
+  round(123400 * (test.prx_len() - 7)::numeric / test.prx_len())::bigint);
+select test.eq('an old two-week period keeps monthly x 12 / 26', (app.pay_salary_period(test.id('prx_cs'), date '2026-10-18', date '2026-10-31') ->> 'cents')::bigint, 56954::bigint);
+select test.eq('no salary set for the role (Finance): nothing', (app.pay_salary_period(test.id('prx_fin'), test.prx_prev(), test.prx_prev() + test.prx_len() - 1) ->> 'cents')::bigint, 0::bigint);
 select test.throws('Finance cannot set a salary', format($$select test.prx_do('prx_fin', 'payroll_salary_set', %L)$$, jsonb_build_object('staff', test.id('prx_fin'), 'monthly_cents', 50000, 'reason', 'raise')), 'Admin');
 select test.throws('a salary change needs its reason', format($$select test.prx_do('prx_admin', 'payroll_salary_set', %L)$$, jsonb_build_object('staff', test.id('prx_fin'), 'monthly_cents', 345600)), 'why');
 select test.eq('an Admin sets a person''s own salary (Finance 3456.00)', (test.prx_do('prx_admin', 'payroll_salary_set', jsonb_build_object('staff', test.id('prx_fin'), 'monthly_cents', 345600, 'reason', 'hired at this rate')) ->> 'monthly_cents')::integer, 345600);
@@ -40,12 +46,13 @@ select test.eq('Finance started the run: a draft', (select v ->> 'status' from p
 select test.eq('the lines: four salaried people in USD, the field person in CAD with 8 hours',
   (select string_agg(coalesce(u.email, '') || ':' || l.currency || ':' || l.gross_cents, ' ' order by u.email) from field_pay_lines l join users u on u.id = l.staff_id
     where l.run_id = (select (v ->> 'run_id')::uuid from prx_run) and u.email like 'prx\_%'),
-  format('prx_ann@example.test:CAD:%s prx_cs@example.test:USD:56954 prx_fin@example.test:USD:159508 prx_fleet@example.test:USD:108231 prx_new@example.test:USD:28477', 8 * app.fp_rate(test.id('prx_ann'))));
+  format('prx_ann@example.test:CAD:%s prx_cs@example.test:USD:123400 prx_fin@example.test:USD:345600 prx_fleet@example.test:USD:234500 prx_new@example.test:USD:%s', 8 * app.fp_rate(test.id('prx_ann')),
+         round(123400 * (test.prx_len() - 7)::numeric / test.prx_len())::bigint));
 select test.eq('the clocked hours are on the salaried line, for the record', (select clock_minutes from field_pay_lines where staff_id = test.id('prx_cs') and run_id = (select (v ->> 'run_id')::uuid from prx_run)), 600);
 select test.throws('an adjustment needs its reason', format($$select test.prx_do('prx_fin', 'payroll_adjust', %L)$$, jsonb_build_object('run_id', (select v ->> 'run_id' from prx_run), 'staff', test.id('prx_cs'), 'amount_cents', 2500)), 'reason');
 select test.prx_do('prx_fin', 'payroll_adjust', jsonb_build_object('run_id', (select v ->> 'run_id' from prx_run), 'staff', test.id('prx_cs'), 'amount_cents', 2500, 'reason', 'KPI bonus'));
 select test.prx_do('prx_fin', 'field_pay_run_refresh', jsonb_build_object('run_id', (select v ->> 'run_id' from prx_run)));
-select test.eq('the adjustment stays through a refresh', (select format('%s|%s', adjustment_cents, gross_cents) from field_pay_lines where staff_id = test.id('prx_cs') and run_id = (select (v ->> 'run_id')::uuid from prx_run)), '2500|59454');
+select test.eq('the adjustment stays through a refresh', (select format('%s|%s', adjustment_cents, gross_cents) from field_pay_lines where staff_id = test.id('prx_cs') and run_id = (select (v ->> 'run_id')::uuid from prx_run)), '2500|125900');
 select test.throws('Finance cannot approve', format($$select test.prx_do('prx_fin', 'field_pay_run_approve', %L)$$, jsonb_build_object('run_id', (select v ->> 'run_id' from prx_run))), 'Admin');
 select test.eq('Finance sends it for approval', test.prx_do('prx_fin', 'payroll_submit', jsonb_build_object('run_id', (select v ->> 'run_id' from prx_run))) ->> 'prepared', 'true');
 select test.ok('the Admins are alerted', exists (select 1 from app_events e where e.payload::text like '%payroll_ready%'));
@@ -70,12 +77,53 @@ select test.eq('the run is paid, each reference carries the statement number',
   (select format('%s|%s', string_agg(distinct l.status, ','), bool_and(l.reference = 'BATCH-1 ' || l.statement_number))
      from field_pay_lines l where l.run_id = (select (v ->> 'run_id')::uuid from prx_run) and app.academy_hours_held(l.staff_id) is null), 'paid|t');
 select test.eq('the pay statement email goes to an office staff member too, with the salary line in US dollars',
-  (select (select r.email from app.notification_recipients(e, (select c from notification_catalogue c where c.code = 'staff_pay_statement')) r) || '|' || (x ->> 'gross_total') || '|' || (x -> 'pay_lines' -> 0 ->> 'what' like 'Salary for the two weeks%')
+  (select (select r.email from app.notification_recipients(e, (select c from notification_catalogue c where c.code = 'staff_pay_statement')) r) || '|' || (x ->> 'gross_total') || '|' || (x -> 'pay_lines' -> 0 ->> 'what' like 'Salary (monthly%')
      from app_events e cross join lateral app.notification_payload('staff_pay_statement', e, '{}') x
     where e.code = 'staff_pay_statement' and e.entity_id = (select id from field_pay_lines where staff_id = test.id('prx_cs') and run_id = (select (v ->> 'run_id')::uuid from prx_run))),
-  'prx_cs@example.test|US' || app.fmt_money(59454) || '|true');
+  'prx_cs@example.test|US' || app.fmt_money(125900) || '|true');
 select test.ok('the stub''s PDF facts carry the salary and the currency',
-  (select (f ->> 'salary_cents')::bigint = 56954 and f ->> 'currency' = 'USD' from (select app.pdf_facts('pay_statement', (select id::text from field_pay_lines where staff_id = test.id('prx_cs') and run_id = (select (v ->> 'run_id')::uuid from prx_run))) f) x));
+  (select (f ->> 'salary_cents')::bigint = 123400 and f ->> 'currency' = 'USD' from (select app.pdf_facts('pay_statement', (select id::text from field_pay_lines where staff_id = test.id('prx_cs') and run_id = (select (v ->> 'run_id')::uuid from prx_run))) f) x));
+
+-- ================================================================ 4. the 10th (REQ-1008): a fixed month, February 2026
+update program_settings set payroll_auto_approve = false;  -- the Admin approves here; 5 checks the run that approves itself
+insert into company_expenses (expense_on, category, description, amount_cents, created_by) values (test.prx_prev() + 3, 'other', 'prx parking paid by Ann', 4200, test.id('prx_admin'));
+insert into staff_reimbursements (staff_id, company_expense_id, amount_cents, description, status, decided_by, decided_at)
+select test.id('prx_ann'), id, 4200, 'prx parking paid by Ann', 'owed', test.id('prx_admin'), now() from company_expenses where description = 'prx parking paid by Ann';
+select test.eq('before the pay day nothing is built', app.payroll_month_tick(timestamptz '2026-03-09 10:00 America/Toronto') ->> 'due', 'false');
+create temp table prx_feb as select app.payroll_month_tick(timestamptz '2026-03-10 10:00 America/Toronto') as v;
+select app.payroll_month_tick(timestamptz '2026-03-11 10:00 America/Toronto');
+select test.eq('on the 10th: February''s run, ready, with one Approve To do',
+  (select format('%s|%s|%s|%s', r.period_start, r.period_end, r.prepared_at is not null,
+     (select count(*) from tasks t where t.dedupe_key = 'payroll_approve:' || r.id and t.status = 'open'))
+     from field_pay_runs r where r.id = (select (v ->> 'run_id')::uuid from prx_feb)), '2026-02-01|2026-02-28|t|1');
+select test.eq('the approved reimbursement is on the person''s line', (select reimbursement_cents from field_pay_lines where staff_id = test.id('prx_ann') and run_id = (select (v ->> 'run_id')::uuid from prx_feb)), 4200::bigint);
+create temp table prx_feb_ok as select test.prx_do('prx_admin', 'field_pay_run_approve', jsonb_build_object('run_id', (select v ->> 'run_id' from prx_feb))) as a;
+select test.eq('approving closes the To do and lists the lines to pay by hand (no bank account on file)',
+  (select format('%s|%s|%s', (a ->> 'airwallex')::integer, (a ->> 'by_hand')::integer > 0,
+     (select string_agg(t.task_type || ':' || t.status, ',' order by t.task_type) from tasks t where t.related_id = (select (v ->> 'run_id')::uuid from prx_feb)))
+     from prx_feb_ok),
+  '0|t|payroll_approve:done,payroll_pay_by_hand:open');
+select test.throws('a reimbursement on an approved pay line is not paid back by itself',
+  format($$select app.reimbursement_paid(test.id('prx_admin'), %L)$$, jsonb_build_object('id', (select id from staff_reimbursements where description = 'prx parking paid by Ann'))), 'payroll');
+select test.eq('a later run does not take it again', (select reimbursement_cents from field_pay_lines where staff_id = test.id('prx_ann') and run_id = (select (v ->> 'run_id')::uuid from prx_run)), 0::bigint);
+select test.prx_do('prx_admin', 'field_pay_line_paid', jsonb_build_object('line_id', (select id from field_pay_lines where staff_id = test.id('prx_ann') and run_id = (select (v ->> 'run_id')::uuid from prx_feb)),
+  'method', 'e_transfer', 'reference', 'ET-FEB'));
+select test.eq('paying the line pays the reimbursement back', (select status from staff_reimbursements where description = 'prx parking paid by Ann'), 'paid');
+
+-- ================================================================ 5. REQ-1080: March pays itself, to a bank account nobody verified
+update program_settings set payroll_auto_approve = true;
+update staff_payout_accounts set is_current = false where user_id = test.id('prx_ann') and is_current;
+insert into staff_payout_accounts (user_id, method, account_holder, institution_no, transit_no, account_no, account_last4, is_current)
+values (test.id('prx_ann'), 'bank_transfer', 'Prx Ann', '003', '54321', 'v1.cccc.dddd', '5678', true);
+insert into company_expenses (expense_on, category, description, amount_cents, created_by) values (date '2026-03-12', 'other', 'prx tolls paid by Ann', 1500, test.id('prx_admin'));
+insert into staff_reimbursements (staff_id, company_expense_id, amount_cents, description, status, decided_by, decided_at)
+select test.id('prx_ann'), id, 1500, 'prx tolls paid by Ann', 'owed', test.id('prx_admin'), now() from company_expenses where description = 'prx tolls paid by Ann';
+create temp table prx_mar as select app.payroll_month_tick(timestamptz '2026-04-10 10:00 America/Toronto') as v;
+select test.eq('on the 10th the run approves itself and Ann''s line goes to her bank account through Airwallex, no verify step',
+  (select format('%s|%s|%s', r.status, (select count(*) from tasks t where t.dedupe_key = 'payroll_approve:' || r.id and t.status = 'open'),
+     (select count(*) from payouts q join field_pay_lines l on l.id = q.field_pay_line_id
+       where l.run_id = r.id and l.staff_id = test.id('prx_ann') and q.status = 'approved' and q.call_approved_at is not null))
+     from field_pay_runs r where r.id = (select (v ->> 'run_id')::uuid from prx_mar)), 'approved|0|1');
 
 -- the settings back as the other suites expect them
 update program_settings set va_salary_defaults = '{}'::jsonb;

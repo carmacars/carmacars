@@ -227,7 +227,7 @@ function termsNotice(f: F): Block[] {
 
 const clock = (v: unknown) => (v ? new Date(String(v)).toLocaleTimeString('en-CA', { timeZone: TZ, hour: 'numeric', minute: '2-digit', hour12: false }) : '');
 
-// A field staff member's pay statement (0165): the hours worked in the two-week period, the amounts, the commissions paid with
+// A staff member's pay statement (0165, monthly since 6503): the hours worked in the pay period, the amounts, the commissions paid with
 // them and how it was paid. Vacation pay and statutory deductions are not computed here (docs/changes/2026-10-25-field-pay-class-rules-mode.md).
 function payStatement(f: F): Block[] {
   const p = (f.person ?? {}) as Row;
@@ -241,10 +241,14 @@ function payStatement(f: F): Block[] {
   const money = (x: unknown) => `${cur === 'USD' ? 'US' : ''}${dollars(x)}`;
   const salaried = n(f.salary_cents) > 0 || f.monthly_salary_cents !== null && f.monthly_salary_cents !== undefined;
   const rows: string[][] = [];
-  if (salaried) rows.push([`Salary for the two weeks: ${money(f.monthly_salary_cents)} a month x 12 / 26${n(f.salary_days) && n(f.salary_days) < 14 ? `, ${n(f.salary_days)} of 14 days` : ''}`, money(f.salary_cents)]);
-  if (!salaried || n(f.wage_cents) > 0) rows.push([`Hours: ${hoursText(reg)} at ${money(f.rate_cents)} an hour`, money(f.wage_cents)]);
+  // 1503 two-week stubs keep their x 12 / 26 wording; monthly stubs (6503) show the month's salary
+  const twoWeeks = s(f.period_start) !== '' && s(f.period_end) !== '' && (Date.parse(s(f.period_end)) - Date.parse(s(f.period_start))) / 86400000 === 13;
+  if (salaried) rows.push([twoWeeks ? `Salary for the two weeks: ${money(f.monthly_salary_cents)} a month x 12 / 26${n(f.salary_days) && n(f.salary_days) < 14 ? `, ${n(f.salary_days)} of 14 days` : ''}`
+    : `Salary: ${money(f.monthly_salary_cents)} a month${n(f.salary_cents) < n(f.monthly_salary_cents) ? `, ${n(f.salary_days)} days worked` : ''}`, money(f.salary_cents)]);
+  if (n(f.wage_cents) > 0 || (!salaried && n(f.minutes_total) > 0)) rows.push([`Hours: ${hoursText(reg)} at ${money(f.rate_cents)} an hour`, money(f.wage_cents)]);
   if (ot > 0) rows.push([`Overtime: ${hoursText(ot)} at ${pct(f.overtime_bps)} of the hourly rate`, money(f.overtime_cents)]);
   if (n(f.commission_cents) !== 0) rows.push(['Commissions and referral fees (listed below)', money(f.commission_cents)]);
+  for (const x of ((f.reimbursements ?? []) as Row[])) rows.push([`Reimbursement: ${s(x.description)}`, money(x.amount_cents)]);
   if (n(f.vacation_cents) > 0) rows.push([`Vacation pay, ${pct(f.vacation_pay_bps)}`, money(f.vacation_cents)]);
   for (const a of ((f.adjustments ?? []) as Row[])) rows.push([`${n(a.amount_cents) < 0 ? 'Deduction' : 'Bonus'}: ${s(a.reason)}`, money(a.amount_cents)]);
   rows.push([`**Total paid${cur === 'USD' ? ' (US dollars)' : ''}**`, `**${money(f.gross_cents)}**`]);

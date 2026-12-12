@@ -97,7 +97,7 @@ def build():
     ], head=['Role', 'Schedule'])
     g.steps([
         f'Clock in when you start and out when you stop. A clock-in more than 10 minutes after your start counts as late.',
-        f'You are paid every two weeks: your monthly salary x 12 / 26. Your pay stubs are under {P("Hours", "My hours")}, each with its PDF, once an Admin approves the payroll.',
+        f'You are paid monthly, on the 10th for the month before: your monthly salary, plus any approved commissions and reimbursements. Your pay stubs are under {P("Hours", "My hours")}, each with its PDF, once an Admin approves the payroll.',
         f'Finance prepares the payroll under {P("Hours", "Payroll")}: start it once the period has ended, add any bonus or deduction with its reason, then {B("Send for approval")}. An Admin approves it and records the payments; nothing is paid by itself.',
     ])
 
@@ -388,7 +388,7 @@ def build():
         'A shift nobody has claimed 48 hours before it starts alerts you and the Admins with the people to ask.',
     ], shot=S('va-fleet/02-field-jobs-desktop', 210, 60, 1440, 625, pins=[(1, 430, 350)]), fig_w=4.3)
 
-    g.task('Field hours', 'Field staff clock in and out on their phones. You see who is clocked in and every shift of the two-week pay period, and you fix what they cannot.')
+    g.task('Field hours', 'Field staff clock in and out on their phones. You see who is clocked in and every shift of the monthly pay period, and you fix what they cannot.')
     g.steps([
         f'Open {B("Field hours")}. {B("Clocked in now")} lists who is on, since when. {B("Earlier period")} and {B("Later period")} move between pay periods.',
         f'Someone forgot to clock out: press {B("Clock out for them")}, set the time they finished and write the reason.',

@@ -16,7 +16,7 @@ create function test.fp_shift(p_staff text, p_day date, p_from numeric, p_to num
 create table test.fp (k text primary key, v jsonb);
 create function test.fpv(p text) returns jsonb language sql stable as $$ select v from test.fp where k = p $$;
 -- the previous pay period (ended), and the current one
-create function test.fp_prev() returns date language sql stable as $$ select (select period_start from app.fp_period(app.today())) - 14 $$;
+create function test.fp_prev() returns date language sql stable as $$ select ((select period_start from app.fp_period(app.today())) - interval '1 month')::date $$;
 create function test.fp_cur() returns date language sql stable as $$ select period_start from app.fp_period(app.today()) $$;
 
 select test.mk_user('fp_admin', 'admin');
@@ -36,9 +36,9 @@ select test.eq('settings: CA$18.00 an hour, overtime off, vacation pay off, a 16
   (select format('%s %s %s %s', field_default_hourly_cents, field_overtime_on, field_vacation_pay_bps, field_shift_max_hours) from program_settings order by effective_from desc limit 1), '1800 f 0 16');
 select test.ok('settings: the anchor is a Sunday before today (the most recent one when the migration ran)',
   (select field_pay_anchor is not null and field_pay_anchor <= current_date and extract(dow from field_pay_anchor) = 0 from program_settings order by effective_from desc limit 1)); -- date-safe: the pay anchor is a Sunday on or before the settings date, not a due date
-select test.eq('period: two weeks from the anchor; the day before the anchor is the end of the one before',
-  (select (a.period_start = anchor) || '/' || (a.period_end = anchor + 13) || '/' || (b.period_start = anchor - 14) || '/' || (b.period_end = anchor - 1) || '/' || (c.period_start = anchor + 14)
-     from (select (app.settings()).field_pay_anchor as anchor) x, app.fp_period(x.anchor) a, app.fp_period(x.anchor - 1) b, app.fp_period(x.anchor + 14) c), 'true/true/true/true/true');
+select test.eq('period (REQ-1008): the calendar month; the last day of a month ends it',
+  (select format('%s|%s|%s|%s', a.period_start, a.period_end, b.period_start, b.period_end) from app.fp_period(date '2026-02-14') a, app.fp_period(date '2026-03-01') b),
+  '2026-02-01|2026-02-28|2026-03-01|2026-03-31');
 select test.eq('period: a day belongs to one period', (select count(*) from generate_series(0, 30) d, app.fp_period(app.today() - d) p where app.today() - d between p.period_start and p.period_end), 31::bigint);
 
 -- ================================================================ 2. clock in and out
@@ -128,7 +128,7 @@ select test.eq('vacation pay is off: nothing added', app.fp_line_values(test.id(
 select test.throws('pay run: an Admin only (Fleet no)', format($$select test.fp_do('fp_fleet', 'field_pay_run_start', %L)$$, jsonb_build_object('date', test.fp_prev())), 'Admin');
 -- 1503: Finance now prepares the payroll (start, refresh, adjust, send); only an Admin approves and records payments
 -- (supabase/tests/99_r35c_payroll.sql)
-select test.throws('pay run: a period that has not started', format($$select test.fp_do('fp_admin', 'field_pay_run_start', %L)$$, jsonb_build_object('date', test.fp_cur() + 14)), 'not started');
+select test.throws('pay run: a period that has not started', format($$select test.fp_do('fp_admin', 'field_pay_run_start', %L)$$, jsonb_build_object('date', (test.fp_cur() + interval '1 month')::date)), 'not started');
 select test.eq('read: the pay run before it is started shows the figures as they stand',
   (select jsonb_array_length(x -> 'lines') || '/' || (x #>> '{totals,gross_cents}') from (select test.fp_read('fp_admin', 'field_pay', jsonb_build_object('date', test.fp_prev())) x) y), '3/119900');
 select test.eq('read: Fleet sees hours, no pay (no lines, no rates)', (select (x ->> 'lines') is null and (x #>> '{staff,0,rate_cents}') is null and jsonb_array_length(x -> 'shifts') = 7 from (select test.fp_read('fp_fleet', 'field_pay', jsonb_build_object('date', test.fp_prev())) x) y), true);

@@ -202,7 +202,7 @@ def build():
 
     # ---------------------------------------------------------------- 4b
     g.chapter('My hours and pay',
-              'Clock in when you start and out when you finish. Your hours are paid every two weeks at your hourly rate (CA$18.00 an hour unless '
+              'Clock in when you start and out when you finish. Your hours are paid monthly, on the 10th for the month before, at your hourly rate (CA$18.00 an hour unless '
               'your agreement says another rate), with the commissions an Admin has approved, and you get a pay statement for each pay.',
               blurb='Clock in and out, your hours, and your pay statements.')
     g.task('Clock in and out')
@@ -213,10 +213,10 @@ def build():
         f'Under {B("Recent shifts")} you see the last three weeks, each with its jobs. {B("This pay period so far")} shows your hours and what they come to at your rate.',
     ])
     g.warn('Forgot to clock out, or a time is wrong? You cannot change it yourself. Tell Fleet: they fix it, say why, and the change is written in a log. A shift left running more than 16 hours has to be fixed by Fleet or an Admin.')
-    g.task('Your pay and your pay statements', 'A pay period is two weeks, Sunday to Saturday. An Admin runs the pay after it ends.')
+    g.task('Your pay and your pay statements', 'A pay period is a calendar month. On the 10th the pay of the month before is worked out and an Admin approves it.')
     g.steps([
-        'The pay is your hours times your hourly rate, plus the commissions and referral fees an Admin approved by the end of the period (see Commissions). Overtime and vacation pay are added only if CarmaCars has switched them on.',
-        'An Admin approves the pay run, pays you (by e-Transfer, bank transfer or cash) and records it. You get an email with the amount and how you were paid.',
+        'The pay is your hours times your hourly rate, plus the commissions and referral fees an Admin approved by the time the pay is worked out (see Commissions) and the spending an Admin agreed to pay back. Overtime and vacation pay are added only if CarmaCars has switched them on.',
+        'On the 10th the pay run approves itself. A Canadian bank account is paid through Airwallex; otherwise an Admin pays you (e-Transfer, bank transfer or cash) and records it. You get an email with the amount and how you were paid.',
         f'Under {B("Pay statements")} on {B("My hours")}, press {B("PDF")} for the statement of a period: your hours day by day, the amounts, the commissions in it and how it was paid.',
     ])
     g.tip('A pay statement shows no income tax, CPP or EI. They are not worked out in the portal: for your tax slips, ask CarmaCars or your accountant.')

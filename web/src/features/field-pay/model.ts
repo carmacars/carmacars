@@ -119,6 +119,3 @@ export function placeWords(p: ClockPlace | null | undefined): string {
 export function payMoney(cents: unknown, currency?: string | null): string {
   return `${currency === 'USD' ? 'US' : ''}${dollarsText(cents)}`;
 }
-
-/** Payroll (1503): a monthly salary as the two-week amount (monthly x 12 / 26), in cents. */
-export const biweekly = (monthlyCents: number): number => Math.round((monthlyCents * 12) / 26);

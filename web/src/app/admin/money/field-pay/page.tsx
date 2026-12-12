@@ -11,15 +11,15 @@ import { overtimeWords } from '@/features/field-pay/model';
 import { Payroll } from '@/features/payroll/Payroll';
 
 export const dynamic = 'force-dynamic';
-export const metadata = pageMeta({ title: 'Payroll', path: '/admin/money/field-pay', noindex: true, description: 'The two-week payroll of the office and field staff, field hours, rates, payments and pay stubs.' });
+export const metadata = pageMeta({ title: 'Payroll', path: '/admin/money/field-pay', noindex: true, description: 'The monthly payroll of the office and field staff, field hours, rates, payments and pay stubs.' });
 
 type Line = { id?: string; staff_id: string; name: string; rate_cents: number; minutes_total: number; minutes_overtime: number; wage_cents: number; overtime_cents: number; commission_cents: number;
   vacation_cents: number; gross_cents: number; status: string; statement_number?: string | null; paid_on?: string | null; method?: string | null; reference?: string | null; emailed_at?: string | null };
 type Data = PayData & { run: { id: string; status: string; approved_at: string | null; approved_by: string | null } | null; lines: Line[]; totals: { gross_cents: number; minutes: number };
   periods: Array<{ start: string; label: string; run_status: string | null; gross_cents: number | null }> };
 
-// Admin > Money > Field pay (migration 0165): the two-week pay run (hours times the person's rate, plus the staff commissions
-// approved by the period's end), the hours behind it, and each person's hourly rate. Nothing is paid automatically: approve the
+// Admin > Money > Field pay (migration 0165, monthly since 6503 REQ-1008): the month's pay run (hours times the person's rate, plus the staff commissions
+// approved by the month's end), the hours behind it, and each person's hourly rate. Nothing is paid automatically: approve the
 // run, then record how each person was paid. Vacation pay and statutory deductions are not computed unless switched on / by the accountant.
 export default async function FieldPay({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ user }, sp] = await Promise.all([page('/admin/money/field-pay'), searchParams]);
@@ -43,7 +43,7 @@ export default async function FieldPay({ searchParams }: { searchParams: Promise
   // r35 part C (1503): the run tab is the payroll of everyone, salaried office staff and field staff
   return (<>
     <PageHead title="Payroll" kicker={`${data.period.label}${data.period.ended ? ' (ended)' : ' (in progress)'}`} />{tabs}
-    <p className="small muted" data-testid="pay-note">Every two weeks. Finance prepares it; you approve it and record the payments. {overtimeWords(s.overtime_on, s.overtime_weekly_hours, s.overtime_bps)}{s.vacation_pay_bps > 0 ? ` Vacation pay of ${s.vacation_pay_bps / 100}% is added to field pay.` : ''} No income tax, CPP or EI is worked out here.</p>
+    <p className="small muted" data-testid="pay-note">Monthly, ready on the {s.pay_day_text ?? '10th'} for the month before. Finance checks it; you approve it. {overtimeWords(s.overtime_on, s.overtime_weekly_hours, s.overtime_bps)}{s.vacation_pay_bps > 0 ? ` Vacation pay of ${s.vacation_pay_bps / 100}% is added to field pay.` : ''} No income tax, CPP or EI is worked out here.</p>
     <Payroll userId={user.id} base={base} date={sp.date} />
     {/* r50 (3720): own-money expenses owed back, paid with the payroll */}
     <ReimbursementsPanel {...await reimbursementsOwed(user.id)} />

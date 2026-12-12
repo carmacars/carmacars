@@ -2625,6 +2625,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select (select staff_agreement_defaults->'va'->>'pay_timing' = 'every two weeks' from program_settings order by effective_from desc limit 1)
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='role_kpis')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='payroll_read')
+- Dec 11 2026: the pay cadence is now monthly, on the 10th (REQ-1008 supersedes "every two weeks"); the KPI part stands.
 
 ### REQ-220 RentalCover affiliate API with markup; eligibility by Canadian Black Book or AI
 - Status: done
@@ -10993,6 +10994,29 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: not a code rule: wording, no test by REQ-789
 - Done when: the car page, the request form, the sent page, the app and the email each say "not a booking" once.
 - Live check: view /cars/{car} most 1 "not a booking"
+
+### REQ-1008 Staff pay is worked out every month and paid on the 10th
+- Status: in progress
+- Asked: Dec 11 2026 23:10 UTC
+- Owner: "Make sure that employee payouts are also getting automatically calculated and paid out for the 10th every single month, because right now we owe money to a few employees."
+- Owner Dec 11 23:27 UTC (decision card): "Yes, one tap pays on the 10th": approving the monthly payroll also approves its Airwallex staff payouts, with no wait for the Sunday call.
+- Owner Dec 11 23:28 UTC: "Kulthum is currently not being paid at the moment." Her salary stays unset, so she gets no payroll line.
+- Owner Dec 12 09:40 UTC: "Make sure automatic payouts are setup for staff and owners" (owners: REQ-1061).
+- Owner Dec 11 23:28 UTC: "Darren is also owed commission on Boshi's referrals." 23:29: "CAA has paid us for all 4." "Do not email CAA again."
+- Rule: the pay period is the calendar month. On the pay day (program setting payroll_pay_day, the 10th) the run of the month before is built by itself: field hours, office salaries, every approved commission (Sales included), approved reimbursements, bonuses and deductions. The run approves itself (REQ-1080, setting payroll_auto_approve); with that off, Admins get an alert and one To do to approve it. Approving numbers each statement; Airwallex sends each Canadian-dollar line to the staff member's Canadian bank account (setting payroll_approval_sends), and the other lines go on one To do to pay by hand. Nothing is paid without an approved run; nothing is paid twice (a commission or reimbursement on an approved, unpaid line is paid only with it). Supersedes the two-week cadence of REQ-219. A commission on an insurance replacement is earned once the insurer has paid it (6682).
+- Proof: supabase/migrations/6680_req1008_monthly_payroll.sql (fp_period month, payroll_month_tick and cron carmacars-payroll-monthly, fp_run_refresh, field_pay_run_approve wrapper, field_pay_line_paid wrapper, payroll_line_guard triggers); 6681 guides and academy; 6682_req1008_insurer_paid_commissions.sql; 6683_req1080_staff_paid_now.sql (REQ-1080); web/src/features/payroll/Payroll.tsx, web/src/features/documents/pdf.ts.
+- Test: supabase/tests/99_r35c_payroll.sql (monthly run, the 10th tick, Airwallex or by hand, no double pay)
+- Done when: on the 10th last month's pay of every staff member is in one run with an Admin To do, approving it sends Airwallex payouts to Canadian bank accounts and lists the rest to pay by hand, and Darren's CAA sourcer commissions are payable once CAA's payments are recorded.
+
+
+### REQ-1080 Staff are paid what they are owed now, automatically, with no bank verification (Dec 12 2026)
+- Status: in progress
+- Asked: Dec 12 2026 13:14 and 13:24 UTC
+- Owner: "Why would I verify bank details? Owners put them in and then we send out payment. There's nothing for me to do there" and "Staff need to be paid out asap for previous amounts owed just like owners do"
+- Rule: a staff member's Canadian bank account is paid as they entered it (no Admin verify step). The monthly run approves itself once it is built (setting payroll_auto_approve, default on), so Airwallex sends each bank-account line at once; lines paid another way (e-Transfer, OnlineJobs) stay on the pay-by-hand To do. At the deploy, earned commissions pending approval of ended months and own-money field spending waiting for approval (as our own expense) are approved, and November's run is built and approved.
+- Proof: supabase/migrations/6683_req1080_staff_paid_now.sql (payout_bank staff branch, payroll_month_tick auto approve, one-time approvals)
+- Test: supabase/tests/99_r35c_payroll.sql section 5 (the run approves itself, an unverified bank account gets an approved Airwallex payout)
+- Done when: on the live site November's run is approved, each staff bank-account line has an Airwallex payout sent, the rest is on one pay-by-hand To do, and nobody is asked to verify staff bank details.
 
 ### REQ-1001 Google spam policy: no list of cities in the footer (Dec 11 2026)
 - Status: in progress
