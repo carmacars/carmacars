@@ -118,3 +118,42 @@ select test.ok('the new functions are the server''s only',
 select test.ok('6660: site_cutouts gives up to 400 cars a shot (was 24), so the owner band parade shows every car',
   position('limit least(greatest(coalesce(p_limit, 12), 1), 400)' in pg_get_functiondef('app.site_cutouts(text, integer)'::regprocedure)) > 0
   and jsonb_typeof(public.site_cutouts('left', 400)) = 'array');
+
+-- ---------------------------------------------------------------- REQ-1098 (6691, 6692): the metadata of every stored file
+-- Fixtures start with "pm51_".
+
+select test.mk_user('pm51_admin', 'admin');
+select test.mk_owner('pm51_olive');
+select test.mk_vehicle('pm51_a', 'pm51_olive');
+update vehicles set make = 'BMW', model = 'M3', trim = 'Competition', year = 2022, colour = 'Grey' where id = test.id('vehicle:pm51_a');
+
+create temp table pm51_i as select (app.start_listing_intake(test.id('pm51_admin'), jsonb_build_object('vehicle_id', test.id('vehicle:pm51_a'))) ->> 'intake_id')::uuid as a;
+create or replace function test.pm51_up(p_shot text) returns uuid language sql as $$
+  select (app.record_listing_upload(test.id('pm51_admin'), (select a from pm51_i), jsonb_build_object('shot_type', p_shot,
+          'original_path', 'vehicles/original/pm51/' || p_shot || '.jpg', 'width', 3000, 'height', 2000, 'byte_size', 900000, 'mime_type', 'image/jpeg')) ->> 'photo_id')::uuid $$;
+create temp table pm51_p as select test.pm51_up('left') as side, test.pm51_up('rear') as rear;
+update vehicle_photos set processed_path = 'vehicles/pm51/side.jpg', status = 'approved',
+       variants = '[{"width": 480, "format": "jpeg", "path": "vehicles/pm51/side-480.jpg"}]'::jsonb where id = (select side from pm51_p);
+update vehicle_photos set processed_path = 'vehicles/pm51/rear.jpg', status = 'approved' where id = (select rear from pm51_p);
+insert into site_cutouts (vehicle_id, shot, source_kind, source_bucket, source_path, path, width, height)
+  values (test.id('vehicle:pm51_a'), 'left', 'studio', 'vehicle-public', 'vehicles/pm51/side.jpg', 'site/cutouts/' || test.id('vehicle:pm51_a') || '/left-abc.webp', 1200, 500);
+
+select test.eq('a listing photo: the car, its view and its kind',
+  array[app.photo_file_meta('vehicles/pm51/side.jpg') ->> 'kind', app.photo_file_meta('vehicles/pm51/side.jpg') ->> 'model', app.photo_file_meta('vehicles/pm51/side.jpg') ->> 'colour'],
+  array['photo', 'M3', 'Grey']);
+select test.ok('every photo has its own place in the listing',
+  (app.photo_file_meta('vehicles/pm51/side.jpg') ->> 'position') is distinct from (app.photo_file_meta('vehicles/pm51/rear.jpg') ->> 'position')
+  and (app.photo_file_meta('vehicles/pm51/side.jpg') ->> 'total')::int = 2);
+select test.eq('a smaller copy of a photo carries its width',
+  array[app.photo_file_meta('vehicles/pm51/side-480.jpg') ->> 'kind', app.photo_file_meta('vehicles/pm51/side-480.jpg') ->> 'width'], array['size', '480']);
+select test.eq('a cutout: its own kind and the side profile view',
+  array[app.photo_file_meta('site/cutouts/' || test.id('vehicle:pm51_a') || '/left-abc.webp') ->> 'kind', app.photo_file_meta('site/cutouts/' || test.id('vehicle:pm51_a') || '/left-abc.webp') ->> 'label'],
+  array['cutout', 'Side profile']);
+select test.eq('a file with only the car in its path is a plain file of that car',
+  app.photo_file_meta('vehicles/' || test.id('vehicle:pm51_a') || '/original/x.jpg') ->> 'kind', 'file');
+select test.ok('a file with no car is not stamped', app.photo_file_meta('site/logo.png') is null);
+
+select test.ok('the stored files are due once, and the mark takes them off the list',
+  (select jsonb_array_length(app.photo_meta_due(500)) from (select 1) t) >= 4
+  and app.photo_meta_mark(array['vehicles/pm51/side.jpg', 'vehicles/pm51/rear.jpg']) = 2
+  and not (app.photo_meta_due(500) ? 'vehicles/pm51/side.jpg') and app.photo_meta_mark(array['vehicles/pm51/side.jpg']) = 0);

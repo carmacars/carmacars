@@ -42124,6 +42124,9 @@ export type Database = {
       partner_agreement_open: { Args: { p_by: string; p_sha256: string; p_path: string; p_template_version: string }; Returns: Json };
       partner_agreement_state: { Args: { p_by: string }; Returns: Json };
       partner_referral_code_ok: { Args: { p_code: string }; Returns: boolean };
+      photo_file_meta: { Args: { p_path: string }; Returns: Json };
+      photo_meta_due: { Args: { p_limit?: number }; Returns: Json };
+      photo_meta_mark: { Args: { p_paths: string[] }; Returns: number };
       photo_render_backfill: { Args: never; Returns: Json };
       place_alt_name_index: { Args: never; Returns: Json };
       place_alt_names: { Args: { p_slug: string }; Returns: string[] };
