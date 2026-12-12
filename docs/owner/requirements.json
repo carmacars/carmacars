@@ -1291,7 +1291,7 @@
     "asked": "Oct (release 40); confirmed Nov 28 19:57",
     "owner_quote": "\"We turned off USA and Mexico and other provinces didn't we? We can turn them back on in the future.\"",
     "rule": null,
-    "done_when": "no page outside Ontario answers 200 or appears in a sitemap, and an Admin can switch a region back on.",
+    "done_when": "no neighbourhood or city page outside Ontario answers 200 or appears in a sitemap (the country and province pages do, as \"not served\" pages), and an Admin can switch a region back on.",
     "proof": "supabase/migrations/2402_r40_seo_scope.sql (place_regions.is_enabled: only Ontario on; off regions answer 404 and leave every sitemap; Admin > Settings > Search switches a region back on)",
     "test": "GAP (the sitemap check is REQ-167)"
   },

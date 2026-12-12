@@ -1027,7 +1027,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Asked: Oct (release 40); confirmed Nov 28 19:57
 - Owner: "We turned off USA and Mexico and other provinces didn't we? We can turn them back on in the future."
 - Owner (Nov 30, Dec 4 audit): "let's just delete every neighborhood page within other provinces and USA and Mexico." Amended by REQ-680: those neighbourhood pages are deleted, not kept switchable.
-- Done when: no page outside Ontario answers 200 or appears in a sitemap, and an Admin can switch a region back on.
+- Amended Dec 12 (audit gap 1, REQ-680 and 5491): the regions outside Ontario are ON in production on purpose. 5491 deleted every non-Ontario place except the countries and the Canadian provinces and territories, so an enabled region holds only its own province or country page, which says CarmaCars operates in Ontario only (public_place_hub "operating" lists Ontario only; place copy "outside the area we serve"). `place_regions.is_enabled` controls SEO pages and sitemaps only; no booking, offer or request reads it. Not a bug; do not switch these regions off.
+- Done when: no neighbourhood or city page outside Ontario answers 200 or appears in a sitemap (the country and province pages do, as "not served" pages), and an Admin can switch a region back on.
 
 ### REQ-170 Full SEO pages: business info and every offering
 - Status: in progress
