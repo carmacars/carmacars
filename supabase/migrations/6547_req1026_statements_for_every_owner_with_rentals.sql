@@ -1,0 +1,57 @@
+-- 6547: REQ-1026. The owner (Dec 12): "why am i not showing up as an owner and same with rajinder?" and "why cant i find
+-- bassam as a vehicle owner". The owner audit table had no row for Abbas (4 cars in onboarding, no Enrollment Date) or
+-- Rajinder (owner status still lead, car in onboarding). Cause: both statement jobs (app.job_statements_draft, 0015, and
+-- app.job_statements_cutoff, 5616) only build for owners with status active, in_default or exited AND a car with an
+-- Enrollment Date. A car that is rented before its enrollment is recorded, or an owner still marked lead, never got a
+-- statement even when the rentals were on the calendar. The owner's rule (Dec 11, REQ-979): earnings show whatever the
+-- state of the signing or onboarding.
+-- Fix: the jobs also build for an owner with status lead, and for a car with no Enrollment Date, when the owner has a rental
+-- in the period (a booking on the owner's car, picked up or returned in it). Nothing else about the gate changes. Then the open month (Nov 2026) is built
+-- once for any owner this now reaches that has no statement for it.
+set local check_function_bodies = off;
+
+do $$
+declare
+  v_name text;
+  v_def text;
+  v_new text;
+begin
+  foreach v_name in array array['app.job_statements_draft(timestamptz)', 'app.job_statements_cutoff(timestamptz)'] loop
+    v_def := pg_get_functiondef(v_name::regprocedure);
+    v_new := regexp_replace(v_def,
+      'where o\.status in \(''active'', ''in_default'', ''exited''\)\s+and exists \(select 1 from vehicles v where v\.owner_id = o\.id and v\.enrollment_date is not null\)',
+      'where o.status in (''lead'', ''active'', ''in_default'', ''exited'') '
+      || 'and (exists (select 1 from vehicles v where v.owner_id = o.id and v.enrollment_date is not null) '
+      || 'or exists (select 1 from bookings b where b.owner_id = o.id and b.booking_type <> ''owner'' '
+      || 'and b.status in (''on_rent'', ''returned'', ''closed'') and app.local_date(b.pickup_at) <= app.statement_period_end(v_month) '
+      || 'and app.local_date(b.return_at) >= v_month))');
+    if v_new = v_def then raise exception '6547: the owner gate was not found in %', v_name; end if;
+    execute v_new;
+  end loop;
+end $$;
+
+-- one time: the month that just ended, for the owners the old gate left out
+do $$
+declare
+  v_month date := date '2026-11-01';
+  r record;
+begin
+  for r in select o.id from owners o
+            where o.status in ('lead', 'active') and coalesce(o.is_test, false) = false
+              and not exists (select 1 from owner_statements s where s.owner_id = o.id and s.statement_month = v_month and s.status <> 'void')
+              and not exists (select 1 from vehicles v where v.owner_id = o.id and v.enrollment_date is not null)
+              and exists (select 1 from bookings b where b.owner_id = o.id and b.booking_type <> 'owner'
+                           and b.status in ('on_rent', 'returned', 'closed') and app.local_date(b.pickup_at) <= app.statement_period_end(v_month)
+                           and app.local_date(b.return_at) >= v_month)
+            order by o.id
+  loop
+    begin
+      perform app.build_owner_statement(r.id, v_month);
+    exception when others then
+      raise warning '6547: statement for % not built: %', r.id, sqlerrm;
+    end;
+  end loop;
+end $$;
+
+revoke all on function app.job_statements_draft(timestamptz), app.job_statements_cutoff(timestamptz) from public, anon, authenticated;
+grant execute on function app.job_statements_draft(timestamptz), app.job_statements_cutoff(timestamptz) to service_role;
