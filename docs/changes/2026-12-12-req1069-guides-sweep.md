@@ -17,3 +17,8 @@ Migration 6647 (guides). Abbas, Dec 12: "make sure that every single thing is up
 
 ## For investors
 - The platform deck now shows the Messages inbox, booking files, owner invoice choices and the partner rental company portal.
+
+## Academy (migration 6648)
+- The Upload many photos lesson gets a scene for sending photos by WhatsApp (REQ-890).
+- Three sections that shipped without a See it lesson get one: Unmatched calls, texts and emails (6396), Partner portal and partner costs (6435), Messages (6492). `node supabase/seed/4200_gen_academy.mjs --check` was failing on them before this.
+- Staff who finished these sections stay finished: only lesson text is added.
