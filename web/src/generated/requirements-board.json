@@ -8317,7 +8317,7 @@
   "asked": "Dec 7 2026 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 3); numbered Dec 12 2026",
   "done_when": "on a phone on mobile data, a licence photo shows at once, uploads in a few seconds with a progress bar, and the renter can go on while the read runs; a blurry photo still asks for a retake.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/99_licence_reader.sql"
  },
  {
   "id": "REQ-1048",

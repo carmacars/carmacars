@@ -42664,6 +42664,7 @@ export type Database = {
       server_jobs_due: { Args: never; Returns: Json };
       server_lead_call_done: { Args: { p: Json }; Returns: undefined };
       server_lead_calls_due: { Args: { p_limit?: number }; Returns: Json };
+      server_licence_check_due: { Args: { p_booking: string; p_driver: string; p_side: string; p_path: string }; Returns: boolean };
       server_licence_read_gate: { Args: never; Returns: Json };
       server_licence_read_record: { Args: { p: Json }; Returns: Json };
       server_licence_state: { Args: { p_booking: string; p_by: string }; Returns: Json };

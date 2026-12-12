@@ -633,7 +633,7 @@ export async function checkUpload(ticket: string): Promise<R<{ retake: string | 
   if (!t.d || (t.k !== 'licence_front' && t.k !== 'licence_back')) return { ok: true, data: null };
   try {
     // once per upload, and only the registered newest file of that side (not a file put to the link but never confirmed)
-    if (!(await rpc('server_licence_check_due' as never, { p_booking: t.b, p_driver: t.d, p_side: t.k, p_path: t.key } as never, SR))) return { ok: true, data: null };
+    if (!(await rpc('server_licence_check_due', { p_booking: t.b, p_driver: t.d, p_side: t.k, p_path: t.key }, SR))) return { ok: true, data: null };
     const bytes = await (await storage()).get(t.bucket, t.key);
     if (!bytes || bytes.byteLength > MAX_BYTES || !magicOk(bytes, t.ct)) return { ok: true, data: null };
     const read = await readLicence({ booking_id: t.b, driver_id: t.d }, t.k, bytes);
