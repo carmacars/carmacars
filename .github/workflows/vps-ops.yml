@@ -490,20 +490,20 @@ jobs:
           Q() { docker exec -i supabase-db psql -U supabase_admin -d postgres -X 2>&1 | head -n 500; }
           Q <<'SQL'
           \timing on
+          select r.user_id as aid from user_roles r join users u on u.id = r.user_id where r.role = 'admin' and u.status = 'active' order by r.user_id limit 1 \gset
           begin read only;
           set local statement_timeout = '120s';
           select count(*) as cars from vehicles;
           select count(*) as photos from vehicle_photos;
-          create temp table a as select r.user_id from user_roles r join users u on u.id = r.user_id where r.role = 'admin' and u.status = 'active' order by r.user_id limit 1;
-          select length(app.photo_standard_read((select user_id from a), '{"limit":10}')::text) as bytes_10;
-          select length(app.photo_standard_read((select user_id from a), '{"limit":50}')::text) as bytes_50;
-          select length(app.photo_standard_read((select user_id from a), '{"limit":200}')::text) as bytes_200;
+          select length(app.photo_standard_read(:'aid'::uuid, '{"limit":10}')::text) as bytes_10;
+          select length(app.photo_standard_read(:'aid'::uuid, '{"limit":50}')::text) as bytes_50;
+          select length(app.photo_standard_read(:'aid'::uuid, '{"limit":200}')::text) as bytes_200;
           load 'auto_explain';
           set local auto_explain.log_min_duration = 200;
           set local auto_explain.log_nested_statements = on;
           set local auto_explain.log_analyze = on;
           set local client_min_messages = log;
-          select length(app.photo_standard_read((select user_id from a), '{"limit":200}')::text) as bytes_200_explained;
+          select length(app.photo_standard_read(:'aid'::uuid, '{"limit":200}')::text) as bytes_200_explained;
           rollback;
           SQL
           echo "== the listed cars"
