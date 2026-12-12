@@ -25445,9 +25445,6 @@ export type Database = {
           channel_api_enabled: boolean;
           seo_i18n_grace_days: number;
           seo_striking_min_pos: number;
-          sitemap_place_ring: number | null;
-          sitemap_place_ring_max: number;
-          sitemap_place_ring_step: number;
           seo_striking_max_pos: number;
           listing_showroom_photo_bg: boolean;
           listing_showroom_car_width: number;
@@ -25685,6 +25682,9 @@ export type Database = {
           commission_request_max_bps: number;
           money_sync_day: number;
           owner_rebill_markup_bps: number;
+          sitemap_place_ring: number | null;
+          sitemap_place_ring_step: number;
+          sitemap_place_ring_max: number;
         };
         Insert: {
           id?: string;
@@ -26512,9 +26512,6 @@ export type Database = {
           channel_api_enabled?: boolean;
           seo_i18n_grace_days?: number;
           seo_striking_min_pos?: number;
-          sitemap_place_ring?: number | null;
-          sitemap_place_ring_max?: number;
-          sitemap_place_ring_step?: number;
           seo_striking_max_pos?: number;
           listing_showroom_photo_bg?: boolean;
           listing_showroom_car_width?: number;
@@ -26752,6 +26749,9 @@ export type Database = {
           commission_request_max_bps?: number;
           money_sync_day?: number;
           owner_rebill_markup_bps?: number;
+          sitemap_place_ring?: number | null;
+          sitemap_place_ring_step?: number;
+          sitemap_place_ring_max?: number;
         };
         Update: {
           id?: string;
@@ -27579,9 +27579,6 @@ export type Database = {
           channel_api_enabled?: boolean;
           seo_i18n_grace_days?: number;
           seo_striking_min_pos?: number;
-          sitemap_place_ring?: number | null;
-          sitemap_place_ring_max?: number;
-          sitemap_place_ring_step?: number;
           seo_striking_max_pos?: number;
           listing_showroom_photo_bg?: boolean;
           listing_showroom_car_width?: number;
@@ -27819,6 +27816,9 @@ export type Database = {
           commission_request_max_bps?: number;
           money_sync_day?: number;
           owner_rebill_markup_bps?: number;
+          sitemap_place_ring?: number | null;
+          sitemap_place_ring_step?: number;
+          sitemap_place_ring_max?: number;
         };
         Relationships: [];
       };

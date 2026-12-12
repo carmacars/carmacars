@@ -1075,7 +1075,7 @@
   "area": "10. Staff portals and academy",
   "status": "done",
   "asked": "Oct (release 40); confirmed Nov 28 19:57",
-  "done_when": "no page outside Ontario answers 200 or appears in a sitemap, and an Admin can switch a region back on.",
+  "done_when": "no neighbourhood or city page outside Ontario answers 200 or appears in a sitemap (the country and province pages do, as \"not served\" pages), and an Admin can switch a region back on.",
   "reason": "",
   "test": ""
  },
@@ -8017,7 +8017,7 @@
   "asked": "Dec 10 2026 02:08 UTC \"Indexed pages have gone down not up wtf\"; 06:01 UTC \"Make sure we're indexing on Brave as well as search engine.\"; 09:21 UTC \"chatgpt came up with this to fix the indexing issue, lmk what u think and try to use it to come up with an even better plan but lmk what it is\" (a PDF report).",
   "done_when": "live, /sitemap.xml is the only sitemap index in robots.txt, a tier sitemap file answers 404 at once, crawlers see 0 server errors for 7 days, and the gsc coverage sample shows the indexed share by kind rising week over week.",
   "reason": "web/src/features/seo/sitemap.ts (focused shape), web/src/lib/edge/scraper-guard.ts (SITEMAP_FOCUS, unlistedSitemap: unlisted vehicle and place sitemap files answer 404 in vps-server before the sitemap gate, BR-488). Brave submit Dec 11: carmacars.ca, ajar.rent, boook.ca, clean...",
-  "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-851)"
+  "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-851); supabase/tests/99_req785_crawler_errors.sql"
  },
  {
   "id": "REQ-858",
@@ -8308,5 +8308,15 @@
   "done_when": "Mahad's Claude sends an invoice file with its amount through submit_vendor_invoice, the preview names the car, the owner and our charge, and on confirm the company expense and the owner's draft line exist; an invoice with no single car waits under Vendor invoices to sort and File puts it on a car; the owner portal shows no vendor file and no email goes to an owner; a WhatsApp photo from a staff number is filed and answered once the WhatsApp Cloud API number id and token are set (owner step: the CarmaCars WhatsApp number is not connected to the Cloud API yet, auto_reply_whatsapp_phone_id is empty).",
   "reason": "migrations/6520_req1018_vendor_invoices_owner_charges.sql (vendor_invoices, owner_rebill_markup_bps, vendor_invoice_match/charge/take/file/sort/list, expense_log wrapper, connector tools submit_vendor_invoice, list_vendor_invoices, sort_vendor_invoice, server_api_vend...",
   "test": "supabase/tests/99_r50h2_expense_receipts.sql (owner pays through our draft charge, vendor invoices, markup, at-cost rules, review queue, move and issue guard, connector preview and confirm), web/src/features/vendor-invoices/caption.test.ts"
+ },
+ {
+  "id": "REQ-1045",
+  "title": "Indexing plan, the rest: share by family, place rings, links to the best pages first, demand jobs",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 10 2026 09:21 UTC \"chatgpt came up with this to fix the indexing issue, lmk what u think and try to use it to come up with an even better plan but lmk what it is\"; scope rule Dec 4 18:14 (build every part of an item). Parent: REQ-851.",
+  "done_when": "live, search_console_issues returns \"families\" and \"sitemap_place_ring\", the place files list at most the ring's places a term, verify-live selfqa finds no sitemap address answering 3xx/404/410, and the ring grows by itself once the place family passes half indexed.",
+  "reason": "migrations/6580_req851_sitemap_rings.sql; web/src/app/admin/settings/[section]/page.tsx (card); office-agent/briefs/growth.md; docs/changes/2026-12-12-req851-sitemap-rings.md",
+  "test": "supabase/tests/99_req785_crawler_errors.sql (REQ-851 section)"
  }
 ]
