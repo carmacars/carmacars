@@ -9378,5 +9378,25 @@
   "done_when": "the next TestFlight build shows \"CarmaCars\" under the icon and in the store, the build log prints an iOS SDK of 26 or newer, and the store subtitle reads \"Car rental across Ontario\".",
   "reason": "apps/carmacars-native/app.config.ts (name, CFBundleDisplayName), apps/carmacars/store/ios/en-CA/name.txt, subtitle.txt, apps/carmacars/store/android/en-CA/title.txt, .github/workflows/apps-native.yml (Newest Xcode on the runner), apps/carmacars-native/scripts/check-app.mjs",
   "test": "apps/carmacars-native/scripts/check-app.mjs (npm run check)"
+ },
+ {
+  "id": "REQ-1032",
+  "title": "The car drive-off moves only the cut-out and takes under a second (Dec 7 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 07:21 UTC; Dec 12 2026 00:27 UTC (the drive-off on refresh done cleaner)",
+  "done_when": "on /cars at 375 px a tap drives only the car out in under a second and the car page then opens; the app does the same; pull to refresh sends the car off smoothly.",
+  "reason": "web/src/lib/card-photos-model.ts, web/src/styles/car-card.css, web/src/lib/card-photos.ts, apps/carmacars-native/src/ui/book/CarCard.tsx (CutDrive, Skia mask; not run on a device here), web/src/features/pull-refresh/*, apps/carmacars-native/src/ui/screen/pull-actions.tsx, web/...",
+  "test": ""
+ },
+ {
+  "id": "REQ-1033",
+  "title": "Check-in and check-out suggestions are a plain list (Dec 11 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 11 2026 19:18 UTC",
+  "done_when": "the check-in and check-out photo step shows the suggested angles as a list with no checkboxes.",
+  "reason": "web/src/features/handover/PhotoPicker.tsx, web/src/features/handover/angles.ts (anglesDone removed), apps/carmacars-native/src/ui/renter/pickup.tsx, apps/carmacars-native/src/ui/clients/cars/vehicle.tsx, docs/guides/content/field.json, docs/guides/content/admin.json",
+  "test": "web/src/features/handover/angles.test.ts (the fifteen angles); no checkbox test remains"
  }
 ]
