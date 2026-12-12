@@ -31,7 +31,8 @@ export const compare = (each, beforeHead = 'You asked for', afterHead = 'Our off
 export const table = (opts) => ({ type: 'table', ...opts });
 
 // Linked rows, for digests and job lists. Items carry the fields named in title, meta and href.
-export const rows = (each, title, meta, href) => ({ type: 'rows', each, title, meta, href });
+// image (optional): a field of each item holding the picture's URL, shown above the name when the item has one (REQ-1102)
+export const rows = (each, title, meta, href, image) => ({ type: 'rows', each, title, meta, href, image });
 
 export const button = (label, href) => ({ type: 'button', label, href });
 export const link = (label, href) => ({ type: 'link', label, href });

@@ -114,8 +114,6 @@ export const STATEMENT = {
   back: 'Statements',
   kicker: (n: string, final: boolean) => `Statement ${n}${final ? ' · Final statement' : ''}`,
   lead: (payoutDay: string, debitDay: string) => `Payout date ${payoutDay}, for the revenue earned in this period. Fees are billed separately on the ${debitDay}.`,
-  // REQ-1061 (6690): a payout past its date goes out once the owner is ready, never on a date already gone
-  leadReady: 'Your payout is sent as soon as your profile, agreements, bank details and invoice option (Money > Invoices) are done.',
   feeWaived: 'The management fee is waived on this statement. The next statement takes it again.',
   pdf: 'Download PDF',
   noRentals: 'No rentals ended this month.',
@@ -123,8 +121,7 @@ export const STATEMENT = {
   ownerRevenue: 'Owner Revenue',
   revenueShare: 'Revenue Share',
   net: 'Net earnings',
-  // Abbas Dec 12: "I don't understand what the deductions thing is"
-  deductions: 'Taken off your payout: invoices, fees and costs we paid for your car',
+  deductions: 'Deductions',
   vehiclePayable: 'Vehicle payable',
   across: 'Across your vehicles',
   totals: 'Totals',

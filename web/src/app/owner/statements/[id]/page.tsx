@@ -31,7 +31,7 @@ export default async function OwnerStatementPage({ params }: { params: Promise<{
   return (
     <>
       <Back href="/owner/money">{STATEMENT.back}</Back>
-      <header className="stack"><p className="pt-kicker">{STATEMENT.kicker(st.statement_number, st.is_final)}</p><h1 className="d2">{periodOf(st)}</h1><p className="muted">{!s.payout?.paid_at && st.payout_date < new Date().toISOString().slice(0, 10) ? STATEMENT.leadReady : STATEMENT.lead(day(st.payout_date), home.auto_debit.terms.debit_day_text)}</p>
+      <header className="stack"><p className="pt-kicker">{STATEMENT.kicker(st.statement_number, st.is_final)}</p><h1 className="d2">{periodOf(st)}</h1><p className="muted">{STATEMENT.lead(day(st.payout_date), home.auto_debit.terms.debit_day_text)}</p>
         {partial && <p className="alert" role="note" data-testid="statement-partial"><span>{partial}</span></p>}
         {/* r48 O (3081): next month projected against this month, by how much and why (the season) */}
         {s.fee_waived && <p className="alert" role="note" data-testid="statement-fee-waived"><span>{STATEMENT.feeWaived}</span></p>}
@@ -71,7 +71,7 @@ export default async function OwnerStatementPage({ params }: { params: Promise<{
               <p className="small"><b>{s.not_collected.line}</b>{STATEMENT.notCollected}</p>
               <ul className="ow-rows">{s.not_collected.bookings.map((b) => <li key={`${b.booking_id}-${b.vehicle_id}`}><span>{STATEMENT.booking(b.booking_number)}</span><span className="ow-amount">{c(b.cents)}</span><span className="ow-meta"><span>{b.reason_label}</span></span></li>)}</ul>
             </div>}
-            {s.payout && <Dl rows={[[STATEMENT.paid, s.payout.paid_at ? day(s.payout.paid_at) : s.payout.scheduled_for < new Date().toISOString().slice(0, 10) ? STATEMENT.leadReady : STATEMENT.scheduled(day(s.payout.scheduled_for))], [STATEMENT.method, s.payout.method.replace('_', ' ')], [STATEMENT.reference, s.payout.reference ?? '']]} />}
+            {s.payout && <Dl rows={[[STATEMENT.paid, s.payout.paid_at ? day(s.payout.paid_at) : STATEMENT.scheduled(day(s.payout.scheduled_for))], [STATEMENT.method, s.payout.method.replace('_', ' ')], [STATEMENT.reference, s.payout.reference ?? '']]} />}
           </section>
         </aside>
       </div>

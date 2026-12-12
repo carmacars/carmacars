@@ -10092,6 +10092,18 @@
     "test": "supabase/tests/99_r48rw_owner_money.sql section J"
   },
   {
+    "id": "REQ-1102",
+    "title": "The new-car email goes out only for a ready car: live, terms signed, studio photos made, with its picture",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 12 2026 15:08 UTC (coordinator, with a screenshot of \"New in the fleet: the 2023 Tesla Model Y\" sent to him at 10:05 Toronto, \"Hi Test\")",
+    "owner_quote": "\"Who has this car? I'm confused.\" Then: \"It should probably be only once the car is not only live, but it has the cutouts completely done.\"",
+    "rule": "a new-car email (the weekly list, or a one-car email still being sent) names a car only while it is on the site (published, bookable), its owner terms are signed (or it is a company or shareholder car) and its studio photos are made (a live side render, no view still waiting). Each car in the weekly email shows its picture. A car is announced once (one new-cars email per car, one email per address per campaign). No marketing email goes to a test account's address (already true: marketing_can_email, 2520). Cars from owner applications stay out of it (REQ-926).",
+    "done_when": "live, the Tesla campaign's remaining addresses show skipped on Admin > Email campaigns, and the next weekly email lists only ready cars, each with its picture.",
+    "proof": "supabase/migrations/6695_req1102_new_car_email_ready.sql (app.marketing_car_ready, app.marketing_car_photo, the weekly list, the send step); emails/src/emails/marketing_new_vehicles.mjs (picture per car).",
+    "test": "supabase/tests/99_req814_automated_senders.sql"
+  },
+  {
     "id": "REQ-1073",
     "title": "Admin pages read as visible to tools and screen readers (reveal animation never sits on the revamp scope)",
     "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
