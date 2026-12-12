@@ -185,5 +185,5 @@ test('REQ-1121: a price limit stops at the closest total instead of looping, and
   assert.equal(totalSendable(s2), false);
   assert.match(totalWords(s2, 'after', 25000, (c) => `$${(c / 100).toFixed(2)}`, (l) => l.charge_type), /price limits stop the total at \$395\.50/);
   assert.equal(totalSendable({ kind: 'closest', off: 1, limited: false, w: 0 }), true);
-  assert.equal(totalSendable(null), true);
+  assert.equal(totalSendable(null), false);   // not priced yet: Send waits (ManualRentalForm has no other fresh check)
 });

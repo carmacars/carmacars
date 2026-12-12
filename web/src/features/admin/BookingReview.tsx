@@ -351,7 +351,8 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
     setV((s) => convertBoxes(s, keys.map((k) => [k, k === 'rental_charge_cents' ? true : hstOfKey(k)] as [string, boolean]), boxMode, taxMode, bps));
     setBoxMode(taxMode);
   }, [taxMode, boxMode, bps]); // eslint-disable-line react-hooks/exhaustive-deps
-  const changeTaxMode = (m: TaxMode) => setTaxMode(m);
+  // REQ-1121: the total box means before or after tax as the toggle says, so a total typed is cleared, never re-read as the other
+  const changeTaxMode = (m: TaxMode) => { if (m !== taxMode && totalTyped) { setTotalTyped(''); setSolvedW(null); } setTaxMode(m); };
   const tw = (k: string) => (conv === 'after' && hstOfKey(k) ? ', HST included' : ', before tax');
   const rentalBox = (hint: string) => totalCents !== null
     ? <p className="small ad-field--wide" data-testid="review-rent-from-total">Rental charge: {solvedW !== null ? `${money(solvedW, { cents: true })} with HST${bps !== null ? ` (${money(beforeTax(solvedW, bps), { cents: true })} before tax)` : ''}, worked out from the total.` : 'worked out from the total.'}</p>
