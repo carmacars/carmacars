@@ -19,7 +19,7 @@ test('the partner steps show until the partner ID is on file', () => {
   assert.deepEqual(partnerSteps(null), []);
 });
 
-// REQ-1070: the shared car search and whose filter
+// REQ-1078: the shared car search and whose filter
 import { filterCars, matches, whoseChoices, type CarFacts } from '../car-picker/model.ts';
 const cf = (id: string, o: Partial<CarFacts>): CarFacts => ({ id, make: 'Honda', model: 'Civic', year: 2019, trim: null, plate: null, code: null, fleet: null, group: 'owner', whose_id: 'o1', whose: 'Ali Khan', ...o });
 const pickCars = [{ id: 'a', label: '2019 Honda Civic' }, { id: 'b', label: '2021 Toyota Corolla' }, { id: 'c', label: '2018 Porsche Cayenne' }];

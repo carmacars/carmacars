@@ -254,7 +254,7 @@ select app.sales_leads_sync(now());
 select test.eq('text lead: once only', (select count(*)::integer from leads where source = 'text_in' and phone = '+14165550631'), 1);
 select test.eq('text lead: the list names the source', (select app.sl_source(l) from leads l where l.source = 'text_in' and l.phone = '+14165550631'), 'Text nobody answered');
 
--- 6649 (REQ-1070): the car index for the staff car pickers: staff only, each car with its owner, partner and fleet number
+-- 6649 (REQ-1078): the car index for the staff car pickers: staff only, each car with its owner, partner and fleet number
 select test.mk_owner('ci6649_owner');
 select test.mk_vehicle('ci6649_car', 'ci6649_owner');
 select test.mk_user('ci6649_renter', 'renter');

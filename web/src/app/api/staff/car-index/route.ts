@@ -1,7 +1,7 @@
 import { realUser } from '@/server/portal/data';
 import { door } from '@/server/door';
 
-// REQ-1070: every real car with its make, model, year, plate, car code, fleet number and who owns it, for the staff car
+// REQ-1078: every real car with its make, model, year, plate, car code, fleet number and who owns it, for the staff car
 // pickers (the database allows Admin, assistants and field staff only). Read only.
 export const dynamic = 'force-dynamic';
 export async function GET() {
