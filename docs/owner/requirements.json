@@ -9588,6 +9588,18 @@
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
   },
   {
+    "id": "REQ-975",
+    "title": "Insurance replacements: authorized rate vs entered rate, with an authorization history (Mahad doc 2 edit 24, Dec 7 2026)",
+    "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+    "status": "done",
+    "asked": "Dec 7 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 24)",
+    "owner_quote": "\"Insurance replacements: authorized rate vs entered rate. Separate sections: Authorized by insurer (daily rate, days, total, authorization date and reference); Entered and billed by us (daily rate, days, total billed); Difference (gap in rate/days/total, warn if entered above authorized). Every extension adds a new authorization line (history kept). Invoice and agreement use the same figures. Do not name the insurer on any public page.\"",
+    "rule": "Each insurance replacement shows Authorized by the insurer, Entered and billed by us and the Difference side by side, warns when entered is above authorized, and keeps every authorization as its own line. Nothing here is public or sent to an insurer.",
+    "done_when": "on a rental, Extend with the insurer's new days and rate adds an authorization line, the card shows authorized vs entered with the gap, a rate typed above the authorization on the invoice shows the warning, and the CSV and PDF list every rental with its booking and invoice.",
+    "proof": "supabase/migrations/6570_req975_insurer_authorized_vs_entered.sql (insurer_authorizations, one frozen line an authorization: Add, every Extend, a rate or days change; app.insurer_rate_compare; app.insurer_rate_report and ops_read insurer_rate_report; insurer_rental_json rates), web/src/features/insurance/InsuranceRental.tsx (Authorized and billed card: three sections, warning above authorized, Record an authorization, Extend takes the authorized days and rate), web/src/features/insurance/rates.ts and rates-pdf.ts, web/src/app/api/staff/insurer-rates/route.ts (CSV and PDF, every rental tied to its booking, invoice and payments), InsuranceList.tsx (download links), connector tools insurer_rental_update and insurer_rental_extend (web/src/features/api-access/tools.ts), guides admin/insurance-replacements-rates-and-billing and va/finance (6571). Judgement calls: entered = the invoice's rental line (working copy; from the booking when there is no invoice); the agreement keeps printing the authorized figures (the booking's), so it always equals the current authorization; lines from before 6570 carry the booking's figures with day and reference \"not recorded\"; the exports name no company.",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
+  },
+  {
     "id": "REQ-971",
     "title": "Owner portal Next step card is readable in light and dark mode (Mahad doc 2 edit 11, Dec 11 2026)",
     "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",

@@ -14505,6 +14505,54 @@ export type Database = {
         };
         Relationships: [];
       };
+      insurer_authorizations: {
+        Row: {
+          id: string;
+          seq: number;
+          booking_id: string;
+          kind: string;
+          daily_rate_cents: number | null;
+          days: number | null;
+          total_cents: number | null;
+          return_at: string | null;
+          authorized_on: string | null;
+          reference: string | null;
+          note: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          seq?: number;
+          booking_id: string;
+          kind: string;
+          daily_rate_cents?: number | null;
+          days?: number | null;
+          total_cents?: number | null;
+          return_at?: string | null;
+          authorized_on?: string | null;
+          reference?: string | null;
+          note?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          seq?: number;
+          booking_id?: string;
+          kind?: string;
+          daily_rate_cents?: number | null;
+          days?: number | null;
+          total_cents?: number | null;
+          return_at?: string | null;
+          authorized_on?: string | null;
+          reference?: string | null;
+          note?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       insurer_faxes: {
         Row: {
           id: string;
