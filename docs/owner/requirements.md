@@ -8549,3 +8549,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: also from REQ-840 (branch 921fvb, folded in): portal request page hides the status line under the notice, portal status note and email estimate line shortened, sent page licence box drops "No payment is needed yet". web/src/features/car/CarBooking.tsx and booking-copy.ts (request option body and the line under the button removed); web/src/features/booking/RequestWizard.tsx and wizard-copy.ts (top line, side notice, last-step box, after-send line removed; button reads Send request); web/src/app/book/sent/[number]/page.tsx and sent-copy.ts; apps/carmacars-native/app/car/[slug].tsx and src/ui/book/Wizard.tsx (same cuts); emails/src/emails/renter_request_received.mjs (says it once in the hero); renter guide button name.
 - Test: not a code rule: wording, no test by REQ-789
 - Done when: the car page, the request form, the sent page, the app and the email each say "not a booking" once.
+
+### REQ-1001 ServiceOntario form pages give the official form, never a data sheet
+- Status: done
+- Asked: Dec 12 2026 00:02 UTC
+- Owner: "all service ontario form pages should be the actual downloadable and printable service ontario forms rather than data sheets"
+- Rule: every ServiceOntario form (SR-LV-006, SR-LV-012, ON00453, 013-0169, 013-1155) is the publisher's PDF filled from the records, downloadable and printable. Once a form is in use as the official PDF, its page shows no data sheet link.
+- Proof: Dec 12 00:10 UTC the four forms still on "Mapping to check" were previewed filled for a real car and checked in Admin > Settings > Forms (owner's card tap): all five forms show "Official PDF in use", 51 owner forms with the official PDF, 0 with the data sheet. web/src/features/onboarding/GovFormPage.tsx hides the data sheet link when the official form is in use.
+- Test: not a code rule: data switch in Admin and one hidden link, no test by REQ-789
+- Done when: every owner's ServiceOntario form page offers the official form to download and print, and no data sheet.

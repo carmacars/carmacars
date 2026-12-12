@@ -18,7 +18,8 @@ export function GovFormPage({ f, base }: { f: StaffFill; base: '/admin' | '/staf
       <div className="stack">
         {f.official ? <OfficialForm f={f as unknown as Official} templateHref={`${base}/government-forms/${f.id}/template`} docBase={`${base}/documents`} />
           : <p className="small">This form is not in use as the official PDF yet: the owner gets its data sheet.</p>}
-        <p className="small"><Link prefetch={false} className="link" href={`${base}/government-forms/${f.id}/sheet`}>The data sheet (PDF)</Link></p>
+        {/* REQ-1001: once the official form is in use, the page gives only the form, never a data sheet */}
+        {!f.official && <p className="small"><Link prefetch={false} className="link" href={`${base}/government-forms/${f.id}/sheet`}>The data sheet (PDF)</Link></p>}
       </div>
       <GovSignaturePanel f={f} base={base} />
     </div>
