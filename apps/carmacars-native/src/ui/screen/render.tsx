@@ -57,14 +57,29 @@ export function asHost(n: SNode): SNode {
 /** Several nodes: runs of inline nodes become one paragraph; blocks are drawn in turn. */
 export function Nodes({ nodes, text, inText }: { nodes: SNode[] | undefined; text?: TextStyle; inText?: boolean }) {
   const scope = useScope();
+  const ctx = useScreen();
   const out: ReactNode[] = [];
   let run: SNode[] = [];
   // the line box of a lone inline element is its own (a 13 px label with line-height 1.2 sat in 25 px body lines)
   const lone = (r: SNode[]): TextStyle => { const e = r.filter((n) => n.t !== 'text' || n.v.trim()); const n = e[0]; return e.length === 1 && n?.t === 'el' ? textOut(text ?? scope.text, matchCss(n.tag, classes(n), scope.chain).t) : text ?? textOut(scope.text); };
+  // REQ-1039: a link that stands alone on its line (a car's name in a list, "My hours", a footer link) gets the whole
+  // 44 pt line as its tap area (Apple's smallest target); a link inside a sentence stays part of the sentence
+  // (several links with only separators between them, "Townhall Wed 6:30 p.m. · Call", become a row of such links)
+  const isLink = (n: SNode) => n.t === 'el' && n.tag === 'a' && typeof n.a?.href === 'string';
+  const para = (r: SNode[], key: string): ReactNode => {
+    const e = r.filter((n) => n.t !== 'text' || n.v.trim());
+    const links = e.filter(isLink);
+    if (links.length > 1 && e.every((n) => isLink(n) || (n.t === 'text' && !/[\p{L}\p{N}]/u.test(n.v)))) {
+      return <View key={key} style={[s.linkRow, scope.row ? s.shrink : null]}>{links.map((l, i) => para([l], `${key}-${i}`))}</View>;
+    }
+    const a = e.length === 1 && isLink(e[0]!) ? e[0]! : null;
+    const txt = <Text key={a ? undefined : key} style={[type.body, lone(r), scope.row ? s.shrink : null]}>{r.map((n, i) => <Inline key={i} n={n} />)}</Text>;
+    return a && a.t === 'el' ? <Pressable key={key} accessibilityRole="link" onPress={() => ctx.open(String(a.a!.href))} style={[s.loneLink, scope.row ? s.shrink : null]}>{txt}</Pressable> : txt;
+  };
   const flush = () => {
-    if (scope.container && !inText) { run.forEach((n, i) => { if (n.t !== 'text' || n.v.trim()) out.push(<Text key={`c${out.length}-${i}`} style={[type.body, lone([n]), scope.row ? s.shrink : null]}><Inline n={n} /></Text>); }); run = []; return; }
+    if (scope.container && !inText) { run.forEach((n, i) => { if (n.t !== 'text' || n.v.trim()) out.push(para([n], `c${out.length}-${i}`)); }); run = []; return; }
     if (inText) out.push(...run.map((n, i) => <Inline key={`i${out.length}-${i}`} n={n} />));
-    else if (run.some((n) => n.t !== 'text' || n.v.trim())) out.push(<Text key={`t${out.length}`} style={[type.body, lone(run), scope.row ? s.shrink : null]}>{run.map((n, i) => <Inline key={i} n={n} />)}</Text>);
+    else if (run.some((n) => n.t !== 'text' || n.v.trim())) out.push(para(run, `t${out.length}`));
     run = [];
   };
   for (const n0 of nodes ?? []) {
@@ -485,7 +500,7 @@ const siteOf = (_: ScreenCtx) => SITE;
 function LinkBlock({ href, kids, cls, css }: { href: string; kids: SNode[]; cls: string[]; css?: unknown }) {
   const ctx = useScreen();
   if (cls.some((c) => c === 'btn' || c.startsWith('btn--'))) return <ScreenButton label={textOf(kids)} cls={cls} onPress={() => ctx.open(href)} style={s.smallBtn} />;
-  return <Pressable accessibilityRole="link" onPress={() => ctx.open(href)} style={({ pressed }) => [...(css ? [css as ViewStyle] : boxStyle(cls)), pressed && { opacity: 0.7 }]}><Nodes nodes={kids} /></Pressable>;
+  return <Pressable accessibilityRole="link" onPress={() => ctx.open(href)} style={({ pressed }) => [s.loneLink, ...(css ? [css as ViewStyle] : boxStyle(cls)), pressed && { opacity: 0.7 }]}><Nodes nodes={kids} /></Pressable>;
 }
 export const variantOf = (cls: string[]): 'primary' | 'dark' | 'outline' | 'ghost' | 'danger' =>
   cls.includes('btn--primary') || cls.includes('btn--red') ? 'primary' : cls.includes('btn--dark') || cls.includes('btn--black') ? 'dark' : cls.includes('btn--danger') ? 'danger' : cls.includes('btn--link') ? 'ghost' : 'outline';
@@ -627,6 +642,8 @@ export function ScreenNodes({ nodes, ctx, page = false }: { nodes: SNode[]; ctx:
 export { Notice };
 
 const s = StyleSheet.create({
+  loneLink: { minHeight: 44, justifyContent: 'center' },
+  linkRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16 },
   shrink: { flexShrink: 1, minWidth: 0 },
   even: { flexGrow: 1, flexBasis: 0, minWidth: 0 },
   gridCell: { flexGrow: 1 },

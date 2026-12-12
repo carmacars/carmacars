@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View, type StyleProp, type TextStyle } from 'react-native';
 import { color, radius, space, type } from '@/theme';
 import { Appear, Chip, Notice, Wrap } from '@/ui/kit';
+import { Tip } from '../common/info-tip';
 
 /** $12.34 (with cents, as the website's money(c, { cents: true })) */
 export const usd = (c: number | null | undefined) => `${(c ?? 0) < 0 ? '-' : ''}$${(Math.abs(c ?? 0) / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -26,13 +27,7 @@ export function Disclose({ title, open = false, children, testID }: { title: str
 
 /** The (i) beside a label: press it to read the help */
 export function Info({ text, label = 'More information' }: { text: string; label?: string }) {
-  const [on, setOn] = useState(false);
-  return (
-    <View>
-      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => setOn(!on)} hitSlop={10}><Text style={[type.small, { color: color.red }]}>(i)</Text></Pressable>
-      {on ? <Small style={{ marginTop: space.xs }}>{text}</Small> : null}
-    </View>
-  );
+  return <Tip text={text} label={label} />;
 }
 
 /** A select: the chosen option shown; press to list the options as chips */

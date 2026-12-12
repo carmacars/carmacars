@@ -9,6 +9,7 @@ import { API_URL } from '@/native';
 import { SLICE2_CLIENTS } from '../index';
 import type { ClientCtx } from '../types';
 import { initial, phoneHref, photoPath, type Car, type CarPhoto } from './pure/now-model';
+import { Tip } from '../common/info-tip';
 
 // The small parts the trips screens share (Bookings > Now, Add a rental, Past trips, the Calendar): the website's select,
 // switch, radio, date and time box, (i) tip, <details>, address lookup and car photo, drawn for a phone.
@@ -109,16 +110,7 @@ export function DateOnly({ label, value, onChange, hint, testID }: { label: stri
 
 /** The (i) beside a field or a price line: a tap shows the text under it. */
 export function Info({ text, label = 'What is this?' }: { text: string; label?: string }) {
-  const [open, setOpen] = useState(false);
-  if (!text) return null;
-  return (
-    <View>
-      <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} hitSlop={12} style={s.info}>
-        <Text style={{ fontFamily: font.semi, fontSize: 12, color: color.ink }}>i</Text>
-      </Pressable>
-      {open ? <Text style={[type.small, s.tip]}>{text}</Text> : null}
-    </View>
-  );
+  return <Tip text={text} label={label} />;
 }
 
 /** The web's <details>: a link that opens what is under it. */
@@ -263,7 +255,6 @@ export const s = StyleSheet.create({
   radio: { minHeight: TOUCH, flexDirection: 'row', gap: space.md, alignItems: 'flex-start', padding: space.md, borderRadius: radius.md, borderWidth: 1.5, borderColor: color.line },
   dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
   dotIn: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.red },
-  info: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: color.ink, alignItems: 'center', justifyContent: 'center' },
   tip: { backgroundColor: color.field, padding: space.sm, borderRadius: radius.sm, marginTop: space.xs },
   count: { backgroundColor: color.black, borderRadius: radius.pill, paddingHorizontal: 9, paddingVertical: 2 },
   list: { borderWidth: 1, borderColor: color.line, borderRadius: radius.sm, marginTop: space.xs, backgroundColor: color.white },

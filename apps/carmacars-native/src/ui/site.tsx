@@ -181,6 +181,6 @@ const s = StyleSheet.create({
   bandText: { color: color.white, fontFamily: font.text, fontSize: 15, lineHeight: 22 },
   footCol: { marginTop: space.xl, gap: space.sm },
   footH: { color: color.white, fontFamily: font.display, fontSize: 18 },
-  footLink: { color: '#DDDDDD', fontFamily: font.text, fontSize: 15, paddingVertical: 4 },
+  footLink: { color: '#DDDDDD', fontFamily: font.text, fontSize: 15, lineHeight: 20, paddingVertical: 12 },
   footMuted: { color: '#AAAAAA', fontFamily: font.text, fontSize: 14, lineHeight: 20 },
 });

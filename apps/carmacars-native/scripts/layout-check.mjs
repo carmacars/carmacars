@@ -84,9 +84,18 @@ const inspect = () => page.evaluate(() => {
     }
   }
   const ctl = els.filter((e) => e.matches('[role=button],[role=link],a[href],button,[role=switch],[role=tab]'));
-  for (const e of ctl) { const r = e.getBoundingClientRect(); if (r.height < 32 && name(e) && e.getAttribute('role') !== 'switch') found.push({ kind: 'small', what: name(e), px: Math.round(r.height) }); }
+  // a link inside a bigger link (the 44 pt line around a lone link) is tapped through that one, and a link inside a
+  // sentence is a text link (Apple: inline links follow the text), so neither is listed
+  const inBig = (e) => { for (let x = e.parentElement; x; x = x.parentElement) if (ctl.includes(x) && x.getBoundingClientRect().height >= 32) return true; return false; };
+  const inSentence = (e) => { const t = e.closest('div'); return !!t && (t.textContent ?? '').trim().length > (e.textContent ?? '').trim().length + 3; };
+  for (const e of ctl) { const r = e.getBoundingClientRect(); if (r.height < 32 && name(e) && e.getAttribute('role') !== 'switch' && !inBig(e) && !(e.tagName === 'SPAN' && inSentence(e))) found.push({ kind: 'small', what: name(e), px: Math.round(r.height) }); }
+  // the part of a control its scrolling page shows (a row scrolled under the top bar is cut off by the page, not covered)
+  const clipRect = (e) => { const r = e.getBoundingClientRect(); let { left, right, top, bottom } = r;
+    for (let x = e.parentElement; x; x = x.parentElement) { const cs = getComputedStyle(x); if (cs.overflow === 'visible' && cs.overflowY === 'visible' && cs.overflowX === 'visible') continue; const c = x.getBoundingClientRect(); left = Math.max(left, c.left); right = Math.min(right, c.right); top = Math.max(top, c.top); bottom = Math.min(bottom, c.bottom); }
+    return right - left > 0 && bottom - top > 0 ? { left, right, top, bottom } : null; };
   for (let i = 0; i < ctl.length; i++) for (let j = i + 1; j < ctl.length; j++) {
-    const a = ctl[i].getBoundingClientRect(), b = ctl[j].getBoundingClientRect();
+    const a = clipRect(ctl[i]), b = clipRect(ctl[j]);
+    if (!a || !b) continue;
     if (ctl[i].contains(ctl[j]) || ctl[j].contains(ctl[i])) continue;
     // a small control set on a bigger one (a heart on a photo) and the page sliding under the tab bar are by design
     const inside = (x, y) => x.left >= y.left - 1 && x.right <= y.right + 1 && x.top >= y.top - 1 && x.bottom <= y.bottom + 1;
