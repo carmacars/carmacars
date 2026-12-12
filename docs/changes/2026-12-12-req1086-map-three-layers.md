@@ -11,7 +11,7 @@ This change makes them readable at a glance and puts rented cars where they real
 - Tapping a pin still opens the booking, visitor or lead card. The app's Live map is the same screen. Staff-only, nothing public.
 - Audit of earlier map REQs against the live release is in the thread report (REQ-062/406/407/408/442/493/676/677/719 are in release/train4y).
 
-- Migration 6673: the Live map kept the newest 500 pins, and 386,067 anonymous game plays (30 days) pushed out requests, forms and people on the site, so 474 of the pins had no place and the map looked empty. A game play now counts only when the player claimed the prize, and the cap keeps bookings, requests, forms, people on the site now, then games, then past renters.
+- Migration 6673: the map kept only the newest 500 pins, and 386,067 anonymous game plays (30 days) filled them, so 474 pins had no place and the map looked empty. No 500 cap now (safety ceiling 5000; bookings, requests, forms, site visitors, then games). Game plays and unfinished forms (phone boxes) count for 24 hours, requests, sent forms and bookings while active, site visitors while live. A person's place is their latest visit position however old, so a renter on rent with no tracker sits where they were last on the site; the home city is the last fallback.
 
 Test: `web/src/features/live-map/tracker-pin.test.ts`; supabase/tests/99_person_roles.sql reads the same function.
 

@@ -1,16 +1,18 @@
--- REQ-1086: the Live map's 500-pin cap filled with anonymous game plays (386,067 of them in 30 days), pushing out requests, forms and
--- people on the site, and counting them as 'on the site'. Now: a game play is a lead only when the player claimed the prize (left contact);
--- the cap keeps bookings, requests, forms, people on the site now, then claimed games, then past renters.
+-- REQ-1086: the Live map kept the newest 500 pins, and 386,067 anonymous game plays (30 days) pushed out requests, forms and people on the site.
+-- Now no 500 cap (safety ceiling 5000, bookings and leads first); plays and unfinished forms (phone boxes) count while recent (24 hours),
+-- a person's place is their latest visit's position, however old (a renter on rent with no tracker sits where they were last on the site); requests, sent forms and bookings while active, the site visitors while live; the cap order keeps bookings, requests, forms, site visitors, games.
 create or replace function app.live_map_pre0283(p_by uuid, p jsonb default '{}'::jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp set jit = off as $$
 declare
   ps program_settings := app.settings();
   v_live interval := make_interval(mins => ps.visitor_live_minutes);
   v_since timestamptz := now() - interval '30 days';
+  -- 1086: the people who only played or started a form count while they are recent; requests, sent forms and bookings stay while active
+  v_recent timestamptz := now() - interval '24 hours';
   v_day date := app.local_date(now());
   v_month date := date_trunc('month', v_day)::date;
   v_week date := date_trunc('week', v_day)::date;
-  v_cap integer := least(greatest(coalesce((p ->> 'limit')::integer, 500), 1), 500);
+  v_cap integer := least(greatest(coalesce((p ->> 'limit')::integer, 5000), 1), 5000);
   -- only these people (renter or browser ids): one person's pins, and the tests
   v_who uuid[] := case when jsonb_typeof(p -> 'who') = 'array' then array(select x::uuid from jsonb_array_elements_text(p -> 'who') x) end;
   -- 1080: one layer (kpi, pins or fleet), or all three when not named
@@ -79,14 +81,14 @@ begin
     select 'draft', 5, x.last_at, x.renter_id, x.visitor_id, null, x.name, x.email, x.phone, null, null,
            'Started the ' || app.capture_form_label(x.form) || coalesce(' (' || nullif(fd.step, '') || ')', ''), x.id::text
       from contact_captures x left join form_drafts fd on fd.id = x.draft_id
-     where x.done_at is null and x.last_at > v_since and x.form <> 'game'
+     where x.done_at is null and x.last_at > v_recent and x.form <> 'game'
     union all
     -- discount games played (one per browser: the latest)
     select 'game', 6, coalesce(gp.claimed_at, gp.created_at), gc.renter_id, gp.visitor_id, gp.session_id, gc.first_name, gc.email, gc.phone, null, null,
            -- 1080: the prize's words are written for the pins kept only (below)
            null::text, gp.id::text
-      from (select distinct on (g.visitor_id) g.* from game_plays g where g.created_at > v_since order by g.visitor_id, g.created_at desc) gp
-      join game_claims gc on gc.play_id = gp.id
+      from (select distinct on (g.visitor_id) g.* from game_plays g where g.created_at > v_recent order by g.visitor_id, g.created_at desc) gp
+      left join game_claims gc on gc.play_id = gp.id
     union all
     -- past renters returned lately or back on the site
     select 'previous', 7, greatest(least(lb.return_at, now()), ls.last_seen_at), r.id, null, null, null, null, null, lb.vehicle_id, lb.booking_number,
@@ -132,10 +134,10 @@ begin
         ) x order by x.last_seen_at desc limit 1) s on true
       left join lateral (select y.geo_lat, y.geo_lng from (
           (select s4.geo_lat, s4.geo_lng, s4.last_seen_at from visitor_sessions s4 where s4.visitor_id = coalesce(s.visitor_id, d.visitor_id) and s4.geo_lat is not null
-             and s4.last_seen_at > v_since order by s4.last_seen_at desc limit 1)
+             order by s4.last_seen_at desc limit 1)
           union all
           (select s5.geo_lat, s5.geo_lng, s5.last_seen_at from visitor_sessions s5 where d.who_renter is not null and s5.renter_id = d.who_renter and s5.geo_lat is not null
-             and s5.last_seen_at > v_since order by s5.last_seen_at desc limit 1)
+             order by s5.last_seen_at desc limit 1)
         ) y order by y.last_seen_at desc limit 1) geo on true
       left join renters r on r.id = d.who_renter
   ),
