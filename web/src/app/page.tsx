@@ -107,11 +107,7 @@ export default async function Home() {
       </section>
 
       <section className="band on-dark" aria-labelledby="h-deliv">
-<<<<<<< HEAD
-        <div className="band__media photo fx-drift"><SlotCars slot="home.delivery" photo={deliv} studio={studio} offset={9} /></div>
-=======
-        <div className="band__media photo fx-drift"><SlotCars slot="home.delivery" photo={deliv} cutouts={cutouts} /></div>
->>>>>>> d719ef23572e370c7e414567ade8068ec575d88a
+        <div className="band__media photo fx-drift"><SlotCars slot="home.delivery" photo={deliv} cutouts={cutouts} rotate offset={9} /></div>
         <div className="wrap band__inner"><div className="band__copy stack">
           <h2 className="d1" id="h-deliv">{HOME.deliveryH}</h2>
           <p className="lead">{HOME.deliveryLead}</p>
@@ -144,11 +140,7 @@ export default async function Home() {
             <p className="lead">{F(HOME.ownerLead)}</p>
             <p><Link className="btn btn--light btn--lg" href="/list-your-car">List your car</Link></p>
           </div>
-<<<<<<< HEAD
-          <div className="owner-band__media photo fx-wipe"><SlotCars slot="home.owner" photo={owner} studio={studio} offset={4} drive sizes="(min-width: 48rem) 50vw, 100vw" /></div>
-=======
-          <div className="owner-band__media photo fx-wipe"><SlotCars slot="home.owner" photo={owner} cutouts={cutouts} sizes="(min-width: 48rem) 50vw, 100vw" /></div>
->>>>>>> d719ef23572e370c7e414567ade8068ec575d88a
+          <div className="owner-band__media photo fx-wipe"><SlotCars slot="home.owner" photo={owner} cutouts={cutouts} drive sizes="(min-width: 48rem) 50vw, 100vw" /></div>
         </div>
       </section>
 
