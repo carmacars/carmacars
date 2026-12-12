@@ -83,7 +83,7 @@ async function waitReady() {
 }
 
 // ------------------------------------------------------------------ what the tick learns (the Worker keeps these in KV or D1)
-const flags = { searchCore: false, cpuGuard: false, placeMarket: 0, vpageMinYear: 0, liveTerms: null, placeNames: null };
+const flags = { searchCore: false, cpuGuard: false, placeMarket: 0, marketKnown: false, vpageMinYear: 0, liveTerms: null, placeNames: null };
 // REQ-858: the live place terms (the stored place sitemap list, one small read per full tick), so a removed place page
 // moves to the same term's country or province page; until it is read, removed pages keep their 410
 async function readLiveTerms() {
@@ -268,7 +268,7 @@ async function tick() {
   void readLiveTerms();
   if (due.checked) {
     flags.cpuGuard = !!due.cpu_guard; flags.searchCore = !!due.search_core;
-    if (due.place_market !== undefined) flags.placeMarket = marketStored(due.place_market);
+    if (due.place_market !== undefined) { flags.placeMarket = marketStored(due.place_market); flags.marketKnown = true; }
     if (due.vpage_min_year !== undefined) flags.vpageMinYear = due.vpage_min_year;
   }
   const pushDue = await pushWaiting(env).catch(() => false);
@@ -336,7 +336,10 @@ async function handle(req, res) {
   const ua = head('user-agent');
   if (method === 'GET' || method === 'HEAD') {
     // REQ-858: a removed page moves (301, one hop) to its closest live page; 410 only when it has none
-    const removed = placeRegionBit(pathname) !== null && (deletedPlace(pathname) || offMarketPlace(pathname, marketOf(flags.placeMarket)));
+    // REQ-1014: until the first tick has read the market (a restart or a deploy, or a busy database), the regions that are on are
+    // unknown: a place of another region is answered by the app, never 410 from the Ontario-only default (the sitemap lists
+    // the regions that are on, so the post-deploy live check found listed pages answering 410)
+    const removed = placeRegionBit(pathname) !== null && (deletedPlace(pathname) || (flags.marketKnown && offMarketPlace(pathname, marketOf(flags.placeMarket))));
     const oldYear = !removed && vehiclePageYear(pathname) !== null && oldModelYear(pathname, flags.vpageMinYear);
     if (removed || oldYear) {
       req.resume();
