@@ -9,8 +9,8 @@
 -- 2. app.msg_summary: a conversation's last item, last reply, first unanswered message and unread count from ONE read
 --    of its last 60 items (app.msg_list_rows read them five times a conversation).
 -- 3. app.msg_list_rows uses both. Same rows and columns; a team chat with no posts stays listed (6493).
--- 4. The badge ('unread') keeps its count 30 seconds per person (msg_badge), so ten open tabs cost one read; reading,
---    muting or replying clears it at once.
+-- 4. The badge ('unread') keeps its count 30 seconds per person (msg_badge), so ten open tabs cost one read. The person's
+--    own actions (read, mute, reply, post) clear it at once; what other people do shows within 30 seconds.
 -- 5. The list and server_msg run without JIT (see the end).
 set local check_function_bodies = off;
 
@@ -163,11 +163,14 @@ begin
   select b.n into v from msg_badge b where b.user_id = p_user and b.at > now() - interval '30 seconds';
   if found then return v; end if;
   v := (select count(*) from app.msg_list_rows(p_user) r where r.unread > 0 and not r.muted);
-  insert into msg_badge (user_id, n, at) values (p_user, v, now()) on conflict (user_id) do update set n = excluded.n, at = excluded.at;
+  begin
+    insert into msg_badge (user_id, n, at) values (p_user, v, now()) on conflict (user_id) do update set n = excluded.n, at = excluded.at;
+  exception when read_only_sql_transaction then null; -- a read-only caller still gets the count, uncached
+  end;
   return v;
 end $$;
 
--- server_msg: the badge reads the kept count; every call that changes what is unread for the person clears it
+-- server_msg: the badge reads the kept count; every call of the person's except the reads and typing clears it
 create function pg_temp.patch_fn(p_sig regprocedure, p_old text[], p_new text[]) returns void
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
@@ -185,7 +188,7 @@ select pg_temp.patch_fn('public.server_msg(uuid, text, jsonb)'::regprocedure,
     E'begin\n  if not app.msg_staff(p_user) then'],
   array[
     'return jsonb_build_object(''n'', app.msg_unread_badge(p_user));',
-    E'begin\n  if p_call not in (''list'', ''unread'', ''quick_replies'', ''people'', ''reply_target'', ''file_get'') then delete from msg_badge where user_id = p_user; end if;\n  if not app.msg_staff(p_user) then']);
+    E'begin\n  if p_call not in (''list'', ''unread'', ''quick_replies'', ''people'', ''reply_target'', ''file_get'', ''typing'') then delete from msg_badge where user_id = p_user; end if;\n  if not app.msg_staff(p_user) then']);
 
 revoke all on function app.msg_can_for(uuid, text, boolean, text, boolean, boolean), app.msg_summary(text, timestamptz), app.msg_unread_badge(uuid),
   app.msg_can(uuid, text, boolean), app.msg_list_rows(uuid, text) from public, anon, authenticated;

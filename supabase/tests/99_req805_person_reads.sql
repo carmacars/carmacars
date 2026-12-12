@@ -41,7 +41,7 @@ select test.eq('a Sales member does not list a renter who is not theirs',
   (select count(*) from app.msg_list_rows(test.mk_user('m1053sales', 'va', 'sales')) r where r.convo = 'r:' || test.id('renter:m1053a')), 0);
 create temp table m1053 as select (public.server_msg(test.id('m1053cs'), 'unread') ->> 'n')::int as n;
 insert into messages (direction, channel, body, owner_id, status, occurred_at)
-  select 'inbound', 'email', 'owner asks', o.id, 'received', app.msg_epoch() + interval '1 second' from owners o limit 1;
+  values ('inbound', 'email', 'owner asks', test.mk_owner('m1053o'), 'received', app.msg_epoch() + interval '1 second');
 select test.eq('badge: kept for 30 seconds (a new message shows at the next count)',
   (public.server_msg(test.id('m1053cs'), 'unread') ->> 'n')::int, (select n from m1053));
 select public.server_msg(test.id('m1053cs'), 'read', jsonb_build_object('key', 'r:' || test.id('renter:m1053a')));
