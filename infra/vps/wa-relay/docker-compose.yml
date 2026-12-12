@@ -7,6 +7,7 @@ services:
     image: carmacars-wa-relay:local
     container_name: carmacars-wa-relay
     restart: unless-stopped
+    env_file: relay.env
     environment:
       WA_STATE_DIR: /state
       WA_GROUP_NAME: ${WA_GROUP_NAME:-CarmaCars Team}

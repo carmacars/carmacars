@@ -8091,11 +8091,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: photos matched to the right booking from capture time and place.
 
 ## REQ-890 Staff send check-in and check-out photos and bugs through WhatsApp (Dec 7 2026)
-- Status: not started
-- Asked: Dec 7 2026 23:11 UTC
+- Status: in progress
+- Asked: Dec 7 2026 23:11 UTC; Dec 11 19:18 (photo intake and past-booking upload to be announced to the team); Dec 12 03:25 (build it on the server's linked-device relay, never move the number to the Cloud API)
 - Owner: "Staff should be able to send check-in and check-out photos and any other bugs and stuff to the Karma Cars WhatsApp directly and use that as a way to report bugs and to submit check-ins and check-outs. But they have to obviously input the details for it."
-- Rule: owned by Group 2 check-out and photos.
-- Done when: a WhatsApp photo with details creates the check-in or bug report.
+- Rule: the server's WhatsApp poster (infra/vps/wa-relay, REQ-1042) reads one-to-one messages to the CarmaCars number only when they carry a photo or start with bug, receipt or a booking number (CC-12345); everything else is dropped unread. Only an active staff member's own number is served (public.server_wa_sender, 6579). As that person, with only their rights: photos with "CC-12345 in" or "CC-12345 out" become that booking's check-in or check-out photos (Add old photos, 5185), "bug ..." becomes a bug report, a photo with "receipt" goes to Expenses > Receipts sent in. One short answer comes back per burst of photos. Never a group, never a stranger, nothing stored on the poster.
+- Proof: supabase/migrations/6579_req890_whatsapp_sender.sql; web/src/server/whatsapp-intake.ts, web/src/app/api/whatsapp-relay/inbound/route.ts, web/src/features/whatsapp-intake/parse.ts, web/src/server/old-photo-attach.ts and bug-report-create.ts (shared with the screens), infra/vps/wa-relay/relay.mjs, docs/guides/content (Upload many photos)
+- Test: supabase/tests/99_r49fin_finance.sql (server_wa_sender: staff number, stranger, no browser access)
+- Done when: after the one-time link, a staff member's photo with "CC-12345 in" lands on that booking's check-in and the chat gets one line back; "bug ..." creates a bug report the Admins see; a stranger's message gets no answer; the academy lesson is updated.
 
 ## REQ-891 Bulk upload from the camera roll for field staff (Dec 7 2026)
 - Status: not started

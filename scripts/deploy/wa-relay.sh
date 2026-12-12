@@ -33,6 +33,14 @@ changed=0
 for f in Dockerfile docker-compose.yml package.json relay.mjs; do
   cmp -s $t/\$f $APP/\$f || { install -m 644 $t/\$f $APP/\$f; changed=1; }
 done
+# REQ-890: the token the poster sends to the site with staff photos, derived on the server from the site's own LINK_SIGNING_KEY
+# (web/src/server/job-auth.ts waRelayToken); without the key the poster still posts updates but reads nothing
+key="\$( set +x; . /opt/carmacars/web/web.env 2>/dev/null; printf %s "\${LINK_SIGNING_KEY:-}" )"
+{ echo "WA_SITE_URL=https://carmacars.ca"
+  [ -z "\$key" ] || echo "WA_RELAY_TOKEN=\$(printf %s carmacars-wa-relay-v1 | openssl dgst -sha256 -hmac "\$key" | awk '{print \$NF}')"
+} > $t/relay.env
+[ -n "\$key" ] || echo "[wa-relay] the site's LINK_SIGNING_KEY is not on the server yet: the poster will not read staff photos"
+cmp -s $t/relay.env $APP/relay.env || { install -m 600 $t/relay.env $APP/relay.env; changed=1; }
 rm -rf $t
 cd $APP
 if [ "\$changed" = 1 ] || ! docker ps --format '{{.Names}}' | grep -qx carmacars-wa-relay; then

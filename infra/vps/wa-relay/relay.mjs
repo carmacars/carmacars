@@ -11,22 +11,33 @@
 // pairing code, which the owner types under WhatsApp Business > Linked devices > Link with phone number. The session then
 // lives in STATE/auth; a restart or a deploy does not ask again.
 //
+// REQ-890 (staff photos and bug reports): the one thing it reads. A one-to-one message to the CarmaCars number is looked at only
+// if it carries a photo, or its text starts with "bug" or "receipt" or names a booking (CC-12345). Nothing else is read, kept
+// or forwarded: groups, broadcasts, status posts and every other chat are dropped on the spot. The sender's number is first
+// checked against the site (/api/whatsapp-relay/inbound, check=1): only an active staff member's messages go further, their
+// photos are downloaded and sent to the site, which attaches them as that person and answers in one short line, sent back
+// to them. Photos sent together are one burst and get one answer. Nothing is stored here.
+//
 // Pace: one message every 8 to 20 seconds, at most MAX_PER_HOUR an hour, nothing sent before the group is found by its
 // exact name. A logged-out session stops everything and says so (no reconnect loop against WhatsApp).
 import { readdir, readFile, writeFile, rename, mkdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import pino from 'pino';
-import makeWASocket, { useMultiFileAuthState, fetchLatestBaileysVersion, DisconnectReason } from '@whiskeysockets/baileys';
+import makeWASocket, { useMultiFileAuthState, fetchLatestBaileysVersion, DisconnectReason, downloadMediaMessage } from '@whiskeysockets/baileys';
 
 const STATE = process.env.WA_STATE_DIR ?? '/var/lib/carmacars-wa';
 const GROUP = (process.env.WA_GROUP_NAME ?? 'CarmaCars Team').trim();
 const MAX_PER_HOUR = Number(process.env.WA_MAX_PER_HOUR ?? 12);
 const MAX_TRIES = 5;
+const SITE = (process.env.WA_SITE_URL ?? 'https://carmacars.ca').replace(/\/$/, '');
+const TOKEN = process.env.WA_RELAY_TOKEN ?? '';
+const WORTH_FORWARDING = /^\s*(bug|receipt)\b|\bCC-?\s?\d{3,7}\b/i; // keep in step with web/src/features/whatsapp-intake/parse.ts
+const MAX_PHOTO_BYTES = 8 * 1024 * 1024, BURST_MS = 6000, CAPTION_MS = 3 * 60_000, MAX_REPLIES_PER_HOUR = 60;
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 const dirs = { outbox: join(STATE, 'outbox'), sent: join(STATE, 'sent'), failed: join(STATE, 'failed'), auth: join(STATE, 'auth') };
 
 let sock = null, connected = false, groupJid = null, stopped = false;
-const sentAt = [];
+const sentAt = [], repliedAt = [];
 let status = { state: 'starting' };
 const setStatus = async (s) => {
   status = { ...s, at: new Date().toISOString() };
@@ -48,6 +59,7 @@ async function start() {
   const { version } = await fetchLatestBaileysVersion().catch(() => ({ version: undefined }));
   sock = makeWASocket({ version, auth: state, logger: pino({ level: 'warn' }), printQRInTerminal: false, markOnlineOnConnect: false, syncFullHistory: false, browser: ['CarmaCars server', 'Chrome', '1.0'] });
   sock.ev.on('creds.update', saveCreds);
+  sock.ev.on('messages.upsert', ({ messages, type }) => { if (type === 'notify') for (const m of messages) void onMessage(m).catch((e) => log('message skipped', e.message)); });
   let asked = false;
   sock.ev.on('connection.update', async (u) => {
     const { connection, lastDisconnect, qr } = u;
@@ -76,6 +88,79 @@ async function start() {
       if (!stopped) void start().catch((e) => log('restart failed', e.message));
     }
   });
+}
+
+
+// ---- REQ-890: staff photos and bug reports -------------------------------------------------------------------------------------
+const staffCache = new Map(); // phone -> { staff, at }
+const bursts = new Map();     // phone -> { jid, text, files, ids, timer }
+const lastCaption = new Map(); // phone -> { text, at }: "CC-12345 in" sent first, the photos right after
+
+async function site(fields, files = []) {
+  const form = new FormData();
+  for (const [k, v] of Object.entries(fields)) form.set(k, v);
+  files.forEach((b, i) => form.append('file', new Blob([b], { type: 'image/jpeg' }), `photo-${i}.jpg`));
+  const r = await fetch(`${SITE}/api/whatsapp-relay/inbound`, { method: 'POST', headers: { authorization: `Bearer ${TOKEN}` }, body: form, signal: AbortSignal.timeout(120_000) });
+  if (!r.ok) throw new Error(`site answered ${r.status}`);
+  return r.json();
+}
+async function isStaff(phone) {
+  const c = staffCache.get(phone);
+  if (c && Date.now() - c.at < 300_000) return c.staff;
+  const r = await site({ from: phone, message_id: 'check', check: '1' });
+  staffCache.set(phone, { staff: !!r.staff, at: Date.now() });
+  return !!r.staff;
+}
+
+async function phoneOfSender(m) {
+  const jid = m.key.remoteJid ?? '';
+  let pn = jid.endsWith('@s.whatsapp.net') ? jid : (m.key.remoteJidAlt ?? null);
+  if (!pn && jid.endsWith('@lid')) pn = await sock.signalRepository?.lidMapping?.getPNForLID?.(jid).catch(() => null) ?? null;
+  return pn && pn.endsWith('@s.whatsapp.net') ? pn.split('@')[0].split(':')[0] : null;
+}
+
+async function onMessage(m) {
+  if (!TOKEN || !m.message || m.key.fromMe) return;
+  const jid = m.key.remoteJid ?? '';
+  if (!jid.endsWith('@s.whatsapp.net') && !jid.endsWith('@lid')) return; // groups, broadcasts, status, channels: never read
+  const msg = m.message;
+  const text = msg.conversation ?? msg.extendedTextMessage?.text ?? msg.imageMessage?.caption ?? msg.documentMessage?.caption ?? '';
+  const image = !!msg.imageMessage || (msg.documentMessage?.mimetype ?? '').startsWith('image/');
+  if (!image && !WORTH_FORWARDING.test(text)) return;
+  const phone = await phoneOfSender(m);
+  if (!phone || !(await isStaff(phone))) return;
+  const b = bursts.get(phone) ?? { jid, text: '', files: [], ids: [], timer: null };
+  b.jid = jid;
+  if (text.trim()) b.text = text.trim();
+  b.ids.push(m.key.id ?? String(Date.now()));
+  if (image) {
+    const size = Number(msg.imageMessage?.fileLength ?? msg.documentMessage?.fileLength ?? 0);
+    if (!size || size <= MAX_PHOTO_BYTES) {
+      const buf = await downloadMediaMessage(m, 'buffer', {}, { logger: pino({ level: 'silent' }), reuploadRequest: sock.updateMediaMessage }).catch(() => null);
+      if (buf && buf.length <= MAX_PHOTO_BYTES && b.files.length < 20) b.files.push(buf);
+    }
+  }
+  if (b.timer) clearTimeout(b.timer);
+  b.timer = setTimeout(() => void flush(phone).catch((e) => log('inbound failed', e.message)), BURST_MS);
+  bursts.set(phone, b);
+}
+
+async function flush(phone) {
+  const b = bursts.get(phone); bursts.delete(phone);
+  if (!b) return;
+  let text = b.text;
+  const last = lastCaption.get(phone);
+  if (!text && b.files.length && last && Date.now() - last.at < CAPTION_MS) text = last.text;
+  if (b.text && /\bCC-?\s?\d{3,7}\b/i.test(b.text)) lastCaption.set(phone, { text: b.text, at: Date.now() });
+  let r;
+  try { r = await site({ from: phone, message_id: b.ids.join(',').slice(0, 190), text }, b.files); }
+  catch (e) { log('site did not take the message:', e.message); r = { reply: 'That did not reach the site. Try again in a minute.' }; }
+  if (!r.reply || !connected) return;
+  while (repliedAt.length && Date.now() - repliedAt[0] > 3_600_000) repliedAt.shift();
+  if (repliedAt.length >= MAX_REPLIES_PER_HOUR) return;
+  repliedAt.push(Date.now());
+  await sock.sendMessage(b.jid, { text: r.reply });
+  log('answered a staff message');
 }
 
 async function pending() {

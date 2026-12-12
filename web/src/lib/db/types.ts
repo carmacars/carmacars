@@ -43041,6 +43041,7 @@ export type Database = {
       server_voice_ring: { Args: { p: Json }; Returns: Json };
       server_voice_settings: { Args: never; Returns: Json };
       server_voicemail_key: { Args: { p_user: string; p_id: string }; Returns: string };
+      server_wa_sender: { Args: { p_from: string }; Returns: string };
       server_wallet_card_state: { Args: { p_serial: string }; Returns: Json };
       server_wallet_pending: { Args: never; Returns: Json };
       server_wallet_pushed: { Args: { p_serials: string[] }; Returns: undefined };
