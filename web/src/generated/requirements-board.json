@@ -3267,7 +3267,7 @@
   "asked": "Nov 20 about 18:53 (chat turn 5683; date inferred)",
   "done_when": "the People layer shows staff and app users under those limits; a staff member off shift never shows; a 99_ test covers the row limits; checked at 375 and 1440.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/99_person_roles.sql"
  },
  {
   "id": "REQ-330",
@@ -4037,7 +4037,7 @@
   "asked": "Oct 31 (chat turns 2551, 2553, 2622, 2632; date inferred); Nov 1 turns 2683, 2703, 2708, 2712, 2714",
   "done_when": "the page shows all of this at 1920 and 3840 (TV), 1440 and 375; a test proves contact details are absent from the HTML while hidden; the Fleet layer appears once vehicle positions exist.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/99_person_roles.sql"
  },
  {
   "id": "REQ-407",
@@ -4047,7 +4047,7 @@
   "asked": "Nov 1 to Nov 2 (chat turns 2716, 2741, 2881; date inferred)",
   "done_when": "an e2e test forces the fallback and finds no console errors; a unit test proves an on-rent person is never the hottest lead; role labels and clusters work in both renderers.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/99_person_roles.sql"
  },
  {
   "id": "REQ-408",
@@ -4057,7 +4057,7 @@
   "asked": "Nov 1 (chat turns 2783, 2883, 2885; date inferred)",
   "done_when": "one Visitors page exists and old links redirect; history is checked at 375 and 1440; the range control is on every date-filtered list; a test covers the redirects.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/99_person_roles.sql"
  },
  {
   "id": "REQ-409",
@@ -4397,7 +4397,7 @@
   "asked": "Nov 5 (chat turns 2921, 2923, 2925; date inferred)",
   "done_when": "a role-by-role matrix lists every Admin tool and its decision per role; Sales shows each tool above; a test fails when an Admin feature has no decision for a role.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/99_person_roles.sql"
  },
  {
   "id": "REQ-443",
