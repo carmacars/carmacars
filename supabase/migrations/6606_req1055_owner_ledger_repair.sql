@@ -11,6 +11,13 @@
 --  3. Mahad kept the cash for CC-10004 (Ariyan, Malibu, Oct 12 to Nov 11). The owner (Dec 12 04:26 and 04:36 UTC): "he
 --     already took cash for that one ... you should take it off of his balance"; the amount is $1,400 flat (his choice on
 --     the decision card, 04:38 UTC). A new deduction kind owner_kept_cash takes it from his next statement.
+--  4. The $350 e-Transfer of Oct 15 sent by Pawanjot Kaur was Kartik's insurance payment (the owner, Dec 12, relayed by the
+--     coordinator: "apply it to INV-1190"). Recorded on INV-1190 as a payment received outside the processor, no receipt,
+--     silent (app.silent), so no one is emailed or texted.
+--  5. Rajinder's Outlander: insurance is $300 a month, not $350 (the owner, Dec 12: "make his insurance 300 a month so his
+--     e-transfer covers his invoice"; terms changed through the connector, schedule VS-1037). His upfront invoice INV-1128
+--     billed first and last month at $350 and was recorded as $700 paid; he sent $600. Its two lines, the payment recorded
+--     and the two prepaid months become $300 each (the 0873 correction pattern), so it stays paid at $600.
 -- SCHEMA_MARKER 6606. No applied migration is edited.
 
 -- ================================================================ 1. the voided one-day leftovers keep their prepaid credit used
@@ -78,6 +85,66 @@ begin
   insert into owner_deductions (owner_id, vehicle_id, kind, description, amount_cents, hst_cents, incurred_on, booking_id)
   values (b.owner_id, b.vehicle_id, 'owner_kept_cash',
           'Cash the renter paid for ' || b.booking_number || ' (Oct 12), kept by the owner', 140000, 0, date '2026-11-11', b.id);
+end $$;
+
+-- ================================================================ 4. Kartik's $350 e-Transfer of Oct 15 on INV-1190
+do $$
+declare
+  i owner_invoices;
+  v_by uuid;
+begin
+  select * into i from owner_invoices where invoice_number = 'INV-1190';
+  if i.id is null or i.status not in ('issued', 'failed', 'in_arrears', 'partially_deducted') or i.balance_cents <= 0 then
+    raise notice '6606: INV-1190 not open (%), payment not recorded', coalesce(i.status, 'missing');
+    return;
+  end if;
+  select r.user_id into v_by from user_roles r join users u on u.id = r.user_id
+   where r.role = 'admin' and u.status = 'active' order by u.created_at limit 1;
+  if v_by is null then raise notice '6606: no active Admin, payment not recorded'; return; end if;
+  perform set_config('app.silent', 'on', true);
+  raise notice '6606: INV-1190 %', app.record_manual_payment(v_by, jsonb_build_object(
+    'invoice', i.id, 'method', 'e_transfer', 'amount_cents', least(35000, i.balance_cents), 'received_on', '2026-10-15',
+    'reference', 'C1AUtw9b6eeg', 'receipt', false,
+    'note', 'REQ-1055: e-Transfer sent by Pawanjot Kaur for the owner''s insurance (owner confirmed Dec 12)'));
+  perform set_config('app.silent', '', true);
+end $$;
+
+-- ================================================================ 5. Rajinder's first and last month at $300
+do $$
+declare
+  i owner_invoices;
+  v_pay uuid;
+begin
+  select * into i from owner_invoices where invoice_number = 'INV-1128';
+  if i.id is null or i.kind <> 'upfront' or i.total_cents <> 70000 or i.paid_cents <> 70000 or i.deducted_cents <> 0
+     or (select count(*) from owner_invoice_lines l where l.owner_invoice_id = i.id) <> 2
+     or exists (select 1 from owner_invoice_lines l where l.owner_invoice_id = i.id and (l.amount_cents <> 35000 or l.hst_cents <> 0)) then
+    raise notice '6606: INV-1128 is not the $700 upfront paid in full, left as it is';
+    return;
+  end if;
+  -- the payment recorded for it absorbs the $100 (one payment in practice: a hand-recorded one first, else the processor's)
+  select mp.payment_id into v_pay from manual_payments mp
+   where mp.owner_invoice_id = i.id and mp.voided_at is null and mp.amount_cents = 70000 limit 1;
+  if v_pay is not null then
+    update manual_payments set amount_cents = 60000,
+           note = concat_ws(' ', nullif(note, ''), '(6606: insurance is $300 a month, the owner sent $600)')
+     where owner_invoice_id = i.id and payment_id = v_pay;
+  else
+    select p.id into v_pay from payments p
+     where p.owner_invoice_id = i.id and p.status = 'succeeded' and p.kind = 'charge' and p.amount_cents = 70000 limit 1;
+  end if;
+  if v_pay is null then raise notice '6606: INV-1128 has no single $700 payment, left as it is'; return; end if;
+  update payments set amount_cents = 60000 where id = v_pay;
+  update owner_invoices set paid_cents = 60000 where id = i.id;
+  perform set_config('app.owner_line_correction', 'on', true);
+  update owner_invoice_lines set amount_cents = 30000 where owner_invoice_id = i.id;
+  perform set_config('app.owner_line_correction', '', true);
+  update vehicle_prepaids set amount_cents = 30000, applied_cents = least(applied_cents, 30000)
+   where vehicle_id = i.vehicle_id and amount_cents = 35000;
+  insert into audit_log (actor_user_id, action, entity_table, entity_id, before, after)
+  values (null, 'owner_invoice_corrected', 'owner_invoices', i.id::text,
+          jsonb_build_object('invoice', 'INV-1128', 'total_cents', 70000, 'paid_cents', 70000),
+          jsonb_build_object('total_cents', 60000, 'paid_cents', 60000, 'reason', 'REQ-1055 insurance $300 a month', 'migration', '6606'));
 end $$;
 
 do $$ begin raise notice '6606: %', app.job_statements_refresh(); end $$;
