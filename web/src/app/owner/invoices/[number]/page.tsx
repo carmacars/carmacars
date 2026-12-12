@@ -11,6 +11,7 @@ import { cardPayments } from '@/server/card-provider';
 import { cardOn } from '@/features/money/card-pay';
 import { PayOffline } from '@/features/money/PayOffline';
 import { INVOICE } from '@/features/app-words/owner-money';
+import { SplitMyInvoice } from '@/features/owner/CombineInvoices';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Invoice', path: '/owner/invoices', noindex: true, description: 'An owner invoice and how to pay it.' });
@@ -71,6 +72,7 @@ export default async function OwnerInvoicePage({ params, searchParams }: { param
           ) : (
             <section className="pt-card"><h2 className="d4">{INVOICE.nothingTitle}</h2><p>{INVOICE.nothing(s.label.toLowerCase())}</p></section>
           )}
+          {combined && i.can_split && <SplitMyInvoice number={i.invoice_number} />}
           {cardOn(card) && !combined && <PayOffline card={card ? { ...card, e_transfer_email: billing || card.e_transfer_email } : card} reference={i.invoice_number} amount={money(i.balance_cents || i.total_cents, { cents: true })} title={INVOICE.offlineInstead} testId="invoice-pay-other" />}
         </div>
         <aside className="pt-split__aside pt-first">

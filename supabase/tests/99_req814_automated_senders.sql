@@ -97,6 +97,52 @@ select test.ok('a staff member''s own text still goes', (app.phone_outbox_put('+
 select test.ok('a silent write still runs', (app.door(test.id('c999_admin'), 'aal2', 'ops_do', 'comms_link', jsonb_build_object('kind', 'email',
   'id', (select id from inbound_emails where message_id = '<c999-4@x>'), 'dismiss', true, 'reason', 'Bank notice', 'silent', true)) ->> 'ok')::boolean);
 
+-- REQ-1051 (6595): calls, texts and emails tie themselves to the booking they fall in, also for numbers heard before the
+-- person was on the site; the Unmatched list leaves out what is not a customer. Fictional people and numbers only.
+select test.mk_vehicle('cyy_car', 'c999_owner');
+select test.mk_renter('cyy_sam');
+update renters set mobile = '+14165550881' where id = test.id('renter:cyy_sam');
+update users set phone = '+14165550882' where id = test.id('cyy_sam');
+select test.mk_booking('CC-99921', 'cyy_car', 'cyy_sam', '2026-12-01 10:00', '2026-12-03 10:00', 'returned', 20000);
+select test.mk_booking('CC-99922', 'cyy_car', 'cyy_sam', '2026-12-20 10:00', '2026-12-22 10:00', 'confirmed', 20000);
+select test.mk_booking('CC-99923', 'cyy_car', 'c999_rita', '2026-12-05 10:00', '2026-12-07 10:00', 'returned', 20000);
+update bookings set insurer_adjuster_phone = '416-555-0885', insurer_claim_number = '046-586209' where booking_number = 'CC-99923';
+insert into phone_threads (number, name, match_kind, last_direction, last_preview, last_at) values
+  ('+14165550881', null, 'unknown', 'in', 'is the car ready', now()), ('+14165550882', null, 'unknown', 'in', 'running late', now()),
+  ('+14165550883', 'cyy sam', 'unknown', 'in', 'here', now()), ('+14165550885', null, 'unknown', 'in', 'claim update', now()),
+  ('+18005550100', null, 'unknown', 'in', 'Call', now()), ('+14165550887', null, 'unknown', 'out', 'CarmaCars code: 123456. It expires in 5 minutes. Don''t share it.', now());
+insert into phone_activity (thread_id, kind, direction, body, started_at)
+select t.id, x.kind, x.dir, x.body, (x.d + time '10:00') at time zone 'America/Toronto'
+  from (values ('+14165550881', 'text', 'in', 'is the car ready', date '2026-12-01'), ('+14165550882', 'text', 'in', 'running late', date '2026-12-21'),
+               ('+14165550883', 'text', 'in', 'here', date '2026-12-02'), ('+14165550885', 'call', 'in', null, date '2026-12-06'),
+               ('+18005550100', 'call', 'in', null, date '2026-12-06'),
+               ('+14165550887', 'text', 'out', 'CarmaCars code: 123456. It expires in 5 minutes. Don''t share it.', date '2026-12-06')) x(n, kind, dir, body, d)
+  join phone_threads t on t.number = x.n;
+select app.inbound_email_store('{"message_id":"<cyy-1@x>","from":"later.cyy@example.test","subject":"my trip","received_at":"2026-12-02T15:00:00Z"}');
+select app.inbound_email_store('{"message_id":"<cyy-3@x>","from":"adjuster@insurer.example.test","subject":"RE: Rental Replacement - Claim # 046586209","received_at":"2026-12-06T15:00:00Z"}');
+select app.inbound_email_store('{"message_id":"<cyy-4@x>","from":"adjuster@insurer.example.test","subject":"Invoice 10465862091","received_at":"2026-12-06T16:00:00Z"}');
+select app.inbound_email_store('{"message_id":"<cyy-2@x>","from":"applicant-1@indeedemail.com","subject":"My application","received_at":"2026-12-02T16:00:00Z"}');
+select test.ok('an email that is not hiring mail shows on the list', app.comms_unmatched(test.id('c999_admin'), '{"days":90}') -> 'emails' @> '[{"from":"later.cyy@example.test"}]');
+select test.ok('hiring mail never shows on the list', not (app.comms_unmatched(test.id('c999_admin'), '{"days":90}') -> 'emails' @> '[{"from":"applicant-1@indeedemail.com"}]'));
+select test.ok('the stranger number shows on the list first', app.comms_unmatched(test.id('c999_admin'), '{"days":90}') -> 'threads' @> '[{"number":"+14165550883"}]');
+select test.eq('one conversation reads in full', jsonb_array_length(app.comms_unmatched(test.id('c999_admin'), jsonb_build_object('id', (select id from phone_threads where number = '+14165550883'))) -> 'items'), 1);
+update renters set email = 'later.cyy@example.test' where id = test.id('renter:cyy_sam');
+select app.job_comms_relink((date '2026-12-23' + time '10:00') at time zone 'America/Toronto');
+select test.eq('a number heard before the renter existed is now theirs', (select match_kind from phone_threads where number = '+14165550881'), 'renter');
+select test.eq('the sign-in phone finds the renter', (select renter_id from phone_threads where number = '+14165550882'), test.id('renter:cyy_sam'));
+select test.ok('the Quo contact name ties the one renter of that name', (select renter_id = test.id('renter:cyy_sam') and manual from phone_threads where number = '+14165550883'));
+select test.eq('a text goes on the booking it falls in', (select b.booking_number from phone_activity a join phone_threads t on t.id = a.thread_id join bookings b on b.id = a.booking_id where t.number = '+14165550883'), 'CC-99921');
+select test.eq('a later text goes on the later booking', (select b.booking_number from phone_activity a join phone_threads t on t.id = a.thread_id join bookings b on b.id = a.booking_id where t.number = '+14165550882'), 'CC-99922');
+select test.eq('the adjuster''s call goes on the insurer rental', (select b.booking_number from phone_activity a join phone_threads t on t.id = a.thread_id join bookings b on b.id = a.booking_id where t.number = '+14165550885'), 'CC-99923');
+select test.eq('an email from a later renter goes on its booking', (select b.booking_number from inbound_emails e join bookings b on b.id = e.booking_id where e.message_id = '<cyy-1@x>'), 'CC-99921');
+select test.eq('an insurer''s email with the claim number goes on the insurer rental; digits inside a longer number do not',
+  (select string_agg(coalesce(b.booking_number, '-'), ' ' order by e.message_id) from inbound_emails e left join bookings b on b.id = e.booking_id where e.message_id in ('<cyy-3@x>', '<cyy-4@x>')), 'CC-99923 -');
+select test.eq('a staff link is never changed', (select b.booking_number from phone_activity a join phone_threads t on t.id = a.thread_id join bookings b on b.id = a.booking_id where t.number = '+14165550999'), 'CC-99902');
+select test.ok('toll-free, code-only and tied numbers leave the list', not (app.comms_unmatched(test.id('c999_admin'), '{"days":90}') -> 'threads'
+  @> any (array['[{"number":"+18005550100"}]', '[{"number":"+14165550887"}]', '[{"number":"+14165550885"}]', '[{"number":"+14165550883"}]']::jsonb[])));
+select test.mk_booking('CC-99924', 'c999_car', 'cyy_sam', '2026-12-04 10:00', '2026-12-06 10:00', 'returned', 20000);
+select test.eq('a moment inside a rental stays on it, not the next booking', (select booking_number from bookings where id = app.comms_booking_at(test.id('renter:cyy_sam'), (date '2026-12-03' + time '09:00') at time zone 'America/Toronto')), 'CC-99921');
+select test.eq('an email staff tied is never moved', (select b.booking_number from inbound_emails e join bookings b on b.id = e.booking_id where e.message_id = '<c999-3@x>'), 'CC-99902');
 -- REQ-1037 (6398): a receipt and the deposit line say how the money came in, never the card on file for an e-Transfer.
 create temp table t1034 (k text, id uuid);
 with p as (insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, currency, status, processed_at)

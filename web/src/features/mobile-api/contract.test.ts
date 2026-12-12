@@ -99,6 +99,13 @@ test('request shapes: the cleaned fields, unknown fields dropped, the first wron
   assert.equal(parse(upload, { kind: 'selfie', contentType: 'image/jpeg', size: 400_000 }).ok, true);
   assert.equal(parse(upload, { kind: 'passport', contentType: 'image/jpeg', size: 1 }).ok, false);
   assert.equal(parse(upload, { kind: 'selfie', contentType: 'image/svg+xml', size: 1 }).ok, false);
+  // REQ-1047: the app saves the licence photo with later (no read on the request), then asks upload.check for the read
+  const confirm = parse(def('upload.confirm').body!, { ticket: 'x'.repeat(20), later: true });
+  assert.equal(confirm.ok && (confirm.data as { later?: boolean }).later, true);
+  assert.equal(parse(def('upload.confirm').body!, { ticket: 'x'.repeat(20), later: 'yes' }).ok, false);
+  assert.equal(def('upload.check').method, 'POST');
+  assert.equal(def('upload.check').auth, 'user');
+  assert.equal(parse(def('upload.check').body!, {}).ok, false);
   assert.equal(parse(def('auth.passkeyVerify').body!, { challenge_id: 'nope', credential: {} }).ok, false);
 });
 

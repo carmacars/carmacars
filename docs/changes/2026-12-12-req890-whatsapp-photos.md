@@ -9,6 +9,7 @@ Abbas Dec 7: "Staff should be able to send check-in and check-out photos and any
 - /api/whatsapp-relay/inbound (bearer token derived from LINK_SIGNING_KEY like the Turo token, `waRelayToken`) runs `handleWaIntake` (web/src/server/whatsapp-intake.ts) as that person, through the same doors as the screens, so their own rights apply:
   - photos + `CC-12345 in` (check-in = pickup) or `CC-12345 out` (check-out = return): `attachOldPhoto` (shared with /api/old-photos): past check-ins and check-outs of the last 60 days, marked added later, Admin, Fleet, customer service and field staff only. A photo sent twice is attached once (its key comes from the WhatsApp message id).
   - `bug <what happened, at least 30 letters>` (+ up to 6 photos): `storeBugReport` (shared with /api/bug-report), severity Annoying, shown as sent by WhatsApp.
+  - photos + a fleet number (`CC 4219`, 3 or 4 digits; booking numbers have 5 or more): the car's gallery, by the same path as an Admin's Add photos (`addListingPhoto`, shared with /api/listing/upload): the car's open listing, each photo sorted by the vision model, submitted when the set is complete. The sender needs the right to list that car (the database decides).
   - photos + `receipt`: `takeReceiptPhotos` (REQ-977), waits under Expenses > Receipts sent in.
   - anything else with a photo: one line explaining the three forms.
 - Actions that need a second sign-in step are refused (no session level), and the answer says why.
@@ -17,6 +18,7 @@ Abbas Dec 7: "Staff should be able to send check-in and check-out photos and any
 Same one-time link as REQ-1042 (workflow wa-relay, action pair). Staff need their phone number saved on their profile in the same format they use on WhatsApp (the last 10 digits are compared).
 
 ## Limits
+- Only messages that arrive after the poster is linked are seen. Photos sent earlier (for example Dec 6) are not read back: the sender sends them again.
 - Live check-in and check-out (recording a handover) stay on the screens: this adds photos to past ones. A booking with no pickup or return yet is refused with the database's own words.
 - The academy lesson for this is not updated yet (its migration and seed are separate): open.
 - The poster cannot be tested here without the real number; the database function has a test, the parser was run by hand.

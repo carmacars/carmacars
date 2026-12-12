@@ -7,7 +7,7 @@ import { openSite } from '@/native';
 import { payByCard } from '@/ui/card-pay';
 import { color, font, space, type } from '@/theme';
 import { Appear, Busy, Button, Card, Failed, Field, H1, Line, Notice, Pair, Row, Screen, Small } from '@/ui/kit';
-import { MoneyRow, PayOffline, StatusBadge, type OfflineCard } from '@/ui/owner-money';
+import { CombineStep, MoneyRow, PayOffline, StatusBadge, type OfflineCard } from '@/ui/owner-money';
 import { INVOICE, PAY_FORM } from '../../../../../web/src/features/app-words/owner-money.ts';
 
 // One owner invoice (web app/owner/invoices/[number]/page.tsx) and paying it: by card while card payments are on, else by
@@ -15,7 +15,7 @@ import { INVOICE, PAY_FORM } from '../../../../../web/src/features/app-words/own
 interface Payment { id: string; method: string; status: string; amount_cents: number; card_last4: string | null; decline: string | null; created_at: string; processed_at: string | null; reference: string | null }
 interface Invoice {
   id: string; invoice_number: string; vehicle_name: string; plate: string | null; kind: string; status: string; billing_date: string; issued_at: string | null; due_on?: string | null;
-  void_reason?: string | null; replaced_by?: string | null; replaces?: string | null; partly_paid?: boolean; combined_into?: string | null; deducted_cents?: number; payable: boolean; paid_by?: string | null; paid_at: string | null; owner_email: string | null;
+  void_reason?: string | null; replaced_by?: string | null; replaces?: string | null; partly_paid?: boolean; combined_into?: string | null; can_split?: boolean; deducted_cents?: number; payable: boolean; paid_by?: string | null; paid_at: string | null; owner_email: string | null;
   total_cents: number; balance_cents: number; paid_cents: number; hst_cents: number; late_fee_cents: number; company_hst_number: string | null; notes?: string | null;
   days_billed: number | null; days_in_month: number | null; debit?: { paused: boolean; attempt: { status: string } | null } | null;
   lines: Array<{ kind: string; description: string | null; amount_cents: number; quantity?: number; unit_amount_cents?: number; hst?: boolean; note?: string | null }>;
@@ -123,6 +123,7 @@ export default function InvoiceScreen() {
         ) : (
           <Card><Text style={[type.h3, { marginBottom: space.xs }]}>{INVOICE.nothingTitle}</Text><Text style={type.body}>{INVOICE.nothing(w.status.toLowerCase())}</Text></Card>
         )}
+        {combined && i.can_split ? <CombineStep action="split" id={i.invoice_number} label={INVOICE.split} how={INVOICE.splitHow} yes={INVOICE.splitYes} testID="owner-split" onDone={() => router.replace('/owner/money?tab=invoices' as never)} /> : null}
         {cardOn && !combined ? <PayOffline card={card} reference={i.invoice_number} amount={cash(i.balance_cents || i.total_cents)} title={INVOICE.offlineInstead} testID="invoice-pay-other" /> : null}
       </Appear>
     </Screen>

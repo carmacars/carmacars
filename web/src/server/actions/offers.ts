@@ -33,7 +33,7 @@ async function me() {
 const withFn = (p: Record<string, unknown>, va: string | null) => (va ? { ...p, _va: va } : p);
 function refreshAll(paths: string[]) { for (const x of paths) revalidatePath(x); }
 
-export type OffersRead = 'offer_form' | 'offer_preview' | 'find_customers' | 'booking_money' | 'booking_fees' | 'booking_periods' | 'booking_edit_form' | 'renter_edit_form' | 'coverage_switch_state' | 'protection_options' | 'renter_profile_fill' | 'booking_versions' | 'car_change_preview';
+export type OffersRead = 'offer_form' | 'offer_preview' | 'find_customers' | 'booking_money' | 'booking_fees' | 'booking_periods' | 'booking_edit_form' | 'renter_edit_form' | 'coverage_switch_state' | 'protection_options' | 'renter_profile_fill' | 'booking_versions' | 'car_change_preview' | 'car_change_options' | 'booking_edit_preview';
 export async function offersRead<T = Record<string, unknown>>(what: OffersRead, p: Record<string, unknown> = {}): Promise<R<T>> {
   try {
     const { user, aal, va } = await me();

@@ -5,19 +5,24 @@ import { attachOldPhoto } from '@/server/old-photo-attach';
 import { storeBugReport } from '@/server/bug-report-create';
 import { takeReceiptPhotos } from '@/server/receipt-inbox';
 import { MIN_HAPPENED } from '@/features/bug-report/logs';
+import { addListingPhoto } from '@/server/listing-photo';
+import { door } from '@/server/door';
+import { runListingWorkerNow } from '@/server/listing-worker';
+import { after } from 'next/server';
 
 // REQ-890 (6579): a staff member's one-to-one WhatsApp message to the CarmaCars number, passed on by the server's poster
 // (infra/vps/wa-relay). The database names the sender first (an active staff member whose phone matches); a stranger gets
 // nothing back and nothing is kept. Then, as that person and with only their own rights:
 //   photos + "CC-12345 in" or "CC-12345 out"  -> the booking's check-in or check-out photos (Add old photos, 5185)
 //   "bug <what happened>" (+ photos)            -> a bug report, as from the bug button
+//   photos + "CC 4219" (a fleet number)        -> that car's gallery (Add photos)
 //   photos + "receipt"                          -> Expenses > Receipts sent in (REQ-977)
 // Check-in: the car is handed to the customer. Check-out: it comes back to us. Every answer is one short line the poster sends back.
 const SR = { role: 'service_role' as const };
 export interface WaIn { from: string; messageId: string; text: string; files: Blob[]; check?: boolean }
 export interface WaOut { staff: boolean; reply: string | null }
 
-const HELP = 'Send the photos with the booking number and in or out, like: CC-12345 in. For a bug start with: bug. For a receipt start with: receipt.';
+const HELP = "Send the photos with the booking number and in or out, like: CC-12345 in. For a car's gallery use its fleet number, like: CC 4219. For a bug start with: bug. For a receipt start with: receipt.";
 
 /** A stable id for one photo of one message, so WhatsApp delivering a message twice attaches it once. */
 async function keyFor(messageId: string, i: number): Promise<string> {
@@ -54,6 +59,26 @@ export async function handleWaIntake(o: WaIn): Promise<WaOut> {
     if (!o.files.length) return { staff: true, reply: 'Send the receipt photo with the word receipt.' };
     const r = await takeReceiptPhotos({ source: 'whatsapp', from: o.from, messageRef: o.messageId, files: o.files });
     return { staff: true, reply: r.ok ? 'Receipt saved. It waits under Expenses, Receipts sent in.' : 'The receipt was not saved. Send it as a photo.' };
+  }
+
+  if (intake.kind === 'car') {
+    if (!o.files.length) return { staff: true, reply: `Got it. Send the photos for car ${intake.code} now.` };
+    const v = (await rpc('server_vehicle_by_code', { p_code: intake.code }, SR)) as unknown as { vehicle_id?: string; name?: string; car_code?: string } | null;
+    if (!v?.vehicle_id) return { staff: true, reply: `No car has the number ${intake.code}.` };
+    try {
+      // the same path as an Admin's Add photos: the car's open listing, each photo sorted by the vision model, then submitted when complete
+      const start = await door<{ intake_id: string }>(uid, 'ops_do', 'listing_start', { vehicle_id: v.vehicle_id }, null);
+      let added = 0, why = '', complete = false;
+      for (const bytes of (await photos()).slice(0, 20)) {
+        try { complete = (await addListingPhoto(uid, { intake: start.intake_id, shot: 'auto', bytes }, null)).complete; added++; } catch (e) { why ||= words(e); }
+      }
+      if (added && complete) {
+        await door(uid, 'ops_do', 'listing_submit', { intake: start.intake_id }, null).catch(() => undefined);
+        after(async () => { try { await runListingWorkerNow({ maxJobs: 40, deadlineMs: 25_000 }); } catch { /* the cron sweep picks it up */ } });
+      }
+      if (!added) return { staff: true, reply: `No photos added to ${v.car_code ?? intake.code}: ${why || 'try again'}` };
+      return { staff: true, reply: `Added ${plural(added, 'photo')} to ${v.name ?? v.car_code ?? intake.code}.${why ? ` Some were refused: ${why}` : ''}` };
+    } catch (e) { return { staff: true, reply: `No photos added to ${intake.code}: ${words(e)}` }; }
   }
 
   // photos for a booking
