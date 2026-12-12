@@ -91,7 +91,7 @@ select app.build_owner_statement(test.id('owner:osp_olga'), date '2026-11-01');
 select test.ok('deduct from January: not on the December 10 payout',
   not exists (select 1 from owner_statement_lines l join osp_st s on s.id = l.owner_statement_id where s.statement_month = date '2026-11-01' and l.owner_invoice_id = test.id('inv:osp')));
 
--- 6483 (REQ-1024): October was approved and never paid out: November brings it forward as one amount, and approving
+-- 6483 (REQ-1025): October was approved and never paid out: November brings it forward as one amount, and approving
 -- November cancels the October payout so the owner is paid once
 select test.eq('unpaid October is brought forward onto November',
   (select sum(l.amount_cents) from owner_statement_lines l join osp_st s on s.id = l.owner_statement_id
