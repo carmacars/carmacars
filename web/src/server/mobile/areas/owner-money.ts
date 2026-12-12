@@ -52,10 +52,12 @@ export const OWNER_MONEY_H: AreaHandlers<K> = {
   'owner.statementPage': async (c) => {
     const h = await home(c);
     if (!h) return NOT_OWNER();
-    const [{ ownerStatement }, w] = await Promise.all([import('@/server/owner/data'), words()]);
+    const [{ ownerStatement, ownerFeeBreakdown }, w] = await Promise.all([import('@/server/owner/data'), words()]);
     const s = await ownerStatement(who(c), c.params.id!);
     const st = s.statement;
-    return ok({ ...s, view: { period: w.periodOf(st), debit_day_text: h.auto_debit.terms.debit_day_text, modes: w.MODE_LABEL,
+    // REQ-973 (6570): a shareholder's fee breakdown (null for other owners), as the website's statement page shows it
+    const fees = await ownerFeeBreakdown(who(c), st.id);
+    return ok({ ...s, fees, view: { period: w.periodOf(st), debit_day_text: h.auto_debit.terms.debit_day_text, modes: w.MODE_LABEL,
       partial: w.partialMonthNotice({ statement_month: st.statement_month, period_starts_on: s.period_starts_on ?? st.period_starts_on, period_ends_on: s.period_ends_on ?? st.period_ends_on, partial_month: s.partial_month }) } });
   },
   // app/owner/invoices/[number]/page.tsx
@@ -73,6 +75,8 @@ export const OWNER_MONEY_H: AreaHandlers<K> = {
   // features/owner/OwnerPayForm.tsx
   'owner.invoicePayStart': async (c) => (await import('@/server/actions/owner')).startInvoicePayment(c.params.number!),
   'owner.invoicePayFake': async (c) => (await import('@/server/actions/owner')).fakeConfirmInvoiceCard(c.params.number!, c.body.intentId, { number: c.body.card, name: c.body.name, exp: c.body.exp }),
+  'owner.invoiceCombine': async (c) => (await import('@/server/actions/owner')).combineMyInvoices(c.body.action, c.body.id),
+  'owner.payoutChoice': async (c) => (await import('@/server/actions/owner')).setPayoutChoice(c.body.choice),
   'owner.invoicePayFinish': async (c) => (await import('@/server/actions/owner')).finalizeInvoicePayment(c.params.number!, c.body.intentId),
   // the "Download PDF" links (/files/owner_statement/<id>, /files/owner_invoice/<id>): the same access check, then the same address
   // with a link the phone's browser can open without a session, good for five minutes and for this one file (app/files/[kind]/[key])

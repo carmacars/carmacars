@@ -3,6 +3,7 @@ import { Animated, Switch, Text, View } from 'react-native';
 import { color, space, type } from '@/theme';
 import { Field as KitField, Notice, Row, Small } from '@/ui/kit';
 import { usePortalAct, type ActResult } from '@/api/portal';
+import { useButtonPlace } from '@/ui/screen/place';
 import type { ClientCtx, ClientProps } from '../types';
 import { doneWord, infoText, instantOfTorontoInput, torontoInputOf } from './rules';
 import { MorphButton, Picker, Sheet, useMorph, useProps, useShake, type Look } from './parts';
@@ -136,6 +137,7 @@ export function Act(props: (ActP & { ctx?: ClientCtx }) | ClientProps<ActP>) {
   const { p, ctx } = useProps<ActP>(props as ActP);
   const { action, payload = {}, fields = [], label, confirm, variant = 'ghost', title, go, done = 'Done.', nest, testId, disabled, disabledWhy, inline, submitLabel, ops } = p;
   const run$ = useDoorAct(ctx, ops);
+  const place = useButtonPlace();
   const [pending, setPending] = useState(false);
   const [res, setRes] = useState<ActResult | null>(null);
   const [open, setOpen] = useState(false);
@@ -175,7 +177,7 @@ export function Act(props: (ActP & { ctx?: ClientCtx }) | ClientProps<ActP>) {
   if (inline) return <View>{body}{res?.ok && done ? <Text accessibilityLiveRegion="polite" style={type.small}>{done}</Text> : null}</View>;
   return (
     <View>
-      <MorphButton label={label} look={variant} busy={pending && !needsDialog} disabled={disabled} why={why} morph={trig.morph} testID={testId}
+      <MorphButton label={label} look={variant} busy={pending && !needsDialog} disabled={disabled} why={why} morph={trig.morph} testID={testId} place={place}
         onPress={() => { setRes(null); if (needsDialog) setOpen(true); else void run(); }} />
       {!needsDialog && res && !res.ok ? <Text accessibilityRole="alert" style={[type.small, { color: color.red }]}>{res.message}</Text> : null}
       {toast ? <Text accessibilityLiveRegion="polite" style={[type.small, { color: color.ok }]}>{toast}</Text> : null}

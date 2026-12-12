@@ -29,12 +29,12 @@ begin
 end $$;
 
 -- ================================================================== A. catalogue
-select test.eq('A the catalogue holds every email of emails/catalogue.json plus the in-app notices (5822 the new-cars and promo emails, 0043 cap, 0044 document to sign, 0370 a visitor message waiting in live chat, 0430 the start and end notices, 0400 the two tracker alerts, 0441 the data health notice, 0380 adds one email, 0460 the lead and visitor alerts, 0462 the staff alerts, 0532 the return report denied, 0535 the apology to remote applicants moved to the AI interview, 0547 the partner invoice, 0583 the staff email digest, 0955 the accounts merged note, 2520 the weekly and new-car marketing emails, 2620 the owner trip and weekly emails, 3000 the eleven Rewards emails, 3113 the text fallback and the two suspension emails, 3152 the two studio photos notices, 3199 the three data check emails, 3231 the GPS tracker waitlist email, 3321 the four tracker event emails, 3326 the border alert email, 3350 the monitoring policy copy, 3260 to 3271 the summary, the two rewards updates, the weekly driving summary and the two owner money emails (the owner tracker alert is 3321''s), 3480 the unmatched bank line, 3600 the seven gift card emails, 3610 the three e-Transfer report emails, 3650 card payments paused and the renter''s two e-Transfer answers, 4001 the four check-in visit emails, 4512 the three owner pipeline emails, 5021 the three resignation emails, 5061 the two company document signing emails, 5145 the winter tire fee, the car cost and the ownership permit emails, 5121 the insurer estimate and the insurer rental added, 5150 the Admin call invite and cancellation, 5161 the AI interview reminder, 5190 the insurer''s payment receipt, 5212 the owner''s plate email, 5322 the three owner buyout emails, 5472 the shift and interview calendar invite and cancellation; 5585 the salesperson''s customer message notice, 5587 the emailed auto-reply answer, 5650 the lead welcome, 6040 the four owner lead meeting emails, 6190 the three partner sign-up emails))',
-  (select count(*) filter (where has_email and in_catalogue) || '/' || count(*) filter (where not has_email) from notification_catalogue), '330/23');
+select test.eq('A the catalogue holds every email of emails/catalogue.json plus the in-app notices (5822 the new-cars and promo emails, 0043 cap, 0044 document to sign, 0370 a visitor message waiting in live chat, 0430 the start and end notices, 0400 the two tracker alerts, 0441 the data health notice, 0380 adds one email, 0460 the lead and visitor alerts, 0462 the staff alerts, 0532 the return report denied, 0535 the apology to remote applicants moved to the AI interview, 0547 the partner invoice, 0583 the staff email digest, 0955 the accounts merged note, 2520 the weekly and new-car marketing emails, 2620 the owner trip and weekly emails, 3000 the eleven Rewards emails, 3113 the text fallback and the two suspension emails, 3152 the two studio photos notices, 3199 the three data check emails, 3231 the GPS tracker waitlist email, 3321 the four tracker event emails, 3326 the border alert email, 3350 the monitoring policy copy, 3260 to 3271 the summary, the two rewards updates, the weekly driving summary and the two owner money emails (the owner tracker alert is 3321''s), 3480 the unmatched bank line, 3600 the seven gift card emails, 3610 the three e-Transfer report emails, 3650 card payments paused and the renter''s two e-Transfer answers, 4001 the four check-in visit emails, 4512 the three owner pipeline emails, 5021 the three resignation emails, 5061 the two company document signing emails, 6546 the rideshare documents ready email, 5145 the winter tire fee, the car cost and the ownership permit emails, 5121 the insurer estimate and the insurer rental added, 5150 the Admin call invite and cancellation, 5161 the AI interview reminder, 5190 the insurer''s payment receipt, 5212 the owner''s plate email, 5322 the three owner buyout emails, 5472 the shift and interview calendar invite and cancellation; 5585 the salesperson''s customer message notice, 5587 the emailed auto-reply answer, 5650 the lead welcome, 6040 the four owner lead meeting emails, 6190 the three partner sign-up emails, 6462 the invoice to anyone and the monthly money sync, 6433 the four partner portal emails))',
+  (select count(*) filter (where has_email and in_catalogue) || '/' || count(*) filter (where not has_email) from notification_catalogue), '338/27');
 select test.eq('A the two emails added here are in the catalogue',
   (select string_agg(code, ',' order by code) from notification_catalogue where code in ('renter_named_to_authority', 'staff_monthly_statements_ready')),
   'renter_named_to_authority,staff_monthly_statements_ready');
-select test.eq('A every path of emails/src/links.mjs is loaded (3610 adds the two booking Money links, 3650 Program settings, 3720 the two field spending links, 3800 the owner page for Fleet, 4001 the check-in visit links, 4301 the investor documents link, 5060 the two company document links, 5121 the insurer rental page)', (select count(*) from notification_link_paths), 94::bigint);
+select test.eq('A every path of emails/src/links.mjs is loaded (3610 adds the two booking Money links, 3650 Program settings, 3720 the two field spending links, 3800 the owner page for Fleet, 4001 the check-in visit links, 4301 the investor documents link, 5060 the two company document links, 5121 the insurer rental page, 6433 the partner portal)', (select count(*) from notification_link_paths), 95::bigint);
 select test.eq('A every email code says what emits it; only the two sign-in service emails are emitted by nobody (the sign-in link is the owner invitation''s, 0029)',
   (select string_agg(code, ',' order by code) from notification_catalogue where has_email and (emitted_by is null or emitted_by like 'not emitted%')),
   'account_password_reset,account_security_notice');
@@ -140,9 +140,9 @@ select test.eq('C the owner is not emailed about the booking (2620): the event i
   (select count(*) from notification_outbox where code = 'owner_new_booking' and entity_id = test.id('booking:NT-2')) || '/'
   || (select process_note from app_events where code = 'owner_new_booking' and entity_id = test.id('booking:NT-2')), '0/code disabled');
 select test.eq('C money and dates are formatted the catalogue way (Toronto time)',
-  (select payload ->> 'pickup_date' || ' ' || (payload ->> 'pickup_time') || ' ' || (payload ->> 'deposit_amount') || ' ' || (payload ->> 'km_allowance')
+  (select payload ->> 'pickup_date' || ' ' || (payload ->> 'pickup_time') || ' ' || (payload ->> 'deposit_line') || ' ' || (payload ->> 'km_allowance')
      from notification_outbox where code = 'renter_booking_confirmed' and entity_id = test.id('booking:NT-2')),
-  'Mon, Apr 7, 2031 10:00 am $1,000.00 600 km');
+  'Mon, Apr 7, 2031 10:00 am $1,000.00, a hold on your card on the day of pickup 600 km');
 
 -- C3 cancellations: small refund to the digests, a large one to the admins at once
 select test.mk_booking('NT-3', 'NT1', 'nt_rob', '2031-05-10 10:00', '2031-05-13 10:00', 'confirmed', null, 'standard', null, '2031-05-01 10:00');
@@ -173,9 +173,9 @@ select test.eq('C a card charge gets a receipt; each decline of a later charge a
   || (select count(*) from staff_digest_items where code = 'staff_payment_failed' and entity_id = test.id('pay:NT-2:toll')) || '/'
   || test.ob('renter_refund_issued', test.id('ref:NT-2')),
   '1/2/2/1');
-select test.eq('C the receipt shows the amount and the card',
-  (select payload ->> 'amount' || ' ' || (payload ->> 'card_brand') || ' ' || (payload ->> 'card_last4') from notification_outbox where code = 'renter_payment_receipt'
-      and entity_id = test.id('pay:NT-2:ext')), '$113.00 Visa 4242');
+select test.eq('C the receipt shows the amount and the card (REQ-1037: paid_with)',
+  (select payload ->> 'amount' || ' ' || (payload ->> 'paid_with') from notification_outbox where code = 'renter_payment_receipt'
+      and entity_id = test.id('pay:NT-2:ext')), '$113.00 Visa ending 4242');
 
 -- C5 owner invoices
 insert into owner_invoices (id, invoice_number, owner_id, vehicle_id, kind, period_month, billing_date, payment_method, status, fees_cents, hst_cents)
@@ -929,22 +929,26 @@ select test.eq('G every wired email code has been built at least once in these t
       and c.code not in ('owner_stage_your_turn', 'owner_stage_nudge', 'staff_owner_stage_stalled') -- the owner pipeline (4511, 4512), built in 99_r50op_owner_pipeline
       and c.code not in ('staff_resignation_confirmed', 'staff_resignation_received', 'staff_resignation_withdrawn') -- resign (5020, 5021), built in 99_r50_resign
       and c.code not in ('admin_company_document_to_sign', 'admin_company_document_signed') -- company documents (5060, 5061), built in 99_r50_company_documents
-      and c.code not in ('renter_winter_tire_changed', 'owner_car_cost_added', 'owner_permit_filed', 'insurer_estimate', 'staff_insurer_rental_added') -- R50 hotfix 2 (5142 to 5145; 5121 insurance replacements), built in 99_r50h2_winter_tire, 99_r50h2_expense_receipts, 99_r50h2_ownership_documents, 99_r50i_insurance_replacements
+      and c.code not in ('renter_winter_tire_changed', 'owner_car_cost_added', 'owner_permit_filed', 'insurer_estimate', 'staff_insurer_rental_added', 'renter_rideshare_docs_ready') -- R50 hotfix 2 (5142 to 5145; 5121 insurance replacements; 6546 rideshare documents ready, built in 99_r35a_request_offers), built in 99_r50h2_winter_tire, 99_r50h2_expense_receipts, 99_r50h2_ownership_documents, 99_r50i_insurance_replacements
       and c.code <> 'admin_call_cancelled' -- the weekly Admin call (5150): a person no longer an Admin, built in 99_r50h2ux_admin_call
       and c.code <> 'applicant_ai_interview_reminder' -- interview reminders (5161), built in 99_r50h2_seo_hiring_traction
       and c.code not in ('owner_buyout_requested', 'owner_buyout_decided', 'staff_buyout_requested') -- owner buyouts (5322, REQ-172), emitted in 99_h51o_owner_exit_terms
       and c.code not in ('staff_calendar_invite', 'staff_calendar_cancelled') -- shift and interview invites (5472, REQ-322), built in 99_req322_calendar_invites
       and c.code <> 'renter_auto_reply_email' -- the emailed auto-reply answer (5587, REQ-732), built in 99_req732_auto_reply_email
       and c.code not in ('owner_payout_bank_needed', 'staff_payout_bank_needed', 'partner_payout_bank_needed', 'partner_payout_sent') -- Airwallex payouts (6060, REQ-793), built in 99_airwallex_payouts
+      and c.code not in ('customer_invoice', 'admin_money_sync_due') -- the invoice to anyone and the monthly money sync (6461, 6462, REQ-977/978), built in 99_r49fin_finance
+      and c.code <> 'insurer_payment_received' -- the insurer payment receipt is no longer emailed (6465, REQ-1009: insurers get no email unless a person pressed Send)
+      and c.code <> 'sales_lead_reply' -- Quick reply on an email lead (6441, REQ-923), built in 99_r46_lead_phone_unlock
       and c.code not in ('marketing_new_vehicles', 'marketing_promo') -- the new-car batch and the promo email (5822, REQ-262, REQ-669), built in 99_req262_new_cars_batch and 99_req669_promo_calendar
+      and c.code not in ('partner_invite', 'partner_price_decided', 'partner_insurance_expiring', 'partner_agreement_to_sign') -- the partner portal (6433, REQ-989), built in 99_r50h2_partner_agreements
       and not exists (select 1 from notification_outbox o where o.code = c.code)
       and not exists (select 1 from staff_digest_items d where d.code = c.code)),
   null::text);
 select test.eq('G the variables the sender supplies are only signed links and sign-in service values',
   (select string_agg(distinct v, ',' order by v) from notification_catalogue, unnest(sender_supplied) v),
   'invoice_url,link_expiry,receipt_url,reset_url,security_device,security_event,security_event_at,security_place,sign_in_url,signed_agreement_url,statement_url,supporting_document_url');
-select test.eq('G no payload names the numbered company alone (the partner invoice, from 18122211 Canada Inc. with no trade name, 0547, aside); the payee of the owner billing emails is "<legal name>, operating as CarmaCars" (0053, 0128)',
-  (select count(*) from notification_outbox where code <> 'partner_invoice' and replace(payload::text, (select company_legal_name || ', operating as ' || company_trade_name from app.settings()), 'CarmaCars') ~ '18122211|Canada Inc|operated by'), 0::bigint);
+select test.eq('G no payload names the numbered company alone (the partner invoice and the invoice to anyone, from 18122211 Canada Inc. with no trade name, 0547 and 6461, aside); the payee of the owner billing emails is "<legal name>, operating as CarmaCars" (0053, 0128)',
+  (select count(*) from notification_outbox where code not in ('partner_invoice', 'customer_invoice') and replace(payload::text, (select company_legal_name || ', operating as ' || company_trade_name from app.settings()), 'CarmaCars') ~ '18122211|Canada Inc|operated by'), 0::bigint);
 select test.eq('G the owner billing emails name the payee "<legal name>, operating as <business name>" (0053, 0128: the agreements keep the legal name alone, 0122)',
   (select bool_and(payload ->> 'payee_name' = (select company_legal_name || ', operating as ' || company_trade_name from app.settings())) from notification_outbox o join notification_catalogue c on c.code = o.code
     where c.from_address like '%billing@%' and c.audience = 'owner'), true);

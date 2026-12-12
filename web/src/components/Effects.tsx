@@ -1,5 +1,5 @@
 'use client';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { motionOK } from '@/lib/motion';
 import { cardPhotos } from '@/lib/card-photos';
@@ -164,6 +164,22 @@ export function Effects() {
     return () => { window.removeEventListener('unhandledrejection', onReject); document.removeEventListener('click', onClick, true); window.removeEventListener('popstate', onPop); window.clearTimeout(timer); cancelAnimationFrame(raf); bar.remove(); };
   }, []);
 
+  // REQ-1044: a side column taller than the screen does not stick (sticky, its lower cards such as View as could not be reached)
+  useEffect(() => {
+    const tall = () => document.querySelectorAll<HTMLElement>('.pt-split__aside').forEach((a) => { a.classList.toggle('is-tall', a.offsetHeight > window.innerHeight - 96); });
+    const ro = 'ResizeObserver' in window ? new ResizeObserver(tall) : null;
+    const seen = new WeakSet<Element>();
+    // a side column streamed in after this ran (a loading.tsx boundary) is watched too (Dec 12: the owner page's was not)
+    const watch = () => { document.querySelectorAll<HTMLElement>('.pt-split__aside').forEach((a) => { if (!seen.has(a)) { seen.add(a); ro?.observe(a); } }); tall(); };
+    let raf = 0;
+    const mo = new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; watch(); }); });
+    const main = document.getElementById('main');
+    if (main) mo.observe(main, { childList: true, subtree: true });
+    watch();
+    window.addEventListener('resize', tall, { passive: true });
+    return () => { ro?.disconnect(); mo.disconnect(); cancelAnimationFrame(raf); window.removeEventListener('resize', tall); };
+  }, [path]);
+
   // reveals, image fade-in, counters (and again for what client components add later)
   useEffect(() => {
     if (!motionOK() || !('IntersectionObserver' in window)) return;
@@ -201,7 +217,8 @@ export function Effects() {
         // added to it then is a hydration mismatch (React #418 on portal pages). It is looked at again a moment later.
         if (!owned(el)) { waiting = true; return; }
         done.add(el);
-        if (el.closest('dialog, .popover, .filters, .menu-panel, [hidden]')) return;
+        // Dec 12 (REQ-1044): never in a side column (sticky: its lower cards never scroll into view, so they stayed invisible)
+        if (el.closest('dialog, .popover, .filters, .menu-panel, [hidden], .pt-split__aside')) return;
         const r = el.getBoundingClientRect();
         // below the fold only, and never a card off to the side (a horizontal rail: it would wait for good)
         if (r.top > h && r.height > 0 && r.left < w && r.right > 0) later.push(el);
@@ -242,11 +259,16 @@ export function Effects() {
     }); };
     window.addEventListener('scroll', net, { passive: true });
     window.addEventListener('resize', net, { passive: true });
-    return () => { if (ric) window.cancelIdleCallback(idle as number); else clearTimeout(idle as ReturnType<typeof setTimeout>); io.disconnect(); mo.disconnect(); cancelAnimationFrame(raf); cancelAnimationFrame(sraf); window.removeEventListener('scroll', net); window.removeEventListener('resize', net); };
+    // a control reached by Tab, a #link or a tool shows at once (a hidden card must never hold a button)
+    const show = (e: Event) => { const el = (e.target as Element | null)?.closest?.('.rv:not(.is-in)') as HTMLElement | null; if (el) { io.unobserve(el); el.classList.add('is-in'); window.setTimeout(() => el.classList.remove('rv', 'is-in'), 1300); } };
+    document.addEventListener('focusin', show);
+    return () => { document.removeEventListener('focusin', show); if (ric) window.cancelIdleCallback(idle as number); else clearTimeout(idle as ReturnType<typeof setTimeout>); io.disconnect(); mo.disconnect(); cancelAnimationFrame(raf); cancelAnimationFrame(sraf); window.removeEventListener('scroll', net); window.removeEventListener('resize', net); };
   }, [path]);
 
   // the car cards' photos: hover cycles them, a swipe moves through them (one listener set for every card)
-  useEffect(() => cardPhotos(), []);
+  // the car page is fetched ahead while the car drives off (Dec 11), so it shows as soon as the car has left
+  const router = useRouter();
+  useEffect(() => cardPhotos({ prefetch: (href) => router.prefetch(href) }), [router]);
 
   // ripple from the pointer on buttons
   useEffect(() => {

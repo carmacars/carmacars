@@ -167,6 +167,12 @@
 .ow-car-hero__text h1 { margin: 0; overflow-wrap: break-word; }
 @media (min-width: 64rem) { .ow-car-hero { grid-template-columns: minmax(0, 28rem) minmax(0, 1fr); gap: var(--s-6); } }
 .pu-next { border-radius: var(--pu-radius); }
+/* REQ-971 (Mahad doc 2 edit 11): the owner Next step card set white text (.pu-next) while .pt-card from portal.css could still paint the
+   card white, so the amount and the button were unreadable. Both colours are set together here, at higher specificity, light or dark phone theme. */
+.pt-card.pt-card--next.pu-next { background: var(--pu-ink); color: var(--white); border-color: var(--pu-ink); }
+.pt-card.pt-card--next.pu-next > h2, .pt-card.pt-card--next.pu-next > p { color: var(--white); }
+.pt-card.pt-card--next.pu-next > .pt-kicker { color: var(--red-400); }
+.pt-card.pt-card--next.pu-next > p.row { color: inherit; }
 
 /* r48 O (3081, features/owner/Forecast.tsx): the next 12 months a car, projected occupancy and owner revenue */
 .ow-forecast { display: grid; gap: var(--s-3); }
@@ -289,3 +295,8 @@
 .ow-forecast__car > summary > * { min-width: 0; overflow-wrap: anywhere; }
 /* the months table: the car's name keeps room for a few words beside large amounts */
 .ow-months__car { min-width: 8rem; overflow-wrap: break-word; }
+/* REQ-973 (6570): the fee breakdown's bookings open in place */
+.ow-rows > li > details { grid-column: 1 / -1; min-width: 0; }
+.ow-fee-sum { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.2rem var(--s-3); align-items: center; cursor: pointer; list-style: none; }
+.ow-fee-sum::-webkit-details-marker { display: none; }
+.ow-fee-sum .ow-meta { grid-column: 1 / -1; font-size: var(--fs-xs); color: var(--text-2); display: flex; flex-wrap: wrap; gap: 0.2rem var(--s-3); }

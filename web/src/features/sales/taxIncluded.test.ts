@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { beforeTax, bpsOf, breakdown, convertBoxes, convertTyped, dollarsToCents, hstOf, linesBeforeTax, solveRental, shownAmount, splitIncluded, taxWords, toBeforeTax, totalDifference, withTax } from './taxIncluded.ts';
+import { beforeTax, bpsOf, breakdown, convertBoxes, convertTyped, dollarsToCents, hstOf, linesBeforeTax, nextRental, solveRental, shownAmount, splitIncluded, taxWords, toBeforeTax, totalDifference, withTax } from './taxIncluded.ts';
 
 const HST = 1300;   // the tests' setting; the screens read it from the quote or the booking
 
@@ -126,4 +126,13 @@ test('the price step shows each line in the way of typing chosen', () => {
   // the boxes keep meaning the same money when the toggle moves, and back
   assert.equal(convertTyped(36300, 'before', 'after', true, HST), 41019);
   assert.equal(convertTyped(41019, 'after', 'before', true, HST), 36300);
+});
+
+test('a total that the rental charge overshoots by a cent is found by walking from the nearest rental charge (Dec 7: 449.99 for 450.00)', () => {
+  // a line that follows the rental, rounded on its own: the priced total jumps from 44999 to 45001 and never lands on 45000 by the linear step
+  const priced = (w: number) => (w % 2 === 0 ? w + 20000 : w + 20002);
+  const tried = new Map<number, number>();
+  let w = 24999; let t = priced(w);
+  for (let i = 0; i < 12 && t !== 45000; i++) { const n = nextRental(45000, t, w, tried); if (n === null) break; w = n; t = priced(w); }
+  assert.equal(t, 45000);
 });

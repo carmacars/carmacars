@@ -22,7 +22,6 @@ export const RENT_HEAD: readonly FootLink[] = [
   { href: '/delivery', label: 'Delivery' }, { href: '/book', label: 'Request to book' }
 ];
 export const RENT_TAIL: readonly FootLink[] = [{ href: '/guides', label: 'Guides' }];
-export const ALL_AREAS: FootLink = { href: '/car-rental', label: 'All areas' };
 export const TALK_TO_US = { heading: 'Talk to us', phoneNote: 'Phone and 24-hour roadside line' } as const;
 /** The company list (headed by the brand name); the social links follow it. */
 export const COMPANY: readonly FootLink[] = [
@@ -46,7 +45,7 @@ export const BROWSE: readonly FootLink[] = [
   { href: '/buy/cars-for-sale/toronto', label: 'Buying a car' }, { href: '/places', label: 'Every place we cover' }, { href: '/makes', label: 'Every make and model' }
 ];
 /** The popular hubs, in this order, under these headings. */
-export const HUB_HEADINGS = [['Cities', 'places'], ['Services', 'services'], ['Popular makes', 'makes'], ['Popular models', 'models']] as const;
+export const HUB_HEADINGS = [['Services', 'services'], ['Popular makes', 'makes'], ['Popular models', 'models']] as const;
 export const FOOTER_LEGAL_LINES = ['{{brand}}. {{area}}, Canada.', 'Prices in Canadian dollars, before HST unless stated.'] as const;
 export const INVESTOR_LINK: FootLink = { href: '/investors', label: 'Investor sign in' };
 /** The footer of a portal: one short line. */

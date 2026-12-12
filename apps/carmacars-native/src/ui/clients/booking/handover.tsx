@@ -186,7 +186,7 @@ export const HandoverOneScreen: ClientComp<{ booking: string; number: string; ki
     <View testID={`one-screen-${kind}`}>
       {who === 'staff' && people.length > 0 ? <>
         <Select label="Entering this for a field person (optional)" value={onBehalf} onChange={setOnBehalf} testID={`os-${kind}-behalf`} options={[['', 'No: I did it myself'], ...people.map((x) => [x.id, x.name] as [string, string])]} />
-        <Hint>Upload the photos and the selfie they sent you (for example on WhatsApp). They get the credit; the report shows you entered it. The deposit, the renter&apos;s signature and the Admin reason are asked as usual.</Hint>
+        <Hint>Upload the photos and the selfie they sent you (for example on WhatsApp). They get the credit; the report shows you entered it.</Hint>
       </> : null}
       {who === 'staff' ? <>
         <Button label={reusing ? 'Working' : pickup ? 'Car not driven since the last check-out: use those photos' : 'Car came back as it left: use the check-in photos'} variant="outline"

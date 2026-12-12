@@ -160,7 +160,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
   const saveSignature = (png: string, seq: number) => {
     let redraw = false;
     setSigBusy(true); setSigFailed(null);
-    void run(() => esignStep(ctx, v.id, { kind: 'signature', png, fullName: nameSaved || fullName.trim() || undefined }).then((r) => { redraw = clearsPad(r); return r; }), null).then((d) => {
+    void run(() => esignStep(ctx, v.id, { kind: 'signature', png, fullName: nameSaved || fullName.trim() || undefined }).then((r) => { redraw = clearsPad(r); return r; })).then((d) => {
       if (seq !== sigSeq.current) return;
       if (redraw) setPadKey((k) => k + 1);
       const p = (d as { path?: string } | null)?.path ?? null;
@@ -280,7 +280,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
         {nameDiffers && <p className="small muted" data-testid="esign-name-differs">This is not quite the name on your booking ({v.signer_name}). You can still sign: we check it and may ask you to confirm.</p>}
       </section>}
       {err && <p className="alert alert--error" role="alert" data-testid="esign-error"><span>{err}</span></p>}
-      <p className="xs muted">Your electronic signature and initials are binding. We record the time, IP address and device of each step, and the place (from your device if you allow it, otherwise from your internet address), in a certificate attached to your signed copy. Your drawn signature is compared with the signature on your ID.</p>
+      <p /* density-allow: e-signature consent the signer must read */ className="xs muted">Your electronic signature and initials are binding. We record the time, IP address and device of each step, and the place (from your device if you allow it, otherwise from your internet address), in a certificate attached to your signed copy. Your drawn signature is compared with the signature on your ID.</p>
     </div>
   );
 }

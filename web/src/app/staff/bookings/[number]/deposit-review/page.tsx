@@ -21,7 +21,7 @@ export default async function VaDepositReview({ params }: { params: Promise<{ nu
   const base = `/staff/bookings/${encodeURIComponent(n)}`;
   return (<>
     <PageHead kicker={<><Link prefetch={false} className="link" href="/staff/deposit-reviews">Deposit reviews</Link> · <Link prefetch={false} className="link" href={base}>{n}</Link></>} title="Deposit review"
-      purpose="Fleet checks each item against the pickup, then Finance double-checks it and checks the tolls and every ticket place. Then bill what is owed or release the deposit." />
+      purpose="Fleet checks, Finance double-checks, then bill what is owed or release the deposit." />
     <ReviewPage d={v} report={r?.booking_id ? r : null} base={base} tollsHref="/staff/tolls" refresh={[`${base}/deposit-review`, base, '/staff/deposit-reviews']} />
   </>);
 }

@@ -32,6 +32,7 @@ export const PATHS = {
   booking_request: '/account/bookings/{{booking_number}}/request',
   booking_agreement: '/account/bookings/{{booking_number}}/agreement',
   booking_sign: '/account/bookings/{{booking_number}}/sign',
+  booking_rideshare: '/account/bookings/{{booking_number}}/rideshare',
   booking_verify: '/account/bookings/{{booking_number}}/verify',
   booking_pickup: '/account/bookings/{{booking_number}}/pickup',
   booking_condition_report: '/account/bookings/{{booking_number}}/condition-report',
@@ -66,6 +67,7 @@ export const PATHS = {
   owner_statement: '/owner/statements/{{statement_number}}',
   owner_claim: '/owner/claims/{{incident_number}}',
   owner_cosign: '/sign/owner/{{token}}',
+  owner_partner: '/owner/partner',
   owner_rewards: '/owner/rewards',
   owner_vehicles: '/owner/vehicles',
 
@@ -85,6 +87,7 @@ export const PATHS = {
   admin_weekly: '/admin/reports/weekly',
   admin_reports: '/admin/reports',
   admin_debits: '/admin/debits',
+  admin_finance_unmatched: '/admin/finance?tab=unmatched',
   admin_usage: '/admin/settings/usage',
   admin_seo: '/admin/marketing/seo',
 

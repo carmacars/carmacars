@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp, useLoad } from '@/app-state';
 import { cash, day } from '@/logic/owner-money';
 import { openSite } from '@/native';
+import { payByCard } from '@/ui/card-pay';
 import { color, font, space, type } from '@/theme';
 import { Appear, Busy, Button, Card, Failed, Field, H1, Line, Notice, Pair, Row, Screen, Small } from '@/ui/kit';
-import { MoneyRow, PayOffline, StatusBadge, type OfflineCard } from '@/ui/owner-money';
+import { CombineStep, MoneyRow, PayOffline, StatusBadge, type OfflineCard } from '@/ui/owner-money';
 import { INVOICE, PAY_FORM } from '../../../../../web/src/features/app-words/owner-money.ts';
 
 // One owner invoice (web app/owner/invoices/[number]/page.tsx) and paying it: by card while card payments are on, else by
@@ -14,15 +15,17 @@ import { INVOICE, PAY_FORM } from '../../../../../web/src/features/app-words/own
 interface Payment { id: string; method: string; status: string; amount_cents: number; card_last4: string | null; decline: string | null; created_at: string; processed_at: string | null; reference: string | null }
 interface Invoice {
   id: string; invoice_number: string; vehicle_name: string; plate: string | null; kind: string; status: string; billing_date: string; issued_at: string | null; due_on?: string | null;
-  void_reason?: string | null; replaced_by?: string | null; replaces?: string | null; partly_paid?: boolean; payable: boolean; paid_by?: string | null; paid_at: string | null; owner_email: string | null;
+  void_reason?: string | null; replaced_by?: string | null; replaces?: string | null; partly_paid?: boolean; combined_into?: string | null; can_split?: boolean; deducted_cents?: number; payable: boolean; paid_by?: string | null; paid_at: string | null; owner_email: string | null;
   total_cents: number; balance_cents: number; paid_cents: number; hst_cents: number; late_fee_cents: number; company_hst_number: string | null; notes?: string | null;
   days_billed: number | null; days_in_month: number | null; debit?: { paused: boolean; attempt: { status: string } | null } | null;
   lines: Array<{ kind: string; description: string | null; amount_cents: number; quantity?: number; unit_amount_cents?: number; hst?: boolean; note?: string | null }>;
+  /** REQ-1023: on a combined invoice (kind combined) each line is one of the owner's invoices */
   payments: Payment[]; manual?: Array<{ payment_id: string | null; voided_at: string | null }>;
 }
+interface CombinedLine { invoice_number: string; what: string; vehicle_name: string | null; total_cents: number }
 interface InvoicePage { invoice: Invoice; card: (OfflineCard & { on: boolean }) | null; trackers_available: boolean; late_fee_rule: string;
   view: { status: string; badge: string; title: string; debit: string | null; methods: Record<string, string> } }
-interface Started { provider: 'airwallex' | 'fake' | 'off'; intentId: string; amountCents: number }
+interface Started { provider: 'airwallex' | 'fake' | 'off'; intentId: string; clientSecret: string; amountCents: number }
 type Res<T> = Promise<{ ok: true; data: T } | { ok: false; code: string; message: string }>;
 
 export default function InvoiceScreen() {
@@ -42,6 +45,9 @@ export default function InvoiceScreen() {
   const failed = i.payments.find((x) => x.status === 'failed');
   const reversed = new Set((i.manual ?? []).filter((m) => m.voided_at && m.payment_id).map((m) => m.payment_id!));
   const debit = i.status !== 'paid' ? w.debit : null;
+  // REQ-1023: a combined invoice lists invoices, is paid by e-Transfer or deposit, and has no HST of its own
+  const combined = i.kind === 'combined';
+  const done = (i.paid_cents ?? 0) + (combined ? i.deducted_cents ?? 0 : 0);
   const download = () => void pdf.act('pdf', () => api.call('owner.fileLink', { body: { kind: 'owner_invoice', id: i.id } })).then((x) => { if (x.ok) void openSite((x.data as { url: string }).url); });
   return (
     <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="owner-invoice">
@@ -52,6 +58,7 @@ export default function InvoiceScreen() {
         <Small style={{ marginBottom: space.sm }}>{i.vehicle_name}{i.plate ? INVOICE.plate(i.plate) : ''}{INVOICE.issued(day(i.issued_at ?? i.billing_date))}{i.due_on && !['paid', 'void'].includes(i.status) ? INVOICE.due(day(i.due_on)) : ''}</Small>
         {i.status === 'void' ? <Notice tone="warn" title={INVOICE.voidTitle}>{`${i.void_reason ?? ''}${i.replaced_by ? INVOICE.replacedBy(i.replaced_by) : ''}`}</Notice> : null}
         {i.replaces ? <Small>{INVOICE.replaces(i.replaces)}</Small> : null}
+        {i.combined_into ? <Notice testID="invoice-combined-into"><Text onPress={() => router.push(`/owner/invoices/${i.combined_into}` as never)}>{INVOICE.onCombined(i.combined_into)}</Text></Notice> : null}
         <Row style={{ justifyContent: 'space-between', marginVertical: space.sm }}>
           <StatusBadge label={i.partly_paid ? INVOICE.partlyPaid : w.status} badge={w.badge} testID="invoice-status" />
           <Text style={{ color: color.red, fontFamily: font.semi }} onPress={download} testID="invoice-pdf">{INVOICE.pdf}</Text>
@@ -63,16 +70,20 @@ export default function InvoiceScreen() {
 
       <Appear delay={60}>
         <Card testID="invoice-lines">
-          <Text style={[type.h3, { marginBottom: space.sm }]}>{INVOICE.covers}</Text>
-          {i.lines.filter((l) => l.kind !== 'late_fee').map((l, k) => (
+          <Text style={[type.h3, { marginBottom: space.sm }]}>{combined ? INVOICE.combinedCovers : INVOICE.covers}</Text>
+          {combined ? (i.lines as unknown as CombinedLine[]).map((l) => (
+            <Pressable key={l.invoice_number} accessibilityRole="link" onPress={() => router.push(`/owner/invoices/${l.invoice_number}` as never)}>
+              <MoneyRow amount={cash(l.total_cents)} meta={l.vehicle_name ? [l.vehicle_name] : []} title={`${l.invoice_number}: ${l.what}`} />
+            </Pressable>
+          )) : i.lines.filter((l) => l.kind !== 'late_fee').map((l, k) => (
             <MoneyRow key={k} amount={cash(l.amount_cents)} meta={l.note ? [l.note] : []}
               title={`${l.description ?? l.kind.replace(/_/g, ' ')}${l.quantity && Number(l.quantity) !== 1 ? ` (${Number(l.quantity)} x ${cash(l.unit_amount_cents ?? 0)})` : ''}${l.hst === false ? INVOICE.noHst : ''}`} />
           ))}
-          <Pair k={INVOICE.hst(i.company_hst_number)} v={i.hst_cents ? cash(i.hst_cents) : cash(0)} />
+          {combined ? <Small>{INVOICE.combinedHst}</Small> : <Pair k={INVOICE.hst(i.company_hst_number)} v={i.hst_cents ? cash(i.hst_cents) : cash(0)} />}
           {i.late_fee_cents > 0 ? <Pair k={INVOICE.lateFee} v={cash(i.late_fee_cents)} /> : null}
           <Line />
           <Pair k={INVOICE.total} v={cash(i.total_cents)} strong />
-          {i.paid_cents > 0 && i.status !== 'paid' ? <Pair k={INVOICE.paidSoFar} v={cash(-i.paid_cents)} /> : null}
+          {done > 0 && i.status !== 'paid' ? <Pair k={INVOICE.paidSoFar} v={cash(-done)} /> : null}
           {i.status !== 'paid' ? <Pair k={INVOICE.balance} v={cash(i.balance_cents)} strong /> : null}
           {i.notes ? <Small style={{ marginTop: space.sm }}>{i.notes}</Small> : null}
           {i.kind === 'monthly' && i.days_billed && i.days_in_month && i.days_billed < i.days_in_month ? <Small>{INVOICE.prorated(i.days_billed, i.days_in_month)}</Small> : null}
@@ -101,7 +112,7 @@ export default function InvoiceScreen() {
             <Text style={[type.h3, { marginBottom: space.xs }]}>{INVOICE.processingTitle}</Text>
             <Text style={type.body}>{INVOICE.processing(cash(pending.amount_cents), pending.card_last4)}</Text>
           </Card>
-        ) : i.payable && !cardOn ? (
+        ) : i.payable && (!cardOn || combined) ? (
           <PayOffline card={card} reference={i.invoice_number} amount={cash(i.balance_cents)} testID="invoice-pay-offline" />
         ) : i.payable ? (
           <Card>
@@ -112,7 +123,8 @@ export default function InvoiceScreen() {
         ) : (
           <Card><Text style={[type.h3, { marginBottom: space.xs }]}>{INVOICE.nothingTitle}</Text><Text style={type.body}>{INVOICE.nothing(w.status.toLowerCase())}</Text></Card>
         )}
-        {cardOn ? <PayOffline card={card} reference={i.invoice_number} amount={cash(i.balance_cents || i.total_cents)} title={INVOICE.offlineInstead} testID="invoice-pay-other" /> : null}
+        {combined && i.can_split ? <CombineStep action="split" id={i.invoice_number} label={INVOICE.split} how={INVOICE.splitHow} yes={INVOICE.splitYes} testID="owner-split" onDone={() => router.replace('/owner/money?tab=invoices' as never)} /> : null}
+        {cardOn && !combined ? <PayOffline card={card} reference={i.invoice_number} amount={cash(i.balance_cents || i.total_cents)} title={INVOICE.offlineInstead} testID="invoice-pay-other" /> : null}
       </Appear>
     </Screen>
   );
@@ -140,8 +152,18 @@ function PayForm({ number, amountCents, onDone }: { number: string; amountCents:
   const pay = async () => {
     const s = p.data;
     if (!s) return;
+    if (s.provider === 'airwallex') {
+      // Airwallex's own native card sheet (src/ui/card-pay.ts): the card never touches the app; the server then reads the
+      // payment from Airwallex before recording it (owner.invoicePayFinish, the site's finalizeInvoicePayment)
+      setMsg(null);
+      const done = await payByCard(s.clientSecret, s.amountCents);
+      if (done.kind === 'cancelled') return;
+      if (done.kind === 'error') { setMsg({ kind: 'error', text: done.message }); return; }
+      if (done.kind === 'processing') { onDone(false); return; }
+      if (done.kind === 'paid') { await finish(done.intentId); return; }
+    }
     if (s.provider !== 'fake') {
-      // Airwallex's card form: the site's own pay form for this invoice, then this screen reads the invoice again
+      // the site's own pay form for this invoice, then this screen reads the invoice again
       await openSite(`/owner/invoices/${encodeURIComponent(number)}`, config?.site_url);
       onDone(false);
       return;

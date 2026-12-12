@@ -10,17 +10,19 @@ import { Choice, MsgLine, useLeads, Why, type Msg } from './parts';
 
 // web/src/features/sales-leads/LeadActions.tsx. One lead's buttons: Claim or Unclaim, Call, Text and Email (each logged on
 // the lead and extending the claim), a note, Mark handled, the outcome, and for an Admin Reassign.
-type Lead = Pick<LeadRow, 'id' | 'phone' | 'email' | 'claim' | 'hold' | 'handled_at' | 'outcome'> & Partial<Pick<LeadRow, 'assigned_name' | 'phone_unlocks' | 'phone_unlocked' | 'phone_ask_open' | 'claim_first'>>
+type Lead = Pick<LeadRow, 'id' | 'phone' | 'email' | 'claim' | 'hold' | 'handled_at' | 'outcome'> & Partial<Pick<LeadRow, 'assigned_name' | 'phone_unlocks' | 'phone_unlocked' | 'phone_ask_open' | 'claim_first' | 'call_first'>>
   & { assigned_to?: string | null; name?: string | null };
 type Props = { lead: Lead; admin: boolean; people: Person[]; phonePeople?: Person[]; compact?: boolean };
 const CLAIM_FIRST = 'Claim this lead first, then call, text or email them.';
+const CALL_FIRST = 'Call them first. An attempt counts, even if they do not answer. Then Text and Email come on.';
 
 export const LeadActions: ClientComp<Props> = ({ p: { lead, admin, people, phonePeople, compact = false }, ctx }) => {
   const leads = useLeads();
   const [pending, setPending] = useState<string | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
-  const [panel, setPanel] = useState<'note' | 'outcome' | 'reassign' | null>(null);
+  const [panel, setPanel] = useState<'note' | 'outcome' | 'reassign' | 'reply' | null>(null);
   const [note, setNote] = useState('');
+  const [reply, setReply] = useState('Thanks for writing to CarmaCars. ');
   const [to, setTo] = useState('');
   const c = claimWords(lead.claim);
   const h = holdWords(lead.hold);
@@ -28,6 +30,8 @@ export const LeadActions: ClientComp<Props> = ({ p: { lead, admin, people, phone
   const links = contactLinks(lead);
   // 5770 (REQ-562): Sales claims a lead before calling, texting or emailing it
   const claimFirst = Boolean(lead.claim_first) && !admin && !c.locked && !h.locked;
+  // 6400 (REQ-869): Text and Email wait for one call attempt
+  const callFirst = Boolean(lead.call_first) && !admin && !claimFirst && !c.locked && !h.locked;
   const closed = Boolean(lead.handled_at) || lead.outcome === 'won' || lead.outcome === 'lost';
   const why = blocked ? (h.text ?? 'Another person is working this lead: ask an Admin') : null;
   const run = async (action: string, p: Record<string, unknown>, ok?: string) => {
@@ -35,11 +39,11 @@ export const LeadActions: ClientComp<Props> = ({ p: { lead, admin, people, phone
     const r = await leads.lead(action, { lead: lead.id, ...p });
     setPending(null);
     setMsg(r.ok ? (ok ? { ok: true, text: ok } : null) : { ok: false, text: r.message });
-    if (r.ok) { setPanel(null); setNote(''); ctx.reload(); }
+    if (r.ok) { setPanel(null); setNote(''); setReply('Thanks for writing to CarmaCars. '); ctx.reload(); }
   };
   // the contact is logged beside the call, text or email
   const log = (channel: 'call' | 'text' | 'email') => { void leads.lead('lead_contact', { lead: lead.id, channel }).then((r) => { if (!r.ok) setMsg({ ok: false, text: r.message }); else ctx.reload(); }); };
-  const off = (label: string, testID: string, variant: 'outline' | 'ghost') => <Button label={label} variant={variant} disabled onPress={() => undefined} hint={claimFirst ? CLAIM_FIRST : h.text ?? undefined} testID={testID} />;
+  const off = (label: string, testID: string, variant: 'outline' | 'ghost') => <Button label={label} variant={variant} disabled onPress={() => undefined} hint={claimFirst ? CLAIM_FIRST : callFirst ? CALL_FIRST : h.text ?? undefined} testID={testID} />;
   const busy = (a: string) => pending === a;
 
   return (
@@ -58,10 +62,11 @@ export const LeadActions: ClientComp<Props> = ({ p: { lead, admin, people, phone
           {links.email ? off('Email', 'lead-email', 'ghost') : null}
         </>) : (<>
           {links.call && lead.phone ? (h.locked && !admin ? off('Call', 'lead-call', 'outline') : <ContactButtons phone={lead.phone} name={lead.name} lead={lead.id} only="call" onUsed={blocked ? undefined : () => log('call')} />) : null}
-          {links.text && lead.phone ? (h.locked && !admin ? off('Text', 'lead-text', 'ghost') : <ContactButtons phone={lead.phone} name={lead.name} lead={lead.id} only="text" onUsed={blocked ? undefined : () => log('text')} />) : null}
-          {links.email ? (h.locked && !admin ? off('Email', 'lead-email', 'ghost')
+          {links.text && lead.phone ? ((h.locked && !admin) || callFirst ? off('Text', 'lead-text', 'ghost') : <ContactButtons phone={lead.phone} name={lead.name} lead={lead.id} only="text" onUsed={blocked ? undefined : () => log('text')} />) : null}
+          {links.email ? ((h.locked && !admin) || callFirst ? off('Email', 'lead-email', 'ghost')
             : <Button label="Email" variant="ghost" onPress={() => { if (!blocked) log('email'); void Linking.openURL(links.email!).catch(() => undefined); }} testID="lead-email" />) : null}
         </>)}
+        {lead.email && !closed ? <Button label="Quick reply" variant="ghost" disabled={!!pending || blocked || (h.locked && !admin)} hint={why ?? undefined} onPress={() => setPanel(panel === 'reply' ? null : 'reply')} testID="lead-quick-reply" /> : null}
         {!compact ? <Button label="Note" variant="outline" disabled={!!pending || blocked} hint={why ?? undefined} onPress={() => setPanel(panel === 'note' ? null : 'note')} testID="lead-note" /> : null}
         {!closed ? <Button label="Mark handled" variant="outline" busy={busy('lead_handled')} disabled={!!pending || blocked} hint={why ?? undefined} onPress={() => void run('lead_handled', {}, 'Marked handled.')} testID="lead-handled" /> : null}
         {lead.handled_at && lead.outcome !== 'won' && lead.outcome !== 'lost' ? <Button label="Open again" variant="outline" busy={busy('lead_handled')} disabled={!!pending} onPress={() => void run('lead_handled', { undo: true }, 'Open again.')} /> : null}
@@ -70,12 +75,17 @@ export const LeadActions: ClientComp<Props> = ({ p: { lead, admin, people, phone
         {/* 1151: back to the salesperson who brought or last had it (else the pool) */}
         {admin && (lead.claim || lead.assigned_to) ? <Button label="Return lead to previous owner" variant="outline" busy={busy('lead_return')} disabled={!!pending} onPress={() => void run('lead_return', {}, 'Returned to the previous owner.')} testID="lead-return" /> : null}
       </Wrap>
-      <Why why={claimFirst && (links.call || links.text || links.email) ? CLAIM_FIRST : why} />
+      <Why why={claimFirst && (links.call || links.text || links.email) ? CLAIM_FIRST : callFirst && (links.text || links.email) ? CALL_FIRST : why} />
       {/* 2870: an Admin shows this lead's phone to a salesperson; Sales asks for it */}
       <LeadPhoneAccess lead={{ ...lead, assigned_to: lead.assigned_to ?? null, assigned_name: lead.assigned_name ?? null }} admin={admin} people={phonePeople} compact={compact} reload={ctx.reload} />
       {panel === 'note' ? (<View>
         <Field label="Note" value={note} onChangeText={setNote} multiline maxLength={1000} />
         <Button label="Save note" busy={busy('lead_contact')} disabled={!note.trim()} onPress={() => void run('lead_contact', { channel: 'note', note }, 'Note saved.')} />
+      </View>) : null}
+      {panel === 'reply' ? (<View>
+        <Field label="Reply by email" value={reply} onChangeText={setReply} multiline maxLength={3000} />
+        <Small>Do not put a phone number or an email address in it. The customer can reply to the email.</Small>
+        <Button label="Send reply" busy={busy('lead_reply')} disabled={reply.trim().length < 2} onPress={() => void run('lead_reply', { body: reply }, 'Sent. The reply is on the lead.')} testID="lead-reply-send" />
       </View>) : null}
       {panel === 'outcome' ? <OutcomeForm pending={busy('lead_outcome')} onSave={(p) => void run('lead_outcome', p, 'Saved.')} /> : null}
       {panel === 'reassign' ? (<View>

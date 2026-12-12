@@ -11,7 +11,7 @@ export interface InsRow extends Record<string, unknown> {
   /** 5560 (REQ-605) */
   claim_status?: string | null; claim_status_at?: string | null; claim_status_note?: string | null;
 }
-export interface InsList { rows: InsRow[]; count: number; outstanding_cents: number; over_30: number; over_60: number; to_invoice: number; may_money: boolean }
+export interface InsList { rows: InsRow[]; count: number; call_back_count?: number; outstanding_cents: number; over_30: number; over_60: number; to_invoice: number; may_money: boolean }
 export type InsBase = '/admin' | '/staff';
 
 const aging = (n: number | null) => n === null ? '' : `${n} d`;
@@ -22,17 +22,24 @@ export function InsuranceList({ data, base, sp }: { data: InsList; base: InsBase
   const href = `${base}/insurance-replacements`;
   const open = (r: InsRow) => `${href}/${encodeURIComponent(r.booking_number)}`;
   return (<>
-    <PageHead title="Insurance replacements" kicker="Insurers" purpose="Every rental an insurer pays for: the claim, the car, the dates, the invoice and its versions, and what the insurer approved and paid.">
+    <PageHead title="Insurance replacements" kicker="Insurers" purpose="Every rental an insurer pays for, with its invoice and payments.">
       <Link prefetch={false} className="btn btn--primary btn--sm" href={`${href}/new`} data-testid="ins-add">Add an insurance replacement</Link>
+      {/* REQ-975: authorized by the insurer vs entered and billed, every rental (the filters of the list: insurer) */}
+      <span className="ins-actions small" data-testid="ins-rates-export">Authorized vs billed:
+        <a className="link" href={`/api/staff/insurer-rates?format=csv${sp.insurer ? `&insurer=${encodeURIComponent(sp.insurer)}` : ''}`} download>CSV</a>
+        <a className="link" href={`/api/staff/insurer-rates?format=pdf${sp.insurer ? `&insurer=${encodeURIComponent(sp.insurer)}` : ''}`} download>PDF</a>
+        <a className="link" href={`/api/staff/insurer-rates?format=csv&above=1${sp.insurer ? `&insurer=${encodeURIComponent(sp.insurer)}` : ''}`} download>Only above authorized (CSV)</a></span>
     </PageHead>
     <Tiles items={[
       { k: 'Outstanding', v: $(data.outstanding_cents), sub: 'invoiced, not yet paid' },
       { k: 'To invoice', v: String(data.to_invoice), sub: 'returned, no invoice sent', href: `${href}?stage=returned`, warn: data.to_invoice > 0 },
-      { k: 'Over 30 days', v: String(data.over_30), href: `${href}?aging=30`, warn: data.over_30 > 0 },
-      { k: 'Over 60 days', v: String(data.over_60), href: `${href}?aging=60`, warn: data.over_60 > 0 }]} />
-    <ListFilters id="insurance-replacements" base={href} sp={sp} kept={['aging', 'insurer']}
+      { k: 'Call back needed', v: String(data.call_back_count ?? 0), href: `${href}?claim_status=call_back`, warn: (data.call_back_count ?? 0) > 0 },
+      { k: 'Over 30 days', v: String(data.over_30), sub: data.over_60 > 0 ? `${data.over_60} over 60 days` : undefined, href: `${href}?aging=30`, warn: data.over_30 > 0 }
+    ]} />
+    <ListFilters id="insurance-replacements" base={href} sp={sp} kept={['aging', 'insurer', 'claim_status']}
       search={{ placeholder: 'Claim, booking, renter, insurer, adjuster or plate' }}
       chips={{ name: 'stage', label: 'Stage', value: sp.stage ?? '', options: [['', 'All'], ['on_rent', 'On rent'], ['returned', 'To invoice'], ['invoiced', 'Invoiced'], ['negotiating', 'Negotiating'], ['approved', 'Approved']] }} />
+    {sp.claim_status ? <p className="small" data-testid="ins-status-filter">Only {claimStatusLine(sp.claim_status, null, null).toLowerCase()}. <Link prefetch={false} className="link" href={href}>Show all</Link></p> : null}
     {sp.aging ? <p className="small" data-testid="ins-aging-filter">Outstanding for {sp.aging} days or more. <Link prefetch={false} className="link" href={href}>Show all</Link></p> : null}
     <Table<InsRow> testId="ins-list" rows={data.rows} rowKey={(r) => r.booking_number} caption="Insurance replacements"
       empty="No insurance replacement here. Add one with Add an insurance replacement."

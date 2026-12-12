@@ -3,6 +3,7 @@ import { day } from '@/features/owner/Blocks';
 import { PayoutForm } from '@/features/owner/OwnerForms';
 import { MandateBlock } from '@/features/owner/MandateBlock';
 import { DebitSetupForm } from '@/features/owner/DebitSetupForm';
+import { OwnerCardForm } from '@/features/owner/OwnerCardForm';
 import { money } from '@/lib/format';
 import type { OwnerCtx } from '@/features/owner/ctx';
 import { BANKING } from '@/features/app-words/owner-money';
@@ -41,6 +42,8 @@ export function BankingTab({ home }: OwnerCtx) {
           <section className="pt-card" aria-labelledby="ow-pm"><h2 className="d4" id="ow-pm">{BANKING.methodsTitle}</h2>
             {home.payment_methods.length ? <Dl rows={home.payment_methods.map((m) => [m.kind === 'card' ? BANKING.card : BANKING.pad, BANKING.methodLine(m.brand_or_bank, m.last4, m.is_default, m.status === 'pending')])} />
               : <p className="small muted">{BANKING.none}</p>}
+            {/* REQ-928: the card on file for the fees (Airwallex); a card of the closed processor is listed above but never charged */}
+            <OwnerCardForm replace={home.payment_methods.some((m) => m.kind === 'card' && m.status === 'active')} />
             <p className="small muted" data-testid="late-fee-rule">{d.terms.late_fee_rule}{BANKING.payByCard}</p>
           </section>
         </aside>

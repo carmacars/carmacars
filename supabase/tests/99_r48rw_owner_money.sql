@@ -249,3 +249,241 @@ select test.eq('H after 7 days the Money tab says the invoice is deducted from t
   app.booking_money(test.id('zrm_admin'), '{"booking": "ZRM-N"}') #>> '{owner_use,invoices,0,state}', 'deducting');
 select test.ok('H it says when an unpaid invoice is deducted', (app.booking_money(test.id('zrm_admin'), '{"booking": "ZRM-P"}') #>> '{owner_use,invoices,0,deduct_after}') is not null);
 select test.ok('H a renter booking has no owner-use block', not (app.booking_money(test.id('zrm_admin'), jsonb_build_object('booking', (select booking_number from bookings where booking_type::text <> 'owner' order by created_at limit 1))) ? 'owner_use'));
+
+-- ================================================================ I. the first month is charged once per car (REQ-981, 6480)
+-- The upfront invoice is deducted from payouts (never paid): issued is enough to fund the prepaid months, so the
+-- enrollment month and the next month use the prepaid first month and nothing is billed twice.
+select test.mk_owner('zrm_fm');
+select test.mk_vehicle('ZRMF', 'zrm_fm', 'managed', 30000, 0, 3000, date '2026-10-31');
+select app.issue_upfront_invoice(test.id('vehicle:ZRMF'));
+update owner_invoices set status = 'issued' where vehicle_id = test.id('vehicle:ZRMF') and kind = 'upfront';
+select test.eq('I an issued upfront invoice (not paid) funds the prepaid first and last month',
+  (select string_agg(kind || ':' || amount_cents, ' ' order by kind) from vehicle_prepaids where vehicle_id = test.id('vehicle:ZRMF')),
+  'first_month_insurance:30000 last_month_insurance:30000');
+select app.generate_owner_invoice(test.id('vehicle:ZRMF'), date '2026-10-01');
+select app.generate_owner_invoice(test.id('vehicle:ZRMF'), date '2026-11-01');
+select test.eq('I October (1 day) and November use the prepaid first month: $0 then $300 - $290.32 = $9.68',
+  (select string_agg(to_char(i.period_month, 'MM') || ':' || (select sum(l.amount_cents) from owner_invoice_lines l where l.owner_invoice_id = i.id), ' ' order by i.period_month)
+     from owner_invoices i where i.vehicle_id = test.id('vehicle:ZRMF') and i.kind = 'monthly' and i.status <> 'void'), '10:0 11:968');
+select app.generate_owner_invoice(test.id('vehicle:ZRMF'), date '2026-12-01');
+select test.eq('I December is the plain monthly Insurance Fee', (select sum(l.amount_cents) from owner_invoice_lines l join owner_invoices i on i.id = l.owner_invoice_id
+  where i.vehicle_id = test.id('vehicle:ZRMF') and i.kind = 'monthly' and i.period_month = date '2026-12-01'), 30000::numeric);
+-- the repair: a monthly invoice made while no prepaid month existed gets the credit it missed, once
+select test.mk_owner('zrm_fm2');
+select test.mk_vehicle('ZRMG', 'zrm_fm2', 'managed', 30000, 0, 3000, date '2026-11-01');
+select app.issue_upfront_invoice(test.id('vehicle:ZRMG'));
+select app.generate_owner_invoice_pre6480(test.id('vehicle:ZRMG'), date '2026-11-01');
+update owner_invoices set status = 'issued' where vehicle_id = test.id('vehicle:ZRMG');
+delete from vehicle_prepaids where vehicle_id = test.id('vehicle:ZRMG');
+select test.eq('I before the repair November is billed in full', (select sum(l.amount_cents) from owner_invoice_lines l join owner_invoices i on i.id = l.owner_invoice_id
+  where i.vehicle_id = test.id('vehicle:ZRMG') and i.kind = 'monthly'), 30000::numeric);
+select app.req981_apply_missed_first_month(test.id('vehicle:ZRMG'));
+select app.req981_apply_missed_first_month(test.id('vehicle:ZRMG'));
+select test.eq('I the repair credits the prepaid first month once: November owes $0 and the prepaid first month is used',
+  (select m.total_cents || '/' || p.remaining_cents from owner_invoices m, vehicle_prepaids p
+    where m.vehicle_id = test.id('vehicle:ZRMG') and m.kind = 'monthly' and p.vehicle_id = m.vehicle_id and p.kind = 'first_month_insurance'), '0/0');
+-- void: an unused prepaid month goes with the upfront invoice that made it
+select test.mk_owner('zrm_fm3');
+select test.mk_vehicle('ZRMH', 'zrm_fm3', 'managed', 30000, 0, 3000, date '2026-12-01');
+select app.issue_upfront_invoice(test.id('vehicle:ZRMH'));
+update owner_invoices set status = 'issued' where vehicle_id = test.id('vehicle:ZRMH') and kind = 'upfront';
+update owner_invoices set status = 'void' where vehicle_id = test.id('vehicle:ZRMH') and kind = 'upfront';
+select test.eq('I a voided upfront invoice takes back the prepaid months nothing used', (select count(*) from vehicle_prepaids where vehicle_id = test.id('vehicle:ZRMH')), 0::bigint);
+
+-- J. REQ-1023 (6540): a separate invoice for each charge, combined into one master invoice with one click. The master holds
+-- no money: one payment on it is spread over its invoices, voiding it leaves every invoice standing alone.
+select test.mk_owner('zrm_cmb');
+select test.mk_owner('zrm_cmb2');
+select test.mk_vehicle('ZRMJ', 'zrm_cmb', p_enrolled => date '2026-10-01');
+select test.mk_vehicle('ZRMK', 'zrm_cmb', p_enrolled => date '2026-10-01');
+select test.mk_vehicle('ZRML', 'zrm_cmb2', p_enrolled => date '2026-10-01');
+create function pg_temp.cmb_inv(p_label text, p_vehicle text, p_amount bigint, p_billed date) returns uuid language plpgsql as $$
+declare v_id uuid := test.id('oi:' || p_label);
+begin
+  insert into owner_invoices (id, owner_id, vehicle_id, kind, title, billing_date)
+  select v_id, v.owner_id, v.id, 'custom', 'Charge ' || p_label, p_billed from vehicles v where v.id = test.id('vehicle:' || p_vehicle);
+  insert into owner_invoice_lines (owner_invoice_id, kind, description, amount_cents, hst_applies, hst_cents) values (v_id, 'custom', 'Charge ' || p_label, p_amount, true, public.calc_hst(p_amount));
+  return v_id;
+end $$;
+select pg_temp.cmb_inv('j1', 'ZRMJ', 10000, date '2026-11-15');
+select pg_temp.cmb_inv('j2', 'ZRMK', 20000, date '2026-11-15');
+select pg_temp.cmb_inv('j3', 'ZRMJ', 5000, date '2026-12-15');
+select pg_temp.cmb_inv('jx', 'ZRML', 7000, date '2026-12-15');
+update owner_invoices set status = 'issued' where id in (test.id('oi:j1'), test.id('oi:j2'));
+select test.throws('J a staff member who is not an Admin cannot combine',
+  format('select app.owner_invoice_combine(%L, %L)', test.id('zrm_cmb2'), jsonb_build_object('owner_id', test.id('owner:zrm_cmb'))), 'Admin');
+select test.throws('J invoices of two owners are never combined',
+  format('select app.owner_invoice_combine(%L, %L)', test.id('zrm_admin'), jsonb_build_object('ids', jsonb_build_array(test.id('oi:j1'), test.id('oi:jx')))), 'one owner');
+create temp table zrm_m as select app.owner_invoice_combine(test.id('zrm_admin'), jsonb_build_object('owner_id', test.id('owner:zrm_cmb'))) v;
+select test.eq('J one click combines every open and draft invoice of the owner: 3 lines, the total of the 3 (HST in each)',
+  (select (v ->> 'line_count') || '/' || (v ->> 'total_cents') || '/' || (v ->> 'status') from zrm_m), '3/' || (35000 + public.calc_hst(10000) + public.calc_hst(20000) + public.calc_hst(5000)) || '/draft');
+select test.eq('J each original is marked as covered by the master; the other owner''s invoice is not',
+  (select (string_agg(invoice_number, ',' order by billing_date, invoice_number) = (select string_agg(l ->> 'invoice_number', ',') from zrm_m, jsonb_array_elements(v -> 'lines') l))::text
+     || '/' || count(*) from owner_invoices where combined_into_id = (select (v ->> 'id')::uuid from zrm_m)), 'true/3');
+select test.eq('J the originals keep their own amounts and status (the master holds no money)',
+  (select string_agg(status || ':' || total_cents, ',' order by billing_date, invoice_number) from owner_invoices where owner_id = test.id('owner:zrm_cmb')),
+  'issued:' || (10000 + public.calc_hst(10000)) || ',issued:' || (20000 + public.calc_hst(20000)) || ',draft:' || (5000 + public.calc_hst(5000)));
+select test.throws('J an invoice already on a master is not combined again',
+  format('select app.owner_invoice_combine(%L, %L)', test.id('zrm_admin'), jsonb_build_object('ids', jsonb_build_array(test.id('oi:j1'), test.id('oi:j3')))), 'not already on');
+select test.eq('J a draft master is hidden from the owner', public.owner_portal_invoice((select user_id from owners where id = test.id('owner:zrm_cmb')), (select v ->> 'invoice_number' from zrm_m)) is null, true);
+select app.owner_invoice_master_issue(test.id('zrm_admin'), jsonb_build_object('id', (select v ->> 'id' from zrm_m)));
+select test.eq('J issuing the master issues its draft quietly, with no email to the owner',
+  (select status from owner_invoices where id = test.id('oi:j3')) || '/' ||
+  (select count(*) from notification_outbox o where o.owner_id = test.id('owner:zrm_cmb') and o.code in ('owner_invoice_issued', 'owner_fee_invoice', 'owner_upfront_invoice')), 'issued/0');
+select test.eq('J the owner reads the master like an invoice: kind combined, 3 lines, payable',
+  (select (x ->> 'kind') || '/' || jsonb_array_length(x -> 'lines') || '/' || (x ->> 'payable')
+     from (select public.owner_portal_invoice((select user_id from owners where id = test.id('owner:zrm_cmb')), (select v ->> 'invoice_number' from zrm_m)) x) q), 'combined/3/true');
+select test.eq('J another owner cannot read it', public.owner_portal_invoice((select user_id from owners where id = test.id('owner:zrm_cmb2')), (select v ->> 'invoice_number' from zrm_m)) is null, true);
+select test.throws('J a payment over what is owing is refused',
+  format('select app.owner_invoice_master_pay(%L, %L)', test.id('zrm_admin'), jsonb_build_object('id', (select v ->> 'id' from zrm_m), 'method', 'e_transfer', 'reference', 'CMBREF1',
+    'amount_cents', 999999)), 'more than');
+-- part payment: the oldest invoice first
+select app.owner_invoice_master_pay(test.id('zrm_admin'), jsonb_build_object('id', (select v ->> 'id' from zrm_m), 'method', 'e_transfer', 'reference', 'CMBREF1',
+  'amount_cents', 10000 + public.calc_hst(10000) + 500));
+select test.eq('J one part payment settles the oldest invoice and puts the rest on the next, with no receipt email',
+  (select string_agg(status || ':' || paid_cents, ',' order by billing_date, invoice_number) from owner_invoices where owner_id = test.id('owner:zrm_cmb')) || '/' ||
+  (select count(*) from notification_outbox o where o.owner_id = test.id('owner:zrm_cmb') and o.code = 'owner_payment_recorded'),
+  'paid:' || (10000 + public.calc_hst(10000)) || ',issued:500,issued:0/0');
+select app.owner_invoice_master_pay(test.id('zrm_admin'), jsonb_build_object('id', (select v ->> 'id' from zrm_m), 'method', 'e_transfer', 'reference', 'CMBREF2'));
+select test.eq('J paying the rest settles every invoice and the master reads paid',
+  (select count(*) filter (where status = 'paid') || '/' || (app.owner_invoice_master_admin(test.id('zrm_admin'), jsonb_build_object('id', (select v ->> 'id' from zrm_m))) ->> 'status')
+     from owner_invoices where owner_id = test.id('owner:zrm_cmb')), '3/paid');
+-- void restores the originals
+select pg_temp.cmb_inv('j4', 'ZRMJ', 1000, date '2026-12-20');
+select pg_temp.cmb_inv('j5', 'ZRMK', 2000, date '2026-12-20');
+create temp table zrm_m2 as select app.owner_invoice_combine(test.id('zrm_admin'), jsonb_build_object('owner_id', test.id('owner:zrm_cmb'))) v;
+select app.owner_invoice_master_remove(test.id('zrm_admin'), jsonb_build_object('id', (select v ->> 'id' from zrm_m2), 'invoice', test.id('oi:j5')));
+select test.eq('J removing a line leaves that invoice standing alone', (select combined_into_id is null from owner_invoices where id = test.id('oi:j5')), true);
+select test.throws('J a void needs a reason', format('select app.owner_invoice_master_void(%L, %L)', test.id('zrm_admin'), jsonb_build_object('id', (select v ->> 'id' from zrm_m2))), 'reason');
+select app.owner_invoice_master_void(test.id('zrm_admin'), jsonb_build_object('id', (select v ->> 'id' from zrm_m2), 'reason', 'Combined by mistake'));
+select test.eq('J voiding the master restores every original, unchanged',
+  (select count(*) filter (where combined_into_id is null) || '/' || string_agg(status, ',') from owner_invoices where id in (test.id('oi:j4'), test.id('oi:j5'))), '2/draft,draft');
+select test.eq('J 6541 the connector tools are the master actions and show the master by number',
+  (select string_agg(app.api_action(t) ->> 'name', ',' order by t) from unnest(array['combine_owner_invoices', 'pay_combined_invoice', 'void_combined_invoice']) t)
+    || '/' || (app.api_target('combined_invoice', jsonb_build_object('id', (select v ->> 'invoice_number' from zrm_m2))) ->> 'status'),
+  'owner_invoice_combine,owner_invoice_master_pay,owner_invoice_master_void/void');
+-- 6541: the owner combines their own open invoices (never a draft) and can split again only what they combined
+select pg_temp.cmb_inv('jy', 'ZRML', 3000, date '2026-12-20');
+update owner_invoices set status = 'issued' where id = test.id('oi:jy');
+select test.throws('J an owner with one open invoice (a draft does not count) cannot combine',
+  format('select public.server_owner_invoice_combine(%L, %L)', (select user_id from owners where id = test.id('owner:zrm_cmb2')), '{"action":"combine"}'), '1 open invoice');
+update owner_invoices set status = 'issued' where id = test.id('oi:jx');
+select test.eq('J the owner home says 2 can be combined', (public.owner_portal_home((select user_id from owners where id = test.id('owner:zrm_cmb2'))) ->> 'combinable'), '2');
+create temp table zrm_m3 as select public.server_owner_invoice_combine((select user_id from owners where id = test.id('owner:zrm_cmb2')), '{"action":"combine"}') v;
+select test.eq('J the owner''s combine is issued at once with 2 lines, they can split it, and no email',
+  (select (v ->> 'status') || '/' || (v ->> 'line_count') from zrm_m3) || '/'
+    || (public.owner_portal_invoice((select user_id from owners where id = test.id('owner:zrm_cmb2')), (select v ->> 'invoice_number' from zrm_m3)) ->> 'can_split') || '/'
+    || (select count(*) from notification_outbox o where o.owner_id = test.id('owner:zrm_cmb2')), 'issued/2/true/0');
+select test.throws('J an owner cannot split a combined invoice Admin made',
+  format('select public.server_owner_invoice_combine(%L, %L)', (select user_id from owners where id = test.id('owner:zrm_cmb')), jsonb_build_object('action', 'split', 'id', (select v ->> 'invoice_number' from zrm_m))), 'call us');
+select test.throws('J an owner cannot split another owner''s combined invoice',
+  format('select public.server_owner_invoice_combine(%L, %L)', (select user_id from owners where id = test.id('owner:zrm_cmb')), jsonb_build_object('action', 'split', 'id', (select v ->> 'invoice_number' from zrm_m3))), 'not found');
+select public.server_owner_invoice_combine((select user_id from owners where id = test.id('owner:zrm_cmb2')), jsonb_build_object('action', 'split', 'id', (select v ->> 'invoice_number' from zrm_m3)));
+select test.eq('J the owner''s split voids it and both invoices stand alone, still issued',
+  (select status from owner_invoice_masters where id = (select (v ->> 'id')::uuid from zrm_m3)) || '/'
+    || (select count(*) filter (where combined_into_id is null) || ':' || string_agg(distinct status, ',') from owner_invoices where id in (test.id('oi:jx'), test.id('oi:jy'))), 'void/2:issued');
+
+-- 6482: an upfront invoice typed by hand with custom lines named "First month's Insurance Fee" still funds the prepaid months
+select test.mk_owner('zrm_fm4');
+select test.mk_vehicle('ZRMI', 'zrm_fm4', 'managed', 30000, 0, 3000, date '2026-11-01');
+insert into owner_invoices (owner_id, vehicle_id, kind, billing_date, status)
+values (test.id('owner:zrm_fm4'), test.id('vehicle:ZRMI'), 'upfront', date '2026-11-01', 'draft');
+insert into owner_invoice_lines (owner_invoice_id, kind, description, amount_cents, hst_applies, hst_cents)
+select i.id, 'custom', x.d, 30000, false, 0 from owner_invoices i, (values ('First month''s Insurance Fee'), ('Last month''s Insurance Fee')) x(d)
+ where i.vehicle_id = test.id('vehicle:ZRMI') and i.kind = 'upfront';
+update owner_invoices set status = 'issued' where vehicle_id = test.id('vehicle:ZRMI') and kind = 'upfront';
+select test.eq('I typed custom first and last month lines are saved as the prepaid months',
+  (select string_agg(kind || ':' || amount_cents, ' ' order by kind) from vehicle_prepaids where vehicle_id = test.id('vehicle:ZRMI')),
+  'first_month_insurance:30000 last_month_insurance:30000');
+-- 6484: a car that starts renting with no enrollment date is enrolled from that rental's pickup day, so its Insurance Fee starts
+select test.mk_owner('zrm_fm5');
+select test.mk_vehicle('ZRMQ', 'zrm_fm5', 'managed', 30000, 0, 3000, date '2026-11-01');
+update vehicles set enrollment_date = null where id = test.id('vehicle:ZRMQ');
+select test.mk_renter('zrm_r5', false);
+select test.mk_booking('ZRM-R5', 'ZRMQ', 'zrm_r5', '2026-11-20 10:00', '2026-11-25 10:00', 'on_rent', 30000);
+select test.eq('I a car on its first rental is enrolled from the pickup day', (select enrollment_date from vehicles where id = test.id('vehicle:ZRMQ')), date '2026-11-20');
+select test.ok('I and its November Insurance Fee invoice can be made', app.generate_owner_invoice(test.id('vehicle:ZRMQ'), date '2026-11-01') is not null);
+-- 6484: insurance billed up front and not collected is an expense on the statement
+update owner_invoices set status = 'issued', billing_date = date '2026-11-15' where vehicle_id = test.id('vehicle:ZRMQ') and kind = 'monthly' and period_month = date '2026-11-01';
+select app.build_owner_statement(test.id('owner:zrm_fm5'), date '2026-11-01');
+select test.ok('I an uncollected Insurance Fee invoice on bank debit is deducted on the statement',
+  exists (select 1 from owner_statement_lines l join owner_statements s on s.id = l.owner_statement_id
+           join owner_invoices i on i.id = l.owner_invoice_id
+          where s.owner_id = test.id('owner:zrm_fm5') and i.vehicle_id = test.id('vehicle:ZRMQ') and i.period_month = date '2026-11-01'
+            and l.line_type in ('fees_deducted', 'arrears_moved')));
+-- 6613: the owner chooses to take the payout with the invoices subtracted (default) or to pay the invoices first
+create temp table zrm_pc as select (select user_id from owners where id = test.id('owner:zrm_fm5')) u,
+  (select id from owner_invoices where vehicle_id = test.id('vehicle:ZRMQ') and kind = 'monthly' and period_month = date '2026-11-01') inv,
+  (select id from owner_statements where owner_id = test.id('owner:zrm_fm5') and statement_month = date '2026-11-01') st;
+create function pg_temp.zrm_ded() returns bigint language sql as $$
+  select count(*) from owner_statement_lines l where l.owner_statement_id = (select st from zrm_pc) and l.owner_invoice_id = (select inv from zrm_pc) and l.line_type in ('fees_deducted', 'arrears_moved') $$;
+select test.eq('K the default is deduct: the invoice is taken off the payout', (public.owner_portal_home((select u from zrm_pc)) #>> '{payout_choice,choice}') || '/' || (pg_temp.zrm_ded() > 0), 'deduct/true');
+select test.throws('K the choice is deduct or pay_first', format('select public.server_owner_payout_choice(%L, %L)', (select u from zrm_pc), 'later'), 'deduct or pay_first');
+create temp table zrm_pc_before as select deduct_from_payout_on d, collect_by c from owner_invoices where id = (select inv from zrm_pc);
+select public.server_owner_payout_choice((select u from zrm_pc), 'pay_first');
+select test.eq('K pay first: the draft is rebuilt at once without the invoice, marked pay_first; the invoice keeps its own dates',
+  pg_temp.zrm_ded() || '/' || (select invoice_choice from owner_statements where id = (select st from zrm_pc)) || '/'
+    || ((select (deduct_from_payout_on is not distinct from (select d from zrm_pc_before)) and collect_by = (select c from zrm_pc_before) from owner_invoices where id = (select inv from zrm_pc)))::text,
+  '0/pay_first/true');
+insert into payouts (id, payee_type, owner_id, kind, owner_statement_id, amount_cents, scheduled_for, status)
+values (test.id('payout:zrm_pc'), 'owner', test.id('owner:zrm_fm5'), 'owner_statement', (select st from zrm_pc), 100, date '2026-12-10', 'pending_approval');
+select test.throws('K the payout waits while the owner''s invoice is open',
+  format('select app.payout_approve_in_call(%L, %L, null)', test.id('zrm_admin'), test.id('payout:zrm_pc')), 'Waiting for the owner');
+select app.door(test.id('zrm_admin'), 'aal2', 'admin_do', 'owner_payout_choice', jsonb_build_object('owner_id', test.id('owner:zrm_fm5'), 'choice', 'deduct'));
+select test.eq('K Admin sets deduct: the invoice is deducted again and the statement no longer waits', pg_temp.zrm_ded() > 0 and (select invoice_choice from owner_statements where id = (select st from zrm_pc)) = 'deduct', true);
+select test.throws('K then the payout only needs the Admin call', format('select app.payout_approve_in_call(%L, %L, null)', test.id('zrm_admin'), test.id('payout:zrm_pc')), 'Admin call');
+select test.eq('K the connector tool is the door action', app.api_action('set_owner_payout_choice') ->> 'name', 'owner_payout_choice');
+
+-- ================================================================ G. REQ-928 (6610): a card saved on Airwallex, charged by an Admin from the To do, once
+select test.mk_owner('zrm_awx');
+select test.mk_vehicle('ZRMW', 'zrm_awx', p_enrolled => date '2026-01-01');
+select test.mk_booking('ZRM-W', 'ZRMW', 'zrm_r', '2026-11-12 10:00', '2026-11-13 10:00', 'returned', null, 'owner');
+select test.mk_booking('ZRM-W2', 'ZRMW', 'zrm_r', '2026-11-14 10:00', '2026-11-15 10:00', 'returned', null, 'owner');
+update bookings set owner_id = test.id('owner:zrm_awx') where booking_number in ('ZRM-W', 'ZRM-W2');
+update program_settings set fee_evidence_gate = false where id = (app.settings()).id;  -- the evidence gate has its own tests (E)
+select test.throws('G a card the owner did not confirm is not saved',
+  format('select public.server_owner_card_save(%L, %L)', test.id('zrm_awx'), '{"status":"failed","consent_id":"cst_zrm_w0","customer_id":"cus_zrm_w"}'), '%not confirmed%');
+select public.server_owner_card_save(test.id('zrm_awx'), '{"status":"succeeded","consent_id":"cst_zrm_w0","customer_id":"cus_zrm_w","brand":"visa","last4":"1111","intent_id":"int_zrm_w0"}');
+select public.server_owner_card_save(test.id('zrm_awx'), '{"status":"succeeded","consent_id":"cst_zrm_w","customer_id":"cus_zrm_w","brand":"visa","last4":"4242","intent_id":"int_zrm_w"}');
+select test.eq('G one card on file: the newest, on Airwallex; the earlier one revoked',
+  (app.owner_card(test.id('owner:zrm_awx')) ->> 'consent_id') || ' ' || (select count(*) filter (where status = 'active') || '/' || count(*) from owner_payment_methods where owner_id = test.id('owner:zrm_awx') and kind = 'card'),
+  'cst_zrm_w 1/2');
+select test.eq('G a card of the closed Stripe account is never the card on file', app.owner_card(test.id('owner:zrm_card')), null::jsonb);
+select pg_temp.rw_line('ZRM-W', 'fuel', 5000);
+select test.eq('G an owner-use invoice goes to the card on file', app.owner_use_bill(test.id('booking:ZRM-W'), null, timestamptz '2035-06-10 15:00+00') ->> 'collect', 'card');
+select test.eq('G nothing is charged by itself: one Admin To do, no attempt yet',
+  (select count(*) from tasks where task_type = 'owner_card_charge' and related_id = (pg_temp.rw_inv('ZRM-W')).id and status = 'open') || ' '
+  || (select count(*) from owner_debit_attempts where owner_invoice_id = (pg_temp.rw_inv('ZRM-W')).id), '1 0');
+select test.throws('G only an Admin charges the card',
+  format('select app.owner_card_charge_begin(%L, %L)', test.id('zrm_awx'), jsonb_build_object('invoice', (pg_temp.rw_inv('ZRM-W')).invoice_number)), '%Only an Admin%');
+create temp table zrm_b1 as select app.owner_card_charge_begin(test.id('zrm_admin'), jsonb_build_object('invoice', (pg_temp.rw_inv('ZRM-W')).invoice_number)) as b;
+select test.eq('G begin hands the web the consent, the customer and the balance',
+  (select (b ->> 'consent_id') || ' ' || (b ->> 'customer_id') || ' ' || ((b ->> 'amount_cents')::bigint = (pg_temp.rw_inv('ZRM-W')).balance_cents) from zrm_b1), 'cst_zrm_w cus_zrm_w true');
+select test.eq('G a second press is the same attempt and key, never a second charge',
+  (select (x ->> 'attempt_id') = (b ->> 'attempt_id') and (x ->> 'idempotency_key') = (b ->> 'idempotency_key') and (x ->> 'repeat')::boolean
+     from zrm_b1, app.owner_card_charge_begin(test.id('zrm_admin'), jsonb_build_object('invoice', (pg_temp.rw_inv('ZRM-W')).invoice_number)) x), true);
+select app.owner_card_charge_finish(jsonb_build_object('attempt_id', b ->> 'attempt_id', 'status', 'succeeded', 'intent_id', 'int_zrm_c1', 'amount_cents', b ->> 'amount_cents', 'brand', 'visa', 'last4', '4242')) from zrm_b1;
+select test.eq('G charged: the invoice is paid, the attempt succeeded, the To do done',
+  (select i.status || ' ' || a.status || ' ' || (select t.status from tasks t where t.task_type = 'owner_card_charge' and t.related_id = i.id)
+     from pg_temp.rw_inv('ZRM-W') i join owner_debit_attempts a on a.owner_invoice_id = i.id), 'paid succeeded done');
+select test.eq('G the webhook after the tap records nothing twice',
+  (select (app.owner_card_charge_finish(jsonb_build_object('attempt_id', b ->> 'attempt_id', 'status', 'succeeded', 'intent_id', 'int_zrm_c1')) ->> 'repeat') || ' '
+          || (select count(*) from payments where owner_invoice_id = (pg_temp.rw_inv('ZRM-W')).id) from zrm_b1), 'true 1');
+select test.throws('G a paid invoice has nothing to charge',
+  format('select app.owner_card_charge_begin(%L, %L)', test.id('zrm_admin'), jsonb_build_object('invoice', (pg_temp.rw_inv('ZRM-W')).invoice_number)), '%nothing to charge%');
+select pg_temp.rw_line('ZRM-W2', 'cleaning', 7500);
+select app.owner_use_bill(test.id('booking:ZRM-W2'), null, timestamptz '2035-06-11 15:00+00');
+select app.owner_card_charge_finish(jsonb_build_object('attempt_id', x ->> 'attempt_id', 'status', 'failed', 'intent_id', 'int_zrm_c2', 'error', 'Your card was declined.'))
+  from app.owner_card_charge_begin(test.id('zrm_admin'), jsonb_build_object('invoice', (pg_temp.rw_inv('ZRM-W2')).invoice_number)) x;
+select test.eq('G declined: the owner pays from the link, the To do closes, nothing is recorded as paid',
+  (select i.owner_use_state || ' ' || i.status || ' ' || (select t.status from tasks t where t.task_type = 'owner_card_charge' and t.related_id = i.id)
+          || ' ' || (select count(*) from payments p where p.owner_invoice_id = i.id and p.status = 'succeeded') from pg_temp.rw_inv('ZRM-W2') i), 'pay_now issued cancelled 0');
+select app.owner_card_charge_finish(jsonb_build_object('attempt_id', a.id, 'status', 'succeeded', 'intent_id', 'int_zrm_c2', 'brand', 'visa', 'last4', '4242'))
+  from owner_debit_attempts a where a.owner_invoice_id = (pg_temp.rw_inv('ZRM-W2')).id;
+select test.eq('G a success of the same payment after a decline (two presses, the webhook) is recorded, never lost',
+  (select i.status || ' ' || (select t.status from tasks t where t.task_type = 'owner_card_charge' and t.related_id = i.id) from pg_temp.rw_inv('ZRM-W2') i), 'paid done');
+update program_settings set card_payments = false where id = (app.settings()).id;
+select test.throws('G cards off (the Airwallex switch): nothing is charged',
+  format('select app.owner_card_charge_begin(%L, %L)', test.id('zrm_admin'), jsonb_build_object('invoice', (pg_temp.rw_inv('ZRM-W2')).invoice_number)), '%Card payments are off%');
+update program_settings set card_payments = true where id = (app.settings()).id;
+update program_settings set fee_evidence_gate = true where id = (app.settings()).id;

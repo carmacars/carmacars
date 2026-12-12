@@ -8,7 +8,7 @@ import { AppProvider, useApp } from '@/app-state';
 import { homeTab } from '@/logic/roles';
 import { color, font } from '@/theme';
 import { useFonts } from 'expo-font';
-import { LockScreen, OfflineBanner } from '@/ui/shell';
+import { LockScreen, OfflineBanner, PreviewBar } from '@/ui/shell';
 import { SiteHeader } from '@/ui/site';
 // defines the live map's background location task before anything else runs (expo-task-manager needs it at the start)
 import '@/location';
@@ -44,7 +44,7 @@ function Shell() {
   return (
     <>
       <StatusBar style="light" />
-      <Stack screenOptions={{ headerStyle: { backgroundColor: color.black }, headerTintColor: color.white, headerTitleStyle: { fontFamily: font.display }, headerBackButtonDisplayMode: 'minimal',
+      <Stack screenOptions={{ headerStyle: { backgroundColor: color.black }, headerTintColor: color.white, headerTitleStyle: { fontFamily: font.displayHeavy }, headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal',
         contentStyle: { backgroundColor: color.white }, animation: 'default' }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
@@ -54,6 +54,7 @@ function Shell() {
         <Stack.Screen name="chat" options={{ title: 'Chat', presentation: 'modal' }} />
       </Stack>
       <OfflineBanner />
+      <PreviewBar />
       <LockScreen />
     </>
   );

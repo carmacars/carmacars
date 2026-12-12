@@ -7,7 +7,7 @@ def build():
         key='owner', title='Owner Portal Guide', short='Owner',
         promise='Your cars, your money and your paperwork, in one place.',
         cover_shot=S('owner/03-vehicle-phone', 0, 595, 390, 1350),
-        audience='owners', signin_url='carmacars.ca/sign-in?next=/owner', lands_on='Home in your owner portal')
+        audience='owners', signin_url='carmacars.ca/sign-in?next=/owner', lands_on='Earnings, the home of your owner portal')
 
     g.start_page(
         who='Owners who list one or more cars with CarmaCars, whether Managed, Self-managed or Turo only. '
@@ -181,6 +181,7 @@ def build():
         'This month so far, at the top of Statements: the rentals finished this month, your Owner Revenue, the Revenue Share, fees and deductions and the expected payout, worked out live and marked Provisional. Rentals still under way are listed below it.',
         'Statements: one a month, once approved by CarmaCars; the approved statement is the final one. Open one to see every booking, the revenue share, deductions and the payout.',
         f'Press {B("Download PDF")} to keep a copy. We also email it to you with the PDF attached.',
+        f'Shareholder owners: under the cars, {B("Every fee, booking by booking")} lists what each renter was charged for every fee (rental, Protection Plan, delivery, extra km, winter tires and the rest), what was paid and how, and how it splits. Open a booking for its fees and payments. {B("Download CSV")} and {B("Download PDF")} keep a copy.',
         'Payouts shows what was paid to you and when. Payouts are made on the 10th for the month before.',
     ], shot=S('owner/09-statement-desktop', 0, 280, 1440, 1000, pins=[(2, 230, 450), (1, 950, 532)]))
     g.tip('Paid a flat monthly payment for a car? Its statement shows a Flat monthly payment line for the month (a part month by the day) instead of the Revenue Share. '
@@ -300,20 +301,21 @@ def build():
     train2.owner(g)
     train3.owner(g)
     g.reference(
-        nav_rows=[('Home', 'Next thing to do, your cars, money, next debit'),
-                  ('Vehicles', 'Each car: terms, checklist, uploads, photos, Leaving'),
+        nav_rows=[('Cars', 'Each car: terms, checklist, uploads, photos, Leaving'),
                   ('Bookings', 'All bookings, the calendar, Book my own car'),
-                  ('Money', f'{B("Invoices")} (fee invoices and Pay $...), {B("Statements")} (one a month, Download PDF), {B("Payouts")} (what was paid and when)'),
-                  ('Documents', 'Agreements, forms, Forms C and D'),
-                  ('Account', f'{B("Profile")} (contact details, password), {B("Banking")} (automatic debit, where we pay you), {B("Notifications")} (our messages)'),
+                  ('Earnings', 'The home: next thing to do, what you earned this month, the next payout and debit'),
+                  ('Statements', f'{B("Statements")} (one a month, Download PDF), {B("Payouts")} (what was paid and when), {B("Invoices")} (fee invoices and Pay $...)'),
+                  ('Messages', 'Your conversation with our team: photos, files and voice notes too'),
+                  ('Account menu (top right)', f'{B("Documents")} (agreements, forms, Forms C and D), {B("Rewards")}, {B("Account")} (profile, banking, notifications)'),
 ],
-        top_tasks=[('Sign everything at once', f'{P("Home", "Check and sign")}'),
+        top_tasks=[('Sign everything at once', f'{P("Earnings", "Check and sign")}'),
                    ('Set up the monthly debit', f'{B("Account")} > {P("Banking", "Set up pre-authorized debit")}'),
-                   ('Pay an invoice now', f'{P("Money", "Invoices")}, the invoice, then {B("Pay $...")}'),
+                   ('Pay an invoice now', f'{P("Statements", "Invoices")}, the invoice, then {B("Pay $...")}'),
                    ('Payout details', f'{B("Account")} > {P("Banking", "Where we pay you")}'),
                    ('Forms C and D', f'{P("Documents", "Sign Form C on screen instead")} or {B("Take a photo of the signed page")}'),
                    ('Book your own car', f'{P("Bookings", "Book my own car")}'),
-                   ('New listing photos', f'{B("Vehicles")}, the car, then {B("Take new photos")}'),
-                   ('Leave the program', f'{B("Vehicles")}, the car, then {B("Give notice")}')],
-        extra_problems=[('A debit was returned', 'You get an email with the reason. Insufficient funds: keep the money in the account for the retry, or pay the invoice from its page. Any other reason: pay from the invoice\'s page or set up a new account under Account > Banking.')])
+                   ('New listing photos', f'{B("Cars")}, the car, then {B("Take new photos")}'),
+                   ('Leave the program', f'{B("Cars")}, the car, then {B("Give notice")}')],
+        extra_problems=[('A question for us', f'Open {B("Messages")}, type and press {B("Send")}. A number beside Messages means we answered.'),
+                        ('A debit was returned', 'You get an email with the reason. Insufficient funds: keep the money in the account for the retry, or pay the invoice from its page. Any other reason: pay from the invoice\'s page or set up a new account under Account > Banking.')])
     return g

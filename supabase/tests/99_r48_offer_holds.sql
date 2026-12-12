@@ -13,12 +13,12 @@ select test.mk_renter('oh48_ren');
 update program_settings set offer_expiry_hours = 12, offer_cutoff_before_pickup_minutes = 60, offer_unpaid_hold_minutes = 120;
 
 -- the settings and their defaults
-select test.eq('defaults: an offer is open 12 hours',
-  (select column_default from information_schema.columns where table_name = 'program_settings' and column_name = 'offer_expiry_hours'), '12');
+select test.eq('defaults: an offer is open 48 hours (6408)',
+  (select column_default from information_schema.columns where table_name = 'program_settings' and column_name = 'offer_expiry_hours'), '48');
 select test.eq('defaults: never past 60 minutes before the pickup',
   (select column_default from information_schema.columns where table_name = 'program_settings' and column_name = 'offer_cutoff_before_pickup_minutes'), '60');
-select test.eq('defaults: an accepted unpaid offer holds the car 120 minutes',
-  (select column_default from information_schema.columns where table_name = 'program_settings' and column_name = 'offer_unpaid_hold_minutes'), '120');
+select test.eq('defaults: an accepted unpaid offer holds the car 2880 minutes (6408)',
+  (select column_default from information_schema.columns where table_name = 'program_settings' and column_name = 'offer_unpaid_hold_minutes'), '2880');
 
 -- requests, as staff answer them (Toronto wall clock)
 create function pg_temp.req(p_number text, p_vehicle text, p_pickup timestamptz, p_days integer) returns uuid language sql as $$
@@ -49,6 +49,10 @@ select test.eq('offer: a pickup later today, open until 2 hours after the pickup
   (pg_temp.bk('OH4802')).offer_expires_at, greatest((pg_temp.bk('OH4802')).pickup_at + interval '2 hours', (pg_temp.bk('OH4802')).offer_expires_at));
 select test.eq('offer: a pickup within the hour, open until 2 hours after the pickup',
   (pg_temp.bk('OH4803')).offer_expires_at, greatest((pg_temp.bk('OH4803')).pickup_at + interval '2 hours', (pg_temp.bk('OH4803')).offer_expires_at));
+-- 6408 (REQ-881): the pickup time passing does not close an open offer (the old rule is gone from expire_offers)
+select test.ok('6408: expire_offers closes only on the offer''s own expiry', position('pickup_at <= p_now - interval ''2 hours'' and coalesce' in pg_get_functiondef('app.expire_offers(timestamptz)'::regprocedure)) = 0
+  and position('offer_pickup_passed' in pg_get_functiondef('app.expire_offers(timestamptz)'::regprocedure)) > 0);
+select test.ok('6510: offer_pickup_passed has a To do rule (expire_offers raises it)', exists (select 1 from task_rules where task_type = 'offer_pickup_passed'));
 select set_config('request.jwt.claim.sub', test.id('oh48_admin')::text, false);
 select test.eq('offer: the calendar shows an open offer as a hold until it expires',
   (select e ->> 'hold_until' from jsonb_array_elements(app.admin_calendar(now(), now() + interval '8 days') -> 'vehicles') v, jsonb_array_elements(v -> 'entries') e
@@ -134,3 +138,4 @@ select test.ok('sweep: logged in the booking history without telling the renter'
   (pg_temp.bk('OH4806')).status = 'expired'
   and exists (select 1 from booking_events e where e.booking_id = test.id('booking:OH4806') and e.kind = 'adjusted' and e.to_status = 'expired')
   and not exists (select 1 from booking_events e where e.booking_id = test.id('booking:OH4806') and e.kind = 'offer_expired'));
+

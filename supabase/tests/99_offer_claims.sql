@@ -11,6 +11,7 @@ select test.mk_user('ocl_admin', 'admin');
 select test.mk_user('ocl_cs', 'va', 'cs');
 select test.mk_user('ocl_cs2', 'va', 'cs');
 select test.mk_user('ocl_sales', 'va', 'sales');
+select test.mk_user('ocl_sales2', 'va', 'sales');
 select test.mk_owner('ocl_o');
 select test.mk_vehicle('OCLA', 'ocl_o');
 select test.mk_vehicle('OCLB', 'ocl_o');
@@ -185,6 +186,19 @@ select test.eq('Sales: they take it like anyone', (test.ocl_claim('ocl_sales', '
 select test.ok('Sales: the takeover of the expired claim is logged', exists (select 1 from booking_events where booking_id = test.oclb('OCL-5') and kind = 'claim_taken_over' and actor_user_id = test.id('ocl_sales')));
 -- 5770 (REQ-583): Sales sends the first offer after a call that connects or two calls
 select test.throws('Sales: no offer before calling the customer', $$select test.ocl_va('ocl_sales', 'send_offer', 'OCL-5')$$, 'Call the customer first%');
+-- 6400 (REQ-866, 869, 870): no text or email before a call attempt, and no answer to a request nobody claimed
+select test.ok('6400: Sales may not text the person with an open request before a call attempt', app.contact_blocked(test.id('ocl_sales'), null, (select renter_id from bookings where id = test.oclb('OCL-5')), null));
+select test.throws('6400: Sales cannot answer a request nobody holds', $$select test.ocl_va('ocl_sales', 'send_offer', 'OCL-8')$$, 'Claim this request first%');
+select test.ok('6400: Admin is not asked', not app.contact_blocked(test.id('ocl_admin'), null, (select renter_id from bookings where id = test.oclb('OCL-5')), null));
+insert into leads (kind, name, phone, source, status, assigned_to) values ('contact', 'Ocl Lead', '+14165550188', 'web', 'new', null);
+update leads set assigned_to = test.id('ocl_sales') where name = 'Ocl Lead';
+select test.throws('6400: Sales cannot text a lead before calling', format($$select app.lead_contact(%L, jsonb_build_object('lead', %L, 'channel', 'text'))$$, test.id('ocl_sales'), (select id from leads where name = 'Ocl Lead')), 'Call them first%');
+select app.lead_contact(test.id('ocl_sales'), jsonb_build_object('lead', (select id from leads where name = 'Ocl Lead'), 'channel', 'call'));
+select test.ok('6400: after one call attempt the text is allowed', (select app.lead_contact(test.id('ocl_sales'), jsonb_build_object('lead', (select id from leads where name = 'Ocl Lead'), 'channel', 'text')) is not null));
+-- 6404 (REQ-874, REQ-865): another salesperson still sees a claimed lead, and a person someone works is one person
+update leads set created_at = now() - interval '1 hour' where name = 'Ocl Lead';
+select test.ok('6404: a lead another salesperson works is still listed for the others', app.sl_sees(test.id('ocl_sales2'), (select l from leads l where l.name = 'Ocl Lead')));
+select test.eq('6404: the person with an open request is handled by the one answering it', app.person_handler(null, (select email from renters where id = (select renter_id from bookings where id = test.oclb('OCL-5'))), null), test.id('ocl_sales'));
 select test.sales_called(test.id('ocl_sales'), (select renter_id from bookings where id = test.oclb('OCL-5')));
 select test.eq('Sales: they send the offer', (test.ocl_va('ocl_sales', 'send_offer', 'OCL-5') ->> 'version'), '1');
 select test.eq('Sales: the task is done with the answer', (select status from tasks where booking_id = test.oclb('OCL-5') and task_type = 'request_open_to_sales'), 'done');
@@ -230,7 +244,62 @@ select test.eq('in person: the offer at the rate sheet price goes out (the $0 si
   (test.ocl_va('ocl_sales_ip', 'send_offer', 'OCL-9', jsonb_build_object('changes', '{}'::jsonb, 'message', '', 'expires_at', now() + interval '24 hours', '_va', 'sales')) ->> 'version'), '1');
 select test.eq('in person: one offer, sent by them', (select count(*)::text || '/' || min(sent_by::text) from booking_offers where booking_id = test.oclb('OCL-9')), '1/' || test.id('ocl_sales_ip')::text);
 
+-- 6407-era (REQ-879, Mahad edit 13): no licence gate on the offer; the sales rep can open the licence review for the same request
+select test.ok('a sales rep can open the licence review of an offered request',
+  app.sales_licence_can(test.id('ocl_sales_ip'), test.oclb('OCL-9')));
+-- ================================================================ 6407 (REQ-872): the Marketing tab carries the person's own extension
+insert into staff_phone_lines (user_id, extension) select test.id('ocl_sales2'), '9871' where not exists (select 1 from staff_phone_lines where user_id = test.id('ocl_sales2'));
+select test.ok('the Marketing tab data holds the salesperson''s own extension', (app.mp_team_read(test.id('ocl_sales2')) #>> '{ext,extension}') is not null);
+
 -- ================================================================ 7. privileges
 select test.throws('privileges: a browser session cannot claim', format($$set local role authenticated; select app.request_claim(%L, %L)$$, test.id('ocl_cs'), test.oclb('OCL-2')), 'permission denied%');
 select test.throws('privileges: nor read the claims table', $$set local role authenticated; select count(*) from public.request_claims$$, 'permission denied%');
 select test.throws('privileges: a renter cannot use the claim door', format($$select app.door(%L, 'aal1', 'ops_do', 'request_claim', %L::jsonb)$$, test.id('ocl_r'), jsonb_build_object('booking', test.oclb('OCL-2'))), 'Not permitted');
+
+-- 6413 (REQ-865, Abbas Dec 11): a group is named by one label, never by the names of its people
+select test.eq('audience label: Sales', app.audience_label('staff_va_sales'), 'All Sales');
+select test.eq('audience label: owners', app.audience_label('owner'), 'All owners');
+select test.eq('audience label: any other staff group', app.audience_label('staff_something'), 'All staff');
+select app.lead_alert_emit('staff_hot_visitor', 'visitor', gen_random_uuid(), 'grp6413', 'Hot visitor: Test', 'Score 9', '{}'::jsonb);
+select test.ok('lead alert to the group ends "Sent to All Sales."', exists (select 1 from app_events e where e.code = 'staff_hot_visitor' and e.payload ->> 'alert_title' = 'Hot visitor: Test' and (e.payload ->> 'alert_body') = 'Score 9 Sent to All Sales.'));
+select app.lead_alert_emit('staff_hot_visitor', 'visitor', gen_random_uuid(), 'one6413', 'Hot visitor: Worked', 'Score 9', jsonb_build_object('assigned_to', gen_random_uuid()));
+select test.ok('a person someone already works is not announced as a group', exists (select 1 from app_events e where e.code = 'staff_hot_visitor' and e.payload ->> 'alert_title' = 'Hot visitor: Worked' and (e.payload ->> 'alert_body') = 'Score 9'));
+
+-- 6417 (REQ-877, Abbas Dec 11): the month's top seller gets 1 free day, not 2
+select test.eq('top seller of the month: 1 free day', (app.settings()).staff_perk_top_seller_days, 1);
+
+-- and leaves money To do's and young ones. Fixtures start with "tp20". Fixed dates (no today).
+
+select test.mk_owner('tp20_own');
+select test.mk_vehicle('TP20V', 'tp20_own');
+select test.mk_renter('tp20_ren');
+select test.mk_booking('TP2001', 'TP20V', 'tp20_ren', '2026-10-01 10:00', '2026-10-03 10:00', 'returned');
+select test.mk_booking('TP2002', 'TP20V', 'tp20_ren', '2026-10-05 10:00', '2026-10-07 10:00', 'on_rent');
+
+create function pg_temp.mk(p_type text, p_number text, p_created timestamptz) returns uuid language plpgsql as $$
+declare v uuid;
+begin
+  insert into tasks (task_type, queue, title, status, priority, booking_id, created_at)
+  select p_type, 'cs', p_type || ' ' || coalesce(p_number, 'none'), 'open', 'normal', (select id from bookings where booking_number = p_number), p_created
+  returning id into v;
+  return v;
+end $$;
+
+select pg_temp.mk('live_rental_identity', 'TP2001', '2026-10-02 10:00+00');   -- rental over
+select pg_temp.mk('live_rental_identity', 'TP2002', '2026-10-06 10:00+00');   -- rental live
+select pg_temp.mk('period_charge_failed', 'TP2001', '2026-10-02 10:00+00');         -- money: never closed here
+select pg_temp.mk('handover_details', 'TP2001', '2026-10-02 10:00+00');        -- 14 days old
+select pg_temp.mk('handover_details', 'TP2002', '2026-11-30 10:00+00');        -- young
+
+select app.job_todo_sweep('2026-12-01 12:00+00');
+select test.eq('over rental: the live check is closed', (select status::text from tasks where title = 'live_rental_identity TP2001'), 'cancelled');
+select test.eq('live rental: the check stays', (select status::text from tasks where title = 'live_rental_identity TP2002'), 'open');
+select test.eq('money To do stays open', (select status::text from tasks where title = 'period_charge_failed TP2001'), 'open');
+select test.eq('old handover record is closed with its reason',
+  (select count(*) from tasks where title = 'handover_details TP2001' and status::text = 'cancelled' and completion_note like 'Expired%'), 1::bigint);
+select test.eq('young handover record stays', (select count(*) from tasks where title = 'handover_details TP2002' and status::text = 'open'), 1::bigint);
+-- 6535: one roll-up To do for cars with no service record, never one per car
+select app.maint_backfill_rollup();
+select test.ok('service records: at most one open roll-up To do, no per-car ones',
+  (select count(*) from tasks where task_type = 'maintenance_backfill' and status::text = 'open') <= 1
+  and not exists (select 1 from tasks where task_type = 'maintenance_backfill' and status::text = 'open' and dedupe_key like 'maint_backfill:%'));

@@ -2,6 +2,8 @@
 -- deposits, vehicle and onboarding flow, owner invoice flow, claims and their ledger,
 -- tracker commands, tolls, investors, the fleet minimum and the audit log.
 select test.suite('03 flows');
+-- REQ-1040: these files test the match and the charge themselves; the dispute-first rule has its own test in 99_r50h2_tolls_407
+update program_settings set toll_dispute_first = false;
 
 select test.mk_owner('fiona', 'FIONA20');
 select test.mk_vehicle('F1', 'fiona');
@@ -564,7 +566,15 @@ select test.eq('A every table that holds money, pricing or status is audited',
                             'web_presence_runs', 'web_presence_log',
                             -- crawler answers per minute (6020, REQ-785): counts written only by app.heal_agent_crawl every minute; no
                             -- money, pricing or status (the incidents they raise are audited by self-healing)
-                            'crawler_minutes')
+                            'crawler_minutes',
+                            -- who is typing in Messages (6490, REQ-982): one row a person and conversation, overwritten every few
+                            -- seconds while they type; no money, pricing or status (the messages, notes and hand overs are audited)
+                            'msg_typing',
+                            -- the Messages badge count per person (6603, REQ-1053): a 30-second cache of a count, overwritten by
+                            -- app.msg_unread_badge; no money, pricing or status
+                            'msg_badge',
+                            -- who opened a booking file (6432, REQ-987): the log of views itself, written by app.booking_file_open; no money, pricing or status
+                            'booking_file_views')
       and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and g.tgname = 'audit_' || c.relname)), null::text);
 select test.eq('A a new rate card is logged',
   (select count(*) > 0 from audit_log where entity_table = 'rate_cards' and action = 'INSERT' and after ->> 'daily_rate_cents' = '10000'), true);

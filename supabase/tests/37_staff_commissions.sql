@@ -122,9 +122,10 @@ insert into s37 select 'web1', jsonb_build_object('id', app.request_booking(test
   date_trunc('hour', now()) + interval '43 days', 'standard', null, 'web', test.id('sc_ron')));
 -- 0177: Sales answer a website request once it has waited request_sales_after_minutes
 update bookings set requested_at = now() - interval '1 hour' where id = (test.s37b('web1')).id;
+select app.request_claim(test.id('sc_sales'), (test.s37b('web1')).id);  -- 6400 (REQ-870): claim, then call, then offer
+select test.sales_called(test.id('sc_sales'), (select renter_id from bookings where id = (test.s37b('web1')).id));  -- 5770 (REQ-583)
 select test.throws('offer: the sender must choose', format($$select app.door(%L, 'aal2', 'va_do', 'send_offer', jsonb_build_object('booking', %L, 'expires_at', now() + interval '24 hours'))$$,
   test.id('sc_sales'), (test.s37b('web1')).id), 'I sourced this client');
-select test.sales_called(test.id('sc_sales'), (select renter_id from bookings where id = (test.s37b('web1')).id));  -- 5770 (REQ-583)
 select test.lives('offer: "I sourced this client" on a website request', format($$select app.door(%L, 'aal2', 'va_do', 'send_offer', jsonb_build_object('booking', %L, 'expires_at', now() + interval '24 hours', 'sales_choice', 'sourced'))$$,
   test.id('sc_sales'), (test.s37b('web1')).id));
 select test.eq('website request: tracked to the sender, not sourced, a claim for an Admin',

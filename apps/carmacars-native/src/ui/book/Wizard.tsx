@@ -299,14 +299,14 @@ export function RequestWizard({ params }: { params: WizardParams }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: color.white }} testID="request">
-      <Stack.Screen options={{ title: WIZ.title }} />
+      {/* the page's own big title says it; the bar keeps only the back arrow */}
+      <Stack.Screen options={{ title: '' }} />
       {bot.sheet}
       {game.popup}
       <ScrollView ref={scroll} contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
         <Text style={type.small}><Text style={s.link} onPress={() => router.push('/cars' as never)}>{WIZ.crumb}</Text> / {WIZ.title}</Text>
-        <Text accessibilityRole="header" style={[type.d1, { marginTop: space.xs }]}>{WIZ.title}</Text>
+        <Text accessibilityRole="header" style={[type.h1, { marginTop: space.xs }]}>{WIZ.title}</Text>
         {!instant ? <RequestNotice /> : null}
-        <Text style={[type.body, { color: color.ink }]}><Text style={{ fontFamily: font.semi }}>{WIZ.assure}</Text>{WIZ.assureRest}</Text>
         <View style={s.steps} accessibilityLabel="Progress">
           {STEPS.map(([b, rest], i) => {
             const n = i + 1; const cur = n === step; const done = n < step;
@@ -475,7 +475,8 @@ export function RequestWizard({ params }: { params: WizardParams }) {
                     label={`${c.code}: ${c.what}${c.days_left !== null && c.days_left < 30 ? ` (${c.days_left === 0 ? WIZ.endsToday : WIZ.daysLeft(c.days_left)})` : ''}`} />)}</Wrap>
                 </View>) : null}
             </View>
-            {instant ? <Notice title={WIZ.instantWhat}>{WIZ.instantWhatBody(pre?.cardsOn === false)}</Notice> : <Notice title={WIZ.sendWhat}>{WIZ.sendWhatBody(T.offerHours ?? '')}</Notice>}
+            {/* REQ-1000: a request is explained once, by the notice at the top */}
+            {instant ? <Notice title={WIZ.instantWhat}>{WIZ.instantWhatBody(pre?.cardsOn === false)}</Notice> : null}
             <Check label={`${w.agreeLine.replace(/Terms of use and Privacy policy\.$/, '')}${WIZ.terms}${WIZ.and}${WIZ.privacy}.`} on={d.agree} onChange={(v) => set('agree', v)} error={err('agree')} testID="agree" />
             <Wrap style={{ marginTop: -space.xs, marginBottom: space.md }}>
               <Text style={[type.small, s.link]} accessibilityRole="link" onPress={() => open('/terms')}>{WIZ.terms}</Text>
@@ -483,7 +484,7 @@ export function RequestWizard({ params }: { params: WizardParams }) {
             </Wrap>
             <BookChoice value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={!!pre?.canBookNow} cardsOn={pre?.cardsOn !== false} carOk={!car?.isSample} onRewards={() => open('/account/rewards')} />
             {nav(4, sending ? WIZ.sending : instant ? WIZ.bookInstantly : WIZ.send, () => void send(), instant ? 'rq-book-now' : 'rq-send')}
-            <Text style={[type.small, { marginTop: space.sm }]}>{instant ? WIZ.afterInstant(pre?.cardsOn === false) : WIZ.afterSend}</Text>
+            {instant ? <Text style={[type.small, { marginTop: space.sm }]}>{WIZ.afterInstant(pre?.cardsOn === false)}</Text> : null}
           </>) : null}
         </Animated.View>
 
@@ -512,7 +513,6 @@ export function RequestWizard({ params }: { params: WizardParams }) {
           {car.cover ? <Image source={{ uri: img(car.cover) }} style={{ width: 96, height: 64, borderRadius: radius.sm }} contentFit="cover" /> : null}
           <View style={{ flex: 1 }}><Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{carName}</Text>{car.trim ? <Text style={type.small}>{car.trim}</Text> : null}</View>
         </View> : <Text style={type.body}>{carName || WIZ.chooseToSee}</Text>}
-        {!instant ? <RequestNotice line /> : null}
         {car && w.estimate ? <Estimate words={w.estimate.words as never} rates={w.estimate.rates} q={haveDates ? q : null} loading={quote.loading} dated={haveDates} /> : null}
       </Sheet>
     </View>

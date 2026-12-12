@@ -15,7 +15,7 @@ import { AddonPicker } from '@/features/addons/AddonPicker';
 import { addonsPayload, type AddonChoice, type AddonOption, type BookingAddon } from '@/features/addons/model';
 import { TaxModeToggle, useTaxMode } from '@/features/sales/TaxModeToggle';
 import { hasMobile, lineLive, offerChannels, type LineChoices } from '@/features/offers/model';
-import { beforeTax, convertBoxes, solveRental, toBeforeTax, totalDifference, withTax, type TaxMode } from '@/features/sales/taxIncluded';
+import { beforeTax, convertBoxes, nextRental, toBeforeTax, totalDifference, withTax, type TaxMode } from '@/features/sales/taxIncluded';
 import { offersDo } from '@/server/actions/offers';
 import { DEPOSIT_PAY, RENTAL_PAY, describeRevision } from '@/features/offers/model';
 import { prefillRate, rateCheck, rateLine, type SheetRate } from '@/features/insurers/rates';
@@ -26,6 +26,7 @@ import type { Revert } from '@/features/request-history/model';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { moResult } from '@/portable/motion/runtime';
+import { FilterSelect } from '@/components/FilterSelect';
 import type { PartnerCheck } from '@/features/partner/supply';
 // Review and adjust a booking request (03-admin.md section 4.2). Staff change the booking itself; every
 // edit is priced by the database (adjust_booking and the pricing functions inside a rolled-back
@@ -329,17 +330,18 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
   const fresh = !dirty || (!!preview && previewKey === payloadKey);
   // 2026-10-27: the total the renter pays, typed: the rental charge (tax included) is worked out so the total priced is it
   const solveSteps = useRef(0);
+  const solveTried = useRef(new Map<number, number>());
   const othersKey = JSON.stringify({ ...payload, changes: { ...(payload.changes as object), rental_charge_cents: null, price_tax: null, price_reason: null } });
-  useEffect(() => { solveSteps.current = 0; }, [totalTyped, othersKey]);
+  useEffect(() => { solveSteps.current = 0; solveTried.current = new Map(); }, [totalTyped, othersKey]);
   useEffect(() => {
     if (totalCents === null || !fresh) return;
     const t = shown.total_due_at_booking_cents;
-    if (t === totalCents || solveSteps.current >= 6) return;
+    if (t === totalCents || solveSteps.current >= 12) return;
     const rl = shown.lines.find((l) => l.stage === 'booking' && l.charge_type === 'rental_charge');
-    const w = solveRental(totalCents, t, rl ? rl.amount_cents + rl.hst_cents : 0);
+    const w = nextRental(totalCents, t, rl ? rl.amount_cents + rl.hst_cents : 0, solveTried.current);
     if (w === null || w === solvedW) return;
     solveSteps.current += 1;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the next step follows the price the database just returned
+     
     setSolvedW(w);
   }, [shown, fresh, totalTyped]); // eslint-disable-line react-hooks/exhaustive-deps
   const difference = fresh ? totalDifference(shown.total_due_at_booking_cents, totalCents, (c) => money(c, { cents: true })) : '';
@@ -480,10 +482,9 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
             <legend className="vh">Car and dates</legend>
             <div className={`field ad-field ad-field--wide${changed('vehicle_id') ? ' ad-diff' : ''}`}>
               <label className="label" htmlFor="rv-vehicle_id">Car</label>
-              <select className="select" id="rv-vehicle_id" value={String(v.vehicle_id)} onChange={(e) => set('vehicle_id')(e.target.value)} data-testid="review-car">
-                {!opts.some((o) => o.id === b.vehicle_id) && <option value={b.vehicle_id}>{b.vehicle?.name} {b.vehicle?.plate}</option>}
-                {opts.map((o) => <option key={o.id} value={o.id}>{o.name} {o.plate ?? ''}{o.free ? '' : ' (not free)'}{o.daily_rate_cents ? `, ${money(o.daily_rate_cents)} a day` : ''}</option>)}
-              </select>
+              <FilterSelect id="rv-vehicle_id" value={String(v.vehicle_id)} onChange={set('vehicle_id')} testId="review-car"
+                options={[...(opts.some((o) => o.id === b.vehicle_id) ? [] : [[b.vehicle_id, `${b.vehicle?.name} ${b.vehicle?.plate}`] as [string, string]]),
+                  ...opts.map((o) => [o.id, `${o.name} ${o.plate ?? ''}${o.free ? '' : ' (not free)'}${o.daily_rate_cents ? `, ${money(o.daily_rate_cents)} a day` : ''}`] as [string, string])]} />
             </div>
             <F k="pickup_at" l="Pickup" type="datetime-local" />
             <F k="return_at" l="Return" type="datetime-local" />

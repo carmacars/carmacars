@@ -1,4 +1,5 @@
 'use client';
+import { WorkSteps } from '@/portable/motion/react';
 import { ReferrerPicker } from './ReferrerPicker';
 import { InfoTip } from '@/components/InfoTip';
 import { scrollOption } from '@/lib/nav/same-page';
@@ -398,7 +399,6 @@ export function RequestWizard(p: WizardProps) {
         <p className="small muted"><Link className="link" href="/cars">{WIZ.crumb}</Link> / {WIZ.title}</p>
         <h1 className="d2">{WIZ.title}</h1>
         {!instant && <RequestNotice testId="rq-request-notice" />}
-        <p className="req__assure"><b>{WIZ.assure}</b>{WIZ.assureRest}</p>
         <ol className="steps" aria-label="Progress">
           {STEPS.map(([b, rest], i) => {
             const n = i + 1;
@@ -583,7 +583,7 @@ export function RequestWizard(p: WizardProps) {
                 </fieldset>
               )}
             </div>
-            {instant ? <div className="alert" data-testid="rq-instant-what"><span className="alert__title">{WIZ.instantWhat}</span><span>{WIZ.instantWhatBody(account?.cardsOn === false)}</span></div> : <div className="alert"><span className="alert__title">{WIZ.sendWhat}</span><span>{WIZ.sendWhatBody(p.tokens.offerHours)}</span></div>}
+            {instant && <div className="alert" data-testid="rq-instant-what"><span className="alert__title">{WIZ.instantWhat}</span><span>{WIZ.instantWhatBody(account?.cardsOn === false)}</span></div>}
             <div className={fieldCls('agree')}>
               <label className="check"><input type="checkbox" name="agree" checked={d.agree} onChange={(e) => set('agree', e.target.checked)} aria-invalid={err('agree') ? true : undefined} aria-describedby={err('agree') ? 'rq-agree-err' : undefined} /><span>{p.agreeLine.replace(/Terms of use and Privacy policy\.$/, '')}<Link className="link" href="/terms">{WIZ.terms}</Link>{WIZ.and}<Link className="link" href="/privacy">{WIZ.privacy}</Link>.</span></label>
               <p className="error" role="alert" id="rq-agree-err">{err('agree') ?? ''}</p>
@@ -591,7 +591,9 @@ export function RequestWizard(p: WizardProps) {
             <Turnstile action="booking_request" />
             <BookChoice idPrefix="rq" value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={!!account?.canBookNow} cardsOn={account?.cardsOn !== false} carOk={!car?.isSample} />
             <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(4)}>{WIZ.back}</button><button type="submit" data-guide="book-submit" className="btn btn--primary btn--lg" disabled={sending} data-testid={instant ? 'rq-book-now' : 'rq-send'}>{sending ? WIZ.sending : instant ? WIZ.bookInstantly : WIZ.send}</button></div>
-            <p className="small muted">{instant ? WIZ.afterInstant(account?.cardsOn === false) : WIZ.afterSend}</p>
+          <WorkSteps on={sending} steps={['Checking the dates', 'Pricing your trip', 'Sending it to our team']} />
+            {/* REQ-1000: a request is explained once, by the notice at the top */}
+            {instant && <p className="small muted">{WIZ.afterInstant(account?.cardsOn === false)}</p>}
           </section>
         </form>
         {gateDialog}
@@ -608,7 +610,6 @@ export function RequestWizard(p: WizardProps) {
                 </>
               ) : option ? <div><b>{option.label.replace(/, from \$[\d,.]+ a day$/, '')}</b></div> : <p className="muted">{WIZ.chooseToSee}</p>}
             </div>
-            {!instant && <RequestNotice variant="line" testId="rq-side-notice" />}
             {car && <Estimate q={q} error={qErr} loading={loading} from={haveDates ? d.from : ''} to={haveDates ? d.to : ''} tf={d.tf} tt={d.tt} hst={p.tokens.hst} maxDays={p.rules.maxDays}
               rates={{ daily: car.daily, weekend: car.weekend, weekly: car.weekly, monthly: car.monthly, multi: car.multi ?? null }} labels={p.tokens} problem={problem} coverageChosen={d.coverage === '3' && !car.insuranceIncluded} />}
           </details>

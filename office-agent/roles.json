@@ -31,6 +31,7 @@
     "write": [
       "update_booking",
       "set_car_status",
+      "set_car_plate",
       "assign_field_job",
       "upload_booking_photo",
       "update_claim",
@@ -42,12 +43,13 @@
   },
   "finance": {
     "title": "Finance",
-    "browser": false,
+    "browser": true,
     "write": [
       "prepare_money_action",
       "request_refund",
       "add_expense",
       "match_toll",
+      "dispute_ticket",
       "etransfer_receipt_match",
       "complete_todo",
       "update_claim"

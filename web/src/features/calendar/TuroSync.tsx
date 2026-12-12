@@ -147,7 +147,7 @@ export function TuroPanel({ turo, cars }: { turo: TuroData; cars: Array<{ id: st
   return (
     <section className="pt-card ad-card cs-turo" id="turo" aria-labelledby="turo-h" data-testid="turo-panel">
       <h2 className="d4" id="turo-h">Turo by email</h2>
-      <p className="small">Turo has no calendar link. Turo emails rent@carmacars.ca for every trip booked, changed, extended or cancelled; those
+      <p /* density-allow: setup note with a status */ className="small">Turo has no calendar link. Turo emails rent@carmacars.ca for every trip booked, changed, extended or cancelled; those
         emails reach us from rent@&apos;s Gmail (or forwarded to <b>{turo.address}</b>) and each one blocks its car here within a minute (the
         turnaround included). The car is found by itself: nothing to set up per car.
         {turo.enabled ? '' : ' Turo by email is turned off in Program settings.'}</p>

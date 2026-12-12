@@ -8,7 +8,7 @@ import { color, font, radius, shadow, space, type } from '@/theme';
 import { Appear, Button, Card, Notice, Row, Wrap } from '@/ui/kit';
 import { PagesB } from '@/ui/pagesb/blocks';
 import { NOT_FOUND } from '../../../../web/src/features/site-pages/copy.ts';
-import { ChatButton, SiteFooter } from '@/ui/site';
+import { ChatButton } from '@/ui/site';
 import { Columns, useLayout } from '@/ui/layout';
 
 // A public page of the site, drawn natively from its blocks (REQ-844; the blocks come from the mobile API's content
@@ -70,7 +70,6 @@ export function PageScreen({ doc, slots = {}, onRefresh, refreshing = false, tes
           refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={color.red} colors={[color.red]} /> : undefined}>
           <PageHead doc={doc} />
           <View onLayout={(e) => { base.current = e.nativeEvent.layout.y; }}><PageBlocks doc={doc} slots={slots} /></View>
-          <SiteFooter />
         </ScrollView>
         {bar ? <Sticky b={bar} /> : <ChatButton />}
       </SafeAreaView>

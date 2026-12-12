@@ -23,7 +23,7 @@ export async function ToHandle({ ctx }: { ctx: Awaited<ReturnType<typeof vaPage>
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   return (
     <>
-      <PageHead title="Payments, deposits, refunds" purpose="Failed payments, owner invoices owing, deposits to take and to return, refunds and statements. Each figure jumps to its list." />
+      <PageHead title="Payments, deposits, refunds" purpose="What needs money action. Each figure jumps to its list." />
       <FigureLinks label="Money to handle" testId="money-figures" items={[
         { k: 'Failed payments', v: b.payments_failed.length, sub: 'last 30 days', href: '#failed', warn: b.payments_failed.length > 0 },
         { k: 'Owner invoices owing', v: open.length, sub: 'record a payment', href: '#owing', warn: open.length > 0 },

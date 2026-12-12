@@ -212,6 +212,7 @@ test('admin: rates, site settings, listing review, tolls, statements', async ({ 
   test.skip(info.project.name.startsWith('phone'), 'desktop flows');
   test.setTimeout(900_000); // the longest scenario: about 3 minutes locally, near 5 on a 2-CPU CI runner, more with releases 2 and 3 together
   const sql = db();
+  await sql`update program_settings set toll_dispute_first = false`; // REQ-1040: a new notice starts in dispute; this test charges it
   const a = await mkAdmin(sql, 'flows');
   const ap = await adminCtx(browser, vp(false), a.email, '/admin/vehicles');
   await check(ap, 'vehicles');
@@ -341,6 +342,7 @@ test('admin: rates, site settings, listing review, tolls, statements', async ({ 
   // ---------------------------------------------------------------- an owner statement built and approved
   const [ow] = await sql`select o.id, m.month::text from owners o cross join lateral (select (date_trunc('month', now()) - make_interval(months => g))::date as month from generate_series(0, 24) g) m
     where o.status = 'active' and o.kind <> 'company' -- the company fleet has no owner statement (0046)
+      and not exists (select 1 from partners p where p.owner_id = o.id and p.payout_basis = 'purchase') -- partners paid per booking have none (6434)
       and exists (select 1 from vehicles v where v.owner_id = o.id and v.enrollment_date is not null and v.enrollment_date < m.month + interval '1 month')
       and not exists (select 1 from owner_statements s where s.owner_id = o.id and s.status <> 'draft' and s.statement_month = m.month)
     order by m.month desc limit 1`;

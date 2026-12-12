@@ -46,7 +46,7 @@ export async function OwnerVisibilityPanel({ userId, booking, refresh, aal, va }
           ? <Act ops action="booking_owner_visibility_set" payload={{ booking: v.booking_number }} label="Hide from the owner" testId="owner-hide" refresh={refresh} done="Hidden from the owner."
               fields={[{ name: 'visibility', label: 'Until', type: 'select', options: hideOptions, value: 'until_statement', required: true }, { name: 'reason', label: 'Reason (optional, kept in the history)', type: 'text' }]} />
           : <>
-              <Act ops action="booking_owner_visibility_set" payload={{ booking: v.booking_number, visibility: 'shown' }} label="Show to the owner" variant="primary" testId="owner-show" refresh={refresh} done="The owner can see it now."
+              <Act ops action="booking_owner_visibility_set" payload={{ booking: v.booking_number, visibility: 'shown' }} label="Show to the owner" variant="primary" testId="owner-show" confirm={v.hide_drops_revenue ? 'This is an insurance replacement. Are you sure the owner should be told? Showing it puts it on the owner\'s statement and tells them this car was on rent.' : undefined} refresh={refresh} done="The owner can see it now."
                 fields={[{ name: 'reason', label: 'Reason (optional, kept in the history)', type: 'text' }]} />
               <Act ops action="booking_owner_visibility_set" payload={{ booking: v.booking_number }} label="Change how it is hidden" refresh={refresh} done="Saved."
                 fields={[{ name: 'visibility', label: 'Until', type: 'select', options: hideOptions, value: v.visibility, required: true }, { name: 'reason', label: 'Reason (optional)', type: 'text' }]} />
@@ -67,7 +67,7 @@ export async function OwnerDeductionsPanel({ userId, booking, refresh, aal, va }
   return (
     <Card title="Owner deductions on this booking" testId="owner-deductions"
       aside={<span className="small muted">{d.partner ? 'Partner commission' : 'Revenue Share'} in the car&apos;s terms: {pct(d.terms_bps)}</span>}>
-      {d.flat && <p className="small" data-testid="owner-flat">This car&apos;s owner is paid a flat monthly payment ({$(d.flat.monthly_cents)} a month): CarmaCars keeps this rental. An expense reaches the owner only when an Admin marks it Charge to the owner; it is then an owner cost on their statement.</p>}
+      {d.flat && <p className="small" data-testid="owner-flat">This car&apos;s owner is paid a flat monthly payment ({$(d.flat.monthly_cents)} a month): CarmaCars keeps this rental.</p>}
       <p className="small muted">Every deduction is itemized on the owner&apos;s statement and in their portal with its reason, and kept in the booking history. An expense comes off before Owner Revenue; the {d.partner ? 'commission' : 'Revenue Share'} applies to what is left.</p>
       {live.length ? <ul className="ad-list" data-testid="owner-expenses">{live.map((e) => (
         <li key={e.id}><b>{EXPENSE_CATEGORIES.find(([k]) => k === e.category)?.[1] ?? e.category} {$(e.amount_cents)}</b><span className="ad-sub">{e.reason}{e.receipt_ref ? ` · receipt ${e.receipt_ref}` : ''}{e.by ? ` · ${e.by}` : ''}, {t(e.at)}{d.flat ? (e.charge_to_owner ? ' · charged to the owner' : ' · CarmaCars bears it') : ''}</span>

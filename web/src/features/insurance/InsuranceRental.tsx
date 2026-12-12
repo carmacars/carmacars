@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { FaxVersion } from './FaxVersion';
 import './insurance.css';
 import Link from '@/components/Link';
@@ -6,10 +7,11 @@ import { $, Badge, Card, d, Kv, PageHead, t } from '@/features/admin/ui';
 import { InvoiceEditor, type Working } from './InvoiceEditor';
 import { CLAIM_STATUS, claimStatusLine, diffVersions, stageLabel, type ClaimStatus, type Snapshot } from './model';
 import type { InsBase } from './InsuranceList';
+import { AUTH_KIND, ENTERED_SOURCE, aboveWarning, compareRows, type RateCompare } from './rates';
 
 export type Delivery = { to: string; at: string; status: 'queued' | 'sent' | 'delivered' | 'bounced' | 'failed'; reason: string | null; fallback: boolean };
 export interface InsRental {
-  booking: { id: string; booking_number: string; status: string; pickup_at: string; return_at: string; bill_to: string; hst_bps: number; bypass: boolean; authorized_days: number | null; notes: string | null };
+  booking: { id: string; booking_number: string; status: string; pickup_at: string; return_at: string; bill_to: string; hst_bps: number; bypass: boolean; authorized_days: number | null; authorized_daily_rate_cents?: number | null; notes: string | null };
   stage: string;
   claim: { insurer_id: string; insurer: string; claim_number: string | null; adjuster_name: string | null; adjuster_email: string | null; adjuster_phone: string | null; insurer_billing_email: string | null;
     /** 5560 (REQ-605): where the claim stands, as staff set it */
@@ -25,12 +27,18 @@ export interface InsRental {
     delivery?: Delivery[]; bounced_at?: string | null; bounce_reason?: string | null; fallback_to?: string | null }>;
   payments: Array<{ amount_cents: number; method: string; at: string }>;
   history: Array<{ at: string; note: string; by: string | null }>;
+  /** 6360 (REQ-859): notes (newest first, with who wrote them) and the cheque's two dates */
+  notes?: Array<{ id: string; body: string; at: string; by: string | null }>;
+  cheque?: { mailed_on: string | null; arrived_on: string | null };
   may_money: boolean;
   insurers: Array<{ id: string; name: string }>;
   /** REQ-552 (5851): the referral partner the rental is tied to; the partners an Admin may change it to (Admin only) */
   referral_partner?: { id: string; name: string } | null; partners?: Array<{ id: string; name: string }> | null;
+  /** 6568 (REQ-975): authorized by the insurer, entered and billed by us, the difference, every authorization */
+  rates?: RateCompare;
 }
 
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
 const METHOD: Record<string, string> = { cheque: 'Cheque', e_transfer: 'e-Transfer', bank_transfer: 'Direct deposit' };
 
 // One insurance replacement (5120): the claim, the car and dates (extend it here), the invoice and every version sent with
@@ -70,7 +78,11 @@ export function InsuranceRental({ x, base, added, packReady = false }: { x: InsR
 
     <Card title="Car and dates" testId="ins-car" aside={<span className="ins-actions">
       <Act ops action="insurer_rental_extend" payload={{ booking: n }} label="Extend" title="Move the return" testId="ins-extend" refresh={R} done="Extended. The invoice's next version has the new figures."
-        fields={[{ name: 'return_at', label: 'New return', type: 'datetime', required: true, value: b.return_at }, { name: 'reason', label: 'Reason', value: 'The insurer extended the rental' }]} />
+        fields={[{ name: 'return_at', label: 'New return', type: 'datetime', required: true, value: b.return_at }, { name: 'reason', label: 'Reason', value: 'The insurer extended the rental' },
+          // REQ-975: every extension is a new authorization line
+          { name: 'authorized_days', label: 'Days authorized in all', type: 'number', min: 1, max: 400, hint: 'Empty: the days of the new dates' },
+          { name: 'daily_rate_cents', label: 'Daily rate authorized', type: 'money', value: x.rates?.authorized.daily_rate_cents ?? b.authorized_daily_rate_cents, hint: 'Empty: unchanged' },
+          { name: 'authorized_on', label: 'Authorized on', type: 'date', value: today() }, { name: 'authorization_reference', label: 'Authorization reference (optional)' }]} />
       {!x.car.outside_fleet && <Act ops action="insurer_rental_update" payload={{ booking: n, bypass: !b.bypass }} testId="ins-bypass-switch" refresh={R}
         label={b.bypass ? 'Put on the calendar' : 'Take off the calendar'} done="Saved."
         confirm={b.bypass ? 'Put the rental back on the calendar and show it to the owner (they are told as for any booking).' : 'Take the rental off the calendar and hide it from the owner: no owner notice.'} />}
@@ -82,11 +94,14 @@ export function InsuranceRental({ x, base, added, packReady = false }: { x: InsR
         ['Calendar and owner', <span key="c" data-testid="ins-bypass-state">{b.bypass ? 'Off the calendar, no owner notices' : 'On the calendar, shown to the owner'}</span>]]} />
     </Card>
 
+    {x.rates ? <RatesCard r={x.rates} n={n} refresh={R} /> : null}
+
     <Card title={i ? `Invoice ${i.invoice_number}` : 'Invoice'} testId="ins-invoice"
       aside={i ? <span className="ins-actions"><Badge s={i.status} />{i.version ? <span className="small muted">{i.version} version{i.version === 1 ? '' : 's'} sent</span> : null}
         <a className="link small" href={`/files/insurer_invoice/${i.id}`} data-testid="ins-invoice-pdf">View PDF (latest)</a>
         {packReady ? <a className="link small" href={`/files/insurer-pack/${encodeURIComponent(n)}?download=1`} data-testid="ins-pack-pdf">Agreement and invoice (one PDF)</a> : null}</span> : null}>
-      <p className="small">Every field is yours to change. Send it as an estimate (it bills nothing) or as the invoice, as often as needed: each send is a version, kept as sent, with what changed. Nothing on it says CarmaCars: it is issued by Blind Spot Car Rental.</p>
+      {x.rates?.difference.above_authorized ? <p className="alert alert--warn small" role="status" data-testid="ins-invoice-above"><span>The rental line is above what the insurer authorized: see Authorized and billed before you send.</span></p> : null}
+      <p className="small">Every field is yours to change. Send it as an estimate (it bills nothing) or as the invoice, as often as needed: each send is a version, kept as sent, with what changed.</p>
       <InvoiceEditor booking={n} working={i?.working ?? x.from_booking} current={i && i.version ? i.current : null} hstBps={b.hst_bps} status={i?.status ?? null}
         sentVersions={i?.version ?? 0} mayMoney={x.may_money} fromBooking={x.from_booking} adjusterEmail={x.claim.adjuster_email ?? x.claim.insurer_billing_email} />
     </Card>
@@ -126,18 +141,78 @@ export function InsuranceRental({ x, base, added, packReady = false }: { x: InsR
         <Act ops action="insurer_money" payload={{ booking: n, action: 'payment', client_id: `pay:${i!.id}:${i!.version}:${i!.paid_cents}` }} label="Record a payment" variant="primary" title="Money received from the insurer" testId="ins-pay" refresh={R} done="Payment recorded."
           fields={[{ name: 'amount_cents', label: 'Amount received', type: 'money', required: true, value: i!.balance_cents },
             { name: 'method', label: 'How', type: 'select', required: true, value: 'cheque', options: [['cheque', 'Cheque'], ['e_transfer', 'e-Transfer'], ['direct_deposit', 'Direct deposit']] },
-            { name: 'reference', label: 'Reference (cheque or transfer number)' }, { name: 'received_on', label: 'Received on', type: 'date', value: new Date().toISOString().slice(0, 10) }]} />
+            // REQ-1009: an insurer is never emailed a payment receipt
+            { name: 'reference', label: 'Reference (cheque or transfer number)' }, { name: 'received_on', label: 'Received on', type: 'date', value: today() }]} />
         <Act ops action="insurer_money" payload={{ booking: n, action: 'approved' }} label="Approved amount" title="What the adjuster approved" testId="ins-approved" refresh={R} done="Saved."
           fields={[{ name: 'amount_cents', label: 'Approved', type: 'money', required: true, value: i!.approved_cents ?? i!.total_cents }, { name: 'note', label: 'Note' }]} />
         <Act ops action="insurer_money" payload={{ booking: n, action: 'negotiating', negotiating: !i!.negotiating_at }} label={i!.negotiating_at ? 'End the negotiation' : 'Negotiating'} testId="ins-negotiating" refresh={R} done="Saved."
           {...(i!.negotiating_at ? { confirm: 'The adjuster no longer disputes the invoice.' } : { title: 'What the adjuster disputes', fields: [{ name: 'note', label: 'What is disputed', type: 'textarea' as const, required: true }] })} />
         <Act ops action="insurer_money" payload={{ booking: n, action: 'write_off' }} label="Write off the rest" variant="danger" title={`Write off ${$(i!.balance_cents)}`} testId="ins-write-off" refresh={R} done="Written off."
           fields={[{ name: 'reason', label: 'Reason', required: true }]} />
+      </div> : x.may_money && i?.status === 'draft' ? <div className="ins-actions">
+        <p className="small muted">Send the invoice first: payments, the approved amount and write-offs go on a sent invoice.</p>
+        {/* REQ-1009: an insurer that paid an invoice we never sent (CAA, Dec 11) */}
+        <Act ops action="insurer_money" payload={{ booking: n, action: 'payment', settle_draft: true, client_id: `settle:${i.id}` }} label="Paid without the invoice: record it" title="Money received for an invoice never sent" testId="ins-settle-draft" refresh={R} done="Payment recorded. Nothing was emailed."
+          fields={[{ name: 'amount_cents', label: 'Amount received', type: 'money', required: true, value: i.total_cents },
+            { name: 'method', label: 'How', type: 'select', required: true, value: 'cheque', options: [['cheque', 'Cheque'], ['e_transfer', 'e-Transfer'], ['direct_deposit', 'Direct deposit']] },
+            { name: 'reference', label: 'Reference (cheque or transfer number)' }, { name: 'received_on', label: 'Received on', type: 'date', value: today() }]} />
       </div> : x.may_money ? <p className="small muted">Send the invoice first: payments, the approved amount and write-offs go on a sent invoice.</p> : <p className="small muted">Finance or an Admin records payments.</p>}
+    </Card>
+
+    <Card title="Notes" testId="ins-notes" aside={<Act ops action="insurer_rental_update" payload={{ booking: n }} label="Add a note" title="A note on this rental" testId="ins-add-note" refresh={R} done="Note added."
+      fields={[{ name: 'add_note', label: 'Note', type: 'textarea', required: true }]} />}>
+      {x.notes?.length ? <ul className="ins-history" data-testid="ins-note-list">{x.notes.map((o) => <li key={o.id}><time>{t(o.at)}</time>{o.body}{o.by ? <span className="muted">, {o.by}</span> : null}</li>)}</ul> : <p className="small muted">No notes yet.</p>}
+    </Card>
+
+    <Card title="Cheque" testId="ins-cheque" aside={<span className="ins-actions">
+      <Act ops action="insurer_rental_update" payload={{ booking: n }} label={x.cheque?.mailed_on ? 'Change the mailed date' : 'Mark the cheque mailed'} variant="quiet" title="The day the insurer mailed the cheque" testId="ins-cheque-mailed" refresh={R} done="Saved."
+        fields={[{ name: 'cheque_mailed_on', label: 'Mailed on (empty to clear)', type: 'date', value: x.cheque?.mailed_on ?? today() }]} />
+      {x.may_money && !x.cheque?.arrived_on && i && ['sent', 'part_paid', 'paid'].includes(i.status) ? <Act ops action="insurer_rental_update" payload={{ booking: n }} label="Mark the cheque arrived and paid" variant="primary" title="The cheque arrived" testId="ins-cheque-arrived" refresh={R} done="Recorded as a payment."
+        fields={[{ name: 'cheque_arrived_on', label: 'Arrived on', type: 'date', required: true, value: today() },
+          ...(i.status === 'paid' ? [] : [{ name: 'cheque_amount_cents', label: 'Amount of the cheque', type: 'money' as const, required: true, value: i.balance_cents }, { name: 'cheque_reference', label: 'Cheque number' }])]} /> : null}</span>}>
+      <Kv rows={[['Mailed', x.cheque?.mailed_on ? d(x.cheque.mailed_on) : 'not yet'], ['Arrived', x.cheque?.arrived_on ? d(x.cheque.arrived_on) : 'not yet'],
+        ['Invoice', i && i.status !== 'draft' ? (i.status === 'paid' ? 'Paid' : `Owed ${$(i.balance_cents)}`) : 'not invoiced yet']]} />
+      {!x.may_money ? <p className="small muted">Finance or an Admin marks the cheque arrived: it records the payment.</p> : null}
     </Card>
 
     <Card title="History" testId="ins-history">
       {x.history.length ? <ul className="ins-history">{x.history.map((h, k) => <li key={k}><time>{t(h.at)}</time>{h.note}{h.by ? <span className="muted">, {h.by}</span> : null}</li>)}</ul> : <p className="small muted">Nothing yet.</p>}
     </Card>
   </>);
+}
+
+const td = (iso: string | null | undefined) => (iso ? d(iso) : 'not recorded');
+
+// REQ-975 (6568): what the insurer authorized, what we entered and bill, and the gap, side by side, then every authorization.
+// The agreement prints the authorized figures (the booking's); the invoice prints the entered ones (its rental line).
+function RatesCard({ r, n, refresh }: { r: RateCompare; n: string; refresh: string[] }) {
+  const a = r.authorized, e = r.entered, rows = compareRows(r), [rate, days, total] = rows, warn = aboveWarning(r);
+  return (
+    <Card title="Authorized and billed" testId="ins-rates" tone={warn ? 'warn' : undefined} aside={<Act ops action="insurer_rental_update" payload={{ booking: n, record_authorization: true }}
+      label="Record an authorization" title="What the insurer authorized" testId="ins-record-auth" refresh={refresh} done="Recorded. The invoice's next version follows a new rate or new days."
+      fields={[{ name: 'authorized_daily_rate_cents', label: 'Daily rate authorized', type: 'money', value: a.daily_rate_cents },
+        { name: 'authorized_days', label: 'Days authorized in all', type: 'number', min: 1, max: 400, value: a.days },
+        { name: 'authorized_on', label: 'Authorized on', type: 'date', required: true, value: today() },
+        { name: 'authorization_reference', label: 'Authorization reference (optional)' }, { name: 'authorization_note', label: 'Note (optional)' }]} />}>
+      {warn ? <p className="alert alert--warn small" role="alert" data-testid="ins-rates-above"><span>{warn}</span></p> : null}
+      {a.unrecorded ? <p className="small muted" data-testid="ins-rates-unrecorded">The booking&apos;s authorized figures were changed without an authorization record. Record an authorization to date it.</p> : null}
+      <div className="ins-grid">
+        <section data-testid="ins-rates-authorized"><h3 className="small"><b>Authorized by the insurer</b></h3>
+          <Kv rows={[['Daily rate', rate.authorized], ['Days', days.authorized], ['Total', total.authorized],
+            ['Authorized on', td(a.authorized_on)], ['Reference', a.reference ?? 'not recorded']]} /></section>
+        <section data-testid="ins-rates-entered"><h3 className="small"><b>Entered and billed by us</b></h3>
+          <Kv rows={[['Daily rate', rate.entered], ['Days', days.entered], ['Total billed', total.entered],
+            ['From', `${ENTERED_SOURCE[e.source] ?? e.source}${e.invoice_number ? `, ${e.invoice_number}` : ''}`],
+            ['Last version sent', r.last_sent ? `${r.last_sent.kind} ${r.last_sent.version}, ${$(r.last_sent.total_cents)} with fees and HST` : 'none']]} /></section>
+        <section data-testid="ins-rates-difference"><h3 className="small"><b>Difference (entered minus authorized)</b></h3>
+          <Kv rows={rows.map((x) => [x.k === 'Total (rate x days)' ? 'Total' : x.k, <span key={x.k} className={x.above ? 'ins-late' : undefined}>{x.gap || 'a side is not given'}</span>] as [string, ReactNode])} /></section>
+      </div>
+      <h3 className="small"><b>Authorizations</b></h3>
+      {r.history.length ? <ul className="ins-history" data-testid="ins-auth-history">{r.history.map((h) => <li key={h.id}><time>{td(h.authorized_on)}</time>
+        {AUTH_KIND[h.kind]}: {h.daily_rate_cents == null ? 'no rate' : `${$(h.daily_rate_cents)} a day`}, {h.days == null ? 'days not given' : `${h.days} day${h.days === 1 ? '' : 's'}`}
+        {h.total_cents == null ? '' : ` (${$(h.total_cents)})`}{h.return_at ? `, return ${t(h.return_at)}` : ''}{h.reference ? `, reference ${h.reference}` : ''}{h.note ? `: ${h.note}` : ''}
+        {h.by ? <span className="muted">, {h.by}</span> : null}</li>)}</ul> : <p className="small muted">No authorization recorded yet.</p>}
+      <p className="small muted">The rental agreement prints the authorized figures; the invoice prints the entered ones.</p>
+    </Card>
+  );
 }

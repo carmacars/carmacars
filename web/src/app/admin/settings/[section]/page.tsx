@@ -21,7 +21,7 @@ import { fieldsFrom, RETIRED_CARD_SETTINGS } from '@/features/admin/fields';
 import { LogoUpload } from '@/features/admin/SettingsClient';
 import { InviteForm, PasswordLinkButton } from '@/features/admin/AccountTools';
 import { ViewAsButton } from '@/features/admin/ViewAs';
-import { $, Badge, Card, Kv, PageHead, Table, d, t, label } from '@/features/admin/ui';
+import { $, Badge, Card, Kv, PageHead, Table, Tabs, d, t, label } from '@/features/admin/ui';
 import { SampleCarsToggle } from '@/features/supply/SampleCarsToggle';
 import { SECTIONS } from '../sections';
 import { rpc } from '@/lib/db/repo';
@@ -164,7 +164,7 @@ const PROMO_SOURCE: Record<string, string> = { discount_game: 'Discount game', f
 function PromoExtra({ s }: { s: S }) {
   return (<>
     <Card title="End dates and reminders" testId="promo-rules">
-      <p className="small">A code for a person (a game prize, a come-back offer, a Live visitors code, or a code made for one renter) always has an end date and the person is reminded before it ends: once 3 days before its last day and once the day before, by email and by text as they chose, only while it is unused. Game codes keep their transactional reminder; every other code is an offer, so it needs the person&apos;s consent to offers. A code made for the public may have no end date.</p>
+      <p className="small">A code for a person always has an end date, with reminders 3 days and 1 day before it ends. A code made for the public may have none.</p>
       <SaveForm table="program_settings" rowKey="current" testId="promo-rules-form" fields={fieldsFrom(s.program, ['promo_default_valid_days', 'promo_reminders_enabled', 'promo_reminder_3d_days', 'promo_reminder_1d_on', 'game_code_valid_days', 'notify_comeback_valid_days'])} />
     </Card>
     <Card title={`Codes sent to people (${s.promo_personal_count}${s.promo_personal_count > s.promo_personal.length ? `, the latest ${s.promo_personal.length}` : ''})`} testId="promo-personal">
@@ -183,11 +183,18 @@ export default async function Section({ params, searchParams }: { params: Promis
   const meta = SECTIONS.find(([k]) => k === section);
   if (!meta) notFound();
   const { read, user } = await page(`/admin/settings/${section}`);
+  const query = (await searchParams) ?? {};
   // Admin > Staff: each person's academy progress (Release 21b, item 9), asked at the same time as the settings (REQ-806: two reads one after the other)
   const academyRead = section === 'staff' ? door<{ staff: Array<{ id: string; passed: number; sections: number; done: boolean }> }>(user.id, 'admin_read', 'academy_progress').catch(() => null) : null;
   const s = await read<S>('settings');
   const back = <Link prefetch={false} className="link" href="/admin/settings">Settings</Link>;
   const head = <PageHead kicker={back} title={meta[1]} />;
+  // REQ-1035: the long sections show one view per tab (?tab=), the first tab by default
+  const tabsOf = <K extends string>(items: ReadonlyArray<readonly [K, string]>) => {
+    const raw = query.tab;
+    const cur = items.find(([k]) => k === raw)?.[0] ?? items[0]![0];
+    return { cur, bar: <Tabs label={meta[1]} current={`/admin/settings/${section}?tab=${cur}`} items={items.map(([k, l]) => [`/admin/settings/${section}?tab=${k}`, l] as [string, string])} /> };
+  };
   const classOpts = (s.classes as Array<{ code: string; label: string; is_active?: boolean }>).filter((c) => c.is_active !== false).map((c) => [c.code, c.label] as [string, string]);
   const academy = academyRead ? new Map(((await academyRead)?.staff ?? []).map((x) => [x.id, x])) : null;
 
@@ -202,14 +209,21 @@ export default async function Section({ params, searchParams }: { params: Promis
   case 'sales': return (<>{head}<SalesSettings s={await door<LeadSettings>(user.id, 'admin_read', 'sales_lead_settings')} /></>);
   case 'site': {
     const samples = await door<{ public: number; cars: number; catalogue: number; open_enquiries: number }>(user.id, 'ops_read', 'sample_cars_state').catch(() => null);
-    return (<>{head}
+    const { cur, bar } = tabsOf([['brand', 'Brand and contact'], ['search', 'Search and listings'], ['limits', 'Email and deposits']] as const);
+    const group = (names: string[]) => SITE_GROUPS.filter(([title]) => names.includes(title)).map(([title, keys]) => <Card key={title} title={title}><SaveForm table="site_settings" rowKey="singleton" testId={`site-${title.split(' ')[0]!.toLowerCase()}`} fields={fieldsFrom(s.site, keys, { featured_mode: [['random', 'Random'], ['manual', 'Chosen by hand']] })} /></Card>);
+    return (<>{head}{bar}
+      {cur === 'brand' && <>
       {s.problems.length > 0 && <Card title="Still missing" tone="warn"><ul className="small">{s.problems.map((p) => <li key={p.field}>{p.message}</li>)}</ul></Card>}
       {samples && <Card title="Sample cars" testId="site-sample-cars">
-        <p className="small muted">The {samples.catalogue} example cars the site started with, so the fleet does not look empty while the real cars are listed. On the site they are marked &quot;Example car&quot;, stay out of search engines and the sitemap, and a request on one becomes an enquiry for customer service to suggest a similar real car (never a booking). Now {samples.public} on the site{samples.open_enquiries ? `, ${samples.open_enquiries} enquiries waiting` : ''}.</p>
+        <p className="small muted">The {samples.catalogue} example cars the site started with, marked &quot;Example car&quot;. Now {samples.public} on the site{samples.open_enquiries ? `, ${samples.open_enquiries} enquiries waiting` : ''}.</p>
         <SampleCarsToggle publicCount={samples.public} />
       </Card>}
-      {SITE_GROUPS.map(([title, keys]) => <Card key={title} title={title}><SaveForm table="site_settings" rowKey="singleton" testId={`site-${title.split(' ')[0]!.toLowerCase()}`} fields={fieldsFrom(s.site, keys, { featured_mode: [['random', 'Random'], ['manual', 'Chosen by hand']] })} /></Card>)}
+      {group(['Brand and tagline', 'Contact', 'Hours and handover'])}
       <Card title="Logo"><p className="small muted">Light: {String(s.site.logo_light_file_key ?? 'none, the brand logo (black letters, red bar) is shown')}. Dark: {String(s.site.logo_dark_file_key ?? 'none, the brand logo (white letters, red bar) is shown')}. The logo shows in the site header and footer, every portal, every email (PNG or JPEG only; an SVG upload leaves emails on the brand logo) and on the documents (PNG or JPEG).</p><div className="ad-cols ad-cols--2"><LogoUpload which="light" /><LogoUpload which="dark" /></div></Card>
+      <Card title="Browser icon and sharing image"><p className="small muted">Icon: {String(s.site.favicon_file_key ?? 'none, the brand icon (the CA mark) is shown')}. Sharing image: {String(s.site.og_image_file_key ?? 'none, the built-in image is used')}.</p><div className="ad-cols ad-cols--2"><LogoUpload which="favicon" /><LogoUpload which="og" /></div></Card>
+      </>}
+      {cur === 'search' && <>
+      {group(['Social, reviews and search', 'Search engines'])}
       <Card title="Search engines: how to verify" testId="search-verify"><ol className="small">
         <li>Google Search Console: add the property https://carmacars.ca, choose <b>HTML tag</b>, and paste only the content value (the part inside content=&quot;...&quot;) into Google site verification above. Or choose <b>HTML file</b> and type the file name (for example google1234abcd.html) into Google verification file: the site answers it at its root.</li>
         <li>Bing Webmaster Tools: import from Search Console, or choose the meta tag and paste its content into Bing site verification.</li>
@@ -222,7 +236,9 @@ export default async function Section({ params, searchParams }: { params: Promis
           ['Phone', String(s.site.phone_display ?? s.site.phone ?? '')], ['Website', String(s.site.site_url ?? '')], ['Hours', String(s.site.opening_hours_text ?? '')],
           ['Categories', ((s.site.business_categories as string[] | null) ?? []).join(', ')], ['Description', String(s.site.business_description ?? '')]]} />
       </Card>
-      <Card title="Browser icon and sharing image"><p className="small muted">Icon: {String(s.site.favicon_file_key ?? 'none, the brand icon (the CA mark) is shown')}. Sharing image: {String(s.site.og_image_file_key ?? 'none, the built-in image is used')}.</p><div className="ad-cols ad-cols--2"><LogoUpload which="favicon" /><LogoUpload which="og" /></div></Card>
+      {group(['Business name, address and phone'])}
+      </>}
+      {cur === 'limits' && group(['Email limit', 'Deposit link before pickup'])}
     </>);
   }
   case 'content':
@@ -248,7 +264,7 @@ export default async function Section({ params, searchParams }: { params: Promis
     const sp = await door<{ photos: Array<{ id: string; body_type: string | null; make: string | null; model: string | null; path: string; alt: string; active: boolean }>; builtin: string[];
       using: Array<{ vehicle_id: string; vehicle: string; listing_status: string | null; body_key: string; photos: Array<{ path: string; alt: string }> }> }>(user.id, 'ops_read', 'sample_photos');
     return (<>{head}
-      <p className="small muted">A car with no real photos can still be listed and published. Until real photos are added and approved, its listing shows sample photos, marked &quot;Sample photo&quot; on the site. Real photos replace them automatically. The licence plate check does not apply to sample photos.</p>
+      <p className="small muted">A car with no real photos shows sample photos, marked &quot;Sample photo&quot;, until real ones are approved.</p>
       <Card title={`Cars using sample photos (${sp.using.length})`} testId="sample-using">
         <Table rows={sp.using as unknown as R[]} rowKey={(r) => String(r.vehicle_id)} empty="Every car has real photos." cols={[
           { key: 'photo', label: 'Shows', render: (r) => { const ph = (r.photos as Array<{ path: string; alt: string }>)[0]; return ph ? <SampleThumb path={ph.path} alt={ph.alt} /> : ''; } },
@@ -286,8 +302,10 @@ export default async function Section({ params, searchParams }: { params: Promis
     const [o, po, cov] = await Promise.all([door<Ov>(user.id, 'admin_read', 'seo_overview'), door<PlacesOverview>(user.id, 'admin_read', 'place_overview').catch(() => null),
       rpc('server_gsc_coverage_trend', { p_admin: user.id }, { role: 'service_role' }).then((x) => (x ?? []) as unknown as Cov).catch(() => [] as Cov)]);
     const pc = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)}%` : '');
-    return (<>{head}
-      <p className="small muted">The car pages, the landing pages and the guides are written by the website with the server&apos;s own model (REQ-732; pages an earlier Claude batch wrote keep their text) from the facts in the database, checked (lengths, the house style, no number or claim the facts do not support) and published by themselves. Nothing waits for review. A field you change is locked and kept by every rewrite.</p>
+    const { cur, bar } = tabsOf([['status', 'Status'], ['copy', 'Copy'], ['places', 'Places']] as const);
+    return (<>{head}{bar}
+      {cur === 'status' && <>
+      <p className="small muted">Car pages, landing pages and guides are written by the site&apos;s own model and published by themselves. A field you change is locked.</p>
       <Card title="Today" testId="seo-today"><Kv rows={[
         ['IndexNow', `${o.indexnow.waiting} addresses waiting, ${o.indexnow.sent_7d} sent in 7 days${o.indexnow.last?.at ? `, last ${t(o.indexnow.last.at)} (${String(o.indexnow.last.status ?? '')})` : ''}`],
         // R23 (0220): the changed pages and the sweep each with their last answer and back-off
@@ -306,6 +324,8 @@ export default async function Section({ params, searchParams }: { params: Promis
           { key: 'unknown', label: 'Unknown to Google', num: true, render: (r) => String(r.unknown ?? '') }]} />
           : <p className="small muted">No sample yet: the gsc workflow inspects about 150 addresses each run (every three hours) once migration 0564 is live.</p>}
       </Card>
+      </>}
+      {cur === 'copy' && <>
       <Card title={`Car copy (${o.cars.length} real cars)`} testId="seo-cars"><Table rows={o.cars} rowKey={(r) => String(r.vehicle_id)} empty="No real car yet. Sample cars keep their sample text." cols={[
         { key: 'vehicle', label: 'Car', render: (r) => <Link prefetch={false} className="link" href={`/admin/vehicles/${String(r.vehicle_id)}?tab=listing`}>{String(r.vehicle)}</Link> },
         { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> }, { key: 'source', label: 'Written by', render: (r) => (r.source === 'ai' ? 'Workers AI' : r.source === 'claude-batch' ? 'Daily Claude batch' : 'Plain copy (waiting)') },
@@ -325,7 +345,8 @@ export default async function Section({ params, searchParams }: { params: Promis
           { key: 'content_updated_at', label: 'Updated', render: (r) => t(r.content_updated_at) }]} />
         {o.articles.map((a) => <details key={a.slug}><summary className="link">Edit {a.title}</summary><ArticleEditor a={a} /></details>)}
       </Card>
-      {po && <>
+      </>}
+      {cur === 'places' && po && <>
         <Card title="Place pages" testId="seo-places"><PlaceSettings o={po} /></Card>
         <Card title="Regions and places" testId="seo-regions"><PlaceRegions o={po} /></Card>
         <Card title={`Terms and services (${po.terms.length} terms)`} testId="seo-terms"><PlaceTerms o={po} /></Card>
@@ -338,7 +359,7 @@ export default async function Section({ params, searchParams }: { params: Promis
     const keys = ['phone_gate_gallery', 'phone_gate_free_photos', 'phone_gate_dates', 'phone_gate_request', 'phone_gate_verify', 'phone_gate_allow_unverified',
       'phone_gate_texts_per_number_day', 'phone_gate_texts_per_ip_day', 'phone_gate_texts_per_day'];
     return (<>{head}
-      <p className="small muted">A visitor who has not given a mobile number on this device is asked for one before more than the first {String(s.program.phone_gate_free_photos ?? 4)} photos of a car, and before the full availability (the booked days on a car&apos;s calendar, and the cars booked for the chosen dates). Picking dates and seeing whether that car is free stays open, and search engines see every photo. Signed-in renters with a verified mobile, and devices that gave a number in the last 90 days, never see it. Numbers given are under <Link prefetch={false} className="link" href="/admin/renters?tab=leads">People &gt; Renters &gt; Leads</Link> and on Live visitors.</p>
+      <p className="small muted">A visitor with no mobile number on this device is asked for one before more than the first {String(s.program.phone_gate_free_photos ?? 4)} photos or the full availability. Numbers given are under <Link prefetch={false} className="link" href="/admin/renters?tab=leads">People &gt; Renters &gt; Leads</Link>.</p>
       <Card title="Each box, one press"><GateSwitches r={g.rules} /></Card>
       <GateReport g={g} />
       <Card title="All the settings" testId="gate-settings"><SaveForm table="program_settings" rowKey="current" testId="program-phone-gate" fields={fieldsFrom(s.program, keys)} /></Card>
@@ -350,7 +371,7 @@ export default async function Section({ params, searchParams }: { params: Promis
     const keys = ['game_enabled', 'game_max_discount_cents', 'game_code_valid_days', 'game_trigger_car_pages', 'game_trigger_seconds', 'game_exit_intent', 'game_reshow_car_pages', 'game_reshow_seconds',
       'game_visit_gap_minutes', 'game_site_max_per_day', 'game_max_per_day', 'game_booking_offer', 'game_dismiss_days', 'game_replay_after_claim_days', 'game_saved_again_days', 'game_points_max_per_day', 'game_task_min_cars'];
     return (<>{head}
-      <p className="small muted">Everyone, signed in or not, gets one quick game on their 2nd page view or after 30 seconds, whichever first: spin the wheel, scratch to reveal, quick blackjack, cup shuffle, Plinko, the card pack, coin flip, dice roll, slot machine, prize drop, mystery box or the gas pump. At most one game a visit (a setting), and it comes back on every new visit: a visit ends after 30 minutes away (a setting), also when they closed it without playing. With more than one a visit, another game (never the same one twice in a row) comes back on the 3rd page view after the close or 2 minutes later. After claiming a code, no game for the rest of that visit; a day later (a setting) the game comes back on their next visit and they can win another code. No games once a booking request is in progress, and never on booking, checkout or payment pages: the request-to-book form offers its own game to anyone who has not claimed in the last day, signed-in renters too. Every play but the gas pump wins a promo code for the rental charge, or another go (Play again: a second, different game that always ends in a code); the prize shows only as the game&apos;s outcome. The gas pump is a game of skill: the meter runs to $100.00 in under 5 seconds, jumps near the end, and only a stop on exactly $100.00 wins (the database checks the stop); any other amount ends that game with no prize. A prize won and not claimed shows as a small &quot;Your 5% off is saved&quot; badge, and pops up again once a visit as a small slide-in (&quot;Your 5% off is still waiting&quot;) with Get my code and Play again: a new game, and they keep the better of the two prizes (once a day, a setting), until it is claimed or the visitor&apos;s prize ends. To see the code they give a first name and an email (a mobile number is optional), and the code is emailed. It is on now; nothing needs setting up. Leads are under <Link prefetch={false} className="link" href="/admin/leads">Bookings &gt; Renter leads</Link>.</p>
+      <p className="small muted">Everyone gets one quick game on their 2nd page view or after 30 seconds, at most one a visit, never on checkout pages. Limits are the settings below. Leads are under <Link prefetch={false} className="link" href="/admin/leads">Bookings &gt; Renter leads</Link>.</p>
       <Card title="See it yourself" testId="game-preview"><p className="small">Open the site with the game on screen at once, signed in or not. A preview plays a game through to a sample prize: no code is made and nothing is recorded or remembered.</p>
         <p><a className="btn btn--primary btn--sm" href="/?preview=game" target="_blank" rel="noopener" data-testid="game-preview-link">Preview the game</a></p></Card>
       <Card title="On or off and the rules" testId="game-rules"><SaveForm table="program_settings" rowKey="current" testId="program-games" fields={fieldsFrom(s.program, keys)} /></Card>
@@ -376,7 +397,7 @@ export default async function Section({ params, searchParams }: { params: Promis
     const lastRun = q.last_run_at ? `${t(q.last_run_at)}: ${Number(res.created ?? 0)} created, ${Number(res.updated ?? 0)} updated, ${Number(res.failed ?? 0)} failed` : 'Not run yet';
     return (<>{head}
       <Card title="Contacts in Quo" testId="quo-contacts">
-        <p className="small">Everyone on the site with a phone number (staff, renters and their drivers, owners, partners, investors, referral partners, job applicants, named visitors, leads, chauffeur clients, live chats, game players and forms left unfinished) is a contact in the CarmaCars Quo workspace under the same name, with their email and company. A new person is added within about five minutes, and a changed name, phone or email is updated the same way. When two records share a number, the strongest one names the contact: staff, then a renter, a driver, an owner. A contact someone already made in Quo for the number is updated rather than made twice, and the other numbers and emails on it are kept. If Quo is down, bookings go on and the contacts follow when it is back.</p>
+        <p className="small">Everyone with a phone number is a contact in the Quo workspace, added within about five minutes and kept up to date. If Quo is down, bookings go on and contacts follow.</p>
         <div className="ad-tiles">
           <div className="ad-tile"><span className="ad-tile__k">In Quo</span><b className="ad-tile__v" data-testid="quo-synced">{q.synced}</b><span className="ad-tile__s">up to date</span></div>
           <div className="ad-tile"><span className="ad-tile__k">Waiting</span><b className="ad-tile__v" data-testid="quo-waiting">{q.waiting}</b><span className="ad-tile__s">go with the next run</span></div>
@@ -419,11 +440,11 @@ export default async function Section({ params, searchParams }: { params: Promis
     return (<>{head}<TextAlertsSettings data={await door<SmsSettings>(user.id, 'admin_read', 'sms_settings')}
       form={<SaveForm table="program_settings" rowKey="current" testId="program-sms" fields={fieldsFrom(s.program, keys, { sms_default_with_phone: ch, sms_default_phone_only: ch.slice(0, 2) })} />} />
       <Card title="Booking start and end" testId="sms-moments">
-        <p className="small muted">What the renter gets, by email, text and phone alert: the day before pickup, about 2 hours before, &quot;you&apos;re all set&quot; if nobody recorded the pickup, the day before the return, about 3 hours before, at the return time, then T13 at 15 minutes and T14 at 2 hours late. A booking whose pickup was not recorded counts as out, so it gets all of them. Staff get the pickup not recorded and not back alerts. Each is sent once, and again only when the time changes.</p>
+        <p className="small muted">The renter gets reminders before pickup and return, and late alerts at 15 minutes and 2 hours. Each is sent once, and again only when the time changes.</p>
         <SaveForm table="program_settings" rowKey="current" testId="program-moments" fields={fieldsFrom(s.program, moments)} />
       </Card>
       <Card title="Staff alerts" testId="sms-lead-alerts">
-        <p className="small muted">In the app and on the phone (never email, never text): a new renter lead, a request typed and not sent, a new owner lead and a visitor turning Hot. The Admins always get them; so does the person a lead is assigned to, else customer service and Sales on duty. Each person turns the Leads and Visitors topics on or off per device on their alerts card. More than the number below in the window become one &quot;N new leads&quot; alert. Every other staff alert (each one on or off, its tier) is on <Link prefetch={false} className="link" href="/admin/alerts?tab=settings#rules">Alerts &gt; Settings</Link>.</p>
+        <p className="small muted">App and phone alerts only. More than the number below in the window become one &quot;N new leads&quot; alert. Every other staff alert is on <Link prefetch={false} className="link" href="/admin/alerts?tab=settings#rules">Alerts &gt; Settings</Link>.</p>
         <SaveForm table="program_settings" rowKey="current" testId="program-lead-alerts" fields={fieldsFrom(s.program, leadAlerts)} />
       </Card></>);
   }
@@ -444,20 +465,26 @@ export default async function Section({ params, searchParams }: { params: Promis
       && !k.startsWith('phone_sms_'));
     const used = new Set<string>();
     const cp = await cardPayments();
-    return (<>{head}
+    const { cur, bar } = tabsOf([['money', 'Booking and money'], ['messages', 'Messages and site'], ['fleet', 'Fleet and staff']] as const);
+    const tabOfGroup = (title: string) => (/^(Card payments|Company|Booking requests|Owner-use|Fuel|Coverage|Owner debits|Deposits|Speeding|Return charges|Delivery|Close returned|Tolls|Invoices:|Insurer invoices|Add-ons)/.test(title) ? 'money'
+      : /^(Notification|Email and|AI auto|Live visitors|Review requests|Search copy|Vehicle pages|Forms left|Phone number box|Text alerts|Phone and texts|Sign-in by phone|The CarmaCars app|Advertising|Promo codes|Discount games|Facebook|Listings)/.test(title) ? 'messages' : 'fleet');
+    return (<>{head}{bar}
       {/* hotfix 3650: where card payments stand: the switch below, and the processor's own answer */}
-      {cp && <Card title="Card payments" testId="card-payments-state">
+      {cur === 'money' && cp && <Card title="Card payments" testId="card-payments-state">
         <p className={cp.on ? 'small' : 'alert alert--warn'} role="status" data-testid="card-payments-line"><span>{cp.on
           ? `On: renters pay by card, Apple Pay or Google Pay (${processorName(cp.provider)}).`
           : `Paused: ${cardPausedWhy(cp)} Renters see e-Transfer instructions with the exact amounts and upload the screenshot; Finance confirms each one. Collect a card, card links and deposit holds are off.`}</span></p>
         {cp.processor?.checked_at && <p className="small muted" data-testid="card-processor-line">{processorName(cp.configured_provider)} last checked {d(cp.processor.checked_at)}: card payments {cp.processor.charges_enabled ? 'on' : 'off'}, payouts {cp.processor.payouts_enabled ? 'on' : 'off'}{cp.processor.disabled_reason ? ` (${cp.processor.disabled_reason})` : ''}.{cp.processor.paused_since ? ` Paused since ${d(cp.processor.paused_since)}; cards come back by themselves when the processor takes payments again.` : ''}</p>}
       </Card>}
       <p className="small muted">Saving writes a new dated row from today; the rows before it stay as they were. In force since {d(s.program.effective_from)}; {s.program_rows.length} dated rows.</p>
+      {cur === 'money' && <>
       <Card title="Lead-time pricing" testId="lead-time-card"><LeadTimeSettings enabled={s.program.lead_time_enabled !== false} insurer={s.program.lead_time_insurer === true}
         tiers={(s.program.lead_time_tiers ?? []) as Tier[]} /></Card>
-      <Card title="Turnaround between trips" testId="turnaround-help"><p className="small">One time between trips, {String(s.program.turnaround_buffer_minutes)} minutes now (the owner&apos;s 2 hours by default). No trip may start sooner after another one ends, and a trip must end that long before the next one starts. After each trip the same time shows on the calendars as the cleaning block; it is not added on top. Removing a cleaning block frees that time for a new booking. A car can have its own turnaround under Vehicles, the car, Calendar. Change it under Booking requests and offers.</p></Card>
+      <Card title="Turnaround between trips" testId="turnaround-help"><p className="small">One time between trips, {String(s.program.turnaround_buffer_minutes)} minutes now. No trip may start sooner after another one ends. A car can have its own under Vehicles, the car, Calendar.</p></Card>
+      </>}
       {/* r48 (2971): fewer texts, more email: the channel of each message type and the switch for production email */}
-      <ChannelPolicyCard l={await door<PolicyList>(user.id, 'admin_read', 'channel_policy').catch(() => null)} ready={s.program.email_production_ready === true} refresh="/admin/settings/program" />
+      {cur === 'messages' && <ChannelPolicyCard l={await door<PolicyList>(user.id, 'admin_read', 'channel_policy').catch(() => null)} ready={s.program.email_production_ready === true} refresh="/admin/settings/program" />}
+      {cur === 'fleet' && <>
       {/* r35 S2 (1053): the marketing photo scenes and the photo of each one's real place */}
       <Card title="Marketing scenes" testId="marketing-scenes-card"><SceneReferences /></Card>
       {/* r47 (2900): the background plates of the generated listing views */}
@@ -466,13 +493,16 @@ export default async function Section({ params, searchParams }: { params: Promis
         <p className="small" data-testid="drive-key-state">{s.program.google_drive_api_key_set ? `A Google API key is set (ends ${String(s.program.google_drive_api_key_last4 ?? '')}). It is never shown in full.` : 'No key is set: the import reads the public folder page.'}</p>
         <SaveForm table="program_settings" rowKey="current" testId="program-drive-key" label="Save the key" fields={[{ name: 'google_drive_api_key', label: s.program.google_drive_api_key_set ? 'New key (replaces the one set; empty and Save removes it)' : 'Google API key (optional)', value: '', hint: 'A Google API key with the Drive API on. Set: the import lists and downloads through the Drive API and reads folders of any size.' }]} />
       </Card>
-      {PROGRAM_GROUPS.map(([title, test]) => { const ks = keys.filter((k) => k !== 'google_drive_api_key' && !RETIRED_PROGRAM.test(k) && !RETIRED_CARD_SETTINGS.includes(k) && !used.has(k) && test(k)); ks.forEach((k) => used.add(k)); if (!ks.length) return null; return (
+      </>}
+      {PROGRAM_GROUPS.map(([title, test]) => { const ks = keys.filter((k) => k !== 'google_drive_api_key' && !RETIRED_PROGRAM.test(k) && !RETIRED_CARD_SETTINGS.includes(k) && !used.has(k) && test(k)); ks.forEach((k) => used.add(k)); if (!ks.length || tabOfGroup(title) !== cur) return null; return (
         <Card key={title} title={title}><details open={title === 'Booking requests and offers' || title.startsWith('Card payments')}><summary className="link">{ks.length} settings</summary>
           <SaveForm table="program_settings" rowKey="current" testId={`program-${title.split(' ')[0]!.toLowerCase()}`} fields={fieldsFrom(s.program, ks)} /></details></Card>); })}
       {/* r36 (2110): what the AI auto-replies did (their settings are the group above) */}
-      <Card title="AI auto-replies: the last answers" testId="auto-replies-card"><AutoReplies /></Card>
-      <Card title="Staff agreement defaults by function" testId="staff-defaults"><StaffDefaults value={(s.program.staff_agreement_defaults ?? {}) as StaffDefaultsValue} /></Card>
-      <StuckReport d={await read<StuckReportData>('help_stuck').catch(() => null)} />
+      {cur === 'messages' && <Card title="AI auto-replies: the last answers" testId="auto-replies-card"><AutoReplies /></Card>}
+      {cur === 'fleet' && <>
+        <Card title="Staff agreement defaults by function" testId="staff-defaults"><StaffDefaults value={(s.program.staff_agreement_defaults ?? {}) as StaffDefaultsValue} /></Card>
+        <StuckReport d={await read<StuckReportData>('help_stuck').catch(() => null)} />
+      </>}
     </>);
   }
   case 'fees':
@@ -487,12 +517,12 @@ export default async function Section({ params, searchParams }: { params: Promis
     const cfg: Record<string, { table: string; key: string; rows: R[]; fields: (r: R) => Field[]; extra?: React.ReactNode }> = {
       deposits: { table: 'deposit_tiers', key: 'amount_cents', rows: s.deposit_tiers, fields: (r) => [{ name: 'amount_cents', label: 'Amount', type: 'money', required: true, value: r.amount_cents }, { name: 'label', label: 'Label', required: true, value: r.label }, { name: 'sort_order', label: 'Order', type: 'number', value: r.sort_order }, { name: 'is_active', label: 'Offered', type: 'bool', value: r.is_active ?? true }] },
       km: { table: 'km_allowance_choices', key: 'km_per_day', rows: s.km_choices, fields: (r) => [{ name: 'km_per_day', label: 'Kilometres a day', type: 'number', required: true, value: r.km_per_day }, { name: 'sort_order', label: 'Order', type: 'number', value: r.sort_order }, { name: 'is_active', label: 'Offered', type: 'bool', value: r.is_active ?? true }],
-        extra: <Card title="Default for new rate cards" testId="km-default"><p className="small">A car&apos;s rate form starts with &quot;Use the defaults&quot;: this many kilometres included a day, then the extra kilometre rate of <Link prefetch={false} className="link" href="/admin/settings/fees">Fee defaults</Link> (Mileage overage, by class). Staff choose &quot;Custom for this car&quot; to change them for one car. The choices below are the usual custom values.</p>
+        extra: <Card title="Default for new rate cards" testId="km-default"><p className="small">A car&apos;s rate form starts with &quot;Use the defaults&quot;: this many kilometres a day, then the extra rate of <Link prefetch={false} className="link" href="/admin/settings/fees">Fee defaults</Link>. &quot;Custom for this car&quot; changes it for one car.</p>
           <SaveForm table="program_settings" rowKey="current" testId="km-default-form" fields={fieldsFrom(s.program, ['default_km_allowance_per_day'])} /></Card> },
       classes: { table: 'vehicle_classes', key: 'code', rows: s.classes, fields: (r) => [{ name: 'code', label: 'Code', required: true, value: r.code }, { name: 'label', label: 'Label', required: true, value: r.label }, { name: 'sort_order', label: 'Order', type: 'number', value: r.sort_order }, { name: 'is_active', label: 'Shown', type: 'bool', value: r.is_active ?? true }] },
       airports: { table: 'airports', key: 'id', rows: s.airports, fields: (r) => [{ name: 'code', label: 'Code', required: true, value: r.code }, { name: 'name', label: 'Name', required: true, value: r.name }, { name: 'latitude', label: 'Latitude', type: 'number', required: true, value: r.latitude }, { name: 'longitude', label: 'Longitude', type: 'number', required: true, value: r.longitude }, { name: 'distance_km', label: 'Distance (km)', type: 'number', value: r.distance_km }, { name: 'surcharge_cents', label: 'Surcharge', type: 'money', value: r.surcharge_cents }, { name: 'is_active', label: 'Offered', type: 'bool', value: r.is_active ?? true }],
         extra: <Card title="Delivery rate and origin"><SaveForm table="program_settings" rowKey="current" testId="delivery" fields={fieldsFrom(s.program, ['delivery_base_cents', 'delivery_included_km', 'delivery_per_km_cents', 'delivery_road_factor', 'delivery_min_cents', 'delivery_max_cents', 'delivery_round_cents', 'delivery_origin_address', 'company_latitude', 'company_longitude'])} /></Card> },
-      insurers: { table: 'insurers', key: 'id', rows: s.insurers, fields: (r) => [{ name: 'name', label: 'Name', required: true, value: r.name }, { name: 'billing_contact_name', label: 'Billing contact (optional: invoices go to each booking\'s adjuster)', value: r.billing_contact_name }, { name: 'billing_email', label: 'Billing email (optional: used when a booking has no adjuster email)', type: 'email', value: r.billing_email }, { name: 'billing_phone', label: 'Billing phone', type: 'tel', value: r.billing_phone }, { name: 'claims_email', label: 'General claims email (a bounced invoice goes again here, once)', type: 'email', value: r.claims_email }, { name: 'claims_phone', label: 'General claims phone', type: 'tel', value: r.claims_phone }, { name: 'billing_address', label: 'Billing address', type: 'address', value: r.billing_address }, { name: 'notes', label: 'Notes', type: 'textarea', value: r.notes }, { name: 'is_active', label: 'Active', type: 'bool', value: r.is_active ?? true }] },
+      insurers: { table: 'insurers', key: 'id', rows: s.insurers, fields: (r) => [{ name: 'name', label: 'Name', required: true, value: r.name }, { name: 'billing_contact_name', label: 'Billing contact (optional: invoices go to each booking\'s adjuster)', value: r.billing_contact_name }, { name: 'billing_email', label: 'Billing email (optional: used when a booking has no adjuster email)', type: 'email', value: r.billing_email }, { name: 'billing_phone', label: 'Billing phone', type: 'tel', value: r.billing_phone }, { name: 'claims_email', label: 'General claims email (a bounced invoice goes again here, once)', type: 'email', value: r.claims_email }, { name: 'claims_phone', label: 'General claims phone', type: 'tel', value: r.claims_phone }, { name: 'billing_address', label: 'Billing address', type: 'address', value: r.billing_address }, { name: 'notes', label: 'Notes', type: 'textarea', value: r.notes }, { name: 'never_email', label: 'Never email this insurer (invoices go another way; REQ-1009)', type: 'bool', value: r.never_email ?? false }, { name: 'is_active', label: 'Active', type: 'bool', value: r.is_active ?? true }] },
       'promo-codes': { table: 'promo_codes', key: 'id', rows: s.promo_codes, extra: <PromoExtra s={s} />, fields: (r) => [{ name: 'code', label: 'Code', required: true, value: r.code }, { name: 'description', label: 'Description', value: r.description }, { name: 'percent_bps', label: 'Percent off the rental', type: 'percent', value: r.percent_bps, info: 'discount_scope' }, { name: 'amount_cents', label: 'or amount off', type: 'money', value: r.amount_cents }, { name: 'valid_from', label: 'Valid from', type: 'datetime', value: r.valid_from }, { name: 'valid_until', label: 'Valid until', type: 'datetime', value: 'id' in r ? r.valid_until : promoEnd(s.program), hint: 'Starts 30 days ahead. Empty means no end date: only for a public code. A code for one person always has an end date.' }, { name: 'max_uses', label: 'Maximum uses', type: 'number', value: r.max_uses }, { name: 'once_per_renter', label: 'Once per renter', type: 'bool', value: r.once_per_renter ?? true }, { name: 'is_active', label: 'Active', type: 'bool', value: r.is_active ?? true }] },
       'quick-replies': { table: 'quick_replies', key: 'id', rows: s.quick_replies, fields: (r) => [{ name: 'title', label: 'Title', required: true, value: r.title }, { name: 'body', label: 'Text', type: 'textarea', required: true, value: r.body }, { name: 'category', label: 'Category', value: r.category }, { name: 'is_active', label: 'Active', type: 'bool', value: r.is_active ?? true }] }
     };
@@ -593,7 +623,7 @@ export default async function Section({ params, searchParams }: { params: Promis
       {/* r48 FE (3197): what looks wrong on each staff member's record */}
       <DataIssuesCard userId={user.id} audience="staff" refresh="/admin/settings/staff" />
       <p className="small" data-testid="onboarding-pipeline-link">Hiring and onboarding in one place, stage by stage: <Link prefetch={false} className="link" href="/admin/hiring?tab=stages">People &gt; Hiring &gt; Pipeline</Link>.</p>
-      <Card title="Invite"><p className="small muted">Add a person you found yourself: no application or interview. Name, email and the work are needed; phone, city and start date are optional. An invitation email with a link to choose a password (24 hours), then their portal. Owners and investors on file are invited from <Link prefetch={false} className="link" href="/admin/portals#invite">Admin &gt; Portals</Link>. Admin access is only through the addresses under Admin access below.</p><InviteForm roles={['staff']} testId="staff-invite" /></Card>
+      <Card title="Invite"><p className="small muted">Add a person you found yourself: no application. Name, email and the work are needed. An invitation email lets them choose a password. Owners and investors are invited from <Link prefetch={false} className="link" href="/admin/portals#invite">Admin &gt; Portals</Link>.</p><InviteForm roles={['staff']} testId="staff-invite" /></Card>
       {await (async () => {
         const acc = await door<{ allowed: string[]; test: string[]; holders: Array<{ email: string; name: string | null; allowed: boolean; test: boolean }> }>(user.id, 'ops_read', 'admin_access').catch(() => null);
         if (!acc) return null;
@@ -601,7 +631,7 @@ export default async function Section({ params, searchParams }: { params: Promis
           <Card title="Admin access" testId="admin-access">
             <p className="small">Only these addresses can hold the Admin role. The database refuses it for anyone else, and invitations do not offer it.</p>
             <AdminAccessForm allowed={acc.allowed} />
-            <p className="small muted">Automated test account: {acc.test.join(', ')}. The live verification (the verify workflow) signs in with it to check the Admin pages; it is on the email suppression list and its password is scrambled after each run. It is not a person and cannot be removed here.</p>
+            <p className="small muted">Automated test account: {acc.test.join(', ')}. It is used by the verify workflow, is not a person and cannot be removed here.</p>
             <ul className="ad-list" data-testid="admin-holders">{acc.holders.map((h) => <li key={h.email}><span>{h.email}{h.name ? ` (${h.name})` : ''}</span><span className="small">{h.test ? 'automated test account' : h.allowed ? 'allowed' : 'not on the list'}</span></li>)}</ul>
           </Card>);
       })()}
@@ -669,8 +699,8 @@ export default async function Section({ params, searchParams }: { params: Promis
         return sm ? <SalesModesCard data={sm} /> : null;
       })()}
       <Card title="Voicemails and phone lines" testId="staff-voicemails-card"><StaffVoicemails data={voicemails} /></Card>
-      <Card title="Staff agreements" testId="staff-agreements"><AgreementGate rows={await door<AgreementGateRow[]>(user.id, 'ops_read', 'staff_agreements_status', {}).catch(() => [])} />
-        <StaffAgreements rows={await door<StaffAgreementRow[]>(user.id, 'ops_read', 'staff_agreements', {}).catch(() => [])} today={new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())} /></Card>
+      <Card title="Staff agreements" testId="staff-agreements"><AgreementGate rows={(await door<AgreementGateRow[]>(user.id, 'ops_read', 'staff_agreements_status', {}).catch(() => [] as AgreementGateRow[])).filter((r) => !isTestStaffEmail(r.email))} />
+        <StaffAgreements rows={(await door<StaffAgreementRow[]>(user.id, 'ops_read', 'staff_agreements', {}).catch(() => [] as StaffAgreementRow[])).filter((r) => !isTestStaffEmail(r.email))} today={new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())} /></Card>
     </>);
   }
   }
