@@ -34,3 +34,6 @@ export { OWNER_MENU, OWNER_MORE } from '../../../web/src/features/owner/menu.ts'
 export { BAND, carWidth, carX, nextCar, type PullCar } from '../../../web/src/features/pull-refresh/cars.ts';
 // REQ-1003: the Admin's quick switcher, the same demo accounts as the website's "Preview as" (web/src/features/view-as/demo.ts)
 export { DEMOS, previewLine, type Demo, type DemoKey } from '../../../web/src/features/view-as/demo.ts';
+// REQ-1047: the licence and selfie photo size and the upload with a progress bar (web/src/features/uploads)
+export { ID_TARGET_BYTES } from '../../../web/src/features/uploads/formats.ts';
+export { putWithProgress } from '../../../web/src/features/uploads/put-progress.ts';
