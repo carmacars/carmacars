@@ -61,6 +61,10 @@ select test.eq('confirmed on car 1 with the plan: $300 rental, $40 plan', (test.
 -- ================================================================ 1. the options and the preview
 insert into test.sw293 select 'opts', app.door(test.id('sw293_cs'), 'aal2', 'ops_read', 'car_change_options', jsonb_build_object('booking', (test.swb()).booking_number));
 select test.ok('the cheaper car is offered with its rate sheet total', exists (select 1 from jsonb_array_elements(test.sw('opts') -> 'cars') c where (c ->> 'vehicle_id')::uuid = test.swcar('car2') and (c ->> 'difference_cents')::bigint < 0));
+-- REQ-1053 (6604): the page asks without the cars (same answer for the booking, no pricing); the form asks with them
+select test.eq('without the cars: same refusal and total, no cars priced',
+  (select (o ->> 'refusal') is null and (o ->> 'total_cents') = (test.sw('opts') ->> 'total_cents') and o -> 'cars' = '[]'::jsonb
+     from app.door(test.id('sw293_cs'), 'aal2', 'ops_read', 'car_change_options', jsonb_build_object('booking', (test.swb()).booking_number, 'cars', false)) o), true);
 insert into test.sw293 select 'pk', app.door(test.id('sw293_cs'), 'aal2', 'ops_read', 'car_change_preview', jsonb_build_object('booking', (test.swb()).booking_number, 'vehicle', test.swcar('car2'), 'price', 'keep'));
 select test.eq('preview, keep: the total stays', (test.sw('pk') ->> 'total_cents')::bigint, (test.sw('b0') ->> 'total')::bigint);
 select test.eq('and no difference', (test.sw('pk') ->> 'difference_cents')::bigint, 0::bigint);

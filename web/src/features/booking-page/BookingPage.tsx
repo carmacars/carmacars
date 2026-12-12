@@ -186,10 +186,11 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
   const helped = await ops<{ helped_by: HelpedBy[] }>('booking_helped', { booking: b.id }).then((r) => r.helped_by).catch(none([] as HelpedBy[]));
   const helpedRow: Array<[string, React.ReactNode]> = helped.length
     ? [['Helped by', <span key="hb" data-testid="booking-helped-by">{helped.map((h) => `${h.name} (${h.what.join(', ')})`).join('; ')}</span>]] : [];
-  // 0910: the cars this booking may move to before pickup (priced from each car's rate sheet), and its accident card
+  // 0910: may this booking's car change before pickup, and its accident card. REQ-1053 (6604): the cars and their prices
+  // are read only when the form opens (pricing every car took 2 to 6 s on each page)
   const [carOpts, accident] = await Promise.all([
     can.changeCar && ['requested', 'offered', 'pending_payment', 'confirmed'].includes(b.status) && !b.handed_over_at && (section === 'overview' || section === 'car')
-      ? ops<CarOptions>('car_change_options', { booking: b.id }).catch(none(null)) : null,
+      ? ops<CarOptions>('car_change_options', { booking: b.id, cars: false }).catch(none(null)) : null,
     (section === 'overview' || section === 'documents') && ['pending_payment', 'confirmed', 'on_rent'].includes(b.status) && notOwner
       ? ops<AccidentCardData>('accident_card', { booking: b.id }).catch(none(null)) : null]);
   const [ins, km, settings, credit, came, insurerCard, swapCars, fleetStaff, noShift, late, reqNotes] = await Promise.all([
@@ -368,7 +369,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
           { name: 'at', label: 'Received at', type: 'datetime', required: true, value: new Date().toISOString() }, { name: 'note', label: 'Note', type: 'text' }]} refresh={refresh} />}
         {can.admin && ['confirmed', 'pending_payment'].includes(b.status) && <Act action="cancel_booking" payload={{ ...P, reason: 'carmacars_cancelled', channel: 'email' }} label="Cancel by CarmaCars" variant="danger" fields={[{ name: 'note', label: 'Reason (no vehicle, driver not verifiable, pricing error, other)', type: 'text', required: true }]} refresh={refresh} />}
         {/* REQ-293: keep the same price (the default) or adjust it, with the new total previewed */}
-        {carOpts && !carOpts.refusal && <CarChange booking={b.id} opts={carOpts} refresh={refresh} />}
+        {carOpts && !carOpts.refusal && <CarChange booking={b.id} refresh={refresh} />}
         {can.admin && b.status === 'on_rent' && <Act action="swap_vehicle" payload={P} label="Swap vehicle" fields={[{ name: 'vehicle', label: 'The car the renter moves to', type: 'select', required: true, options: [['', swapCars.length ? 'Choose the car' : 'No car is free right now'], ...swapCars.map((v) => [v.id, `${v.year} ${v.make} ${v.model}${v.plate ? `, ${v.plate}` : ''}`] as [string, string])] }, { name: 'reason', label: 'Reason', type: 'text', required: true }]} refresh={refresh} />}
         {can.admin && ['confirmed', 'on_rent', 'returned', 'closed'].includes(b.status) && b.bill_to !== 'renter' && <Act action="draft_insurer_invoice" payload={P} label="Draft insurer invoice" refresh={['/admin/insurer-invoices']} />}
         {can.admin && b.status === 'returned' && <Act action="issue_booking_statement" payload={P} label="Issue final statement" confirm="Issue the Check-out statement from the assessed lines and settle the deposit plan." refresh={refresh} />}
