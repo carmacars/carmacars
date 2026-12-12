@@ -13,7 +13,7 @@ type R<T = unknown> = ActionResult<T>;
 type Stored = UploadStored;
 
 /** An expense with its receipt photos (form: photos, and the fields as JSON in "expense"). */
-export async function logExpense(form: FormData): Promise<R<{ id: string; payer: string; vehicle_name: string | null; total_cents: number; reimbursement_status?: string | null }>> {
+export async function logExpense(form: FormData): Promise<R<{ id: string; payer: string; vehicle_name: string | null; total_cents: number; reimbursement_status?: string | null; owner_charge?: { invoice_number: string | null; charge_cents: number | null } }>> {
   const stored: Stored[] = [];
   try {
     const { user, aal } = await me();
@@ -26,7 +26,7 @@ export async function logExpense(form: FormData): Promise<R<{ id: string; payer:
     // REQ-977 (6463): a receipt sent in by email or text is logged from here; its waiting item closes with the expense
     const inbox = typeof fields.inbox_id === 'string' ? fields.inbox_id : null;
     delete fields.inbox_id;
-    const data = await door<{ id: string; payer: string; vehicle_name: string | null; total_cents: number; replayed?: boolean; reimbursement_status?: string | null }>(user.id, 'ops_do', 'expense_log', { ...fields, photos: stored }, aal);
+    const data = await door<{ id: string; payer: string; vehicle_name: string | null; total_cents: number; replayed?: boolean; reimbursement_status?: string | null; owner_charge?: { invoice_number: string | null; charge_cents: number | null } }>(user.id, 'ops_do', 'expense_log', { ...fields, photos: stored }, aal);
     if (inbox) await door(user.id, 'ops_do', 'receipt_inbox_done', { id: inbox, expense_entry_id: data.id }, aal);
     // the same expense sent again (a double tap, a retry): the one already logged comes back; this call's copies are removed
     if (data.replayed) await unstore(stored.map((s) => s.path));

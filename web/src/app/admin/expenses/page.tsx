@@ -10,6 +10,7 @@ import { ExpenseEntries, type ExpenseEntry } from '@/features/expenses/ExpenseEn
 import { Subscriptions, type SubData } from '@/features/expenses/Subscriptions';
 import { ExpenseMonth, type ExpenseMonthView } from '@/features/expenses/ExpenseMonth';
 import { ReceiptInbox, type ReceiptInboxRow } from '@/features/expenses/ReceiptInbox';
+import { VendorInvoices, type VendorCtx, type VendorInvoiceRow } from '@/features/expenses/VendorInvoices';
 import Link from '@/components/Link';
 
 export const dynamic = 'force-dynamic';
@@ -28,11 +29,16 @@ export default async function Expenses({ searchParams }: { searchParams: Promise
     door<ExpenseEntry[]>(user.id, 'ops_read', 'expense_entries', { limit: 30 }, aal).catch(() => [] as ExpenseEntry[])]);
   const subs = await door<SubData>(user.id, 'ops_read', 'subscriptions', {}, aal).catch(() => null);
   const inbox = await door<ReceiptInboxRow[]>(user.id, 'ops_read', 'receipt_inbox', {}, aal).catch(() => [] as ReceiptInboxRow[]);
+  // REQ-1018 (6520): vendor invoices we paid, waiting for a car, and the ones filed lately
+  const [viReview, viFiled, viCtx] = await Promise.all([door<VendorInvoiceRow[]>(user.id, 'ops_read', 'vendor_invoices', { status: 'review' }, aal).catch(() => [] as VendorInvoiceRow[]),
+    door<VendorInvoiceRow[]>(user.id, 'ops_read', 'vendor_invoices', { status: 'filed', limit: 20 }, aal).catch(() => [] as VendorInvoiceRow[]),
+    door<VendorCtx>(user.id, 'ops_read', 'expense_context', {}, aal).catch(() => null)]);
   const photos = await carPhotos(rows);
   return (<>
     <PageHead title="Expenses" kicker="A final month accepts no new or changed expense" />
     {/* R50 hotfix 2 (5143): phone first, from the receipt's photos */}
     <ReceiptInbox rows={inbox} base="/admin" />
+    <VendorInvoices review={viReview} filed={viFiled} ctx={viCtx} base="/admin" />
     <ExpenseCapture inbox={typeof sp.inbox === 'string' && /^[0-9a-f-]{36}$/.test(sp.inbox) ? sp.inbox : undefined} />
     <p><Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/expenses?tab=month" data-testid="expense-month-link">This month by person, category and car</Link></p>
     {/* REQ-475 (5842): the subscriptions and their renewal dates */}
