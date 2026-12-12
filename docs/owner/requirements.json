@@ -13481,15 +13481,31 @@
     ]
   },
   {
+    "id": "REQ-1103",
+    "title": "Urgent only when a real person is waiting (Dec 12 2026)",
+    "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 15:07 UTC (Abbas's alerts review: \"Go look at the log of alerts on the website and tell me what you can see that's an issue.\")",
+    "owner_quote": "the Urgent level should apply only when a real person is waiting (a live text, call or chat, an unanswered request), not to \"Not opened\" repeats, form-contact leads or expired-offer leads.",
+    "rule": "a lead that only left a form (contact form, expired offer, discount game, phone number box, launch notice, sample car, insurer form, applicant email) raises a normal alert (rule lead_info) that ends \"Sent to All Sales.\"; the \"Not opened\" rules (escalation, escalation_duty) are normal. Live chat, a request typed and not sent, and a new request stay urgent.",
+    "done_when": "after the deploy, Admin > Alerts shows a contact-form or expired-offer lead as Alert, not Urgent, and no \"Not opened\" is Urgent.",
+    "proof": "supabase/migrations/6698_req1103_urgent_only_when_waiting.sql",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (6698 block)",
+    "live_checks": [
+      "sql select exists (select 1 from staff_alert_rules where rule = 'lead_info' and tier = 'normal')",
+      "sql select (select count(*) from staff_alert_rules where rule in ('escalation', 'escalation_duty') and tier = 'normal') = 2"
+    ]
+  },
+  {
     "id": "REQ-1087",
     "title": "Alerts say one thing once, and name groups, never people (Dec 12 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
     "status": "in progress",
     "asked": "Dec 12 2026 14:22 UTC and 14:25 UTC (Abbas): \"Lots of repeated alerts here.\" / \"Notifications for leads not answered still tell me all the names of who the lead is being sent to, which is like just stupid information. It should just say it was sent to managers or to all sales staff or to customer service\" / \"I've requested that multiple times, by the way.\" / Dec 12 14:47: \"Conversations can make more leads than one if there's unanswered responses though, right?\"",
     "owner_quote": null,
-    "rule": "(1) the text-lead job (6630/6649) made 5 more junk leads after 4y: closing a lead let earlier texts of its thread make new ones, a reply sent from the Quo app (quo_user_id, no sent_by) did not count as staff answering, and it looked back 7 days. Now it looks back 1 day, counts Quo-app replies, keeps one OPEN lead per conversation, and a lead takes every text of its thread up to then; after it is closed a newer unanswered text makes a fresh lead, from that new text, never from texts already linked. Staff texting or calling in the hour before, or any time after, counts as answering. A text lead makes no alert of its own. (2) One new request made two alerts (booking_requested of 5102, and staff_booking_request_new); only the second stays. (3) Why REQ-865 (6413) did not stick: it fixed the lead alert text only, and its check read \"no notice lists salespeople by name\" from a grep; the \"Not opened\" escalation (app.job_staff_alerts, 5330) still listed every person and \"Passed to you\" named one. The same alert also showed 'Sent to <name> and not opened' plus 'Sent to All Sales' on the end, one per lead; a group alert now reads 'Not opened.' and keeps its group wording. Now both say \"Sent to All Sales\" (All Customer service, All staff), one person alone keeps their name. The live check reads the live function.",
+    "rule": "(0) \"Geovanni is waiting for an answer\" fired after Abbas called him: the waiting list cleared only on a later outbound record, now any later outbound text or call or any call that connected clears it; a lead alert shows the number masked. (1) the text-lead job (6630/6649) made 5 more junk leads after 4y: closing a lead let earlier texts of its thread make new ones, a reply sent from the Quo app (quo_user_id, no sent_by) did not count as staff answering, and it looked back 7 days. Now it looks back 1 day, counts Quo-app replies, keeps one OPEN lead per conversation, and a lead takes every text of its thread up to then; after it is closed a newer unanswered text makes a fresh lead, from that new text, never from texts already linked. Staff texting or calling in the hour before, or any time after, counts as answering. A text lead makes no alert of its own. (2) One new request made two alerts (booking_requested of 5102, and staff_booking_request_new); only the second stays. (3) Why REQ-865 (6413) did not stick: it fixed the lead alert text only, and its check read \"no notice lists salespeople by name\" from a grep; the \"Not opened\" escalation (app.job_staff_alerts, 5330) still listed every person and \"Passed to you\" named one. The same alert also showed 'Sent to <name> and not opened' plus 'Sent to All Sales' on the end, one per lead; a group alert now reads 'Not opened.' and keeps its group wording. Now both say \"Sent to All Sales\" (All Customer service, All staff), one person alone keeps their name. The live check reads the live function.",
     "done_when": "no new text lead after a lead is closed, one alert per request, and no alert lists a group's people.",
-    "proof": "supabase/migrations/6674_req1087_text_leads_once_one_alert.sql",
+    "proof": "supabase/migrations/6674_req1087_text_leads_once_one_alert.sql; 6700_req1087_fix_not_opened_format.sql; 6701_req1087_connected_call_answers_mask_number.sql",
     "test": "supabase/tests/99_req556_manager_invite_door.sql (6674 block)",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.escalation_group_label')",
@@ -15581,6 +15597,21 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1102",
+    "title": "The new-car email goes out only for a ready car: live, terms signed, studio photos made, with its picture",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 12 2026 15:08 UTC (coordinator, with a screenshot of \"New in the fleet: the 2023 Tesla Model Y\" sent to him at 10:05 Toronto, \"Hi Test\")",
+    "owner_quote": "\"Who has this car? I'm confused.\" Then: \"It should probably be only once the car is not only live, but it has the cutouts completely done.\"",
+    "rule": "a new-car email (the weekly list, or a one-car email still being sent) names a car only while it is on the site (published, bookable), its owner terms are signed (or it is a company or shareholder car) and its studio photos are made (a live side render, no view still waiting). Each car in the weekly email shows its picture. A car is announced once (one new-cars email per car, one email per address per campaign). No marketing email goes to a test account's address (already true: marketing_can_email, 2520). Cars from owner applications stay out of it (REQ-926).",
+    "done_when": "live, the Tesla campaign's remaining addresses show skipped on Admin > Email campaigns, and the next weekly email lists only ready cars, each with its picture.",
+    "proof": "supabase/migrations/6695_req1102_new_car_email_ready.sql (app.marketing_car_ready, app.marketing_car_photo, the weekly list, the send step); emails/src/emails/marketing_new_vehicles.mjs (picture per car).",
+    "test": "supabase/tests/99_req814_automated_senders.sql",
+    "live_checks": [
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'marketing_car_ready')"
+    ]
+  },
+  {
     "id": "REQ-1073",
     "title": "Admin pages read as visible to tools and screen readers (reveal animation never sits on the revamp scope)",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
@@ -15628,10 +15659,10 @@
     "status": "in progress",
     "asked": "Dec 12 2026 09:23 UTC (about the 83 server errors in 24 hours on the Admin errors page)",
     "owner_quote": "\"It should be at 0\"",
-    "rule": "a deploy's migrations wait at most 5 s for a table lock and try again (scripts/deploy/supabase.sh), then end the database API's idle sessions so no page runs a plan made before the migration. At run time a call that never reached the API (connection refused while it restarts) or a plan that failed before it ran (42P13) is tried again; a broken connection after sending is not. One Admin connector key runs at most 3 calls at once; more are answered 429 (try again) instead of filling the pool. The Academy page shows \"Account locked\" for an account the townhall rule locked instead of a server error. The site_errors read that timed out (03:29 UTC, 34 errors) was fixed by REQ-910 (6599).",
+    "rule": "a deploy's migrations wait at most 5 s for a table lock and try again (scripts/deploy/supabase.sh), then end the database API's idle sessions so no page runs a plan made before the migration. At run time a call that never reached the API (connection refused while it restarts) or a plan that failed before it ran (42P13) is tried again; a broken connection after sending is not. One Admin connector key runs at most 3 calls at once; more are answered 429 (try again) instead of filling the pool. The Academy page shows \"Account locked\" for an account the townhall rule locked instead of a server error. The site_errors read that timed out (03:29 UTC, 34 errors) was fixed by REQ-910 (6599). The Admin connector's photo_standard fleet read (21.6 s for 164 cars, Bad Gateway) reads the kept listing row (6697).",
     "done_when": "the Admin errors page shows 0 server errors for the 24 hours after the train that carries this is live, including through that train's own deploy.",
-    "proof": "scripts/deploy/supabase.sh migrate and fresh_api_sessions; web/src/lib/db/postgrest.ts didNotRun; web/src/app/api/mcp/route.ts key lanes; web/src/features/academy/pages.tsx.",
-    "test": "web/src/lib/db/postgrest.test.ts",
+    "proof": "scripts/deploy/supabase.sh migrate and fresh_api_sessions; web/src/lib/db/postgrest.ts didNotRun; web/src/app/api/mcp/route.ts key lanes; web/src/features/academy/pages.tsx; supabase/migrations/6697_req1059_photo_standard_kept_row.sql.",
+    "test": "web/src/lib/db/postgrest.test.ts; supabase/tests/99_req288_no_blip_rollback.sql",
     "live_checks": []
   },
   {
@@ -16149,7 +16180,7 @@
     "owner_quote": "\"Make sure everyone that submits a request gets notified that they can complete their profile to turn it into an instant booking. And make sure that requests can turn into instant booking once profile details all get completed. And make it very clear on the profile page what details are missing to complete the profile.\"",
     "rule": "(1) the request received email, text and sent page (web and app) say the request becomes an instant booking when the profile is complete, with a link to the profile page; the text keeps to the once-a-day slot of REQ-1104 because it is the request-received text itself, no extra text; (2) when a renter's profile and ID become complete, each open standard request of that renter whose car is free, whose pickup is ahead and whose rate card is the one it was priced on becomes an instant booking: the renter gets the offer to approve, sign and pay (renter_offer_ready, with a line that says why), staff get one alert and a booking event; we never approve for the renter; (3) the Profile page (web and app) opens with \"Finish your profile\": a bar, every missing detail and one action each.",
     "done_when": "a renter with an open request completes the last detail and the request is offered as an instant booking; the Profile page lists exactly the missing details; the request received email, text and sent page say it.",
-    "proof": "supabase/migrations/6710_req1105_request_to_instant.sql (app.profile_missing, app.request_to_instant, trigger renters_request_to_instant); web/src/features/portal/ProfileChecklist.tsx and apps/carmacars-native/src/ui/account/profile-checklist.tsx; web/src/features/booking/sent-copy.ts; emails/src/emails/renter_request_received.mjs",
+    "proof": "supabase/migrations/6703_req1105_request_to_instant.sql (app.profile_missing, app.request_to_instant, trigger renters_request_to_instant); web/src/features/portal/ProfileChecklist.tsx and apps/carmacars-native/src/ui/account/profile-checklist.tsx; web/src/features/booking/sent-copy.ts; emails/src/emails/renter_request_received.mjs",
     "test": "supabase/tests/99_r50h2_hotfix.sql section 6; web/src/features/booking/book-choice.test.ts",
     "live_checks": [
       "code web/src/features/portal/ProfileChecklist.tsx has \"Finish your profile\""

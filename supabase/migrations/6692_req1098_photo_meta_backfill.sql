@@ -10,6 +10,7 @@ create table if not exists photo_meta_done (
   done_at timestamptz not null default now()
 );
 alter table photo_meta_done enable row level security;
+create policy admin_all on photo_meta_done for all to authenticated using (app.is_admin()) with check (app.is_admin());
 comment on table photo_meta_done is 'Files of the public bucket the metadata backfill has stamped (service role only).';
 
 create or replace function app.photo_meta_due(p_limit integer default 50) returns jsonb

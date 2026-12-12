@@ -8163,6 +8163,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      contact_confirmations: {
+        Row: {
+          id: string;
+          channel: string;
+          contact: string;
+          sent_on: string;
+          source: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          channel: string;
+          contact: string;
+          sent_on?: string;
+          source: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          channel?: string;
+          contact?: string;
+          sent_on?: string;
+          source?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       contact_sources: {
         Row: {
           id: string;
@@ -25916,6 +25943,7 @@ export type Database = {
           payroll_pay_day: number;
           payroll_approval_sends: boolean;
           payroll_auto_approve: boolean;
+          contact_confirm_enabled: boolean;
         };
         Insert: {
           id?: string;
@@ -26986,6 +27014,7 @@ export type Database = {
           payroll_pay_day?: number;
           payroll_approval_sends?: boolean;
           payroll_auto_approve?: boolean;
+          contact_confirm_enabled?: boolean;
         };
         Update: {
           id?: string;
@@ -28056,6 +28085,7 @@ export type Database = {
           payroll_pay_day?: number;
           payroll_approval_sends?: boolean;
           payroll_auto_approve?: boolean;
+          contact_confirm_enabled?: boolean;
         };
         Relationships: [];
       };
@@ -42968,6 +42998,7 @@ export type Database = {
       server_partner_referral: { Args: { p: Json }; Returns: Json };
       server_partner_roots: { Args: never; Returns: Json };
       server_partner_site_add: { Args: { p: Json }; Returns: Json };
+      server_partner_site_ambiguous: { Args: { p_partner: string; p_titles: Json }; Returns: number };
       server_partner_site_done: { Args: { p_partner: string }; Returns: undefined };
       server_partner_site_vehicles: { Args: { p_partner: string }; Returns: Json };
       server_partner_sites_due: { Args: never; Returns: Json };

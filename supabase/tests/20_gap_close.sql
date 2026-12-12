@@ -112,10 +112,10 @@ select test.eq('statements: with the PDF stored, the statement is marked sent an
 select test.eq('statements: a second run sends nothing more',
   (public.server_statement_mail_release('owner_statement', test.id('gc_st')::text) ->> 'sent') || '/' || (select count(*) from app_events where code = 'owner_statement_ready' and entity_id = test.id('gc_st')), 'false/1');
 select test.gc_flush();
-select test.eq('statements: the owner email carries a 7-day link to the PDF (statement_url)',
-  (select app.outbox_file_refs(o.id) -> 'statement_url' ->> 'k' from notification_outbox o where o.code = 'owner_statement_ready' and o.entity_id = test.id('gc_st') limit 1), 'owner_statement');
-select test.eq('statements: the catalogue entry lists the link among its values',
-  (select v ->> 'name' from notification_catalogue c, jsonb_array_elements(c.variables) v where c.code = 'owner_statement_ready' and v ->> 'name' = 'statement_url'), 'statement_url');
+select test.ok('statements: the owner email carries no PDF link (REQ-1061: no amounts, log in to see them)',
+  (select app.outbox_file_refs(o.id) -> 'statement_url' is null from notification_outbox o where o.code = 'owner_statement_ready' and o.entity_id = test.id('gc_st') limit 1));
+select test.ok('statements: the catalogue entry has no statement_url value',
+  not exists (select 1 from notification_catalogue c, jsonb_array_elements(c.variables) v where c.code = 'owner_statement_ready' and v ->> 'name' = 'statement_url'));
 insert into investors (id, user_id, legal_name, investor_type, status, email) values (test.id('gc_inv'), null, 'Gina Investor', 'individual', 'active', 'gc_inv@example.test');
 insert into documents (id, kind, storage_bucket, storage_path) values (test.id('gc_d1'), 'other', 'documents', 'x/c.pdf');
 insert into investment_agreements (id, investor_id, agreement_number, status, schedule_c_document_id, schedule_d_document_id, exemption_category, legal_advice_choice)

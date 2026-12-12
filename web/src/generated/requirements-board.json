@@ -8230,13 +8230,23 @@
   "test": "supabase/tests/99_pay_link_confirms.sql (6392 section: override confirm with nothing paid, pickup override then payment); web/src/integrations/payments/airwallex.test.ts (a link payment's card read from its attempts)"
  },
  {
+  "id": "REQ-1103",
+  "title": "Urgent only when a real person is waiting (Dec 12 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 15:07 UTC (Abbas's alerts review: \"Go look at the log of alerts on the website and tell me what you can see that's an issue.\")",
+  "done_when": "after the deploy, Admin > Alerts shows a contact-form or expired-offer lead as Alert, not Urgent, and no \"Not opened\" is Urgent.",
+  "reason": "migrations/6698_req1103_urgent_only_when_waiting.sql",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (6698 block)"
+ },
+ {
   "id": "REQ-1087",
   "title": "Alerts say one thing once, and name groups, never people (Dec 12 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "in progress",
   "asked": "Dec 12 2026 14:22 UTC and 14:25 UTC (Abbas): \"Lots of repeated alerts here.\" / \"Notifications for leads not answered still tell me all the names of who the lead is being sent to, which is like just stupid information. It should just say it was sent to managers or to all sales staff or to customer service\" / \"I've requested that multiple times, by the way.\" / Dec 12 14:47: \"Conversations can make more leads than one if there's unanswered responses though, right?\"",
   "done_when": "no new text lead after a lead is closed, one alert per request, and no alert lists a group's people.",
-  "reason": "migrations/6674_req1087_text_leads_once_one_alert.sql",
+  "reason": "migrations/6674_req1087_text_leads_once_one_alert.sql; 6700_req1087_fix_not_opened_format.sql; 6701_req1087_connected_call_answers_mask_number.sql",
   "test": "supabase/tests/99_req556_manager_invite_door.sql (6674 block)"
  },
  {
@@ -9590,6 +9600,16 @@
   "test": "supabase/tests/99_r48rw_owner_money.sql section J"
  },
  {
+  "id": "REQ-1102",
+  "title": "The new-car email goes out only for a ready car: live, terms signed, studio photos made, with its picture",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 15:08 UTC (coordinator, with a screenshot of \"New in the fleet: the 2023 Tesla Model Y\" sent to him at 10:05 Toronto, \"Hi Test\")",
+  "done_when": "live, the Tesla campaign's remaining addresses show skipped on Admin > Email campaigns, and the next weekly email lists only ready cars, each with its picture.",
+  "reason": "",
+  "test": "supabase/tests/99_req814_automated_senders.sql"
+ },
+ {
   "id": "REQ-1073",
   "title": "Admin pages read as visible to tools and screen readers (reveal animation never sits on the revamp scope)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
@@ -9626,8 +9646,8 @@
   "status": "in progress",
   "asked": "Dec 12 2026 09:23 UTC (about the 83 server errors in 24 hours on the Admin errors page)",
   "done_when": "the Admin errors page shows 0 server errors for the 24 hours after the train that carries this is live, including through that train's own deploy.",
-  "reason": "scripts/deploy/database.sh migrate and fresh_api_sessions; web/src/lib/db/postgrest.ts didNotRun; web/src/app/api/mcp/route.ts key lanes; web/src/features/academy/pages.tsx.",
-  "test": "web/src/lib/db/postgrest.test.ts"
+  "reason": "scripts/deploy/database.sh migrate and fresh_api_sessions; web/src/lib/db/postgrest.ts didNotRun; web/src/app/api/mcp/route.ts key lanes; web/src/features/academy/pages.tsx; migrations/6697_req1059_photo_standard_kept_row.sql.",
+  "test": "web/src/lib/db/postgrest.test.ts; supabase/tests/99_req288_no_blip_rollback.sql"
  },
  {
   "id": "REQ-1056",
