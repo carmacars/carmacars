@@ -394,7 +394,11 @@ body:has(.p-car) .site-footer { padding-bottom: 5.5rem; }
 
 /* ---------- auth ---------- */
 .auth { display: grid; min-height: calc(100svh - var(--header-h)); }
-.auth__side { display: none; }
+.auth { align-content: start; }
+/* REQ-1006: phones get the brand band too, a short black strip with the promise (the long side text stays desktop only) */
+.auth__side { display: flex; align-items: flex-end; padding: var(--s-6) var(--gutter); background: var(--black) linear-gradient(135deg, transparent 0 62%, var(--red-600) 62% 64%, transparent 64%); }
+.auth__side .d2 { font-size: var(--fs-d3); }
+.auth__side .muted { display: none; }
 .auth__main { padding: var(--s-7) var(--gutter) var(--s-8); display: grid; }
 .auth__box { width: 100%; max-width: 26rem; margin-inline: auto; align-self: start; }
 /* Sign-in with a provider: Google's neutral button (white, #747775 border, #1F1F1F text, the full-colour G at 18px) */
@@ -406,7 +410,7 @@ body:has(.p-car) .site-footer { padding-bottom: 5.5rem; }
 .oauth__terms { margin: 0; }
 .oauth__or { display: flex; align-items: center; gap: var(--s-3); margin: 0; color: var(--grey-600); font-size: var(--fs-sm); }
 .oauth__or::before, .oauth__or::after { content: ''; flex: 1; border-top: 1px solid var(--grey-200); }
-@media (min-width: 56rem) { .auth { grid-template-columns: 5fr 6fr; } .auth__side { display: flex; align-items: flex-end; padding: var(--s-8) var(--gutter); background: var(--black) linear-gradient(135deg, transparent 0 62%, var(--red-600) 62% 64%, transparent 64%); } .auth__side-in { max-width: 28rem; } .auth__box { align-self: center; } }
+@media (min-width: 56rem) { .auth { grid-template-columns: 5fr 6fr; } .auth { align-content: stretch; } .auth__side { padding: var(--s-8) var(--gutter); } .auth__side .d2 { font-size: var(--fs-d2); } .auth__side .muted { display: block; } .auth__side-in { max-width: 28rem; } .auth__box { align-self: center; } }
 
 /* ---------- legal prose ---------- */
 .prose { max-width: 46rem; }
