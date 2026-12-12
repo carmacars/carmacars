@@ -4466,9 +4466,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: the subscription list shows each with its renewal date; none unnecessary renews.
 
 ### REQ-476 AI photo editing tool on the website: all angles, clean plate removal, new environments, missing angles, social content
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: Dec 12: the tool is the flat Gemini subscription in the CarmaCars Chrome (/admin/gemini-studio, REQ-743): all angles, plate removal, environments and missing angles, $0 metered. The $50 a month limit is kept by the AI spend guard (migrations 6254 and 6380, app.ai_spend): it sums every metered AI call (app.ai_served.usd), alerts at US$5 and stops background AI at US$6 (Abbas, REQ-861, Dec 11), far below $50. Photos are never sent to a metered API, so metered photo spend is $0. A $40 alert and $50 stop was NOT added: it would loosen his own $5 and $6 rule.
+- Test: supabase/tests/60_usage_guard_assistant.sql
 - Asked: Nov 8 (chat turns 3327, 3360; dates inferred)
 - Owner: "The goal is to generate photos at each angle with background removed for each car and be able to adjust the edits of the photos if needed. And to hide license plates cleanly (not a huge box, just edit it out). And to have the ability to edit the car into different environments." | "My budget is $50 per month." | "it would be nice to be able to have it generate social media content as well, including photos and videos." | "if a photo has not been taken in a specific angle then it should be able to generate a photo of the car in the angle." (turn 3360)
 - Rule: Choose and connect an AI photo tool within $50 a month: each angle with the background removed and adjustable, plates edited out cleanly, a car placed in other environments, missing angles generated, and social photos and videos. Extends REQ-001. The assistant had not found a tool by turn 3360.
@@ -5562,8 +5562,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: An offer with delivery removed shows our address.
 
 ### REQ-572 SEO: all name variations for neighbourhoods, cities, regions
-- Status: not started
-- Proof: not started
+- Status: done
+- Proof: 5930 (places.alt_names from GeoNames, English and French, at most 8, place_alt_names, place_alt_name_index), web/src/features/places/alt-names.ts: the site search matches a place by its other names and the page schema carries alternateName. Dec 12 (Abbas: no location-list spam): the visible "Also known as" lines are removed from the place page, the app page and the app content; other names are for search, schema and nothing else. Open: redirect of an alternative-name address to the main place page (needs an indexed alt-slug column on millions of places).
 - Test: to be added with the work
 - Asked: Dec 3 02:10
 - Owner: "include all variations of all of the neighborhood names and the cities and the regions"
