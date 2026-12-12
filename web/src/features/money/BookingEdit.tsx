@@ -137,8 +137,8 @@ export function BookingEdit({ x, fees, start = null }: { x: EditForm; fees: Fees
           {(pv.p.result.open_cents ?? 0) > 0 ? ` ${fmt(pv.p.result.open_cents)} would be left to collect: after saving, send the payment link here.` : ''}
           {pv.p.result.changed === false && pv.p.result.note ? ` ${pv.p.result.note}` : ''}</span></div>}
         <div className="row">{fresh
-          ? <button className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={save} data-testid="be-save">{pending ? 'Saving' : 'Save the changes'}</button>
-          : <button className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={check} data-testid="be-check">{pending ? 'Working it out' : 'Show the effect'}</button>}
+          ? <button key="save" className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={save} data-testid="be-save">{pending ? 'Saving' : 'Save the changes'}</button>
+          : <button key="check" className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={check} data-testid="be-check">{pending ? 'Working it out' : 'Show the effect'}</button>}
           {extendOnly && <button className="btn btn--ghost btn--sm" type="button" onClick={() => setExtendOnly(false)} data-testid="be-all-fields">Show every field</button>}
           <button className="btn btn--quiet btn--sm" type="button" onClick={() => { setOpen(false); setPv(null); }}>Cancel</button></div>
       </div>}

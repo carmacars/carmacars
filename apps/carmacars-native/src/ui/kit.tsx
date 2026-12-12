@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ComponentR
 import { AccessibilityInfo, ActivityIndicator, Animated, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { color, font, motion, radius, shadow, space, TOUCH, type } from '@/theme';
+import { btn, color, font, motion, radius, shadow, space, TOUCH, type } from '@/theme';
 import { useLayout } from '@/ui/layout';
 
 // The app's own controls, in the website's design kit (docs/style-guide.md: pill buttons, 16 px cards with a hairline and
@@ -70,38 +70,60 @@ export const H3 = ({ children, style }: { children: ReactNode; style?: StyleProp
 export const P = ({ children, style, testID }: { children: ReactNode; style?: StyleProp<TextStyle>; testID?: string }) => <Text testID={testID} style={[type.body, { marginBottom: space.sm }, style]}>{children}</Text>;
 export const Small = ({ children, style, testID, accessibilityLiveRegion }: { children: ReactNode; style?: StyleProp<TextStyle>; testID?: string; accessibilityLiveRegion?: 'none' | 'polite' | 'assertive' }) => <Text testID={testID} accessibilityLiveRegion={accessibilityLiveRegion} style={[type.small, style]}>{children}</Text>;
 
-type Variant = 'primary' | 'dark' | 'outline' | 'ghost' | 'danger' | 'text';
+type Variant = 'primary' | 'dark' | 'light' | 'outline' | 'ghost' | 'danger' | 'text';
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-/** r49 (reel 8, every state): a press sinks the control a little with a spring that a release interrupts at once; with
- *  Reduce Motion only the colour changes. */
-function usePress(depth = 0.97) {
+/** r49 (reel 8, every state): a press sinks the control a little (the site's scale 0.97, tokens BUTTON.pressScale) with a
+ *  spring that a release interrupts at once; with Reduce Motion only the colour changes. */
+function usePress(depth: number = btn.pressScale) {
   const reduce = useReducedMotion();
   const scale = useRef(new Animated.Value(1)).current;
   const [pressed, setPressed] = useState(false);
   const to = (v: number) => { if (!reduce) Animated.spring(scale, { toValue: v, speed: 40, bounciness: 0, useNativeDriver: true }).start(); };
-  return { pressed, transform: [{ scale }], onPressIn: () => { setPressed(true); to(depth); }, onPressOut: () => { setPressed(false); to(1); } };
+  return { pressed, reduce, transform: [{ scale }], onPressIn: () => { setPressed(true); to(depth); }, onPressOut: () => { setPressed(false); to(1); } };
 }
+/** REQ-1039: the site's tap ripple (motion.css .btn.is-ripple): a circle of the label's colour grows from the finger and
+ *  fades in 300 ms. None with Reduce Motion. */
+function useRipple(reduce: boolean) {
+  const grow = useRef(new Animated.Value(0)).current;
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  const start = (x: number, y: number) => {
+    if (reduce) return;
+    setAt({ x, y }); grow.setValue(0);
+    Animated.timing(grow, { toValue: 1, duration: btn.ripple.ms, useNativeDriver: true }).start(() => setAt(null));
+  };
+  const draw = (tint: string) => at ? <Animated.View pointerEvents="none" style={{ position: 'absolute', left: at.x - 6, top: at.y - 6, width: 12, height: 12, borderRadius: 6, backgroundColor: tint,
+    opacity: grow.interpolate({ inputRange: [0, 1], outputRange: [btn.ripple.opacity, 0] }), transform: [{ scale: grow.interpolate({ inputRange: [0, 1], outputRange: [0, btn.ripple.scale] }) }] }} /> : null;
+  return { start, draw };
+}
+/** The site's .btn from the shared tokens: primary (red), dark (black), light (white), outline (.btn--ghost: a black
+ *  1.5 line), ghost (.btn--quiet), danger and text (a red word). Sizes sm 44, md 48, lg 56; a disabled button is grey
+ *  (grey-200 fill, grey-600 words) as on the site; a big primary stands on the 3D ledge the press squashes. */
 export function Button({ label, onPress, variant = 'primary', busy = false, disabled = false, hint, testID, style, textStyle, size = 'md', flat = false }: { label: string; onPress: () => void; variant?: Variant; busy?: boolean; disabled?: boolean; hint?: string; testID?: string; style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle>;
-  /** sm: a 36 pt button for rows of page actions (the app's portal pages) */ size?: 'md' | 'sm'; /** no 3D ledge (buttons inside lists and cards) */ flat?: boolean }) {
+  /** sm: the site's .btn--sm (44 pt under a finger), lg: .btn--lg */ size?: 'sm' | 'md' | 'lg'; /** no 3D ledge (buttons inside lists and cards) */ flat?: boolean }) {
   const off = disabled || busy;
   const press = usePress();
-  const fill = variant === 'primary' ? color.red : variant === 'dark' ? color.black : 'transparent';
-  const pressedFill = variant === 'primary' ? color.redPressed : variant === 'dark' ? color.ink : color.field;
-  const text = variant === 'primary' || variant === 'dark' ? color.white : variant === 'danger' || variant === 'text' ? color.red : color.ink;
+  const ripple = useRipple(press.reduce);
+  const grey = disabled && !busy && variant !== 'text' && variant !== 'ghost';
+  const fill = grey ? btn.disabled.bg : variant === 'primary' ? color.red : variant === 'dark' ? color.black : variant === 'light' ? color.white : 'transparent';
+  const pressedFill = variant === 'primary' ? btn.pressed.primary : variant === 'dark' ? btn.pressed.dark : variant === 'light' ? btn.pressed.light : btn.pressed.ghost;
+  const text = grey || (disabled && !busy) ? btn.disabled.fg : variant === 'primary' || variant === 'dark' ? color.white : variant === 'danger' || variant === 'text' ? color.red : color.black;
+  const ledge = variant === 'primary' && !off && !flat && size !== 'sm' && !press.reduce;
+  const line = grey ? btn.disabled.bg : variant === 'danger' ? color.red : variant === 'outline' ? color.black : null;
   return (
     <AnimatedPressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled: off, busy }} disabled={off}
-      onPressIn={press.onPressIn} onPressOut={press.onPressOut} hitSlop={4}
+      onPressIn={(e) => { press.onPressIn(); if (variant !== 'text') ripple.start(e.nativeEvent.locationX, e.nativeEvent.locationY); }} onPressOut={press.onPressOut} hitSlop={4}
       onPress={() => { if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined); onPress(); }}
-      style={[s.button, { backgroundColor: press.pressed && !off ? pressedFill : fill, opacity: disabled && !busy ? 0.45 : 1 },
-        (variant === 'outline' || variant === 'danger') && { borderWidth: 1.5, borderColor: variant === 'danger' ? color.red : color.ink },
+      style={[s.button, { minHeight: btn.height[size], paddingHorizontal: btn.padX[size] }, { backgroundColor: press.pressed && !off ? pressedFill : fill },
+        line ? { borderWidth: btn.border, borderColor: line } : null,
         // the website's 3D ledge under a primary button (motion-kit.css, the button reel): the press squashes it
-        variant === 'primary' && !off && !flat ? (press.pressed ? s.ledgeDown : s.ledge) : null,
+        ledge ? (press.pressed ? s.ledgeDown : s.ledge) : null,
         size === 'sm' ? s.buttonSm : null, variant === 'text' ? s.buttonText : null,
-        style, { transform: press.pressed && variant === 'primary' && !off && !flat ? [...press.transform, { translateY: 3 }] : press.transform }]}>
+        style, { transform: press.pressed && ledge ? [...press.transform, { translateY: btn.ledge }] : press.transform }]}>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius.pill, overflow: 'hidden' }]}>{ripple.draw(text)}</View>
       {/* busy: the label stays (the button keeps its width and says what it is doing), a small spinner before it */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         {busy ? <ActivityIndicator color={text} size="small" /> : null}
-        <Text style={[type.button, size === 'sm' || variant === 'text' ? { fontSize: 15 } : null, { color: text, opacity: busy ? 0.85 : 1, textAlign: 'center', flexShrink: 1 }, textStyle]}>{label}</Text>
+        <Text style={[type.button, { fontSize: variant === 'text' ? btn.fontSize.sm + 1 : btn.fontSize[size] }, { color: text, opacity: busy ? 0.85 : 1, textAlign: 'center', flexShrink: 1 }, textStyle]}>{label}</Text>
       </View>
     </AnimatedPressable>
   );
@@ -290,18 +312,33 @@ export function Failed({ message, onRetry }: { message: string; onRetry: () => v
   return <View style={{ padding: space.lg }}><Notice tone="bad">{message}</Notice><Button label="Try again" variant="outline" onPress={onRetry} /></View>;
 }
 
+/** A step list's head: a thin red bar of how much is done and "2 of 6 done" (Dec 12: "2/6" beside "Step 3 of 6: X" under a
+ *  title that already named the step said it three times, with two numbers). One part for every stepped tracker. */
+export function StepBar({ done, total, finish = 'All done', testID }: { done: number; total: number; finish?: string; testID?: string }) {
+  const complete = total > 0 && done >= total;
+  const words = complete ? finish : `${done} of ${total} done`;
+  return (
+    <View style={{ marginBottom: space.md }} testID={testID} accessible accessibilityLabel={words}>
+      <View style={s.stepBar}><View style={[s.stepFill, { width: `${total ? Math.min(100, (done / total) * 100) : 0}%` }]} /></View>
+      <Text style={[type.small, { marginTop: space.xs }]}>{words}</Text>
+    </View>
+  );
+}
+
 // color-mix(in srgb, --red-700 75%, black), as the website's ledge
 const LEDGE = '#7A090F';
 const s = StyleSheet.create({
+  stepBar: { height: 6, borderRadius: 3, backgroundColor: color.track, overflow: 'hidden' },
+  stepFill: { height: 6, borderRadius: 3, backgroundColor: color.red },
   hero: { borderRadius: 16, backgroundColor: color.black, padding: space.lg, marginBottom: space.md, overflow: 'hidden' },
   ledge: { shadowColor: LEDGE, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 1, shadowRadius: 0 },
   ledgeDown: { shadowColor: LEDGE, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 1, shadowRadius: 0 },
   screen: { flex: 1, backgroundColor: color.white },
   pad: { padding: space.lg, paddingBottom: space.xxl },
   footer: { padding: space.lg, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, backgroundColor: color.white },
-  buttonSm: { minHeight: 36, paddingHorizontal: 14, marginBottom: 0 },
+  buttonSm: { marginBottom: 0 },
   buttonText: { minHeight: 36, paddingHorizontal: 0, marginBottom: 0, alignSelf: 'flex-start' },
-  button: { minHeight: TOUCH + 4, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.lg, marginBottom: space.sm },
+  button: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', marginBottom: space.sm },
   input: { minHeight: TOUCH + 2, borderRadius: radius.sm, fontFamily: font.text, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md, fontSize: 16, color: color.ink },
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, ...shadow },
   cardGrouped: { borderWidth: 0, borderRadius: 12, shadowOpacity: 0, elevation: 0 },

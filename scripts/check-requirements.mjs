@@ -99,7 +99,7 @@ for (const it of items) {
     if (!f['Test']) fail(`${it.id} is done but has no Test line (use "GAP" to record a missing test)`)
     if (it.live.length === 0) fail(`${it.id} is done but has no "Live check:" line (REQ-1021: done means it works on the live site)`)
     if (/^GAP/i.test(f['Test'])) gaps++
-    else for (const p of f['Test'].split(';').map((s) => s.trim())) {
+    else if (f['Test']) for (const p of f['Test'].split(';').map((s) => s.trim())) {
       for (const q of p.split(/[\s,]+/).filter((w) => /^(supabase|web|scripts)\/\S+\.\w+$/.test(w))) {
         if (!fs.existsSync(path.join(root, q))) fail(`${it.id} Test path not found: ${q}`)
       }

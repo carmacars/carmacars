@@ -123,7 +123,7 @@ const alts: TuroPage = {
     { heading: 'What {{brand}} says about itself', paras: [OURS, 'Minimum age {{minAge}}. Deposit holds of {{depTiers}} by car, released within {{releaseDays}} after return. Cancellation: {{c2}} back at {{cEarly}} hours or more before pickup. Delivery across {{deliveryArea}}.'] }
   ],
   faq: [
-    { question: 'What are the alternatives to Turo in Toronto?', answer: 'Another peer-to-peer site such as RideAlike, a car share such as Zipcar or Enterprise CarShare, a rental counter, or a local rental company such as {{brand}}. Compare cancellation, deposit, damage coverage and minimum age.' },
+    { question: 'What are the alternatives to Turo in Toronto?', answer: 'Another peer-to-peer site such as RideAlike, a car share such as Zipcar or Enterprise CarShare, a rental counter, or a local rental company such as {{brand}}. Compare cancellation, deposit, damage coverage and minimum age. People looking for a Turo alternative also search for it as Luup or RideAlike; we have not compared their rules.' },
     { question: 'Does {{brand}} deliver in Toronto?', answer: 'Yes: delivery across {{deliveryArea}}. Our how it works page has the steps.' }
   ],
   sources: [SOURCES.toronto, SOURCES.ridealike, SOURCES.p2pCanada]
