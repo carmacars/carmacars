@@ -265,8 +265,8 @@ select test.ok('the line carries the day of the extension', (select (li.created_
 select test.throws('a charge is not dated in the future', $s$select app.booking_fees_change_pre6170(test.id('c999_admin'), '{"booking":"CC-99920","bill":false,
   "lines":[{"op":"add","fee":"other","amount_cents":100,"on":"2999-01-01","note":"Car wash after the trip"}]}')$s$, 'future');
 -- an Airwallex payment in US dollars recorded as the deposit after the return, at the CAD amount an Admin decided (CC-10833)
-select test.mk_booking('CC-99921', 'c999_car', 'c999_mo', '2026-10-22 10:00', '2026-10-24 10:00', 'returned', 20000);
-select test.eq('the connector records it as the deposit', public.server_airwallex_record_deposit(test.id('c999_admin'), '{"booking":"CC-99921","amount_cents":100000,
+select test.mk_booking('CC-99931', 'c999_car', 'c999_mo', '2026-10-22 10:00', '2026-10-24 10:00', 'returned', 20000);
+select test.eq('the connector records it as the deposit', public.server_airwallex_record_deposit(test.id('c999_admin'), '{"booking":"CC-99931","amount_cents":100000,
   "reference":"int_c999usd1","card_last4":"1111","received_on":"2026-10-22","paid_currency":"USD","paid_amount_cents":100000,"note":"Paid in USD, recorded as CAD"}') ->> 'taken_cents', '100000');
 select test.ok('verified, with the currency it was paid in', (select m.stripe_verified and x.processor = 'airwallex' and x.raw ->> 'paid_currency' = 'USD'
-  from manual_payments m join payment_processor_details x on x.payment_id = m.payment_id where m.booking_id = test.id('booking:CC-99921')));
+  from manual_payments m join payment_processor_details x on x.payment_id = m.payment_id where m.booking_id = test.id('booking:CC-99931')));
