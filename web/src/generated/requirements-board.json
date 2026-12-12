@@ -8100,6 +8100,16 @@
   "test": "supabase/tests/99_person_roles.sql, web/src/features/rewards/types.test.ts"
  },
  {
+  "id": "REQ-1025",
+  "title": "Unpaid statements roll into the next one; insurance is billed from a car's first rental and, if not collected, deducted on the statement (Dec 12 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 00:29 to 01:05 UTC",
+  "done_when": "every November statement shows October's unpaid payout brought forward and every uncollected November and December insurance invoice deducted; every car that rented has Insurance Fee invoices from its first rental; Mahad's October shows $1,036.56 paid on Nov 23 and $97.44 brought forward.",
+  "reason": "migrations/6483_req1025_unpaid_brought_forward.sql (owner_statement_lines.brought_forward_statement_id, app.owner_unpaid_statements, build_owner_statement adds \"Unpaid payout from ST-x, brought forward\" lines to the payout, approve_owner_statement cancels the earlier ...",
+  "test": "supabase/tests/99_r35g_owner_statement_periods.sql (6483 section), supabase/tests/99_r48rw_owner_money.sql (section I, 6484)"
+ },
+ {
   "id": "REQ-997",
   "title": "Partners we rent cars from (01 Motors, Sauga City): what we pay is a cost per booking, not a share (Dec 11 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
@@ -9136,7 +9146,7 @@
   "status": "in progress",
   "asked": "Dec 7 (Mahad's doc, edit 30); Abbas Dec 11: \"implement the stuff in Mahad's artifact\"",
   "done_when": "a field staff member and a salesperson each see their team group and All staff, post in it, start a direct chat with a colleague, and the colleague gets the alert and an unread badge on the Messages menu link.",
-  "reason": "branch claude/project-thread-mgvkqe (not live): migration 6490 (team groups from staff roles, direct chats, app.msg_in_group); same Messages screen",
+  "reason": "branch claude/project-thread-mgvkqe (live in train 4s): migration 6490 (team groups from staff roles, direct chats, app.msg_in_group; 6493 lists a team chat before its first post); same Messages screen",
   "test": "supabase/tests/99_r48_site_calls.sql (section REQ-982: team group membership, direct chat, colleague unread, third person refused)"
  },
  {
@@ -9310,6 +9320,16 @@
   "test": "supabase/tests/09_operations.sql"
  },
  {
+  "id": "REQ-1027",
+  "title": "The Admin connector works a lead (note, status, handled, assign)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 00:50 UTC (coordinator: threads could not close junk leads or log follow-ups)",
+  "done_when": "live, an Admin closes the junk leads \"parth\" and the two \"company mail Alerts\" with update_lead, each with a reason and a note.",
+  "reason": "",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql"
+ },
+ {
   "id": "REQ-1017",
   "title": "Rotate home page cars and lead with edited photos (Dec 12 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
@@ -9398,5 +9418,45 @@
   "done_when": "the check-in and check-out photo step shows the suggested angles as a list with no checkboxes.",
   "reason": "web/src/features/handover/PhotoPicker.tsx, web/src/features/handover/angles.ts (anglesDone removed), apps/carmacars-native/src/ui/renter/pickup.tsx, apps/carmacars-native/src/ui/clients/cars/vehicle.tsx, docs/guides/content/field.json, docs/guides/content/admin.json",
   "test": "web/src/features/handover/angles.test.ts (the fifteen angles); no checkbox test remains"
+ },
+ {
+  "id": "REQ-1022",
+  "title": "Clear the open To do pile and stop it coming back",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 00:27 UTC",
+  "done_when": "after the deploy the open To do count falls from 912 to the real work only, every leftover is a decision for a person, and the sweep keeps it there.",
+  "reason": "",
+  "test": "supabase/tests/99_offer_claims.sql"
+ },
+ {
+  "id": "REQ-1023",
+  "title": "A separate owner invoice for each charge, and one click to combine them into one master invoice",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 00:29 UTC",
+  "done_when": "on the live site at 375 px, an Admin combines an owner's open invoices with one click, the master shows one line per invoice with the right total, one payment on it settles them all, voiding it restores them, and the owner sees the issued master on the web and in the app.",
+  "reason": "migrations/6540_req1023_combined_owner_invoice.sql (owner_invoice_masters, owner_invoices.combined_into_id, app.owner_invoice_combine/_master_add/_remove/_issue/_void/_pay, owner portal, PDF, door); web/src/features/owner-billing/InvoiceList.tsx (button, combined rows...",
+  "test": "supabase/tests/99_r48rw_owner_money.sql section J"
+ },
+ {
+  "id": "REQ-1024",
+  "title": "Rideshare documents are staff-made: 2 to 12 hours, staff To do, upload, email when ready",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 00:40 UTC",
+  "done_when": "a renter's request on web and app says 2 to 12 hours; staff see a To do and an alert, upload the files and mark it ready; the renter gets the email and downloads both files.",
+  "reason": "",
+  "test": "supabase/tests/99_r35a_request_offers.sql"
+ },
+ {
+  "id": "REQ-1018",
+  "title": "Vendor invoices we paid: auto-sorted to the car and owner, charged to the owner with a markup, never shown to owners (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 00:08 UTC",
+  "done_when": "Mahad's Claude sends an invoice file with its amount through submit_vendor_invoice, the preview names the car, the owner and our charge, and on confirm the company expense and the owner's draft line exist; an invoice with no single car waits under Vendor invoices to sort and File puts it on a car; the owner portal shows no vendor file and no email goes to an owner; a WhatsApp photo from a staff number is filed and answered once the WhatsApp Cloud API number id and token are set (owner step: the CarmaCars WhatsApp number is not connected to the Cloud API yet, auto_reply_whatsapp_phone_id is empty).",
+  "reason": "migrations/6520_req1018_vendor_invoices_owner_charges.sql (vendor_invoices, owner_rebill_markup_bps, vendor_invoice_match/charge/take/file/sort/list, expense_log wrapper, connector tools submit_vendor_invoice, list_vendor_invoices, sort_vendor_invoice, server_api_vend...",
+  "test": "supabase/tests/99_r50h2_expense_receipts.sql (owner pays through our draft charge, vendor invoices, markup, at-cost rules, review queue, move and issue guard, connector preview and confirm), web/src/features/vendor-invoices/caption.test.ts"
  }
 ]

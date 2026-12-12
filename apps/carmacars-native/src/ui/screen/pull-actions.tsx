@@ -29,13 +29,19 @@ const haptic = (k: 'tick' | 'go' | 'tray') => {
   else void Haptics.impactAsync(k === 'go' ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
 };
 
-export function PullActions({ children, onRefresh, refreshing = false, search, actions = [], footer, header, padded = true, testID, jump }: {
+export function PullActions({ children, onRefresh, refreshing: loading = false, search, actions = [], footer, header, padded = true, testID, jump }: {
   children: ReactNode; onRefresh?: () => void; refreshing?: boolean; search?: PullSearch; actions?: PullAction[]; footer?: ReactNode;
   /** stays above the list and does not move with the pull (a page head with its tabs) */ header?: ReactNode; padded?: boolean; testID?: string;
   /** REQ-864: set to a function that scrolls to a part of the page (#id); it returns false when the page has no such part */
   jump?: MutableRefObject<((id: string) => boolean) | null>;
 }) {
   const reduce = useReducedMotion();
+  // only a refresh the person pulled for shows the car or the mark (Dec 12: a page reloading after an action or a live
+  // update drove the car across the page "on its own")
+  const pulled = useRef(false);
+  if (!loading && pulled.current === true) pulled.current = false;
+  const refreshing = loading && pulled.current;
+  const pullRefresh = () => { pulled.current = true; onRefresh?.(); };
   const mover = useApp().config?.mover ?? null;
   const drive = !reduce && !!mover;
   const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -92,6 +98,15 @@ export function PullActions({ children, onRefresh, refreshing = false, search, a
       Animated.timing(off, { toValue: 1, duration: PULL.leaveMs, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => { setLeaving(false); off.setValue(0); });
     }
   }, [refreshing, drive, bob, off]);
+  // the page moves down with the pull and, while the car idles and drives off, keeps a band free above it: the car
+  // plays in that band, never over the page (Dec 12)
+  const shift = useRef(new Animated.Value(0)).current;
+  const band = drive && (refreshing || leaving) ? PULL.rest : 0;
+  const pullShift = reduce ? 0 : drive ? dist : Math.round(dist * 0.35);
+  useEffect(() => {
+    if (dist > 0) { shift.setValue(pullShift); return; }
+    Animated.timing(shift, { toValue: band, duration: reduce ? 0 : motion.fast, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [dist, pullShift, band, reduce, shift]);
   useEffect(() => {
     Animated.timing(tray, { toValue: held ? 1 : 0, duration: reduce ? 0 : motion.fast, useNativeDriver: true }).start();
   }, [held, reduce, tray]);
@@ -107,7 +122,7 @@ export function PullActions({ children, onRefresh, refreshing = false, search, a
     const { stage, hover: h } = st.current;
     reset();
     if (stage === 'tray') { const a = actions[h]; if (a) { haptic('go'); a.onPress(); } return; }
-    if (stage === 'refresh' && onRefresh) { haptic('go'); onRefresh(); return; }
+    if (stage === 'refresh' && onRefresh) { haptic('go'); pullRefresh(); return; }
     if (stage === 'search' && search) setSearchOpen(true);
   };
   const pan = useRef(PanResponder.create({
@@ -152,7 +167,7 @@ export function PullActions({ children, onRefresh, refreshing = false, search, a
         accessibilityActions={a11y}
         onAccessibilityAction={(e) => {
           const n = e.nativeEvent.actionName;
-          if (n === 'refresh') onRefresh?.(); else if (n === 'search') setSearchOpen(true);
+          if (n === 'refresh') pullRefresh(); else if (n === 'search') setSearchOpen(true);
           else actions.find((a) => `a:${a.key}` === n)?.onPress();
         }}>
         <ScrollView ref={scroller} contentContainerStyle={[padded && s.pad, { flexGrow: 1 }]} keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never"
@@ -166,7 +181,7 @@ export function PullActions({ children, onRefresh, refreshing = false, search, a
               </Pressable>
             </View>
           ) : null}
-          <View ref={content} collapsable={false} style={dist > 0 && !reduce ? { transform: [{ translateY: Math.round(dist * 0.35) }] } : undefined}><AnchorCtx.Provider value={anchors}>{children}</AnchorCtx.Provider></View>
+          <Animated.View ref={content} collapsable={false} style={{ transform: [{ translateY: shift }] }}><AnchorCtx.Provider value={anchors}>{children}</AnchorCtx.Provider></Animated.View>
         </ScrollView>
 
         {drive && mover && width > 0 ? (() => {
@@ -175,7 +190,7 @@ export function PullActions({ children, onRefresh, refreshing = false, search, a
           const shownCar = refreshing || leaving ? 1 : Math.min(1, dist / PULL.trigger);
           const x = -w + (centre + w) * shownCar;
           return (
-            <Animated.View pointerEvents="none" testID="ptr-car" style={[s.car, { width: w, height: h, opacity: shownCar > 0 || leaving ? 1 : 0, top: Math.min(Math.max(shown, PULL.rest), PULL.trigger + 8) - h - 4,
+            <Animated.View pointerEvents="none" testID="ptr-car" style={[s.car, { width: w, height: h, opacity: shownCar > 0 || leaving ? 1 : 0, top: Math.max(0, (refreshing || leaving ? PULL.rest : Math.min(shown, PULL.trigger + 8)) - h) / 2,
               transform: [{ translateX: leaving ? off.interpolate({ inputRange: [0, 1], outputRange: [centre, width + 8] }) : x },
                 { translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -1.5] }) }, { scaleX: mover.facing === 'left' ? -1 : 1 }] }]}>
               <Image source={{ uri: mover.url }} style={{ width: w, height: h }} contentFit="contain" accessibilityIgnoresInvertColors />
