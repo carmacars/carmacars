@@ -10,6 +10,7 @@ import { coverName } from '@/features/car/studio';
 import { linkSecret } from '@/server/links';
 import { runListingWorker, type Claim, type RunSummary } from '@/features/listing/worker';
 import { visionModel } from '@/integrations/vision';
+import { providerOrder } from '@/integrations/ai/chain';
 import { MARK_PROMPT, MARK_SYSTEM, parseMarks, type MarkBox } from '@/features/listing/photo-sort';
 import { PLATE_AUTO_SCHEMA, PLATE_AUTO_SYSTEM, plateAutoPrompt } from '@/features/listing/plate-auto';
 import { SORT_PROMPT, SORT_SYSTEM, parseSort } from '@/features/listing/photo-sort';
@@ -27,11 +28,17 @@ export async function workerToken(): Promise<string> {
   return Array.from(mac, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/** REQ-1029: photo work (sorting, marks) is asked of an AI only when a provider serves it (chain.ts providerOrder; none since
+ *  Dec 7, the Gemini studio is manual). Otherwise no call is made or recorded: Dec 12, every "Other detail" photo was
+ *  asked again each hour and timed out or failed each time. */
+const photoAi = () => providerOrder('photo_sort').length > 0;
+
 const b64 = (b: Uint8Array) => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
 
 /** 0567: where the marks are on an edited inside or detail photo (the vision model, purpose photo_sort, within the live
  *  AI share); null when the model may not be asked or did not answer usefully. */
 async function findMarks(img: { bytes: Uint8Array; contentType: string; width: number; height: number; photoId: string }): Promise<MarkBox[] | null> {
+  if (!photoAi()) return null;
   const gate = (await rpc('server_photo_mark_gate', {}, SR).catch(() => null)) as unknown as { allowed?: boolean; model?: string; fallback_model?: string | null } | null;
   if (!gate?.allowed || !gate.model || img.bytes.length > 3_400_000) return null;
   const t0 = Date.now();
@@ -58,6 +65,8 @@ async function findPlates(img: { bytes: Uint8Array; contentType: string; width: 
 /** r44 (2780): a photo filed as an "Other detail" sorted again (the server's own vision model): an outside photo there was kept as taken, with
  *  the place it was photographed in, and never became the car's primary photo. Behind the marks' gate (the day's AI share). */
 async function sortPhoto(img: { bytes: Uint8Array; contentType: string; photoId: string }): Promise<{ shot: string; model: string } | 'unsure' | null> {
+  // no AI serves photo work: the photo stays filed as it is (plain code), never asked again every hour
+  if (!photoAi()) return 'unsure';
   const gate = (await rpc('server_photo_mark_gate', {}, SR).catch(() => null)) as unknown as { allowed?: boolean; model?: string; fallback_model?: string | null } | null;
   if (!gate?.allowed || !gate.model || img.bytes.length > 3_400_000) return null;
   const t0 = Date.now();

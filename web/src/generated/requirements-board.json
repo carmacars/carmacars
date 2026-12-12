@@ -8248,5 +8248,25 @@
   "done_when": "a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.",
   "reason": "migrations/6511_req1015_job_failed_once_per_job.sql (app.job_fail, app.ntf_job_runs_after); tests/05_jobs.sql.",
   "test": "supabase/tests/05_jobs.sql (not run: no database in this session)"
+ },
+ {
+  "id": "REQ-1028",
+  "title": "Card processor and second card processor leftovers are gone from the database (finishes REQ-689)",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "done",
+  "asked": "Nov 30 and Dec 1 (REQ-689); found still live by the Dec 12 2026 live audit",
+  "done_when": "the live database has none of the tables, columns or the card processor site check, and Link a payment still records an payment account provider payment.",
+  "reason": "",
+  "test": "supabase/tests/99_req741_airwallex.sql"
+ },
+ {
+  "id": "REQ-1029",
+  "title": "Photo sorting stops asking the AI again and again (REQ-807)",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 (daily live audit: app.ai_served shows 20+ photo_sort calls a day failing on a timeout)",
+  "done_when": "after the deploy app.ai_served has fewer than 3 photo_sort timeouts a day, and no photo_resort job is queued more than 5 times.",
+  "reason": "",
+  "test": "supabase/tests/99_r41_plates_auto.sql; web/src/integrations/ai/chain.test.ts"
  }
 ]

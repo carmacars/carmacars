@@ -128,3 +128,11 @@ select test.eq('risk data: a car rental with the booking number, the driver and 
   || '/' || has_function_privilege('authenticated', 'public.server_airwallex_risk(uuid)', 'execute')::text,
   'car_rental/XA-1/true/false');
 select test.eq('risk data: no booking, nothing sent', public.server_airwallex_risk(gen_random_uuid()), null::jsonb);
+
+-- REQ-1028 (6549): the leftovers of the retired card processors are gone; past payments stay in payments
+select test.ok('no Stripe list, Helcim store or retired card setting is left',
+  to_regclass('public.stripe_unlinked') is null and to_regclass('public.stripe_unlinked_checks') is null
+  and to_regclass('public.helcim_intents') is null and to_regclass('public.helcim_calls') is null
+  and not exists (select 1 from information_schema.columns where table_name = 'program_settings' and column_name in ('stripe_moto_enabled', 'uptime_stripe_alert_minutes'))
+  and not exists (select 1 from uptime_checks where key = 'stripe')
+  and not (app.server_jobs_due() ? 'stripe_unlinked'));

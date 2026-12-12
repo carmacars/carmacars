@@ -8743,3 +8743,23 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6511_req1015_job_failed_once_per_job.sql (app.job_fail, app.ntf_job_runs_after); supabase/tests/05_jobs.sql.
 - Test: supabase/tests/05_jobs.sql (not run: no database in this session)
 - Done when: a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.
+
+### REQ-1028 Stripe and Helcim leftovers are gone from the database (finishes REQ-689)
+- Status: done
+- Asked: Nov 30 and Dec 1 (REQ-689); found still live by the Dec 12 2026 live audit
+- Owner: "We're not taking card anymore, right? / there's still a bunch of irrelevant remnants all over the portals from services we no longer use. / Remove helcim and stripe. Stripe closed our account and helcim rejected us. Airwallex is pending verification" (REQ-689), found still live by the Dec 12 live audit
+- Rule: no table, column, function, site check or setting of Stripe or Helcim is left: helcim_intents, helcim_calls, stripe_unlinked, stripe_unlinked_checks, program_settings.stripe_moto_enabled and uptime_stripe_alert_minutes, the Helcim store calls and hold plan, the nightly unlinked Stripe list (its job and Money door), the "Card payment updates from Stripe" site check. Past payments stay readable (payments and payment_processor_details are untouched; no statement or invoice read the dropped tables). Link a payment (Airwallex) stays.
+- Proof: supabase/migrations/6549_req1028_stripe_helcim_leftovers.sql (patched from the live definitions: processor_details_after, api_call_pre3730, door_pre1106, server_jobs_due_pre1202, link_stripe_payment, server_stripe_link_untied, uptime_internal_pre3410, uptime_notify, site_health_pre0096, booking_money_pre0203); web/src/lib/db/types.ts, features/admin/fields.ts, app/admin/settings/[section]/page.tsx, app/admin/page.tsx (site health rules), features/money/BookingMoney.tsx and the native BookingMoney (no phone-order line); admin guide site health step; supabase/tests/99_r50_helcim.sql removed, 99_r35l_stripe_link.sql keeps linking.
+- Test: supabase/tests/99_req741_airwallex.sql
+- Done when: the live database has none of the tables, columns or the stripe site check, and Link a payment still records an Airwallex payment.
+- Live check: sql select to_regclass('public.helcim_intents') is null and to_regclass('public.helcim_calls') is null and to_regclass('public.stripe_unlinked') is null and to_regclass('public.stripe_unlinked_checks') is null and not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name in ('stripe_moto_enabled', 'uptime_stripe_alert_minutes')) and not exists (select 1 from uptime_checks where key = 'stripe')
+
+### REQ-1029 Photo sorting stops asking the AI again and again (REQ-807)
+- Status: done
+- Asked: Dec 12 2026 (daily live audit: app.ai_served shows 20+ photo_sort calls a day failing on a timeout)
+- Owner: "Fast, secure, no broken builds." (definition of done; REQ-807 "The server's own AI does not burn the CPU on calls that keep timing out"), found still live by the Dec 12 live audit
+- Rule: a photo filed as "Other detail" was sorted again every hour for ever when the AI gave no answer (photo_resort "deferred", 2780). Photo work is not on the AI API (Abbas Dec 7, docs/owner/services.md), so the site asks no AI for photo sorting or marks and files the photo by plain code; a deferred sort waits 1, 2, 4, 8 hours and gives up at the 5th; background API calls of one model and kind that time out 3 times in a row are skipped with the REQ-807 backoff (the API never passed the key, so the backoff never ran).
+- Proof: supabase/migrations/6550_req1029_photo_resort_gives_up.sql (app.worker_listing_result_pre2840); web/src/server/listing-worker.ts (photoAi: findMarks null, sortPhoto "unsure"), web/src/server/listing-sort.ts (no gate or call), web/src/integrations/ai/api.ts (apiChat passes the lane key model|image or model|text).
+- Test: supabase/tests/99_r41_plates_auto.sql; web/src/integrations/ai/chain.test.ts
+- Done when: after the deploy app.ai_served has fewer than 3 photo_sort timeouts a day, and no photo_resort job is queued more than 5 times.
+- Live check: sql select count(*) < 3 from app.ai_served where purpose = 'photo_sort' and not ok and reason like '%timeout%' and at > now() - interval '1 day'
