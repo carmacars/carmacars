@@ -411,3 +411,25 @@ select test.ok('I an uncollected Insurance Fee invoice on bank debit is deducted
            join owner_invoices i on i.id = l.owner_invoice_id
           where s.owner_id = test.id('owner:zrm_fm5') and i.vehicle_id = test.id('vehicle:ZRMQ') and i.period_month = date '2026-11-01'
             and l.line_type in ('fees_deducted', 'arrears_moved')));
+-- 6542: the owner chooses to take the payout with the invoices subtracted (default) or to pay the invoices first
+create temp table zrm_pc as select (select user_id from owners where id = test.id('owner:zrm_fm5')) u,
+  (select id from owner_invoices where vehicle_id = test.id('vehicle:ZRMQ') and kind = 'monthly' and period_month = date '2026-11-01') inv,
+  (select id from owner_statements where owner_id = test.id('owner:zrm_fm5') and statement_month = date '2026-11-01') st;
+create function pg_temp.zrm_ded() returns bigint language sql as $$
+  select count(*) from owner_statement_lines l where l.owner_statement_id = (select st from zrm_pc) and l.owner_invoice_id = (select inv from zrm_pc) and l.line_type in ('fees_deducted', 'arrears_moved') $$;
+select test.eq('K the default is deduct: the invoice is taken off the payout', (public.owner_portal_home((select u from zrm_pc)) #>> '{payout_choice,choice}') || '/' || (pg_temp.zrm_ded() > 0), 'deduct/true');
+select test.throws('K the choice is deduct or pay_first', format('select public.server_owner_payout_choice(%L, %L)', (select u from zrm_pc), 'later'), 'deduct or pay_first');
+create temp table zrm_pc_before as select deduct_from_payout_on d, collect_by c from owner_invoices where id = (select inv from zrm_pc);
+select public.server_owner_payout_choice((select u from zrm_pc), 'pay_first');
+select test.eq('K pay first: the draft is rebuilt at once without the invoice, marked pay_first; the invoice keeps its own dates',
+  pg_temp.zrm_ded() || '/' || (select invoice_choice from owner_statements where id = (select st from zrm_pc)) || '/'
+    || ((select (deduct_from_payout_on is not distinct from (select d from zrm_pc_before)) and collect_by = (select c from zrm_pc_before) from owner_invoices where id = (select inv from zrm_pc)))::text,
+  '0/pay_first/true');
+insert into payouts (id, payee_type, owner_id, kind, owner_statement_id, amount_cents, scheduled_for, status)
+values (test.id('payout:zrm_pc'), 'owner', test.id('owner:zrm_fm5'), 'owner_statement', (select st from zrm_pc), 100, date '2026-12-10', 'pending_approval');
+select test.throws('K the payout waits while the owner''s invoice is open',
+  format('select app.payout_approve_in_call(%L, %L, null)', test.id('zrm_admin'), test.id('payout:zrm_pc')), 'Waiting for the owner');
+select app.door(test.id('zrm_admin'), 'aal2', 'admin_do', 'owner_payout_choice', jsonb_build_object('owner_id', test.id('owner:zrm_fm5'), 'choice', 'deduct'));
+select test.eq('K Admin sets deduct: the invoice is deducted again and the statement no longer waits', pg_temp.zrm_ded() > 0 and (select invoice_choice from owner_statements where id = (select st from zrm_pc)) = 'deduct', true);
+select test.throws('K then the payout only needs the Admin call', format('select app.payout_approve_in_call(%L, %L, null)', test.id('zrm_admin'), test.id('payout:zrm_pc')), 'Admin call');
+select test.eq('K the connector tool is the door action', app.api_action('set_owner_payout_choice') ->> 'name', 'owner_payout_choice');

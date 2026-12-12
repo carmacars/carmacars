@@ -39,6 +39,16 @@ export async function combineMyInvoices(action: 'combine' | 'split', id?: string
   } catch (e) { return fail(dbMessage(e)); }
 }
 
+// 6542: take my open invoices off my payout, or pay them first and get the full payout
+export async function setPayoutChoice(choice: 'deduct' | 'pay_first'): Promise<R> {
+  try {
+    const { user } = await owner();
+    await rpc('server_owner_payout_choice', { p_by: user.id, p_choice: choice }, SR);
+    revalidatePath('/owner/money'); revalidatePath('/owner');
+    return { ok: true, data: null };
+  } catch (e) { return fail(dbMessage(e)); }
+}
+
 // ---------------------------------------------------------------- paying an invoice
 async function myInvoice(number: string, userId: string) {
   const id = await invoiceIdFor(number);

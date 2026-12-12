@@ -193,6 +193,8 @@ export const ADMIN_TOOLS: Tool[] = [
       received_on: { type: 'string', format: 'date', description: 'The day it was received' }, amount_cents: cents('The amount (default: all that is owing)'), note: str('A note') }),
   write('void_combined_invoice', 'Void a combined invoice', 'Void a combined invoice with the reason: every invoice on it stands alone again, with what was paid kept.',
     ['id', 'reason'], { id: str('The combined invoice id or number (INV-...)'), reason: str('Why') }, true),
+  write('set_owner_payout_choice', 'Owner payout choice', 'How an owner\'s open invoices are settled: deduct (taken off the next payout, the default) or pay_first (the owner pays them, one by one or combined; the payout waits until they are paid, then is paid in full). Draft statements are rebuilt at once. No email.',
+    ['owner_id', 'choice'], { owner_id: id('The owner'), choice: { type: 'string', enum: ['deduct', 'pay_first'] } }),
   write('resend_owner_invoice', 'Resend an owner invoice', 'Email an owner invoice and its pay link again.', ['id'], { id: id('The invoice') }),
   write('hire_applicant', 'Hire a candidate', 'One-step Hire: creates the staff sign-in and invitation, sends the staff agreement to sign, asks for their pay details, enrolls the academy with the gate on, schedules the first-day To do\'s, marks them hired and closes their interview items. The pay defaults to the role\'s standard.',
     ['application_id'], { application_id: id('The application (list_applicants)'), function: { type: 'string', enum: FNS }, start_on: { type: 'string', format: 'date' },

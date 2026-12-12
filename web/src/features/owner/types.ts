@@ -70,6 +70,8 @@ export interface OwnerHome {
   invoices: OwnerInvoiceRow[];
   /** REQ-1023 (6541): how many open invoices the owner can combine into one now */
   combinable?: number;
+  /** 6542: take open invoices off the payout (deduct) or pay them first (pay_first) */
+  payout_choice?: PayoutChoice;
   statements: Array<{ id: string; statement_number: string; statement_month: string; payout_date: string; status: string; payout_cents: number }>;
   payouts: Array<{ id: string; kind: string; amount_cents: number; method: string; scheduled_for: string; status: string }>;
   /** 0046: program (an owner in the program), partner (a partner rental company), company (CarmaCars' own fleet). */
@@ -209,3 +211,7 @@ export interface OwnerMonthToDate {
   /** 0156: rentals finished this month that are on the statement but not shown yet */
   held_back?: number;
 }
+
+/** 6542 (app.owner_payout_choice_json): the owner's choice for open invoices against the payout */
+export interface PayoutChoice { choice: 'deduct' | 'pay_first'; chosen_at: string | null; chosen_by_owner: boolean; open_count: number; open_cents: number; open_invoices: string[];
+  waiting: Array<{ statement_number: string; payout_cents: number }> }
