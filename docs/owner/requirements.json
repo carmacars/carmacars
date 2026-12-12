@@ -9636,6 +9636,18 @@
     "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-858)"
   },
   {
+    "id": "REQ-1053",
+    "title": "Staff reads never fail as \"busy\" because of the Messages list (Dec 12 2026)",
+    "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 03:24 UTC (live audit item 3, REQ-123/561/940/941 follow-up)",
+    "owner_quote": "\"this can never happen again ... is the server overloaded or is this a bug? fix it permanently\" (REQ-561)",
+    "rule": "live evidence Dec 12 03:40 UTC (vps-ops db-load): the visitor \"database is busy\" errors stopped when REQ-846 went live (Dec 11 08:20 UTC) and the crawler 503s when REQ-848 did (17:30 UTC). What was left: staff reads (live chat inbox, live map, booking pages) slow and failing as \"The system was busy\". Cause: the Messages list (6490) took 5.9 s a read for an Admin and 32.8 s for a Sales member, and the top-bar Messages badge read the whole list every 30 seconds in every open staff tab. Most of the time was JIT compiling (1.6 s of 1.7 s on a nine-conversation database), the rest five reads of each conversation and the person's roles worked out again for each conversation. Fix: the list reads each conversation once, works the roles out once, runs without JIT, and the badge is kept 30 seconds per person (cleared when the person reads, mutes or replies). Same rows and columns as before (checked against the old functions for Admin, customer service, Sales and field staff, with and without a search).",
+    "done_when": "after the deploy, db-load shows the Messages list under 1 s for an Admin and for a Sales member, server_msg is not among the top database users, and site_errors shows no \"system was busy\" or \"database is busy\" for 24 hours.",
+    "proof": "supabase/migrations/6603_req1053_messages_list_speed.sql; .github/workflows/vps-ops.yml (db-load: last 18 hours by hour, database time per function over 2 minutes, pg_cron cost, the Messages list cost)",
+    "test": "supabase/tests/99_req805_person_reads.sql (REQ-1053 section)"
+  },
+  {
     "id": "REQ-1044",
     "title": "View as buttons are always visible and work (Dec 12 2026)",
     "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",

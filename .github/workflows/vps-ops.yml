@@ -258,7 +258,7 @@ jobs:
           echo "== host"; nproc; uptime; free -m | head -2
           docker stats --no-stream --format '{{.Name}} cpu {{.CPUPerc}} mem {{.MemUsage}}' | sort
           echo "== settings"
-          P "select name, setting from pg_settings where name in ('max_connections','statement_timeout','shared_buffers','work_mem','idle_in_transaction_session_timeout')"
+          P "select name, setting from pg_settings where name in ('jit','max_connections','statement_timeout','shared_buffers','work_mem','idle_in_transaction_session_timeout')"
           P "select rolname, rolconfig from pg_roles where rolname in ('anon','authenticated','service_role','authenticator')"
           docker inspect supabase-rest --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^PGRST_DB_(POOL|POOL_ACQUISITION_TIMEOUT|POOL_MAX_LIFETIME|POOL_MAX_IDLETIME)=' || true
           echo "== connections now (by user, app, state)"

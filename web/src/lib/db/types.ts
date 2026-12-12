@@ -17832,6 +17832,24 @@ export type Database = {
         };
         Relationships: [];
       };
+      msg_badge: {
+        Row: {
+          user_id: string;
+          n: number;
+          at: string;
+        };
+        Insert: {
+          user_id: string;
+          n: number;
+          at?: string;
+        };
+        Update: {
+          user_id?: string;
+          n?: number;
+          at?: string;
+        };
+        Relationships: [];
+      };
       msg_files: {
         Row: {
           id: string;
