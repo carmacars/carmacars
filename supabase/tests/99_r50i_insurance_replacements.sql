@@ -292,6 +292,11 @@ select test.eq('the draft became the invoice, sent another way, and is paid', (s
   from insurer_invoices i join insurer_invoice_versions v on v.invoice_id = i.id where i.booking_id = (test.r50ib('nev')).id), '(paid,1,t)');
 select test.eq('no email to the insurer was queued', (select count(*) from app_events e where e.code in ('insurer_invoice', 'insurer_estimate', 'insurer_payment_received')
   and e.entity_id = (select i.id from insurer_invoices i where i.booking_id = (test.r50ib('nev')).id)), 0::bigint);
+-- 6620: an insurer-billed rental is paid in full once its invoice is paid, so its commissions come due (the payment runs the syncs)
+select test.eq('paid in full: the paid insurer invoice counts, an unpaid one does not',
+  app.booking_paid_in_full((test.r50ib('nev')).id)::text || '/' || app.booking_paid_in_full((test.r50ib('out')).id)::text, 'true/false');
+select test.ok('an insurer payment runs the commission syncs', (select count(*) from pg_trigger where tgrelid = 'insurer_invoices'::regclass
+  and tgname in ('insurer_invoices_commission_sync', 'insurer_invoices_referral_partner_sync')) = 2);
 -- any insurer (Abbas Dec 11 23:43Z): never a payment receipt, and nothing unless a person pressed Send
 select app.insurer_money(test.id('r50i_fin'), jsonb_build_object('booking', test.r50iv('ext') ->> 'booking_number', 'action', 'payment', 'amount_cents', 100, 'method', 'cheque', 'send_receipt', true));
 select test.eq('a payment never emails the insurer a receipt, even when asked', (select count(*) from app_events e where e.code = 'insurer_payment_received' and e.entity_id = (select i.id from insurer_invoices i where i.booking_id = (test.r50ib('ext')).id)), 0::bigint);
