@@ -28,6 +28,9 @@ begin
   return extract(isodow from v_local)::integer = any (v_days) and v_local::time >= v_open and v_local::time < v_close;
 end $$;
 
+revoke all on function app.chat_open_now(timestamptz) from public, anon, authenticated;
+grant execute on function app.chat_open_now(timestamptz) to service_role;
+
 alter function app.server_chat_handoff(text, text, text, boolean) rename to server_chat_handoff_pre1095;
 create function app.server_chat_handoff(p_token text, p_reason text, p_message text default null, p_escalate boolean default false) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
