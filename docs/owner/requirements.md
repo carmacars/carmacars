@@ -8743,3 +8743,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6511_req1015_job_failed_once_per_job.sql (app.job_fail, app.ntf_job_runs_after); supabase/tests/05_jobs.sql.
 - Test: supabase/tests/05_jobs.sql (not run: no database in this session)
 - Done when: a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.
+
+### REQ-1041 Every car has its plate on file (Dec 12 2026)
+- Status: in progress
+- Asked: Dec 12 2026 01:53 UTC
+- Owner: "We need to make sure every single car's license plate is on file."
+- Rule: the connector's set_car_plate saves a plate (REQ-141's call: real plate, no duplicate, logged). A car of ours without a plate already has the Fleet To do "Plate needed" and cannot be published or handed over (5212). A partner's car is left out (the partner holds it).
+- Proof: supabase/migrations/6563_req1041_set_car_plate.sql, 5212_r51_plate_later.sql; web/src/features/api-access/tools.ts (set_car_plate); office-agent/roles.json.
+- Test: web/src/features/api-access/tools.test.ts; supabase/tests/99_r50h2_avail.sql (set_car_plate maps to vehicle_plate_set)
+- Done when: every car of ours shows a plate in list_cars and no "Plate needed" To do is open; checked live after the deploy.

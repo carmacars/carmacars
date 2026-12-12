@@ -588,7 +588,10 @@ export const RENTAL_TOOLS: Tool[] = [
     ['booking', 'reason', 'at'], { ...booking, reason: str('Why it started before payment'), ...PAST_PICKUP }),
   // 5195: a car's status, as the Admin car page changes it
   write('set_car_status', 'Change a car\'s status', 'Change a car\'s status (available, cleaning, out of service, ...) to one the Admin car page offers from its current status, with the reason (kept in the audit log). Admins only. Cleaning never stops a booking or a handover.',
-    ['vehicle_id', 'status', 'reason'], { vehicle_id: id('The car'), status: str('The new status, for example available'), reason: str('Why it changes') })
+    ['vehicle_id', 'status', 'reason'], { vehicle_id: id('The car'), status: str('The new status, for example available'), reason: str('Why it changes') }),
+  // 6563 (REQ-1041): a car's plate (the call of 5212, REQ-141)
+  write('set_car_plate', 'Set a car\'s plate', 'Set or correct the plate on file for a car of ours (2 to 8 letters or digits as on the ownership permit; spaces dropped, upper case; not a placeholder such as TBD). Refused when another car in the fleet has it. Closes the car\'s "Plate needed" To do and lets it be published and handed over. Admins only; logged before and after.',
+    ['vehicle_id', 'plate'], { vehicle_id: id('The car'), plate: str('The plate, as on the ownership permit') })
 ];
 TOOLS.push(...RENTAL_TOOLS);
 

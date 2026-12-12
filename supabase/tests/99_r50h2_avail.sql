@@ -149,3 +149,8 @@ select test.eq('an Admin sets it available',
   app.door(test.id('av_admin'), 'aal2', 'admin_do', 'vehicle_status_set', jsonb_build_object('vehicle_id', test.id('vehicle:AVD'), 'status', 'available', 'reason', 'Cleaned on Nov 26')) ->> 'status', 'available');
 select test.eq('...logged with the reason', (select after ->> 'reason' from audit_log where action = 'vehicle_status_set' and entity_id = test.id('vehicle:AVD')::text order by at desc, id desc limit 1), 'Cleaned on Nov 26');
 select test.eq('the connector maps set_car_status to it', app.api_action('set_car_status') ->> 'name', 'vehicle_status_set');
+
+-- ================================================================ 8. set_car_plate (6563, REQ-1041): the connector reaches 5212's vehicle_plate_set
+select test.eq('the connector maps set_car_plate to vehicle_plate_set', app.api_action('set_car_plate') ->> 'name', 'vehicle_plate_set');
+select test.eq('...and an Admin sets the plate through it',
+  app.door(test.id('av_admin'), 'aal2', 'admin_do', 'vehicle_plate_set', jsonb_build_object('vehicle_id', test.id('vehicle:AVD'), 'plate', 'ab cd 12')) ->> 'plate', 'ABCD12');
