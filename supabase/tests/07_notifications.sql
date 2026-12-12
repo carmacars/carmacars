@@ -937,6 +937,7 @@ select test.eq('G every wired email code has been built at least once in these t
       and c.code <> 'renter_auto_reply_email' -- the emailed auto-reply answer (5587, REQ-732), built in 99_req732_auto_reply_email
       and c.code not in ('owner_payout_bank_needed', 'staff_payout_bank_needed', 'partner_payout_bank_needed', 'partner_payout_sent') -- Airwallex payouts (6060, REQ-793), built in 99_airwallex_payouts
       and c.code not in ('customer_invoice', 'admin_money_sync_due') -- the invoice to anyone and the monthly money sync (6461, 6462, REQ-977/978), built in 99_r49fin_finance
+      and c.code <> 'insurer_payment_received' -- the insurer payment receipt is no longer emailed (6465, REQ-1009: insurers get no email unless a person pressed Send)
       and c.code <> 'sales_lead_reply' -- Quick reply on an email lead (6441, REQ-923), built in 99_r46_lead_phone_unlock
       and c.code not in ('marketing_new_vehicles', 'marketing_promo') -- the new-car batch and the promo email (5822, REQ-262, REQ-669), built in 99_req262_new_cars_batch and 99_req669_promo_calendar
       and c.code not in ('partner_invite', 'partner_price_decided', 'partner_insurance_expiring', 'partner_agreement_to_sign') -- the partner portal (6433, REQ-989), built in 99_r50h2_partner_agreements
