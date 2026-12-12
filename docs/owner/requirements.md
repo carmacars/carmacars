@@ -5310,7 +5310,6 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "Combine as many tabs and portal pages as possible. Make shit simple to do" | "It's about combining the filters or reducing them" | "Just try to reduce filters so there's no need for a more filters panel" (from the audit file, not re-pulled)
 - Rule: Merge tabs and pages where one does the job of two. No page has a "More filters" panel; each remaining filter has a count of uses. Extends REQ-151.
 - Done when: a list of merged tabs and pages per portal is published; no page has a More filters panel; each filter has a use count.
-- Live check: doc docs/engineering-rules.md has "More filters"
 
 ### REQ-454 The CarmaCars logo appears as a small corner watermark on every car photo and in more places
 - Status: not started
@@ -5333,7 +5332,6 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: The web app menu is checked at phone and desktop width. The Rental agreement section is shortened and collapsed; other bloated sections follow the same pattern. Extends REQ-151.
 - Owner (Nov 13 and Nov 14, Dec 4 audit): "When opening the menu on mobile, the header doesn’t stick so there’s no way to exit the menu." / "The header is still missing on mobile" Added rule: an open phone menu keeps the logo and close button visible at any scroll. Added Done when: an e2e test at 360 px scrolls, opens the menu and finds both.
 - Done when: screenshots at 375 px and desktop show a clean menu; the rental agreement section is shorter and collapsed.
-- Live check: doc docs/engineering-rules.md has "Rental agreement section"
 
 ### REQ-456 Driver's licence is requested in the offer and again on a returned request; signed-in renters upload licence and proof of insurance; coverage checker link
 - Status: not started
@@ -11201,6 +11199,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/components/Effects.tsx, web/src/styles/motion.css, web/src/styles/car-card.css. Live check Dec 12: /admin/portals had div.rv (data-revamp, display: contents) at opacity 0 around the whole page.
 - Test: none (layout): a class name and an animation are layout, not a mandatory test (REQ-789); checked live on /admin/portals after deploy.
 - Done when: on carmacars.ca/admin/portals every control reports visible to the browser automation, and revamped pages keep their look after a control gets focus.
+- Live check: code web/src/styles/motion.css has "fx-rv"
 
 ### REQ-1057 Connector closes every payment back-entry: void website rows with no money, deposits after return or by card, voided intents relinked, dated extensions
 - Status: in progress
@@ -11372,6 +11371,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "there needs to be a pop-up of some sort when doing a request for rentals, so that customers can see if they add on X more days or whatever, then they get the weekly discount and stuff like that. Just like little pop-ups to make things more upsell / engaging when completing the request."
 - Rule: under the estimate, a short nudge says how many more days reach the weekly or monthly rate, what it costs in total and what each day then costs, with a button that adds those days. Only real figures from the car's rates; never shown when the day does not get cheaper or the stay would pass the longest rental. Same on the website and in the app. Add-on nudges are not built: no add-on rule gives a saving.
 - Done when: a 5 day request shows "add 2 more days and the weekly rate applies"; the button moves the return date; the app shows the same text.
+- Live check: code web/src/features/booking/upsell.ts has "weekly"
 
 ### REQ-1066 Book now says the Gold tier comes from completing the profile (Dec 12 2026)
 - Status: done
@@ -11381,6 +11381,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "nowhere does it say on the book now thing that you can do the instant booking if you complete your profile. It just says the rewards tier, which technically is correct, but it should have something in brackets saying that the rewards tier is given if you complete your profile."
 - Rule: the Book instantly line names the Gold Rewards tier and says in brackets that the tier comes from completing the profile and verifying the ID.
 - Done when: the car page, the request form and the app show the bracketed note.
+- Live check: code web/src/features/booking/book-choice-rules.ts has "Gold tier by completing your profi"
+
 ### REQ-1068 A partner's car needs no plate (Dec 12 2026, amends REQ-1041)
 - Status: in progress
 - Asked: Dec 12 2026 10:42 UTC
@@ -11412,7 +11414,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select pg_get_functiondef('app.owner_insurance_late_notify(uuid,text)'::regprocedure) like '%owner_pays_invoices_first%'
 - Live check: sql select pg_get_functiondef('app.notification_payload(text,app_events,jsonb)'::regprocedure) like '%ntf_payload_pre6552%'
 ## REQ-1058 Not a customer on one email covers its sender (Dec 12 2026)
-- Status: in progress
 
 - Status: done
 - Asked: Dec 12 2026 07:40 UTC (follow-up to REQ-1051's backfill, from the brief "Link every payment, call, text and email to its booking")
@@ -11421,8 +11422,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6614_req1058_not_customer_sender.sql (app.comms_unmatched from its 6595 definition, index on lower(from_address))
 - Test: supabase/tests/99_req814_automated_senders.sql (REQ-1058 line: a later email from a dismissed sender stays off the list)
 - Done when: 6614 is live and the Unmatched list shows no later email from the 50 senders marked on Dec 12.
-- Live check: Dec 12 2026 ~12:00 UTC after train 4x: list_unmatched_comms (90 days) shows no email from any of the 50 senders; 6 more senders marked, every one of their emails left the list (39 to 25).
-
+- Checked: Dec 12 2026 ~12:00 UTC after train 4x: list_unmatched_comms (90 days) shows no email from any of the 50 senders; 6 more senders marked, every one of their emails left the list (39 to 25).
+- Live check: sql select exists (select 1 from pg_indexes where indexname = 'inbound_emails_from_lower_idx')
 ### REQ-1063 Unmatched e-Transfers are looked at again after 3 days, matched when sure, and surfaced to the Admins
 - Status: in progress
 - Asked: Dec 12 2026 09:45 UTC (coordinator, from the live audit; follows REQ-121)
@@ -11440,6 +11441,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6630_req1062_unanswered_text_becomes_lead.sql, 6649_req1062_text_leads_only_prospects.sql
 - Test: supabase/tests/99_req556_manager_invite_door.sql
 - Done when: a text from a number with no live booking that stays unanswered 15 minutes appears in Sales leads and is routed like any lead.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sales_leads_sync' and p.prosrc like '%text_in%')
 
 ### REQ-1067 A toll inside a real rental goes to that renter; connector tie_toll
 - Status: in progress
@@ -11458,6 +11460,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/contact-guard/contact-leaks.ts; practice/model.ts and the app's people/rules.ts use it; hints in both LeadActions say so.
 - Test: web/src/features/academy/practice/practice.test.ts
 - Done when: a staff message holding 289-312-5991 ext 105 or a carmacars.ca address sends; one with any other number or email is refused, in the website, the app and the practice runs.
+- Live check: code web/src/features/contact-guard/contact-leaks.ts has "carmacars.ca"
 
 ## REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)
 - Status: in progress
@@ -11476,6 +11479,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6653_req1074_preview_demo_never_locked.sql (trigger staff_profiles_test_never_locked), docs/changes/2026-12-12-req1074-preview-demo-never-locked.md
 - Test: supabase/tests/99_r46b_canada_todo_test_accounts.sql
 - Done when: 6653 is live and Admin > Preview as opens the Sales, Customer service, Finance, Fleet and Field staff portals without the sign-in page.
+- Live check: sql select exists (select 1 from pg_trigger where tgname = 'staff_profiles_test_never_locked')
 
 ### REQ-1078 Every staff car list and car picker is searchable and filters by owner and partner
 - Status: in progress
