@@ -28,6 +28,7 @@ when the train merges, which is the point: the release thread resolves it before
 | 6699 | mvz83z | REQ-1104 daily confirmation text and email |
 | 6700 | mvz83z | REQ-1087 corrective: job_staff_alerts format fix |
 | 6715-6719 | w6c5ck | REQ-1107 pay choice 6715, guides 6718; REQ-1110 signature check 6716; REQ-1111/1112 e-Transfer matcher 6717 |
+| 6722 | 4eSoUx (Sauga comparison) | REQ-1118 Sauga City Rentals comparison terms (data only) |
 
 ## Recent REQs
 1080 xrqig2 staff pay; 1086 nw1j97 map; 1087 mvz83z alerts; 1088 1tidxm alert pages; 1089 m1890m tire; 1090 free;

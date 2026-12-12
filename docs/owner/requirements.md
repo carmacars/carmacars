@@ -9306,3 +9306,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req186_drawn_signatures.sql (6716 lines)
 - Done when: on production a renter signs with no "Checking your signature" wait, and the signature record gets its id_match after the save.
 - Live check: code web/src/server/actions/esign.ts has "after(async"
+
+### REQ-1118 Sauga City Rentals comparison SEO pages, the same as 01 Motors
+- Status: in progress
+- Asked: Dec 12 2026 20:25 UTC (Abbas)
+- Owner: "Make sure our SEO pages for comparing companies like comparing to 01 also happens for comparing to Sauga city rentals"
+- Rule: the comparison family is data in place_terms (1102 added 01 Motors, 0522 Turo). Sauga City Rentals is a second partner set the same way: "Sauga City Rentals alternative" place pages and vehicle twins, and "CarmaCars vs Sauga City Rentals" place pages, with the same depth sections and visual board. No new code. Written by CarmaCars, never claims to be unaffiliated, no claim about its prices. Counts toward the 5B cap like any term (each term is one more page family on the same places).
+- Proof: supabase/migrations/6722_req1118_sauga_comparison_terms.sql
+- Test: supabase/tests/99_r50h2_hotfix.sql (6722 lines)
+- Done when: live /car-rental/sauga-city-rentals-alternative/<place> and /car-rental/carmacars-vs-sauga-city-rentals/<place> answer 200 and appear in the sitemap.
