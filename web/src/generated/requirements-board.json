@@ -8140,6 +8140,7 @@
   "test": "not a code rule: wording, no test by REQ-789"
  },
  {
+<<<<<<< HEAD
   "id": "REQ-1001",
   "title": "Search engine spam policy: no list of cities in the footer (Dec 11 2026)",
   "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
@@ -8248,5 +8249,15 @@
   "done_when": "a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.",
   "reason": "migrations/6511_req1015_job_failed_once_per_job.sql (app.job_fail, app.ntf_job_runs_after); tests/05_jobs.sql.",
   "test": "supabase/tests/05_jobs.sql (not run: no database in this session)"
+=======
+  "id": "REQ-1024",
+  "title": "Rideshare documents are staff-made: 2 to 12 hours, staff To do, upload, email when ready",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 00:40 UTC",
+  "done_when": "a renter's request on web and app says 2 to 12 hours; staff see a To do and an alert, upload the files and mark it ready; the renter gets the email and downloads both files.",
+  "reason": "",
+  "test": "supabase/tests/99_r35a_request_offers.sql"
+>>>>>>> origin/claude/project-thread-xp9yv2
  }
 ]
