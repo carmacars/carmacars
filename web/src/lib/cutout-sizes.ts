@@ -1,7 +1,7 @@
 // REQ-939 (Dec 12): the home and owner heroes drew each car cutout from its full PNG (650 to 830 KiB, up to 1600 px wide)
 // on a phone where the car is about 300 px wide: PageSpeed counted 2.8 MB to save on the home page and LCP 10.8 s on
 // /list-your-car. A cutout is now served as WebP at the width the screen needs (app/cutout/[w]/[...path]/route.ts, with
-// sharp on our server); the full file stays the largest choice. Pure (cutout-sizes.test.ts).
+// sharp on our server); the full file stays the largest choice. Pure (features/listing/cutout-edit.test.ts).
 export const CUTOUT_WIDTHS = [480, 960] as const;
 const KEY = /^site\/cutouts\/[0-9a-f-]{36}\/[a-z_]+(?:-cut)?-[0-9a-f]{6,40}(?:\.matte)?\.(?:png|webp)$/;
 
