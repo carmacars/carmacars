@@ -4,7 +4,7 @@
 // can start a booking request (a lead and a task for Sales) and hand over to a person. Dependencies are passed in,
 // so the unit tests run it with a stub model and stub tools (agent.test.ts).
 import { centsIn, checkReply, escalationFor, ESCALATION_WORDS, money, needsPerson, tidy, type Escalation, type ReplyContext } from './guardrails.ts';
-import { policyReply } from './policy.ts';
+import { POLICY_TOPICS, policyReply } from './policy.ts';
 import { RENT_TO_OWN_ASK, RENT_TO_OWN_FAQ, RENT_TO_OWN_SENTENCE } from '../seo/offerings.ts';
 
 export interface FleetCar { slug: string; name: string; class: string; seats: number; transmission: string; fuel: string; area?: string; daily_rate_cents: number; weekly_rate_cents?: number; deposit_cents: number; km_per_day?: number; young_18_20?: boolean; vehicle_id: string; taking_requests?: boolean; sample?: boolean; code?: string | null }
@@ -43,6 +43,8 @@ export interface AgentDeps {
   search(pickupIso: string, returnIso: string, filters: Record<string, unknown>): Promise<SearchRow[]>;
   lead(args: Record<string, string | number | undefined>): Promise<{ ok: boolean; missing?: string; reference?: string }>;
   instant(date: string, time: string): string;
+  /** REQ-1095: the last resort before a hand-over: one short model call (the server gives it 5 s). Returns the raw text, or null. */
+  ai?: (system: string, user: string) => Promise<string | null>;
 }
 export interface Step {
   action: 'reply' | 'search_cars' | 'quote' | 'start_request' | 'handoff';
@@ -209,6 +211,28 @@ function quoteWords(car: FleetCar, q: QuoteResult, from: string, to: string): st
   return `The ${car.name} from ${from} to ${to}: ${q.billable_days} days, ${money(q.total_cents ?? 0)} in total with HST, Deposit ${money(q.deposit_cents ?? 0)}${q.km_allowance_total ? `, ${q.km_allowance_total} km included` : ''}. This is an estimate, not a final price: it may go up or down in the offer a salesperson sends you. Want me to start a booking request (it is not a booking)? I need your full name, email and phone.`;
 }
 
+export const AI_FALLBACK_SYSTEM = `You answer a visitor's question for a car rental company's live chat. Follow these steps.
+1. Use ONLY the FACTS and POLICIES below. If they do not clearly answer the question, set confident to false.
+2. Never write a dollar amount, discount or percentage that is not written in the FACTS. Never promise a booking, a price or a refund.
+3. Never mention insurance, coverage or an insurer. Never give legal advice.
+4. Write one to three short plain sentences. Do not use em dashes.
+5. Return one JSON object: {"confident": true or false, "answer": "your reply"}.`;
+
+/** REQ-1095: a model answer grounded in the site's own facts and policies, or null (not confident, refused by the reply rules, or too slow). */
+export async function aiAnswer(deps: AgentDeps, input: AgentInput): Promise<string | null> {
+  if (!deps.ai) return null;
+  const f = deps.facts;
+  const user = `FACTS:\n${factsText(f, { car: input.car, text: input.text })}\n\nPOLICIES:\n${POLICY_TOPICS.map((t) => t[2](f)).join('\n')}\n\nVISITOR QUESTION:\n${input.text.slice(0, 500)}`;
+  let raw: string | null = null;
+  try { raw = await deps.ai(AI_FALLBACK_SYSTEM, user); } catch { return null; }
+  if (!raw) return null;
+  let o: { confident?: unknown; answer?: unknown } | null = null;
+  try { o = JSON.parse(raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '').trim()); } catch { return null; }
+  if (!o || o.confident !== true || typeof o.answer !== 'string' || !o.answer.trim()) return null;
+  const c = checkReply(o.answer, replyContext(f, [], input.history));
+  return c.ok ? c.text : null;
+}
+
 export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<AgentResult> {
   const meta: AgentResult['meta'] = { tools: [] };
   const why = escalationFor(input.text);
@@ -252,6 +276,10 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
     if (!r.ok) return { ok: false, neurons, model, error: `${r.reason}: ${r.message}`, handoff: { reason: 'the assistant is not available' }, meta };
     model = r.model;
     const s = r.data;
+    if (s.action === 'handoff' && s.retry && deps.ai) {
+      const a = await aiAnswer(deps, input);
+      if (a) return { ok: true, neurons, model: 'ai-fallback', reply: withContactAsk(a, input), meta: { ...meta, faq: 'ai_fallback' } };
+    }
     if (s.action === 'handoff') return { ok: true, neurons, model, handoff: { reason: (s.reason || 'the assistant handed over').slice(0, 200), ...(s.retry ? { retry: true } : {}) }, meta };
     if (s.action === 'quote') {
       const car = carBy(f, s.car ?? input.car ?? undefined);
