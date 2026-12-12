@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { aiAnswer, runAgent, type AgentDeps, type ChatFacts, type Turn } from './agent.ts';
 import { policyReply } from './policy.ts';
+import { hasVisitorMessage } from '../live/chat-words.ts';
 import { datesIn, nameIn, planStep, rangeIn } from './rules.ts';
 
 // REQ-835: the live chat runs on plain code, no model. Price, dates, booking request and hand-over are the critical flow.
@@ -158,4 +159,11 @@ describe('ai fallback', () => {
     assert.equal(called, false); assert.ok(r.handoff);
   });
   it('is skipped without a model', async () => assert.equal(await aiAnswer({ facts: PF } as never, { history: [], text: 'x' }), null));
+});
+
+describe('talk to a person before any question', () => {
+  it('stays with the assistant until the visitor has written', () => {
+    assert.equal(hasVisitorMessage([{ sender: 'system' }, { sender: 'ai' }]), false);
+    assert.equal(hasVisitorMessage([{ sender: 'system' }, { sender: 'visitor' }]), true);
+  });
 });

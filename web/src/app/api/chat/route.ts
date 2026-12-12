@@ -1,3 +1,4 @@
+import { CHAT, hasVisitorMessage } from '@/features/live/chat-words';
 import { after, NextResponse } from 'next/server';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
@@ -65,6 +66,14 @@ export async function POST(req: Request) {
       }
       case 'person': {
         if (!token) return NextResponse.json({ ok: false, error: 'not_found' }, { status: 400, headers: H });
+        // REQ-1095: code, then the assistant, then a person. Before the visitor has asked anything there is nothing a person
+        // could answer that the assistant cannot: tap "Talk to a person" with no question yet and the chat stays with the
+        // assistant and says so. Once a question is in, the tap hands over as before.
+        const all = (await rpc('chat_poll', { p_token: token, p_after: 0 }, SR)) as unknown as { messages?: Array<{ sender: string }> };
+        if (!hasVisitorMessage(all.messages ?? [])) {
+          const p0 = (await rpc('chat_poll', { p_token: token, p_after: Math.max(0, Number(b.after) || 0) }, SR)) as unknown as Record<string, unknown>;
+          return NextResponse.json({ ...p0, tip: CHAT.askFirst }, { headers: H });
+        }
         await rpc('server_chat_handoff', { p_token: token, p_reason: 'asked for a person', p_escalate: true }, SR);
         return NextResponse.json(await rpc('chat_poll', { p_token: token, p_after: Math.max(0, Number(b.after) || 0) }, SR), { headers: H });
       }
