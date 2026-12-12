@@ -8709,3 +8709,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: Dec 12 00:10 UTC the four forms still on "Mapping to check" were previewed filled for a real car and checked in Admin > Settings > Forms (owner's card tap): all five forms show "Official PDF in use", 51 owner forms with the official PDF, 0 with the data sheet. web/src/features/onboarding/GovFormPage.tsx hides the data sheet link when the official form is in use.
 - Test: not a code rule: data switch in Admin and one hidden link, no test by REQ-789
 - Done when: every owner's ServiceOntario form page offers the official form to download and print, and no data sheet.
+
+### REQ-1013 The offers-expire scheduled job never fails on a missing To do rule
+- Status: done
+- Asked: Dec 12 2026 00:08 UTC
+- Owner: "seeing a bunch of site self check errors and other errors, fix those asap"
+- Rule: every task type the database raises has a row in task_rules. offer_pickup_passed (raised by app.expire_offers since 6408) had none, so every offers-expire run failed and opened an urgent Admin To do and a Scheduled jobs self-check alert.
+- Proof: supabase/migrations/6510_req1013_offer_pickup_passed_rule.sql (adds the rule, queue cs); supabase/tests/99_r48_offer_holds.sql (6510 line).
+- Test: supabase/tests/99_r48_offer_holds.sql
+- Done when: the offers-expire job runs ok on the live site, the Scheduled jobs check is ok, and the two failed-job To dos are closed.
