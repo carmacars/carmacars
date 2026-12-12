@@ -16,6 +16,7 @@ import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Polyline, Rect } from 're
 import { parseSort, sortItems, splitPath, type SortKey, type SortValues } from '@/ui/clients/common/rules';
 import { useButtonPlace, useOnDark } from './place';
 import { GLOW, RED_PANEL } from './app-skin';
+import { useAnchor } from './anchors';
 import { cssWidthFor, headingInherit, matchCss, rawStyles, ScopeCtx, setCssWidth, textOut, useScope, type Match } from './css';
 
 /** Counterparts kept by area (src/ui/clients, the Admin slices), next to the ones registered here. */
@@ -124,7 +125,14 @@ function Block({ n }: { n: SNode }) {
   const m = useMemo(() => { if (!m0 || !Object.keys(m0.raw).length) return m0; const r = rawStyles(m0.raw, vars); return { ...m0, v: { ...m0.v, ...r.v }, t: { ...m0.t, ...r.t } }; }, [m0, vars]);
   const scope = useMemo(() => (el && m ? { vars, chain: [...parent.chain, { tag: el.tag, cls }], text: { ...parent.text, ...m.t }, parentText: parent.text, row: m.v.flexDirection === 'row', container: !!(m.h.flex || m.h.grid), even: !!(m.h.grid && m.h.autocol), cell: !!(parent.cell && m.h.grid && (m.h.cols ?? 1) <= 1 && !m.h.tracks && el.kids.filter((k) => k.t !== 'text' || k.v.trim()).length === 1) } : parent), [parent, el, m, vars]);
   if (m?.hide) return null;
-  return <ScopeCtx.Provider value={scope}><BlockInner n={n} m={m} inRow={parent.row} even={!!parent.even} cell={!!parent.cell} /></ScopeCtx.Provider>;
+  const inner = <ScopeCtx.Provider value={scope}><BlockInner n={n} m={m} inRow={parent.row} even={!!parent.even} cell={!!parent.cell} /></ScopeCtx.Provider>;
+  // a part with an id is where the page's #id links jump to (a Finance tile's "#deposits-back"), as on the site
+  const id = el && typeof el.a?.id === 'string' && el.a.id && !parent.row ? el.a.id : null;
+  return id ? <AnchorPart id={id}>{inner}</AnchorPart> : inner;
+}
+function AnchorPart({ id, children }: { id: string; children: ReactNode }) {
+  const ref = useAnchor(id);
+  return <View ref={ref} collapsable={false}>{children}</View>;
 }
 
 function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; inRow: boolean; even: boolean; cell: boolean }) {
