@@ -72,8 +72,12 @@ const inspect = () => page.evaluate(() => {
   const name = (e) => (e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 50);
   // which screen is in front: the one whose box holds the screen's centre (off-screen tabs sit to the side)
   const els = [...document.querySelectorAll('body *')].filter((e) => { const r = e.getBoundingClientRect(); return r.left > -vw / 2 && r.left < vw && shown(e) && front(e); });
+  // a booking bar or job chip on a calendar lane (data-testid lane-*): its width is its time and its height the lane's (two
+  // bars a lane, a hit slop above and below on the phone that a web export does not show); its words end where its time
+  // ends and are whole in its accessibility label and on a tap. Not counted as small, truncated or clipped.
+  const onLane = (e) => !!e.closest('[data-testid^="lane-"]');
   for (const e of els) {
-    const r = e.getBoundingClientRect(); const t = ownText(e);
+    const r = e.getBoundingClientRect(); const t = onLane(e) ? '' : ownText(e);
     if (t && (r.right > vw + 1 || r.left < -1) && !sideways(e)) found.push({ kind: 'offscreen', what: t.slice(0, 50), px: Math.round(Math.max(r.right - vw, -r.left)) });
     if (t) {
       const cs = getComputedStyle(e);
@@ -92,7 +96,7 @@ const inspect = () => page.evaluate(() => {
   // sentence is a text link (Apple: inline links follow the text), so neither is listed
   const inBig = (e) => { for (let x = e.parentElement; x; x = x.parentElement) if (ctl.includes(x) && x.getBoundingClientRect().height >= 32) return true; return false; };
   const inSentence = (e) => { const t = e.closest('div'); return !!t && (t.textContent ?? '').trim().length > (e.textContent ?? '').trim().length + 3; };
-  for (const e of ctl) { const r = e.getBoundingClientRect(); if (r.height < 32 && name(e) && e.getAttribute('role') !== 'switch' && !inBig(e) && !(e.tagName === 'SPAN' && inSentence(e))) found.push({ kind: 'small', what: name(e), px: Math.round(r.height) }); }
+  for (const e of ctl) { const r = e.getBoundingClientRect(); if (r.height < 32 && name(e) && e.getAttribute('role') !== 'switch' && !inBig(e) && !onLane(e) && !(e.tagName === 'SPAN' && inSentence(e))) found.push({ kind: 'small', what: name(e), px: Math.round(r.height) }); }
   // the part of a control its scrolling page shows (a row scrolled under the top bar is cut off by the page, not covered)
   const clipRect = (e) => { const r = e.getBoundingClientRect(); let { left, right, top, bottom } = r;
     for (let x = e.parentElement; x; x = x.parentElement) { const cs = getComputedStyle(x); if (cs.overflow === 'visible' && cs.overflowY === 'visible' && cs.overflowX === 'visible') continue; const c = x.getBoundingClientRect(); left = Math.max(left, c.left); right = Math.min(right, c.right); top = Math.max(top, c.top); bottom = Math.min(bottom, c.bottom); }

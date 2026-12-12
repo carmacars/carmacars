@@ -41,6 +41,8 @@ const hidden = (n: SNode) => { const c = classes(n); return c.includes('vh') || 
 export function isInline(n: SNode): boolean {
   if (n.t === 'text') return true;
   if (n.t === 'el') return INLINE.has(n.tag) && !isButton(n) && !n.kids.some((k) => !isInline(k));
+  // the site's Link inside a span is an <a> there too (REQ-1039: "Send an offer" in a practice row stayed a 20 px line)
+  if (LINK_IDS.has(n.c)) return isInline(asHost(n));
   const c = clientFor(n.c);
   return !!c?.inline?.(n.p, n.kids);
 }
@@ -66,16 +68,25 @@ export function Nodes({ nodes, text, inText }: { nodes: SNode[] | undefined; tex
   // REQ-1039: a link that stands alone on its line (a car's name in a list, "My hours", a footer link) gets the whole
   // 44 pt line as its tap area (Apple's smallest target); a link inside a sentence stays part of the sentence
   // (several links with only separators between them, "Townhall Wed 6:30 p.m. · Call", become a row of such links)
-  const isLink = (n: SNode) => n.t === 'el' && n.tag === 'a' && typeof n.a?.href === 'string';
+  // a link is the site's <a> or its Link component (a client node with an href)
+  const hrefOf = (n: SNode): string | null => (n.t === 'el' && n.tag === 'a' && typeof n.a?.href === 'string' ? n.a.href : n.t === 'c' && typeof (n.p as Record<string, unknown>)?.href === 'string' ? String((n.p as Record<string, unknown>).href) : null);
+  const isLink = (n: SNode) => hrefOf(n) !== null;
   const para = (r: SNode[], key: string): ReactNode => {
     const e = r.filter((n) => n.t !== 'text' || n.v.trim());
     const links = e.filter(isLink);
     if (links.length > 1 && e.every((n) => isLink(n) || (n.t === 'text' && !/[\p{L}\p{N}]/u.test(n.v)))) {
       return <View key={key} style={[s.linkRow, scope.row ? s.shrink : null]}>{links.map((l, i) => para([l], `${key}-${i}`))}</View>;
     }
-    const a = e.length === 1 && isLink(e[0]!) ? e[0]! : null;
+    // a line that opens with its only link ("Send an offer" then a Required badge and "· no mistakes", Academy practice
+    // runs) is tapped as a whole too, through any one wrapping span
+    const deep = (ns: SNode[]): SNode[] => ns.flatMap((n) => (isLink(n) ? [n] : n.t !== 'text' ? deep(n.kids ?? []) : []));
+    let lead: SNode | undefined = e[0];
+    while (lead && lead.t !== 'text' && !isLink(lead)) lead = (lead.kids ?? []).find((n) => n.t !== 'text' || n.v.trim());
+    const only = deep(e);
+    const flat = lead ? [lead] : [];
+    const a = e.length === 1 && isLink(e[0]!) ? e[0]! : only.length === 1 && flat[0] === only[0] ? only[0]! : null;
     const txt = <Text key={a ? undefined : key} style={[type.body, lone(r), scope.row ? s.shrink : null]}>{r.map((n, i) => <Inline key={i} n={n} />)}</Text>;
-    return a && a.t === 'el' ? <Pressable key={key} accessibilityRole="link" onPress={() => ctx.open(String(a.a!.href))} style={[s.loneLink, scope.row ? s.shrink : null]}>{txt}</Pressable> : txt;
+    return a ? <Pressable key={key} accessibilityRole="link" onPress={() => ctx.open(hrefOf(a)!)} style={[s.loneLink, scope.row ? s.shrink : null]}>{txt}</Pressable> : txt;
   };
   const flush = () => {
     if (scope.container && !inText) { run.forEach((n, i) => { if (n.t !== 'text' || n.v.trim()) out.push(para([n], `c${out.length}-${i}`)); }); run = []; return; }
@@ -96,8 +107,9 @@ export function Nodes({ nodes, text, inText }: { nodes: SNode[] | undefined; tex
   return <>{out}</>;
 }
 
-function Inline({ n }: { n: SNode }) {
+function Inline({ n: n0 }: { n: SNode }) {
   const ctx = useScreen();
+  const n = asHost(n0);
   if (n.t === 'text') return <>{n.v}</>;
   if (n.t === 'c') { const C = clientFor(n.c)!; return <C p={n.p} kids={n.kids} ctx={ctx} />; }
   if (n.tag === 'br') return <>{'\n'}</>;

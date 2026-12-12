@@ -22,7 +22,7 @@ export function FadeRow({ children, style, contentContainerStyle, tint = BG, acc
   const [cw, setCw] = useState(0);
   const [x, setX] = useState(0);
   return (
-    <View style={style}>
+    <View style={[{ alignSelf: 'stretch', maxWidth: '100%', minWidth: 0 }, style]}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={contentContainerStyle} accessibilityLabel={accessibilityLabel} accessibilityRole={accessibilityRole} testID={testID}
         onLayout={(e) => setW(e.nativeEvent.layout.width)} onContentSizeChange={(c) => setCw(c)} scrollEventThrottle={32}
         onScroll={(e) => setX(e.nativeEvent.contentOffset.x)}>
