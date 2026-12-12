@@ -106,7 +106,7 @@ export function ExpenseCapture({ inbox }: { inbox?: string } = {}) {
     const r = await logExpense(fd);
     setBusy(false);
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
-    setMsg({ ok: true, text: `Saved: ${money(r.data.total_cents, { cents: true })}${r.data.vehicle_name ? ` for the ${r.data.vehicle_name}` : ''}, ${r.data.payer === 'owner' ? 'on the owner\'s next statement' : 'a company expense'}${r.data.reimbursement_status ? `, ${r.data.reimbursement_status === 'owed' ? 'owed back' : 'to be paid back once Finance approves'}` : ''}.` });
+    setMsg({ ok: true, text: `Saved: ${money(r.data.total_cents, { cents: true })}${r.data.vehicle_name ? ` for the ${r.data.vehicle_name}` : ''}, ${r.data.owner_charge?.invoice_number ? `a company expense, and the owner is charged ${money(Number(r.data.owner_charge.charge_cents ?? 0), { cents: true })} + HST on draft ${r.data.owner_charge.invoice_number} (nothing sent)` : 'a company expense'}${r.data.reimbursement_status ? `, ${r.data.reimbursement_status === 'owed' ? 'owed back' : 'to be paid back once Finance approves'}` : ''}.` });
     for (const s of shots) URL.revokeObjectURL(s.url);
     setShots([]); setF({ ...EMPTY, date: today() }); touched.current.clear(); setEntryId(crypto.randomUUID());
     if (inbox) { router.replace(location.pathname); return; }
@@ -151,7 +151,7 @@ export function ExpenseCapture({ inbox }: { inbox?: string } = {}) {
       <fieldset className="stack ex-cap__payer"><legend className="label">Who pays</legend>
         <div className="seg">
           <label><input type="radio" name="ex-payer" checked={f.payer === 'owner'} disabled={!car?.owner_pays} onChange={() => set('payer', 'owner')} data-testid="expense-payer-owner" />
-            <span>{car?.owner_pays ? `${car.owner_name ?? 'The owner'}: next statement` : 'The car\'s owner'}</span></label>
+            <span>{car?.owner_pays ? `${car.owner_name ?? 'The owner'}: our invoice with markup` : 'The car\'s owner'}</span></label>
           <label><input type="radio" name="ex-payer" checked={f.payer === 'company'} onChange={() => set('payer', 'company')} data-testid="expense-payer-company" /><span>CarmaCars</span></label>
         </div>
       </fieldset>

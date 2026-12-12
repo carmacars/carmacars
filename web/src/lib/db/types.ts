@@ -25678,6 +25678,7 @@ export type Database = {
           staff_perk_min_handovers: number;
           commission_request_max_bps: number;
           money_sync_day: number;
+          owner_rebill_markup_bps: number;
         };
         Insert: {
           id?: string;
@@ -26741,6 +26742,7 @@ export type Database = {
           staff_perk_min_handovers?: number;
           commission_request_max_bps?: number;
           money_sync_day?: number;
+          owner_rebill_markup_bps?: number;
         };
         Update: {
           id?: string;
@@ -27804,6 +27806,7 @@ export type Database = {
           staff_perk_min_handovers?: number;
           commission_request_max_bps?: number;
           money_sync_day?: number;
+          owner_rebill_markup_bps?: number;
         };
         Relationships: [];
       };
@@ -40026,6 +40029,102 @@ export type Database = {
         };
         Relationships: [];
       };
+      vendor_invoices: {
+        Row: {
+          id: string;
+          source: string;
+          submitted_by: string;
+          vendor: string | null;
+          invoice_number: string | null;
+          invoice_on: string;
+          amount_cents: number | null;
+          hst_cents: number;
+          category: string | null;
+          description: string | null;
+          hints: Json;
+          match: Json;
+          document_id: string | null;
+          sha256: string | null;
+          status: string;
+          note: string | null;
+          vehicle_id: string | null;
+          owner_id: string | null;
+          company_expense_id: string | null;
+          created_expense: boolean;
+          charge_owner: boolean;
+          markup_bps: number | null;
+          markup_chosen: boolean;
+          charge_cents: number | null;
+          owner_invoice_id: string | null;
+          owner_invoice_line_id: string | null;
+          filed_by: string | null;
+          filed_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          source: string;
+          submitted_by: string;
+          vendor?: string | null;
+          invoice_number?: string | null;
+          invoice_on: string;
+          amount_cents?: number | null;
+          hst_cents?: number;
+          category?: string | null;
+          description?: string | null;
+          hints?: Json;
+          match?: Json;
+          document_id?: string | null;
+          sha256?: string | null;
+          status?: string;
+          note?: string | null;
+          vehicle_id?: string | null;
+          owner_id?: string | null;
+          company_expense_id?: string | null;
+          created_expense?: boolean;
+          charge_owner?: boolean;
+          markup_bps?: number | null;
+          markup_chosen?: boolean;
+          charge_cents?: number | null;
+          owner_invoice_id?: string | null;
+          owner_invoice_line_id?: string | null;
+          filed_by?: string | null;
+          filed_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          source?: string;
+          submitted_by?: string;
+          vendor?: string | null;
+          invoice_number?: string | null;
+          invoice_on?: string;
+          amount_cents?: number | null;
+          hst_cents?: number;
+          category?: string | null;
+          description?: string | null;
+          hints?: Json;
+          match?: Json;
+          document_id?: string | null;
+          sha256?: string | null;
+          status?: string;
+          note?: string | null;
+          vehicle_id?: string | null;
+          owner_id?: string | null;
+          company_expense_id?: string | null;
+          created_expense?: boolean;
+          charge_owner?: boolean;
+          markup_bps?: number | null;
+          markup_chosen?: boolean;
+          charge_cents?: number | null;
+          owner_invoice_id?: string | null;
+          owner_invoice_line_id?: string | null;
+          filed_by?: string | null;
+          filed_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       verification_uploads: {
         Row: {
           id: string;
@@ -42283,6 +42382,7 @@ export type Database = {
       server_api_oauth_register: { Args: { p_client_id: string; p_name: string; p_redirects: string[] }; Returns: Json };
       server_api_oauth_token: { Args: { p: Json }; Returns: Json };
       server_api_photo_record: { Args: { p_hash: string; p_preview: string; p_path: string; p_width: number; p_height: number; p_client?: string }; Returns: Json };
+      server_api_vendor_invoice_record: { Args: { p_hash: string; p_preview: string; p_path: string; p_mime: string; p_sha: string; p_client?: string }; Returns: Json };
       server_application_owner_reply: { Args: { p_by: string; p: Json }; Returns: Json };
       server_apply_booking_change: { Args: { p_request: string; p_by: string; p_processor?: Json; p_amount_cents?: number }; Returns: Json };
       server_attach_companion_signed: { Args: { p_companion: string; p_storage_path: string; p_sha256: string }; Returns: string };
@@ -42948,6 +43048,7 @@ export type Database = {
       server_webhook_event_claim: { Args: { p_provider: string; p_event_id: string; p_event_type?: string; p_booking?: string; p_summary?: Json }; Returns: Json };
       server_webhook_event_finish: { Args: { p_provider: string; p_event_id: string; p_result?: Json; p_error?: string }; Returns: undefined };
       server_whatsapp_call_claim: { Args: { p_call: string }; Returns: boolean };
+      server_whatsapp_vendor_invoice: { Args: { p: Json }; Returns: Json };
       server_withdraw_account_deletion: { Args: { p_user: string }; Returns: Json };
       server_witnessed_form_facts: { Args: { p_by: string; p_code: string; p_vehicle?: string }; Returns: Json };
       service_facts: { Args: never; Returns: Json };
