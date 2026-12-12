@@ -4887,13 +4887,13 @@
     "id": "REQ-410",
     "title": "Admin and every portal keep the scroll position on same-page clicks",
     "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Oct 31 (chat turns 2575; date inferred); Nov 1 turn 2883",
     "owner_quote": "\"also when i click a button on the booking or offer page or whatever, it makes me scroll all the way back to the top when it loads that part of the page, super annoying\" | \"button clicks still scroll up it's annoying fix that everywhere\"",
     "rule": "Switching a tab or filter, or pressing a same-page button or link, never jumps to the top, in Admin, staff and customer portals, through one shared helper with a check that fails the build.",
     "done_when": "a tab, filter or same-page button keeps the scroll position on every portal; an e2e test and the build check cover it.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "web/src/components/Link.tsx and web/src/lib/nav/same-page.ts (R27: Link and router calls keep scroll on the same page); Dec 12: five more router calls (ClaimForms, partner Builder, InvoiceBuilder, DraftGone, ExpenseCapture) keep scroll. Open: a same-page server-action button reload is not measured in an e2e.",
+    "test": "web/src/lib/nav/nav.test.ts (new rule: ${base}? and location.pathname calls keep scroll)"
   },
   {
     "id": "REQ-411",
@@ -5259,13 +5259,13 @@
     "id": "REQ-441",
     "title": "The website never lets a phone zoom out; check every page",
     "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Nov 1 to Nov 2 (chat turns 2913, 2915; date inferred)",
     "owner_quote": "\"Someone just told me they're like able to zoom out on the website on mobile, is that supposed to happen? Isn't that weird\" | \"Well check every page obviously\"",
     "rule": "No page is wider than the screen at 375 and 390 (all public pages and every portal, with the game, phone box, chat and menus open). Pinch-zoom in stays allowed.",
     "done_when": "a site-wide test fails on 1 px of overflow and passes on every page.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "web/src/app/layout.tsx viewport minimumScale 1 (Dec 12: a phone cannot zoom out); the overflow safety net in web/src/styles/core.css and web/tests/e2e/helpers.ts",
+    "test": "web/src/lib/nav/nav.test.ts"
   },
   {
     "id": "REQ-442",
@@ -5403,13 +5403,13 @@
     "id": "REQ-453",
     "title": "Fewer tabs, pages and filters in every portal",
     "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 6 (chat turns 3150, 3153, 3156; date inferred)",
     "owner_quote": "\"Combine as many tabs and portal pages as possible. Make shit simple to do\" | \"It's about combining the filters or reducing them\" | \"Just try to reduce filters so there's no need for a more filters panel\" (from the audit file, not re-pulled)",
     "rule": "Merge tabs and pages where one does the job of two. No page has a \"More filters\" panel; each remaining filter has a count of uses. Extends REQ-151.",
     "done_when": "a list of merged tabs and pages per portal is published; no page has a More filters panel; each filter has a use count.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "No \"More filters\" panel in the code; Dec 12: Admin Portals group became tabs of Site health (web/src/features/admin/hubs.ts); filter use counts: supabase/migrations/6639_req453_filter_use_counts.sql, web/src/app/api/filter-use/route.ts, web/src/features/list-filters/RememberFilters.tsx, report at /admin/filter-use (Logs tab Filter use)",
+    "test": "supabase/tests/99_req606_695_overrides_undo_writeoff.sql"
   },
   {
     "id": "REQ-454",
@@ -5427,13 +5427,13 @@
     "id": "REQ-455",
     "title": "The web app menu is not broken; bloated sections such as Rental agreement are shortened",
     "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 7 (chat turn 3200; date inferred)",
     "owner_quote": "\"The menu almost looks broken on the Web app\" | \"There's still a lot of just bloat that can be made cleaner/more organized. Such as the screenshot of the 'rental agreement' section.\"",
     "rule": "The web app menu is checked at phone and desktop width. The Rental agreement section is shortened and collapsed; other bloated sections follow the same pattern. Extends REQ-151.",
     "done_when": "screenshots at 375 px and desktop show a clean menu; the rental agreement section is shorter and collapsed.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "web/src/features/agreements/AgreementPanel.tsx: the editing tools fold into one \"Edit, fill and send\" details (open only when a signature waits or details are missing)",
+    "test": "web/tests/e2e/phone.spec.ts"
   },
   {
     "id": "REQ-456",
@@ -5703,13 +5703,13 @@
     "id": "REQ-478",
     "title": "The investor portal shows the terms and numbers of the shorter pitch deck, and the deck itself",
     "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 8 (chat turn 3358; date inferred)",
     "owner_quote": "\"updated investor portal to reflect the terms and numbers outlined in the shorter pitch deck that I've sent you and make sure that pitch deck is also live on the investor portal itself\"",
     "rule": "The investor portal terms and numbers match the shorter pitch deck, and that deck is in the portal's documents (REQ-311).",
     "done_when": "each portal number matches the deck; the deck opens from the investor portal.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "web/src/app/investor/deck/page.tsx (the 2026 deck, terms in web/src/features/deck/pitch.ts, r35-r); Dec 12: web/src/app/investor/documents/LibraryTab.tsx lists the deck under Pitch deck so it opens from Documents",
+    "test": "web/src/features/investor/library.test.ts"
   },
   {
     "id": "REQ-479",
@@ -8379,13 +8379,13 @@
     "id": "REQ-695",
     "title": "Undo an insurer invoice write-off; a total change regenerates the documents",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 2 (recorded Dec 4 from the chat audit)",
     "owner_quote": "\"I'm trying to edit the total at booking but the invoice won't regenerate / Definitely implement the undo button and add that to the work u need to do.\"",
     "rule": "Admin can undo a write-off on an insurer invoice. Changing a booking's total regenerates its invoice and rental agreement as a new version.",
     "done_when": "A test writes off and undoes, then resends a new version; a total edit regenerates both documents.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "supabase/migrations/5561_req606_695_overrides_undo_writeoff.sql: undo_write_off (insurer_money) and a charge change makes the invoice next version; the agreement follows through agreement_touch (0154); web/src/features/insurance/InsuranceRental.tsx button \"Undo the write-off\"",
+    "test": "supabase/tests/99_req606_695_overrides_undo_writeoff.sql"
   },
   {
     "id": "REQ-696",

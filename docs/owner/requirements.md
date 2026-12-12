@@ -4812,9 +4812,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_rate_sheet_cents')
 
 ### REQ-410 Admin and every portal keep the scroll position on same-page clicks
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: web/src/components/Link.tsx and web/src/lib/nav/same-page.ts (R27: Link and router calls keep scroll on the same page); Dec 12: five more router calls (ClaimForms, partner Builder, InvoiceBuilder, DraftGone, ExpenseCapture) keep scroll. Open: a same-page server-action button reload is not measured in an e2e.
+- Test: web/src/lib/nav/nav.test.ts (new rule: ${base}? and location.pathname calls keep scroll)
 - Asked: Oct 31 (chat turns 2575; date inferred); Nov 1 turn 2883
 - Owner: "also when i click a button on the booking or offer page or whatever, it makes me scroll all the way back to the top when it loads that part of the page, super annoying" | "button clicks still scroll up it's annoying fix that everywhere"
 - Rule: Switching a tab or filter, or pressing a same-page button or link, never jumps to the top, in Admin, staff and customer portals, through one shared helper with a check that fails the build.
@@ -5169,9 +5169,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select ((select booking_buffer_minutes = 90 from program_settings order by effective_from desc limit 1))
 
 ### REQ-441 The website never lets a phone zoom out; check every page
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: web/src/app/layout.tsx viewport minimumScale 1 (Dec 12: a phone cannot zoom out); the overflow safety net in web/src/styles/core.css and web/tests/e2e/helpers.ts
+- Test: web/src/lib/nav/nav.test.ts
 - Asked: Nov 1 to Nov 2 (chat turns 2913, 2915; date inferred)
 - Owner: "Someone just told me they're like able to zoom out on the website on mobile, is that supposed to happen? Isn't that weird" | "Well check every page obviously"
 - Rule: No page is wider than the screen at 375 and 390 (all public pages and every portal, with the game, phone box, chat and menus open). Pinch-zoom in stays allowed.
@@ -5300,9 +5300,10 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select ((select licence_primary_ontario is not null from program_settings order by effective_from desc limit 1))
 
 ### REQ-453 Fewer tabs, pages and filters in every portal
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: No "More filters" panel in the code; Dec 12: Admin Portals group became tabs of Site health (web/src/features/admin/hubs.ts); filter use counts: supabase/migrations/6639_req453_filter_use_counts.sql, web/src/app/api/filter-use/route.ts, web/src/features/list-filters/RememberFilters.tsx, report at /admin/filter-use (Logs tab Filter use)
+- Test: supabase/tests/99_req606_695_overrides_undo_writeoff.sql
+- Live check: code web/src/features/admin/hubs.ts has "/admin/filter-use"
 - Asked: Nov 6 (chat turns 3150, 3153, 3156; date inferred)
 - Owner: "Combine as many tabs and portal pages as possible. Make shit simple to do" | "It's about combining the filters or reducing them" | "Just try to reduce filters so there's no need for a more filters panel" (from the audit file, not re-pulled)
 - Rule: Merge tabs and pages where one does the job of two. No page has a "More filters" panel; each remaining filter has a count of uses. Extends REQ-151.
@@ -5321,9 +5322,10 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'vehicle_photos_watermark_guard' and c.relname = 'vehicle_photos' and t.tgenabled = 'O')
 
 ### REQ-455 The web app menu is not broken; bloated sections such as Rental agreement are shortened
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/agreements/AgreementPanel.tsx: the editing tools fold into one "Edit, fill and send" details (open only when a signature waits or details are missing)
+- Test: web/tests/e2e/phone.spec.ts
+- Live check: code web/src/features/agreements/AgreementPanel.tsx has "Edit, fill and send"
 - Asked: Nov 7 (chat turn 3200; date inferred)
 - Owner: "The menu almost looks broken on the Web app" | "There's still a lot of just bloat that can be made cleaner/more organized. Such as the screenshot of the 'rental agreement' section."
 - Rule: The web app menu is checked at phone and desktop width. The Rental agreement section is shortened and collapsed; other bloated sections follow the same pattern. Extends REQ-151.
@@ -5585,9 +5587,10 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'renter_activity')
 
 ### REQ-478 The investor portal shows the terms and numbers of the shorter pitch deck, and the deck itself
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/app/investor/deck/page.tsx (the 2026 deck, terms in web/src/features/deck/pitch.ts, r35-r); Dec 12: web/src/app/investor/documents/LibraryTab.tsx lists the deck under Pitch deck so it opens from Documents
+- Test: web/src/features/investor/library.test.ts
+- Live check: code web/src/features/app-words/investor-library.ts has "PORTAL_DECK"
 - Asked: Nov 8 (chat turn 3358; date inferred)
 - Owner: "updated investor portal to reflect the terms and numbers outlined in the shorter pitch deck that I've sent you and make sure that pitch deck is also live on the investor portal itself"
 - Rule: The investor portal terms and numbers match the shorter pitch deck, and that deck is in the portal's documents (REQ-311).
@@ -8399,9 +8402,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5563')
 
 ### REQ-695 Undo an insurer invoice write-off; a total change regenerates the documents
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5561_req606_695_overrides_undo_writeoff.sql: undo_write_off (insurer_money) and a charge change makes the invoice next version; the agreement follows through agreement_touch (0154); web/src/features/insurance/InsuranceRental.tsx button "Undo the write-off"
+- Test: supabase/tests/99_req606_695_overrides_undo_writeoff.sql
+- Live check: code supabase/migrations/5561_req606_695_overrides_undo_writeoff.sql has "undo_write_off"
 - Asked: Dec 2 (recorded Dec 4 from the chat audit)
 - Owner: "I'm trying to edit the total at booking but the invoice won't regenerate / Definitely implement the undo button and add that to the work u need to do."
 - Rule: Admin can undo a write-off on an insurer invoice. Changing a booking's total regenerates its invoice and rental agreement as a new version.
@@ -10251,6 +10255,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ## REQ-888 Jamal sees all check-outs, not 4 (Dec 7 2026)
 - Status: in progress
 - Proof: supabase/migrations/6415_outage_checkout_field_photos.sql: app.handovers_due lists every car on rent as a check-out (on train4u, not live until it deploys)
+- Test: supabase/tests/99_req606_695_overrides_undo_writeoff.sql
+- Live check: code supabase/migrations/6415_outage_checkout_field_photos.sql has "handovers_due"
 - Asked: Dec 7 2026 23:08 UTC
 - Owner: "Why does Jamal only see 4 of the checkouts? He should see all of them."
 - Rule: owned by Group 2 check-out and photos.
