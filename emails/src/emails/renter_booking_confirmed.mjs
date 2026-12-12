@@ -21,7 +21,7 @@ export default {
     price({ each: 'line_items', total: ['Paid', '{{amount_paid}}'] }),
     facts(
       ['Receipt no.', '{{receipt_number}}'],
-      ['Card', '{{card_brand}} ending {{card_last4}}'],
+      ['Paid with', '{{paid_with}}'],
       ['Kilometres included', '{{km_allowance}}, then {{overage_rate}} per km'],
       ['Security deposit', '{{deposit_amount}}, a hold on this card on the day of pickup'],
     ),
