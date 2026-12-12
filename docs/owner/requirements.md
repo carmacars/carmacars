@@ -9151,3 +9151,34 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6653_req1074_preview_demo_never_locked.sql (trigger staff_profiles_test_never_locked), docs/changes/2026-12-12-req1074-preview-demo-never-locked.md
 - Test: supabase/tests/99_r46b_canada_todo_test_accounts.sql
 - Done when: 6653 is live and Admin > Preview as opens the Sales, Customer service, Finance, Fleet and Field staff portals without the sign-in page.
+
+### REQ-1078 Every staff car list and car picker is searchable and filters by owner and partner
+- Status: in progress
+- Asked: Dec 12 2026 10:43 UTC (Abbas, edited to add the car's reference number)
+- Owner: "Make sure every single place that references a list of all cars on any of the staff portals at all, including the admin portal, has a list that can be searched easily and filtered by owner / partner and a search that works for your make or model." Added: the search also matches the car's reference number (the car or fleet ID).
+- Rule: one shared picker (web features/car-picker, app common/car-pick) is used by every staff car list and form picker in Admin, Sales, Customer service, Fleet, Finance and Field, on the website and in the app. It searches make, model, year, trim, plate, car code (CC-xxxx), fleet number and the owner or partner name, any word order and with or without dashes. A "whose car" choice filters to Company cars, one partner (01 Motors, Sauga City and others) or one owner. The Admin Vehicles list has the same owner or partner filter. The chosen car always stays in the list. Owner, renter and public pages are not changed.
+- Proof: supabase/migrations/6658_req1078_car_index.sql (app.car_index, door read car_index), web/src/app/api/staff/car-index/route.ts, web/src/features/car-picker/ (model.ts, CarPicker.tsx), apps/carmacars-native/src/ui/clients/common/car-pick.tsx, docs/changes/2026-12-12-req1078-car-search.md
+- Test: web/src/features/partner/supply.test.ts (search and whose filter), supabase/tests/99_req556_manager_invite_door.sql (car index)
+- Done when: the 6658 train is live and every staff car list and picker shows the search box and the whose filter on the website and in the app.
+
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sales_leads_sync' and p.prosrc like '%text_in%')
+
+### REQ-1069 Every guide edit reaches production, and CI refuses one that does not
+- Status: in progress
+- Asked: Dec 12 2026 00:45 UTC and 10:37 UTC (Abbas, via the coordinator)
+- Owner: "at the very end of doing all of these edits, make sure relevant academy and guide sections are updated too"; "I'm not confident that you've done a full sweep of all the threads."
+- Rule: a guide chapter changed in docs/guides/content is published by a migration of the same train; CI on release branches fails otherwise.
+- Proof: scripts/check-guides-published.mjs, .github/workflows/ci.yml, supabase/migrations/6647_req1069_guides_sweep.sql, docs/changes/2026-12-12-req1069-guides-sweep.md
+- Test: GAP (the check itself is the guard; run it against a train base)
+- Done when: 6647 is live, the three chapters read as in the repo, and the next train's CI runs the new check green.
+
+
+### REQ-1095 Live chat answers the common questions at once, in plain code
+- Status: done
+- Proof: web/src/features/chat/policy.ts (nine topic answers from the site's own words), agent.ts (runAgent answers them before any hand-over)
+- Test: web/src/features/chat/policy.test.ts, rules.test.ts
+- Asked: Dec 12 09:32
+- Owner: "It seems like the site’s AI is not responding to live chat messages. I’m kind of confused why not though. And there’s questions being asked in the live chat that could definitely be responded to with auto responses that are code."
+- Rule: the chat has no AI model (REQ-835): code answers or hands over. Evidence Dec 5 to 12 (Admin chats): rideshare, a licence from another province or country, age and G2, returns when the office is closed, withdrawing a request, driving outside Ontario, one-way returns, tolls, winter tires and kilometres got only "A person will reply shortly". Each now gets the site's own answer at once, and the dates question after it. Anything still unmatched, and every complaint, payment, damage and insurance question, still goes to a person.
+- Done when: a test chat asking "Can I use the car for Uber Eats?" gets the rideshare answer in seconds, not "A person will reply shortly".
+- Live check: code web/src/features/chat/policy.ts has "rideshare"

@@ -4,6 +4,7 @@
 // can start a booking request (a lead and a task for Sales) and hand over to a person. Dependencies are passed in,
 // so the unit tests run it with a stub model and stub tools (agent.test.ts).
 import { centsIn, checkReply, escalationFor, ESCALATION_WORDS, money, needsPerson, tidy, type Escalation, type ReplyContext } from './guardrails.ts';
+import { policyReply } from './policy.ts';
 import { RENT_TO_OWN_ASK, RENT_TO_OWN_FAQ, RENT_TO_OWN_SENTENCE } from '../seo/offerings.ts';
 
 export interface FleetCar { slug: string; name: string; class: string; seats: number; transmission: string; fuel: string; area?: string; daily_rate_cents: number; weekly_rate_cents?: number; deposit_cents: number; km_per_day?: number; young_18_20?: boolean; vehicle_id: string; taking_requests?: boolean; sample?: boolean; code?: string | null }
@@ -213,6 +214,12 @@ export async function runAgent(deps: AgentDeps, input: AgentInput): Promise<Agen
   const why = escalationFor(input.text);
   if (why) return { ok: true, neurons: 0, handoff: { reason: ESCALATION_WORDS[why], escalation: why }, meta };
 
+  // REQ-1095: a question the site already answers in words (rideshare, a licence from elsewhere, after hours...) is answered, not handed over
+  const pol = policyReply(deps.facts, input.text, faqReply(deps.facts, input.text));
+  if (pol) {
+    const c = checkReply(pol.reply, replyContext(deps.facts, [], input.history));
+    if (c.ok) return { ok: true, neurons: 0, model: 'policy', reply: withContactAsk(c.text, input), meta: { ...meta, faq: pol.topic } };
+  }
   if (deps.plan && needsPerson(input.text)) return { ok: true, neurons: 0, handoff: { reason: 'a question the rules do not cover', retry: true }, meta };
   const f = deps.facts;
   // a common question: answered from the facts, no model call
