@@ -5,7 +5,7 @@
 -- Enrollment Date. A car that is rented before its enrollment is recorded, or an owner still marked lead, never got a
 -- statement even when the rentals were on the calendar. The owner's rule (Dec 11, REQ-979): earnings show whatever the
 -- state of the signing or onboarding.
--- Fix: the jobs also build for an owner with status lead, and for a car with no Enrollment Date, when the owner has a rental
+-- Fix: an owner with a signed schedule is made active (data), the jobs also build for an owner with status lead, and for a car with no Enrollment Date, when the owner has a rental
 -- in the period (a booking on the owner's car, picked up or returned in it). Nothing else about the gate changes. Then the open month (Nov 2026) is built
 -- once for any owner this now reaches that has no statement for it.
 set local check_function_bodies = off;
@@ -30,6 +30,13 @@ begin
   end loop;
 end $$;
 
+-- one time: an owner still marked lead whose car has a signed Vehicle Schedule is an owner (Rajinder, Francis, MD). No email
+-- is sent: the only status trigger on owners makes the referral code.
+update owners o set status = 'active'
+ where o.status = 'lead' and coalesce(o.is_test, false) = false
+   and exists (select 1 from vehicle_schedules s join vehicles v on v.id = s.vehicle_id
+                where v.owner_id = o.id and s.signed_at is not null and s.superseded_by is null);
+
 -- one time: the month that just ended, for the owners the old gate left out
 do $$
 declare
@@ -37,7 +44,7 @@ declare
   r record;
 begin
   for r in select o.id from owners o
-            where o.status in ('lead', 'active') and coalesce(o.is_test, false) = false
+            where o.status = 'active' and coalesce(o.is_test, false) = false
               and not exists (select 1 from owner_statements s where s.owner_id = o.id and s.statement_month = v_month and s.status <> 'void')
               and not exists (select 1 from vehicles v where v.owner_id = o.id and v.enrollment_date is not null)
               and exists (select 1 from bookings b where b.owner_id = o.id and b.booking_type <> 'owner'
