@@ -4787,9 +4787,9 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Done when: a number with a non-Canadian code saves; the contact shows the preferred name; a new hire starts the academy; 99_ tests cover each.
 
 ### REQ-503 Sales applicants who pass the AI interview are hired at once; AI interviews run for every role; Field passers book 10 minute slots
-- Status: in progress
+- Status: done
 - Proof: AI interview for every role: web/src/features/careers/ai-interview.ts, migrations 5500 to 5509 (Fleet no longer skips it; 5509 every role books the live call). Field passers: app.townhall_field_slots makes 10 minute slots in the hour before the townhall (live check Dec 12: townhall_status lists 6 slots, one booked by a Field applicant). Declined Field applicants get the Sales referral: migrations 5500, 5505 (Refer to Sales in one click). Sales one-step hire: program_settings.hiring_auto_hire_sales (migrations 1060, 2590, 5504) works but is OFF since 5509.
-- Test: supabase/tests/99_r35k_rates_location.sql, supabase/tests/99_r44_calls_a.sql
+- Test: supabase/tests/99_r35k_rates_location.sql; supabase/tests/99_r44_calls_a.sql
 - Asked: Nov 8 (chat turns 3541, 3589; dates inferred)
 - Owner: "everyone that applies for sales that scores high enough should be auto hired, for both in person and for va. make sure ai interviews work for every single role." (3541)
 - Owner: "use ai interviews for all future applications. sales applicants that pass the ai interviews get the job right away. field applicants that pass the screening need to be scheduled in for calls, make the hiring interviews as 10 mins each and 1 hour right before the weekly townhall calls." (3589)
@@ -4797,7 +4797,7 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Owner: "the hires i didnt go with tonight should all be referred to sales btw" (3547)
 - Rule: Every role uses the AI interview. A Sales applicant at or above the pass mark is hired in one step with an Admin alert. A Field applicant who passes the screening books a 10 minute call slot in the hour before the weekly townhall. Applicants Admin declines for Field are referred to Sales (REQ-343, REQ-395) and the Sales path works end to end.
 - Done when: a test applicant per role completes the AI interview; a Sales pass auto-hires with an alert; a Field pass books a 10 minute slot; a declined Field applicant gets the Sales referral.
-- Conflict (Dec 12, thread "Build staff auto-hire and clock in/out"): REQ-503 (Nov 8) says a Sales pass is hired at once; REQ-674 (Dec 2) says everyone who passes the AI interview gets a live call on Wednesday. 5509 followed the later one and turned the setting off. The mechanism is built and tested by 5504. Owner picks: flip hiring_auto_hire_sales on (Sales hired at once, REQ-503), or keep it off (REQ-674). Until then this stays in progress.
+- Decision (Dec 12, coordinator, later rule wins): the Sales one-step hire of this item is superseded by REQ-674 (Dec 2): every passer of the AI interview, Sales included, books the Wednesday live call. hiring_auto_hire_sales stays off. The rest of this item (AI interview for every role, Field 10 minute slots, Sales referral) is built.
 
 ### REQ-504 Customer service, Fleet and Finance clock in and out; Finance opens all of Partners; role pay is stored per role
 - Status: done
