@@ -387,17 +387,32 @@ async function airwallexTool(res: Record<string, unknown>): Promise<{ ok: boolea
     if (!found) return run === 'airwallex_record_preview' ? { ok: true, result: { ...rest, can_confirm: false, warning: 'Airwallex has no such payment' } } : { ok: false, status: 400, error: 'Airwallex has no such payment' };
     const i = found.intent;
     const tiedTo = i.metadata.booking_id ?? null;
+    // REQ-1057 (6620): cad_amount_cents is the Admin's CAD amount for a payment taken in another currency; as "deposit" records
+    // an untied payment as the deposit whatever is open (after the return too, or a part of the deposit)
+    const cad = typeof p.cad_amount_cents === 'number' ? p.cad_amount_cents : null;
+    const asDeposit = p.as === 'deposit';
+    const amount = notCad(i) && cad ? cad : i.amountCents;
     // only a payment Airwallex shows succeeded: recording a hold could capture it, and this tool never moves money
     const refuse = i.status === 'requires_capture' ? 'This is a hold waiting to be captured, not a payment: settle it from the booking (Settle the deposit), never from here'
       : i.status !== 'succeeded' ? `Airwallex shows this payment ${i.status}: nothing is recorded`
       : tiedTo && tiedTo !== bookingId ? `This Airwallex payment belongs to booking ${i.metadata.booking_number ?? tiedTo}, not ${String(p.booking_number)}`
-      : notCad(i) ? notCadWhy(i) : null;
-    const base = { ...rest, airwallex_status: i.status, amount_cents: i.amountCents, card: i.card ? `${i.card.brand} ${i.card.last4}` : null, payment_link: found.raw.payment_link_id ?? null };
+      : notCad(i) && !cad ? `${notCadWhy(i)} An Admin can give cad_amount_cents, the CAD amount to record.`
+      : !notCad(i) && cad ? 'cad_amount_cents is only for a payment taken in another currency'
+      : (cad || asDeposit) && i.metadata.purpose ? 'This payment was started by the site for this booking: it is recorded as the webhook would, without as or cad_amount_cents'
+      : null;
+    const paid = notCad(i) ? { paid_currency: String(i.currency).toUpperCase(), paid_amount_cents: i.amountCents } : {};
+    const base = { ...rest, airwallex_status: i.status, amount_cents: i.amountCents, ...(notCad(i) ? { currency: String(i.currency).toUpperCase(), record_cad_cents: cad } : {}),
+      card: i.card ? `${i.card.brand} ${i.card.last4}` : null, payment_link: found.raw.payment_link_id ?? null };
+    const created = typeof found.raw.created_at === 'string' ? new Date(found.raw.created_at) : null;
+    const receivedOn = created && !Number.isNaN(created.getTime()) ? created.toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }) : null;
+    const deposit = { booking: String(p.booking_number), amount_cents: amount, reference: i.id, card_last4: i.card?.last4 ?? null, card_brand: i.card?.brand ?? null, received_on: receivedOn,
+      note: `Card deposit taken in Airwallex, linked by the connector${notCad(i) ? ` (paid ${(i.amountCents / 100).toFixed(2)} ${String(i.currency).toUpperCase()}, recorded as ${(amount / 100).toFixed(2)} CAD by Admin decision)` : ''}`, ...paid };
     if (run === 'airwallex_record_preview') {
       if (refuse) return { ok: true, result: { ...base, can_confirm: false, warning: refuse } };
       if (i.metadata.purpose) return { ok: true, result: { ...base, can_confirm: true, started_by_site: true } };
-      const plan = (await rpc('server_stripe_untied_plan' as never, { p_booking: bookingId, p_amount: i.amountCents, p_currency: 'cad', p_intent: i.id, p_charge: null } as never, SR)) as unknown as PlanAnswer;
-      return { ok: true, result: { ...base, untied: true, plan, can_confirm: plan.ok, ...(plan.ok ? { will_do: untiedWillDo(`Airwallex ${i.id}`, i.amountCents, String(p.booking_number), plan) } : { warning: `Untied payment (no booking at Airwallex): ${plan.reason}` }) } };
+      if (asDeposit) return { ok: true, result: { ...base, untied: true, can_confirm: true, will_do: `Record ${(amount / 100).toFixed(2)} CAD on ${String(p.booking_number)} as the deposit, charged to ${base.card ?? 'the card'}${receivedOn ? ` on ${receivedOn}` : ''}. A deposit already taken on the booking is refused. Nothing is charged, captured or refunded.` } };
+      const plan = (await rpc('server_stripe_untied_plan' as never, { p_booking: bookingId, p_amount: amount, p_currency: 'cad', p_intent: i.id, p_charge: null } as never, SR)) as unknown as PlanAnswer;
+      return { ok: true, result: { ...base, untied: true, plan, can_confirm: plan.ok, ...(plan.ok ? { will_do: untiedWillDo(`Airwallex ${i.id}`, amount, String(p.booking_number), plan) } : { warning: `Untied payment (no booking at Airwallex): ${plan.reason}` }) } };
     }
     if (refuse) return { ok: false, status: 400, error: refuse };
     if (i.metadata.purpose) {
@@ -405,7 +420,12 @@ async function airwallexTool(res: Record<string, unknown>): Promise<{ ok: boolea
       const out = await settleIntentEvent(`connector:${i.id}`, type, { id: i.id, object: 'payment_intent', metadata: i.metadata });
       return { ok: true, result: { done: true, booking_number: p.booking_number, recorded: i.id, settled: out, charged: false, captured: false } };
     }
-    const out = (await rpc('server_stripe_link_untied' as never, { p_by: String(res.actor), p_booking: bookingId, p_verified: { ...verifiedOf(i), same_card: p.same_card === true } } as never, SR)) as unknown as Record<string, unknown>;
+    if (asDeposit) {
+      const out = (await rpc('server_airwallex_record_deposit' as never, { p_by: String(res.actor), p: deposit } as never, SR)) as unknown as Record<string, unknown>;
+      return { ok: true, result: { done: true, booking_number: p.booking_number, recorded: i.id, untied: true, as: 'deposit', deposit_cents: out.amount_cents, charged: false, captured: false, refunded: false } };
+    }
+    const out = (await rpc('server_stripe_link_untied' as never, { p_by: String(res.actor), p_booking: bookingId,
+      p_verified: { ...verifiedOf(i), same_card: p.same_card === true, ...(notCad(i) ? { currency: 'cad', amount_cents: amount, ...paid } : {}) } } as never, SR)) as unknown as Record<string, unknown>;
     return { ok: true, result: { done: true, booking_number: p.booking_number, recorded: i.id, untied: true, as: out.as, rental_cents: out.rental_cents, deposit_cents: out.deposit_cents, charged: false, captured: false, refunded: false } };
   } catch (e) {
     return { ok: false, status: 502, error: `Airwallex: ${e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '').slice(0, 200) : 'unknown error'}` };
