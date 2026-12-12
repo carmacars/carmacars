@@ -30,8 +30,10 @@ for (const p of paths) {
     const slug = (p.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'home').slice(0, 80)
     let status = 0
     try {
-      const r = await page.goto(BASE + p, { waitUntil: 'networkidle', timeout: 45000 })
+      // Pages that keep a connection open (chat, maps) never reach networkidle: wait for load, then up to 10 s more.
+      const r = await page.goto(BASE + p, { waitUntil: 'load', timeout: 45000 })
       status = r?.status() ?? 0
+      await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {})
       await page.waitForTimeout(800)
       const o = await page.evaluate(() => {
         const vw = document.documentElement.clientWidth
