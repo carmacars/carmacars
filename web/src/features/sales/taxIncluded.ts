@@ -81,22 +81,6 @@ export function solveRental(target: number, totalNow: number, rentalWithTaxNow: 
   return w < 0 ? null : w;
 }
 
-/** The next rental charge to try (tax included) when the linear step is not enough: lines that follow the rental (short-notice
- *  pricing, a discount) round on their own, so the total can jump past the target by a cent and back (Dec 7: $449.99 priced for
- *  $450.00 typed). `tried` remembers each rental charge tried with the total it priced; a step already tried walks one cent at a
- *  time from the nearest one, towards the target. */
-export function nextRental(target: number, totalNow: number, rentalNow: number, tried: Map<number, number>): number | null {
-  tried.set(rentalNow, totalNow);
-  let w = solveRental(target, totalNow, rentalNow);
-  if (w === null || !tried.has(w)) return w;
-  let best = rentalNow;
-  for (const [k, v] of tried) if (Math.abs(v - target) < Math.abs((tried.get(best) as number) - target)) best = k;
-  const dir = Math.sign(target - (tried.get(best) as number)) || 1;
-  w = best + dir;
-  while (tried.has(w) && w >= 0 && w < best + 50) w += dir;
-  return w < 0 || tried.has(w) ? null : w;
-}
-
 /** A line's amount as the price step shows it in the way of typing chosen (2026-11-11, "the toggle does nothing"): with
  *  its HST after tax, before tax otherwise; a line without HST is the same either way. */
 export function shownAmount(amountCents: number, hstCents: number, mode: TaxMode): number {
@@ -135,3 +119,65 @@ export function totalDifference(serverTotal: number, typedTotal: number | null, 
   if (d === 0) return '';
   return `The total priced is ${money(serverTotal)}: ${money(Math.abs(d))} ${d > 0 ? 'more' : 'less'} than the ${money(typedTotal)} typed.`;
 }
+
+/** The lines the database prices as a share of the rental charge: they move with it (lead time, discounts). */
+export const FOLLOWS_RENTAL = ['lead_time', 'occasion_discount', 'non_refundable_discount', 'promo_discount'];
+export type PricedLine = { charge_type: string; amount_cents: number; hst_cents: number; description?: string | null };
+/** Where a typed total stands against the price on screen (2026-12-12, "stuck on Working out the rental charge"):
+ *  match: the price is the total; step: price again with this rental charge (tax included); impossible: the other lines
+ *  alone come to more (others: their sum); closest: the price cannot get nearer (a price limit, or the cents of rounding).
+ *  Plain arithmetic, no model: the rental charge needed is (target - others) / k, where k is how the lines that follow the
+ *  rental charge scale it, so one step lands it (a few more only for single cents). In mode 'before' the target and
+ *  every amount are before tax; in 'after' they include HST. */
+export type TotalState = { kind: 'match' } | { kind: 'step'; w: number } | { kind: 'impossible'; others: number; lines: PricedLine[] } | { kind: 'closest'; off: number; limited: boolean; w: number };
+/** What one typed total has tried: the rental charge (tax included) each price had, with the amount it came to; and the
+ *  rental charges asked for (the database may keep one a cent away). Make a new one when the total typed changes. */
+export type SolveMemo = { priced: Map<number, number>; asked: Set<number> };
+export const newMemo = (): SolveMemo => ({ priced: new Map(), asked: new Set() });
+export function totalState(target: number, mode: TaxMode, bps: number, priced: { total: number; hst: number; lines: PricedLine[] }, memo: SolveMemo, maxSteps = 12): TotalState {
+  const m = (l: PricedLine) => (mode === 'after' ? l.amount_cents + l.hst_cents : l.amount_cents);
+  const measured = mode === 'after' ? priced.total : priced.total - priced.hst;
+  if (measured === target) return { kind: 'match' };
+  const rl = priced.lines.find((l) => l.charge_type === 'rental_charge');
+  const follow = priced.lines.filter((l) => FOLLOWS_RENTAL.includes(l.charge_type));
+  const limit = priced.lines.filter((l) => l.charge_type === 'price_limit');
+  const rentalM = rl ? m(rl) : 0;
+  const followM = follow.reduce((s, l) => s + m(l), 0);
+  const limitM = limit.reduce((s, l) => s + m(l), 0);
+  const others = measured - rentalM - followM - limitM;
+  if (target < others) return { kind: 'impossible', others, lines: priced.lines.filter((l) => l !== rl && !follow.includes(l) && !limit.includes(l) && m(l) !== 0) };
+  const now = rl ? rl.amount_cents + rl.hst_cents : 0;
+  memo.priced.set(now, measured);
+  // the nearest total priced so far, with its rental charge (the screen goes back to it)
+  const closest = () => { let bw = now; for (const [kw, v] of memo.priced) if (Math.abs(v - target) < Math.abs((memo.priced.get(bw) as number) - target)) bw = kw; return { kind: 'closest' as const, off: (memo.priced.get(bw) as number) - target, limited: limitM !== 0, w: bw }; };
+  if (memo.asked.size >= maxSteps) return closest();
+  const seen = (w: number) => memo.asked.has(w) || memo.priced.has(w);
+  let w: number;
+  if (memo.asked.size > 0 && Math.abs(closest().off) <= 3) {
+    // the cents of rounding (REQ-895: the total lands to the cent where any rental charge can make it). Two rental
+    // charges a cent apart priced either side of the target: none makes it exactly. Else a cent or two from the nearest.
+    for (const [kw, v] of memo.priced) { const u = memo.priced.get(kw + 1); if (u !== undefined && (v - target) * (u - target) < 0) return closest(); }
+    const near = [...memo.priced].filter(([, v]) => Math.abs(v - target) <= 3).sort((x, y) => Math.abs(x[1] - target) - Math.abs(y[1] - target));
+    const next = [1, 2, 3].flatMap((d) => near.map(([kw, v]) => kw - Math.sign(v - target) * d)).find((c) => c >= 0 && !seen(c));
+    if (next === undefined) return closest();
+    w = next;
+  } else {
+    const k = rentalM > 0 ? (rentalM + followM) / rentalM : 1;
+    const need = Math.max(0, Math.round((target - others) / k));
+    w = mode === 'after' ? need : withTax(need, bps);
+    // asked already: a price limit holds the rental charge (or the database kept another): the nearest is the answer
+    if (seen(w)) return closest();
+  }
+  memo.asked.add(w);
+  return { kind: 'step', w };
+}
+/** The words under the total box for a state (match: the caller shows its breakdown). */
+export function totalWords(s: TotalState, mode: TaxMode, target: number, money: (c: number) => string, label: (l: PricedLine) => string): string {
+  const tax = mode === 'after' ? 'with HST' : 'before tax';
+  if (s.kind === 'impossible') return `The other lines already come to ${money(s.others)} ${tax} (${s.lines.map((l) => `${label(l)} ${money(mode === 'after' ? l.amount_cents + l.hst_cents : l.amount_cents)}`).join(', ')}), more than the ${money(target)} typed. Lower or remove one of them, or type a higher total. Nothing is sent until the total adds up.`;
+  if (s.kind === 'closest') return s.limited ? `The car's price limits stop the total at ${money(target + s.off)} ${tax}: ${money(Math.abs(s.off))} ${s.off > 0 ? 'more' : 'less'} than typed. An Admin can allow a price outside the limits, or type a total the limits allow.`
+    : `The nearest total the price can make is ${money(target + s.off)} ${tax} (${money(Math.abs(s.off))} off, from rounding).`;
+  return 'Working out the rental charge…';
+}
+/** A typed total may be sent: it matches, or rounding leaves it at most 2 cents off. */
+export const totalSendable = (s: TotalState | null) => !s || s.kind === 'match' || (s.kind === 'closest' && !s.limited && Math.abs(s.off) <= 2);

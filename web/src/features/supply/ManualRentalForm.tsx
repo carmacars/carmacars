@@ -11,7 +11,7 @@ import { SourcedChoice, priceFlags, type Choice } from '@/features/sales/Sourced
 import { PRICE_TAX_LABEL, type PriceTaxSplit } from '@/features/sales/priceTax';
 import { TaxModeToggle, useTaxMode } from '@/features/sales/TaxModeToggle';
 import { ShortNoticeWaiver } from '@/features/sales/ShortNoticeWaiver';
-import { beforeTax, convertTyped, linesBeforeTax, shownAmount, solveRental, totalDifference, type TaxMode } from '@/features/sales/taxIncluded';
+import { beforeTax, convertTyped, linesBeforeTax, shownAmount, totalDifference, newMemo, totalSendable, totalState, totalWords, type TaxMode, type TotalState } from '@/features/sales/taxIncluded';
 import { AddonPicker } from '@/features/addons/AddonPicker';
 import { Info } from '@/features/forms/Info';
 import { infoText } from '@/features/info/text';
@@ -304,19 +304,18 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
   }, [feeKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // 2026-10-27: the total the renter pays, typed: the rental charge (tax included) is worked out so the total priced is
   // exactly it, the other lines kept; a line that follows the rental charge (a discount) may need a second step
-  const solveSteps = useRef(0);
+  const solveTried = useRef(newMemo());
   const othersKey = JSON.stringify({ ...spec(), rental_charge_cents: null, price_tax: null });
-  useEffect(() => { solveSteps.current = 0; if (totalCents === undefined) setSolvedW(null); }, [totalTyped, othersKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { solveTried.current = newMemo(); if (totalCents === undefined) setSolvedW(null); }, [totalTyped, othersKey, taxMode]); // eslint-disable-line react-hooks/exhaustive-deps
+  // REQ-1121: plain arithmetic in the way of typing chosen; an impossible total or a price limit says so at once
+  const [totalSt, setTotalSt] = useState<TotalState | null>(null);
   useEffect(() => {
-    if (totalCents === undefined || !quote || !fresh) return;
-    const total = quote.quote.total_due_at_booking_cents;
-    if (total === totalCents || solveSteps.current >= 6) return;
-    const rl = quote.quote.lines.find((l) => l.charge_type === 'rental_charge');
-    const w = solveRental(totalCents, total, rl ? rl.amount_cents + rl.hst_cents : 0);
-    if (w === null || w === solvedW) return;
-    solveSteps.current += 1;
-    setSolvedW(w);
-  }, [quote, fresh, totalTyped]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (totalCents === undefined || !quote || !fresh) { setTotalSt(null); return; }
+    const q = quote.quote;
+    const st = totalState(totalCents, taxMode, bps ?? 0, { total: q.total_due_at_booking_cents, hst: q.lines.reduce((x, l) => x + l.hst_cents, 0), lines: q.lines }, solveTried.current);
+    setTotalSt(st);
+    if ((st.kind === 'step' || st.kind === 'closest') && st.w !== solvedW) setSolvedW(st.w);
+  }, [quote, fresh, totalTyped, taxMode]); // eslint-disable-line react-hooks/exhaustive-deps
   // the toggle: every box typed keeps meaning the same money (a line without HST is left as it is)
   const changeTaxMode = (m: TaxMode) => {
     if (m === taxMode) return;
@@ -342,7 +341,7 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
     if (typedRental !== undefined) { const rl = lines.find((l) => l.charge_type === 'rental_charge'); t += typedRental - (rl ? rl.amount_cents + rl.hst_cents : 0); any = true; }
     return any ? t : null;
   })();
-  const difference = quote && fresh ? totalDifference(quote.quote.total_due_at_booking_cents, expectedTotal, fmt) : '';
+  const difference = quote && fresh && totalCents === undefined ? totalDifference(quote.quote.total_due_at_booking_cents, expectedTotal, fmt) : '';
 
   // a quick start for the common cases (0129): where it came from and what goes with it
   const preset = (k: 'phone' | 'walk_in' | 'turo' | 'insurer' | 'owner' | 'dummy') => {
@@ -428,6 +427,7 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
     if (paidBy === 'insurer' && INSURER_FEES.some((x) => rateProblem(insFees[x.code]))) { setErr('Charges to the insurer: type each rate a day in dollars and cents, or leave it empty.'); return; }
     if (paidBy === 'insurer' && rateState.state === 'differs' && !(f.rate_reason ?? '').trim()) { setErr(`${rateState.message.replace(/: say why\.$/, '')}: type the reason for the different rate, or empty the field to take the sheet's.`); return; }
     setErr(null);
+    if (totalCents !== undefined && !totalSendable(totalSt)) { setErr('The total typed does not add up yet: see the note under the total, or clear it.'); return; }
     if (!blocks && !(f.blocks_reason ?? '').trim()) { setErr('Say why it does not block the calendar (for example: insurance replacement, dates not known yet).'); return; }
     if (!renter) { const bad = renterProblem(f, { paidBy, blocks, placeholder, past, doNotEmail: flags.do_not_email }); if (bad) { setErr(bad); return; } }
     if (needsReference(paidBy) && !(f.reference ?? '').trim()) { setErr('Enter the reference of the payment (the e-Transfer, cheque or transfer number).'); return; }
@@ -620,19 +620,16 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
             {(quote.may_override_price || quote.may_edit_fees) && (() => {
               // 2026-10-27: the toggle, and the total the renter pays with its before-tax breakdown as priced
               const t = quote.quote.total_due_at_booking_cents;
-              const rl = quote.quote.lines.find((l) => l.charge_type === 'rental_charge');
-              const impossible = totalCents !== undefined && fresh && t !== totalCents && solveRental(totalCents, t, rl ? rl.amount_cents + rl.hst_cents : 0) === null;
               const shown = quote.quote.lines.filter((l) => l.amount_cents !== 0);
               const words = `Before tax: ${shown.map((l) => `${l.charge_type === 'rental_charge' ? 'Rental charge' : l.description} ${fmt(l.amount_cents)}`).join(' + ')}; HST ${fmt(shown.reduce((x, l) => x + l.hst_cents, 0))}; total ${fmt(t)}.`;
               return <TaxModeToggle value={taxMode} onChange={changeTaxMode} idPrefix="mr" bps={bps}>
                 <div className="ad-taxtotal">
-                  <div className="field"><label className="label" htmlFor="mr-total-typed">Total the renter pays (after tax, $)</label>
-                    <input className="input input--sm" id="mr-total-typed" inputMode="decimal" placeholder={(t / 100).toFixed(2)} value={totalTyped} onChange={(e) => setTotalTyped(e.target.value)} data-testid="mr-total-typed" aria-describedby="mr-total-typed-h" /></div>
+                  <div className="field"><label className="label" htmlFor="mr-total-typed">{taxMode === 'after' ? 'Total the renter pays (after tax, $)' : 'Total before tax ($): HST is added'}</label>
+                    <input className="input input--sm" id="mr-total-typed" inputMode="decimal" placeholder={((taxMode === 'after' ? t : t - shown.reduce((x, l) => x + l.hst_cents, 0)) / 100).toFixed(2)} value={totalTyped} onChange={(e) => setTotalTyped(e.target.value)} data-testid="mr-total-typed" aria-describedby="mr-total-typed-h" /></div>
                   {totalTyped.trim() && <button className="btn btn--quiet btn--sm" type="button" onClick={() => setTotalTyped('')} data-testid="mr-total-clear">Clear the total</button>}
                 </div>
                 <p className="hint" id="mr-total-typed-h" data-testid="mr-total-breakdown" aria-live="polite">{totalCents === undefined ? 'Optional: type the total and the rental charge is worked out so the total comes to it exactly; the other lines stay as they are.'
-                  : impossible ? 'The other lines already come to more than this total: lower a fee or type a higher total.'
-                  : !fresh || t !== totalCents ? 'Working out the rental charge…' : words}</p>
+                  : !fresh || !totalSt || totalSt.kind !== 'match' ? totalWords(totalSt ?? { kind: 'step', w: 0 }, taxMode, totalCents, fmt, (l) => (l.charge_type === 'rental_charge' ? 'Rental charge' : l.description ?? l.charge_type)) : words}</p>
               </TaxModeToggle>; })()}
             {quote.has_rates === false && quote.price_typed_cents == null ? null : (() => {
               const days = quote.quote.billable_days || 1;
