@@ -17,6 +17,9 @@ Migration 6603. Follows REQ-561, REQ-123, REQ-940 and REQ-941 (live audit item 3
 ## Tests
 supabase/tests/99_req805_person_reads.sql (REQ-1053 section).
 
+## Guides
+No guide change: no screen, button or path changed; the lists only load faster.
+
 ## After deploy
 Run vps-ops `db-load`: the Messages list should take under 1 s for an Admin and for a Sales member, and `server_msg` should not be a top database user.
 
