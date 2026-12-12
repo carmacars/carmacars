@@ -133,6 +133,10 @@ test('the Money tab: the deposit alone, then the rental alone, each balance unto
   await page.getByTestId('extend-top').click();
   await expect(page.getByTestId('be-check')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText('Extend the booking')).toBeVisible();
+  const later = new Date(new Date(was!.return_at).getTime() + 86_400_000);
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(later).map((x) => [x.type, x.value]));
+  await page.getByTestId('be-return_at').fill(`${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`);
+  await page.getByTestId('be-return_at').blur();
   await page.getByTestId('be-check').click();
   await expect(page.getByTestId('be-preview')).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(1500);
