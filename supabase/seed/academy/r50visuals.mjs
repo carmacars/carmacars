@@ -578,6 +578,16 @@ function build() {
   add('r1040-dispute-first',
     S('See it: dispute a ticket first', 'Open the notice, file the dispute on the issuer page, press I filed the dispute, and record what the issuer decides. Only a lost dispute is paid.',
       flow('Dispute first', [['doc', 'Open the notice and its links'], ['phone', 'File the dispute with the issuer'], ['check', 'I filed the dispute'], ['star', 'Won: closed. Lost: an Admin pays']])));
+  // REQ-1069: See it lines for the three sections that shipped without one (6396, 6435, 6492)
+  add('r999-unmatched-comms',
+    S('See it: tie an unmatched call, text or email', 'Open Unmatched, pick the person, tie the call, text or email to their booking, or mark it Not a customer.',
+      flow('Unmatched', [['phone', 'Open Unmatched'], ['userPlus', 'Find the person'], ['doc', 'Tie it to the booking'], ['check', 'Or mark Not a customer']])));
+  add('r989-partner-portal',
+    S('See it: a partner and what we pay it', 'Send the invite link, approve the partner\'s prices, check its insurance and rules, then write what we pay it for each booking of its cars.',
+      flow('A partner', [['userPlus', 'Send the invite'], ['gauge', 'Approve prices and rules'], ['doc', 'Check its insurance'], ['check', 'Write what we pay per booking']])));
+  add('r982-messages',
+    S('See it: answer in Messages', 'Open Messages, pick the conversation, answer or add a staff note, hand it over with a note, or use Create for something new.',
+      flow('Messages', [['phone', 'Open Messages'], ['doc', 'Pick the conversation'], ['check', 'Answer or add a note'], ['swap', 'Hand over with a note']])));
   return V;
 }
 
