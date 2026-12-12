@@ -25,6 +25,10 @@ begin
   perform set_config('transaction_read_only', 'on', true);
   for c in select * from jsonb_array_elements(coalesce(p_checks, '[]'::jsonb)) loop
     begin
+      -- one read: a single statement, no file, sleep or large-object function (it runs as the owner)
+      if (c ->> 'sql') ~ ';' or (c ->> 'sql') ~* '\m(pg_read_file|pg_read_binary_file|pg_ls_dir|pg_stat_file|pg_sleep|lo_import|lo_export|lo_get|dblink|pg_terminate_backend|pg_cancel_backend)\M' then
+        raise exception 'refused: one read-only select, no file or sleep functions';
+      end if;
       execute format('select (%s)::boolean', c ->> 'sql') into v;
       out := out || jsonb_build_object('id', c ->> 'id', 'n', c -> 'n', 'ok', coalesce(v, false),
                                        'detail', case when v is null then 'returned null' when not v then 'returned false' end);

@@ -11,10 +11,6 @@ on:
   workflow_run:
     workflows: [deploy-vps]
     types: [completed]
-  # TEMPORARY (REQ-1021 backfill): runs on pushes of the backfill branch, without the To do report. Removed before the head is sent.
-  push:
-    branches: [claude/project-thread-mrt5gs]
-    paths: [docs/owner/requirements.md, scripts/req-live-audit.mjs, .github/workflows/req-live-audit.yml]
   workflow_dispatch:
     inputs:
       ids:
