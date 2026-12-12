@@ -9648,6 +9648,18 @@
     "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-858)"
   },
   {
+    "id": "REQ-1103",
+    "title": "Urgent only when a real person is waiting (Dec 12 2026)",
+    "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 15:07 UTC (Abbas's alerts review: \"Go look at the log of alerts on the website and tell me what you can see that's an issue.\")",
+    "owner_quote": "the Urgent level should apply only when a real person is waiting (a live text, call or chat, an unanswered request), not to \"Not opened\" repeats, form-contact leads or expired-offer leads.",
+    "rule": "a lead that only left a form (contact form, expired offer, discount game, phone number box, launch notice, sample car, insurer form, applicant email) raises a normal alert (rule lead_info) that ends \"Sent to All Sales.\"; the \"Not opened\" rules (escalation, escalation_duty) are normal. Live chat, a request typed and not sent, and a new request stay urgent.",
+    "done_when": "after the deploy, Admin > Alerts shows a contact-form or expired-offer lead as Alert, not Urgent, and no \"Not opened\" is Urgent.",
+    "proof": "supabase/migrations/6698_req1103_urgent_only_when_waiting.sql",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql (6698 block)"
+  },
+  {
     "id": "REQ-1087",
     "title": "Alerts say one thing once, and name groups, never people (Dec 12 2026)",
     "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
@@ -9656,7 +9668,7 @@
     "owner_quote": null,
     "rule": "(0) \"Geovanni is waiting for an answer\" fired after Abbas called him: the waiting list cleared only on a later outbound record, now any later outbound text or call or any call that connected clears it; a lead alert shows the number masked. (1) the text-lead job (6630/6649) made 5 more junk leads after 4y: closing a lead let earlier texts of its thread make new ones, a reply sent from the Quo app (quo_user_id, no sent_by) did not count as staff answering, and it looked back 7 days. Now it looks back 1 day, counts Quo-app replies, keeps one OPEN lead per conversation, and a lead takes every text of its thread up to then; after it is closed a newer unanswered text makes a fresh lead, from that new text, never from texts already linked. Staff texting or calling in the hour before, or any time after, counts as answering. A text lead makes no alert of its own. (2) One new request made two alerts (booking_requested of 5102, and staff_booking_request_new); only the second stays. (3) Why REQ-865 (6413) did not stick: it fixed the lead alert text only, and its check read \"no notice lists salespeople by name\" from a grep; the \"Not opened\" escalation (app.job_staff_alerts, 5330) still listed every person and \"Passed to you\" named one. The same alert also showed 'Sent to <name> and not opened' plus 'Sent to All Sales' on the end, one per lead; a group alert now reads 'Not opened.' and keeps its group wording. Now both say \"Sent to All Sales\" (All Customer service, All staff), one person alone keeps their name. The live check reads the live function.",
     "done_when": "no new text lead after a lead is closed, one alert per request, and no alert lists a group's people.",
-    "proof": "supabase/migrations/6674_req1087_text_leads_once_one_alert.sql",
+    "proof": "supabase/migrations/6674_req1087_text_leads_once_one_alert.sql; 6700_req1087_fix_not_opened_format.sql; 6701_req1087_connected_call_answers_mask_number.sql",
     "test": "supabase/tests/99_req556_manager_invite_door.sql (6674 block)"
   },
   {

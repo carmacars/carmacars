@@ -8040,13 +8040,23 @@
   "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-858)"
  },
  {
+  "id": "REQ-1103",
+  "title": "Urgent only when a real person is waiting (Dec 12 2026)",
+  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 15:07 UTC (Abbas's alerts review: \"Go look at the log of alerts on the website and tell me what you can see that's an issue.\")",
+  "done_when": "after the deploy, Admin > Alerts shows a contact-form or expired-offer lead as Alert, not Urgent, and no \"Not opened\" is Urgent.",
+  "reason": "migrations/6698_req1103_urgent_only_when_waiting.sql",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (6698 block)"
+ },
+ {
   "id": "REQ-1087",
   "title": "Alerts say one thing once, and name groups, never people (Dec 12 2026)",
   "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 14:22 UTC and 14:25 UTC (Abbas): \"Lots of repeated alerts here.\" / \"Notifications for leads not answered still tell me all the names of who the lead is being sent to, which is like just stupid information. It should just say it was sent to managers or to all sales staff or to customer service\" / \"I've requested that multiple times, by the way.\" / Dec 12 14:47: \"Conversations can make more leads than one if there's unanswered responses though, right?\"",
   "done_when": "no new text lead after a lead is closed, one alert per request, and no alert lists a group's people.",
-  "reason": "migrations/6674_req1087_text_leads_once_one_alert.sql",
+  "reason": "migrations/6674_req1087_text_leads_once_one_alert.sql; 6700_req1087_fix_not_opened_format.sql; 6701_req1087_connected_call_answers_mask_number.sql",
   "test": "supabase/tests/99_req556_manager_invite_door.sql (6674 block)"
  },
  {
