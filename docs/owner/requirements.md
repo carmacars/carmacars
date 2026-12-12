@@ -8716,3 +8716,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6510_req1013_offer_pickup_passed_rule.sql (adds the rule, queue cs); supabase/tests/99_r48_offer_holds.sql (6510 line).
 - Test: supabase/tests/99_r48_offer_holds.sql
 - Done when: the offers-expire job runs ok on the live site, the Scheduled jobs check is ok, and the two failed-job To dos are closed.
+
+### REQ-1027 The Admin connector works a lead (note, status, handled, assign)
+- Status: done
+- Asked: Dec 12 2026 00:50 UTC (coordinator: threads could not close junk leads or log follow-ups)
+- Owner: "Add update_lead (note, status, handled, assign) with preview then confirm."
+- Rule: update_lead {lead_id, note, status contacted|qualified|closed|spam, reason, handled, assign_to} runs app.lead_update as an Admin, through the same preview then confirm path as every connector write. closed and spam need a reason, end any claim and mark the lead handled; the Sales won/lost outcome is untouched. Nothing is sent to the lead.
+- Proof: supabase/migrations/6548_req1027_update_lead_connector.sql; web/src/features/api-access/tools.ts (update_lead).
+- Test: supabase/tests/99_req556_manager_invite_door.sql
+- Done when: live, an Admin closes the junk leads "parth" and the two "Google Workspace Alerts" with update_lead, each with a reason and a note.
