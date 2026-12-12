@@ -45,6 +45,15 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund lighthouse@$(node -p "require('./package.json').devDependencies.lighthouse") chrome-launcher@$(node -p "require('./package-lock.json').packages['node_modules/chrome-launcher'].version") @playwright/test@$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")
           npx playwright install chromium
+      - name: Server time and cache state of each page (a slow first byte is a page the server renders every time)
+        run: |
+          IFS=',' read -ra P <<< "$PAGES"
+          for p in "${P[@]}"; do
+            for i in 1 2; do
+              h=$(curl -s -o /dev/null -D - -w 'ttfb=%{time_starttransfer}' -H 'User-Agent: Mozilla/5.0 (Linux; Android 11) pagespeed-check' "$BASE_URL$p" | tr -d '\r' | grep -iE '^(x-nextjs-cache|cf-cache-status|cache-control|age):|ttfb=' | tr '\n' ' ')
+              echo "::notice::$p try $i: $h"
+            done
+          done
       - name: Lighthouse mobile on the live site
         run: |
           CHROME_PATH="$(node -e "console.log(require('@playwright/test').chromium.executablePath())")" node tests/lint/lighthouse.mjs
