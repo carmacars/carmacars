@@ -21,7 +21,7 @@ when the train merges, which is the point: the release thread resolves it before
 | 6690 | svgzz1 | REQ-1060/1061 owner payout gate (live in 4yi) |
 | 6691-6692 | jf29vp | REQ-1098 photo metadata |
 | 6693-6694 | c642qt | REQ-1100 alert cleanup |
-| 6701 | c642qt | REQ-1105 auto-checkout (6694 unused) |
+| 6705 | c642qt | REQ-1108 auto-checkout (6694 unused) |
 | 6695 | 8kyjzc | REQ-1102 new-car email gate |
 | 6696 | a1nu0i | REQ-1095 chat handoff offline |
 | 6697 | s04vnw | REQ-1059 photo_standard fleet read |

@@ -8680,13 +8680,13 @@
   "test": "supabase/tests/99_offer_claims.sql (6693 block)"
  },
  {
-  "id": "REQ-1105",
+  "id": "REQ-1108",
   "title": "Rentals nobody checked out complete by themselves so owners can be paid",
   "area": "REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 17:23 UTC",
   "done_when": "after the deploy the stuck rentals are returned or have a To do, and the owners' statements include them.",
-  "reason": "migrations/6701_req1101_auto_checkout.sql",
-  "test": "supabase/tests/99_offer_claims.sql (6701 block)"
+  "reason": "migrations/6705_req1101_auto_checkout.sql",
+  "test": "supabase/tests/99_offer_claims.sql (6705 block)"
  }
 ]

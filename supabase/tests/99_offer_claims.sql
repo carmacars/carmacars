@@ -358,7 +358,7 @@ select test.eq('chat alert is keyed on a 10 minute bucket', position('/ 600' in 
 -- 6693 (REQ-1100): no deposit-hold alerts for a booking that is over or while cards are off
 select test.eq('hold alerts skip returned bookings', position('no_show' in pg_get_functiondef('app.deposit_reauth_alert(uuid, text)'::regprocedure)) > 0
   and position('card_payments_on' in pg_get_functiondef('app.drr_alerts(timestamptz)'::regprocedure)) > 0, true);
--- 6701 (REQ-1105): a rental still on rent a day after its return time gets one "Check out" To do; an owner booking gets none
+-- 6705 (REQ-1108): a rental still on rent a day after its return time gets one "Check out" To do; an owner booking gets none
 select test.mk_vehicle('TP20X', 'tp20_own');
 select test.mk_vehicle('TP20Y', 'tp20_own');
 select test.mk_booking('TP2005', 'TP20X', 'tp20_ren', '2026-10-01 10:00', '2026-10-03 10:00', 'on_rent');

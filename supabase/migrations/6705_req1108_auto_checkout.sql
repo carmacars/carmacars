@@ -1,4 +1,4 @@
--- REQ-1105 (Abbas Dec 12 17:23Z): "a bunch of bookings that weren't checked out ... so that it marks the bookings as complete, and payment can be issued to owners."
+-- REQ-1108 (Abbas Dec 12 17:23Z): "a bunch of bookings that weren't checked out ... so that it marks the bookings as complete, and payment can be issued to owners."
 -- An hourly job on top of the late-return rules (app.job_todo_sweep): a rental still on rent 24 hours after its return time,
 --   - when a later rental of the same car has been picked up: its return is recorded by itself (app.handover_record_now, silent),
 --     at the return time or that pickup, whichever is earlier, with the note "auto-completed: next rental on this car started";
@@ -8,7 +8,7 @@ set local check_function_bodies = off;
 
 insert into task_rules (task_type, queue, title, priority, due_kind, description, auto_close, auto_close_note)
 values ('checkout_needed', 'admin', 'Check out the booking: it never was', 'high', 'none',
-        'REQ-1105: a rental still on rent a day after its return time; closes when the booking is returned', 'expires', null)
+        'REQ-1108: a rental still on rent a day after its return time; closes when the booking is returned', 'expires', null)
 on conflict (task_type) do nothing;
 
 create function app.job_auto_checkout(p_now timestamptz default now()) returns integer
@@ -62,10 +62,10 @@ revoke all on function app.job_auto_checkout(timestamptz) from public, anon, aut
 grant execute on function app.job_auto_checkout(timestamptz) to service_role;
 
 -- the hourly sweep calls it; a To do closes once its booking is no longer on rent
-alter function app.job_todo_sweep(timestamptz) rename to job_todo_sweep_pre6701;
+alter function app.job_todo_sweep(timestamptz) rename to job_todo_sweep_pre6705;
 create function app.job_todo_sweep(p_now timestamptz default now()) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
-declare v jsonb := app.job_todo_sweep_pre6701(p_now); n integer := 0;
+declare v jsonb := app.job_todo_sweep_pre6705(p_now); n integer := 0;
 begin
   begin n := app.job_auto_checkout(p_now);
   exception when others then raise warning 'auto check-out job failed: %', sqlerrm; end;
@@ -74,7 +74,7 @@ begin
      and exists (select 1 from bookings b where b.id = t.booking_id and b.status <> 'on_rent');
   return coalesce(v, '{}'::jsonb) || jsonb_build_object('auto_checkout', n);
 end $$;
-revoke all on function app.job_todo_sweep_pre6701(timestamptz) from public, anon, authenticated;
-grant execute on function app.job_todo_sweep_pre6701(timestamptz) to service_role;
+revoke all on function app.job_todo_sweep_pre6705(timestamptz) from public, anon, authenticated;
+grant execute on function app.job_todo_sweep_pre6705(timestamptz) to service_role;
 revoke all on function app.job_todo_sweep(timestamptz) from public, anon, authenticated;
 grant execute on function app.job_todo_sweep(timestamptz) to service_role;
