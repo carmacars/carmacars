@@ -61,6 +61,7 @@ export default async function Home() {
   return (
     <div className="p-home">
       <JsonLd graph={[businessLd(s, siteUrl(), { areas: bf.areas, price: bf.price, rating: bf.rating }), faqLd(faq.map((q) => ({ ...q, answer: F(q.answer) })))]} />
+      <div className={extras.length > 1 ? 'hero-pin' : undefined} style={extras.length > 1 ? ({ '--hx-n': extras.length } as React.CSSProperties) : undefined}>
       <section className="hero on-dark">
         <div className="hero__media"><SlotCars slot="home.hero" photo={hero} cutouts={cutouts} rotate eager /></div>
         <div className="wrap hero__inner">
@@ -76,6 +77,7 @@ export default async function Home() {
           <SearchForm maxDays={f.max_rental_days} />
         </div>
       </section>
+      </div>
 
       <section className="facts on-dark" aria-label="The short version">
         <div className="wrap"><dl className="facts__list">

@@ -13,6 +13,13 @@ export function HeroExtras({ items }: { items: string[] }) {
     const update = () => {
       raf = 0;
       const hero = ref.current?.closest('.hero') as HTMLElement | null;
+      const pin = hero?.parentElement?.classList.contains('hero-pin') ? hero.parentElement : null;
+      if (pin && hero && getComputedStyle(hero).position === 'sticky') {
+        // desktop: the hero stays in view while the extras step through (the form stays visible); the scroll inside the pin picks the extra
+        const head = parseFloat(getComputedStyle(hero).top) || 0;
+        setI(extraIndex(head - pin.getBoundingClientRect().top, Math.max(1, pin.offsetHeight - hero.offsetHeight), items.length));
+        return;
+      }
       const range = Math.max(240, (hero?.offsetHeight ?? window.innerHeight) * 0.7);
       setI(extraIndex(window.scrollY, range, items.length));
     };

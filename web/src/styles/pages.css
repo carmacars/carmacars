@@ -759,3 +759,9 @@ code { font: 500 var(--fs-xs)/1.4 var(--font-text); color: var(--grey-600); font
 .hero-extras li.is-near { opacity: 0.3; }
 .hero__tag { margin: var(--s-3) 0 0; max-width: 28em; color: var(--grey-300, var(--white)); }
 @media (prefers-reduced-motion: reduce) { .hero-extras ul, .hero-extras li { transition: none; } }
+/* REQ-894: on a tall desktop screen the hero stays in view while the extras step through, so the search form stays visible;
+   on phones and short screens the hero scrolls as usual and the extra still follows the scroll */
+@media (min-width: 64rem) and (min-height: 56rem) {
+  .hero-pin { height: calc(100svh + var(--hx-n) * 22svh); }
+  .hero-pin > .hero { position: sticky; top: var(--header-h); }
+}
