@@ -7666,6 +7666,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: on an iPad, a tablet, landscape, split view and a foldable or dual-screen phone (Surface Duo, Galaxy Fold) the app uses the website's wider layouts, never a stretched phone screen. Content sits in the website's frame (max width 1360 with its gutter), grids follow the website's own rules at that width, and nothing sits under a hinge.
 - Done when: the iPad build is on TestFlight with iPad screenshots, and the home, cars, car page, booking, renter, owner and Admin screens are checked at 768 and 1024 wide in both orientations and on a spanned dual screen. Open: those checks and the iPad screenshots run on the first tablet build.
 
+## REQ-854 Hide the automated test accounts from the staff lists (Dec 11 2026)
+- Status: built
+- Proof: web/src/features/data-checks/DataIssuesCard.tsx (staff list drops test accounts), web/src/app/admin/settings/[section]/page.tsx (Staff agreements list drops test accounts), web/src/features/staff/test-accounts.ts
+- Test: web/src/features/staff/test-accounts.test.ts
+- Asked: Dec 11 2026 15:02 UTC (follow-up to REQ-567)
+- Owner: "remove the verify test accounts" (REQ-567); the coordinator found them still listed under Staff: data to check and Staff agreements
+- Rule: the automated verify-...@carmacars.ca and resend.dev accounts never show in any live Admin staff list.
+- Done when: Admin > Settings > Staff and roles shows no Verify account in the staff table, Staff: data to check, or Staff agreements.
+
 ## REQ-853 Track which cars to buy next (Dec 9 2026)
 - Status: built
 - Proof: supabase/migrations/6330_req848_cars_to_buy.sql (app.cars_to_buy, door read cars_to_buy), web/src/features/cars-to-buy/model.ts, web/src/features/cars-to-buy/CarsToBuy.tsx, web/src/app/admin/marketing/cars-to-buy/page.tsx, web/src/app/staff/cars-to-buy/page.tsx
@@ -7683,6 +7692,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "The instant booking option should be available to anybody that completes a full profile, not just people that have that rewards tier, but people that complete a full profile, including uploading their ID, and it gets verified, should, get the rewards tier given to them, which gives them the instant booking"
 - Rule: a renter with legal name, date of birth, home address, mobile, email and a verified licence/ID (and not blocked) is Rewards Gold at once, whatever their points; the tier-up email and in-app notice say why. If the ID stops being verified the tier returns to the points tier. An Admin's take-away, a block, a damage or claim or money owing still stop Instant Book. Renters already complete were moved to Gold silently (no email).
 - Done when: verifying an ID on a complete profile makes the renter Gold with one email and notice, the Rewards page and the Admin renter page say so, Book instantly is open to them on the car page, and an incomplete profile sees the "Get Gold" prompt. Open: the native app has no Rewards or profile screen yet (REQ-842 slices); add the same prompt there when those screens land.
+
+### REQ-981 The first and last month is charged once per car; then the monthly Insurance Fee (Dec 11 2026)
+- Status: in progress
+- Proof: supabase/migrations/6480_req981_first_month_once.sql (app.ensure_vehicle_prepaids, trigger owner_invoices_upfront_prepaids, app.generate_owner_invoice wrapper, one-time repair app.req981_apply_missed_first_month)
+- Test: supabase/tests/99_r48rw_owner_money.sql (section I)
+- Asked: Dec 11 2026 19:03 UTC
+- Owner: "A double insurance charge is first and last. That should only be applicable once a car starts, and should only happen once on a car. Afterwards, it should always be $300 per month."
+- Rule: The upfront invoice funds the prepaid first and last month as soon as it is issued, however it is collected (bank debit, deducted from payouts, paid by hand). The monthly invoices then apply the prepaid first month, so no month is billed twice. A voided upfront invoice takes back a prepaid month nothing used.
+- Done when: no car has a monthly Insurance Fee invoice for its first month without the "Prepaid first month" credit while its upfront invoice is live; the monthly invoices already issued without it (Karan's Jetta, Jetta SEL and Forte, max's CTS, Macan and Jetta S, Celeste's Beetle, Salah's Yukon) carry the credit, and the owner statements are rebuilt.
 
 ### REQ-972 Insurance replacements stay out of owner bookings and need a warning before an owner is told (Mahad doc 2 edits 10 and 23, Dec 11 2026)
 - Status: done
@@ -7757,11 +7775,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-864 Fix every open staff bug report (Dec 11 2026)
 - Status: built
-- Proof: supabase/migrations/6390_req864_staff_bug_reports.sql (fx_today onboarding photo cards, fx_may_car, admin_search staff/leads/applicants, voice_contacts Sales renters), web/src/components/Link.tsx and web/src/lib/nav/same-page.ts (samePageHash), web/src/features/booking-page/BookingPage.tsx (overview call button), web/src/features/vehicles/data.ts (old model link 301), apps/carmacars-native/src/ui/screen/anchors.tsx, pull-actions.tsx, portal-page.tsx, src/ui/clients/booking/review.tsx
-- Test: web/src/lib/nav/nav.test.ts (samePageHash); Test: GAP for the 6390 functions (wrappers of tested functions; checked on a fresh database)
+- Proof: supabase/migrations/6391_req864_no_deposit_owed_handover.sql (deposit_waive on a $0 deposit), supabase/migrations/6390_req864_staff_bug_reports.sql (fx_today onboarding photo cards, fx_may_car, admin_search staff/leads/applicants, voice_contacts Sales renters), web/src/components/Link.tsx and web/src/lib/nav/same-page.ts (samePageHash), web/src/features/booking-page/BookingPage.tsx (overview call button), web/src/features/vehicles/data.ts (old model link 301), apps/carmacars-native/src/ui/screen/anchors.tsx, pull-actions.tsx, portal-page.tsx, src/ui/clients/booking/review.tsx
+- Test: supabase/tests/99_req575_waive_deposit.sql (4b, $0 deposit waiver); web/src/lib/nav/nav.test.ts (samePageHash); Test: GAP for the 6390 functions (wrappers of tested functions; checked on a fresh database)
 - Asked: Dec 11 2026 15:17 UTC
 - Owner: "Are you also fixing all the bug reports and implementing the stuff in Mahad's artifact?"
-- Rule: Every open staff bug report is checked against the latest train and live. A report already fixed is marked fixed with the train; the rest are fixed in one branch. Fixed here: an onboarding car that still misses listing photos shows on every field person's Today with "Take the listing photos", on shift or not, and is in the car list of Add (Moosa's Taurus, Dec 10); Admin search also finds staff, leads and job applicants (BR-472); staff call the renter from the booking overview, and Sales find the renters of open requests in the call screen (BR-477); "Send the offer" scrolls to the send buttons on every click, web and app (BR-478); an old /cars/<make>/<model> link with no page goes to its make in one 301 (BR-465).
+- Rule: Every open staff bug report is checked against the latest train and live. A report already fixed is marked fixed with the train; the rest are fixed in one branch. Fixed here: an onboarding car that still misses listing photos shows on every field person's Today with "Take the listing photos", on shift or not, and is in the car list of Add (Moosa's Taurus, Dec 10); Admin search also finds staff, leads and job applicants (BR-472); staff call the renter from the booking overview, and Sales find the renters of open requests in the call screen (BR-477); "Send the offer" scrolls to the send buttons on every click, web and app (BR-478); an old /cars/<make>/<model> link with no page goes to its make in one 301 (BR-465). An Admin can waive a $0 deposit, so a paid booking whose car already went out (CC-10821) can have its pickup recorded (6391).
 - Done when: the 6390 train is live, the Taurus shows on Moosa's Today, and each of the 29 reports is marked fixed or triaged with a note.
 
 
