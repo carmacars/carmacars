@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { ADMIN_GROUPS, ADMIN_HUBS, ADMIN_SECTIONS, DEMOS, sectionItems } from '@/shared';
 import { color, font, space, type } from '@/theme';
 import { Screen } from '@/ui/kit';
-import { useStaffMenu } from '@/ui/screen/menu';
 import { SiteFooter } from '@/ui/site';
 import { Icon } from '@/ui/icons';
 import { FrameTools } from '@/ui/screen/frame-strip';
@@ -44,15 +43,6 @@ function Group({ title, items, open, testPrefix }: { title: string; items: Array
   );
 }
 
-/** REQ-1039 (Dec 12): staff More is a grouped list like the Admin's (the website's rail drew as floating buttons): the
- *  role's hubs are the tabs, Help holds the tools, so this group holds the pages the tabs do not: profile, training and
- *  the townhall (its day and time from the rail's townhall line). */
-function StaffGroup({ va, open }: { va: boolean; open: (p: string) => void }) {
-  const townhall = useStaffMenu(va ? '/staff' : '/staff/field');
-  const items: Array<[string, string]> = [['Profile', '/staff/profile'], [va ? 'Academy' : 'Training', va ? '/staff/academy' : '/staff/field/training'], [townhall ? `Townhall, ${townhall}` : 'Townhall', '/staff/townhall']];
-  return <Group title="Your work" items={items} open={open} testPrefix="more-" />;
-}
-
 /** REQ-1003: the Admin's quick switcher: a demo account of each portal, read only, or the app signed out. */
 function PreviewGroup() {
   const { startPreview } = useApp();
@@ -83,14 +73,14 @@ export default function More() {
   const { open, me, preview } = useApp();
   const router = useRouter();
   const admin = !!me?.roles.admin;
-  // REQ-844 slice 3: staff get the staff portal's own menu (the website's rail), above the public pages
+  // REQ-1039: staff More = the Help rows (Alerts, Profile, Academy, Assistant, Guide me, Report a bug, Townhall); their
+  // hubs are the tabs (the website's rail drew here as floating buttons and repeated them)
   const staff = !admin && !!(me?.roles.va || me?.roles.field);
   const work = admin || staff;
   return (
     <>
     <Screen padded={false} testID="more">
       <View style={[{ padding: space.lg }, work && { backgroundColor: GROUPED }]}>
-      {staff ? <StaffGroup va={!!me?.roles.va} open={open} /> : null}
       {admin && !preview ? <PreviewGroup /> : null}
       {admin ? adminGroups().map(([title, items]) => <Group key={title} title={title} items={items} open={open} testPrefix="more-" />) : null}
       {/* the portal's tools (the website's header buttons): the assistant, Guide me, Report a bug, Alerts */}
