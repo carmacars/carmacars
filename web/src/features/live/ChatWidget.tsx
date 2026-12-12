@@ -205,7 +205,7 @@ export function ChatWidget() {
   const person = async () => {
     if (!conv) return;
     setBusy(true);
-    try { merge(await post<Poll>({ action: 'person', token: conv.token, after: lastId.current })); } catch { /* the poll catches up */ }
+    try { const r = await post<Poll & { tip?: string }>({ action: 'person', token: conv.token, after: lastId.current }); merge(r); if (r.tip) setError(r.tip); } catch { /* the poll catches up */ }
     setBusy(false);
   };
 
