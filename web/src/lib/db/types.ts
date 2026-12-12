@@ -43025,6 +43025,8 @@ export type Database = {
       submit_partner_signup: { Args: { p: Json; p_ip?: string }; Returns: Json };
       submit_place_lead: { Args: { p: Json; p_ip?: string }; Returns: Json };
       submit_tracker_waitlist: { Args: { p: Json; p_ip?: string }; Returns: Json };
+      filter_use_record: { Args: { p_user: string; p: Json }; Returns: undefined };
+      filter_use_report: { Args: { p_user: string; p_days?: number }; Returns: Json };
       track_beat: { Args: { p: Json }; Returns: Json };
       track_ingest: { Args: { p: Json; p_geo?: Json }; Returns: Json };
       tracker_install_places: { Args: { p_limit?: number }; Returns: Json };

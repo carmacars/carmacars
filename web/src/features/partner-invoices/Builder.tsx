@@ -1,4 +1,5 @@
 'use client';
+import { scrollOption } from '@/lib/nav/same-page';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { staffDo } from '@/server/actions/staff-tools';
@@ -48,7 +49,7 @@ export function Builder({ partners, inv, refresh, base, cars = [] }: { partners:
       const s = await staffDo<{ invoice_number: string; sent_to: string }>('partner_invoice_send', { id: r.data.id }, refresh);
       setMsg(s.ok ? { ok: true, text: `Invoice ${s.data.invoice_number} sent to ${s.data.sent_to}.` } : { ok: false, text: `Saved as a draft, not sent: ${s.message}` });
     } else setMsg({ ok: true, text: 'Saved as a draft.' });
-    router.push(`${base}${base.includes('?') ? '&' : '?'}invoice=${r.data.id}`);
+    { const to = `${base}${base.includes('?') ? '&' : '?'}invoice=${r.data.id}`; router.push(to, scrollOption(to)); }
     router.refresh();
   });
   return (

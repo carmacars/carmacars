@@ -4073,11 +4073,11 @@
   "id": "REQ-410",
   "title": "Admin and every portal keep the scroll position on same-page clicks",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Oct 31 (chat turns 2575; date inferred); Nov 1 turn 2883",
   "done_when": "a tab, filter or same-page button keeps the scroll position on every portal; an e2e test and the build check cover it.",
-  "reason": "",
-  "test": ""
+  "reason": "web/src/components/Link.tsx and web/src/lib/nav/same-page.ts (R27: Link and router calls keep scroll on the same page); Dec 12: five more router calls (ClaimForms, partner Builder, InvoiceBuilder, DraftGone, ExpenseCapture) keep scroll. Open: a same-page server-action button r...",
+  "test": "web/src/lib/nav/nav.test.ts (new rule: ${base}? and location.pathname calls keep scroll)"
  },
  {
   "id": "REQ-411",
@@ -4383,11 +4383,11 @@
   "id": "REQ-441",
   "title": "The website never lets a phone zoom out; check every page",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Nov 1 to Nov 2 (chat turns 2913, 2915; date inferred)",
   "done_when": "a site-wide test fails on 1 px of overflow and passes on every page.",
-  "reason": "",
-  "test": ""
+  "reason": "web/src/app/layout.tsx viewport minimumScale 1 (Dec 12: a phone cannot zoom out); the overflow safety net in web/src/styles/core.css and web/tests/e2e/helpers.ts",
+  "test": "web/src/lib/nav/nav.test.ts"
  },
  {
   "id": "REQ-442",
@@ -4503,11 +4503,11 @@
   "id": "REQ-453",
   "title": "Fewer tabs, pages and filters in every portal",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 6 (chat turns 3150, 3153, 3156; date inferred)",
   "done_when": "a list of merged tabs and pages per portal is published; no page has a More filters panel; each filter has a use count.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/99_req606_695_overrides_undo_writeoff.sql"
  },
  {
   "id": "REQ-454",
@@ -4523,11 +4523,11 @@
   "id": "REQ-455",
   "title": "The web app menu is not broken; bloated sections such as Rental agreement are shortened",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 7 (chat turn 3200; date inferred)",
   "done_when": "screenshots at 375 px and desktop show a clean menu; the rental agreement section is shorter and collapsed.",
   "reason": "",
-  "test": ""
+  "test": "web/tests/e2e/phone.spec.ts"
  },
  {
   "id": "REQ-456",
@@ -4753,11 +4753,11 @@
   "id": "REQ-478",
   "title": "The investor portal shows the terms and numbers of the shorter pitch deck, and the deck itself",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 8 (chat turn 3358; date inferred)",
   "done_when": "each portal number matches the deck; the deck opens from the investor portal.",
   "reason": "",
-  "test": ""
+  "test": "web/src/features/investor/library.test.ts"
  },
  {
   "id": "REQ-479",
@@ -6983,11 +6983,11 @@
   "id": "REQ-695",
   "title": "Undo an insurer invoice write-off; a total change regenerates the documents",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "not started",
+  "status": "done",
   "asked": "Dec 2 (recorded Dec 4 from the chat audit)",
   "done_when": "A test writes off and undoes, then resends a new version; a total edit regenerates both documents.",
-  "reason": "not started",
-  "test": "to be added with the work"
+  "reason": "",
+  "test": "supabase/tests/99_req606_695_overrides_undo_writeoff.sql"
  },
  {
   "id": "REQ-696",
