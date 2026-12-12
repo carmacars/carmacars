@@ -34,7 +34,7 @@ export function needsBankAccount(view: PayDetailsView | null, canada: boolean) {
   return canada && !!view && view.current?.method !== 'bank_transfer';
 }
 
-/** REQ-1098 (6684): My pay, the page of ended staff still owed money. */
+/** REQ-1114 (6684): My pay, the page of ended staff still owed money. */
 export interface PayeeStatement { period: string; statement_number: string | null; currency: string; amount: string; state: 'paid' | 'sending' | 'waiting_bank' | 'working_out'; paid_on: string | null }
 export interface PayeeSummary { name: string; pay_details: PayDetailsView; statements: PayeeStatement[]; owed: boolean }
 export function payeeState(x: Pick<PayeeStatement, 'state' | 'paid_on'>): string {

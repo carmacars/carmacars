@@ -1,4 +1,4 @@
--- 6684 (REQ-1098, Abbas Dec 12 19:02 UTC): "Rushaan needs access so he can get paid out. Make resigned staff with money owed
+-- 6684 (REQ-1114, Abbas Dec 12 19:02 UTC): "Rushaan needs access so he can get paid out. Make resigned staff with money owed
 -- a restricted portal so they can get paid" and "His access needs to be restricted tho".
 -- A staff member whose access has ended (resigned or ended by an Admin) and who is still owed money can sign in to one
 -- page, My pay (/staff/my-pay): their pay details, their pay statements and where each payment is. Nothing else opens:

@@ -11032,7 +11032,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r35c_payroll.sql section 5 (the run approves itself, an unverified bank account gets an approved Airwallex payout)
 - Done when: on the live site November's run is approved, each staff bank-account line has an Airwallex payout sent, staff without one were asked and are paid when they add it, and nobody is asked to verify staff bank details.
 
-### REQ-1098 Staff who left but are still owed money can sign in to My pay only (Dec 12 2026)
+### REQ-1114 Staff who left but are still owed money can sign in to My pay only (Dec 12 2026)
 - Status: in progress
 - Asked: Dec 12 2026 19:02 UTC
 - Owner: "Rushaan needs access so he can get paid out. Make resigned staff with money owed a restricted portal so they can get paid" and "His access needs to be restricted tho"
