@@ -400,7 +400,6 @@ begin
   select count(*), string_agg(coalesce(u.full_name, u.email) || ': ' || app.pay_money(l.gross_cents, l.currency) || ', ' ||
            coalesce((select case a.method when 'e_transfer' then 'Interac e-Transfer' when 'bank_transfer' then 'bank transfer' when 'onlinejobs' then 'OnlineJobs.ph'
                                           when 'paypal' then 'PayPal' when 'wise' then 'Wise' when 'gcash' then 'GCash' else a.method end
-                              || case when a.verified_at is null then ' (details not verified yet)' else '' end
                        from staff_payout_accounts a where a.user_id = l.staff_id and a.is_current limit 1), 'no pay details on file')
            || case when app.academy_hours_held(l.staff_id) is not null then ' (held: academy not finished)' else '' end
            || ' (' || l.statement_number || ')', '; ' order by coalesce(u.full_name, u.email))
@@ -412,6 +411,20 @@ begin
       p_detail => left(v_hand || '. Then record each payment on Admin > Money > Payroll.', 2000),
       p_related_table => 'field_pay_runs', p_related_id => r.id, p_priority => 'high', p_dedupe => 'payroll_pay_by_hand:' || r.id, p_queue => 'admin');
   end if;
+  -- REQ-1080: whoever has no pay details on file is asked once per run to add them in their profile, so the next run
+  -- goes out by itself. The email names no amount.
+  insert into notification_outbox (code, category, priority, audience, to_address, to_name, entity, entity_id, payload, missing_variables, dedupe_key, status, send_after)
+  select distinct on (l.staff_id) 'staff_payout_bank_needed', 'transactional', 2, 'staff_field', lower(btrim(u.email)), coalesce(u.full_name, u.email),
+         'field_pay_run', r.id,
+         jsonb_build_object('first_name', coalesce(nullif(split_part(btrim(coalesce(u.full_name, '')), ' ', 1), ''), 'there'),
+           'bank_url', rtrim(coalesce(s.notify_base_url, 'https://carmacars.ca'), '/')
+                       || case when app.user_is_field(l.staff_id) then '/staff/field/profile' else '/staff/profile' end),
+         '{}'::text[], 'staff_payout_bank_needed:' || l.staff_id || ':' || r.id, 'queued', now()
+    from field_pay_lines l join users u on u.id = l.staff_id
+   where l.run_id = r.id and l.status = 'pending' and l.gross_cents > 0 and not app.staff_is_test(l.staff_id)
+     and u.email ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'
+     and not exists (select 1 from staff_payout_accounts a where a.user_id = l.staff_id and a.is_current)
+  on conflict (dedupe_key) do nothing;
   return v || jsonb_build_object('airwallex', v_sent, 'by_hand', v_nhand);
 end $$;
 select pg_temp.copy_grants('app.field_pay_run_approve(uuid, jsonb)'::regprocedure, 'app.field_pay_run_approve_pre6503(uuid, jsonb)'::regprocedure);

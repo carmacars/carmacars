@@ -124,6 +124,12 @@ select test.eq('on the 10th the run approves itself and Ann''s line goes to her 
      (select count(*) from payouts q join field_pay_lines l on l.id = q.field_pay_line_id
        where l.run_id = r.id and l.staff_id = test.id('prx_ann') and q.status = 'approved' and q.call_approved_at is not null))
      from field_pay_runs r where r.id = (select (v ->> 'run_id')::uuid from prx_mar)), 'approved|0|1');
+select test.eq('everyone in the run with no pay details is asked once for a bank account, with no amount; Ann (bank on file) is not',
+  (select format('%s|%s|%s', count(*) filter (where o.to_address = 'prx_ann@example.test'),
+     count(*) = (select count(distinct l.staff_id) from field_pay_lines l where l.run_id = (select (v ->> 'run_id')::uuid from prx_mar) and l.gross_cents > 0
+                   and not exists (select 1 from staff_payout_accounts a where a.user_id = l.staff_id and a.is_current)) and count(*) > 0,
+     bool_and(not (o.payload ? 'payout_amount')))
+     from notification_outbox o where o.code = 'staff_payout_bank_needed' and o.dedupe_key like '%:' || (select v ->> 'run_id' from prx_mar)), '0|true|true');
 
 -- the settings back as the other suites expect them
 update program_settings set va_salary_defaults = '{}'::jsonb;
