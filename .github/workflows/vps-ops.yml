@@ -45,7 +45,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD
@@ -310,6 +310,32 @@ jobs:
           for t in hours[-96:]:
               print(t, {f'{k[1]}:{k[2]}': v for k, v in per.items() if k[0] == t})
           PY
+          REMOTE
+
+  prepaid-check:
+    # REQ-981 (Abbas approved the read-only check Dec 12): why a car's monthly invoice has no "Prepaid first month" credit.
+    # One read only transaction; invoice numbers, statuses, kinds and amounts only.
+    if: inputs.action == 'prepaid-check'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepaid months (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 120; }
+          echo "== req981 audit rows"
+          P "select action, count(*), max(at)::text from audit_log where action like 'req981%' group by 1"
+          echo "== monthly invoices with no prepaid credit, draft or issued (number, owner id start, vehicle set, status, total)"
+          P "select m.invoice_number, left(m.owner_id::text, 8), m.vehicle_id is not null, m.status, m.total_cents, m.period_month::text from owner_invoices m where m.kind = 'monthly' and m.status in ('draft','issued') and not exists (select 1 from owner_invoice_lines x where x.owner_invoice_id = m.id and x.kind = 'prepaid_credit') order by 1"
+          echo "== every upfront invoice (number, owner, vehicle set, status, total, line kinds)"
+          P "select u.invoice_number, left(u.owner_id::text, 8), left(u.vehicle_id::text, 8), u.status, u.total_cents, (select string_agg(l.kind || ' ' || l.amount_cents, ', ') from owner_invoice_lines l where l.owner_invoice_id = u.id) from owner_invoices u where u.kind = 'upfront' order by 1"
+          echo "== every prepaid row (vehicle, kind, amount, applied, refunded, source invoice/status)"
+          P "select left(p.vehicle_id::text, 8), p.kind, p.amount_cents, p.applied_cents, p.refunded_cents, coalesce(s.invoice_number || '/' || s.status, 'none') from vehicle_prepaids p left join owner_invoices s on s.id = p.source_invoice_id order by 1, 2"
+          echo "== Karan's invoices (owner 6484ba68): number, kind, vehicle, status, total, line kinds"
+          P "select i.invoice_number, i.kind, left(i.vehicle_id::text, 8), i.status, i.total_cents, (select string_agg(l.kind || ' ' || l.amount_cents, ', ') from owner_invoice_lines l where l.owner_invoice_id = i.id) from owner_invoices i where i.owner_id::text like '6484ba68%' order by 1"
           REMOTE
 
   crawl-report:
