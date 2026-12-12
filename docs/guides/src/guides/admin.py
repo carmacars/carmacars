@@ -1003,6 +1003,7 @@ def build():
         f'Press {B("Build all for a month")} (or {B("Build one")}).',
         f'Open each draft. Check it, {B("Rebuild")} after a correction, {B("Preview PDF")}, then {B("Approve")}.',
         f'Press {B("Issue to the owner")}. {B("Reissue")} sends a corrected copy; {B("CSV")} exports it.',
+        f'{B("Every fee, booking by booking")}, at the foot of a statement: each booking\'s fees, payments and split, per car and in total, with {B("Download CSV")} and {B("Download PDF")}. A shareholder owner sees the same once the statement is approved.',
     ], shot=S('admin/16-statements-desktop', 0, 0, 1440, 400, pins=[(1, 1150, 109)]))
     g.figure(S('admin/17-statement-desktop', 0, 0, 1440, 520, pins=[(3, 1238, 118)]),
              note='An approved statement: the owner gets it by email with the PDF on the 10th, and payouts follow under Payouts.')
