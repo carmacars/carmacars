@@ -213,7 +213,7 @@ export function Tracker({ t, children }: { t: TrackView; children?: ReactNode })
                 <View style={[s.rail, { backgroundColor: x.state === 'done' ? color.ink : color.line }]} />
               </View>
               <View style={{ flex: 1, paddingBottom: space.md }}>
-                <Pressable disabled={!detail} onPress={() => setOpen(open ? null : x.key)} accessibilityRole={detail ? 'button' : undefined} accessibilityState={detail ? { expanded: open } : undefined}>
+                <Pressable disabled={!detail} onPress={() => setOpen(open ? null : x.key)} accessibilityRole={detail ? 'button' : undefined} accessibilityState={detail ? { expanded: open } : undefined} style={{ minHeight: 36, justifyContent: 'center' }}>
                   <Text style={[type.body, { fontFamily: x.state === 'now' ? font.semi : font.text, color: x.state === 'later' ? color.muted : color.ink }]}>{x.label}<Vh>{`, ${WORD[x.state]}`}</Vh></Text>
                 </Pressable>
                 {x.state === 'now' ? <Text style={[s.turn, x.yours && { backgroundColor: color.redSoft, color: color.red }]}>{x.yours ? 'Your turn' : 'Our turn: nothing to do for now'}</Text> : null}

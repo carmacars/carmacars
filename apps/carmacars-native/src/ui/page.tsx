@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { SlotScene } from '@/ui/slot-scene';
 import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type TextStyle, type StyleProp } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
@@ -44,7 +45,8 @@ export function PageHead({ doc }: { doc: PageDoc }) {
       </Appear>
       {/* the hero picture stands whole under the words, as on the site's phone layout (Dec 12: behind the words the car
           was cut off and the words sat on it) */}
-      {doc.hero ? <Image source={{ uri: doc.hero.url }} accessibilityLabel={doc.hero.alt ?? undefined} contentFit="cover" contentPosition="bottom" transition={200} accessibilityIgnoresInvertColors
+      {doc.hero?.scene ? <View style={{ marginTop: space.md }}><SlotScene sc={doc.hero.scene} alt={doc.hero.alt} radius={radius.lg} /></View>
+        : doc.hero ? <Image source={{ uri: doc.hero.url }} accessibilityLabel={doc.hero.alt ?? undefined} contentFit="cover" contentPosition="bottom" transition={200} accessibilityIgnoresInvertColors
         style={{ width: '100%', aspectRatio: 16 / 10, marginTop: space.md, borderRadius: radius.lg }} /> : null}
     </View>
   );
@@ -273,7 +275,8 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
       </View>);
     case 'band': return (
       <View style={[s.band, { backgroundColor: b.tone === 'red' ? color.red : color.black }]}>
-        {b.photo ? <Image source={{ uri: b.photo.url }} style={s.bandPhoto} contentFit="cover" transition={200} accessibilityLabel={b.photo.alt ?? ''} /> : null}
+        {b.photo?.scene ? <SlotScene sc={b.photo.scene} alt={b.photo.alt} />
+          : b.photo ? <Image source={{ uri: b.photo.url }} style={s.bandPhoto} contentFit="cover" transition={200} accessibilityLabel={b.photo.alt ?? ''} /> : null}
         <View style={{ padding: space.lg }}>
           <Text accessibilityRole="header" style={[type.d1, { color: color.white, fontSize: 30, lineHeight: 34 }]}>{b.title}</Text>
           <Text style={[type.lead, { color: color.line, marginTop: space.sm }]}>{b.body}</Text>

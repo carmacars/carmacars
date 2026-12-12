@@ -140,7 +140,7 @@ export default async function Home() {
             <p className="lead">{F(HOME.ownerLead)}</p>
             <p><Link className="btn btn--light btn--lg" href="/list-your-car">List your car</Link></p>
           </div>
-          <div className="owner-band__media photo fx-wipe"><SlotCars slot="home.owner" photo={owner} cutouts={cutouts} drive sizes="(min-width: 48rem) 50vw, 100vw" /></div>
+          <div className="owner-band__media photo fx-wipe"><SlotCars slot="home.owner" photo={owner} cutouts={cutouts} parade sizes="(min-width: 48rem) 50vw, 100vw" /></div>
         </div>
       </section>
 

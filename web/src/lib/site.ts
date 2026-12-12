@@ -23,15 +23,16 @@ export const getBlocks = cache(async () => (await rpc('site_content', {})) as un
  *  none when the read fails (the sample photos then stay). */
 /** r48 O (3080): the cutouts of real cars (side profiles) for the decorative sections and the home hero; a failed read
  *  keeps the section photos. */
+// Dec 12 (the parade shows every car with a cutout): the most the database gives (24 a shot, 5270 site_cutouts)
 export const getCutouts = cache(async () => {
   // both angles (the side profile, the front three-quarter): the section picks the one that fits its sample car (slot-cars.ts)
-  const read = async (shot: string) => ((await rpc('site_cutouts', { p_shot: shot, p_limit: 12 }).catch(() => [])) ?? []) as unknown as SiteCutout[];
+  const read = async (shot: string) => ((await rpc('site_cutouts', { p_shot: shot, p_limit: 24 }).catch(() => [])) ?? []) as unknown as SiteCutout[];
   const [side, front] = await Promise.all([read('left'), read('front_left')]);
   return [...side, ...front];
 });
 /** REQ-845: one real car's side cutout, the mover of the branded pull to refresh (website and app; the art of the drive-off). */
 export type PullMover = { url: string; width: number; height: number; facing: 'left' | 'right' };
-/** REQ-1002 (Dec 12: "make sure that the car is changed each time"): every side cutout (up to 12), a different one on each pull. */
+/** REQ-1002 (Dec 12: "make sure that the car is changed each time"): every side cutout (up to 24), a different one on each pull. */
 export const getMovers = cache(async (): Promise<PullMover[]> => (await getCutouts().catch(() => [])).filter((x) => !x.shot || x.shot === 'left')
   .map((c) => ({ url: photoUrl(c.path), width: c.width, height: c.height, facing: c.facing })));
 export const getMover = cache(async (): Promise<PullMover | null> => (await getMovers())[0] ?? null);

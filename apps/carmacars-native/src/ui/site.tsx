@@ -29,7 +29,7 @@ export function SiteHeader({ back = false }: { back?: boolean }) {
             <Icon name="back" tint={color.white} />
           </Pressable>
         ) : null}
-        <Pressable accessibilityRole="link" accessibilityLabel="CarmaCars home" onPress={() => router.navigate('/')} style={{ flex: 1 }} testID="site-logo">
+        <Pressable accessibilityRole="link" accessibilityLabel="CarmaCars home" onPress={() => router.navigate('/')} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }} testID="site-logo">
           <Image source={LOGO} style={s.logo} resizeMode="contain" />
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Search" onPress={() => setSearch(true)} hitSlop={8} style={s.icon} testID="site-search">

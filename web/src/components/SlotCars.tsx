@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { SlotCredit, SlotPicture } from '@/components/Picture';
 import { photoUrl } from '@/lib/photo';
-import { carPlace, slotScene, type SiteCutout } from '@/lib/slot-cars';
+import { carPlace, PARADE_STEP, slotScene, type SiteCutout } from '@/lib/slot-cars';
 import { cutoutSizes, cutoutSrcSet } from '@/lib/cutout-sizes';
 import type { SlotPhoto } from '@/lib/types';
 import { FADE, STEP, driveKeyframes, heroKeyframes } from '@/features/home/hero-keyframes';
@@ -13,10 +13,12 @@ import { FADE, STEP, driveKeyframes, heroKeyframes } from '@/features/home/hero-
 // render the listing shows (app.site_cutouts, made by the listing worker, 5080). The hero shows its cars in turn (6 seconds a
 // car, a 1-second fade, pure CSS; reduced motion: the first car). No cutout yet, or a section photo an Admin replaced in Site
 // content: the section photo as it is (the sample car stays). 3701's whole studio photos are gone from these sections.
-export function SlotCars({ slot, photo, cutouts, rotate = false, offset = 0, drive = false, eager = false, sizes = '100vw' }: {
+export function SlotCars({ slot, photo, cutouts, rotate = false, offset = 0, drive = false, parade = false, eager = false, sizes = '100vw' }: {
   slot: string; photo: SlotPhoto | null; cutouts: readonly SiteCutout[]; rotate?: boolean; offset?: number; drive?: boolean; eager?: boolean; sizes?: string;
+  /** Dec 12 (Abbas: "a slow carousel of every car that has a cutout"): every car in one line, driving slowly across */
+  parade?: boolean;
 }) {
-  const scene = slotScene(slot, photo, cutouts, { rotate: rotate || drive, offset });
+  const scene = slotScene(slot, photo, cutouts, { rotate: rotate || drive, offset, parade });
   if (!scene) return <SlotPicture p={photo} eager={eager} sizes={sizes} />;
   const { wide, tall } = scene;
   const frame = { '--ww': wide.width, '--wh': wide.height, '--tw': tall.width, '--th': tall.height } as CSSProperties;
@@ -28,7 +30,23 @@ export function SlotCars({ slot, photo, cutouts, rotate = false, offset = 0, dri
           <img className="slot-cars__plate" src={tall.plate} width={tall.width} height={tall.height} alt={photo?.alt ?? ''} sizes={sizes}
             loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async" />
         </picture>
-        {scene.cars.map((cars, i) => {
+        {scene.parade ? (() => {
+          const cars = scene.cars[0]!; const n = cars.length;
+          const w = carPlace(wide.boxes[0]!), t = carPlace(tall.boxes[0]!);
+          const pos = { '--dir': scene.dir, '--n': n, '--wcw': w.width, '--wb': w.bottom, '--tcw': t.width, '--tb': t.bottom, '--parade': `${n * PARADE_STEP}s` } as CSSProperties;
+          const carSizes = cutoutSizes(sizes, w.width, t.width);
+          // the line twice over, so the loop has no seam: it moves one line's length and starts again
+          return (
+            <span className="slot-cars__parade" style={pos} aria-hidden="true" data-count={n} data-testid="slot-parade">
+              {[...cars, ...cars].map((c, k) => (
+                <span key={`${k}-${c.path}`} className="slot-cars__slot">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img className={c.mirror ? 'slot-cars__car slot-cars__car--mirror' : 'slot-cars__car'} src={photoUrl(c.path)} srcSet={cutoutSrcSet(c, photoUrl)} sizes={carSizes} width={c.width} height={c.height} alt=""
+                    loading="lazy" decoding="async" data-testid="slot-car" />
+                </span>))}
+            </span>
+          );
+        })() : scene.cars.map((cars, i) => {
           const w = carPlace(wide.boxes[i]!), t = carPlace(tall.boxes[i] ?? wide.boxes[i]!);
           const pos = { '--dir': scene.dir, '--wl': w.left, '--wcw': w.width, '--wb': w.bottom, '--tl': t.left, '--tcw': t.width, '--tb': t.bottom } as CSSProperties;
           const n = cars.length;

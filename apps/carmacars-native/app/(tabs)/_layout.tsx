@@ -25,7 +25,7 @@ export default function TabsLayout() {
   const label = (t: Tab) => { const i = (WORK_TABS as readonly string[]).indexOf(t); return i >= 0 ? work[i]?.label ?? TAB_LABEL[t] : TAB_LABEL[t]; };
   return (
     <Tabs screenOptions={{ headerStyle: { backgroundColor: color.black }, headerTintColor: color.white, headerTitleStyle: { fontFamily: font.display },
-      tabBarActiveTintColor: color.red, tabBarInactiveTintColor: color.muted, tabBarStyle: { backgroundColor: color.white, borderTopColor: color.line }, tabBarLabelStyle: { fontSize: 12, fontFamily: font.semi } }}>
+      tabBarActiveTintColor: color.red, tabBarInactiveTintColor: color.muted, tabBarStyle: { backgroundColor: color.white, borderTopColor: color.line }, tabBarLabelStyle: { fontSize: 11, lineHeight: 14, fontFamily: font.semi } }}>
       {ALL.map((t) => (
         <Tabs.Screen key={t} name={FILE[t]} options={{ title: t === 'home' ? 'CarmaCars' : label(t), tabBarLabel: label(t), href: mine.includes(t) ? undefined : null, ...(PUBLIC.includes(t) ? { header: () => <SiteHeader /> } : WORK_HEAD),
           tabBarAccessibilityLabel: label(t), tabBarIcon: ({ color: c }) => <Icon name={GLYPH[t]} tint={String(c)} size={24} /> }} />

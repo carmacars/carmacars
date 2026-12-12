@@ -271,7 +271,13 @@ export interface AppConfig {
    *  browser). null: the app reads changes every 2 seconds instead. */
   realtime?: { url: string; key: string } | null;
 }
-export interface Photo { url: string; alt?: string | null; width?: number | null; height?: number | null }
+/** REQ-1039: a section's scene for the phone app (web/src/lib/slot-cars.ts appScene): the plate, then each spot with where it
+ *  stands (percent of the frame) and its cars. */
+export interface AppScene { plate: string; width: number; height: number; mode: 'fade' | 'drive' | 'parade'; dir: -1 | 1; step: number; fade: number;
+  spots: Array<{ left: number; width: number; bottom: number; cars: Array<{ url: string; width: number; height: number; mirror: boolean }> }> }
+export interface Photo { url: string; alt?: string | null; width?: number | null; height?: number | null;
+  /** REQ-1039: the fleet's own cars as cutouts on the section's plate, as the site's home (SlotCars); the app draws it in place of url */
+  scene?: AppScene | null }
 export interface CarCard {
   vehicle_id: string; slug: string; year: number | null; make: string; model: string; trim?: string | null; classes: string[]; seats: number | null; transmission: string | null; fuel: string | null;
   colour?: string | null; daily_rate_cents: number; cover: Photo | null; insurance_included?: boolean;
