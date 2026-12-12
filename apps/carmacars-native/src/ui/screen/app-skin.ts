@@ -39,6 +39,9 @@ export const appSkin = (w: number): CssRule[] => [
   // the To do hero: no black slab or glow; the date line and the actions only
   [['.ad-today'], { ...zero, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, marginBottom: 8, $gradient: '' }, { color: INK }],
   [['.ad-today__day'], { marginBottom: 8 }, { color: GREY, fontSize: 15, fontFamily: 'inter-500' }],
+  // the site's white-on-black ghost button (admin-ui.css .ad-today .btn--ghost) on the app's light hero: dark words and a
+  // grey outline (Abbas Dec 12 19:24Z: "Overview" was white on white)
+  [['.ad-today', '.btn--ghost'], { $set: { '--btn-fg': INK, '--btn-bd': '#C7C7CC' } }, {}],
   [['.ad-today__actions'], { $flex: true, flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, columnGap: 8, marginTop: 4, marginBottom: 8 }, { color: INK }],
   // stat tiles: two calm white tiles a row
   [['.ad-board'], { ...zero, $grid: true, $cols: w >= 768 ? 4 : 2, $tracks: null, rowGap: 8, columnGap: 8, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, overflow: 'visible', marginTop: 8 }, {}],

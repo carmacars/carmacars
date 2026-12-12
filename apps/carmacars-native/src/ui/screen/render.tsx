@@ -177,10 +177,16 @@ function Block({ n }: { n: SNode }) {
   // custom properties set here (and above) give the colours of declarations that read them
   const vars = useMemo(() => (m0 && Object.keys(m0.set).length ? { ...parent.vars, ...m0.set } : parent.vars ?? {}), [m0, parent.vars]);
   const m = useMemo(() => { if (!m0 || !Object.keys(m0.raw).length) return m0; const r = rawStyles(m0.raw, vars); return { ...m0, v: { ...m0.v, ...r.v }, t: { ...m0.t, ...r.t } }; }, [m0, vars]);
-  const scope = useMemo(() => (el && m ? { vars, chain: [...parent.chain, { tag: el.tag, cls }], text: { ...parent.text, ...m.t }, parentText: parent.text, row: m.v.flexDirection === 'row', container: !!(m.h.flex || m.h.grid), even: !!(m.h.grid && m.h.autocol), cell: !!(parent.cell && m.h.grid && (m.h.cols ?? 1) <= 1 && !m.h.tracks && el.kids.filter((k) => k.t !== 'text' || k.v.trim()).length === 1) } : parent), [parent, el, m, vars]);
+  const scope = useMemo(() => (el && m ? { vars, chain: [...parent.chain, { tag: el.tag, cls }], text: { ...parent.text, ...m.t }, parentText: parent.text, row: m.v.flexDirection === 'row', fixedH: typeof m.v.height === 'number', container: !!(m.h.flex || m.h.grid), even: !!(m.h.grid && m.h.autocol), cell: !!(parent.cell && m.h.grid && (m.h.cols ?? 1) <= 1 && !m.h.tracks && el.kids.filter((k) => k.t !== 'text' || k.v.trim()).length === 1) } : parent), [parent, el, m, vars]);
   const counted = useMemo(() => (el && el.a?.['data-count'] !== undefined ? { node: null as SNode | null } : null), [el]);
   if (m?.hide) return null;
-  const body = <ScopeCtx.Provider value={scope}><BlockInner n={n} m={m} inRow={parent.row} even={!!parent.even} cell={!!parent.cell} /></ScopeCtx.Provider>;
+  // CSS resolves a percentage height (or min-height) against a parent of no set height as auto; Yoga resolves it against the scroll
+  // view and drew the To do tiles thousands of points tall and blank (Abbas Dec 12 19:24Z). Kept only where the parent
+  // has a fixed height (a bar's fill) or the part is placed absolutely.
+  const pct = (x: unknown) => typeof x === 'string' && x.endsWith('%');
+  const loose = !!m && !parent.fixedH && m.v.position !== 'absolute' && (pct(m.v.height) || pct(m.v.minHeight));
+  const mh = loose ? { ...m, v: { ...m.v, ...(pct(m.v.height) ? { height: undefined } : {}), ...(pct(m.v.minHeight) ? { minHeight: undefined } : {}) } } : m;
+  const body = <ScopeCtx.Provider value={scope}><BlockInner n={n} m={mh} inRow={parent.row} even={!!parent.even} cell={!!parent.cell} /></ScopeCtx.Provider>;
   const inner = counted ? <CountCtx.Provider value={counted}>{body}</CountCtx.Provider> : body;
   // a part with an id is where the page's #id links jump to (a Finance tile's "#deposits-back"), as on the site
   const id = el && typeof el.a?.id === 'string' && el.a.id && !parent.row ? el.a.id : null;

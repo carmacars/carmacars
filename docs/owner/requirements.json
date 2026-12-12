@@ -15981,5 +15981,18 @@
     "proof": "scripts/check-guides-published.mjs, .github/workflows/ci.yml, supabase/migrations/6647_req1069_guides_sweep.sql, docs/changes/2026-12-12-req1069-guides-sweep.md",
     "test": "GAP (the check itself is the guard; run it against a train base)",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1109",
+    "title": "The app's To do page shows its tiles and buttons, and every page and click works on the app and the website (Dec 12 2026)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 19:24 UTC (Abbas, with a screenshot of the app's To do page: two blank white cards and an invisible Overview button)",
+    "owner_quote": "\"Wtf is happening here. Do a thorough review of all pages and clicks on the app and website\"",
+    "rule": "the app draws a percentage height or min-height only inside a parent of fixed height or on a part placed absolutely, as CSS does; a site rule for words on a dark panel is undone where the app skin makes that panel light.",
+    "done_when": "an app build with this change shows the To do tiles with their numbers and a readable Overview button on an iPhone, and a review of every page at 375 and 1440 on the website and at 393 in the app finds nothing broken.",
+    "proof": "apps/carmacars-native/src/ui/screen/render.tsx (Block drops loose percentage heights), css.ts (Scope.fixedH), app-skin.ts (.ad-today .btn--ghost dark words)",
+    "test": "none (layout): the web export cannot show Yoga sizes; checked with yoga-layout (a 100% tile in a stretched grid row came out 8,550 pt tall, auto after the change) and layout-check on Admin To do at 393 px",
+    "live_checks": []
   }
 ]

@@ -11496,3 +11496,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: scripts/check-guides-published.mjs, .github/workflows/ci.yml, supabase/migrations/6647_req1069_guides_sweep.sql, docs/changes/2026-12-12-req1069-guides-sweep.md
 - Test: GAP (the check itself is the guard; run it against a train base)
 - Done when: 6647 is live, the three chapters read as in the repo, and the next train's CI runs the new check green.
+
+### REQ-1109 The app's To do page shows its tiles and buttons, and every page and click works on the app and the website (Dec 12 2026)
+- Status: in progress
+- Asked: Dec 12 2026 19:24 UTC (Abbas, with a screenshot of the app's To do page: two blank white cards and an invisible Overview button)
+- Owner: "Wtf is happening here. Do a thorough review of all pages and clicks on the app and website"
+- Cause: a website rule of Dec 12 14:19 UTC (portal-mobile.css: To do tiles fill their cell's height, height 100%) reached the app's drawing layer; Yoga resolves a percentage height against the scroll view, so each tile was thousands of points tall and drew blank. The site's white-on-black Overview button (admin-ui.css .ad-today .btn--ghost) kept white words on the app's light hero.
+- Rule: the app draws a percentage height or min-height only inside a parent of fixed height or on a part placed absolutely, as CSS does; a site rule for words on a dark panel is undone where the app skin makes that panel light.
+- Proof: apps/carmacars-native/src/ui/screen/render.tsx (Block drops loose percentage heights), css.ts (Scope.fixedH), app-skin.ts (.ad-today .btn--ghost dark words)
+- Test: none (layout): the web export cannot show Yoga sizes; checked with yoga-layout (a 100% tile in a stretched grid row came out 8,550 pt tall, auto after the change) and layout-check on Admin To do at 393 px
+- Done when: an app build with this change shows the To do tiles with their numbers and a readable Overview button on an iPhone, and a review of every page at 375 and 1440 on the website and at 393 in the app finds nothing broken.
