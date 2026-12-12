@@ -1,4 +1,4 @@
--- 6542 (REQ-1056, owner Dec 12 2026 04:49Z: "Give each owner that has (invoices to pay and also has income for us to pay
+-- 6613 (REQ-1056, owner Dec 12 2026 04:49Z: "Give each owner that has (invoices to pay and also has income for us to pay
 -- them) the option to receive the payout with the invoices subtracted or to pay the invoices (either combined or individually)
 -- and then receive the payout"; 04:52Z: "Do this asap, urgent").
 --   owners.payout_invoice_choice: 'deduct' (the default: the statement takes the open invoices off the payout, as before) or
@@ -12,7 +12,8 @@
 --   Changing the choice (owner portal and app, Admin, connector set_owner_payout_choice) rebuilds the owner's draft statements
 --     at once. Changed to deduct, a statement already approved with pay_first stops waiting; its open invoices are deducted
 --     from the next statement. No email is sent.
--- SCHEMA_MARKER stays 6579 (higher). No applied migration is edited.
+-- Built after 6603 (statement rebuild, app.owner_statement_take_owed): take_owed also skips invoices whose deduct-from date
+-- is past the payout, so the same move covers it. SCHEMA_MARKER 6613. No applied migration is edited.
 set local check_function_bodies = off;
 
 create function pg_temp.copy_grants(p_new regprocedure, p_old regprocedure) returns void
@@ -55,17 +56,17 @@ language sql stable security definer set search_path = public, app, pg_temp as $
 $$;
 
 -- pay_first: unpaid invoices are not moved to the payout
-alter function app.owner_uncollected_to_payout(uuid, date) rename to owner_uncollected_to_payout_pre6542;
+alter function app.owner_uncollected_to_payout(uuid, date) rename to owner_uncollected_to_payout_pre6613;
 create function app.owner_uncollected_to_payout(p_owner uuid, p_payout_on date) returns integer
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
   if (select payout_invoice_choice from owners where id = p_owner) = 'pay_first' then return 0; end if;
-  return app.owner_uncollected_to_payout_pre6542(p_owner, p_payout_on);
+  return app.owner_uncollected_to_payout_pre6613(p_owner, p_payout_on);
 end $$;
-select pg_temp.copy_grants('app.owner_uncollected_to_payout(uuid, date)'::regprocedure, 'app.owner_uncollected_to_payout_pre6542(uuid, date)'::regprocedure);
+select pg_temp.copy_grants('app.owner_uncollected_to_payout(uuid, date)'::regprocedure, 'app.owner_uncollected_to_payout_pre6613(uuid, date)'::regprocedure);
 
 -- pay_first: the open invoices sit past this payout while the statement is built, then get their own date back
-alter function app.build_owner_statement(uuid, date, uuid) rename to build_owner_statement_pre6542;
+alter function app.build_owner_statement(uuid, date, uuid) rename to build_owner_statement_pre6613;
 create function app.build_owner_statement(p_owner uuid, p_month date, p_by uuid default null) returns uuid
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
@@ -78,7 +79,7 @@ begin
       from app.owner_open_for_payout(p_owner) i;
     update owner_invoices set deduct_from_payout_on = date '9999-12-31' where id in (select (jsonb_object_keys(coalesce(v_keep, '{}'::jsonb)))::uuid);
   end if;
-  v_id := app.build_owner_statement_pre6542(p_owner, p_month, p_by);
+  v_id := app.build_owner_statement_pre6613(p_owner, p_month, p_by);
   if v_keep is not null then
     update owner_invoices i set deduct_from_payout_on = nullif(v_keep -> i.id::text ->> 'd', '')::date
      where i.id in (select (jsonb_object_keys(v_keep))::uuid) and i.deduct_from_payout_on = date '9999-12-31';
@@ -86,10 +87,10 @@ begin
   update owner_statements set invoice_choice = v_choice where id = v_id and status = 'draft' and invoice_choice is distinct from v_choice;
   return v_id;
 end $$;
-select pg_temp.copy_grants('app.build_owner_statement(uuid, date, uuid)'::regprocedure, 'app.build_owner_statement_pre6542(uuid, date, uuid)'::regprocedure);
+select pg_temp.copy_grants('app.build_owner_statement(uuid, date, uuid)'::regprocedure, 'app.build_owner_statement_pre6613(uuid, date, uuid)'::regprocedure);
 
 -- the payout of a pay_first statement waits until the owner's invoices are paid
-alter function app.payout_approve_in_call(uuid, uuid, uuid) rename to payout_approve_in_call_pre6542;
+alter function app.payout_approve_in_call(uuid, uuid, uuid) rename to payout_approve_in_call_pre6613;
 create function app.payout_approve_in_call(p_by uuid, p_id uuid, p_deck uuid) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
@@ -104,9 +105,9 @@ begin
       raise exception 'Waiting for the owner: they chose to pay their invoices first (still open: %). Change the choice to deduct on their Invoices tab to pay out now with the invoices left for the next statement', v_open using errcode = '23514';
     end if;
   end if;
-  return app.payout_approve_in_call_pre6542(p_by, p_id, p_deck);
+  return app.payout_approve_in_call_pre6613(p_by, p_id, p_deck);
 end $$;
-select pg_temp.copy_grants('app.payout_approve_in_call(uuid, uuid, uuid)'::regprocedure, 'app.payout_approve_in_call_pre6542(uuid, uuid, uuid)'::regprocedure);
+select pg_temp.copy_grants('app.payout_approve_in_call(uuid, uuid, uuid)'::regprocedure, 'app.payout_approve_in_call_pre6613(uuid, uuid, uuid)'::regprocedure);
 
 -- set the choice (owner for themselves, or an Admin with owner_id); the draft statements follow at once
 create function app.owner_payout_choice_set(p_by uuid, p_owner uuid, p_choice text) returns jsonb
@@ -147,30 +148,30 @@ begin
 end $$;
 
 -- the owner's home and the Admin invoice list carry it
-alter function app.owner_portal_home(uuid) rename to owner_portal_home_pre6542;
+alter function app.owner_portal_home(uuid) rename to owner_portal_home_pre6613;
 create function app.owner_portal_home(p_by uuid) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
-declare v jsonb := app.owner_portal_home_pre6542(p_by);
+declare v jsonb := app.owner_portal_home_pre6613(p_by);
 begin
   if v is null or not (v ? 'invoices') then return v; end if;
   return v || jsonb_build_object('payout_choice', app.owner_payout_choice_json(app.portal_owner_id(p_by)));
 end $$;
-select pg_temp.copy_grants('app.owner_portal_home(uuid)'::regprocedure, 'app.owner_portal_home_pre6542(uuid)'::regprocedure);
+select pg_temp.copy_grants('app.owner_portal_home(uuid)'::regprocedure, 'app.owner_portal_home_pre6613(uuid)'::regprocedure);
 
-alter function app.owner_invoices_admin(uuid, jsonb) rename to owner_invoices_admin_pre6542;
+alter function app.owner_invoices_admin(uuid, jsonb) rename to owner_invoices_admin_pre6613;
 create function app.owner_invoices_admin(p_by uuid, p jsonb default '{}'::jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare
-  v jsonb := app.owner_invoices_admin_pre6542(p_by, p);
+  v jsonb := app.owner_invoices_admin_pre6613(p_by, p);
   v_owner uuid := nullif(p ->> 'owner_id', '')::uuid;
 begin
   if v_owner is null then return v; end if;
   return v || jsonb_build_object('payout_choice', app.owner_payout_choice_json(v_owner));
 end $$;
-select pg_temp.copy_grants('app.owner_invoices_admin(uuid, jsonb)'::regprocedure, 'app.owner_invoices_admin_pre6542(uuid, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.owner_invoices_admin(uuid, jsonb)'::regprocedure, 'app.owner_invoices_admin_pre6613(uuid, jsonb)'::regprocedure);
 
 -- the door (Admin) and the connector
-alter function app.door(uuid, text, text, text, jsonb) rename to door_pre6542;
+alter function app.door(uuid, text, text, text, jsonb) rename to door_pre6613;
 create function app.door(p_user uuid, p_aal text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
@@ -178,30 +179,30 @@ begin
     perform app.door_begin(p_user, p_aal);
     return app.owner_payout_choice_admin(p_user, coalesce(p, '{}'::jsonb) - '_va');
   end if;
-  return app.door_pre6542(p_user, p_aal, p_call, p_name, p);
+  return app.door_pre6613(p_user, p_aal, p_call, p_name, p);
 end $$;
-select pg_temp.copy_grants('app.door(uuid, text, text, text, jsonb)'::regprocedure, 'app.door_pre6542(uuid, text, text, text, jsonb)'::regprocedure);
-revoke all on function app.door_pre6542(uuid, text, text, text, jsonb) from public, anon, authenticated;
-grant execute on function app.door_pre6542(uuid, text, text, text, jsonb) to service_role;
+select pg_temp.copy_grants('app.door(uuid, text, text, text, jsonb)'::regprocedure, 'app.door_pre6613(uuid, text, text, text, jsonb)'::regprocedure);
+revoke all on function app.door_pre6613(uuid, text, text, text, jsonb) from public, anon, authenticated;
+grant execute on function app.door_pre6613(uuid, text, text, text, jsonb) to service_role;
 
-alter function app.api_target(text, jsonb) rename to api_target_pre6542;
+alter function app.api_target(text, jsonb) rename to api_target_pre6613;
 create function app.api_target(p_kind text, a jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 begin
   if p_kind = 'payout_choice' then return app.owner_payout_choice_json(nullif(a ->> 'owner_id', '')::uuid); end if;
-  return app.api_target_pre6542(p_kind, a);
+  return app.api_target_pre6613(p_kind, a);
 exception when invalid_text_representation then return null;
 end $$;
-select pg_temp.copy_grants('app.api_target(text, jsonb)'::regprocedure, 'app.api_target_pre6542(text, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.api_target(text, jsonb)'::regprocedure, 'app.api_target_pre6613(text, jsonb)'::regprocedure);
 
-alter function app.api_action(text) rename to api_action_pre6542;
+alter function app.api_action(text) rename to api_action_pre6613;
 create function app.api_action(p_tool text) returns jsonb
 language sql immutable set search_path = public, app, pg_temp as $$
   select case p_tool
     when 'set_owner_payout_choice' then '{"call":"admin_do","name":"owner_payout_choice","target":"payout_choice"}'::jsonb
-    else app.api_action_pre6542(p_tool) end
+    else app.api_action_pre6613(p_tool) end
 $$;
-select pg_temp.copy_grants('app.api_action(text)'::regprocedure, 'app.api_action_pre6542(text)'::regprocedure);
+select pg_temp.copy_grants('app.api_action(text)'::regprocedure, 'app.api_action_pre6613(text)'::regprocedure);
 
 revoke all on function app.owner_open_for_payout(uuid), app.owner_payout_choice_json(uuid), app.owner_payout_choice_set(uuid, uuid, text),
   app.owner_payout_choice_admin(uuid, jsonb), public.server_owner_payout_choice(uuid, text) from public, anon, authenticated;

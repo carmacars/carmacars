@@ -8336,7 +8336,7 @@
   "status": "in progress",
   "asked": "Dec 12 2026 04:49 UTC (urgent, 04:52: \"Do this asap, urgent\")",
   "done_when": "on the live site and app at 375 px, an owner with open invoices and a payout sees both options; pay first leaves the invoices off the draft statement and holds the payout until they are paid; deduct subtracts them; Admin sees the choice.",
-  "reason": "migrations/6542_owner_payout_invoice_choice.sql; web/src/features/owner/PayoutChoice.tsx; web/src/features/owner-billing/InvoiceList.tsx; apps/carmacars-native/src/ui/owner-money.tsx PayoutChoiceBlock.",
+  "reason": "migrations/6613_owner_payout_invoice_choice.sql; web/src/features/owner/PayoutChoice.tsx; web/src/features/owner-billing/InvoiceList.tsx; apps/carmacars-native/src/ui/owner-money.tsx PayoutChoiceBlock.",
   "test": "supabase/tests/99_r48rw_owner_money.sql section K"
  },
  {

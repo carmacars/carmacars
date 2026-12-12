@@ -411,7 +411,7 @@ select test.ok('I an uncollected Insurance Fee invoice on bank debit is deducted
            join owner_invoices i on i.id = l.owner_invoice_id
           where s.owner_id = test.id('owner:zrm_fm5') and i.vehicle_id = test.id('vehicle:ZRMQ') and i.period_month = date '2026-11-01'
             and l.line_type in ('fees_deducted', 'arrears_moved')));
--- 6542: the owner chooses to take the payout with the invoices subtracted (default) or to pay the invoices first
+-- 6613: the owner chooses to take the payout with the invoices subtracted (default) or to pay the invoices first
 create temp table zrm_pc as select (select user_id from owners where id = test.id('owner:zrm_fm5')) u,
   (select id from owner_invoices where vehicle_id = test.id('vehicle:ZRMQ') and kind = 'monthly' and period_month = date '2026-11-01') inv,
   (select id from owner_statements where owner_id = test.id('owner:zrm_fm5') and statement_month = date '2026-11-01') st;

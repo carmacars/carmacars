@@ -41,7 +41,7 @@ export function CombineStep({ action, id, label, how, yes, onDone, testID }: { a
   );
 }
 
-/** 6542 (features/owner/PayoutChoice.tsx): open invoices come off the payout, or the owner pays them first and gets it in full. */
+/** 6613 (features/owner/PayoutChoice.tsx): open invoices come off the payout, or the owner pays them first and gets it in full. */
 export function PayoutChoiceBlock({ c, onDone }: { c: { choice: 'deduct' | 'pay_first'; open_count: number; open_cents: number }; onDone: () => void }) {
   const { api } = useApp();
   const a = useAct();

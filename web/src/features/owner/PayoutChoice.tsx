@@ -6,7 +6,7 @@ import { money } from '@/lib/format';
 import { INVOICES } from '@/features/app-words/owner-money';
 import type { PayoutChoice } from './types';
 
-// 6542: an owner with open invoices chooses: take them off the next payout (the default), or pay them first (one by one or
+// 6613: an owner with open invoices chooses: take them off the next payout (the default), or pay them first (one by one or
 // combined) and get the full payout. Draft statements follow at once.
 export function PayoutChoiceCard({ c }: { c: PayoutChoice }) {
   const a = useAct();

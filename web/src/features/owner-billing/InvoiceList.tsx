@@ -15,7 +15,7 @@ export interface MasterRow { id: string; invoice_number: string; owner_id: strin
   partly_paid: boolean; line_count: number; vehicle_name: string; created_at: string; issued_at: string | null; void_reason: string | null }
 export interface InvoiceListData { rows: InvoiceRow[]; counts: { draft: number; open: number; paid: number; void: number }; cars: Array<{ id: string; name: string; owner_id: string }>;
   masters?: MasterRow[]; /** open invoices of the owner not on a combined invoice (owner lists only) */ combinable?: number | null;
-  /** 6542: the owner's choice for open invoices against the payout (owner lists only) */
+  /** 6613: the owner's choice for open invoices against the payout (owner lists only) */
   payout_choice?: { choice: 'deduct' | 'pay_first'; chosen_by_owner: boolean; open_count: number; open_cents: number; waiting: Array<{ statement_number: string; payout_cents: number }> } | null }
 
 const month = (iso: string | null) => (iso ? new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { timeZone: 'UTC', month: 'long', year: 'numeric' }) : '');

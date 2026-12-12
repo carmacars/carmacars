@@ -39,7 +39,7 @@ export async function combineMyInvoices(action: 'combine' | 'split', id?: string
   } catch (e) { return fail(dbMessage(e)); }
 }
 
-// 6542: take my open invoices off my payout, or pay them first and get the full payout
+// 6613: take my open invoices off my payout, or pay them first and get the full payout
 export async function setPayoutChoice(choice: 'deduct' | 'pay_first'): Promise<R> {
   try {
     const { user } = await owner();
