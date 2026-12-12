@@ -433,8 +433,8 @@ select test.eq('K every car of the month: ZCEA money in and kept (in less out)',
   '59000/' || (59000 - 10000 - (select owner_payout_cents from booking_splits where booking_id = test.id('booking:ZCE-1'))));
 -- the owner's own view
 create temp table zce_o as select public.owner_portal_car_earnings((select user_id from owners where id = test.id('owner:zce_o')), date '2026-11-01') v;
-select test.eq('K a regular owner: ZCE-1 only (no insurer rental), no protection plan, no charged amount, their share',
-  (select string_agg(b ->> 'booking_number', ',') || '/' || (v::text ~ '(protection|coverage|charged_cents|paid_cents)')::text || '/' || (c -> 'month' ->> 'owner_payout_cents')
+select test.eq('K a regular owner: ZCE-1 only (no insurer rental), only the groups of their revenue (no protection plan, no delivery), no charged amount, their share',
+  (select string_agg(b ->> 'booking_number', ',') || '/' || (v::text ~ '(protection|coverage|delivery|charged_cents|paid_cents)')::text || '/' || (c -> 'month' ->> 'owner_payout_cents')
      from zce_o, jsonb_array_elements(v -> 'cars') c, jsonb_array_elements(c -> 'bookings') b where c ->> 'vehicle_id' = test.id('vehicle:ZCEA')::text group by c),
   'ZCE-1/false/' || (select owner_payout_cents from booking_splits where booking_id = test.id('booking:ZCE-1')));
 select test.eq('K a shareholder owner sees the protection plan and what the renter was charged',

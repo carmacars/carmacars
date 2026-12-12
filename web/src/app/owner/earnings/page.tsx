@@ -56,7 +56,7 @@ export default async function OwnerEarningsPage({ searchParams }: { searchParams
                 <tbody>{c.bookings.map((b) => (
                   <tr key={b.booking_id} data-testid="oe-booking">
                     <th scope="row" data-label="Booking">{b.booking_number}
-                      <span className="small muted"> {when(b.pickup_at, false)} to {when(b.return_at, false)}{b.in_progress ? ', in progress' : ''}{b.statement_number ? `, statement ${b.statement_number}` : ''}</span></th>
+                      <span className="small muted"> {when(b.pickup_at, false)} to {when(b.return_at, false)}{b.in_progress ? ', not ended yet' : ''}{b.statement_number ? `, statement ${b.statement_number}` : ''}</span></th>
                     <td data-label="Charges" className="small">{Object.entries(b.groups ?? {}).map(([k, v]) => `${lineLabel(k)} ${$(v)}`).join(', ')}</td>
                     {x.shareholder && <td className="num" data-label="Paid">{$(b.paid_cents)}{b.owing_cents ? <span className="small muted"> ({$(b.owing_cents)} owed)</span> : null}</td>}
                     <td className="num" data-label="Your revenue">{b.owner_revenue_cents === undefined ? 'When it ends' : $(b.owner_revenue_cents)}</td>

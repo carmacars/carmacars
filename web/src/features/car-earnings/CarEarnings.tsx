@@ -18,7 +18,7 @@ export async function CarEarnings({ userId, aal, va, sp, base, bookingBase }: {
   const keep = Object.fromEntries(new URLSearchParams(query ?? ''));
   const href = (p: Record<string, string | null>) => `${path}?${new URLSearchParams(Object.entries({ ...keep, month, ...(car ? { car } : {}), ...p })
     .filter((e): e is [string, string] => !!e[1])).toString()}`;
-  const file = (format: 'csv' | 'pdf') => `/api/staff/car-earnings?${new URLSearchParams({ month, format, ...(car ? { car } : {}) }).toString()}`;
+  const file = (format: 'csv' | 'pdf') => `/api/staff/car-earnings?${new URLSearchParams({ month, format, ...(car ? { car } : {}), ...(va ? { va } : {}) }).toString()}`;
   const bar = (cars: Array<{ vehicle_id: string; name: string; plate: string | null }> | null) => (
     <form className="row" method="get" action={path} data-testid="ce-pick">
       {Object.entries(keep).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
@@ -41,7 +41,7 @@ export async function CarEarnings({ userId, aal, va, sp, base, bookingBase }: {
       <div className="stack" data-testid="car-earnings-all">
         <PageHead title={`Car earnings, ${monthName(month)}`} purpose={RULE} />
         {bar(x.cars.map((c) => ({ vehicle_id: c.vehicle_id, name: c.name, plate: c.plate })).sort((a, b) => a.name.localeCompare(b.name)))}
-        <Card title="Every car this month, most money in first" testId="ce-all">
+        <Card title="Every car this month, most kept first" testId="ce-all">
           <Table<R> sort={false} rows={x.cars as unknown as R[]} rowKey={(r) => String(r.vehicle_id)} empty="No car had money in or out this month." cols={[
             { key: 'name', label: 'Car', render: (r) => <Link prefetch={false} className="link" href={href({ car: String(r.vehicle_id) })}>{String(r.name)}{r.plate ? ` (${String(r.plate)})` : ''}</Link> },
             { key: 'owner_name', label: 'Owner', render: (r) => String(r.owner_name ?? (r.supply_type === 'company' ? 'Company fleet' : '')) },
@@ -91,7 +91,7 @@ export async function CarEarnings({ userId, aal, va, sp, base, bookingBase }: {
       <Card title={`Bookings that ended in ${monthName(month)}`} testId="ce-bookings">
         <Table<R> sort={false} rows={byBooking as unknown as R[]} rowKey={(r) => String(r.booking_id)} empty="No booking ended this month." cols={[
           { key: 'booking_number', label: 'Booking', render: (r) => <><Link prefetch={false} className="link" href={`${bookingBase}/${encodeURIComponent(String(r.booking_number))}`}>{String(r.booking_number)}</Link>
-            {r.in_progress ? <span className="muted"> (in progress)</span> : null}{r.insurer ? <span className="muted"> (insurer)</span> : null}</> },
+            {r.in_progress ? <span className="muted"> (not ended yet)</span> : null}{r.insurer ? <span className="muted"> (insurer)</span> : null}</> },
           { key: 'return_at', label: 'Dates', render: (r) => `${d(r.pickup_at)} to ${d(r.return_at)}` },
           { key: 'lines', label: 'Lines', className: 'wrap', render: (r) => (r.lines as Line[]).filter((l) => l.kind !== 'memo').map((l) => `${l.kind === 'out' ? 'less ' : ''}${lineLabel(l.line)} ${$(l.cents)}`).join(', ') },
           { key: 'in', label: 'Money in', num: true, render: (r) => $((r.lines as Line[]).filter((l) => l.kind === 'in').reduce((a, l) => a + l.cents, 0)) },

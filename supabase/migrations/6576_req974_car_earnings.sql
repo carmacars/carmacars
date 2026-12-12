@@ -4,7 +4,7 @@
 --
 -- One source of lines (app.car_money_lines), read by every view, the CSV and the PDF:
 --   Money in   the renter charges of each booking, by fee group (6570, app.booking_fee_breakdown, the same read the fee breakdown of
---              REQ-973 uses), insurance replacement rentals as one line, what the owner was billed (owner invoices), partner kickbacks
+--              REQ-973 uses), insurance replacement rentals as one line, what the owner was billed (owner invoices) or charged from payouts (owner deductions), partner kickbacks
 --              received, and claim money recovered.
 --   Money out  the owner's share and the referral kickback of each booking (its split), the company expenses noted on the car
 --              (receipts, partner rental cost, maintenance, field spending), repair costs CarmaCars paid, claim costs and claim money
@@ -27,7 +27,7 @@ returns table (vehicle_id uuid, kind text, line text, on_date date, cents bigint
                source text, source_id uuid, ref text, note text)
 language sql stable security definer set search_path = public, app, pg_temp as $$
   with r as (
-    select x.*, b.bill_to, b.is_test
+    select x.*, b.bill_to, b.is_test, x.status in ('confirmed', 'on_rent') as not_ended
       from app.booking_fee_breakdown(p_from, p_to, null, p_vehicle, null, null, true) x
       join bookings b on b.id = x.booking_id
      where not coalesce(b.is_test, false)
@@ -47,9 +47,9 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   -- the renter charges, by fee group (an insurance replacement that is not the owner's revenue: one line)
   select r.vehicle_id, 'in', case when not r.counts_for_owner and coalesce(r.bill_to, 'renter') <> 'renter' then 'insurance_replacement' else g.key end,
          r.ends_on, sum(g.value::bigint)::bigint, r.booking_id, r.booking_number, 'booking', r.booking_id, r.booking_number,
-         case when r.in_progress then 'in progress' end
+         case when r.not_ended then 'not ended yet' end
     from r cross join lateral jsonb_each_text(r.buckets) g
-   group by r.vehicle_id, 2, 3, r.ends_on, r.booking_id, r.booking_number, r.in_progress
+   group by r.vehicle_id, 2, 3, r.ends_on, r.booking_id, r.booking_number, r.not_ended
   -- the split: the owner's share and the referral kickback come out; the management fee is a memo (part of what CarmaCars kept)
   union all
   select r.vehicle_id, 'out', 'owner_share', r.ends_on, r.owner_payout_cents, r.booking_id, r.booking_number, 'booking', r.booking_id, r.booking_number,
@@ -70,6 +70,13 @@ language sql stable security definer set search_path = public, app, pg_temp as $
     from owner_invoices i
    where i.status not in ('draft', 'void') and i.billing_date between p_from and p_to and (p_vehicle is null or i.vehicle_id = p_vehicle)
      and i.fees_cents + i.late_fee_cents <> 0
+  -- charges taken from the owner's payouts (owner-use tolls and tickets, plate renewal, their share of a refund, ...); invoiced ones are owner invoices
+  union all
+  select d.vehicle_id, 'in', 'owner_charges', d.incurred_on, d.amount_cents, d.booking_id, (select b.booking_number from bookings b where b.id = d.booking_id),
+         'owner_deduction', d.id, replace(d.kind, '_', ' '), d.description
+    from owner_deductions d
+   where d.vehicle_id is not null and d.status in ('open', 'deducted', 'paid') and d.owner_invoice_id is null
+     and d.incurred_on between p_from and p_to and (p_vehicle is null or d.vehicle_id = p_vehicle)
   -- partner kickbacks received (body shop, tow, storage), before HST
   union all
   select k.vehicle_id, 'in', 'partner_kickbacks', k.on_date, k.amount_cents, null, null, 'partner_invoice', k.invoice_id, k.invoice_number,
@@ -86,7 +93,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
          'claim', l.claim_id, l.claim_number, coalesce(l.description, replace(l.kind, '_', ' '))
     from claim_ledger l
    where l.kind not in ('company_setoff', 'company_surplus')
-     and not (l.kind in ('renter_deductible', 'renter_at_cost', 'renter_coverage_payment') and (l.line_item_id is not null or l.claim_booking is not null))
+     and not (l.kind in ('renter_deductible', 'renter_at_cost', 'renter_coverage_payment') and l.line_item_id is not null)
   -- our own claims (6461): costs paid and money recovered
   union all
   select c.vehicle_id, case when c.kind = 'recovery' then 'in' else 'out' end, case when c.kind = 'recovery' then 'claim_recovered' else 'claim_costs' end,
@@ -123,7 +130,7 @@ $$;
 -- ================================================================ 2. Admin and Finance: one car, or every car, for a month
 create function app.car_earnings_month(p jsonb) returns date
 language sql immutable set search_path = public, app, pg_temp as $$
-  select case when coalesce(p ->> 'month', '') ~ '^\d{4}-\d{2}(-\d{2})?$' then date_trunc('month', (left(p ->> 'month', 7) || '-01')::date)::date
+  select case when coalesce(p ->> 'month', '') ~ '^\d{4}-(0[1-9]|1[0-2])(-\d{2})?$' then date_trunc('month', (left(p ->> 'month', 7) || '-01')::date)::date
               else date_trunc('month', app.today())::date end
 $$;
 
@@ -143,7 +150,7 @@ begin
     -- every car with money in the month, and every car still in the fleet (an idle car shows at $0)
     return jsonb_build_object('month', v_month, 'month_end', v_end,
       'cars', coalesce((
-        select jsonb_agg(c order by (c ->> 'in_cents')::bigint desc, c ->> 'name') from (
+        select jsonb_agg(c order by (c ->> 'kept_cents')::bigint desc, (c ->> 'in_cents')::bigint desc, c ->> 'name') from (
           select jsonb_build_object('vehicle_id', vv.id, 'name', app.vehicle_name(vv.id), 'plate', vv.plate, 'fleet_number', vv.fleet_number,
                    'supply_type', vv.supply_type, 'owner_name', o.legal_name, 'status', vv.status,
                    'bookings', coalesce(s.bookings, 0), 'in_cents', coalesce(s.in_cents, 0), 'owner_share_cents', coalesce(s.owner_share_cents, 0),
@@ -156,9 +163,10 @@ begin
                               sum(l.cents) filter (where l.line = 'owner_share') as owner_share_cents,
                               sum(l.cents) filter (where l.line = 'management_fee') as fee_cents
                          from app.car_money_lines(v_month, v_end) l group by l.vehicle_id) s on s.vehicle_id = vv.id
-           where s.vehicle_id is not null
+           where not coalesce(vv.is_sample, false)
+             and (s.vehicle_id is not null
               or (vv.retired_at is null and vv.status::text not in ('exited', 'total_loss', 'declined')
-                  and coalesce(vv.enrollment_date, app.local_date(vv.created_at)) <= v_end)) x), '[]'::jsonb));
+                  and coalesce(vv.enrollment_date, app.local_date(vv.created_at)) <= v_end))) x), '[]'::jsonb));
   end if;
 
   select * into v from vehicles where id = v_car;
@@ -168,14 +176,14 @@ begin
     from app.car_money_lines(v_month, v_end, v_car) l;
   -- the running total since the car was added, line by line
   select coalesce(jsonb_agg(jsonb_build_object('kind', s.kind, 'line', s.line, 'cents', s.cents)), '[]'::jsonb) into v_since
-    from (select l.kind, l.line, sum(l.cents)::bigint as cents from app.car_money_lines(least(v_added, v_month), v_end, v_car) l group by l.kind, l.line) s;
+    from (select l.kind, l.line, sum(l.cents)::bigint as cents from app.car_money_lines(least(v_added, v_month, date '2000-01-01'), v_end, v_car) l group by l.kind, l.line) s;
   return jsonb_build_object('month', v_month, 'month_end', v_end, 'added_on', v_added,
     'car', jsonb_build_object('vehicle_id', v.id, 'name', app.vehicle_name(v.id), 'plate', v.plate, 'fleet_number', v.fleet_number,
                               'supply_type', v.supply_type, 'owner_id', v.owner_id, 'owner_name', (select o.legal_name from owners o where o.id = v.owner_id)),
     'lines', v_lines, 'since', v_since,
     'bookings', coalesce((
       select jsonb_agg(jsonb_build_object('booking_id', b.id, 'booking_number', b.booking_number, 'status', b.status, 'pickup_at', b.pickup_at,
-                 'return_at', b.return_at, 'in_progress', b.status::text = 'on_rent', 'insurer', coalesce(b.bill_to, 'renter') <> 'renter')
+                 'return_at', b.return_at, 'in_progress', b.status::text in ('confirmed', 'on_rent'), 'insurer', coalesce(b.bill_to, 'renter') <> 'renter')
                order by b.return_at, b.booking_number)
         from bookings b where b.id in (select (l ->> 'booking_id')::uuid from jsonb_array_elements(v_lines) l where l ->> 'source' = 'booking')), '[]'::jsonb),
     'cars', (select coalesce(jsonb_agg(jsonb_build_object('vehicle_id', c.id, 'name', app.vehicle_name(c.id), 'plate', c.plate) order by app.vehicle_name(c.id), c.plate), '[]'::jsonb)
@@ -214,19 +222,22 @@ begin
         'vehicle_id', c.id, 'name', c.name, 'plate', c.plate, 'added_on', c.added,
         'bookings', coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
                      'booking_id', r.booking_id, 'booking_number', r.booking_number, 'pickup_at', r.pickup_at, 'return_at', r.return_at,
-                     'in_progress', r.in_progress, 'groups', r.buckets, 'owner_revenue_cents', r.owner_revenue_cents,
+                     'in_progress', r.status in ('confirmed', 'on_rent'),
+                     -- a regular owner sees only the groups that make their revenue (1830); a shareholder every fee (REQ-973)
+                     'groups', case when v_sh then r.buckets
+                                    else (select jsonb_object_agg(g.key, g.value) from jsonb_each(r.buckets) g where g.key in ('rental', 'extension', 'extra_km')) end, 'owner_revenue_cents', r.owner_revenue_cents,
                      'management_fee_cents', r.company_share_cents, 'owner_payout_cents', r.owner_payout_cents, 'statement_number', r.statement_number,
                      'charged_cents', case when v_sh then r.charged_cents end, 'hst_cents', case when v_sh then r.hst_cents end,
                      'paid_cents', case when v_sh then r.paid_cents end, 'owing_cents', case when v_sh then r.owing_cents end,
                      'fees', case when v_sh then r.fees end)) order by r.return_at, r.booking_number)
                     from r where r.vehicle_id = c.id and r.ends_on between v_month and v_end), '[]'::jsonb),
-        'month', (select jsonb_build_object('bookings', count(*), 'owner_revenue_cents', coalesce(sum(r.owner_revenue_cents), 0),
+        'month', (select jsonb_strip_nulls(jsonb_build_object('bookings', count(*), 'owner_revenue_cents', coalesce(sum(r.owner_revenue_cents), 0),
                      'management_fee_cents', coalesce(sum(r.company_share_cents), 0), 'owner_payout_cents', coalesce(sum(r.owner_payout_cents), 0),
-                     'charged_cents', case when v_sh then coalesce(sum(r.charged_cents), 0) end)
+                     'charged_cents', case when v_sh then coalesce(sum(r.charged_cents), 0) end))
                     from r where r.vehicle_id = c.id and r.ends_on between v_month and v_end),
-        'since', (select jsonb_build_object('bookings', count(*), 'owner_revenue_cents', coalesce(sum(r.owner_revenue_cents), 0),
+        'since', (select jsonb_strip_nulls(jsonb_build_object('bookings', count(*), 'owner_revenue_cents', coalesce(sum(r.owner_revenue_cents), 0),
                      'management_fee_cents', coalesce(sum(r.company_share_cents), 0), 'owner_payout_cents', coalesce(sum(r.owner_payout_cents), 0),
-                     'charged_cents', case when v_sh then coalesce(sum(r.charged_cents), 0) end)
+                     'charged_cents', case when v_sh then coalesce(sum(r.charged_cents), 0) end))
                     from r where r.vehicle_id = c.id and r.ends_on <= v_end),
         'invoices', coalesce((select jsonb_agg(jsonb_build_object('invoice_number', i.invoice_number, 'billing_date', i.billing_date, 'kind', i.kind,
                      'title', i.title, 'fees_cents', i.fees_cents + i.late_fee_cents, 'status', i.status) order by i.billing_date, i.invoice_number)

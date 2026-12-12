@@ -2,11 +2,12 @@
 // and the PDF routes and the unit tests share it. The database gives the lines (app.car_money_lines): money in, money out and memos,
 // each naming its booking, invoice, expense, repair, claim or ticket. This file names the lines, adds them up and writes the files.
 import type { Block } from '../agreement/model';
+import { FEE_BUCKETS } from '../app-words/owner-money';
 
 export type Kind = 'in' | 'out' | 'memo';
 export interface Line {
   kind: Kind; line: string; on_date: string; cents: number; booking_id: string | null; booking_number: string | null;
-  source: 'booking' | 'owner_invoice' | 'partner_invoice' | 'claim' | 'company_claim' | 'expense' | 'repair' | 'toll'; source_id: string | null; ref: string | null; note: string | null;
+  source: 'booking' | 'owner_invoice' | 'owner_deduction' | 'partner_invoice' | 'claim' | 'company_claim' | 'expense' | 'repair' | 'toll'; source_id: string | null; ref: string | null; note: string | null;
 }
 export interface CarRef { vehicle_id: string; name: string; plate: string | null }
 export interface CarMonth {
@@ -22,13 +23,11 @@ export interface AllCarsRow {
 }
 export interface AllCars { month: string; month_end: string; cars: AllCarsRow[] }
 
-/** Every line, in the order the page, the CSV and the PDF show them. The fee groups are 6570's (app.fee_bucket). */
+/** Every line, in the order the page, the CSV and the PDF show them. The fee groups and their words are REQ-973's (6570 app.fee_bucket,
+ *  app-words FEE_BUCKETS): one list for both views. */
 export const LINES: Array<[string, Kind, string]> = [
-  ['rental', 'in', 'Rental'], ['extension', 'in', 'Extensions'], ['extra_km', 'in', 'Extra kilometres'], ['delivery', 'in', 'Delivery and pickup'],
-  ['protection', 'in', 'Protection plan'], ['young_driver', 'in', 'Young driver'], ['winter_tires', 'in', 'Winter tires'], ['extras', 'in', 'Extras'],
-  ['late_return', 'in', 'Late and return charges'], ['fuel', 'in', 'Fuel'], ['cleaning', 'in', 'Cleaning'], ['damage', 'in', 'Damage'],
-  ['tolls_fines', 'in', 'Tolls and fines recovered'], ['other', 'in', 'Other charges'], ['insurance_replacement', 'in', 'Insurance replacement income'],
-  ['owner_fees', 'in', 'Billed to the owner'], ['partner_kickbacks', 'in', 'Partner kickbacks received'], ['claim_recovered', 'in', 'Claim money recovered'],
+  ...FEE_BUCKETS.map(([k, l]) => [k, 'in', l] as [string, Kind, string]), ['insurance_replacement', 'in', 'Insurance replacement income'],
+  ['owner_fees', 'in', 'Billed to the owner'], ['owner_charges', 'in', "Taken from the owner's payouts"], ['partner_kickbacks', 'in', 'Partner kickbacks received'], ['claim_recovered', 'in', 'Claim money recovered'],
   ['owner_share', 'out', "Owner's share"], ['referral_kickback', 'out', 'Referral kickbacks'], ['partner_cost', 'out', 'Paid to the partner'],
   ['expenses', 'out', 'Expenses and receipts'], ['repairs', 'out', 'Repairs'], ['claim_costs', 'out', 'Claim costs'], ['claim_paid_out', 'out', 'Claim money paid out'],
   ['tolls_paid', 'out', 'Tolls and fines paid'],
@@ -38,7 +37,7 @@ export const LINES: Array<[string, Kind, string]> = [
 const ORDER = new Map(LINES.map(([k], i) => [k, i]));
 export const lineLabel = (k: string) => LINES.find(([x]) => x === k)?.[2] ?? k.replace(/_/g, ' ');
 export const SOURCE_LABEL: Record<Line['source'], string> = {
-  booking: 'Booking', owner_invoice: 'Owner invoice', partner_invoice: 'Partner invoice', claim: 'Claim', company_claim: 'Our claim', expense: 'Expense', repair: 'Repair', toll: 'Toll or ticket'
+  booking: 'Booking', owner_invoice: 'Owner invoice', owner_deduction: 'Owner charge', partner_invoice: 'Partner invoice', claim: 'Claim', company_claim: 'Our claim', expense: 'Expense', repair: 'Repair', toll: 'Toll or ticket'
 };
 
 export interface Summary { rows: Array<{ kind: Kind; line: string; label: string; cents: number }>; in_cents: number; out_cents: number; kept_cents: number }
@@ -68,7 +67,10 @@ export const shiftMonth = (m: string, by: number) => {
 };
 export const monthName = (m: string) => new Date(`${m.slice(0, 7)}-01T12:00:00Z`).toLocaleDateString('en-CA', { timeZone: 'UTC', year: 'numeric', month: 'long' });
 
-const cell = (v: unknown) => { const s = String(v ?? ''); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+// a text that a spreadsheet would run as a formula starts with a quote (amounts like -12.50 stay numbers)
+const cell = (v: unknown) => { const r = String(v ?? ''); const s = /^[=+@\t]|^-(?![\d.])/.test(r) ? `'${r}` : r; return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+/** a timestamp's date in Toronto (the date a booking is counted by) */
+export const torontoDay = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
 const money = (c: unknown) => (Number(c ?? 0) / 100).toFixed(2);
 const csv = (rows: unknown[][]) => rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
 
@@ -86,7 +88,7 @@ export function carCsv(x: CarMonth): string {
   return csv(rows);
 }
 
-/** Every car for the month, sorted by money in. */
+/** Every car for the month, sorted by what CarmaCars kept. */
 export function allCarsCsv(x: AllCars): string {
   const rows: unknown[][] = [['Car', 'Plate', 'Fleet number', 'Owner', 'Bookings', 'Money in', "Owner's share", 'Other costs', 'What CarmaCars kept', 'Management fee']];
   for (const c of x.cars) rows.push([c.name, c.plate ?? '', c.fleet_number ?? '', c.owner_name ?? (c.supply_type === 'company' ? 'Company fleet' : ''), c.bookings,
@@ -101,7 +103,7 @@ export function totals(cars: AllCarsRow[]) {
 }
 
 const $ = (c: unknown) => { const v = Number(c ?? 0) / 100; return `${v < 0 ? '-' : ''}$${Math.abs(v).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`; };
-export const RULE = 'A booking counts in the month it ends (its return date). Amounts are before HST. Each line names the booking, invoice, expense, repair, claim or ticket it comes from.';
+export const RULE = 'A booking counts in the month it ends (its return date); one not ended yet is marked. Amounts are before HST. Each line names the booking, invoice, expense, repair, claim or ticket it comes from.';
 
 /** The PDF of one car's month (rendered with the agreement renderer). */
 export function carBlocks(x: CarMonth): Block[] {
@@ -118,7 +120,7 @@ export function carBlocks(x: CarMonth): Block[] {
       ...keys.filter((k) => k.startsWith('memo:')).map((k) => [`Memo: ${lineLabel(k.split(':')[1]!)}`, val(m, k), val(s, k)])] },
     { t: 'h2', text: 'Every line this month' },
     { t: 'table', head: ['Date', 'Line', 'Amount', 'Tied to'], rows: [...x.lines].sort((a, b) => a.on_date.localeCompare(b.on_date))
-      .map((l) => [l.on_date, `${l.kind === 'memo' ? 'Memo: ' : ''}${lineLabel(l.line)}`, $(l.kind === 'out' ? -l.cents : l.cents),
+      .map((l) => [l.on_date, `${l.kind === 'memo' ? 'Memo: ' : l.kind === 'out' ? 'Out: ' : 'In: '}${lineLabel(l.line)}`, $(l.cents),
         [l.booking_number ? `Booking ${l.booking_number}` : '', l.source !== 'booking' ? `${SOURCE_LABEL[l.source]} ${l.ref ?? ''}`.trim() : ''].filter(Boolean).join(', ')]) }
   ];
   return blocks;
@@ -156,7 +158,7 @@ export function ownerCsv(x: OwnerEarnings): string {
     'Your revenue', 'Management fee', 'Your share', 'Statement'];
   const rows: unknown[][] = [head];
   for (const c of x.cars) {
-    for (const b of c.bookings) rows.push([c.name, c.plate ?? '', b.booking_number, b.pickup_at.slice(0, 10), b.return_at.slice(0, 10), b.in_progress ? 'In progress' : 'Ended',
+    for (const b of c.bookings) rows.push([c.name, c.plate ?? '', b.booking_number, torontoDay(b.pickup_at), torontoDay(b.return_at), b.in_progress ? 'Not ended yet' : 'Ended',
       ...groups.map((g) => money(b.groups?.[g] ?? 0)), ...(x.shareholder ? [money(b.charged_cents), money(b.hst_cents), money(b.paid_cents), money(b.owing_cents)] : []),
       money(b.owner_revenue_cents), money(b.management_fee_cents), money(b.owner_payout_cents), b.statement_number ?? '']);
     rows.push([c.name, c.plate ?? '', `Month total (${c.month.bookings} bookings)`, '', '', '', ...groups.map(() => ''), ...(x.shareholder ? [money(c.month.charged_cents), '', '', ''] : []),
@@ -179,7 +181,7 @@ export function ownerBlocks(x: OwnerEarnings): Block[] {
       ['Your revenue', $(c.month.owner_revenue_cents), $(c.since.owner_revenue_cents)], ['Management fee', $(c.month.management_fee_cents), $(c.since.management_fee_cents)],
       ['Your share', $(c.month.owner_payout_cents), $(c.since.owner_payout_cents)]] });
     if (c.bookings.length) blocks.push({ t: 'table', head: ['Booking', 'Dates', ...(x.shareholder ? ['Charged'] : []), 'Your revenue', 'Fee', 'Your share'],
-      rows: c.bookings.map((b) => [b.booking_number, `${b.pickup_at.slice(0, 10)} to ${b.return_at.slice(0, 10)}${b.in_progress ? ' (in progress)' : ''}`,
+      rows: c.bookings.map((b) => [b.booking_number, `${torontoDay(b.pickup_at)} to ${torontoDay(b.return_at)}${b.in_progress ? ' (not ended yet)' : ''}`,
         ...(x.shareholder ? [$(b.charged_cents)] : []), $(b.owner_revenue_cents), $(b.management_fee_cents), $(b.owner_payout_cents)]) });
     if (c.invoices.length) blocks.push({ t: 'table', head: ['Invoice', 'Date', 'For', 'Amount'], rows: c.invoices.map((i) => [i.invoice_number, i.billing_date, i.title ?? i.kind.replace(/_/g, ' '), $(i.fees_cents)]) });
   }
