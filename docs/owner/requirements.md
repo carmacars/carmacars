@@ -8743,3 +8743,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6511_req1015_job_failed_once_per_job.sql (app.job_fail, app.ntf_job_runs_after); supabase/tests/05_jobs.sql.
 - Test: supabase/tests/05_jobs.sql (not run: no database in this session)
 - Done when: a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.
+
+### REQ-1030 Debit only where the platform switch allows it (Airwallex)
+- Status: done
+- Asked: Dec 6 2026 05:37 UTC
+- Owner: "don't allow debit for everyone, but ... allow debit from Air wallets if the debit option is turned on the platform"
+- Rule: no debit runs unless an Admin setting turns it on. Renter debit and prepaid cards: refused by default; Program settings, Card types accepted (Credit only by default) opens them for every booking, and the Admin or Sales override opens one booking (REQ-400); one gate, app.booking_card_ok (0230), read by checkout, pay links and deposit holds. Owner bank debit on Airwallex (REQ-792): only while Settings, Owner debits and statement emails, Owner bank debit on Airwallex (program_settings.owner_debit_enabled) is on; read by the job plan, the debit day claim, the owner-use charge and now the claim of an owner-use charge due at once (6553). Renters have no bank debit at checkout (the Airwallex direct debit is only the owner consent, web/src/server/owner/debit.ts). Gating only: nothing moves money.
+- Proof: supabase/migrations/6553_req1030_debit_switch.sql (app.owner_debit_claim refuses while the switch is off; before 6553 it handed the job an owner-use charge scheduled before the switch was turned off); supabase/migrations/0230_debit_cards_override.sql (app.booking_card_ok); supabase/migrations/6266_req280_owner_use_one_charge.sql (owner_use_bill reads the switch); web/src/features/admin/fields.ts (label and hint of the switch); web/src/app/admin/owner-money/Debits.tsx (the off card names the setting); guide: docs/guides/content/admin.json, Owner money, The automatic debit.
+- Test: supabase/tests/99_req792_owner_debit_airwallex.sql; supabase/tests/99_debit_deposit.sql
+- Done when: with the owner bank debit switch off nothing is claimed or sent to Airwallex; a renter debit card is refused unless the site setting or the booking override allows it; a test covers each.
+- Live check: sql select position('owner_debit_enabled' in pg_get_functiondef('app.owner_debit_claim(timestamptz,integer)'::regprocedure)) > 0
+- Live check: sql select position('card_types_accepted' in pg_get_functiondef('app.booking_card_ok(uuid,jsonb)'::regprocedure)) > 0
+- Live check: code web/src/features/admin/fields.ts has "Owner bank debit on Airwallex"

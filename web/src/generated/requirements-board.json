@@ -8248,5 +8248,15 @@
   "done_when": "a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.",
   "reason": "migrations/6511_req1015_job_failed_once_per_job.sql (app.job_fail, app.ntf_job_runs_after); tests/05_jobs.sql.",
   "test": "supabase/tests/05_jobs.sql (not run: no database in this session)"
+ },
+ {
+  "id": "REQ-1030",
+  "title": "Debit only where the platform switch allows it (payment account provider)",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 6 2026 05:37 UTC",
+  "done_when": "with the owner bank debit switch off nothing is claimed or sent to the payment account provider; a renter debit card is refused unless the site setting or the booking override allows it; a test covers each.",
+  "reason": "",
+  "test": "supabase/tests/99_req792_owner_debit_airwallex.sql; supabase/tests/99_debit_deposit.sql"
  }
 ]
