@@ -21,6 +21,7 @@ import { Effects } from '@/components/Effects';
 import { MotionRuntime } from '@/portable/motion/react';
 import { MOTION_PAUSE_SCRIPT } from '@/portable/motion/runtime';
 import { CHUNK_GUARD_SCRIPT } from '@/lib/chunk-guard';
+import { NewVersion } from '@/components/NewVersion';
 import { DOM_GUARD_SCRIPT } from '@/lib/client-error/dom-guard';
 import { SOURCE_SCRIPT } from '@/lib/track/source';
 import { ViewAsBanner } from '@/features/access/ViewAsBanner';
@@ -107,6 +108,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {/* r48 speed: the one loader's styles, and the bar and skeleton shown the moment a link is tapped (components/loader) */}
         <BrandLoaderStyles /><SkeletonStyles />
         <RouteProgress />
+        <NewVersion />
         <ViewAsBanner />
         <CookieBanner w={w} />
         <Header s={s} />
