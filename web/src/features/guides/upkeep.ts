@@ -148,6 +148,9 @@ export function strictNote(attempt: number, problems: string[]): string {
 /** The last resort when the model's rewrites keep failing (0059): the old text with only the button names the portals no
  *  longer show replaced by the closest label that exists (and the menu paths left as they are). The screenshots are already
  *  in place. Returns the text unchanged when no label has a replacement. */
+/** REQ-934: the code may rename the buttons alone only when each missing name has exactly one label it can be (no choice
+ *  for a model to make); otherwise the model rewrites the chapter. */
+export const labelsCodeSafe = (missing: SectionFacts['missing']) => missing.length > 0 && missing.every((m) => m.closest.length === 1 && m.closest[0] !== m.label);
 export function labelOnlyRewrite(body: string, missing: SectionFacts['missing']): { body_md: string; renamed: string[] } {
   let out = body; const renamed: string[] = [];
   for (const m of missing) {

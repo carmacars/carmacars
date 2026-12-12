@@ -3,7 +3,7 @@ import { rpc } from '@/lib/db/repo';
 import { jobAuthorized } from '@/server/job-auth';
 import { asyncJob } from '@/server/async-job';
 import { renderGuide } from '@/features/guides/markdown';
-import { labelOnlyRewrite, REWRITE_ATTEMPTS, rewriteMaxTokens, REWRITE_SCHEMA, REWRITE_SYSTEM, rewritePrompt, rewriteProblems, type SectionFacts } from '@/features/guides/upkeep';
+import { labelOnlyRewrite, labelsCodeSafe, REWRITE_ATTEMPTS, rewriteMaxTokens, REWRITE_SCHEMA, REWRITE_SYSTEM, rewritePrompt, rewriteProblems, type SectionFacts } from '@/features/guides/upkeep';
 
 // The guides keep up with the portals (migration 0055), with the jobs' bearer token (web/scripts/guide-upkeep.mjs):
 //   GET   ?run=<id>  every published section, with the screenshots this run replaced in it
@@ -40,6 +40,19 @@ async function rewrite(req: Request) {
     const rendered = renderGuide([{ id: s.id, slug: s.slug, kind: s.kind, title: s.title, body_md: body }]);
     return { html: rendered.warnings.length ? '' : rendered.html[s.id] ?? '', warnings: rendered.warnings };
   };
+  // REQ-934 (Dec 12, Abbas: "make as much of it into code as possible, but make sure everything's working"): plain code
+  // first. When each changed button has one clear new name and renaming fixes the chapter (every check passes), it is
+  // published without the model;
+  // otherwise the model rewrites it as before.
+  const code = labelOnlyRewrite(s.body_md, p.facts.missing ?? []);
+  if (labelsCodeSafe(p.facts.missing ?? []) && code.renamed.length && !rewriteProblems(s.body_md, code.body_md, p.labels).length) {
+    const { html } = render(code.body_md);
+    if (html) {
+      const out = await rpc('server_guide_auto_update', { p: { section_id: s.id, body_md: code.body_md, html, reason, run: p.run ?? 'manual', model: 'code',
+        neurons: 0, duration_ms: Date.now() - t0, checks_ok: true } }, SR);
+      return NextResponse.json({ ok: true, attempts: 0, summary: `Button names updated: ${code.renamed.join('; ')}`, problems: [], by: 'code', ...(out as unknown as Record<string, unknown>) });
+    }
+  }
   const tries: Array<{ attempt: number; problems: string[] }> = [];
   let last: { problems: string[]; model: string; neurons: number; summary: string } = { problems: [], model: 'local', neurons: 0, summary: '' };
   let neurons = 0;
