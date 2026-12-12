@@ -129,7 +129,7 @@ select test.eq('the new functions are the server''s only', (select count(*) from
   where n.nspname = 'app' and p.proname in ('booking_pay_later', 'booking_start_pay_later', 'pay_later_todo', 'owner_instant_book_set', 'setting_connector_keys', 'setting_screen_only', 'renter_profile_complete', 'vehicle_instant_ok', 'setting_table', 'setting_key_secret', 'api_call_pre5112')
     and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))), 0::bigint);
 
--- ---------------------------------------------------------------- 6. a request turns into an instant booking when the profile is complete (6695, REQ-1105)
+-- ---------------------------------------------------------------- 6. a request turns into an instant booking when the profile is complete (6710, REQ-1106)
 select test.mk_renter('h2f_r3');
 select test.eq('the missing list names the home address, city and postal code, not the rest', (select string_agg(x ->> 'key', ',' order by n) from jsonb_array_elements(app.profile_missing(test.id('renter:h2f_r3')) -> 'items') with ordinality t(x, n) where x ->> 'done' = 'false'), 'address_line1,city,postal_code');
 select test.mk_booking('H2F-RQ3', 'H2FA', 'h2f_r3', test.h2ft(interval '30 days'), test.h2ft(interval '32 days'), 'requested');

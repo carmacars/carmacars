@@ -1,6 +1,6 @@
 import { missingAction, missingSummary, type ProfileMissing } from './profile-missing';
 
-// REQ-1105: what is missing from the profile, a bar, and one action for each item (the phone app has the same in profile-checklist.tsx).
+// REQ-1106: what is missing from the profile, a bar, and one action for each item (the phone app has the same in profile-checklist.tsx).
 export function ProfileChecklist({ m }: { m: ProfileMissing }) {
   const s = missingSummary(m);
   return (

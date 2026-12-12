@@ -43,7 +43,7 @@ test('REQ-UPSELL: no nudge when far from the rate, past the longest rental, with
   assert.equal(upsell({ days: 0, rentalCents: 0, ...base }), null);
 });
 
-test('REQ-1105: the profile checklist counts what is done, says what an open request does, and gives one action per missing item', () => {
+test('REQ-1106: the profile checklist counts what is done, says what an open request does, and gives one action per missing item', () => {
   const it = (key: string, done: boolean, state?: string) => ({ key, label: key, done, state });
   const m: ProfileMissing = { complete: false, requests: [{ booking_number: 'CC-1' }],
     items: [it('legal_name', true), it('address_line1', false), it('mobile', false), it('identity', false, 'unverified'), it('email', true)] };

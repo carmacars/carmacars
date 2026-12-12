@@ -1,4 +1,4 @@
-# A request turns into an instant booking when the profile is complete (REQ-1105)
+# A request turns into an instant booking when the profile is complete (REQ-1106)
 
 Everyone who sends a request is told that completing their profile (and verifying their ID) turns it into an instant booking. When the last detail is saved, the open request becomes an offer the renter approves, signs and pays, at the same price, and staff get an alert. The Profile page opens with "Finish your profile": a bar, every missing detail, and one button for each.
 

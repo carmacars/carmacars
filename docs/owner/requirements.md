@@ -11622,9 +11622,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: 6678 is live and Watch page on a live visitor shows their page on the website and in the app.
 - Added Dec 12 16:09 UTC (Abbas): "The rendered photos should be first as they are now". The site self-check (app.selfqa_db_findings, 6692) flags a stand-in only for a car with a real exterior original that is approved and plate checked; an interior-only or pending upload is not a finding. Test: supabase/tests/99_req808_cover_name.sql
 
-### REQ-1105 A request turns into an instant booking when the profile is complete (Dec 12 2026)
+### REQ-1106 A request turns into an instant booking when the profile is complete (Dec 12 2026)
 - Status: done
-- Proof: supabase/migrations/6695_req1105_request_to_instant.sql (app.profile_missing, app.request_to_instant, trigger renters_request_to_instant); web/src/features/portal/ProfileChecklist.tsx and apps/carmacars-native/src/ui/account/profile-checklist.tsx; web/src/features/booking/sent-copy.ts; emails/src/emails/renter_request_received.mjs
+- Proof: supabase/migrations/6710_req1105_request_to_instant.sql (app.profile_missing, app.request_to_instant, trigger renters_request_to_instant); web/src/features/portal/ProfileChecklist.tsx and apps/carmacars-native/src/ui/account/profile-checklist.tsx; web/src/features/booking/sent-copy.ts; emails/src/emails/renter_request_received.mjs
 - Test: supabase/tests/99_r50h2_hotfix.sql section 6; web/src/features/booking/book-choice.test.ts
 - Asked: Dec 12 2026 16:48 UTC
 - Owner: "Make sure everyone that submits a request gets notified that they can complete their profile to turn it into an instant booking. And make sure that requests can turn into instant booking once profile details all get completed. And make it very clear on the profile page what details are missing to complete the profile."

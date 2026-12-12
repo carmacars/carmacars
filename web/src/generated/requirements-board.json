@@ -9980,7 +9980,7 @@
   "test": "supabase/tests/99_r35sec_security.sql (watch is staff only and audited)"
  },
  {
-  "id": "REQ-1105",
+  "id": "REQ-1106",
   "title": "A request turns into an instant booking when the profile is complete (Dec 12 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "done",

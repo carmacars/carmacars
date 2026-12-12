@@ -5,7 +5,7 @@ import { Button, Small } from '@/ui/kit';
 import { Section } from '@/ui/account/parts';
 import { missingAction, missingSummary, type ProfileMissing } from '../../../../../web/src/features/portal/profile-missing.ts';
 
-// REQ-1105: what is missing from the profile, a bar and one action each (web: features/portal/ProfileChecklist.tsx, same words).
+// REQ-1106: what is missing from the profile, a bar and one action each (web: features/portal/ProfileChecklist.tsx, same words).
 export function ProfileChecklistCard({ m }: { m: ProfileMissing }) {
   const router = useRouter();
   const s = missingSummary(m);
