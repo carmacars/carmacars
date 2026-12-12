@@ -8242,7 +8242,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: car free and competing items never contradict.
 
 ## REQ-910 Error log is rising: fix permanently (Dec 8 2026)
-- Status: not started
+- Status: built
+- Proof: branch claude/project-thread-fderze: migration 6599 (transition skipped and Outlook scanner reports are noise kinds, their To dos closed; server pipe and abort errors stored as network; site_errors reads 72 h without a timeout), hydration #418 fixes (lib/use-toronto-now.ts on 4 forms, AddToCalendar origin), partner site runs logged only when photos fail (features/partner-site/run-log.ts). Database busy errors stay with REQ-940.
+- Test: 99_req785_crawler_errors.sql section 9; partner-site/run-log.test.ts
 - Asked: Dec 8 2026 03:08 UTC
 - Owner: "Error log is showing increase in errors, wtf. Fix this shit permanently"
 - Rule: owned by Group 3 portal and site bugs.
@@ -8400,7 +8402,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: every sitemap is rebuilt and resubmitted and Search Console shows no site errors.
 
 ## REQ-931 Find why AI still fails and why Google and Bing struggle to reach pages (Dec 7 2026)
-- Status: in progress
+- Status: built
+- Proof: cause: lib/env.ts schema lacked CLOUDFLARE_ACCOUNT_ID, zod stripped it, so every paid AI call fell to the fake text or answered unavailable with no ai_served row (ai_served had no workers_ai row ever, $0 spend). Fix a7eb0eed in train 4v; integrations/ai/links.ts now logs and records a not_configured row. Crawler 5xx: database busy, owned by REQ-940.
+- Test: integrations/ai/chain.test.ts (every setting api.ts reads is in the env schema)
 - Asked: Dec 7 2026 14:05 UTC
 - Owner: "I don't understand why the AI stuff is still failing if you switched it out of the local model and onto the Cloudflare Workers AI, as well as switching a bunch of stuff to code instead of AI. And also, Google and Bing shouldn't be struggling to reach pages. What's up with that?"
 - Rule: owned by Switch site AI to a paid API; Keep Googlebot free of server errors.
@@ -8442,7 +8446,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: every report fixed or answered.
 
 ## REQ-937 Stop regressions: every change ships with a test (Dec 7 2026)
-- Status: in progress
+- Status: built
+- Proof: scripts/check-change-has-test.mjs in scripts/train-precheck.sh and branch-check.yml: a code change carries a test under the same REQ or a 'Test: none (kind) what' line; CLAUDE.md rule 18, docs/testing.md.
+- Test: none (tooling) the checker itself
 - Asked: Dec 7 2026 21:46 UTC
 - Owner: "why r u regressing? this is becoming more and more buggy"
 - Rule: owned by All threads.
@@ -8456,7 +8462,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: no busy errors from idle tabs.
 
 ## REQ-939 PageSpeed Insights failing (Dec 8 2026)
-- Status: in progress
+- Status: built
+- Proof: .github/workflows/pagespeed.yml measures 6 key pages nightly on mobile (run 48926940864: 5 pass, /list-your-car 71). Fixes: hero car cutouts as small WebP (app/cutout route, lib/cutout-sizes.ts) instead of 650 to 830 KiB PNGs; owner calculator a shared read (first byte 1.2 s).
+- Test: lib/cutout-sizes.test.ts, lib/db/shared-reads.test.ts
 - Asked: Dec 8 2026 17:32 UTC
 - Owner: "I tried the Page Speed Insights tool on Google Search Console and we're failing. Fix that."
 - Rule: owned by Grow indexed pages on Google and Brave.
