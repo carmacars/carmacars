@@ -34,6 +34,10 @@ create table rideshare_doc_files (
 );
 comment on table rideshare_doc_files is 'The files staff upload for a rideshare documents request: the insurance slip, the safety certificate, anything else (6545).';
 create index rideshare_doc_files_request on rideshare_doc_files (request_id, created_at);
+create index rideshare_doc_files_booking on rideshare_doc_files (booking_id);
+create index rideshare_doc_files_document on rideshare_doc_files (document_id);
+create index rideshare_doc_files_uploaded_by on rideshare_doc_files (uploaded_by) where uploaded_by is not null;
+create index rideshare_doc_requests_ready_by on rideshare_doc_requests (ready_by) where ready_by is not null;
 alter table rideshare_doc_files enable row level security;
 create policy admin_all on rideshare_doc_files for all to authenticated using (app.is_admin()) with check (app.is_admin());
 create trigger audit_rideshare_doc_files after insert or update or delete on rideshare_doc_files for each row execute function app.audit_row();
@@ -62,7 +66,7 @@ $$;
 
 -- the requests and the letters' facts, now with each request's status and files (the renter sees a request's files only once it is ready)
 create or replace function app.rideshare_docs_facts(p_booking uuid, p_for_staff boolean default false) returns jsonb
-language plpgsql stable security definer set search_path = public, app as $$
+language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare
   b bookings;
   s program_settings := app.settings();
@@ -99,14 +103,14 @@ begin
 end $$;
 
 create or replace function public.server_rideshare_docs(p_by uuid, p_booking uuid) returns jsonb
-language plpgsql stable security definer set search_path = public, app as $$
+language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 begin
   if p_by is null or not (app.is_booking_renter(p_booking, p_by) or app.user_is_staff(p_by)) then raise exception 'Not permitted' using errcode = '42501'; end if;
   return app.rideshare_docs_facts(p_booking, app.user_is_staff(p_by));
 end $$;
 
 create or replace function app.rideshare_docs_staff(p_by uuid, p jsonb) returns jsonb
-language plpgsql stable security definer set search_path = public, app as $$
+language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare v_id uuid;
 begin
   if not app.user_is_staff(p_by) then raise exception 'Staff only' using errcode = '42501'; end if;
@@ -117,7 +121,7 @@ end $$;
 
 -- the renter asks: the same as 1303, and now the request waits for staff: a Fleet To do (12 hours) next to the alert
 create or replace function public.server_rideshare_docs_request(p_by uuid, p jsonb) returns jsonb
-language plpgsql security definer set search_path = public, app as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   b bookings;
   v_platforms text[];

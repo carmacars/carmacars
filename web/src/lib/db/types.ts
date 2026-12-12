@@ -20662,6 +20662,7 @@ export type Database = {
           partial: boolean;
           earned_days: number | null;
           rental_days: number | null;
+          brought_forward_statement_id: string | null;
         };
         Insert: {
           id?: string;
@@ -20699,6 +20700,7 @@ export type Database = {
           partial?: boolean;
           earned_days?: number | null;
           rental_days?: number | null;
+          brought_forward_statement_id?: string | null;
         };
         Update: {
           id?: string;
@@ -20736,6 +20738,7 @@ export type Database = {
           partial?: boolean;
           earned_days?: number | null;
           rental_days?: number | null;
+          brought_forward_statement_id?: string | null;
         };
         Relationships: [];
       };

@@ -125,6 +125,10 @@ begin
      where dedupe_key = 'maint_backfill_all' and status in ('open', 'in_progress', 'waiting');
   end if;
 end $$;
+revoke all on function app.dh_resolved_tasks() from public, anon, authenticated;
+grant execute on function app.dh_resolved_tasks() to service_role;
+revoke all on function app.dh_resolved_tasks_pre6535() from public, anon, authenticated;
+grant execute on function app.dh_resolved_tasks_pre6535() to service_role;
 revoke all on function app.maint_backfill_rollup() from public, anon, authenticated;
 grant execute on function app.maint_backfill_rollup() to service_role;
 
