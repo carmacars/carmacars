@@ -15,4 +15,4 @@ Sign and pay now starts with How you pay. Credit card holds the normal deposit w
 
 ## Guides
 
-Renter guide, Pay to confirm: the How you pay step and the e-Transfer step.
+`renter/sign-and-pay` (migration 6718 publishes it): the How you pay step and the e-Transfer step.

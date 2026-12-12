@@ -11655,3 +11655,24 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r33i_sign_pay.sql (section 5: fee line 3% of the debit deposit plus HST, refusals, e-Transfer request, switch back, bank match and confirm, owner check)
 - Done when: 6715 is live and a renter at Sign and pay can pick credit, debit or e-Transfer; CC-10879 pays rental and the 2x deposit by e-Transfer.
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'bookings' and column_name = 'renter_pay_choice')
+
+### REQ-1110 Signing never waits for the signature check against the ID
+- Status: in progress
+- Asked: Dec 12 2026 17:59 UTC (Abbas, CC-10879), and 18:01 UTC
+- Owner: "This shouldn't be happening. Renter needs to pay asap". Then: "Well it shouldn't take that long".
+- Cause: the drawn signature was compared with the ID by the vision model during the save; the renter waited over 49 seconds and the Sign button stayed off.
+- Rule: the signature saves at once; the comparison runs after the answer is sent and writes its result (server_esign_id_match_set). A mismatch or unclear result raises the staff To do; the renter never waits and is never asked to redraw.
+- Proof: supabase/migrations/6716_req1110_signature_check_background.sql, web/src/server/actions/esign.ts, web/src/features/signing/EsignFlow.tsx, apps/carmacars-native/src/ui/clients/sself/EsignFlow.tsx, apps/carmacars-native/src/ui/clients/people/EsignFlow.tsx
+- Test: supabase/tests/99_req186_drawn_signatures.sql (6716 lines)
+- Done when: 6716 is live and a renter's signature saves in a few seconds on the live site.
+- Live check: code web/src/server/actions/esign.ts has "server_esign_id_match_set"
+
+### REQ-1111 e-Transfers match by the sender's name and the amount owed
+- Status: in progress
+- Asked: Dec 12 2026 18:01 UTC (Abbas, CC-10879)
+- Owner: "Why is this an alert when he literally has the exact same name and same dollar amount, the e-transfer checker needs to be smarter"
+- Rule: with no booking number and no open request, an e-Transfer is matched to the one booking (pending payment, confirmed or on rent) whose renter or driver has the sender's name (case and accents ignored, a middle name more or less) and that owes that amount by e-Transfer (rental, deposit or both). Two such bookings: unmatched, saying so. Finance still confirms.
+- Proof: supabase/migrations/6717_req1111_etransfer_match_name_amount.sql
+- Test: supabase/tests/99_h57e_money.sql (section 7)
+- Done when: 6717 is live and the next renter e-Transfer without a booking number goes straight to Check e-Transfer.
+- Live check: sql select exists (select 1 from pg_proc where proname = 'etransfer_receipt_unmatched_pre6717')

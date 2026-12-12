@@ -58,7 +58,7 @@ comment on column program_settings.debit_deposit_fee_cents is 'Card processing f
 
 -- the processing fee of a debit deposit (the Program settings); added to the rental, the deposit never carries one
 create or replace function app.debit_card_fee(p_amount bigint) returns bigint
-language sql stable security definer set search_path = public, app as $$
+language sql stable security definer set search_path = public, app, pg_temp as $$
   select case when coalesce(p_amount, 0) <= 0 then 0::bigint
               else round(p_amount * (app.settings()).debit_deposit_fee_bps / 10000.0)::bigint + (app.settings()).debit_deposit_fee_cents end
 $$;
@@ -66,12 +66,12 @@ revoke all on function app.debit_card_fee(bigint) from public, anon, authenticat
 grant execute on function app.debit_card_fee(bigint) to service_role;
 
 create or replace function app.debit_deposit_fee(p_amount bigint) returns bigint
-language sql stable security definer set search_path = public, app as $$ select 0::bigint $$;
+language sql stable security definer set search_path = public, app, pg_temp as $$ select 0::bigint $$;
 comment on function app.debit_deposit_fee(bigint) is 'REQ-1107 (6715): a deposit never carries a card processing fee (was 0750''s fee on a deposit charged to a debit card).';
 
 -- whether the booking is paid already (any part): then the choice and the fee stay as they are
 create or replace function app.booking_any_paid(p_booking uuid) returns boolean
-language sql stable security definer set search_path = public, app as $$
+language sql stable security definer set search_path = public, app, pg_temp as $$
   select exists (select 1 from payments p where p.booking_id = p_booking and p.purpose = 'booking_total' and p.status in ('authorized', 'succeeded'))
       or exists (select 1 from manual_payments m where m.booking_id = p_booking and m.voided_at is null and coalesce(m.covers, 'rental') in ('rental', 'fees', 'balance'))
 $$;
@@ -79,7 +79,7 @@ $$;
 -- ================================================================ 2. the one debit fee line
 -- Keeps one fee line on a booking waiting for payment whose renter chose Debit; none otherwise. Returns the fee (before HST).
 create or replace function app.booking_card_fee_sync(p_booking uuid, p_by uuid default null) returns bigint
-language plpgsql security definer set search_path = public, app as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   b bookings;
   li booking_line_items;
@@ -228,7 +228,7 @@ grant execute on function public.server_renter_pay_choose(uuid, jsonb) to servic
 
 -- ================================================================ 5. the cards taken: debit once chosen
 create or replace function app.booking_card_ok(p_booking uuid, p_card jsonb) returns boolean
-language sql stable security definer set search_path = public, app as $$
+language sql stable security definer set search_path = public, app, pg_temp as $$
   select coalesce(p_card ->> 'funding', '') = 'credit'
       or (not coalesce((select b.coverage_option = 2 from bookings b where b.id = p_booking), false)
           and ((app.settings()).card_types_accepted = 'any'
@@ -241,7 +241,7 @@ $$;
 alter function app.record_booking_payment(uuid, jsonb, bigint, integer, jsonb, text, uuid) rename to record_booking_payment_pre6715;
 create function app.record_booking_payment(p_booking uuid, p_processor jsonb, p_amount_cents bigint, p_offer_version integer,
                                            p_card jsonb default null, p_event_id text default null, p_by uuid default null) returns jsonb
-language plpgsql security definer set search_path = public, app as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   b bookings;
   v_funding text := lower(coalesce(p_card ->> 'funding', ''));
