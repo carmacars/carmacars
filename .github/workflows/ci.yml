@@ -367,7 +367,7 @@ jobs:
         # a file that fails here is a hidden dependency on another 99_ file; the ones known today are in supabase/tests/order-leaks.txt
         run: |
           set +e; scripts/test.sh > "$RUNNER_TEMP/reverse.log" 2>&1; tail -n 5 "$RUNNER_TEMP/reverse.log"
-          node scripts/check-order-leaks.mjs "$RUNNER_TEMP/reverse.log"
+          ORDER_LEAKS_STRICT=1 node scripts/check-order-leaks.mjs "$RUNNER_TEMP/reverse.log"
 
   # The database suite passed: the base job and every slice succeeded and together they ran every test file once.
   # deploy needs this job.

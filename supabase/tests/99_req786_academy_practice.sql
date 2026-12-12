@@ -111,3 +111,5 @@ select test.eq('a name-only line is reported as unreadable', (pg_temp.roster(E'4
 select test.eq('staff outside the group are listed, those inside are not',
   (select bool_or(x ->> 'name' = 'Rp786 Fin') and not bool_or(x ->> 'name' = 'Rp786 Cs') from jsonb_array_elements(pg_temp.roster('4165550101') -> 'portal_not_in_group') x), true);
 select test.throws('only an Admin reads the roster', $$ select pg_temp.dr('rp786_cs', 'admin_read', 'staff_team_roster', '{"numbers":"4165550101"}') $$, 'Only an Admin');
+-- REQ-1075: leave no staff member mid-academy behind (another file's nudge run counts everyone who is in the academy step)
+update staff_profiles set onboarding_exempt = true where user_id in (select test.id(n) from unnest(array['rp786_cs','rp786_fin','rp786_field','rp786_done','rp786_new']) n);
