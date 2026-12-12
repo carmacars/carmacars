@@ -25682,6 +25682,8 @@ export type Database = {
           commission_request_max_bps: number;
           money_sync_day: number;
           owner_rebill_markup_bps: number;
+
+          toll_dispute_first: boolean;
         };
         Insert: {
           id?: string;
@@ -26746,6 +26748,8 @@ export type Database = {
           commission_request_max_bps?: number;
           money_sync_day?: number;
           owner_rebill_markup_bps?: number;
+
+          toll_dispute_first?: boolean;
         };
         Update: {
           id?: string;
@@ -27810,6 +27814,8 @@ export type Database = {
           commission_request_max_bps?: number;
           money_sync_day?: number;
           owner_rebill_markup_bps?: number;
+
+          toll_dispute_first?: boolean;
         };
         Relationships: [];
       };
@@ -35112,6 +35118,11 @@ export type Database = {
           forwarded_at: string | null;
           closed_reason: string | null;
           closed_at: string | null;
+          dispute_stage: string | null;
+          dispute_reference: string | null;
+          dispute_decided_at: string | null;
+          dispute_decided_by: string | null;
+          dispute_decision_note: string | null;
         };
         Insert: {
           id?: string;
@@ -35169,6 +35180,11 @@ export type Database = {
           forwarded_at?: string | null;
           closed_reason?: string | null;
           closed_at?: string | null;
+          dispute_stage?: string | null;
+          dispute_reference?: string | null;
+          dispute_decided_at?: string | null;
+          dispute_decided_by?: string | null;
+          dispute_decision_note?: string | null;
         };
         Update: {
           id?: string;
@@ -35226,6 +35242,11 @@ export type Database = {
           forwarded_at?: string | null;
           closed_reason?: string | null;
           closed_at?: string | null;
+          dispute_stage?: string | null;
+          dispute_reference?: string | null;
+          dispute_decided_at?: string | null;
+          dispute_decided_by?: string | null;
+          dispute_decision_note?: string | null;
         };
         Relationships: [];
       };

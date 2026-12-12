@@ -669,3 +669,11 @@ export const VENDOR_TOOLS: Tool[] = [
       discard: { type: 'boolean', description: 'Set it aside (not a cost of ours, sent twice)' }, reason: str('Why it is set aside') }, true)
 ];
 TOOLS.push(...VENDOR_TOOLS);
+
+// REQ-1040 (6560): every toll, parking or traffic ticket is disputed first and paid only when the dispute is lost.
+// list_tolls rows carry dispute_stage and flow (the steps, the next step and every direct link); this writes the stages, as the notice page does.
+export const TICKET_TOOLS: Tool[] = [
+  write('dispute_ticket', 'Record a ticket dispute', 'Record a step of the dispute of a toll, parking or traffic ticket (id from list_tolls; its flow lists the links). stage filed (default): you filed the dispute with the issuer; give the grounds in reason and the issuer\'s reference. stage won: the issuer cancelled it, give the decision in note (the notice closes, nobody pays). stage lost: the issuer kept it, give the decision in note (an Admin To do opens to pay it; the renter is then charged from the deposit first). Nothing is paid or charged here, and a notice is never paid before its dispute is lost.',
+    ['id'], { id: id('The toll or ticket (list_tolls)'), stage: { type: 'string', enum: ['filed', 'won', 'lost'] }, reason: str('filed: the grounds given to the issuer'), reference: str('filed: the number the issuer gave'), note: str('won or lost: what the issuer decided') })
+];
+TOOLS.push(...TICKET_TOOLS);
