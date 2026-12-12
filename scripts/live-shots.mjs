@@ -3,7 +3,7 @@
 // containers cannot reach the site. Run by req-live-audit.yml (input "shots"). Usage:
 //   node scripts/live-shots.mjs --out DIR /path [/path ...]
 // For each path and width: DIR/<slug>-<width>.png (full page) and one line on stdout:
-//   SHOT <path> <width> status=<code> overflow=<px wider than the screen, 0 is good> [wide=<first offending elements>]
+//   SHOT <path> <width> status=<code> overflow=<px wider than the screen, 0 is good> placeLinks=<links to place pages> [wide=<first offending elements>]
 // Exit 1 when a page does not answer 200 or runs wider than the screen (REQ-815 overflow rule).
 import fs from 'node:fs'
 import path from 'node:path'
@@ -38,11 +38,13 @@ for (const p of paths) {
         const wide = [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > vw + 1)
           .filter((e) => getComputedStyle(e).position !== 'fixed').slice(0, 3)
           .map((e) => e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.split(/\s+/)[0] : ''))
-        return { over: Math.max(0, document.documentElement.scrollWidth - vw), wide }
+        // REQ-1001 (Google spam: long location lists): how many links on the page go to a place page
+        const places = [...document.querySelectorAll('a[href]')].filter((a) => /^\/(car-rental|places|airport-car-rental|delivery)\/[^?#]*[a-z]/.test(a.getAttribute('href') ?? '')).length
+        return { over: Math.max(0, document.documentElement.scrollWidth - vw), wide, places }
       })
       await page.screenshot({ path: path.join(out, `${slug}-${width}.png`), fullPage: true })
       if (status !== 200 || o.over > 0) bad++
-      console.log(`SHOT ${p} ${width} status=${status} overflow=${o.over}${o.wide.length && o.over ? ' wide=' + o.wide.join(',') : ''} file=${slug}-${width}.png`)
+      console.log(`SHOT ${p} ${width} status=${status} overflow=${o.over} placeLinks=${o.places}${o.wide.length && o.over ? ' wide=' + o.wide.join(',') : ''} file=${slug}-${width}.png`)
     } catch (e) {
       bad++
       console.log(`SHOT ${p} ${width} status=${status} error=${String(e?.message ?? e).split('\n')[0].slice(0, 160)}`)
