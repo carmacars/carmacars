@@ -8020,7 +8020,7 @@
   "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-858)"
  },
  {
-  "id": "REQ-1050",
+  "id": "REQ-1038",
   "title": "Admin quick switcher into demo portals and the signed-out view (Dec 12 2026)",
   "area": "REQ-1037 Receipts show how the payment was actually made (Dec 12 2026)",
   "status": "in progress",
@@ -8030,14 +8030,14 @@
   "test": ""
  },
  {
-  "id": "REQ-1051",
+  "id": "REQ-1039",
   "title": "Every portal looks native, every button works, pull to refresh reveals a red backdrop with a new car each pull (Dec 12 2026)",
   "area": "REQ-1037 Receipts show how the payment was actually made (Dec 12 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 01:17 and 01:18 UTC",
   "done_when": "renter, Sales, CS, Finance, Fleet, field, owner, investor and partner screens follow the app look, a tap test presses every button on every screen without an error, and the pull shows the red band with a different car each time on the app and the website.",
   "reason": "apps/carmacars-native src/ui/screen/pull-actions.tsx and web/src/features/pull-refresh/PullToRefresh.tsx with cars.ts (the page slides down over a red band with a road; the car drives on it, never over the page; the next fleet cutout each pull; web/src/lib/site.ts getMovers, /...",
-  "test": ""
+  "test": "apps/carmacars-native/scripts/tap-test.mjs (taps every button and link on each given tab or screen as a given account; lists a crash or a tap with no effect)"
  },
  {
   "id": "REQ-861",

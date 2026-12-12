@@ -7,7 +7,7 @@ import { heldMessage, portalPath } from '@/logic/roles';
 import { disablePush, enablePush, pushIsOn } from '@/push';
 import { StyleSheet } from 'react-native';
 import { color, font, space, type } from '@/theme';
-import { Button, Line, Notice, Screen, Small } from '@/ui/kit';
+import { Button, Glow, Line, Notice, Screen, Small } from '@/ui/kit';
 import { ListGroup, ListRow } from '@/ui/list';
 
 // Profile: the account, alerts on this phone, the app lock, passkeys, deleting the account, and the rest of the site.
@@ -59,7 +59,9 @@ export default function Profile() {
       {me?.needs_two_step ? <Notice tone="warn" title="Two-step sign-in needed"><Button label="Enter the code" onPress={() => router.push('/two-step')} /></Notice> : null}
       {held ? <Notice tone="warn">{held}</Notice> : null}
       {/* REQ-998: the account as iOS Settings draws it: who you are first, then grouped rows */}
+      {/* Dec 12 02:00Z (Abbas: "gradients and black are ok in some places"): who you are on the brand's red panel */}
       <View style={st.who} testID="profile-who">
+        <Glow id="glow-who" tone="red" />
         <View style={st.avatar}><Text style={st.initial}>{name.trim().charAt(0).toUpperCase() || 'C'}</Text></View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={st.name} numberOfLines={1}>{name}</Text>
@@ -112,9 +114,9 @@ export default function Profile() {
 }
 
 const st = StyleSheet.create({
-  who: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: color.white, borderRadius: 12, padding: space.md, marginBottom: space.lg },
-  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: color.black, alignItems: 'center', justifyContent: 'center' },
-  initial: { fontFamily: font.display, fontSize: 24, color: color.white },
-  name: { fontFamily: font.semi, fontSize: 20, color: color.ink },
-  sub: { fontFamily: font.text, fontSize: 15, color: '#6E6E73' }
+  who: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: color.red, borderRadius: 16, overflow: 'hidden', padding: space.lg, marginBottom: space.lg },
+  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: color.white, alignItems: 'center', justifyContent: 'center' },
+  initial: { fontFamily: font.display, fontSize: 24, color: color.red },
+  name: { fontFamily: font.semi, fontSize: 20, color: color.white },
+  sub: { fontFamily: font.text, fontSize: 15, color: 'rgba(255,255,255,0.85)' }
 });

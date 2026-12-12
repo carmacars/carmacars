@@ -9624,7 +9624,7 @@
     "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-858)"
   },
   {
-    "id": "REQ-1050",
+    "id": "REQ-1038",
     "title": "Admin quick switcher into demo portals and the signed-out view (Dec 12 2026)",
     "area": "REQ-1037 Receipts show how the payment was actually made (Dec 12 2026)",
     "status": "in progress",
@@ -9636,7 +9636,7 @@
     "test": "GAP (the door's read-only rule reuses view-as; checked locally: Sales preview, its tabs, Back to Admin)"
   },
   {
-    "id": "REQ-1051",
+    "id": "REQ-1039",
     "title": "Every portal looks native, every button works, pull to refresh reveals a red backdrop with a new car each pull (Dec 12 2026)",
     "area": "REQ-1037 Receipts show how the payment was actually made (Dec 12 2026)",
     "status": "in progress",
@@ -9644,8 +9644,8 @@
     "owner_quote": "\"make sure every single type of portal is fixed up, not just the admin one. Most important ones are renter and sales staff.\" \"Make sure every single button is functional and all the animations are working properly ... when you scroll down to refresh, the entire page should go down, kind of like revealing like a hidden backdrop ... make that like a red background or something cool like that. And also make sure that the car is changed each time you scroll down to release.\"",
     "rule": null,
     "done_when": "renter, Sales, CS, Finance, Fleet, field, owner, investor and partner screens follow the app look, a tap test presses every button on every screen without an error, and the pull shows the red band with a different car each time on the app and the website.",
-    "proof": "apps/carmacars-native src/ui/screen/pull-actions.tsx and web/src/features/pull-refresh/PullToRefresh.tsx with cars.ts (the page slides down over a red band with a road; the car drives on it, never over the page; the next fleet cutout each pull; web/src/lib/site.ts getMovers, /api/pull-mover movers), src/ui/screen/app-skin.ts (portal hero, stats, lanes and Next up as grouped native tiles for every staff, owner and investor home), src/ui/kit.tsx (Screen grouped, borderless cards), src/ui/list.tsx (one grouped list for Account and settings), app/(tabs)/profile.tsx and trips.tsx (renter Account and Trips), src/ui/renter/parts.tsx (Do this next as a white card: its buttons were black on black), src/ui/screen/frame-strip.tsx (a staff menu's links drew as empty buttons over every staff page)",
-    "test": "GAP (layout); the automated tap test of every button is being built"
+    "proof": "apps/carmacars-native src/ui/screen/pull-actions.tsx and web/src/features/pull-refresh/PullToRefresh.tsx with cars.ts (the page slides down over a red band with a road; the car drives on it, never over the page; the next fleet cutout each pull; web/src/lib/site.ts getMovers, /api/pull-mover movers), src/ui/screen/app-skin.ts (portal hero, stats, lanes and Next up as grouped native tiles for every staff, owner and investor home), src/ui/kit.tsx (Screen grouped, borderless cards), src/ui/list.tsx (one grouped list for Account and settings), app/(tabs)/profile.tsx and trips.tsx (renter Account and Trips), src/ui/renter/parts.tsx (Do this next as a black panel with the red glow and white outline buttons: they were black on black), black hero with red glow and glass stat tiles, red gradient Next up and Account header (Abbas Dec 12 02:00 UTC: \"Don't make everything a grey and white background, that makes it look unfinished, gradients and black are ok in some places\"; render.tsx draws app-skin GLOW and RED_PANEL, place.ts useOnDark makes buttons on them white), src/ui/screen/frame-strip.tsx (a staff menu's links drew as empty buttons over every staff page)",
+    "test": "apps/carmacars-native/scripts/tap-test.mjs (taps every button and link on each given tab or screen as a given account; lists a crash or a tap with no effect)"
   },
   {
     "id": "REQ-861",

@@ -14,7 +14,7 @@ export function ListGroup({ title, foot, children, testID }: { title?: string; f
   return (
     <View style={s.group} testID={testID}>
       {title ? <Text accessibilityRole="header" style={s.head}>{title}</Text> : null}
-      <View style={s.box}>{rows.map((r, i) => <View key={i} style={i > 0 ? s.sep : undefined}>{r}</View>)}</View>
+      <View style={s.box}>{rows.map((r, i) => <View key={i}>{r}{i > 0 ? <View pointerEvents="none" style={s.sep} /> : null}</View>)}</View>
       {foot ? <Text style={s.foot}>{foot}</Text> : null}
     </View>
   );
@@ -48,7 +48,8 @@ const s = StyleSheet.create({
   head: { fontFamily: font.medium, fontSize: 13, color: HEAD, textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 6, marginLeft: space.md },
   foot: { fontFamily: font.text, fontSize: 13, color: HEAD, marginTop: 6, marginHorizontal: space.md },
   box: { backgroundColor: color.white, borderRadius: 12, overflow: 'hidden' },
-  sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: SEP, marginLeft: space.md },
+  // the hairline starts under the words, as on iOS; the row itself keeps the full width (a margin moved the row too)
+  sep: { position: 'absolute', top: 0, right: 0, left: space.md, height: StyleSheet.hairlineWidth, backgroundColor: SEP },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: space.md, gap: space.sm },
   label: { fontFamily: font.text, fontSize: 17, color: color.ink },
   hint: { fontFamily: font.text, fontSize: 13, color: HEAD, marginTop: 1 },

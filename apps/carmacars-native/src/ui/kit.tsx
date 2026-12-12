@@ -1,4 +1,4 @@
-import Svg, { Defs, Path as SvgPath, RadialGradient, Rect as SvgRect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path as SvgPath, RadialGradient, Rect as SvgRect, Stop } from 'react-native-svg';
 import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -153,15 +153,23 @@ function CardPress({ children, onPress, style, label, testID }: { children: Reac
 /** The red glow in the corner of the website's dark hero panels (admin-ui.css .ad-today::before, the renter's Now panel):
  *  radial-gradient(90% 120% at 100% 0%, rgb(208 17 27 / 0.28), transparent 60%). Put it first inside a dark View with
  *  overflow hidden; it draws behind the rest and takes no touches. */
-export function Glow({ id = 'glow' }: { id?: string }) {
+export function Glow({ id = 'glow', tone = 'corner' }: { id?: string; tone?: 'corner' | 'red' }) {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
         <Defs>
-          <RadialGradient id={id} cx="100" cy="0" rx="90" ry="120" fx="100" fy="0" gradientUnits="userSpaceOnUse">
-            <Stop offset="0" stopColor={color.red} stopOpacity={0.28} />
-            <Stop offset="0.6" stopColor={color.red} stopOpacity={0} />
-          </RadialGradient>
+          {tone === 'red' ? (
+            // the brand's red panel (the pull to refresh band, the site's red hero buttons): deep red to red, corner to corner
+            <LinearGradient id={id} x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+              <Stop offset="0" stopColor="#8E0A12" stopOpacity={1} />
+              <Stop offset="1" stopColor={color.red} stopOpacity={1} />
+            </LinearGradient>
+          ) : (
+            <RadialGradient id={id} cx="100" cy="0" rx="90" ry="120" fx="100" fy="0" gradientUnits="userSpaceOnUse">
+              <Stop offset="0" stopColor={color.red} stopOpacity={0.28} />
+              <Stop offset="0.6" stopColor={color.red} stopOpacity={0} />
+            </RadialGradient>
+          )}
         </Defs>
         <SvgRect x="0" y="0" width="100" height="100" fill={`url(#${id})`} />
       </Svg>

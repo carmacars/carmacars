@@ -19,3 +19,13 @@ export function useButtonPlace(): ButtonPlace {
   }
   return 'page';
 }
+
+/** Whether a control sits on one of the app's dark panels (app-skin.ts: the black hero, the red Next up panel): 'red',
+ *  'black' or null. Read from the text colour in force, so any page the skin paints dark gets readable buttons. */
+export function useOnDark(): 'red' | 'black' | null {
+  const { chain, text } = useScope();
+  const ink = typeof text.color === 'string' ? text.color.toUpperCase() : '';
+  if (ink !== '#FFFFFF' && ink !== '#FFF' && ink !== 'WHITE') return null;
+  return chain.some((x) => x.cls.some((k) => RED_PANELS.includes(k))) ? 'red' : 'black';
+}
+const RED_PANELS = ['va-next'];
