@@ -29,7 +29,7 @@ REQ-1075. 66 red `ci` runs and about 60 red runs of other workflows in 7 days. T
 - `/cars` TBT over 200 ms (260 on Dec 12) is a page-code job: PageSpeed keeps measuring it.
 - Types out of date (`fast`, 10 runs) and change notes not in a release (`fast`, 11 runs) are caught in 7 minutes by `fast` and in seconds by `train-precheck.sh`; the types check needs a database, so precheck does not run it.
 
-## Scheduled jobs on our own server (REQ-1078, Dec 12)
+## Scheduled jobs on our own server (REQ-1099, Dec 12)
 Every workflow with a cron schedule uses `runs-on: ${{ vars.OPS_RUNNER || 'ubuntu-24.04' }}` (scripts/check-scheduled-runner.mjs fails otherwise).
 Owner steps: run `LABELS=carma-ci sudo infra/vps/scripts/install-ci-runner.sh <token>` on the VPS (token: repo Settings > Actions > Runners), then set
 the repo variable OPS_RUNNER to `carma-ci`. CI and deploy jobs stay on GitHub's runners. iOS builds stay on xcode-27/macos.
