@@ -12,7 +12,7 @@
 --      marks it ready, alerts the Admins and opens one Admin To do "Approve the payroll". Nothing is paid by the job.
 --   4. When an Admin approves the run, each line becomes a payout (CAD only). Where the setting payroll_approval_sends is on
 --      (Abbas's choice, default on), a payout to a verified Canadian bank account is approved for Airwallex by that same tap;
---      every other line goes on one Admin To do "Pay these staff by hand" with the amount and how the person is paid.
+--      a CAD line without a bank account waits for one (REQ-1080); other currencies go on one Admin To do.
 --   5. Recording a line paid also pays back its reimbursements and cancels its unsent payout.
 set local check_function_bodies = off;
 
@@ -365,8 +365,8 @@ select pg_temp.patch_all($o$where pr.status = 'approved' and l.status = 'pending
 insert into task_rules (task_type, queue, title, priority, due_kind, due_amount, description) values
   ('payroll_approve', 'admin', 'Approve the staff payroll', 'high', 'end_of_day', null,
    'Last month''s staff pay is worked out (hours, salaries, commissions, reimbursements, bonuses). Open Admin > Money > Payroll, check each line, then Approve. Approving makes each person''s pay statement; Airwallex sends to verified bank accounts, the rest goes on one To do to pay by hand.'),
-  ('payroll_pay_by_hand', 'admin', 'Pay these staff by hand', 'high', 'end_of_day', null,
-   'These lines of the approved payroll cannot go through Airwallex (no verified Canadian bank account, US dollars, or an academy hold). Pay each person the way the list says, then record it on Admin > Money > Payroll (Record payment).')
+  ('payroll_pay_by_hand', 'admin', 'Pay overseas staff', 'high', 'end_of_day', null,
+   'These lines of the approved payroll cannot go through Airwallex (US dollars). Pay each person the way the list says, then record it on Admin > Money > Payroll (Record payment).')
 on conflict (task_type) do nothing;
 
 alter function app.field_pay_run_approve(uuid, jsonb) rename to field_pay_run_approve_pre6503;
@@ -405,25 +405,30 @@ begin
            || ' (' || l.statement_number || ')', '; ' order by coalesce(u.full_name, u.email))
     into v_nhand, v_hand
     from field_pay_lines l join users u on u.id = l.staff_id
-   where l.run_id = r.id and l.status = 'pending' and l.gross_cents > 0 and not app.pay_line_on_airwallex(l.id) and not app.staff_is_test(l.staff_id);
+   where l.run_id = r.id and l.status = 'pending' and l.gross_cents > 0 and not app.pay_line_on_airwallex(l.id) and not app.staff_is_test(l.staff_id)
+     and l.currency <> 'CAD';
+  -- REQ-1080 (Abbas Dec 12: "No need for a pay by hand, make them upload their bank details"): a Canadian-dollar line
+  -- without a bank account waits; the person is asked for one below, and saving it sends the pay (6683). Only lines in
+  -- another currency, which Airwallex cannot send to a Canadian account, stay on this To do.
   if v_nhand > 0 then
-    perform app.raise_task(p_type => 'payroll_pay_by_hand', p_title => format('Pay %s staff by hand: %s payroll', v_nhand, app.fp_period_label(r.period_start)),
+    perform app.raise_task(p_type => 'payroll_pay_by_hand', p_title => format('Pay %s overseas staff: %s payroll', v_nhand, app.fp_period_label(r.period_start)),
       p_detail => left(v_hand || '. Then record each payment on Admin > Money > Payroll.', 2000),
       p_related_table => 'field_pay_runs', p_related_id => r.id, p_priority => 'high', p_dedupe => 'payroll_pay_by_hand:' || r.id, p_queue => 'admin');
   end if;
-  -- REQ-1080: whoever has no pay details on file is asked once per run to add them in their profile, so the next run
+  -- REQ-1080: whoever has no Canadian bank account on file is asked once per run to add them in their profile, so the next run
   -- goes out by itself. The email names no amount.
   insert into notification_outbox (code, category, priority, audience, to_address, to_name, entity, entity_id, payload, missing_variables, dedupe_key, status, send_after)
   select distinct on (l.staff_id) 'staff_payout_bank_needed', 'transactional', 2, 'staff_field', lower(btrim(u.email)), coalesce(u.full_name, u.email),
          'field_pay_run', r.id,
          jsonb_build_object('first_name', coalesce(nullif(split_part(btrim(coalesce(u.full_name, '')), ' ', 1), ''), 'there'),
            'bank_url', rtrim(coalesce(s.notify_base_url, 'https://carmacars.ca'), '/')
-                       || case when app.user_is_field(l.staff_id) then '/staff/field/profile' else '/staff/profile' end),
+                       || case when app.user_is_field(l.staff_id) then '/staff/field/pay#pay' else '/staff/profile#pay' end),
          '{}'::text[], 'staff_payout_bank_needed:' || l.staff_id || ':' || r.id, 'queued', now()
     from field_pay_lines l join users u on u.id = l.staff_id
    where l.run_id = r.id and l.status = 'pending' and l.gross_cents > 0 and not app.staff_is_test(l.staff_id)
      and u.email ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'
-     and not exists (select 1 from staff_payout_accounts a where a.user_id = l.staff_id and a.is_current)
+     and l.currency = 'CAD' and not app.pay_line_on_airwallex(l.id)
+     and not exists (select 1 from staff_payout_accounts a where a.user_id = l.staff_id and a.is_current and a.method = 'bank_transfer')
   on conflict (dedupe_key) do nothing;
   return v || jsonb_build_object('airwallex', v_sent, 'by_hand', v_nhand);
 end $$;

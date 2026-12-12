@@ -4,7 +4,7 @@ import { savePayDetails } from '@/server/actions/staff-pay';
 import { payMethodsFor, PAY_METHOD_LABEL, type PayDetailsInput, type PayDetailsView, type PayMethod } from '@/features/staff/pay-details';
 
 // Profile > Pay details (release 33, migration 0730): how the staff member wants to be paid. The account number is never
-// shown again after it is saved: only its last 4 digits. An Admin verifies new details with them.
+// shown again after it is saved: only its last 4 digits. Saving a Canadian bank account sends any pay waiting for it (REQ-1080).
 export function PayDetails({ portal, view, canada = portal === 'field' }: { portal: 'va' | 'field'; view: PayDetailsView | null; canada?: boolean }) {
   const [cur, setCur] = useState(view?.current ?? null);
   const [open, setOpen] = useState(!view?.current);
@@ -29,9 +29,9 @@ export function PayDetails({ portal, view, canada = portal === 'field' }: { port
   return (
     <section className="pt-card stack" aria-labelledby="pay-t" id="pay" data-testid="pay-details" data-guide="pay-details">
       <h2 className="d4" id="pay-t">Pay details</h2>
-      {cur ? <p className="small" data-testid="pay-current">{cur.shown}, in the name of {cur.account_holder}. {cur.verified ? 'Verified.' : 'An Admin will confirm them with you.'}</p>
+      {cur ? <p className="small" data-testid="pay-current">{cur.shown}, in the name of {cur.account_holder}. {cur.method === 'bank_transfer' && canada ? 'Your pay goes here by itself.' : ''}</p>
         : <p className="small">How you want to be paid. Only the last 4 digits of an account number are ever shown again.</p>}
-      {canada && <p className="small muted" data-testid="pay-airwallex">Pay to a Canadian bank account goes out by itself once it is approved each week. Other ways are paid by hand and can take longer.</p>}
+      {canada && <p className="small muted" data-testid="pay-airwallex">Add a Canadian bank account: your pay goes to it by itself every month. Until you do, your pay waits.</p>}
       {!open ? <p><button type="button" className="btn btn--ghost btn--sm" onClick={() => setOpen(true)} data-testid="pay-change">Change my pay details</button></p> : (
         <form className="stack" noValidate onSubmit={save} aria-label="Pay details">
           <div className="field"><label className="label" htmlFor="pay-method">How you are paid</label>
