@@ -11545,3 +11545,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sales_leads_sync' and p.prosrc like '%text_in%')
 - Done when: 6647 is live, the two chapters read as in the repo, and the next train's CI runs the new check green.
+### REQ-1093 Real "Updated" dates and no exaggerated claims (Google rater guidelines, Dec 10 2026)
+- Status: done
+- Asked: Dec 12 2026 14:36 UTC (Abbas sent instagram.com/p/DgzRMrCE0bY, a carousel on Google's rater guidelines update of Dec 10: 189 pages, up from 182)
+- Owner: sent the post with no words; the coordinator's brief: "build what applies to CarmaCars on web and the app". The post's three points: fake dates that make old content look new are rated Low; a product page with clearly exaggerated claims can be rated Low; a long search is judged part by part and a result must answer most parts.
+- Rule: the "Updated" day on the home, About, Car rental and Delivery answer blocks (web and app) is the last day the facts shown really changed: the content epoch (site facts, fuel, fees, template; migration 1100), a car going live, a landing page's content date or a guide's date. A car row's updated_at (moved by any photo or status write) never dates the facts. No public page, email or app text makes a claim no fact backs (#1, best car rental, lowest prices, guaranteed, award-winning, 100%, always available, hassle-free): scripts/check-seo-copy.mjs fails CI on one. Long searches: each combination page already answers its parts from merged data (REQ-815, REQ-828), so nothing new is built for the third point.
+- Proof: web/src/features/seo/lastmod.ts (factsUpdated), web/src/features/seo/facts.ts (contentEpoch), web/src/app/delivery/page.tsx, web/src/server/mobile/content.ts, web/src/features/seo/copy-lint.ts (EXAGGERATED_CLAIMS, claimSource), scripts/check-seo-copy.mjs, docs/changes/2026-12-12-req1093-rater-guidelines.md. Migration 6555 was assigned and is not needed.
+- Test: web/src/features/seo/no-fleet-size.test.ts (REQ-1093 lines)
+- Done when: the train is live, the home page "Updated" day is not today unless a fact changed today, and the claims check passes in CI.
+- Live check: code web/src/features/seo/facts.ts has "factsUpdated(real, epoch"
+- Live check: code scripts/check-seo-copy.mjs has "exaggerated claim"
+- Live check: page / lacks "lowest price"
+- Live check: page /about lacks "#1 car rental"

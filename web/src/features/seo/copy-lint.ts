@@ -60,3 +60,39 @@ export function lintSource(src: string, sql = false): Array<{ line: number; hit:
   stripComments(src, sql).split('\n').forEach((l, i) => { for (const h of negativeHits(l)) out.push({ line: i + 1, hit: h }); });
   return out;
 }
+
+// REQ-1093 (Google rater guidelines, Dec 10 2026: a page with clearly exaggerated claims can be rated Low): public copy
+// never claims what no fact backs. Read in the text a page shows (string literals and JSX text), never code names, so a
+// variable called `cheapest` is fine. scripts/check-seo-copy.mjs runs it over every public page, email and app text file.
+export const EXAGGERATED_CLAIMS: ReadonlyArray<{ re: RegExp; say: string }> = [
+  { re: /(?<![#\w])#1\b|\bnumber\s+one\b|\bno\.\s?1\b/i, say: 'state the fact (cars, reviews, years), not a rank' },
+  { re: /\b(?:the\s+)?best\s+(?:car\s+rental|rental|prices?|rates?|deals?|service|cars?)\b(?!\s+for\b)|\bbest\s+in\s+(?:toronto|the\s+gta|canada|ontario|town)\b/i, say: 'say what the reader gets: the price, the car, the terms' },
+  { re: /(?<!\bour\s)\b(?:lowest|cheapest)\s+(?:prices?|rates?|car\s+rental|rentals?)\b|\bguaranteed\s+(?:lowest|best|approval)\b|\bprice\s+match\b|\bunbeatable\b/i, say: 'show the real price from the data' },
+  { re: /\b(?:canada|toronto|ontario|the\s+gta)['’]s\s+(?:best|largest|biggest|#\s?1|favou?rite|most\s+trusted)\b|\bmost\s+trusted\b|\bindustry[-\s]leading\b|\baward[-\s]winning\b|\bworld[-\s]class\b/i, say: 'name the real fact behind it, or cut it' },
+  { re: /\b100\s?%\s+(?:satisfaction|guaranteed|reliable|safe)\b|\balways\s+available\b|\bnever\s+(?:late|fails?|a\s+problem)\b|\bzero\s+(?:hassle|risk|stress)\b|\bhassle[-\s]free\b/i, say: 'say what we do and when, not a promise no one can keep' }
+];
+
+/** The exaggerated claims in a text. */
+export function claimHits(text: string): LintHit[] {
+  const out: LintHit[] = [];
+  for (const p of EXAGGERATED_CLAIMS) { const m = p.re.exec(text); if (m) out.push({ phrase: m[0], say: p.say }); }
+  return out;
+}
+
+/** The shown text of a source line: its string literals and JSX text, never code names. */
+export function shownText(line: string): string {
+  const parts: string[] = [];
+  for (const m of line.matchAll(/'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|`((?:[^`\\]|\\.)*)`|>([^<>{}=;]+)</g)) parts.push(m[1] ?? m[2] ?? m[3] ?? m[4] ?? '');
+  return parts.join(' | ');
+}
+
+/** The exaggerated claims of a source file: [line, hit]. */
+export function claimSource(src: string): Array<{ line: number; hit: LintHit }> {
+  const out: Array<{ line: number; hit: LintHit }> = [];
+  stripComments(src).split('\n').forEach((l, i) => { for (const h of claimHits(shownText(l))) out.push({ line: i + 1, hit: h }); });
+  return out;
+}
+
+/** The public text files the claims check reads, and the ones it skips (staff screens, the checks' own lists, inbound parsers). */
+export const PUBLIC_COPY_GLOBS = ['web/src/**/*.ts', 'web/src/**/*.tsx', 'emails/src/**/*.mjs', 'apps/**/*.ts', 'apps/**/*.tsx'];
+export const PUBLIC_COPY_SKIP = /(\.test\.tsx?$|\.d\.ts$|copy-lint\.ts$|seo\/copy\.ts$|blog\/lint\.ts$|ai-text\.ts$|chat\/rules\.ts$|marketplace\/replies\.ts$|lib\/db\/types\.ts$|\/admin\/|\/staff\/|\/api\/jobs\/|Admin[A-Z]?\w*\.tsx$|node_modules)/;

@@ -8,6 +8,7 @@ import type { ChauffeurServices } from '@/features/chauffeur/schema';
 import { hubPath, placesKnown } from '@/features/places/data';
 import { napAddress } from './business';
 import { getArticles, getSeoPages } from './data';
+import { factsUpdated } from './lastmod';
 import type { EntityFacts, FactLink } from './llms';
 import { trackerFacts } from '@/features/trackers/data';
 import { availability, offer, trackerIntents } from '@/features/trackers/pages';
@@ -15,8 +16,8 @@ import { availability, offer, trackerIntents } from '@/features/trackers/pages';
 // The entity facts (docs/changes/2026-10-23-ai-search.md) for /llms.txt, /llms-full.txt, /about and the answer blocks,
 // read from the database only: site settings, program settings (site_facts), the real cars (sample cars never price
 // anything), the landing pages, the guides and the home page questions. Cached per request like the other reads.
-const day = (s: string | null | undefined) => (s && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null);
-const latest = (xs: Array<string | null | undefined>) => xs.map(day).filter((x): x is string => !!x).sort().pop() ?? null;
+/** REQ-1093: the content epoch (1100), the day the facts every page shows or the template last really changed. */
+export const contentEpoch = cache(async () => ((await rpc('seo_content_epoch', {}, { role: 'service_role' }).catch(() => null)) as unknown as string | null));
 const minOf = (xs: number[]) => (xs.length ? Math.min(...xs) : null);
 
 // the rideshare and delivery-work rental terms (0098); the companies are named only to describe the work
@@ -29,6 +30,7 @@ export const getEntityFacts = cache(async (): Promise<EntityFacts> => {
     faqItems('home.faq').catch(() => []), (rpc('chauffeur_services', {}) as unknown as Promise<ChauffeurServices>).catch(() => null),
     placesKnown(['toronto']).catch(() => [] as string[])
   ]);
+  const epoch = await contentEpoch();
   const tracker = await trackerFacts().catch(() => null);
   const base = siteUrl();
   const real = fleet.filter((c) => !c.is_sample && c.daily_rate_cents > 0);
@@ -71,7 +73,7 @@ export const getEntityFacts = cache(async (): Promise<EntityFacts> => {
     name: s.business?.name || s.brand_name, url: base, tagline: s.tagline,
     phone: s.phone_display, phoneE164: s.phone, whatsapp: s.whatsapp_display, email: f.email_aliases?.contact ?? s.public_email, roadside: s.roadside_phone_display,
     address: nap.line, city: s.city, region: s.region, serviceArea: s.service_area, hours: s.opening_hours_text, reply: s.reply_wording ? `We reply ${s.reply_wording}` : null,
-    updated: latest([...real.map((x) => x.updated_at ?? x.published_at), ...ix.map((p) => p.lastmod), ...articles.map((a) => a.updated_at)]),
+    updated: factsUpdated(real, epoch, [...ix.map((p) => p.lastmod), ...articles.map((a) => a.updated_at)]),
     fleet: {
       realCars: real.length,
       classes: [...byClass.entries()].map(([code, xs]) => ({ label: label[code] ?? code, count: xs.length, fromDailyCents: Math.min(...xs) })).sort((a, b) => a.fromDailyCents - b.fromDailyCents),
