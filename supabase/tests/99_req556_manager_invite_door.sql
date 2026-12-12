@@ -308,3 +308,17 @@ insert into notifications (user_id, code, title, dedupe_key) select test.id('tl6
 select test.eq('6674: the Not opened alert names the group, not its people', app.escalation_group_label('staff_lead_new', null::bigint, 'tl6674 lead', now()), 'All Sales');
 select test.ok('6674: the escalation code lists no names', position('array_to_string(v_names' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0 and position('did not open it in' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0);
 select test.ok('6674: a group lead alert already says "Sent to All Sales", so the Not opened alert never adds a name to it', position($$'Not opened. %.0s%s'$$ in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) > 0);
+-- 6674 (REQ-1087): a call that connected answers a waiting text; a lead alert shows the number masked
+insert into phone_threads (number, match_kind, last_at) values ('+14165550671', 'renter', now()), ('+14165550672', 'renter', now());
+insert into phone_activity (thread_id, kind, direction, body, started_at, status)
+select t.id, 'text', 'in', 'I get my deposit back right of course', now() - interval '1 hour', 'received' from phone_threads t where t.number in ('+14165550671', '+14165550672');
+insert into phone_activity (thread_id, kind, direction, started_at, status, missed)
+select t.id, 'call', 'out', now() - interval '30 minutes', 'completed', false from phone_threads t where t.number = '+14165550671';
+select test.ok('6674: a call out after the text clears waiting for an answer, a text alone does not',
+  not exists (select 1 from app.unanswered_rows(now()) u join phone_threads t on t.id = u.thread_id where t.number = '+14165550671')
+  and exists (select 1 from app.unanswered_rows(now()) u join phone_threads t on t.id = u.thread_id where t.number = '+14165550672'));
+insert into phone_activity (thread_id, kind, direction, started_at, status, missed)
+select t.id, 'call', 'in', now() - interval '20 minutes', 'completed', false from phone_threads t where t.number = '+14165550672';
+select test.ok('6674: a call that connected also clears it', not exists (select 1 from app.unanswered_rows(now()) u join phone_threads t on t.id = u.thread_id where t.number = '+14165550672'));
+insert into leads (kind, name, phone, source, status) values ('contact', 'Wh6674', '+14165550673', 'web', 'new');
+select test.ok('6674: a lead alert never shows the full number', (select app.lead_alert_who(l) from leads l where l.name = 'Wh6674') not like '%4165550673%' and (select app.lead_alert_who(l) from leads l where l.name = 'Wh6674') like 'Wh6674: (416) %73');
