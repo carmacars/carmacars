@@ -465,10 +465,11 @@ select test.eq('S approved: the Owner now sees the breakdown',
 -- a later mileage charge on J1 after it was paid out becomes an Owner credit on the next statement (the statement of the month it is billed in)
 select test.mk_line('J1', 'mileage_overage', 3500);
 select app.build_owner_statement(test.id('owner:tz_olga'), app.month_start(app.today()));
-select test.eq('S Owner Revenue billed after the payout becomes an Owner credit (65% of $35 = $22.75) on the next statement',
+-- REQ-1025 (6483): the approved $1,027.50 not yet paid out is brought forward onto the next statement, so its payout is both
+select test.eq('S Owner Revenue billed after the payout becomes an Owner credit (65% of $35 = $22.75) on the next statement, with the unpaid $1,027.50 brought forward',
   (select string_agg(kind || ':' || amount_cents || ':' || status, ' ') from owner_credits where booking_id = test.id('booking:J1'))
   || '/' || (select credits_cents || ':' || payout_cents from owner_statements where owner_id = test.id('owner:tz_olga') and statement_month = app.month_start(app.today())),
-  'later_rental_revenue:2275:open/2275:2275');
+  'later_rental_revenue:2275:open/2275:105025');
 -- the October draft is withdrawn so the June correction below can take the mileage itself
 delete from owner_statement_lines where owner_statement_id = (select id from owner_statements where owner_id = test.id('owner:tz_olga') and statement_month = app.month_start(app.today()));
 delete from owner_statement_vehicles where owner_statement_id = (select id from owner_statements where owner_id = test.id('owner:tz_olga') and statement_month = app.month_start(app.today()));
