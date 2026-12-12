@@ -83,6 +83,18 @@ select test.eq('no app function still adds the HST of an owner payout to its amo
      or p.prosrc like '%coalesce(sum(p.amount_cents + p.hst_cents), 0) from payouts p%'
      or p.prosrc like '%fmt_money(p.amount_cents + p.hst_cents) || coalesce('', due ''%')), 0::bigint);
 
+-- REQ-1030 (6553): the platform switch. Off: an owner-use charge due at once is not claimed, nothing goes to Airwallex; on again: claimed.
+insert into owner_invoices (id, owner_id, vehicle_id, kind, period_month, billing_date, status, fees_cents, hst_cents, title)
+values (test.id('inv:r792:use'), test.id('owner:r792_a'), test.id('vehicle:R792A'), 'adjustment', null, app.today(), 'issued', 1500, 150, 'use');
+insert into owner_debit_attempts (id, owner_invoice_id, owner_id, attempt_no, debit_on, amount_cents, status, idempotency_key, immediate)
+values (test.id('att:r792:use'), test.id('inv:r792:use'), test.id('owner:r792_a'), 1, app.today(), 1650, 'scheduled', 'r792-use', true);
+update program_settings set owner_debit_enabled = false;
+select test.eq('REQ-1030: switch off: the job is not due, the claim hands out nothing, the charge waits',
+  (app.server_jobs_due() ->> 'owner_debit') || '/' || jsonb_array_length(app.owner_debit_claim((select t from r792_now), 4)) || '/'
+  || (select status from owner_debit_attempts where id = test.id('att:r792:use')), 'false/0/scheduled');
+update program_settings set owner_debit_enabled = true;
+select test.eq('REQ-1030: switch on: the claim hands it to the job',
+  (select count(*) from jsonb_array_elements(app.owner_debit_claim((select t from r792_now), 4)) x where x ->> 'attempt_id' = test.id('att:r792:use')::text), 1::bigint);
 select test.ok('privileges: the service role only', has_function_privilege('service_role', 'app.owner_debit_fallback(timestamptz)', 'execute')
   and not has_function_privilege('authenticated', 'app.owner_debit_fallback(timestamptz)', 'execute')
   and has_function_privilege('service_role', 'public.server_owner_debit_claim(integer)', 'execute')

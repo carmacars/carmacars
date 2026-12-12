@@ -78,7 +78,7 @@ export function PullToRefresh() {
       return () => clearTimeout(t);
     }
   }, [pending, busy]);
-  useEffect(() => { if (leaving) { const t = setTimeout(() => setLeaving(false), 320); return () => clearTimeout(t); } }, [leaving]);
+  useEffect(() => { if (leaving) { const t = setTimeout(() => setLeaving(false), PULL.leaveMs); return () => clearTimeout(t); } }, [leaving]);
 
   useEffect(() => {
     if (!on) return;

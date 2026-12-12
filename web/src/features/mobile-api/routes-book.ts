@@ -59,8 +59,7 @@ export interface CardCar {
   /** the filters' make and model family (features/vin/car-identity) and colour, as the website's filters read them */
   make_name: string; family: string; colour_name: string;
   cover: { url: string; alt: string; sample: boolean; placeholder: boolean; facing: 'left' | 'right' | null;
-    /** Dec 12 (Abbas: "the drive off animation is including the background"): the side render's matte (the car alone, in the
-     *  render's frame) and its plate (the floor without the car); the app drives only the matte off, as the site's card */
+    /** REQ-1032: the car's matte (alpha = the car, in the render's frame) and the empty studio behind it: the app moves only the car */
     matte?: { url: string; plate: string } | null } | null;
   /** how many photos the card may swipe through, the cover included */
   photos: number;
@@ -106,7 +105,7 @@ export interface BookResponses {
   };
   'book.quote': {
     quote: { total_cents: number; billable_days: number; deposit_cents: number; available: boolean; problems: Array<{ code: string; message: string }>; promo?: { code: string; applied: boolean; problem: string | null } | null } | null;
-    lines: Line[]; hst: string; total: string; deposit: string | null; depositHow: string | null; km: string | null; kmAfter: string | null; plan: string | null; promoOff: string | null;
+    lines: Line[]; hst: string; total: string; deposit: string | null; depositHow: string | null; km: string | null; kmAfter: string | null; plan: string | null; promoOff: string | null; nudge: { text: string; button: string; addDays: number } | null;
     dates: { from: string; tf: string; to: string; tt: string; days: number | null }; problem: string; error: string;
     match: { slug: string; name: string; title: string; body: string } | null;
   };

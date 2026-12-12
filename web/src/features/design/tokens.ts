@@ -66,7 +66,7 @@ export const TYPE = {
 /** REQ-1039: the car card's drive-off (car-card.css car-drive-x, -y, -squat): 620 ms; at 18% the car has rolled back 3%
  *  (the load before it pulls), then it leaves 122% of the photo's width toward its nose, lifting 2.5% on a slight arc while
  *  the body squats and settles. check-app.mjs reads car-card.css against these. */
-export const CAR_DRIVE = { ms: 620, at: 0.18, back: 0.03, out: 1.22, dip: 0.004, lift: 0.025, squat: [-0.5, 1.4, 0.6] } as const;
+export const CAR_DRIVE = { ms: 450, at: 0.18, back: 0.03, out: 1.22, dip: 0.004, lift: 0.025, squat: [-0.5, 1.4, 0.6] } as const;
 
 /** REQ-1039 (Abbas Dec 12: "Website has way better loading screen and animations than app. They should be the same"):
  *  the site's loader (components/loader/BrandLoader.tsx LOADER_CSS: the mark's pulse and ring, the shimmer), its launch

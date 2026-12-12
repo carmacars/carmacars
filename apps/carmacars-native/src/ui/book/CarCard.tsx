@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, FlatList, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
+import { Canvas, Image as SkImage, Mask, useImage } from '@shopify/react-native-skia';
 import { useApp } from '@/app-state';
+import { DRIVE_MS } from '@/shared';
 import type { CardCar } from '@/logic/book/web';
 import { money } from '@/logic/format';
 import { FLEET } from '@/logic/book/web';
@@ -16,11 +18,11 @@ import { CAR_DRIVE as D } from '@/shared';
 
 // The website's car card (components/CarCard.tsx, R50 and REQ-823) drawn natively: a 3:2 photo that swipes through the
 // car's studio photos with dots under it, the name and price in the display face, the spec line, Save, and the badges.
-// A tap sinks the card, then the car drives off its photo toward where it faces as the car page opens (the website's
-// drive-off, 620 ms; Dec 11: the page opens once the car has driven out, never before, as the owner saw the page jump in
+// A tap sinks the card, then only the car (its matte over the empty studio, REQ-1032) drives off toward where it faces as the car page opens (the website's
+// drive-off, DRIVE_MS from the website's model, under a second (REQ-1032); Dec 11: the page opens once the car has driven out, never before, as the owner saw the page jump in
 // while the car was still there). With Reduce Motion on, the card simply opens.
 const W = FLEET.card;
-const DRIVE_MS = D.ms; const DRIVE_NAV_MS = DRIVE_MS + 80; const DRIVE_RESET_MS = 1600;
+const DRIVE_NAV_MS = DRIVE_MS + 80; const DRIVE_RESET_MS = 1600;
 const photoCache = new Map<string, Promise<Array<{ url: string; alt: string }>>>();
 
 export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row = false, testID }: {
@@ -39,9 +41,12 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
   const scale = useRef(new Animated.Value(1)).current;
   const drive = useRef(new Animated.Value(0)).current;
   const busy = useRef(false);
+  const [armed, setArmed] = useState(false);
+  const cutReady = useRef(false);
+  const [cut, setCut] = useState(false);
+  const setReady = useCallback((r: boolean) => { cutReady.current = r; }, []);
   const [dir, setDir] = useState(1);
   const n = c.photos;
-  const matte = c.cover?.matte ?? null;
   // the card's other photos load once it is about to be swiped (as the website fills its slides on intent)
   const more = () => {
     if (n < 2 || slides.length > 1) return;
@@ -50,11 +55,10 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
   };
   const open = () => {
     if (busy.current) return;
-    // Dec 12 (Abbas: "the drive off animation is including the background. It's not doing it with the cutout"): only a car
-    // with its matte drives off, the matte alone over the plate; a car without one simply opens
-    if (reduce || !c.cover?.matte) { onOpen(); return; }
+    if (reduce || !c.cover || c.cover.sample || c.cover.placeholder) { onOpen(); return; }
     busy.current = true;
     const dir = c.cover.facing === 'right' ? 1 : -1;
+    setCut(cutReady.current);
     // the car page opens when the drive-off has finished (DRIVE_NAV_MS is the fallback if the end never reports)
     let opened = false;
     const go = () => { if (opened) return; opened = true; onOpen(); };
@@ -65,7 +69,7 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
       Animated.timing(drive, { toValue: 1, duration: DRIVE_MS * (1 - D.at), easing: Easing.bezier(0.6, 0, 0.9, 0.5), useNativeDriver: true })
     ]).start(go);
     setTimeout(go, DRIVE_NAV_MS);
-    setTimeout(() => { drive.setValue(0); busy.current = false; }, DRIVE_RESET_MS);
+    setTimeout(() => { drive.setValue(0); busy.current = false; setCut(false); }, DRIVE_RESET_MS);
   };
   const sink = (v: number) => { if (!reduce) Animated.spring(scale, { toValue: v, speed: 40, bounciness: 0, useNativeDriver: true }).start(); };
   const name = `${c.make} ${c.model}`;
@@ -88,26 +92,14 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
               onScrollBeginDrag={more} onMomentumScrollEnd={(e) => setAt(Math.round(e.nativeEvent.contentOffset.x / width))} scrollEnabled={n > 1}
               accessibilityLabel={n > 1 ? `Photos of the ${name}: ${n}. Swipe to see the next one.` : undefined}
               renderItem={({ item, index: i }) => (
-                <Pressable onPress={open} onPressIn={() => sink(0.985)} onPressOut={() => sink(1)} accessibilityRole="link" accessibilityLabel={`${name}, ${price ?? money(c.daily_rate_cents)} ${unit ?? W.aDay}`}>
-                  <View style={{ width, aspectRatio: row ? 4 / 3 : 3 / 2, overflow: 'hidden' }}>
-                    {/* the photo; on a drive-off it gives way to the plate (the floor without the car) under the moving matte */}
-                    <Animated.View style={[StyleSheet.absoluteFill, i === 0 && matte ? { opacity: drive.interpolate({ inputRange: [0, 0.001], outputRange: [1, 0], extrapolate: 'clamp' }) } : null]}>
-                      <Image source={{ uri: img(item.url) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
-                    </Animated.View>
-                    {i === 0 && matte ? (
-                      <>
-                        <Animated.View style={[StyleSheet.absoluteFill, { opacity: drive.interpolate({ inputRange: [0, 0.001], outputRange: [0, 1], extrapolate: 'clamp' }) }]}>
-                          <Image source={{ uri: img(matte.plate) }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
-                        </Animated.View>
-                        <Animated.View style={[StyleSheet.absoluteFill, { opacity: drive.interpolate({ inputRange: [0, 0.001], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ translateX: tx }, { translateY: ty }, { rotate: rot }] }]}>
-                          <Image source={{ uri: img(matte.url) }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
-                        </Animated.View>
-                      </>
-                    ) : null}
-                  </View>
+                <Pressable onPress={open} onPressIn={() => { setArmed(true); sink(0.985); }} onPressOut={() => sink(1)} accessibilityRole="link" accessibilityLabel={`${name}, ${price ?? money(c.daily_rate_cents)} ${unit ?? W.aDay}`}>
+                  <Animated.View style={{ width, aspectRatio: row ? 4 / 3 : 3 / 2, transform: i === 0 && !cut ? [{ translateX: tx }, { translateY: ty }, { rotate: rot }] : [] }}>
+                    <Image source={{ uri: img(item.url) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
+                  </Animated.View>
                 </Pressable>
               )} />
           ) : <View style={{ aspectRatio: row ? 4 / 3 : 3 / 2, backgroundColor: color.field }} />}
+          {width > 0 && armed && !reduce && c.cover?.matte ? <CutDrive render={c.cover.url} matte={c.cover.matte} width={width} ratio={row ? 3 / 4 : 2 / 3} tx={tx} show={cut} onReady={setReady} /> : null}
           {width > 0 && c.studio?.length ? <StudioTurn photos={c.studio} width={width} ratio={row ? 3 / 4 : 2 / 3} reduce={reduce} /> : null}
           {n > 1 ? <View style={s.dots} pointerEvents="none">{Array.from({ length: n }, (_, i) => <View key={i} style={[s.dot, i === at && s.dotOn]} />)}</View> : null}
           {c.cover?.sample && !c.cover.placeholder ? <Text numberOfLines={1} style={s.caption}>{W.repPhoto}</Text> : null}
@@ -138,6 +130,30 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
         </View>
       </Animated.View>
     </Appear>
+  );
+}
+
+/** REQ-1032 (Abbas, Dec 7: "only the cut out moves and it drives off"): the empty studio stays, and only the car (the render's
+ *  matte over the photo, drawn by Skia) travels with the card's drive value. Shown only while the drive plays and once both
+ *  pictures have loaded; before that the whole photo drives, as before. */
+function CutDrive({ render, matte, width, ratio, tx, show, onReady }: { render: string; matte: { url: string; plate: string }; width: number; ratio: number; tx: Animated.AnimatedInterpolation<number>; show: boolean; onReady: (r: boolean) => void }) {
+  const car = useImage(img(render));
+  const mask = useImage(img(matte.url));
+  const height = width * ratio;
+  const ok = !!car && !!mask;
+  useEffect(() => { onReady(ok); return () => onReady(false); }, [ok, onReady]);
+  if (!ok) return null;
+  return (
+    <View style={[StyleSheet.absoluteFill, { opacity: show ? 1 : 0 }]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="card-drive">
+      <Image source={{ uri: img(matte.plate) }} style={StyleSheet.absoluteFill} contentFit="cover" />
+      <Animated.View style={[StyleSheet.absoluteFill, { transform: [{ translateX: tx }] }]}>
+        <Canvas style={{ width, height }}>
+          <Mask mode="alpha" mask={<SkImage image={mask} x={0} y={0} width={width} height={height} fit="fill" />}>
+            <SkImage image={car} x={0} y={0} width={width} height={height} fit="cover" />
+          </Mask>
+        </Canvas>
+      </Animated.View>
+    </View>
   );
 }
 

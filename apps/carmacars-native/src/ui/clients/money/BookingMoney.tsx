@@ -27,7 +27,7 @@ export interface Money {
   debit_deposit?: { cents: number; multiplier: number; set_by_staff: boolean; takes: boolean } | null;
   cards?: Array<{ brand: string | null; last4: string | null; funding: 'credit' | 'debit' | 'prepaid' | 'unknown'; payments: number; last_at: string }>;
   debit?: { allowed_at: string | null; reason: string | null; by: string | null; takes: boolean; coverage: boolean; site: 'credit' | 'any' };
-  e_transfer_email: string | null; moto: boolean;
+  e_transfer_email: string | null;
   may: { record: boolean; collect: boolean; charge: boolean; hold: boolean; confirm: boolean; return_deposit: boolean };
   can_confirm: boolean;
   deposit_state?: DepositState | null;
@@ -294,7 +294,7 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
             <Field label={`Note${rc.method === 'other' ? '' : ' (optional)'}`} value={rc.note} onChangeText={(v) => setRc({ ...rc, note: v })} />
           </> : null}
           {rc.how === 'text' && m.renter_has_mobile === false ? <Small>No mobile number for this renter: send the link by email or open it on this device.</Small> : null}
-          <Small muted>{m.moto ? 'Typing a card the renter reads out (phone order) is on: use On this device.' : 'Staff never type a card number: the renter types it in the processor\'s secure form.'} The deposit is not touched.</Small>
+          <Small muted>{'Staff never type a card number: the renter types it in the processor\'s secure form.'} The deposit is not touched.</Small>
           <Btn label={goLabel('Working', rc.how === 'saved' ? 'Charge the rental' : rc.how === 'record' ? 'Record the rental payment' : rc.how === 'device' ? 'Open the card form' : 'Send the rental link')} disabled={pending} busy={pending} onPress={collectRental} testID="bm-rcollect-go" />
         </Form> : null}
         {open === 'charge' ? <Form testID="bm-charge">

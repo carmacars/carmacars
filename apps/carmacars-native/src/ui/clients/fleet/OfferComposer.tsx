@@ -18,6 +18,7 @@ import {
   shownAmount, solveRental, supplyFilter, totalDifference, typedRental, VISIBILITY,
   TAX_MODE_KEY, type MissingField, type OfferForm, type OwnerChoiceValue, type OwnerDefaults, type PartnerCheck, type PlaceKind, type RenterProfile, type Role, type TaxMode
 } from './web';
+import { CarPick } from '../common/car-pick';
 
 type Car = { id: string; name: string; plate: string | null; car_code: string | null; price_on_request?: boolean; price_note?: string | null; daily_rate_cents: number | null; weekly_rate_cents: number | null; deposit_cents: number | null; free: boolean | null;
   class?: string | null; body_type?: string | null; supply_group?: string; partner_check?: PartnerCheck; rentalcover?: { allowed: boolean; reason: string | null; value_cents: number | null } };
@@ -461,7 +462,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
           if (hit) set('vehicle_id')(hit.id);
         }} />
         <Select label="Whose car" testID="oc-supply" value={supply} onChange={setSupply} options={SUPPLY_FILTERS.map((x) => [x.key, x.label])} />
-        <Select label="Car" testID="oc-vehicle_id" value={f.vehicle_id} placeholder={`Choose the car (${cars.length})`} onChange={set('vehicle_id')}
+        <CarPick label="Car" testID="oc-vehicle_id" value={f.vehicle_id} placeholder={`Choose the car (${cars.length})`} onChange={set('vehicle_id')}
           options={cars.slice(0, 60).map((c) => [c.id, `${c.free === false ? 'Not free · ' : c.free ? 'Free · ' : ''}${c.name}${c.car_code ? `, ${c.car_code}` : ''}${c.plate ? `, ${c.plate}` : ''}`])} />
         {car ? <View testID="oc-car-free">{car.free === false ? <Small style={{ color: color.red }}>Not free for these dates: another rental, a block or the cleaning time is in the way.</Small> : car.free ? <Small>Free for these dates.</Small> : null}</View> : null}
         {needOf('vehicle_id') ? <Small style={{ color: color.red }}>{needOf('vehicle_id')!.say}</Small> : null}

@@ -5,6 +5,7 @@ import { staffDo, staffRead } from '@/server/actions/staff-tools';
 import type { Spec } from './fill';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 // "Review and check" for one official ServiceOntario form (migration 0079): a pop-up with the form filled for one
 // real car, page by page, the fields filled and the ones the PDF does not have, then one press of "Checked: use for
 // owners" with the mapping already saved. Opens by itself from a link to /admin/settings/forms#<form code> (the To do
@@ -79,10 +80,7 @@ export function FormReview({ code, templateId, fieldMap, vehicles }: Props) {
         <p className="small">Read each value against the form. Only the empty text boxes are filled; the form is otherwise exactly as ServiceOntario publishes it, and it is ticked and signed by hand, in ink. If the values are right, press {'"'}Checked: use for owners{'"'}: owners then get the official form instead of the data sheet.</p>
         {vehicles.length > 1 && (
           <div className="row">
-            <label className="label" htmlFor={`${tid}-car`}>Car</label>
-            <select className="select" id={`${tid}-car`} value={vehicle} onChange={(e) => { setVehicle(e.target.value); void load(e.target.value); }}>
-              {vehicles.map((v) => <option key={v.id} value={v.id}>{v.name} ({v.owner})</option>)}
-            </select>
+            <CarPicker id={`${tid}-car`} value={vehicle} onChange={(v) => { setVehicle(v); void load(v); }} cars={vehicles.map((v) => ({ id: v.id, label: `${v.name} (${v.owner})` }))} />
           </div>
         )}
         {loading && <p className="small" role="status">Filling the form</p>}

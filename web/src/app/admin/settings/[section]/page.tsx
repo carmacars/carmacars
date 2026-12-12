@@ -17,7 +17,7 @@ import { notFound } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
 import { Act, SaveForm, type Field } from '@/features/admin/Act';
-import { fieldsFrom, RETIRED_CARD_SETTINGS } from '@/features/admin/fields';
+import { fieldsFrom } from '@/features/admin/fields';
 import { LogoUpload } from '@/features/admin/SettingsClient';
 import { InviteForm, PasswordLinkButton } from '@/features/admin/AccountTools';
 import { ViewAsButton } from '@/features/admin/ViewAs';
@@ -494,7 +494,7 @@ export default async function Section({ params, searchParams }: { params: Promis
         <SaveForm table="program_settings" rowKey="current" testId="program-drive-key" label="Save the key" fields={[{ name: 'google_drive_api_key', label: s.program.google_drive_api_key_set ? 'New key (replaces the one set; empty and Save removes it)' : 'Google API key (optional)', value: '', hint: 'A Google API key with the Drive API on. Set: the import lists and downloads through the Drive API and reads folders of any size.' }]} />
       </Card>
       </>}
-      {PROGRAM_GROUPS.map(([title, test]) => { const ks = keys.filter((k) => k !== 'google_drive_api_key' && !RETIRED_PROGRAM.test(k) && !RETIRED_CARD_SETTINGS.includes(k) && !used.has(k) && test(k)); ks.forEach((k) => used.add(k)); if (!ks.length || tabOfGroup(title) !== cur) return null; return (
+      {PROGRAM_GROUPS.map(([title, test]) => { const ks = keys.filter((k) => k !== 'google_drive_api_key' && !RETIRED_PROGRAM.test(k) && !used.has(k) && test(k)); ks.forEach((k) => used.add(k)); if (!ks.length || tabOfGroup(title) !== cur) return null; return (
         <Card key={title} title={title}><details open={title === 'Booking requests and offers' || title.startsWith('Card payments')}><summary className="link">{ks.length} settings</summary>
           <SaveForm table="program_settings" rowKey="current" testId={`program-${title.split(' ')[0]!.toLowerCase()}`} fields={fieldsFrom(s.program, ks)} /></details></Card>); })}
       {/* r36 (2110): what the AI auto-replies did (their settings are the group above) */}
@@ -612,6 +612,7 @@ export default async function Section({ params, searchParams }: { params: Promis
     const tsp = (await searchParams) ?? {};
     const tq = (tsp.q ?? '').trim(); const tall = tsp.all === '1';
     const waitingIds = new Set(approvals.map((a) => a.user_id));
+    const roster = tsp.roster ? await door<{ checked: number; in_group_no_portal: string[]; portal_not_in_group: Array<{ user_id: string; name: string }>; no_phone: Array<{ user_id: string; name: string }>; unreadable: string[] }>(user.id, 'admin_read', 'staff_team_roster', { numbers: tsp.roster }).catch(() => null) : null;
     const fnWords = (r: R) => (r.profile ? staffFns(r.profile as R).map((f) => STAFF_FN_LABEL[f]).join(' ') : '');
     const staffRows = filterStaff(s.staff as Array<R & { id: string }>, { q: tq, all: tall, waiting: waitingIds }, fnWords);
     const hiddenStaff = hiddenCount(s.staff as Array<R & { id: string }>, waitingIds);
@@ -640,6 +641,22 @@ export default async function Section({ params, searchParams }: { params: Promis
         <label className="check"><input type="checkbox" role="switch" className="switch" name="all" value="1" defaultChecked={tall} data-testid="staff-show-all" /> <span>Show previous hires and inactive{hiddenStaff > 0 && !tall ? ` (${hiddenStaff} hidden)` : ''}</span></label>
         <button className="btn btn--ghost btn--sm" type="submit">Show</button>{(tq || tall) && <Link prefetch={false} className="link small" href="/admin/settings/staff">Clear</Link>}
       </GetForm>
+
+      {/* REQ-784 (6634): the Team WhatsApp group checked against the portal, both ways; nothing is removed by this check */}
+      <details className="ad-more" data-testid="team-roster" open={Boolean(tsp.roster)}>
+        <summary>Check the Team chat members</summary>
+        <GetForm className="stack" action="/admin/settings/staff" aria-label="Team chat roster">
+          <label className="field"><span className="field__label">Paste the group member numbers, one a line</span><textarea className="input" name="roster" rows={4} defaultValue={tsp.roster ?? ''} data-testid="team-roster-input" /></label>
+          <button className="btn btn--sm" type="submit">Check</button>
+        </GetForm>
+        {roster && (<div className="stack" data-testid="team-roster-result">
+          <p className="small">{roster.checked} numbers read.</p>
+          <p className="small" data-testid="roster-in-group-only"><b>In the group, no staff account ({roster.in_group_no_portal.length}):</b> {roster.in_group_no_portal.join(', ') || 'none'}. Remove them in WhatsApp (not the two owners).</p>
+          <p className="small" data-testid="roster-portal-only"><b>Staff not in the group ({roster.portal_not_in_group.length}):</b> {roster.portal_not_in_group.map((x) => x.name).join(', ') || 'none'}.</p>
+          {roster.no_phone.length > 0 && <p className="small" data-testid="roster-no-phone"><b>No phone on file ({roster.no_phone.length}):</b> {roster.no_phone.map((x) => x.name).join(', ')}.</p>}
+          {roster.unreadable.length > 0 && <p className="small muted">Lines with no number: {roster.unreadable.join(', ')}.</p>}
+        </div>)}
+      </details>
 
       <Card title={`Staff (${staffRows.length})`}><Table rows={staffRows.filter((x) => !isTestStaffEmail(x.email))} empty="No one matches: clear the search, or tick Show previous hires and inactive." testId="staff" defaultSort="newest" cols={[{ key: 'full_name', label: 'Name', render: (r) => <>{String(r.full_name ?? '')}{access[String(r.id)]?.preferred_name ? <span className="small muted"> ({access[String(r.id)]!.preferred_name})</span> : null}{access[String(r.id)]?.locked_at ? <> <span className="ad-flag ad-flag--red" data-testid={`locked-${String(r.email)}`}>{access[String(r.id)]!.lock_reason === 'townhall' ? 'Locked: two townhalls missed' : 'Locked for inactivity'}</span></> : null}
           {waitingFor.get(String(r.id))?.step === 'whatsapp' ? <span className="cr-sub small" data-testid={`wa-tag-${String(r.email)}`}><span className="ad-flag">Tag them in the team WhatsApp group</span> They cannot confirm the groups until you have.</span> : null}

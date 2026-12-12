@@ -6,6 +6,7 @@ import { cents, fmt, instantOfTorontoInput, lineHelp, torontoInputOf, when } fro
 import { Btn, DateTimeBox, Info, Lines, More, Msg, Panel, Pick, refusal, Small, Toggle, useMoneyAct, useRun, type MsgState } from './parts';
 import { BalanceActions } from './balance';
 import type { Fees } from './BookingFees';
+import { CarPick } from '../common/car-pick';
 
 // REQ-842: web/src/features/money/BookingEdit.tsx#BookingEdit: edit a confirmed, on trip, returned or (an Admin) closed booking
 // in one form, repriced by the database, with the edits list.
@@ -72,7 +73,7 @@ function Edit({ x, fees, ctx }: { x: EditForm; fees: Fees | null; ctx: ClientCtx
             help={waiveReason.trim().length < 3 ? 'Type the reason: the waiver is not applied without it.' : undefined} /> : null}
         </View> : null}
         {sameRate ? <View testID="be-same-rate"><Notice tone="info">{`Same rate as the booked period: about ${sameRate.days} days, rental about ${fmt(sameRate.cents)} (${fmt(Math.round(x.now.rental_charge_cents / Math.max(1, x.now.billable_days)))} a day). Per-trip fees scale the same way. Type a rental charge to set another price.`}</Notice></View> : null}
-        <Pick label="Car" value={f.vehicle_id} onChange={set('vehicle_id')} testID="be-vehicle_id" options={x.cars.map((c) => [c.id, `${c.name}${c.car_code ? `, ${c.car_code}` : ''}${c.plate ? `, ${c.plate}` : ''}`] as [string, string])} />
+        <CarPick label="Car" value={f.vehicle_id} onChange={set('vehicle_id')} testID="be-vehicle_id" options={x.cars.map((c) => [c.id, `${c.name}${c.car_code ? `, ${c.car_code}` : ''}${c.plate ? `, ${c.plate}` : ''}`] as [string, string])} />
         {f.vehicle_id !== x.now.vehicle_id && x.status === 'on_rent' ? <Small>A swap during the trip: the car it leaves goes to Out of service until Fleet checks it.</Small> : null}
         <Field label="Pickup place or address" value={f.pickup_place} onChangeText={set('pickup_place')} testID="be-pickup_place" />
         <Field label="Return place or address" value={f.return_place} onChangeText={set('return_place')} testID="be-return_place" />

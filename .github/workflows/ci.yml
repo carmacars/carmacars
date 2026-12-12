@@ -82,6 +82,7 @@ on:
 # The workflow's token only reads the repository (a job that needs more says so itself).
 permissions:
   contents: read
+  actions: read   # REQ-1021: scripts/live-sha.sh reads which commit the live website runs
 
 concurrency:
   group: ci-${{ github.event_name == 'workflow_dispatch' && 'dispatch' || 'push' }}-${{ github.head_ref || github.ref }}
@@ -126,6 +127,22 @@ jobs:
           # a train is measured against what is already live: train 3 against train 2 (shipped Dec 6), the rest against main
           base=origin/main; if [ -f .github/train-base ] && [ "${GITHUB_REF_NAME#release/train}" != "$GITHUB_REF_NAME" ]; then base=$(head -n1 .github/train-base | tr -d " \r"); fi  # REQ-857: one file names the train base, so a merge cannot drop it
           node scripts/check-date-safe.mjs --base "$base"
+      - name: A REQ marked done works on the live site (REQ-1021; scripts/req-live-audit.mjs)
+        # only the REQs this branch marks done: their Live check lines run against carmacars.ca and, read only, the
+        # production database. A REQ is marked done after its feature is live, never in the train that ships it.
+        working-directory: .
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          DB_BACKEND: ${{ vars.DB_BACKEND }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --no-tags --filter=blob:none --unshallow origin 2>/dev/null || true
+          git fetch --no-tags --filter=blob:none origin main
+          export LIVE_SHA="$(bash scripts/live-sha.sh || true)"; [ -z "$LIVE_SHA" ] || git fetch --no-tags --filter=blob:none origin "$LIVE_SHA" || true
+          base=origin/main; if [ -f .github/train-base ] && [ "${GITHUB_REF_NAME#release/train}" != "$GITHUB_REF_NAME" ]; then base=$(head -n1 .github/train-base | tr -d " \r"); git fetch --no-tags --filter=blob:none origin "${base#origin/}" || true; fi
+          node scripts/req-live-audit.mjs --newly-done "$base" --sql
       - name: A release train stays small (REQ-783; scripts/check-train-size.mjs)
         if: ${{ startsWith(github.ref_name, 'release/') && github.ref_name != 'release/train2' && github.ref_name != 'release/train3' }}
         working-directory: .
@@ -134,6 +151,14 @@ jobs:
           git fetch --no-tags --filter=blob:none origin main release/train2 release/train3
           base=origin/main; if [ -f .github/train-base ] && [ "${GITHUB_REF_NAME#release/train}" != "$GITHUB_REF_NAME" ]; then base=$(head -n1 .github/train-base | tr -d " \r"); fi  # REQ-857: one file names the train base, so a merge cannot drop it
           node scripts/check-train-size.mjs --base "$base"
+      - name: Every changed guide chapter is published by a migration of the train (scripts/check-guides-published.mjs)
+        if: ${{ startsWith(github.ref_name, 'release/') }}
+        working-directory: .
+        run: |
+          git fetch --no-tags --filter=blob:none --unshallow origin 2>/dev/null || true
+          git fetch --no-tags --filter=blob:none origin main release/train2 release/train3
+          base=origin/main; if [ -f .github/train-base ] && [ "${GITHUB_REF_NAME#release/train}" != "$GITHUB_REF_NAME" ]; then base=$(head -n1 .github/train-base | tr -d " \r"); fi
+          node scripts/check-guides-published.mjs --base "$base"
       - name: Each change record names the guide chapters it changed (or "No guide change" and why)
         working-directory: .
         run: node scripts/check-change-guides.mjs

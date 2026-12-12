@@ -70,7 +70,7 @@ async function rootMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = { themeColor: '#0A0A0A', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#0A0A0A', width: 'device-width', initialScale: 1, minimumScale: 1 };
 
 // the brand's tab bars, dashboard figures, lists and save statuses for the motion kit
 const MOTION_HOOKS = {
