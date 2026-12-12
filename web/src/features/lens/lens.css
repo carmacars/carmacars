@@ -34,8 +34,8 @@
 .lens-view { position: relative; width: 100%; overflow: hidden; background: var(--white); border: 1px solid var(--grey-200); border-radius: var(--ui-r-tile); }
 .lens-view__stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .lens-view__frame { display: block; border: 0; background: var(--white); pointer-events: none; }
-.lens-cursor { position: absolute; left: 0; top: 0; width: 18px; height: 18px; margin: -2px 0 0 -2px; border-radius: 50% 50% 50% 0; background: var(--red-600); border: 2px solid var(--white); box-shadow: 0 2px 8px rgb(0 0 0 / .4); transition: transform .12s linear; pointer-events: none; z-index: 3; }
-.lens-ripple { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 3px solid var(--red-600); animation: lens-ping .6s ease-out forwards; pointer-events: none; z-index: 3; }
+.lens-cursor { position: absolute; left: 0; top: 0; width: 18px; height: 18px; margin: -2px 0 0 -2px; border-radius: 50% 50% 50% 0; background: var(--red-600); border: 2px solid var(--white); box-shadow: 0 2px 8px rgb(0 0 0 / .4); transition: transform .12s ease; pointer-events: none; z-index: 3; }
+.lens-ripple { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 3px solid var(--red-600); animation: lens-ping .3s ease-out forwards; pointer-events: none; z-index: 3; }
 @keyframes lens-ping { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .lens-ripple { animation: none; opacity: .7; } .lens-cursor { transition: none; } }
 .lens-bar { display: flex; gap: 10px; align-items: center; min-width: 0; }

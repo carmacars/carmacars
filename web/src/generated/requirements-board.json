@@ -8250,16 +8250,6 @@
   "test": "web/src/lib/db/postgrest.test.ts (server_seo_snapshots is not a public service call)"
  },
  {
-  "id": "REQ-1079",
-  "title": "The landing pages' snapshot job stops failing (Dec 12 2026)",
-  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
-  "asked": "Dec 12 2026 12:47 UTC (coordinator: \"fix the failing server_seo_snapshots job (12 failures an hour) at its cause\")",
-  "done_when": "after the deploy, site_errors shows no server_seo_snapshots error for 24 hours and the pg_cron job keeps succeeding.",
-  "reason": "web/src/server/seo-job.ts; web/src/lib/db/postgrest.ts",
-  "test": "web/src/lib/db/postgrest.test.ts (server_seo_snapshots is not a public service call)"
- },
- {
   "id": "REQ-1053",
   "title": "Staff reads never fail as \"busy\" because of the Messages list (Dec 12 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
@@ -9900,16 +9890,6 @@
   "test": "supabase/tests/99_r46b_canada_todo_test_accounts.sql"
  },
  {
-  "id": "REQ-1086",
-  "title": "The live map shows everyone in a booking, everyone on the website and every active lead",
-  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
-  "asked": "Dec 12 2026 14:10 UTC (Abbas)",
-  "done_when": "after the deploy the Visitors map at 375 and 1440 shows a person on rent on their car, and the three chips hide and show their layer.",
-  "reason": "migrations/6673_req1086_live_map_window.sql (no 500-pin cap, time windows, last visit position for people on rent; found on the live Visitors page Dec 12: the cap was full of 386,067 anonymous game plays and 474 pins had no place); web/src/features/live-map/model.ts (...",
-  "test": "web/src/features/live-map/tracker-pin.test.ts"
- },
- {
   "id": "REQ-1078",
   "title": "Every staff car list and car picker is searchable and filters by owner and partner",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
@@ -9953,7 +9933,7 @@
   "id": "REQ-1086",
   "title": "The live map shows everyone in a booking, everyone on the website and every active lead",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "built",
+  "status": "in progress",
   "asked": "Dec 12 2026 14:10 UTC (Abbas)",
   "done_when": "after the deploy the Visitors map at 375 and 1440 shows a person on rent on their car, and the three chips hide and show their layer.",
   "reason": "web/src/features/live-map/model.ts (toView tracker placement, STAGES), engine.ts and canvas.ts (marker looks); docs/changes/2026-12-12-req1086-map-three-layers.md",
@@ -9978,5 +9958,25 @@
   "done_when": "6653 is live and Admin > Preview as opens the Sales, Customer service, Finance, Fleet and Field staff portals without the sign-in page or Welcome, the renter preview shows a request with the licence upload, and the staff homes show the sample meeting.",
   "reason": "web/src/features/booking-page/BookingPage.tsx, web/tests/e2e/helpers.ts, migrations/6675_req1089_winter_fee_guides.sql, docs/changes/2026-12-12-req1089-one-editor-once.md",
   "test": "web/tests/e2e/helpers.ts noDuplicateEditors (runs in every spec that checks overflow)"
+ },
+ {
+  "id": "REQ-1096",
+  "title": "Lens: see where visitors click, scroll and get stuck, built on our own site",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 15:05 UTC (Abbas, Instagram reel Dg0mQw8ucw0)",
+  "done_when": "6678 is live, Admin > Visitors > Lens shows recordings and a heat map on the website and in the app, and a recording never shows typed text.",
+  "reason": "migrations/6678_req1096_lens.sql, web/src/features/lens/, web/src/app/api/lens/route.ts, web/src/app/api/staff/lens/route.ts, apps/carmacars-native/src/ui/clients/ops/Lens.tsx",
+  "test": "web/src/lib/track/shared.test.ts (lens model), supabase/tests/99_r35sec_security.sql (lens tables)"
+ },
+ {
+  "id": "REQ-1097",
+  "title": "Watch the page a live visitor is on, right now",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 15:05 UTC (Abbas, Instagram reel Dg0mQw8ucw0)",
+  "done_when": "6678 is live and Watch page on a live visitor shows their page on the website and in the app.",
+  "reason": "migrations/6678_req1096_lens.sql (lens_watch, lens_frame), web/src/features/lens/WatchLive.tsx, web/src/features/live/LiveVisitors.tsx",
+  "test": "supabase/tests/99_r35sec_security.sql (watch is staff only and audited)"
  }
 ]
