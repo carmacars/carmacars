@@ -96,3 +96,130 @@ select test.ok('no automatic text for a do_not_email booking', app.phone_outbox_
 select test.ok('a staff member''s own text still goes', (app.phone_outbox_put('+14165550998', 'Hi, this is CarmaCars', 'staff', (select id from bookings where booking_number = 'CC-99903'), null, null, null, null, now(), 'queued', test.id('c999_admin'))).id is not null);
 select test.ok('a silent write still runs', (app.door(test.id('c999_admin'), 'aal2', 'ops_do', 'comms_link', jsonb_build_object('kind', 'email',
   'id', (select id from inbound_emails where message_id = '<c999-4@x>'), 'dismiss', true, 'reason', 'Bank notice', 'silent', true)) ->> 'ok')::boolean);
+
+-- REQ-1051 (6595): calls, texts and emails tie themselves to the booking they fall in, also for numbers heard before the
+-- person was on the site; the Unmatched list leaves out what is not a customer. Fictional people and numbers only.
+select test.mk_vehicle('cyy_car', 'c999_owner');
+select test.mk_renter('cyy_sam');
+update renters set mobile = '+14165550881' where id = test.id('renter:cyy_sam');
+update users set phone = '+14165550882' where id = test.id('cyy_sam');
+select test.mk_booking('CC-99921', 'cyy_car', 'cyy_sam', '2026-12-01 10:00', '2026-12-03 10:00', 'returned', 20000);
+select test.mk_booking('CC-99922', 'cyy_car', 'cyy_sam', '2026-12-20 10:00', '2026-12-22 10:00', 'confirmed', 20000);
+select test.mk_booking('CC-99923', 'cyy_car', 'c999_rita', '2026-12-05 10:00', '2026-12-07 10:00', 'returned', 20000);
+update bookings set insurer_adjuster_phone = '416-555-0885', insurer_claim_number = '046-586209' where booking_number = 'CC-99923';
+insert into phone_threads (number, name, match_kind, last_direction, last_preview, last_at) values
+  ('+14165550881', null, 'unknown', 'in', 'is the car ready', now()), ('+14165550882', null, 'unknown', 'in', 'running late', now()),
+  ('+14165550883', 'cyy sam', 'unknown', 'in', 'here', now()), ('+14165550885', null, 'unknown', 'in', 'claim update', now()),
+  ('+18005550100', null, 'unknown', 'in', 'Call', now()), ('+14165550887', null, 'unknown', 'out', 'CarmaCars code: 123456. It expires in 5 minutes. Don''t share it.', now());
+insert into phone_activity (thread_id, kind, direction, body, started_at)
+select t.id, x.kind, x.dir, x.body, (x.d + time '10:00') at time zone 'America/Toronto'
+  from (values ('+14165550881', 'text', 'in', 'is the car ready', date '2026-12-01'), ('+14165550882', 'text', 'in', 'running late', date '2026-12-21'),
+               ('+14165550883', 'text', 'in', 'here', date '2026-12-02'), ('+14165550885', 'call', 'in', null, date '2026-12-06'),
+               ('+18005550100', 'call', 'in', null, date '2026-12-06'),
+               ('+14165550887', 'text', 'out', 'CarmaCars code: 123456. It expires in 5 minutes. Don''t share it.', date '2026-12-06')) x(n, kind, dir, body, d)
+  join phone_threads t on t.number = x.n;
+select app.inbound_email_store('{"message_id":"<cyy-1@x>","from":"later.cyy@example.test","subject":"my trip","received_at":"2026-12-02T15:00:00Z"}');
+select app.inbound_email_store('{"message_id":"<cyy-3@x>","from":"adjuster@insurer.example.test","subject":"RE: Rental Replacement - Claim # 046586209","received_at":"2026-12-06T15:00:00Z"}');
+select app.inbound_email_store('{"message_id":"<cyy-4@x>","from":"adjuster@insurer.example.test","subject":"Invoice 10465862091","received_at":"2026-12-06T16:00:00Z"}');
+select app.inbound_email_store('{"message_id":"<cyy-2@x>","from":"applicant-1@indeedemail.com","subject":"My application","received_at":"2026-12-02T16:00:00Z"}');
+select test.ok('an email that is not hiring mail shows on the list', app.comms_unmatched(test.id('c999_admin'), '{"days":90}') -> 'emails' @> '[{"from":"later.cyy@example.test"}]');
+select test.ok('hiring mail never shows on the list', not (app.comms_unmatched(test.id('c999_admin'), '{"days":90}') -> 'emails' @> '[{"from":"applicant-1@indeedemail.com"}]'));
+select test.ok('the stranger number shows on the list first', app.comms_unmatched(test.id('c999_admin'), '{"days":90}') -> 'threads' @> '[{"number":"+14165550883"}]');
+select test.eq('one conversation reads in full', jsonb_array_length(app.comms_unmatched(test.id('c999_admin'), jsonb_build_object('id', (select id from phone_threads where number = '+14165550883'))) -> 'items'), 1);
+update renters set email = 'later.cyy@example.test' where id = test.id('renter:cyy_sam');
+select app.job_comms_relink((date '2026-12-23' + time '10:00') at time zone 'America/Toronto');
+select test.eq('a number heard before the renter existed is now theirs', (select match_kind from phone_threads where number = '+14165550881'), 'renter');
+select test.eq('the sign-in phone finds the renter', (select renter_id from phone_threads where number = '+14165550882'), test.id('renter:cyy_sam'));
+select test.ok('the Quo contact name ties the one renter of that name', (select renter_id = test.id('renter:cyy_sam') and manual from phone_threads where number = '+14165550883'));
+select test.eq('a text goes on the booking it falls in', (select b.booking_number from phone_activity a join phone_threads t on t.id = a.thread_id join bookings b on b.id = a.booking_id where t.number = '+14165550883'), 'CC-99921');
+select test.eq('a later text goes on the later booking', (select b.booking_number from phone_activity a join phone_threads t on t.id = a.thread_id join bookings b on b.id = a.booking_id where t.number = '+14165550882'), 'CC-99922');
+select test.eq('the adjuster''s call goes on the insurer rental', (select b.booking_number from phone_activity a join phone_threads t on t.id = a.thread_id join bookings b on b.id = a.booking_id where t.number = '+14165550885'), 'CC-99923');
+select test.eq('an email from a later renter goes on its booking', (select b.booking_number from inbound_emails e join bookings b on b.id = e.booking_id where e.message_id = '<cyy-1@x>'), 'CC-99921');
+select test.eq('an insurer''s email with the claim number goes on the insurer rental; digits inside a longer number do not',
+  (select string_agg(coalesce(b.booking_number, '-'), ' ' order by e.message_id) from inbound_emails e left join bookings b on b.id = e.booking_id where e.message_id in ('<cyy-3@x>', '<cyy-4@x>')), 'CC-99923 -');
+select test.eq('a staff link is never changed', (select b.booking_number from phone_activity a join phone_threads t on t.id = a.thread_id join bookings b on b.id = a.booking_id where t.number = '+14165550999'), 'CC-99902');
+select test.ok('toll-free, code-only and tied numbers leave the list', not (app.comms_unmatched(test.id('c999_admin'), '{"days":90}') -> 'threads'
+  @> any (array['[{"number":"+18005550100"}]', '[{"number":"+14165550887"}]', '[{"number":"+14165550885"}]', '[{"number":"+14165550883"}]']::jsonb[])));
+select test.mk_booking('CC-99924', 'c999_car', 'cyy_sam', '2026-12-04 10:00', '2026-12-06 10:00', 'returned', 20000);
+select test.eq('a moment inside a rental stays on it, not the next booking', (select booking_number from bookings where id = app.comms_booking_at(test.id('renter:cyy_sam'), (date '2026-12-03' + time '09:00') at time zone 'America/Toronto')), 'CC-99921');
+select test.eq('an email staff tied is never moved', (select b.booking_number from inbound_emails e join bookings b on b.id = e.booking_id where e.message_id = '<c999-3@x>'), 'CC-99902');
+-- REQ-1037 (6398): a receipt and the deposit line say how the money came in, never the card on file for an e-Transfer.
+create temp table t1034 (k text, id uuid);
+with p as (insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, currency, status, processed_at)
+  select b.id, b.renter_id, 'booking_total', 'charge', 'e_transfer', 40000, 'CAD', 'succeeded', (date '2026-12-11' + time '10:00') at time zone 'America/Toronto'
+    from bookings b where b.booking_number = 'CC-99903' returning id) insert into t1034 select 'etr', id from p;
+with p as (insert into payments (booking_id, renter_id, purpose, kind, method, amount_cents, currency, status, card_brand, card_last4, processed_at)
+  select b.id, b.renter_id, 'extension', 'charge', 'card', 11300, 'CAD', 'succeeded', 'visa', '3753', (date '2026-12-11' + time '11:00') at time zone 'America/Toronto'
+    from bookings b where b.booking_number = 'CC-99903' returning id) insert into t1034 select 'card', id from p;
+create temp table r1034 as
+  select t.k, app.notification_payload('renter_payment_receipt', jsonb_populate_record(null::app_events, jsonb_build_object('code', 'renter_payment_receipt',
+           'entity', 'payment', 'entity_id', t.id, 'payload', jsonb_build_object('booking_id', (select id from bookings where booking_number = 'CC-99903')))), '{}'::jsonb) x
+    from t1034 t;
+select test.eq('an e-Transfer receipt says Interac e-Transfer', (select x ->> 'paid_with' from r1034 where k = 'etr'), 'Interac e-Transfer');
+select test.ok('an e-Transfer receipt names no card', not ((select x from r1034 where k = 'etr') ? 'card_last4'));
+select test.eq('a card receipt names the card used', (select x ->> 'paid_with' from r1034 where k = 'card'), 'Visa ending 3753');
+update bookings set deposit_pay_method = 'e_transfer' where booking_number = 'CC-99903';
+select test.eq('a deposit still to come by e-Transfer is not a card hold', app.deposit_line((select id from bookings where booking_number = 'CC-99903'), '$400.00'), '$400.00 by e-Transfer before pickup');
+insert into deposits (booking_id, amount_cents, method, paid_method, status, taken_at)
+  select id, 40000, 'offline', 'e_transfer', 'held', (date '2026-12-11' + time '10:00') at time zone 'America/Toronto' from bookings where booking_number = 'CC-99903';
+select test.eq('a deposit paid by e-Transfer says so, with no card', app.deposit_line((select id from bookings where booking_number = 'CC-99903'), '$400.00'), '$400.00 paid by e-Transfer');
+-- REQ-1043 (6575): a partner car we buy keeps the owner revenue rule; an Airwallex payment with no card links; void, move a deposit, move a credit.
+select test.mk_owner('c999_ref', 'C999REF');
+select test.mk_owner('c999_prt');
+select test.mk_vehicle('c999_pcar', 'c999_prt');
+insert into partners (owner_id, business_name, payout_basis) values (test.id('owner:c999_prt'), 'C999 Partner Rentals', 'purchase');
+update owners set kind = 'partner' where id = test.id('owner:c999_prt');
+update vehicles set supply_type = 'partner', partner_id = (select id from partners where owner_id = test.id('owner:c999_prt')) where id = test.id('vehicle:c999_pcar');
+select test.mk_renter('c999_mo');
+select test.mk_booking('CC-99911', 'c999_pcar', 'c999_mo', '2026-11-02 10:00', '2026-11-06 10:00', 'on_rent', 40000, 'standard', 'C999REF');
+select app.compute_booking_split(test.id('booking:CC-99911'));
+select test.ok('a partner car we buy: CarmaCars keeps all and the owner revenue rule holds',
+  (select bool_and(owner_revenue_cents = rental_charge_cents + mileage_overage_cents + shareholder_extra_cents and kickback_cents = 0 and partner_markup_cents = 0
+                   and company_share_cents = owner_revenue_cents and owner_payout_cents = 0) from booking_splits where booking_id = test.id('booking:CC-99911')));
+select test.mk_booking('CC-99912', 'c999_car', 'c999_mo', '2026-12-20 10:00', '2026-12-22 10:00', 'confirmed', 20000);
+select test.eq('an Airwallex payment with no card links as the deposit', app.link_stripe_payment(test.id('c999_admin'), jsonb_build_object('booking', 'CC-99912', 'as', 'deposit',
+  'verified', jsonb_build_object('intent_id', 'int_c999nocard1', 'status', 'succeeded', 'currency', 'cad', 'amount_cents', 100000))) ->> 'captured', 'true');
+select test.ok('it is kept as a card deposit with no card digits', (select d.status = 'captured' and p.method = 'card' and p.card_last4 is null
+  from deposits d join payments p on p.id = d.hold_payment_id where d.booking_id = test.id('booking:CC-99912')));
+select test.throws('a Stripe payment with no card still needs one', $s$select app.link_stripe_payment(test.id('c999_admin'), jsonb_build_object('booking', 'CC-99912', 'as', 'rental',
+  'verified', jsonb_build_object('intent_id', 'pi_c999nocard2', 'status', 'succeeded', 'currency', 'cad', 'amount_cents', 100)))$s$, 'no card');
+select test.mk_booking('CC-99913', 'c999_car', 'c999_mo', '2026-12-24 10:00', '2026-12-26 10:00', 'confirmed', 20000);
+select test.mk_booking('CC-99914', 'c999_car', 'c999_mo', '2026-12-27 10:00', '2026-12-29 10:00', 'confirmed', 20000);
+select app.record_booking_payment(test.id('c999_admin'), jsonb_build_object('booking', 'CC-99913', 'covers', 'deposit', 'method', 'e_transfer', 'amount_cents', 100000,
+  'reference', 'C999DEP1', 'received_on', '2026-12-01'));
+select test.throws('a deposit moves only between one renter''s bookings', $s$select app.door(test.id('c999_admin'), 'aal2', 'admin_do', 'deposit_move',
+  '{"booking":"CC-99913","to":"CC-99903","reason":"Wrong booking"}')$s$, 'renter');
+select test.eq('move_deposit moves the deposit with its reference', app.door(test.id('c999_admin'), 'aal2', 'admin_do', 'deposit_move',
+  '{"booking":"CC-99913","to":"CC-99914","reason":"Paid for the next rental"}') ->> 'amount_cents', '100000');
+select test.ok('the first booking''s deposit is no longer taken', not exists (select 1 from manual_payments m where m.booking_id = test.id('booking:CC-99913') and m.voided_at is null));
+select test.ok('the second booking has it, by e-Transfer, same reference and date', (select d.status = 'captured' and d.paid_method = 'e_transfer' and m.reference = 'C999DEP1'
+  and m.received_on = date '2026-12-01' from deposits d join manual_payments m on m.payment_id = d.hold_payment_id where d.booking_id = test.id('booking:CC-99914')));
+select test.ok('a move tells no renter', not exists (select 1 from app_events e where e.entity_id in (select m.payment_id from manual_payments m where m.booking_id = test.id('booking:CC-99914'))
+  and not coalesce((e.payload ->> '_silent')::boolean, false)));
+select test.mk_booking('CC-99915', 'c999_car', 'c999_mo', '2026-12-30 10:00', '2027-01-01 10:00', 'confirmed', 20000);
+select app.record_booking_payment(test.id('c999_admin'), jsonb_build_object('booking', 'CC-99913', 'covers', 'both', 'method', 'e_transfer',
+  'amount_cents', (select total_due_at_booking_cents + 8062 from bookings where booking_number = 'CC-99913'), 'reference', 'C999PAY1', 'received_on', '2026-12-02'));
+select test.eq('8062 paid over the total', app.booking_overpaid(test.id('booking:CC-99913')), 8062::bigint);
+select test.throws('no more credit than was overpaid', $s$select app.credit_apply(test.id('c999_admin'), '{"booking":"CC-99913","to":"CC-99915","amount_cents":9000,"reason":"Credit"}')$s$, 'paid over');
+create temp table c1043 as select app.door(test.id('c999_admin'), 'aal2', 'admin_do', 'credit_apply',
+  '{"booking":"CC-99913","to":"CC-99915","amount_cents":8062,"reason":"Overpaid, goes to the next rental"}') r;
+select test.eq('apply_credit leaves nothing overpaid', (select (r ->> 'overpaid_left_cents')::bigint from c1043), 0::bigint);
+select test.eq('the other booking has the credit as an e-Transfer', (select sum(m.amount_cents) from manual_payments m where m.booking_id = test.id('booking:CC-99915')
+  and m.voided_at is null and m.method = 'e_transfer' and m.reference like 'C999PAY1%'), 8062::bigint);
+select test.eq('the first booking still has its total paid', (select sum(m.amount_cents) from manual_payments m where m.booking_id = test.id('booking:CC-99913')
+  and m.voided_at is null and m.covers in ('rental', 'fees')), (select total_due_at_booking_cents from bookings where booking_number = 'CC-99913'));
+select test.eq('void_payment voids a payment recorded by hand', app.door(test.id('c999_admin'), 'aal2', 'admin_do', 'payment_void_any', jsonb_build_object('booking', 'CC-99915',
+  'payment_id', (select m.payment_id from manual_payments m where m.booking_id = test.id('booking:CC-99915') and m.voided_at is null limit 1), 'reason', 'Recorded twice')) ->> 'ok', 'true');
+select test.eq('the connector names the three tools', (app.api_action('void_payment') ->> 'name') || (app.api_action('move_deposit') ->> 'name') || (app.api_action('apply_credit') ->> 'name'),
+  'payment_void_anydeposit_movecredit_apply');
+-- the renter's e-Transfer screenshot closes when the same e-Transfer is recorded (CC-10867, ET-1002)
+select test.mk_booking('CC-99916', 'c999_car', 'c999_mo', '2027-01-02 10:00', '2027-01-04 10:00', 'pending_payment', 20000);
+insert into documents (id, kind, storage_bucket, storage_path, booking_id) values (test.id('doc:c999_et'), 'id_front', 'documents', 'c999/et.jpg', test.id('booking:CC-99916'));
+insert into etransfer_reports (booking_id, amount_cents, covers, proof_document_id, reported_by)
+  values (test.id('booking:CC-99916'), 100000, 'deposit', test.id('doc:c999_et'), test.id('c999_admin'));
+select app.record_booking_payment(test.id('c999_admin'), jsonb_build_object('booking', 'CC-99916', 'covers', 'deposit', 'method', 'e_transfer', 'amount_cents', 100000,
+  'reference', 'C999ET16', 'received_on', '2026-12-11'));
+select test.ok('recording the same e-Transfer confirms the renter''s screenshot report', (select status = 'confirmed' and reference = 'C999ET16' and cardinality(payment_ids) = 1
+  from etransfer_reports where booking_id = test.id('booking:CC-99916')));
+select test.eq('the deposit line says e-Transfer, not a card hold', public.server_deposit_line(test.id('booking:CC-99916')), '$1,000.00 paid by e-Transfer');
+select test.ok('a card deposit not yet taken keeps the card wording', public.server_deposit_line(test.id('booking:CC-99915')) is null);

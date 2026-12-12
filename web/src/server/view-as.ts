@@ -25,6 +25,9 @@ export class ViewAsReadOnly extends Error {
 }
 
 async function inAdminArea(): Promise<boolean> {
+  // the app's screen route drawing an Admin page (REQ-1003): the Admin is themselves there too
+  const m = await import('@/server/mobile/context');
+  if (m.mobileToken() !== null) return /^\/admin(\/|$|\?)/.test(m.screenPath() ?? '');
   try { return (await headers()).get(ADMIN_AREA_HEADER) === '1'; } catch { return false; }
 }
 
@@ -33,6 +36,9 @@ async function inAdminArea(): Promise<boolean> {
 export async function viewAsCookieSet(): Promise<boolean> { return Boolean(await rawCookie()); }
 
 async function rawCookie(): Promise<string | null> {
+  // REQ-1003: inside a call of the app, only the preview the app sent (X-CC-View-As); a browser cookie is never read there
+  const m = await import('@/server/mobile/context');
+  if (m.mobileToken() !== null) return m.mobileViewAs();
   try { return (await cookies()).get(VIEW_AS_COOKIE)?.value ?? null; } catch { return null; }
 }
 

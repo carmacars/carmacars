@@ -168,7 +168,7 @@ test('Admin: the booking\'s History tab and the renter page show the calls and t
   await page.goto('/admin/visitors?view=chat&inbox=phone', { waitUntil: 'networkidle' });
   await expect(page.getByTestId('phone-inbox')).toBeVisible();
   await check(page, 'admin texts and calls');
-  await page.goto('/admin/settings/program', { waitUntil: 'networkidle' });
+  await page.goto('/admin/settings/program?tab=messages', { waitUntil: 'networkidle' });
   await expect(page.getByText('Phone and texts (Quo)').first()).toBeVisible();
   await sql.end();
 });

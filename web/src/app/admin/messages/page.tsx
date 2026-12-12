@@ -11,6 +11,6 @@ export const metadata = pageMeta({ title: 'Messages', path: '/admin/messages', n
 // this address until r27 is Settings > Logs > Emails.
 export default async function AdminMessages({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [, sp] = await Promise.all([page('/admin/messages'), searchParams]);
-  return (<><PageHead title="Messages" purpose="Every conversation, newest first: renters, owners, leads, live chats and staff chats. The reply goes back the way the person wrote." />
+  return (<><PageHead title="Messages" purpose="Every conversation, newest first." />
     <Messenger side="staff" base="/admin" initialKey={sp.c ?? null} initialQ={(sp.q ?? '').slice(0, 80)} initialNew={sp.new === '1'} /></>);
 }

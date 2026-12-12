@@ -13,7 +13,7 @@ export default async function StaffSeo() {
   const { user } = await vaPage('/staff/marketing/seo', ['sales', 'growth']);
   const data = (await rpc('server_seo_actions', { p_user: user.id }, { role: 'service_role' })) as unknown as SeoData;
   return (<>
-    <PageHead title="SEO" kicker="Marketing" purpose="Clicks from Google against the monthly goal, what people search, and the pages Google knows but has not indexed. Read only." />
+    <PageHead title="SEO" kicker="Marketing" purpose="Google clicks against the goal, searches and unindexed pages. Read only." />
     <SeoActionsView data={data} />
   </>);
 }

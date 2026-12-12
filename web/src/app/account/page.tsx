@@ -121,8 +121,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
           ))}
         </div>
       )}
-      <LoyaltyCard userId={user.id} trips={list.filter((b) => b.status === 'closed' && b.booking_type !== 'owner').length} />
-      <MyDiscounts list={codes} compact />
+      <More summary="Rewards and discount codes" testId="account-rewards-more"><LoyaltyCard userId={user.id} trips={list.filter((b) => b.status === 'closed' && b.booking_type !== 'owner').length} /><MyDiscounts list={codes} compact /></More>
       {links && links.driver_trips.length > 0 && (
         <section className="stack" aria-labelledby="pt-driver-trips" data-testid="driver-trips">
           <h2 className="pu-section-title" id="pt-driver-trips">Trips where you are a driver</h2>

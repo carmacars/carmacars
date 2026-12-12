@@ -3,6 +3,7 @@ import { rpc } from '@/lib/db/repo';
 import { storage } from '@/integrations/storage';
 import { renderDocument, DOC_KINDS, type DocKind } from '@/features/documents/pdf';
 import { sha256Hex } from '@/server/links';
+import { feeBreakdownCsv, type FeeBreakdown } from '@/features/owner-fees/model';
 
 // Generated documents (migration 0032): a final record is rendered once, stored in the private documents
 // bucket and linked to its record (app.file_record); anything still changing is rendered on each request
@@ -43,6 +44,13 @@ export async function generatedFile(kind: DocKind, key: string, userId: string |
     await rpc('server_file_record', { p_kind: kind, p_key: key, p_bucket: 'documents', p_path: path, p_sha256: sha, p_title: facts.title }, SR);
   }
   return { bytes, fileName: facts.file_name, contentType: 'application/pdf' };
+}
+
+/** REQ-973 (6570): a statement's fee breakdown as a CSV, from the same facts as its PDF. The caller checks access first (mayDownload). */
+export async function feeBreakdownCsvFile(key: string, userId: string): Promise<FileOut | null> {
+  const facts = (await rpc('server_pdf_facts', { p_kind: 'owner_fee_breakdown', p_key: key, p_user: userId }, SR)) as unknown as { breakdown: FeeBreakdown; file_name: string } | null;
+  if (!facts) return null;
+  return { bytes: new TextEncoder().encode(feeBreakdownCsv(facts.breakdown)), fileName: facts.file_name.replace(/\.pdf$/, '.csv'), contentType: 'text/csv; charset=utf-8' };
 }
 
 /** The documents row and its file: null when there is no such row, file null when the row's file is not in storage. */

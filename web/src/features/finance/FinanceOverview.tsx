@@ -1,3 +1,4 @@
+import { More } from '@/features/portal/Chrome';
 import Link from '@/components/Link';
 import { LineChart } from '@/components/portal-ui/charts';
 import { $, Card, Table, Tiles, d, t } from '@/features/admin/ui';
@@ -65,11 +66,13 @@ export function FinanceOverview({ d: x, base, bookingBase }: { d: Dashboard; bas
       <Card title={`Money out, ${monthName(x.month)}`} testId="finance-out">
         <Tiles items={[
           { k: 'Owner payouts due', v: $(o.owner_payouts.due_cents), sub: o.owner_payouts.due_count ? `${o.owner_payouts.due_count} payout(s), next ${d(o.owner_payouts.next_on)}` : 'None waiting', href: links.payouts, warn: o.owner_payouts.failed_count > 0 },
-          { k: 'Owner payouts paid', v: $(o.owner_payouts.paid_month_cents), sub: 'paid on the 10th', href: links.payouts },
           { k: 'Commissions', v: $(o.commissions.paid_month_cents + o.commissions.partners_paid_month_cents), sub: `paid; ${$(o.commissions.due_cents)} approved and due, ${$(o.commissions.accruing_cents)} accruing`, href: links.commissions },
           { k: 'Expenses', v: $(o.expenses_month_cents), sub: 'with HST', href: links.expenses },
           { k: 'Refunds paid', v: $(o.refunds.paid_month_cents), href: links.refunds }
         ]} />
+        <More summary="More figures" testId="finance-more-figures"><Tiles items={[
+          { k: 'Owner payouts paid', v: $(o.owner_payouts.paid_month_cents), sub: 'paid on the 10th', href: links.payouts }
+        ]} /></More>
         {o.owner_payouts.failed_count ? <p className="small ad-late">{o.owner_payouts.failed_count} owner payout(s) failed: send them again from Owner money, Payouts.</p> : null}
       </Card>
 

@@ -156,6 +156,14 @@ select test.eq('rideshare: one request (a double tap is the same one), logged an
   || '/' || (select count(*) from booking_events where booking_id = test.b('raC') and kind = 'rideshare_docs' and note like '%DoorDash, Uber, Skip%' or (booking_id = test.b('raC') and kind = 'rideshare_docs' and note like '%Uber%'))
   || '/' || (select count(*) from app_events where payload ->> 'rule' = 'rideshare_docs_requested' and entity_id = test.b('raC')),
   '1/true/1/1');
+-- a later ask while the first waits joins it: one open request and one To do per booking (REQ-1024)
+select public.server_rideshare_docs_request(test.id('ra_q'), jsonb_build_object('booking', test.b('raC'), 'platforms', jsonb_build_array('lyft')));
+select test.eq('rideshare: a later ask joins the open request: one request, one To do, the platform added and named on the To do',
+  (select count(*) from rideshare_doc_requests where booking_id = test.b('raC'))
+  || '/' || (select count(*) from tasks where booking_id = test.b('raC') and task_type = 'rideshare_docs' and status = 'open')
+  || '/' || (select 'lyft' = any (platforms) from rideshare_doc_requests where booking_id = test.b('raC'))
+  || '/' || (select detail like '%Lyft%' from tasks where booking_id = test.b('raC') and task_type = 'rideshare_docs' and status = 'open'),
+  '1/1/true/true');
 create temp table ra_f as select public.server_rideshare_docs(test.id('ra_q'), test.b('raC')) f;
 select test.eq('rideshare: the letters name only the company, with the car''s plate and VIN and the platforms',
   (select (f #>> '{company,legal_name}') = (app.settings()).company_legal_name and (f #>> '{car,plate}') is not null and (f #>> '{car,vin}') is not null
@@ -198,6 +206,10 @@ select test.eq('rideshare 6545: marked ready: the To do is done, logged, the ren
 select test.flush();
 select test.eq('rideshare 6545: the ready email is built with every variable and no phone number or address in its payload',
   (select count(*) filter (where o.missing_variables = '{}') || '/' || count(*) from notification_outbox o where o.code = 'renter_rideshare_docs_ready'), '1/1');
+select public.server_rideshare_docs_request(test.id('ra_q'), jsonb_build_object('booking', test.b('raC'), 'platforms', jsonb_build_array('instacart')));
+select test.eq('rideshare: after it is ready a new ask is a new waiting request, with its own To do',
+  (select count(*) from rideshare_doc_requests where booking_id = test.b('raC') and status = 'waiting')
+  || '/' || (select count(*) from tasks where booking_id = test.b('raC') and task_type = 'rideshare_docs' and status = 'open'), '1/1');
 select test.eq('rideshare 6545: marking it ready again changes nothing',
   public.door(test.id('ra_cs'), 'aal2', 'ops_do', 'rideshare_docs_ready', jsonb_build_object('request', (select r ->> 'id' from ra_rs))) ->> 'again', 'true');
 

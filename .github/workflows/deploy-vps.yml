@@ -286,6 +286,12 @@ jobs:
         env:
           BASE_URL: https://carmacars.ca
         run: node scripts/verify-live.mjs --selfqa --out "$RUNNER_TEMP/selfqa"
+      # REQ-1042: the site is live: the poster on the server is brought up to date and told the new updates, which it posts to the
+      # Team WhatsApp group. A failure here only warns (the deploy stays green); wa-relay.yml announce runs it again.
+      - name: Post the release update to the Team WhatsApp group
+        if: inputs.action == 'deploy' && success()
+        continue-on-error: true
+        run: scripts/deploy/wa-relay.sh announce
       - name: Remove the settings file
         if: always()
         run: rm -f "$RUNNER_TEMP/web.env" "$RUNNER_TEMP/web-image.tgz" web/.env.production

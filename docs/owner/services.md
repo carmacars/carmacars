@@ -10,7 +10,7 @@ CI check: `node scripts/check-services.mjs` (allow list: `scripts/services-allow
 - Phones: Quo main line (menu, an option goes to the Twilio extension line); Twilio for staff extensions and browser phones.
 - Cards: Airwallex. Renters also pay by e-Transfer to rent@.
 - Fax: the free fax site link with copy fields and "Mark faxed". No paid fax.
-- WhatsApp: contact page, footer, Site settings, auto-replies. Staff messages go through web.whatsapp.com on the CarmaCars number only.
+- WhatsApp: contact page, footer, Site settings, auto-replies. Staff messages go on the CarmaCars number only, never a personal number or the Mac app: replies to staff through web.whatsapp.com in the CarmaCars Chrome; release updates to the Team group from the server (REQ-1042, Abbas Dec 12: no laptop needed), a linked device on that same number (infra/vps/wa-relay, library @whiskeysockets/baileys). The Cloud API cannot post to our existing group.
 - Social: Meta (Facebook and Instagram) auto-posting once a post is approved. TikTok only after its app audit.
 - Email: Amazon SES for all email, marketing included (REQ-776); Resend only as the fallback within its free daily budget.
 - CI and backups: GitHub Actions; R2 for backups.

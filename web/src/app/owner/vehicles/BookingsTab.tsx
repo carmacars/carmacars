@@ -73,7 +73,7 @@ export async function BookingsTab({ user, home, vehicle, history, when: whenPara
             trip: <BookingList bucket="trip" list={sorted.trip} />,
             upcoming: <BookingList bucket="upcoming" list={sorted.upcoming} />,
             past: <><OwnerTimeline tl={timeline(list, shownCars, back.from, back.days, t)} title="The last six weeks" testId="owner-timeline-past" /><BookingList bucket="past" list={sorted.past} max={12} /></> }} />
-          <p className="small muted ob-explain">On a managed rental we show dates and status only; renter details stay with CarmaCars. A booking marked Booked shows its amount once CarmaCars approves the statement that covers it. Dates marked Booked with no amount are not part of your revenue. Amounts are rental charges before tax: your share and every deduction are on your statement.</p>
+          <p className="small muted ob-explain">Amounts are rental charges before tax. Your share and deductions are on your statement.</p>
           <RentalHistory user={user} q={history} />
           <More summary="Calendar: this month and next" testId="owner-calendar">
             <Month year={y} month={m - 1} bookings={list} />

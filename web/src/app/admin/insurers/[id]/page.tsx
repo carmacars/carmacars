@@ -7,6 +7,7 @@ import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
 import { Act } from '@/features/admin/Act';
 import { $, Badge, BookingLink, Card, PageHead, Table, Tiles, d, t } from '@/features/admin/ui';
+import { More } from '@/features/portal/Chrome';
 import { rateFields, removeFields } from '@/features/insurers/fields';
 import { rateLine, rateSource, type BillingRow, type SheetRate } from '@/features/insurers/rates';
 import { DateRangePicker } from '@/components/DateRangePicker';
@@ -65,9 +66,12 @@ export default async function Insurer({ params, searchParams }: { params: Promis
     <Tiles items={[
       { k: 'Bookings', v: tot.bookings, sub: `${tot.days_used} days used, ${tot.days_authorized} authorized` },
       { k: 'Billed', v: $(tot.billed_cents) }, { k: 'Paid', v: $(tot.paid_cents) },
-      { k: 'Outstanding', v: $(tot.outstanding_cents), warn: tot.outstanding_cents > 0 },
-      { k: 'Average daily rate', v: tot.average_rate_cents == null ? 'none' : $(tot.average_rate_cents) },
-      { k: 'Days to pay', v: tot.days_to_pay == null ? 'none yet' : String(tot.days_to_pay), sub: 'from sent to paid, on average' }]} />
+      { k: 'Outstanding', v: $(tot.outstanding_cents), warn: tot.outstanding_cents > 0 }]} />
+    <More summary="Averages">
+      <Tiles items={[
+        { k: 'Average daily rate', v: tot.average_rate_cents == null ? 'none' : $(tot.average_rate_cents) },
+        { k: 'Days to pay', v: tot.days_to_pay == null ? 'none yet' : String(tot.days_to_pay), sub: 'from sent to paid, on average' }]} />
+    </More>
     <Card title="Rates by class" testId="ir-rates">
       <Table<{ code: string; label: string } & R> rows={x.classes} rowKey={(c) => c.code} caption="Rates by class"
         cols={[{ key: 'label', label: 'Class' },
@@ -79,6 +83,7 @@ export default async function Insurer({ params, searchParams }: { params: Promis
             {r?.daily_rate_cents != null && <Act action="insurer_rate_set" payload={{ insurer_id: x.insurer.id, class_code: c.code, remove: true }} label="End" variant="quiet" title={`${x.insurer.name}: no ${c.label} rate`}
               fields={removeFields(x.today)} refresh={R} done="The rate ends on that date." submitLabel="End the rate" />}</span>; } }]} />
     </Card>
+    <More summary="Rate history and billing breakdowns">
     <Card title="History of the rates" testId="ir-history">
       <Table<Rate> rows={x.rates} empty="No rate saved yet: press Set on a class above."
         cols={[{ key: 'class_label', label: 'Class' }, { key: 'effective_from', label: 'From', render: (r) => d(r.effective_from) },
@@ -109,6 +114,7 @@ export default async function Insurer({ params, searchParams }: { params: Promis
       <Table<Sum & { adjuster_id: string | null; adjuster: string }> rows={x.by_adjuster ?? []} rowKey={(c) => c.adjuster_id ?? 'none'} empty="No booking billed to this insurer in the period."
         cols={[{ key: 'adjuster', label: 'Adjuster' }, ...sumCols(x.fee_codes ?? [])]} />
     </Card>
+    </More>
     <Card title={`Adjusters (${(x.adjusters ?? []).length})`} testId="ir-adjusters" aside={<Act action="insurer_adjuster_save" payload={{ insurer_id: x.insurer.id }} label="Add an adjuster" variant="quiet" testId="ir-adjuster-add" refresh={R} done="Adjuster saved." fields={adjusterFields()} />}>
       <p className="small">Each adjuster is saved from the bookings too (typed on Add a rental or the booking&apos;s insurance claim card), matched by email, else by name.</p>
       <Table<NonNullable<Billing['adjusters']>[number] & R> rows={(x.adjusters ?? []) as Array<NonNullable<Billing['adjusters']>[number] & R>} rowKey={(a) => a.id} empty="No adjuster yet."
