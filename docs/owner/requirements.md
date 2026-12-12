@@ -8861,6 +8861,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48rw_owner_money.sql section J
 - Done when: on the live site at 375 px, an Admin combines an owner's open invoices with one click, the master shows one line per invoice with the right total, one payment on it settles them all, voiding it restores them, and the owner sees the issued master on the web and in the app; and an owner combines their own open invoices and splits them again on the web and in the app.
 
+### REQ-834 Zero server errors while a deploy swaps the website build (Dec 12 2026)
+- Status: in progress
+- Asked: parked Dec 6 2026 (3 x 502 per deploy, 0.14% of Googlebot); unparked Dec 12 2026 10:01 UTC with REQ-1059. Owner, Dec 12 09:23 UTC: "It should be at 0"; coordinator: zero means zero, including during deploys.
+- Cause: the server's entry (web/scripts/vps-server.mjs) opened its port before the app answered and replied 502 "Starting" meanwhile, and on SIGTERM stopped the app with requests still in flight. Caddy's 30 s hold only covers a refused connection.
+- Rule: the port opens only once the app answers; on SIGTERM the port closes, the requests in flight finish (up to 25 s), then the app stops. A deploy starts the new build as carmacars-web-next (cron off) next to the live site when it is healthy and the server has 3.5 GB free, then recreates carmacars-web and stops web-next; Caddy lists both (lb_policy first, fail_duration 2 s), so traffic goes to whichever answers. Otherwise it is a plain restart, which Caddy now holds without errors.
+- Proof: web/scripts/vps-server.mjs (drain, listen after ready); infra/vps/web/docker-compose.yml web-next; infra/vps/web/site.caddy; scripts/deploy/web-vps-remote.sh swap_in, swap_out. Local run with Caddy 2.10.2 and a stub app under 40 parallel clients: the swap served 66,186 requests with 0 errors and a plain restart 19,868 with 0; the old entry under the same restart gave 71,300 502s.
+- Test: web/src/lib/platform/node-edge.test.ts
+- Done when: the deploy after this ships shows 0 server errors in site_errors and 0 crawler 5xx (heal_status) during its own deploy-vps run.
+
 ### REQ-1059 Server errors at zero: no 5xx from deploys, connector floods or locked accounts (Dec 12 2026)
 - Status: in progress
 - Asked: Dec 12 2026 09:23 UTC (about the 83 server errors in 24 hours on the Admin errors page)
