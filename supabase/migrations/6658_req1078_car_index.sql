@@ -1,4 +1,4 @@
--- 6649 (REQ-1078, owner Dec 12 2026 10:43Z: "Make sure every single place that references a list of all cars on any of the staff
+-- 6658 (REQ-1078, owner Dec 12 2026 10:43Z: "Make sure every single place that references a list of all cars on any of the staff
 -- portals at all, including the admin portal, has a list that can be searched easily and filtered by owner / partner and a search
 -- that works for your make or model", and the search must match the car's reference number).
 --   One read for every staff car picker: every real car with its make, model, year, plate, car code, fleet number, owner and
@@ -33,7 +33,7 @@ begin
      where not coalesce(v.is_sample, false)), '[]'::jsonb);
 end $$;
 
-alter function app.door(uuid, text, text, text, jsonb) rename to door_pre6649;
+alter function app.door(uuid, text, text, text, jsonb) rename to door_pre6658;
 create function app.door(p_user uuid, p_aal text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
@@ -41,11 +41,11 @@ begin
     perform app.door_begin(p_user, p_aal);
     return app.car_index(p_user);
   end if;
-  return app.door_pre6649(p_user, p_aal, p_call, p_name, p);
+  return app.door_pre6658(p_user, p_aal, p_call, p_name, p);
 end $$;
-select pg_temp.copy_grants('app.door(uuid, text, text, text, jsonb)'::regprocedure, 'app.door_pre6649(uuid, text, text, text, jsonb)'::regprocedure);
-revoke all on function app.door_pre6649(uuid, text, text, text, jsonb) from public, anon, authenticated;
-grant execute on function app.door_pre6649(uuid, text, text, text, jsonb) to service_role;
+select pg_temp.copy_grants('app.door(uuid, text, text, text, jsonb)'::regprocedure, 'app.door_pre6658(uuid, text, text, text, jsonb)'::regprocedure);
+revoke all on function app.door_pre6658(uuid, text, text, text, jsonb) from public, anon, authenticated;
+grant execute on function app.door_pre6658(uuid, text, text, text, jsonb) to service_role;
 
 revoke all on function app.car_index(uuid) from public, anon, authenticated;
 grant execute on function app.car_index(uuid) to service_role;
