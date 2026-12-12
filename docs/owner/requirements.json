@@ -95,7 +95,8 @@
     "test": "retired by REQ-789 (99_model_family.sql); web/src/features/vin/model-family.test.ts",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'car_identity')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'listing_norm_body')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'listing_norm_body')",
+      "sql select app.car_model_family('Mercedes-Benz','CLA 250',null)->>'model' = app.car_model_family('Mercedes-Benz','CLA-Class',null)->>'model' and app.car_model_family('Honda','CR-V',null)->>'model' = 'CR-V'"
     ]
   },
   {
@@ -191,7 +192,8 @@
       "sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'owners' and column_name = 'instant_book_off')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'vehicle_instant_ok')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'renter_profile_complete')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5113')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5113')",
+      "sql select not exists (select 1 from vehicles v where v.is_sample and app.vehicle_instant_ok(v.id))"
     ]
   },
   {
@@ -408,7 +410,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_rental_create')",
       "sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'bookings' and column_name = 'insurer_claim_number')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5120')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5120')",
+      "sql select app.manual_rental_email_optional('{}'::jsonb)"
     ]
   },
   {
@@ -539,7 +542,8 @@
     "test": "supabase/tests/99_req033_statement_audit.sql; supabase/tests/99_r48_money_rules.sql",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_statements_terms_audit')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5615')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5615')",
+      "sql select (select shareholder_company_share_bps from program_settings order by effective_from desc limit 1) = 1000 and (select deposit_holdback_days from program_settings order by effective_from desc limit 1) = 30"
     ]
   },
   {
@@ -574,7 +578,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'fee_evidence_override')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'fee_evidence_have')",
-      "sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'fee_evidence_rules')"
+      "sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'fee_evidence_rules')",
+      "sql select (select fee_evidence_gate from program_settings order by effective_from desc limit 1) is true"
     ]
   },
   {
@@ -590,7 +595,8 @@
     "test": "supabase/tests/99_r48fe_fees_evidence_hiring.sql",
     "live_checks": [
       "sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'fee_types')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'return_charge_add')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'return_charge_add')",
+      "sql select (select non_return_fee_cents from program_settings order by effective_from desc limit 1) = 100000 and (select improper_return_fee_cents from program_settings order by effective_from desc limit 1) = 25000 and (select theft_recovery_fee_cents from program_settings order by effective_from desc limit 1) = 150000 and (select roadside_admin_fee_cents from program_settings order by effective_from desc limit 1) = 5000"
     ]
   },
   {
@@ -728,7 +734,7 @@
     "proof": "branch r50-hotfix2-comms (not on main): 5091 (the auto-reply gate asks app.ai_allow('faq_reply'), so the server's own model answers once Workers AI's share of the day is used; faq_reply is private: never Gemini's free tier, the owner can change this). WhatsApp auto replies also need the WhatsApp Business phone number id (owner).",
     "test": "retired by REQ-789 (99_r50h2_email_meter_auto_replies.sql); web/src/integrations/ai/chain.test.ts",
     "live_checks": [
-      "sql select pg_get_functiondef('app.ai_private(text)'::regprocedure) like '%faq_reply%'",
+      "sql select pg_get_functiondef('public.server_auto_reply_gate(jsonb)'::regprocedure) not like '%ai_allow(''faq_reply''%'",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5091')"
     ]
   },
@@ -900,7 +906,8 @@
     "test": "retired by REQ-789 (99_r48rw_rewards_calendar_notify.sql)",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'notify_prefs_save')",
-      "sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'notify_prefs')"
+      "sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'notify_prefs')",
+      "sql select (select count(*) from notify_types where locked and code in ('security','legal','charges','receipts','bookings','returns')) = 6 and exists (select 1 from notify_types where not locked)"
     ]
   },
   {
@@ -916,7 +923,8 @@
     "test": "retired by REQ-789 (99_r50_admin_email_quiet.sql)",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'admin_email_gate')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'admin_email_now')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'admin_email_now')",
+      "sql select exists (select 1 from pg_trigger t join pg_proc p on p.oid = t.tgfoid where p.proname = 'admin_email_gate' and t.tgenabled = 'O')"
     ]
   },
   {
@@ -982,7 +990,8 @@
     "live_checks": [
       "sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'shift_claims')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'shift_claim_decide')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5136')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5136')",
+      "sql select not exists (select 1 from shift_claims where status = 'approved' and (decided_by is null or decided_at is null))"
     ]
   },
   {
@@ -1066,7 +1075,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_leads_ok')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_academy_cleared')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5071')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5071')",
+      "sql select not exists (select 1 from staff_profiles sp where sp.is_active and not app.staff_academy_cleared(sp.user_id) and app.staff_leads_ok(sp.user_id))"
     ]
   },
   {
@@ -1148,7 +1158,8 @@
     "test": "to be added with the work",
     "live_checks": [
       "sql select not exists (select 1 from pg_proc where proname = 'staff_waiting_on' and prosrc ~ '\\mVA\\M')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5175')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5175')",
+      "page /careers lacks \" VA \""
     ]
   },
   {
@@ -1333,7 +1344,8 @@
     "test": "retired by REQ-789 (99_r51_visitor_weeks.sql); web/src/features/api-access/tools.test.ts",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'visitor_weeks')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5211')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5211')",
+      "sql select (select max(day) from visitor_daily) >= current_date - 2"
     ]
   },
   {
@@ -1635,7 +1647,8 @@
     "test": "retired by REQ-789 (99_ops_usage_setup.sql); web/src/features/usage/usage.test.ts",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'usage_measure')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5234')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5234')",
+      "sql select not exists (select 1 from usage_services where enabled and service in ('workers_cpu','cf_email','workers_ai'))"
     ]
   },
   {
@@ -1668,7 +1681,8 @@
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'tip_split')",
       "sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'tip_shares')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '3053')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5255')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5255')",
+      "sql select (select tip_sales_share_bps from program_settings order by effective_from desc limit 1) = 5000 and not exists (select 1 from tips t where t.split_at is not null and (select coalesce(sum(s.amount_cents),0) from tip_shares s where s.tip_id = t.id) > t.amount_cents)"
     ]
   },
   {
@@ -1702,7 +1716,8 @@
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'tip_pledge_settle')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'renter_tip_pledge')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5255')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5256')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5256')",
+      "sql select (select tips_on from program_settings order by effective_from desc limit 1) is true"
     ]
   },
   {
@@ -1880,7 +1895,8 @@
     "proof": "branch h51o-owner-terms (not on main), the non-SEO findings of the Oct 16 audit (artifact 49fe6d40): fixed: cancellation meta now states the 48-hour condition of the 95% tier (public.calc_cancellation 0003:196); terms of use no longer say Part 2 and Part 3 (migration 5322, legal.terms); how-it-works says documents are due right after paying when pickup is under 24 hours away (0020:3071 greatest(pickup - 24h, now)); requirements fee table lists the two damage administration fees; list-your-car says A short form instead of Seven questions; car page key specs say Automatic and Gasoline like the spec table; Also show cars booked for my dates shows only once dates are chosen. Struck: car-page date picker (CarBooking.tsx renders the Calendar on the client; the audit's fetcher ran no JavaScript; covered by web/tests/e2e/calendar-widths.spec.ts); Cookie choices (already a button, components/CookieBanner.tsx:36); daily-rate filter and result count (already a range and a count, FleetBrowser.tsx:276, 207); one business day vs 2 hours (owner reply and renter reply are different settings, ownerReply token); deposit wording (pay page already says charged now and refunded after the rental). Struck, owner decision (REQ-178, Nov 28 22:27, \"No need for an authenticator app.\"): staff two-step stays off (require_staff_two_step false). SEO items: the SEO helper",
     "test": "supabase/tests/99_h51o_owner_exit_terms.sql (section 5, terms); others: GAP (copy, no test)",
     "live_checks": [
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'calc_cancellation')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'calc_cancellation')",
+      "page /sitemap.xml status 200"
     ]
   },
   {
@@ -2013,7 +2029,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'admin_call_build')",
       "sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'admin_call_weekday')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5150')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5150')",
+      "sql select exists (select 1 from admin_call_decks where week_of >= current_date - 14)"
     ]
   },
   {
@@ -2030,7 +2047,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_calc_data')",
       "sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'owner_calc_class_factor')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5141')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5141')",
+      "sql select (select owner_calc_occupancy_pct from program_settings order by effective_from desc limit 1) = 80 and (select owner_calc_floor_cents from program_settings order by effective_from desc limit 1) = 80000"
     ]
   },
   {
@@ -2081,7 +2099,8 @@
     "test": "retired by REQ-789 (99_r48trk_tracker_events.sql)",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'tracker_events_scan')",
-      "sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'tracker_alerts')"
+      "sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'tracker_alerts')",
+      "sql select not exists (select 1 from tracker_settings where not events_on or not renter_notices or not owner_notices)"
     ]
   },
   {
@@ -3188,7 +3207,8 @@
     "live_checks": [
       "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='heal_playbooks')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='heal_save_fix')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_heal')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_heal')",
+      "sql select (select enabled from heal_settings limit 1) is true and (select count(*) from heal_playbooks where enabled and builtin) >= 10"
     ]
   },
   {
@@ -3204,7 +3224,8 @@
     "test": "GAP",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='site_cutouts')",
-      "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='site_cutouts')"
+      "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='site_cutouts')",
+      "sql select jsonb_array_length(app.site_cutouts('left', 12)) > 0"
     ]
   },
   {
@@ -3219,7 +3240,8 @@
     "proof": "Dec 7 check: scripts/check-vendor-names.mjs runs inside scripts/check-text.sh, which ci.yml runs (Text check step).",
     "test": "web/src/lib/vendor-names.test.ts",
     "live_checks": [
-      "ci scripts/check-vendor-names.mjs"
+      "ci scripts/check-vendor-names.mjs",
+      "page / lacks \"Supabase\""
     ]
   },
   {
@@ -3412,7 +3434,9 @@
     "test": "GAP",
     "live_checks": [
       "ci scripts/check-seo-copy.mjs",
-      "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='seo_languages')"
+      "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='seo_languages')",
+      "page /car-rental/toronto lacks \"not available\"",
+      "page /car-rental/toronto status 200"
     ]
   },
   {
@@ -3573,7 +3597,8 @@
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5820')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='rentalcover_allowed')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='bookings_rentalcover_cap')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='bookings_rentalcover_cap')",
+      "sql select (select rentalcover_max_vehicle_value_cents from program_settings order by effective_from desc limit 1) = 5000000"
     ]
   },
   {
@@ -3795,7 +3820,9 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='draft_save')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='drafts_list')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='draft_missing')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='draft_missing')",
+      "sql select exists (select 1 from pg_trigger where tgname='rental_drafts_updated' and tgenabled='O' and not tgisinternal)",
+      "sql select exists (select 1 from cron.job where jobname='carmacars-form-drafts-purge' and active)"
     ]
   },
   {
@@ -3827,7 +3854,9 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='settle_deposit')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='deposit_blockers')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='deposit_expired_settle')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='deposit_expired_settle')",
+      "sql select not exists (select 1 from cron.job where command ilike '%settle_deposit(%')",
+      "sql select exists (select 1 from cron.job where jobname='carmacars-deposits-due' and active)"
     ]
   },
   {
@@ -3994,7 +4023,8 @@
     "test": "GAP",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='partner_invoice_json')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='partner_invoice_email')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='partner_invoice_email')",
+      "sql select exists (select 1 from pg_trigger where tgname='partner_invoices_links' and tgenabled='O' and not tgisinternal)"
     ]
   },
   {
@@ -4073,7 +4103,8 @@
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5811')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='photo_recompose_get')",
-      "sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='vehicle_photos' and column_name='enhance')"
+      "sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='vehicle_photos' and column_name='enhance')",
+      "sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='listing_photo_enhance' and column_default is not null)"
     ]
   },
   {
@@ -4120,7 +4151,8 @@
     "test": "GAP",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='profit_extras')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='owner_profit_extras_visibility')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='owner_profit_extras_visibility')",
+      "sql select exists (select 1 from pg_trigger where tgname='vehicle_repair_costs_fleet_bill' and tgenabled='O' and not tgisinternal)"
     ]
   },
   {
@@ -4136,7 +4168,8 @@
     "test": "GAP",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='reopen_expired_offer')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='server_renter_ask_reopen')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='server_renter_ask_reopen')",
+      "sql select exists (select 1 from cron.job where jobname='carmacars-offers-expire' and active)"
     ]
   },
   {
@@ -4264,7 +4297,8 @@
     "test": "GAP",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='server_live_topics')",
-      "sql select exists (select 1 from information_schema.tables where table_schema='app' and table_name='live_versions')"
+      "sql select exists (select 1 from information_schema.tables where table_schema='app' and table_name='live_versions')",
+      "sql select (select count(*) from pg_trigger where tgfoid='app.live_rows'::regproc and tgenabled='O') >= 5"
     ]
   },
   {
@@ -4361,7 +4395,8 @@
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5616')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_counts_for_owner')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_statements_cutoff')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_statements_cutoff')",
+      "sql select not exists (select 1 from owner_statement_lines l join owner_statements s on s.id = l.owner_statement_id join bookings b on b.id = l.booking_id where s.voided_at is null and l.owner_revenue_cents > 0 and coalesce(b.owner_revenue_excluded, false))"
     ]
   },
   {
@@ -4376,7 +4411,7 @@
     "proof": "none yet",
     "test": "GAP",
     "live_checks": [
-      "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='sourcing_quotes')"
+      "owner supplier and desk follow-up, artifacts not code"
     ]
   },
   {
@@ -4517,7 +4552,8 @@
     "proof": "scripts/check-notification-map.mjs with scripts/notification-map.json (r49): every event maps to its email or notice per portal; the check fails CI (check-text.sh) when a code the database emits has no catalogue row, a mapped code has no template, or an event touches no portal; known gaps print on every run. Notification preferences per type and channel: 3260.",
     "test": "scripts/check-notification-map.mjs",
     "live_checks": [
-      "ci scripts/check-notification-map.mjs"
+      "ci scripts/check-notification-map.mjs",
+      "sql select not exists (select 1 from notify_types where label is null or channels is null or cardinality(channels) = 0)"
     ]
   },
   {
@@ -4566,7 +4602,8 @@
     "test": "GAP",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='tracker_border_scan')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='tracker_border_staff')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='tracker_border_staff')",
+      "sql select exists (select 1 from pg_trigger where tgname='tracker_border_staff' and tgenabled='O' and not tgisinternal)"
     ]
   },
   {
@@ -4597,7 +4634,7 @@
     "proof": "none yet (the Rental Desk artifact holds rows for CC-10600, CC-10674, INS-drafts and AUDIT-1129 as of Nov 29)",
     "test": "GAP (a manual step)",
     "live_checks": [
-      "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='rental_desk_rows')"
+      "owner supplier and desk follow-up, artifacts not code"
     ]
   },
   {
@@ -4612,7 +4649,8 @@
     "proof": "none yet (the gsc.yml submit job runs every 3 hours; it failed at 12:32 and 18:40 on Nov 28 because /sitemap.xml timed out)",
     "test": "GAP",
     "live_checks": [
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='gsc_sitemap_store')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='gsc_sitemap_store')",
+      "sql select exists (select 1 from cron.job where jobname='carmacars-sitemap-files' and active)"
     ]
   },
   {
@@ -4773,7 +4811,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='push_lost_log')",
       "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='push_lost')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='notify_prefs_save')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='notify_prefs_save')",
+      "sql select exists (select 1 from pg_trigger where tgname = 'push_subscriptions_lost' and tgenabled = 'O')"
     ]
   },
   {
@@ -4903,7 +4942,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='owner_pipeline_read')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='owner_pipeline_advance')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_owner_pipeline')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_owner_pipeline')",
+      "sql select exists (select 1 from cron.job where jobname='carmacars-owner-pipeline' and active)"
     ]
   },
   {
@@ -4936,7 +4976,8 @@
     "test": "GAP",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='vehicle_presumed_out')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_presumed_out')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_presumed_out')",
+      "sql select exists (select 1 from cron.job where jobname='carmacars-r50-presumed-out' and active)"
     ]
   },
   {
@@ -5099,7 +5140,8 @@
     "live_checks": [
       "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='staff_resignations')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='staff_resign')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='staff_resign_end')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='staff_resign_end')",
+      "sql select exists (select 1 from cron.job where jobname='carmacars-r50-resignations' and active)"
     ]
   },
   {
@@ -5215,7 +5257,8 @@
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='staff_calendar_sweep')",
       "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='calendar_feeds')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5472')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5474')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5474')",
+      "sql select exists (select 1 from cron.job where jobname='carmacars-townhall' and active)"
     ]
   },
   {
@@ -5503,7 +5546,8 @@
     "live_checks": [
       "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='recruit_consents')",
       "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='channel_partners')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5843')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5843')",
+      "sql select not exists (select 1 from recruit_messages where consent_id is null)"
     ]
   },
   {
@@ -5535,7 +5579,8 @@
     "test": "GAP",
     "live_checks": [
       "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='job_applications')",
-      "sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='job_applications' and column_name='score_points')"
+      "sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='job_applications' and column_name='score_points')",
+      "sql select exists (select 1 from cron.job where jobname='carmacars-hiring' and active)"
     ]
   },
   {
@@ -5599,7 +5644,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='api_key_create')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='api_key_revoke')",
-      "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='api_calls')"
+      "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='api_calls')",
+      "sql select exists (select 1 from pg_trigger where tgname='api_calls_append_only' and tgenabled='O' and not tgisinternal)"
     ]
   },
   {
@@ -5694,7 +5740,8 @@
     "test": "GAP",
     "live_checks": [
       "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='reward_accounts')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_rewards')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_rewards')",
+      "sql select exists (select 1 from pg_trigger where tgname='reward_ledger_post_trip' and tgenabled='O' and not tgisinternal)"
     ]
   },
   {
@@ -5916,7 +5963,8 @@
     "test": "GAP",
     "live_checks": [
       "sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='hiring_resend_per_run')",
-      "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='hiring_resends')"
+      "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='hiring_resends')",
+      "sql select exists (select 1 from cron.job where jobname='carmacars-hiring' and active)"
     ]
   },
   {
@@ -6011,7 +6059,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='agreement_wording_save')",
       "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='booking_clause_overrides')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5532')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5532')",
+      "sql select not exists (select 1 from booking_clause_overrides where reason is null or btrim(reason) = '') and exists (select 1 from pg_trigger where tgname = 'booking_clause_overrides_append_only' and tgenabled = 'O')"
     ]
   },
   {
@@ -6243,7 +6292,8 @@
     "test": "GAP",
     "live_checks": [
       "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='reward_tier_perks')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_rewards')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_rewards')",
+      "sql select exists (select 1 from pg_trigger where tgname='reviews_rewards' and tgenabled='O' and not tgisinternal)"
     ]
   },
   {
@@ -6291,7 +6341,8 @@
     "test": "retired by REQ-789 (release-21b.spec.ts) \"deposit link before pickup\" (emailed, no text, Money tab, opened)",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5642')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5731')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5731')",
+      "sql select exists (select 1 from cron.job where jobname='carmacars-deposits-due' and active)"
     ]
   },
   {
@@ -6406,7 +6457,8 @@
     "test": "GAP",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='vehicle_move_owner')",
-      "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='vehicle_moves')"
+      "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='vehicle_moves')",
+      "sql select exists (select 1 from pg_trigger where tgname='vehicle_onboardings_tracker_installed' and tgenabled='O' and not tgisinternal)"
     ]
   },
   {
@@ -6693,7 +6745,8 @@
     "test": "GAP",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_email_problem')",
-      "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='phone_outbox')"
+      "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='phone_outbox')",
+      "sql select exists (select 1 from pg_trigger where tgname='phone_outbox_no_repeat' and tgenabled='O' and not tgisinternal)"
     ]
   },
   {
@@ -6872,7 +6925,9 @@
     "live_checks": [
       "sql select exists (select 1 from information_schema.tables where table_schema='app' and table_name='seat_counts')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='seat_count_for')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='seats_refresh')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='seats_refresh')",
+      "sql select exists (select 1 from pg_trigger where tgname='seats_on_listing' and tgenabled='O' and not tgisinternal)",
+      "view /cars has \"7+\""
     ]
   },
   {
@@ -7000,7 +7055,9 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='data_health')",
       "sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='data_health_runs')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='owner_leads_follow_up_now')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='owner_leads_follow_up_now')",
+      "sql select exists (select 1 from pg_trigger where tgname='owners_no_test_staff' and tgenabled='O' and not tgisinternal)",
+      "sql select exists (select 1 from cron.job where jobname='carmacars-data-health' and active)"
     ]
   },
   {
@@ -7313,7 +7370,8 @@
     "proof": "none yet",
     "test": "GAP",
     "live_checks": [
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='vehicle_photos_watermark_guard')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='vehicle_photos_watermark_guard')",
+      "sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'vehicle_photos_watermark_guard' and c.relname = 'vehicle_photos' and t.tgenabled = 'O')"
     ]
   },
   {
@@ -7374,7 +7432,9 @@
     "proof": "none yet",
     "test": "GAP",
     "live_checks": [
-      "sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='notify_event_batch')"
+      "sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='notify_event_batch')",
+      "sql select exists (select 1 from cron.job where jobname = 'carmacars-notify-events' and active and command ilike '%job_notify_events%')",
+      "sql select exists (select 1 from program_settings where notify_event_batch >= 100)"
     ]
   },
   {
@@ -7437,7 +7497,8 @@
     "test": "GAP",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'deposit_keep_reasons')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'deposit_keep_whole')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'deposit_keep_whole')",
+      "sql select app.deposit_keep_reasons()::text like '%mileage_overage%' and app.deposit_keep_reasons()::text like '%\"other\"%'"
     ]
   },
   {
@@ -7470,7 +7531,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'debit_deposit_fee')",
       "sql select exists (select 1 from information_schema.columns where table_name = 'program_settings' and column_name = 'debit_deposit_fee_bps')",
-      "sql select exists (select 1 from information_schema.columns where table_name = 'payments' and column_name = 'card_fee_cents')"
+      "sql select exists (select 1 from information_schema.columns where table_name = 'payments' and column_name = 'card_fee_cents')",
+      "sql select (app.settings()).debit_deposit_fee_bps between 1 and 1000"
     ]
   },
   {
@@ -7533,7 +7595,8 @@
     "test": "GAP",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'expired_offers_to_leads')",
-      "sql select exists (select 1 from information_schema.columns where table_name = 'leads' and column_name = 'merged_into')"
+      "sql select exists (select 1 from information_schema.columns where table_name = 'leads' and column_name = 'merged_into')",
+      "sql select exists (select 1 from cron.job where jobname = 'carmacars-offers-expire' and active and command ilike '%job_offers_expire%')"
     ]
   },
   {
@@ -7648,7 +7711,8 @@
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5842')",
       "sql select exists (select 1 from information_schema.tables where table_name = 'company_subscriptions')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_subscriptions')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'subscription_flag')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'subscription_flag')",
+      "sql select not exists (select 1 from company_subscriptions where cancelled_on is null and renews_on is null) and not exists (select 1 from company_subscriptions where needed is false and cancelled_on is null and renews_on < current_date)"
     ]
   },
   {
@@ -7664,7 +7728,8 @@
     "test": "GAP",
     "live_checks": [
       "sql select exists (select 1 from information_schema.columns where table_name = 'program_settings' and column_name = 'photo_daily_budget_microusd')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'photo_gemini_queue')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'photo_gemini_queue')",
+      "sql select (app.settings()).photo_daily_budget_microusd * 30 <= 50000000"
     ]
   },
   {
@@ -7713,7 +7778,8 @@
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5614')",
       "sql select exists (select 1 from information_schema.columns where table_name = 'owners' and column_name = 'first_fees_from')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'first_last_choose')",
-      "sql select (select column_default from information_schema.columns where table_name = 'owners' and column_name = 'fees_paid_from') like '%debit%'"
+      "sql select (select column_default from information_schema.columns where table_name = 'owners' and column_name = 'fees_paid_from') like '%debit%'",
+      "sql select (select billing_day from program_settings order by effective_from desc limit 1) = 15 and not exists (select 1 from owners o where o.first_fees_from = 'payout' and o.first_fees_from_set_by is null)"
     ]
   },
   {
@@ -7763,7 +7829,9 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'is_shareholder_car')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'set_shareholder_car')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_invoice_shareholder_guard')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_invoice_shareholder_guard')",
+      "sql select not exists (select 1 from vehicles v join owners o on o.id = v.owner_id where v.is_shareholder_owned and not o.is_shareholder)",
+      "sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'owner_invoices_shareholder_guard' and c.relname = 'owner_invoices' and t.tgenabled = 'O')"
     ]
   },
   {
@@ -7799,7 +7867,8 @@
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5671')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_shifts_freed_notice')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_resign_release')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_access_end')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_access_end')",
+      "sql select exists (select 1 from cron.job where jobname = 'carmacars-r50-resignations' and active and command ilike '%job_staff_resignations%')"
     ]
   },
   {
@@ -7817,7 +7886,9 @@
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5470')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'admin_alert_check')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'admin_digest_backlog_cut')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_resign_notify')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_resign_notify')",
+      "sql select exists (select 1 from cron.job where jobname = 'carmacars-r50-resignations' and active and command ilike '%job_staff_resignations%')",
+      "sql select exists (select 1 from cron.job where jobname = 'carmacars-staff-digests' and active and command ilike '%staff_admin_digests_refresh%')"
     ]
   },
   {
@@ -7989,7 +8060,9 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_line_no_hst')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_line_insurance_hst')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurance_hst_charged')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurance_hst_charged')",
+      "sql select app.owner_line_no_hst('insurance_fee', '') and app.owner_line_no_hst('custom', 'Insurance fee March') and not app.owner_line_no_hst('custom', 'Tracker install')",
+      "sql select coalesce((app.settings()).insurance_fee_hst, false) or not exists (select 1 from owner_invoice_lines l join owner_invoices i on i.id = l.owner_invoice_id where i.status <> 'void' and l.kind in ('insurance_fee', 'first_month_insurance', 'last_month_insurance', 'prepaid_credit') and l.hst_cents <> 0)"
     ]
   },
   {
@@ -8295,7 +8368,9 @@
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5673')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'team_chat_missing')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_team_chat_followups')",
-      "sql select exists (select 1 from information_schema.columns where table_name = 'program_settings' and column_name = 'team_chat_followup_days')"
+      "sql select exists (select 1 from information_schema.columns where table_name = 'program_settings' and column_name = 'team_chat_followup_days')",
+      "sql select exists (select 1 from cron.job where jobname = 'carmacars-req510-team-chat' and active and command ilike '%job_team_chat_followups%')",
+      "sql select (app.settings()).team_chat_followup_days between 1 and 30"
     ]
   },
   {
@@ -8518,7 +8593,9 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_unanswered')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'unanswered_rows')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_msg_unanswered')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_msg_unanswered')",
+      "sql select exists (select 1 from cron.job where jobname = 'carmacars-unanswered' and active and command ilike '%job_unanswered%')",
+      "sql select exists (select 1 from cron.job where jobname = 'carmacars-req982-msg-unanswered' and active and command ilike '%job_msg_unanswered%')"
     ]
   },
   {
@@ -8535,7 +8612,8 @@
     "live_checks": [
       "sql select exists (select 1 from information_schema.columns where table_name = 'program_settings' and column_name = 'auto_reply_whatsapp_call_text')",
       "sql select exists (select 1 from information_schema.tables where table_name = 'whatsapp_call_replies')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_whatsapp_call_claim')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_whatsapp_call_claim')",
+      "sql select (app.settings()).auto_reply_whatsapp_call_text ilike '%call us%'"
     ]
   },
   {
@@ -8706,7 +8784,8 @@
     "test": "GAP",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_unanswered')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'unanswered_done')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'unanswered_done')",
+      "sql select exists (select 1 from cron.job where jobname = 'carmacars-unanswered' and active and command ilike '%job_unanswered%')"
     ]
   },
   {
@@ -8804,7 +8883,8 @@
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5702')",
       "sql select exists (select 1 from information_schema.tables where table_name = 'partner_photo_sources')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_partner_site_vehicles')",
-      "sql select exists (select 1 from information_schema.columns where table_name = 'partners' and column_name = 'site_url')"
+      "sql select exists (select 1 from information_schema.columns where table_name = 'partners' and column_name = 'site_url')",
+      "sql select exists (select 1 from partners where site_kind = 'shopify' and site_url is not null and site_synced_at > now() - interval '3 days')"
     ]
   },
   {
@@ -8821,7 +8901,8 @@
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5910')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'ai_route')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'ai_allow')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'ai_allow')",
+      "sql select app.ai_route('text') = 'local_only' and app.ai_route('vision') = 'local_only' and not exists (select 1 from usage_services where enabled and service in ('workers_ai','claude'))"
     ]
   },
   {
@@ -8856,7 +8937,8 @@
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5773')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'lead_alert_users')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'lead_on_duty')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'lead_on_duty')",
+      "sql select exists (select 1 from cron.job where jobname = 'carmacars-lead-waves' and active and command ilike '%job_lead_waves%')"
     ]
   },
   {
@@ -8872,7 +8954,8 @@
     "test": "retired by REQ-789 (99_lead_alerts_salaried.sql), 99_lead_alerts.sql, 99_r35g_unassigned_lead_alerts.sql",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5774')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'lead_alert_users')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'lead_alert_users')",
+      "sql select exists (select 1 from cron.job where jobname = 'carmacars-lead-waves' and active and command ilike '%job_lead_waves%')"
     ]
   },
   {
@@ -8989,8 +9072,8 @@
     "proof": "not started",
     "test": "to be added with the work",
     "live_checks": [
-      "view /carmacars.vcf has \"BEGIN:VCARD\"",
-      "view /carmacars.vcf has \"carmacars\""
+      "page /carmacars.vcf has \"BEGIN:VCARD\"",
+      "page /carmacars.vcf has \"CarmaCars.ca\""
     ]
   },
   {
@@ -9026,7 +9109,9 @@
       "sql select exists (select 1 from information_schema.columns where column_name = 'stated_next_due_km')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'maint_set_stated_due')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'add_owner_vehicle')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_add_vins')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_add_vins')",
+      "sql select not exists (select 1 from vehicles v where v.status in ('available','on_rent') and not coalesce(v.is_sample,false) and not exists (select 1 from vehicle_service_items i where i.vehicle_id = v.id and i.item_code = 'oil_filter' and (i.stated_next_due_km is not null or i.next_due_km is not null or i.next_due_on is not null)))",
+      "sql select not exists (select 1 from vehicles v where v.status in ('available','on_rent') and not coalesce(v.is_sample,false) and v.odometer_km is null)"
     ]
   },
   {
@@ -9372,7 +9457,8 @@
     "test": "to be added with the work",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5930')",
-      "sql select exists (select 1 from information_schema.columns where table_name = 'places' and column_name = 'alt_names')"
+      "sql select exists (select 1 from information_schema.columns where table_name = 'places' and column_name = 'alt_names')",
+      "sql select exists (select 1 from places where cardinality(alt_names) > 0)"
     ]
   },
   {
@@ -9531,7 +9617,8 @@
     "proof": "Dec 4 16:24 UTC, Admin connector set_staff_functions (owner's yes on the decision card): functions sales, cs became sales; sales_work_mode in_person kept",
     "test": "GAP (a data change on one profile; list_staff shows functions [\"sales\"])",
     "live_checks": [
-      "sql select exists (select 1 from information_schema.columns where table_name = 'staff_profiles' and column_name = 'functions')"
+      "sql select exists (select 1 from information_schema.columns where table_name = 'staff_profiles' and column_name = 'functions')",
+      "sql select not exists (select 1 from staff_profiles sp join users u on u.id = sp.user_id where sp.is_active and u.full_name ilike 'Syed %' and sp.functions::text[] <> array['sales'])"
     ]
   },
   {
@@ -9846,7 +9933,8 @@
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'manual_rental_phase')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_rental_create')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_rental_create')",
+      "sql select app.manual_rental_phase('2020-01-01 10:00-05', '2020-01-05 10:00-05') = 'past'"
     ]
   },
   {
@@ -9895,7 +9983,8 @@
     "live_checks": [
       "sql select exists (select 1 from information_schema.columns where table_name = 'bookings' and column_name = 'insurer_claim_status')",
       "sql select exists (select 1 from information_schema.columns where table_name = 'bookings' and column_name = 'insurer_claim_status_note')",
-      "sql select exists (select 1 from information_schema.tables where table_name = 'insurer_rental_notes')"
+      "sql select exists (select 1 from information_schema.tables where table_name = 'insurer_rental_notes')",
+      "sql select not exists (select 1 from bookings where insurer_claim_status is not null and insurer_claim_status_at is null)"
     ]
   },
   {
@@ -9912,7 +10001,8 @@
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5561')",
       "sql select exists (select 1 from information_schema.tables where table_name = 'blindspot_box_override_log')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'blindspot_boxes_save')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'blindspot_boxes_save')",
+      "sql select not exists (select 1 from blindspot_box_overrides o where not exists (select 1 from blindspot_box_override_log l where l.booking_id = o.booking_id and l.box = o.box))"
     ]
   },
   {
@@ -9927,7 +10017,8 @@
     "proof": "5560 section 5 (no email or phone on any rental not paid by link or card), web/src/features/supply/renter-contact.ts, native twin; signing stays the full e-signature flow.",
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql; web/src/features/supply/renter-contact.test.ts",
     "live_checks": [
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'manual_rental_email_optional')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'manual_rental_email_optional')",
+      "sql select app.manual_rental_email_optional('{}'::jsonb)"
     ]
   },
   {
@@ -10092,7 +10183,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'drr_next_sweep')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5630')",
-      "sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'deposit_review_ticket_places')"
+      "sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'deposit_review_ticket_places')",
+      "sql select nullif(btrim((select company_rin from program_settings order by effective_from desc limit 1)), '') is not null"
     ]
   },
   {
@@ -10108,7 +10200,8 @@
     "test": "supabase/tests/99_r35r_deposit_review.sql",
     "live_checks": [
       "sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'staff_profiles' and column_name = 'sales_opt_in_at')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'drr_sales_optin')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'drr_sales_optin')",
+      "sql select not exists (select 1 from staff_profiles sp where sp.sales_opt_in_at is not null and sp.is_active and not ('sales' = any (sp.functions::text[])))"
     ]
   },
   {
@@ -10184,7 +10277,8 @@
     "proof": "Built in 2330_r37_no_credit_for_support.sql: app.credit_blocked refuses sales credit and commission by every path for staff whose functions are only CS, Fleet or Finance; their help shows as \"Helped by\" and a Helped count on KPIs. Checked Dec 4.",
     "test": "supabase/tests/99_r37_no_credit_for_support.sql",
     "live_checks": [
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'credit_blocked')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'credit_blocked')",
+      "sql select not exists (select 1 from staff_profiles sp where sp.commission_bps is not null and sp.va_function::text in ('cs','fleet','finance') and not ('sales' = any (sp.functions::text[])))"
     ]
   },
   {
@@ -10216,7 +10310,8 @@
     "test": "supabase/tests/99_r44_staff_in_canada.sql",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_in_canada')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '2820')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '2820')",
+      "sql select not exists (select 1 from staff_profiles sp join users u on u.id = sp.user_id where sp.is_active and split_part(u.full_name, ' ', 1) in ('Shubham','Syed','Jamal','Darren') and coalesce(sp.location_country,'') <> 'CA')"
     ]
   },
   {
@@ -10590,7 +10685,8 @@
     "test": "supabase/tests/99_req648_statement_cancelled_hidden.sql; supabase/tests/99_r44_cancelled_owner_revenue.sql",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5611')",
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_statement_not_collected')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_statement_not_collected')",
+      "sql select not exists (select 1 from owner_statement_lines l join owner_statements s on s.id = l.owner_statement_id join bookings b on b.id = l.booking_id where s.voided_at is null and l.owner_revenue_cents > 0 and b.status = 'cancelled')"
     ]
   },
   {
@@ -10607,7 +10703,8 @@
     "live_checks": [
       "sql select to_regclass('public.owner_fee_waivers') is not null",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_statement_waive_fee')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5612')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5612')",
+      "sql select not exists (select 1 from owner_fee_waivers where note is null or btrim(note) = '')"
     ]
   },
   {
@@ -10780,7 +10877,7 @@
     "proof": "not started",
     "test": "to be added with the work",
     "live_checks": [
-      "sql select (select auto_reply_whatsapp_phone_id from public.program_settings order by effective_from desc limit 1) is not null and (select auto_reply_meta_verify_token from public.program_settings order by effective_from desc limit 1) is not null",
+      "owner Meta, WhatsApp and webhook sign-ins (docs/runbooks/social-connections.md)",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_meta_messaging')"
     ]
   },
@@ -10798,7 +10895,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_ai_spend')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6254')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6380')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6380')",
+      "sql select (app.settings()).social_ai_monthly_budget_microusd between 1 and 50000000"
     ]
   },
   {
@@ -10848,7 +10946,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'marketing_email_report')",
       "sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'notification_catalogue' and column_name = 'in_marketing_report')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5824')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5824')",
+      "sql select exists (select 1 from cron.job where jobname = 'carmacars-marketing-email-check' and active and command ilike '%marketing_email_check%')"
     ]
   },
   {
@@ -10865,7 +10964,8 @@
     "live_checks": [
       "sql select to_regclass('public.web_presence_log') is not null",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_web_presence')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5825')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5825')",
+      "sql select exists (select 1 from cron.job where jobname = 'carmacars-web-presence' and active and command ilike '%job_web_presence%')"
     ]
   },
   {
@@ -11116,7 +11216,8 @@
     "test": "to be added with the work",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'places_off_market_delete')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5491')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5491')",
+      "sql select not exists (select 1 from places p where (p.country <> 'CA' and p.kind <> 1) or (p.country = 'CA' and p.kind > 2 and p.region_id is not null and p.region_id <> (select id from place_regions where code = 'CA-ON')))"
     ]
   },
   {
@@ -11150,7 +11251,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'growth_home')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5841')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5840')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5840')",
+      "sql select exists (select 1 from academy_paths where code = 'growth') and exists (select 1 from academy_practice_runs where 'growth' = any (paths))"
     ]
   },
   {
@@ -11184,7 +11286,8 @@
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'handover_reuse_source')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'handover_autofill')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5520')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5523')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5523')",
+      "sql select exists (select 1 from cron.job where jobname = 'carmacars-handover-autofill' and active and command ilike '%job_handover_autofill%')"
     ]
   },
   {
@@ -11250,7 +11353,9 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sl_window')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5770')",
-      "sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'intent_hot_score')"
+      "sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'intent_hot_score')",
+      "sql select exists (select 1 from cron.job where jobname = 'carmacars-intent' and active and command ilike '%job_intent%')",
+      "sql select (app.settings()).intent_hot_score between 1 and 100"
     ]
   },
   {
@@ -11266,7 +11371,9 @@
     "test": "supabase/tests/99_req792_owner_debit_airwallex.sql; web/src/features/api-access/tools.test.ts; web/src/features/money/card-pay.test.ts",
     "live_checks": [
       "sql select not exists (select 1 from information_schema.tables where table_schema = 'public' and table_name in ('helcim_intents','helcim_calls','stripe_unlinked','stripe_unlinked_checks'))",
-      "sql select not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name in ('stripe_moto_enabled','uptime_stripe_alert_minutes'))"
+      "sql select not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name in ('stripe_moto_enabled','uptime_stripe_alert_minutes'))",
+      "sql select not exists (select 1 from payments where provider in ('stripe','helcim') and status in ('pending','processing'))",
+      "page /cars lacks \"Stripe\""
     ]
   },
   {
@@ -11547,7 +11654,8 @@
       "sql select to_regclass('public.partner_site_cars') is not null",
       "sql select to_regclass('public.partner_photo_sources') is not null",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5701')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5702')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5702')",
+      "sql select exists (select 1 from partners where site_kind = 'shopify' and site_url is not null) and exists (select 1 from partners where site_kind = 'static' and site_url is not null)"
     ]
   },
   {
@@ -11595,7 +11703,8 @@
     "test": "to be added with the work",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_rename')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5501')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5501')",
+      "sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'name_change_alert' and c.relname = 'tasks' and t.tgenabled = 'O' and not t.tgisinternal)"
     ]
   },
   {
@@ -11869,7 +11978,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'deposit_waive')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5575')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5576')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5576')",
+      "sql select (app.settings()).offline_deposit_multiplier >= 2"
     ]
   },
   {
@@ -11885,7 +11995,8 @@
     "test": "to be added with the work",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5492')",
-      "doc docs/changes/2026-12-04-quo-webhook-401.md has \"REQ-727\""
+      "doc docs/changes/2026-12-04-quo-webhook-401.md has \"REQ-727\"",
+      "sql select not exists (select 1 from pg_trigger where tgname = 'phone_activity_keywords') and not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sms_keywords')"
     ]
   },
   {
@@ -11919,7 +12030,8 @@
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_ext_sync')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5961')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5521')",
-      "sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'phone_ext_prompt')"
+      "sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'phone_ext_prompt')",
+      "sql select (app.settings()).phone_ext_key ~ '^[0-9]$' and length((app.settings()).phone_ext_prompt) > 0"
     ]
   },
   {
@@ -12015,7 +12127,9 @@
     "test": "supabase/tests/99_req733_owner_sign_override.sql section 6",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'protection_plan_autoconfirm')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5620')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5620')",
+      "sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'bookings_plan_autoconfirm' and c.relname = 'bookings' and t.tgenabled = 'O' and not t.tgisinternal)",
+      "sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'line_items_plan_autoconfirm' and c.relname = 'booking_line_items' and t.tgenabled = 'O' and not t.tgisinternal)"
     ]
   },
   {
@@ -12142,7 +12256,8 @@
     "test": "supabase/tests/99_company_doc_cosign.sql",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'company_document_signers_set')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5710')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5710')",
+      "sql select not exists (select 1 from company_document_signers where signer_name is null or btrim(signer_name) = '')"
     ]
   },
   {
@@ -12252,7 +12367,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'heal_agent_crawl')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6020')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6021')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6021')",
+      "sql select not exists (select 1 from crawler_minutes where engine ilike 'google%' and e5xx > 0 and minute > now() - interval '24 hours')"
     ]
   },
   {
@@ -12269,7 +12385,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'practice_paths')",
       "sql select to_regclass('public.academy_practice_runs') is not null",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6030')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6030')",
+      "sql select not exists (select 1 from academy_paths p where p.code in ('cs','sales_in_person','sales_remote','field','fleet','finance') and not exists (select 1 from academy_practice_runs r where p.code = any (r.paths)))"
     ]
   },
   {
@@ -12350,7 +12467,9 @@
     "proof": "web/src/styles/car-card.css (.car-actions__btn has its own text colour, dark variant); chips in pages.css, deck.css, supply/unfinished.css given a text colour",
     "test": "web/tests/e2e/legible-controls.spec.ts",
     "live_checks": [
-      "code web/src/styles/car-card.css has \"car-actions__btn\""
+      "code web/src/styles/car-card.css has \"car-actions__btn\"",
+      "view / has \"Save\"",
+      "view /cars has \"Compare\""
     ]
   },
   {
@@ -12529,7 +12648,8 @@
       "sql select exists (select 1 from information_schema.columns where table_name = 'vehicles' and column_name = 'lettering_name')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.vehicle_lettering_set')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'public.cover_name_due')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6120')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6120')",
+      "sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'vehicles_cover_check_clear' and c.relname = 'vehicles' and t.tgenabled = 'O' and not t.tgisinternal)"
     ]
   },
   {
@@ -12544,7 +12664,8 @@
     "proof": "not started",
     "test": "to be added with the work",
     "live_checks": [
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'team_chat_missing') and exists (select 1 from information_schema.columns where table_name = 'staff_team_chat_followups' and column_name = 'removed_at')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'team_chat_missing') and exists (select 1 from information_schema.columns where table_name = 'staff_team_chat_followups' and column_name = 'removed_at')",
+      "sql select exists (select 1 from cron.job where jobname = 'carmacars-req510-team-chat' and active and command ilike '%job_team_chat_followups%')"
     ]
   },
   {
@@ -13238,7 +13359,9 @@
     "live_checks": [
       "sql select exists (select 1 from information_schema.tables where table_name = 'insurer_rental_notes')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.insurer_rental_update')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6360')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6360')",
+      "sql select not exists (select 1 from bookings where insurer_cheque_arrived_on > current_date + 1)",
+      "sql select (select count(*) from pg_constraint where conname = 'bookings_insurer_claim_status_check' and pg_get_constraintdef(oid) like '%call_back%cheque_mailed%paid%') = 1"
     ]
   },
   {
@@ -13352,7 +13475,8 @@
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.booking_paid_cents')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.ntf_paid_notices')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6392')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6393')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6393')",
+      "sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'payments_confirm_notice' and c.relname = 'payments' and t.tgenabled = 'O' and not t.tgisinternal)"
     ]
   },
   {
@@ -13496,7 +13620,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.ai_spend')",
       "sql select pg_get_functiondef('app.ai_spend(timestamptz)'::regprocedure) ilike '%v_alert constant numeric := 5%'",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6380')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6380')",
+      "sql select not exists (select 1 from tasks where dedupe_key like 'ai_spend_alert:%' group by dedupe_key having count(*) > 1)"
     ]
   },
   {
@@ -13562,7 +13687,8 @@
     "test": "supabase/tests/99_r50_in_site_calls.sql (6401 block)",
     "live_checks": [
       "sql select pg_get_functiondef('app.townhall_lockouts(timestamptz)'::regprocedure) ilike '%m3%'",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6401')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6401')",
+      "sql select exists (select 1 from cron.job where jobname = 'carmacars-townhall' and active and command ilike '%job_townhall%')"
     ]
   },
   {
@@ -13773,7 +13899,9 @@
     "live_checks": [
       "sql select exists (select 1 from information_schema.tables where table_name = 'commission_requests')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.commission_request_decide')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6409')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6409')",
+      "sql select not exists (select 1 from commission_requests where status = 'pending' and decided_at is not null)",
+      "sql select not exists (select 1 from commission_requests where status in ('approved','rejected') and decided_by is null)"
     ]
   },
   {
@@ -14054,7 +14182,8 @@
     "proof": "branch claude/project-thread-o0yer7 (not on main, not live): web/src/styles/car-card.css .car-actions (z-index 4 above the card's stretched link)",
     "test": "GAP (UI change, no mandatory test)",
     "live_checks": [
-      "code web/src/styles/car-card.css has \"car-actions\""
+      "code web/src/styles/car-card.css has \"car-actions\"",
+      "view /cars has \"Compare\""
     ]
   },
   {
@@ -14315,7 +14444,8 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.marketing_new_cars_due')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.marketing_new_cars_batch')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6440')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6440')",
+      "sql select exists (select 1 from cron.job where jobname = 'carmacars-marketing' and active and command ilike '%job_marketing%')"
     ]
   },
   {
@@ -14578,7 +14708,8 @@
     "proof": null,
     "test": null,
     "live_checks": [
-      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.team_chat_missing')"
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.team_chat_missing')",
+      "sql select exists (select 1 from cron.job where jobname = 'carmacars-req510-team-chat' and active and command ilike '%job_team_chat_followups%')"
     ]
   },
   {
@@ -14798,7 +14929,9 @@
     "test": "supabase/tests/99_r50i_insurance_replacements.sql",
     "live_checks": [
       "sql select exists (select 1 from information_schema.columns where table_name = 'insurers' and column_name = 'never_email')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6465')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6465')",
+      "sql select exists (select 1 from pg_trigger where tgname = 'notification_outbox_insurer_never_email' and tgenabled = 'O')",
+      "sql select not exists (select 1 from notification_outbox o where o.status = 'sent' and o.sent_at > timestamptz '2026-12-12 00:00-05' and app.insurer_never_email_for(o.to_address) is not null)"
     ]
   },
   {
@@ -14813,7 +14946,8 @@
     "proof": "supabase/migrations/6412_req985_request_to_offer_notice.sql (text and push words), emails/src/emails/renter_request_received.mjs (notice with the profile link), web/src/features/booking/sent-copy.ts turnOffer shown on the request sent page (web) and app/book/sent/[number].tsx (app)",
     "test": "GAP: wording only (testing rule: no tests for wording)",
     "live_checks": [
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6412')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6412')",
+      "sql select exists (select 1 from sms_templates where code = 'renter_request_received' and body ilike '%complete your profile%' and body ilike '%real offer%')"
     ]
   },
   {
@@ -14863,7 +14997,8 @@
       "sql select exists (select 1 from information_schema.tables where table_name = 'msg_posts')",
       "sql select exists (select 1 from information_schema.tables where table_name = 'msg_state')",
       "sql select exists (select 1 from information_schema.tables where table_name = 'msg_assignments')",
-      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6490')"
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6490')",
+      "sql select exists (select 1 from cron.job where jobname = 'carmacars-req982-msg-unanswered' and active and command ilike '%job_msg_unanswered%')"
     ]
   },
   {
@@ -14979,7 +15114,8 @@
     "proof": "web/src/components/Reviews.tsx, web/src/app/account/bookings/[number]/page.tsx, branch claude/project-thread-o0yer7.",
     "test": "GAP (wording and a badge)",
     "live_checks": [
-      "code web/src/components/Reviews.tsx has \"Verified rental\""
+      "code web/src/components/Reviews.tsx has \"Verified rental\"",
+      "sql select exists (select 1 from cron.job where jobname = 'carmacars-review-requests' and active and command ilike '%job_review_requests%')"
     ]
   },
   {
@@ -15024,7 +15160,9 @@
     "proof": "web/src/components/Footer.tsx, web/src/features/site-pages/nav.ts (HUB_HEADINGS, ALL_AREAS removed), web/src/app/cars/[slug]/page.tsx",
     "test": "not a code rule: layout and links, no test by REQ-789",
     "live_checks": [
-      "code web/src/components/Footer.tsx has \"REQ-1001\""
+      "code web/src/components/Footer.tsx has \"REQ-1001\"",
+      "view / has \"Every place we cover\"",
+      "view / lacks \"Locations\""
     ]
   },
   {
@@ -15215,7 +15353,8 @@
     "proof": "supabase/migrations/6549_req1028_stripe_helcim_leftovers.sql (patched from the live definitions: processor_details_after, api_call_pre3730, door_pre1106, server_jobs_due_pre1202, link_stripe_payment, server_stripe_link_untied, uptime_internal_pre3410, uptime_notify, site_health_pre0096, booking_money_pre0203); web/src/lib/db/types.ts, features/admin/fields.ts, app/admin/settings/[section]/page.tsx, app/admin/page.tsx (site health rules), features/money/BookingMoney.tsx and the native BookingMoney (no phone-order line); admin guide site health step; supabase/tests/99_r50_helcim.sql removed, 99_r35l_stripe_link.sql keeps linking.",
     "test": "supabase/tests/99_req741_airwallex.sql",
     "live_checks": [
-      "sql select to_regclass('public.helcim_intents') is null and to_regclass('public.helcim_calls') is null and to_regclass('public.stripe_unlinked') is null and to_regclass('public.stripe_unlinked_checks') is null and not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name in ('stripe_moto_enabled', 'uptime_stripe_alert_minutes')) and not exists (select 1 from uptime_checks where key = 'stripe')"
+      "sql select to_regclass('public.helcim_intents') is null and to_regclass('public.helcim_calls') is null and to_regclass('public.stripe_unlinked') is null and to_regclass('public.stripe_unlinked_checks') is null and not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name in ('stripe_moto_enabled', 'uptime_stripe_alert_minutes')) and not exists (select 1 from uptime_checks where key = 'stripe')",
+      "sql select not exists (select 1 from information_schema.tables where table_schema = 'public' and table_name in ('helcim_intents','helcim_calls','stripe_unlinked','stripe_unlinked_checks')) and not exists (select 1 from information_schema.columns where table_name = 'program_settings' and column_name in ('stripe_moto_enabled','uptime_stripe_alert_minutes'))"
     ]
   },
   {
@@ -15247,7 +15386,8 @@
     "live_checks": [
       "sql select position('owner_debit_enabled' in pg_get_functiondef('app.owner_debit_claim(timestamptz,integer)'::regprocedure)) > 0",
       "sql select position('card_types_accepted' in pg_get_functiondef('app.booking_card_ok(uuid,jsonb)'::regprocedure)) > 0",
-      "code web/src/features/admin/fields.ts has \"Owner bank debit on Airwallex\""
+      "code web/src/features/admin/fields.ts has \"Owner bank debit on Airwallex\"",
+      "sql select (select card_types_accepted from program_settings where effective_from <= current_date order by effective_from desc limit 1) in ('credit','any')"
     ]
   },
   {
@@ -15353,7 +15493,9 @@
     "test": "supabase/tests/99_r35a_request_offers.sql",
     "live_checks": [
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6546')",
-      "code web/src/features/rideshare/model.ts has \"12 hours\""
+      "code web/src/features/rideshare/model.ts has \"12 hours\"",
+      "sql select exists (select 1 from task_rules where task_type = 'rideshare_docs' and queue = 'fleet')",
+      "sql select exists (select 1 from notification_catalogue where code = 'renter_rideshare_docs_ready')"
     ]
   },
   {
@@ -15396,7 +15538,8 @@
     "proof": "web/src/features/money/BookingMoney.tsx (bm-hold-renews), web/src/features/booking-page/BookingPage.tsx (returnAt)",
     "test": "web/src/integrations/payments/airwallex.test.ts",
     "live_checks": [
-      "code web/src/features/money/BookingMoney.tsx has \"bm-hold-renews\""
+      "code web/src/features/money/BookingMoney.tsx has \"bm-hold-renews\"",
+      "sql select (select deposit_extended_holds from program_settings where effective_from <= current_date order by effective_from desc limit 1)"
     ]
   },
   {

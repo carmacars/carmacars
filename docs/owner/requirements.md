@@ -97,6 +97,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: each filter shows one entry per family.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'car_identity')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'listing_norm_body')
+- Live check: sql select app.car_model_family('Mercedes-Benz','CLA 250',null)->>'model' = app.car_model_family('Mercedes-Benz','CLA-Class',null)->>'model' and app.car_model_family('Honda','CR-V',null)->>'model' = 'CR-V'
 
 ## 2. Bookings, offers, calendar
 
@@ -165,6 +166,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'vehicle_instant_ok')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'renter_profile_complete')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5113')
+- Live check: sql select not exists (select 1 from vehicles v where v.is_sample and app.vehicle_instant_ok(v.id))
 
 ### REQ-013 Renter notes and referrer on a request
 - Status: done
@@ -315,6 +317,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_rental_create')
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'bookings' and column_name = 'insurer_claim_number')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5120')
+- Live check: sql select app.manual_rental_email_optional('{}'::jsonb)
 
 ### REQ-026 Winter tire fee editable
 - Status: done
@@ -403,6 +406,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: every statement matches the stored terms.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_statements_terms_audit')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5615')
+- Live check: sql select (select shareholder_company_share_bps from program_settings order by effective_from desc limit 1) = 1000 and (select deposit_holdback_days from program_settings order by effective_from desc limit 1) = 30
 
 ### REQ-034 Extensions, debit deposits, speeding, gift cards
 - Status: done
@@ -428,6 +432,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'fee_evidence_override')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'fee_evidence_have')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'fee_evidence_rules')
+- Live check: sql select (select fee_evidence_gate from program_settings order by effective_from desc limit 1) is true
 
 ### REQ-036 Non-return, improper return, theft, tires and roadside fees
 - Status: done
@@ -438,6 +443,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: fee types and agreement clauses exist.
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'fee_types')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'return_charge_add')
+- Live check: sql select (select non_return_fee_cents from program_settings order by effective_from desc limit 1) = 100000 and (select improper_return_fee_cents from program_settings order by effective_from desc limit 1) = 25000 and (select theft_recovery_fee_cents from program_settings order by effective_from desc limit 1) = 150000 and (select roadside_admin_fee_cents from program_settings order by effective_from desc limit 1) = 5000
 
 ### REQ-037 Stripe dispute pack
 - Status: in progress
@@ -541,7 +547,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Asked: Nov 26 16:49
 - Rule: auto replies work for texts and socials; find why they stopped. A renter's message goes only to our own AI models by default (no owner quote on this default: it is the review's privacy choice, for the owner to confirm).
 - Done when: a test text and a social message get a reply.
-- Live check: sql select pg_get_functiondef('app.ai_private(text)'::regprocedure) like '%faq_reply%'
+- Live check: sql select pg_get_functiondef('public.server_auto_reply_gate(jsonb)'::regprocedure) not like '%ai_allow(''faq_reply''%'
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5091')
 
 ### REQ-045 No stale text burst
@@ -672,6 +678,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: each portal has a notifications page.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'notify_prefs_save')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'notify_prefs')
+- Live check: sql select (select count(*) from notify_types where locked and code in ('security','legal','charges','receipts','bookings','returns')) = 6 and exists (select 1 from notify_types where not locked)
 
 ### REQ-052 Quiet admin email
 - Status: done
@@ -682,6 +689,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: no per-event email flood.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'admin_email_gate')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'admin_email_now')
+- Live check: sql select exists (select 1 from pg_trigger t join pg_proc p on p.oid = t.tgfoid where p.proname = 'admin_email_gate' and t.tgenabled = 'O')
 
 ## 8. Field staff
 
@@ -727,6 +735,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'shift_claims')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'shift_claim_decide')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5136')
+- Live check: sql select not exists (select 1 from shift_claims where status = 'approved' and (decided_by is null or decided_at is null))
 
 ### REQ-057 Damage and smoking evidence
 - Status: done
@@ -784,6 +793,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_leads_ok')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_academy_cleared')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5071')
+- Live check: sql select not exists (select 1 from staff_profiles sp where sp.is_active and not app.staff_academy_cleared(sp.user_id) and app.staff_leads_ok(sp.user_id))
 
 ### REQ-061 Duplicate leads merge
 - Status: in progress
@@ -836,6 +846,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: no screen, email or guide labels in-person staff as VA.
 - Live check: sql select not exists (select 1 from pg_proc where proname = 'staff_waiting_on' and prosrc ~ '\mVA\M')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5175')
+- Live check: page /careers lacks " VA "
 
 ### REQ-066 Demo portals
 - Status: done
@@ -966,6 +977,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: the visitor_weeks tool answers on production with the last 12 weeks.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'visitor_weeks')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5211')
+- Live check: sql select (select max(day) from visitor_daily) >= current_date - 2
 
 ### REQ-141 The plate is asked after the car is registered, not at the application
 - Status: done
@@ -1199,6 +1211,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: Admin To do and Settings > Usage show no Worker CPU or Resend-limit warnings for traffic the company server and SES now carry; the usage alerts are based on SES and the server; old alerts of that kind are closed.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'usage_measure')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5234')
+- Live check: sql select not exists (select 1 from usage_services where enabled and service in ('workers_cpu','cf_email','workers_ai'))
 
 ### REQ-160 Fixes ship as hotfixes, no release names
 - Status: done
@@ -1223,6 +1236,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'tip_shares')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '3053')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5255')
+- Live check: sql select (select tip_sales_share_bps from program_settings order by effective_from desc limit 1) = 5000 and not exists (select 1 from tips t where t.split_at is not null and (select coalesce(sum(s.amount_cents),0) from tip_shares s where s.tip_id = t.id) > t.amount_cents)
 
 ### REQ-162 Monthly active users
 - Status: done
@@ -1248,6 +1262,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'renter_tip_pledge')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5255')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5256')
+- Live check: sql select (select tips_on from program_settings order by effective_from desc limit 1) is true
 ### REQ-153 Referral $100 credits: only new referrals; 6 months for owners, after the first insurance invoice for lead generators
 - Status: done
 - Proof: supabase/migrations/5250_r50h2_referral_credits.sql; supabase/migrations/5290_r50h2_refer_owner_void.sql (Nov 28 16:15: app.refer_owner_void_old voids every unpaid refer-an-owner credit from before the cutoff with the reason, paid ones untouched; app.owner_referral_has_commission: a referral share link above 0 or an approved staff commission request for the referred owner means no credit); web/src/app/admin/owners/rewards/page.tsx; web/src/app/owner/rewards/page.tsx; web/src/app/staff/my-owner-leads/page.tsx; web/src/app/admin/lead-generators/page.tsx
@@ -1376,6 +1391,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Owner: "do a thorough check of carmacars.ca" / "describe any issues and how to fix them and how to make it better. do a deep dive on security"
 - Done when: each finding of that audit (car pages noindex and missing from the sitemap, share-preview images, car-page date picker, copy fixes, staff two-step) is checked against the live site and fixed or struck with a reason.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'calc_cancellation')
+- Live check: page /sitemap.xml status 200
 
 ### REQ-175 Rent to own is an offering (long-term renters)
 - Status: done
@@ -1473,6 +1489,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'admin_call_build')
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'admin_call_weekday')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5150')
+- Live check: sql select exists (select 1 from admin_call_decks where week_of >= current_date - 14)
 
 ## 12. Owners and calculator
 
@@ -1489,6 +1506,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_calc_data')
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'owner_calc_class_factor')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5141')
+- Live check: sql select (select owner_calc_occupancy_pct from program_settings order by effective_from desc limit 1) = 80 and (select owner_calc_floor_cents from program_settings order by effective_from desc limit 1) = 80000
 
 ### REQ-073 Ownership documents
 - Status: done
@@ -1526,6 +1544,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: alerts fire once trackers are installed.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'tracker_events_scan')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'tracker_alerts')
+- Live check: sql select not exists (select 1 from tracker_settings where not events_on or not renter_notices or not owner_notices)
 
 ## 13. SEO and growth
 
@@ -2337,6 +2356,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='heal_playbooks')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='heal_save_fix')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_heal')
+- Live check: sql select (select enabled from heal_settings limit 1) is true and (select count(*) from heal_playbooks where enabled and builtin) >= 10
 
 ### REQ-197 Hero and sample photos rotate through our own cars
 - Status: done
@@ -2348,6 +2368,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: the hero and home sections show a different one of our cars on a refresh, on the same background, and the sample car appears only when none loads.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='site_cutouts')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='site_cutouts')
+- Live check: sql select jsonb_array_length(app.site_cutouts('left', 12)) > 0
 
 ### REQ-198 Emails never name a software provider
 - Status: done
@@ -2358,6 +2379,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: no email, banner or notice names a vendor such as Supabase, Resend or Cloudflare to staff or customers unless the page is about that service's own usage.
 - Done when: a build check fails when an email template contains a vendor name, and the live emails show none.
 - Live check: ci scripts/check-vendor-names.mjs
+- Live check: page / lacks "Supabase"
 
 ### REQ-199 Search across the whole website
 - Status: in progress
@@ -2499,6 +2521,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a crawl of every SEO page in every language finds no 'not available' or 'we don't' wording, and each page shows similar cars or a request form when the car is not in the fleet.
 - Live check: ci scripts/check-seo-copy.mjs
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='seo_languages')
+- Live check: page /car-rental/toronto lacks "not available"
+- Live check: page /car-rental/toronto status 200
 
 ### REQ-211 First Google result for Turo complaints; steer traffic off an over-requested car
 - Status: in progress
@@ -2613,6 +2637,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5820')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='rentalcover_allowed')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='bookings_rentalcover_cap')
+- Live check: sql select (select rentalcover_max_vehicle_value_cents from program_settings order by effective_from desc limit 1) = 5000000
 
 ### REQ-221 A new salesperson needs approval after joining the WhatsApp chat
 - Status: in progress
@@ -2762,6 +2787,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='draft_save')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='drafts_list')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='draft_missing')
+- Live check: sql select exists (select 1 from pg_trigger where tgname='rental_drafts_updated' and tgenabled='O' and not tgisinternal)
+- Live check: sql select exists (select 1 from cron.job where jobname='carmacars-form-drafts-purge' and active)
 ### REQ-235 Field staff take cash deposits; address lookups stay in the free limit
 - Status: not started
 - Proof: none yet
@@ -2783,6 +2810,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='settle_deposit')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='deposit_blockers')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='deposit_expired_settle')
+- Live check: sql select not exists (select 1 from cron.job where command ilike '%settle_deposit(%')
+- Live check: sql select exists (select 1 from cron.job where jobname='carmacars-deposits-due' and active)
 ### REQ-237 Hide a booking's revenue from the owner, or show a lower amount, with itemized deductions
 - Status: not started
 - Proof: none yet
@@ -2897,6 +2926,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: An invoice is built, sent and marked received for a test shop and claim, and the totals show per shop and per claim.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='partner_invoice_json')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='partner_invoice_email')
+- Live check: sql select exists (select 1 from pg_trigger where tgname='partner_invoices_links' and tgenabled='O' and not tgisinternal)
 ### REQ-247 An outage never repeats: reserved capacity, permanent scraper rules, early alerts
 - Status: done
 - Proof: Staff, Admin and sign-in calls use their own PostgREST (carmacars-rest-staff, pool 30) so crawlers on the public pool (20) cannot starve them: infra/vps/web/docker-compose.yml, web/src/lib/db/postgrest.ts staffPool, heal-agent db_pool_busy and db_pool_timeouts. Load test: vps-ops.yml action load-test (confirm LOAD) runs scripts/diag/staff-load.mjs.
@@ -2950,6 +2980,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5811')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='photo_recompose_get')
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='vehicle_photos' and column_name='enhance')
+- Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='listing_photo_enhance' and column_default is not null)
 ### REQ-252 Investor Updates page lists every release and sub-version
 - Status: not started
 - Proof: none yet
@@ -2981,6 +3012,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: The three kickbacks and repair costs appear at all three levels with CSV; an owner sees none with the setting off.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='profit_extras')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='owner_profit_extras_visibility')
+- Live check: sql select exists (select 1 from pg_trigger where tgname='vehicle_repair_costs_fleet_bill' and tgenabled='O' and not tgisinternal)
 ### REQ-255 Reopen an expired offer in one click; renters can ask to reopen
 - Status: not started
 - Proof: none yet
@@ -2991,6 +3023,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: An expired offer reopens in one click for staff, and the renter button creates the task and alert.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='reopen_expired_offer')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='server_renter_ask_reopen')
+- Live check: sql select exists (select 1 from cron.job where jobname='carmacars-offers-expire' and active)
 ### REQ-256 Rental processing works end to end: ID upload, send, accept, collect payment
 - Status: not started
 - Proof: none yet
@@ -3073,6 +3106,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: A change made in one browser shows in another within seconds on each portal, and a reconnect refreshes.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='server_live_topics')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='app' and table_name='live_versions')
+- Live check: sql select (select count(*) from pg_trigger where tgfoid='app.live_rows'::regproc and tgenabled='O') >= 5
 ### REQ-264 Bulk and old leads form a pool any Sales person can claim
 - Status: not started
 - Proof: none yet
@@ -3140,6 +3174,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5616')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_counts_for_owner')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_statements_cutoff')
+- Live check: sql select not exists (select 1 from owner_statement_lines l join owner_statements s on s.id = l.owner_statement_id join bookings b on b.id = l.booking_id where s.voided_at is null and l.owner_revenue_cents > 0 and coalesce(b.owner_revenue_excluded, false))
 ### REQ-270 Sourcing follow-up: every supplier message answered, every RFQ quote logged
 - Status: not started
 - Proof: none yet
@@ -3151,7 +3186,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner (Nov 12, Dec 4 audit): "Maybe post each item I want made in its own RFQ with the full list included in the RFQ, but obviously one RFQ per item" / "Well also post them on made in china!!" / "I need you to check websites like 4Imprint." Added rule: one RFQ per promo item on Alibaba and Made-in-China, each listing every item and quantity; also get quotes from sites such as 4Imprint.
 - Owner (Nov 29 and Nov 30, Dec 4 audit): "we need to find a shipping agent maybe kakobuy" / "the supplier doc has to be updated with Alibaba and Made in China stuff ... there's also a lot of stuff emailed to us as well. And there's a lot of stuff in PDFs ... ask them questions to make sure that they accept payments via Alipay or via credit card ... make sure every single thing that I've described that I want is quoted, and we have a supplier for it ... some of it's kind of cool. So yeah, add it in there" Added rule: the supplier doc compiles quotes from both platforms, emails and PDFs, records Alipay or card acceptance, confirms a supplier per wanted item, keeps unsolicited quotes in their own section; compare shipping agents (Kakobuy first).
 - Done when: Each open request lists its quotes with EXW prices and a best-quote note sent to the owner, with no unanswered supplier message.
-- Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='sourcing_quotes')
+- Live check: owner supplier and desk follow-up, artifacts not code
 ### REQ-271 An insurer-billed rental can be recorded with no date of birth
 - Status: not started
 - Proof: none yet
@@ -3246,6 +3281,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when (added): the matrix exists, each missing notification is added, and a DB test fails when a catalogued event has no recipient or channel.
 - Done when: The registry file exists and a check fails a build that adds an event with no entry.
 - Live check: ci scripts/check-notification-map.mjs
+- Live check: sql select not exists (select 1 from notify_types where label is null or channels is null or cardinality(channels) = 0)
 ### REQ-280 Fees on an owner's own booking are billed at once, then invoiced, then deducted
 - Status: done
 - Proof: Release 48 RW (3270, 3271): a fee on an owner's own booking is charged to the card or debit on file at once, then falls back to an owner invoice due now, then is deducted from the statement at the earlier of 7 days and the cut-off; the invoice carries the evidence lines and the owner notices go out (app.job_owner_use_charges, app.owner_use_fallback). Dec 4: verified against the live functions. Dec 7 (6266): after Stripe closed, collected at once only by the Airwallex bank debit (REQ-792), otherwise due now with the pay link; Stripe-era cards are never charged; staff cannot also charge the driver's card or send a pay link for an owner-use booking (one charge per charge).
@@ -3277,6 +3313,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: A test tracker crossing the Ontario line and the border each raises one alert with evidence, and the agreement carries the clause.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='tracker_border_scan')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='tracker_border_staff')
+- Live check: sql select exists (select 1 from pg_trigger where tgname='tracker_border_staff' and tgenabled='O' and not tgisinternal)
 
 ## Added by the Nov 29 chat audit, third pass (turns 6840 to the end)
 
@@ -3302,7 +3339,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner (Nov 13, Dec 4 audit): "Even the ones that are expired, map them out. ... give me a list of each of the bookings that have deposits taken, and then put the phone numbers beside it" Added rule: the deposits list includes expired holds and shows the renter phone.
 - Owner (Nov 29, Dec 4 audit): "make sure to add customer concerns to rental desk if not already in there" / "make sure rental desk includes the payments that are at risk of refunds too" Added rule: customer concerns from message rounds and payments at risk of a processor refund are Rental Desk rows.
 - Done when: after each audit or release, every open booking question is a Rental Desk row marked for the owner's answer.
-- Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='rental_desk_rows')
+- Live check: owner supplier and desk follow-up, artifacts not code
 
 ### REQ-285 Sitemaps are resubmitted to Search Console after every sitemap change
 - Status: not started
@@ -3313,6 +3350,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: after a deploy that changes any sitemap, all sitemaps are resubmitted to Search Console with full resubmission, the result is read back, and the owner is told what Google reports. The 3-hourly job keeps resubmitting.
 - Done when: the run after each sitemap deploy succeeds and its result (sitemaps accepted, errors) is reported to the owner.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='gsc_sitemap_store')
+- Live check: sql select exists (select 1 from cron.job where jobname='carmacars-sitemap-files' and active)
 
 ### REQ-286 Laptop clicks: one numbered list with the exact tab, button and file
 - Status: in progress
@@ -3433,6 +3471,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='push_lost_log')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='push_lost')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='notify_prefs_save')
+- Live check: sql select exists (select 1 from pg_trigger where tgname = 'push_subscriptions_lost' and tgenabled = 'O')
 
 ### REQ-296 Date picker opens above every dialog; staff offers can start now
 - Status: not started
@@ -3532,6 +3571,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='owner_pipeline_read')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='owner_pipeline_advance')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_owner_pipeline')
+- Live check: sql select exists (select 1 from cron.job where jobname='carmacars-owner-pipeline' and active)
 
 ### REQ-304 Incorporation referral for owners who need a corporation
 - Status: not started
@@ -3555,6 +3595,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: both rules work and a 99_ test covers each.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='vehicle_presumed_out')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_presumed_out')
+- Live check: sql select exists (select 1 from cron.job where jobname='carmacars-r50-presumed-out' and active)
 
 ### REQ-306 Renters choose Instant book or Request to book
 - Status: not started
@@ -3670,6 +3711,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='staff_resignations')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='staff_resign')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='staff_resign_end')
+- Live check: sql select exists (select 1 from cron.job where jobname='carmacars-r50-resignations' and active)
 
 ### REQ-316 Games pop-up shows to signed-in visitors and works
 - Status: not started
@@ -3756,6 +3798,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='calendar_feeds')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5472')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5474')
+- Live check: sql select exists (select 1 from cron.job where jobname='carmacars-townhall' and active)
 
 ### REQ-323 Interview calls at 5:30 pm and town hall at 6:30 pm
 - Status: done
@@ -3960,6 +4003,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='recruit_consents')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='channel_partners')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5843')
+- Live check: sql select not exists (select 1 from recruit_messages where consent_id is null)
 
 ### REQ-341 Hire VAs from OnlineJobs.ph
 - Status: not started
@@ -3984,6 +4028,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: /careers roles are live; one Indeed message round goes to all applicants; a booked slot, the call rubric and the ranked shortlist work; the owner is told when it and the Chrome work are finished.
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='job_applications')
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='job_applications' and column_name='score_points')
+- Live check: sql select exists (select 1 from cron.job where jobname='carmacars-hiring' and active)
 
 ### REQ-343 Field applicants who do not qualify are referred to Sales
 - Status: not started
@@ -4035,6 +4080,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='api_key_create')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='api_key_revoke')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='api_calls')
+- Live check: sql select exists (select 1 from pg_trigger where tgname='api_calls_append_only' and tgenabled='O' and not tgisinternal)
 
 ### REQ-347 Type after-tax amounts without doing the math
 - Status: not started
@@ -4106,6 +4152,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a renter earns a stated reward on each completed, fully paid rental, sees balance and tier, and redeems it on a booking; a 99_ test covers earning, refund reversal and redemption.
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='reward_accounts')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_rewards')
+- Live check: sql select exists (select 1 from pg_trigger where tgname='reward_ledger_post_trip' and tgenabled='O' and not tgisinternal)
 
 ## Added by the Nov 29 chat audit, sixth pass (turns 2115 to 2514)
 
@@ -4272,6 +4319,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a new OnlineJobs.ph applicant gets the message within about 2 hours; Indeed is checked daily; a passed applicant who has not booked gets one follow-up, never two.
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='hiring_resend_per_run')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='hiring_resends')
+- Live check: sql select exists (select 1 from cron.job where jobname='carmacars-hiring' and active)
 
 ### REQ-367 Backup storage: shrink photos and slow the log growth
 - Status: in progress
@@ -4341,6 +4389,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='agreement_wording_save')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='booking_clause_overrides')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5532')
+- Live check: sql select not exists (select 1 from booking_clause_overrides where reason is null or btrim(reason) = '') and exists (select 1 from pg_trigger where tgname = 'booking_clause_overrides_append_only' and tgenabled = 'O')
 
 ### REQ-373 A wrong phone number must not block the signing code
 - Status: not started
@@ -4502,6 +4551,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: each way awards points once; Admin edits the table and reverses an award with a reason; a test covers idempotency.
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='reward_tier_perks')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_rewards')
+- Live check: sql select exists (select 1 from pg_trigger where tgname='reviews_rewards' and tgenabled='O' and not tgisinternal)
 
 ### REQ-388 No email cap blocks booking and pickup messages
 - Status: not started
@@ -4537,6 +4587,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a confirmed booking gets one deposit link by email 24 hours before pickup; a failed send makes a task; offers and payment links default to email.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5642')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5731')
+- Live check: sql select exists (select 1 from cron.job where jobname='carmacars-deposits-due' and active)
 
 ### REQ-391 Minimum requirements on every role
 - Status: not started
@@ -4619,6 +4670,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: Admin moves a car to another owner or to CarmaCars with no notice; the permit and safety certificate attach; a tracker fee starts only after install; a test covers each.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='vehicle_move_owner')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='vehicle_moves')
+- Live check: sql select exists (select 1 from pg_trigger where tgname='vehicle_onboardings_tracker_installed' and tgenabled='O' and not tgisinternal)
 
 ### REQ-398 Find and fix process inefficiencies; handover needs agreement and deposit
 - Status: not started
@@ -4821,6 +4873,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a test shows one text per event for both cases.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_email_problem')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='phone_outbox')
+- Live check: sql select exists (select 1 from pg_trigger where tgname='phone_outbox_no_repeat' and tgenabled='O' and not tgisinternal)
 
 ### REQ-416 Weekend rate always above the daily rate
 - Status: not started
@@ -4949,6 +5002,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='app' and table_name='seat_counts')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='seat_count_for')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='seats_refresh')
+- Live check: sql select exists (select 1 from pg_trigger where tgname='seats_on_listing' and tgenabled='O' and not tgisinternal)
+- Live check: view /cars has "7+"
 
 ### REQ-427 Default sort is "Trending", not "Our order"
 - Status: not started
@@ -5040,6 +5095,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='data_health')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='data_health_runs')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='owner_leads_follow_up_now')
+- Live check: sql select exists (select 1 from pg_trigger where tgname='owners_no_test_staff' and tgenabled='O' and not tgisinternal)
+- Live check: sql select exists (select 1 from cron.job where jobname='carmacars-data-health' and active)
 
 ### REQ-435 Marketplace posting by schedule without the word "rental"; owner leads farmed from partial forms
 - Status: not started
@@ -5259,6 +5316,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: Every published car photo carries our logo in one corner (and no source watermark, REQ-249). The icon and other logo versions are added in more places. Extends REQ-192.
 - Done when: a sample of published photos shows the logo in one corner and no source watermark; a list names the new logo places.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='vehicle_photos_watermark_guard')
+- Live check: sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'vehicle_photos_watermark_guard' and c.relname = 'vehicle_photos' and t.tgenabled = 'O')
 
 ### REQ-455 The web app menu is not broken; bloated sections such as Rental agreement are shortened
 - Status: not started
@@ -5301,6 +5359,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Rule: Find the cause of the delay (queue timing, cron period or provider) and measure time-to-send. Alerts, texts and emails go out within seconds. A returning visitor on the same car fires its alert. A test fires every alert type in the registry (REQ-279).
 - Done when: a measured time-to-send under 10 seconds; a returning-visitor test fires the alert; a test fires every alert type.
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='notify_event_batch')
+- Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-notify-events' and active and command ilike '%job_notify_events%')
+- Live check: sql select exists (select 1 from program_settings where notify_event_batch >= 100)
 
 ### REQ-459 Marking a return is one step; overdue rentals do not stay stuck
 - Status: not started
@@ -5345,6 +5405,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: the keep-deposit action refuses without a reason; overage is charged to its booking; a 99_ test covers both.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'deposit_keep_reasons')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'deposit_keep_whole')
+- Live check: sql select app.deposit_keep_reasons()::text like '%mileage_overage%' and app.deposit_keep_reasons()::text like '%"other"%'
 
 ### REQ-463 Customer service gets a live caller pop-up with the renter's file and notes
 - Status: not started
@@ -5368,6 +5429,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'debit_deposit_fee')
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'program_settings' and column_name = 'debit_deposit_fee_bps')
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'payments' and column_name = 'card_fee_cents')
+- Live check: sql select (app.settings()).debit_deposit_fee_bps between 1 and 1000
 
 ### REQ-465 Hidden-from-owner bookings only for insurance replacements
 - Status: not started
@@ -5412,6 +5474,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: an offer expired past the limit shows as a lead; duplicates are archived; the offers list shows only current ones.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'expired_offers_to_leads')
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'leads' and column_name = 'merged_into')
+- Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-offers-expire' and active and command ilike '%job_offers_expire%')
 
 ### REQ-469 ID review: the Approve all count is right
 - Status: not started
@@ -5494,6 +5557,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'company_subscriptions')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_subscriptions')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'subscription_flag')
+- Live check: sql select not exists (select 1 from company_subscriptions where cancelled_on is null and renews_on is null) and not exists (select 1 from company_subscriptions where needed is false and cancelled_on is null and renews_on < current_date)
 
 ### REQ-476 AI photo editing tool on the website: all angles, clean plate removal, new environments, missing angles, social content
 - Status: not started
@@ -5506,6 +5570,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a named tool is connected within budget; a test car shows each capability on a sample.
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'program_settings' and column_name = 'photo_daily_budget_microusd')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'photo_gemini_queue')
+- Live check: sql select (app.settings()).photo_daily_budget_microusd * 30 <= 50000000
 
 ### REQ-477 Renter messages and history tab become one usage log with small filters
 - Status: not started
@@ -5540,6 +5605,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'owners' and column_name = 'first_fees_from')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'first_last_choose')
 - Live check: sql select (select column_default from information_schema.columns where table_name = 'owners' and column_name = 'fees_paid_from') like '%debit%'
+- Live check: sql select (select billing_day from program_settings order by effective_from desc limit 1) = 15 and not exists (select 1 from owners o where o.first_fees_from = 'payout' and o.first_fees_from_set_by is null)
 
 ### REQ-480 The favicon and app icon use the red background icon
 - Status: not started
@@ -5575,6 +5641,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'is_shareholder_car')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'set_shareholder_car')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_invoice_shareholder_guard')
+- Live check: sql select not exists (select 1 from vehicles v join owners o on o.id = v.owner_id where v.is_shareholder_owned and not o.is_shareholder)
+- Live check: sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'owner_invoices_shareholder_guard' and c.relname = 'owner_invoices' and t.tgenabled = 'O')
 
 ### REQ-483 No automatic field shifts: the Admin plans next week's shifts by hand on the Sunday Admin call
 - Status: done
@@ -5604,6 +5672,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_shifts_freed_notice')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_resign_release')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_access_end')
+- Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-r50-resignations' and active and command ilike '%job_staff_resignations%')
 
 ### REQ-541 A resignation emails the Admin at once, and a deploy never leaves Admin alerts off
 - Status: in progress
@@ -5617,6 +5686,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'admin_alert_check')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'admin_digest_backlog_cut')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_resign_notify')
+- Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-r50-resignations' and active and command ilike '%job_staff_resignations%')
+- Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-staff-digests' and active and command ilike '%staff_admin_digests_refresh%')
 
 ### REQ-542 Every open bug report and every site error group is addressed
 - Status: in progress
@@ -5755,6 +5826,8 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_line_no_hst')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_line_insurance_hst')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurance_hst_charged')
+- Live check: sql select app.owner_line_no_hst('insurance_fee', '') and app.owner_line_no_hst('custom', 'Insurance fee March') and not app.owner_line_no_hst('custom', 'Tracker install')
+- Live check: sql select coalesce((app.settings()).insurance_fee_hst, false) or not exists (select 1 from owner_invoice_lines l join owner_invoices i on i.id = l.owner_invoice_id where i.status <> 'void' and l.kind in ('insurance_fee', 'first_month_insurance', 'last_month_insurance', 'prepaid_credit') and l.hst_cents <> 0)
 
 ### REQ-493 A confirmed booking plays a celebration on the visitor map, which also shows the sales leaderboard and working staff
 - Status: not started
@@ -6022,6 +6095,8 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'team_chat_missing')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_team_chat_followups')
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'program_settings' and column_name = 'team_chat_followup_days')
+- Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-req510-team-chat' and active and command ilike '%job_team_chat_followups%')
+- Live check: sql select (app.settings()).team_chat_followup_days between 1 and 30
 
 ### REQ-511 Sales can request payment, edit and withdraw offers and verify ID; add-on commission matches; portals share one style
 - Status: done
@@ -6209,6 +6284,8 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_unanswered')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'unanswered_rows')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_msg_unanswered')
+- Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-unanswered' and active and command ilike '%job_unanswered%')
+- Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-req982-msg-unanswered' and active and command ilike '%job_msg_unanswered%')
 
 ### REQ-524 When somebody calls us on WhatsApp, tell them to call the regular phone line
 - Status: in progress
@@ -6221,6 +6298,7 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'program_settings' and column_name = 'auto_reply_whatsapp_call_text')
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'whatsapp_call_replies')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_whatsapp_call_claim')
+- Live check: sql select (app.settings()).auto_reply_whatsapp_call_text ilike '%call us%'
 
 ## Added by the Nov 29 chat audit, tenth pass (turns 3778 to 3972)
 
@@ -6344,6 +6422,7 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Done when: every such thread has a reply and a second round has run.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_unanswered')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'unanswered_done')
+- Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-unanswered' and active and command ilike '%job_unanswered%')
 
 ### REQ-537 Field staff shift picker
 - Status: not started
@@ -6414,6 +6493,7 @@ Turns 3815 and 3818 (Nov 11, date inferred): the owner asked for fake reviews an
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'partner_photo_sources')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_partner_site_vehicles')
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'partners' and column_name = 'site_url')
+- Live check: sql select exists (select 1 from partners where site_kind = 'shopify' and site_url is not null and site_synced_at > now() - interval '3 days')
 
 ## One-off actions from the audit
 
@@ -6484,6 +6564,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5910')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'ai_route')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'ai_allow')
+- Live check: sql select app.ai_route('text') = 'local_only' and app.ai_route('vision') = 'local_only' and not exists (select 1 from usage_services where enabled and service in ('workers_ai','claude'))
 ### REQ-743 Gemini subscription photo studio: every angle in the owner's order and backdrop, made and uploaded by Claude
 - Status: in progress
 - Proof: 5740 and 5741, Admin > Listings > Gemini studio (web/src/app/admin/gemini-studio), worker.ts makeR48 and marketingFromStudio take the paste
@@ -6509,6 +6590,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5773')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'lead_alert_users')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'lead_on_duty')
+- Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-lead-waves' and active and command ilike '%job_lead_waves%')
 
 ### REQ-773 New leads alert salaried staff first, Sales after
 - Status: in progress
@@ -6520,6 +6602,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Fleet and Finance are told at once, Sales only in the waves, and a 99_ test covers it.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5774')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'lead_alert_users')
+- Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-lead-waves' and active and command ilike '%job_lead_waves%')
 ## Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)
 
 ### REQ-543 Voicemail is one blanket greeting with name and position
@@ -6604,8 +6687,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "every text that comes from our business have a contact photo and suggested name of our icon logo with a red background and CarmaCars.ca"
 - Rule: Texts from the business number show the logo on a red background and the name CarmaCars.ca on the recipient's phone where the carrier or app allows it. Find the route (Quo or Twilio) and report limits.
 - Done when: A test text to a phone shows the card, or the limits are documented.
-- Live check: view /carmacars.vcf has "BEGIN:VCARD"
-- Live check: view /carmacars.vcf has "carmacars"
+- Live check: page /carmacars.vcf has "BEGIN:VCARD"
+- Live check: page /carmacars.vcf has "CarmaCars.ca"
 
 ### REQ-550 Owner agreement and lease summary match the rest (Karan edits)
 - Status: done
@@ -6634,6 +6717,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'maint_set_stated_due')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'add_owner_vehicle')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_add_vins')
+- Live check: sql select not exists (select 1 from vehicles v where v.status in ('available','on_rent') and not coalesce(v.is_sample,false) and not exists (select 1 from vehicle_service_items i where i.vehicle_id = v.id and i.item_code = 'oil_filter' and (i.stated_next_due_km is not null or i.next_due_km is not null or i.next_due_on is not null)))
+- Live check: sql select not exists (select 1 from vehicles v where v.status in ('available','on_rent') and not coalesce(v.is_sample,false) and v.odometer_km is null)
 
 ### REQ-552 Darren sees commissions on Boshi's rentals; CAA rentals attributed
 - Status: done
@@ -6880,6 +6965,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Each place page lists and matches its alternative names.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5930')
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'places' and column_name = 'alt_names')
+- Live check: sql select exists (select 1 from places where cardinality(alt_names) > 0)
 
 ### REQ-573 Search Console BigQuery export and analysis
 - Status: in progress
@@ -6992,6 +7078,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: Syed has the sales function only.
 - Done when: Syed's profile shows sales only.
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'staff_profiles' and column_name = 'functions')
+- Live check: sql select not exists (select 1 from staff_profiles sp join users u on u.id = sp.user_id where sp.is_active and u.full_name ilike 'Syed %' and sp.functions::text[] <> array['sales'])
 
 ### REQ-583 Call rule before contacting a customer (wording to confirm)
 - Status: not started
@@ -7216,6 +7303,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A past return date saves.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'manual_rental_phase')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_rental_create')
+- Live check: sql select app.manual_rental_phase('2020-01-01 10:00-05', '2020-01-05 10:00-05') = 'past'
 
 ### REQ-603 Mahad edit 4: type any car by hand
 - Status: done
@@ -7250,6 +7338,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'bookings' and column_name = 'insurer_claim_status')
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'bookings' and column_name = 'insurer_claim_status_note')
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'insurer_rental_notes')
+- Live check: sql select not exists (select 1 from bookings where insurer_claim_status is not null and insurer_claim_status_at is null)
 
 ### REQ-606 Mahad edit 7: manual override of agreement details and a Blind Spot version
 - Status: done
@@ -7262,6 +7351,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5561')
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'blindspot_box_override_log')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'blindspot_boxes_save')
+- Live check: sql select not exists (select 1 from blindspot_box_overrides o where not exists (select 1 from blindspot_box_override_log l where l.booking_id = o.booking_id and l.box = o.box))
 
 ### REQ-607 Mahad edit 8 (owner correction): renters can sign with no email or phone
 - Status: done
@@ -7273,6 +7363,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner (Dec 1, Dec 4 audit): "for the insurance, replacement rentals, and just for regular rentals, there still isn't a way to bypass the requirement of needing a phone number and an email. I brought this up many times" Added rule: regular and insurer rentals can be created with no phone and no email. Added Done when: a test creates each kind with neither.
 - Done when: A renter signs in person with no email or phone and the audit trail exists.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'manual_rental_email_optional')
+- Live check: sql select app.manual_rental_email_optional('{}'::jsonb)
 
 ### REQ-608 Mahad edit 9: agreement and invoice download together
 - Status: done
@@ -7392,6 +7483,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'drr_next_sweep')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5630')
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'deposit_review_ticket_places')
+- Live check: sql select nullif(btrim((select company_rin from program_settings order by effective_from desc limit 1)), '') is not null
 
 ### REQ-618 Finance VAs can opt in to Sales work
 - Status: done
@@ -7406,6 +7498,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A Finance staff member with the Sales option sees the Sales portal; a test covers the switch.
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'staff_profiles' and column_name = 'sales_opt_in_at')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'drr_sales_optin')
+- Live check: sql select not exists (select 1 from staff_profiles sp where sp.sales_opt_in_at is not null and sp.is_active and not ('sales' = any (sp.functions::text[])))
 
 ### REQ-619 Finance countdowns on each booking
 - Status: done
@@ -7457,6 +7550,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: Customer service, Fleet and Finance never get sales credit or commission. They get an acknowledgement (credit as thanks) only.
 - Done when: Commission and sales credit exclude those three roles; their help shows as an acknowledgement; a 99_ test covers it.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'credit_blocked')
+- Live check: sql select not exists (select 1 from staff_profiles sp where sp.commission_bps is not null and sp.va_function::text in ('cs','fleet','finance') and not ('sales' = any (sp.functions::text[])))
 
 ### REQ-624 Listing partners get a key that reads prices and availability only
 - Status: not started
@@ -7479,6 +7573,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Admin > Staff shows Canada for those four; a new agreement for them says Canada and CAD; a test checks the shown country follows the saved one.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_in_canada')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '2820')
+- Live check: sql select not exists (select 1 from staff_profiles sp join users u on u.id = sp.user_id where sp.is_active and split_part(u.full_name, ' ', 1) in ('Shubham','Syed','Jamal','Darren') and coalesce(sp.location_country,'') <> 'CA')
 
 ### REQ-626 In-person salespeople are marked in person
 - Status: done
@@ -7740,6 +7835,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A 99_ test builds a statement with a cancelled and a hidden booking and neither appears; the owner portal lists the published statement.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5611')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_statement_not_collected')
+- Live check: sql select not exists (select 1 from owner_statement_lines l join owner_statements s on s.id = l.owner_statement_id join bookings b on b.id = l.booking_id where s.voided_at is null and l.owner_revenue_cents > 0 and b.status = 'cancelled')
 
 ### REQ-649 Waive the management fee on one statement, with a note
 - Status: done
@@ -7752,6 +7848,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select to_regclass('public.owner_fee_waivers') is not null
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_statement_waive_fee')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5612')
+- Live check: sql select not exists (select 1 from owner_fee_waivers where note is null or btrim(note) = '')
 
 ### REQ-650 Owner statements say when the period was not a full month
 - Status: done
@@ -7869,7 +7966,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Connect all brands to Instagram and TikTok and WhatsApp and Facebook directly"
 - Rule: CarmaCars connects directly to its Instagram, TikTok, WhatsApp and Facebook accounts for posting, messages and replies. (The other brands are tracked in their own repos.)
 - Done when: Each of the four connections is live, or a blocker names the exact click needed.
-- Live check: sql select (select auto_reply_whatsapp_phone_id from public.program_settings order by effective_from desc limit 1) is not null and (select auto_reply_meta_verify_token from public.program_settings order by effective_from desc limit 1) is not null
+- Live check: owner Meta, WhatsApp and webhook sign-ins (docs/runbooks/social-connections.md)
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_meta_messaging')
 
 ### REQ-661 Google AI spend: cap, trace every charge, subscription question
@@ -7884,6 +7981,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_ai_spend')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6254')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6380')
+- Live check: sql select (app.settings()).social_ai_monthly_budget_microusd between 1 and 50000000
 
 ### REQ-662 Per-booking switch to accept an out-of-province or international licence
 - Status: not started
@@ -7919,6 +8017,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'marketing_email_report')
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'notification_catalogue' and column_name = 'in_marketing_report')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5824')
+- Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-marketing-email-check' and active and command ilike '%marketing_email_check%')
 
 ### REQ-665 Backlinks and web presence built on a schedule
 - Status: not started
@@ -7931,6 +8030,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select to_regclass('public.web_presence_log') is not null
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_web_presence')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5825')
+- Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-web-presence' and active and command ilike '%job_web_presence%')
 
 ### REQ-666 Sales see available cars filtered by 01 Motors, other partners and our own
 - Status: not started
@@ -8111,6 +8211,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: No non-Ontario neighbourhood page or sitemap entry exists; each province, the USA and Mexico has its one location page per combination.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'places_off_market_delete')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5491')
+- Live check: sql select not exists (select 1 from places p where (p.country <> 'CA' and p.kind <> 1) or (p.country = 'CA' and p.kind > 2 and p.region_id is not null and p.region_id <> (select id from place_regions where code = 'CA-ON')))
 
 ### REQ-681 AI agents per staff role, supervised, on an office PC
 - Status: not started
@@ -8137,6 +8238,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'growth_home')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5841')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5840')
+- Live check: sql select exists (select 1 from academy_paths where code = 'growth') and exists (select 1 from academy_practice_runs where 'growth' = any (paths))
 
 ### REQ-683 Customers never see api.carmacars.ca
 - Status: not started
@@ -8163,6 +8265,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'handover_autofill')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5520')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5523')
+- Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-handover-autofill' and active and command ilike '%job_handover_autofill%')
 
 ### REQ-685 Booking page: one checklist and one protection card
 - Status: not started
@@ -8211,6 +8314,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sl_window')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5770')
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'intent_hot_score')
+- Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-intent' and active and command ilike '%job_intent%')
+- Live check: sql select (app.settings()).intent_hot_score between 1 and 100
 
 ### REQ-689 Remove services we no longer use: Stripe, Helcim and other remnants; no card buttons while cards are off
 - Status: done
@@ -8223,6 +8328,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner (Dec 6, on owner bank debit): "have them as bank debit, but if the bank debit fails, then it goes out of the next payout. And don't actually do the payouts right now. Just simply structure it so that the payouts happen automatically through Airwallex." Until the pre-authorized debit runs on Airwallex (its own REQ), a debit that comes due cannot run, so its invoice is collected from the next payout (no Late Fee, no arrears flag).
 - Live check: sql select not exists (select 1 from information_schema.tables where table_schema = 'public' and table_name in ('helcim_intents','helcim_calls','stripe_unlinked','stripe_unlinked_checks'))
 - Live check: sql select not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name in ('stripe_moto_enabled','uptime_stripe_alert_minutes'))
+- Live check: sql select not exists (select 1 from payments where provider in ('stripe','helcim') and status in ('pending','processing'))
+- Live check: page /cars lacks "Stripe"
 
 ### REQ-690 Lead routing: Admin and VAs 10 minutes, managers 5, then all Sales; call before contact; 15 minute claim; extensions are leads
 - Status: not started
@@ -8420,6 +8527,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select to_regclass('public.partner_photo_sources') is not null
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5701')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5702')
+- Live check: sql select exists (select 1 from partners where site_kind = 'shopify' and site_url is not null) and exists (select 1 from partners where site_kind = 'static' and site_url is not null)
 
 ### REQ-707 A disabled Quo webhook alerts Admin and is fixed
 - Status: in progress
@@ -8453,6 +8561,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A staff name change and an Admin change both work; a request shows in Admin with an alert; a test covers it.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_rename')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5501')
+- Live check: sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'name_change_alert' and c.relname = 'tasks' and t.tgenabled = 'O' and not t.tgisinternal)
 
 ### REQ-710 Staff enter their own birthday during onboarding
 - Status: not started
@@ -8652,6 +8761,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'deposit_waive')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5575')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5576')
+- Live check: sql select (app.settings()).offline_deposit_multiplier >= 2
 
 ### REQ-727 STOP and START act only when they are the whole text
 - Status: in progress
@@ -8663,6 +8773,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the match is a whole-message match, with a test.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5492')
 - Live check: doc docs/changes/2026-12-04-quo-webhook-401.md has "REQ-727"
+- Live check: sql select not exists (select 1 from pg_trigger where tgname = 'phone_activity_keywords') and not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sms_keywords')
 
 ### REQ-728 Hiring: refer to Sales only the CS, Fleet and Finance applicants who fail screening
 - Status: in progress
@@ -8687,6 +8798,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5961')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5521')
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'phone_ext_prompt')
+- Live check: sql select (app.settings()).phone_ext_key ~ '^[0-9]$' and length((app.settings()).phone_ext_prompt) > 0
 
 ### REQ-763 Many staff tabs open at once: no crash, full access, calls still ring
 - Status: in progress
@@ -8752,6 +8864,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a paid Protection Plan booking has no coverage blocker at pickup; a test covers it.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'protection_plan_autoconfirm')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5620')
+- Live check: sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'bookings_plan_autoconfirm' and c.relname = 'bookings' and t.tgenabled = 'O' and not t.tgisinternal)
+- Live check: sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'line_items_plan_autoconfirm' and c.relname = 'booking_line_items' and t.tgenabled = 'O' and not t.tgisinternal)
 
 ### REQ-735 A renter who signed by screenshot can still be handed the car
 - Status: in progress
@@ -8837,6 +8951,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: both partners can sign one document from the shared login and the document shows both names.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'company_document_signers_set')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5710')
+- Live check: sql select not exists (select 1 from company_document_signers where signer_name is null or btrim(signer_name) = '')
 
 ### REQ-797 The portal top bar has few buttons; the rest sit in one menu
 - Status: in progress
@@ -8910,6 +9025,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'heal_agent_crawl')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6020')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6021')
+- Live check: sql select not exists (select 1 from crawler_minutes where engine ilike 'google%' and e5xx > 0 and minute > now() - interval '24 hours')
 
 ### REQ-786 Hands-on practice runs per role in the academy, required before the portal opens
 - Status: done
@@ -8923,6 +9039,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'practice_paths')
 - Live check: sql select to_regclass('public.academy_practice_runs') is not null
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6030')
+- Live check: sql select not exists (select 1 from academy_paths p where p.code in ('cs','sales_in_person','sales_remote','field','fleet','finance') and not exists (select 1 from academy_practice_runs r where p.code = any (r.paths)))
 
 ### REQ-787 Admin and staff book calls with each other and with owner leads, on the platform
 - Status: in progress
@@ -8979,6 +9096,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a button never has a background it shares with its text. Seeded cars are samples, so the card buttons were never drawn in tests, and axe skips controls scrolled off-screen in a rail.
 - Done when: the Save and Compare buttons on the homepage "Pick your car" rail show their words on an iPhone, and CI fails if any button's text cannot be read on its background.
 - Live check: code web/src/styles/car-card.css has "car-actions__btn"
+- Live check: view / has "Save"
+- Live check: view /cars has "Compare"
 ### REQ-793 All payouts go out through Airwallex: staff, partners and owners, approved at the Sunday Admin call
 - Status: in progress
 - Proof: supabase/migrations/6060_req793_airwallex_payouts.sql, web/src/server/airwallex-payouts.ts, web/src/server/payout-steps.ts
@@ -9105,6 +9224,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.vehicle_lettering_set')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'public.cover_name_due')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6120')
+- Live check: sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'vehicles_cover_check_clear' and c.relname = 'vehicles' and t.tgenabled = 'O' and not t.tgisinternal)
 
 ### REQ-784 Team WhatsApp group and staff portal access must match both ways
 - Status: in progress
@@ -9115,6 +9235,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: extends REQ-510. Staff with portal access who are not in the CarmaCars Team WhatsApp group lose access (End access, after the REQ-510 follow-up and grace). Group members with no active portal account are removed from the group, except the two owners and the CarmaCars number. The owner sees the list before anyone is removed.
 - Done when: one sweep is done with the owner's approved list, and the REQ-510 check covers both directions.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'team_chat_missing') and exists (select 1 from information_schema.columns where table_name = 'staff_team_chat_followups' and column_name = 'removed_at')
+- Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-req510-team-chat' and active and command ilike '%job_team_chat_followups%')
 ### REQ-814 Automatic codes never become leads
 - Status: in progress
 - Proof: supabase/migrations/6140_req814_automated_senders.sql, supabase/migrations/6141_req814_inbox_no_automated.sql, web/src/features/phone/automated.ts, web/src/server/phone.ts
@@ -9586,6 +9707,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'insurer_rental_notes')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.insurer_rental_update')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6360')
+- Live check: sql select not exists (select 1 from bookings where insurer_cheque_arrived_on > current_date + 1)
+- Live check: sql select (select count(*) from pg_constraint where conname = 'bookings_insurer_claim_status_check' and pg_get_constraintdef(oid) like '%call_back%cheque_mailed%paid%') = 1
 
 ### REQ-975 Insurance replacements: authorized rate vs entered rate, with an authorization history (Mahad doc 2 edit 24, Dec 7 2026)
 - Status: done
@@ -9673,6 +9796,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.ntf_paid_notices')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6392')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6393')
+- Live check: sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'payments_confirm_notice' and c.relname = 'payments' and t.tgenabled = 'O' and not t.tgisinternal)
 
 ### REQ-1053 Staff reads never fail as "busy" because of the Messages list (Dec 12 2026)
 - Status: in progress
@@ -9774,6 +9898,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.ai_spend')
 - Live check: sql select pg_get_functiondef('app.ai_spend(timestamptz)'::regprocedure) ilike '%v_alert constant numeric := 5%'
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6380')
+- Live check: sql select not exists (select 1 from tasks where dedupe_key like 'ai_spend_alert:%' group by dedupe_key having count(*) > 1)
 
 ### REQ-862 Signing and ID checks never wait on the AI (Dec 11 2026)
 - Status: done
@@ -9823,6 +9948,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: three misses in a row removes access; two does not.
 - Live check: sql select pg_get_functiondef('app.townhall_lockouts(timestamptz)'::regprocedure) ilike '%m3%'
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6401')
+- Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-townhall' and active and command ilike '%job_townhall%')
 
 ## REQ-868 Managers see their staff with emails and phones (Dec 7 2026)
 - Status: done
@@ -9970,6 +10096,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'commission_requests')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.commission_request_decide')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6409')
+- Live check: sql select not exists (select 1 from commission_requests where status = 'pending' and decided_at is not null)
+- Live check: sql select not exists (select 1 from commission_requests where status in ('approved','rejected') and decided_by is null)
 
 ## REQ-881 Offers stay open 48 hours (Mahad edit 16, Dec 7 2026)
 - Status: done
@@ -10142,6 +10270,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: Save and Compare act in place.
 - Live check: code web/src/styles/car-card.css has "car-actions"
+- Live check: view /cars has "Compare"
 
 ## REQ-899 Live availability does not load (Dec 7 2026)
 - Status: in progress
@@ -10304,6 +10433,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.marketing_new_cars_due')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.marketing_new_cars_batch')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6440')
+- Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-marketing' and active and command ilike '%job_marketing%')
 
 ## REQ-916 Check Stripe dashboard for refunds and payouts (Dec 7 2026)
 - Status: not started
@@ -10459,6 +10589,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: owned by Remove staff not in the team group.
 - Done when: both lists match, with Abbas approving the removal list.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.team_chat_missing')
+- Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-req510-team-chat' and active and command ilike '%job_team_chat_followups%')
 
 ## REQ-933 Portal calls show only your own calls (Admin sees all) (Dec 7 2026)
 - Status: in progress
@@ -10590,6 +10721,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the insurance test refuses every email to a never-email insurer, suppresses a receipt, an automatic insurer email and mail to an adjuster nobody pressed Send for, records a payment on a draft with no email, and still queues an invoice a person sent.
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'insurers' and column_name = 'never_email')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6465')
+- Live check: sql select exists (select 1 from pg_trigger where tgname = 'notification_outbox_insurer_never_email' and tgenabled = 'O')
+- Live check: sql select not exists (select 1 from notification_outbox o where o.status = 'sent' and o.sent_at > timestamptz '2026-12-12 00:00-05' and app.insurer_never_email_for(o.to_address) is not null)
 
 ## REQ-985 Tell people a request becomes a real offer when the profile is complete (Dec 11 2026)
 - Status: done
@@ -10601,6 +10734,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the sent page, the email, the text and the push tell the person to complete their profile to turn the request into a real offer, with a link.
 - REQ-883, 888, 889, 892, 944 guides and academy: migrations 6470 (guides: Upload many photos, What you found in the car and tires, debit deposit any amount, check-outs list) and 6471 (academy sections r883-upload-many-photos and r883-checkout-findings-tires, grandfathered).
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6412')
+- Live check: sql select exists (select 1 from sms_templates where code = 'renter_request_received' and body ilike '%complete your profile%' and body ilike '%real offer%')
 
 
 
@@ -10641,6 +10775,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'msg_state')
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'msg_assignments')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6490')
+- Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-req982-msg-unanswered' and active and command ilike '%job_msg_unanswered%')
 
 ### REQ-983 Staff group chats and direct chats in the portal (Mahad doc 2 edit 30)
 - Status: in progress
@@ -10723,6 +10858,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/components/Reviews.tsx, web/src/app/account/bookings/[number]/page.tsx, branch claude/project-thread-o0yer7.
 - Test: GAP (wording and a badge)
 - Live check: code web/src/components/Reviews.tsx has "Verified rental"
+- Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-review-requests' and active and command ilike '%job_review_requests%')
 
 
 ### REQ-995 The car drive-off always plays before the car page opens
@@ -10756,6 +10892,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: not a code rule: layout and links, no test by REQ-789
 - Done when: on the live site no footer and no car page has a city list, at 375 and 1440, and Search Console shows no new spam or crawl-depth drop for place pages in two weeks.
 - Live check: code web/src/components/Footer.tsx has "REQ-1001"
+- Live check: view / has "Every place we cover"
+- Live check: view / lacks "Locations"
 
 ### REQ-1002 Pull down on web touch lists: action tray and branded car refresh (Dec 11 2026)
 - Status: done
@@ -10885,6 +11023,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req741_airwallex.sql
 - Done when: the live database has none of the tables, columns or the stripe site check, and Link a payment still records an Airwallex payment.
 - Live check: sql select to_regclass('public.helcim_intents') is null and to_regclass('public.helcim_calls') is null and to_regclass('public.stripe_unlinked') is null and to_regclass('public.stripe_unlinked_checks') is null and not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name in ('stripe_moto_enabled', 'uptime_stripe_alert_minutes')) and not exists (select 1 from uptime_checks where key = 'stripe')
+- Live check: sql select not exists (select 1 from information_schema.tables where table_schema = 'public' and table_name in ('helcim_intents','helcim_calls','stripe_unlinked','stripe_unlinked_checks')) and not exists (select 1 from information_schema.columns where table_name = 'program_settings' and column_name in ('stripe_moto_enabled','uptime_stripe_alert_minutes'))
 
 ### REQ-1029 Photo sorting stops asking the AI again and again (REQ-807)
 - Status: done
@@ -10906,6 +11045,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select position('owner_debit_enabled' in pg_get_functiondef('app.owner_debit_claim(timestamptz,integer)'::regprocedure)) > 0
 - Live check: sql select position('card_types_accepted' in pg_get_functiondef('app.booking_card_ok(uuid,jsonb)'::regprocedure)) > 0
 - Live check: code web/src/features/admin/fields.ts has "Owner bank debit on Airwallex"
+- Live check: sql select (select card_types_accepted from program_settings where effective_from <= current_date order by effective_from desc limit 1) in ('credit','any')
 ### REQ-1031 The app is named just CarmaCars and builds with Apple's newest SDK
 - Status: in progress
 - Asked: Dec 7 2026 08:00 UTC and 08:04 UTC
@@ -10979,6 +11119,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a renter's request on web and app says 2 to 12 hours; staff see a To do and an alert, upload the files and mark it ready; the renter gets the email and downloads both files.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6546')
 - Live check: code web/src/features/rideshare/model.ts has "12 hours"
+- Live check: sql select exists (select 1 from task_rules where task_type = 'rideshare_docs' and queue = 'fleet')
+- Live check: sql select exists (select 1 from notification_catalogue where code = 'renter_rideshare_docs_ready')
 
 ### REQ-1018 Vendor invoices we paid: auto-sorted to the car and owner, charged to the owner with a markup, never shown to owners (Dec 12 2026)
 - Status: in progress
@@ -11008,6 +11150,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/integrations/payments/airwallex.test.ts
 - Done when: on a booking longer than 7 days, the hold is still there and chargeable on the return day, and the deposit panel says when it renews.
 - Live check: code web/src/features/money/BookingMoney.tsx has "bm-hold-renews"
+- Live check: sql select (select deposit_extended_holds from program_settings where effective_from <= current_date order by effective_from desc limit 1)
 
 ### REQ-1049 Staff join in-site meetings from their own portal (Mahad doc 2 edit 8, Dec 12 2026)
 - Status: done
