@@ -123,7 +123,7 @@ select pg_temp.patch_fn('app.job_staff_alerts(timestamptz)'::regprocedure,
 -- customer, any later call that was not missed) did not clear it. Now any later outbound text or call, or any later call
 -- that connected, answers the conversation.
 create or replace function app.unanswered_rows(p_now timestamptz default now()) returns table (thread_id uuid, waiting_since timestamptz, kind text, preview text)
-language sql stable security definer set search_path = public, app as $$
+language sql stable security definer set search_path = public, app, pg_temp as $$
   select t.id, x.at, x.kind, x.preview
     from phone_threads t
     join lateral (select a.started_at at, case when a.kind = 'call' then 'missed_call' else 'text' end kind,
