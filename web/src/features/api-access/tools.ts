@@ -168,6 +168,8 @@ export const ADMIN_TOOLS: Tool[] = [
   write('set_car_fee', 'Set a fee for one car', 'Override one fee for one car (an amount, a percentage or a cap) from a date, with the reason.', ['vehicle', 'fee', 'reason'],
     { vehicle: id('The car'), fee: str('The fee type code'), amount_cents: cents('Amount'), percent_bps: { type: 'integer', minimum: 0, maximum: 10000 }, cap_cents: cents('Cap'), reason: str('Why'), effective_from: { type: 'string', format: 'date' } }),
   write('publish_car', 'Publish a car now', 'Put a car on the site now (Publish now); open warnings are listed in the answer.', ['vehicle_id'], { vehicle_id: id('The car') }),
+  // REQ-1052 (6601)
+  write('photo_resort', 'Sort a car\'s detail photos again', 'Queue every detail photo of a car (filed as "other") for the vision sort again. A photo that says queued but has no job is cleared first so it is queued for real; photos already sorted and photos being sorted are left alone. The answer counts queued, stuck_cleared and already_running.', ['vehicle'], { vehicle: id('The car') }),
   write('unlist_car', 'Take a car off the site', 'Unlist a car with the reason (its page redirects to another car or a list).', ['vehicle', 'reason'], { vehicle: id('The car'), reason: str('Why'), to_path: str('Where its page sends visitors') }, true),
   write('change_owner_terms', 'Change an owner\'s terms', 'Change the terms of an owner\'s car (revenue share, fees) from a date, as the Terms tab does. With correction: true it corrects terms recorded wrong, '
     + 'from any date since the car\'s start (effective_from; empty: the start), even before a later term: the periods from that date take the corrected values, the values replaced are kept with the reason '
