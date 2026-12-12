@@ -11,6 +11,7 @@ import { Appear, useReducedMotion } from '@/ui/kit';
 import { useCarList } from './lists';
 import { img } from './img';
 import { onLoopDrag } from '@/ui/loopPaging';
+import { CAR_DRIVE as D } from '@/shared';
 
 // The website's car card (components/CarCard.tsx, R50 and REQ-823) drawn natively: a 3:2 photo that swipes through the
 // car's studio photos with dots under it, the name and price in the display face, the spec line, Save, and the badges.
@@ -18,7 +19,7 @@ import { onLoopDrag } from '@/ui/loopPaging';
 // drive-off, 620 ms; Dec 11: the page opens once the car has driven out, never before, as the owner saw the page jump in
 // while the car was still there). With Reduce Motion on, the card simply opens.
 const W = FLEET.card;
-const DRIVE_MS = 620; const DRIVE_NAV_MS = DRIVE_MS + 80; const DRIVE_RESET_MS = 1600;
+const DRIVE_MS = D.ms; const DRIVE_NAV_MS = DRIVE_MS + 80; const DRIVE_RESET_MS = 1600;
 const photoCache = new Map<string, Promise<Array<{ url: string; alt: string }>>>();
 
 export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row = false, testID }: {
@@ -37,6 +38,7 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
   const scale = useRef(new Animated.Value(1)).current;
   const drive = useRef(new Animated.Value(0)).current;
   const busy = useRef(false);
+  const [dir, setDir] = useState(1);
   const n = c.photos;
   // the card's other photos load once it is about to be swiped (as the website fills its slides on intent)
   const more = () => {
@@ -52,7 +54,12 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
     // the car page opens when the drive-off has finished (DRIVE_NAV_MS is the fallback if the end never reports)
     let opened = false;
     const go = () => { if (opened) return; opened = true; onOpen(); };
-    Animated.timing(drive, { toValue: dir, duration: DRIVE_MS, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(go);
+    // the site's keyframes (tokens CAR_DRIVE): the roll back to 18% on cubic-bezier(0.3, 0, 0.4, 1), then away on (0.6, 0, 0.9, 0.5)
+    setDir(dir);
+    Animated.sequence([
+      Animated.timing(drive, { toValue: D.at, duration: DRIVE_MS * D.at, easing: Easing.bezier(0.3, 0, 0.4, 1), useNativeDriver: true }),
+      Animated.timing(drive, { toValue: 1, duration: DRIVE_MS * (1 - D.at), easing: Easing.bezier(0.6, 0, 0.9, 0.5), useNativeDriver: true })
+    ]).start(go);
     setTimeout(go, DRIVE_NAV_MS);
     setTimeout(() => { drive.setValue(0); busy.current = false; }, DRIVE_RESET_MS);
   };
@@ -62,7 +69,11 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
   // the phone list hides the fourth spec, as the website's does
   const specs = row ? specList.slice(0, 3) : specList;
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
-  const tx = drive.interpolate({ inputRange: [-1, 0, 1], outputRange: [-(width || 400) * 1.3, 0, (width || 400) * 1.3] });
+  // dir 1: the car faces right and drives right (the site's --dir is the other sign)
+  const w = width || 400; const h = w * (row ? 3 / 4 : 2 / 3);
+  const tx = drive.interpolate({ inputRange: [0, D.at, 1], outputRange: [0, -dir * D.back * w, dir * D.out * w] });
+  const ty = drive.interpolate({ inputRange: [0, D.at, 1], outputRange: [0, D.dip * h, -D.lift * h] });
+  const rot = drive.interpolate({ inputRange: [0, D.at, 0.4, 1], outputRange: ['0deg', `${-dir * D.squat[0]}deg`, `${-dir * D.squat[1]}deg`, `${-dir * D.squat[2]}deg`] });
 
   return (
     <Appear delay={Math.min(index, 6) * 40}>
@@ -74,7 +85,7 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
               accessibilityLabel={n > 1 ? `Photos of the ${name}: ${n}. Swipe to see the next one.` : undefined}
               renderItem={({ item, index: i }) => (
                 <Pressable onPress={open} onPressIn={() => sink(0.985)} onPressOut={() => sink(1)} accessibilityRole="link" accessibilityLabel={`${name}, ${price ?? money(c.daily_rate_cents)} ${unit ?? W.aDay}`}>
-                  <Animated.View style={{ width, aspectRatio: row ? 4 / 3 : 3 / 2, transform: i === 0 ? [{ translateX: tx }] : [] }}>
+                  <Animated.View style={{ width, aspectRatio: row ? 4 / 3 : 3 / 2, transform: i === 0 ? [{ translateX: tx }, { translateY: ty }, { rotate: rot }] : [] }}>
                     <Image source={{ uri: img(item.url) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
                   </Animated.View>
                 </Pressable>
