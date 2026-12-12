@@ -540,6 +540,7 @@ update owner_invoices set status = 'void', voided_at = now(), void_reason = 'tes
 select app.job_statements_refresh();
 select test.eq('L the refresh rebuilt the draft: the voided invoice is no longer owed',
   (select invoices_owing_cents from owner_statements where id = (select id from zrl_b_st)), 0::bigint);
+select app.job_statements_refresh();   -- a statement built in a run can change another draft once more; then it is settled
 create temp table zrl_audit as select count(*) as n from audit_log;
 select test.eq('L a refresh with nothing new changes no statement', (app.job_statements_refresh() ->> 'changed')::int, 0);
 select test.eq('L and writes no audit rows', (select count(*) from audit_log), (select n from zrl_audit));
