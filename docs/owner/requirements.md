@@ -8708,6 +8708,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: not a code rule: data switch in Admin and one hidden link, no test by REQ-789
 - Done when: every owner's ServiceOntario form page offers the official form to download and print, and no data sheet.
 
+
 ### REQ-1013 The offers-expire scheduled job never fails on a missing To do rule
 - Status: done
 - Asked: Dec 12 2026 00:08 UTC
@@ -8743,3 +8744,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6511_req1015_job_failed_once_per_job.sql (app.job_fail, app.ntf_job_runs_after); supabase/tests/05_jobs.sql.
 - Test: supabase/tests/05_jobs.sql (not run: no database in this session)
 - Done when: a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.
+
+### REQ-1022 Clear the open To do pile and stop it coming back
+- Status: done
+- Asked: Dec 12 2026 00:27 UTC
+- Owner: "The staff task stuff has to just get fixed by you. It's not an app issue. It's just actually you having to sort through everything and resolve that." (Admin To do showed 913 open, 466 overdue)
+- Rule: the hourly To do sweep closes the live-rental checks, ID and signature reviews, renter replies, extension reviews and deposit notices of a booking that is returned, closed, cancelled, expired, declined or no show; it expires photo and reading records, owner document checks, sample car enquiries, phone checks and week-old detail schedules after 14 or 7 days, and field alerts after 1 to 3 days. Every closed To do keeps its reason. Money To do's (deposit release and review, payouts, refunds, prepared money, owner debit, statements) are never closed by it.
+- Proof: supabase/migrations/6535_req1022_todo_pile_up.sql (dh_resolved_tasks, todo_expires_after, and maint_backfill_rollup: one "Record the last service: N cars" To do instead of one per car); supabase/tests/99_offer_claims.sql (6535 block).
+- Test: supabase/tests/99_offer_claims.sql
+- Done when: after the deploy the open To do count falls from 912 to the real work only, every leftover is a decision for a person, and the sweep keeps it there.
