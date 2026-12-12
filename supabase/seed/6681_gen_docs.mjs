@@ -14,7 +14,7 @@ import { SECTIONS } from './academy/r35docs.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const file = '6681_req1008_guides_academy.sql';
 const MIGRATION = join(ROOT, 'supabase', 'migrations', file);
-const BASE = process.env.GUIDES_BASE || 'aa8eaa52c9e866a01ecb722d70942f547ccb8cf3';
+const BASE = process.env.GUIDES_BASE || 'f0d8004acd206d53d1bdc4deeaa77cfeee834d44';
 const q = (v) => (v === null || v === undefined ? 'null' : "'" + String(v).replace(/'/g, "''") + "'");
 
 const guides = [];

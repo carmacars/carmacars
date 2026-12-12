@@ -8,6 +8,7 @@ import { money } from '@/logic/format';
 import { FLEET } from '@/logic/book/web';
 import { color, font, radius, shadow, space, type } from '@/theme';
 import { Appear, useReducedMotion } from '@/ui/kit';
+import { Icon } from '@/ui/icons';
 import { useCarList } from './lists';
 import { img } from './img';
 import { onLoopDrag } from '@/ui/loopPaging';
@@ -96,7 +97,15 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
           {c.cover?.sample && !c.cover.placeholder ? <Text numberOfLines={1} style={s.caption}>{W.repPhoto}</Text> : null}
           {c.cover?.placeholder ? <Text style={s.caption}>{W.soon}</Text> : null}
           {c.is_sample ? <Text style={[s.flag, { left: space.sm }]}>{W.example}</Text> : null}
-          {booked ? <Text style={[s.flag, { right: space.sm, backgroundColor: color.ink }]}>{W.booked}</Text> : c.hot ? <Text style={[s.flag, { right: space.sm, backgroundColor: color.red }]}>{W.hot}</Text> : null}
+          {/* Save on the photo's corner, a round heart (Dec 12: "make them side by side or something"; under the words it
+              made each car tall) */}
+          {!c.is_sample ? (
+            <Pressable accessibilityRole="button" accessibilityState={{ selected: isSaved }} accessibilityLabel={`${isSaved ? W.saved : W.save} ${name}`} hitSlop={6}
+              onPress={() => { if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined); void saved.flip(c.slug); }} style={({ pressed }) => [s.save, pressed && { transform: [{ scale: 0.92 }] }]} testID={`save-${c.slug}`}>
+              <Icon name={isSaved ? 'heartOn' : 'heart'} tint={isSaved ? color.red : color.ink} size={22} />
+            </Pressable>
+          ) : null}
+          {booked ? <Text style={[s.flag, { left: space.sm, backgroundColor: color.ink }]}>{W.booked}</Text> : c.hot && !c.is_sample ? <Text style={[s.flag, { left: space.sm, backgroundColor: color.red }]}>{W.hot}</Text> : null}
         </View>
         <View style={row ? { flex: 1 } : undefined}>
         <Pressable onPress={open} onPressIn={() => sink(0.985)} onPressOut={() => sink(1)} accessibilityRole="link" accessibilityLabel={name} style={row ? { gap: 3 } : { padding: space.lg, paddingBottom: space.sm }}>
@@ -109,13 +118,7 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.md, marginTop: space.xs }}>{specs.map((x) => <Text key={x} style={type.small}>{x}</Text>)}</View>
         </Pressable>
-        {!c.is_sample ? (
-          <Pressable accessibilityRole="button" accessibilityState={{ selected: isSaved }} accessibilityLabel={`${isSaved ? W.saved : W.save} ${name}`} hitSlop={8}
-            onPress={() => { if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined); void saved.flip(c.slug); }} style={[s.save, row && { marginLeft: 0, marginTop: space.sm }]} testID={`save-${c.slug}`}>
-            <Text style={{ color: isSaved ? color.red : color.ink, fontSize: 16 }}>{isSaved ? '♥' : '♡'}</Text>
-            <Text style={[type.label, { color: color.ink }]}>{isSaved ? W.saved : W.save}</Text>
-          </Pressable>
-        ) : row ? null : <View style={{ height: space.md }} />}
+        {row ? null : <View style={{ height: space.sm }} />}
         </View>
       </Animated.View>
     </Appear>
@@ -169,5 +172,5 @@ const s = StyleSheet.create({
   // a small tag in the corner, as the site's (Dec 12: at body size it covered half the photo)
   caption: { position: 'absolute', bottom: space.xs, left: space.xs, maxWidth: '90%', fontFamily: font.semi, fontSize: 11, lineHeight: 14, color: color.white, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.badge, overflow: 'hidden' },
   flag: { position: 'absolute', top: space.sm, ...type.label, color: color.white, backgroundColor: color.black, paddingHorizontal: space.sm, paddingVertical: 3, borderRadius: radius.pill, overflow: 'hidden' },
-  save: { flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start', minHeight: 44, marginLeft: space.lg, marginBottom: space.sm, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line }
+  save: { position: 'absolute', top: space.sm, right: space.sm, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.94)', ...shadow }
 });

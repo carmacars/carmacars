@@ -6,6 +6,7 @@ import { btn, color, font, radius, space, TOUCH, type } from '@/theme';
 import { Badge, Button, Check, Chip, Glow, Notice, Small, Wrap } from '@/ui/kit';
 import { useLayout } from '@/ui/layout';
 import { classes, clientFor, textOf, type ScreenCtx } from './registry';
+import { FadeRow } from '@/ui/fade-row';
 import { FloatRoom } from './overlay';
 import { SLICE2_CLIENTS } from '@/ui/clients';
 import { FormCtx as AreaForm, ScreenCtx as AreaScreen } from '@/ui/clients/common/parts';
@@ -40,6 +41,8 @@ const hidden = (n: SNode) => { const c = classes(n); return c.includes('vh') || 
 export function isInline(n: SNode): boolean {
   if (n.t === 'text') return true;
   if (n.t === 'el') return INLINE.has(n.tag) && !isButton(n) && !n.kids.some((k) => !isInline(k));
+  // the site's Link inside a span is an <a> there too (REQ-1039: "Send an offer" in a practice row stayed a 20 px line)
+  if (LINK_IDS.has(n.c)) return isInline(asHost(n));
   const c = clientFor(n.c);
   return !!c?.inline?.(n.p, n.kids);
 }
@@ -57,14 +60,38 @@ export function asHost(n: SNode): SNode {
 /** Several nodes: runs of inline nodes become one paragraph; blocks are drawn in turn. */
 export function Nodes({ nodes, text, inText }: { nodes: SNode[] | undefined; text?: TextStyle; inText?: boolean }) {
   const scope = useScope();
+  const ctx = useScreen();
   const out: ReactNode[] = [];
   let run: SNode[] = [];
   // the line box of a lone inline element is its own (a 13 px label with line-height 1.2 sat in 25 px body lines)
   const lone = (r: SNode[]): TextStyle => { const e = r.filter((n) => n.t !== 'text' || n.v.trim()); const n = e[0]; return e.length === 1 && n?.t === 'el' ? textOut(text ?? scope.text, matchCss(n.tag, classes(n), scope.chain).t) : text ?? textOut(scope.text); };
+  // REQ-1039: a link that stands alone on its line (a car's name in a list, "My hours", a footer link) gets the whole
+  // 44 pt line as its tap area (Apple's smallest target); a link inside a sentence stays part of the sentence
+  // (several links with only separators between them, "Townhall Wed 6:30 p.m. · Call", become a row of such links)
+  // a link is the site's <a> or its Link component (a client node with an href)
+  const hrefOf = (n: SNode): string | null => (n.t === 'el' && n.tag === 'a' && typeof n.a?.href === 'string' ? n.a.href : n.t === 'c' && typeof (n.p as Record<string, unknown>)?.href === 'string' ? String((n.p as Record<string, unknown>).href) : null);
+  const isLink = (n: SNode) => hrefOf(n) !== null;
+  const para = (r: SNode[], key: string): ReactNode => {
+    const e = r.filter((n) => n.t !== 'text' || n.v.trim());
+    const links = e.filter(isLink);
+    if (links.length > 1 && e.every((n) => isLink(n) || (n.t === 'text' && !/[\p{L}\p{N}]/u.test(n.v)))) {
+      return <View key={key} style={[s.linkRow, scope.row ? s.shrink : null]}>{links.map((l, i) => para([l], `${key}-${i}`))}</View>;
+    }
+    // a line that opens with its only link ("Send an offer" then a Required badge and "· no mistakes", Academy practice
+    // runs) is tapped as a whole too, through any one wrapping span
+    const deep = (ns: SNode[]): SNode[] => ns.flatMap((n) => (isLink(n) ? [n] : n.t !== 'text' ? deep(n.kids ?? []) : []));
+    let lead: SNode | undefined = e[0];
+    while (lead && lead.t !== 'text' && !isLink(lead)) lead = (lead.kids ?? []).find((n) => n.t !== 'text' || n.v.trim());
+    const only = deep(e);
+    const flat = lead ? [lead] : [];
+    const a = e.length === 1 && isLink(e[0]!) ? e[0]! : only.length === 1 && flat[0] === only[0] ? only[0]! : null;
+    const txt = <Text key={a ? undefined : key} style={[type.body, lone(r), scope.row ? s.shrink : null]}>{r.map((n, i) => <Inline key={i} n={n} />)}</Text>;
+    return a ? <Pressable key={key} accessibilityRole="link" onPress={() => ctx.open(hrefOf(a)!)} style={[s.loneLink, scope.row ? s.shrink : null]}>{txt}</Pressable> : txt;
+  };
   const flush = () => {
-    if (scope.container && !inText) { run.forEach((n, i) => { if (n.t !== 'text' || n.v.trim()) out.push(<Text key={`c${out.length}-${i}`} style={[type.body, lone([n]), scope.row ? s.shrink : null]}><Inline n={n} /></Text>); }); run = []; return; }
+    if (scope.container && !inText) { run.forEach((n, i) => { if (n.t !== 'text' || n.v.trim()) out.push(para([n], `c${out.length}-${i}`)); }); run = []; return; }
     if (inText) out.push(...run.map((n, i) => <Inline key={`i${out.length}-${i}`} n={n} />));
-    else if (run.some((n) => n.t !== 'text' || n.v.trim())) out.push(<Text key={`t${out.length}`} style={[type.body, lone(run), scope.row ? s.shrink : null]}>{run.map((n, i) => <Inline key={i} n={n} />)}</Text>);
+    else if (run.some((n) => n.t !== 'text' || n.v.trim())) out.push(para(run, `t${out.length}`));
     run = [];
   };
   for (const n0 of nodes ?? []) {
@@ -80,8 +107,9 @@ export function Nodes({ nodes, text, inText }: { nodes: SNode[] | undefined; tex
   return <>{out}</>;
 }
 
-function Inline({ n }: { n: SNode }) {
+function Inline({ n: n0 }: { n: SNode }) {
   const ctx = useScreen();
+  const n = asHost(n0);
   if (n.t === 'text') return <>{n.v}</>;
   if (n.t === 'c') { const C = clientFor(n.c)!; return <C p={n.p} kids={n.kids} ctx={ctx} />; }
   if (n.tag === 'br') return <>{'\n'}</>;
@@ -151,7 +179,7 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
   const tag = n.tag;
   // a page's own actions: one row that scrolls sideways, never three rows of buttons (REQ-998 design pass: Cars had six)
   if (c.some((x) => ACTION_ROWS.includes(x))) return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.actRow} contentContainerStyle={s.actRowIn}><Nodes nodes={n.kids} /></ScrollView>
+    <FadeRow style={s.actRow} contentContainerStyle={s.actRowIn}><Nodes nodes={n.kids} /></FadeRow>
   );
   // a grid cell fills its row's height, as CSS grid stretches it (the To do tiles stood at uneven heights)
   // a flex item shrinks to its row as CSS's flex-shrink: 1 does, class or no class (Dec 12: the Bookings head's
@@ -336,10 +364,10 @@ function Chips({ n }: { n: SNode }) {
   n.t === 'el' && n.kids.forEach(visit);
   if (!items.length) return null;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingVertical: space.xs }} style={{ marginBottom: space.md, flexGrow: 0 }}
+    <FadeRow contentContainerStyle={{ gap: space.sm, paddingVertical: space.xs }} style={{ marginBottom: space.md, flexGrow: 0 }}
       accessibilityLabel={typeof n.t === 'string' && n.t === 'el' ? String(n.a?.['aria-label'] ?? '') : undefined}>
       {items.map((i) => <Chip key={i.href + i.label} label={i.label} on={i.on} onPress={() => ctx.open(i.href)} />)}
-    </ScrollView>
+    </FadeRow>
   );
 }
 
@@ -436,7 +464,10 @@ function Kv({ n }: { n: SNode }) {
 
 function List({ n, ordered }: { n: SNode; ordered: boolean }) {
   const items = n.t === 'el' ? n.kids.filter((k) => k.t !== 'text') : [];
-  const plain = classes(n).some((c) => /list--plain|ad-list|pt-list|unstyled|links/.test(c));
+  // the site's core.css: `ul[class], ol[class] { list-style: none }`, so a list with any class has no markers (REQ-1039:
+  // the staff welcome's numbered cards read "1. 1. Welcome"); only the guide article lists (gd-ul, gd-stepblock) keep them
+  const cs = classes(n);
+  const plain = cs.length > 0 && !cs.some((c) => /^gd-/.test(c));
   return (
     <View style={{ marginBottom: space.md, gap: space.xs }}>
       {items.map((li, i) => (
@@ -485,7 +516,7 @@ const siteOf = (_: ScreenCtx) => SITE;
 function LinkBlock({ href, kids, cls, css }: { href: string; kids: SNode[]; cls: string[]; css?: unknown }) {
   const ctx = useScreen();
   if (cls.some((c) => c === 'btn' || c.startsWith('btn--'))) return <ScreenButton label={textOf(kids)} cls={cls} onPress={() => ctx.open(href)} style={s.smallBtn} />;
-  return <Pressable accessibilityRole="link" onPress={() => ctx.open(href)} style={({ pressed }) => [...(css ? [css as ViewStyle] : boxStyle(cls)), pressed && { opacity: 0.7 }]}><Nodes nodes={kids} /></Pressable>;
+  return <Pressable accessibilityRole="link" onPress={() => ctx.open(href)} style={({ pressed }) => [s.loneLink, ...(css ? [css as ViewStyle] : boxStyle(cls)), pressed && { opacity: 0.7 }]}><Nodes nodes={kids} /></Pressable>;
 }
 export const variantOf = (cls: string[]): 'primary' | 'dark' | 'outline' | 'ghost' | 'danger' =>
   cls.includes('btn--primary') || cls.includes('btn--red') ? 'primary' : cls.includes('btn--dark') || cls.includes('btn--black') ? 'dark' : cls.includes('btn--danger') ? 'danger' : cls.includes('btn--link') ? 'ghost' : 'outline';
@@ -627,6 +658,8 @@ export function ScreenNodes({ nodes, ctx, page = false }: { nodes: SNode[]; ctx:
 export { Notice };
 
 const s = StyleSheet.create({
+  loneLink: { minHeight: 44, justifyContent: 'center' },
+  linkRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16 },
   shrink: { flexShrink: 1, minWidth: 0 },
   even: { flexGrow: 1, flexBasis: 0, minWidth: 0 },
   gridCell: { flexGrow: 1 },
