@@ -15650,7 +15650,9 @@
     "done_when": "an Admin can put a booking marked returned by mistake back on rent from the booking page or the connector, its deposit release To dos are cancelled, and CC-10131 is back on rent.",
     "proof": "supabase/migrations/6706_req1117_undo_return.sql, web/src/features/booking-page/BookingPage.tsx, web/src/features/api-access/tools.ts",
     "test": "supabase/tests/99_r50_return_gate.sql",
-    "live_checks": []
+    "live_checks": [
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'booking_undo_return')"
+    ]
   },
   {
     "id": "REQ-1073",
@@ -16284,16 +16286,6 @@
     "live_checks": [
       "sql select exists (select 1 from pg_proc where proname = 'record_booking_payment_pre6719')"
     ]
-  },
-  {
-    "id": "REQ-1109",
-    "title": "The app's To do page shows its tiles and buttons, and every page and click works on the app and the website (Dec 12 2026)",
-    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-    "owner_quote": null,
-    "rule": null,
-    "proof": null,
-    "test": null,
-    "live_checks": []
   },
   {
     "id": "REQ-1116",
