@@ -9690,13 +9690,13 @@
   "test": "none (copy) FAQ wording"
  },
  {
-  "id": "REQ-1071",
+  "id": "REQ-1077",
   "title": "Emails, texts and notices match every change (Dec 12 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 11:02 UTC",
   "done_when": "an owner on pay first who gets the owner-use charges, Late Fee or statement email reads that the payout waits for the invoice, and the same emails for an owner on deduct are unchanged; REQ-1061 (pick an option before payouts, automatic payouts) and REQ-1066 (Book now rewards-tier note) get the same check when they reach the train.",
-  "reason": "migrations/6552_req1071_notices_payout_choice.sql (app.owner_use_notify, app.owner_insurance_late_notify, app.notification_payload for owner_statement_ready); emails/src/emails/owner_in_arrears.mjs.",
+  "reason": "migrations/6552_req1077_notices_payout_choice.sql (app.owner_use_notify, app.owner_insurance_late_notify, app.notification_payload for owner_statement_ready); emails/src/emails/owner_in_arrears.mjs.",
   "test": "none (copy) owner email wording; proved on a database built from every migration."
  },
  {

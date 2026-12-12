@@ -1,4 +1,4 @@
--- 6552 (REQ-1071, owner Dec 12 2026 11:02Z: "Make sure any relevant emails or notifications or texts that have to be mapped
+-- 6552 (REQ-1077, owner Dec 12 2026 11:02Z: "Make sure any relevant emails or notifications or texts that have to be mapped
 -- out or adjusted due to all of the changes does get done as well."). Since 6613 (REQ-1056) an owner can choose to pay
 -- their invoices first and get the full payout (owners.payout_invoice_choice = 'pay_first'). Three owner emails still told
 -- such an owner that an unpaid invoice comes off the next statement, and the statement email said the payout is paid on
