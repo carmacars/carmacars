@@ -37,3 +37,18 @@ select test.eq('16 "database is busy" errors after a deploy are a blip, not a ba
 delete from client_errors where ua = 'blip-test';
 select test.ok('REQ-847 (6291): a photo''s render jobs are found by index (Gemini studio, photo jobs)',
   exists (select 1 from pg_indexes where tablename = 'listing_jobs' and indexname = 'listing_jobs_photo_kind_idx'));
+-- REQ-1059: the connector's photo_standard reads the kept listing row, not the live one (21.6 s for the fleet, Bad Gateway)
+select test.ok('REQ-1059: photo_standard reads the kept listing row for each car',
+  position('public_listing_row_live(' in pg_get_functiondef('app.photo_standard_car(uuid)'::regprocedure)) = 0
+  and position('public_listing_row_live(' in pg_get_functiondef('app.photo_standard_car_pre3030(uuid)'::regprocedure)) = 0);
+select test.ok('REQ-1059: one car''s photo_standard still answers its cover',
+  app.photo_standard_car((select id from vehicles order by id limit 1)) ? 'cover' or not exists (select 1 from vehicles));
+-- REQ-1059: partner website cars that match two cars on file are one Admin To do, updated each run, closed when none is left
+select public.server_partner_site_ambiguous('00000000-0000-4000-8000-000000001059', '["BMW M4", "Audi Q7"]'::jsonb);
+select public.server_partner_site_ambiguous('00000000-0000-4000-8000-000000001059', '["BMW M4"]'::jsonb);
+select test.eq('one open To do for the partner''s tied cars, naming the cars of the last run',
+  (select count(*) || ':' || bool_and(detail like '%1 car(s)%BMW M4.') from tasks
+    where dedupe_key = 'partner_site_ambiguous:00000000-0000-4000-8000-000000001059' and status = 'open'), '1:true');
+select public.server_partner_site_ambiguous('00000000-0000-4000-8000-000000001059', '[]'::jsonb);
+select test.eq('it closes by itself once no car is tied',
+  (select count(*) from tasks where dedupe_key = 'partner_site_ambiguous:00000000-0000-4000-8000-000000001059' and status = 'open'), 0::bigint);

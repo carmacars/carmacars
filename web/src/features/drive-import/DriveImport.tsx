@@ -7,6 +7,7 @@ import { summaryLines } from './summary';
 import type { CarOption, FolderRow, ImportView, RunRow } from './types';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 // Import photos from a Google Drive link (release 33, migration 0760). One component for the two places it lives:
 //   * on a car's listing page (`vehicle` given): paste the link, the folder's photos go to that car;
 //   * on Cars > Import photos from Drive (no `vehicle`): paste the top folder's link, each folder with photos is matched to a
@@ -202,12 +203,9 @@ function ReviewTable({ folders, choice, setChoice, cars }: { folders: FolderRow[
                 <td><span title={f.path}>{f.path.replace(/^\//, '') || f.name}</span></td>
                 <td className="num">{f.images}{f.other ? <span className="muted"> (+{f.other} other files)</span> : null}</td>
                 <td>
-                  <select className="select" aria-label={`Car for ${f.name}`} value={c.vehicle} onChange={(e) => set(f.id, { vehicle: e.target.value, include: !!e.target.value })}>
-                    <option value="">Do not import this folder</option>
-                    {currentMissing && <option value={c.vehicle}>{currentMissing}</option>}
-                    {likely.length > 0 && <optgroup label="Likely">{likely.map((x) => <option key={x.id} value={x.id}>{x.label}{x.partner ? ` · ${x.partner}` : ''}</option>)}</optgroup>}
-                    <optgroup label="All cars">{(cars ?? []).filter((x) => !likelyIds.has(x.id)).map((x) => <option key={x.id} value={x.id}>{x.label}{x.partner ? ` · ${x.partner}` : ''}</option>)}</optgroup>
-                  </select>
+                  <CarPicker label={`Car for ${f.name}`} compact value={c.vehicle} onChange={(v) => set(f.id, { vehicle: v, include: !!v })} placeholder="Do not import this folder"
+                    cars={[...(currentMissing ? [{ id: c.vehicle, label: currentMissing }] : []), ...likely.map((x) => ({ id: x.id, label: `Likely: ${x.label}${x.partner ? ` · ${x.partner}` : ''}` })),
+                      ...(cars ?? []).filter((x) => !likelyIds.has(x.id)).map((x) => ({ id: x.id, label: `${x.label}${x.partner ? ` · ${x.partner}` : ''}` }))]} />
                 </td>
                 <td className="small">{f.ambiguous && <b>Check this one. </b>}{f.match_note ?? ''}{f.note ? ` ${f.note}` : ''}</td>
               </tr>);

@@ -115,7 +115,7 @@ export async function SignOne({ userId, base, id }: { userId: string; base: stri
             <p className="small muted">{SIGN.opensNew}</p></section>
           <section className="pt-card stack" aria-labelledby="sg-sign"><h2 className="d4" id="sg-sign">{SIGN.sign}</h2>
             {viewing ? <p className="small muted">{SIGN.readOnly}</p>
-              : needsAddress ? <p className="small" data-testid="sign-needs-address">First add your home address at the top of the page. Then you can sign.</p>
+              : needsAddress ? <p className="small" data-testid="sign-needs-address">First add your home address on your profile. Then you can sign.</p>
               : <PackageSignForm docs={[{ key: f.id, title: f.title }]} signerName={f.signer_name} investment={inv}
                   esign={{ kind: 'documents', role: portalOf(base) === 'investor' ? 'investor' : 'staff', docs: [{ kind: 'request', ref: f.id, sha: f.document_sha256, title: f.title }] }}
                   statements={inv ? [{ code: 'schedule_c', text: SIGN.schedule_c }] : []}

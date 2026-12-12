@@ -15,7 +15,7 @@ export const metadata = pageMeta({ title: 'Statement', path: '/owner/statements'
 const c = (v?: number) => (v === undefined || v === null ? '' : money(v, { cents: true }));
 function LineRow({ l }: { l: StatementLine }) {
   const { title, detail } = statementLine(l, c, day);
-  return <li><span>{title}</span><span className="ow-amount">{c(l.amount_cents)}</span><span className="ow-meta">{detail.map((d, i) => <span key={i}>{d}</span>)}</span></li>;
+  return <li><span>{title}</span><span className="ow-amount">{c(l.line_type === 'invoice_owing' ? -(l.fee_cents ?? 0) : l.amount_cents)}</span><span className="ow-meta">{detail.map((d, i) => <span key={i}>{d}</span>)}</span></li>;
 }
 
 // The statement as stored (11-statements-and-reports.md section 2.1): owner totals, then each vehicle
@@ -31,7 +31,7 @@ export default async function OwnerStatementPage({ params }: { params: Promise<{
   return (
     <>
       <Back href="/owner/money">{STATEMENT.back}</Back>
-      <header className="stack"><p className="pt-kicker">{STATEMENT.kicker(st.statement_number, st.is_final)}</p><h1 className="d2">{periodOf(st)}</h1><p className="muted">{STATEMENT.lead(day(st.payout_date), home.auto_debit.terms.debit_day_text)}</p>
+      <header className="stack"><p className="pt-kicker">{STATEMENT.kicker(st.statement_number, st.is_final)}</p><h1 className="d2">{periodOf(st)}</h1><p className="muted">{!s.payout?.paid_at && st.payout_date < new Date().toISOString().slice(0, 10) ? STATEMENT.leadReady : STATEMENT.lead(day(st.payout_date), home.auto_debit.terms.debit_day_text)}</p>
         {partial && <p className="alert" role="note" data-testid="statement-partial"><span>{partial}</span></p>}
         {/* r48 O (3081): next month projected against this month, by how much and why (the season) */}
         {s.fee_waived && <p className="alert" role="note" data-testid="statement-fee-waived"><span>{STATEMENT.feeWaived}</span></p>}
@@ -64,13 +64,14 @@ export default async function OwnerStatementPage({ params }: { params: Promise<{
               {st.kickbacks_earned_cents !== 0 && <div><dt>{STATEMENT.kickbacks}</dt><dd>{c(st.kickbacks_earned_cents)}</dd></div>}
               {st.hst_on_payout_cents !== 0 && <div><dt>{STATEMENT.hst}</dt><dd>{c(st.hst_on_payout_cents)}</dd></div>}
               {st.balance_brought_forward_cents !== 0 && <div><dt>{STATEMENT.broughtForward}</dt><dd>{c(st.balance_brought_forward_cents)}</dd></div>}
+              {(st.invoices_owing_cents ?? 0) > 0 && <div><dt>{STATEMENT.stillOwed}</dt><dd>{c(-(st.invoices_owing_cents ?? 0))}</dd></div>}
               <div><dt><b>{st.balance_carried_forward_cents < 0 ? STATEMENT.owing : STATEMENT.payout}</b></dt><dd className="pt-total" data-testid="statement-payout">{c(st.balance_carried_forward_cents < 0 ? -st.balance_carried_forward_cents : st.payout_cents)}</dd></div>
             </dl>
             {s.not_collected?.line && <div className="stack" data-testid="statement-not-collected">
               <p className="small"><b>{s.not_collected.line}</b>{STATEMENT.notCollected}</p>
               <ul className="ow-rows">{s.not_collected.bookings.map((b) => <li key={`${b.booking_id}-${b.vehicle_id}`}><span>{STATEMENT.booking(b.booking_number)}</span><span className="ow-amount">{c(b.cents)}</span><span className="ow-meta"><span>{b.reason_label}</span></span></li>)}</ul>
             </div>}
-            {s.payout && <Dl rows={[[STATEMENT.paid, s.payout.paid_at ? day(s.payout.paid_at) : STATEMENT.scheduled(day(s.payout.scheduled_for))], [STATEMENT.method, s.payout.method.replace('_', ' ')], [STATEMENT.reference, s.payout.reference ?? '']]} />}
+            {s.payout && <Dl rows={[[STATEMENT.paid, s.payout.paid_at ? day(s.payout.paid_at) : s.payout.scheduled_for < new Date().toISOString().slice(0, 10) ? STATEMENT.leadReady : STATEMENT.scheduled(day(s.payout.scheduled_for))], [STATEMENT.method, s.payout.method.replace('_', ' ')], [STATEMENT.reference, s.payout.reference ?? '']]} />}
           </section>
         </aside>
       </div>

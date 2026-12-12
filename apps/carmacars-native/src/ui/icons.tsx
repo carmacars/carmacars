@@ -3,7 +3,7 @@ import { color } from '@/theme';
 
 // The app's line icons (24 grid, 1.8 stroke, round ends), drawn like the website's icon set: never a text glyph or an emoji,
 // which each phone draws its own way (Abbas, Dec 11: the tab bar showed a truck and an envelope emoji).
-export type IconName = 'home' | 'search' | 'calendar' | 'check' | 'mail' | 'phone' | 'car' | 'chart' | 'menu' | 'user' | 'list' | 'bell' | 'help' | 'grid' | 'users' | 'briefcase' | 'back' | 'close' | 'share' | 'plus' | 'tick' | 'next' | 'prev' | 'down';
+export type IconName = 'home' | 'search' | 'calendar' | 'check' | 'mail' | 'phone' | 'car' | 'chart' | 'menu' | 'user' | 'list' | 'bell' | 'help' | 'grid' | 'users' | 'briefcase' | 'back' | 'close' | 'share' | 'plus' | 'tick' | 'next' | 'prev' | 'down' | 'heart' | 'heartOn';
 
 export function Icon({ name, size = 24, tint = color.ink, stroke = 1.8 }: { name: IconName; size?: number; tint?: string; stroke?: number }) {
   const p = { fill: 'none', stroke: tint, strokeWidth: stroke, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -31,6 +31,7 @@ export function Icon({ name, size = 24, tint = color.ink, stroke = 1.8 }: { name
       {name === 'next' ? <Path d="m9 5 7 7-7 7" /> : null}
       {name === 'prev' ? <Path d="m15 5-7 7 7 7" /> : null}
       {name === 'down' ? <Path d="m6 9 6 6 6-6" /> : null}
+      {name === 'heart' || name === 'heartOn' ? <Path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" fill={name === 'heartOn' ? tint : 'none'} /> : null}
       {name === 'plus' ? <Path d="M12 5v14M5 12h14" /> : null}
       {name === 'share' ? <><Path d="M12 15V3.5M7.5 8 12 3.5 16.5 8" /><Path d="M5 11.5v7.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-7.5" /></> : null}
     </Svg>

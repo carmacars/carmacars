@@ -1,38 +1,69 @@
-import Svg, { Defs, LinearGradient, Path as SvgPath, RadialGradient, Rect as SvgRect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path as SvgPath, RadialGradient, Rect as SvgRect, Stop, SvgXml } from 'react-native-svg';
 import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Animated, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Animated, Dimensions, Easing, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { btn, color, font, motion, radius, shadow, space, TOUCH, type } from '@/theme';
 import { useLayout } from '@/ui/layout';
+import { MARK_SVG, PAGE_ENTER } from '@/shared';
+import { BrandLoader, Shimmer, useCountBusy } from '@/ui/loader';
 
 // The app's own controls, in the website's design kit (docs/style-guide.md: pill buttons, 16 px cards with a hairline and
 // a soft shadow, bordered chips black when chosen, status badges as words; REQ-844). Every control is at least 48 high,
 // carries its role and state for VoiceOver and TalkBack, and moves only when the phone allows motion.
 
-/** True when the phone asks for reduced motion (Settings > Accessibility). */
-export function useReducedMotion(): boolean {
-  const [reduce, setReduce] = useState(false);
-  useEffect(() => {
-    let live = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then((v) => { if (live) setReduce(v); });
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
-    return () => { live = false; sub.remove(); };
-  }, []);
-  return reduce;
+export { useReducedMotion } from '@/ui/motion';
+import { useReducedMotion } from '@/ui/motion';
+
+/** REQ-1039: the site's scroll reveal (Effects.tsx REVEAL): content still below the screen rises in once when it scrolls
+ *  into view (12% from the bottom, like the site's rootMargin). A scroll view gives its children this to listen to. */
+type Viewport = { on: (fn: () => void) => () => void };
+const ViewportCtx = createContext<Viewport | null>(null);
+export function useViewport() {
+  const fns = useRef(new Set<() => void>()).current;
+  const vp = useRef<Viewport>({ on: (fn) => { fns.add(fn); return () => { fns.delete(fn); }; } }).current;
+  return { vp, onScroll: () => fns.forEach((f) => f()), Provider: ViewportCtx.Provider };
 }
 
-/** Content that arrives with a short fade and a small rise; with Reduce Motion it is simply there. */
+/** Content that arrives with a short fade and a small rise, when it comes into view; with Reduce Motion it is simply there. */
 export function Appear({ children, delay = 0, style }: { children: ReactNode; delay?: number; style?: StyleProp<ViewStyle> }) {
+  const reduce = useReducedMotion();
+  const vp = useContext(ViewportCtx);
+  const v = useRef(new Animated.Value(0)).current;
+  const box = useRef<ComponentRef<typeof View>>(null);
+  const [seen, setSeen] = useState(!vp);
+  useEffect(() => {
+    if (seen || reduce || !vp) { if (!seen) setSeen(true); return; }
+    let off = () => {};
+    const check = () => box.current?.measureInWindow?.((_x: number, y: number, _w: number, h: number) => {
+      const win = Platform.OS === 'web' && typeof window !== 'undefined' ? window.innerHeight : Dimensions.get('window').height;
+      if (h > 0 || y > 0 ? y < win * 0.88 : true) { off(); setSeen(true); }
+    });
+    off = vp.on(check);
+    const t = setTimeout(check, 30);
+    return () => { clearTimeout(t); off(); };
+  }, [seen, reduce, vp]);
+  useEffect(() => {
+    if (reduce) { v.setValue(1); return; }
+    if (!seen) return;
+    const a = Animated.timing(v, { toValue: 1, duration: motion.base, delay, useNativeDriver: true });
+    a.start();
+    return () => a.stop();
+  }, [reduce, delay, v, seen]);
+  return <Animated.View ref={box} style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [reduce ? 0 : motion.rise, 0] }) }] }]}>{children}</Animated.View>;
+}
+
+/** REQ-1039: a screen arrives like a page of the site (motion.css page-enter: 300 ms, a 10 px rise, tokens PAGE_ENTER). */
+function PageEnter({ children }: { children: ReactNode }) {
   const reduce = useReducedMotion();
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (reduce) { v.setValue(1); return; }
-    const a = Animated.timing(v, { toValue: 1, duration: motion.base, delay, useNativeDriver: true });
+    const a = Animated.timing(v, { toValue: 1, duration: PAGE_ENTER.ms, easing: Easing.bezier(0.2, 0.7, 0.1, 1), useNativeDriver: true });
     a.start();
     return () => a.stop();
-  }, [reduce, delay, v]);
-  return <Animated.View style={[style, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [reduce ? 0 : motion.rise, 0] }) }] }]}>{children}</Animated.View>;
+  }, [reduce, v]);
+  return <Animated.View style={{ flexGrow: 1, opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [reduce ? 0 : PAGE_ENTER.rise, 0] }) }] }}>{children}</Animated.View>;
 }
 
 /** The screen's scroll position control: a child jumps to a y it measured with onLayout (a web page's #anchor). */
@@ -50,13 +81,14 @@ export function Screen({ children, onRefresh, refreshing = false, footer, padded
   // REQ-853: on an iPad or a spanned dual screen a padded screen sits in the website's page frame (centred, --maxw wide,
   // --gutter at the sides), never a phone screen stretched across the glass
   const l = useLayout();
+  const view = useViewport();
   const frame: ViewStyle | false = padded && l.tablet && { width: '100%', maxWidth: l.frame, alignSelf: 'center', paddingHorizontal: l.gutter };
   return (
     <GroupedCtx.Provider value={grouped}>
     <SafeAreaView style={[s.screen, grouped && { backgroundColor: GROUPED_BG }]} edges={['left', 'right', 'bottom']} testID={testID}>
-      <ScrollView ref={scroll} contentContainerStyle={[padded && (l.tablet ? { paddingVertical: space.lg, paddingBottom: space.xxl } : s.pad), { flexGrow: 1 }]} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic"
+      <ScrollView ref={scroll} contentContainerStyle={[padded && (l.tablet ? { paddingVertical: space.lg, paddingBottom: space.xxl } : s.pad), { flexGrow: 1 }]} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" onScroll={view.onScroll} scrollEventThrottle={100}
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={color.red} colors={[color.red]} /> : undefined}>
-        <ScrollCtx.Provider value={jump}>{frame ? <View style={frame}>{children}</View> : children}</ScrollCtx.Provider>
+        <view.Provider value={view.vp}><ScrollCtx.Provider value={jump}><PageEnter>{frame ? <View style={frame}>{children}</View> : children}</PageEnter></ScrollCtx.Provider></view.Provider>
       </ScrollView>
       {footer ? <View style={[s.footer, frame ? { alignItems: 'center' } : null]}>{frame ? <View style={{ width: '100%', maxWidth: 720 }}>{footer}</View> : footer}</View> : null}
     </SafeAreaView>
@@ -202,11 +234,12 @@ export function Glow({ id = 'glow', tone = 'corner' }: { id?: string; tone?: 'co
 /** The portal hero (portal-ui PortalHero), one for every portal home the app draws itself (owner, investor): a black
  *  panel with the red corner glow, the kicker, the name or greeting, the lead, then the figures as glass tiles and any
  *  chart (Abbas Dec 12 02:00Z: "gradients and black are ok in some places"). */
-export function PortalHero({ kicker, title, lead, stats, media, children, testID }: { kicker: string; title: string; lead?: string | null; stats?: ReactNode; media?: ReactNode; children?: ReactNode; testID?: string }) {
+export function PortalHero({ kicker, title, lead, stats, media, children, testID, mark = false }: { kicker: string; title: string; lead?: string | null; stats?: ReactNode; media?: ReactNode; children?: ReactNode; testID?: string; mark?: boolean }) {
   return (
     <Appear style={s.hero}>
       <Glow id={`glow-${testID ?? 'hero'}`} />
       <View testID={testID}>
+        {mark ? <View style={{ marginBottom: space.md }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><SvgXml xml={MARK_SVG} width={44} height={44} /></View> : null}
         <Text style={type.eyebrow}>{kicker}</Text>
         <Text accessibilityRole="header" style={[type.d1, { color: color.white, marginTop: space.xs }]} testID={testID === 'investor-hero' ? 'investor-name' : undefined}>{title}</Text>
         {lead ? <Text style={[type.body, { color: color.quiet, marginTop: space.sm }]}>{lead}</Text> : null}
@@ -277,30 +310,24 @@ export const Badge = ({ label, tone = 'dark' }: { label: string; tone?: 'dark' |
 /** r49 (reel 10): loading is a skeleton in the shape of what is coming (lines, or car cards with their photo), gently
  *  pulsing; with Reduce Motion it holds still. The label is what VoiceOver and TalkBack say. */
 export function Busy({ label = 'Loading', rows = 3, shape = 'lines' }: { label?: string; rows?: number; shape?: 'lines' | 'cards' }) {
-  const reduce = useReducedMotion();
-  const v = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    if (reduce) { v.setValue(1); return; }
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(v, { toValue: 0.55, duration: 700, useNativeDriver: true }),
-      Animated.timing(v, { toValue: 1, duration: 700, useNativeDriver: true })
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [reduce, v]);
+  // REQ-1039: the site's page skeleton (components/loader/skeletons.tsx): the pulsing mark beside the title's shimmer,
+  // then shimmering cards or lines (loader.tsx, the same numbers as the site)
+  useCountBusy();
   return (
-    <Animated.View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityState={{ busy: true }} style={{ padding: space.lg, gap: space.lg, opacity: v }} testID="busy">
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityState={{ busy: true }} style={{ padding: space.lg, gap: space.lg }} testID="busy">
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+        <BrandLoader size="sm" label={label} />
+        <View style={{ flex: 1, gap: space.sm }}><Shimmer w="46%" h={26} /><Shimmer w="58%" h={12} /></View>
+      </View>
       {Array.from({ length: rows }, (_, i) => (
         <View key={i} style={shape === 'cards' ? s.skCard : { gap: space.sm }}>
-          {shape === 'cards' ? <View style={s.skPhoto} /> : null}
+          {shape === 'cards' ? <Shimmer h={180} r={0} /> : null}
           <View style={shape === 'cards' ? { padding: space.lg, gap: space.sm } : { gap: space.sm }}>
-            <View style={[s.skLine, { width: '58%', height: 18 }]} />
-            <View style={[s.skLine, { width: '88%' }]} />
-            <View style={[s.skLine, { width: '70%' }]} />
+            <Shimmer w="58%" h={18} /><Shimmer w="88%" /><Shimmer w="70%" />
           </View>
         </View>
       ))}
-    </Animated.View>
+    </View>
   );
 }
 export function Empty({ title, body, action }: { title: string; body?: string; action?: ReactNode }) {
@@ -351,7 +378,6 @@ const s = StyleSheet.create({
   check: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start', minHeight: TOUCH, paddingVertical: space.sm },
   box: { width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   badge: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.pill },
-  skLine: { height: 14, borderRadius: radius.sm, backgroundColor: color.line },
   skCard: { borderRadius: radius.lg, borderWidth: 1, borderColor: color.line, overflow: 'hidden' },
-  skPhoto: { width: '100%', aspectRatio: 16 / 10, backgroundColor: color.field }
+
 });

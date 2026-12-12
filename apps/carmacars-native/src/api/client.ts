@@ -32,6 +32,12 @@ export interface UploadFile { uri: string; name: string; type: string }
 export const OFFLINE: ApiFail = { ok: false, code: 'offline', message: 'No connection. Check your signal or Wi-Fi and try again.' };
 const SLOW: ApiFail = { ok: false, code: 'timeout', message: 'The server took too long to answer. Try again.' };
 const BROKEN: ApiFail = { ok: false, code: 'error', message: 'Something went wrong. Please try again.' };
+// A server or database message is never shown to a person (REQ-1039, Dec 12: Messages showed
+// "Unknown or overloaded function public.server_msg"): it becomes the plain BROKEN line, the code is kept.
+const TECH = /\b(function|relation|column|schema|constraint|violates|syntax error|null value|duplicate key|overloaded|PGRST\w*|SQLSTATE|undefined|TypeError|ReferenceError|Cannot read|ECONN\w*|fetch failed)\b|public\.\w+|\w+_\w+\(|[{}<>]/i;
+export function plain<T>(r: ApiResult<T>): ApiResult<T> {
+  return !r.ok && typeof r.message === 'string' && TECH.test(r.message) ? { ...r, message: BROKEN.message } : r;
+}
 /** Refresh this many seconds before the access token ends. */
 export const REFRESH_AHEAD_S = 60;
 
@@ -64,7 +70,7 @@ export function createClient(d: ClientDeps) {
       try { j = await res.json(); } catch { return res.status === 502 || res.status === 503 || res.status === 504 ? { ...SLOW, code: 'busy' } : BROKEN; }
       if (j && typeof j === 'object' && typeof (j as { ok?: unknown }).ok === 'boolean') {
         if ((j as { code?: unknown }).code === 'preview_ended') d.onPreviewEnded?.();
-        return j as ApiResult<unknown>;
+        return plain(j as ApiResult<unknown>);
       }
       return BROKEN;
     } catch {

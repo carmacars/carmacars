@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs/promises';
-import { RenderGate, WindowLimiter, crawlerVerifier, geoCode, geoCookie, geoFromHeaders, keptCopies } from './node-edge.ts';
+import { readFileSync } from 'node:fs';
+import { KeptRedirects, RenderGate, WindowLimiter, crawlerVerifier, geoCode, geoCookie, geoFromHeaders, keptCopies } from './node-edge.ts';
 
 const from = (h: Record<string, string>) => (n: string) => h[n] ?? null;
 
@@ -149,4 +150,30 @@ setTimeout(() => http.createServer((q, r) => setTimeout(() => { r.writeHead(200)
     assert.equal(await open(), false, 'no new connection while it stops');
     await exited;
   } finally { child.kill('SIGKILL'); await fs.rm(dir, { recursive: true, force: true }); }
+});
+
+// REQ-1014 / REQ-1075: after a restart or a deploy the server did not yet know which regions are on, treated every place outside
+// Ontario as off and answered 410 for pages the sitemap lists; the deploy's live check failed twice on Dec 11 and 12 (train 4s).
+// A removal by region is allowed only once the market has been read.
+test('REQ-1014: vps-server answers 410 for an off region only after the market is read', () => {
+  const src = readFileSync(new URL('../../../scripts/vps-server.mjs', import.meta.url), 'utf8');
+  const uses = src.split('\n').filter((l) => l.includes('offMarketPlace(') && !/function offMarketPlace|const offMarketPlace/.test(l));
+  assert.ok(uses.length >= 1, 'the server decides removal by region');
+  for (const l of uses) assert.match(l, /flags\.marketKnown\s*&&/, `offMarketPlace is used without marketKnown: ${l.trim()}`);
+  assert.match(src, /marketKnown\s*=\s*true/, 'the first read of the market sets marketKnown');
+});
+
+test('KeptRedirects (REQ-1059): a 301/308 is kept an hour per address, nothing else is, the oldest go first', () => {
+  const k = new KeptRedirects(3_600_000, 2);
+  k.put('a', 308, '/cars/chevrolet', 0);
+  k.put('b', 200, '/x', 0); k.put('c', 302, '/x', 0); k.put('d', 301, undefined, 0);
+  assert.deepEqual(k.get('a', 1000), { status: 308, location: '/cars/chevrolet' });
+  assert.equal(k.get('b', 1000), null); assert.equal(k.get('c', 1000), null); assert.equal(k.get('d', 1000), null);
+  assert.equal(k.get('a', 3_600_001), null, 'an hour later the app is asked again');
+  k.put('a', 301, '/1', 0); k.put('e', 301, '/2', 0); k.put('f', 301, '/3', 0);
+  assert.equal(k.size, 2); assert.equal(k.get('a', 1), null, 'the oldest left first');
+  // the entry answers it before any gate or render, and keeps only the app's answers without cookies
+  const src = readFileSync(new URL('../../../scripts/vps-server.mjs', import.meta.url), 'utf8');
+  assert.ok(src.indexOf('keptRedirects.get(sKey') < src.indexOf('tailGate.enter('));
+  assert.match(src, /if \(sKey && !cookies\.length\) keptRedirects\.put\(sKey, status, r\.headers\.location/);
 });

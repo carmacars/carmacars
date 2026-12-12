@@ -101,6 +101,7 @@ export const INVOICES = {
   choiceTitle: (n: number, amount: string) => `You owe ${amount} on ${n} invoice${n === 1 ? '' : 's'}`,
   choiceDeduct: 'Take them off my payout',
   choicePayFirst: 'I will pay them first, then get my full payout',
+  choiceNone: 'Pick one to get your payout.',
   choiceNowDeduct: 'They come off your next payout.',
   choiceNowPayFirst: 'Your payout waits until they are paid, then you get it in full.',
   choiceSaved: 'Saved.',
@@ -113,6 +114,8 @@ export const STATEMENT = {
   back: 'Statements',
   kicker: (n: string, final: boolean) => `Statement ${n}${final ? ' · Final statement' : ''}`,
   lead: (payoutDay: string, debitDay: string) => `Payout date ${payoutDay}, for the revenue earned in this period. Fees are billed separately on the ${debitDay}.`,
+  // REQ-1061 (6690): a payout past its date goes out once the owner is ready, never on a date already gone
+  leadReady: 'Your payout is sent as soon as your profile, agreements, bank details and invoice option (Money > Invoices) are done.',
   feeWaived: 'The management fee is waived on this statement. The next statement takes it again.',
   pdf: 'Download PDF',
   noRentals: 'No rentals ended this month.',
@@ -120,7 +123,8 @@ export const STATEMENT = {
   ownerRevenue: 'Owner Revenue',
   revenueShare: 'Revenue Share',
   net: 'Net earnings',
-  deductions: 'Deductions',
+  // Abbas Dec 12: "I don't understand what the deductions thing is"
+  deductions: 'Taken off your payout: invoices, fees and costs we paid for your car',
   vehiclePayable: 'Vehicle payable',
   across: 'Across your vehicles',
   totals: 'Totals',
@@ -128,6 +132,7 @@ export const STATEMENT = {
   kickbacks: 'Referral Kickbacks and shares earned',
   hst: 'HST on payout',
   broughtForward: 'Balance brought forward',
+  stillOwed: 'Still owed on invoices',
   owing: 'Balance owing',
   payout: 'Payout',
   notCollected: '. Revenue counts when it is earned; we collect these bookings and nothing more is asked of you.',
@@ -155,7 +160,7 @@ export const STATEMENT = {
   feesHst: (v: string) => `Fees with HST ${v}`,
   lateFee: (v: string) => `Late Fee ${v}`
 };
-export const STATEMENT_LINE: Record<string, string> = { rental: 'Rental', turo_trip: 'Turo trip', withheld: 'Withheld (chargeback open)', fees_deducted: 'Unpaid Fees deducted', owner_cost: 'Owner cost deducted', refund_or_chargeback: 'Earlier refund or chargeback', arrears_moved: 'Arrears moved', kickback_earned: 'Referral Kickback earned', hst_on_payout: 'HST on payout', balance_brought_forward: 'Balance brought forward', credit: 'Credit', later_revenue: 'Credit', flat_payment: 'Flat monthly payment', referral_share: 'Referral share' };
+export const STATEMENT_LINE: Record<string, string> = { rental: 'Rental', turo_trip: 'Turo trip', withheld: 'Withheld (chargeback open)', fees_deducted: 'Unpaid Fees deducted', owner_cost: 'Owner cost deducted', refund_or_chargeback: 'Earlier refund or chargeback', arrears_moved: 'Arrears moved', kickback_earned: 'Referral Kickback earned', hst_on_payout: 'HST on payout', balance_brought_forward: 'Balance brought forward', credit: 'Credit', later_revenue: 'Credit', flat_payment: 'Flat monthly payment', referral_share: 'Referral share', invoice_owing: 'Still owed' };
 
 // ---------------------------------------------------------------- one invoice
 export const INVOICE = {

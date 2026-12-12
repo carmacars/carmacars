@@ -66,7 +66,7 @@ env:
 
 jobs:
   photos:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ vars.OPS_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 110
     # the dry run splits the popular list over two jobs (each one request at a time, a second apart); production is one job
     strategy:

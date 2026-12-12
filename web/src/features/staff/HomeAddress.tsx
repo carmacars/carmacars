@@ -1,3 +1,4 @@
+import Link from '@/components/Link';
 import { door } from '@/server/door';
 import { HomeAddressForm } from './HomeAddressForm';
 
@@ -13,14 +14,14 @@ export async function homeAddressOf(userId: string, portal: 'va' | 'field'): Pro
   } catch { return { home_address: null, home_postal_code: null, missing: false, canada: portal === 'field' }; }
 }
 
-/** The card at the top of every page until the address is in (the first sign-in), and in front of Add a rental and signing. */
-export function HomeAddressCard({ portal, title = 'Welcome. First, your home address', intro, testId = 'home-address-card', canada }: { portal: 'va' | 'field'; title?: string; intro?: string; testId?: string; canada?: boolean }) {
+/** REQ-1036/1039 (Dec 12): every other page gets one slim line, not the whole form (the card filled the first screen of
+ *  every staff page); the form itself is on the profile, and in front of Add a rental and signing. */
+export function HomeAddressBanner({ portal }: { portal: 'va' | 'field' }) {
   return (
-    <section className={portal === 'field' ? 'fd-card stack' : 'pt-card stack'} aria-labelledby={`${testId}-t`} data-testid={testId} style={{ marginBottom: 'var(--s-4)' }}>
-      <h2 className="d4" id={`${testId}-t`}>{title}</h2>
-      <p className="small">{intro ?? WHY}</p>
-      <HomeAddressForm portal={portal} canada={canada ?? portal === 'field'} />
-    </section>
+    <p className="alert alert--warn" role="status" data-testid="home-address-banner" style={{ marginBottom: 'var(--s-4)' }}><span>
+      Add your home address before your first rental.{' '}
+      <Link prefetch={false} className="link" href={portal === 'field' ? '/staff/field/profile#home-t' : '/staff/profile#home-t'}>Add it</Link></span>
+    </p>
   );
 }
 

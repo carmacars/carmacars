@@ -84,7 +84,7 @@ export const LeadActions: ClientComp<Props> = ({ p: { lead, admin, people, phone
       </View>) : null}
       {panel === 'reply' ? (<View>
         <Field label="Reply by email" value={reply} onChangeText={setReply} multiline maxLength={3000} />
-        <Small>Do not put a phone number or an email address in it. The customer can reply to the email.</Small>
+        <Small>Only our own number and carmacars.ca addresses may go in it. The customer can reply to the email.</Small>
         <Button label="Send reply" busy={busy('lead_reply')} disabled={reply.trim().length < 2} onPress={() => void run('lead_reply', { body: reply }, 'Sent. The reply is on the lead.')} testID="lead-reply-send" />
       </View>) : null}
       {panel === 'outcome' ? <OutcomeForm pending={busy('lead_outcome')} onSave={(p) => void run('lead_outcome', p, 'Saved.')} /> : null}

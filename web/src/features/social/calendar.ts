@@ -37,7 +37,7 @@ const BANK: Record<string, Bank> = {
     'Need a car this week? The {car} is from {daily} a day, with delivery across the GTA. Book at the link in bio.',
     'Take the {car} for the weekend or the week: from {daily} a day on CarmaCars. Book at the link in bio.'
   ],
-  offers_hook: ['From {daily} a day', 'A week from {weekly}', 'The lowest rate this week'],
+  offers_hook: ['From {daily} a day', 'A week from {weekly}', 'Our lowest rate this week'],
   offers: [
     'The {car} is from {daily} a day right now, {weekly} for a full week. Check its calendar and book at the link in bio.',
     'Renting for longer costs less: the {car} is {weekly} a week, from {daily} a day. Book at the link in bio.'

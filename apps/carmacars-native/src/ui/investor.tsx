@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { FadeRow } from '@/ui/fade-row';
+import { Animated, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useRouter } from 'expo-router';
 import { useAct, useApp, useLoad, type Loaded } from '@/app-state';
@@ -9,6 +10,7 @@ import { BLENDED, INVESTOR_NAV, INVESTOR_NAV_LABEL, compact, cents, day, figure,
 import { color, font, motion, radius, shadow, space, type } from '@/theme';
 import { Appear, Busy, Button, Card, Empty, Failed, Notice, Row, Screen, Small, useReducedMotion, Wrap } from '@/ui/kit';
 import { Icon } from '@/ui/icons';
+import { Tip } from './clients/common/info-tip';
 
 // The investor portal's screen parts (REQ-844): the website's portal-ui pieces (hero, stat cards with the number roll,
 // action tiles, timeline, line chart, progress ring, document rows) drawn natively, and the panels every investor screen
@@ -95,7 +97,7 @@ export function Stat({ label, value, sub, ink, big, testID }: { label: string; v
     <View style={[s.stat, ink && { backgroundColor: 'rgba(255,255,255,0.10)', borderWidth: 0 }]}>
       {/* the figure on one line, shrunk to fit; label and note at most two lines */}
       <Text numberOfLines={2} style={[type.label, { color: ink ? color.quiet : color.muted }]}>{label}</Text>
-      {typeof value === 'number' ? <NumberRoll value={value} format={(n) => cents(n)} style={vs} testID={testID} /> : <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={vs} testID={testID}>{value}</Text>}
+      {typeof value === 'number' ? <NumberRoll value={value} format={(n) => cents(n)} style={vs} testID={testID} /> : <Text numberOfLines={String(value).length > 12 ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.7} style={vs} testID={testID}>{value}</Text>}
       {sub ? <Text numberOfLines={2} style={[type.small, { color: ink ? color.quiet : color.muted }]}>{sub}</Text> : null}
     </View>
   );
@@ -138,15 +140,7 @@ export function Panel({ title, children, ink, testID, style }: { title?: string;
 
 /** The "i" next to a term (components/InfoTip.tsx): its words open under it. */
 export function Info({ text, topic }: { text: string; topic: string }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Pressable accessibilityRole="button" accessibilityLabel={`About ${topic}`} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} hitSlop={10} style={s.info}>
-        <Text style={{ fontSize: 11, fontFamily: font.semi, color: color.muted }}>i</Text>
-      </Pressable>
-      {open ? <Appear><Text style={[type.small, { marginTop: 2 }]}>{text}</Text></Appear> : null}
-    </>
-  );
+  return <Tip text={text} topic={topic} />;
 }
 /** A label and its value on one line, with an optional "i" (the portal's definition lists). */
 export function Term({ k, v, info, strong }: { k: string; v: string; info?: { text: string; topic: string }; strong?: boolean }) {
@@ -177,7 +171,7 @@ export function More({ summary, children }: { summary: string; children: ReactNo
 /** The page's tabs (PortalTabs): chips in a row that scrolls. */
 export function Tabs<K extends string>({ tabs, current, onChange, counts = {} }: { tabs: ReadonlyArray<{ key: K; label: string }>; current: K; onChange: (k: K) => void; counts?: Partial<Record<K, number>> }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: space.md, flexGrow: 0 }} contentContainerStyle={{ gap: space.sm }}>
+    <FadeRow style={{ marginBottom: space.md, flexGrow: 0 }} contentContainerStyle={{ gap: space.sm }}>
       {tabs.map((t) => {
         const on = t.key === current; const n = counts[t.key];
         return (
@@ -186,7 +180,7 @@ export function Tabs<K extends string>({ tabs, current, onChange, counts = {} }:
           </Pressable>
         );
       })}
-    </ScrollView>
+    </FadeRow>
   );
 }
 
@@ -427,7 +421,6 @@ export function VisitorPulse() {
 const s = StyleSheet.create({
   stat: { flexGrow: 1, flexBasis: '45%', borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, padding: space.md, gap: 2, backgroundColor: color.white },
   panel: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, ...shadow },
-  info: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: color.quiet, alignItems: 'center', justifyContent: 'center' },
   tab: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white },
   badge: { width: 40, height: 40, borderRadius: radius.md, backgroundColor: color.redSoft, alignItems: 'center', justifyContent: 'center' },
   row: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, padding: space.md, marginBottom: space.sm, gap: 2, backgroundColor: color.white },

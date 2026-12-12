@@ -16,6 +16,7 @@ import { INSURER_FEES, insurerFeesPayload, isInsurerFee, rateProblem } from './p
 import { DEPOSIT_PAY, PART_METHODS, RENTAL_LINE, RENTAL_PAID_BY, droppedByPrice, feeOverrides, lineKey, lineLive, liveFees, needsReference, paidSoFar, paymentOf, periodShares, youngBand,
   type DepositPay, type LineChoices, type PayPart, type RentalPaidBy } from './pure/offers-model';
 import { CONTACT_OPTIONAL_NOTE, DOB_OPTIONAL_HINT, contactOptional, dobOptional, emailOptional, EMAIL_OPTIONAL_NOTE, renterProblem } from './pure/renter-contact';
+import { CarPick } from '../common/car-pick';
 
 // Add a rental by hand (web/src/features/supply/ManualRentalForm.tsx): every field, step and check of the website's form,
 // in the same order. The database decides what each person may do and refuses with the reason; the server actions are
@@ -452,7 +453,7 @@ export const ManualRentalForm: ClientComp<P> = ({ p, ctx }) => {
           <View testID="mr-quick-done"><Notice tone="ok">{`Started and saved${f.odometer_out ? `: ${f.odometer_out} km` : ''}${f.fuel_out ? `, fuel ${FUEL.find(([v]) => v === f.fuel_out)?.[1] ?? f.fuel_out}` : ''}. The car is held for 2 hours (renewed while you work on it) and you have a task to finish it. Finish now below, or later from Unfinished rentals on any device.`}</Notice></View>
         ) : (<>
           {qtext('full_name', 'Renter\'s name')}{qtext('mobile', 'Renter\'s phone', 'tel')}
-          <Pick label="Car" value={f.vehicle_id ?? ''} onChange={set('vehicle_id')} testID="mr-quick-car" options={[['', 'Choose the car'], ...cars.filter((c) => !c.retired).map((c) => [c.id, `${c.name}${c.car_code ? `, ${c.car_code}` : ''}${c.plate ? `, ${c.plate}` : ''}`] as [string, string])]} />
+          <CarPick label="Car" value={f.vehicle_id ?? ''} onChange={set('vehicle_id')} testID="mr-quick-car" options={[['', 'Choose the car'], ...cars.filter((c) => !c.retired).map((c) => [c.id, `${c.name}${c.car_code ? `, ${c.car_code}` : ''}${c.plate ? `, ${c.plate}` : ''}`] as [string, string])]} />
           {qtext('odometer_out', 'Kilometres on the odometer', 'numeric')}
           <Pick label="Fuel" value={f.fuel_out ?? ''} onChange={set('fuel_out')} testID="mr-q-fuel_out" options={[['', 'Choose'], ...FUEL]} />
           <Small style={{ marginBottom: space.sm }}>The pickup is now; the return is set to tomorrow (change it when you finish).</Small>
@@ -477,7 +478,7 @@ export const ManualRentalForm: ClientComp<P> = ({ p, ctx }) => {
           onChangeText={(v) => { const k = v.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (k.length < 4) return;
             const hit = cars.find((c) => { const code = (c.car_code ?? '').replace(/[^A-Z0-9]/g, ''); const plate = (c.plate ?? '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return code === k || code === `CC${k}` || plate === k; });
             if (hit) set('vehicle_id')(hit.id); }} />
-        <Pick label="Car" hideLabel value={f.vehicle_id ?? ''} onChange={set('vehicle_id')} testID="mr-vehicle_id" options={[['', 'Choose the car'], ...cars.filter((c) => past || !c.retired || c.id === f.vehicle_id).map(carOption)]} />
+        <CarPick label="Car" hideLabel value={f.vehicle_id ?? ''} onChange={set('vehicle_id')} testID="mr-vehicle_id" options={[['', 'Choose the car'], ...cars.filter((c) => past || !c.retired || c.id === f.vehicle_id).map(carOption)]} />
         {f.vehicle_id ? <Toggle label="Hold the car while I finish (2 hours, renewed as I save)" on={hold} onChange={setHold} testID="mr-hold" /> : null}
         {car && !car.bookable && !car.retired && phase === 'upcoming' ? <Small style={{ marginBottom: space.sm }}>This car is closed to new bookings: it takes a rental already underway (pickup in the past), not an upcoming one.</Small> : null}
         {car && car.listing_finished === false ? <Text testID="mr-unlisted-tag" style={[type.small, { marginBottom: space.sm }]}><Text style={{ color: color.red, fontFamily: font.semi }}>Listing not finished</Text> The car stays off the public site. {car.has_rates === false ? 'It has no rates yet: you type the rental charge with the reason. ' : ''}{car.needs_policy_confirm ? (isAdmin ? 'It is not on the fleet insurance policy yet: you confirm it is insured before adding the rental.' : 'It is not on the fleet insurance policy yet: only an Admin can add its rentals.') : ''}</Text> : null}

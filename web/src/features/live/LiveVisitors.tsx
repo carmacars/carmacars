@@ -11,6 +11,7 @@ import { personPages, roleLabel } from '@/features/live-map/roles';
 import { poller } from '@/lib/poll/poll';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { WatchLive } from '@/features/lens/WatchLive';
 // Admin > Today > Live visitors and the assistants' My work > Live visitors (migration 0060): who is on the site now,
 // what they look at, the buying signals, the most viewed cars; start a chat with a visitor. Refreshed every 15 seconds
 // while the page is visible, and at once when it is shown again (one small read; nothing stays open; 0103: was 5
@@ -250,6 +251,7 @@ function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false
   const [detail, setDetail] = useState<SessionDetail | null>(null);
   const [composing, setComposing] = useState(false);
   const [naming, setNaming] = useState(false);
+  const [watching, setWatching] = useState(false);
   const [text, setText] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -314,7 +316,9 @@ function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false
         <button type="button" className="btn btn--quiet btn--sm" onClick={onToggle} aria-expanded={open}>{open ? 'Hide pages' : 'Pages'}</button>
         <button type="button" className="btn btn--quiet btn--sm" onClick={() => setNaming(!naming)} aria-expanded={naming} data-testid="act-name">{v.label ? 'Edit name' : 'Name'}</button>
         {inVisitors && <button type="button" className="btn btn--quiet btn--sm" onClick={locate} data-testid="lv-locate">Show on the map</button>}
+        {v.consent === 'analytics' && <button type="button" className="btn btn--quiet btn--sm" onClick={() => setWatching(!watching)} aria-expanded={watching} data-testid="act-watch">{watching ? 'Stop watching' : 'Watch page'}</button>}
       </div>
+      {watching && <WatchLive session={v.id} who={v.who} onClose={() => setWatching(false)} />}
       {naming && <NameForm v={v} contact={contact} onDone={(m) => { setNaming(false); setMsg(m); onChat(); }} />}
       {sug && v.audience !== 'owner' && (
         <div className="lv-sug" data-testid="suggested">

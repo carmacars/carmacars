@@ -89,8 +89,8 @@ export const Messenger: ClientComp<P> = ({ p, ctx }) => {
       {side === 'staff' ? <Wrap>{Msg.FILTERS.map(([f, label]) => <Chip key={f} label={label} on={filter === f} onPress={() => setFilter(f)} testID={`msg-filter-${f}`} />)}</Wrap> : null}
       {side === 'renter' && texts !== null ? <Check label={`Texts from CarmaCars ${texts ? 'on' : 'stopped'}`} on={texts} testID="msg-texts"
         onChange={(on) => { setTexts(on); void m.act('renter', 'stop_texts', { on: !on }).catch(() => setTexts(!on)); }} /> : null}
-      {err ? <Notice tone="bad">{err}</Notice> : null}
-      {rows === null ? <Small>Loading</Small> : !sorted.length
+      {err ? <View style={{ gap: space.sm }}><Notice tone="bad">{err}</Notice><Button label="Try again" variant="outline" onPress={() => void load()} testID="msg-retry" /></View> : null}
+      {rows === null ? (err ? null : <Small>Loading</Small>) : !sorted.length
         ? <Small testID="msg-empty">{q ? 'Nothing matches that search.' : side === 'renter' ? 'No messages yet. Messages about your bookings appear here.' : 'No conversations here yet.'}</Small>
         : sorted.map((r) => <RowItem key={r.convo} r={r} on={r.convo === key} now={now} onOpen={() => setKey(r.convo)} />)}
     </View>

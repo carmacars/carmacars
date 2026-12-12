@@ -26,6 +26,7 @@ import { TypedInput } from '@/components/DateInput';
 import { CONTACT_OPTIONAL_NOTE, DOB_OPTIONAL_HINT, contactOptional, dobOptional, emailOptional, EMAIL_OPTIONAL_NOTE, renterProblem } from '@/features/supply/renter-contact';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 // Add a rental by hand (migration 0046): Admin > Bookings > Add a rental, the same screen for every assistant function
 // and for field staff (0058). The database decides what each may do (staff: the rate sheet or a price typed with its
 // reason, the promo codes and ways of payment the settings allow, never over a clash, never a past rental; field staff:
@@ -509,9 +510,7 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
         ) : (<>
           <div className="ad-fields">
             {qtext('full_name', 'Renter\'s name')}{qtext('mobile', 'Renter\'s phone', 'tel')}
-            <div className="field ad-field"><label className="label" htmlFor={id('quick-car')}>Car</label>
-              <select className="select" id={id('quick-car')} value={f.vehicle_id} onChange={set('vehicle_id')} data-testid="mr-quick-car"><option value="">Choose the car</option>
-                {cars.filter((c) => !c.retired).map((c) => <option key={c.id} value={c.id}>{c.name}{c.car_code ? `, ${c.car_code}` : ''}{c.plate ? `, ${c.plate}` : ''}</option>)}</select></div>
+            <div className="field ad-field"><CarPicker id={id('quick-car')} testId="mr-quick-car" value={f.vehicle_id} onChange={(v) => set('vehicle_id')({ target: { value: v } })} cars={cars.filter((c) => !c.retired).map((c) => ({ id: c.id, label: `${c.name}${c.car_code ? `, ${c.car_code}` : ''}${c.plate ? `, ${c.plate}` : ''}` }))} /></div>
             {qtext('odometer_out', 'Kilometres on the odometer', 'numeric')}
             <div className="field ad-field"><label className="label" htmlFor={id('q-fuel_out')}>Fuel</label>
               <select className="select" id={id('q-fuel_out')} value={f.fuel_out ?? ''} onChange={set('fuel_out')} data-testid="mr-q-fuel_out">{[['', 'Choose'], ...FUEL].map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
@@ -528,14 +527,8 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
       {placeholder && <p className="pt-note small" data-testid="mr-placeholder-note"><b>Placeholder booking.</b> It never blocks the calendar, is never handed over, sends the renter nothing and is never matched to a toll or ticket: those go to the real rental.</p>}
       <fieldset className="stack"><legend className="d4">1. The car and the dates</legend>
         <div className="ad-fields">
-          <div className="field ad-field ad-field--wide"><label className="label" htmlFor={id('vehicle_id')}>Car</label>
-            <input className="input" type="search" aria-label="Find the car by its car code or plate" placeholder="Car code (CC-7F3A) or plate" data-testid="mr-car-find"
-              onChange={(e) => { const k = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (k.length < 4) return;
-                const hit = cars.find((c) => { const code = (c.car_code ?? '').replace(/[^A-Z0-9]/g, ''); const plate = (c.plate ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-                  return code === k || code === `CC${k}` || plate === k; });
-                if (hit) set('vehicle_id')({ target: { value: hit.id } }); }} />
-            <select className="select" id={id('vehicle_id')} value={f.vehicle_id} onChange={set('vehicle_id')} data-testid="mr-vehicle_id"><option value="">Choose the car</option>
-              {cars.filter((c) => past || !c.retired || c.id === f.vehicle_id).map((c) => <option key={c.id} value={c.id}>{c.name}{c.car_code ? `, ${c.car_code}` : ''}{c.plate ? `, ${c.plate}` : ''} · {c.supply_type === 'company' ? 'CarmaCars-owned' : c.supply_type === 'partner' ? 'partner' : 'owner'}{c.daily_rate_cents ? ` · ${fmt(c.daily_rate_cents)} a day` : ' · no rates yet'}{c.retired ? ' · retired' : !c.bookable ? ' · closed to new bookings' : c.listing_finished === false ? ' · Listing not finished' : ''}</option>)}</select>
+          <div className="field ad-field ad-field--wide"><CarPicker id={id('vehicle_id')} testId="mr-vehicle_id" value={f.vehicle_id} onChange={(v) => set('vehicle_id')({ target: { value: v } })}
+              cars={cars.filter((c) => past || !c.retired || c.id === f.vehicle_id).map((c) => ({ id: c.id, label: `${c.name}${c.car_code ? `, ${c.car_code}` : ''}${c.plate ? `, ${c.plate}` : ''} · ${c.supply_type === 'company' ? 'CarmaCars-owned' : c.supply_type === 'partner' ? 'partner' : 'owner'}${c.daily_rate_cents ? ` · ${fmt(c.daily_rate_cents)} a day` : ' · no rates yet'}${c.retired ? ' · retired' : !c.bookable ? ' · closed to new bookings' : c.listing_finished === false ? ' · Listing not finished' : ''}` }))} />
             {f.vehicle_id && <label className="check" htmlFor={id('hold')}><input id={id('hold')} type="checkbox" role="switch" className="switch" checked={hold} onChange={(e) => setHold(e.target.checked)} data-testid="mr-hold" /> <span>Hold the car while I finish (2 hours, renewed as I save)</span></label>}
             {car && !car.bookable && !car.retired && phase === 'upcoming' && <p className="hint" data-testid="mr-closed-car">This car is closed to new bookings: it takes a rental already underway (pickup in the past), not an upcoming one.</p>}
             {(() => { const c = cars.find((x) => x.id === f.vehicle_id); return c && c.listing_finished === false ? <p className="hint" data-testid="mr-unlisted-tag"><span className="ad-flag">Listing not finished</span> The car stays off the public site. {c.has_rates === false ? 'It has no rates yet: you type the rental charge with the reason. ' : ''}{c.needs_policy_confirm ? (isAdmin ? 'It is not on the fleet insurance policy yet: you confirm it is insured before adding the rental.' : 'It is not on the fleet insurance policy yet: only an Admin can add its rentals.') : ''}</p> : null; })()}</div>

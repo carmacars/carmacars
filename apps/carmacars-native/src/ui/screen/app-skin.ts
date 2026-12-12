@@ -24,10 +24,22 @@ export const appSkin = (w: number): CssRule[] => [
   [['.ad-today__title'], none, {}], [['.ad-today__lead'], none, {}],
   [['.bk-head__title'], none, {}], [['.bk-head__lead'], none, {}],
   [['.ad-head', 'h1'], none, {}], [['.ad-head__purpose'], none, {}],
+  // REQ-1039: the printable incident card (7.5 x 4.75 in, three columns) reads as one column on a phone, nothing cut off
+  [['.ic-card'], { overflow: 'visible', borderWidth: 1, borderColor: '#E5E5EA', borderRadius: 12, paddingTop: 12, paddingRight: 12, paddingBottom: 12, paddingLeft: 12 }, { fontSize: 14 }],
+  [['.ic-head'], { flexWrap: 'wrap', rowGap: 4 }, {}],
+  [['.ic-body'], { $cols: 1, $tracks: null, flexGrow: 0, flexBasis: 'auto', rowGap: 12 }, {}],
+  [['.ic-body--3'], { $cols: 1, $tracks: null }, {}],
+  [['.ic-crop'], none, {}],
+  // REQ-1039: the deck's slides on a phone grow with their words (a slide body of flex-basis 0 collapsed and its footer
+  // and title ran over each other, Admin > Investor deck preview)
+  [['.dk-slide'], { overflow: 'visible' }, {}],
+  [['.dk-slide__in'], { minHeight: 0, aspectRatio: undefined, overflow: 'visible' }, {}],
+  [['.dk-body'], { flexGrow: 0, flexBasis: 'auto' }, {}],
+  [['.dk-title--hero'], {}, { fontSize: 34, $lh: 1.1 }],
   // the To do hero: no black slab or glow; the date line and the actions only
   [['.ad-today'], { ...zero, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, marginBottom: 8, $gradient: '' }, { color: INK }],
   [['.ad-today__day'], { marginBottom: 8 }, { color: GREY, fontSize: 15, fontFamily: 'inter-500' }],
-  [['.ad-today__actions'], { $flex: true, flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, columnGap: 8, marginTop: 4, marginBottom: 8 }, {}],
+  [['.ad-today__actions'], { $flex: true, flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, columnGap: 8, marginTop: 4, marginBottom: 8 }, { color: INK }],
   // stat tiles: two calm white tiles a row
   [['.ad-board'], { ...zero, $grid: true, $cols: w >= 768 ? 4 : 2, $tracks: null, rowGap: 8, columnGap: 8, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, overflow: 'visible', marginTop: 8 }, {}],
   [['.ad-board', 'li'], { backgroundColor: 'transparent' }, {}],

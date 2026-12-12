@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { chainText, chainTranscriber, chainVision, providerOrder, type Served } from './chain.ts';
 import { createLane, priorityOf } from './queue.ts';
 import { apiModel } from '../../features/assistant/models.ts';
-import { apiConfFrom, apiText, apiTranscriber, apiVision } from './api.ts';
+import { apiChat, apiConfFrom, apiText, apiTranscriber, apiVision } from './api.ts';
 import type { GenerateResult, TextGenerator } from '../llm/types.ts';
 import type { VisionModel, VisionResult } from '../vision/types.ts';
 import type { Transcriber, TranscribeResult } from '../transcribe/types.ts';
@@ -169,6 +169,18 @@ test('API: a bad key is unavailable at once; rate limited is asked again; down i
   assert.ok(!down.ok && down.reason === 'unavailable');
 });
 
+test('REQ-807, REQ-1029: background API calls of one model and kind that time out 3 times in a row are not made again for a while', async () => {
+  let calls = 0;
+  const hang = (async (_u: string | URL, init?: RequestInit) => { calls++; return new Promise<Response>((_ok, no) => init?.signal?.addEventListener('abort', () => no(Object.assign(new Error('aborted'), { name: 'AbortError' })))); }) as typeof fetch;
+  const ask = (priority: 'background' | 'person') => apiChat(conf, 'slow-test-model', { system: 's', user: 'u', images: ['QUJD'], format: 'json', maxTokens: 5, temperature: 0, priority }, 5, hang);
+  for (let i = 0; i < 3; i++) assert.equal(((await ask('background')) as { reason: string }).reason, 'timeout');
+  const skipped = await ask('background');
+  assert.ok(!skipped.ok && skipped.reason === 'unavailable');
+  assert.equal(calls, 3, 'the fourth background call is not sent');
+  await ask('person');
+  assert.equal(calls, 4, 'a person is never skipped');
+});
+
 test('API vision: the image goes as an image_url data URL; API speech: Workers AI run endpoint with base64 audio', async () => {
   const seen: Array<Seen & { auth: string | null }> = [];
   const v = await apiVision(conf, { fetch: api(() => ({ json: { choices: [{ message: { content: '{"plate_visible":true}' } }] } }), seen) })
@@ -187,5 +199,23 @@ test('API staff assistant: one step from the API', async () => {
   const m = apiModel(conf, { fetch: api(() => ({ json: { choices: [{ message: { content: '{"action":"reply","reply":"3 pickups today"}' } }] } })) });
   const r = await m.step('s', [{ role: 'user', text: 'today?' }], []);
   assert.ok(r.ok && r.step.action === 'reply');
+});
+
+test('REQ-931: a guide rewrite gets room for the whole chapter in its JSON answer', async () => {
+  const { rewriteMaxTokens } = await import('../../features/guides/upkeep.ts');
+  assert.equal(rewriteMaxTokens('short'), 4000);
+  assert.equal(rewriteMaxTokens('x'.repeat(24_000)), 9500);
+  assert.equal(rewriteMaxTokens('x'.repeat(90_000)), 16000);
+});
+
+test('REQ-934: guide buttons are renamed by code only when each has one clear new name, and the chapter then passes', async () => {
+  const { labelOnlyRewrite, labelsCodeSafe, rewriteProblems } = await import('../../features/guides/upkeep.ts');
+  const body = '## Send an offer\n\n1. Open the request.\n2. Press **Send offer**.\n';
+  const one = [{ label: 'Send offer', closest: ['Send the offer'] }];
+  assert.equal(labelsCodeSafe(one), true);
+  const out = labelOnlyRewrite(body, one);
+  assert.deepEqual(rewriteProblems(body, out.body_md, ['Send the offer']), []);
+  assert.equal(labelsCodeSafe([{ label: 'Send offer', closest: ['Send the offer', 'Send a quote'] }]), false);
+  assert.equal(labelsCodeSafe([]), false);
 });
 

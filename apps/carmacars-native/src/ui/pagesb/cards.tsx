@@ -37,7 +37,7 @@ export function CardTable({ rows }: { rows: BCardRow[] }) {
           {line('To use it:', c.conditions)}
           {line('Car sharing:', c.car_sharing)}
           {c.note ? <Small style={{ marginTop: 4 }}>{c.note}</Small> : null}
-          {c.guide_url ? <Text accessibilityRole="link" style={[type.label, { color: color.red, marginTop: space.sm }]} onPress={() => go(c.guide_url!)}>{c.issuer}&apos;s guide</Text>
+          {c.guide_url ? <Text accessibilityRole="link" style={[type.label, { color: color.red, marginTop: space.xs, paddingVertical: 12, minHeight: 44, alignSelf: 'flex-start' }]} onPress={() => go(c.guide_url!)}>{c.issuer}&apos;s guide</Text>
             : <Small style={{ marginTop: space.sm }}>Ask the issuer</Small>}
           <Small style={{ marginTop: 4 }}>Last checked {checkedOn(c.last_checked)}. {c.issuer_checked ? 'In the issuer’s document' : 'Unverified'}
             {!c.issuer_checked && c.source_url ? <Text style={{ color: color.red }} onPress={() => go(c.source_url!)}>: source</Text> : null}</Small>

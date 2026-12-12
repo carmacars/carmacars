@@ -241,9 +241,10 @@ export const GUIDE = {
   pdf: 'Download PDF',
   print: 'Print or save as PDF',
   pdfUpdated: 'PDF updated',
-  pdfStale: (day: string) => `; the web guide has newer edits (updated ${day}). "Print or save as PDF" always prints this page as it is now.`,
-  noPdf: 'No PDF is stored yet. "Print or save as PDF" makes one from this page.',
-  webUpdated: (day: string) => ` Web guide updated ${day}.`,
+  pdfStale: (day: string) => `; this page was updated ${day}.`,
+  // REQ-1039 (Dec 12): no stored PDF is not news to a reader (Print or save as PDF is the button beside it)
+  noPdf: '',
+  webUpdated: (day: string) => `Updated ${day}.`,
   emptyTitle: 'This guide is being written.',
   emptyAdmin: 'Publish it in Admin > Settings > Guides.',
   emptyAsk: (email: string, phone: string | null) => `Questions in the meantime: ${email}${phone ? ` or ${phone}` : ''}.`,

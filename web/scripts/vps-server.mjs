@@ -48,7 +48,7 @@ import { kickNow, notifyKick, tickPlan } from '../src/lib/edge/notify-kick.ts';
 import { cronEnabled, jobsForTick } from '../src/lib/platform/cron-plan.ts';
 import { LISTEN_CHANNEL, createKicker, createListener, listenUrl } from '../src/lib/platform/db-listen.ts';
 import { INBOUND_PATH, MAX_INBOUND_BYTES, MAX_RECEIPT_BYTES, SIGNATURE_HEADER, STREAM_HEADER, inboundSecret, isReceiptsAddress, routeInbound, verifyInbound, verifyInboundStream } from '../src/lib/platform/inbound-email.ts';
-import { RenderGate, WindowLimiter, crawlerVerifier, geoCookie, geoFromHeaders, keptCopies } from '../src/lib/platform/node-edge.ts';
+import { KeptRedirects, RenderGate, WindowLimiter, crawlerVerifier, geoCookie, geoFromHeaders, keptCopies } from '../src/lib/platform/node-edge.ts';
 import { replyMime } from '../src/features/auto-reply/faq.ts';
 import { CrawlWatch, Rewarm, crawlEngine, safePath } from '../src/lib/platform/crawl-watch.ts';
 
@@ -166,6 +166,8 @@ const crawlLimiter = new WindowLimiter(60, 60_000);
 // r50 hotfix 2: renders of the long-tail pages for visitors without a session, at most LONGTAIL_RENDERS at once
 // (src/lib/platform/node-edge.ts RenderGate); a visitor from a search engine or an answer engine never waits here
 const tailGate = new RenderGate(Number(env.LONGTAIL_RENDERS) || 6, 60);
+// REQ-1059: the app's permanent redirects of public addresses, answered with no render (node-edge.ts KeptRedirects)
+const keptRedirects = new KeptRedirects();
 const TAIL_WAIT_MS = 3_000;
 // REQ-667 (Dec 4): a verified Google or Bing crawler never meets the visitors' gate: it gets the page's kept copy (up to a
 // week old) or a turn in its own lane, waiting up to 20 s, so Search Console stops seeing "Busy" 503 on the pages we keep
@@ -409,6 +411,13 @@ async function handle(req, res) {
   // r50 hotfix 2 (dbbusy): a long-tail page kept by this build within its time answers from the copy, as the Worker's
   // edge copy did, with no render and no database call
   if (sKey) {
+    const kr = keptRedirects.get(sKey, Date.now());
+    if (kr) {
+      req.resume();
+      res.writeHead(kr.status, { location: kr.location, 'cache-control': 'public, max-age=3600', [SCHEMA_HEADER]: SCHEMA_MARKER, ...secHeaders(), ...(altHost ? { 'x-robots-tag': 'noindex' } : {}) });
+      res.end();
+      return;
+    }
     const c = await copies.get(sKey);
     if (c && keptCopyFresh(pathname, c.storedAt, STARTED_AT, Date.now())) {
       req.resume();
@@ -490,6 +499,7 @@ async function handle(req, res) {
     const cookies = [...[].concat(r.headers['set-cookie'] ?? []), ...setCookies];
     if (method === 'GET' && pathname.startsWith('/account/bookings/')) { const m = emailLinkCookie(url.toString(), proto === 'https'); if (m) cookies.push(m); }
     if (cookies.length) h['set-cookie'] = cookies;
+    if (sKey && !cookies.length) keptRedirects.put(sKey, status, r.headers.location, Date.now());
     if (method === 'POST' && status < 500 && jobToken) notifyKick(pathname, env, background, (p) => runJob(p));
     const asIs = (raw) => { if (answered || res.headersSent) return; answered = true; h['content-length'] = String(raw.length); res.writeHead(status, h); res.end(method === 'HEAD' ? undefined : raw); };
     // a failed render of a public page: its last good copy when there is one, else the app's own answer

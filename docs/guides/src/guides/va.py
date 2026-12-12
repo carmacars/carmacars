@@ -18,7 +18,7 @@ def build():
         first_steps=[
             f'Open the invitation email and press its link within 24 hours. Choose a password of 8 characters or more and press {B("Save the new password")}.',
             f'You land in your portal, on {B("To do")}, working as your main function.',
-            f'At the top of the page, fill in your Home address and Postal code and press {B("Save my home address")}. You need it before you add a rental or earn a commission. Change it later under {B("Profile")}, at the top of the menu.',
+            f'Press {B("Add it")} on the yellow line at the top, fill in your Home address and Postal code on Profile and press {B("Save my home address")}. You need it before you add a rental or earn a commission. Change it later under {B("Profile")}, at the top of the menu.',
             f'Next time, sign in at {U("carmacars.ca/sign-in")} with your Email and Password, then {B("Sign in")}.',
             f'Link expired? Press {B("Send me a new link")} on the page it opens, or ask an Admin for a password link.',
             f'Sign in with your phone: on {B("Profile")}, press {B("Add and verify my phone number")} and enter the 6-digit code we text you. Then press {B("Use my phone number instead")} on the sign-in page. Two-step sign-in still asks for your authenticator code.',
@@ -97,7 +97,7 @@ def build():
     ], head=['Role', 'Schedule'])
     g.steps([
         f'Clock in when you start and out when you stop. A clock-in more than 10 minutes after your start counts as late.',
-        f'You are paid every two weeks: your monthly salary x 12 / 26. Your pay stubs are under {P("Hours", "My hours")}, each with its PDF, once an Admin approves the payroll.',
+        f'You are paid monthly, on the 10th for the month before: your monthly salary, plus any approved commissions and reimbursements. In Canada, add your bank account under Profile, Pay details (a card on your home page asks for it): your pay goes to it by itself and waits until you do. Your pay stubs are under {P("Hours", "My hours")}, each with its PDF, once the payroll is approved.',
         f'Finance prepares the payroll under {P("Hours", "Payroll")}: start it once the period has ended, add any bonus or deduction with its reason, then {B("Send for approval")}. An Admin approves it and records the payments; nothing is paid by itself.',
     ])
 
@@ -388,7 +388,7 @@ def build():
         'A shift nobody has claimed 48 hours before it starts alerts you and the Admins with the people to ask.',
     ], shot=S('va-fleet/02-field-jobs-desktop', 210, 60, 1440, 625, pins=[(1, 430, 350)]), fig_w=4.3)
 
-    g.task('Field hours', 'Field staff clock in and out on their phones. You see who is clocked in and every shift of the two-week pay period, and you fix what they cannot.')
+    g.task('Field hours', 'Field staff clock in and out on their phones. You see who is clocked in and every shift of the monthly pay period, and you fix what they cannot.')
     g.steps([
         f'Open {B("Field hours")}. {B("Clocked in now")} lists who is on, since when. {B("Earlier period")} and {B("Later period")} move between pay periods.',
         f'Someone forgot to clock out: press {B("Clock out for them")}, set the time they finished and write the reason.',

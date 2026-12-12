@@ -74,7 +74,7 @@ export default function OwnerGuide() {
           {found.words.length ? <View testID="guide-search-note" style={{ marginBottom: space.md }}><Small>{W.hits(found.hits, q.trim())}</Small></View> : null}
 
           <Card testID="guide-toc">
-            <Pressable accessibilityRole="button" accessibilityState={{ expanded: toc }} onPress={() => setToc(!toc)} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: toc }} onPress={() => setToc(!toc)} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 }}>
               <Text style={type.h3}>{W.contents}</Text><Text style={type.h3}>{toc ? '−' : '+'}</Text>
             </Pressable>
             {toc ? <Appear style={{ marginTop: space.sm }}>

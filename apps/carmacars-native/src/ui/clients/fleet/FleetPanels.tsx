@@ -8,6 +8,7 @@ import { WhenField } from '@/ui/inputs';
 import type { ClientComp } from '../types';
 import { PREP_ITEMS, clockText } from './web';
 import { Small, Disclose, Select, Say, todayToronto, usd } from './parts';
+import { CarPick } from '../common/car-pick';
 
 interface WorkLists { day: string; people: Array<{ id: string; name: string; shift: { starts_at: string; ends_at: string } | null; clocked_in: boolean; must: number; done: number;
   cards: Array<{ key: string; type: string; leg: string | null; at: string | null; vehicle: string; booking: string | null; done: boolean }>; left_open: Array<{ label: string; reason: string; at: string }> }> }
@@ -69,7 +70,7 @@ export const PrepPanel: ClientComp<{ p: PrepList; vehicle?: { id: string; name: 
           {t.status === 'planned' ? <Button label="Take it off" variant="ghost" disabled={pending} onPress={() => void cancel(t.id)} /> : null}
         </View>))}
       <Disclose title="Give onboarding prep to a field person">
-        {!vehicle ? <Select label="Car" value={car} onChange={setCar} options={(p.cars ?? []).map((c) => [c.id, c.name])} /> : null}
+        {!vehicle ? <CarPick label="Car" value={car} onChange={setCar} options={(p.cars ?? []).map((c) => [c.id, c.name])} /> : null}
         <Select label="Who" value={staff} onChange={setStaff} options={p.people.map((x) => [x.id, `${x.name}${x.admin ? ' (Admin)' : ''}`])} />
         <WhenField label="Day (one they hold a shift)" mode="date" value={day} onChange={setDay} />
         <Text style={type.label}>What to do</Text>

@@ -60,6 +60,10 @@ async function ring(page: Page, ours: string, theirs: string): Promise<number> {
 
 // the calls a test rang are hung up when it ends: a ringing call shows on every Admin and customer service page for 30
 // minutes (app.caller_live), which would cover the other tests' pages in the shared test database
+// REQ-933 (6598): staff see only the calls they are on, so the test has the staff member answer the call it rang
+async function answerBy(sql: ReturnType<typeof db>, userId: string, number: string) {
+  await sql`update phone_activity a set sent_by = ${userId} from phone_threads t where t.id = a.thread_id and a.kind = 'call' and a.ended_at is null and t.number = ${number}`;
+}
 async function hangUp(sql: ReturnType<typeof db>, numbers: string[]) {
   await sql`update phone_activity a set started_at = now() - interval '40 minutes', ended_at = now() - interval '35 minutes' from phone_threads t
              where t.id = a.thread_id and a.kind = 'call' and a.ended_at is null and t.number = any (${numbers})`;
@@ -87,6 +91,7 @@ test('Customer service: a renter calls, the pop-up shows who it is, a note from 
   await signIn(page, cs.email, '/staff');
   await page.goto('/staff/renters', { waitUntil: 'networkidle' });
   expect(await ring(page, ours, mobile)).toBe(200);
+  await answerBy(sql, cs.id, mobile);
   const card = page.getByTestId('caller-card').filter({ hasText: `Callum Caller ${t}` });
   await expect(card, 'the pop-up comes within one poll').toBeVisible({ timeout: 25_000 });
   await expect(card.getByText('Ringing now')).toBeVisible();
@@ -172,6 +177,7 @@ test('Customer service: a renter calls, the pop-up shows who it is, a note from 
   // an unknown number
   const stranger = number();
   expect(await ring(page, ours, stranger)).toBe(200);
+  await answerBy(sql, cs.id, stranger);
   const unk = page.getByTestId('caller-card').filter({ hasText: 'Unknown caller' });
   await expect(unk).toBeVisible({ timeout: 25_000 });
   await unk.getByTestId('caller-create-lead').click();

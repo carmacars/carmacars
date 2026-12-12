@@ -4,3 +4,6 @@ Only missed calls became Sales leads; a text from a past renter with no live boo
 
 ## Guides
 No guide change: no screen, button or path changes; the lead appears in the existing Leads list.
+
+## 6649 fix
+The first run made 8 leads and most were not prospects. A text now becomes a lead only when it is a cold question: not from a number tied to a booking live or ended in the last 21 days, an owner, a partner or staff, not in a conversation staff already had in the 14 days before, and not a short acknowledgement.

@@ -13,7 +13,7 @@ export class RpcError extends Error {
  *  any call as the signed-in user, every service-role call (Admin writes and offers, the phone, the jobs) except the few
  *  that the public pages and sitemaps make for every crawler hit, and any call made for a person. An anonymous call is
  *  public. */
-const PUBLIC_SERVICE_FN = /^(vehicle_tier_sitemap|vehicle_tiers|vehicle_tier_files_count|vehicle_sitemap_tree|vehicle_sitemap_index|place_sitemap|place_sitemap_files|server_seo_snapshots|server_error_log|service_facts|seo_fuel_prices|site_facts|seo_links|seo_hub_links|fleet|place_hub|app_links)$/;
+const PUBLIC_SERVICE_FN = /^(vehicle_tier_sitemap|vehicle_tiers|vehicle_tier_files_count|vehicle_sitemap_tree|vehicle_sitemap_index|place_sitemap|place_sitemap_files|server_error_log|service_facts|seo_fuel_prices|site_facts|seo_links|seo_hub_links|fleet|place_hub|app_links)$/;
 export function staffPool(fn: string, role: 'anon' | 'authenticated' | 'service_role', args: Record<string, unknown>): boolean {
   if ('p_user' in args || 'p_by' in args) return true;
   if (role === 'anon') return false;
@@ -119,7 +119,9 @@ export function isRetryable(e: unknown): boolean {
 // to return program_settings", 42P13: the statement failed while planning, so nothing ran; 8 errors at 03:31 UTC Dec 12)
 // and a call that never reached the API (connection refused while it restarts: the "fetch failed" place pages at 03:49
 // and 07:37 UTC Dec 12, both inside a deploy).
-const NOT_RUN = new Set(['PGRST000', 'PGRST001', 'PGRST002', '53300', '08000', '08003', '08006', '57P03', '42P13']);
+// 57P01: the session was ended (the deploy renews idle API sessions after its migrations, REQ-1059: one page met it at
+// 11:41 UTC Dec 12, train 4x); its transaction was rolled back whole, so sending the call again is safe.
+const NOT_RUN = new Set(['PGRST000', 'PGRST001', 'PGRST002', '53300', '08000', '08003', '08006', '57P01', '57P03', '42P13']);
 export function didNotRun(e: unknown): boolean {
   return (e instanceof RpcError && e.code !== undefined && NOT_RUN.has(e.code)) || neverReached(e);
 }

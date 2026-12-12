@@ -41,7 +41,7 @@ export const Photo = ({ photo, alt, w, h }: { photo: PhotoView | null; alt: stri
   : <View style={{ width: w, height: h, borderRadius: radius.sm, backgroundColor: color.track }} />);
 export const Kicker = ({ children }: { children: ReactNode }) => <Text style={[type.eyebrow, { color: color.red, marginBottom: 2 }]}>{children}</Text>;
 const LinkText = ({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) => (
-  <Pressable accessibilityRole="link" onPress={onPress} hitSlop={8} testID={testID}><Text style={[type.body, { color: color.red, fontFamily: font.semi }]}>{label}</Text></Pressable>
+  <Pressable accessibilityRole="link" onPress={onPress} testID={testID} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><Text style={[type.body, { color: color.red, fontFamily: font.semi }]}>{label}</Text></Pressable>
 );
 export { LinkText };
 

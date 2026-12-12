@@ -225,3 +225,5 @@ select test.eq('US$6: stopped', (app.ai_spend((date '2026-03-15' + time '10:00')
 select test.eq('an urgent To do says so', (select priority from tasks where dedupe_key = 'ai_spend_stop:2026-03'), 'urgent');
 select test.eq('a new month starts at US$0', (app.ai_spend((date '2026-04-01' + time '10:00') at time zone 'America/Toronto') ->> 'stopped')::boolean, false);
 select test.eq('the site can read it, nobody else', has_function_privilege('authenticated', 'public.server_ai_spend()', 'execute'), false);
+-- the column default (6554), not the current row: 11_owners_forms_listings sets its own budget for its claims
+select test.ok('REQ-476: the photo budget stays under US$50 a month', (select column_default::bigint * 30 <= 50000000 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'photo_daily_budget_microusd'));

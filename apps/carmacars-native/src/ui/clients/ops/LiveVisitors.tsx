@@ -7,6 +7,7 @@ import type { ClientComp } from '../types';
 import { ACTION_WORDS, agoWords, clock, EVENT_WORDS, GROUP_WORDS, STRENGTH_WORDS, liveWithoutContact, personPages, roleLabel, type LiveCfg, type LiveData, type SessionDetail, type Signal, type Visitor } from './_web';
 import { Bold, Lnk, Pick, Tag, useOps, usePoll, sentence } from './_kit';
 import { showOnMap, useContact } from './_live';
+import { WatchPage } from './Lens';
 
 // Admin > Today > Live visitors and the assistants' My work > Live visitors (migration 0060). Refreshed every 15 seconds
 // while the app is in front, and at once when it is shown again. 0086: each visit has a booking likelihood (0 to 100) with its
@@ -228,6 +229,7 @@ function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false
     try { const r = await liveRead<{ message: string; cars: unknown[] }>('live_similar', { session_id: v.id }); setText(r.message); setComposing(true); setMsg(r.cars.length ? 'Check the message, then press Send.' : 'No similar car is free for those dates.'); }
     catch (er) { setMsg(sentence(er, 'That did not work')); } finally { setBusy(false); }
   };
+  const [watching, setWatching] = useState(false);
   const band = v.band ?? null;
   const k = liveKind(v);
   const locate = () => { if (!showOnMap({ session_id: v.id, renter_id: v.renter_id })) setMsg('This visit has no place on the map.'); };
@@ -261,7 +263,9 @@ function VisitorRow({ v, cfg, portal, open, onToggle, onChat, inVisitors = false
         <Button label={open ? 'Hide pages' : 'Pages'} variant="ghost" onPress={onToggle} />
         <Button label={v.label ? 'Edit name' : 'Name'} variant="ghost" onPress={() => setNaming(!naming)} testID="act-name" />
         {inVisitors ? <Button label="Show on the map" variant="ghost" onPress={locate} testID="lv-locate" /> : null}
+        {v.consent === 'analytics' ? <Button label={watching ? 'Stop watching' : 'Watch page'} variant="ghost" onPress={() => setWatching(!watching)} testID="act-watch" /> : null}
       </Wrap>
+      {watching ? <WatchPage session={v.id} who={v.who} onClose={() => setWatching(false)} /> : null}
       {naming ? <NameForm v={v} contact={contact} onDone={(m) => { setNaming(false); setMsg(m); onChat(); }} /> : null}
       {sug && v.audience !== 'owner' ? (
         <View testID="suggested" style={{ backgroundColor: color.field, borderRadius: 12, padding: space.md, gap: space.xs }}>

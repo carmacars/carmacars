@@ -6,6 +6,7 @@ import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Button, Notice } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { Icon } from '@/ui/icons';
+import { Tip } from '../common/info-tip';
 
 // REQ-842 slice 2: the parts the money counterparts share: the server calls, a busy flag, the website's alert line, a card
 // with its head, radios, a select, a switch, a date box, a dialog as a sheet and a "details" disclosure.
@@ -200,7 +201,6 @@ export const st = StyleSheet.create({
   sheetHead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   close: { minWidth: TOUCH, minHeight: TOUCH, alignItems: 'center', justifyContent: 'center' },
   more: { minHeight: TOUCH, justifyContent: 'center' },
-  info: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: color.muted, alignItems: 'center', justifyContent: 'center', margin: 13 },
   badge: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.pill }
 });
 
@@ -213,16 +213,5 @@ export function Tone({ label, tone = 'light', testID }: { label: string; tone?: 
 
 /** The "i" beside a line (features/forms/Info.tsx, the InfoTip): a press shows its text under the line. */
 export function Info({ text, label, children }: { text: string; label: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
-        <View style={{ flexShrink: 1 }}>{children}</View>
-        <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} hitSlop={12} style={st.info}>
-          <Text style={{ fontFamily: font.semi, fontSize: 12, color: color.muted }}>i</Text>
-        </Pressable>
-      </View>
-      {open ? <Appear><Text style={[type.small, { marginTop: space.xs }]}>{text}</Text></Appear> : null}
-    </View>
-  );
+  return <Tip text={text} label={label}>{children}</Tip>;
 }

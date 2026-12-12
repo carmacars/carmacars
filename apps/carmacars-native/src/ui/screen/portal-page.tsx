@@ -4,7 +4,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { openSite } from '@/native';
 import { PORTAL, screenHref, sitePath } from '@/logic/links';
-import { Busy, Empty, Failed } from '@/ui/kit';
+import { Busy, Button, Empty, Failed } from '@/ui/kit';
 import { space } from '@/theme';
 import { ScreenNodes, setSite } from '@/ui/screen/render';
 import type { ScreenCtx } from '@/ui/screen/registry';
@@ -61,7 +61,8 @@ export function PortalPage({ path, pull, tab = false, onPath }: { path: string; 
     <PullActions onRefresh={doc.reload} refreshing={doc.refreshing} search={search} actions={actions} testID={`screen-${base}`} padded={false} jump={jump}>
       {tab ? null : <Stack.Screen options={{ title: d.title }} />}
       <FrameStrip menu={d.menu} ctx={ctx} />
-      {d.status === 404 ? <View style={{ padding: space.lg }}><Empty title="This page is not available" body="It may have moved, or your account does not open it." /></View> : <ScreenNodes nodes={d.nodes} ctx={ctx} page />}
+      {/* REQ-1039: never a dead end; a page this account does not open (403) or that is gone (404) offers the way home */}
+      {d.status === 404 || d.status === 403 ? <View style={{ padding: space.lg }}><Empty title={d.status === 403 ? 'Not part of your account' : 'This page has moved'} action={<Button label="Go to my home" onPress={() => router.replace('/' as never)} testID="screen-home" />} /></View> : <ScreenNodes nodes={d.nodes} ctx={ctx} page />}
     </PullActions>
     </OverlayHost>
   );

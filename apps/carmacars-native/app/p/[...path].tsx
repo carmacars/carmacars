@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { Busy, Failed } from '@/ui/kit';
-import { PageMissing, PageScreen } from '@/ui/page';
+import { navTitle, PageMissing, PageScreen } from '@/ui/page';
 import { publicSlots } from '@/ui/public';
 
 // REQ-844: any public page of the site by its path (SEO families: car rental by type and place, airports, makes,
@@ -17,7 +17,7 @@ export default function PathPage() {
   if (!doc.data) return doc.code === 'not_found' ? <PageMissing /> : <Failed message={doc.error ?? 'This page could not be loaded.'} onRetry={doc.reload} />;
   return (
     <>
-      <Stack.Screen options={{ title: doc.data.title }} />
+      <Stack.Screen options={{ title: navTitle(doc.data) }} />
       <PageScreen doc={doc.data} slots={publicSlots} onRefresh={doc.reload} refreshing={doc.refreshing} testID="path-page" />
     </>
   );

@@ -190,6 +190,13 @@ select test.eq('the quote: 3 days at our 3+ day rate ($609), booked ahead -5% ($
      from s99ltp where k = 'pmq'), '60900 -3045 t t t');
 select test.eq('the fleet cards for those dates: the rental after booked ahead ($609 - $30.45)',
   (select rental_charge_cents from app.search_available(test.ltp_at(20), test.ltp_at(23)) where vehicle_id = test.ltp_pm('Mercedes C43 AMG Blue')), 57855::bigint);
+-- REQ-1053 (6659): the search prices only free cars and tells their quotes so; a quote outside the search still checks
+insert into vehicle_calendar_blocks (vehicle_id, reason, starts_at, ends_at, note)
+  values (test.id('vehicle:ltp_car2'), 'maintenance', test.ltp_at(20), test.ltp_at(23), 'REQ-1053 test');
+select test.eq('a blocked car is not in the search, and its quote after the search still says not available',
+  (select count(*) from app.search_available(test.ltp_at(20), test.ltp_at(23)) where vehicle_id = test.id('vehicle:ltp_car2'))::text || ' '
+  || (app.price_quote(test.id('vehicle:ltp_car2'), test.ltp_at(20), test.ltp_at(23), '{}') ->> 'available'), '0 false');
+delete from vehicle_calendar_blocks where note = 'REQ-1053 test';
 select test.eq('the non-refundable discount applies to a partner car too', (select test.ltp_line(app.quote_booking(test.ltp_pm('Mercedes C43 AMG Blue'), test.ltp_at(20), test.ltp_at(23),
   '{"booking_type": "non_refundable"}'), 'non_refundable_discount') ->> 'amount_cents'), '-6090');
 

@@ -7,7 +7,7 @@ import { CAREER, clock, DEFAULT_ANSWER_SECONDS, type CareerInterview } from '@/l
 import { color, space, type } from '@/theme';
 import { Appear, Busy, Button, Check, Failed, H1, Notice, Screen } from '@/ui/kit';
 import { BadLink } from '@/ui/auth/career-parts';
-import { InlineLink } from '@/ui/auth/parts';
+import { InlineLink, LinkLine } from '@/ui/auth/parts';
 
 // /careers/interview/[token], as the website (REQ-844): an applicant's AI interview. The app shows every state the site
 // shows (not valid, closed, expired with the one-tap new link, the introduction and the consent, done). The answers are
@@ -45,7 +45,7 @@ function Body({ token, v, reload }: { token: string; v: CareerInterview; reload:
         {error ? <Notice tone="bad">{error}</Notice> : null}
         <Button label={CAREER.renew} busy={!!busy} onPress={() => void act('renew', () => api.call('careers.interviewRenew', { params: { token } })).then((r) => { if (r.ok) reload(); })} testID="iv-renew" />
       </> : <Text style={[type.body, { marginBottom: space.md }]}>{CAREER.expiredAsk}</Text>}
-      <Text style={type.body}><InlineLink label={CAREER.openRoles} to="/careers" /></Text>
+      <LinkLine style={type.body} label={CAREER.openRoles} to="/careers" />
     </Appear>
   );
   if (done) return (

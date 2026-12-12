@@ -4,6 +4,7 @@ import { DemoOwner, DemoRenter } from './DemoPortals';
 import { LiveMap } from './LiveMap';
 import { ChatInbox } from './ChatInbox';
 import { LiveVisitors } from './LiveVisitors';
+import { LensPanel } from './Lens';
 import { PhoneInbox } from './PhoneInbox';
 import { PhoneTimeline } from './PhoneTimeline';
 import { CallBody } from './CallBody';
@@ -19,6 +20,7 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/live-map/LiveMap.tsx#LiveMap': LiveMap,
   'features/live/ChatInbox.tsx#ChatInbox': ChatInbox,
   'features/live/LiveVisitors.tsx#LiveVisitors': LiveVisitors,
+  'features/lens/LensPanel.tsx#LensPanel': LensPanel,
   'features/phone/PhoneInbox.tsx#PhoneInbox': PhoneInbox,
   'features/phone/PhoneTimeline.tsx#PhoneTimeline': PhoneTimeline,
   'features/phone/client.tsx#CallBody': CallBody,

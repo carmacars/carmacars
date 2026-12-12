@@ -70,8 +70,8 @@ export default async function About() {
       <section className="section--tight on-grey" aria-labelledby="h-services"><div className="wrap stack">
         <h2 className="d2" id="h-services">{ABOUT.doH}</h2>
         <ul className="linklist">{f.services.map((l) => <li key={l.path}><Link prefetch={false} className="link" href={l.path}>{l.name}</Link>{l.note ? <span className="muted">: {l.note}</span> : null}</li>)}</ul>
-        {f.locations.length > 0 && <><h3 className="d4">{ABOUT.placesH}</h3>
-          <ul className="linklist">{f.locations.map((l) => <li key={l.path}><Link prefetch={false} className="link" href={l.path}>{l.name}</Link></li>)}</ul></>}
+        {/* REQ-1001: no list of cities; one link to every place we cover */}
+        {f.locations.length > 0 && <><h3 className="d4">{ABOUT.placesH}</h3><p><Link prefetch={false} className="link link--go" href="/places">Every place we cover</Link></p></>}
         <p className="small muted measure">{ABOUT.llms}<a className="link" href="/llms-full.txt">llms-full.txt</a>.</p>
       </div></section>
     </div>

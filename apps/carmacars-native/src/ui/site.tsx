@@ -29,7 +29,7 @@ export function SiteHeader({ back = false }: { back?: boolean }) {
             <Icon name="back" tint={color.white} />
           </Pressable>
         ) : null}
-        <Pressable accessibilityRole="link" accessibilityLabel="CarmaCars home" onPress={() => router.navigate('/')} style={{ flex: 1 }} testID="site-logo">
+        <Pressable accessibilityRole="link" accessibilityLabel="CarmaCars home" onPress={() => router.navigate('/')} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }} testID="site-logo">
           <Image source={LOGO} style={s.logo} resizeMode="contain" />
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Search" onPress={() => setSearch(true)} hitSlop={8} style={s.icon} testID="site-search">
@@ -181,6 +181,6 @@ const s = StyleSheet.create({
   bandText: { color: color.white, fontFamily: font.text, fontSize: 15, lineHeight: 22 },
   footCol: { marginTop: space.xl, gap: space.sm },
   footH: { color: color.white, fontFamily: font.display, fontSize: 18 },
-  footLink: { color: '#DDDDDD', fontFamily: font.text, fontSize: 15, paddingVertical: 4 },
+  footLink: { color: '#DDDDDD', fontFamily: font.text, fontSize: 15, lineHeight: 20, paddingVertical: 12 },
   footMuted: { color: '#AAAAAA', fontFamily: font.text, fontSize: 14, lineHeight: 20 },
 });

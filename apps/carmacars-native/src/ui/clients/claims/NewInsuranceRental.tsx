@@ -6,6 +6,7 @@ import { Appear, Button, Card, Check, Field, H2, Small } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { DateTime, Pick, Status, confirmAsk, useCall } from './_ui';
 import { PARSED_LABEL, instantOfTorontoInput, type Parsed } from './web';
+import { CarPick } from '../common/car-pick';
 
 type Car = { id: string; name: string; plate: string | null; retired: boolean };
 type Insurer = { id: string; name: string };
@@ -160,7 +161,7 @@ export const NewInsuranceRental: ClientComp<{ cars: Car[]; insurers: Insurer[]; 
         <DateTime label="Return *" value={f.return_at ?? ''} onChange={set('return_at')} testID="ins-return_at" />
         <Small style={{ marginBottom: space.md }}>As authorized: extend it later from the rental.</Small>
         <Pick label="The car" value={outside ? 'outside' : 'fleet'} onChange={(v) => setF((x) => ({ ...x, car_mode: v }))} testID="ins-car" options={[['fleet', 'A car of the fleet'], ['outside', 'Not in the fleet (type it)']]} />
-        {!outside ? <Pick label="Car *" value={f.vehicle_id ?? ''} onChange={set('vehicle_id')} testID="ins-vehicle_id" options={[['', 'Choose'], ...cars.filter((c) => !c.retired).map((c) => [c.id, `${c.name}${c.plate ? ` (${c.plate})` : ''}`] as [string, string])]} />
+        {!outside ? <CarPick label="Car *" value={f.vehicle_id ?? ''} onChange={set('vehicle_id')} testID="ins-vehicle_id" options={[['', 'Choose'], ...cars.filter((c) => !c.retired).map((c) => [c.id, `${c.name}${c.plate ? ` (${c.plate})` : ''}`] as [string, string])]} />
           : <>{field('car_year', 'Year', { kb: 'number-pad', req: true })}{field('car_make', 'Make', { req: true })}{field('car_model', 'Model', { req: true })}{field('car_plate', 'Plate', { hint: 'Optional: add it later from the rental.' })}</>}
         <Field label="The insurer pays a day ($)" value={f.daily_rate ?? ''} onChangeText={setRate} keyboardType="decimal-pad" help={outside ? 'Or type the total. Empty: type the invoice lines later.' : 'Or type the total. Empty: the insurer\'s rate sheet.'} testID="ins-daily_rate" />
         <Field label="Or the total for the rental ($)" value={f.total ?? ''} onChangeText={setTotal} keyboardType="decimal-pad" help={days ? `${days} day${days === 1 ? '' : 's'} from the dates.` : 'Give the dates first.'} testID="ins-total" />

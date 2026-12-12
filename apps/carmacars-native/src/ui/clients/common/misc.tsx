@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { FadeRow } from '@/ui/fade-row';
+import { Animated, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Button, useReducedMotion } from '@/ui/kit';
@@ -43,11 +44,11 @@ export const QuickRange: ClientComp<{ base: string; keep?: Record<string, string
     </Pressable>
   );
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={p.label ?? 'Dates'} testID="quick-range" style={{ marginBottom: space.md, flexGrow: 0 }} contentContainerStyle={s.qrBar}>
+    <FadeRow accessibilityLabel={p.label ?? 'Dates'} testID="quick-range" style={{ marginBottom: space.md, flexGrow: 0 }} contentContainerStyle={s.qrBar}>
       {QUICK_RANGES.map((r) => chip(r.key, r.label, () => ctx.open(rangeHref(p.base, p.keep ?? {}, rangeFor(r.days, p.today), p.keys))))}
       {/* Custom: the website moves the focus to the page's own From field; here it marks custom dates, the field is below */}
       {chip('custom', 'Custom')}
-    </ScrollView>
+    </FadeRow>
   );
 };
 

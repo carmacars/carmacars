@@ -1,4 +1,5 @@
 'use client';
+import { scrollOption } from '@/lib/nav/same-page';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/Link';
@@ -18,7 +19,7 @@ export function DraftGone({ draft, base }: { draft: { id: string; status: string
     <p className="alert alert--error" role="status" data-testid="draft-gone">
       <span>That unfinished rental was discarded{draft.closed_by ? ` by ${draft.closed_by}` : ''}{when ? ` on ${when}` : ''}. Nothing typed is lost: restore it to finish it.</span>
       <button className="btn btn--primary btn--sm" type="button" disabled={pending} data-testid="draft-restore"
-        onClick={() => start(async () => { const r = await insuranceDo('draft_restore', { id: draft.id }); if (!r.ok) { setErr(r.message); return; } router.push(`${form}?draft=${draft.id}`); router.refresh(); })}>Restore it</button>
+        onClick={() => start(async () => { const r = await insuranceDo('draft_restore', { id: draft.id }); if (!r.ok) { setErr(r.message); return; } router.push(`${form}?draft=${draft.id}`, scrollOption(`${form}?draft=${draft.id}`)); router.refresh(); })}>Restore it</button>
       {err ? <span>{err}</span> : null}
     </p>);
 }

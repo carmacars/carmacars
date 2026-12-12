@@ -71,9 +71,10 @@
   .nav-progress.is-on { opacity: 1; transform: scaleX(0.82); transition: transform 8s cubic-bezier(0.08, 0.8, 0.1, 1), opacity 120ms; } /* design-allow: the page-load progress bar's trickle */
   .nav-progress.is-done { opacity: 0; transform: scaleX(1); transition: transform 200ms var(--ease-out), opacity 300ms 160ms; }
 
-  /* ---------- scroll reveals (Effects marks only what is below the viewport) ---------- */
-  .rv { opacity: 0; transform: translate3d(0, var(--rv-y), 0); }
-  .rv.is-in { opacity: 1; transform: none; transition: opacity 300ms var(--ease-out) var(--rv-d, 0ms), transform 300ms var(--ease-out) var(--rv-d, 0ms); }
+  /* ---------- scroll reveals (Effects marks only what is below the viewport). fx-rv, never rv: rv is the Admin revamp scope
+     (RevampScope wraps whole pages), and a reveal class on it made every control read as hidden (REQ-1073, Dec 12) ---------- */
+  .fx-rv { opacity: 0; transform: translate3d(0, var(--rv-y), 0); }
+  .fx-rv.is-in { opacity: 1; transform: none; transition: opacity 300ms var(--ease-out) var(--rv-d, 0ms), transform 300ms var(--ease-out) var(--rv-d, 0ms); }
 
   /* ---------- images: fade in from a blur when they arrive (lazy images only) ---------- */
   img.img-wait { opacity: 0; filter: blur(14px); transform: scale(1.04); }
@@ -178,7 +179,7 @@
 @keyframes toast-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .rv, img.img-wait { opacity: 1 !important; transform: none !important; filter: none !important; }
+  .fx-rv, img.img-wait { opacity: 1 !important; transform: none !important; filter: none !important; }
 }
 
 /* Show / Hide on password fields (PasswordInput): the button sits inside the field on the right */

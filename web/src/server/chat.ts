@@ -1,6 +1,7 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
+import { env } from '@/lib/env';
 import { torontoInstant } from '@/lib/dates';
 import { PAUSE } from '@/features/usage/model';
 import { runAgent, type AgentResult, type ChatFacts, type QuoteResult, type SearchRow, type Turn } from '@/features/chat/agent';
@@ -32,6 +33,20 @@ export async function staffNote(token: string, note: string): Promise<void> {
   await rpc('server_chat_staff_note', { p_token: token, p_note: note }, SR).catch(() => undefined);
 }
 
+/** REQ-1095: the last resort before a person: Workers AI, one call, 5 s at most. None when AI is off here (fake host or no key; a person's chat is never stopped by the spend guard). */
+async function aiFallback(): Promise<((system: string, user: string) => Promise<string | null>) | undefined> {
+  if (env().LLM_PROVIDER === 'fake') return undefined;
+  const { apiConf } = await import('@/integrations/ai/links');
+  const conf = apiConf();
+  if (!conf) return undefined;
+  const { apiChat } = await import('@/integrations/ai/api');
+  return async (system, user) => {
+    const call = apiChat(conf, conf.textModel, { system, user, format: 'json', maxTokens: 220, temperature: 0.1, priority: 'person' }, 5000);
+    const r = await Promise.race([call, new Promise<null>((ok) => setTimeout(() => ok(null), 5000))]);
+    return r && r.ok ? r.content : null;
+  };
+}
+
 /** The assistant answers one visitor message: a reply stored for the visitor, or a hand-over to a person. */
 export async function answer(token: string, st: VisitorMessageState, text: string): Promise<AgentResult> {
   const facts = await chatFacts();
@@ -43,7 +58,8 @@ export async function answer(token: string, st: VisitorMessageState, text: strin
     quote: async (vehicle, from, to) => (await rpc('quote_booking', { p_vehicle: vehicle, p_pickup: from, p_return: to, p_options: {} }, { role: 'anon' })) as unknown as QuoteResult,
     search: async (from, to, filters) => (await rpc('search_available', { p_pickup: from, p_return: to, p_filters: filters as Json }, { role: 'anon' })) as unknown as SearchRow[],
     lead: async (a) => (await rpc('server_chat_lead', { p_token: token, p: a as unknown as Json }, SR)) as unknown as { ok: boolean; missing?: string; reference?: string },
-    instant: torontoInstant
+    instant: torontoInstant,
+    ai: await aiFallback()
   }, { history: st.history ?? [], text, page: st.page, car: st.car, name: st.name, email: st.email, phone: st.phone });
   const usage = { neurons: result.neurons, model: result.model ?? st.model, ok: result.ok, error: result.error, duration_ms: Date.now() - t0 };
   if (result.reply) {

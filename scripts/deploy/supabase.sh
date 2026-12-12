@@ -234,7 +234,7 @@ migrate() {
 fresh_api_sessions() {
   [ "$DB_BACKEND" = vps ] || return 0
   local n
-  n=$(psql "$(vps_psql_url)" -XAtq -c "select count(pg_terminate_backend(pid)) from pg_stat_activity where usename = 'authenticator' and state = 'idle' and pid <> pg_backend_pid()" 2>/dev/null) \
+  n=$(psql "$(vps_psql_url)" -XAtq -c "select count(pg_terminate_backend(pid)) from pg_stat_activity where usename = 'authenticator' and state = 'idle' and state_change < now() - interval '1 second' and pid <> pg_backend_pid()" 2>/dev/null) \
     && log "database API: $n idle sessions renewed after the migrations" \
     || warn "database API: idle sessions not renewed (psql failed); a stale plan can fail a page until its session ends"
 }

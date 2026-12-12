@@ -1,5 +1,6 @@
 import { Fragment, isValidElement, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FadeRow } from '@/ui/fade-row';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from '@/ui/icons';
 import { useButtonPlace } from '@/ui/screen/place';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
@@ -18,19 +19,20 @@ const drawn = (n: unknown): ReactNode => (isValidElement(n) || typeof n === 'str
 export const TodoAreas: ClientComp<{ sections: AreaSection[] }> = ({ p }) => {
   const sections = p.sections ?? [];
   const [when, setWhen] = useState<'all' | When>('all');
-  const [open, setOpen] = useState<Record<string, boolean>>(() => Object.fromEntries(sections.filter((s) => s.open).map((s) => [s.area, true])));
+  // REQ-1039 tap test: a lane's head always opens or closes it (filtered by urgency it did nothing)
+  const [open, setOpen] = useState<Record<string, boolean>>({});
   const total = (w: 'all' | When) => sections.reduce((n, s) => n + (w === 'all' ? s.lines.length : (s.counts[w] ?? 0)), 0);
   const shown = sections.map((s) => ({ ...s, lines: s.lines.filter((l) => when === 'all' || l.when === when) })).filter((s) => s.lines.length > 0);
   return (
     <View style={{ gap: space.md }} testID="todo-areas">
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.filter} accessibilityRole="radiogroup" accessibilityLabel="Show by urgency" testID="todo-filter">
-        {WHEN_LABEL.map(([w, l]) => <CountChip key={String(w)} label={l} n={total(w)} on={when === w} disabled={w !== 'all' && total(w) === 0} onPress={() => setWhen(w)} testID={`todo-filter-${w}`} />)}
-      </ScrollView>
+      <FadeRow contentContainerStyle={st.filter} accessibilityRole="radiogroup" accessibilityLabel="Show by urgency" testID="todo-filter">
+        {WHEN_LABEL.map(([w, l]) => <CountChip key={String(w)} label={l} n={total(w)} on={when === w} disabled={w !== 'all' && total(w) === 0} onPress={() => setWhen(w)} />)}
+      </FadeRow>
       {shown.map((s) => {
-        const isOpen = !!open[s.area] || when !== 'all';
+        const isOpen = open[s.area] ?? (s.open || when !== 'all');
         return (
           <View key={s.area} style={st.area} testID={`todo-area-${s.area}`}>
-            <Pressable onPress={() => { if (when === 'all') setOpen((x) => ({ ...x, [s.area]: !x[s.area] })); }} accessibilityRole="button" accessibilityState={{ expanded: isOpen }}
+            <Pressable onPress={() => setOpen((x) => ({ ...x, [s.area]: !isOpen }))} accessibilityRole="button" accessibilityState={{ expanded: isOpen }}
               accessibilityLabel={`${s.label}, ${s.lines.length}. ${s.summary}`} style={[st.head, isOpen && st.headOpen]}>
               <View style={{ flex: 1, flexShrink: 1 }}>
                 <Text style={[type.body, { fontFamily: font.displayHeavy, color: color.ink }]}>{s.label}</Text>

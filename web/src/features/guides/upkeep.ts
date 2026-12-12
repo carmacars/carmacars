@@ -134,6 +134,10 @@ export function rewritePrompt(title: string, body: string, facts: SectionFacts, 
 /** The guides update themselves with nothing to review (0059): a rewrite that fails the checks is asked again, each time
  *  more strictly, with the problems of the last answer. */
 export const REWRITE_ATTEMPTS = 3;
+/** REQ-931 (Dec 12): the whole chapter comes back inside a JSON string. A flat 4,000 tokens cut long chapters off mid-JSON
+ *  (live: 50 of 64 rewrites "invalid_output", each attempt billed and tried again). Room for the chapter plus the summary:
+ *  about one token per 3 characters, plus 1,500, at least 4,000 and at most 16,000. */
+export const rewriteMaxTokens = (body: string) => Math.min(16_000, Math.max(4_000, Math.ceil(body.length / 3) + 1_500));
 export function strictNote(attempt: number, problems: string[]): string {
   const said = problems.length ? ` Your last answer failed these checks: ${problems.join('; ')}.` : '';
   return attempt >= 3
@@ -144,6 +148,9 @@ export function strictNote(attempt: number, problems: string[]): string {
 /** The last resort when the model's rewrites keep failing (0059): the old text with only the button names the portals no
  *  longer show replaced by the closest label that exists (and the menu paths left as they are). The screenshots are already
  *  in place. Returns the text unchanged when no label has a replacement. */
+/** REQ-934: the code may rename the buttons alone only when each missing name has exactly one label it can be (no choice
+ *  for a model to make); otherwise the model rewrites the chapter. */
+export const labelsCodeSafe = (missing: SectionFacts['missing']) => missing.length > 0 && missing.every((m) => m.closest.length === 1 && m.closest[0] !== m.label);
 export function labelOnlyRewrite(body: string, missing: SectionFacts['missing']): { body_md: string; renamed: string[] } {
   let out = body; const renamed: string[] = [];
   for (const m of missing) {
