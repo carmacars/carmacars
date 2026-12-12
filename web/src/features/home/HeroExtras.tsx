@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { extraIndex } from './hero-extras';
 
 // REQ-894: the word wheel under the hero's "Book with an extra", after Boook's home hero (boook.ca HeroSection): the extra in the
-// middle follows the scroll position (no timer) with the one before and after it faded; all stay in the page text.
+// middle follows the scroll position (no timer) with the next one faded below it; all stay in the page text.
 export function HeroExtras({ items }: { items: string[] }) {
   const [i, setI] = useState(0);
   const ref = useRef<HTMLUListElement>(null);
@@ -31,7 +31,7 @@ export function HeroExtras({ items }: { items: string[] }) {
   if (!items.length) return null;
   return (
     <div className="hero-extras" aria-label="Extras you can add" data-testid="hero-extras" data-on={i}>
-      <ul ref={ref} style={{ transform: `translateY(calc(${1 - i} * var(--hx-h)))` }}>
+      <ul ref={ref} style={{ transform: `translateY(calc(${-i} * var(--hx-h)))` }}>
         {items.map((n, k) => <li key={n} className={k === i ? 'is-on' : Math.abs(k - i) === 1 ? 'is-near' : undefined} data-testid="hero-extra">{n}</li>)}
       </ul>
     </div>
