@@ -254,11 +254,11 @@ select app.sales_leads_sync(now());
 select test.eq('text lead: once only', (select count(*)::integer from leads where source = 'text_in' and phone = '+14165550631'), 1);
 select test.eq('text lead: the list names the source', (select app.sl_source(l) from leads l where l.source = 'text_in' and l.phone = '+14165550631'), 'Text nobody answered');
 
--- 6649 (REQ-1078): the car index for the staff car pickers: staff only, each car with its owner, partner and fleet number
-select test.mk_owner('ci6649_owner');
-select test.mk_vehicle('ci6649_car', 'ci6649_owner');
-select test.mk_user('ci6649_renter', 'renter');
-select test.throws('car index: staff only', format($$select app.car_index(%L)$$, test.id('ci6649_renter')), 'Staff only');
+-- 6658 (REQ-1078): the car index for the staff car pickers: staff only, each car with its owner, partner and fleet number
+select test.mk_owner('ci6658_owner');
+select test.mk_vehicle('ci6658_car', 'ci6658_owner');
+select test.mk_user('ci6658_renter', 'renter');
+select test.throws('car index: staff only', format($$select app.car_index(%L)$$, test.id('ci6658_renter')), 'Staff only');
 select test.ok('car index: a staff member reads the car with make, plate, fleet number and owner',
   exists (select 1 from jsonb_array_elements(public.door(test.id('ul6548_sales'), 'aal2', 'ops_read', 'car_index', '{}'::jsonb)) c
-           where c ->> 'id' = test.id('vehicle:ci6649_car')::text and c ->> 'make' = 'Mercedes-Benz' and c ->> 'fleet' = 'F-ci6649_car' and c ->> 'whose' = 'Ci6649 Owner' and c ->> 'group' = 'owner'));
+           where c ->> 'id' = test.id('vehicle:ci6658_car')::text and c ->> 'make' = 'Mercedes-Benz' and c ->> 'fleet' = 'F-ci6658_car' and c ->> 'whose' = 'Ci6658 Owner' and c ->> 'group' = 'owner'));
