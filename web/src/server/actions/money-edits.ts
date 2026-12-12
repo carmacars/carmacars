@@ -14,7 +14,7 @@ import { fail, me } from './common';
 // the database decides who may (Admin, Finance, and for claims and receipts Fleet; customer service records payments).
 type R<T = unknown> = ActionResult<T>;
 export type MoneyDo = 'money_in_record' | 'money_in_match' | 'money_in_set_aside' | 'company_claim_save' | 'company_claim_item' | 'invoice_save' | 'invoice_send'
-  | 'expense_fix' | 'money_sync_done' | 'partner_invoice_pay' | 'partner_invoice_void';
+  | 'expense_fix' | 'money_sync_done' | 'partner_invoice_pay' | 'partner_invoice_void' | 'etransfer_receipt_decide';
 export type MoneyRead = 'money_in_unmatched' | 'company_claims' | 'invoices' | 'expense_month' | 'money_sync';
 const PAGES = ['/admin/finance', '/staff/finance', '/admin/company-claims', '/staff/company-claims', '/admin/expenses', '/staff/expenses', '/admin'];
 

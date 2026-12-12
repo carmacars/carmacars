@@ -86,7 +86,7 @@ export const SECTIONS = [
     guides: ['admin/texts-and-calls-the-quo-phone-line', 'va/texts-and-calls'],
     lessons: [
       L('Who is calling',
-        S('The panel opens', 'When someone calls the CarmaCars number, a panel opens in your portal while it rings, and stays for three minutes after the call. Customer service and Admins get it.', title('Who is calling', 'While it rings, and 3 minutes after')),
+        S('The panel opens', 'When you answer a call, or place one from the site, a panel opens in your portal and stays for three minutes after the call. It shows only your own calls, including a call to your extension. A call someone else is on does not show on your screen. Admins see every call.', title('Who is calling', 'While it rings, and 3 minutes after')),
         S('What it shows', 'For a renter: the booking on rent or coming next, the balance owed, the deposit, what they are waiting on and the last notes.', list('A renter', ['The booking', 'The balance owed', 'The deposit', 'What they wait on', 'The last notes'])),
         S('An unknown number', 'An unknown number shows Unknown caller. Press Create lead to keep it.', rule('Unknown caller', 'Create lead in one tap.', 'ok')))
       ,

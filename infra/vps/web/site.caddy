@@ -41,8 +41,12 @@ __WEB_HOSTNAMES__ {
 	# proxy-begin
 	@cloudflare remote_ip __CF_RANGES__
 	handle @cloudflare {
-		reverse_proxy carmacars-web:3000 {
-			# a redeploy restarts the container: requests wait for it instead of failing
+		# REQ-834: carmacars-web first; carmacars-web-next answers only while a deploy swaps the build (web-vps-remote.sh)
+		reverse_proxy carmacars-web:3000 carmacars-web-next:3000 {
+			# a redeploy restarts the container: requests go to the other one, or wait for it, instead of failing.
+			# fail_duration: a refused connection takes that container out for 2 s, so a retry picks the other one
+			lb_policy first
+			fail_duration 2s
 			lb_try_duration 30s
 			lb_try_interval 500ms
 			transport http {
@@ -53,7 +57,7 @@ __WEB_HOSTNAMES__ {
 	}
 	# proxy-end
 	handle {
-		reverse_proxy carmacars-web:3000 {
+		reverse_proxy carmacars-web:3000 carmacars-web-next:3000 {
 			# The app reads the visitor's address from CF-Connecting-IP (web/src/server/request.ts) and the place from
 			# Cloudflare's location headers (web/src/lib/platform/node-edge.ts): here never what the visitor sent.
 			header_up CF-Connecting-IP {client_ip}
@@ -64,6 +68,8 @@ __WEB_HOSTNAMES__ {
 			header_up -CF-IPLatitude
 			header_up -CF-IPLongitude
 			header_up -CF-Ray
+			lb_policy first
+			fail_duration 2s
 			lb_try_duration 30s
 			lb_try_interval 500ms
 			transport http {

@@ -308,7 +308,7 @@ async function startListen() {
 function startCron() {
   if (!cronEnabled(env)) { log('cron: off (CRON_ENABLED is not 1): the job routes are not asked for from here'); return; }
   if (!jobToken) { log('cron: off (no LINK_SIGNING_KEY)'); return; }
-  const next = () => setTimeout(() => { tick().catch(() => undefined); next(); }, 60_000 - (Date.now() % 60_000) + 250).unref();
+  const next = () => setTimeout(() => { if (draining) return; tick().catch(() => undefined); next(); }, 60_000 - (Date.now() % 60_000) + 250).unref();
   next();
   log('cron: on (every minute; the jobs on every fifth)');
   startListen().catch(() => undefined);
@@ -554,9 +554,36 @@ function watchCrawler(req, res) {
   });
 }
 
+// REQ-834 (zero server errors through a deploy, Dec 12): the port opens only once the app answers, so Caddy never sends a
+// request to a site still starting (it is refused at once and goes to the other container, or waits for this one); on
+// SIGTERM the port closes, every request already in flight finishes (up to DRAIN_MS) and only then the app stops. Before,
+// the app was stopped at the signal and requests in flight ended as 502s (about 3 for crawlers on every deploy).
+const DRAIN_MS = Number(process.env.DRAIN_MS || 25_000);
+let draining = false;
+const inFlight = new Set();
 const server = http.createServer((req, res) => {
+  if (draining) res.setHeader('connection', 'close');
+  inFlight.add(res);
+  res.on('close', () => { inFlight.delete(res); if (draining) server.closeIdleConnections(); });
   watchCrawler(req, res);
   handle(req, res).catch(() => { if (!res.headersSent) res.writeHead(500, secHeaders()); res.end(); });
 });
-server.listen(PORT, () => { waitReady().then(startCron); });
-for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { listener?.stop().catch(() => undefined); app.removeAllListeners('exit'); app.kill('SIGTERM'); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 10_000).unref(); });
+waitReady().then(() => { if (!draining) server.listen(PORT, startCron); });
+function drain(sig) {
+  if (draining) return;
+  draining = true;
+  log(`${sig}: no new requests; the ones in flight finish first (at most ${DRAIN_MS / 1000} s)`);
+  listener?.stop().catch(() => undefined);
+  // a response not yet started closes its connection when done, so Caddy never reuses a socket that is about to close
+  for (const res of inFlight) if (!res.headersSent) res.setHeader('connection', 'close');
+  let stopped = false;
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    app.removeAllListeners('exit'); app.on('exit', () => process.exit(0)); app.kill('SIGTERM'); setTimeout(() => process.exit(0), 3_000).unref();
+  };
+  if (server.listening) server.close(stop); else stop();
+  server.closeIdleConnections();
+  setTimeout(stop, DRAIN_MS).unref();
+}
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => drain(sig));

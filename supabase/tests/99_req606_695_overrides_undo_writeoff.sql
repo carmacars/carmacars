@@ -126,3 +126,5 @@ select test.eq('status counted twice, q once, a bad name and a bad list never',
   (select string_agg(filter || '=' || uses, ',' order by filter) from filter_use_counts where list_id like 'fu-%' or list_id = 'BAD LIST'), 'q=1,status=2');
 select test.throws('only an Admin reads the report', format($$ select public.filter_use_report(%L, 30) $$, test.id('fu_va')), '%Not permitted%');
 select test.eq('the Admin report lists the most used first', (public.filter_use_report(test.id('fu_admin'), 30) -> 0 ->> 'filter') || ':' || (public.filter_use_report(test.id('fu_admin'), 30) -> 0 ->> 'uses'), 'status:2');
+-- REQ-606 (6642): every typed box has a log row, as the live audit checks
+select test.ok('REQ-606: every typed Blind Spot box has a log row', not exists (select 1 from blindspot_box_overrides o where not exists (select 1 from blindspot_box_override_log l where l.booking_id = o.booking_id and l.box = o.box)));

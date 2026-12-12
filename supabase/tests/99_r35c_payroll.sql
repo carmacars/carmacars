@@ -64,10 +64,11 @@ select test.eq('the staff member reads their stub once approved',
 select test.eq('another staff member''s stubs are not in theirs', (select count(*) from jsonb_array_elements(test.prx_read('prx_cs', 'my_pay_stubs') -> 'stubs') x where x ->> 'staff_id' <> test.id('prx_cs')::text), 0::bigint);
 select test.throws('Finance cannot record payments', format($$select test.prx_do('prx_fin', 'payroll_pay_all', %L)$$, jsonb_build_object('run_id', (select v ->> 'run_id' from prx_run), 'method', 'e_transfer', 'reference', 'BATCH')), 'Admin');
 select test.eq('an Admin records every payment at once', (test.prx_do('prx_admin', 'payroll_pay_all', jsonb_build_object('run_id', (select v ->> 'run_id' from prx_run), 'method', 'e_transfer', 'reference', 'BATCH-1')) ->> 'paid')::integer,
-  (select count(*)::integer from field_pay_lines where run_id = (select (v ->> 'run_id')::uuid from prx_run)));
+  -- a staff member still in the academy (held by app.academy_hours_held) is not paid yet: another file may have left one in this run (REQ-1075)
+  (select count(*)::integer from field_pay_lines l where l.run_id = (select (v ->> 'run_id')::uuid from prx_run) and app.academy_hours_held(l.staff_id) is null));
 select test.eq('the run is paid, each reference carries the statement number',
-  (select format('%s|%s', (select status from field_pay_runs where id = (select (v ->> 'run_id')::uuid from prx_run)), bool_and(reference = 'BATCH-1 ' || statement_number))
-     from field_pay_lines where run_id = (select (v ->> 'run_id')::uuid from prx_run)), 'paid|t');
+  (select format('%s|%s', string_agg(distinct l.status, ','), bool_and(l.reference = 'BATCH-1 ' || l.statement_number))
+     from field_pay_lines l where l.run_id = (select (v ->> 'run_id')::uuid from prx_run) and app.academy_hours_held(l.staff_id) is null), 'paid|t');
 select test.eq('the pay statement email goes to an office staff member too, with the salary line in US dollars',
   (select (select r.email from app.notification_recipients(e, (select c from notification_catalogue c where c.code = 'staff_pay_statement')) r) || '|' || (x ->> 'gross_total') || '|' || (x -> 'pay_lines' -> 0 ->> 'what' like 'Salary for the two weeks%')
      from app_events e cross join lateral app.notification_payload('staff_pay_statement', e, '{}') x

@@ -2,13 +2,14 @@
 
 // PDF in the browser (pdf.js, loaded only when a PDF is opened): the text layer of each page as lines with their
 // position, and each page drawn to a canvas for the review screen and for the vision model when a page has no
-// text (a scan). Nothing of this runs in the Worker. The worker script is served from /vendor/pdfjs (the file of
-// the installed pdfjs-dist; a unit test checks they match).
-type PdfJs = typeof import('pdfjs-dist');
+// text (a scan). The worker script is served from /vendor/pdfjs (the file of the installed pdfjs-dist; a unit test
+// checks they match). The legacy build, the same one the server reads PDFs with (server/mobile/portal): one copy of
+// pdf.js in the server bundle instead of two (Dec 12: 0.45 MiB of the Worker).
+type PdfJs = typeof import('pdfjs-dist/legacy/build/pdf.mjs');
 export type PdfDoc = Awaited<ReturnType<PdfJs['getDocument']>['promise']>;
 let lib: Promise<PdfJs> | null = null;
 async function pdfjs(): Promise<PdfJs> {
-  lib ??= import('pdfjs-dist').then((m) => { m.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/pdf.worker.min.mjs'; return m; });
+  lib ??= import('pdfjs-dist/legacy/build/pdf.mjs').then((m) => { m.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/pdf.worker.min.mjs'; return m; });
   return lib;
 }
 
