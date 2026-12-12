@@ -8020,6 +8020,56 @@
   "test": "web/src/lib/answer-within.test.ts"
  },
  {
+  "id": "REQ-976",
+  "title": "Record payments on the fly, split them and match the unmatched (Dec 11 2026)",
+  "area": "REQ-942 Would $200 API credits cover site AI (Dec 9 2026)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 19), numbered Dec 11 2026",
+  "done_when": "the finance test records a split payment, warns on overpay and duplicate, keeps a closed booking's money unmatched with a To do, matches an unmatched payment, and the browser test records a cash payment from Finance > Record a payment. Open: forwarding a receipt by email or text needs an inbound mail and MMS pipeline that does not exist yet.",
+  "reason": "migrations/6460_req976_record_payment_anywhere.sql (money_received, money_received_parts, money_in_record/match/set_aside/unmatched, warnings for overpay, duplicates and closed bookings, task payment_closed_booking), web/src/features/finance/QuickPayment.tsx, web/src/...",
+  "test": "supabase/tests/99_r49fin_finance.sql (x49m block), web/tests/e2e/finance-invoices-record.spec.ts"
+ },
+ {
+  "id": "REQ-977",
+  "title": "Receipts sorted by category with reimbursements, and the monthly sync reminder (Dec 11 2026)",
+  "area": "REQ-942 Would $200 API credits cover site AI (Dec 9 2026)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 (Mahad's doc, edits 20 and 27), numbered Dec 11 2026",
+  "done_when": "a photo emailed to receipts@in.carmacars.ca from a staff member's own address waits under Expenses > Receipts sent in and Log it reads it like a taken photo; the finance test logs own-money receipts (pending, owed for someone else, nothing for the company card), corrects one and moves the reimbursement and claim line, lists the month, raises the sync once on its day, shows a missed month and closes it. The receipts@ rule in the hosting Email Routing is live (Dec 11). Open: the text and WhatsApp intake calls takeReceiptPhotos (check-out thread). Receipts@ mail up to 25 MB is streamed by the forwarder (size signed, body unread). Car Earnings (edit 18) belongs to the owner portal thread: the data is expense_entries.vehicle_id and company_claim_items.",
+  "reason": "migrations/6462_req977_receipts_and_month_sync.sql (categories towing, supplies, delivery and groups; expense_entries spent_by, paid_how, reimburse, booking, claim, original read; expense_log creates the reimbursement for own money; app.expense_fix; app.expense_month;...",
+  "test": "supabase/tests/99_r49fin_finance.sql (x49m receipts, receipts sent in and money sync), supabase/tests/07_notifications.sql, web/src/features/expenses/receipt-read.test.ts, web/src/lib/platform/inbound-email.test.ts, web/src/features/turo/email.test.ts"
+ },
+ {
+  "id": "REQ-978",
+  "title": "Invoices to anyone, a company claims section and full payment account provider pay links (Dec 11 2026)",
+  "area": "REQ-942 Would $200 API credits cover site AI (Dec 9 2026)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 (Mahad's doc, edits 25, 26 and 28), numbered Dec 11 2026",
+  "done_when": "the finance test saves and sends an invoice to anyone, finds it by its link, refuses US dollars, records the card payment once and totals the claim it recovers. Open: the 7-day hold (edit 5) is the owner's decision; car Earnings (edit 18) belongs to the owner portal thread.",
+  "reason": "migrations/6461_req978_invoices_claims_pay_links.sql (company_claims, company_claim_items, partner_invoices kind general with to_* fields and INV- numbers, invoice_save, invoice_send, customer_invoice email, server_invoice_by_token, server_invoice_card_paid, booking_m...",
+  "test": "supabase/tests/99_r49fin_finance.sql (x49m invoices and claims)"
+ },
+ {
+  "id": "REQ-994",
+  "title": "Switch a regular request or offer into an insurance replacement (Dec 11 2026)",
+  "area": "REQ-942 Would $200 API credits cover site AI (Dec 9 2026)",
+  "status": "done",
+  "asked": "Dec 11 2026",
+  "done_when": "the insurance test switches a request and an offer, the old booking is declined with no renter notice, the new rental has the renter, car and dates billed to the insurer, and a paid booking is refused.",
+  "reason": "",
+  "test": "supabase/tests/99_r50i_insurance_replacements.sql"
+ },
+ {
+  "id": "REQ-1009",
+  "title": "Never email CAA again; record an insurer's payment on an invoice never sent (Dec 11 2026)",
+  "area": "REQ-942 Would $200 API credits cover site AI (Dec 9 2026)",
+  "status": "done",
+  "asked": "Dec 11 2026",
+  "done_when": "the insurance test refuses every email to a never-email insurer, suppresses a receipt, an automatic insurer email and mail to an adjuster nobody pressed Send for, records a payment on a draft with no email, and still queues an invoice a person sent.",
+  "reason": "",
+  "test": "supabase/tests/99_r50i_insurance_replacements.sql"
+ },
+ {
   "id": "REQ-982",
   "title": "One Messages inbox that works like iMessage and WhatsApp (Mahad doc 2 edit 30)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",

@@ -47,7 +47,7 @@ import { jobsToRun, pushWaiting } from '../src/lib/edge/cron-gate.ts';
 import { kickNow, notifyKick, tickPlan } from '../src/lib/edge/notify-kick.ts';
 import { cronEnabled, jobsForTick } from '../src/lib/platform/cron-plan.ts';
 import { LISTEN_CHANNEL, createKicker, createListener, listenUrl } from '../src/lib/platform/db-listen.ts';
-import { INBOUND_PATH, MAX_INBOUND_BYTES, SIGNATURE_HEADER, inboundSecret, routeInbound, verifyInbound } from '../src/lib/platform/inbound-email.ts';
+import { INBOUND_PATH, MAX_INBOUND_BYTES, MAX_RECEIPT_BYTES, SIGNATURE_HEADER, STREAM_HEADER, inboundSecret, isReceiptsAddress, routeInbound, verifyInbound, verifyInboundStream } from '../src/lib/platform/inbound-email.ts';
 import { RenderGate, WindowLimiter, crawlerVerifier, geoCookie, geoFromHeaders, keptCopies } from '../src/lib/platform/node-edge.ts';
 import { replyMime } from '../src/features/auto-reply/faq.ts';
 import { CrawlWatch, Rewarm, crawlEngine, safePath } from '../src/lib/platform/crawl-watch.ts';
@@ -135,11 +135,18 @@ async function inbound(req, res, head) {
   const json = (status, o) => { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...secHeaders() }); res.end(JSON.stringify(o)); };
   if (!jobToken) { req.resume(); return json(503, { ok: false }); }
   // the forwarder refuses a message above 1 MB; as text sent on, it can be up to three times that in bytes
-  const chunks = []; let size = 0;
-  for await (const c of req) { size += c.length; if (size > MAX_INBOUND_BYTES * 3 + 4096) { json(413, { ok: false }); req.destroy(); return; } chunks.push(c); }
-  const raw = Buffer.concat(chunks).toString('utf8');
   const from = head('x-envelope-from') ?? '', to = head('x-envelope-to') ?? '';
-  if (!(await verifyInbound(await inboundKey, head(SIGNATURE_HEADER), from, to, raw, Math.floor(Date.now() / 1000)))) return json(403, { ok: false });
+  // REQ-977 (6463): receipts@ arrives streamed (up to 25 MB, the size signed instead of the body)
+  const streamed = head(STREAM_HEADER) === '1' && isReceiptsAddress(to);
+  const cap = streamed ? MAX_RECEIPT_BYTES : MAX_INBOUND_BYTES * 3 + 4096;
+  const chunks = []; let size = 0;
+  for await (const c of req) { size += c.length; if (size > cap) { json(413, { ok: false }); req.destroy(); return; } chunks.push(c); }
+  const body = Buffer.concat(chunks);
+  const raw = body.toString('utf8');
+  const nowS = Math.floor(Date.now() / 1000);
+  const ok = streamed ? await verifyInboundStream(await inboundKey, head(SIGNATURE_HEADER), from, to, body.length, nowS)
+    : await verifyInbound(await inboundKey, head(SIGNATURE_HEADER), from, to, raw, nowS);
+  if (!ok) return json(403, { ok: false });
   const post = async (pathname, m) => {
     const r = await fetch(`http://127.0.0.1:${INNER}${pathname}`, { method: 'POST', body: m.raw, signal: AbortSignal.timeout(120_000),
       headers: { authorization: `Bearer ${jobToken}`, 'content-type': 'message/rfc822', 'x-envelope-from': m.from, 'x-envelope-to': m.to,

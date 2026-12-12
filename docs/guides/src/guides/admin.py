@@ -213,6 +213,14 @@ def build():
     g.tip(f'No need to withdraw first. {B("Withdraw the offer")} is only for taking it back for good; {B("Send again, later expiry")} gives the renter more time, '
           f'and {B("Renter approved by phone")} records a yes given on a call.')
 
+    g.task('Switch a request or an offer to an insurance replacement', f'The customer\'s insurer is paying after all. On a request, an offer or an unpaid offer, open {B("More actions")} and press {B("Switch to insurance replacement")}.')
+    g.steps([
+        'Insurance replacements > Add opens with the renter, the car and the dates of that booking filled in (and a claim already on it).',
+        'Choose the insurer, type the claim number, and the rate a day or the total the insurer authorized. Change the dates if they differ.',
+        f'Press {B("Switch and add the rental")}: the rental is added as Add always adds it (the renter gets its agreement to sign, Finance and the Admins are told, nothing goes to the insurer), and the old booking closes. The renter gets nothing about the old one; its history names the new rental.',
+    ])
+    g.tip('A booking with a payment taken cannot switch: move or refund the payment first. Admins, Finance and customer service can switch, on the website and the app.')
+
     g.task('Edit a booking that has started', f'On a confirmed, on-trip or returned booking (an Admin: a closed one too), Overview, {B("Edit the booking")}, {B("Edit")}.')
     g.steps([
         'Change the pickup or the return (extend or shorten: the rental charge is worked out again at this booking\'s rates), the car (on trip: the car it leaves goes to Out of service for Fleet to check), the rental charge for the trip, each fee, the kilometres a day, the deposit (an Admin) and the note.',
@@ -763,6 +771,12 @@ def build():
         'Each charge to the insurer is a line of its own on the invoice (for example VLF (vehicle licence fee): 3 days at $5.00 a day).',
         'The invoice line says the rate and where it comes from (for example at $65.00 a day, Example Mutual rate sheet, Sedan), and the PDF prints the taxes note. Send it and record its payments in Money > Insurer invoices, as before.',
     ])
+    g.task('Payments from the insurer, and insurers we never email')
+    g.bullets([
+        f'{B("Record a payment")} on the rental never emails the insurer: no insurer ever gets a payment receipt. An insurer or adjuster gets an email only when you press Send yourself (the invoice or estimate with email on, or Email the adjuster); nothing goes to them by itself.',
+        f'The insurer paid before the invoice was sent (it is still a draft): press {B("Paid without the invoice: record it")}. The draft becomes the invoice, marked as sent another way, the payment is recorded, and nothing is emailed.',
+        f'Settings, Insurers, {B("Never email this insurer (invoices go another way; REQ-1009)")}: nothing is ever emailed to it or its adjusters. Sending its invoice by email and Email the adjuster are refused, and any email already queued to it is stopped. CAA is set this way.',
+    ])
     g.task('Billing history', f'{P("Money", "Insurer rates")}, then the insurer\'s name.')
     g.steps([
         'The tiles: bookings, days used and authorized, billed, paid, outstanding, the average daily rate and the days the insurer takes to pay (from sent to paid).',
@@ -1052,6 +1066,36 @@ def build():
         f'Download {B("PDF")}, {B("PDF by owner")} or {B("PDF by vehicle")}, or press {B("Email me the PDFs")}.',
         f'{B("Finalize")} freezes the month. {B("Rebuild")} works until then.',
     ], shot=S('admin/18-company-statements-desktop', 0, 0, 1440, 760, pins=[(1, 300, 213), (2, 279, 451), (3, 1110, 118), (4, 676, 118)]))
+
+    g.task('Record a payment and match the unmatched', f'{P("Money", "Finance")}, or {B("Create")} in the top bar, then {B("Record a payment")}. The booking\'s Money tab has the same button.')
+    g.steps([
+        'Type the amount, the date, how it came and who received it. Add who paid, a note and a photo or PDF of the receipt if you have one.',
+        f'Type the booking number. One payment for two bookings: press {B("Split across another booking")} and give each its amount. No booking yet: leave it empty.',
+        f'Press {B("Record the payment")}. More than the booking owes, or a payment that looks like one already recorded, shows a warning: check it, then {B("Record anyway")}.',
+        f'Money with no booking waits under {B("Unmatched payments")} on Finance. Press {B("Match")} on a suggested booking (or type one); {B("Set aside")} parks one that is not a rental payment.',
+    ])
+    g.para('Money for a cancelled or expired booking stays unmatched and you get a To do to revive the booking, then match it. Card and Airwallex money records itself; one taken outside the site is linked from Unmatched payments.')
+    g.task('Invoices to anyone', f'{B("Create")} in the top bar, then {B("New invoice")}, or Finance, the Invoices tab. No booking is needed.')
+    g.steps([
+        'Type who it is for, the lines (description, quantity, price, HST), the due date and notes. Link a booking, car, owner or claim if it belongs to one.',
+        f'{B("Save and send by email")} emails the pay page; {B("Save and get the link")} gives the link to share. The PDF names 18122211 Canada Inc. with the CarmaCars brand.',
+        f'The customer pays on the pay page by card when cards are on, or by e-Transfer. A card payment records itself. Record another payment on the invoice, or {B("Void")} it.',
+    ])
+    g.task('Our claims', f'Repairs and damage the company handles. Admin, Finance and Fleet only: renters and owners never see them. Open Our claims under Problems, or {B("New")}, then {B("New claim")}.')
+    g.steps([
+        'Each claim has the car, the date, the type, what happened, the status and the handler. A booking, renter or owner is optional.',
+        f'Add estimates, photos, invoices, receipts, costs and notes with {B("Add to the claim")}. Money recovered is recorded with who paid it back: the renter, the insurer or the owner.',
+        f'The claim totals what we paid, what we expect back and what was recovered. {B("New invoice for this claim")} bills the person who owes it.',
+    ])
+    g.task('Receipts, the month and the monthly sync')
+    g.steps([
+        'A receipt records who spent the money, how it was paid (company card, own money or cash) and whether to pay it back. Own money becomes a reimbursement at once.',
+        f'A receipt can also be sent in: forward the photo from your own email to receipts@in.carmacars.ca, or by text or WhatsApp to the CarmaCars number. It waits under Receipts sent in on Expenses: press {B("Log it")} to read it and save, or {B("Discard")}.',
+        f'A receipt read wrong: press {B("Correct")} on its line. The first reading and the photo are kept.',
+        f'{B("This month by person, category and car")} on Expenses lists the month with what is owed to each person.',
+        'On the day set in Program settings (Money sync day), you get a To do and an email to sync the month\'s company account transactions. Finance shows the unmatched count; press Mark (the month) synced when done. A month never marked shows as not synced.',
+    ])
+    g.tip(f'Every pay link on a booking\'s Money tab shows Sent, Opened, Paid, Expired, Cancelled or Failed, with {B("Resend by text")} and {B("Resend by email")}.', 'Good to know')
 
     # ---------------------------------------------------------------- 8
     g.chapter('Tolls and tickets',

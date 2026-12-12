@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_INBOUND_BYTES, inboundSecret, routeInbound, signInbound, verifyInbound, type InboundPost } from './inbound-email.ts';
+import { MAX_INBOUND_BYTES, MAX_RECEIPT_BYTES, inboundSecret, routeInbound, signInbound, signInboundStream, verifyInbound, verifyInboundStream, type InboundPost } from './inbound-email.ts';
 
 const NOW = 1_800_000_000;
 
@@ -36,6 +36,13 @@ test('trips@ goes straight to the Turo reader', async () => {
   assert.deepEqual(p.calls, ['/api/inbound/turo']);
 });
 
+test('receipts@ goes only to the receipt intake (REQ-977), never an answer; its failure is retried', async () => {
+  const p = poster({ '/api/inbound/receipts': { status: 200, json: { ok: true, added: 1 } } });
+  assert.deepEqual(await routeInbound({ from: 'a@example.test', to: 'Receipts@in.carmacars.ca', raw: 'x' }, p.post), { status: 200, reply: null });
+  assert.deepEqual(p.calls, ['/api/inbound/receipts']);
+  assert.equal((await routeInbound({ from: 'a@example.test', to: 'receipts@in.carmacars.ca', raw: 'x' }, poster({}).post)).status, 502);
+});
+
 test('an inbox with automatic answers is answered and never reaches the Turo reader', async () => {
   const p = poster({ '/api/inbound/store': { status: 200, json: { stored: true } }, '/api/inbound/ask': { status: 200, json: { handled: true, reply: { subject: 'Hours', text: 'We are open.', in_reply_to: 'id@x' } } } });
   assert.deepEqual(await routeInbound({ from: 'a@example.test', to: 'help@in.carmacars.ca', raw: 'x' }, p.post), { status: 200, reply: { subject: 'Hours', text: 'We are open.', in_reply_to: 'id@x' } });
@@ -65,4 +72,18 @@ test('the app failing is a 502 (the sender tries again); too large is a 413', as
   assert.deepEqual(big.calls, []);
   const refused = poster({ '/api/inbound/turo': { status: 413, json: null } });
   assert.equal((await routeInbound({ from: 'a@example.test', to: 'trips@in.carmacars.ca', raw: 'x' }, refused.post)).status, 413);
+});
+
+test('a streamed receipt (REQ-977): the signed size must match, only for receipts@, within 25 MB and the time window', async () => {
+  const k = await inboundSecret('test-signing-key'); const now = 1_800_000_000;
+  const h = await signInboundStream(k, now, 'a@example.test', 'receipts@in.carmacars.ca', 4_000_000);
+  assert.equal(await verifyInboundStream(k, h, 'a@example.test', 'receipts@in.carmacars.ca', 4_000_000, now + 10), true);
+  assert.equal(await verifyInboundStream(k, h, 'a@example.test', 'receipts@in.carmacars.ca', 4_000_001, now), false);
+  assert.equal(await verifyInboundStream(k, await signInboundStream(k, now, 'a@example.test', 'help@in.carmacars.ca', 10), 'a@example.test', 'help@in.carmacars.ca', 10, now), false);
+  assert.equal(await verifyInboundStream(k, await signInboundStream(k, now, 'a@example.test', 'receipts@in.carmacars.ca', MAX_RECEIPT_BYTES + 1), 'a@example.test', 'receipts@in.carmacars.ca', MAX_RECEIPT_BYTES + 1, now), false);
+  assert.equal(await verifyInboundStream(k, h, 'a@example.test', 'receipts@in.carmacars.ca', 4_000_000, now + 3600), false);
+  // a whole-message signature is not a stream signature
+  assert.equal(await verifyInbound(k, h, 'a@example.test', 'receipts@in.carmacars.ca', 'x', now), false);
+  // receipts@ takes up to 25 MB through routeInbound; other inboxes keep the 1 MB limit
+  assert.equal((await routeInbound({ from: 'a', to: 'receipts@in.carmacars.ca', raw: 'x'.repeat(MAX_INBOUND_BYTES + 1) }, async () => ({ status: 200, json: {} }))).status, 200);
 });

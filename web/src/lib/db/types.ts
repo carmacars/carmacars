@@ -7029,6 +7029,123 @@ export type Database = {
         };
         Relationships: [];
       };
+      company_claim_items: {
+        Row: {
+          id: string;
+          claim_id: string;
+          kind: string;
+          amount_cents: number | null;
+          from_party: string | null;
+          on_date: string;
+          description: string | null;
+          vendor: string | null;
+          document_id: string | null;
+          expense_entry_id: string | null;
+          voided_at: string | null;
+          void_reason: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          claim_id: string;
+          kind: string;
+          amount_cents?: number | null;
+          from_party?: string | null;
+          on_date?: string;
+          description?: string | null;
+          vendor?: string | null;
+          document_id?: string | null;
+          expense_entry_id?: string | null;
+          voided_at?: string | null;
+          void_reason?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          claim_id?: string;
+          kind?: string;
+          amount_cents?: number | null;
+          from_party?: string | null;
+          on_date?: string;
+          description?: string | null;
+          vendor?: string | null;
+          document_id?: string | null;
+          expense_entry_id?: string | null;
+          voided_at?: string | null;
+          void_reason?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      company_claims: {
+        Row: {
+          id: string;
+          claim_number: string;
+          vehicle_id: string;
+          occurred_on: string;
+          kind: string;
+          description: string;
+          status: string;
+          handler_id: string | null;
+          booking_id: string | null;
+          renter_id: string | null;
+          owner_id: string | null;
+          insurer_claim_id: string | null;
+          insurer_ref: string | null;
+          expected_recovery_cents: number;
+          recover_from: string;
+          closed_at: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          claim_number?: string;
+          vehicle_id: string;
+          occurred_on: string;
+          kind: string;
+          description: string;
+          status?: string;
+          handler_id?: string | null;
+          booking_id?: string | null;
+          renter_id?: string | null;
+          owner_id?: string | null;
+          insurer_claim_id?: string | null;
+          insurer_ref?: string | null;
+          expected_recovery_cents?: number;
+          recover_from?: string;
+          closed_at?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          claim_number?: string;
+          vehicle_id?: string;
+          occurred_on?: string;
+          kind?: string;
+          description?: string;
+          status?: string;
+          handler_id?: string | null;
+          booking_id?: string | null;
+          renter_id?: string | null;
+          owner_id?: string | null;
+          insurer_claim_id?: string | null;
+          insurer_ref?: string | null;
+          expected_recovery_cents?: number;
+          recover_from?: string;
+          closed_at?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       company_document_email_codes: {
         Row: {
           request_id: string;
@@ -7203,18 +7320,21 @@ export type Database = {
           label: string;
           gl_account: string;
           is_active: boolean;
+          receipt_group: string | null;
         };
         Insert: {
           code: string;
           label: string;
           gl_account: string;
           is_active?: boolean;
+          receipt_group?: string | null;
         };
         Update: {
           code?: string;
           label?: string;
           gl_account?: string;
           is_active?: boolean;
+          receipt_group?: string | null;
         };
         Relationships: [];
       };
@@ -10327,6 +10447,15 @@ export type Database = {
           client_entry_id: string;
           created_by: string;
           created_at: string;
+          spent_by: string | null;
+          paid_how: string | null;
+          reimburse: boolean;
+          reimbursement_id: string | null;
+          booking_id: string | null;
+          company_claim_id: string | null;
+          original: Json | null;
+          fixed_by: string | null;
+          fixed_at: string | null;
         };
         Insert: {
           id?: string;
@@ -10346,6 +10475,15 @@ export type Database = {
           client_entry_id: string;
           created_by: string;
           created_at?: string;
+          spent_by?: string | null;
+          paid_how?: string | null;
+          reimburse?: boolean;
+          reimbursement_id?: string | null;
+          booking_id?: string | null;
+          company_claim_id?: string | null;
+          original?: Json | null;
+          fixed_by?: string | null;
+          fixed_at?: string | null;
         };
         Update: {
           id?: string;
@@ -10365,6 +10503,15 @@ export type Database = {
           client_entry_id?: string;
           created_by?: string;
           created_at?: string;
+          spent_by?: string | null;
+          paid_how?: string | null;
+          reimburse?: boolean;
+          reimbursement_id?: string | null;
+          booking_id?: string | null;
+          company_claim_id?: string | null;
+          original?: Json | null;
+          fixed_by?: string | null;
+          fixed_at?: string | null;
         };
         Relationships: [];
       };
@@ -14583,6 +14730,7 @@ export type Database = {
           updated_at: string;
           claims_email: string | null;
           claims_phone: string | null;
+          never_email: boolean;
         };
         Insert: {
           id?: string;
@@ -14598,6 +14746,7 @@ export type Database = {
           updated_at?: string;
           claims_email?: string | null;
           claims_phone?: string | null;
+          never_email?: boolean;
         };
         Update: {
           id?: string;
@@ -14613,6 +14762,7 @@ export type Database = {
           updated_at?: string;
           claims_email?: string | null;
           claims_phone?: string | null;
+          never_email?: boolean;
         };
         Relationships: [];
       };
@@ -17424,6 +17574,129 @@ export type Database = {
           last_error?: string | null;
           updated_by?: string | null;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      money_received: {
+        Row: {
+          id: string;
+          received_on: string;
+          amount_cents: number;
+          method: string;
+          reference: string | null;
+          payer_name: string | null;
+          received_by: string | null;
+          note: string | null;
+          proof_document_id: string | null;
+          status: string;
+          matched_cents: number;
+          set_aside_reason: string | null;
+          warnings: Json;
+          created_by: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          received_on: string;
+          amount_cents: number;
+          method: string;
+          reference?: string | null;
+          payer_name?: string | null;
+          received_by?: string | null;
+          note?: string | null;
+          proof_document_id?: string | null;
+          status?: string;
+          matched_cents?: number;
+          set_aside_reason?: string | null;
+          warnings?: Json;
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          received_on?: string;
+          amount_cents?: number;
+          method?: string;
+          reference?: string | null;
+          payer_name?: string | null;
+          received_by?: string | null;
+          note?: string | null;
+          proof_document_id?: string | null;
+          status?: string;
+          matched_cents?: number;
+          set_aside_reason?: string | null;
+          warnings?: Json;
+          created_by?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      money_received_parts: {
+        Row: {
+          id: string;
+          received_id: string;
+          booking_id: string;
+          covers: string;
+          amount_cents: number;
+          manual_payment_id: string | null;
+          payment_id: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          received_id: string;
+          booking_id: string;
+          covers: string;
+          amount_cents: number;
+          manual_payment_id?: string | null;
+          payment_id?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          received_id?: string;
+          booking_id?: string;
+          covers?: string;
+          amount_cents?: number;
+          manual_payment_id?: string | null;
+          payment_id?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      money_syncs: {
+        Row: {
+          id: string;
+          month: string;
+          task_id: string | null;
+          raised_at: string;
+          done_at: string | null;
+          done_by: string | null;
+          note: string | null;
+        };
+        Insert: {
+          id?: string;
+          month: string;
+          task_id?: string | null;
+          raised_at?: string;
+          done_at?: string | null;
+          done_by?: string | null;
+          note?: string | null;
+        };
+        Update: {
+          id?: string;
+          month?: string;
+          task_id?: string | null;
+          raised_at?: string;
+          done_at?: string | null;
+          done_by?: string | null;
+          note?: string | null;
         };
         Relationships: [];
       };
@@ -21383,6 +21656,7 @@ export type Database = {
           recorded_at: string;
           voided_at: string | null;
           voided_by: string | null;
+          processor_payment_id: string | null;
         };
         Insert: {
           id?: string;
@@ -21397,6 +21671,7 @@ export type Database = {
           recorded_at?: string;
           voided_at?: string | null;
           voided_by?: string | null;
+          processor_payment_id?: string | null;
         };
         Update: {
           id?: string;
@@ -21411,6 +21686,7 @@ export type Database = {
           recorded_at?: string;
           voided_at?: string | null;
           voided_by?: string | null;
+          processor_payment_id?: string | null;
         };
         Relationships: [];
       };
@@ -21418,7 +21694,7 @@ export type Database = {
         Row: {
           id: string;
           invoice_number: string | null;
-          partner_id: string;
+          partner_id: string | null;
           status: string;
           kind: string;
           issued_on: string | null;
@@ -21450,11 +21726,19 @@ export type Database = {
           updated_at: string;
           vehicle_id: string | null;
           claim_id: string | null;
+          to_name: string | null;
+          to_email: string | null;
+          to_phone: string | null;
+          to_address: string | null;
+          owner_id: string | null;
+          renter_id: string | null;
+          company_claim_id: string | null;
+          card_intent_id: string | null;
         };
         Insert: {
           id?: string;
           invoice_number?: string | null;
-          partner_id: string;
+          partner_id?: string | null;
           status?: string;
           kind?: string;
           issued_on?: string | null;
@@ -21486,11 +21770,19 @@ export type Database = {
           updated_at?: string;
           vehicle_id?: string | null;
           claim_id?: string | null;
+          to_name?: string | null;
+          to_email?: string | null;
+          to_phone?: string | null;
+          to_address?: string | null;
+          owner_id?: string | null;
+          renter_id?: string | null;
+          company_claim_id?: string | null;
+          card_intent_id?: string | null;
         };
         Update: {
           id?: string;
           invoice_number?: string | null;
-          partner_id?: string;
+          partner_id?: string | null;
           status?: string;
           kind?: string;
           issued_on?: string | null;
@@ -21522,6 +21814,14 @@ export type Database = {
           updated_at?: string;
           vehicle_id?: string | null;
           claim_id?: string | null;
+          to_name?: string | null;
+          to_email?: string | null;
+          to_phone?: string | null;
+          to_address?: string | null;
+          owner_id?: string | null;
+          renter_id?: string | null;
+          company_claim_id?: string | null;
+          card_intent_id?: string | null;
         };
         Relationships: [];
       };
@@ -24990,6 +25290,7 @@ export type Database = {
           staff_perk_min_sales: number;
           staff_perk_min_handovers: number;
           commission_request_max_bps: number;
+          money_sync_day: number;
         };
         Insert: {
           id?: string;
@@ -26052,6 +26353,7 @@ export type Database = {
           staff_perk_min_sales?: number;
           staff_perk_min_handovers?: number;
           commission_request_max_bps?: number;
+          money_sync_day?: number;
         };
         Update: {
           id?: string;
@@ -27114,6 +27416,7 @@ export type Database = {
           staff_perk_min_sales?: number;
           staff_perk_min_handovers?: number;
           commission_request_max_bps?: number;
+          money_sync_day?: number;
         };
         Relationships: [];
       };
@@ -27846,6 +28149,54 @@ export type Database = {
           auto_defaults?: Json;
           multi_day_rate_cents?: number | null;
           delivery_fee_custom?: boolean;
+        };
+        Relationships: [];
+      };
+      receipt_inbox: {
+        Row: {
+          id: string;
+          user_id: string;
+          source: string;
+          message_ref: string | null;
+          subject: string | null;
+          photo_path: string;
+          mime: string;
+          sha256: string | null;
+          received_at: string;
+          status: string;
+          expense_entry_id: string | null;
+          done_by: string | null;
+          done_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          source: string;
+          message_ref?: string | null;
+          subject?: string | null;
+          photo_path: string;
+          mime: string;
+          sha256?: string | null;
+          received_at?: string;
+          status?: string;
+          expense_entry_id?: string | null;
+          done_by?: string | null;
+          done_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          source?: string;
+          message_ref?: string | null;
+          subject?: string | null;
+          photo_path?: string;
+          mime?: string;
+          sha256?: string | null;
+          received_at?: string;
+          status?: string;
+          expense_entry_id?: string | null;
+          done_by?: string | null;
+          done_at?: string | null;
         };
         Relationships: [];
       };
@@ -41771,6 +42122,9 @@ export type Database = {
       server_insurer_fax_update: { Args: { p_provider_id: string; p_status: string; p_error?: string }; Returns: Json };
       server_intent_ai_due: { Args: { p_limit?: number }; Returns: Json };
       server_intent_ai_result: { Args: { p: Json }; Returns: Json };
+      server_invoice_by_token: { Args: { p_token: string }; Returns: Json };
+      server_invoice_card_intent: { Args: { p_token: string; p_intent: string }; Returns: undefined };
+      server_invoice_card_paid: { Args: { p: Json }; Returns: Json };
       server_jobs_due: { Args: never; Returns: Json };
       server_lead_call_done: { Args: { p: Json }; Returns: undefined };
       server_lead_calls_due: { Args: { p_limit?: number }; Returns: Json };
@@ -41979,6 +42333,7 @@ export type Database = {
       server_quo_contacts_found: { Args: { p: Json }; Returns: Json };
       server_quo_contacts_run: { Args: { p: Json }; Returns: Json };
       server_quo_webhook_state: { Args: { p: Json }; Returns: Json };
+      server_receipt_inbox_add: { Args: { p: Json }; Returns: Json };
       server_record_booking_payment: { Args: { p_booking: string; p_processor: Json; p_amount_cents: number; p_offer_version: number; p_card: Json; p_event_id: string; p_by: string }; Returns: Json };
       server_record_owner_invoice_payment: { Args: { p_invoice: string; p: Json; p_by?: string }; Returns: Json };
       server_record_vin_decode: { Args: { p_vin: string; p_provider: string; p_output: Json }; Returns: Json };

@@ -147,9 +147,11 @@ export function partnerInvoiceBlocks(f: Row): Block[] {
     { t: 'title', text: `Invoice ${s(f.invoice_number) || '(draft)'}` },
     { t: 'table', head: ['From', ''], kv: true, rows: [['Company', s(c.payee)], ...(c.address ? [['Address', s(c.address)] as [string, string]] : []),
       ...(c.hst_number ? [['HST number', s(c.hst_number)] as [string, string]] : []), ...(c.email || c.phone ? [['Contact', [s(c.email), s(c.phone)].filter(Boolean).join(', ')] as [string, string]] : [])] },
-    { t: 'table', head: ['To', ''], kv: true, rows: [['Partner', s(pt.business_name)], ...(pt.contact_name ? [['Attention', s(pt.contact_name)] as [string, string]] : []), ...(s(pt.address) ? [['Address', s(pt.address)] as [string, string]] : [])] },
+    // REQ-978 (6461): an invoice to anyone names its own To (to_name, to_address) and shows a claim only when it has one
+    f.general ? { t: 'table', head: ['Bill to', ''], kv: true, rows: [['Name', s(f.to_name)], ...(s(f.to_address) ? [['Address', s(f.to_address)] as [string, string]] : [])] }
+      : { t: 'table', head: ['To', ''], kv: true, rows: [['Partner', s(pt.business_name)], ...(pt.contact_name ? [['Attention', s(pt.contact_name)] as [string, string]] : []), ...(s(pt.address) ? [['Address', s(pt.address)] as [string, string]] : [])] },
     { t: 'table', head: ['Reference', ''], kv: true, rows: [['Invoice', s(f.invoice_number) || 'Draft'], ['Date', day(f.issued_on) || day(f.created_at)], ...(f.due_on ? [['Due', day(f.due_on)] as [string, string]] : []),
-      ['Claim number', s(f.claim_number) || 'Not given'], ...(f.insurer_name ? [['Insurer', s(f.insurer_name)] as [string, string]] : []), ...(f.vehicle ? [['Vehicle', s(f.vehicle)] as [string, string]] : []),
+      ...(f.general ? (f.company_claim_number ? [['Claim', s(f.company_claim_number)] as [string, string]] : []) : [['Claim number', s(f.claim_number) || 'Not given'] as [string, string]]), ...(f.insurer_name ? [['Insurer', s(f.insurer_name)] as [string, string]] : []), ...(f.vehicle ? [['Vehicle', s(f.vehicle)] as [string, string]] : []),
       ...(f.renter_name ? [['Customer', s(f.renter_name)] as [string, string]] : []), ...(f.booking_number ? [['Booking', s(f.booking_number)] as [string, string]] : []),
       ...(f.state === 'void' ? [['Status', 'Void']] as Array<[string, string]> : [])] },
     { t: 'table', head: ['Description', 'Qty', 'Amount', 'HST'], rows: lines.map((l) => [

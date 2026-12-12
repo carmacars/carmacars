@@ -49,16 +49,46 @@ export async function verifyInbound(secret: string, header: string | null | unde
   return d === 0;
 }
 
+// REQ-977 (6463): a receipt with phone photos is 2 to 25 MB. The forwarder cannot read that within the free plan's CPU time,
+// so for receipts@ it streams the message to the server unread (FixedLengthStream) and signs the envelope and the exact
+// size instead of the whole message (TLS carries the body). Such a signature is good for receipts@ only and only when the
+// body has exactly that many bytes; Cloudflare Email Routing takes messages up to 25 MiB.
+export const STREAM_HEADER = 'x-cc-stream';
+export const MAX_RECEIPT_BYTES = 25 * 1024 * 1024;
+export const isReceiptsAddress = (to: string) => /^receipts@/i.test(to.trim());
+const signedStream = (t: number, from: string, to: string, size: number) => `${t}\n${from}\n${to}\nstream:${size}`;
+export async function signInboundStream(secret: string, t: number, from: string, to: string, size: number): Promise<string> {
+  return `t=${t},v1=${await hmacHex(secret, signedStream(t, from, to, size))}`;
+}
+/** True for a streamed receipts@ message whose size and envelope were signed with the secret, within MAX_SKEW_S. */
+export async function verifyInboundStream(secret: string, header: string | null | undefined, from: string, to: string, size: number, nowS: number): Promise<boolean> {
+  const m = /^t=(\d{9,11}),v1=([0-9a-f]{64})$/.exec((header ?? '').trim());
+  if (!secret || !m || !isReceiptsAddress(to) || !Number.isInteger(size) || size <= 0 || size > MAX_RECEIPT_BYTES) return false;
+  const t = Number(m[1]);
+  if (Math.abs(nowS - t) > MAX_SKEW_S) return false;
+  const want = await hmacHex(secret, signedStream(t, from, to, size));
+  const got = m[2]!;
+  let d = 0;
+  for (let i = 0; i < want.length; i++) d |= want.charCodeAt(i) ^ got.charCodeAt(i);
+  return d === 0;
+}
+
 export interface InboundMessage { from: string; to: string; raw: string }
 export interface InboundReply { subject: string; text: string; in_reply_to: string | null }
 /** Posts the raw message to one of the app's inbound routes (with the jobs' token) and gives its status and JSON. */
-export type InboundPost = (path: '/api/inbound/store' | '/api/inbound/ask' | '/api/inbound/turo', m: InboundMessage) => Promise<{ status: number; json: unknown }>;
+export type InboundPost = (path: '/api/inbound/store' | '/api/inbound/ask' | '/api/inbound/turo' | '/api/inbound/receipts', m: InboundMessage) => Promise<{ status: number; json: unknown }>;
 /** 200: taken (with the automatic answer to send back, when there is one). 413: too large, refuse it. 502: the app could
  *  not take it, so the forwarder fails and the sender tries again. */
 export interface InboundResult { status: 200 | 413 | 502; reply: InboundReply | null }
 
 /** The Worker entry's email() as a function: the same two routes in the same order with the same outcomes. */
 export async function routeInbound(m: InboundMessage, post: InboundPost): Promise<InboundResult> {
+  // REQ-977 (6463): receipts@ takes receipt photos from staff (Expenses > Receipts sent in), up to 25 MB; never an automatic answer
+  if (isReceiptsAddress(m.to)) {
+    if (m.raw.length > MAX_RECEIPT_BYTES) return { status: 413, reply: null };
+    const r = await post('/api/inbound/receipts', m);
+    return { status: r.status === 413 ? 413 : r.status >= 200 && r.status < 300 ? 200 : 502, reply: null };
+  }
   if (m.raw.length > MAX_INBOUND_BYTES) return { status: 413, reply: null };
   if (!/^trips@/i.test(m.to)) {
     // kept first; the app failing is a 502 so the sender tries again (the store, the lead and the receipt each keep a message once)
