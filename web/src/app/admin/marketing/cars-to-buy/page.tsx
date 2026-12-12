@@ -12,7 +12,7 @@ export default async function AdminCarsToBuy({ searchParams }: { searchParams: P
   const [{ read }, sp] = await Promise.all([page('/admin/marketing/cars-to-buy'), searchParams]);
   const data = await read<CarsToBuyData>('cars_to_buy', { days: sp.days ?? '90' });
   return (<>
-    <PageHead title="Cars to buy" purpose="Which kinds of car to buy next, from the requests, views, bookings, offers, calls, messages, emails and leads of the last weeks." />
+    <PageHead title="Cars to buy" purpose="What to buy next, from recent demand." />
     <CarsToBuy data={data} base="/admin" />
   </>);
 }

@@ -90,7 +90,7 @@ export function InsuranceRental({ x, base, added, packReady = false }: { x: InsR
       aside={i ? <span className="ins-actions"><Badge s={i.status} />{i.version ? <span className="small muted">{i.version} version{i.version === 1 ? '' : 's'} sent</span> : null}
         <a className="link small" href={`/files/insurer_invoice/${i.id}`} data-testid="ins-invoice-pdf">View PDF (latest)</a>
         {packReady ? <a className="link small" href={`/files/insurer-pack/${encodeURIComponent(n)}?download=1`} data-testid="ins-pack-pdf">Agreement and invoice (one PDF)</a> : null}</span> : null}>
-      <p className="small">Every field is yours to change. Send it as an estimate (it bills nothing) or as the invoice, as often as needed: each send is a version, kept as sent, with what changed. Nothing on it says CarmaCars: it is issued by Blind Spot Car Rental.</p>
+      <p className="small">Every field is yours to change. Send it as an estimate (it bills nothing) or as the invoice, as often as needed: each send is a version, kept as sent, with what changed.</p>
       <InvoiceEditor booking={n} working={i?.working ?? x.from_booking} current={i && i.version ? i.current : null} hstBps={b.hst_bps} status={i?.status ?? null}
         sentVersions={i?.version ?? 0} mayMoney={x.may_money} fromBooking={x.from_booking} adjusterEmail={x.claim.adjuster_email ?? x.claim.insurer_billing_email} />
     </Card>
@@ -139,7 +139,7 @@ export function InsuranceRental({ x, base, added, packReady = false }: { x: InsR
         <Act ops action="insurer_money" payload={{ booking: n, action: 'write_off' }} label="Write off the rest" variant="danger" title={`Write off ${$(i!.balance_cents)}`} testId="ins-write-off" refresh={R} done="Written off."
           fields={[{ name: 'reason', label: 'Reason', required: true }]} />
       </div> : x.may_money && i?.status === 'draft' ? <div className="ins-actions">
-        <p className="small muted">Send the invoice first: payments, the approved amount and write-offs go on a sent invoice. Paid already without it? Record the payment: the draft becomes the invoice, marked as sent another way, and nothing is emailed.</p>
+        <p className="small muted">Send the invoice first: payments, the approved amount and write-offs go on a sent invoice.</p>
         {/* REQ-1009: an insurer that paid an invoice we never sent (CAA, Dec 11) */}
         <Act ops action="insurer_money" payload={{ booking: n, action: 'payment', settle_draft: true, client_id: `settle:${i.id}` }} label="Paid without the invoice: record it" title="Money received for an invoice never sent" testId="ins-settle-draft" refresh={R} done="Payment recorded. Nothing was emailed."
           fields={[{ name: 'amount_cents', label: 'Amount received', type: 'money', required: true, value: i.total_cents },

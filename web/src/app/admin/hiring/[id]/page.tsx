@@ -4,7 +4,7 @@ import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
 import { Act } from '@/features/admin/Act';
 import { DECISION_WORDS, emailLine, type DecisionRow } from '@/features/careers/admin/DecisionEmails';
-import { Badge, Card, Kv, PageHead, Table, d, t } from '@/features/admin/ui';
+import { Badge, Card, Kv, PageHead, Table, Tabs, d, t } from '@/features/admin/ui';
 import { Rubric, type OwnerCheck } from '@/features/careers/admin/Rubric';
 import { Hire } from '@/features/careers/admin/Hire';
 import type { HireStatus } from '@/features/careers/hire';
@@ -41,8 +41,10 @@ interface Detail {
 
 // One candidate (migration 0173): contact, source, the answers with the points each earned, the knock-outs, the booked call,
 // the rubric beside the call guide, the linked applications (a referral to another role, both ways), the decisions and Hire.
-export default async function Candidate({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function Candidate({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
+  // REQ-1035: the call and the decision (Interview, the default) apart from what the candidate sent (Application)
+  const tab = sp.tab === 'application' ? 'application' : 'interview';
   const { read, user } = await page(`/admin/hiring/${id}`);
   const x = await read<Detail>('hiring_application', { id });
   const a = x.application;
@@ -105,8 +107,8 @@ export default async function Candidate({ params }: { params: Promise<{ id: stri
         {!['hired', 'withdrawn'].includes(a.status) && !a.purged && <Act action="hiring_withdraw" payload={{ id }} label="Withdrawn" testId="cand-withdraw" refresh={refresh} done="Marked as withdrawn." confirm="Mark as withdrawn (they no longer want the role)?" />}
       </span>
     </PageHead>
-    <div className="ad-grid ad-grid--2">
-      <div className="stack-lg">
+    <Tabs label="Candidate" current={`${base}/${id}${tab === 'application' ? '?tab=application' : ''}`} items={[[`${base}/${id}`, 'Interview'], [`${base}/${id}?tab=application`, 'Application']]} />
+    {tab === 'application' ? <div className="stack-lg">
         {aiData && <AiInterview x={aiData} />}
         <Card title="Contact and source" testId="cand-contact">
           <Kv rows={[
@@ -120,14 +122,6 @@ export default async function Candidate({ params }: { params: Promise<{ id: stri
             ...(x.recruited_by ? [['Recruited by', <span key="rb" data-testid="cand-recruited-by">{x.recruited_by}</span>]] as Array<[string, ReactNode]> : []),
             ['Campaign', Object.entries(a.utm ?? {}).map(([k, v]) => `${k.replace('utm_', '')}: ${v}`).join(', ') || '-'], ['Applied', t(a.created_at)],
             ['Booking link', <a key="b" className="link" href={a.booking_url} rel="noopener" target="_blank">Open the candidate&apos;s booking page</a>]]} />
-        </Card>
-        <Card title={`Call${a.slot_starts_at ? `: ${fmtSlot(a.slot_starts_at)}` : ''}`} testId="cand-call-card">
-          {a.slot_starts_at
-            ? <p>{x.role.remote && <span className="small muted">{fmtSlot(a.slot_starts_at, MANILA)} in Manila. </span>}
-                {a.mode === 'video' ? (a.meet_url?.includes('/call/i/') ? <Link prefetch={false} className="btn btn--primary btn--sm" href={`${base}/${id}/call`} data-testid="cand-join-call" data-guide="cand-join-call">Join the interview call</Link>
-                  : a.meet_url ? <a className="btn btn--ghost btn--sm" href={a.meet_url} rel="noopener" target="_blank">Join the video call</a> : 'Video')
-                  : tel ? <ContactButtons phone={a.phone} name={a.full_name} only="call" testId="cand-slot">Call {a.phone}</ContactButtons> : 'Phone'}</p>
-            : <p className="muted small">No call booked{aiOpen && a.status === 'invited' ? ': the candidate has the AI interview link.' : a.status === 'invited' ? ': the candidate has the booking link.' : '.'}</p>}
         </Card>
         <Card title={`Screening: ${a.score ?? '-'} of 100${a.score !== null ? (a.score >= a.pass_mark ? ' (passed)' : ` (pass mark ${a.pass_mark})`) : ''}`} testId="cand-breakdown">
           {a.knockouts.length > 0 && <p className="alert alert--error"><span><b>Knock-out:</b> {a.knockouts.join('; ')}</span></p>}
@@ -147,6 +141,17 @@ export default async function Candidate({ params }: { params: Promise<{ id: stri
           <Act action="hiring_note" payload={{ id }} label={a.note ? 'Change the note' : 'Add a note'} refresh={refresh} done="Saved." fields={[{ name: 'note', label: 'Note', type: 'textarea', value: a.note ?? '' }]} />
         </Card>
       </div>
+      : <div className="ad-grid ad-grid--2">
+        <div className="stack-lg">
+        <Card title={`Call${a.slot_starts_at ? `: ${fmtSlot(a.slot_starts_at)}` : ''}`} testId="cand-call-card">
+          {a.slot_starts_at
+            ? <p>{x.role.remote && <span className="small muted">{fmtSlot(a.slot_starts_at, MANILA)} in Manila. </span>}
+                {a.mode === 'video' ? (a.meet_url?.includes('/call/i/') ? <Link prefetch={false} className="btn btn--primary btn--sm" href={`${base}/${id}/call`} data-testid="cand-join-call" data-guide="cand-join-call">Join the interview call</Link>
+                  : a.meet_url ? <a className="btn btn--ghost btn--sm" href={a.meet_url} rel="noopener" target="_blank">Join the video call</a> : 'Video')
+                  : tel ? <ContactButtons phone={a.phone} name={a.full_name} only="call" testId="cand-slot">Call {a.phone}</ContactButtons> : 'Phone'}</p>
+            : <p className="muted small">No call booked{aiOpen && a.status === 'invited' ? ': the candidate has the AI interview link.' : a.status === 'invited' ? ': the candidate has the booking link.' : '.'}</p>}
+        </Card>
+        </div>
       <div className="stack-lg" id="rubric">
         <Card title="Interview rubric" testId="cand-rubric" aside={x.score?.updated_at ? <span className="small muted">Saved {t(x.score.updated_at)}{x.score.interviewer ? ` by ${x.score.interviewer}` : ''}</span> : undefined}>
           {ai?.recommendation && <p className="small" data-testid="cand-ai-hint">AI interview: recommends <b>{RECOMMENDATION_WORDS[ai.recommendation]}</b>{ai.interview_score !== null ? `, ${ai.interview_score} of 100` : ''}. You decide.</p>}
@@ -174,6 +179,6 @@ export default async function Candidate({ params }: { params: Promise<{ id: stri
           <p className="small">Hired before one-step Hire: the staff agreement and the academy are on the {portal} page in Settings &gt; Staff.</p>
         </Card>}
       </div>
-    </div>
+      </div>}
   </>);
 }

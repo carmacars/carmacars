@@ -24,7 +24,7 @@ export function PracticeList({ p, base }: { p: PracticeState | undefined; base: 
   return (
     <section className="pt-card stack" aria-labelledby="pr-list" data-testid="academy-practice">
       <h2 className="d4" id="pr-list">Practice: learn by doing</h2>
-      <p className="small">Do the real jobs of your role on a copy of the real screens, with a sample customer and car. Many runs switch between the renter&apos;s phone and your portal, so you see both sides; codes and messages pop up on the sample phone. Nothing is saved or sent. Try them before the lessons, between them or after: whatever way you learn best.{total ? ` ${practiceWords(done, total, p.left > 0)}` : ''}</p>
+      <p className="small">Do the real jobs of your role on a copy of the real screens, with a sample customer and car.{total ? ` ${practiceWords(done, total, p.left > 0)}` : ''}</p>
       {groups.map(([g, rows]) => (
         <div key={g} className="stack">
           <h3 className="pr-group">{g}</h3>

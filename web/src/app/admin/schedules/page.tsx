@@ -10,7 +10,7 @@ export const metadata = pageMeta({ title: 'Schedules', path: '/admin/schedules',
 export default async function AdminSchedules() {
   const { user } = await page('/admin/schedules');
   return (<>
-    <PageHead title="Schedules" purpose="Each role's days and hours (Toronto), anyone's own schedule, and who is working, late or absent today. Lateness and the KPIs use these." />
+    <PageHead title="Schedules" purpose="Each role's hours, and who is working, late or absent today." />
     <StaffSchedules userId={user.id} base="/admin/schedules" />
   </>);
 }

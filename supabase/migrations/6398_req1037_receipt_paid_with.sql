@@ -47,10 +47,9 @@ begin
     if b.deposit_waived_at is not null then return 'Waived'; end if;
     if p_amount is null then return 'Not taken'; end if;
     if p_amount in ('$0.00', '$0') then return 'None'; end if;
-    return p_amount || case b.deposit_pay_method when 'card' then ', a hold on your card on the day of pickup'
-                                                 when 'cash' then ' in cash at pickup'
+    return p_amount || case b.deposit_pay_method when 'cash' then ' in cash at pickup'
                                                  when 'e_transfer' then ' by e-Transfer before pickup'
-                                                 else ' before pickup' end;
+                                                 else ', a hold on your card on the day of pickup' end;
   end if;
   if dep.method = 'offline' then
     return app.fmt_money(dep.amount_cents) || case dep.paid_method when 'cash' then ' paid in cash' else ' paid by e-Transfer' end;
@@ -82,7 +81,8 @@ begin
     v_booking := coalesce(app.event_booking(p_event), case when p_event.entity = 'booking' then p_event.entity_id end);
     select * into pay from payments where booking_id = v_booking and purpose = 'booking_total' and kind in ('charge', 'capture')
        and status = 'succeeded' order by processed_at desc nulls last, created_at desc limit 1;
-    x := x || jsonb_build_object('deposit_line', app.deposit_line(v_booking, x ->> 'deposit_amount'));
+    -- the amount from the booking: the catalogue's variables no longer carry deposit_amount, so the payload has none
+    x := x || jsonb_build_object('deposit_line', app.deposit_line(v_booking, (select app.fmt_money(coalesce(b.deposit_cents, 0)) from bookings b where b.id = v_booking)));
     if pay.id is null then
       select * into pay from payments where booking_id = v_booking and kind in ('charge', 'capture') and status = 'succeeded'
        order by processed_at desc nulls last, created_at desc limit 1;

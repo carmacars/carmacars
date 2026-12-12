@@ -21,7 +21,7 @@ export default async function CheckinPage({ params }: { params: Promise<{ number
       {!s.on ? <p className="muted" data-testid="checkin-off">This rental has no check-in visits. They are for rentals of about a month or longer.</p> : <>
         <section className="pt-card stack">
           <p className="d4" data-testid="checkin-line">{nextLine(s)}</p>
-          <p className="small">About once a month we take a quick look at the car with you, about 15 minutes. It keeps the car in top shape and lets us catch maintenance early (oil, tires, brakes), before it becomes a problem on the road. It is free: there is nothing to pay, and it is a suggestion, not a requirement.</p>
+          <p className="small">About once a month we look at the car with you, about 15 minutes. It is free and not required.</p>
         </section>
         {open ? <PickTime number={b.booking_number} s={s} /> : <p className="muted" data-testid="checkin-later">You can pick a time once the visit is close: we send you a reminder a few days before.</p>}
       </>}

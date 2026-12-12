@@ -52,7 +52,7 @@ function FormCard({ f, ctx }: { f: RentalForm; ctx: Parameters<ClientComp>[0]['c
     <Card testID={`rental-form-${code}`} style={{ marginBottom: space.md }}>
       <H2>{t?.title ?? code}</H2>
       <View testID={`rental-form-state-${code}`}><Badge label={inUse ? 'In use for bookings' : t?.has_file ? 'To check' : 'No PDF yet'} tone={inUse ? 'dark' : t?.has_file ? 'red' : 'muted'} /></View>
-      <Small style={{ marginVertical: space.sm }}>The second agreement of every booking, beside CarmaCars&apos; rental agreement: filled from the booking, the renter and the car, and signed by the renter with the same one signature. The old address (top left and twice in box 15) is replaced by the mailing address, box 1 by CarmaCars&apos; HST number, and the representative&apos;s signature in box 21.</Small>
+      <Small style={{ marginVertical: space.sm }}>The second agreement of every booking, beside CarmaCars&apos; rental agreement: filled from the booking, the renter and the car, and signed by the renter with the same one signature.</Small>
       <Small style={{ marginBottom: space.sm }}>{t?.has_file ? `${t.file_name ?? 'PDF'}${t.page_count ? `, ${t.page_count} pages` : ''}, version ${t.version}${t.uploaded_by_name ? `, uploaded by ${t.uploaded_by_name}` : ''}.` : 'Upload Blind Spot\'s blank PDF. It is stored privately, never on the website.'}
         {t?.verified_at ? ` Checked by ${t.verified_by_name ?? 'an Admin'}.` : ''} Bookings: {f.bookings.open} waiting to sign, {f.bookings.signed} signed.</Small>
       {/* as the website: each value, then its settings page as an inline link */}

@@ -1,3 +1,4 @@
+import { Tabs } from '@/features/admin/ui';
 import { MyLine } from '@/features/phone/MyLine';
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
@@ -28,7 +29,9 @@ export const metadata = pageMeta({ title: 'Profile', path: '/staff/field/profile
 type P = { name: string; email: string; phone: string | null; field_function: string; started_on: string | null; referral_code: string | null };
 
 // /field/profile (06-field.md section 10): name, phone, home address (0059), password, two-step sign-in, sign out.
-export default async function Profile() {
+export default async function Profile({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const q = await searchParams;
+  const tab = q.tab === 'alerts' || q.tab === 'account' ? q.tab : 'me';
   const { user } = await requireStaff('field', '/staff/field/profile');
   const [p, factors, home, si, sales] = await Promise.all([door<P>(user.id, 'field_read', 'profile'), (await auth()).mfaFactors().catch(() => []), homeAddressOf(user.id, 'field'), signInState(user.id),
     door<{ opted_in: boolean; ready: boolean } | null>(user.id, 'field_read', 'sales_state').catch(() => null)]);
@@ -39,6 +42,8 @@ export default async function Profile() {
   return (
     <div className="stack">
       <h1 className="d3">Profile</h1>
+      <Tabs label="Profile" current={`/staff/field/profile?tab=${tab}`} items={[['/staff/field/profile?tab=me', 'Me'], ['/staff/field/profile?tab=alerts', 'Alerts and line'], ['/staff/field/profile?tab=account', 'Sign-in and account']]} />
+      {tab === 'me' && <>
       <section className="fd-card" aria-labelledby="me-t"><h2 className="d4" id="me-t">{p.name}</h2>
         <dl className="pt-dl"><div><dt>Email</dt><dd>{p.email}</dd></div><div><dt>Phone</dt><dd data-testid="profile-phone">{p.phone ?? 'not given'}</dd></div>
           <div><dt>Work</dt><dd>{p.field_function.replace(/_/g, ' ')}</dd></div>{p.started_on && <div><dt>Since</dt><dd>{p.started_on}</dd></div>}</dl>
@@ -54,8 +59,6 @@ export default async function Profile() {
       <section className="fd-card stack" aria-labelledby="avail-t" id="availability"><h2 className="d4" id="avail-t">When you can work</h2>
         <p className="small">Tick the times you can usually work. Fleet sees it when they publish shifts and asks the people who are free.</p>
         <AvailabilityGrid value={avail} testId="profile-availability" /></section>
-      <ShiftFeedCard userId={user.id} call="field_read" className="fd-card stack" primary />
-      <MyLine userId={user.id} call="field_read" className="fd-card stack" />
       <section className="fd-card" aria-labelledby="pay-t"><h2 className="d4" id="pay-t">Pay details</h2>
         <p className="small">Your legal name, SIN, void cheque and how you are paid are on <Link prefetch={false} className="link" href="/staff/field/pay#pay-details">My pay</Link>.</p></section>
       <section className="fd-card stack" aria-labelledby="sales-t" data-testid="sales-optin"><h2 className="d4" id="sales-t">Sales</h2>
@@ -68,12 +71,18 @@ export default async function Profile() {
       </section>
       {sp && <SelfProfile data={sp} className="fd-card stack" password={false} />}
       <BirthdaySection userId={user.id} portal="field" className="fd-card stack" refresh={['/staff/field/profile']} />
-      {si && <SignInSettings state={si} className="fd-card stack" />}
+      </>}
+      {tab === 'alerts' && <>
+      <ShiftFeedCard userId={user.id} call="field_read" className="fd-card stack" primary />
+      <MyLine userId={user.id} call="field_read" className="fd-card stack" />
       {nc && <NotifyChannelCard reach={nc} className="fd-card stack" />}
       <PushAlerts userId={user.id} portal="field" className="fd-card stack" />
       {/* r48 (3260): each kind of notification by channel, quiet hours, instant or a summary */}
       <NotifyPanel userId={user.id} portal="staff" idp="np-field" />
       <LocationSettings userId={user.id} className="fd-card stack" />
+      </>}
+      {tab === 'account' && <>
+      {si && <SignInSettings state={si} className="fd-card stack" />}
       <AppProfile userId={user.id} lock className="fd-card stack" />
       <section className="fd-card" aria-labelledby="sec-t"><h2 className="d4" id="sec-t">Sign-in</h2>
         <p className="small">Two-step sign-in: {twoStep ? 'on, with your authenticator app.' : 'not set up.'}</p>
@@ -83,6 +92,7 @@ export default async function Profile() {
       </section>
       {/* r50 (5020): Resign, last, away from the daily buttons */}
       <ResignSection userId={user.id} portal="field" className="fd-card stack" refresh={['/staff/field/profile']} />
+      </>}
     </div>
   );
 }

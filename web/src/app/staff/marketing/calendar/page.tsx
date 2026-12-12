@@ -14,7 +14,7 @@ export default async function StaffContentCalendar({ searchParams }: { searchPar
   const month = sp.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.month) ? sp.month : undefined;
   const d = await door<CalData>(user.id, 'ops_read', 'social_calendar', { month: month ?? '' }, aal);
   return (<>
-    <PageHead kicker="Marketing" title="Content calendar" purpose="A month of reels, carousels, photos and stories, written from the fleet. Nothing is published until someone approves it." />
+    <PageHead kicker="Marketing" title="Content calendar" purpose="A month of posts. Nothing is published until someone approves it." />
     <ContentCalendar d={d} base="/staff/marketing/calendar" status={sp.status} />
   </>);
 }

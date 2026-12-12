@@ -42,7 +42,7 @@ export function PipelineBoard({ d, refresh }: { d: PipelineData; refresh: string
         </section>))}
     </div>
     {d.admin && d.credits && <Card title="Owner referral credits" testId="op-credits">
-      <p className="small muted">An owner who refers a new owner earns the Kickback Rate ({d.kickback_bps / 100}%) of the Rental Charge of the first completed rental of the new owner&apos;s car, as for a renter referral. Paid by hand with the referrer&apos;s payout.</p>
+      <p className="small muted">An owner who refers a new owner earns the Kickback Rate ({d.kickback_bps / 100}%) of the Rental Charge of the first completed rental of the new owner&apos;s car, as for a renter referral.</p>
       <Table<Record<string, unknown>> rows={d.credits} rowKey={(x) => String(x.id)} empty="No owner referrals yet." cols={[{ key: 'referrer', label: 'Referred by' }, { key: 'referred', label: 'New owner' },
         { key: 'status', label: 'Status', render: (x) => <Badge s={x.status === 'paid' ? 'published' : x.status === 'due' ? 'draft' : 'closed'}>{String(x.status === 'waiting' ? 'Waiting for the first rental' : x.status)}</Badge> },
         { key: 'booking', label: 'First rental' }, { key: 'amount_cents', label: 'Credit', num: true, render: (x) => $(x.amount_cents) },

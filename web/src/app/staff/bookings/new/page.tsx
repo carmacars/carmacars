@@ -32,7 +32,7 @@ export default async function VaAddRental({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHead title="Add a rental" />
-      <p className="small muted" style={{ maxWidth: '52rem' }}>For a rental taken by phone, at the counter or from someone you know, including one already underway (enter the pickup as when the car left). The price comes from the rate sheet unless you type another with its reason. Say whether you sourced the client. When the car is not free, choose other dates or another car, or ask an Admin.</p>
+      <p className="small muted" style={{ maxWidth: '52rem' }}>For a rental taken by phone or at the counter. The price comes from the rate sheet unless you give a reason.</p>
       {home.missing ? <p className="alert alert--error" role="status" data-testid="rental-needs-address"><span>Add your home address at the top of the page before you add a rental.</span></p>
         : <div className="stack" style={{ maxWidth: '60rem' }}>{uuid && !open && <DraftGone draft={draft as Parameters<typeof DraftGone>[0]['draft']} base="/staff" />}
           <MyDrafts rows={drafts} base="/staff" current={open?.id} />
