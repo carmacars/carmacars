@@ -172,5 +172,5 @@ const ready = results.filter((r) => r.status !== 'done' && r.ok)
 const noCheck = results.filter((r) => r.checks.length === 0)
 console.log(`live audit of ${BASE}: ${results.length} REQs; done ${done.length} (${regress.length} failing); not done but passing ${ready.length}; owner steps ${results.filter((r) => r.owner).length}; no live check ${noCheck.length}`)
 for (const r of regress) console.log(`FAIL ${r.id} ${r.title}: ${r.failed.join('; ')}`)
-if (has('--verbose')) for (const r of results.filter((x) => x.status !== 'done')) console.log(`${r.ok ? 'PASS' : r.owner ? 'OWNER' : r.checks.length ? 'OPEN' : 'NOCHECK'} ${r.id} [${r.status}] ${r.title}${r.ok ? '' : ': ' + r.failed.join('; ')}`)
+if (has('--verbose')) for (const r of results.filter((x) => x.status !== 'done' || x.ok)) console.log(`${r.ok ? 'PASS' : r.owner ? 'OWNER' : r.checks.length ? 'OPEN' : 'NOCHECK'} ${r.id} [${r.status}] ${r.title}${r.ok ? '' : ': ' + r.failed.join('; ')}`)
 if (regress.length) process.exitCode = 1
