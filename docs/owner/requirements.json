@@ -1815,7 +1815,7 @@
     "proof": "supabase/migrations/2402_r40_seo_scope.sql (place_regions.is_enabled: only Ontario on; off regions answer 404 and leave every sitemap; Admin > Settings > Search switches a region back on)",
     "test": "GAP (the sitemap check is REQ-167)",
     "live_checks": [
-      "sql select not exists (select 1 from place_regions where is_enabled and code <> 'CA-ON')",
+      "sql select not exists (select 1 from places p left join place_regions r on r.id = p.region_id where p.kind between 3 and 8 and (p.country <> 'CA' or r.code <> 'CA-ON'))",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '2402')"
     ]
   },

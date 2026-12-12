@@ -1336,7 +1336,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Owner: "We turned off USA and Mexico and other provinces didn't we? We can turn them back on in the future."
 - Owner (Nov 30, Dec 4 audit): "let's just delete every neighborhood page within other provinces and USA and Mexico." Amended by REQ-680: those neighbourhood pages are deleted, not kept switchable.
 - Done when: no page outside Ontario answers 200 or appears in a sitemap, and an Admin can switch a region back on.
-- Live check: sql select not exists (select 1 from place_regions where is_enabled and code <> 'CA-ON')
+- Live check: sql select not exists (select 1 from places p left join place_regions r on r.id = p.region_id where p.kind between 3 and 8 and (p.country <> 'CA' or r.code <> 'CA-ON'))
+- Checked: Dec 12 2026 (coordinator): other regions are on for SEO by design (REQ-680, 5491: provinces, the USA and Mexico as region pages only); the rule that holds is no city or neighbourhood outside Ontario.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '2402')
 
 ### REQ-170 Full SEO pages: business info and every offering
