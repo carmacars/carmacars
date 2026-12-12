@@ -9013,3 +9013,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6595_req1051_comms_auto_link.sql (app.phone_match by users.phone, app.comms_booking_at, app.job_comms_relink every 15 minutes and once at migration, app.comms_unmatched filters and id); web/src/features/api-access/tools.ts (list_unmatched_comms id)
 - Test: supabase/tests/99_req814_automated_senders.sql (REQ-1051 section: number heard before the renter existed, sign-in phone, Quo contact name, text and later text on their bookings, adjuster call, later renter's email, staff link kept, toll-free and code-only numbers off the list, one conversation read)
 - Done when: the 6595 train is live, the job's first run is logged, and the Unmatched list holds only real unknown customers, each then tied or marked not a customer.
+
+## REQ-1058 Not a customer on one email covers its sender (Dec 12 2026)
+- Status: built
+- Asked: Dec 12 2026 07:40 UTC (follow-up to REQ-1051's backfill, from the brief "Link every payment, call, text and email to its booking")
+- Owner: "Link every payment, call, text and email to its booking, both automatically going forward and as a backfill of past items." The Dec 12 backfill found 174 bank, broker, vendor, pitch and applicant emails from only 50 senders, who keep writing.
+- Rule: marking one email Not a customer on the Unmatched list hides every email from that address (any case), before and after. Only the list changes: auto-linking still ties that sender's mail to a renter, owner or booking.
+- Proof: supabase/migrations/6614_req1058_not_customer_sender.sql (app.comms_unmatched from its 6595 definition, index on lower(from_address))
+- Test: supabase/tests/99_req814_automated_senders.sql (REQ-1058 line: a later email from a dismissed sender stays off the list)
+- Done when: 6614 is live and the Unmatched list shows no later email from the 50 senders marked on Dec 12.
