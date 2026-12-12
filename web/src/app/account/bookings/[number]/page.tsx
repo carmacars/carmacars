@@ -1,4 +1,7 @@
+import { BookingFilesCard } from '@/features/booking-files/BookingFilesCard';
 import { signPayOf, signPayOpen } from '@/features/portal/sign-pay';
+import { TripDoneOnce } from '@/features/loyalty/TripDoneOnce';
+import { DepositReleasedOnce } from '@/features/loyalty/DepositReleasedOnce';
 import { Moment } from '@/features/motion/Moment';
 import { ConfirmedOnce } from '@/features/motion/Progress';
 import Link from '@/components/Link';
@@ -11,11 +14,15 @@ import { AWAITING_SIGNATURE, STATUS, awaitingSignature, bookingPath, nextStep, p
 import { returnReportable, selfPickupOffered } from '@/features/returns/claim';
 import { Back, PriceBreakdown } from '@/features/portal/Blocks';
 import { AddToCalendar } from '@/features/portal/AddToCalendar';
-import { walletReady } from '@/server/wallet';
+import { PickupCountdown } from '@/features/portal/PickupCountdown';
+import { requestNow } from '@/features/va/lanes';
+import { googleWalletReady, walletReady } from '@/server/wallet';
 import { InfoReply } from '@/features/portal/InfoReply';
 import { Messages, type Msg } from '@/features/portal/Messages';
 import { rpc } from '@/lib/db/repo';
 import { Withdraw } from '@/features/portal/Withdraw';
+import { RequestNotes } from '@/features/portal/RequestNotes';
+import type { RequestNote } from '@/server/actions/portal';
 import { ChangeRequestActions } from '@/features/portal/SelfService';
 import { myBooking, myTripPhotos, reviewState } from '@/server/portal/data';
 import { LicenceNotice, licenceState, renterMissing } from '@/features/portal/LicenceNotice';
@@ -53,8 +60,10 @@ import { SecondaryContactForm, type ContactValue } from '@/features/portal/Secon
 import { MyProtection } from '@/features/protection/MyProtection';
 import type { ProtectionOptions } from '@/features/protection/model';
 import type { CardList } from '@/features/coverage/cards';
+import { RequestNotice } from '@/features/booking/RequestNotice';
 import { TipPicker } from '@/features/portal/TipPicker';
 import type { TipOptions } from '@/features/money/tips';
+import { ASK } from '@/features/portal/ask-prefill';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: { params: Promise<{ number: string }> }) {
@@ -68,11 +77,6 @@ const CHANGE: Record<string, string> = { requested: 'asked for, waiting for our 
 const BADGE: Record<string, string> = { id_front: 'ID', id_back: 'ID', face: 'IMG', condition_report: 'PDF' };
 const KIND: Record<string, string> = { rental_amendment: 'Booking amendment', rental_agreement: 'Rental agreement', receipt: 'Receipt', renter_statement: 'Statement', condition_report: 'Condition Report', coverage_proof: 'Proof of coverage', id_front: 'Licence, front', id_back: 'Licence, back', face: 'Selfie' };
 // what the renter asks for in a message, from an action tile (?ask=): the message box starts with it
-const ASK: Record<string, string> = {
-  driver: 'I would like to add a driver to this booking. Their name: ',
-  problem: 'I have a problem with the car: ',
-  extend: 'I would like to keep the car longer, until: '
-};
 
 export default async function BookingPage({ params, searchParams }: { params: Promise<{ number: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const { b, user } = await myBooking((await params).number);
@@ -89,6 +93,9 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
     b.checked_in_at ? rpc('server_renter_handover_report', { p_booking: b.id, p_by: user.id }, { role: 'service_role' }).then((x) => x as unknown as HandoverReportData | null).catch(() => null) : Promise.resolve(null),
     // the rental walkthrough (0291): how far the renter is, for the card that opens it
     rpc('server_my_walkthrough', { p_booking: b.id, p_by: user.id }, { role: 'service_role' }).then((x) => x as unknown as Walk | null).catch(() => null)]);
+  // 5132: the renter's notes on their open request
+  const reqNotes = ['requested', 'offered', 'pending_payment'].includes(b.status)
+    ? await rpc('renter_request_notes', { p_booking: b.id, p_by: user.id }, { role: 'service_role' }).then((x) => (x ?? []) as unknown as RequestNote[]).catch(() => [] as RequestNote[]) : null;
   // 0910: the accident card of this booking (its own coverage), from confirmation to the return
   const accident = ['pending_payment', 'confirmed', 'on_rent'].includes(b.status) && b.booking_type !== 'owner'
     ? await rpc('server_accident_card' as never, { p_booking: b.id, p_by: user.id } as never, { role: 'service_role' }).then((x) => x as unknown as AccidentCardData).catch(() => null) : null;
@@ -127,6 +134,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const waiting = b.change_requests.find((c) => ['proposed', 'approved'].includes(c.status));
   const live = ['confirmed', 'on_rent'].includes(b.status);
   const wallet = live && walletReady();
+  const gwallet = live && googleWalletReady();
   const ext = b.extensions[b.extensions.length - 1];
   const phone = s.phone_display ?? s.phone;
   const tel = s.phone ?? phone;
@@ -147,6 +155,9 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   // r50 (4000): the monthly check-in visit of a long rental
   const checkin = ['confirmed', 'on_rent'].includes(b.status) && b.booking_type !== 'owner' ? await renterCheckin(user.id, b.booking_number) : null;
   const addr = ourAddress(s);
+  // r50 hotfix 2: the countdown shows from the offer until the car is picked up
+  const pickupLeft = new Date(b.pickup_at).getTime() - requestNow();
+  const countdownOn = ['offered', 'pending_payment', 'confirmed'].includes(b.status) && pickupLeft > -6 * 3600e3 && !b.handed_over_at;
   const act = nextAction(b, step, { pickupPlace: placeText(b.pickup_place ?? addr, b.pickup_method, true), returnPlace: placeText(b.return_place ?? addr, b.return_method, false),
     balanceCents: balanceDue, needs: stillNeededOf(b), reviewDue });
 
@@ -163,7 +174,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
     ...files.filter((f) => ['receipt', 'renter_statement', 'statement'].includes(f.kind)).map((f) => ({ key: `${f.kind}:${f.key}`, kind: f.kind, title: f.title, at: f.at, href: `/files/${f.kind}/${f.key}` }))];
 
   const next = <NextActionPanel a={act} testId="booking-next-step" titleId="booking-next-step-h" primaryTestId={stepId} dropTrip
-    extra={live ? <><AddToCalendar number={b.booking_number} car={`${b.vehicle_year} ${b.vehicle_make} ${b.vehicle_model}`} pickup={b.pickup_at} ret={b.return_at} place={b.pickup_place ?? 'CarmaCars'} />{wallet && <a className="btn now__btn" href={bookingPath(b.booking_number, 'wallet')} data-testid="add-to-wallet">Add to Apple Wallet</a>}{phone && <a className="btn now__btn" href={`tel:${tel}`}>Call us {phone}</a>}</> : null} />;
+    extra={live ? <>{wallet && <a className="btn now__btn" href={bookingPath(b.booking_number, 'wallet')} data-testid="add-to-wallet">Add to Apple Wallet</a>}{gwallet && <a className="btn now__btn" href={bookingPath(b.booking_number, 'google-wallet')} data-testid="add-to-google-wallet">Add to Google Wallet</a>}{phone && <a className="btn now__btn" href={`tel:${tel}`}>Call us {phone}</a>}</> : null} />;
 
   return (
     <>
@@ -173,14 +184,21 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       {sp.paid && b.status === 'on_rent' && b.added_live && !b.link_due && <div className="pt-ok" role="status" data-testid="paid-live-panel"><h2 className="d3">Paid, thank you</h2><p>Your card was charged {money(b.renter_due_at_booking_cents, { cents: true })} for your rental. Your signed agreement and receipt are below.</p></div>}
       {b.status === 'confirmed' && <PushInvite portal="renter" home={`/account/bookings/${b.booking_number}`} moment={{ key: 'booked', title: 'Get your pickup reminders as alerts', text: 'Pickup details, return reminders and messages from us on this device, the moment they happen.' }} />}
       {/* r35 S2: paid: the confirmed moment (a check, confetti, the car keys) */}
-      {sp.paid && (b.status === 'confirmed' || b.status === 'on_rent') && <Moment kind="confirmed" />}
+      {sp.paid && (b.status === 'confirmed' || b.status === 'on_rent') && <Moment kind="receipt" />}
       {/* r36: confirmed without the pay page (staff confirmed it, paid another way): the moment once on this device */}
       {b.status === 'confirmed' && <ConfirmedOnce booking={b.booking_number} silent={!!sp.paid} />}
+      {b.status === 'closed' && b.booking_type !== 'owner' && <TripDoneOnce number={b.booking_number} />}
+      {b.payments.some((p) => p.purpose === 'deposit' && p.kind === 'release' && p.status === 'succeeded') && <DepositReleasedOnce number={b.booking_number} />}
       {sp.paid && b.status === 'confirmed' && <div className="pt-ok" role="status" data-testid="paid-panel"><h2 className="d3" data-mo-burst="">Booking confirmed</h2><p>Your card was charged {money(card?.amount_cents ?? b.renter_due_at_booking_cents, { cents: true })} and the car is reserved for you. Your signed agreement and receipt are below.</p></div>}
 
       {/* r40 "Do this next": the one action and its button, then the steps and the one to-do list (what is still needed,
           the quick links and the agreement's details form); nothing above it competes */}
       {next}
+      {/* r50 hotfix 2: Add to calendar (Apple, Google, Outlook, .ics) from the offer on; the live countdown once the booking is confirmed */}
+      {countdownOn && <section className="stack" aria-label="Your pickup" data-testid="pickup-block">
+        {b.status === 'confirmed' && <PickupCountdown until={b.pickup_at} initialMs={pickupLeft} place={placeText(b.pickup_place ?? addr, b.pickup_method, true)} />}
+        <div className="row"><AddToCalendar number={b.booking_number} car={`${b.vehicle_year} ${b.vehicle_make} ${b.vehicle_model}`} pickup={b.pickup_at} ret={b.return_at} place={placeText(b.pickup_place ?? addr, b.pickup_method, true)} /></div>
+      </section>}
       {!['cancelled', 'declined', 'expired', 'closed'].includes(b.status) ? (
         <PortalCard id="pt-prog" title={stageSummary(track).text} testId="trip-progress">
           <StepTracker number={b.booking_number} stages={track} todos={todos(b.booking_number, stillNeededOf(b), quickLinks({ ...b, missing: b.readiness?.missing ?? null }, (licMissing?.length ?? 0) > 0))}>
@@ -193,6 +211,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         <p className="small muted" data-testid="status-blurb">{awaitingSignature(b) ? AWAITING_SIGNATURE.blurb : STATUS[b.status].blurb}
           {b.status === 'confirmed' && <> Bring your original licence{card ? ` and the card ending ${card.card_last4}` : ' and the card you paid with'}.</>}</p>
       </TripHero>
+      {b.status === 'requested' && <RequestNotice testId="portal-request-notice" />}
       {checkin?.on && <CheckinCard s={checkin} number={b.booking_number} />}
 
       {showEtDep && etDep && <EtransferPay s={etDep} title="Send the deposit by e-Transfer" />}
@@ -244,12 +263,16 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               {b.status === 'on_rent' && <QuickAction href={roadside ? `tel:${roadside}` : `${bookingPath(b.booking_number)}?ask=problem#messages`} icon="alert" tone="warn" title="Report a problem" note={roadside ? `Roadside help ${s.roadside_phone_display ?? roadside}` : 'A breakdown, damage or anything wrong'} testId="action-problem" />}
               {['on_rent', 'returned', 'closed'].includes(b.status) && <QuickAction href={bookingPath(b.booking_number, 'condition-report')} icon="camera" title="Photo report" note="Check-in and check-out, every photo" testId="renter-photo-report" />}
               <QuickAction href="#documents" icon="doc" title="Documents" note="Agreements, receipts, statements" testId="action-documents" />
-              {b.status === 'closed' && b.booking_type !== 'owner' && <QuickAction href={bookingPath(b.booking_number, 'review')} icon="star" title="Review your rental" note="Stars and a few words" testId="review-link" />}
+              {['returned', 'closed'].includes(b.status) && b.booking_type !== 'owner' && <QuickAction href={bookingPath(b.booking_number, 'review')} icon="star" title="Review your rental" note="Stars and a few words" testId="review-link" />}
               {b.status === 'confirmed' && <QuickAction href={bookingPath(b.booking_number, 'cancel')} icon="x" title="Cancel booking" note="See what you get back first" />}
               {['closed', 'returned', 'cancelled', 'expired', 'declined'].includes(b.status) && <QuickAction href={b.slug ? `/cars/${b.slug}` : '/cars'} icon="repeat" title="Book again" note="Same car, new dates" testId="book-again" />}
             </QuickActions>
             {['requested', 'pending_payment'].includes(b.status) && <div><Withdraw number={b.booking_number} /></div>}
           </PortalCard>
+
+          {reqNotes && <PortalCard id="pt-request-notes" title="Notes to our team" testId="renter-request-notes">
+            <RequestNotes number={b.booking_number} notes={reqNotes} />
+          </PortalCard>}
 
           {tips?.on && <TipPicker number={b.booking_number} options={tips} source="receipt" />}
           {protection && protection.option !== 4 && (
@@ -295,14 +318,20 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             </PortalCard>
           )}
           {/* r35a: the less-used things, folded: a secondary contact (1302) and rideshare documents (1303) */}
-          {(second || rideshareOpen) && <PortalCard id="pt-more" title="More" testId="trip-more">
+          {/* REQ-987 (Mahad edit 17): the emergency contact (the secondary contact of 1302, one form on the booking and the profile) and the files of this trip */}
+          {second && <PortalCard id="pt-emergency" title="Emergency contact" testId="trip-secondary-contact">
+            <p className="small muted">{second.booking ? `For this trip: ${second.booking.name} (${second.booking.relationship}).` : second.profile ? `From your profile: ${second.profile.name} (${second.profile.relationship}). Change it for this trip below.` : 'Someone we may call if we cannot reach you during the trip.'}</p>
+            <SecondaryContactForm initial={second.booking ?? second.profile} booking={b.booking_number} testId="trip-secondary-form" />
+          </PortalCard>}
+          {b.booking_type !== 'owner' && !['cancelled', 'declined', 'expired'].includes(b.status) && <PortalCard id="pt-files" title="Photos and files" testId="trip-files">
+            <p className="small muted">Add your insurance slip or policy, receipts, tickets or tolls, and photos of any damage. Our team sees them on your booking.</p>
+            <BookingFilesCard bookingId={b.id} staff={false} />
+          </PortalCard>}
+          {rideshareOpen && <PortalCard id="pt-more" title="More" testId="trip-more">
             <Disclosure summary="More options for this trip" open={false} testId="trip-more-menu">
               <ul className="pt-list">
-                {second && <li className="stack" data-testid="trip-secondary-contact"><b>Secondary contact</b>
-                  <p className="small muted">{second.booking ? `For this trip: ${second.booking.name} (${second.booking.relationship}).` : second.profile ? `From your profile: ${second.profile.name} (${second.profile.relationship}). Change it for this trip below.` : 'Someone we may call if we cannot reach you during the trip. Optional.'}</p>
-                  <SecondaryContactForm initial={second.booking ?? second.profile} booking={b.booking_number} testId="trip-secondary-form" /></li>}
-                {rideshareOpen && <li><Link prefetch={false} className="link" href={bookingPath(b.booking_number, 'rideshare')} data-testid="trip-rideshare-link">Rideshare or delivery documents</Link>
-                  <p className="small muted">For Uber, Lyft, DoorDash, Uber Eats, Instacart and others.</p></li>}
+                <li><Link prefetch={false} className="link" href={bookingPath(b.booking_number, 'rideshare')} data-testid="trip-rideshare-link">Rideshare or delivery documents</Link>
+                  <p className="small muted">For Uber, Lyft, DoorDash, Uber Eats, Instacart and others.</p></li>
               </ul>
             </Disclosure>
           </PortalCard>}
@@ -322,7 +351,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             owing={owingCents > 0 ? <AnimatedNumber value={owingCents} format="cents" /> : null}
             parts={parts}
             pay={firstOwing?.sub ? { href: bookingPath(b.booking_number, firstOwing.sub), label: `${firstOwing.key === 'owe-booking' && !signed ? 'Sign and pay' : 'Pay'} ${money(firstOwing.cents, { cents: true })}` } : null}>
-            <Disclosure summary="Price details" testId="price-details" open={['offered', 'pending_payment', 'requested'].includes(b.status)}>
+            <Disclosure summary={b.status === 'requested' ? 'Estimated price (not final)' : 'Price details'} testId="price-details" open={['offered', 'pending_payment', 'requested'].includes(b.status)}>
               <PriceBreakdown lines={b.lines.filter((l) => l.stage === 'booking' && !laterLines.has(l.id))} hst={b.hst_at_booking_cents} total={b.renter_due_at_booking_cents} totalLabel={b.link_due ? 'Due now' : b.status === 'confirmed' || b.status === 'on_rent' || b.status === 'returned' || b.status === 'closed' ? 'Paid at booking' : 'Due at booking'} insurer={b.insurer_pays_cents || undefined} deposit={b.deposit_cents} />
             </Disclosure>
             {receipts.length > 0 && <div className="stack" data-testid="money-receipts"><p className="pu-eyebrow">Receipts</p><DocumentList plain>{receipts.map((r) => <DocumentRow key={r.key} external accent title={r.title} meta={when(r.at, false)} href={r.href} />)}</DocumentList></div>}

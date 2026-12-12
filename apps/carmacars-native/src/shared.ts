@@ -4,6 +4,7 @@
 //   the angles of a check-in and the odometer, fuel and selfie reading   web/src/features/handover
 //   notification preferences: the page's words and sums (r48)   web/src/features/notifications/prefs.ts
 //   the live map: Location on the live map, its words and the good-fix rule (r48)   web/src/features/live-map/people.ts
+//   the design tokens (colours, corners, spaces, type sizes; REQ-844)   web/src/features/design/tokens.ts
 // Those files import nothing, so the bundler (metro.config.js), TypeScript and the unit tests all read them as they are.
 export * from '../../../web/src/features/mobile-api/contract.ts';
 export { parse, ShapeError, type Shape } from '../../../web/src/features/mobile-api/shape.ts';
@@ -12,3 +13,20 @@ export { ANGLES, angleLabel, anglesDone } from '../../../web/src/features/handov
 export { FUEL_EIGHTHS, emptyReading, fuelWords, readingPayload, readingPhotos, readingProblem, readingValues, selfieLive, type ReadingState } from '../../../web/src/features/handover/reading.ts';
 export { applyChange, BOOKING_NOTE, bookingNote, CADENCES, CHANNELS, channelNote, clockWords, summaryLine, type Cadence, type Channel, type PrefChange, type PrefState, type PrefType } from '../../../web/src/features/notifications/prefs.ts';
 export { goodFix, REPORT_MS, STATE_MS, stateLine, type MyLocation } from '../../../web/src/features/live-map/people.ts';
+export { COLOR, FONT_SIZE, FONTS, gutterAt, LAYOUT, LINE_HEIGHT, MOTION_MS, RADIUS, SPACE } from '../../../web/src/features/design/tokens.ts';
+// the Admin menu (REQ-842 slice 2): the website's own groups, sections and page groups   web/src/features/admin/nav-groups.ts, hubs.ts
+export { GROUPS as ADMIN_GROUPS, type NavGroup, type NavLink } from '../../../web/src/features/admin/nav-groups.ts';
+export { ADMIN_HUBS, ADMIN_SECTIONS, placeOf, sectionItems, type Hub, type HubTab, type Section, type SectionItem } from '../../../web/src/features/admin/hubs.ts';
+export { currentLink } from '../../../web/src/features/admin/current-link.ts';
+// REQ-844 slice 3: the staff top bar's most used pages are the app's staff tabs (web/src/features/top-bar/links.ts)
+export { STAFF_TOP, staffTop, type TopLink } from '../../../web/src/features/top-bar/links.ts';
+// REQ-844: the extra photos' order (web/src/features/listing/extra-order.ts)
+export { EXTRA_SHOTS, isExtra, moveItem } from '../../../web/src/features/listing/extra-order.ts';
+export * from '../../../web/src/features/site-pages/nav.ts';
+export { GROUP_LABEL, rankItems, type Item as SearchItem } from '../../../web/src/features/search/index-items.ts';
+export { aiWriting, CHAT, chatStatus, contactAsk, type ChatConv, type ChatMsg } from '../../../web/src/features/live/chat-words.ts';
+// REQ-982: Messages, the same list, thread, reply and tick rules as the website   web/src/features/messenger/model.ts
+export * as Msg from '../../../web/src/features/messenger/model.ts';
+// REQ-984: the short menus of the renter and owner portals and what moved to their account menu
+export { RENTER_MENU, RENTER_MORE } from '../../../web/src/features/portal/menu.ts';
+export { OWNER_MENU, OWNER_MORE } from '../../../web/src/features/owner/menu.ts';

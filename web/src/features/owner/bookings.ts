@@ -24,7 +24,9 @@ export interface Sorted { trip: OwnerBooking[]; upcoming: OwnerBooking[]; past: 
 /** The three lists: trips by the return that comes first, upcoming by the pickup that comes first, past newest first. */
 export function sortBookings(list: OwnerBooking[], now: number, car?: string | null): Sorted {
   const out: Sorted = { trip: [], upcoming: [], past: [] };
-  for (const b of list) if (!car || b.vehicle_id === car) out[bucketOf(b, now)].push(b);
+  // REQ-972 (Mahad doc 2 edit 10): a booking that is not part of the owner's revenue (an insurance replacement) is never a row in the owner's
+  // lists or counts; the calendar (timeline) still shows it as a neutral Unavailable block.
+  for (const b of list) if ((!car || b.vehicle_id === car) && viewOf(b) !== 'unavailable') out[bucketOf(b, now)].push(b);
   out.trip.sort((a, b) => a.return_at.localeCompare(b.return_at));
   out.upcoming.sort((a, b) => a.pickup_at.localeCompare(b.pickup_at));
   out.past.sort((a, b) => b.return_at.localeCompare(a.return_at));

@@ -1,9 +1,9 @@
 'use server';
+import type { ExtendOutcome } from '@/features/mobile-api/renter-views';
 import { CARD_OFF_RENTER, cardOffMessage, cardPaymentsOn, checkCardProcessor } from '@/server/card-provider';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { DbError, rpc } from '@/lib/db/repo';
-import { env } from '@/lib/env';
 import { payments, fakeOnly } from '@/integrations/payments';
 import { storage, type Bucket } from '@/integrations/storage';
 import { readLicence } from '@/server/licence-read';
@@ -16,6 +16,8 @@ import { requestMeta } from '@/server/request';
 import { readToken, sha256Hex, signToken } from '@/server/links';
 import { findBooking, requireUser } from '@/server/portal/data';
 import { openAgreement } from '@/server/portal/agreement';
+import { renterSignStop } from '@/server/portal/renter-details';
+import { signBlockers, signBlockMessage } from '@/features/portal/renter-details';
 import { enqueuePdfJobs, kickPdfJobs } from '@/server/pdf-jobs';
 import { chargeAddedRental } from '@/server/portal/added-charge';
 import { bookingIntent, paymentFacts, reasonMessage, settleIntent, type SettleResult } from '@/server/portal/payment';
@@ -192,6 +194,10 @@ export async function signAgreement(number: string, input: SignInput): Promise<R
     const { all, need, ticked } = await signatureArgs(input, userId);
     if (!need.every((c) => ticked.has(c))) return { ok: false, code: 'invalid', message: 'Tick all four statements to sign.', fieldErrors: { consents: 'Tick all four statements.' } };
     if (!b.agreement || b.agreement.status !== 'open') return fail('There is no agreement waiting for your signature. Reload the page.');
+    // REQ-360: a renter with an address, a licence or an insurance detail still missing is stopped here until it is filled
+    // (it is saved to their account, 0195) unless an Admin or staff member overrode it with a reason (5921)
+    const stop = signBlockers(await renterSignStop(b, userId));
+    if (stop.length) return { ok: false, code: 'invalid', message: signBlockMessage(stop), fieldErrors: { details: signBlockMessage(stop) } };
     let drawnPath: string | null = sessionPath(input);
     if (!drawnPath && input.drawn) {
       const png = pngBytes(input.drawn);
@@ -256,7 +262,7 @@ export async function signAsDriver(token: string, input: SignInput): Promise<R> 
 }
 
 // ---------------------------------------------------------------- payment
-export interface StartedPayment { provider: 'stripe' | 'fake' | 'helcim' | 'off'; intentId: string; clientSecret: string; amountCents: number; publishableKey: string | null; legalName: string;
+export interface StartedPayment { provider: 'airwallex' | 'fake' | 'off'; intentId: string; clientSecret: string; amountCents: number; legalName: string;
   /** release 42: the network of the card that covers this rental (credit card coverage), else null */ coverageNetwork: { brand: string; label: string } | null }
 
 export async function startPayment(number: string): Promise<R<StartedPayment>> {
@@ -290,7 +296,7 @@ export async function startPayment(number: string): Promise<R<StartedPayment>> {
     // credit card coverage: the notice and the browser check name the network of the covering card (2610)
     const need = (await rpc('server_coverage_card_network', { p_booking: b.id }, { role: 'service_role' as const }).catch(() => null)) as unknown as { required?: boolean; brand?: string; label?: string } | null;
     const coverageNetwork = need?.required && need.brand && need.label ? { brand: need.brand, label: need.label } : null;
-    return { ok: true, data: { provider: p.name, intentId: i.id, clientSecret: i.clientSecret ?? '', amountCents: i.amountCents, publishableKey: env().NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? null, legalName: f.legal_name, coverageNetwork } };
+    return { ok: true, data: { provider: p.name, intentId: i.id, clientSecret: i.clientSecret ?? '', amountCents: i.amountCents, legalName: f.legal_name, coverageNetwork } };
   } catch (e) {
     // hotfix 3650: the processor refused to start a payment: read its account now (cards turn off at once if it is closed)
     const c = await checkCardProcessor(true).catch(() => ({ on: true }));
@@ -411,9 +417,10 @@ export async function extensionPayLink(number: string, extensionId: string): Pro
 /** 0480: one tap on an offer. Approved at once when nothing needs a person, then paid with the Card on File, or with a
  *  pay link when there is none (state "link": open url); otherwise a request for our team. "approved" with a message:
  *  approved, but the card was declined (pay with another card or call). */
-export interface ExtendOutcome { state: 'paid' | 'approved' | 'requested' | 'link'; newReturnAt: string; totalCents: number; extensionId?: string; url?: string; message?: string }
+// the outcome's shape is shared with the app (src/features/mobile-api/renter-views.ts)
+export type { ExtendOutcome };
 export async function extendWithOption(number: string, option: string): Promise<R<ExtendOutcome>> {
-  if (!['1h', '3h', '1d', '3d', '1w', '1m'].includes(option)) return fail('Choose how long to extend.');
+  if (!['1h', '3h', '6h', '1d', '3d', '1w', '1m'].includes(option)) return fail('Choose how long to extend.');
   try {
     const { userId, b } = await mine(number);
     const r = (await rpc('renter_extend_option', { p_booking: b.id, p_by: userId, p_option: option }, SR)) as unknown as { extension_id: string; status: string; new_return_at: string; total_cents: number };
@@ -819,5 +826,18 @@ export async function addMainDriver(number: string, p: { full_name: string; emai
     await sendFirstDriverLinks(b.id, userId).catch(() => undefined);
     refresh(number);
     return { ok: true, data: { driverId: r.driver_id } };
+  } catch (e) { return fail(dbMessage(e)); }
+}
+
+// ---------------------------------------------------------------- 5132: a note on the renter's own request
+export type RequestNote = { id: string; body: string; at: string };
+export async function addRequestNote(number: string, body: string): Promise<R<RequestNote[]>> {
+  const t = String(body ?? '').trim();
+  if (t.length < 1 || t.length > 1000) return { ok: false, code: 'invalid', message: 'Write a note of up to 1,000 characters.', fieldErrors: { note: 'Write your note.' } };
+  try {
+    const { userId, b } = await mine(number);
+    const notes = (await rpc('renter_request_note', { p_booking: b.id, p_by: userId, p_body: t }, SR)) as unknown as RequestNote[];
+    refresh(number);
+    return { ok: true, data: notes };
   } catch (e) { return fail(dbMessage(e)); }
 }

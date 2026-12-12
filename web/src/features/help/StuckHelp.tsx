@@ -4,14 +4,16 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { helpFor, type HelpPortal } from './routes';
 import { StuckDetector, pageName, stuckOptions, type StuckTrigger } from './stuck';
-import { FLOWS } from '@/features/guide-me/flows';
-import { GUIDE_START_EVENT, baseOf, routeMatches, startFor } from '@/features/guide-me/engine';
+import { GUIDE_START_EVENT } from '@/features/guide-me/engine';
 
 // "Stuck?" help in every portal (migration 0510): when someone works on a page without getting anywhere (stuck.ts), a small
 // prompt offers the guide chapter of that page and its Academy lesson (routes.ts). The guide opens in a side panel (a bottom
 // sheet on a phone) over the page, which stays as it was: its scroll and every typed value are kept, and "Back to what I
 // was doing" closes the panel and returns to the field they were in. Never on checkout, payment or signing steps. "Not now"
 // quiets it on that page for a day. Settings > Program settings: on or off, the minutes and the errors.
+// REQ-283 (Nov 29, "the guide me button makes more sense to be on the need a hand thing"): when the page has a Guide me
+// workflow for the person (GuideMe names it on the page root, data-guide-me-here), the prompt's first action is Guide me
+// through it, which starts that walkthrough on the page. Guide me stays in the account menu too.
 const SNOOZE_MS = 24 * 3600_000;
 const SETTINGS_KEY = 'cc-stuck-settings';
 type Settings = { on?: boolean; idle_minutes?: number; errors?: number };
@@ -29,7 +31,7 @@ export function StuckHelp({ portal }: { portal: HelpPortal }) {
     if (typeof window === 'undefined') return null;
     try { const c = store.get(SETTINGS_KEY, sessionStorage); return c ? (JSON.parse(c) as Settings) : null; } catch { return null; }
   });
-  const [shownAt, setShown] = useState<{ trigger: StuckTrigger; name: string; path: string } | null>(null);
+  const [shownAt, setShown] = useState<{ trigger: StuckTrigger; name: string; path: string; walk: string | null } | null>(null);
   const [panel, setPanel] = useState<{ loading: boolean; section: Section | null } | null>(null);
   const back = useRef<HTMLElement | null>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
@@ -93,7 +95,7 @@ export function StuckHelp({ portal }: { portal: HelpPortal }) {
       const step = window.location.search + window.location.hash;
       if (step !== lastStep) { lastStep = step; d.step(step, Date.now()); }
       const t = d.check(Date.now());
-      if (t) { setShown({ trigger: t, name: pageName(document.title), path: pathname ?? '' }); log('shown', t); }
+      if (t) { setShown({ trigger: t, name: pageName(document.title), path: pathname ?? '', walk: document.documentElement.dataset.guideMeHere || null }); log('shown', t); }
     }, Math.min(1000, Math.max(250, o.idleMs / 4)));
     return () => {
       mo.disconnect();
@@ -134,17 +136,14 @@ export function StuckHelp({ portal }: { portal: HelpPortal }) {
   }, [panel, close]);
 
   if (!help) return null;
-  // r51 (3950): the workflow that starts on this page, walked through step by step (Guide me, in the header)
-  const gp = portal === 'admin' ? 'admin' : portal === 'va' ? 'va' : portal === 'field' ? 'field' : null;
-  const b = pathname ? baseOf(pathname) : null;
-  const walk = gp && b && pathname ? FLOWS.find((f) => routeMatches(startFor(f, gp, b), pathname, '', b)) ?? null : null;
+  const walk = shown?.walk ?? null;
   return (<>
     {shown && !panel && (
       <section className="stk on-dark" role="region" aria-label="Help with this page" data-stuck-ui data-testid="stuck-prompt" data-portal={portal}>
         <p className="stk__q">Need a hand with {shown.name}?</p>
         <div className="stk__acts">
-          <button type="button" className="btn btn--primary btn--sm" onClick={openGuide} data-testid="stuck-guide">Open the guide section</button>
-          {walk && <button type="button" className="btn btn--ghost btn--sm" onClick={() => { setShown(null); window.dispatchEvent(new CustomEvent(GUIDE_START_EVENT, { detail: { flow: walk.id } })); }} data-testid="stuck-guide-me">Guide me through it</button>}
+          {walk && <button type="button" className="btn btn--primary btn--sm" onClick={() => { setShown(null); window.dispatchEvent(new CustomEvent(GUIDE_START_EVENT, { detail: { flow: walk } })); }} data-testid="stuck-guide-me">Guide me through it</button>}
+          <button type="button" className={`btn ${walk ? 'btn--ghost' : 'btn--primary'} btn--sm`} onClick={openGuide} data-testid="stuck-guide">Open the guide section</button>
           {help.lessonHref && <a className="btn btn--ghost btn--sm" href={help.lessonHref} target="_blank" rel="noopener" onClick={() => { log('lesson'); setShown(null); }} data-testid="stuck-lesson">Open the Academy lesson</a>}
           <button type="button" className="btn btn--quiet btn--sm" data-testid="stuck-snooze"
             onClick={() => { store.set(`cc-stuck-snooze:${help.pattern}`, String(Date.now() + SNOOZE_MS)); log('snooze'); setShown(null); }}>Not now</button>

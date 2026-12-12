@@ -8,6 +8,7 @@ import { OwnerKm } from '@/features/maintenance/OwnerKm';
 import type { OwnerHistory } from '@/features/maintenance/model';
 import { amountText, viewOf, type Live, type MonthCar } from './insights';
 import { debitLine, invoiceStatus, invoiceTitle, MODE_LABEL, ONBOARDING_STATUS, type ChecklistItem, type OwnerBooking, type OwnerInvoiceRow, type OwnerVehicle } from './types';
+import { INVOICES } from '@/features/app-words/owner-money';
 
 // Server-rendered pieces of the owner portal. Money is shown exactly as the database stored it.
 export const day = (iso: string | null | undefined) => (iso ? when(`${iso.slice(0, 10)}T12:00:00Z`, false) : '');
@@ -53,6 +54,7 @@ export function VehicleCard({ v, compact = false, trackers = true, photo, live, 
         <div className="ow-car__head">
           <h3 className="ow-car__name"><Link href={`/owner/vehicles/${v.vehicle_id}`} className="pu-car__link">{v.name}</Link></h3>
           {live?.key === 'onboarding' && <span className="badge badge--outline">{status}</span>}
+          {live?.schedulePending && <span className="badge badge--outline" data-testid="schedule-pending">Schedule pending</span>}
         </div>
         <p className="small muted">{[v.plate, MODE_LABEL[v.management_mode] ?? v.management_mode, v.insurance_fee_cents !== null ? (trackers ? `${money(v.insurance_fee_cents)} insurance, ${money(v.tracker_fee_cents)} tracker a month` : `${money(v.insurance_fee_cents)} insurance a month`) : null, v.revenue_share_bps !== null && v.management_mode !== 'self_managed' ? `${pct(v.revenue_share_bps)} Revenue Share` : null].filter(Boolean).join(' · ')}</p>
         {enrolled && month && (
@@ -81,17 +83,17 @@ export function VehicleCard({ v, compact = false, trackers = true, photo, live, 
 export function InvoiceRows({ items, empty = 'No invoices yet.' }: { items: OwnerInvoiceRow[]; empty?: string }) {
   if (!items.length) return <p className="pt-empty muted">{empty}</p>;
   return (
-    <DocumentList testId="invoice-rows" label="Invoices">
+    <DocumentList testId="invoice-rows" label={INVOICES.listLabel}>
       {items.map((i) => {
         const s = invoiceStatus(i);
         const debit = debitLine(i.debit, day, (c) => money(c, { cents: true }));
         return (
           <DocumentRow key={i.id} testId="invoice-row" dataAttrs={{ 'data-invoice': i.invoice_number }} href={invoicePath(i.invoice_number)} badge="INV" accent={i.payable}
             title={`${i.invoice_number} · ${invoiceTitle(i, monthOf)}`}
-            meta={<><span>{i.vehicle_name}</span><span>Issued {day(i.billing_date)}</span>{debit && <span data-testid="invoice-debit">{debit}</span>}</>}
+            meta={<><span>{i.vehicle_name}</span><span>{INVOICES.issued(day(i.billing_date))}</span>{debit && <span data-testid="invoice-debit">{debit}</span>}</>}
             amount={money(i.total_cents, { cents: true })}
             status={<span className={`badge ${s.badge}`} data-testid="invoice-status" data-guide="invoice-status">{s.label}</span>}
-            action={i.payable ? <Link className="btn btn--primary btn--sm" href={invoicePath(i.invoice_number)}>Pay now</Link> : undefined} />
+            action={i.payable ? <Link className="btn btn--primary btn--sm" href={invoicePath(i.invoice_number)}>{INVOICES.payNow}</Link> : undefined} />
         );
       })}
     </DocumentList>

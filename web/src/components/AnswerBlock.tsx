@@ -1,9 +1,10 @@
+import { SEO_WORDS } from '@/features/site-pages/seo-copy';
 // The short answer at the top of a key page (docs/changes/2026-10-23-ai-search.md): one sentence on who, what, where,
 // the price from and how to book, the facts as rows, and the day those facts last changed. People skim it; AI answer
 // engines quote it. Every value comes from the database; a row without a value is left out, never filled in.
 const fmt = (d: string) => new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
-export function AnswerBlock({ lead, rows, updated, title = 'The short answer' }: { lead: string; rows: Array<[string, string]>; updated?: string | null; title?: string }) {
+export function AnswerBlock({ lead, rows, updated, title = SEO_WORDS.answerH }: { lead: string; rows: Array<[string, string]>; updated?: string | null; title?: string }) {
   return (
     <section className="section--tight answer" aria-labelledby="h-answer" data-testid="answer-block">
       <div className="wrap stack">

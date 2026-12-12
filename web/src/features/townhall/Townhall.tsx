@@ -4,7 +4,7 @@ import { Card } from '@/features/admin/ui';
 import { door } from '@/server/door';
 import data from '@/features/investor/updates-data.json';
 import './townhall.css';
-import { WEEKDAY, meetingWords, runClock, visitorDays, withReleases, releasesOfWeek, type Release, type Townhall as T } from './model';
+import { WEEKDAY, attendWords, meetingWords, runClock, visitorDays, withReleases, releasesOfWeek, type Release, type Townhall as T } from './model';
 
 // The weekly townhall deck (1062): one slide a section, the platform updates from the release notes of that week, the
 // notes an Admin types per slide; the next call with its link and the calendar invite. Admin builds it again any time.
@@ -22,11 +22,11 @@ export async function TownhallDeck({ userId, aal, base, week }: { userId: string
       <div className="small">{v.in_site ? <Link prefetch={false} className="btn btn--sm btn--primary" href={`${base}/townhall/live`} data-testid="townhall-join" data-guide="townhall-join">Join the call</Link>
           : v.call_url ? <a className="btn btn--sm btn--primary" href="/api/townhall-join" target="_blank" rel="noopener noreferrer" data-testid="townhall-join" data-guide="townhall-join">Join the call</a> : 'The call link is set in Program settings (Townhall call link).'}{' '}
         {v.joined_unconfirmed && !v.checked_in ? <Act ops action="townhall_attend" payload={{ method: 'confirm' }} label="Confirm I am in the call" variant="primary" refresh={refresh} done="Confirmed: you count as there." testId="townhall-confirm" /> : null}{' '}
-        {v.checked_in ? <span className="ad-b ad-b--light" data-testid="townhall-checked-in">You are checked in</span>
-          : v.can_check_in ? <Act ops action="townhall_attend" payload={{ method: 'checkin' }} label="Check in" variant="primary" refresh={refresh} done="Checked in." testId="townhall-checkin" /> : null}{' '}
+        {v.checked_in ? <span className="ad-b ad-b--light" data-testid="townhall-checked-in">You are marked present</span>
+          : v.can_check_in && !v.in_site ? <Act ops action="townhall_attend" payload={{ method: 'checkin' }} label="I'm here" variant="primary" refresh={refresh} done="Marked present." testId="townhall-checkin" /> : null}{' '}
         <a className="link small" href="/api/townhall-ics" download="carmacars-townhall.ics">Add to my calendar (every week)</a></div>
-      <p className="small muted">{v.in_site ? 'Every staff member is expected, cameras on. The call is in the site: being in it counts you as there, by itself (from 15 minutes before). Two townhalls missed in a row lock your account until an Admin restores it.'
-        : 'Every staff member is expected, cameras on. Join through this page and confirm you are in the call, or check in (from 15 minutes before): that counts you as there. Two townhalls missed in a row lock your account until an Admin restores it.'}</p>
+      <p className="small muted">{v.in_site ? `Every staff member is expected, cameras on. The call is in the site: being in it for at least ${Math.round((v.attend_share_bps ?? 5000) / 100)}% of it counts you as there, by itself. Three townhalls missed in a row lock your account until an Admin restores it.`
+        : 'Every staff member is expected, cameras on. Join through this page and confirm you are in the call, or press I\'m here (from 15 minutes before): that counts you as there. Three townhalls missed in a row lock your account until an Admin restores it.'}</p>
       {v.admin && <div className="small" data-testid="townhall-calls-mode">{v.in_site ? 'The call is in the site.' : 'The call is on the outside link (the fallback).'}{' '}
         <Act action="calls_mode" payload={{ mode: v.in_site ? 'link' : 'in_site' }} label={v.in_site ? 'Switch to the outside link' : 'Back to the call in the site'} refresh={refresh}
           confirm={v.in_site ? 'Everyone joins through the outside call link (Program settings) until you switch back. Use it when the call in the site is down.' : undefined}
@@ -66,10 +66,13 @@ export async function TownhallDeck({ userId, aal, base, week }: { userId: string
         {m.held && <Act action="townhall_not_held" payload={{ meeting_at: m.meeting_at }} label="This townhall did not happen" refresh={refresh} done="Recorded as not held: its absences are cleared." testId="townhall-not-held"
           fields={[{ name: 'reason', label: 'What happened (optional)', type: 'text' }]} />}</li>)}</ul>}
     </Card>}
+    {/* 5263 (REQ-156): the list fills itself from the call; Correct only fixes a mistake */}
     {v.admin && v.mark && <Card title="Attendance" testId="townhall-mark">
-      <p className="small muted">{v.mark.meeting_at ? `The townhall of ${when(v.mark.meeting_at)}.` : 'No townhall yet.'} Mark anyone who was there without joining through the site, or who was not.</p>
-      <ul className="small">{v.mark.people.map((p) => <li key={p.user_id} data-testid={`townhall-mark-${p.user_id}`}>{p.name}: {p.present ? 'there' : 'not there'}{p.locked ? ' (locked: two missed)' : ''}{' '}
-        <Act ops action="townhall_mark" payload={{ user_id: p.user_id, present: !p.present, meeting_at: v.mark!.meeting_at }} label={p.present ? 'Mark absent' : 'Mark present'} refresh={refresh} done="Saved." /></li>)}</ul>
+      <p className="small muted" data-testid="townhall-mark-how">{v.mark.meeting_at ? `The townhall of ${when(v.mark.meeting_at)}. ` : 'No townhall yet. '}
+        {v.mark.from_call ? `Filled from the call (${v.mark.call_minutes ?? 0} minutes): being in it for ${Math.round((v.mark.share_bps ?? 5000) / 100)}% of it counts as there.` : 'Filled from the call once it starts.'} Change the share in Program settings.</p>
+      <ul className="small th-attend">{v.mark.people.map((p) => <li key={p.user_id} data-testid={`townhall-mark-${p.user_id}`}><b>{p.name}</b>: {attendWords(p, !!v.mark!.from_call)}{' '}
+        <Act ops action="townhall_mark" payload={{ user_id: p.user_id, present: !p.present, meeting_at: v.mark!.meeting_at }} label="Correct" variant="quiet" title={`Correct ${p.name}'s attendance`}
+          confirm={p.present ? `Count ${p.name} as not there? Only to fix a mistake: the call already decided.` : `Count ${p.name} as there? Only to fix a mistake: the call already decided.`} refresh={refresh} done="Corrected and logged." testId={`townhall-correct-${p.user_id}`} /></li>)}</ul>
     </Card>}
     {v.admin && <Card title="Social media this week" testId="townhall-social" aside={<Act ops action="townhall_social_save" label="Enter figures" refresh={refresh} done="Saved: on the deck." testId="townhall-social-save"
       fields={[{ name: 'platform', label: 'Platform', type: 'select', required: true, options: [['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['facebook', 'Facebook'], ['youtube', 'YouTube'], ['google', 'Google'], ['x', 'X'], ['linkedin', 'LinkedIn']] },

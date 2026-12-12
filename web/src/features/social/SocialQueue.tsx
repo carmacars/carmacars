@@ -31,7 +31,7 @@ export function SocialQueue({ admin = false }: { admin?: boolean }) {
   const [pending, start] = useTransition();
   const [form, setForm] = useState({ channel: 'instagram' as Channel, at: localNow(), draft: '', caption: '', video: '', usePhoto: true });
   const load = useCallback(() => setTick((n) => n + 1), []);
-  useEffect(() => { let on = true; void staffRead<Data>('social_queue').then((r) => { if (on && r.ok) setD(r.data); }); return () => { on = false; }; }, [tick]);
+  useEffect(() => { let on = true; void staffRead<Data>('social_queue').then((r) => { if (on && r.ok) setD(r.data); }, () => { /* r50 hotfix 2: a failed call (a deploy, the network) keeps the list as it was, never an uncaught error (#441) */ }); return () => { on = false; }; }, [tick]);
   if (!d) return null;
   const draft = d.drafts.find((x) => x.id === form.draft) ?? null;
   const add = () => start(async () => {
@@ -82,7 +82,7 @@ export function SocialQueue({ admin = false }: { admin?: boolean }) {
           <label className="small">Video <select className="select" value={form.video} onChange={(e) => setForm({ ...form, video: e.target.value })} data-testid="sq-video">
             <option value="">None</option>{d.videos.map((v) => <option key={v.id} value={v.id}>{v.car} · {v.seconds} s · {v.mime === 'video/mp4' ? 'MP4' : 'WebM'}</option>)}</select></label>
         </div>
-        {draft?.photo && !form.video && <label className="small"><input type="checkbox" checked={form.usePhoto} onChange={(e) => setForm({ ...form, usePhoto: e.target.checked })} /> Use the draft&apos;s photo</label>}
+        {draft?.photo && !form.video && <label className="check small"><input type="checkbox" role="switch" className="switch" checked={form.usePhoto} onChange={(e) => setForm({ ...form, usePhoto: e.target.checked })} /> Use the draft&apos;s photo</label>}
         <label className="small">Caption {draft ? '(empty: the draft\'s caption)' : ''}<textarea className="input" rows={3} maxLength={2200} value={form.caption} onChange={(e) => setForm({ ...form, caption: e.target.value })} placeholder={draft?.caption ?? ''} data-testid="sq-caption" /></label>
         <p className="small muted">Instagram needs a photo or an MP4 video; TikTok a video (make one with &ldquo;Make a short video&rdquo; on the listing or in the Marketplace kit).</p>
         <p><button className="btn btn--primary btn--sm" type="button" onClick={add} data-testid="sq-add" data-guide="sq-add">Schedule</button></p>

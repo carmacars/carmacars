@@ -14,6 +14,8 @@ export interface InsurerClaimData {
   authorized_daily_rate_cents: number | null;
   /** 0234: the insurer's adjuster this booking is billed to */
   adjuster_id?: string | null;
+  /** REQ-604: the booking's days, for the total that fills the rate a day */
+  days?: number;
 }
 export type AdjusterOpt = { id: string; insurer_id: string; name: string | null; email: string | null; phone: string | null };
 type K = 'bill_to' | 'insurer_id' | 'claim_number' | 'adjuster_name' | 'adjuster_email' | 'adjuster_phone' | 'policy_number' | 'policy_province' | 'authorized_days' | 'authorized_until' | 'authorized_daily_rate';
@@ -35,6 +37,11 @@ export function InsurerClaimEdit({ x, insurers, adjusters = [], compact = x.bill
   const [adj, setAdj] = useState<string>(initAdj);
   const mine = adjusters.filter((a) => a.insurer_id === f.insurer_id);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // REQ-604: the total for the rental fills the rate a day (over the days authorized, else the booking's days), and the rate fills the total
+  const days = Number(f.authorized_days) > 0 ? Number(f.authorized_days) : (x.days ?? 0);
+  const [total, setTotal] = useState(() => (x.authorized_daily_rate_cents != null && days ? ((x.authorized_daily_rate_cents * days) / 100).toFixed(2) : ''));
+  const typedTotal = Math.round(Number(total) * 100);
+  const billed = f.authorized_daily_rate.trim() && days ? Math.round(Number(f.authorized_daily_rate) * 100) * days : null;
   const [pending, run] = useTransition();
   const set = (k: K) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
   const save = () => run(async () => {
@@ -90,7 +97,14 @@ export function InsurerClaimEdit({ x, insurers, adjusters = [], compact = x.bill
           {adj === 'new' && <>{input('adjuster_name', 'Adjuster\'s name')}{input('adjuster_phone', 'Adjuster\'s phone', 'tel')}{input('adjuster_email', 'Adjuster\'s email', 'email')}</>}
           {input('policy_number', 'Policy number')}
           {input('policy_province', 'Policy province')}
-          {input('authorized_daily_rate', 'Authorized daily rate ($, empty: the rate sheet)', 'number')}
+          <div className="field ad-field"><label className="label" htmlFor="ic-authorized_daily_rate">Authorized daily rate ($, empty: the rate sheet)</label>
+            <TypedInput className="input" id="ic-authorized_daily_rate" type="number" value={f.authorized_daily_rate} data-testid="ic-authorized_daily_rate"
+              onChange={(e) => { const v = e.target.value; setF((s) => ({ ...s, authorized_daily_rate: v })); setTotal(v.trim() && days ? ((Math.round(Number(v) * 100) * days) / 100).toFixed(2) : ''); }} /></div>
+          <div className="field ad-field"><label className="label" htmlFor="ic-total">Or the total authorized ($, {days ? `${days} day${days === 1 ? '' : 's'}` : 'set the days first'})</label>
+            <TypedInput className="input" id="ic-total" type="number" value={total} data-testid="ic-total" disabled={!days}
+              onChange={(e) => { const v = e.target.value; setTotal(v); setF((s) => ({ ...s, authorized_daily_rate: v.trim() && days ? (Math.round((Number(v) * 100) / days) / 100).toFixed(2) : '' })); }} />
+            {total.trim() && billed != null && Number.isFinite(typedTotal) && billed !== typedTotal && <span className="small" role="note" data-testid="ic-total-note">
+              That is ${(Math.round(typedTotal / days) / 100).toFixed(2)} a day, which bills ${(billed / 100).toFixed(2)}. To bill exactly ${(typedTotal / 100).toFixed(2)}, type that amount on the invoice line.</span>}</div>
           {input('authorized_days', 'Authorized days', 'number')}
           {input('authorized_until', 'Authorized until', 'date')}
           <div className="field ad-field"><label className="label" htmlFor="ic-reason">Reason (needed when the rate differs from the rate sheet)</label>

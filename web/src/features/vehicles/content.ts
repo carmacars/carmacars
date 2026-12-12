@@ -132,14 +132,14 @@ export function priceBasis(x: Pick<Spec, 'fuel'>, s: Pick<Settings, 'gas_cents' 
 
 /** Unique titles and descriptions: every page's own name and numbers, longest first; the page takes the first that fits
  *  (titles 70 characters, descriptions 70 to 170, after the tokens are filled). The brand and city come from tokens. */
-export function titleOptions(o: { make: string; model?: string; year?: number; trim?: string }): string[] {
+export function titleOptions(o: { make: string; model?: string; year?: number | string; trim?: string }): string[] {
   const name = [o.year, o.make, o.model, o.trim].filter(Boolean).join(' ');
   if (!o.model) return [`${o.make} rentals in {{city}}: models, years and fuel use | {{brand}}`, `${o.make} rentals in {{city}}: models and fuel use | {{brand}}`, `${o.make} rentals in {{city}} | {{brand}}`];
   return [`Rent a ${name} in {{city}} | {{brand}}`, `${name} rental in {{city}} | {{brand}}`, `${name} in {{city}} | {{brand}}`, `${name} | {{brand}}`];
 }
 export const titleFor = (o: Parameters<typeof titleOptions>[0]) => titleOptions(o)[0]!;
 
-export function descriptionOptions(o: { make: string; model?: string; year?: number; trim?: string; use?: string; count?: number; firstYear?: number; lastYear?: number; cars: number; trims?: string[] }): string[] {
+export function descriptionOptions(o: { make: string; model?: string; year?: number | string; trim?: string; use?: string; count?: number; firstYear?: number; lastYear?: number; cars: number; trims?: string[] }): string[] {
   const name = [o.year, o.make, o.model, o.trim].filter(Boolean).join(' ');
   const have = o.cars > 0 ? `${o.cars} available to rent now` : 'request one, or rent a similar car now';
   const haveShort = o.cars > 0 ? `${o.cars} to rent now` : 'request one';
@@ -239,6 +239,8 @@ export function statRows(sp: Spec[], s: Pick<Settings, 'gas_cents' | 'premium_ex
   add('MPG combined (Imperial)', (x) => (x.mpg_comb && !ev(x) ? `${mpgImperial(x.mpg_comb)}` : ''), 'converted from the US figure');
   add('Battery', (x) => (x.battery_kwh ? `${x.battery_kwh} kWh` : ''));
   add('Charge at 240 V', (x) => (x.charge240_h ? `${x.charge240_h} hours` : ''));
+  // r50 hotfix 2: a full charge at the site's kWh price (the battery is EPA's)
+  add('A full charge', (x) => (x.battery_kwh && s.elec_cents > 0 ? `$${((x.battery_kwh * s.elec_cents) / 100).toFixed(2)}` : ''), `the battery at ${(s.elec_cents / 100).toFixed(2)} dollars a kWh`);
   add('Luggage volume', (x) => (x.luggage_cuft ? `${cuftToL(x.luggage_cuft)} L (${x.luggage_cuft} cu ft)` : ''), 'litres converted from EPA\'s cubic feet');
   add('Fuel cost a year (EPA)', (x) => (x.fuel_cost_usd ? `US$${x.fuel_cost_usd.toLocaleString('en-US')}` : ''), 'EPA: 15,000 miles at its fuel prices');
   add('Fuel cost for 20,000 km', (x) => (x.cost100 !== null ? `$${Math.round((x.cost100 * 200) / 100).toLocaleString('en-CA')}` : ''), `at ${priceBasis(sp[0] ?? { fuel: 'gasoline' }, s)}`);
@@ -266,7 +268,7 @@ const an = (w: string) => (/^[aeiou]/i.test(w) ? 'an' : 'a');
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** A place's short name for a tight title: "Toronto Pearson Airport (YYZ)" is "Pearson (YYZ)". Every option keeps the
  *  place and the colour, so no two pages' titles can meet when the long ones do not fit. */
-export const shortPlace = (s: string) => s.replace(/^Toronto\s+/, '').replace(/\s+Airport\s*\((\w+)\)$/, ' ($1)');
+export const shortPlace = (s: string) => s.replace(/^Toronto Pearson International Airport$/, 'Pearson Airport').replace(/^Billy Bishop Toronto City Airport$/, 'Billy Bishop Airport').replace(/^Toronto\s+/, '').replace(/\s+Airport\s*\((\w+)\)$/, ' ($1)');
 /** Titles of a city, city and colour, or colour page, longest first. The colour page names the colour first, so it never
  *  matches the home city's city and colour page. */
 export function tierTitleOptions(o: Named & { home?: string }): string[] {

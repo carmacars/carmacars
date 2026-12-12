@@ -1,6 +1,6 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { DbError, rpc } from '@/lib/db/repo';
+import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import type { ActionResult } from '@/features/forms/schemas';
 import { currentUser } from '@/server/portal/data';
@@ -8,12 +8,12 @@ import { door, rolesOf, sessionAal, type Call } from '@/server/door';
 import { sha256Hex } from '@/server/links';
 import { cleanVin, VIN_RE } from '@/features/vin/vin';
 import { VIN_LIST_MAX } from '@/features/onboarding/vin-list';
+import { fail } from './common';
 
 // Release 34, part P (migrations 0821 to 0825): onboarding photos replaced, removed and reviewed; the government forms
 // made again; cars from a VIN list. The owner, staff and an Admin use the same calls; the database decides who may.
 type R<T = unknown> = ActionResult<T>;
 const SR = { role: 'service_role' as const };
-const fail = (e: unknown): R<never> => ({ ok: false, code: 'refused', message: e instanceof DbError || e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'Something went wrong.' });
 const again = (paths: string[]) => { for (const p of paths) if (typeof p === 'string' && p.startsWith('/')) revalidatePath(p); };
 
 async function me(): Promise<{ id: string; aal: 'aal1' | 'aal2' | null; doCall: Call; readCall: Call }> {
@@ -132,7 +132,9 @@ export async function governmentFormEdit(p: { fill: string; field: string; targe
 // ---------------------------------------------------------------- cars from a VIN list
 export interface VinRow { vin: string; ok: boolean; why?: string; year?: number; make?: string; model?: string; trim?: string; title_status?: string; finance_party_name?: string;
   /** r50 (3800): a fleet supplier's row: its tier and plate */
-  lease_tier?: string; plate?: string }
+  lease_tier?: string; plate?: string;
+  /** REQ-551: required on every car added */
+  odometer_km?: string; next_oil_change_km?: string }
 export interface VinListResult { preview: boolean; rows: VinRow[]; good: number; bad: number; application_number?: string; vehicles?: Array<{ vehicle_id: string; vin: string }> }
 
 /** The preview: each VIN decoded once with the app's decoder (recorded, so it is never decoded twice), then checked by the database. */
@@ -159,7 +161,9 @@ export async function vinListPreview(ownerId: string, vins: string[]): Promise<R
 }
 
 /** Every good car made in one step (one application); the rows say which were not made and why. */
-export async function vinListCreate(ownerId: string, rows: Array<{ vin: string; title_status?: string; finance_party_name?: string; lease_tier?: string; plate?: string }>, paths: string[] = []): Promise<R<VinListResult>> {
+export async function vinListCreate(ownerId: string, rows: Array<{ vin: string; title_status?: string; finance_party_name?: string; lease_tier?: string; plate?: string; odometer_km?: string; next_oil_change_km?: string }>, paths: string[] = []): Promise<R<VinListResult>> {
+  // REQ-551 (Dec 2): every car needs the odometer and the km of the next oil change
+  if (rows.some((r) => !(Number(r.odometer_km) >= 1) || !(Number(r.next_oil_change_km) >= 1))) return { ok: false, code: 'invalid', message: 'Enter the odometer and the next oil change (km) of each car.' };
   try {
     const u = await me();
     const r = await door<VinListResult>(u.id, u.doCall, 'owner_add_vins', { owner_id: ownerId, cars: rows.slice(0, VIN_LIST_MAX), preview: false }, u.aal);

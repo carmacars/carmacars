@@ -1,0 +1,10 @@
+[Unit]
+Description=CarmaCars: refresh the Live map's street tiles monthly (the script skips a file under 25 days old)
+
+[Timer]
+OnCalendar=*-*-01 07:30:00 UTC
+Persistent=true
+RandomizedDelaySec=20min
+
+[Install]
+WantedBy=timers.target

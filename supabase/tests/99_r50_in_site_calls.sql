@@ -21,7 +21,8 @@ select test.throws('a renter may not join', $$select app.call_join(test.mk_rente
 
 -- ================================================================ 2. attendance by itself
 select public.server_call_event(jsonb_build_object('room', (select j ->> 'room' from cl50_j), 'identity', 'u-' || test.id('cl50_cs'), 'event', 'joined', 'at', now() - interval '4 minutes'));
-select test.ok('joining records the attendance, confirmed', app.townhall_attended(app.townhall_next(now()), test.id('cl50_cs')));
+-- 5263 (REQ-156): joining records the attendance row; it counts once they were in the call for its share (99_r50h2_townhall_auto_attendance)
+select test.ok('joining records the attendance, confirmed', exists (select 1 from townhall_attendance where meeting_at = app.townhall_next(now()) and user_id = test.id('cl50_cs') and confirmed_at is not null));
 select test.eq('method call, with the join time', (select method || ' ' || (joined_at is not null)::text from townhall_attendance where user_id = test.id('cl50_cs') and meeting_at = app.townhall_next(now())), 'call true');
 select test.eq('the Admin sees them in the call', (select jsonb_array_length(test.cl50('cl50_admin', 'admin_read', 'call_live', '{"room":"townhall"}') -> 'in')), 1);
 select test.ok('and who has not joined', test.cl50('cl50_admin', 'admin_read', 'call_live', '{"room":"townhall"}') -> 'not_joined' @> jsonb_build_array(jsonb_build_object('user_id', test.id('cl50_field'))));
@@ -83,3 +84,11 @@ select test.eq('another candidate''s identity is refused in this room', public.s
 -- cancelled: the link stops working
 select app.hiring_cancel((test.cl50_app()).token);
 select test.eq('a cancelled call''s link no longer opens', public.server_call_guest_open((select t from cl50_t), 'nonce-aaaaaaaaaaaaaaaaaaaa') ->> 'error', 'replaced');
+
+-- 6401 (REQ-867): three held townhalls missed in a row lock an account, two do not
+insert into townhall_meetings (meeting_at, absent) values (now() + interval '1000 days', '{}'), (now() + interval '1007 days', array[test.id('cl50_field')]), (now() + interval '1014 days', array[test.id('cl50_field')]);
+select app.townhall_lockouts(now());
+select test.ok('3 townhalls: two missed in a row do not lock', (select inactive_locked_at is null from staff_profiles where user_id = test.id('cl50_field')));
+insert into townhall_meetings (meeting_at, absent) values (now() + interval '1021 days', array[test.id('cl50_field')]);
+select app.townhall_lockouts(now());
+select test.ok('3 townhalls: three missed in a row lock', (select inactive_locked_at is not null and lock_reason = 'townhall' from staff_profiles where user_id = test.id('cl50_field')));

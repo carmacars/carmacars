@@ -24,7 +24,9 @@ export async function requestPath(): Promise<string | null> {
 /** The portal page's path and its query as searchParams, from the front, or null. */
 export async function requestUrl(): Promise<{ path: string; sp: Record<string, string | string[]> } | null> {
   let v: string | null = null;
-  try { v = (await headers()).get(PATH_HEADER); } catch { return null; }
+  // the app's screen route (REQ-844): the page it draws is the request's path
+  v = (await import('@/server/mobile/context')).screenPath();
+  if (!v) try { v = (await headers()).get(PATH_HEADER); } catch { return null; }
   if (!v || !v.startsWith('/')) return null;
   const i = v.indexOf('?');
   const sp: Record<string, string | string[]> = {};
@@ -44,7 +46,6 @@ export const ADMIN_MOVED: Record<string, [string, string, Record<string, string>
   '/admin/reconciliation': ['/admin/money', 'reconciliation'],
   '/admin/audit': ['/admin/logs', 'changes', { changes: 'changes', access: 'access' }],
   '/admin/leads': ['/admin/renters', 'leads'],
-  '/admin/messages': ['/admin/logs', 'emails', { outbox: 'emails', suppressions: 'blocked' }],
   '/admin/payments': ['/admin/money', 'day'],
   '/admin/payouts': ['/admin/owner-money', 'payouts'],
   '/admin/statements': ['/admin/owner-money', 'statements'],
@@ -63,9 +64,11 @@ export const STAFF_ONLY = {
   vehicle: ['fleet', 'cs', 'finance'],
   listing: ['cs', 'fleet'],
   requests: ['cs', 'sales'],
-  renters: ['cs', 'finance', 'fleet'],
+  renters: ['cs', 'finance', 'fleet', 'sales'],
   addCar: ['cs', 'fleet', 'sales'],
   finance: ['finance'],
+  // r50 hotfix 2 (5120): Insurance replacements, for Finance and customer service (never Field)
+  insurance: ['finance', 'cs'],
 } as const satisfies Record<string, readonly Fn[]>;
 
 // the staff pages whose check the layout runs first (the homes and the shared Admin and staff pages)
@@ -80,6 +83,7 @@ const STAFF_RULES: Array<[RegExp, StaffRule]> = [
   [/^\/staff\/owners\/add-car\/?$/, { kind: 'va', only: STAFF_ONLY.addCar }],
   // r49 (3480): the Finance dashboard and bank lines, Finance only (app/staff/finance/page.tsx passes the same list)
   [/^\/staff\/finance\/?$/, { kind: 'va', only: STAFF_ONLY.finance }],
+  [/^\/staff\/insurance-replacements(\/[^/]+)?\/?$/, { kind: 'va', only: STAFF_ONLY.insurance }],
 ];
 
 export function staffRule(path: string): StaffRule | null {

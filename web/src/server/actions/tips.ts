@@ -44,3 +44,18 @@ export async function addTip(number: string, amountCents: number, percentBps: nu
     return { ok: true, data: { url: `/pay/${token}?back=${encodeURIComponent(bookingPath(number))}` } };
   } catch (e) { return fail(e instanceof DbError ? e.message : 'Something went wrong. Please try again.'); }
 }
+
+// 5255 (REQ-163): while card payments are off, the tip step still shows: the renter chooses the tip and it is pledged,
+// paid with their e-Transfer (or on its own) or in cash at handover, and recorded and split once that payment is recorded.
+export async function pledgeTip(number: string, amountCents: number, percentBps: number | null, source: 'checkout' | 'receipt' | 'link'): Promise<ActionResult<{ amount_cents: number; method: string }>> {
+  if (!Number.isInteger(amountCents) || amountCents < 100) return fail('A tip is $1 or more.');
+  try {
+    const user = await requireUser(bookingPath(number));
+    const b = await findBooking(user, number);
+    if (!b) return fail('Booking not found');
+    const r = (await rpc('server_tip_pledge', { p_booking: b.id, p_by: user.id, p_amount: amountCents, p_percent_bps: percentBps ?? 0, p_source: source }, SR)) as unknown as { amount_cents: number; method: string };
+    revalidatePath(bookingPath(number));
+    revalidatePath(bookingPath(number, 'checkout'));
+    return { ok: true, data: { amount_cents: r.amount_cents, method: r.method } };
+  } catch (e) { return fail(e instanceof DbError ? e.message : 'Something went wrong. Please try again.'); }
+}

@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
-import { acceptCookies, db, noOverflow, strongSign, watch } from './helpers';
+import { acceptCookies, db, noOverflow, storeFixturePdf, strongSign, watch } from './helpers';
 
 // Owner signing that never crashes (migration 0077), end to end at 375 and 1440:
 //   an individual owner, a corporation owner whose car staff added for them (0067, "No invoice" chosen), and an owner
@@ -234,6 +234,52 @@ test('an owner with custom terms sees and signs the agreed numbers; a failed pre
   await expectSigned(sql, app.ownerId, 'owner_individual');
   const [s] = await sql`select s.insurance_fee_cents::int ins, s.revenue_share_bps share, s.first_last_cents::int fl from vehicle_schedules s join vehicles v on v.id = s.vehicle_id where v.owner_id = ${app.ownerId} and s.superseded_by is null`;
   expect(`${s!.ins}/${s!.share}/${s!.fl}`).toBe('37750/2750/70000');
+  await op.context().close();
+  await sql.end();
+});
+
+test('an owner signs a government form on /owner/sign/forms (Dec 11: the page failed to render, an inline function passed to the sign form)', async ({ browser }) => {
+  const sql = db();
+  const admin = await mkUser(sql, 'admin', 'Sg Admin Four');
+  const owner = await mkUser(sql, 'plain', `Gia Forms${tag()}`);
+  const app = await application(sql, owner);
+  await sql`select public.door(${admin.id}, null, 'ops_do', 'application_approve', ${sql.json({ id: app.appId })})`;
+  const [v] = await sql`select id from vehicles where owner_id = ${app.ownerId}`;
+  const vehicleId = v!.id as string;
+  // one test form, the official PDF with two boxes filled from the records (as 99_r35q_form_signing)
+  const code = `SGF-${tag().toUpperCase()}`;
+  const key = `forms/templates/${code}/official.pdf`;
+  storeFixturePdf('documents', key);
+  await sql`insert into pdf_templates (form_code, version, title, kind, file_key, sha256, page_count, field_names, field_map, verified, verified_by, verified_at, is_current, uploaded_by, mapped_by, mapped_at)
+    values (${code}, 'official-1', ${`${code}: test form`}, 'acroform', ${key}, ${'c'.repeat(64)}, 1,
+      ${sql.json([{ name: 'vin_box', type: 'text', label: 'Vehicle Identification Number', max_length: 17 }, { name: 'name_box', type: 'text', label: 'Name' }])},
+      ${sql.json({ vin_box: { source: 'vehicle.vin', transform: 'upper', required: true }, name_box: { source: 'owner.legal_name', transform: 'upper' } })},
+      true, ${admin.id}, now(), true, ${admin.id}, ${admin.id}, now())`;
+  // the registry forms name our own RIN: a fictional one when the local stack has none
+  await sql`update program_settings set company_rin = coalesce(company_rin, 'TESTRIN0001')`;
+  await sql`update vehicles set body_type = 'Sedan' where id = ${vehicleId}`;
+  await sql`update vehicle_onboardings set government_forms = array[${code}] where vehicle_id = ${vehicleId}`;
+  await sql`select app.fill_government_form(${vehicleId}, ${code}, null)`;
+  expect((await sql`select status from government_form_fills where vehicle_id = ${vehicleId} and form_code = ${code} and superseded_at is null`)[0]?.status).toBe('ready');
+  const op = await ctx(browser);
+  const errors = watch(op);
+  await signIn(op, owner.email, '/owner');
+  const res = await op.goto(`/owner/sign/forms/${vehicleId}`, { waitUntil: 'networkidle' });
+  expect(res?.status()).toBe(200);
+  await expect(op.locator('h1')).toHaveText('Sign your government forms');
+  await expect(op.getByTestId('gov-form-sign-card')).toHaveCount(1);
+  await op.getByTestId('gov-form-checked').check();
+  await expect(op.getByTestId('gov-form-sign-box')).toBeVisible();
+  await check(op, 'government forms');
+  await shot(op, 'gov-forms');
+  await strongSign(op, op.getByTestId('gov-form-sign-form'), 'sms');
+  await op.getByTestId('package-sign').click();
+  // the success message shows, then the page goes on to Documents (result.next)
+  await expect.poll(async () => (await sql`select count(*)::int n from government_form_signatures where vehicle_id = ${vehicleId} and form_code = ${code}`)[0]!.n,
+    { timeout: 30_000, message: 'one signature recorded beside the form' }).toBe(1);
+  await op.goto(`/owner/sign/forms/${vehicleId}`, { waitUntil: 'networkidle' });
+  await expect(op.getByTestId('gov-form-all-signed')).toBeVisible();
+  expect(errors.filter((e) => /Functions cannot be passed|Application error|digest/i.test(e))).toEqual([]);
   await op.context().close();
   await sql.end();
 });

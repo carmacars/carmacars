@@ -60,7 +60,7 @@ export function CoverageSection({ number, c, cards = [], need }: { number: strin
           {pages.length > 0 && <p className="small" data-testid="coverage-pages">{pages.length} {pages.length === 1 ? 'page' : 'pages'} sent{p?.status === 'submitted' ? ', in review' : ''}.</p>}
           {(needs.length > 0 || missing.length > 0) && <p className="alert alert--warn" role="note" data-testid="coverage-opcf-missing">
             <span>Still needed: {needs.length ? needs.map((n) => n.label).join(' and ') : missing.join(' and ')}.{c.opcf27_before_payment !== false && c.booking_status === 'pending_payment' ? ' Your booking is paid and confirmed once both are sent.' : ''}</span></p>}
-          <CoverageExamples open={!!focus || p?.status === 'rejected'} refused={p?.status === 'rejected'} />
+          <CoverageExamples open refused={p?.status === 'rejected'} />
           {pages.length >= c.max_pages && needs.some((n) => n.page_kind) && <p className="alert alert--warn" role="note" data-testid="coverage-pages-full"><span>You sent the most pages one proof can have. Put the pages in one PDF and message us, and we add it for you.</span></p>}
           {pages.length < c.max_pages && (details1Ok
             ? <div className="pt-uploads">{OPCF_PAGES.map(([k, title, hint]) => (

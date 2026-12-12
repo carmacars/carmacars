@@ -91,7 +91,7 @@ export function UsageBannerView({ rows: all }: { rows: BannerRow[] }) {
         <span>{red.map(bannerLine).join('; ')}. {settings}</span>{red.some((r) => r.service.startsWith('resend')) && setup}</p>}
       {amber.length > 0 && <p className="alert alert--warn" role="status" data-testid="usage-banner-near"><span className="alert__title">Close to the included allowance</span>
         <span>{amber.map(bannerLine).join('; ')}. {settings}</span>{!red.some((r) => r.service.startsWith('resend')) && setup}</p>}
-      {note.length > 0 && <p className="small muted ug-note" data-testid="usage-banner-note">Small costs above the allowance: {note.map(noteLine).join('; ')}. Under {usd(note[0]!.red_usd ?? 5)} a month, so no alert. {settings}</p>}
+      {note.length > 0 && <p className="small muted ug-note" data-testid="usage-banner-note">{note.map(noteLine).join('; ')}. Alerts start at {usd(note[0]!.red_usd ?? 5)} a month. {settings}</p>}
     </div>
   );
 }
@@ -111,14 +111,14 @@ export async function EmailSetup({ userId }: { userId: string }) {
   const line = cfEmailSentence(c);
   return (
     <section id="email-setup" className={`pt-card ad-card${line ? ' ad-card--warn' : ''}`} aria-labelledby="email-setup-h" data-testid="usage-email-setup" data-state={c.state}>
-      <div className="pt-card__head"><h2 className="d4" id="email-setup-h">{line ? 'Emails: Cloudflare Email Service is not sending' : 'Emails: Cloudflare Email Service sends them'}</h2></div>
+      <div className="pt-card__head"><h2 className="d4" id="email-setup-h">{line ? 'Emails: Cloudflare Email Service is not sending' : c.state === 'off' ? 'Emails: Amazon SES sends them, Resend is the fallback' : 'Emails: Cloudflare Email Service sends them'}</h2></div>
       {pace && <p className="small" data-testid="usage-email-pace">{paceLine(pace)}</p>}
       {line ? (
         <>
           <p className="small">{line}</p>
           {cfEmailNeedsSetup(c) && <ol className="small ug-steps">{CF_EMAIL_STEPS.map((s) => <li key={s}>{s}</li>)}</ol>}
         </>
-      ) : !pace && <p className="small">{c.sent_month.toLocaleString('en-US')} of {c.included.toLocaleString('en-US')} included this month. Resend takes over after Cloudflare&apos;s daily budget, or if Cloudflare refuses an email.</p>}
+      ) : !pace && c.state !== 'off' && <p className="small">{c.sent_month.toLocaleString('en-US')} of {c.included.toLocaleString('en-US')} included this month. Resend takes over after Cloudflare&apos;s daily budget, or if Cloudflare refuses an email.</p>}
     </section>
   );
 }

@@ -1,0 +1,204 @@
+-- 5993 (REQ-556): the website's call to manager_invite_account reaches the database function, for the service role only.
+select test.suite('99 req556 manager invite door (5993)');
+select test.ok('manager invite: public entry exists', to_regprocedure('public.manager_invite_account(uuid, jsonb)') is not null);
+select test.ok('manager invite: the service role may call it', has_function_privilege('service_role', 'public.manager_invite_account(uuid, jsonb)', 'execute'));
+select test.ok('manager invite: visitors and signed-in users may not', not has_function_privilege('anon', 'public.manager_invite_account(uuid, jsonb)', 'execute')
+  and not has_function_privilege('authenticated', 'public.manager_invite_account(uuid, jsonb)', 'execute'));
+
+-- 99: migration 6150 (REQ-781, REQ-681). Role agents: the queue, the runner's steps behind the agent's own API key, hand-back
+-- and failure To do's, the staff answer notice, escalations from the live chat, and undo. Fixtures start with "rq6150_".
+
+select test.mk_user('rq6150_admin', 'admin');
+select test.mk_user('rq6150_agent_cs', 'admin');
+select test.mk_user('rq6150_agent_fin', 'admin');
+select test.mk_user('rq6150_staff', 'va', 'cs');
+select test.mk_user('rq6150_other', 'va', 'cs');
+select test.mk_user('rq6150_plain', 'va', 'cs');
+
+-- the agents' own API keys (the secret is only ever its sha-256)
+insert into api_keys (user_id, name, prefix, key_hash, scopes)
+values (test.id('rq6150_agent_cs'), 'rq6150 cs', 'ccak_rq6150a', encode(sha256('rq6150-secret-cs'::bytea), 'hex'), array['admin:read', 'admin:write']),
+       (test.id('rq6150_agent_fin'), 'rq6150 fin', 'ccak_rq6150b', encode(sha256('rq6150-secret-fin'::bytea), 'hex'), array['admin:read', 'admin:write']),
+       (test.id('rq6150_plain'), 'rq6150 plain', 'ccak_rq6150c', encode(sha256('rq6150-secret-plain'::bytea), 'hex'), array['admin:read', 'admin:write']);
+
+-- the academy: an agent may be switched on only after it passed every section of its role's path, with its own account
+create function pg_temp.agent_academy_pass(p_secret text) returns integer
+language plpgsql as $$
+declare h text := encode(sha256(convert_to(p_secret, 'UTF8')), 'hex'); r jsonb; a jsonb; n integer := 0; q record;
+begin
+  loop
+    r := public.server_agent_op(h, 'academy', '{}', 'test');
+    exit when r -> 'section' is null or jsonb_typeof(r -> 'section') = 'null';
+    select coalesce(jsonb_object_agg(x.id::text, x.answer), '{}'::jsonb) into a from academy_questions x join academy_sections s on s.id = x.section_id where s.slug = r #>> '{section,slug}';
+    r := public.server_agent_op(h, 'academy_submit', jsonb_build_object('section', r #>> '{section,slug}', 'answers', a), 'test');
+    if not coalesce((r #>> '{result,passed}')::boolean, false) then raise exception 'section not passed: %', r; end if;
+    n := n + 1;
+    exit when n > 200;
+  end loop;
+  return n;
+end $$;
+-- the account is chosen first (switched off), then it takes the academy, then it is switched on
+select public.server_agent_set_role(test.id('rq6150_admin'), 'cs', test.id('rq6150_agent_cs'), false);
+select public.server_agent_set_role(test.id('rq6150_admin'), 'finance', test.id('rq6150_agent_fin'), false);
+select test.eq('a switched off agent takes no work', (public.server_agent_op(encode(sha256('rq6150-secret-cs'::bytea), 'hex'), 'next', '{}', 'test') ->> 'ok')::boolean, false);
+select test.throws('an agent cannot be switched on before its academy', $$ select public.server_agent_set_role(test.id('rq6150_admin'), 'cs', test.id('rq6150_agent_cs'), true) $$, 'academy');
+-- an optional section counts as passed for every gate (3601)
+select test.eq('alive says the academy is not passed', (public.server_agent_op(encode(sha256('rq6150-secret-cs'::bytea), 'hex'), 'alive', '{}', 'test') #>> '{academy,passed}')::integer,
+  (select count(*)::integer from academy_path_sections ps join academy_sections s on s.id = ps.section_id where ps.path_code = 'cs' and s.optional));
+select test.eq('a wrong answer does not pass a section', (public.server_agent_op(encode(sha256('rq6150-secret-cs'::bytea), 'hex'), 'academy_submit',
+  jsonb_build_object('section', (select s.slug from academy_path_sections ps join academy_sections s on s.id = ps.section_id where ps.path_code = 'cs' order by ps.sort limit 1), 'answers',
+  (select jsonb_object_agg(q.id::text, (q.answer + 1) % jsonb_array_length(q.options)) from academy_questions q join academy_sections s on s.id = q.section_id
+    where s.slug = (select s2.slug from academy_path_sections ps2 join academy_sections s2 on s2.id = ps2.section_id where ps2.path_code = 'cs' order by ps2.sort limit 1))), 'test') #>> '{result,passed}')::boolean, false);
+select test.ok('the handbook is the role''s lessons as text', length(public.server_agent_op(encode(sha256('rq6150-secret-cs'::bytea), 'hex'), 'handbook', '{}', 'test') ->> 'text') > 1000);
+select test.ok('the cs agent passes its path', pg_temp.agent_academy_pass('rq6150-secret-cs') > 0);
+select test.ok('the finance agent passes its path', pg_temp.agent_academy_pass('rq6150-secret-fin') > 0);
+select test.eq('a passed path shows every section passed', (public.server_agent_op(encode(sha256('rq6150-secret-cs'::bytea), 'hex'), 'alive', '{}', 'test') #>> '{academy,passed}')::integer,
+  (select count(*)::integer from academy_path_sections where path_code = 'cs'));
+
+-- setup: Admin only; an agent is an active Admin account; one account, one role
+select test.throws('staff may not set up an agent', $$ select public.server_agent_set_role(test.id('rq6150_staff'), 'cs', test.id('rq6150_agent_cs'), true) $$, 'Only an Admin');
+select test.throws('a staff account cannot be an agent', $$ select public.server_agent_set_role(test.id('rq6150_admin'), 'cs', test.id('rq6150_staff'), true) $$, 'Admin account');
+select test.throws('on without an account', $$ select public.server_agent_set_role(test.id('rq6150_admin'), 'cs', null, true) $$, 'Choose the agent');
+select test.throws('asking a switched off agent', $$ select public.server_agent_ask(test.id('rq6150_staff'), 'cs', 'Check the rental', 'x') $$, 'switched off');
+select public.server_agent_set_role(test.id('rq6150_admin'), 'cs', test.id('rq6150_agent_cs'), true, 'Be brief.', 5);
+select public.server_agent_set_role(test.id('rq6150_admin'), 'finance', test.id('rq6150_agent_fin'), true);
+select test.throws('one account is one role', $$ select public.server_agent_set_role(test.id('rq6150_admin'), 'sales', test.id('rq6150_agent_cs'), true) $$, 'already the agent');
+
+-- the runner needs an enabled agent's key
+select test.eq('a key that is no agent is refused',
+  (public.server_agent_op(encode(sha256('rq6150-secret-plain'::bytea), 'hex'), 'next', '{}', 'test') ->> 'ok')::boolean, false);
+select test.eq('an unknown secret is refused',
+  (public.server_agent_op(encode(sha256('nope'::bytea), 'hex'), 'next', '{}', 'test') ->> 'status')::integer, 401);
+select test.eq('alive names the role', public.server_agent_op(encode(sha256('rq6150-secret-cs'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'cs');
+
+-- a person asks; staff see only their own; an empty queue answers null
+select public.server_agent_ask(test.id('rq6150_staff'), 'cs', 'Find the renter who called about CC-1', 'Phone ends 0000');
+select public.server_agent_ask(test.id('rq6150_other'), 'cs', 'Check the plate of a car', null);
+select test.eq('staff see their own request only', jsonb_array_length(public.server_agent_overview(test.id('rq6150_staff')) -> 'items'), 1);
+select test.eq('an Admin sees every request', jsonb_array_length(public.server_agent_overview(test.id('rq6150_admin')) -> 'items'), 2);
+select test.eq('staff never see the setup note', public.server_agent_overview(test.id('rq6150_staff')) #>> '{roles,0,note}' is null, true);
+
+-- next claims one, in order; the other agent's queue stays out of reach
+do $$
+declare r jsonb; h text := encode(sha256('rq6150-secret-cs'::bytea), 'hex'); f text := encode(sha256('rq6150-secret-fin'::bytea), 'hex');
+begin
+  r := public.server_agent_op(h, 'next', '{}', 'test');
+  perform test.eq('next claims the first request', r #>> '{item,title}', 'Find the renter who called about CC-1');
+  perform test.eq('the finance agent gets nothing from the cs queue', public.server_agent_op(f, 'next', '{}', 'test') -> 'item', 'null'::jsonb);
+  -- a call the agent made through the connector during the run is in the log
+  insert into api_calls (key_id, user_id, tool, target, args, before, after, ok, client)
+  select k.id, k.user_id, 'update_booking', 'CC-1', '{}', '{"notes": "a"}', '{"notes": "b"}', true, 'test' from api_keys k where k.key_hash = h;
+  r := public.server_agent_op(h, 'finish', jsonb_build_object('id', r #>> '{item,id}', 'result', 'done', 'summary', 'Found him: CC-1.'), 'test');
+  perform test.eq('finish done', r ->> 'status', 'done');
+  perform test.eq('the run logged the connector call', (select jsonb_array_length(actions) from agent_escalations where title like 'Find the renter%'), 1);
+end $$;
+select test.ok('the asker gets a notice with the answer',
+  exists (select 1 from notifications where user_id = test.id('rq6150_staff') and code = 'staff_agent_answer' and body like 'Found him%'));
+select test.eq('staff cannot cancel another person''s request', (select count(*)::integer from agent_escalations where status = 'queued' and asked_by = test.id('rq6150_other')), 1);
+select test.throws('staff cannot cancel another person''s request', format($$ select public.server_agent_cancel(%L, %L) $$, test.id('rq6150_staff'),
+  (select id from agent_escalations where asked_by = test.id('rq6150_other'))), 'Unknown item');
+
+-- undo asks the same agent to reverse the logged change
+select test.throws('staff may not undo', format($$ select public.server_agent_undo(%L, %L) $$, test.id('rq6150_staff'), (select id from agent_escalations where title like 'Find the renter%')), 'Only an Admin');
+select public.server_agent_undo(test.id('rq6150_admin'), (select id from agent_escalations where title like 'Find the renter%'));
+select test.ok('the undo is queued with the before values', exists (select 1 from agent_escalations where source = 'undo' and status = 'queued' and detail like '%"notes": "a"%'));
+select test.throws('one undo at a time', format($$ select public.server_agent_undo(%L, %L) $$, test.id('rq6150_admin'), (select id from agent_escalations where title like 'Find the renter%')), 'already waiting');
+
+-- hand back and failure open To do's in the role's queue
+do $$
+declare r jsonb; h text := encode(sha256('rq6150-secret-cs'::bytea), 'hex');
+begin
+  r := public.server_agent_op(h, 'next', '{}', 'test');   -- the other request (priority 2, older first)
+  r := public.server_agent_op(h, 'finish', jsonb_build_object('id', r #>> '{item,id}', 'result', 'hand_back', 'summary', 'Needs a refund decision.'), 'test');
+  perform test.ok('a hand-back opens a To do in the cs queue', (select count(*) from tasks where queue = 'cs' and task_type = 'agent_handback' and title like 'An agent needs a person:%') = 1);
+  r := public.server_agent_op(h, 'next', '{}', 'test');
+  perform test.eq('the undo comes next', r #>> '{item,source}', 'undo');
+  r := public.server_agent_op(h, 'finish', jsonb_build_object('id', r #>> '{item,id}', 'result', 'failed', 'summary', 'The tool refused.'), 'test');
+  perform test.ok('a failure opens a high To do', (select count(*) from tasks where task_type = 'agent_failed' and priority = 'high') = 1);
+  perform test.eq('a finished item cannot finish twice', (public.server_agent_op(h, 'finish', jsonb_build_object('id', (select id from agent_escalations where status = 'failed'), 'result', 'done'), 'test') ->> 'status')::integer, 404);
+end $$;
+-- 6340 (REQ-856): the spend alert opens one Admin To do for each level and credit period
+do $$
+declare h text := encode(sha256('rq6150-secret-cs'::bytea), 'hex'); r jsonb;
+begin
+  r := public.server_agent_op(h, 'spend', '{"level":"pause","spent":181.5,"credit":200,"period":"2026-12-01"}', 'test');
+  perform test.ok('the pause alert opens a high Admin To do', (r ->> 'ok')::boolean and (select count(*) from tasks where task_type = 'agent_handback' and queue = 'admin' and title like 'Agents paused:%' and priority = 'high') = 1);
+  perform public.server_agent_op(h, 'spend', '{"level":"pause","spent":182,"credit":200,"period":"2026-12-01"}', 'test');
+  perform test.eq('the same level and period is one To do', (select count(*)::integer from tasks where task_type = 'agent_handback' and title like 'Agents paused:%'), 1);
+  perform test.eq('a bad level is refused', (public.server_agent_op(h, 'spend', '{"level":"x"}', 'test') ->> 'status')::integer, 400);
+end $$;
+select test.ok('a failed item can be retried by an Admin', public.server_agent_cancel(test.id('rq6150_admin'), (select id from agent_escalations where status = 'failed'), true) ->> 'ok' = 'true');
+select test.throws('staff may not retry', format($$ select public.server_agent_cancel(%L, %L, true) $$, test.id('rq6150_other'), (select id from agent_escalations where asked_by = test.id('rq6150_other'))), 'Only an Admin');
+
+-- the hourly cap (5 for cs): claims in the last hour count
+update agent_escalations set claimed_at = now() where role = 'cs' and claimed_at is not null;
+insert into agent_escalations (role, source, title, status, claimed_at) select 'cs', 'staff', 'rq6150 cap ' || g, 'done', now() from generate_series(1, 5) g;
+select test.eq('the hourly cap holds the agent back', public.server_agent_op(encode(sha256('rq6150-secret-cs'::bytea), 'hex'), 'next', '{}', 'test') ->> 'why', 'hourly cap reached');
+
+-- the live chat: an escalation lands in the role the reason names
+do $$
+declare c uuid;
+begin
+  insert into chat_conversations (name, status) values ('rq6150 visitor', 'waiting') returning id into c;
+  update chat_conversations set escalated = true, human_reason = 'asked about a refund of the deposit' where id = c;
+  perform test.ok('a refund chat goes to the finance agent', exists (select 1 from agent_escalations where role = 'finance' and source = 'chat' and source_ref = c::text and status = 'queued'));
+  update chat_conversations set escalated = false where id = c;
+  update chat_conversations set escalated = true where id = c;
+  perform test.eq('one open item for the same chat', (select count(*)::integer from agent_escalations where source = 'chat' and source_ref = c::text), 1);
+end $$;
+select test.eq('roles by words: damage is fleet', app.agent_role_for('There was an accident'), 'fleet');
+select test.eq('roles by words: a quote is sales', app.agent_role_for('How much for a week?'), 'sales');
+select test.eq('roles by words: anything else is customer service', app.agent_role_for('hello'), 'cs');
+
+-- a role switched off queues nothing
+select public.server_agent_set_role(test.id('rq6150_admin'), 'finance', test.id('rq6150_agent_fin'), false);
+select test.eq('an off agent queues nothing', app.agent_enqueue('finance', 'staff', 'x', 'Something'), null::uuid);
+
+-- 6405 (REQ-868, REQ-873): a team line carries the person's email and phone; only staff may add a salesperson, a manager or not
+select test.mk_user('mi6405_renter', 'renter');
+select test.mk_user('mi6405_staff', 'va', 'sales');
+update users set phone = '+14165550166' where id = test.id('mi6405_staff');
+select test.eq('team row: the email and phone are on the line', (app.team_row(test.id('mi6405_staff')) ->> 'phone'), '+14165550166');
+select test.throws('invite: a person who is not staff cannot add a salesperson', format($$select app.manager_invite_account(%L, jsonb_build_object('user_id', gen_random_uuid(), 'email', 'x@example.test', 'full_name', 'X'))$$, test.id('mi6405_renter')), 'Only a staff member who finished onboarding%');
+select app.manager_invite_account(test.id('mi6405_staff'), jsonb_build_object('user_id', test.id('mi6405_new'), 'email', 'mi6405_new@example.test', 'full_name', 'Mi New'));
+select test.eq('invite: a staff member who is not a manager adds a salesperson under themselves', (select manager_id from staff_profiles where user_id = test.id('mi6405_new')), test.id('mi6405_staff'));
+
+-- 6409 (REQ-880): a manager asks for a rate for their own team member; nothing changes until an Admin approves
+select test.mk_user('cr6409_admin', 'admin');
+select test.mk_user('cr6409_mgr', 'va', 'sales');
+select test.mk_user('cr6409_mem', 'va', 'sales');
+select test.mk_user('cr6409_other', 'va', 'sales');
+update staff_profiles set is_manager = true where user_id = test.id('cr6409_mgr');
+update staff_profiles set manager_id = test.id('cr6409_mgr') where user_id = test.id('cr6409_mem');
+select test.throws('commission request: not a manager', format($$select app.commission_request_make(%L, jsonb_build_object('member', %L, 'percent', 12, 'reason', 'x'))$$, test.id('cr6409_other'), test.id('cr6409_mem')), 'Only a manager%');
+select test.throws('commission request: not on their team', format($$select app.commission_request_make(%L, jsonb_build_object('member', %L, 'percent', 12, 'reason', 'x'))$$, test.id('cr6409_mgr'), test.id('cr6409_other')), 'That person is not on your team');
+select test.throws('commission request: not their own rate', format($$select app.commission_request_make(%L, jsonb_build_object('member', %L, 'percent', 12, 'reason', 'x'))$$, test.id('cr6409_mgr'), test.id('cr6409_mgr')), 'Choose a member%');
+select test.throws('commission request: above the Admin limit', format($$select app.commission_request_make(%L, jsonb_build_object('member', %L, 'percent', 60, 'reason', 'x'))$$, test.id('cr6409_mgr'), test.id('cr6409_mem')), 'The most you may ask for%');
+select app.commission_request_make(test.id('cr6409_mgr'), jsonb_build_object('member', test.id('cr6409_mem'), 'percent', 12, 'reason', 'Strong month'));
+select test.eq('commission request: pending and the rate has not changed', (select status || '/' || coalesce(sp.commission_bps::text, 'default') from commission_requests q join staff_profiles sp on sp.user_id = q.member_id where q.member_id = test.id('cr6409_mem')), 'pending/default');
+select test.ok('commission request: an Admin To do names it', exists (select 1 from tasks t where t.task_type = 'commission_request' and t.related_id = (select id from commission_requests where member_id = test.id('cr6409_mem'))));
+select test.throws('commission request: the manager cannot decide', format($$select app.commission_request_decide(%L, jsonb_build_object('id', (select id from commission_requests where member_id = %L), 'approve', true))$$, test.id('cr6409_mgr'), test.id('cr6409_mem')), '%');
+select app.commission_request_decide(test.id('cr6409_admin'), jsonb_build_object('id', (select id from commission_requests where member_id = test.id('cr6409_mem')), 'approve', true));
+select test.eq('commission request: approved, the rate is now the requested one', (select commission_bps from staff_profiles where user_id = test.id('cr6409_mem')), 1200);
+select test.eq('commission request: the manager reads it as approved', (select (x ->> 'status') from jsonb_array_elements(app.commission_requests_read(test.id('cr6409_mgr')) -> 'requests') x limit 1), 'approved');
+
+-- 6411 (REQ-882): a car not in the fleet, typed in by sales: offer-ready, never listed, not insured until an Admin confirms
+select test.mk_user('mc6411_sales', 'va', 'sales');
+select test.mk_user('mc6411_other', 'renter');
+select test.throws('manual car: only offer staff add it', format($$select app.manual_car_create(%L, jsonb_build_object('year', 2019, 'make', 'Kia', 'model', 'Rio', 'plate', 'ZZZ 111', 'source', 'Friend', 'daily_rate_cents', 5000))$$, test.id('mc6411_other')), 'An Admin, customer service or sales%');
+select test.throws('manual car: the plate and the daily price are needed', format($$select app.manual_car_create(%L, jsonb_build_object('year', 2019, 'make', 'Kia', 'model', 'Rio', 'source', 'Friend', 'daily_rate_cents', 5000))$$, test.id('mc6411_sales')), 'The car not in the fleet%');
+select test.throws('manual car: the source is needed', format($$select app.manual_car_create(%L, jsonb_build_object('year', 2019, 'make', 'Kia', 'model', 'Rio', 'plate', 'ZZZ 111', 'daily_rate_cents', 5000))$$, test.id('mc6411_sales')), 'Who owns the car%');
+select app.manual_car_create(test.id('mc6411_sales'), jsonb_build_object('year', 2019, 'make', 'Kia', 'model', 'Rio', 'plate', 'zzz 111', 'colour', 'Blue', 'source', 'Friend of Sam', 'daily_rate_cents', 5000));
+select test.ok('manual car: off our insurance and out of the fleet', exists (select 1 from vehicles where plate = 'ZZZ111' and outside_fleet and status = 'out_of_service' and retired_at is null and notes like 'Not on our insurance%'));
+select test.ok('manual car: the offer form lists it, flagged', exists (select 1 from jsonb_array_elements(app.staff_offer_form(test.id('mc6411_sales'), '{}'::jsonb) -> 'cars') c where (c ->> 'plate') = 'ZZZ111' and (c ->> 'outside_fleet')::boolean and (c ->> 'daily_rate_cents')::bigint = 5000));
+select test.ok('manual car: an Admin To do asks to confirm the insurance before pickup', exists (select 1 from tasks t where t.task_type = 'manual_car_coverage' and t.queue = 'admin' and t.vehicle_id = (select id from vehicles where plate = 'ZZZ111')));
+select app.manual_car_create(test.id('mc6411_sales'), jsonb_build_object('year', 2019, 'make', 'Kia', 'model', 'Rio', 'plate', 'ZZZ111', 'source', 'Friend of Sam', 'daily_rate_cents', 5000));
+select test.eq('manual car: the same plate twice is one car', (select count(*)::integer from vehicles where plate = 'ZZZ111'), 1);
+select test.ok('manual car: never on the public list', not exists (select 1 from vehicles where plate = 'ZZZ111' and status = 'available'));
+
+-- 6414 (REQ-993): Sales opens the renter profile of a person on their own requests and leads, but still cannot search renters
+select test.mk_user('pr6414_sales', 'va', 'sales');
+select test.mk_renter('pr6414_r');
+select test.ok('renter profile: Sales reads a renter in their window', (public.door(test.id('pr6414_sales'), null, 'va_read', 'renter', jsonb_build_object('id', test.id('renter:pr6414_r'))) ->> 'id') is not null);
+select test.throws('renter profile: Sales still has no search', format($$select public.door(%L, null, 'va_read', 'find_renter', jsonb_build_object('q', 'Pr6414'))$$, test.id('pr6414_sales')), 'Not permit%');
+select test.ok('renter profile: the requests list carries the renter id', not exists (select 1 from jsonb_array_elements(app.admin_requests(null, '{}'::jsonb)) x where (x ->> 'sample') is distinct from 'true' and x ->> 'renter_id' is null));

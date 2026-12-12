@@ -1,0 +1,75 @@
+import { createContext, useContext, type ReactNode } from 'react';
+import { Pressable, StyleSheet, Text } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
+import { color, radius, space, TOUCH, type } from '@/theme';
+import { usePortalAct } from '@/api/portal';
+
+// The frame's header buttons (the website's hd-act buttons: Guide, Assistant, Report a bug): a small icon and its word,
+// drawn where the header puts them. Shared by GuideMe, AssistantLauncher and BugReportButton.
+export type Glyph = 'guide' | 'book' | 'chat' | 'bug';
+export function Icon({ g, size = 18, tint = color.ink }: { g: Glyph; size?: number; tint?: string }) {
+  const p = { fill: 'none', stroke: tint, strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" {...p}>
+      {g === 'guide' ? <><Circle cx={12} cy={12} r={8.5} /><Path d="M15.5 8.5l-2 5-5 2 2-5z" /></> : null}
+      {g === 'book' ? <><Path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" /><Path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5z" /></> : null}
+      {g === 'chat' ? <Path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5z" /> : null}
+      {g === 'bug' ? <><Path d="M8 9a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0z" /><Path d="M12 9v9M4 13h4M16 13h4M5 7l3 2M19 7l-3 2M5 19l3-2M19 19l-3-2M10 5l-1-2M14 5l1-2" /></> : null}
+    </Svg>
+  );
+}
+
+/** In the app's own header bar (src/ui/screen/frame-strip.tsx) the frame's buttons are icons only, their word the accessible name. */
+export const HeadCompact = createContext(false);
+
+export function HeadButton({ g, label, onPress, on = false, disabled = false, hint, testID, expanded }: { g: Glyph; label: string; onPress: () => void; on?: boolean; disabled?: boolean; hint?: string; testID?: string; expanded?: boolean }) {
+  const compact = useContext(HeadCompact);
+  if (compact) return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled, expanded }} disabled={disabled} onPress={onPress} testID={testID} hitSlop={6}
+      style={({ pressed }) => [s.compact, pressed && { opacity: 0.6 }, disabled && { opacity: 0.5 }]}>
+      <Icon g={g} size={22} tint={color.white} />
+    </Pressable>
+  );
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled, expanded }} disabled={disabled} onPress={onPress} testID={testID} hitSlop={4}
+      style={({ pressed }) => [s.head, on && s.on, pressed && { backgroundColor: color.field }, disabled && { opacity: 0.5 }]}>
+      <Icon g={g} />
+      <Text style={[type.label, { color: color.ink }]} numberOfLines={1}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** A quiet button on the black cards (the coach card, the Stuck? prompt): white words, a thin white edge. */
+export function DarkButton({ label, onPress, disabled = false, hint, testID }: { label: string; onPress: () => void; disabled?: boolean; hint?: string; testID?: string }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} testID={testID} hitSlop={4}
+      style={({ pressed }) => [s.dark, pressed && { backgroundColor: color.ink }, disabled && { opacity: 0.45 }]}>
+      <Text style={[type.button, { color: color.white }]} numberOfLines={1}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** A named portal step of this area (web/src/server/mobile/portal/fns-sframe.ts). */
+export function useFn() {
+  const act = usePortalAct();
+  return <T = unknown>(name: string, p: Record<string, unknown> = {}) => act<T>('fn', `sframe.${name}`, p);
+}
+
+/** The words of a guide chapter (its HTML) as headings, paragraphs and list items. */
+export function HtmlText({ html }: { html: string }): ReactNode {
+  const words = (t: string) => t.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, '\'').replace(/\s+/g, ' ').trim();
+  const blocks = [...html.matchAll(/<(h[1-6]|p|li|dt|dd|blockquote|pre)\b[^>]*>([\s\S]*?)<\/\1>/gi)].map((m) => ({ tag: m[1]!.toLowerCase(), text: words(m[2] ?? '') })).filter((b) => b.text);
+  if (!blocks.length) { const t = words(html); return t ? <Text style={type.body}>{t}</Text> : null; }
+  return blocks.map((b, i) => (
+    <Text key={i} accessibilityRole={b.tag.startsWith('h') ? 'header' : 'text'} style={[b.tag.startsWith('h') ? type.h3 : type.body, { marginBottom: space.sm }, b.tag.startsWith('h') && { marginTop: space.md }]}>
+      {b.tag === 'li' ? `•  ${b.text}` : b.text}
+    </Text>
+  ));
+}
+
+const s = StyleSheet.create({
+  compact: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: TOUCH, paddingHorizontal: space.md, borderRadius: radius.pill, alignSelf: 'flex-start', flexShrink: 1 },
+  dark: { minHeight: TOUCH, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: 1, borderColor: color.white, alignItems: 'center', justifyContent: 'center', flexGrow: 1 },
+  on: { backgroundColor: color.track, borderBottomWidth: 2, borderBottomColor: color.red }
+});

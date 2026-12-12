@@ -15,16 +15,16 @@ export async function TownhallCard({ userId, admin = false }: { userId: string; 
   return (
     <Card title={c.headline} testId="townhall-card" tone={c.warn || c.joinOpen ? 'warn' : 'next'}
       aside={<span className="ad-pill" data-testid="townhall-card-countdown">{c.countdown}</span>}>
-      <p className="small">{c.when}. {c.checkedIn ? 'You are checked in.' : 'Joining through the button checks you in.'}</p>
+      <p className="small">{c.when}. {c.checkedIn ? 'You are marked present.' : 'Joining through the button marks you present.'}</p>
       {c.warn && <p className="alert alert--warn" role="status" data-testid="townhall-card-warn"><span>{c.warn}</span></p>}
       <div className="row">
         {c.joinOpen && !c.checkedIn
           ? (v.in_site
             ? <Link prefetch={false} className="btn btn--primary btn--sm" href={`${page}/live`} data-testid="townhall-card-join">Join the call</Link>
             : v.has_link
-            ? <a className="btn btn--primary btn--sm" href="/api/townhall-join" target="_blank" rel="noopener noreferrer" data-testid="townhall-card-join">Join / check in</a>
-            : <Link prefetch={false} className="btn btn--primary btn--sm" href={page} data-testid="townhall-card-join">Check in</Link>)
-          : <span className="btn btn--sm btn--ghost" aria-disabled="true" data-testid="townhall-card-join-later">{c.checkedIn ? 'Checked in' : 'Join opens 15 minutes before'}</span>}
+            ? <a className="btn btn--primary btn--sm" href="/api/townhall-join" target="_blank" rel="noopener noreferrer" data-testid="townhall-card-join">Join / I&apos;m here</a>
+            : <Link prefetch={false} className="btn btn--primary btn--sm" href={page} data-testid="townhall-card-join">I&apos;m here</Link>)
+          : <span className="btn btn--sm btn--ghost" aria-disabled="true" data-testid="townhall-card-join-later">{c.checkedIn ? 'Marked present' : 'Join opens 15 minutes before'}</span>}
         <a className="btn btn--ghost btn--sm" href="/api/townhall-ics" download="carmacars-townhall.ics" data-testid="townhall-card-ics">Add to calendar</a>
         <Link prefetch={false} className="link small" href={page}>Townhall page</Link>
       </div>

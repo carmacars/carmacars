@@ -1,11 +1,22 @@
-// The bundler also reads five folders of the website (the mobile API's contract and four pure rule files, re-exported
-// by src/shared.ts), so the app and the site share one copy of each. Those files import nothing from packages; anything
-// they might need later is looked up in this app's node_modules, never in web/.
+// The bundler also reads the website's own source (the mobile API's contract and the pure rule files re-exported by src/shared.ts or
+// imported by the portal counterparts), so the app and the site share one copy of each. Those files import nothing from
+// packages; anything they might need is looked up in this app's node_modules, never in web/.
 const path = require('node:path');
 const { getDefaultConfig } = require('expo/metro-config');
 
-const web = path.resolve(__dirname, '../../web/src/features');
 const config = getDefaultConfig(__dirname);
-config.watchFolders = [...(config.watchFolders ?? []), ...['mobile-api', 'vin', 'handover', 'live-map', 'notifications'].map((d) => path.join(web, d))];
+// REQ-844: the whole of web/src, so each slice shares the site's pure rule files without editing a list (a shared file
+// still imports nothing from packages or '@/': scripts/check-app.mjs checks every one).
+config.watchFolders = [...(config.watchFolders ?? []), path.resolve(__dirname, '../../web/src'), path.resolve(__dirname, '../../web/public/brand')];
 config.resolver.nodeModulesPaths = [path.resolve(__dirname, 'node_modules')];
 module.exports = config;
+
+// The web preview (npx expo export --platform web, used for the side-by-side checks with the site at 375 px): packages that
+// exist only on a phone resolve to an empty module there. The phone builds never take this path.
+const WEB_EMPTY = /^(react-native-pdf|react-native-blob-util|@twilio\/voice-react-native-sdk|@livekit\/react-native|@livekit\/react-native-webrtc|react-native-webrtc|@maplibre\/maplibre-react-native|airwallex-payment-react-native|@react-native-firebase\/.*|react-native-view-shot|@azzapp\/react-native-skia-video)(\/.*)?$/;
+const resolveDefault = config.resolver.resolveRequest;
+config.resolver.resolveRequest = (ctx, name, platform) => {
+  if (platform === 'web' && WEB_EMPTY.test(name)) return { type: 'empty' };
+  if (platform === 'web' && name === 'expo-secure-store') return { type: 'sourceFile', filePath: path.resolve(__dirname, 'scripts/web-preview/secure-store.js') };
+  return resolveDefault ? resolveDefault(ctx, name, platform) : ctx.resolveRequest(ctx, name, platform);
+};

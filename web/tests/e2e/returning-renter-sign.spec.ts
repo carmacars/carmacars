@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { randomBytes, randomUUID, scryptSync } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { acceptCookies, claimReady, completeAgreementDetails, db, giveLicence, noOverflow, watch } from './helpers';
+import { acceptCookies, claimReady, completeAgreementDetails, db, giveLicence, noOverflow, signFullName, watch } from './helpers';
 
 // Release 48 (docs/changes/2026-11-14-r48-signing.md): a returning renter signs in one tap. Their signature and initials
 // from the last booking are on their profile (migration 2911); the signing page offers "Initial all with your saved
@@ -96,7 +96,8 @@ test('a returning renter initials and signs with one tap each, with the signatur
       await c.click();
       await expect(flow.getByTestId(id!)).toBeChecked({ timeout: 10_000 });
     }
-    // one tap: the saved signature, no drawing
+    // REQ-186: the full name in its own field, then one tap: the saved signature, no drawing
+    await signFullName(flow, 'Robin Returning');
     await flow.getByTestId('esign-saved-signature').click();
     await expect(flow.getByTestId('esign-saved-signature')).toHaveText('Your saved signature is in', { timeout: 15_000 });
     await expect(flow).toHaveAttribute('data-complete', 'true', { timeout: 15_000 });

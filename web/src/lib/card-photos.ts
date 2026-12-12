@@ -3,7 +3,9 @@ import type { Photo } from '@/lib/types';
 import { photoUrl } from '@/lib/photo';
 import { publicRead } from '@/lib/browser-rpc';
 import { motionOK } from '@/lib/motion';
-import { DRIVE_MS, DRIVE_NAV_MS, DRIVE_RESET_MS, INTENT_MS, parseBox, plainClick, rearPivot, segmentAt, slidePhotos, snapIndex, stepIndex } from './card-photos-model.ts';
+import { carFitOf } from '@/lib/car-fit';
+import { loopTarget } from './carousel-loop.ts';
+import { DRIVE_MS, DRIVE_NAV_MS, DRIVE_RESET_MS, INTENT_MS, OPEN_FALLBACK_MS, READY_WAIT_MS, parseBox, plainClick, rearPivot, segmentAt, slidePhotos, snapIndex, stepIndex } from './card-photos-model.ts';
 
 // The car card's photos and drive-off (release 50, 5030; docs/changes/2026-11-25-r50-car-cards.md). One delegated listener
 // set for every card on the page, no hydration per card (Effects starts it once). With CarCard.tsx and styles/car-card.css.
@@ -23,6 +25,7 @@ import { DRIVE_MS, DRIVE_NAV_MS, DRIVE_RESET_MS, INTENT_MS, parseBox, plainClick
 type Card = {
   el: HTMLElement; media: HTMLElement; track: HTMLElement; slides: HTMLElement[]; dots: HTMLElement[]; n: number; at: number; want: number;
   list: Photo[] | null; loading: Promise<Photo[]> | null; drive: HTMLElement | null; ready: boolean; reset: number;
+  /** resolves true once the drive-off's pictures are decoded (false: they failed) */ readyP: Promise<boolean> | null; fetched: boolean;
 };
 
 const lists = new Map<string, Promise<Photo[]>>();
@@ -39,7 +42,8 @@ const srcSetOf = (p: Photo) => (p.variants?.length ? p.variants.map((v) => `${ph
 const owned = (el: Element) => Object.keys(el).some((k) => k.startsWith('__reactFiber$'));
 const coverOf = (c: Card) => c.slides[0]?.querySelector('img') ?? null;
 
-export function cardPhotos(): () => void {
+/** prefetch: the router's prefetch, so the car page is ready by the time the car has driven off (Dec 11). */
+export function cardPhotos(opts: { prefetch?: (href: string) => void } = {}): () => void {
   const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   const saveData = !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
   const state = new WeakMap<HTMLElement, Card>();
@@ -56,7 +60,7 @@ export function cardPhotos(): () => void {
     const track = media?.querySelector<HTMLElement>(':scope > .car-card__track');
     if (!media || !track || !owned(el)) return null;
     c = { el, media, track, slides: [...track.children] as HTMLElement[], dots: [...media.querySelectorAll<HTMLElement>(':scope > .car-card__dots > i')],
-      n: Number(el.dataset.n) || 1, at: 0, want: 0, list: null, loading: null, drive: null, ready: false, reset: 0 };
+      n: Number(el.dataset.n) || 1, at: 0, want: 0, list: null, loading: null, drive: null, ready: false, reset: 0, readyP: null, fetched: false };
     state.set(el, c);
     return c;
   };
@@ -87,6 +91,8 @@ export function cardPhotos(): () => void {
       img.width = p.width ?? cover?.width ?? 1800; img.height = p.height ?? cover?.height ?? 1200;
       const ss = srcSetOf(p); if (ss) { img.srcset = ss; img.sizes = cover?.sizes || '(min-width: 64rem) 33vw, 100vw'; }
       img.src = photoUrl(p.path);
+      // REQ-144: at the sample car's size, mirrored while a render faces the other way (the image only)
+      const f = carFitOf(p); if (f) img.style.transform = f.css;
       slide.appendChild(img);
     } else if (eager && img.loading === 'lazy') img.loading = 'eager';
     return img;
@@ -114,7 +120,7 @@ export function cardPhotos(): () => void {
     window.clearTimeout(intent);
     if (!c) return;
     // the photo list read once the mouse rests; then the photo under the pointer at once (it may not move again)
-    intent = window.setTimeout(() => { if (hovered === c) { void load(c).then(() => { if (hovered !== c) return; for (let i = 1; i < c.slides.length; i++) fill(c, i, true); if (last) scrub(c, last.x, last.y); }); prepareDrive(c); } }, INTENT_MS);
+    intent = window.setTimeout(() => { if (hovered === c) { void load(c).then(() => { if (hovered !== c) return; for (let i = 1; i < c.slides.length; i++) fill(c, i, true); if (last) scrub(c, last.x, last.y); }); prepareDrive(c); fetchPage(c); } }, INTENT_MS);
   };
   const onOut = (e: PointerEvent) => {
     if (!hovered || e.pointerType === 'touch') return;
@@ -164,7 +170,7 @@ export function cardPhotos(): () => void {
   const scan = () => {
     if (!near) return;
     let waiting = false;
-    document.querySelectorAll<HTMLElement>('.car-card[data-n], .car-card[data-matte]').forEach((el) => {
+    document.querySelectorAll<HTMLElement>('.car-card[data-n], .car-card[data-matte], .car-card[data-drive-photo]').forEach((el) => {
       if (watched.has(el)) return;
       if (!owned(el)) { waiting = true; return; }
       watched.add(el); near.observe(el);
@@ -172,11 +178,19 @@ export function cardPhotos(): () => void {
     if (waiting && ++tries <= 25) scanT = window.setTimeout(scan, 400);
   };
   const mo = near ? new MutationObserver(() => { tries = 0; window.clearTimeout(scanT); scanT = window.setTimeout(scan, 100); }) : null;
-  const onDown = (e: PointerEvent) => { if (e.pointerType !== 'touch') return; const c = cardOf(e.target); if (c) { void load(c); prepareDrive(c); } };
+  const onDown = (e: PointerEvent) => { if (e.pointerType !== 'touch') return; const c = cardOf(e.target); if (c) { void load(c); prepareDrive(c); fetchPage(c); } };
 
+  // the car page fetched ahead (hover intent, a touch, focus, the click), once a card, so it opens at once after the drive-off
+  const fetchPage = (c: Card) => {
+    if (c.fetched || !opts.prefetch) return;
+    const a = c.el.querySelector<HTMLAnchorElement>('.car-card__name a'); if (!a) return;
+    c.fetched = true;
+    try { const u = new URL(a.href, location.href); if (u.origin === location.origin) opts.prefetch(u.pathname + u.search); } catch { /* the link opens as it is */ }
+  };
   // ---- the drive-off
   function prepareDrive(c: Card) {
-    if (c.drive || !c.el.dataset.matte || !c.el.dataset.plate || !motionOK()) return;
+    if (c.drive || !motionOK()) return;
+    if (!c.el.dataset.matte || !c.el.dataset.plate) { if (c.el.dataset.drivePhoto) preparePhotoDrive(c); return; }
     const box = parseBox(c.el.dataset.box), cover = coverOf(c);
     if (!box || !cover) return;
     const facing = c.el.dataset.facing === 'right' ? 'right' : 'left';
@@ -185,8 +199,13 @@ export function cardPhotos(): () => void {
     const span = (cls: string, ...kids: Node[]) => { const s = document.createElement('span'); s.className = cls; kids.forEach((k) => s.appendChild(k)); return s; };
     const plate = document.createElement('img'); plate.alt = ''; plate.decoding = 'async'; plate.src = c.el.dataset.plate;
     const body = span('car-drive__body', pic());
-    const d = span(`car-drive${facing === 'right' ? ' car-drive--mirror' : ''}`, plate, span('car-drive__floor', pic()),
-      span('car-drive__car', span('car-drive__lift', span('car-drive__ghost', pic()), span('car-drive__ghost', pic()), body)));
+    const layers: Node[] = [plate, span('car-drive__floor', pic()),
+      span('car-drive__car', span('car-drive__lift', span('car-drive__ghost', pic()), span('car-drive__ghost', pic()), body))];
+    // REQ-144: the layers stand where the cover shows the car (its fit, mirror included); the fit sits inside the clip, so
+    // the clip stays the card and the car still leaves at the card's edge
+    const fit = cover.style.transform ? span('car-drive__fit', ...layers) : null;
+    if (fit) fit.style.transform = cover.style.transform;
+    const d = span(`car-drive${facing === 'right' ? ' car-drive--mirror' : ''}`, ...(fit ? [fit] : layers));
     d.setAttribute('aria-hidden', 'true'); d.dataset.testid = 'card-drive';
     const piv = rearPivot(box, facing);
     d.style.setProperty('--m', `url("${c.el.dataset.matte}")`);
@@ -195,7 +214,24 @@ export function cardPhotos(): () => void {
     c.drive = d;
     const matte = new Image(); matte.src = c.el.dataset.matte;
     const dec = (img: HTMLImageElement) => (img.decode ? img.decode() : Promise.resolve());
-    void Promise.all([dec(plate), dec(matte), dec(body.firstChild as HTMLImageElement)]).then(() => { c.ready = true; c.el.dataset.drive = 'ready'; }).catch(() => undefined);
+    c.readyP = Promise.all([dec(plate), dec(matte), dec(body.firstChild as HTMLImageElement)]).then(() => { c.ready = true; c.el.dataset.drive = 'ready'; return true; }).catch(() => false);
+  }
+  // REQ-823: no matte yet: the whole cover photo winds up and pulls away with its motion blur (the same keyframes, no mask)
+  function preparePhotoDrive(c: Card) {
+    const cover = coverOf(c); if (!cover) return;
+    const src = cover.currentSrc || cover.src;
+    const pic = () => { const img = document.createElement('img'); img.alt = ''; img.decoding = 'async'; img.draggable = false; img.src = src; return img; };
+    const span = (cls: string, ...kids: Node[]) => { const s = document.createElement('span'); s.className = cls; kids.forEach((k) => s.appendChild(k)); return s; };
+    const body = span('car-drive__body', pic());
+    const car = span('car-drive__car', span('car-drive__lift', span('car-drive__ghost', pic()), span('car-drive__ghost', pic()), body));
+    const fit = cover.style.transform ? span('car-drive__fit', car) : null;
+    if (fit) fit.style.transform = cover.style.transform;
+    const d = span(`car-drive car-drive--photo${c.el.dataset.drivePhoto === 'right' ? ' car-drive--mirror' : ''}`, fit ?? car);
+    d.setAttribute('aria-hidden', 'true'); d.dataset.testid = 'card-drive';
+    c.media.appendChild(d);
+    c.drive = d;
+    const img = body.firstChild as HTMLImageElement;
+    c.readyP = (img.decode ? img.decode() : Promise.resolve()).then(() => { c.ready = true; c.el.dataset.drive = 'ready'; return true; }).catch(() => false);
   }
   const drive = (c: Card) => {
     window.clearTimeout(c.reset);
@@ -217,12 +253,39 @@ export function cardPhotos(): () => void {
     const onTrack = c.track.contains(e.target as Node);
     if (!onTrack && !a.contains(e.target as Node)) return;
     if (!plainClick(e)) return; // a new tab or window: the browser's own (the link covers the photo with a mouse)
-    const canDrive = c.ready && !!c.drive && motionOK();
-    if (!onTrack && !canDrive) return; // the link as it is
+    const motion = motionOK();
+    if (motion && !c.drive) prepareDrive(c);
+    const mayDrive = motion && !!c.drive;
+    if (!onTrack && !mayDrive) return; // the link as it is
     e.preventDefault(); e.stopImmediatePropagation();
-    if (!canDrive) { open(a); return; }
-    drive(c);
-    window.setTimeout(() => open(a), DRIVE_NAV_MS);
+    fetchPage(c);
+    if (!mayDrive) { open(a); return; }
+    // Dec 11 (the owner: "usually it jumps to the next page before the drive-off happens"): a car whose pictures were not
+    // decoded yet (a tap soon after the page loaded) opened at once with no drive-off, and the page opened 540 ms in. Now
+    // the click waits for the pictures (at most READY_WAIT_MS), and the car page opens once the car has driven out of its
+    // frame (the drive's animationend, DRIVE_NAV_MS as the fallback), fetched ahead meanwhile so it shows at once.
+    const go = () => {
+      drive(c);
+      const here = location.href;
+      let gone = false;
+      const leave = () => {
+        if (gone) return; gone = true;
+        // REQ-144: the car page always opens after the drive-off; if the link's own click did not navigate (seen on a phone
+        // in CI 46193804064 after a swipe), go there directly
+        open(a);
+        window.setTimeout(() => { if (location.href === here) location.assign(a.href); }, OPEN_FALLBACK_MS);
+      };
+      const car = c.drive!.querySelector<HTMLElement>('.car-drive__car');
+      // the car's own animation (its layers' animations bubble up too)
+      const onEnd = (ev: AnimationEvent) => { if (ev.target !== car) return; car?.removeEventListener('animationend', onEnd); leave(); };
+      car?.addEventListener('animationend', onEnd);
+      window.setTimeout(leave, DRIVE_NAV_MS);
+    };
+    if (c.ready) { go(); return; }
+    let decided = false;
+    const decide = (ok: boolean) => { if (decided) return; decided = true; if (ok || c.ready) go(); else open(a); };
+    void (c.readyP ?? Promise.resolve(false)).then(decide);
+    window.setTimeout(() => decide(false), READY_WAIT_MS);
   };
   // back to a page kept by the browser (back/forward cache): the cars are home again
   const onShow = (e: PageTransitionEvent) => { if (e.persisted) document.querySelectorAll('.car-card.is-driving, .car-card.is-back').forEach((el) => el.classList.remove('is-driving', 'is-back', 'is-snap')); };
@@ -241,7 +304,18 @@ export function cardPhotos(): () => void {
       else { c.want = i; fill(c, i, true); c.track.scrollTo({ left: i * c.track.clientWidth, behavior: motionOK() ? 'smooth' : 'auto' }); }
     });
   };
-  const onFocusIn = (e: FocusEvent) => { const c = cardOf(e.target); if (c) { void load(c); prepareDrive(c); } };
+  // REQ-979: a swipe pushed against the last photo goes round to the first, and against the first to the last
+  let swipe: { c: Card; x: number; left: number } | null = null;
+  const onTouchStart = (e: TouchEvent) => {
+    const t = e.touches[0]; const c = t && (e.target as Element | null)?.closest?.('.car-card__track') ? cardOf(e.target) : null;
+    swipe = c && t ? { c, x: t.clientX, left: c.track.scrollLeft } : null;
+  };
+  const onTouchEnd = (e: TouchEvent) => {
+    const s = swipe; swipe = null; const t = e.changedTouches[0]; if (!s || !t || Math.abs(s.c.track.scrollLeft - s.left) > 2) return;
+    const i = loopTarget(t.clientX - s.x, s.c.track.scrollLeft, s.c.track.clientWidth, s.c.track.scrollWidth, s.c.n); if (i === null) return;
+    s.c.want = i; fill(s.c, i, true); s.c.track.scrollTo({ left: i * s.c.track.clientWidth, behavior: motionOK() ? 'smooth' : 'auto' });
+  };
+  const onFocusIn = (e: FocusEvent) => { const c = cardOf(e.target); if (c) { void load(c); prepareDrive(c); fetchPage(c); } };
   const onFocusOut = (e: FocusEvent) => {
     const c = cardOf(e.target); if (!c || (e.relatedTarget && c.el.contains(e.relatedTarget as Node))) return;
     if (c !== hovered) { if (fine) show(c, 0); }
@@ -253,6 +327,8 @@ export function cardPhotos(): () => void {
   document.addEventListener('pointerdown', onDown, { passive: true });
   document.addEventListener('scroll', onScroll, { capture: true, passive: true });
   document.addEventListener('keydown', onKey);
+  document.addEventListener('touchstart', onTouchStart, { passive: true });
+  document.addEventListener('touchend', onTouchEnd, { passive: true });
   document.addEventListener('focusin', onFocusIn);
   document.addEventListener('focusout', onFocusOut);
   window.addEventListener('click', onClick, true); // before the page transition's own capture listener (Effects)
@@ -270,6 +346,8 @@ export function cardPhotos(): () => void {
     document.removeEventListener('pointerdown', onDown);
     document.removeEventListener('scroll', onScroll, { capture: true });
     document.removeEventListener('keydown', onKey);
+    document.removeEventListener('touchstart', onTouchStart);
+    document.removeEventListener('touchend', onTouchEnd);
     document.removeEventListener('focusin', onFocusIn);
     document.removeEventListener('focusout', onFocusOut);
     window.removeEventListener('click', onClick, true);

@@ -29,6 +29,8 @@ create temp table s99ltp (k text primary key, v jsonb);
 -- ================================================================ 1. the tiers and their boundaries
 -- the earlier suites run with it off (helpers.sql); on for this suite, off again at its end
 update program_settings set lead_time_enabled = true;
+-- this suite is written for the 24 and 72 hour tiers; 5720 moved the default to 12 and 48 (99_pricing_fee_rules checks that), so set its own
+update program_settings set lead_time_tiers = '[{"from_hours": 0, "bps": 1500}, {"from_hours": 24, "bps": 1000}, {"from_hours": 72, "bps": 0}, {"from_hours": 336, "bps": -500}]'::jsonb;
 select test.eq('defaults: insurer bookings not adjusted, four tiers',
   (select format('%s %s %s', lead_time_enabled, lead_time_insurer, lead_time_tiers::text) from app.settings()),
   't f [{"bps": 1500, "from_hours": 0}, {"bps": 1000, "from_hours": 24}, {"bps": 0, "from_hours": 72}, {"bps": -500, "from_hours": 336}]');
@@ -132,9 +134,9 @@ select test.eq('back to the tier of the request (the review screen and an offer 
   (select format('%s %s', b.lead_time_bps, b.lead_time_source) from test.ltp_b() b), '1000 auto');
 select test.throws('a renter cannot set it', format('select app.booking_lead_time_set(%L, %L, 0)', test.id('ltp_rita'), (test.ltp_b()).id), 'Staff');
 select app.offer_revise(test.id('ltp_admin'), jsonb_build_object('booking', (test.ltp_b()).id, 'changes', jsonb_build_object('rental_charge_cents', 25000, 'price_tax', 'plus', 'price_reason', 'Agreed on the phone'), 'notify', false));
-select test.eq('a price typed by hand replaces it: $250, no lead-time line',
+select test.eq('a price typed by hand keeps the short-notice percentage on it (REQ-570, 5750): $250 + 10% = $275, one lead-time line',
   (select format('%s %s', b.subtotal_at_booking_cents, (select count(*) from booking_line_items li where li.booking_id = b.id and li.charge_type = 'lead_time' and li.voided_at is null))
-     from test.ltp_b() b), '25000 0');
+     from test.ltp_b() b), '27500 1');
 select test.eq('staff typing a price in a quote: no adjustment', (select (app.quote_lead_time(test.id('vehicle:ltp_car'), now() + interval '30 hours',
   '{"staff_rental_charge_cents": 20000}') ->> 'bps') from (select set_config('app.staff_pricing', 'on', true)) x), '0');
 
@@ -255,4 +257,4 @@ select test.eq('0093''s booking: renter $744, listed $675, 20% $135, partner $54
   (select format('%s %s %s %s %s', rental_charge_cents, partner_sheet_cents, company_share_cents, owner_payout_cents, partner_markup_cents)
      from booking_splits where booking_id = test.id('booking:LTP-OLD')), '74400 67500 13500 54000 6900');
 
-update program_settings set lead_time_enabled = false;
+update program_settings set lead_time_enabled = false, lead_time_tiers = '[{"from_hours": 0, "bps": 1500}, {"from_hours": 12, "bps": 1000}, {"from_hours": 48, "bps": 0}, {"from_hours": 336, "bps": -500}]'::jsonb;

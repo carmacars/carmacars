@@ -1,4 +1,5 @@
 from lib import Guide, S, B, P, U
+from guides import train2, train3
 
 
 def build():
@@ -6,7 +7,7 @@ def build():
         key='owner', title='Owner Portal Guide', short='Owner',
         promise='Your cars, your money and your paperwork, in one place.',
         cover_shot=S('owner/03-vehicle-phone', 0, 595, 390, 1350),
-        audience='owners', signin_url='carmacars.ca/sign-in?next=/owner', lands_on='Home in your owner portal')
+        audience='owners', signin_url='carmacars.ca/sign-in?next=/owner', lands_on='Earnings, the home of your owner portal')
 
     g.start_page(
         who='Owners who list one or more cars with CarmaCars, whether Managed, Self-managed or Turo only. '
@@ -96,9 +97,9 @@ def build():
     g.task('Take new listing photos', 'Good photos get more bookings. You can shoot them yourself with your phone.')
     g.steps([
         f'On the car\'s page, press {B("Add listing photos")} (or {B("Take new photos")} for a car already live).',
-        'Read the tips for each shot: daylight, a plain background, the phone held landscape.',
-        f'Press {B("Take photo")} for each shot in the list. Press {B("Retake")} if one is not right.',
-        'The bar shows how many required photos you have.',
+        'Read the tips: daylight, a plain background, the phone held landscape.',
+        f'Press {B("Add photos")} and choose up to 30 photos at once, in any order. No position is required: each photo is sorted to its angle. The count shows how many the car has, for example 12 of 30.',
+        f'Want a checklist? Open {B("Shot guide")} and press {B("Take photo")} for each angle. Press {B("Remove")} on a photo that is not right.',
         f'Press {B("Submit for listing")}. New photos replace the current ones once our team approves them.',
     ], shot=S('field/06-photo-shoot-capture-phone', 0, 1290, 390, 1900, hdr=False, pins=[(4, 360, 1555), (3, 300, 1718)]))
 
@@ -154,15 +155,14 @@ def build():
     g.task('Set up the automatic debit', 'Do this once. Without it, we email you on each notice day to set it up.')
     g.steps([
         f'Open {P("Account", "Banking")}. Under Automatic debit of your fees, press {B("Set up pre-authorized debit")}.',
-        f'Read the agreement and press {B("Continue to my bank details")}.',
-        f'Enter your bank details and press {B("Save the bank account")}. Banking then shows the account and the next debit.',
+        f'Enter the name on the account, your institution, transit and account numbers. Read the agreement, tick the box and press {B("Save the bank account")}.',
+        'Airwallex, our payment processor, sends two small deposits to your account and emails you a link to confirm them. This takes 1 to 3 business days. Banking shows the account as being confirmed, then shows the next debit.',
     ], shot=S('owner/07-banking-desktop', 0, 280, 1440, 960, pins=[(1, 1385, 485)]))
 
     g.task('Pay an invoice now')
     g.steps([
         'Open Invoices, then the invoice. It lists what it covers and the balance.',
         f'Choose Card (paid at once) and press {B("Pay $...")}.',
-        f'Or choose Pre-authorized debit (from a Canadian bank account, clears in 3 to 5 business days) and press {B("Authorize debit of $...")}.',
         'Prefer Interac e-Transfer? Send the amount to billing@carmacars.ca with the invoice number in the message.',
     ], shot=S('owner/06-invoice-desktop', 0, 330, 1440, 1000, pins=[(2, 100, 648), (3, 550, 648), (4, 165, 855)]))
 
@@ -268,7 +268,7 @@ def build():
     g.steps([
         'Check the key values at the top: who signs, your address, our commission, your insurance and your cars. The agreement is filled in from your partner record; open it to read it in full.',
         'Something wrong? Tell us before you sign and we fix it.',
-        f'Press {B("Sign")}. Your name on file is your signature (or press {B("Draw instead")}). CarmaCars countersigns at once and the signed copy is in Documents.',
+        f'Press {B("Sign")}. Type your full name, as on your ID, and draw your signature in the box. CarmaCars countersigns at once and the signed copy is in Documents.',
     ])
     g.tip('Your insurance covers your cars. We remind you before it expires: send us the new certificate and we record the new expiry.')
     g.tip('Prefer paper? Ask us for a copy, sign it and send us the scan. We record it and it counts the same.')
@@ -290,28 +290,31 @@ def build():
 
     g.task('Texts or email', f'On {P("Account", "Profile")}, under {B("Messages")}, choose {B("Email")}, {B("Text")} or {B("Both")}: new bookings, payouts, invoices and documents to sign by a short text with a link. Texts need a phone you verified with a code. Statements, invoices and signed documents are always emailed too. Reply STOP to any text to stop them.')
 
-    g.task('Take a car out of the program', 'You give 30 days\' notice for that car only. Your other cars stay in.')
+    g.task('Take a car out of the program', 'You give 2 months\' notice for that car only. Your other cars stay in. To sell the car to us instead, press Ask us to buy it: the price is its Canadian Black Book value plus 10%, with the same 2 months\' notice.')
     g.steps([
         'Open Vehicles and the car. Read Leaving: when the notice ends and what happens to your last fees.',
         f'Press {B("Give notice")}. Add a Reason (optional).',
         f'Press {B("Give exit notice")}. The car\'s page then shows its exit date.',
     ])
 
+    train2.owner(g)
+    train3.owner(g)
     g.reference(
-        nav_rows=[('Home', 'Next thing to do, your cars, money, next debit'),
-                  ('Vehicles', 'Each car: terms, checklist, uploads, photos, Leaving'),
+        nav_rows=[('Cars', 'Each car: terms, checklist, uploads, photos, Leaving'),
                   ('Bookings', 'All bookings, the calendar, Book my own car'),
-                  ('Money', f'{B("Invoices")} (fee invoices and Pay $...), {B("Statements")} (one a month, Download PDF), {B("Payouts")} (what was paid and when)'),
-                  ('Documents', 'Agreements, forms, Forms C and D'),
-                  ('Account', f'{B("Profile")} (contact details, password), {B("Banking")} (automatic debit, where we pay you), {B("Notifications")} (our messages)'),
+                  ('Earnings', 'The home: next thing to do, what you earned this month, the next payout and debit'),
+                  ('Statements', f'{B("Statements")} (one a month, Download PDF), {B("Payouts")} (what was paid and when), {B("Invoices")} (fee invoices and Pay $...)'),
+                  ('Messages', 'Your conversation with our team: photos, files and voice notes too'),
+                  ('Account menu (top right)', f'{B("Documents")} (agreements, forms, Forms C and D), {B("Rewards")}, {B("Account")} (profile, banking, notifications)'),
 ],
-        top_tasks=[('Sign everything at once', f'{P("Home", "Check and sign")}'),
+        top_tasks=[('Sign everything at once', f'{P("Earnings", "Check and sign")}'),
                    ('Set up the monthly debit', f'{B("Account")} > {P("Banking", "Set up pre-authorized debit")}'),
-                   ('Pay an invoice now', f'{P("Money", "Invoices")}, the invoice, then {B("Pay $...")}'),
+                   ('Pay an invoice now', f'{P("Statements", "Invoices")}, the invoice, then {B("Pay $...")}'),
                    ('Payout details', f'{B("Account")} > {P("Banking", "Where we pay you")}'),
                    ('Forms C and D', f'{P("Documents", "Sign Form C on screen instead")} or {B("Take a photo of the signed page")}'),
                    ('Book your own car', f'{P("Bookings", "Book my own car")}'),
-                   ('New listing photos', f'{B("Vehicles")}, the car, then {B("Take new photos")}'),
-                   ('Leave the program', f'{B("Vehicles")}, the car, then {B("Give notice")}')],
-        extra_problems=[('A debit was returned', 'You get an email with the reason. Insufficient funds: keep the money in the account for the retry, or pay the invoice from its page. Any other reason: pay from the invoice\'s page or set up a new account under Account > Banking.')])
+                   ('New listing photos', f'{B("Cars")}, the car, then {B("Take new photos")}'),
+                   ('Leave the program', f'{B("Cars")}, the car, then {B("Give notice")}')],
+        extra_problems=[('A question for us', f'Open {B("Messages")}, type and press {B("Send")}. A number beside Messages means we answered.'),
+                        ('A debit was returned', 'You get an email with the reason. Insufficient funds: keep the money in the account for the retry, or pay the invoice from its page. Any other reason: pay from the invoice\'s page or set up a new account under Account > Banking.')])
     return g

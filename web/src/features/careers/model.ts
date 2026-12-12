@@ -38,6 +38,8 @@ export const STATUS_WORDS: Record<string, string> = {
 export const STATUS_FILTERS: Array<[string, string]> = [['', 'All'], ['open', 'Open (to act on)'], ['below_bar', 'Below the bar'], ['invited', 'Invited'], ['booked', 'Booked'],
   ['interviewed', 'Interviewed'], ['referred', 'Referred'], ['declined', 'Declined'], ['hired', 'Hired'], ['rejected', 'Not hired'], ['no_show', 'No show'], ['withdrawn', 'Withdrawn']];
 export const DECISIONS: Array<[string, string]> = [['hire', 'Hire'], ['maybe', 'Maybe'], ['no', 'No'], ['sales', 'Good fit for Sales instead'], ['no_show', 'No show']];
+/** 5500 (REQ-673): the note beside an answer that failed the screening, when the applicant goes back to change it. */
+export const FIX_MESSAGE = 'This answer does not meet what the role needs. Change it if it was a mistake.';
 export const OUTCOME_WORDS: Record<string, { h: string; p: string }> = {
   invited: { h: 'Thank you. We would like to talk.', p: 'Your answers fit what this role needs. Book a short call now, or use the link we just emailed you.' },
   // 0380: a remote assistant role: the AI interview instead of the call
@@ -46,6 +48,10 @@ export const OUTCOME_WORDS: Record<string, { h: string; p: string }> = {
   declined: { h: 'Thank you for applying.', p: 'This role has requirements your answers do not meet, so we cannot move forward this time. We have emailed you the details.' },
   referred: { h: 'Thank you for applying.', p: 'This role is not the right fit, but another one may be. We have emailed you a one-click link to apply.' }
 };
+
+// 1067: an in-person role asks where the applicant lives (city, province or state, country); outside the Toronto area they
+// are told and sent to Remote Sales with their details. Only these fields (and the country of the phone and the connection) are used.
+export const COUNTRIES: Array<[string, string]> = [['CA', 'Canada'], ['US', 'United States'], ['PH', 'Philippines'], ['IN', 'India'], ['PK', 'Pakistan'], ['MX', 'Mexico'], ['GB', 'United Kingdom'], ['ZZ', 'Another country']];
 
 export const applyPath = (slug: string, src?: string) => `/careers/${slug}/apply${src ? `?src=${encodeURIComponent(src)}` : ''}`;
 /** The text an Admin pastes into an Indeed (or OnlineJobs.ph) message to a candidate. */

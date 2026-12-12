@@ -7,7 +7,7 @@ import { metaOr, titleFromPath } from '@/features/seo/meta-fallback';
 // kept only in the Worker's edge copy (src/lib/edge/page-cache.ts). The base rental term lives at /car-rental/<place>;
 // a term whose landing page covers Toronto sends Toronto's page to that landing page; a synonym sends its page to its
 // group's (2402).
-async function load(vertical: Vertical, term: string, place: string) {
+export async function loadHub(vertical: Vertical, term: string, place: string) {
   if (vertical === 'rental' && term === 'car-rental') permanentRedirect(`/car-rental/${place}`);
   const h = await getHub(vertical, term, place);
   if (!h) notFound();
@@ -19,6 +19,6 @@ async function load(vertical: Vertical, term: string, place: string) {
 /** r47: a failed read gives plain metadata instead of failing the page (React #441, features/seo/meta-fallback.ts);
  *  not found and the redirects still pass through. */
 export async function placeHubMeta(vertical: Vertical, term: string, place: string) {
-  return metaOr(async () => hubMeta(await load(vertical, term, place)), { title: titleFromPath(`/${term}/${place}`) }, (m) => console.warn('place', m));
+  return metaOr(async () => hubMeta(await loadHub(vertical, term, place)), { title: titleFromPath(`/${term}/${place}`) }, (m) => console.warn('place', m));
 }
-export async function PlaceHubRoute({ vertical, term, place }: { vertical: Vertical; term: string; place: string }) { return <HubPage h={await load(vertical, term, place)} />; }
+export async function PlaceHubRoute({ vertical, term, place }: { vertical: Vertical; term: string; place: string }) { return <HubPage h={await loadHub(vertical, term, place)} />; }

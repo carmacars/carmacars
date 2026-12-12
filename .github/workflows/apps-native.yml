@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets)
+        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator)
         type: choice
-        options: [both, android, ios, android-test]
+        options: [both, android, ios, android-test, screenshots]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -36,7 +36,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: apps-native-${{ github.ref }}
+  group: apps-native-${{ github.ref }}-${{ inputs.platform }}
   cancel-in-progress: false
 
 env:
@@ -48,6 +48,8 @@ env:
   FASTLANE_SKIP_UPDATE_CHECK: '1'
   FASTLANE_HIDE_CHANGELOG: '1'
   CI: '1'
+  # a big Pods project takes longer than fastlane's default 3 s to print its build settings (run 23 timed out there)
+  FASTLANE_XCODEBUILD_SETTINGS_TIMEOUT: '60'
 
 jobs:
   android:
@@ -174,7 +176,7 @@ jobs:
 
   ios:
     if: inputs.platform == 'both' || inputs.platform == 'ios'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 75
     defaults:
       run:
@@ -254,3 +256,43 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: bundle exec fastlane ios listing
+
+  screenshots:
+    # App Store screenshots (iPhone 6.9" and iPad 13") from a Simulator build of the real app, no signing, no secrets
+    if: inputs.platform == 'screenshots'
+    runs-on: xcode-27
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: apps/carmacars-native/package-lock.json }
+      - name: Newest Xcode on the runner
+        run: |
+          x=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$x"
+          xcodebuild -version
+      - name: Native project
+        run: |
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform ios --clean
+      - name: Screenshots
+        run: scripts/sim-shots.sh
+      - name: Screenshots to App Store Connect (the version being prepared; they replace the old ones)
+        if: inputs.upload
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          bundle config set --local path "$RUNNER_TEMP/gems"
+          bundle install --jobs 4 --quiet
+          bundle exec fastlane ios shots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carmacars-app-screenshots-${{ github.run_number }}
+          path: apps/carmacars-native/build/shots
+          retention-days: 30
+          if-no-files-found: error

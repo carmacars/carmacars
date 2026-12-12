@@ -81,6 +81,22 @@ export function solveRental(target: number, totalNow: number, rentalWithTaxNow: 
   return w < 0 ? null : w;
 }
 
+/** The next rental charge to try (tax included) when the linear step is not enough: lines that follow the rental (short-notice
+ *  pricing, a discount) round on their own, so the total can jump past the target by a cent and back (Dec 7: $449.99 priced for
+ *  $450.00 typed). `tried` remembers each rental charge tried with the total it priced; a step already tried walks one cent at a
+ *  time from the nearest one, towards the target. */
+export function nextRental(target: number, totalNow: number, rentalNow: number, tried: Map<number, number>): number | null {
+  tried.set(rentalNow, totalNow);
+  let w = solveRental(target, totalNow, rentalNow);
+  if (w === null || !tried.has(w)) return w;
+  let best = rentalNow;
+  for (const [k, v] of tried) if (Math.abs(v - target) < Math.abs((tried.get(best) as number) - target)) best = k;
+  const dir = Math.sign(target - (tried.get(best) as number)) || 1;
+  w = best + dir;
+  while (tried.has(w) && w >= 0 && w < best + 50) w += dir;
+  return w < 0 || tried.has(w) ? null : w;
+}
+
 /** A line's amount as the price step shows it in the way of typing chosen (2026-11-11, "the toggle does nothing"): with
  *  its HST after tax, before tax otherwise; a line without HST is the same either way. */
 export function shownAmount(amountCents: number, hstCents: number, mode: TaxMode): number {
@@ -103,7 +119,6 @@ export function dollarsToCents(s: string | null | undefined): number | null {
   const n = Number(t);
   return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
 }
-export const centsToDollars = (c: number) => (c / 100).toFixed(2);
 
 /** The staff member's last choice on this device (a private window or blocked storage: before tax). */
 export function readTaxMode(): TaxMode {

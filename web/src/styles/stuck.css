@@ -18,3 +18,15 @@
   @keyframes stk-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 }
 .stk-panel__html h2, .stk-panel__html h3 { margin: var(--s-4) 0 var(--s-2); } .stk-panel__html p, .stk-panel__html ul, .stk-panel__html ol { margin: 0 0 var(--s-3); }
+
+/* REQ-813 (Dec 6, the owner: the buttons at the bottom of the screen "should be stationary and attached to the bottom", the Call
+   button and the rest covered on his phone): on a phone the Call button (.vc-launch, phone.css) is pinned bottom left and the
+   Stuck? prompt sits above it, never over it; the portal's content keeps room under both so nothing ends up behind them. */
+@media (max-width: 47.99rem) {
+  :root { --dock-h: calc(64px + env(safe-area-inset-bottom, 0px)); }
+  body:has(.vc-launch) .stk { bottom: calc(var(--dock-h) + var(--s-2)); }
+  body:has(.vc-launch) .ad__main { padding-bottom: calc(var(--dock-h) + var(--s-3)); }
+  /* the field portal's tab bar is pinned to the bottom too: the Call button rides above it */
+  body:has(.fp-tabs) .vc-launch { bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); }
+  body:has(.fp-tabs) .stk { bottom: calc(4.75rem + 64px + env(safe-area-inset-bottom, 0px)); }
+}

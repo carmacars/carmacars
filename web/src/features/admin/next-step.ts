@@ -122,7 +122,7 @@ function nextStepOnly(x: NextStepInput): NextStep {
     case 'on_rent': {
       const late = new Date(x.returnAt).getTime() < x.now.getTime();
       return { step: 'checkin', who: 'The person at the return',
-        text: late ? `The return was due ${when(x.returnAt)}. Check the car in as soon as it is back.` : `The renter has the car. Return due ${when(x.returnAt)}: check the car in when it is back.`,
+        text: late ? `The return was due ${when(x.returnAt)}. Check the car out as soon as it is back.` : `The renter has the car. Return due ${when(x.returnAt)}: check the car out when it is back.`,
         ...btn('handover', 'Check out the car', '#c-check-in-check-out-and-signing', 'next-step-checkin') };
     }
     case 'returned':

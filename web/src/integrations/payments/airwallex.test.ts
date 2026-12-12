@@ -1,0 +1,355 @@
+// REQ-741: unit tests for the Airwallex adapter, its API client and its webhook against a faked Airwallex: no network, no key.
+//   node --test --experimental-strip-types src/integrations/payments/airwallex.test.ts   (npm run test:unit)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { airwallexApi, requestId, signAirwallexWebhook, verifyAirwallexWebhook, type AwxIntent } from './airwallex-api.ts';
+import { airwallexAdapter, cardOf, consentOf, readDropInToken, refundOf, riskParts, statusOf, toIntent } from './airwallex.ts';
+import { cardProvider, holdWindowDays } from './provider.ts';
+import { bankProblem, debitErrorCode, permanentRefusal } from '../../features/owner/debit-rules.ts';
+import { AirwallexError } from './airwallex-api.ts';
+import { airwallexStep, disputeStatus } from '../../server/airwallex-events.ts';
+import { findAirwallexPayments, payoutOf, type AirwallexKnown } from '../../features/api-access/airwallex-inspect.ts';
+import { sweepPlan } from '../../features/money/airwallex-sweep-plan.ts';
+
+const T0 = Date.parse('2026-12-04T15:00:00Z');
+
+/** A faked Airwallex: sign-in, intents (request_id answers the first result), capture, cancel, confirm, refunds, customers. */
+function fakeAirwallex(now: () => number) {
+  const calls: Array<{ method: string; path: string; body: Record<string, unknown> | null; auth: string | null }> = [];
+  const intents = new Map<string, AwxIntent>();
+  const byRequest = new Map<string, unknown>();
+  const attempts = new Map<string, unknown[]>();
+  let logins = 0;
+  let n = 0;
+  const json = (status: number, b: unknown) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } });
+  const f = (async (url: string | URL, init?: RequestInit) => {
+    const u = new URL(String(url));
+    const method = init?.method ?? 'GET';
+    const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : null;
+    const h = (init?.headers ?? {}) as Record<string, string>;
+    calls.push({ method, path: u.pathname, body, auth: h.authorization ?? null });
+    if (u.pathname === '/api/v1/authentication/login') {
+      logins++;
+      if (h['x-api-key'] !== 'key' || h['x-client-id'] !== 'cid') return json(401, { code: 'credentials_invalid', message: 'Invalid credentials' });
+      return json(201, { token: `tok${logins}`, expires_at: new Date(now() + 30 * 60_000).toISOString() });
+    }
+    const rid = body?.request_id ? `${u.pathname}:${String(body.request_id)}` : null;
+    if (rid && byRequest.has(rid)) return json(200, byRequest.get(rid));
+    let out: unknown;
+    const m = u.pathname.match(/^\/api\/v1\/pa\/payment_intents\/([^/]+)(?:\/(\w+))?$/);
+    if (u.pathname === '/api/v1/pa/customers' && method === 'GET') out = { items: [], has_more: false };
+    else if (u.pathname === '/api/v1/pa/payment_attempts' && method === 'GET') out = { items: attempts.get(u.searchParams.get('payment_intent_id') ?? '') ?? [], has_more: false };
+    else if (u.pathname === '/api/v1/pa/customers/create') out = { id: `cus_${++n}` };
+    else if (u.pathname === '/api/v1/pa/payment_intents/create') {
+      const i: AwxIntent = { id: `int_test${++n}abcdef`, status: 'REQUIRES_PAYMENT_METHOD', amount: Number(body!.amount), currency: String(body!.currency), client_secret: `sec${n}.a.b`,
+        customer_id: body!.customer_id as string | undefined, metadata: body!.metadata as Record<string, string>, created_at: new Date(now()).toISOString() };
+      intents.set(i.id, i);
+      out = i;
+    } else if (m && method === 'GET' && !m[2]) out = intents.get(m[1]!) ?? null;
+    else if (m && m[2] === 'capture') {
+      const i = intents.get(m[1]!)!;
+      Object.assign(i, { status: 'SUCCEEDED', captured_amount: Number(body!.amount ?? i.amount) });
+      out = { ...i };
+    } else if (m && m[2] === 'cancel') { const i = intents.get(m[1]!)!; i.status = 'CANCELLED'; out = { ...i }; }
+    else if (u.pathname === '/api/v1/pa/payment_consents/create') out = { id: `cst_${++n}`, status: 'PENDING_VERIFICATION', customer_id: body!.customer_id, metadata: body!.metadata };
+    else if (/^\/api\/v1\/pa\/payment_consents\/[^/]+\/verify$/.test(u.pathname)) {
+      const eft = (body!.payment_method as { eft_direct_debit: { account_number: string } }).eft_direct_debit;
+      out = { id: u.pathname.split('/')[5], status: 'PENDING_VERIFICATION', payment_method: { type: 'eft_direct_debit', eft_direct_debit: { last4: eft.account_number.slice(-4), bank_name: 'Test Bank' } },
+        ...(eft.account_number.endsWith('0002') ? { failure_reason: { code: 'verification_failed', message: 'The bank account was refused' } }
+          : { next_action: { type: 'notify_micro_deposits', email: 'o@example.com', micro_deposit_count: 2 } }) };
+    } else if (/^\/api\/v1\/pa\/payment_consents\/[^/]+$/.test(u.pathname) && method === 'GET') out = { id: u.pathname.split('/')[5], status: 'VERIFIED' };
+    else if (m && m[2] === 'confirm' && body!.payment_consent_reference) {
+      const i = intents.get(m[1]!)!;
+      if ((body!.payment_consent_reference as { id: string }).id === 'cst_closed') return json(400, { code: 'payment_consent_not_verified', message: 'The consent is not verified' });
+      Object.assign(i, { status: 'PENDING', latest_payment_attempt: { id: 'att_eft', created_at: new Date(now()).toISOString(), payment_method: { type: 'eft_direct_debit' } } });
+      out = { ...i };
+    }
+    else if (m && m[2] === 'confirm') {
+      const i = intents.get(m[1]!)!;
+      if (body!.payment_consent_id === 'cst_declined') return json(400, { code: 'authorization_failed', message: 'The card was declined' });
+      const auto = (body!.payment_method_options as { card?: { auto_capture?: boolean } }).card?.auto_capture !== false;
+      Object.assign(i, { status: auto ? 'SUCCEEDED' : 'REQUIRES_CAPTURE', captured_amount: auto ? i.amount : 0, payment_consent_id: body!.payment_consent_id,
+        latest_payment_attempt: { id: 'att_1', created_at: new Date(now()).toISOString(), payment_method: { card: { brand: 'visa', last4: '4242', card_type: 'CREDIT' } },
+          payment_method_options: { card: { authorization_type: (body!.payment_method_options as { card?: { authorization_type?: string } }).card?.authorization_type ?? 'final_auth' } } } });
+      out = { ...i };
+    } else if (u.pathname === '/api/v1/pa/refunds/create') out = { id: `rfd_${++n}`, amount: body!.amount, status: 'RECEIVED', payment_intent_id: body!.payment_intent_id };
+    else return json(404, { code: 'not_found', message: 'no route' });
+    if (rid) byRequest.set(rid, out);
+    return json(200, out);
+  }) as typeof fetch;
+  return { f, calls, intents, attempts, logins: () => logins };
+}
+
+function setup() {
+  let now = T0;
+  const fake = fakeAirwallex(() => now);
+  const api = airwallexApi({ clientId: 'cid', apiKey: 'key', env: 'demo' }, fake.f, () => now);
+  const a = airwallexAdapter(api, { env: 'demo', now: () => now });
+  return { a, api, fake, tick: (ms: number) => { now += ms; } };
+}
+
+/** What Airwallex.js does when the renter pays in the Drop-in: here, the fake marks the intent paid or held. */
+function renterPays(fake: ReturnType<typeof fakeAirwallex>, id: string, held: boolean, wallet = false) {
+  const i = fake.intents.get(id)!;
+  const card = { brand: 'mastercard', last4: '4444', card_type: 'credit', fingerprint: 'fp1' };
+  Object.assign(i, { status: held ? 'REQUIRES_CAPTURE' : 'SUCCEEDED', captured_amount: held ? 0 : i.amount, payment_consent_id: 'cst_saved',
+    latest_payment_attempt: { id: 'att_9', created_at: new Date(T0).toISOString(), payment_method: wallet ? { applepay: { tokenized_card: card } } : { card } } });
+}
+
+test('provider seam: airwallex needs both keys; holds last 7 days, 30 with a pre_auth', () => {
+  assert.equal(cardProvider({ PAYMENTS_PROVIDER: 'airwallex', AIRWALLEX_CLIENT_ID: 'c', AIRWALLEX_API_KEY: 'k' }), 'airwallex');
+  assert.equal(cardProvider({ PAYMENTS_PROVIDER: 'airwallex', AIRWALLEX_CLIENT_ID: 'c' }), 'off');
+  assert.equal(cardProvider({ PAYMENTS_PROVIDER: 'airwallex' }), 'off');
+  assert.equal(holdWindowDays('airwallex'), 7);
+  assert.equal(holdWindowDays('airwallex', true), 30);
+});
+
+test('request ids fit Airwallex (64 characters), the same for the same key', async () => {
+  assert.equal(await requestId('capture:int_abc'), 'capture:int_abc');
+  const long = await requestId(`booking:${'x'.repeat(80)}`);
+  assert.ok(long.length <= 64);
+  assert.equal(long, await requestId(`booking:${'x'.repeat(80)}`));
+});
+
+test('the sign-in is reused until it expires, and a refused key says so', async () => {
+  const { api, fake, tick } = setup();
+  await api.intent('int_none').catch(() => undefined);
+  await api.intent('int_none').catch(() => undefined);
+  assert.equal(fake.logins(), 1);
+  tick(31 * 60_000);
+  await api.intent('int_none').catch(() => undefined);
+  assert.equal(fake.logins(), 2);
+  const bad = airwallexApi({ clientId: 'cid', apiKey: 'wrong' }, fake.f);
+  await assert.rejects(bad.login(), /Invalid credentials/);
+});
+
+test('booking payment: a hold with the card saved, the browser token, then captured once', async () => {
+  const { a, fake } = setup();
+  const cus = await a.createCustomer({ email: 'maya@example.com', name: 'Maya Okafor', renterId: 'r-1', idempotencyKey: 'customer:r-1' });
+  const i = await a.createBookingIntent({ bookingId: 'b1', bookingNumber: 'CC-1', offerVersion: 2, amountCents: 41298, customerId: cus.id, description: 'CarmaCars booking CC-1', idempotencyKey: 'booking:b1:total:2' });
+  assert.equal(i.status, 'requires_payment_method');
+  assert.equal(i.metadata.purpose, 'booking_total');
+  assert.equal(fake.calls.find((c) => c.path.endsWith('/payment_intents/create'))!.body!.amount, 412.98);
+  assert.equal(fake.calls.find((c) => c.path.endsWith('/payment_intents/create'))!.body!.descriptor, '18122211 CANADA INC', 'REQ-358: the numbered company only');
+  const t = readDropInToken(i.clientSecret!)!;
+  assert.deepEqual([t.intent, t.mode, t.save, t.customer, t.env], [i.id, 'manual', true, cus.id, 'demo']);
+  // the same key gives the same intent (Airwallex answers a repeated request_id with the first result)
+  assert.equal((await a.createBookingIntent({ bookingId: 'b1', bookingNumber: 'CC-1', offerVersion: 2, amountCents: 41298, customerId: cus.id, description: 'x', idempotencyKey: 'booking:b1:total:2' })).id, i.id);
+  renterPays(fake, i.id, true);
+  const held = await a.retrieveIntent(i.id);
+  assert.equal(held.status, 'requires_capture');
+  assert.equal(held.amountCapturableCents, 41298);
+  assert.equal(held.paymentMethodId, 'cst_saved');
+  assert.equal(held.card?.last4, '4444');
+  assert.equal(held.card?.funding, 'credit');
+  assert.equal(held.clientSecret, null);
+  assert.ok(held.captureBefore! > T0 / 1000 + 6 * 86400);
+  const done = await a.captureIntent(i.id, `capture:${i.id}`);
+  assert.equal(done.status, 'succeeded');
+  assert.equal((await a.captureIntent(i.id, `capture:${i.id}`)).status, 'succeeded');
+  assert.equal(fake.calls.filter((c) => c.path.endsWith('/capture')).length, 1);
+});
+
+test('a payment page opened after the client secret expired gets a new intent', async () => {
+  const { a, tick } = setup();
+  const i = await a.createAddonIntent({ bookingId: 'b1', bookingNumber: 'CC-1', amountCents: 5000, customerId: 'cus_1', description: 'Add-ons', idempotencyKey: 'addon:b1:1' });
+  tick(55 * 60_000);
+  assert.equal((await a.retrieveIntent(i.id)).clientSecret, null);
+  const again = await a.createAddonIntent({ bookingId: 'b1', bookingNumber: 'CC-1', amountCents: 5000, customerId: 'cus_1', description: 'Add-ons', idempotencyKey: 'addon:b1:1' });
+  assert.notEqual(again.id, i.id);
+  assert.ok(readDropInToken(again.clientSecret!));
+});
+
+test('deposit hold on the saved card: a pre_auth up to 30 days; a declined card is an answer, not an error', async () => {
+  const { a } = setup();
+  const h = await a.chargeOffSession({ customerId: 'cus_1', paymentMethodId: 'cst_saved', amountCents: 50000, capture: 'manual', extendedHold: true, description: 'Deposit hold',
+    metadata: { booking_id: 'b1', purpose: 'staff_request', covers: 'deposit' }, idempotencyKey: 'hold:b1:1' });
+  assert.equal(h.status, 'requires_capture');
+  assert.equal(h.extendedAuth, true);
+  assert.ok(h.captureBefore! > T0 / 1000 + 29 * 86400);
+  const part = await a.captureIntent(h.id, 'cap:part', 12000);
+  assert.equal(part.status, 'succeeded');
+  const no = await a.chargeOffSession({ customerId: 'cus_1', paymentMethodId: 'cst_declined', amountCents: 2000, description: 'Toll', metadata: { booking_id: 'b1' }, idempotencyKey: 'toll:1' });
+  assert.equal(no.status, 'requires_payment_method');
+  assert.match(no.lastError!, /declined/);
+  const none = await a.chargeOffSession({ customerId: 'cus_1', paymentMethodId: '', amountCents: 2000, description: 'Toll', metadata: {}, idempotencyKey: 'toll:2' });
+  assert.equal(none.lastErrorCode, 'no_saved_card');
+});
+
+test('release a hold, refund a payment (never more than was paid), ids of the old processor are refused', async () => {
+  const { a, fake } = setup();
+  const i = await a.createStaffIntent({ amountCents: 30000, customerId: 'cus_1', capture: 'manual', description: 'Deposit', metadata: { booking_id: 'b1' }, idempotencyKey: 'payreq:1' });
+  renterPays(fake, i.id, true);
+  assert.equal((await a.cancelIntent(i.id, 'void:1')).status, 'canceled');
+  const p = await a.createGiftIntent({ giftCardId: 'g1', amountCents: 10000, customerId: 'cus_1', description: 'Gift', idempotencyKey: 'gift:1' });
+  renterPays(fake, p.id, false, true);
+  const paid = await a.retrieveIntent(p.id);
+  assert.equal(paid.card?.last4, '4444');
+  await assert.rejects(a.refund({ paymentIntentId: p.id, chargeId: null, amountCents: 20000, idempotencyKey: 'r1', metadata: {} }), /greater than the charge/);
+  const r = await a.refund({ paymentIntentId: p.id, chargeId: null, amountCents: 4000, idempotencyKey: 'r2', metadata: { refund_id: 'x' } });
+  assert.deepEqual([r.status, r.amountCents], ['pending', 4000]);
+  await assert.rejects(a.retrieveIntent('pi_123'), /old card processor/);
+  await assert.rejects(a.createCardSetup({ customerId: 'c', description: 'x', metadata: {}, idempotencyKey: 'k' }), /not available with Airwallex/);
+});
+
+test('REQ-996: a payment-link payment with no card on the payment reads it from its attempts', async () => {
+  const { a, fake } = setup();
+  fake.intents.set('int_link1abcdef', { id: 'int_link1abcdef', status: 'SUCCEEDED', amount: 500, currency: 'CAD', payment_link_id: 'pl_9' });
+  fake.attempts.set('int_link1abcdef', [{ id: 'att_f', status: 'FAILED', payment_method: { card: { brand: 'visa', last4: '1111' } } },
+    { id: 'att_ok', status: 'SETTLED', payment_method: { card: { brand: 'mastercard', last4: '0864', card_type: 'credit' } } }]);
+  assert.equal((await a.retrieveIntent('int_link1abcdef')).card?.last4, '0864');
+  fake.intents.set('int_link2abcdef', { id: 'int_link2abcdef', status: 'SUCCEEDED', amount: 500, currency: 'CAD' });
+  assert.equal((await a.retrieveIntent('int_link2abcdef')).card, null);
+});
+
+test('statuses and cards in Stripe\'s words', () => {
+  assert.equal(statusOf('REQUIRES_CAPTURE'), 'requires_capture');
+  assert.equal(statusOf('CANCELLED'), 'canceled');
+  assert.equal(statusOf('PENDING_REVIEW'), 'processing');
+  assert.equal(cardOf({ latest_payment_attempt: { payment_method: { googlepay: { tokenized_card: { brand: 'VISA', last4: '1111', type: 'debit' } } } } })?.funding, 'debit');
+  assert.equal(cardOf({}), null);
+  assert.equal(refundOf({ id: 'rfd_1', amount: 1, status: 'SETTLED' }).status, 'succeeded');
+  assert.equal(refundOf({ id: 'rfd_1', amount: 1, status: 'FAILED' }).status, 'failed');
+  const i = toIntent({ id: 'int_x', status: 'SUCCEEDED', amount: 300, currency: 'CAD', created_at: new Date(T0).toISOString() }, 'prod', T0);
+  assert.deepEqual([i.amountCents, i.currency, i.clientSecret], [30000, 'cad', null]);
+});
+
+test('webhook: the signature over the timestamp and the raw body; stale or changed events are refused', async () => {
+  const body = JSON.stringify({ id: 'evt_1', name: 'payment_intent.succeeded', data: { object: { id: 'int_abc' } } });
+  const ts = String(T0);
+  const sig = await signAirwallexWebhook(body, ts, 'whsec');
+  const e = await verifyAirwallexWebhook(body, { timestamp: ts, signature: sig }, 'whsec', T0 + 1000);
+  assert.equal(e.name, 'payment_intent.succeeded');
+  await assert.rejects(verifyAirwallexWebhook(body.replace('int_abc', 'int_abd'), { timestamp: ts, signature: sig }, 'whsec', T0), /Bad signature/);
+  await assert.rejects(verifyAirwallexWebhook(body, { timestamp: ts, signature: sig }, 'whsec', T0 + 11 * 60_000), /Stale/);
+  await assert.rejects(verifyAirwallexWebhook(body, { timestamp: null, signature: sig }, 'whsec', T0), /Missing/);
+});
+
+test('webhook steps: payments settle in Stripe\'s words, refunds and disputes are recorded', () => {
+  assert.deepEqual(airwallexStep('payment_intent.requires_capture', { id: 'int_1' }), { do: 'intent', intent: 'int_1', stripeType: 'payment_intent.amount_capturable_updated' });
+  assert.deepEqual(airwallexStep('payment_intent.cancelled', { id: 'int_1' }), { do: 'intent', intent: 'int_1', stripeType: 'payment_intent.canceled' });
+  assert.deepEqual(airwallexStep('payment_attempt.expired', { payment_intent_id: 'int_1' }), { do: 'hold_lapsed', intent: 'int_1' });
+  const r = airwallexStep('refund.failed', { id: 'rfd_1', amount: 12.5, payment_intent_id: 'int_1', metadata: { refund_id: 'u1' }, failure_details: { message: 'Insufficient balance' } });
+  assert.deepEqual(r, { do: 'refund', p: { refund_id: 'rfd_1', status: 'failed', amount_cents: 1250, intent_id: 'int_1', site_refund_id: 'u1', failure_reason: 'Insufficient balance' } });
+  const d = airwallexStep('payment_dispute.requires_response', { id: 'dsp_1', amount: 300, status: 'REQUIRES_RESPONSE', payment_intent_id: 'int_1', reason: { description: 'Fraud' }, due_at: '2026-12-20T00:00:00Z' });
+  assert.equal(d.do === 'dispute' && d.p.status, 'open');
+  assert.equal(disputeStatus('CHALLENGED'), 'evidence_submitted');
+  assert.equal(disputeStatus('REVERSED'), 'won');
+  assert.equal(disputeStatus('ACCEPTED'), 'lost');
+  // the names the dashboard actually sends (Dec 6 2026)
+  assert.deepEqual(airwallexStep('payment_intent.capture_required', { id: 'int_2' }), { do: 'intent', intent: 'int_2', stripeType: 'payment_intent.amount_capturable_updated' });
+  assert.deepEqual(airwallexStep('payment_intent.customer_action_required', { id: 'int_2' }), { do: 'intent', intent: 'int_2', stripeType: 'payment_intent.requires_action' });
+  assert.equal(airwallexStep('refund.succeeded', { id: 'rfd_2', amount: 5, payment_intent_id: 'int_2' }).do, 'refund');
+  assert.equal(airwallexStep('refund.received', { id: 'rfd_2' }).do, 'ignore');
+  const d2 = airwallexStep('dispute.rfi_received_by_merchant', { dispute_id: 'dst_1', dispute_amount: 10, status: 'NEED_RESPONSE', stage: 'RFI', dispute_reason_type: 'FRAUDULENT', payment_intent_id: 'int_2' });
+  assert.deepEqual(d2, { do: 'dispute', p: { dispute_id: 'dst_1', status: 'open', amount_cents: 1000, reason: 'FRAUDULENT', intent_id: 'int_2', evidence_due_at: null } });
+  assert.equal((airwallexStep('dispute.dispute_responded_by_merchant', { dispute_id: 'dst_1', status: 'NEED_RESPONSE' }) as { p: { status: string } }).p.status, 'evidence_submitted');
+  assert.equal((airwallexStep('dispute.won', { dispute_id: 'dst_1', status: 'WON' }) as { p: { status: string } }).p.status, 'won');
+  assert.equal((airwallexStep('dispute.pre_chargeback_accepted', { dispute_id: 'dst_1' }) as { p: { status: string } }).p.status, 'lost');
+  assert.deepEqual(airwallexStep('customer.created', { id: 'cus_1' }), { do: 'ignore' });
+});
+
+test('connector: find flags untied payments; a settlement becomes reconciliation items', async () => {
+  const items: AwxIntent[] = [
+    { id: 'int_a', status: 'SUCCEEDED', amount: 412.98, currency: 'CAD', created_at: '2026-12-03T18:00:00Z', payment_link_id: 'pl_1', latest_payment_attempt: { payment_method: { applepay: { tokenized_card: { brand: 'visa', last4: '1234' } } } } },
+    { id: 'int_b', status: 'SUCCEEDED', amount: 300, currency: 'CAD', created_at: '2026-12-03T19:00:00Z', metadata: { booking_id: 'b9', booking_number: 'CC-9', purpose: 'booking_total' } },
+    { id: 'int_c', status: 'REQUIRES_PAYMENT_METHOD', amount: 50, currency: 'CAD' }
+  ];
+  const found = await findAirwallexPayments(async () => ({ items, has_more: false }), { from: new Date(T0 - 86400000 * 3), to: new Date(T0), amount_cents: null },
+    async (ids): Promise<AirwallexKnown> => (ids.includes('int_b') ? { int_b: { booking_number: 'CC-9', recorded: true, status: 'succeeded' } } : {}));
+  assert.equal(found.count, 2);
+  assert.equal(found.untied, 1);
+  assert.deepEqual([found.payments[1]!.payment_intent, found.payments[1]!.wallet, found.payments[1]!.card], ['int_a', 'apple_pay', 'visa 1234']);
+  const p = payoutOf({ id: 'stl_1', amount: 700, settled_at: '2026-12-05T10:00:00Z' }, [
+    { transaction_id: 't1', transaction_type: 'PAYMENT', payment_intent_id: 'int_a', gross_amount: 412.98, fees: 12.3 },
+    { transaction_id: 't2', transaction_type: 'REFUND', payment_intent_id: 'int_b', gross_amount: 20 }]);
+  assert.deepEqual([p.ref, p.paid_on, p.amount_cents], ['stl_1', '2026-12-05', 70000]);
+  assert.deepEqual(p.items.map((x) => [x.kind, x.amount_cents, x.fee_cents]), [['charge', 41298, 1230], ['refund', -2000, 0]]);
+});
+
+test('REQ-580 sweep: known payments are left alone, the site\'s own are settled, the rest are untied', () => {
+  const p = sweepPlan([
+    { id: 'int_known1', status: 'SUCCEEDED', amount: 10, currency: 'CAD', metadata: { purpose: 'booking_total' } },
+    { id: 'int_site01', status: 'SUCCEEDED', amount: 20, currency: 'CAD', metadata: { purpose: 'booking_total', booking_id: 'b1' } },
+    { id: 'int_link01', status: 'SUCCEEDED', amount: 30, currency: 'CAD', payment_link_id: 'pl_1', metadata: { booking_id: 'b2', kind: 'airwallex_link' } },
+    { id: 'int_dash01', status: 'SUCCEEDED', amount: 40, currency: 'CAD' },
+    { id: 'int_open01', status: 'REQUIRES_PAYMENT_METHOD', amount: 50, currency: 'CAD' }
+  ], { int_known1: { booking_number: 'CC-1' } });
+  assert.deepEqual(p.settle.map((i) => i.id), ['int_site01']);
+  assert.deepEqual(p.untied.map((i) => i.id), ['int_link01', 'int_dash01']);
+});
+
+test('REQ-812: the booking facts go with the intent (no customer object with a saved customer); a refused field never stops the payment', async () => {
+  const risk = { order: { type: 'car_rental' }, customer: { email: 'maya@example.com' }, additional_info: { customer_activity_data: { account_type: 'PRIVATE' } } };
+  const now = T0;
+  const fake = fakeAirwallex(() => now);
+  const asked: string[] = [];
+  const a = airwallexAdapter(airwallexApi({ clientId: 'cid', apiKey: 'key', env: 'demo' }, fake.f, () => now), { env: 'demo', now: () => now, riskOf: async (id) => { asked.push(id); return risk; } });
+  await a.createBookingIntent({ bookingId: 'b9', bookingNumber: 'CC-9', offerVersion: 1, amountCents: 1000, customerId: 'cus_saved', description: 'x', idempotencyKey: 'booking:b9:total:1' });
+  const sent = fake.calls.find((c) => c.path.endsWith('/payment_intents/create'))!.body!;
+  assert.deepEqual([asked, sent.order, sent.additional_info, sent.customer], [['b9'], risk.order, risk.additional_info, undefined]);
+  assert.deepEqual(riskParts(risk, null).customer, risk.customer);
+  assert.deepEqual(riskParts(null, null), {});
+
+  // Airwallex refuses a risk field (400): the same payment again without the risk data
+  const refusing = (async (url: string | URL, init?: RequestInit) => {
+    const b = init?.body ? JSON.parse(String(init.body)) as Record<string, unknown> : null;
+    if (String(url).endsWith('/payment_intents/create') && b?.order) return new Response(JSON.stringify({ code: 'validation_error', message: 'order.type is invalid' }), { status: 400, headers: { 'content-type': 'application/json' } });
+    return fake.f(url, init);
+  }) as typeof fetch;
+  const b = airwallexAdapter(airwallexApi({ clientId: 'cid', apiKey: 'key', env: 'demo' }, refusing, () => now), { env: 'demo', now: () => now, riskOf: async () => risk });
+  const i = await b.createBookingIntent({ bookingId: 'b8', bookingNumber: 'CC-8', offerVersion: 1, amountCents: 1000, customerId: '', description: 'x', idempotencyKey: 'booking:b8:total:1' });
+  assert.equal(i.status, 'requires_payment_method');
+  const plain = fake.calls.filter((x) => x.path.endsWith('/payment_intents/create')).at(-1)!.body!;
+  assert.deepEqual([plain.order, plain.customer, plain.additional_info, String(plain.request_id) !== String(sent.request_id)], [undefined, undefined, undefined, true]);
+  // reading the facts fails: the payment still goes
+  const c = airwallexAdapter(airwallexApi({ clientId: 'cid', apiKey: 'key', env: 'demo' }, fake.f, () => now), { env: 'demo', now: () => now, riskOf: async () => { throw new Error('db down'); } });
+  assert.equal((await c.createBookingIntent({ bookingId: 'b7', bookingNumber: 'CC-7', offerVersion: 1, amountCents: 1000, customerId: '', description: 'x', idempotencyKey: 'booking:b7:total:1' })).status, 'requires_payment_method');
+});
+
+test('REQ-792: the owner debit: consent verified by small deposits, then a debit against it, never twice', async () => {
+  const { a, fake } = setup();
+  const c = await a.createDebitConsent({ ownerId: 'o1', customerId: 'cus_o1', accountHolder: 'Olga', ownerEmail: 'o@example.com', business: false, institution: '003', transit: '12345', account: '1234567', idempotencyKey: 'owner-debit-setup:o1:4567:1' });
+  assert.deepEqual([c.status, c.bank, c.next?.includes('2 small deposits')], ['pending', { name: 'Test Bank', last4: '4567' }, true]);
+  const sent = fake.calls.filter((x) => x.path.includes('/payment_consents/'));
+  assert.deepEqual(sent.map((x) => x.path.split('/').pop()), ['create', 'verify']);
+  assert.deepEqual([sent[0]!.body!.next_triggered_by, sent[0]!.body!.merchant_trigger_reason], ['merchant', 'unscheduled']);
+  assert.deepEqual((sent[1]!.body!.verification_options as { eft_direct_debit: { method: string } }).eft_direct_debit.method, 'micro_deposit');
+  assert.equal(JSON.stringify(fake.calls.map((x) => x.path)).includes('1234567'), false, 'the account number is only in the body');
+  const bad = await a.createDebitConsent({ ownerId: 'o2', customerId: 'cus_o2', accountHolder: 'Ned', ownerEmail: '', business: true, institution: '003', transit: '12345', account: '1230002', idempotencyKey: 'owner-debit-setup:o2:0002:1' });
+  assert.deepEqual([bad.status, bad.lastError], ['failed', 'The bank account was refused']);
+  assert.equal((await a.retrieveDebitConsent(c.id)).status, 'verified');
+  assert.equal(consentOf({ id: 'x', status: 'DISABLED' }).status, 'disabled');
+
+  const req = { customerId: 'cus_o1', consentId: c.id, amountCents: 4520, description: 'CarmaCars invoice 1', metadata: { purpose: 'owner_invoice', owner_invoice_id: 'inv1', debit_attempt_id: 'att1' }, idempotencyKey: 'att-key-1' };
+  const d = await a.chargeDebit(req);
+  assert.deepEqual([d.status, d.methodType, d.amountCents, d.clientSecret], ['processing', 'eft_debit', 4520, null]);
+  assert.deepEqual(fake.calls.filter((x) => x.path.endsWith('/confirm')).at(-1)!.body!.payment_consent_reference, { id: c.id });
+  const again = await a.chargeDebit(req);
+  assert.equal(again.id, d.id, 'the same attempt is the same intent');
+  assert.equal(new Set(fake.calls.filter((x) => x.path.endsWith('/payment_intents/create')).map((x) => x.body!.request_id)).size, 1, 'one request id for two sends: Airwallex makes one intent');
+  // a consent Airwallex refuses: the debit is a refusal with its words, not a thrown error
+  const refused = await a.chargeDebit({ ...req, consentId: 'cst_closed', idempotencyKey: 'att-key-2' }).catch((e: unknown) => e);
+  assert.ok(refused instanceof AirwallexError && permanentRefusal(refused), 'a refused consent is thrown, and it is the owner\'s (final)');
+  assert.equal(permanentRefusal(new AirwallexError(400, 'validation_error', 'amount is invalid')), false, 'our own bad request is never the owner\'s failed debit');
+  assert.equal(permanentRefusal(new AirwallexError(404, 'resource_not_found', 'customer not found')), false);
+});
+
+test('REQ-792: owner debit rules: bank numbers, insufficient funds is the only Late Fee reason, which refusals are final, the consent events', () => {
+  const ok = { holder: 'Olga', institution: '003', transit: '12345', account: '1234567' };
+  assert.equal(bankProblem(ok), null);
+  assert.match(bankProblem({ ...ok, institution: '03' })!, /institution/);
+  assert.match(bankProblem({ ...ok, transit: '1234' })!, /transit/);
+  assert.match(bankProblem({ ...ok, account: '123456' })!, /account number/);
+  assert.match(bankProblem({ ...ok, holder: ' ' })!, /name/);
+  assert.equal(debitErrorCode('insufficient_funds', null), 'insufficient_funds');
+  assert.equal(debitErrorCode('payment_failed', 'Not sufficient funds in the account'), 'insufficient_funds');
+  assert.equal(debitErrorCode('account_closed', 'The account is closed.'), 'account_closed');
+  assert.equal(permanentRefusal(new AirwallexError(400, 'x', 'The bank account was rejected')), true);
+  assert.equal(permanentRefusal(new AirwallexError(400, 'x', 'bad')), false);
+  for (const status of [401, 403, 429, 500, 503]) assert.equal(permanentRefusal(new AirwallexError(status, 'x', 'no')), false, String(status));
+  assert.equal(permanentRefusal(new Error('network')), false);
+  assert.deepEqual(airwallexStep('payment_consent.verified', { id: 'cst_1' }), { do: 'consent', consent: 'cst_1' });
+  assert.deepEqual(airwallexStep('payment_consent.disabled', { id: 'cst_1' }), { do: 'consent', consent: 'cst_1' });
+  assert.deepEqual(airwallexStep('payment_consent.created', { id: 'cst_1' }), { do: 'ignore' });
+});

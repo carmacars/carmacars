@@ -4,7 +4,7 @@ import { env } from '@/lib/env';
 import { photoUrl } from '@/lib/photo';
 import { getClasses, getFacts, getFleet, getSettings } from '@/lib/site';
 import { torontoInstant } from '@/lib/dates';
-import type { ApiResult, BodyOf, Me, ResponseOf, Roles, RouteId } from '@/features/mobile-api/contract';
+import type { ApiResult, AppConfig, BodyOf, Me, ResponseOf, Roles, RouteId } from '@/features/mobile-api/contract';
 import { door, rolesOf } from '@/server/door';
 import { requestCountry, requestMeta } from '@/server/request';
 import { deviceLabel } from '@/features/push/topics';
@@ -14,6 +14,18 @@ import { cleanCode, toE164 } from '@/features/auth/phone';
 import { normalEmail } from '@/features/forms/email';
 import { maskPersonal } from '@/lib/db/friendly';
 import { endSession, passwordSession, phoneSession, refreshSession, twoStepSession } from './auth';
+import { PAGES_HANDLERS } from './handlers-pages';
+import { BOOK_HANDLERS } from './handlers-book';
+import { RENTER_HANDLERS } from './handlers-renter';
+import { ACCOUNT_HANDLERS } from './handlers-account';
+import { AUTH_HANDLERS } from './handlers-auth';
+import { SCREEN_HANDLERS } from './handlers-screen';
+import { OWNER_CARS_H } from './areas/owner-cars';
+import { OWNER_MONEY_H } from './areas/owner-money';
+import { OWNER_DOCS_H } from './areas/owner-docs';
+import { MESSAGES_H } from './areas/messages';
+import { OWNER_ACCOUNT_H } from './areas/owner-account';
+import { INVESTOR_H } from './areas/investor';
 import { passkeyAdd, passkeyList, passkeyOptions, passkeyRemove, passkeySignIn, relyingParty } from './passkeys';
 
 // The handlers of the mobile API (release 48; the table is src/features/mobile-api/contract.ts). Each one is a thin call
@@ -31,14 +43,13 @@ export interface Ctx<I extends RouteId> {
 }
 /** A handler answers with the envelope, with a plain value (wrapped as ok), or with a Response of an existing route. */
 type Out<I extends RouteId> = ApiResult<ResponseOf<I>> | Response | (ResponseOf<I> extends object | null ? ResponseOf<I> : never);
-type Handler<I extends RouteId> = (c: Ctx<I>) => Promise<Out<I> | unknown>;
+export type Handler<I extends RouteId> = (c: Ctx<I>) => Promise<Out<I> | unknown>;
 type Handlers = { [I in RouteId]: Handler<I> };
+/** The handlers of one area's routes (areas/*.ts). */
+export type AreaHandlers<K extends RouteId> = { [I in K]: Handler<I> };
 
-const SR = { role: 'service_role' as const };
-const ok = <T>(data: T) => ({ ok: true as const, data });
-const fail = (code: string, message: string, status?: number) => ({ ok: false as const, code, message, ...(status ? { status } : {}) });
+import { asUser, fail, ok, SR } from './reply';
 const me = <I extends RouteId>(c: Ctx<I>) => c.user!;
-const asUser = (id: string) => ({ userId: id, role: 'authenticated' as const });
 
 async function rolesAndGate(userId: string, aal: 'aal1' | 'aal2'): Promise<{ roles: Roles; twoStep: boolean }> {
   const roles = (await rolesOf(userId)) as unknown as Roles;
@@ -81,6 +92,12 @@ async function formOf(req: Request, extra: Record<string, string>): Promise<Requ
   return new Request(req.url, { method: 'POST', body: form, headers });
 }
 
+/** REQ-845: one real car's side cutout for the app's pull to refresh (the same art as the car cards' drive-off). */
+async function moverOf(): Promise<AppConfig['mover']> {
+  const c = (await (await import('@/lib/site')).getCutouts().catch(() => [])).find((x) => !x.shot || x.shot === 'left');
+  return c ? { url: photoUrl(c.path), width: c.width, height: c.height, facing: c.facing } : null;
+}
+
 export const HANDLERS: Handlers = {
   // ---------------------------------------------------------------- anyone
   config: async () => {
@@ -91,15 +108,19 @@ export const HANDLERS: Handlers = {
     const set = s as unknown as { brand_name?: string; phone?: string | null; email?: string | null };
     return ok({
       site_url: e.NEXT_PUBLIC_APP_URL.replace(/\/$/, ''), brand: set.brand_name ?? 'CarmaCars', phone: set.phone ?? null, email: set.email ?? null,
-      stripe_publishable_key: e.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? null, payments: (await payments()).name,
+      payments: (await payments()).name,
       phone_sign_in: { enabled: !!p.enabled, us_allowed: !!p.us_allowed, code_length: p.code_length ?? 6 },
-      passkeys: { rp_id: relyingParty().id }, push: nativePushConfig() !== null,
+      passkeys: { rp_id: relyingParty().id }, push: nativePushConfig() !== null, wallet: (await import('@/server/wallet')).walletReady(),
       turnstile: e.TURNSTILE_PROVIDER === 'off' ? 'off' as const : e.TURNSTILE_PROVIDER === 'fake' ? 'fake' as const : 'cloudflare' as const,
       min_app_version: '1.0.0',
+      mover: await moverOf(),
       rules: { min_age: f.min_renter_age, max_days: f.max_rental_days, notice_minutes: f.booking_min_notice_minutes, licence_classes: [...f.accepted_licence_classes].sort() },
-      airports: f.airports.map((a) => ({ code: a.code, name: a.name }))
+      airports: f.airports.map((a) => ({ code: a.code, name: a.name })),
+      realtime: await (async () => { const { publicEnv } = await import('@/lib/public-env');
+        return publicEnv.dataBackend === 'supabase' && publicEnv.supabaseUrl && publicEnv.supabaseAnonKey ? { url: publicEnv.supabaseUrl, key: publicEnv.supabaseAnonKey } : null; })()
     });
   },
+  site: async () => ok(await (await import('./site')).siteShell()),
   cars: async () => {
     const [fleet, classes] = await Promise.all([getFleet(), getClasses()]);
     return ok({ classes, cars: fleet.map((c) => ({ vehicle_id: c.vehicle_id, slug: c.slug, year: c.year, make: c.make, model: c.model, trim: c.trim, classes: c.classes, seats: c.seats, transmission: c.transmission,
@@ -124,6 +145,23 @@ export const HANDLERS: Handlers = {
     if (!list.length && Array.isArray(car.photos)) list = car.photos as typeof list;
     return ok({ car: car as never, photos: list.filter((p) => typeof p?.path === 'string').map((p) => ({ url: photoUrl(p.path!), alt: p.alt ?? null, width: p.width ?? null, height: p.height ?? null })),
       places: places as never, unavailable: (calendar ?? []).map((d) => ({ unavailable_from: d.unavailable_from, unavailable_to: d.unavailable_to })), addons });
+  },
+  // REQ-844: the public pages as blocks (src/server/mobile/content.ts) and the contact form (the site's own action)
+  content: async ({ params }) => {
+    const { PAGES } = await import('@/features/mobile-api/contract');
+    const id = (PAGES as readonly string[]).includes(params.page ?? '') ? (params.page as (typeof PAGES)[number]) : null;
+    const doc = id ? await (await import('./content')).contentPage(id) : null;
+    return doc ? ok(doc) : fail('not_found', 'This page is not in the app.', 404);
+  },
+  'content.deal': async ({ params }) => {
+    const doc = await (await import('./content')).dealPage(params.slug ?? '');
+    return doc ? ok(doc) : fail('not_found', 'This deal has ended.', 404);
+  },
+  'contact.send': async ({ body }) => {
+    const fd = new FormData();
+    for (const [k, v] of Object.entries({ topic: body.topic, name: body.name, email: body.email ?? '', phone: body.phone ?? '', ref: body.ref ?? '', message: body.message })) fd.set(k, v);
+    fd.set('cf-turnstile-response', body.turnstile ?? '');
+    return (await import('@/server/actions/leads')).submitContact(null, fd);
   },
   'car.quote': async ({ params, body }) => {
     const car = (await getFleet()).find((c) => c.slug === params.slug);
@@ -229,7 +267,7 @@ export const HANDLERS: Handlers = {
   'me.deletionAsk': async ({ body }) => (await import('@/server/actions/account-deletion')).requestAccountDeletion(body.reason ?? ''),
   'me.deletionWithdraw': async () => (await import('@/server/actions/account-deletion')).withdrawAccountDeletion(),
   'me.pushOn': async ({ body }) => (await import('@/server/actions/push')).subscribePush({ kind: 'fcm', token: body.token, platform: body.platform, portal: body.portal, device: body.device }),
-  'me.pushOff': async ({ body }) => (await import('@/server/actions/push')).unsubscribePush({ endpoint: `fcm:${body.token}` }),
+  'me.pushOff': async ({ body }) => (await import('@/server/actions/push')).unsubscribePush({ endpoint: `fcm:${body.token}`, signout: body.signout === true }),
   'me.pushTest': async () => (await import('@/server/actions/push')).sendTestPush(),
   'me.pushTopics': async ({ body }) => (await import('@/server/actions/push')).savePushTopics(body.topics),
   // r48 (3260): the same preferences as the portals' Notifications pages; the database refuses a locked kind
@@ -244,6 +282,9 @@ export const HANDLERS: Handlers = {
     const { portal, ...change } = body;
     return (await import('@/server/actions/notify-prefs')).saveMyNotifyPref(portal ?? 'renter', change as never);
   },
+  // REQ-842: a portal page's button (src/server/mobile/portal)
+  'portal.act': async ({ body }) => (await import('./portal')).portalAct(body.kind, body.action, body.p ?? {}, body.key ?? null, body.extra),
+  'portal.upload': async ({ req }) => (await import('./portal/upload')).portalUpload(req),
   'staff.rewards': async (c) => ok(await door(me(c).id, 'ops_read', 'my_rewards', {}, me(c).aal)),
   'owner.rewards': async (c) => ok(await rpc('owner_portal_rewards' as never, { p_by: me(c).id } as never, SR)),
   notices: async (c) => ok((await rpc('my_notifications', { p_limit: 50, p_unread_only: false }, asUser(me(c).id))) ?? []),
@@ -337,6 +378,34 @@ export const HANDLERS: Handlers = {
   'trip.extendPreview': async ({ params, body }) => (await import('@/server/actions/portal')).previewExtension(params.number!, wallClock(body.newReturn)),
   'trip.extend': async ({ params, body }) => (await import('@/server/actions/portal')).requestExtension(params.number!, wallClock(body.newReturn), body.note ?? ''),
   'trip.extendPay': async ({ params }) => (await import('@/server/actions/portal')).payExtension(params.number!, params.id!),
+  'trip.wallet': async (c) => {
+    const { walletReady } = await import('@/server/wallet');
+    if (!walletReady()) return fail('not_ready', 'Apple Wallet is not available yet.', 404);
+    const u = me(c);
+    const b = await (await import('@/server/portal/data')).findBooking({ id: u.id, email: u.email }, c.params.number!);
+    if (!b || !['confirmed', 'on_rent'].includes(b.status)) return fail('not_found', 'Booking not found.', 404);
+    // five minutes, one booking, one person: the phone's browser opens it and Wallet asks to add the pass
+    const { signToken } = await import('@/server/links');
+    const t = await signToken('wallet-trip', { n: b.booking_number, u: u.id, e: u.email }, 300);
+    return ok({ url: `${env().NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}/api/wallet/trip/${t}` });
+  },
+  'me.rewardsWallet': async (c) => {
+    const { walletReady } = await import('@/server/wallet');
+    const { loyaltyFacts } = await import('@/server/wallet-card');
+    if (!walletReady()) return fail('not_ready', 'Apple Wallet is not available yet.', 404);
+    if (!(await loyaltyFacts(me(c).id))) return fail('not_found', 'You have no Rewards card yet.', 404);
+    const { signToken } = await import('@/server/links');
+    return ok({ url: `${env().NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}/api/wallet/rewards/${await signToken('wallet-rewards', { u: me(c).id }, 300)}` });
+  },
+  'owner.wallet': async (c) => {
+    const { walletReady } = await import('@/server/wallet');
+    const { ownerPassFacts } = await import('@/server/wallet-card');
+    if (!walletReady()) return fail('not_ready', 'Apple Wallet is not available yet.', 404);
+    const u = me(c);
+    if (!(await ownerPassFacts({ id: u.id, email: u.email }))) return fail('not_owner', 'This account is not an owner account.', 403);
+    const { signToken } = await import('@/server/links');
+    return ok({ url: `${env().NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}/api/wallet/owner/${await signToken('wallet-owner', { u: u.id, e: u.email }, 300)}` });
+  },
   'trip.cancelPreview': async (c) => {
     const u = me(c);
     const d = await import('@/server/portal/data');
@@ -408,5 +477,19 @@ export const HANDLERS: Handlers = {
     if (!(await d.ownerHome({ id: u.id, email: u.email }))) return fail('not_owner', 'This account is not an owner account.', 403);
     return ok(await d.ownerBookings({ id: u.id, email: u.email }, c.query.get('from') ?? undefined, c.query.get('to') ?? undefined));
   },
-  'owner.statement': async (c) => { const u = me(c); return ok(await (await import('@/server/owner/data')).ownerStatement({ id: u.id, email: u.email }, c.params.id!)); }
+  'owner.statement': async (c) => { const u = me(c); return ok(await (await import('@/server/owner/data')).ownerStatement({ id: u.id, email: u.email }, c.params.id!)); },
+  // REQ-844 slice 1: each screen group's handlers in their own file
+  ...PAGES_HANDLERS,
+  ...BOOK_HANDLERS,
+  ...RENTER_HANDLERS,
+  ...ACCOUNT_HANDLERS,
+  ...AUTH_HANDLERS,
+  ...SCREEN_HANDLERS,
+  // ---------------------------------------------------------------- slice 4 (REQ-844): one file per area in ./areas
+  ...OWNER_CARS_H,
+  ...OWNER_MONEY_H,
+  ...OWNER_DOCS_H,
+  ...MESSAGES_H,
+  ...OWNER_ACCOUNT_H,
+  ...INVESTOR_H
 };

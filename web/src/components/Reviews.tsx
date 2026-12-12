@@ -1,6 +1,7 @@
 import { rpc } from '@/lib/db/repo';
 import { getSettings } from '@/lib/site';
 import { MONTHS } from '@/lib/dates';
+import { REVIEWS } from '@/features/site-pages/copy';
 
 // Our renters' reviews (public_reviews, approved by staff), then Google reviews with
 // "Reviews from Google" and a link to the profile (site_settings.google_place_id). Both have an
@@ -22,19 +23,19 @@ export async function Reviews({ vehicleId, limit = 6 }: { vehicleId?: string; li
               <li className="review" key={r.review_id}>
                 <Stars n={r.rating} />
                 <blockquote>{r.title && <p><b>{r.title}</b></p>}<p>{r.body}</p></blockquote>
-                <p className="review__by"><b>{r.reviewer_first_name}</b><span className="muted small">{[r.vehicle_label, month(r.review_month)].filter(Boolean).join(', ')}</span></p>
+                <p className="review__by"><b>{r.reviewer_first_name}</b><span className="badge badge--outline" data-testid="review-verified">Verified rental</span><span className="muted small">{[r.vehicle_label, month(r.review_month)].filter(Boolean).join(', ')}</span></p>
                 {r.staff_reply && <p className="small muted">Reply from {s.brand_name}: {r.staff_reply}</p>}
               </li>
             ))}</ul>
           ) : (
-            <div className="reviews__empty"><p className="d4">No reviews from our renters yet.</p><p className="muted measure small">After each rental we ask the renter how it went. Reviews appear here once our team has checked them.</p></div>
+            <div className="reviews__empty"><p className="d4">{REVIEWS.emptyH}</p><p className="muted measure small">{REVIEWS.empty}</p></div>
           )}
         </section>
         <section aria-label="Google reviews">
           <div className="greviews">
-            <div className="greviews__head"><p className="greviews__source">Reviews from <span className="glogo">Google</span></p></div>
-            <div className="reviews__empty"><p className="d4">Google reviews will show here.</p><p className="muted measure small">They appear once our Google Business Profile is connected and has reviews. We show them as written, newest first, and never edit them.</p></div>
-            <p className="xs muted greviews__foot">Reviews are written by Google users and shown through Google.{link && <> <a className="link" href={link} rel="noopener">See all reviews on Google</a></>}</p>
+            <div className="greviews__head"><p className="greviews__source">{REVIEWS.source.replace(/ Google$/, ' ')}<span className="glogo">Google</span></p></div>
+            <div className="reviews__empty"><p className="d4">{REVIEWS.gEmptyH}</p><p className="muted measure small">{REVIEWS.gEmpty}</p></div>
+            <p className="xs muted greviews__foot">{REVIEWS.gFoot}{link && <> <a className="link" href={link} rel="noopener">{REVIEWS.gAll}</a></>}</p>
           </div>
         </section>
       </div>

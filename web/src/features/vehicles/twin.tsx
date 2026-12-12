@@ -1,4 +1,5 @@
 import 'server-only';
+import { SERVICE_WORDS as SW } from './service-words';
 import Link from '@/components/Link';
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
@@ -11,13 +12,14 @@ import { fill, getClasses, getTokens, siteUrl } from '@/lib/site';
 import { LeadForm } from './LeadForm';
 import { buyDescriptionOptions, buyTitleOptions, dimRows, dimsFor, dollars, fit, fuelWord, list, priceBasis, ptName, ratingRange, ratingText, rentalFaq, specs, type Spec,
   termDescriptionOptions, termTitleOptions, type TermMode } from './content';
-import { makePage, type MakePage, type ModelPage, tierPage, tiers as getTiers, trimPage, type TrimPage, yearPage, type YearPage, vehicleMeta } from './data';
+import { makePage, type MakePage, type ModelPage, toGeneration, tierPage, tiers as getTiers, trimPage, type TrimPage, yearPage, type YearPage, vehicleMeta } from './data';
 import { CityBlock, cityFaq, colourFirst, StatsBlock, type Term, type TierPage, type Tiers, vehicleProps } from './deep';
 import { CostBlock, InventoryBlock, productLd, Questions, requestHref, SpecsTable, standIn, VehicleHead, YearsTable } from './parts';
 import { chooseText, writeKit } from '@/features/kit';
 import { KitText } from '@/features/kit/KitText';
 import { vehicleInput, vehicleKit } from '@/features/kit/pages';
 import { stockPhoto } from './photo';
+import { ServicePromo } from '@/features/services/ServicePromo';
 import { termTreeRedirect } from '@/features/places/synonyms';
 import { vehicleDepth } from '@/features/seo/depth-data';
 import { SiteReviews } from '@/features/seo/SiteReviews';
@@ -42,7 +44,7 @@ type AnyPage = MakePage | ModelPage | YearPage | TrimPage | TierPage;
 export type Tree = { base: string; mode: TermMode; term: Term | null };
 export type Twin = { p: AnyPage; x: BuyExtras; tree: Tree };
 
-const extras = cache(async (make: string, model: string | null, year: number | null, trim: string | null) =>
+export const extras = cache(async (make: string, model: string | null, year: number | null, trim: string | null) =>
   ((await rpc('vehicle_buy_extras', { p_make: make, p_model: model as string, p_year: year as number, p_trim: trim as string })) as unknown as BuyExtras));
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const labelsOf = async () => Object.fromEntries((await getClasses()).map((c) => [c.code, c.label]));
@@ -69,6 +71,7 @@ const twinRead = cache(async (termSlug: string, path: string): Promise<Twin> => 
   const [make, model, year, trim, city, colour] = seg;
   if (!make || !seg.every((s) => SLUG.test(s) && s.length <= 60) || seg.length > 6) notFound();
   let p: AnyPage;
+  if (model && year) await toGeneration(tree.base, make, model, year, seg.slice(3));
   if (!model) { const m = await makePage(make); if (!m) notFound(); p = m; }
   else if (!year) {
     const m = (await rpc('vehicle_model_page', { p_make: make, p_model: model })) as unknown as (ModelPage & { redirect?: string }) | null;
@@ -144,15 +147,17 @@ function trailOf(tw: Twin, label: string): Trail {
   return tr as Trail;
 }
 
-function ForSaleBlock({ items, name }: { items: ForSale[]; name: string }) {
+/** The parts owners complain about most, as the buying page lists them. */
+export const complaintTop = (c: Complaints) => list(c.components.slice(0, 3).map((k) => `${k.component.toLowerCase()} (${k.n})`));
+export function ForSaleBlock({ items, name }: { items: ForSale[]; name: string }) {
   return (
     <section className="vp-sec" aria-labelledby="h-sale" data-testid="buy-for-sale">
-      <h2 className="d3" id="h-sale">{items.length ? `For sale by us now` : `For sale`}</h2>
+      <h2 className="d3" id="h-sale">{SW.forSaleH(items.length)}</h2>
       {items.length ? <ul className="hub-grid">{items.map((c, i) => (
         <li key={i}><div className="hub-card"><h3>{c.name}</h3>
           <p><b>{money(c.asking_price_cents)}</b>{c.odometer_km ? `, ${c.odometer_km.toLocaleString('en-CA')} km` : ''}{c.colour ? `, ${c.colour.toLowerCase()}` : ''}</p>
-          {c.listing?.slug && <p><Link prefetch={false} className="link" href={`/cars/${c.listing.slug}`}>See the car and rent it first</Link></p>}</div></li>))}</ul>
-        : <p className="measure" data-testid="buy-none">Rent a {name} for a week to try it on your own roads, and tell us what you want: we look for one for you.</p>}
+          {c.listing?.slug && <p><Link prefetch={false} className="link" href={`/cars/${c.listing.slug}`}>{SW.seeAndRent}</Link></p>}</div></li>))}</ul>
+        : <p className="measure" data-testid="buy-none">{SW.forSaleNone(name)}</p>}
     </section>
   );
 }
@@ -165,7 +170,7 @@ function Safety({ x, name }: { x: BuyExtras; name: string }) {
         <div className="table-scroll" tabIndex={0} role="region" aria-label={`${name} recalls and complaints by year`}>
           <table className="data"><caption className="vh">{name} NHTSA recalls and complaints by model year</caption>
             <thead><tr><th scope="col">Year</th><th scope="col" className="r">Recall campaigns</th><th scope="col" className="r">Complaints</th></tr></thead>
-            <tbody>{x.by_year.map((y) => <tr key={y.year}><th scope="row">{y.year}</th><td className="r">{y.recalls}</td><td className="r">{y.complaints.toLocaleString('en-CA')}</td></tr>)}</tbody></table></div>
+            <tbody>{x.by_year.map((y) => <tr key={y.year}><th scope="row">{y.year}</th><td className="r" data-label="Recall campaigns">{y.recalls}</td><td className="r" data-label="Complaints">{y.complaints.toLocaleString('en-CA')}</td></tr>)}</tbody></table></div>
         <p className="xs muted">Source: NHTSA (US) recalls and owner complaints by model year. A recall in the US often has a Canadian twin from Transport Canada.</p>
       </section>
     );
@@ -174,27 +179,27 @@ function Safety({ x, name }: { x: BuyExtras; name: string }) {
   const r = x.recalls ?? []; const c = x.complaints;
   return (
     <section className="vp-sec" aria-labelledby="h-safety" data-testid="buy-safety">
-      <h2 className="d3" id="h-safety">What to check when buying the {name}</h2>
+      <h2 className="d3" id="h-safety">{SW.checkH(name)}</h2>
       <ul className="featlist">
-        <li>{r.length ? `NHTSA lists ${r.length} recall campaign${r.length === 1 ? '' : 's'} for this model year. Ask the seller for proof each one was fixed; a dealer can check it by the VIN.` : 'NHTSA lists no recall campaign for this model year.'}</li>
-        {c && c.total > 0 && <li>Owners filed {c.total.toLocaleString('en-CA')} complaint{c.total === 1 ? '' : 's'} with NHTSA{c.components.length ? `, most often about ${list(c.components.slice(0, 3).map((k) => `${k.component.toLowerCase()} (${k.n})`))}` : ''}. Have those parts checked before you buy.</li>}
-        {c && c.total === 0 && <li>No owner complaints are on file with NHTSA for this model year.</li>}
+        <li>{SW.recalls(r.length)}</li>
+        {c && c.total > 0 && <li>{SW.complaints(c.total, complaintTop(c))}</li>}
+        {c && c.total === 0 && <li>{SW.noComplaints}</li>}
       </ul>
       {r.length > 0 && <div className="table-scroll" tabIndex={0} role="region" aria-label={`${name} recalls`}>
         <table className="data" data-testid="buy-recalls"><caption className="vh">{name} recall campaigns</caption>
           <thead><tr><th scope="col">Campaign</th><th scope="col">Date</th><th scope="col">Component</th><th scope="col">Summary</th></tr></thead>
-          <tbody>{r.slice(0, 20).map((k) => <tr key={k.campaign}><th scope="row">{k.campaign}</th><td>{k.date ?? ''}</td><td>{k.component?.toLowerCase() ?? ''}</td><td className="wrap">{k.summary ?? ''}</td></tr>)}</tbody></table></div>}
-      <p className="xs muted">Source: NHTSA (US) recall campaigns and owner complaints for this model year.</p>
+          <tbody>{r.slice(0, 20).map((k) => <tr key={k.campaign}><th scope="row">{k.campaign}</th><td data-label="Date">{k.date ?? ''}</td><td data-label="Component">{k.component?.toLowerCase() ?? ''}</td><td className="wrap" data-label="Summary">{k.summary ?? ''}</td></tr>)}</tbody></table></div>}
+      <p className="xs muted">{SW.recallSource}</p>
     </section>
   );
 }
 
-function RentFirst({ rentPath, name, title, text, request, testId, linkText }: { rentPath: string; name: string; title: string; text: string; request: string; testId: string; linkText?: string }) {
+export function RentFirst({ rentPath, name, title, text, request, testId, linkText }: { rentPath: string; name: string; title: string; text: string; request: string; testId: string; linkText?: string }) {
   return (
     <section className="vp-sec vp-request vp-request--first" aria-labelledby={`h-${testId}`} data-testid={testId}>
       <div><h2 className="d3" id={`h-${testId}`}>{title}</h2><p className="small muted">{text}</p></div>
-      <p className="ad-actions"><Link prefetch={false} className="btn" href={rentPath}>{linkText ?? `Rent the ${name}`}</Link>
-        <Link prefetch={false} className="btn btn--primary" href={requestHref(request)} rel="nofollow">Request a rental</Link></p>
+      <p className="ad-actions"><Link prefetch={false} className="btn" href={rentPath}>{linkText ?? SW.rentThe(name)}</Link>
+        <Link prefetch={false} className="btn btn--primary" href={requestHref(request)} rel="nofollow">{SW.requestRental}</Link></p>
     </section>
   );
 }
@@ -228,14 +233,17 @@ export async function TermIndex({ tree }: { tree: Tree }) {
   return (
     <div className="p-vehicle" data-page="term-index">
       <JsonLd graph={[breadcrumbLd(trail, tree.base)]} />
-      <VehicleHead trail={trail} h1={`${label}: every make, model, year and trim`} lead={`${label} for every car: its own figures from the EPA and NHTSA, by place and colour.`} img="/sample-photos/studio/sedan/grey/lead/CARMACARS.svg" alt="A car in the studio, a representative image" facts={[]} cta={['#h-makes', 'Choose a make']} also={tree.term?.also} />
+      <VehicleHead trail={trail} h1={`${label}: every make, model and year`} lead={`${label} for every car: its own figures from the EPA and NHTSA, by place and colour.`} img="/sample-photos/studio/sedan/grey/lead/CARMACARS.svg" alt="A car in the studio, a representative image" facts={[]} cta={['#h-makes', 'Choose a make']} also={tree.term?.also} />
       <div className="wrap vp-body"><section className="vp-sec" aria-labelledby="h-makes"><h2 className="d3" id="h-makes">Makes</h2>
         <ul className="chips">{makes.map((m) => <li key={m.slug}><Link prefetch={false} className="chip" href={`${tree.base}/${m.slug}`}>{m.name}</Link></li>)}</ul></section></div>
+      {/* r50 hotfix 2: the tracker, owner, chauffeur and rental offers on every search page */}
+      <ServicePromo pageKey={tree.base} />
     </div>
   );
 }
 
-export async function TwinView(tw: Twin) {
+/** TwinView's data and words (the website's page and the app's native page, REQ-844). */
+export async function twinData(tw: Twin) {
   const { p, x, tree } = tw;
   const [t, tiers, labels, photo] = await Promise.all([getTokens(), getTiers(), labelsOf(), twinPhoto(p)]);
   const F = (s: string) => fill(s, t);
@@ -279,7 +287,7 @@ export async function TwinView(tw: Twin) {
   // the renting term for an insurance replacement rental (place_terms: insurance-replacement-rental; the default list: insurance-replacement)
   const ir = tiers.terms.find((x2) => x2.kind === 'rental' && /^insurance-replacement/.test(x2.slug));
   const rentReplacement = ir ? `/t/${ir.slug}${p.path.slice(5)}` : p.path;
-  const kindForm = mode === 'sale' ? (finance ? 'finance' : 'buyer') : mode === 'detailing' ? 'detailing' : auto ? 'auto_service' : 'bodyshop';
+  const kindForm: Parameters<typeof LeadForm>[0]['kind'] = mode === 'sale' ? (finance ? 'finance' : 'buyer') : mode === 'detailing' ? 'detailing' : auto ? 'auto_service' : 'bodyshop';
   const shop = tiers.terms.find((x2) => x2.kind === 'rental' && x2.slug === 'rental-car-while-car-is-in-the-shop');
   const rentShop = shop ? `/t/${shop.slug}${p.path.slice(5)}` : p.path;
   const drows = dimRows(dims);
@@ -289,9 +297,13 @@ export async function TwinView(tw: Twin) {
     x: { recalls: x.recalls ? x.recalls.length : null, complaints: x.complaints, forSale: x.for_sale.length } }), t)));
   // release 35 (M): the depth sections on the renting twins ("01 Motors alternative: 2022 Toyota Camry"), from the page's data
   const depth = mode === 'rental' && 'model' in p ? await vehicleDepth({ path, name, make: o.make, model: o.model!, year: o.year ?? null, trim: o.trim ?? null,
-    segment: 'vclass' in p ? p.vclass : null, inv,
+    segment: 'vclass' in p ? p.vclass : null, inv, safety: o.year ? { year: o.year, recalls: x.recalls, complaints: x.complaints } : null,
     compare: tree.term && /-alternative$/.test(tree.term.slug) ? { company: tree.term.name.replace(/ alternative.*$/i, ''), versus: false } : null }) : null;
   if (depth) faq.push(...depth.faq);
+  return { p, x, tree, t, tiers, labels, photo, F, o, name, full, path, sp, trimPath, img, mode, svc, auto, label, trail, cap1, h1, dims, where, inv, finance, disclaimer, lead, cheapest, faqRaw, faq, offers, ld, rentPath, ir, rentReplacement, kindForm, shop, rentShop, drows, text, depth };
+}
+export async function TwinView(tw: Twin) {
+  const { p, x, tree, tiers, labels, photo, o, name, full, path, sp, trimPath, img, mode, svc, auto, trail, h1, dims, inv, finance, disclaimer, lead, faq, ld, rentPath, rentReplacement, kindForm, rentShop, drows, text, depth } = await twinData(tw);
   return (
     <div className="p-vehicle" data-page={`${tree.term ? `term-${mode}` : 'buy'}-${p.level.replace('_', '-')}`}>
       <JsonLd graph={[breadcrumbLd(trail, path), ...(ld ? [ld] : []), ...(faq.length ? [faqLd(faq)] : [])]} />
@@ -301,12 +313,12 @@ export async function TwinView(tw: Twin) {
           ...(svc && bodyOf(p) ? [['Body', String(bodyOf(p))] as [string, string]] : []), ...(svc && lengthOf(p) ? [['Length', String(lengthOf(p))] as [string, string]] : []),
           ...(mode === 'sale' ? [['Recalls', x.recalls ? String(x.recalls.length) : ''] as [string, string]] : [])].filter(([, v]) => v) as Array<[string, string]>} />
       <div className="wrap vp-body">
-        {auto && <RentFirst rentPath={rentShop} name={name} testId="svc-rent-first" linkText="See cars to rent" title="A rental while yours is in the shop"
-          text="A trusted shop does the work and you keep driving while it has your car. We deliver a rental to you, by the day, at our usual rates." request={`a rental while my ${name} is in the shop`} />}
-        {svc && !auto && <RentFirst rentPath={mode === 'bodyshop' ? rentReplacement : rentPath} name={name} testId="svc-rent-first" linkText="See cars to rent"
-          title={mode === 'bodyshop' ? 'An insurance replacement rental while it is repaired' : 'Rent a car while yours is detailed'}
-          text={mode === 'bodyshop' ? 'Your car is in the shop; you keep driving. We deliver a rental to you, by the day, and bill your insurer when the claim covers it.' : 'Keep driving while your car is in: we deliver a rental to you and collect it when yours is ready.'}
-          request={mode === 'bodyshop' ? `insurance replacement rental while my ${name} is repaired` : `a rental while my ${name} is detailed`} />}
+        {auto && <RentFirst rentPath={rentShop} name={name} testId="svc-rent-first" linkText={SW.seeCars} title={SW.shop.title}
+          text={SW.shop.text} request={SW.shop.request(name)} />}
+        {svc && !auto && <RentFirst rentPath={mode === 'bodyshop' ? rentReplacement : rentPath} name={name} testId="svc-rent-first" linkText={SW.seeCars}
+          title={(mode === 'bodyshop' ? SW.repair : SW.detail).title}
+          text={(mode === 'bodyshop' ? SW.repair : SW.detail).text}
+          request={(mode === 'bodyshop' ? SW.repair : SW.detail).request(name)} />}
         {mode === 'sale' && <ForSaleBlock items={x.for_sale} name={full} />}
         {finance && <p className="alert" data-testid="finance-disclaimer"><span>{disclaimer}</span></p>}
         {isTier(p) && p.city && <CityBlock c={p.city} name={name} linkBase={at(tree, p.trim_path)} colour={p.colour?.slug} />}
@@ -324,17 +336,17 @@ export async function TwinView(tw: Twin) {
         {'variants' in p && <StatsBlock sp={sp} dims={'dims' in p ? p.dims : undefined} model={o.model ?? ''} trim={o.trim} name={full} s={p.settings} />}
         {mode === 'rental' && <CostBlock sp={sp} s={p.settings} name={name} />}
         {(mode === 'sale' || mode === 'bodyshop') && <Safety x={x} name={name} />}
-        <KitText sections={text.sections} source={text.source} look="vehicle" />
         {depth && <DepthSections d={depth} look="vehicle" />}
+        <KitText sections={text.sections} source={text.source} look="vehicle" />
         <SiteReviews look="vehicle" />
         {p.level === 'year' && (p as YearPage).trims.length > 0 && <section className="vp-sec" aria-labelledby="h-trims"><h2 className="d3" id="h-trims">The {name} trims in Canada</h2>
           <ul className="chips">{(p as YearPage).trims.map((tr) => <li key={tr.slug}><Link prefetch={false} className="chip" href={at(tree, tr.path)}>{tr.name}</Link></li>)}</ul></section>}
         {(p.level === 'trim' || isTier(p)) && <TwinLinks tree={tree} base={at(tree, trimPath)} tiers={tiers} city={isTier(p) ? p.city?.slug : null} colour={isTier(p) ? p.colour?.slug : null} siblings={(p as TrimPage).siblings} trim={(p as TrimPage).trim.slug} trimPath={trimPath} />}
-        {mode === 'sale' && <RentFirst rentPath={rentPath} name={full} testId="buy-rent-first" title="Rent it for a week before you buy"
-          text={`A week of your own driving tells you more than a test drive: the commute, the parking, the fuel. Rent a ${full} from us first.`} request={`${full} for a week, before buying`} />}
+        {mode === 'sale' && <RentFirst rentPath={rentPath} name={full} testId="buy-rent-first" title={SW.buyFirst.title}
+          text={SW.buyFirst.text(full)} request={SW.buyFirst.request(full)} />}
         {mode !== 'rental' && <section className="vp-sec" aria-labelledby="h-find" id="find">
-          <h2 className="d3" id="h-find">{mode === 'sale' ? (finance ? `Ask us about the ${full}` : 'Find me this car') : `Request ${tree.term!.name.toLowerCase()}`}</h2>
-          <p className="small muted measure">{mode === 'sale' ? `Tell us your budget and when you want to buy; we look for a ${full} for you and reply within one business day.` : auto ? 'Tell us when suits you. A person replies within one business day and arranges it with a trusted shop or recommends one; the shop sets its own price and time.' : `Tell us when suits you; we reply within one business day with a time and a price.`}</p>
+          <h2 className="d3" id="h-find">{SW.findH(mode, finance, tree.term?.name ?? null, full)}</h2>
+          <p className="small muted measure">{SW.findP(mode, auto, full)}</p>
           <LeadForm kind={kindForm} vehicle={full} service={tree.term?.name} place={o.city} disclaimer={finance ? disclaimer : undefined} />
         </section>}
       </div>

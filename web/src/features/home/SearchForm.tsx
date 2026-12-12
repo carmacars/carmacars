@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { DateRange } from '@/features/calendar/DateRange';
 import { TimeSelect } from '@/features/calendar/TimeSelect';
 import { torontoToday } from '@/lib/dates';
+import { SEARCH as W } from '@/features/calendar/date-copy';
 
 // The hero search: dates, times and pickup or delivery, carried to the fleet page in the address.
 export function SearchForm({ maxDays }: { maxDays: number }) {
@@ -15,9 +16,9 @@ export function SearchForm({ maxDays }: { maxDays: number }) {
   const [err, setErr] = useState('');
   const today = torontoToday();
   return (
-    <form className="search" aria-label="Find a car" noValidate onSubmit={(e) => {
+    <form className="search" aria-label={W.label} noValidate onSubmit={(e) => {
       e.preventDefault();
-      if (d.from && !d.to) { setErr('Add a return date, or clear the dates to see every car.'); return; }
+      if (d.from && !d.to) { setErr(W.noReturn); return; }
       const q = new URLSearchParams();
       if (d.from) { q.set('from', d.from); q.set('to', d.to); q.set('tf', tf); q.set('tt', tt); }
       if (mode === 'delivery') q.set('mode', 'delivery');
@@ -28,16 +29,16 @@ export function SearchForm({ maxDays }: { maxDays: number }) {
         <p className="error" role="alert">{err}</p>
       </div>
       <div className="search__times">
-        <TimeSelect id="hs-tf" label="Pickup time" value={tf} onChange={setTf} />
-        <TimeSelect id="hs-tt" label="Return time" value={tt} onChange={setTt} />
+        <TimeSelect id="hs-tf" label={W.pickupTime} value={tf} onChange={setTf} />
+        <TimeSelect id="hs-tt" label={W.returnTime} value={tt} onChange={setTt} />
       </div>
-      <fieldset className="field search__mode"><legend className="label">Pickup or delivery</legend>
+      <fieldset className="field search__mode"><legend className="label">{W.mode}</legend>
         <div className="seg">
-          <label><input type="radio" name="mode" value="pickup" checked={mode === 'pickup'} onChange={() => setMode('pickup')} />I’ll collect it</label>
-          <label><input type="radio" name="mode" value="delivery" checked={mode === 'delivery'} onChange={() => setMode('delivery')} />Deliver it to me</label>
+          <label><input type="radio" name="mode" value="pickup" checked={mode === 'pickup'} onChange={() => setMode('pickup')} />{W.collect}</label>
+          <label><input type="radio" name="mode" value="delivery" checked={mode === 'delivery'} onChange={() => setMode('delivery')} />{W.deliver}</label>
         </div>
       </fieldset>
-      <button className="btn btn--primary btn--lg search__go" type="submit">Show cars</button>
+      <button className="btn btn--primary btn--lg search__go" type="submit">{W.go}</button>
     </form>
   );
 }

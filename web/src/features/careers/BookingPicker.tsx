@@ -3,6 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { bookSlot, cancelBooking } from '@/server/actions/careers';
 import { fmtDay, fmtSlot, MANILA, torontoDay } from './model';
+import { CAREER } from './token-words';
 import type { BookingView } from '@/server/careers';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
@@ -19,7 +20,7 @@ export function BookingPicker({ token, v }: { token: string; v: BookingView }) {
     return [...m.entries()];
   }, [v.slots]);
   const booked = v.booked;
-  const both = (iso: string) => <>{fmtSlot(iso)}{v.remote && <span className="cr-alt"> ({fmtSlot(iso, MANILA)} in Manila)</span>}</>;
+  const both = (iso: string) => <>{fmtSlot(iso)}{v.remote && <span className="cr-alt"> {CAREER.inManila(fmtSlot(iso, MANILA))}</span>}</>;
 
   async function confirm() {
     if (!pick) return;
@@ -27,7 +28,7 @@ export function BookingPicker({ token, v }: { token: string; v: BookingView }) {
     const r = await bookSlot(token, pick);
     setBusy(false);
     if (!r.ok) { setMsg({ tone: 'error', text: r.message }); router.refresh(); return; }
-    setMsg({ tone: 'ok', text: r.moved ? 'Moved. We emailed you the new time.' : 'Booked. We emailed you the details.' });
+    setMsg({ tone: 'ok', text: r.moved ? CAREER.moved : CAREER.booked });
     setPick(null);
     router.refresh();
   }
@@ -36,31 +37,31 @@ export function BookingPicker({ token, v }: { token: string; v: BookingView }) {
     setBusy(true); setMsg(null);
     const r = await cancelBooking(token);
     setBusy(false);
-    setMsg(r.ok ? { tone: 'ok', text: 'Cancelled. You can book another time below.' } : { tone: 'error', text: r.message });
+    setMsg(r.ok ? { tone: 'ok', text: CAREER.cancelled } : { tone: 'error', text: r.message });
     router.refresh();
   }
 
   if (!v.can_book && !booked) {
-    return (<><h1 className="d2">Hi {v.first_name}</h1>
-      <p data-testid="book-closed">{v.status === 'interviewed' || v.status === 'hired' || v.status === 'rejected' ? 'Your interview call has taken place. We will write to you with our decision.' : 'This link cannot book a call. If you think this is a mistake, reply to our email.'}</p></>);
+    return (<><h1 className="d2">{CAREER.hi(v.first_name)}</h1>
+      <p data-testid="book-closed">{v.status === 'interviewed' || v.status === 'hired' || v.status === 'rejected' ? CAREER.callDone : CAREER.cannotBook}</p></>);
   }
   return (
     <div className="stack-lg" data-testid="booking">
-      <h1 className="d2">{booked ? `Your interview call, ${v.first_name}` : `Book your interview call, ${v.first_name}`}</h1>
-      <p className="muted">{v.role_title}. About 15 minutes. Times are Toronto time{v.remote ? ', with Manila time beside them' : ''}.</p>
+      <h1 className="d2">{booked ? CAREER.yourCall(v.first_name) : CAREER.bookCall(v.first_name)}</h1>
+      <p className="muted">{CAREER.bookLead(v.role_title, v.remote)}</p>
       {msg && <p className={`alert${msg.tone === 'error' ? ' alert--error' : ''}`} role={msg.tone === 'error' ? 'alert' : 'status'} data-testid="book-msg"><span>{msg.text}</span></p>}
       {booked && (
         <div className="cr-booked" data-testid="book-booked">
           <p className="d4">{both(booked.starts_at)}</p>
           <p>{booked.mode === 'video'
-            ? (booked.meet_url ? <>Video call: <a className="link" href={booked.meet_url} rel="noopener" target="_blank">{booked.meet_url}</a>. Open it a minute before the time.</> : 'A video call: the link is in your email.')
-            : <>We will call you at the number ending {v.phone_last || 'on your application'}.</>}</p>
-          <p className="row"><button type="button" className="btn btn--ghost" disabled={busy} onClick={cancel} data-testid="book-cancel">Cancel the call</button></p>
-          <p className="small muted">To move it, pick another time below and confirm.</p>
+            ? (booked.meet_url ? <>{CAREER.videoCall} <a className="link" href={booked.meet_url} rel="noopener" target="_blank">{booked.meet_url}</a>. {CAREER.videoOpen}</> : CAREER.videoInEmail)
+            : CAREER.phoneCall(v.phone_last)}</p>
+          <p className="row"><button type="button" className="btn btn--ghost" disabled={busy} onClick={cancel} data-testid="book-cancel">{CAREER.cancelCall}</button></p>
+          <p className="small muted">{CAREER.moveHint}</p>
         </div>
       )}
       {days.length === 0
-        ? <p className="alert" role="status" data-testid="book-none"><span>No call times are open right now. We&apos;ll email you as soon as new times open.</span></p>
+        ? <p className="alert" role="status" data-testid="book-none"><span>{CAREER.noTimes}</span></p>
         : <div className="stack-lg">
             {days.map(([day, slots]) => (
               <fieldset key={day} className="cr-day">
@@ -71,7 +72,7 @@ export function BookingPicker({ token, v }: { token: string; v: BookingView }) {
                     return (
                       <label key={s.id} className={`cr-slot${pick === s.id ? ' is-picked' : ''}${mine ? ' is-mine' : ''}`}>
                         <input type="radio" name="slot" value={s.id} checked={pick === s.id} disabled={mine} onChange={() => setPick(s.id)} data-testid="book-slot" />
-                        <span>{fmtSlot(s.starts_at, undefined, false)}{v.remote && <span className="cr-alt">{fmtSlot(s.starts_at, MANILA, false)} Manila</span>}{mine && <span className="cr-alt">your call</span>}</span>
+                        <span>{fmtSlot(s.starts_at, undefined, false)}{v.remote && <span className="cr-alt">{fmtSlot(s.starts_at, MANILA, false)} {CAREER.manila}</span>}{mine && <span className="cr-alt">{CAREER.yourCallMark}</span>}</span>
                       </label>
                     );
                   })}
@@ -80,11 +81,11 @@ export function BookingPicker({ token, v }: { token: string; v: BookingView }) {
             ))}
             <div className="cr-confirm">
               <><button type="button" className="btn btn--primary btn--lg" disabled={!pick || busy} onClick={confirm} data-testid="book-confirm" aria-describedby="why-bookingpicker-81">
-                {busy ? 'Booking' : pick ? `${booked ? 'Move to' : 'Book'} ${fmtSlot(v.slots.find((s) => s.id === pick)!.starts_at)}` : 'Choose a time'}
-              </button><WhyDisabled id="why-bookingpicker-81" why={((!pick)) ? 'Pick one first' : null} /></>
+                {busy ? CAREER.booking : pick ? `${booked ? CAREER.moveTo : CAREER.book} ${fmtSlot(v.slots.find((s) => s.id === pick)!.starts_at)}` : CAREER.chooseTime}
+              </button><WhyDisabled id="why-bookingpicker-81" why={((!pick)) ? CAREER.pickFirst : null} /></>
             </div>
           </div>}
     </div>
   );
 }
-const confirmCancel = () => (typeof window === 'undefined' ? false : window.confirm('Cancel your interview call? You can book another time from this page.'));
+const confirmCancel = () => (typeof window === 'undefined' ? false : window.confirm(CAREER.cancelAsk));

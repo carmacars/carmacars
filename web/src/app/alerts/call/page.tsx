@@ -5,6 +5,7 @@ import { pageMeta } from '@/features/seo/meta';
 import { realUser } from '@/server/portal/data';
 import { callNumber } from '@/features/alerts/types';
 import { CallNow } from './CallNow';
+import { ALERT_CALL } from '@/features/alerts/call-words';
 import { rolesOf } from '@/server/door';
 
 export const dynamic = 'force-dynamic';
@@ -19,9 +20,9 @@ export default async function Call({ searchParams }: { searchParams: Promise<Rec
   const back = (await rolesOf(user.id).catch(() => null))?.admin ? '/admin/alerts' : '/staff/alerts';
   return (
     <main className="al-call" id="main" data-testid="alert-call">
-      <h1 className="d3">Call</h1>
-      {to ? <CallNow to={to} /> : <p>This alert has no number to call.</p>}
-      <p className="small muted"><Link prefetch={false} className="link" href={back}>Back to Alerts</Link></p>
+      <h1 className="d3">{ALERT_CALL.title}</h1>
+      {to ? <CallNow to={to} /> : <p>{ALERT_CALL.none}</p>}
+      <p className="small muted"><Link prefetch={false} className="link" href={back}>{ALERT_CALL.back}</Link></p>
     </main>
   );
 }

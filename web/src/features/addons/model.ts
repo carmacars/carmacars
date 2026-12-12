@@ -42,8 +42,8 @@ export function addonNotes(o: AddonOption, staff = false): string[] {
 export const choiceOf = (list: AddonChoice[], code: string) => list.find((c) => c.code === code) ?? null;
 
 /** For a quote or a request: the choices as the database takes them. */
-export const addonsPayload = (list: AddonChoice[]) =>
-  list.filter((c) => c.quantity > 0).map((c) => ({ code: c.code, quantity: c.quantity, ...(c.hours ? { hours: c.hours } : {}) }));
+/** The add-ons as the quote and the request take them (one rule with the app: booking/request-options.ts). */
+export { addonsPayload } from '../booking/request-options';
 
 /** A choice the renter may make now: offered, in stock, with the notice it needs. */
 export const selectable = (o: AddonOption, staff = false) => (staff || o.notice_ok) && (o.available === null || o.available === undefined || o.available > 0);

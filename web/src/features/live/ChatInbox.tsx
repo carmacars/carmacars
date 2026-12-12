@@ -1,4 +1,5 @@
 'use client';
+import { SentBy } from '@/features/sent-by/SentBy';
 import { SkeletonLines } from '@/components/Skeleton';
 import './live.css';
 import Link from '@/components/Link';
@@ -95,7 +96,7 @@ function Prefs({ prefs, onSaved }: { prefs: Inbox['prefs']; onSaved: () => void 
   return (
     <fieldset className="lc-prefs"><legend className="small">Notify me</legend>
       <label className="check small"><input type="checkbox" checked={prefs.email_when_waiting} onChange={(e) => void save({ email_when_waiting: e.target.checked })} /><span>Email me when a chat waits (while I am on shift)</span></label>
-      <label className="check small"><input type="checkbox" checked={prefs.desktop_alerts} onChange={(e) => void save({ desktop_alerts: e.target.checked })} /><span>Desktop alerts in this browser</span></label>
+      <label className="check small"><input type="checkbox" role="switch" className="switch" checked={prefs.desktop_alerts} onChange={(e) => void save({ desktop_alerts: e.target.checked })} /><span>Desktop alerts in this browser</span></label>
     </fieldset>
   );
 }
@@ -151,7 +152,7 @@ function ChatThread({ id, portal, onChange }: { id: string; portal: 'admin' | 'v
         <div className="lc-log" ref={log} role="log" aria-live="polite" aria-label="Messages" tabIndex={0}>
           {msgs.map((m) => m.sender === 'system' ? <p key={m.id} className={`ccw-sys lc-sys${m.meta?.staff_only ? ' lc-sys--staff' : ''}`} data-staff-note={m.meta?.staff_only ? 'true' : undefined}>{m.meta?.staff_only ? <b>Staff note: </b> : null}{m.body}</p> : (
             <div key={m.id} className={`lc-msg lc-msg--${m.sender}`} data-sender={m.sender}>
-              <span className="lc-msg__who">{m.sender === 'visitor' ? c.who : m.sender === 'ai' ? 'Assistant' : m.staff_name ?? m.name}{' '}<span className="muted">{clock(m.at)}</span></span>
+              <span className="lc-msg__who">{m.sender === 'visitor' ? c.who : m.sender === 'ai' ? 'Assistant' : m.staff_name ? <SentBy kind="message" by={m.staff_name} /> : m.name}{' '}<span className="muted">{clock(m.at)}</span></span>
               <p>{m.body}</p>
               {m.sender === 'ai' && Array.isArray((m.meta as { refused?: string[] })?.refused) && <span className="small muted">A reply was replaced by the rules: {((m.meta as { refused: string[] }).refused).join(', ')}</span>}
             </div>))}

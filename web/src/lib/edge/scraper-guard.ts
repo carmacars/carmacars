@@ -113,8 +113,8 @@ export function verifiedSearchEngine(cf: CfLike | undefined): boolean {
 // code of a US state or a Mexican state is a Canadian one, so while every region outside Canada is off (the tick's
 // place_foreign flag) the Worker answers a term-and-place address of a US or Mexican place 404 before the app loads.
 // The one-segment /car-rental/<slug> is left to the database (a landing page slug such as ...-near-me could end like one).
-const US_CODES = 'ny|mi|oh|pa|vt|nh|me|ma|ct|ri|nj|de|md|dc|va|wv|nc|sc|ga|fl|al|ms|tn|ky|in|il|wi|mn|ia|mo|ar|la|tx|ok|ks|ne|sd|nd|mt|wy|co|nm|az|ut|id|nv|ca|or|wa|ak|hi|pr|vi|gu|as|mp';
-const MX_CODES = 'agu|bcn|bcs|cam|chp|chh|coa|col|cmx|dur|gua|gro|hid|jal|mex|mic|mor|nay|nle|oax|pue|que|roo|slp|sin|son|tab|tam|tla|ver|yuc|zac';
+export const US_CODES = 'ny|mi|oh|pa|vt|nh|me|ma|ct|ri|nj|de|md|dc|va|wv|nc|sc|ga|fl|al|ms|tn|ky|in|il|wi|mn|ia|mo|ar|la|tx|ok|ks|ne|sd|nd|mt|wy|co|nm|az|ut|id|nv|ca|or|wa|ak|hi|pr|vi|gu|as|mp';
+export const MX_CODES = 'agu|bcn|bcs|cam|chp|chh|coa|col|cmx|dur|gua|gro|hid|jal|mex|mic|mor|nay|nle|oax|pue|que|roo|slp|sin|son|tab|tam|tla|ver|yuc|zac';
 const FOREIGN_PLACE = new RegExp(`^(?:/[a-z]{2,3})?/(?:car-rental|detailing|body-shop|buy)/([a-z0-9-]+)/[a-z0-9-]+-(?:${US_CODES}|${MX_CODES})/?$`);
 /** The buying help terms (/buy/<term>/<place>); any other /buy/<a>/<b> is the vehicle tree (a make and a model). */
 const SALE_TERM = /(sale|loan|financ|lease|leasing|credit|dealer|trade|sell|buy|used|owned|second-hand|cash-for|new-cars|certified|rent-to-own)/;
@@ -124,9 +124,10 @@ export function foreignPlacePage(pathname: string): boolean {
   if (!m) return false;
   return !/\/buy\//.test(pathname) || SALE_TERM.test(m[1]!);
 }
-/** The answer to a place page outside our market: a plain 404 kept a day by every cache. */
+/** The answer to a place page outside our market: 410 Gone (REQ-680, Dec 4: these pages are deleted, and Google drops a
+ *  410 from its index sooner than a 404), kept a day by every cache. */
 export function outOfMarket(headers: Record<string, string> = {}): Response {
-  return new Response('Not found: CarmaCars serves Toronto and the Greater Toronto Area.', { status: 404, headers: {
+  return new Response('Gone: CarmaCars serves Toronto and the Greater Toronto Area.', { status: 410, headers: {
     'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400', 'x-robots-tag': 'noindex', ...headers } });
 }
 
@@ -142,7 +143,11 @@ export const PLACE_MARKET_KEY = 'carmacars/place-market';
 /** Until the tick has written the mask: Ontario only (the market since release 40). */
 export const MARKET_DEFAULT = 1;
 const US_SET = new Set(US_CODES.split('|'));
-const REGION_PLACE = new RegExp(`^(?:/[a-z]{2,3})?/(?:car-rental|detailing|body-shop|buy)/([a-z0-9-]+)/[a-z0-9-]+-(${CA_CODES.join('|')}|${US_CODES}|${MX_CODES})/?$`);
+// r50 hotfix 2: a place slug may end with a number after its region code when two places share a name (el-salto-mic-79245)
+const REGION_PLACE = new RegExp(`^(?:/[a-z]{2,3})?/(?:car-rental|detailing|body-shop|buy)/([a-z0-9-]+)/[a-z0-9-]+-(${CA_CODES.join('|')}|${US_CODES}|${MX_CODES})(?:-\\d+)?/?$`);
+/** r50 hotfix 2 (Nov 25: crawlers on /t/auto-detailing/nissan/rogue/2019/sv/hanover-junction-pa/white and the like): the
+ *  place of a vehicle tree page, /cars, /buy or /t/<term> then make, model, year, trim, place and an optional colour. */
+const VEHICLE_PLACE = new RegExp(`^(?:/[a-z]{2,3})?/(?:buy|t/[a-z0-9-]+)/[a-z0-9-]+/[a-z0-9-]+/(?:19|20)\\d\\d/[a-z0-9-]+/[a-z0-9-]+?-(${CA_CODES.join('|')}|${US_CODES}|${MX_CODES})(?:-\\d+)?(?:/[a-z0-9-]+)?/?$`);
 /** The pages of a whole province, territory or country (no region code in the slug): /car-rental/quebec, the term pages
  *  in it (/detailing/<term>/quebec), and the countries (/car-rental/united-states). Ontario and Canada are not here: they
  *  stay on (Canada's page says we operate in Ontario). */
@@ -158,13 +163,23 @@ export function placeRegionBit(pathname: string): number | null {
     const slug = r[1] ?? r[3]!;
     if (Object.prototype.hasOwnProperty.call(REGION_ROOTS, slug) && (!/\/buy\//.test(pathname) || SALE_TERM.test(r[2]!))) return REGION_ROOTS[slug]!;
   }
-  const m = REGION_PLACE.exec(pathname);
-  if (!m) return null;
+  const v = VEHICLE_PLACE.exec(pathname);
+  const m = v ? null : REGION_PLACE.exec(pathname);
+  if (!v && !m) return null;
   // /buy/<a>/<b> is the vehicle tree (a make and a model) unless <a> is a buying help term
-  if (/\/buy\//.test(pathname) && !SALE_TERM.test(m[1]!)) return null;
-  const code = m[2]!;
+  if (m && /\/buy\//.test(pathname) && !SALE_TERM.test(m[1]!)) return null;
+  const code = v ? v[1]! : m![2]!;
   const ca = (CA_CODES as readonly string[]).indexOf(code);
   return ca >= 0 ? ca : US_SET.has(code) ? MARKET_US_BIT : MARKET_MX_BIT;
+}
+/** REQ-680 (5491): every place outside Ontario is deleted but the provinces, the USA and Mexico (their own pages, no
+ *  region code in the slug). True for a term-and-place or vehicle-tree address of a place with another region's code:
+ *  it answers 410 whatever the region switches say. */
+export function deletedPlace(pathname: string): boolean {
+  const r = REGION_ROOT_PAGE.exec(pathname);
+  if (r && Object.prototype.hasOwnProperty.call(REGION_ROOTS, r[1] ?? r[3]!)) return false;
+  const b = placeRegionBit(pathname);
+  return b !== null && b !== 0;
 }
 /** The stored value of a mask (plus one: 0 is "never written"), and the mask a stored value stands for. */
 export const marketStored = (mask: number) => mask + 1;
@@ -190,10 +205,74 @@ export function oldModelYear(pathname: string, minYear: number): boolean {
   const y = vehiclePageYear(pathname);
   return y !== null && minYear > 0 && y < minYear;
 }
-/** The answer to a vehicle page of an older model year: a plain 404 kept a day by every cache. */
+/** The answer to a vehicle page of an older model year: 410 Gone (REQ-678: no page below 2005 exists), kept a day. */
 export function oldYearGone(headers: Record<string, string> = {}): Response {
-  return new Response('Not found: CarmaCars has pages for newer model years.', { status: 404, headers: {
+  return new Response('Gone: CarmaCars has pages for newer model years.', { status: 410, headers: {
     'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400', 'x-robots-tag': 'noindex', ...headers } });
+}
+// ------------------------------------------------------------------ removed pages redirect (REQ-858)
+// Abbas Dec 11: a removed, merged or cut page never just answers 410 or 404: it moves (one hop, permanent) to its closest
+// live page, so its links and history count for that page. A deleted place's term page goes to the same term at its
+// country or province ("coming soon" page); a vehicle page of a deleted place or an older model year goes to the model's
+// renting page. With no live target (the region of the root is off, the term list not read yet) it stays 410.
+const ROOT_OF_CODE: Record<string, string> = { qc: 'quebec', bc: 'british-columbia', ab: 'alberta', mb: 'manitoba', sk: 'saskatchewan', ns: 'nova-scotia',
+  nb: 'new-brunswick-nouveau-brunswick', nl: 'newfoundland-and-labrador', pe: 'prince-edward-island', yt: 'yukon', nt: 'northwest-territories', nu: 'nunavut' };
+const MX_SET = new Set(MX_CODES.split('|'));
+/** The country or province page slug of a region code (Ontario has none: its places are live). */
+export function rootOfCode(code: string): string | null {
+  return US_SET.has(code) ? 'united-states' : MX_SET.has(code) ? 'mexico' : ROOT_OF_CODE[code] ?? null;
+}
+const VERTICAL_PATH: Record<string, string> = { rental: 'car-rental', sale: 'buy', detailing: 'detailing', bodyshop: 'body-shop' };
+/** The live place terms as "<path>/<term>" ("detailing/ceramic-coating", "car-rental/car-rental") from the stored list of
+ *  place sitemap files (sitemap_read('place_sitemap_files')). */
+export function liveTermKeys(files: unknown): Set<string> | null {
+  if (!Array.isArray(files) || !files.length) return null;
+  const out = new Set<string>();
+  for (const f of files as Array<{ vertical?: unknown; term?: unknown }>) {
+    const p = VERTICAL_PATH[String(f?.vertical)];
+    if (p && typeof f?.term === 'string') out.add(`${p}/${f.term}`);
+  }
+  return out.size ? out : null;
+}
+const LANG = '(\\/[a-z]{2,3}(?:-[a-z]{2,4})?)?';
+const TERM_PLACE = new RegExp(`^${LANG}\\/(car-rental|detailing|body-shop|buy)\\/([a-z0-9-]+)\\/[a-z0-9-]+?-(${CA_CODES.join('|')}|${US_CODES}|${MX_CODES})(?:-\\d+)?\\/?$`);
+const VEHICLE_MODEL = new RegExp(`^${LANG}\\/(?:cars|buy|t\\/[a-z0-9-]+)\\/([a-z0-9-]+)\\/([a-z0-9-]+)\\/(?:19|20)\\d\\d(?:\\/|$)`);
+/** Where a removed page (deletedPlace, offMarketPlace or oldModelYear said so) moves, or null to keep the 410. */
+export function removedPageTarget(pathname: string, liveTerms: Set<string> | null, mask: number): string | null {
+  const v = VEHICLE_MODEL.exec(pathname);
+  if (v) return `${v[1] ?? ''}/cars/${v[2]}/${v[3]}`;
+  const m = TERM_PLACE.exec(pathname);
+  if (!m || !liveTerms) return null;
+  const [, lang = '', path, term, code] = m;
+  const root = rootOfCode(code!);
+  const bit = root ? REGION_ROOTS[root] : undefined;
+  if (!root || bit === undefined || (mask & (1 << bit)) === 0) return null;
+  if (liveTerms.has(`${path}/${term}`)) return `${lang}/${path}/${term}/${root}`;
+  return path === 'car-rental' ? `${lang}/car-rental/${root}` : `${lang}/${path}`;
+}
+/** The one permanent hop to the closest live page, kept a day by every cache. */
+export function movedTo(location: string, headers: Record<string, string> = {}): Response {
+  return new Response(null, { status: 301, headers: { location, 'cache-control': 'public, max-age=86400', ...headers } });
+}
+// ------------------------------------------------------------------ sitemap focus (REQ-851)
+// The sitemaps list the renting tree's level files only (src/features/seo/sitemap.ts). A vehicle sitemap file the focused
+// index no longer lists (a place and colour file, the for-sale or a search term tree) answers 404 before any database
+// read or a turn at the sitemap gate, so Google drops it; so does a place sitemap file the stored list does not name
+// (a merged term, a range past the last place: BR-488, crawlers got 503 "Busy" on those while the gate was full).
+export const SITEMAP_FOCUS = true;
+export const unlistedVehicleFile = (file: string) => SITEMAP_FOCUS && /^(buy-|t-|tiers-)/.test(file);
+/** The names of the listed place sitemap files ("bodyshop.car-inspection.1") from the stored list, or null. */
+export function listedPlaceNames(files: unknown): Set<string> | null {
+  if (!Array.isArray(files) || !files.length) return null;
+  const out = new Set((files as Array<{ file?: unknown }>).map((f) => f?.file).filter((f): f is string => typeof f === 'string'));
+  return out.size ? out : null;
+}
+/** True when a sitemap file address is one the index no longer lists (answer 404 at once). */
+export function unlistedSitemap(pathname: string, placeNames: Set<string> | null): boolean {
+  const v = /^\/sitemap-vehicles-([a-z0-9-]{1,120})\.xml$/.exec(pathname);
+  if (v) return unlistedVehicleFile(v[1]!);
+  const p = /^\/sitemap-places-([a-z0-9.-]{1,160})\.xml$/.exec(pathname);
+  return !!p && !!placeNames && !placeNames.has(p[1]!);
 }
 export const BUSY_TRIP = 5;
 export const BUSY_WINDOW_MS = 60_000;

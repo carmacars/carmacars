@@ -1,0 +1,75 @@
+// REQ-856 (Almash REQ-099): the one shared runner for the role agents. It calls the Claude Agent SDK on an API key (Haiku by default, the model is a
+// setting) and keeps a monthly spend ledger so the agents pause before the plan's API credits run out. CarmaCars and the Almash hub
+// use this same file (the Almash copy is agents/sdk-runner.mjs, kept identical): change one, change both.
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+
+export const DEFAULT_MODEL = 'claude-haiku-5-5';
+
+/** The first day of the credit period that holds `now`. Credits reset on `resetDay` of each month (default 1) and do not roll over. */
+export function periodStart(now, resetDay = 1) {
+  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), Math.min(resetDay, 28)));
+  if (now < d) d.setUTCMonth(d.getUTCMonth() - 1);
+  return d;
+}
+export function nextPeriodStart(now, resetDay = 1) {
+  const d = periodStart(now, resetDay);
+  d.setUTCMonth(d.getUTCMonth() + 1);
+  return d;
+}
+
+/** What this month's agent runs cost, kept in a small file next to the runner. The Console shows the real bill; this is the guard. */
+export class Ledger {
+  constructor(file, { creditUsd = 200, warnPercent = 75, pausePercent = 90, resetDay = 1 } = {}) {
+    Object.assign(this, { file, creditUsd, warnPercent, pausePercent, resetDay });
+  }
+  load(now = new Date()) {
+    const start = periodStart(now, this.resetDay).toISOString().slice(0, 10);
+    let j = { period: start, usd: 0, runs: 0 };
+    try { if (existsSync(this.file)) j = JSON.parse(readFileSync(this.file, 'utf8')); } catch { /* a damaged file starts the period again, on the safe side below */ }
+    if (j.period !== start) j = { period: start, usd: 0, runs: 0 };
+    return j;
+  }
+  add(usd, now = new Date()) {
+    const j = this.load(now);
+    j.usd = Math.round((j.usd + Math.max(0, Number(usd) || 0)) * 1e6) / 1e6; j.runs += 1;
+    writeFileSync(this.file, JSON.stringify(j));
+    return j;
+  }
+  /** warn: from the warn percent of the credit on. paused: from the pause percent on. left: dollars to the full credit, which no single run may pass. */
+  status(now = new Date()) {
+    const j = this.load(now);
+    const limit = (this.creditUsd * this.pausePercent) / 100;
+    return { spent: j.usd, runs: j.runs, period: j.period, limit, credit: this.creditUsd, left: Math.max(0, this.creditUsd - j.usd), warn: j.usd >= (this.creditUsd * this.warnPercent) / 100, paused: j.usd >= limit, resumes: nextPeriodStart(now, this.resetDay) };
+  }
+}
+
+/**
+ * One Agent SDK call on the API key. Returns { code, out, err, cost }: code 0 with the answer text in `out`, as the runner expects.
+ * `cost` is the SDK's own estimate (total_cost_usd); a call that was cut off without a result is charged its full budget cap.
+ */
+export async function ask({ apiKey, model = DEFAULT_MODEL, system, prompt, mcpServers = {}, allowedTools = [], tools = [], addDirs = [], cwd, timeoutMs, budgetUsd, maxTurns = 40 }) {
+  if (!apiKey) return { code: -1, out: '', err: 'No API key: set CARMA_ANTHROPIC_KEY.', cost: 0 };
+  const { query } = await import('@anthropic-ai/claude-agent-sdk');
+  const env = { ...process.env, ANTHROPIC_API_KEY: apiKey };
+  delete env.ANTHROPIC_AUTH_TOKEN; delete env.CLAUDE_CODE_OAUTH_TOKEN; // the API key only: never a subscription login
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), timeoutMs);
+  let result = null, err = '';
+  try {
+    const q = query({
+      prompt,
+      options: {
+        model, cwd, env, abortController: abort, maxTurns, maxBudgetUsd: budgetUsd,
+        systemPrompt: system || undefined,
+        tools, additionalDirectories: addDirs, // none by default: no shell, no file tools; the Almash agents pass Read, Grep, Glob on their knowledge folder
+        mcpServers, strictMcpConfig: true, allowedTools, permissionMode: 'dontAsk', // anything not listed is refused
+        settingSources: [], persistSession: false
+      }
+    });
+    for await (const m of q) if (m.type === 'result') result = m;
+  } catch (e) { err = String(e?.message ?? e); } finally { clearTimeout(timer); }
+  if (!result) return { code: -1, out: '', err: err || 'The run was cut off before it finished.', cost: budgetUsd ?? 0 };
+  const cost = Number(result.total_cost_usd) || 0;
+  if (result.subtype !== 'success' || result.is_error) return { code: 1, out: '', err: `${result.subtype}: ${(result.errors ?? []).join('; ') || String(result.result ?? '').slice(0, 300)}`, cost };
+  return { code: 0, out: String(result.result ?? ''), err: '', cost };
+}

@@ -85,7 +85,7 @@ test('email: not sending says why in Cloudflare\'s words; the steps only while i
   assert.equal(cfEmailNeedsSetup(c), true);
   assert.equal(cfEmailNeedsSetup({ ...c, state: 'failing' }), false);
   assert.match(cfEmailSentence({ ...c, state: 'failing', reason: null, error: 'Cloudflare 502: busy' })!, /refused the last email: Cloudflare 502: busy/);
-  assert.match(cfEmailSentence({ ...c, state: 'off' })!, /turned off in Program settings/);
+  assert.equal(cfEmailSentence({ ...c, state: 'off' }), null, 'REQ-159: Cloudflare Email off is the setup (SES sends): no warning');
   assert.equal(resendDay(0), 'your daily email limit');
   // sent in the last 48 hours: ok, no sentence, no steps
   assert.equal(cfEmailSentence({ ...c, state: 'ok', sent_48h: 26 }), null);
@@ -95,8 +95,8 @@ test('email: not sending says why in Cloudflare\'s words; the steps only while i
 });
 test('the quiet note is short', async () => {
   const { noteLine } = await import('./model.ts');
-  assert.equal(noteLine({ service: 'r2_storage', label: 'Photo and document storage (Cloudflare R2)', share_bps: 10300, level: 100, used_text: '', included_text: '', overage_usd: 0.005, resets_at: null, projected_usd: 0.01 }),
-    'Photo and document storage 103% used, about US$0.01 this month');
+  assert.equal(noteLine({ service: 'r2_storage', label: 'Backups (Cloudflare R2)', share_bps: 10300, level: 100, used_text: '', included_text: '', overage_usd: 0.005, resets_at: null, projected_usd: 0.01 }),
+    'Backups: free allowance used up, the extra costs about US$0.01 this month');
 });
 
 // 1750 (owner, 2026-11-11): today Cloudflare N of 100, Resend M of 100, the month's Cloudflare count of 3,000
@@ -110,4 +110,12 @@ test('email lines: today by provider against its budget, which provider sends, t
   assert.equal(emailNowLine({ ...p, cf_today: 100, cf_left: 0 }), "Cloudflare's emails for today are used: Resend's free plan sends the rest of today. This month through Cloudflare: 426 of 3,000.");
   assert.match(emailNowLine({ ...p, cf_month: 3000, cf_left: 0 }), /^The month's Cloudflare emails are used: Resend's free plan sends the rest until the 1st\./);
   assert.equal(emailNowLine({ ...p, cf_left: 0, resend_today: 100, held: 7 }), 'Both are used for today: booking, payment and sign-in emails go first, the others wait for tomorrow. This month through Cloudflare: 426 of 3,000. 7 waiting.');
+});
+
+test('REQ-159: the email lines say Amazon SES sends; Cloudflare only while it has a budget', async () => {
+  const { emailTodayLine, emailNowLine } = await import('./model.ts');
+  const p = { day_used: 130, ses_today: 120, ses_day_budget: 5000, ses_left: 4880, cf_today: 0, cf_day_budget: 0, resend_today: 10, resend_day_budget: 100 };
+  assert.equal(emailTodayLine(p), 'Amazon SES 120 of 5,000, Resend 10 of 100');
+  assert.match(emailNowLine(p), /^Amazon SES sends booking, payment, account, staff and owner email \(4,880 left today\); Resend's free plan sends marketing/);
+  assert.equal(emailTodayLine({ ...p, cf_day_budget: 100, cf_today: 5 }), 'Amazon SES 120 of 5,000, Cloudflare 5 of 100, Resend 10 of 100');
 });

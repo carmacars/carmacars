@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 const WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PLUGIN = path.join(WEB, 'node_modules/@opennextjs/cloudflare/dist/cli/build/patches/plugins/load-manifest.js');
 const HANDLER = path.join(WEB, '.open-next/server-functions/default/handler.mjs');
-const MARKER = '/* carmacars worker-size: inlined css */';
+const MARKER = '/* carmacars worker-size: inlined css and shared entries */';
 // Cloudflare refuses a Worker over 64 MiB uncompressed (63.9 MiB in its message). The server bundle is most of the
 // upload; the budget leaves room for the Worker entry, the middleware and route growth.
 // r38: 42 -> 46 MiB (bundle 42.4). r42: 46 -> 50 MiB: the bundle reached 46.9 MiB (four new routes: Search Console,
@@ -31,7 +31,13 @@ const MARKER = '/* carmacars worker-size: inlined css */';
 // about 1 MiB a release; the trim (handler.mjs.meta.json shows what each input adds) is still to do before 50.
 // r50: 50 -> 52 MiB: the bundle reached 50.3 MiB (Helcim, studio, owner agreements). Still 12 MiB under Cloudflare's
 // limit; the trim is due in r51 (payments/index and the cards-off seam are bundled into ~200 chunks each).
-const BUDGET_MIB = 55;
+// r50 hotfix 2: 55 -> 58 MiB: the combined hotfix reached 56.2 MiB. The site now runs on the company server; the Worker is standby. Still 6 MiB under the limit; the trim stays due in r51.
+// Dec 5 (owner chose this on a decision card): 70. The site runs on the company's server (Node entry, REQ-164), no Worker is
+// deployed, so Cloudflare's 64 MiB limit no longer applies; train 2 (about 50 branches) measured 64.4. The check stays to catch
+// runaway growth (a duplicated module).
+// Dec 5 (trim): back to 58. The Worker is built with Webpack and each manifest entry is written once (40.1 MiB; Turbopack
+// build 63.1). A move back to Turbopack for the Worker needs the repeats of its server chunks fixed first.
+const BUDGET_MIB = 58;
 
 const ANCHOR = `    return edits.length === 0
         ? valueText
@@ -61,6 +67,25 @@ rule:
         sharedVars.set(varName, contentText);
         edits.push({ match, replacement: \`"content": \${varName}\` });
     }
+    let out = edits.length === 0
+        ? valueText
+        : rootNode.commitEdits(edits.map((e) => e.match.replace(e.replacement)));
+    // every page's module maps (clientModules and the others) hold the same entries again and again with a few more or
+    // fewer: each entry is written once and each map lists them (11 MiB of repeats in the Webpack build, 25 MiB before)
+    const mapRoot = parse(Lang.JavaScript, \`const m = \${out};\`).root();
+    const mapNode = mapRoot.find({ rule: { kind: "object" } });
+    const mapPairs = mapNode ? mapNode.children().filter((c) => c.kind() === "pair") : [];
+    if (mapPairs.length >= 8 && out.length > 4000) {
+        const parts = mapPairs.map((pair) => {
+            const text = \`[\${pair.field("key").text()},\${pair.field("value").text()}]\`;
+            if (text.length <= 60) return text;
+            const varName = getOrCreateVarName(text, prefixMap);
+            sharedVars.set(varName, text);
+            return varName;
+        });
+        out = \`Object.fromEntries([\${parts.join(",")}])\`;
+    }
+    return out;
 `;
 
 function patch() {
@@ -72,9 +97,9 @@ function patch() {
     process.exit(1);
   }
   const tmp = `${PLUGIN}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, src.slice(0, at) + ADDITION + src.slice(at));
+  fs.writeFileSync(tmp, src.slice(0, at) + ADDITION + src.slice(at + ANCHOR.length));
   fs.renameSync(tmp, PLUGIN);
-  console.log('worker-size: OpenNext load-manifest plugin patched (inlined stylesheets written once)');
+  console.log('worker-size: OpenNext load-manifest plugin patched (stylesheets and module map entries written once)');
 }
 
 // r48: what each input adds, from esbuild's metafile, printed with every check so a CI log shows the cause of growth

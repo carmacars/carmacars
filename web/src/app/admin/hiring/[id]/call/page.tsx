@@ -3,7 +3,7 @@ import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
 import { Act } from '@/features/admin/Act';
 import { Card, Kv, PageHead } from '@/features/admin/ui';
-import { Rubric } from '@/features/careers/admin/Rubric';
+import { Rubric, type OwnerCheck } from '@/features/careers/admin/Rubric';
 import { fmtSlot, STATUS_WORDS, type Criterion } from '@/features/careers/model';
 import { CallRoom } from '@/features/calls/CallRoom';
 import { mediaConfig } from '@/server/calls';
@@ -16,7 +16,8 @@ interface Detail {
   role: { title: string; short_title: string; call_guide: { steps?: Array<[string, string]>; questions?: Array<[string, string]> } };
   breakdown: Array<{ key: string; label: string; answer: string | null }>;
   criteria: Criterion[];
-  score: { scores: Record<string, number>; notes: string | null; decision: string | null } | null;
+  owner_checks?: OwnerCheck[];
+  score: { scores: Record<string, number>; notes: string | null; decision: string | null; checks?: Record<string, string> } | null;
 }
 
 // r50 (5010): the interviewer's side of an interview call: the private room of the slot (the candidate joins from the
@@ -38,7 +39,7 @@ export default async function InterviewCall({ params }: { params: Promise<{ id: 
     {!!x.role.call_guide.questions?.length && <><h3 className="d4">{x.role.short_title}: questions</h3>
       <ul className="small">{x.role.call_guide.questions.map(([q, good]) => <li key={q}>{q} <span className="muted">Good: {good}</span></li>)}</ul></>}
     <h3 className="d4">Rubric</h3>
-    <Rubric id={id} criteria={x.criteria} screening={a.score} initial={x.score ? { scores: x.score.scores, notes: x.score.notes, decision: x.score.decision } : null} />
+    <Rubric id={id} criteria={x.criteria} checks={x.owner_checks ?? []} screening={a.score} initial={x.score ? { scores: x.score.scores, notes: x.score.notes, decision: x.score.decision, checks: x.score.checks } : null} />
     <div className="row" data-guide="iv-outcome">
       {a.status === 'booked' && <Act action="hiring_no_show" payload={{ id }} label="No show" testId="iv-noshow" refresh={refresh} done="Marked as a no-show." confirm="Mark this call as a no-show?" />}
       {['interviewed', 'no_show', 'booked'].includes(a.status) && <Act action="hiring_reject" payload={{ id }} label="Not hired" testId="iv-reject" refresh={refresh} done="Marked as not hired. No email is sent." confirm="Mark as not hired? No email is sent." />}

@@ -57,7 +57,7 @@ const config: NextConfig = {
   // Server-only packages resolved from node_modules instead of being compiled into every route layer's
   // chunks: the Worker bundle (OpenNext, then wrangler) then holds one copy of each instead of two or three
   // (pdf-lib, zod and supabase-js were each bundled per layer; web/README.md, Worker size).
-  serverExternalPackages: ['postgres', 'pdf-lib', 'zod', '@supabase/supabase-js', '@supabase/ssr', 'jose', 'aws4fetch'],
+  serverExternalPackages: ['postgres', 'pdf-lib', 'pdfjs-dist', 'zod', '@supabase/supabase-js', '@supabase/ssr', 'jose', 'aws4fetch'],
   async headers() {
     const noindex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
     return [
@@ -73,7 +73,7 @@ const config: NextConfig = {
       ...['/brand/:path*', '/icons/:path*', '/addon-photos/:path*', '/site-plates/:path*', '/plates/:path*', '/og/:path*', '/guides/:path*', '/live-map/:path*',
         '/favicon.ico', '/favicon.svg', '/favicon-:size(\\d+).png', '/vendor/pdfjs/:path*']
         .map((source) => ({ source, headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=2592000' }] })),
-      { source: '/vendor/:lib(maplibre-gl-[\\d.]+|twilio-voice-sdk-[\\d.]+|zxing-wasm-[\\d.]+)/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] }
+      { source: '/vendor/:lib(maplibre-gl-[\\d.]+|pmtiles-[\\d.]+|twilio-voice-sdk-[\\d.]+|zxing-wasm-[\\d.]+)/:path*', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] }
     ];
   },
   // the files search engines ask for at the root (0061): the IndexNow key file and the Google verification file
@@ -87,6 +87,7 @@ const config: NextConfig = {
         { source: '/:name(sitemap-priority-\\d{1,3}\\.xml)', destination: '/sitemap-files/priority/:name' },
         { source: '/:name(sitemap-vehicles-[a-z0-9-]{1,120}\\.xml)', destination: '/sitemap-files/vehicles/:name' },
         { source: '/:name(sitemap-places-[a-z0-9.-]{1,160}\\.xml)', destination: '/sitemap-files/places/:name' },
+        { source: '/:name(sitemap-partners-\\d{1,4}\\.xml)', destination: '/sitemap-files/partners/:name' },
         // the store app's universal links and app links (0390)
         { source: '/.well-known/apple-app-site-association', destination: '/api/app-links/apple' },
         { source: '/apple-app-site-association', destination: '/api/app-links/apple' },

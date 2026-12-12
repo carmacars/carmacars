@@ -107,7 +107,7 @@ export function FirstLastPaid({ p }: { p: Prompt }) {
               <label className="check"><input type="radio" name={`${idp}-${x.invoice_id}`} checked={keep[x.invoice_id] === 'keep'} onChange={() => setKeep((s) => ({ ...s, [x.invoice_id]: 'keep' }))} /> <span>Keep it (send or change it later)</span></label>
               <label className="check"><input type="radio" name={`${idp}-${x.invoice_id}`} checked={keep[x.invoice_id] === 'void'} onChange={() => setKeep((s) => ({ ...s, [x.invoice_id]: 'void' }))} data-testid={`${tid}-draft-void`} /> <span>Void it (replaced by what they paid)</span></label>
             </fieldset>))}
-          <label className="check"><input type="checkbox" checked={receipt} onChange={(e) => setReceipt(e.target.checked)} data-testid={`${tid}-receipt`} /> <span>Email the owner a receipt</span></label>
+          <label className="check"><input type="checkbox" role="switch" className="switch" checked={receipt} onChange={(e) => setReceipt(e.target.checked)} data-testid={`${tid}-receipt`} /> <span>Email the owner a receipt</span></label>
           {msg && <p className="alert alert--error" role="alert"><span>{msg}</span></p>}
           <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={pending} data-testid={`${tid}-submit`}>{pending ? 'Recording' : 'Record as paid'}</button>
             <button className="btn btn--ghost btn--sm" type="button" onClick={() => dlg.current?.close()}>Cancel</button></div>

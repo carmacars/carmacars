@@ -5,13 +5,14 @@ import type { PageCtx } from '@/features/shared-pages/context';
 import { PageHead } from '@/features/admin/ui';
 import { rpc } from '@/lib/db/repo';
 import { clock, longDate, torontoParts } from '@/lib/dates';
+import { isBusy } from './busy';
 import { LeadList } from './LeadList';
 import { LeadPage } from './LeadPage';
 import { SalesDashboard, SalesTeam } from './SalesDashboard';
 import { listQuery, type CallTeam, type Dashboard, type LeadContext, type LeadDetail, type LeadList as Data, type LeadType } from './model';
 
-// Find a renter is open to an Admin and to CS, Finance and Fleet (app/staff/renters): Sales gets no link there
-const canOpenRenter = (ctx: PageCtx) => ctx.viewer.role === 'admin' || (ctx.viewer.role === 'staff' && ['cs', 'finance', 'fleet'].includes(ctx.viewer.fn));
+// REQ-993: the renter profile is open to an Admin and to every staff role that sells or serves (app/staff/renters), inside the same window rule
+const canOpenRenter = (ctx: PageCtx) => ctx.viewer.role === 'admin' || (ctx.viewer.role === 'staff' && ['cs', 'finance', 'fleet', 'sales'].includes(ctx.viewer.fn));
 
 /** Requests that did not go through (2670): refused or failed requests to book of the last 14 days that no later request
  *  closed, with the reason each person saw. Each one also has a Sales To-do. */
@@ -61,12 +62,15 @@ export async function SalesLeadsPage({ ctx, sp, base, listBase, type, title, pur
 /** One lead's page (where every new-lead alert goes). */
 export async function SalesLeadPage({ ctx, id, base, chatBase }: { ctx: PageCtx; id: string; base: string; chatBase: string }) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const d = await ctx.read<LeadDetail & { moved?: boolean }>('sales_lead', { id }).catch(() => null);
+  // BR-460: the three reads start together (they were one after the other: about 5 s of a starved pool's time). Only a lead
+  // that is not there (or not theirs) is a 404; a busy database is an error the portal shows with Try again.
+  // r35 part C (1506): the lead's intent signals; r40 (2411): the whole person behind the lead (the database decides how much)
+  const [d, intent, context] = await Promise.all([
+    ctx.read<LeadDetail & { moved?: boolean }>('sales_lead', { id }).catch((e: unknown) => { if (isBusy(e)) throw e; return null; }),
+    ctx.ops<Intent | null>('intent', { lead: id }).catch(() => null),
+    ctx.read<LeadContext>('lead_context', { lead: id }).catch(() => null)]);
   if (!d) notFound();
   // 3230: a lead that was merged opens the lead it was merged into (an alert's link, a bookmark)
   if (d.moved && d.merged_into) redirect(`${base}/${d.merged_into}`);
-  // r35 part C (1506): the lead's intent signals
-  // r40 (2411): the whole person behind the lead, the same for an Admin and staff (the database decides how much)
-  const [intent, context] = await Promise.all([ctx.ops<Intent | null>('intent', { lead: id }).catch(() => null), ctx.read<LeadContext>('lead_context', { lead: id }).catch(() => null)]);
   return <><IntentCard intent={intent} /><LeadPage d={d} base={base} chatHref={d.chat_id ? `${chatBase}?view=chat&id=${d.chat_id}` : null} context={context} renterLink={canOpenRenter(ctx)} /></>;
 }

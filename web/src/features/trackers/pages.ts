@@ -27,10 +27,9 @@ export interface TrackerIntent {
 }
 
 export const tierLabel = (t: Tier) => (t.to_cars === null ? `${t.from_cars} cars or more` : t.from_cars === t.to_cars ? `${t.from_cars} car${t.from_cars === 1 ? '' : 's'}` : `${t.from_cars} to ${t.to_cars} cars`);
-/** The monthly service price per car for a number of cars (the same rule as app.tracker_monthly_cents). Everyone pays it, vehicle owners included. */
-export function tierFor(tiers: Tier[], cars: number): Tier | null {
-  return [...tiers].sort((a, b) => b.from_cars - a.from_cars).find((t) => t.from_cars <= Math.max(1, cars)) ?? null;
-}
+/** The monthly service price per car for a number of cars (quote.ts, shared with the app). Everyone pays it, vehicle owners included. */
+import { tierFor } from './quote.ts';
+export { tierFor };
 /** "$25 a month per car for 1 to 2 cars, $20 for 3 to 9 cars and $15 for 10 cars or more" */
 export function monthlySentence(f: Pick<TrackerFacts, 'tiers'>): string {
   const t = [...f.tiers].sort((a, b) => a.from_cars - b.from_cars);

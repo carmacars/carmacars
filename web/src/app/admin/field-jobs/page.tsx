@@ -1,3 +1,4 @@
+import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
 import { door } from '@/server/door';
@@ -23,5 +24,5 @@ export default async function AdminFieldJobs({ searchParams }: { searchParams: P
   const photos = await carPhotos([...b.unscheduled, ...b.jobs]);
   // r35 part X (0930): each person's list of the day with its completion, and the onboarding prep
   const [wl, prep] = await Promise.all([door<WorkLists>(user.id, 'ops_read', 'field_work_lists', {}).catch(() => null), door<PrepList>(user.id, 'ops_read', 'field_prep', {}).catch(() => null)]);
-  return <>{wl && <WorkListsPanel w={wl} />}<FieldJobsBoard b={b} cal={cal} now={now} photos={photos} base="/admin" focus={{ job: one(sp.job), slot: one(sp.slot) }} />{prep && <PrepPanel p={prep} />}<MissingHandovers userId={user.id} mode="admin" base="/admin" /><ShiftFeedCard userId={user.id} call="admin_read" /></>;
+  return <><p className="row"><Link prefetch={false} className="btn btn--primary btn--sm" href="/admin/field-jobs/plan" data-testid="plan-week-link">Plan next week&apos;s shifts</Link></p>{wl && <WorkListsPanel w={wl} />}<FieldJobsBoard b={b} cal={cal} now={now} photos={photos} base="/admin" focus={{ job: one(sp.job), slot: one(sp.slot) }} />{prep && <PrepPanel p={prep} />}<MissingHandovers userId={user.id} mode="admin" base="/admin" /><ShiftFeedCard userId={user.id} call="admin_read" /></>;
 }

@@ -16,7 +16,7 @@ field, in the layout the stores' upload tools use, checked against each store's 
 | Graphics | Icon comes from the build | `store/android/play-icon-512.png`, `store/android/feature-graphic.png` |
 
 Category: **Travel** (App Store primary; secondary **Business**), **Travel & Local** (Google Play). Price: free. No
-in-app purchases: rentals are real-world services paid by card through Stripe, which both stores allow outside their
+in-app purchases: rentals are real-world services paid outside the app (card or e-Transfer), which both stores allow outside their
 billing (App Store guideline 3.1.3(e), Google Play's payments policy for physical goods and services).
 
 ## One app, every role (the split)
@@ -43,7 +43,7 @@ marked). Nothing is used for third-party advertising.
 | Apple category | Data type | Why |
 | --- | --- | --- |
 | Contact Info | Name, Email Address, Phone Number, Physical Address | Account, bookings, agreements, delivery; support |
-| Financial Info | Payment Info | Card payments and deposits (Stripe processes them; we keep the brand and last four digits) |
+| Financial Info | Payment Info | Card payments and deposits (our payment provider processes them; we keep the brand and last four digits) |
 | Financial Info | Other Financial Info | Owners' payout account; investors' bank account (owner and investor portals) |
 | Location | Precise Location | Recorded with a signature and with pickup and return photos, only when the person allows it |
 | Sensitive Info | (none) | |
@@ -59,7 +59,7 @@ Face ID and fingerprints never leave the phone (the phone answers yes or no); th
 
 ## Privacy: Google Play "Data safety" answers
 
-- Collects data: **Yes**. Shares data: **Yes**, only with service providers that process it for us (payments: Stripe;
+- Collects data: **Yes**. Shares data: **Yes**, only with service providers that process it for us (payments: our card provider;
   email: Resend; texts: Quo; push: Firebase), which Google counts as not shared when they act for us. Answer **No** for
   sharing if the form offers the "service provider" exemption, which it does.
 - Encrypted in transit: **Yes**. People can ask to delete their data: **Yes** (Profile, **Delete my account**, and
@@ -74,7 +74,7 @@ Face ID and fingerprints never leave the phone (the phone answers yes or no); th
 ## Age rating
 
 App Store: answer **None** to every content question; **Unrestricted web access: No** (the app opens only carmacars.ca
-and Stripe; other links open the browser). Result **4+**. Google Play (IARC questionnaire): category **Utility,
+and the payment page; other links open the browser). Result **4+**. Google Play (IARC questionnaire): category **Utility,
 Productivity, Communication or Other**; no violence, sexuality, language, controlled substances, gambling; users interact:
 **Yes** (messages with our team, not between users); shares location: **No** (it is recorded for the booking, not shown
 to other users); digital purchases: **No**. Result **Everyone**. Target audience: **18 and over**.
@@ -83,8 +83,9 @@ to other users); digital purchases: **No**. Result **Everyone**. Target audience
 
 Make them from the guides workflow's real screens (.github/workflows/guides.yml) on the staging site, with example.test
 renters, in the app's own frame: black status bar, no browser bar. Required sizes: **iPhone 6.9"** (1320 x 2868; Apple
-scales it for the smaller iPhones) and **Android phone** (1080 x 1920 or larger, 9:16). The app is iPhone only, so no iPad
-set. Six screens, the same on both stores, each with one short caption above the screen (white on black, the red rule):
+scales it for the smaller iPhones), **iPad 13"** (2064 x 2752; the app runs on iPad since REQ-855) and **Android phone**
+(1080 x 1920 or larger, 9:16). apps-native.yml with platform screenshots takes the iPhone and iPad sets from the real app
+on the Simulator (apps/carmacars-native/scripts/sim-shots.sh) and keeps them as the run's artifact. Six screens, the same on both stores, each with one short caption above the screen (white on black, the red rule):
 
 1. **Find your car**: Cars, a filtered list with photos and prices. Caption: "Every car, with real prices."
 2. **Request in a minute**: the request form with dates and delivery. Caption: "Send a request. Pay nothing yet."
@@ -100,15 +101,17 @@ first release.
 
 ## Review notes (paste into App Store Connect, "App Review Information", and Play Console, "App access")
 
-> CarmaCars is a car rental company in Ontario, Canada. The app is our customers' and team's portal: people request a
-> car, receive an offer from our staff, sign the rental agreement and pay by card (Stripe; the rental is a real-world
-> service, so in-app purchase does not apply). Car owners in our program and our staff use the same app; the signed-in
-> account decides which portal opens.
+> CarmaCars is a car rental company in Ontario, Canada. The app is native (React Native, not a website in a frame):
+> people find a car, request it, receive an offer from our staff, sign the rental agreement on screen, add their licence
+> and selfie with the camera, pay, check in at the car and extend. The rental is a real-world service paid outside the
+> app, so in-app purchase does not apply. Car owners in our program and our staff use the same app; the signed-in
+> account decides which portal opens (staff: inbox, leads, field jobs and clock-in).
 >
-> Native features: push notifications for offers, payments, pickups, returns and messages (Profile, Phone alerts, then
-> Send a test alert); the camera for the driver's licence, the selfie and the car's condition photos; Face ID unlock
-> (Profile, App lock); links in our emails and texts open the app (universal links); an offline screen when there is no
-> connection; the share sheet.
+> Native features: push notifications for offers, payments, pickups, returns and messages (Profile, Alerts on this
+> phone, then Send a test alert); the camera for the driver's licence, the selfie and the car's condition photos; Face ID
+> unlock (Profile, App lock); passkey sign-in; Add to Apple Wallet on a confirmed booking; location only for staff on
+> shift and for signing and pickup photos; links in our emails and texts open the app (universal links); a no-connection
+> bar when offline.
 >
 > Demo account (a renter with a confirmed booking): email `appreview@carmacars.ca`, password in the field below. To see
 > account deletion: Profile, Delete my account (it opens a request our team completes within 30 days, as the screen
