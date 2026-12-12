@@ -48,6 +48,7 @@ services:
     container_name: carmacars-web-next
     profiles: ["swap"]
     restart: "no"
+    # environment replaces web's map (no merge): keep it the same as web's, with cron off
     environment:
       HOSTING_TARGET: node
       PORT: "3000"

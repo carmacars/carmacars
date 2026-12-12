@@ -37,6 +37,7 @@ healthy() { # [container]
 SWAP_MIN_MB="${SWAP_MIN_MB:-3500}"
 swap_in() {
   local live avail
+  [ "${site_ok:-1}" = 1 ] || { say "swap: Caddy does not know carmacars-web-next yet: plain restart"; return 1; }
   live=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{end}}' carmacars-web 2>/dev/null || true)
   [ "$live" = healthy ] || { say "swap: the live site is not healthy ($live): plain restart"; return 1; }
   avail=$(awk '/^MemAvailable:/ {print int($2 / 1024)}' /proc/meminfo)
@@ -45,6 +46,7 @@ swap_in() {
   healthy carmacars-web-next || { say "swap: carmacars-web-next is not healthy: plain restart"; swap_out; return 1; }
   say "swap: carmacars-web-next ($1) answers next to the live site"
 }
+# also clears a web-next left behind by a deploy that was cut off (the swap profile keeps it out of --remove-orphans)
 swap_out() {
   docker inspect carmacars-web-next > /dev/null 2>&1 || return 0
   dcw stop -t 30 web-next > /dev/null 2>&1 || true
@@ -333,6 +335,7 @@ case "${1:-}" in
     install -m 644 "$T/docker-compose.yml" "$W/docker-compose.yml"
     install -m 600 "$T/web.env" "$W/web.env"
     rembg_env
+    swap_out
     listen_env
     rest_staff_up
     prev=$(docker inspect -f '{{.Config.Image}}' carmacars-web 2>/dev/null | sed 's/^carmacars-web://' || true)
