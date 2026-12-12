@@ -12,13 +12,21 @@ The owner (Dec 12): "Make sure that all future statements are seamless and none 
 - 6625: Salah's and Aditya's October and November management fee is 20% instead of 30% (goodwill), as a credit on the
   next statement.
 
+- Two owner emails (no amounts): owner_payout_choice_needed asks an owner with open invoices to pick an option, once
+  a statement; owner_payout_waiting_invoices tells a pay-first owner which invoices the payout waits for, once a payout.
+
+- 6627: an owner's bank account is in use as soon as they enter it (no Admin phone check, no Verify To do); they still get
+  the security email when payout details change.
+
 ## Guides
-`admin/owner-money` (step: Owner statements): drafts approve themselves, held drafts make a To do. admin.py and content JSON edited.
+`admin/owner-money` (step: Owner statements): drafts approve themselves, held drafts make a To do. admin.py and content JSON edited. `owner` (Fees, payments and payouts: bank details in use at once) owner.py and content JSON edited.
 
 ## For admins
+- Owner bank details are used as soon as the owner enters them: there is nothing to verify.
 - Clean owner statements now approve themselves on the payout date; a statement with a problem stays a draft with a To do.
 - Owner payouts are sent automatically once the owner's profile, agreement and bank account are done.
 
 ## For owners
-- If you have open invoices, pick how to settle them on Money > Invoices: your payout is sent once you pick.
+- Your bank account is used for your next payout as soon as you save it.
+- If you have open invoices, pick how to settle them on Money > Invoices: your payout is sent once you pick. We email you if your payout is waiting on this.
 - Your payout is now sent automatically once your profile is complete, your agreement is signed and your bank account is added.
