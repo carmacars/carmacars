@@ -7,7 +7,7 @@ import { Image } from 'expo-image';
 import { useApp } from '@/app-state';
 import type { PageBlock, PageDoc, PageLink, Rich } from '@/shared';
 import { color, font, radius, shadow, space, type } from '@/theme';
-import { Appear, Button, Card, Notice, Row, Wrap } from '@/ui/kit';
+import { Appear, useViewport, Button, Card, Notice, Row, Wrap } from '@/ui/kit';
 import { PagesB } from '@/ui/pagesb/blocks';
 import { NOT_FOUND } from '../../../../web/src/features/site-pages/copy.ts';
 import { Columns, useLayout } from '@/ui/layout';
@@ -65,13 +65,16 @@ export function PageScreen({ doc, slots = {}, onRefresh, refreshing = false, tes
   }, []);
   const ctx = useMemo<Ctx>(() => ({ anchor: (id, y) => { at.current.set(id, y); }, scrollTo, query, setQuery, blocks: doc.blocks }), [scrollTo, query, doc.blocks]);
   const bar = doc.blocks.find((b): b is Extract<PageBlock, { t: 'sticky' }> => b.t === 'sticky');
+  const view = useViewport();
   return (
     <PageCtx.Provider value={ctx}>
       <SafeAreaView style={s.screen} edges={['left', 'right', 'bottom']} testID={testID}>
-        <ScrollView ref={ref} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic"
+        <ScrollView ref={ref} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic" onScroll={view.onScroll} scrollEventThrottle={100}
           refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={color.red} colors={[color.red]} /> : undefined}>
+          <view.Provider value={view.vp}>
           <PageHead doc={doc} />
           <View onLayout={(e) => { base.current = e.nativeEvent.layout.y; }}><PageBlocks doc={doc} slots={slots} /></View>
+          </view.Provider>
         </ScrollView>
         {bar ? <Sticky b={bar} /> : null}
       </SafeAreaView>
