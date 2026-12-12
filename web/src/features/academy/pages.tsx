@@ -10,7 +10,16 @@ import { PracticeList } from './practice/pages';
 
 // The two pages of the academy, for staff (/staff/academy) and for an Admin taking the Admin path (/admin/academy/learn).
 export async function AcademyHomePage({ userId, base, locked }: { userId: string; base: string; locked?: boolean }) {
-  const h = await academyHome(userId);
+  // REQ-1059: an account the townhall rule locked is refused by the database on every call; the page says so and how to
+  // get back in, instead of failing as a server error (3 on Dec 11)
+  let h: Awaited<ReturnType<typeof academyHome>>;
+  try { h = await academyHome(userId); } catch (e) {
+    if (!/Your account is locked/.test(e instanceof Error ? e.message : '')) throw e;
+    return (<>
+      <PageHead title="Academy" kicker="Training" purpose="Watch each lesson, then pass its quiz to open the next." />
+      <p className="alert alert--warn" role="status" data-testid="academy-account-locked"><span className="alert__title">Account locked</span><span>{(e as Error).message}</span></p>
+    </>);
+  }
   return (
     <>
       <PageHead title="Academy" kicker="Training" purpose="Watch each lesson, then pass its quiz to open the next." />
