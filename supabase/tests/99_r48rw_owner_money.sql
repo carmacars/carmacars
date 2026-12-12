@@ -387,3 +387,57 @@ select test.ok('I an uncollected Insurance Fee invoice on bank debit is deducted
            join owner_invoices i on i.id = l.owner_invoice_id
           where s.owner_id = test.id('owner:zrm_fm5') and i.vehicle_id = test.id('vehicle:ZRMQ') and i.period_month = date '2026-11-01'
             and l.line_type in ('fees_deducted', 'arrears_moved')));
+
+-- ================================================================ G. REQ-928 (6610): a card saved on Airwallex, charged by an Admin from the To do, once
+select test.mk_owner('zrm_awx');
+select test.mk_vehicle('ZRMW', 'zrm_awx', p_enrolled => date '2026-01-01');
+select test.mk_booking('ZRM-W', 'ZRMW', 'zrm_r', '2026-11-12 10:00', '2026-11-13 10:00', 'returned', null, 'owner');
+select test.mk_booking('ZRM-W2', 'ZRMW', 'zrm_r', '2026-11-14 10:00', '2026-11-15 10:00', 'returned', null, 'owner');
+update bookings set owner_id = test.id('owner:zrm_awx') where booking_number in ('ZRM-W', 'ZRM-W2');
+update program_settings set fee_evidence_gate = false where id = (app.settings()).id;  -- the evidence gate has its own tests (E)
+select test.throws('G a card the owner did not confirm is not saved',
+  format('select public.server_owner_card_save(%L, %L)', test.id('zrm_awx'), '{"status":"failed","consent_id":"cst_zrm_w0","customer_id":"cus_zrm_w"}'), '%not confirmed%');
+select public.server_owner_card_save(test.id('zrm_awx'), '{"status":"succeeded","consent_id":"cst_zrm_w0","customer_id":"cus_zrm_w","brand":"visa","last4":"1111","intent_id":"int_zrm_w0"}');
+select public.server_owner_card_save(test.id('zrm_awx'), '{"status":"succeeded","consent_id":"cst_zrm_w","customer_id":"cus_zrm_w","brand":"visa","last4":"4242","intent_id":"int_zrm_w"}');
+select test.eq('G one card on file: the newest, on Airwallex; the earlier one revoked',
+  (app.owner_card(test.id('owner:zrm_awx')) ->> 'consent_id') || ' ' || (select count(*) filter (where status = 'active') || '/' || count(*) from owner_payment_methods where owner_id = test.id('owner:zrm_awx') and kind = 'card'),
+  'cst_zrm_w 1/2');
+select test.eq('G a card of the closed Stripe account is never the card on file', app.owner_card(test.id('owner:zrm_card')), null::jsonb);
+select pg_temp.rw_line('ZRM-W', 'fuel', 5000);
+select test.eq('G an owner-use invoice goes to the card on file', app.owner_use_bill(test.id('booking:ZRM-W'), null, timestamptz '2035-06-10 15:00+00') ->> 'collect', 'card');
+select test.eq('G nothing is charged by itself: one Admin To do, no attempt yet',
+  (select count(*) from tasks where task_type = 'owner_card_charge' and related_id = (pg_temp.rw_inv('ZRM-W')).id and status = 'open') || ' '
+  || (select count(*) from owner_debit_attempts where owner_invoice_id = (pg_temp.rw_inv('ZRM-W')).id), '1 0');
+select test.throws('G only an Admin charges the card',
+  format('select app.owner_card_charge_begin(%L, %L)', test.id('zrm_awx'), jsonb_build_object('invoice', (pg_temp.rw_inv('ZRM-W')).invoice_number)), '%Only an Admin%');
+create temp table zrm_b1 as select app.owner_card_charge_begin(test.id('zrm_admin'), jsonb_build_object('invoice', (pg_temp.rw_inv('ZRM-W')).invoice_number)) as b;
+select test.eq('G begin hands the web the consent, the customer and the balance',
+  (select (b ->> 'consent_id') || ' ' || (b ->> 'customer_id') || ' ' || ((b ->> 'amount_cents')::bigint = (pg_temp.rw_inv('ZRM-W')).balance_cents) from zrm_b1), 'cst_zrm_w cus_zrm_w true');
+select test.eq('G a second press is the same attempt and key, never a second charge',
+  (select (x ->> 'attempt_id') = (b ->> 'attempt_id') and (x ->> 'idempotency_key') = (b ->> 'idempotency_key') and (x ->> 'repeat')::boolean
+     from zrm_b1, app.owner_card_charge_begin(test.id('zrm_admin'), jsonb_build_object('invoice', (pg_temp.rw_inv('ZRM-W')).invoice_number)) x), true);
+select app.owner_card_charge_finish(jsonb_build_object('attempt_id', b ->> 'attempt_id', 'status', 'succeeded', 'intent_id', 'int_zrm_c1', 'amount_cents', b ->> 'amount_cents', 'brand', 'visa', 'last4', '4242')) from zrm_b1;
+select test.eq('G charged: the invoice is paid, the attempt succeeded, the To do done',
+  (select i.status || ' ' || a.status || ' ' || (select t.status from tasks t where t.task_type = 'owner_card_charge' and t.related_id = i.id)
+     from pg_temp.rw_inv('ZRM-W') i join owner_debit_attempts a on a.owner_invoice_id = i.id), 'paid succeeded done');
+select test.eq('G the webhook after the tap records nothing twice',
+  (select (app.owner_card_charge_finish(jsonb_build_object('attempt_id', b ->> 'attempt_id', 'status', 'succeeded', 'intent_id', 'int_zrm_c1')) ->> 'repeat') || ' '
+          || (select count(*) from payments where owner_invoice_id = (pg_temp.rw_inv('ZRM-W')).id) from zrm_b1), 'true 1');
+select test.throws('G a paid invoice has nothing to charge',
+  format('select app.owner_card_charge_begin(%L, %L)', test.id('zrm_admin'), jsonb_build_object('invoice', (pg_temp.rw_inv('ZRM-W')).invoice_number)), '%nothing to charge%');
+select pg_temp.rw_line('ZRM-W2', 'cleaning', 7500);
+select app.owner_use_bill(test.id('booking:ZRM-W2'), null, timestamptz '2035-06-11 15:00+00');
+select app.owner_card_charge_finish(jsonb_build_object('attempt_id', x ->> 'attempt_id', 'status', 'failed', 'intent_id', 'int_zrm_c2', 'error', 'Your card was declined.'))
+  from app.owner_card_charge_begin(test.id('zrm_admin'), jsonb_build_object('invoice', (pg_temp.rw_inv('ZRM-W2')).invoice_number)) x;
+select test.eq('G declined: the owner pays from the link, the To do closes, nothing is recorded as paid',
+  (select i.owner_use_state || ' ' || i.status || ' ' || (select t.status from tasks t where t.task_type = 'owner_card_charge' and t.related_id = i.id)
+          || ' ' || (select count(*) from payments p where p.owner_invoice_id = i.id and p.status = 'succeeded') from pg_temp.rw_inv('ZRM-W2') i), 'pay_now issued cancelled 0');
+select app.owner_card_charge_finish(jsonb_build_object('attempt_id', a.id, 'status', 'succeeded', 'intent_id', 'int_zrm_c2', 'brand', 'visa', 'last4', '4242'))
+  from owner_debit_attempts a where a.owner_invoice_id = (pg_temp.rw_inv('ZRM-W2')).id;
+select test.eq('G a success of the same payment after a decline (two presses, the webhook) is recorded, never lost',
+  (select i.status || ' ' || (select t.status from tasks t where t.task_type = 'owner_card_charge' and t.related_id = i.id) from pg_temp.rw_inv('ZRM-W2') i), 'paid done');
+update program_settings set card_payments = false where id = (app.settings()).id;
+select test.throws('G cards off (the Airwallex switch): nothing is charged',
+  format('select app.owner_card_charge_begin(%L, %L)', test.id('zrm_admin'), jsonb_build_object('invoice', (pg_temp.rw_inv('ZRM-W2')).invoice_number)), '%Card payments are off%');
+update program_settings set card_payments = true where id = (app.settings()).id;
+update program_settings set fee_evidence_gate = true where id = (app.settings()).id;
