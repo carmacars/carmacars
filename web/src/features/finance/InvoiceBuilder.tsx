@@ -1,4 +1,5 @@
 'use client';
+import { scrollOption } from '@/lib/nav/same-page';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { moneyDo } from '@/server/actions/money-edits';
@@ -34,7 +35,7 @@ export function InvoiceBuilder({ inv, base, cars = [], preset = {} }: { inv?: Ge
       const s = await moneyDo<{ invoice_number: string }>('invoice_send', { id: r.data.id, email: send === 'email' }, [base]);
       if (!s.ok) setMsg({ ok: false, text: `Saved as a draft, not sent: ${s.message}` });
     }
-    router.push(`${base}${base.includes('?') ? '&' : '?'}invoice=${r.data.id}`);
+    { const to = `${base}${base.includes('?') ? '&' : '?'}invoice=${r.data.id}`; router.push(to, scrollOption(to)); }
     router.refresh();
   });
   const input = (k: keyof typeof f, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (

@@ -1,4 +1,5 @@
 'use client';
+import { scrollOption } from '@/lib/nav/same-page';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { claimItem, moneyDo } from '@/server/actions/money-edits';
@@ -25,7 +26,7 @@ export function ClaimForm({ c, cars, staff, base }: { c?: ClaimIn; cars: Array<{
     const r = await moneyDo<{ id: string; claim_number: string }>('company_claim_save', { id: c?.id, vehicle_id: f.vehicle_id, occurred_on: f.occurred_on, kind: f.kind, description: f.description, status: f.status,
       handler_id: f.handler_id || undefined, booking: f.booking, insurer_claim: f.insurer_claim, insurer_ref: f.insurer_ref, expected_recovery_cents: f.expected ? cents(f.expected) : null, recover_from: f.recover_from }, [base]);
     if (!r.ok) { setMsg(r.message); return; }
-    setMsg(null); router.push(`${base}?claim=${r.data.claim_number}`); router.refresh();
+    setMsg(null); router.push(`${base}?claim=${r.data.claim_number}`, scrollOption(`${base}?claim=${r.data.claim_number}`)); router.refresh();
   });
   const sel = (k: keyof typeof f, label: string, opts: Array<[string, string]>) => (
     <div className="field ad-field"><label className="label" htmlFor={`cc-${k}`}>{label}</label><select className="select" id={`cc-${k}`} value={f[k]} onChange={(e) => set(k)(e.target.value)} data-testid={`cc-${k}`}>{opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>);

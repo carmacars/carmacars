@@ -59,6 +59,11 @@ describe('the code keeps clicks from jumping the page', () => {
     for (const [p, s] of files) s.split('\n').forEach((line, i) => { if (/<button\b/.test(line) && /onClick=/.test(line) && !/\btype=/.test(line)) bad.push(`${p}:${i + 1}`); });
     assert.deepEqual(bad, []);
   });
+  it('REQ-410: router.push / replace to the same base with a query (${base}?x, location.pathname) keep the scroll', () => {
+    const bad: string[] = [];
+    for (const [p, s] of files) s.split('\n').forEach((line, i) => { if (/router\.(push|replace)\(\s*(`\$\{(base|form)\}\?|location\.pathname)/.test(line) && !/scroll/.test(line)) bad.push(`${p}:${i + 1}`); });
+    assert.deepEqual(bad, []);
+  });
   it('router.push / replace with only a query keep the scroll', () => {
     const bad: string[] = [];
     for (const [p, s] of files) s.split('\n').forEach((line, i) => { if (/router\.(push|replace)\(\s*[`'"]\?/.test(line) && !/scroll/.test(line)) bad.push(`${p}:${i + 1}`); });
