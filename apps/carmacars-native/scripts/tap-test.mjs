@@ -69,8 +69,8 @@ const controls = () => page.evaluate(() => {
     const name = (e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60);
     const n = seen.get(name) ?? 0; seen.set(name, n + 1);
     e.setAttribute('data-tap', String(i++));
-    // the tab already in front does nothing when tapped again, as on iOS
-    return { name, nth: n, id: e.getAttribute('data-tap'), here: e.getAttribute('aria-selected') === 'true' };
+    // the tab or chip already chosen does nothing when tapped again, as on iOS
+    return { name, nth: n, id: e.getAttribute('data-tap'), here: ['aria-selected', 'aria-pressed'].some((k) => e.getAttribute(k) === 'true') && e.getAttribute('role') !== 'switch' };
   }).filter((c) => c.name);
 });
 const snapshot = () => page.evaluate(() => ({ url: location.href, text: document.body.innerText.length + ':' + document.body.innerText.slice(0, 4000), dialogs: document.querySelectorAll('[role=dialog],[aria-modal=true]').length, opened: (window.__opened || []).length }));
