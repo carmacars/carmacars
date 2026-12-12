@@ -138,4 +138,22 @@ select app.dispute_toll_ticket(test.id('rt7:df2'), test.id('rt7_fin'), null, 'wo
 select test.eq('dispute won: closed, nobody pays, the renter is not charged',
   (select t.status || '/' || t.dispute_stage || '/' || (select count(*) from tasks k where k.related_id = t.id and k.status in ('open', 'in_progress')) from toll_tickets t where t.id = test.id('rt7:df2')), 'closed/won/0');
 select test.throws('dispute won: it cannot be paid', format('select app.record_toll_authority_payment(%L, %L, %L)', test.id('rt7:df2'), test.id('rt7_fin'), 'X-2'), 'Dispute this notice first');
+-- REQ-1084 (6665): known tolls and tickets come off the deposit before it is returned, each with its admin fee and HST.
+-- An open dispute is held back (never charged, REQ-1040); a won or charged notice is not counted; it no longer blocks the whole deposit.
+insert into toll_tickets (id, kind, authority, notice_number, plate, vehicle_id, occurred_at, amount_cents, document_id)
+values (test.id('rt7:df3'), 'parking', 'City of Toronto', 'PN-DF-3', (select plate from vehicles where id = test.id('vehicle:RT7A')), test.id('vehicle:RT7A'),
+        '2026-11-05 13:00 America/Toronto', 5000, test.rt7('doc2'));
+select app.run_toll_match(test.id('rt7:df3'));
+select test.eq('deposit: only the open ticket counts (df1 charged, df2 won): $50 + the ticket admin fee + its HST, held while the dispute is open',
+  (select string_agg((x ->> 'notice') || ':' || (x ->> 'amount_cents') || '+' || (x ->> 'admin_fee_cents') || '+' || (x ->> 'admin_fee_hst_cents') || ':' || (x ->> 'state'), ' ')
+     from jsonb_array_elements(app.deposit_known_tolls(test.id('booking:RT7-2')) -> 'lines') x)
+  || '/' || (app.deposit_known_tolls(test.id('booking:RT7-2')) ->> 'total_cents'),
+  'PN-DF-3:5000:' || app.toll_ticket_admin_fee('parking', 'renter', test.id('booking:RT7-2')) || '+' || app.toll_ticket_admin_fee('parking', 'renter', test.id('booking:RT7-2'))
+  || '+' || public.calc_hst(app.toll_ticket_admin_fee('parking', 'renter', test.id('booking:RT7-2')), (select hst_bps from bookings where booking_number = 'RT7-2')) || ':held/'
+  || (5000 + app.toll_ticket_admin_fee('parking', 'renter', test.id('booking:RT7-2')) + public.calc_hst(app.toll_ticket_admin_fee('parking', 'renter', test.id('booking:RT7-2')), (select hst_bps from bookings where booking_number = 'RT7-2'))));
+select test.eq('deposit: a known ticket no longer blocks the whole deposit (it is held back for what it costs)',
+  (select count(*) from jsonb_array_elements(app.deposit_blockers(test.id('booking:RT7-2'))) x where x ->> 'label' like '%not charged yet%' or x ->> 'label' like '%disputed%')::text, '0');
+insert into deposits (booking_id, amount_cents, method, status, captured_cents) values (test.id('booking:RT7-2'), 50000, 'card_hold', 'captured', 50000);
+select test.eq('deposit: the Money tab suggests holding back the ticket with its fee',
+  (app.deposit_guard_facts(test.id('booking:RT7-2')) ->> 'suggested_hold_back_cents') = (app.deposit_known_tolls(test.id('booking:RT7-2')) ->> 'total_cents'), true);
 update program_settings p set toll_dispute_first = r.d from test.rt7_df r where r.id = p.id;

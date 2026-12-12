@@ -8618,5 +8618,15 @@
   "done_when": "6653 is live and Admin > Preview as opens the Sales, Customer service, Finance, Fleet and Field staff portals without the sign-in page.",
   "reason": "",
   "test": "supabase/tests/99_r46b_canada_todo_test_accounts.sql"
+ },
+ {
+  "id": "REQ-1084",
+  "title": "Known tolls and tickets, with their admin fee, come off a deposit before it is returned (Dec 12 2026)",
+  "area": "REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 13:58 UTC (Abbas)",
+  "done_when": "6665 is live and settling a deposit with a known toll releases the deposit minus the toll, its admin fee and HST (CC-10139: $500 minus $61.02 minus $16.95).",
+  "reason": "migrations/6665_req1084_deposit_takes_tolls_first.sql (app.deposit_known_tolls, app.settle_deposit wrapper, deposit_blockers, deposit_guard_facts, job_deposits_due, connector prepare_money_action)",
+  "test": "supabase/tests/99_r50h2_tolls_407.sql (REQ-1084 lines: only the open ticket counts with its fee and HST, held while disputed; it no longer blocks the whole deposit; the suggested hold-back)"
  }
 ]

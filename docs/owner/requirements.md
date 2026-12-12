@@ -9148,3 +9148,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6653_req1074_preview_demo_never_locked.sql (trigger staff_profiles_test_never_locked), docs/changes/2026-12-12-req1074-preview-demo-never-locked.md
 - Test: supabase/tests/99_r46b_canada_todo_test_accounts.sql
 - Done when: 6653 is live and Admin > Preview as opens the Sales, Customer service, Finance, Fleet and Field staff portals without the sign-in page.
+
+### REQ-1084 Known tolls and tickets, with their admin fee, come off a deposit before it is returned (Dec 12 2026)
+- Status: in progress
+- Asked: Dec 12 2026 13:58 UTC (Abbas)
+- Owner: "In regards to deposits, you should automatically be removing tickets and tools from deposits before you return the deposit, if you're aware of a ticket and tool." Then: "Don't forget there are admin fees and stuff on tickets and tools."
+- Rule: before any deposit is returned, every toll and ticket matched to the renter is taken off with its admin fee (the booking's fee terms) and the fee's HST, each as its own line. Settle charges the ones that can be charged (the deposit pays); one whose dispute is still open (REQ-1040) is held back for what it costs, never charged, and goes back if the dispute is won. A known toll no longer keeps the whole deposit. Prepared releases (connector) refuse more than the deposit left after them and list each one; money out stays an Admin To do.
+- Proof: supabase/migrations/6665_req1084_deposit_takes_tolls_first.sql (app.deposit_known_tolls, app.settle_deposit wrapper, deposit_blockers, deposit_guard_facts, job_deposits_due, connector prepare_money_action)
+- Test: supabase/tests/99_r50h2_tolls_407.sql (REQ-1084 lines: only the open ticket counts with its fee and HST, held while disputed; it no longer blocks the whole deposit; the suggested hold-back)
+- Done when: 6665 is live and settling a deposit with a known toll releases the deposit minus the toll, its admin fee and HST (CC-10139: $500 minus $61.02 minus $16.95).
