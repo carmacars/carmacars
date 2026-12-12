@@ -24,9 +24,9 @@ export const LIMITS = { purpose: 90, para: 200, empty: 80, tiles: 4 };
 // the portals (work pages): every role's pages, and the components they draw
 const ROOTS = ['src/app/admin', 'src/app/staff', 'src/app/owner', 'src/app/account', 'src/app/investor', 'src/features', 'src/components/portal-ui'];
 // public-site features: marketing and SEO copy is allowed to explain (its own checks: check:copy, check:seo)
-const PUBLIC = new Set(['seo', 'home', 'site-pages', 'listing-page', 'vehicle-page', 'places', 'turo-pages', 'partner-pages', 'partner-site', 'rent-vs-own',
+const PUBLIC = new Set(['seo', 'home', 'site-pages', 'vehicle-page', 'places', 'turo-pages', 'partner-pages', 'partner-site', 'rent-vs-own',
   'software', 'services', 'careers', 'events', 'brand', 'guides', 'legal', 'i18n', 'kit', 'motion', 'games', 'accident-help', 'airports', 'car-lists',
-  'tracker-product', 'shared-pages', 'deck', 'walkthrough', 'renters-page', 'add-owner-car-page', 'bookings-page', 'requests-page', 'web-presence',
+  'tracker-product', 'shared-pages', 'deck', 'walkthrough', 'web-presence',
   'help', 'info', 'terms', 'agreement', 'owner-agreement', 'referral-agreement', 'person-agreements', 'partner-agreements', 'docs-view', 'manual']);
 
 function* tsxFiles(dir) {
