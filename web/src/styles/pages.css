@@ -752,7 +752,7 @@ code { font: 500 var(--fs-xs)/1.4 var(--font-text); color: var(--grey-600); font
 
 /* REQ-894: the hero's word wheel (after Boook's home hero): the extra in the middle follows the scroll (HeroExtras), the one
    before and after it faded, the rest stay in the page text */
-.hero-extras { --hx-h: 1.5em; margin: var(--s-3) 0 0; height: calc(var(--hx-h) * 3); overflow: hidden; font-size: var(--fs-d2, 2rem); font-weight: 700; line-height: var(--hx-h); color: var(--red-400); }
+.hero-extras { --hx-h: 1.5em; margin: var(--s-3) 0 0; height: calc(var(--hx-h) * 2); overflow: hidden; font-size: var(--fs-d2, 2rem); font-weight: 700; line-height: var(--hx-h); color: var(--red-400); }
 .hero-extras ul { list-style: none; margin: 0; padding: 0; transition: transform 250ms var(--ease-out); }
 .hero-extras li { height: var(--hx-h); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0; transition: opacity 250ms var(--ease-out); }
 .hero-extras li.is-on { opacity: 1; }
