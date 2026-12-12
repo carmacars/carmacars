@@ -547,7 +547,7 @@ select test.eq('L and writes no audit rows', (select count(*) from audit_log), (
 
 -- ================================================================ M. statements and owner payouts need no hand step (REQ-1061, 6626)
 select test.mk_owner('zrm_o');
-update owners set payout_invoice_choice_at = now() where id = test.id('owner:zrm_o');  -- 6608: every owner picks first
+update owners set payout_invoice_choice_at = now() where id = test.id('owner:zrm_o');  -- 6690: every owner picks first
 update owners set address_line1 = '1 Test St', city = 'Toronto', province = 'ON', postal_code = 'M1M 1M1' where id = test.id('owner:zrm_o');
 insert into owner_private_details (owner_id, licence_number, date_of_birth) values (test.id('owner:zrm_o'), 'T1234-56789-01234', date '1990-01-01');
 select test.mk_vehicle('ZRMO', 'zrm_o', 'managed', 30000, 0, 3000, date '2026-09-01');
@@ -560,6 +560,13 @@ select app.job_statements_finalize((date '2026-11-11' + time '10:00') at time zo
 select test.eq('M on its payout date a clean statement approves itself', (select status from owner_statements where id = (select id from zrm_st)), 'approved');
 select test.eq('M its payout waits while the owner has no bank account',
   (select count(*)::int from payouts where owner_statement_id = (select id from zrm_st) and call_approved_at is not null), 0);
+-- 6690: that "add your bank details" email carries every value its template needs (payee_name failed live Dec 12)
+select test.eq('M the bank-details email has every template value',
+  (select count(*)::text || '/' || coalesce((select string_agg(v ->> 'name', ',') from notification_outbox o2
+     join notification_catalogue c on c.code = o2.code, jsonb_array_elements(c.variables) v
+    where o2.code = 'owner_payout_bank_needed' and o2.to_address = 'zrm_o@example.test'
+      and not coalesce((v ->> 'global')::boolean, false) and not o2.payload ? (v ->> 'name')), '')
+     from notification_outbox o where o.code = 'owner_payout_bank_needed' and o.to_address = 'zrm_o@example.test'), '1/');
 insert into owner_payout_accounts (owner_id, method, account_holder, institution_no, transit_no, account_no, account_last4, verified_at)
 values (test.id('owner:zrm_o'), 'bank_transfer', 'Zrm O', '001', '00011', '7654321', '4321', (date '2026-11-11' + time '10:00') at time zone 'America/Toronto');
 select app.job_statements_finalize((date '2026-11-11' + time '10:10') at time zone 'America/Toronto');
@@ -582,17 +589,17 @@ select test.mk_vehicle('ZRCH', 'zrm_ch', 'managed', 30000, 0, 3000, date '2026-1
 insert into owner_invoices (owner_id, vehicle_id, kind, billing_date, status)
 values (test.id('owner:zrm_ch'), test.id('vehicle:ZRCH'), 'upfront', date '2026-11-01', 'draft');
 insert into owner_invoice_lines (owner_invoice_id, kind, description, amount_cents, hst_applies, hst_cents)
-select i.id, 'custom', 'Plate fee', 6608, false, 0 from owner_invoices i where i.vehicle_id = test.id('vehicle:ZRCH');
+select i.id, 'custom', 'Plate fee', 6690, false, 0 from owner_invoices i where i.vehicle_id = test.id('vehicle:ZRCH');
 update owner_invoices set status = 'issued' where vehicle_id = test.id('vehicle:ZRCH');
 select test.ok('M an open invoice and no option picked holds the payout', 'invoice_choice' = any (app.owner_payout_blockers(test.id('owner:zrm_ch'))));
 select app.owner_payout_choice_set(app.system_admin(), test.id('owner:zrm_ch'), 'deduct');
 select test.ok('M pressing the option already shown records the choice', not ('invoice_choice' = any (app.owner_payout_blockers(test.id('owner:zrm_ch')))));
--- M 6608: every owner picks first, open invoices or not; the Admin mirror names each owner of a per-owner notice
+-- M 6690: every owner picks first, open invoices or not; the Admin mirror names each owner of a per-owner notice
 select test.mk_owner('zrm_nc');
 select test.ok('M no open invoices and no option picked still holds the payout', 'invoice_choice' = any (app.owner_payout_blockers(test.id('owner:zrm_nc'))));
 insert into notification_outbox (code, category, priority, audience, to_address, to_name, entity, entity_id, payload, dedupe_key) values
-  ('owner_statement_ready', 'transactional', 1, 'owner', 'zm1@zrm-owner-6608.ca', 'Zm One', 'owner_statement', gen_random_uuid(), '{"statement_month": "November"}', 'zrm6608:1'),
-  ('owner_statement_ready', 'transactional', 1, 'owner', 'zm2@zrm-owner-6608.ca', 'Zm Two', 'owner_statement', gen_random_uuid(), '{"statement_month": "November"}', 'zrm6608:2');
+  ('owner_statement_ready', 'transactional', 1, 'owner', 'zm1@zrm-owner-6690.ca', 'Zm One', 'owner_statement', gen_random_uuid(), '{"statement_month": "November"}', 'zrm6608:1'),
+  ('owner_statement_ready', 'transactional', 1, 'owner', 'zm2@zrm-owner-6690.ca', 'Zm Two', 'owner_statement', gen_random_uuid(), '{"statement_month": "November"}', 'zrm6608:2');
 select test.eq('M each owner''s own statement email is mirrored with their name, never "All owners"',
   (select string_agg(e.payload ->> 'alert_title', ' | ' order by e.payload ->> 'alert_title') from app_events e
     where e.payload ->> 'alert_title' like 'Sent to %: Your November statement is ready' and e.created_at >= now() - interval '1 minute'
