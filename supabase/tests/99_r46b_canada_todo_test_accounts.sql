@@ -34,3 +34,32 @@ select test.ok('the test account is never locked for inactivity', (select inacti
 select test.ok('a real staff member is still locked', (select inactive_locked_at is not null from staff_profiles where user_id = test.id('cta_real')));
 update staff_profiles set inactive_locked_at = now(), lock_reason = 'townhall' where user_id = test.id('cta_test');
 select test.ok('nor for missed townhalls', (select inactive_locked_at is null from staff_profiles where user_id = test.id('cta_test')));
+
+-- REQ-1074 (6654): the Preview as demo accounts carry sample data that no real list shows
+select set_config('app.settings_gen', 'r46b-1074', false);
+update program_settings set staff_agreement_gate = true;
+update users set email = 'verify-va-cs@carmacars.ca' where id = test.id('cta_test');
+select test.ok('a demo staff account is not held by the agreement gate', not app.agreement_locked(test.id('cta_test')));
+select test.ok('a real one without an agreement still is', app.agreement_locked(test.id('cta_real')) or app.staff_agreement_signed(test.id('cta_real')));
+select test.mk_owner('cta_so');
+select test.mk_vehicle('CTA-S', 'cta_so');
+update owners set email = 'sample.owner@example.test' where id = test.id('owner:cta_so');
+update vehicles set is_sample = true where id = test.id('vehicle:CTA-S');
+select test.mk_renter('cta_demo');
+update users set email = 'verify-signin@carmacars.ca' where id = (select user_id from renters where id = test.id('renter:cta_demo'));
+select test.eq('the refresh adds the demo request and the sample meeting', app.preview_demo_refresh('2027-03-01 10:00-05'),
+  '{"booking": "added", "meeting": "added"}'::jsonb);
+select test.eq('running it again adds nothing', app.preview_demo_refresh('2027-03-01 11:00-05'), '{}'::jsonb);
+select test.ok('the demo renter has one request on the sample car, a week ahead',
+  (select count(*) = 1 and min(pickup_at) = '2027-03-08 10:00-05' from bookings where renter_id = test.id('renter:cta_demo') and status = 'requested'));
+select test.ok('the request list of a real Admin leaves it out',
+  not exists (select 1 from jsonb_array_elements(app.admin_requests(test.id('cta_admin'), '{}')) x
+               where (x ->> 'id') = (select id::text from bookings where renter_id = test.id('renter:cta_demo'))));
+select test.ok('the master calendar leaves it out',
+  not exists (select 1 from app.master_calendar('2027-03-01', '2027-03-20') m where m.booking_id in (select id from bookings where renter_id = test.id('renter:cta_demo'))));
+select test.ok('the Admin calendar leaves it out',
+  not (app.admin_calendar('2027-03-01', '2027-03-20')::text like '%' || (select id::text from bookings where renter_id = test.id('renter:cta_demo')) || '%'));
+select test.ok('the demo staff see the sample meeting', jsonb_array_length(app.meetings_read(test.id('cta_test'), '{}') -> 'upcoming') = 1);
+select test.ok('a real Admin''s all-meetings list leaves it out',
+  not (app.meetings_read(test.id('cta_admin'), '{"scope": "all"}') -> 'upcoming')::text like '%Sample meeting%');
+select test.eq('a request date close to now is moved a week ahead', app.preview_demo_refresh('2027-03-06 10:00-05') ->> 'booking', 'moved');
