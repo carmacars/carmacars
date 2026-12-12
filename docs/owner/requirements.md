@@ -9054,3 +9054,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6630_req1062_unanswered_text_becomes_lead.sql
 - Test: supabase/tests/99_req556_manager_invite_door.sql
 - Done when: a text from a number with no live booking that stays unanswered 15 minutes appears in Sales leads and is routed like any lead.
+
+### REQ-1072 Staff may send our own number and carmacars.ca emails; every other number and email stays blocked
+- Status: done
+- Asked: Dec 12 2026 11:00 UTC (refines REQ-613)
+- Owner: "Make sure that staff are able to send our own phone number and their extension number into chats, and that doesn't get blocked. But any other phone number does get blocked. And they can send our own emails, but they cannot send any other emails."
+- Rule: in staff-to-customer chats, texts and emails the main line (any format) with an extension in any format and any carmacars.ca address pass; every other phone number and email address is blocked. The server rule is app.contact_leaks (5690, the triggers on chat_messages, messages, phone_outbox); the academy practice runs and the app now use the same rule from one module, web/src/features/contact-guard/contact-leaks.ts (app: src/shared.ts), which blocked our own number before.
+- Proof: web/src/features/contact-guard/contact-leaks.ts; practice/model.ts and the app's people/rules.ts use it; hints in both LeadActions say so.
+- Test: web/src/features/academy/practice/practice.test.ts
+- Done when: a staff message holding 289-312-5991 ext 105 or a carmacars.ca address sends; one with any other number or email is refused, in the website, the app and the practice runs.
