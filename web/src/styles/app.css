@@ -129,3 +129,6 @@
 .ad__rail .rsw__group ul { display: grid; gap: 0; }
 @media (min-width: 64rem) { .ad__rail .rsw { padding-inline: var(--s-4); } .ad__rail .rsw__list { width: auto; } .ad__rail .rsw__list li { flex: 1 1 auto; } .ad__rail .rsw__role { width: 100%; } .ad__rail .rsw__list form { flex: 1 1 auto; } }
 @media print { .rsw { display: none; } }
+/* REQ-UPSELL: the "add days for the weekly rate" nudge under the estimate's lines */
+.estimate__nudge { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin: var(--s-3) 0 0; padding: var(--s-3) var(--s-4); border-radius: var(--ui-r-card); background: var(--grey-100, rgb(0 0 0 / 0.05)); color: var(--black); font-size: var(--fs-small, 0.9rem); }
+.estimate__nudge span { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }

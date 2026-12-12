@@ -11376,6 +11376,23 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req814_automated_senders.sql (REQ-1051 section: number heard before the renter existed, sign-in phone, Quo contact name, text and later text on their bookings, adjuster call, later renter's email, staff link kept, toll-free and code-only numbers off the list, one conversation read)
 - Done when: the 6595 train is live, the job's first run is logged, and the Unmatched list holds only real unknown customers, each then tied or marked not a customer.
 
+### REQ-1065 Upsell pop-ups while a rental is requested (Dec 12 2026)
+- Status: done
+- Proof: web/src/features/booking/upsell.ts (the rule, from the car's real weekly and monthly rates and the quote's rental charge), Estimate.tsx (nudge with an Add days button on the request form and the car page), web/src/server/mobile/handlers-book.ts and apps/carmacars-native/src/ui/book/parts.tsx (the app)
+- Test: web/src/features/booking/book-choice.test.ts
+- Asked: Dec 12 2026 10:26 UTC
+- Owner: "there needs to be a pop-up of some sort when doing a request for rentals, so that customers can see if they add on X more days or whatever, then they get the weekly discount and stuff like that. Just like little pop-ups to make things more upsell / engaging when completing the request."
+- Rule: under the estimate, a short nudge says how many more days reach the weekly or monthly rate, what it costs in total and what each day then costs, with a button that adds those days. Only real figures from the car's rates; never shown when the day does not get cheaper or the stay would pass the longest rental. Same on the website and in the app. Add-on nudges are not built: no add-on rule gives a saving.
+- Done when: a 5 day request shows "add 2 more days and the weekly rate applies"; the button moves the return date; the app shows the same text.
+
+### REQ-1066 Book now says the Gold tier comes from completing the profile (Dec 12 2026)
+- Status: done
+- Proof: web/src/features/booking/book-choice-rules.ts (instantWhyNot, shared by the website and the app)
+- Test: web/src/features/booking/book-choice.test.ts
+- Asked: Dec 12 2026 10:26 UTC
+- Owner: "nowhere does it say on the book now thing that you can do the instant booking if you complete your profile. It just says the rewards tier, which technically is correct, but it should have something in brackets saying that the rewards tier is given if you complete your profile."
+- Rule: the Book instantly line names the Gold Rewards tier and says in brackets that the tier comes from completing the profile and verifying the ID.
+- Done when: the car page, the request form and the app show the bracketed note.
 ### REQ-1068 A partner's car needs no plate (Dec 12 2026, amends REQ-1041)
 - Status: in progress
 - Asked: Dec 12 2026 10:42 UTC

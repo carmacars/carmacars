@@ -10296,6 +10296,30 @@
     "test": "infra/vps/wa-relay/compose.test.mjs (the post text and which updates are owed)"
   },
   {
+    "id": "REQ-1065",
+    "title": "Upsell pop-ups while a rental is requested (Dec 12 2026)",
+    "area": "REQ-1051 Calls, texts and emails tie themselves to their booking, going forward and back (Dec 12 2026)",
+    "status": "done",
+    "asked": "Dec 12 2026 10:26 UTC",
+    "owner_quote": "\"there needs to be a pop-up of some sort when doing a request for rentals, so that customers can see if they add on X more days or whatever, then they get the weekly discount and stuff like that. Just like little pop-ups to make things more upsell / engaging when completing the request.\"",
+    "rule": "under the estimate, a short nudge says how many more days reach the weekly or monthly rate, what it costs in total and what each day then costs, with a button that adds those days. Only real figures from the car's rates; never shown when the day does not get cheaper or the stay would pass the longest rental. Same on the website and in the app. Add-on nudges are not built: no add-on rule gives a saving.",
+    "done_when": "a 5 day request shows \"add 2 more days and the weekly rate applies\"; the button moves the return date; the app shows the same text.",
+    "proof": "web/src/features/booking/upsell.ts (the rule, from the car's real weekly and monthly rates and the quote's rental charge), Estimate.tsx (nudge with an Add days button on the request form and the car page), web/src/server/mobile/handlers-book.ts and apps/carmacars-native/src/ui/book/parts.tsx (the app)",
+    "test": "web/src/features/booking/book-choice.test.ts"
+  },
+  {
+    "id": "REQ-1066",
+    "title": "Book now says the Gold tier comes from completing the profile (Dec 12 2026)",
+    "area": "REQ-1051 Calls, texts and emails tie themselves to their booking, going forward and back (Dec 12 2026)",
+    "status": "done",
+    "asked": "Dec 12 2026 10:26 UTC",
+    "owner_quote": "\"nowhere does it say on the book now thing that you can do the instant booking if you complete your profile. It just says the rewards tier, which technically is correct, but it should have something in brackets saying that the rewards tier is given if you complete your profile.\"",
+    "rule": "the Book instantly line names the Gold Rewards tier and says in brackets that the tier comes from completing the profile and verifying the ID.",
+    "done_when": "the car page, the request form and the app show the bracketed note.",
+    "proof": "web/src/features/booking/book-choice-rules.ts (instantWhyNot, shared by the website and the app)",
+    "test": "web/src/features/booking/book-choice.test.ts"
+  },
+  {
     "id": "REQ-1068",
     "title": "A partner's car needs no plate (Dec 12 2026, amends REQ-1041)",
     "area": "REQ-1051 Calls, texts and emails tie themselves to their booking, going forward and back (Dec 12 2026)",

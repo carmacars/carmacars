@@ -105,7 +105,7 @@ export interface BookResponses {
   };
   'book.quote': {
     quote: { total_cents: number; billable_days: number; deposit_cents: number; available: boolean; problems: Array<{ code: string; message: string }>; promo?: { code: string; applied: boolean; problem: string | null } | null } | null;
-    lines: Line[]; hst: string; total: string; deposit: string | null; depositHow: string | null; km: string | null; kmAfter: string | null; plan: string | null; promoOff: string | null;
+    lines: Line[]; hst: string; total: string; deposit: string | null; depositHow: string | null; km: string | null; kmAfter: string | null; plan: string | null; promoOff: string | null; nudge: { text: string; button: string; addDays: number } | null;
     dates: { from: string; tf: string; to: string; tt: string; days: number | null }; problem: string; error: string;
     match: { slug: string; name: string; title: string; body: string } | null;
   };
