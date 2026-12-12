@@ -8618,5 +8618,35 @@
   "done_when": "6653 is live and Admin > Preview as opens the Sales, Customer service, Finance, Fleet and Field staff portals without the sign-in page.",
   "reason": "",
   "test": "supabase/tests/99_r46b_canada_todo_test_accounts.sql"
+ },
+ {
+  "id": "REQ-1078",
+  "title": "Every staff car list and car picker is searchable and filters by owner and partner",
+  "area": "REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 10:43 UTC (Abbas, edited to add the car's reference number)",
+  "done_when": "the 6658 train is live and every staff car list and picker shows the search box and the whose filter on the website and in the app.",
+  "reason": "migrations/6658_req1078_car_index.sql (app.car_index, door read car_index), web/src/app/api/staff/car-index/route.ts, web/src/features/car-picker/ (model.ts, CarPicker.tsx), apps/carmacars-native/src/ui/clients/common/car-pick.tsx, docs/changes/2026-12-12-req1078-car-...",
+  "test": "web/src/features/partner/supply.test.ts (search and whose filter), supabase/tests/99_req556_manager_invite_door.sql (car index)"
+ },
+ {
+  "id": "REQ-1069",
+  "title": "Every guide edit reaches production, and CI refuses one that does not",
+  "area": "REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 00:45 UTC and 10:37 UTC (Abbas, via the coordinator)",
+  "done_when": "6647 is live, the three chapters read as in the repo, and the next train's CI runs the new check green.",
+  "reason": "scripts/check-guides-published.mjs, .github/workflows/ci.yml, migrations/6647_req1069_guides_sweep.sql, docs/changes/2026-12-12-req1069-guides-sweep.md",
+  "test": ""
+ },
+ {
+  "id": "REQ-1095",
+  "title": "Live chat answers the common questions at once, in plain code",
+  "area": "REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)",
+  "status": "done",
+  "asked": "Dec 12 09:32",
+  "done_when": "a test chat asking \"Can I use the car for Uber Eats?\" gets the rideshare answer in seconds, not \"A person will reply shortly\".",
+  "reason": "",
+  "test": "web/src/features/chat/rules.test.ts"
  }
 ]
