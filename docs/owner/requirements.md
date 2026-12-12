@@ -8109,11 +8109,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: photos matched to the right booking from capture time and place.
 
 ## REQ-890 Staff send check-in and check-out photos and bugs through WhatsApp (Dec 7 2026)
-- Status: not started
-- Asked: Dec 7 2026 23:11 UTC
+- Status: in progress
+- Asked: Dec 7 2026 23:11 UTC; Dec 11 19:18 (photo intake and past-booking upload to be announced to the team); Dec 12 03:25 (build it on the server's linked-device relay, never move the number to the Cloud API)
 - Owner: "Staff should be able to send check-in and check-out photos and any other bugs and stuff to the Karma Cars WhatsApp directly and use that as a way to report bugs and to submit check-ins and check-outs. But they have to obviously input the details for it."
-- Rule: owned by Group 2 check-out and photos.
-- Done when: a WhatsApp photo with details creates the check-in or bug report.
+- Rule: the server's WhatsApp poster (infra/vps/wa-relay, REQ-1042) reads one-to-one messages to the CarmaCars number only when they carry a photo or start with bug, receipt or a booking number (CC-12345); everything else is dropped unread. Only an active staff member's own number is served (public.server_wa_sender, 6579). As that person, with only their rights: photos with "CC-12345 in" or "CC-12345 out" become that booking's check-in or check-out photos (Add old photos, 5185), "bug ..." becomes a bug report, a photo with "receipt" goes to Expenses > Receipts sent in. One short answer comes back per burst of photos. Never a group, never a stranger, nothing stored on the poster.
+- Proof: supabase/migrations/6579_req890_whatsapp_sender.sql; web/src/server/whatsapp-intake.ts, web/src/app/api/whatsapp-relay/inbound/route.ts, web/src/features/whatsapp-intake/parse.ts, web/src/server/old-photo-attach.ts and bug-report-create.ts (shared with the screens), infra/vps/wa-relay/relay.mjs, docs/guides/content (Upload many photos)
+- Test: supabase/tests/99_r49fin_finance.sql (server_wa_sender: staff number, stranger, no browser access)
+- Done when: after the one-time link, a staff member's photo with "CC-12345 in" lands on that booking's check-in and the chat gets one line back; "bug ..." creates a bug report the Admins see; a stranger's message gets no answer; the academy lesson is updated.
 
 ## REQ-891 Bulk upload from the camera roll for field staff (Dec 7 2026)
 - Status: not started
@@ -8868,3 +8870,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6563_req1041_set_car_plate.sql, 6564_req1041_partner_plate_booked.sql, web/src/app/owner/page.tsx, 5212_r51_plate_later.sql; web/src/features/api-access/tools.ts (set_car_plate); office-agent/roles.json.
 - Test: web/src/features/api-access/tools.test.ts; supabase/tests/99_r50h2_avail.sql (set_car_plate maps to vehicle_plate_set)
 - Done when: every car of ours shows a plate in list_cars and no "Plate needed" To do is open; checked live after the deploy.
+
+
+### REQ-1042 What's new shows every update, and release updates reach the Team WhatsApp group from the server
+- Status: in progress
+- Asked: Dec 12 2026 01:54 UTC
+- Owner: "The what's new stuff doesn't seem to be working anymore because I see a bunch of things getting deployed, but I don't know what the changes are because the what's new isn't popping up, and also it seems like the WhatsApp chat is not being messaged anymore with the updates, which is problematic. You need to figure out a way to automatically message stuff on WhatsApp instead of needing my computer open."
+- Rule: What's new is one release per day built from the "## For <portal>" lines of docs/changes notes (web/scripts/whats-new.mjs); a person who missed days sees them together. Every deploy-vps run then hands the new "## For staff" lines to a poster on the server (infra/vps/wa-relay, a linked device on the CarmaCars Business number, never a personal number) that posts them to the group named CarmaCars Team. No laptop or Chrome. Every change note written from now on carries its "## For <portal>" lines (docs/engineering-rules.md).
+- Proof: web/scripts/whats-new.mjs, web/src/lib/whats-new.ts, docs/changes/2026-12-12-whats-new-catchup.md, infra/vps/wa-relay/, scripts/deploy/wa-relay.sh, .github/workflows/wa-relay.yml, deploy-vps.yml (last step)
+- Test: infra/vps/wa-relay/compose.test.mjs (the post text and which updates are owed)
+- Done when: after a deploy, the popup opens once for each portal that has new lines, and the Team group gets one short post by itself with the laptop off; the missed updates of Dec 6 to 12 are posted once after the one-time link.
