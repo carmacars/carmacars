@@ -16,10 +16,15 @@ REQ-1075. 66 red `ci` runs and about 60 red runs of other workflows in 7 days. T
 | req-live-audit red | 9 | Real regressions found on live (12 REQs), plus a workflow still on its own branch | Each regression is its REQ's owner's | The audit is the guard |
 | wa-relay pair action red | 1 | Nobody scanned the code within 10 minutes: a person's step | none needed | Message says what to do |
 
-## Still open (named, not hidden)
-- Detect database test order leaks before the train: run the database suite in CI order on every branch that touches `supabase/tests`.
-- Build the site once per run and hand the build to the e2e jobs; today a build failure turns 12 jobs red.
-- `/cars` TBT over 200 ms and the partner photos already stored large (bucket `vehicle-public/partners`).
+## Second pass (Dec 12, later)
+- DB tests that need another 99_ file: `CARMACARS_TEST_ORDER=reverse` runs each slice's release files the other way round on the same base database (`db-order` job in ci.yml, trains only). A local full pass found 6 of 215 files that fail in reverse (listed in `supabase/tests/order-leaks.txt`); `scripts/check-order-leaks.mjs` fails the run on any file NOT on that list, so no new leak can land, and says when a listed file is fixed.
+- e2e cascade: a stack that fails to build or start fails each e2e job once and says so; the e2e, emails and SEO steps are skipped (`steps.stack.outcome` in ci.yml).
+- Android R8 out of memory: fixed by the 6 GB Gradle heap in the prebuild plugin (45f816e9c); `gradle-heap.test.ts` fails if it is lowered or dropped.
+- Deploy self-check 410 on listed pages: fixed by REQ-1014 (the server answers 410 for an off region only after it has read the market); a test in `node-edge.test.ts` fails if a region removal is used without it.
+- Partner photos already stored: `server_partner_photos_oversized` and `server_partner_photo_resized` (migration 6650) and the 15-minute CRM job shrink three a run, same address and format.
 
-## Added in the second pass (Dec 12 11:30Z)
-- e2e cascade: a stack that fails to build or start now fails each e2e job once (the full-stack step) and says so; the e2e, emails and SEO steps are skipped instead of failing three more times (`steps.stack.outcome` in ci.yml).
+## Still open (named, not hidden)
+- The 6 files in `supabase/tests/order-leaks.txt` still depend on another file.
+- Every e2e job still builds the site itself (about 4 minutes each); a shared build artifact is not done.
+- `/cars` TBT over 200 ms (260 on Dec 12) is a page-code job: PageSpeed keeps measuring it.
+- Types out of date (`fast`, 10 runs) and change notes not in a release (`fast`, 11 runs) are caught in 7 minutes by `fast` and in seconds by `train-precheck.sh`; the types check needs a database, so precheck does not run it.
