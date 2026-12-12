@@ -168,3 +168,5 @@ select test.eq('the new functions are the service role''s only', (select count(*
   where ((n.nspname = 'app' and p.proname in ('fleet_lease_terms_save', 'fleet_lease_car_set', 'owner_agreement_send', 'owner_agreements_checklist', 'referral_agreement_open'))
      or (n.nspname = 'public' and p.proname in ('referral_agreement_open', 'server_referral_agreement_facts', 'server_referral_agreements')))
     and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))), 0::bigint);
+-- REQ-1075: its repair costs are not left in the company's repair totals (99_kickbacks_repair_costs read them in reverse order)
+update vehicle_repair_costs set voided_at = now() where vehicle_id in (select id from vehicles where plate is not null and id = test.id('vehicle:Q31A')) and voided_at is null;

@@ -274,6 +274,9 @@ export async function screenOf(full: string): Promise<ScreenDoc> {
     let el: ReactNode = createElement('cc-page', null, Page({ params, searchParams: Promise.resolve(sp) }) as ReactNode);
     for (const k of frames) el = createElement((await SCREEN_LAYOUTS[k]!()).default as (p: { params: typeof params; children?: ReactNode }) => ReactNode, { params }, el);
     const all = await withScreenPath(path + u.search, () => walk(el));
+    // REQ-1039 (Dec 12): a portal's refusal page (NoAccess: "This area is for ...", the signed-in email) is a dead end in
+    // the app: it answers 403 and the app sends the person to their own home instead
+    if (takeOut([...all], (n) => n.t === 'el' && n.a?.['data-testid'] === 'no-access')) return { path, title, status: 403, nodes: [] };
     const menu = takeOut(all, (n) => n.t === 'el' && typeof n.a?.className === 'string' && /(^|\s)ad__rail(\s|$)/.test(n.a.className));
     return { path: path + u.search, title, status: 200, nodes: all, ...(menu ? { menu: menu.kids } : {}) };
   } catch (e) {

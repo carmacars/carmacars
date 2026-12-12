@@ -70,6 +70,7 @@ echo "== gates (CI: fast)"
 node emails/build.mjs > "$LOGS/emails.log" 2>&1 || echo "  FAIL  emails build (see $LOGS/emails.log)"
 step text scripts/check-text.sh
 step migrations node scripts/check-migrations.mjs
+step definer-search-path node scripts/check-definer-search-path.mjs
 step date-safe node scripts/check-date-safe.mjs --base "$BASEREF"
 step notification-map node scripts/check-notification-map.mjs
 step services node scripts/check-services.mjs

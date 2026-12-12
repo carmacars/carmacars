@@ -74,6 +74,96 @@ const cssVar = (name) => (new RegExp(`--${name}:\\s*([^;]+);`).exec(css)?.[1] ??
 for (const m of tokensTs.matchAll(/'?([a-z0-9-]+)'?: '(#[0-9A-Fa-f]{6})'/g)) ok(cssVar(m[1]).toUpperCase() === m[2].toUpperCase(), `design token ${m[1]} is ${cssVar(m[1]) || 'missing'} in tokens.css, ${m[2]} in tokens.ts`);
 for (const m of tokensTs.matchAll(/'((?:ui-)?r-[a-z0-9-]+)': (\d+)/g)) ok(parseInt(cssVar(m[1]), 10) === Number(m[2]), `corner ${m[1]} is ${cssVar(m[1])} in tokens.css, ${m[2]} in tokens.ts`);
 
+// REQ-1039: the app's Button is the site's .btn (tokens.ts BUTTON against core.css, motion.css and motion-kit.css)
+{
+  const core = readFileSync(path.resolve(APP, '../../web/src/styles/core.css'), 'utf8');
+  const motionCss = readFileSync(path.resolve(APP, '../../web/src/styles/motion.css'), 'utf8');
+  const kitCss = readFileSync(path.resolve(APP, '../../web/src/styles/motion-kit.css'), 'utf8');
+  const rule = (src, sel) => new RegExp(`(?:^|\\n)\\s*${sel.replace(/[.[\]]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(src)?.[1] ?? '';
+  const px = (decl, prop) => { const v = new RegExp(`${prop}:\\s*([0-9.]+)(px|rem)`).exec(decl); return v ? Number(v[1]) * (v[2] === 'rem' ? 16 : 1) : NaN; };
+  const padX = (decl) => { const v = /padding:\s*[0-9.]+rem\s+([0-9.]+)rem/.exec(decl); return v ? Number(v[1]) * 16 : NaN; };
+  const num = (key) => Number(new RegExp(`${key}: ([0-9.]+)`).exec(tokensTs.slice(tokensTs.indexOf('export const BUTTON')))?.[1]);
+  const coarseSm = /@media \(pointer: coarse\) \{ \.btn--sm \{ min-height: (\d+)px/.exec(core)?.[1];
+  const want = [
+    ['md height', px(rule(core, '.btn'), 'min-height'), num('md')], ['sm height (finger)', Number(coarseSm), num('sm')], ['lg height', px(rule(core, '.btn--lg'), 'min-height'), num('lg')],
+    ['md padding', padX(rule(core, '.btn')), num('padX: \\{ sm: [0-9.]+, md')], ['--bw', parseFloat(cssVar('bw')), num('border')],
+    ['press scale', Number(/\.btn:active[^{]*\{[^}]*scale\(([0-9.]+)\)/.exec(motionCss)?.[1]), num('pressScale')],
+    ['ripple ms', Number(/\.btn\.is-ripple::after \{ animation: ripple (\d+)ms/.exec(motionCss)?.[1]), num('ms')],
+    ['ledge', Number(/\.btn--primary:not\(\[disabled\]\)[^{]*\{ box-shadow: 0 (\d+)px 0/.exec(kitCss)?.[1]), num('ledge')]
+  ];
+  for (const [what, site, app] of want) ok(site === app, `button ${what} is ${site} on the site (styles/*.css), ${app} in tokens.ts BUTTON`);
+  const dis = /\.btn\[disabled\][^{]*\{ --btn-bg: var\(--([a-z0-9-]+)\); --btn-fg: var\(--([a-z0-9-]+)\)/.exec(core);
+  ok(!!dis && tokensTs.includes(`disabled: { bg: '${dis[1]}', fg: '${dis[2]}' }`), `button disabled colours on the site are ${dis?.slice(1).join(' / ')}, tokens.ts BUTTON.disabled differs`);
+  ok(/\.btn--primary:active \{ --btn-bg: var\(--red-700\)/.test(core) && tokensTs.includes("primary: 'red-700'"), 'button primary press colour is red-700 on both');
+}
+
+// REQ-1039: the app's type is the site's (tokens.ts FONT_SIZE and TYPE against tokens.css and core.css)
+{
+  const core = readFileSync(path.resolve(APP, '../../web/src/styles/core.css'), 'utf8');
+  const at375 = (v) => { const rem = (x) => Number(x) * 16;
+    const c = /clamp\(([0-9.]+)rem,\s*([0-9.]+)rem\s*\+\s*([0-9.]+)vw,\s*([0-9.]+)rem\)/.exec(v);
+    if (c) return Math.min(Math.max(rem(c[1]), rem(c[2]) + Number(c[3]) * 3.75), rem(c[4]));
+    const r = /^([0-9.]+)rem$/.exec(v); return r ? rem(r[1]) : NaN; };
+  const sizes = /FONT_SIZE = \{([^}]*)\}/.exec(tokensTs)?.[1] ?? '';
+  for (const m of sizes.matchAll(/'?([a-z0-9]+)'?: (\d+)/g)) { const site = at375(cssVar(`fs-${m[1]}`)); ok(Math.abs(site - Number(m[2])) < 1, `font size ${m[1]} is ${site.toFixed(1)} px at 375 on the site, ${m[2]} in tokens.ts`); }
+  const types = tokensTs.slice(tokensTs.indexOf('export const TYPE'));
+  for (const m of types.matchAll(/'?([a-z0-9-]+)'?: \{ size: '([a-z0-9]+)', weight: (\d+), lh: ([0-9.]+), ls: (-?[0-9.]+) \}/g)) {
+    const decl = [...core.matchAll(new RegExp(`(?:^|[\\s,])\\.${m[1]}(?=[\\s,{])[^{]*\\{([^}]*)\\}`, 'gm'))].map((x) => x[1]).join(';');
+    const font = /font:\s*(\d+)\s+var\(--fs-([a-z0-9]+)\)\/([0-9.]+)/.exec(decl);
+    const size = font?.[2] ?? /font-size:\s*var\(--fs-([a-z0-9]+)\)/.exec(decl)?.[1];
+    const weights = [...decl.matchAll(/font-weight:\s*(\d+)/g)].map((x) => Number(x[1]));
+    const weight = font ? Number(font[1]) : (weights.at(-1) ?? 400);
+    const lhs = [...decl.matchAll(/line-height:\s*([0-9.]+)/g)].map((x) => Number(x[1]));
+    const lineH = font ? Number(font[3]) : lhs.at(-1);
+    const ls = Number(/letter-spacing:\s*(-?[0-9.]+)em/.exec(decl)?.[1] ?? 0);
+    ok(size === m[2] && weight === Number(m[3]) && lineH === Number(m[4]) && ls === Number(m[5]),
+      `type .${m[1]} on the site is ${size} ${weight} ${lineH} ${ls}em, tokens.ts TYPE has ${m[2]} ${m[3]} ${m[4]} ${m[5]}em`);
+  }
+}
+
+// REQ-1039: the car card's drive-off is the site's (tokens.ts CAR_DRIVE against car-card.css)
+{
+  const cc = readFileSync(path.resolve(APP, '../../web/src/styles/car-card.css'), 'utf8');
+  const D = tokensTs.slice(tokensTs.indexOf('export const CAR_DRIVE'));
+  const n = (k) => Number(new RegExp(`${k}: (-?[0-9.]+)`).exec(D)?.[1]);
+  const x = /@keyframes car-drive-x \{[^@]*?18% \{ transform: translateX\(calc\(var\(--dir, 1\) \* ([0-9.]+)%\)\)[^@]*?100% \{ transform: translateX\(calc\(var\(--dir, 1\) \* -([0-9.]+)%\)\)/.exec(cc);
+  const y = /@keyframes car-drive-y \{ 0% \{ transform: none; \} 18% \{ transform: translateY\(([0-9.]+)%\); \} 100% \{ transform: translateY\(-([0-9.]+)%\)/.exec(cc);
+  const sq = /@keyframes car-drive-squat \{[^}]*\}\s*18% \{ transform: rotate\(calc\(var\(--dir, 1\) \* (-?[0-9.]+)deg\)\); \}\s*40% \{ transform: rotate\(calc\(var\(--dir, 1\) \* (-?[0-9.]+)deg\)\)[^}]*\}\s*100% \{ transform: rotate\(calc\(var\(--dir, 1\) \* (-?[0-9.]+)deg/.exec(cc);
+  const ms = /\.car-drive__car \{ animation: car-drive-x (\d+)ms/.exec(cc)?.[1];
+  ok(!!x && Number(x[1]) / 100 === n('back') && Number(x[2]) / 100 === n('out'), `car drive-off x is ${x?.slice(1)} % on the site, CAR_DRIVE back/out differ`);
+  ok(!!y && Number(y[1]) / 100 === n('dip') && Number(y[2]) / 100 === n('lift'), `car drive-off y is ${y?.slice(1)} % on the site, CAR_DRIVE dip/lift differ`);
+  ok(!!sq && D.includes(`squat: [${sq[1]}, ${sq[2]}, ${sq[3]}]`), `car drive-off squat is ${sq?.slice(1)} deg on the site, CAR_DRIVE squat differs`);
+  ok(Number(ms) === n('ms'), `car drive-off is ${ms} ms on the site, ${n('ms')} in CAR_DRIVE`);
+}
+
+// REQ-1039: the app's loader, launch screen and page arrival are the site's (tokens.ts LOADER, LAUNCH, PAGE_ENTER and
+// design/mark.ts against BrandLoader.tsx, core.css, motion.css and public/favicon.svg)
+{
+  const W = (f) => readFileSync(path.resolve(APP, '../../web', f), 'utf8');
+  const bl = W('src/components/loader/BrandLoader.tsx'), core = W('src/styles/core.css'), mo = W('src/styles/motion.css');
+  const sect = (name) => tokensTs.slice(tokensTs.indexOf(`export const ${name}`)).split('\n')[0] + tokensTs.slice(tokensTs.indexOf(`export const ${name}`)).split('\n')[1];
+  const L = sect('LOADER'), La = sect('LAUNCH'), P = sect('PAGE_ENTER');
+  const has = (T, frag, what) => ok(T.includes(frag), `${what}: tokens.ts should hold "${frag}" (the site's CSS changed?)`);
+  const px = /const PX: Record<Size, number> = \{ sm: (\d+), md: (\d+), lg: (\d+) \}/.exec(bl);
+  has(L, `size: { sm: ${px?.[1]}, md: ${px?.[2]}, lg: ${px?.[3]} }`, 'loader sizes');
+  const pulse = /bl__mark \{ animation: bl-pulse ([0-9.]+)s/.exec(bl), pk = /@keyframes bl-pulse \{ 0%, 100% \{ transform: scale\(([0-9.]+)\); opacity: ([0-9.]+); \} 50% \{ transform: scale\(([0-9.]+)\); opacity: ([0-9.]+); \}/.exec(bl);
+  has(L, `pulseMs: ${Math.round(Number(pulse?.[1]) * 1000)}`, 'loader pulse time');
+  has(L, `pulse: [${pk?.[1]}, ${pk?.[3]}], pulseOpacity: [${pk?.[2]}, ${pk?.[4]}]`, 'loader pulse');
+  const ring = /@keyframes bl-ring \{ 0% \{ transform: scale\(([0-9.]+)\); opacity: ([0-9.]+); \} 100% \{ transform: scale\(([0-9.]+)\)/.exec(bl);
+  has(L, `ring: [${ring?.[1]}, ${ring?.[3]}], ringOpacity: ${ring?.[2]}`, 'loader ring');
+  const sh = /bl-sh::after \{ animation: bl-shimmer ([0-9.]+)s/.exec(bl);
+  has(L, `shimmerMs: ${Math.round(Number(sh?.[1]) * 1000)}`, 'shimmer time');
+  const base = /:root \{ --bl-accent: [^;]+; --bl-base: var\(--([a-z0-9-]+), #[0-9A-F]+\); --bl-shine: rgb\(255 255 255 \/ ([0-9.]+)\)/.exec(bl), dark = /\.bl-dark \.bl-sh \{ --bl-base: var\(--([a-z0-9-]+), #[0-9A-F]+\); --bl-shine: rgb\(255 255 255 \/ ([0-9.]+)\)/.exec(bl);
+  has(L, `base: '${base?.[1]}', shine: ${base?.[2]}, darkBase: '${dark?.[1]}', darkShine: ${dark?.[2]}`, 'shimmer colours');
+  const turn = /\.launch__key \{ animation: launch-turn (\d+)ms (\d+)ms/.exec(core), tk = /@keyframes launch-turn \{ 0% \{ transform: rotate\((-?\d+)deg\) scale\(([0-9.]+)\)/.exec(core);
+  has(La, `turnMs: ${turn?.[1]}, delayMs: ${turn?.[2]}, fromDeg: ${tk?.[1]}, fromScale: 0${tk?.[2]}`, 'launch turn');
+  const ls = W('src/features/app-shell/LaunchScreen.tsx'), t = /setPhase\('out'\), (\d+)\), b = window\.setTimeout\(\(\) => setPhase\('off'\), (\d+)\)/.exec(ls);
+  has(La, `outAtMs: ${t?.[1]}, endMs: ${t?.[2]}`, 'launch timing');
+  const pe = /main\.page-enter \{ animation: page-enter (\d+)ms/.exec(mo), pk2 = /@keyframes page-enter \{ from \{ opacity: 0; transform: translateY\((\d+)px\)/.exec(mo);
+  has(P, `ms: ${pe?.[1]}, rise: ${pk2?.[1]}`, 'page arrival');
+  ok(W('public/favicon.svg').trim() === /MARK_SVG = `([^`]*)`/.exec(W('src/features/design/mark.ts'))?.[1], 'design/mark.ts MARK_SVG differs from public/favicon.svg');
+}
+
 // REQ-844: a website file the app imports (src -> web/src) imports nothing but other such files, react and packages the
 // app itself lists (pdf-lib for the registry form filler): metro bundles it with the app's packages only, so an '@/' path
 // or a web-only package there breaks the build on the phone.

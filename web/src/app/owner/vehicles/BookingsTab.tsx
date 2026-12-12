@@ -34,7 +34,7 @@ function Month({ year, month, bookings }: { year: number; month: number; booking
           {cells.map((c, i) => c ? (
             <div key={i} className={`ow-cal__day${on(c.iso).length ? ' is-booked' : ''}`}>
               <span className="ow-cal__n">{c.d}</span>
-              {on(c.iso).slice(0, 2).map((b) => <span key={b.booking_id} className={`ow-cal__b${b.booking_type === 'owner' ? ' is-owner' : ''}`} title={bookingTitle(b)}>{b.booking_number ?? 'Unavailable'}</span>)}
+              {on(c.iso).slice(0, 2).map((b) => <span key={b.booking_id} className={`ow-cal__b${b.booking_type === 'owner' ? ' is-owner' : ''}`} title={bookingTitle(b)}>{b.booking_number ?? 'Booked'}</span>)}
             </div>
           ) : <div key={i} className="ow-cal__day is-blank" />)}
         </div>

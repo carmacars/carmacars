@@ -115,9 +115,15 @@ export function isRetryable(e: unknown): boolean {
 // error is not repeated. REQ-561: no free connection in the pool (PGRST003) is not tried again either: PostgREST already
 // waited its full acquisition timeout (10 s), and two more tries held each page 30 s and tripled the queue (2,200 failed
 // calls a minute on Dec 3 at 23:58 UTC from about 20 staff).
-const NOT_RUN = new Set(['PGRST000', 'PGRST001', 'PGRST002', '53300', '08000', '08003', '08006', '57P03']);
+// REQ-1059: also a plan made before a deploy's migration changed a table ("return type mismatch in function declared
+// to return program_settings", 42P13: the statement failed while planning, so nothing ran; 8 errors at 03:31 UTC Dec 12)
+// and a call that never reached the API (connection refused while it restarts: the "fetch failed" place pages at 03:49
+// and 07:37 UTC Dec 12, both inside a deploy).
+// 57P01: the session was ended (the deploy renews idle API sessions after its migrations, REQ-1059: one page met it at
+// 11:41 UTC Dec 12, train 4x); its transaction was rolled back whole, so sending the call again is safe.
+const NOT_RUN = new Set(['PGRST000', 'PGRST001', 'PGRST002', '53300', '08000', '08003', '08006', '57P01', '57P03', '42P13']);
 export function didNotRun(e: unknown): boolean {
-  return e instanceof RpcError && e.code !== undefined && NOT_RUN.has(e.code);
+  return (e instanceof RpcError && e.code !== undefined && NOT_RUN.has(e.code)) || neverReached(e);
 }
 /** REQ-561: the staff pool was never reached (no such host, connection refused), so the call was not sent and may go to
  *  the public API instead. A connection that broke after sending is not (a write could run twice). */

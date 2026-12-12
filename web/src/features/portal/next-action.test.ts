@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { needLabel, nextAction, newlyDone, splitActions, stageSummary, stages, todos } from './next-action.ts';
 import type { NextStep, Progress } from './status.ts';
+import { sentence } from './now.ts';
 import type { BookingSummary } from './types.ts';
 import type { StillNeeded } from './still-needed.ts';
 
@@ -124,4 +125,7 @@ test('r50 hotfix2: a checklist button names what it adds (never "Next: Add it")'
   assert.equal(needLabel('Upload them', 'Photos of the licence'), 'Upload photos of the licence');
   assert.equal(needLabel('Upload the licence', 'Your licence'), 'Upload the licence');
   assert.equal(needLabel('Add it', null), 'Add it');
+  // REQ-1039: a time that ends "a.m." gets no second full stop
+  assert.equal(sentence('Pickup Mon, Dec 14 at 10:00 a.m.'), 'Pickup Mon, Dec 14 at 10:00 a.m.');
+  assert.equal(sentence('Pickup soon'), 'Pickup soon.');
 });
