@@ -49,7 +49,7 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
           <div><dt>Work</dt><dd>{p.field_function.replace(/_/g, ' ')}</dd></div>{p.started_on && <div><dt>Since</dt><dd>{p.started_on}</dd></div>}</dl>
         <FieldButton action="profile_save" payload={{}} label="Save my phone" testId="profile-save" fields={[{ name: 'phone', label: 'Mobile phone', required: true }]} />
       </section>
-      {home.missing ? <p className="small" data-testid="home-address-above">Fill in your home address at the top of the page.</p> : <HomeAddressSection portal="field" state={home} />}
+      <HomeAddressSection portal="field" state={home} />
       {/* 2373: the driver's licence number, for the Field Staff Agreement */}
       <section className="fd-card stack" aria-labelledby="lic-t" id="licence"><h2 className="d4" id="lic-t">Driver&apos;s licence</h2>
         <p className="small" data-testid="profile-licence">{lic?.set ? `On file, ending ${lic.last4}.` : 'Not given yet. Your Field Staff Agreement is made from it.'}</p>

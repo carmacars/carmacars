@@ -77,11 +77,6 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
   const next = ownerNextStep({ changes, partner, previewOnly, signingNeeded: home.signing.needed, onScreen, checklist, formsCar, due }, day, (c) => money(c, { cents: true }));
   const attention: ActionTileItem[] = [
     ...(!next && pending.length ? [{ key: 'processing', ...ATTENTION.processing, testId: 'owner-next-step', icon: 'clock' as const }] : []),
-    // REQ-1041: a car booked or out with no plate on file (a partner's cars especially): the plate is asked here
-    ...(() => {
-      const noPlate = home.vehicles.filter((v) => plateMissing(v.plate) && view.bookings.some((b) => b.vehicle_id === v.vehicle_id && ['pending_payment', 'confirmed', 'on_rent'].includes(b.status)));
-      return noPlate.length ? [{ key: 'plate', title: HOME.plateTile(noPlate.length), note: HOME.plateTileNote, href: `/owner/vehicles/${noPlate[0]!.vehicle_id}#plate`, cta: HOME.plateTileCta, icon: 'car' as const, urgent: true, testId: 'owner-plate-tile' }] : [];
-    })(),
     ...(home.vehicles.length && !home.payout_accounts.length ? [{ key: 'payout', ...ATTENTION.payout, icon: 'bank' as const, urgent: true }] : [])
   ];
   const { months, live, photo, bookings } = view;

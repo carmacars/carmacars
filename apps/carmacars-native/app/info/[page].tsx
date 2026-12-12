@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { Busy, Failed } from '@/ui/kit';
-import { PageScreen } from '@/ui/page';
+import { navTitle, PageScreen } from '@/ui/page';
 import { publicSlots } from '@/ui/public';
 
 // A public page of the site (how it works, FAQ, contact, about, requirements, delivery, list your car, deals, airports,
@@ -14,7 +14,7 @@ export default function InfoPage() {
   if (!doc.data) return <Failed message={doc.error ?? 'This page could not be loaded.'} onRetry={doc.reload} />;
   return (
     <>
-      <Stack.Screen options={{ title: doc.data.title }} />
+      <Stack.Screen options={{ title: navTitle(doc.data) }} />
       <PageScreen doc={doc.data} slots={publicSlots} onRefresh={doc.reload} refreshing={doc.refreshing} testID={`info-${page}`} />
     </>
   );

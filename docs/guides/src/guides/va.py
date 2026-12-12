@@ -18,7 +18,7 @@ def build():
         first_steps=[
             f'Open the invitation email and press its link within 24 hours. Choose a password of 8 characters or more and press {B("Save the new password")}.',
             f'You land in your portal, on {B("To do")}, working as your main function.',
-            f'At the top of the page, fill in your Home address and Postal code and press {B("Save my home address")}. You need it before you add a rental or earn a commission. Change it later under {B("Profile")}, at the top of the menu.',
+            f'Press {B("Add it")} on the yellow line at the top, fill in your Home address and Postal code on Profile and press {B("Save my home address")}. You need it before you add a rental or earn a commission. Change it later under {B("Profile")}, at the top of the menu.',
             f'Next time, sign in at {U("carmacars.ca/sign-in")} with your Email and Password, then {B("Sign in")}.',
             f'Link expired? Press {B("Send me a new link")} on the page it opens, or ask an Admin for a password link.',
             f'Sign in with your phone: on {B("Profile")}, press {B("Add and verify my phone number")} and enter the 6-digit code we text you. Then press {B("Use my phone number instead")} on the sign-in page. Two-step sign-in still asks for your authenticator code.',

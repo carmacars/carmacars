@@ -144,7 +144,7 @@ export default function Cars() {
           </View>)}
         renderItem={({ item, index }) => (
           <View style={lay.cols > 1 ? { flex: 1 / lay.cols, marginBottom: space.lg } : { paddingHorizontal: space.lg }}>
-            <CarCard row={lay.cols === 1} c={item.c} index={index} booked={item.busy} onOpen={() => openCar(item.c.slug)}
+            <CarCard c={item.c} index={index} booked={item.busy} onOpen={() => openCar(item.c.slug)}
               price={item.a ? money(item.a.rental_charge_cents) : undefined} unit={item.a ? W.card.days(item.a.billable_days) : undefined} />
           </View>)} />
 
