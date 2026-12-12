@@ -8655,7 +8655,7 @@
   "area": "REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)",
   "status": "done",
   "asked": "Dec 12 2026 11:06 UTC (coordinator, from the live check of REQ-1047 to 1050; follows REQ-1003)",
-  "done_when": "6653 is live and Admin > Preview as opens the Sales, Customer service, Finance, Fleet and Field staff portals without the sign-in page.",
+  "done_when": "6653 is live and Admin > Preview as opens the Sales, Customer service, Finance, Fleet and Field staff portals without the sign-in page or Welcome, the renter preview shows a request with the licence upload, and the staff homes show the sample meeting.",
   "reason": "",
   "test": "supabase/tests/99_r46b_canada_todo_test_accounts.sql"
  },
