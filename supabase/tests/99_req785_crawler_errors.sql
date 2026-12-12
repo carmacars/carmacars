@@ -160,6 +160,11 @@ select test.eq('a week later it can grow again, never past the maximum', (app.si
 select test.eq('at the maximum it stops', (app.sitemap_ring_tick(now() + interval '20 days') ->> 'why'), 'at the maximum');
 select test.eq('every growth is in the audit log', (select count(*) from audit_log where action = 'sitemap_ring_grown'), 2::bigint);
 
+-- REQ-1045 (6581): a town outside the ring is noindex, inside it is indexable
+select test.ok('a place page inside the ring is indexable and one outside it is not',
+  app.place_hub_indexable((select p from places p where p.slug = 'ring-t-600'), (select t from place_terms t where t.vertical = 'rental' and t.slug = 'car-rental'), false, 0)
+  and not app.place_hub_indexable((select p from places p where p.slug = 'ring-t-1'), (select t from place_terms t where t.vertical = 'rental' and t.slug = 'car-rental'), false, 0));
+
 -- leave nothing for later files (REQ-851 fixtures)
 delete from places where slug like 'ring-t-%';
 delete from app.gsc_coverage_log;

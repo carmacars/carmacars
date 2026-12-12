@@ -8316,7 +8316,7 @@
   "status": "in progress",
   "asked": "Dec 10 2026 09:21 UTC \"chatgpt came up with this to fix the indexing issue, lmk what u think and try to use it to come up with an even better plan but lmk what it is\"; scope rule Dec 4 18:14 (build every part of an item). Parent: REQ-851.",
   "done_when": "live, search_console_issues returns \"families\" and \"sitemap_place_ring\", the place files list at most the ring's places a term, verify-live selfqa finds no sitemap address answering 3xx/404/410, and the ring grows by itself once the place family passes half indexed.",
-  "reason": "migrations/6580_req851_sitemap_rings.sql; web/src/app/admin/settings/[section]/page.tsx (card); office-agent/briefs/growth.md; docs/changes/2026-12-12-req851-sitemap-rings.md",
+  "reason": "migrations/6580_req851_sitemap_rings.sql, 6581_req1045_noindex_outside_ring.sql; web/src/app/admin/settings/[section]/page.tsx (card); web/src/features/places/hub-data.ts (FAQ 8); scripts/diag/page-duplication.mjs; office-agent/briefs/growth.md; docs/changes/2026-12-1...",
   "test": "supabase/tests/99_req785_crawler_errors.sql (REQ-851 section)"
  }
 ]

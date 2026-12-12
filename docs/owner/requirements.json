@@ -9980,7 +9980,7 @@
     "owner_quote": "Abbas",
     "rule": "the daily indexed share by page family is stored and shown (Admin > Settings > Search, connector search_console_issues); the place sitemap lists the biggest places first and a daily job grows the ring when more than half of the place family is indexed; place pages link to the ring's places first; the growth agent has a weekly search and demand job. The ring lists live pages only (no 3xx, 404 or 410 in a sitemap).",
     "done_when": "live, search_console_issues returns \"families\" and \"sitemap_place_ring\", the place files list at most the ring's places a term, verify-live selfqa finds no sitemap address answering 3xx/404/410, and the ring grows by itself once the place family passes half indexed.",
-    "proof": "supabase/migrations/6580_req851_sitemap_rings.sql; web/src/app/admin/settings/[section]/page.tsx (card); office-agent/briefs/growth.md; docs/changes/2026-12-12-req851-sitemap-rings.md",
+    "proof": "supabase/migrations/6580_req851_sitemap_rings.sql, 6581_req1045_noindex_outside_ring.sql; web/src/app/admin/settings/[section]/page.tsx (card); web/src/features/places/hub-data.ts (FAQ 8); scripts/diag/page-duplication.mjs; office-agent/briefs/growth.md; docs/changes/2026-12-12-req851-sitemap-rings.md",
     "test": "supabase/tests/99_req785_crawler_errors.sql (REQ-851 section)"
   }
 ]
