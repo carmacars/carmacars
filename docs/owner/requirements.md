@@ -9050,8 +9050,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: done
 - Asked: Dec 12 2026 09:40 UTC (coordinator: a past renter's Dec 9 text "I want to rent a car from 23-27" got no lead and no call-back, and the first reply came three days later)
 - Owner: "find out why the auto-reply went out 3 days late and that no lead was created from his text, and fix that cause in your lead-handling work."
-- Rule: app.sales_leads_sync makes a lead (source text_in, shown as "Text nobody answered") from an inbound text no staff member has answered for 15 minutes, from a number with no live booking, no staff or owner record and no open lead, never a code or machine sender (REQ-814) or an opted-out number. One lead per thread.
-- Proof: supabase/migrations/6630_req1062_unanswered_text_becomes_lead.sql
+- Rule: app.sales_leads_sync makes a lead (source text_in, shown as "Text nobody answered") from an inbound text no staff member has answered for 15 minutes, from a number with no live booking, no staff or owner record and no open lead, never a code or machine sender (REQ-814) or an opted-out number. One lead per thread. Dec 12 fix (6649): never a number tied to a booking live or ended in the last 21 days, an owner, partner or staff number, a conversation staff already had in the 14 days before, or a short acknowledgement (under 15 characters or 3 words).
+- Proof: supabase/migrations/6630_req1062_unanswered_text_becomes_lead.sql, 6649_req1062_text_leads_only_prospects.sql
 - Test: supabase/tests/99_req556_manager_invite_door.sql
 - Done when: a text from a number with no live booking that stays unanswered 15 minutes appears in Sales leads and is routed like any lead.
 
