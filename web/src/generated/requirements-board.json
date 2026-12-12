@@ -8228,5 +8228,35 @@
   "done_when": "live, an Admin closes the junk leads \"parth\" and the two \"company mail Alerts\" with update_lead, each with a reason and a note.",
   "reason": "",
   "test": "supabase/tests/99_req556_manager_invite_door.sql"
+ },
+ {
+  "id": "REQ-1017",
+  "title": "Rotate home page cars and lead with edited photos (Dec 12 2026)",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 00:10 UTC",
+  "done_when": "the home page rotates its cars and the cars with edited photos lead on the home page and in All cars, checked live at 375 px.",
+  "reason": "web/src/lib/slot-cars.ts, web/src/components/SlotCars.tsx, web/src/features/fleet/fleet-filter.ts, web/src/app/page.tsx",
+  "test": "slot-cars and fleet unit tests"
+ },
+ {
+  "id": "REQ-1014",
+  "title": "A page in the sitemap never answers 410 after a restart",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 00:22 UTC (deploy thread live check: listed pages /body-shop/brake-repair/united-states, a province page and other term pages answered 410)",
+  "done_when": "right after a deploy and after the first tick, no address in a sitemap answers 3xx, 404 or 410.",
+  "reason": "web/scripts/vps-server.mjs (flags.marketKnown). Not proven live: if a listed page still answers 410 after the first tick, the database lists a page of a region that is off and place_sitemap must drop it.",
+  "test": ""
+ },
+ {
+  "id": "REQ-1015",
+  "title": "A failing scheduled job makes one To do and one email, not one per run",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 00:25 UTC",
+  "done_when": "a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.",
+  "reason": "migrations/6511_req1015_job_failed_once_per_job.sql (app.job_fail, app.ntf_job_runs_after); tests/05_jobs.sql.",
+  "test": "supabase/tests/05_jobs.sql (not run: no database in this session)"
  }
 ]

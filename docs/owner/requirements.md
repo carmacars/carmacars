@@ -8725,3 +8725,29 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6548_req1027_update_lead_connector.sql; web/src/features/api-access/tools.ts (update_lead).
 - Test: supabase/tests/99_req556_manager_invite_door.sql
 - Done when: live, an Admin closes the junk leads "parth" and the two "Google Workspace Alerts" with update_lead, each with a reason and a note.
+### REQ-1017 Rotate home page cars and lead with edited photos (Dec 12 2026)
+- Status: in progress
+- Asked: Dec 12 2026 00:10 UTC
+- Owner: asked in the thread "Rotate home page cars and lead with edited photos" (his words are in that thread)
+- Rule: the home page owner band is a drive-through carousel, the delivery band starts at the 10th car, and the All cars list shows cars with studio (edited) photos first
+- Proof: web/src/lib/slot-cars.ts, web/src/components/SlotCars.tsx, web/src/features/fleet/fleet-filter.ts, web/src/app/page.tsx
+- Test: slot-cars and fleet unit tests
+- Done when: the home page rotates its cars and the cars with edited photos lead on the home page and in All cars, checked live at 375 px.
+
+### REQ-1014 A page in the sitemap never answers 410 after a restart
+- Status: in progress
+- Asked: Dec 12 2026 00:22 UTC (deploy thread live check: listed pages /body-shop/brake-repair/united-states, a province page and other term pages answered 410)
+- Owner: Abbas (Dec 11 rule, REQ-858): a removed page gets one 301 to its closest live page, 410 only when nothing relevant exists; a redirected or removed page is in no sitemap.
+- Rule: the website server answers 410 for a place of a region that is off only after its first tick has read the regions that are on. Before that (a restart, a deploy, a busy database) it passes the page to the app, so the live check does not see the Ontario-only default as a removal. The sitemap and the edge then read the same regions.
+- Proof: web/scripts/vps-server.mjs (flags.marketKnown). Not proven live: if a listed page still answers 410 after the first tick, the database lists a page of a region that is off and place_sitemap must drop it.
+- Test: GAP (restart-window behaviour of vps-server.mjs, no unit harness); live check scripts/verify-live.mjs sitemap_page_moved stays strict.
+- Done when: right after a deploy and after the first tick, no address in a sitemap answers 3xx, 404 or 410.
+
+### REQ-1015 A failing scheduled job makes one To do and one email, not one per run
+- Status: in progress
+- Asked: Dec 12 2026 00:25 UTC
+- Owner: "still many automatic tasks failing"
+- Rule: while a job keeps failing, Admins see one open To do for that job and one "Automatic task failed" email; a job still failing 6 hours later reminds again. The failure itself is fixed at its cause (REQ-1013).
+- Proof: supabase/migrations/6511_req1015_job_failed_once_per_job.sql (app.job_fail, app.ntf_job_runs_after); supabase/tests/05_jobs.sql.
+- Test: supabase/tests/05_jobs.sql (not run: no database in this session)
+- Done when: a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.

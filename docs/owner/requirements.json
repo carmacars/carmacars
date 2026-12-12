@@ -9874,5 +9874,41 @@
     "done_when": "live, an Admin closes the junk leads \"parth\" and the two \"Google Workspace Alerts\" with update_lead, each with a reason and a note.",
     "proof": "supabase/migrations/6548_req1027_update_lead_connector.sql; web/src/features/api-access/tools.ts (update_lead).",
     "test": "supabase/tests/99_req556_manager_invite_door.sql"
+  },
+  {
+    "id": "REQ-1017",
+    "title": "Rotate home page cars and lead with edited photos (Dec 12 2026)",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 00:10 UTC",
+    "owner_quote": "asked in the thread \"Rotate home page cars and lead with edited photos\" (his words are in that thread)",
+    "rule": "the home page owner band is a drive-through carousel, the delivery band starts at the 10th car, and the All cars list shows cars with studio (edited) photos first",
+    "done_when": "the home page rotates its cars and the cars with edited photos lead on the home page and in All cars, checked live at 375 px.",
+    "proof": "web/src/lib/slot-cars.ts, web/src/components/SlotCars.tsx, web/src/features/fleet/fleet-filter.ts, web/src/app/page.tsx",
+    "test": "slot-cars and fleet unit tests"
+  },
+  {
+    "id": "REQ-1014",
+    "title": "A page in the sitemap never answers 410 after a restart",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 00:22 UTC (deploy thread live check: listed pages /body-shop/brake-repair/united-states, a province page and other term pages answered 410)",
+    "owner_quote": "Abbas (Dec 11 rule, REQ-858): a removed page gets one 301 to its closest live page, 410 only when nothing relevant exists; a redirected or removed page is in no sitemap.",
+    "rule": "the website server answers 410 for a place of a region that is off only after its first tick has read the regions that are on. Before that (a restart, a deploy, a busy database) it passes the page to the app, so the live check does not see the Ontario-only default as a removal. The sitemap and the edge then read the same regions.",
+    "done_when": "right after a deploy and after the first tick, no address in a sitemap answers 3xx, 404 or 410.",
+    "proof": "web/scripts/vps-server.mjs (flags.marketKnown). Not proven live: if a listed page still answers 410 after the first tick, the database lists a page of a region that is off and place_sitemap must drop it.",
+    "test": "GAP (restart-window behaviour of vps-server.mjs, no unit harness); live check scripts/verify-live.mjs sitemap_page_moved stays strict."
+  },
+  {
+    "id": "REQ-1015",
+    "title": "A failing scheduled job makes one To do and one email, not one per run",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 00:25 UTC",
+    "owner_quote": "\"still many automatic tasks failing\"",
+    "rule": "while a job keeps failing, Admins see one open To do for that job and one \"Automatic task failed\" email; a job still failing 6 hours later reminds again. The failure itself is fixed at its cause (REQ-1013).",
+    "done_when": "a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.",
+    "proof": "supabase/migrations/6511_req1015_job_failed_once_per_job.sql (app.job_fail, app.ntf_job_runs_after); supabase/tests/05_jobs.sql.",
+    "test": "supabase/tests/05_jobs.sql (not run: no database in this session)"
   }
 ]
