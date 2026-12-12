@@ -38,7 +38,7 @@ export const MTD = {
   heldBack: (n: number) => `${n === 1 ? 'One more rental' : `${n} more rentals`} finished this month will show with the approved statement, which includes them.`,
   underWay: 'Still under way',
   joins: 'These join the month once the car is back.',
-  unavailableBooking: 'Unavailable',
+  unavailableBooking: 'Booked',
   onRent: 'On rent',
   booked: 'Booked'
 };
@@ -101,6 +101,7 @@ export const INVOICES = {
   choiceTitle: (n: number, amount: string) => `You owe ${amount} on ${n} invoice${n === 1 ? '' : 's'}`,
   choiceDeduct: 'Take them off my payout',
   choicePayFirst: 'I will pay them first, then get my full payout',
+  choiceNone: 'Pick one to get your payout.',
   choiceNowDeduct: 'They come off your next payout.',
   choiceNowPayFirst: 'Your payout waits until they are paid, then you get it in full.',
   choiceSaved: 'Saved.',
@@ -128,6 +129,7 @@ export const STATEMENT = {
   kickbacks: 'Referral Kickbacks and shares earned',
   hst: 'HST on payout',
   broughtForward: 'Balance brought forward',
+  stillOwed: 'Still owed on invoices',
   owing: 'Balance owing',
   payout: 'Payout',
   notCollected: '. Revenue counts when it is earned; we collect these bookings and nothing more is asked of you.',
@@ -155,7 +157,7 @@ export const STATEMENT = {
   feesHst: (v: string) => `Fees with HST ${v}`,
   lateFee: (v: string) => `Late Fee ${v}`
 };
-export const STATEMENT_LINE: Record<string, string> = { rental: 'Rental', turo_trip: 'Turo trip', withheld: 'Withheld (chargeback open)', fees_deducted: 'Unpaid Fees deducted', owner_cost: 'Owner cost deducted', refund_or_chargeback: 'Earlier refund or chargeback', arrears_moved: 'Arrears moved', kickback_earned: 'Referral Kickback earned', hst_on_payout: 'HST on payout', balance_brought_forward: 'Balance brought forward', credit: 'Credit', later_revenue: 'Credit', flat_payment: 'Flat monthly payment', referral_share: 'Referral share' };
+export const STATEMENT_LINE: Record<string, string> = { rental: 'Rental', turo_trip: 'Turo trip', withheld: 'Withheld (chargeback open)', fees_deducted: 'Unpaid Fees deducted', owner_cost: 'Owner cost deducted', refund_or_chargeback: 'Earlier refund or chargeback', arrears_moved: 'Arrears moved', kickback_earned: 'Referral Kickback earned', hst_on_payout: 'HST on payout', balance_brought_forward: 'Balance brought forward', credit: 'Credit', later_revenue: 'Credit', flat_payment: 'Flat monthly payment', referral_share: 'Referral share', invoice_owing: 'Still owed' };
 
 // ---------------------------------------------------------------- one invoice
 export const INVOICE = {

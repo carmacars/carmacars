@@ -25,6 +25,9 @@
 #   CARMACARS_TEST_RESULTS=dir    also writes dir/files.txt (the files this run answers for), dir/results.tsv (their
 #                                 assertions) and dir/timings.tsv (seconds a file), which scripts/test-merge.sh turns
 #                                 into the one summary of all slices. A run fails on its own failed assertions.
+#   CARMACARS_TEST_ORDER=reverse  with PHASE=release: the slice's files in the opposite order. A 99_ file must pass in any order
+#                                 (REQ-1075: 43 suite runs failed on a file that needed, or was broken by, another); a
+#                                 reverse pass over the same slices finds both kinds before a release does.
 #   No phase (local, the default): one database, every migration, every file, in order.
 set -euo pipefail
 
@@ -137,7 +140,12 @@ run "$DB_URL" -f "$TESTS/helpers.sql" >/dev/null
 fi
 
 echo "== tests (a failed assertion prints a WARNING line here and is listed in the summary)$([ "$PHASE" = all ] || echo "; $PHASE")$([ "$SLICE_N" = 1 ] || echo "; slice $SLICE")"
-for f in "$TESTS"/[0-9]*.sql; do
+FILES=("$TESTS"/[0-9]*.sql)
+if [ "${CARMACARS_TEST_ORDER:-}" = reverse ]; then
+  [ "$PHASE" = release ] || { echo "CARMACARS_TEST_ORDER=reverse needs CARMACARS_TEST_PHASE=release (the base files build on each other)" >&2; exit 2; }
+  mapfile -t FILES < <(printf '%s\n' "${FILES[@]}" | sort -r)
+fi
+for f in "${FILES[@]}"; do
   b="$(basename "$f")"
   in_slice "$b" || continue
   if [ "$BASE_DONE" = 0 ] && ! is_base "$b"; then
@@ -153,7 +161,12 @@ for f in "$TESTS"/[0-9]*.sql; do
   # batch at a time, so leftovers would delay or add to its own notices (REQ-117; runs 46004944280 and the local slices
   # of Nov 27: 99_r41_marketing, 99_booking_moments, 99_push_alerts failed only after certain other files)
   is_base "$b" || run "$DB_URL" -c "update app_events set processed_at = now(), process_note = 'left by an earlier test file' where processed_at is null" >/dev/null
-  run "$DB_URL" -f "$f" >/dev/null
+  if [ "${CARMACARS_TEST_ORDER:-}" = reverse ]; then
+    # the reverse pass reports every file that fails here (scripts/check-order-leaks.mjs reads the psql lines); one file's error does not stop the rest
+    run "$DB_URL" -f "$f" >/dev/null || echo "ORDER-FILE-ERROR $b"
+  else
+    run "$DB_URL" -f "$f" >/dev/null
+  fi
   if [ -n "$RESULTS" ]; then awk -v b="$b" -v t0="$t0" -v t1="$(date +%s.%N)" 'BEGIN { printf "%s\t%.1f\n", b, t1 - t0 }' >> "$RESULTS/timings.tsv"; fi
   if [ -n "$RESULTS" ] && { [ "$SLICE_I" = 1 ] || ! is_base "$b"; }; then echo "$b" >> "$RESULTS/files.txt"; fi
 done

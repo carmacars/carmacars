@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useInTabs } from '@/ui/layout';
 import * as Haptics from 'expo-haptics';
 import { usePortalAct } from '@/api/portal';
 import { color, font, radius, shadow, space, TOUCH, type } from '@/theme';
@@ -37,6 +38,7 @@ export const VoiceDock: ClientComp<{ quiet?: boolean; dialer?: boolean }> = ({ p
   setVoiceAct(act);
   const top = useOnTop();
   const insets = useSafeAreaInsets();
+  const inTabs = useInTabs();
   const reduce = useReducedMotion();
   const st = useSyncExternalStore(subscribeVoice, voiceState);
   const [now, setNow] = useState(() => Date.now());
@@ -61,10 +63,16 @@ export const VoiceDock: ClientComp<{ quiet?: boolean; dialer?: boolean }> = ({ p
   if (st.phase === 'idle') {
     if (!dialer || signing) return null;
     return (
-      <Pressable accessibilityRole="button" accessibilityLabel="Phone: call a number" onPress={() => { tap(); setTyped(''); setTab('keypad'); openDialer(); }} testID="voice-launch"
-        style={({ pressed }) => [s.launch, { bottom: insets.bottom + space.lg, opacity: pressed ? 0.85 : 1 }]}>
-        <Ic d={PHONE} c={color.white} size={22} />
-      </Pressable>
+      // REQ-1039 (Dec 12): the phone is a slim bar pinned above the tab bar (like a call in progress, REQ-638), never a
+      // round button floating over the page's rows; the page leaves room for it (overlay.tsx FloatRoom)
+      <View style={[s.launchBar, { paddingBottom: inTabs ? 0 : insets.bottom }]} testID="bottom-bar">
+        <Pressable accessibilityRole="button" accessibilityLabel="Phone: call a number" onPress={() => { tap(); setTyped(''); setTab('keypad'); openDialer(); }} testID="voice-launch"
+          style={({ pressed }) => [s.launchRow, pressed && { opacity: 0.85 }]}>
+          <View style={s.launchDot}><Ic d={PHONE} c={color.white} size={18} /></View>
+          <Text style={s.launchText}>Call a number</Text>
+          <Text style={s.launchGo} importantForAccessibility="no">Keypad</Text>
+        </Pressable>
+      </View>
     );
   }
   const pad = st.phase === 'in_call' && padFor === st.since;
@@ -247,7 +255,11 @@ function AudioPick({ a, onChange }: { a: AudioDevices; onChange: () => void }) {
 }
 
 const s = StyleSheet.create({
-  launch: { position: 'absolute', left: space.lg, width: TOUCH, height: TOUCH, borderRadius: TOUCH / 2, backgroundColor: color.ok, alignItems: 'center', justifyContent: 'center', zIndex: 60, ...shadow, elevation: 8 },
+  launchBar: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 60, backgroundColor: color.black, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.body },
+  launchRow: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg },
+  launchDot: { width: 30, height: 30, borderRadius: 15, backgroundColor: color.ok, alignItems: 'center', justifyContent: 'center' },
+  launchText: { flex: 1, color: color.white, fontFamily: font.semi, fontSize: 15 },
+  launchGo: { color: color.quiet, fontFamily: font.text, fontSize: 13 },
   bar: { position: 'absolute', left: space.sm, right: space.sm, zIndex: 61, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.xs, paddingHorizontal: space.md,
     borderRadius: radius.pill, backgroundColor: color.black, ...shadow, elevation: 8 },
   barOpen: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: TOUCH },

@@ -303,3 +303,25 @@ select app.maint_backfill_rollup();
 select test.ok('service records: at most one open roll-up To do, no per-car ones',
   (select count(*) from tasks where task_type = 'maintenance_backfill' and status::text = 'open') <= 1
   and not exists (select 1 from tasks where task_type = 'maintenance_backfill' and status::text = 'open' and dedupe_key like 'maint_backfill:%'));
+
+-- 6644 (REQ-1067, Abbas Dec 12 "Bill the renter"): a toll inside a real rental matches that renter although the owner start date came later;
+-- tie_toll ties a toll the matcher only calls "review" (near the pickup) to a chosen booking, and only to a booking that had the car then.
+select test.mk_user('tp20_adm', 'admin');
+update vehicles set enrollment_date = '2026-10-31' where id = test.id('vehicle:TP20V');
+select test.eq('toll in a rental before the owner start date: the renter is the only candidate',
+  (app.match_toll_candidates(test.id('vehicle:TP20V'), timestamptz '2026-10-02 10:00+00', false) ->> 'decision') || '/'
+  || (app.match_toll_candidates(test.id('vehicle:TP20V'), timestamptz '2026-10-02 10:00+00', false) -> 'suggested' ->> 'booking_number'), 'auto/TP2001');
+select test.eq('toll with no rental before the owner start date: still the owner',
+  app.match_toll_candidates(test.id('vehicle:TP20V'), timestamptz '2026-10-04 10:00+00', false) -> 'suggested' ->> 'kind', 'owner_outside_program');
+-- minutes after pickup: near the boundary, so only "review" and a renter match would need tracker proof
+insert into toll_tickets (id, kind, authority, plate, vehicle_id, occurred_at, amount_cents)
+values (test.id('toll:tp20'), 'parking', '407 ETR', (select plate from vehicles where id = test.id('vehicle:TP20V')), test.id('vehicle:TP20V'),
+        (select pickup_at + interval '10 minutes' from bookings where booking_number = 'TP2001'), 500);
+select test.throws('tie_toll: a booking that did not have the car then is refused',
+  format($$select app.admin_do(%L, 'toll_tie', jsonb_build_object('id', %L, 'booking', 'TP2002', 'note', 'wrong rental on purpose'))$$, test.id('tp20_adm'), test.id('toll:tp20')), '%did not have this car%');
+select test.throws('tie_toll: the Admin gives a reason',
+  format($$select app.admin_do(%L, 'toll_tie', jsonb_build_object('id', %L, 'booking', 'TP2001', 'note', 'short'))$$, test.id('tp20_adm'), test.id('toll:tp20')), '%note%');
+select app.admin_do(test.id('tp20_adm'), 'toll_tie', jsonb_build_object('id', test.id('toll:tp20'), 'booking', 'TP2001', 'note', 'Pickup 10 minutes before the toll'));
+select test.eq('tie_toll: the toll is tied to the renter of that booking',
+  (select t.matched_to || '/' || t.status::text || '/' || (select booking_number from bookings where id = t.booking_id) from toll_tickets t where t.id = test.id('toll:tp20')), 'renter/matched/TP2001');
+select test.eq('tie_toll: the connector maps it to the Admin action', app.api_action('tie_toll') ->> 'name', 'toll_tie');

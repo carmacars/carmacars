@@ -5,6 +5,7 @@
 //   notification preferences: the page's words and sums (r48)   web/src/features/notifications/prefs.ts
 //   the live map: Location on the live map, its words and the good-fix rule (r48)   web/src/features/live-map/people.ts
 //   the design tokens (colours, corners, spaces, type sizes; REQ-844)   web/src/features/design/tokens.ts
+//   phone numbers and emails staff may not send (REQ-613, REQ-1072)   web/src/features/contact-guard/contact-leaks.ts
 // Those files import nothing, so the bundler (metro.config.js), TypeScript and the unit tests all read them as they are.
 export * from '../../../web/src/features/mobile-api/contract.ts';
 export { parse, ShapeError, type Shape } from '../../../web/src/features/mobile-api/shape.ts';
@@ -13,7 +14,8 @@ export { ANGLES, angleLabel, anglesDone } from '../../../web/src/features/handov
 export { FUEL_EIGHTHS, emptyReading, fuelWords, readingPayload, readingPhotos, readingProblem, readingValues, selfieLive, type ReadingState } from '../../../web/src/features/handover/reading.ts';
 export { applyChange, BOOKING_NOTE, bookingNote, CADENCES, CHANNELS, channelNote, clockWords, summaryLine, type Cadence, type Channel, type PrefChange, type PrefState, type PrefType } from '../../../web/src/features/notifications/prefs.ts';
 export { goodFix, REPORT_MS, STATE_MS, stateLine, type MyLocation } from '../../../web/src/features/live-map/people.ts';
-export { COLOR, FONT_SIZE, FONTS, gutterAt, LAYOUT, LINE_HEIGHT, MOTION_MS, RADIUS, SPACE } from '../../../web/src/features/design/tokens.ts';
+export { BUTTON, CAR_DRIVE, LAUNCH, LOADER, PAGE_ENTER, TYPE, COLOR, FONT_SIZE, FONTS, gutterAt, LAYOUT, LINE_HEIGHT, MOTION_MS, RADIUS, SPACE } from '../../../web/src/features/design/tokens.ts';
+export { MARK_SVG } from '../../../web/src/features/design/mark.ts';
 // the Admin menu (REQ-842 slice 2): the website's own groups, sections and page groups   web/src/features/admin/nav-groups.ts, hubs.ts
 export { GROUPS as ADMIN_GROUPS, type NavGroup, type NavLink } from '../../../web/src/features/admin/nav-groups.ts';
 export { ADMIN_HUBS, ADMIN_SECTIONS, placeOf, sectionItems, type Hub, type HubTab, type Section, type SectionItem } from '../../../web/src/features/admin/hubs.ts';
@@ -37,3 +39,4 @@ export { DEMOS, previewLine, type Demo, type DemoKey } from '../../../web/src/fe
 // REQ-1047: the licence and selfie photo size and the upload with a progress bar (web/src/features/uploads)
 export { ID_TARGET_BYTES } from '../../../web/src/features/uploads/formats.ts';
 export { putWithProgress } from '../../../web/src/features/uploads/put-progress.ts';
+export { contactLeaks, hasContact } from '../../../web/src/features/contact-guard/contact-leaks.ts';
