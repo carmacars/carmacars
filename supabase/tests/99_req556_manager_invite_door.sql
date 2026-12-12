@@ -318,3 +318,17 @@ select app.job_staff_alerts(now());
 select test.ok('6700: the escalation job runs and says Not opened with the group wording, no names',
   exists (select 1 from app_events e where e.payload ->> 'rule' = 'escalation' and e.payload ->> 'alert_title' = 'Not opened: ne6700 lead'
             and e.payload ->> 'alert_body' like 'Not opened. Someone:%Sent to All Sales.' and e.payload ->> 'alert_body' not like '%Ne6700%'));
+-- 6701 (REQ-1087): a call that connected answers a waiting text; a lead alert shows the number masked
+insert into phone_threads (number, match_kind, last_at) values ('+14165550671', 'renter', now()), ('+14165550672', 'renter', now());
+insert into phone_activity (thread_id, kind, direction, body, started_at, status)
+select t.id, 'text', 'in', 'I get my deposit back right of course', now() - interval '1 hour', 'received' from phone_threads t where t.number in ('+14165550671', '+14165550672');
+insert into phone_activity (thread_id, kind, direction, started_at, status, missed)
+select t.id, 'call', 'out', now() - interval '30 minutes', 'completed', false from phone_threads t where t.number = '+14165550671';
+select test.ok('6701: a call out after the text clears waiting for an answer, a text alone does not',
+  not exists (select 1 from app.unanswered_rows(now()) u join phone_threads t on t.id = u.thread_id where t.number = '+14165550671')
+  and exists (select 1 from app.unanswered_rows(now()) u join phone_threads t on t.id = u.thread_id where t.number = '+14165550672'));
+insert into phone_activity (thread_id, kind, direction, started_at, status, missed)
+select t.id, 'call', 'in', now() - interval '20 minutes', 'completed', false from phone_threads t where t.number = '+14165550672';
+select test.ok('6701: a call that connected also clears it', not exists (select 1 from app.unanswered_rows(now()) u join phone_threads t on t.id = u.thread_id where t.number = '+14165550672'));
+insert into leads (kind, name, phone, source, status) values ('contact', 'Wh6674', '+14165550673', 'web', 'new');
+select test.ok('6701: a lead alert never shows the full number', (select app.lead_alert_who(l) from leads l where l.name = 'Wh6674') not like '%4165550673%' and (select app.lead_alert_who(l) from leads l where l.name = 'Wh6674') like 'Wh6674: (416) %73');
