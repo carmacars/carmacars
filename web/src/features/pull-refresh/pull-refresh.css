@@ -43,7 +43,7 @@ html[data-ptr-pull="rest"] .ptr-stage, html[data-ptr-pull="back"] .ptr-stage { t
 .ptr-car { position: fixed; top: calc(var(--header-h, 56px) + env(safe-area-inset-top, 0px)); left: 0; z-index: 49; height: 34px; pointer-events: none; opacity: 0; will-change: transform; }
 .ptr-car.is-shown { opacity: 1; }
 .ptr-car img { display: block; height: 34px; width: auto; max-width: none; }
-.ptr-car.is-leaving { transition: transform 300ms var(--ease-out), opacity 300ms var(--ease); }
+.ptr-car.is-leaving { transition: transform 300ms var(--mo-ease-in-out-car, cubic-bezier(0.55, 0, 0.75, 0.25)); } /* REQ-1032: it speeds up as it leaves, never slows to a stop at the edge; PULL.leaveMs */
 /* design-allow: the parked car idles at a steady pace while the page loads */
 .ptr-car.is-busy img { animation: ptr-bob 520ms ease-in-out infinite alternate; }
 @keyframes ptr-bob { to { transform: translateY(-1.5px); } }

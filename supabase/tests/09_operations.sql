@@ -1189,3 +1189,72 @@ select test.eq('J a safety certificate about to run out with no registry visit b
   (select string_agg(task_type || ':' || queue, ' ' order by task_type) from tasks
     where (related_id = test.id('onb:OPN') and task_type = 'safety_certificate_window') or (related_id = test.id('reg:OP8') and task_type = 'plate_renewal')),
   'plate_renewal:fleet safety_certificate_window:fleet');
+
+-- REQ-1021 (Dec 12): every To do type a function raises has its task_rules row, or the call gives both the queue and the
+-- title. 6408 raised offer_pickup_passed with no rule and the offers-expire job failed every run until 6510 added it.
+-- The calls are read from the live function bodies (pg_proc), so a type added by any later migration is checked too.
+-- splits the argument list of every raise_task( call in a function body: top-level commas, quotes and parens respected
+create or replace function pg_temp.raise_calls(p_src text) returns table(args text[]) language plpgsql as $$
+declare
+  i int := 1; n int := length(p_src); s int; depth int; q boolean; cur text; out text[]; c text;
+begin
+  loop
+    s := position('raise_task(' in substr(p_src, i));
+    exit when s = 0;
+    i := i + s - 1 + length('raise_task(');
+    -- skip raise_task_xxx( and definitions of raise_task itself
+    depth := 1; q := false; cur := ''; out := '{}';
+    while i <= n and depth > 0 loop
+      c := substr(p_src, i, 1);
+      if q then
+        cur := cur || c;
+        if c = '''' then
+          if substr(p_src, i + 1, 1) = '''' then cur := cur || ''''; i := i + 1; else q := false; end if;
+        end if;
+      elsif c = '''' then q := true; cur := cur || c;
+      elsif c = '(' then depth := depth + 1; cur := cur || c;
+      elsif c = ')' then depth := depth - 1; if depth > 0 then cur := cur || c; end if;
+      elsif c = ',' and depth = 1 then out := out || btrim(cur, E' \n\t\r'); cur := '';
+      else cur := cur || c;
+      end if;
+      i := i + 1;
+    end loop;
+    out := out || btrim(cur, E' \n\t\r');
+    args := out; return next;
+  end loop;
+end $$;
+select test.eq('REQ-1021 every raised To do type has a rule (or the call names its queue and title)', (
+with src as (select n.nspname || '.' || p.proname fn, p.prosrc from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+              where p.prosrc ~ 'raise_task\(' and p.proname !~ '^raise_task' and p.prokind = 'f'),
+calls as (select fn, c.args from src, pg_temp.raise_calls(src.prosrc) c),
+named as (select fn, args,
+   (select regexp_replace(a, '^p_type\s*=>\s*', '') from unnest(args) with ordinality u(a, k) where a ~ '^p_type\s*=>' or (k = 1 and a !~ '^p_[a-z_]+\s*=>') limit 1) typ,
+   exists (select 1 from unnest(args) a where a ~ '^p_queue\s*=>' and a !~ '=>\s*null$') or (array_length(args, 1) >= 13 and args[13] !~ '=>' and lower(args[13]) <> 'null') has_queue,
+   exists (select 1 from unnest(args) a where a ~ '^p_title\s*=>' and a !~ '=>\s*null$') or (array_length(args, 1) >= 2 and args[2] !~ '=>' and lower(args[2]) <> 'null') has_title
+  from calls),
+types as (select fn, has_queue, has_title, substring(typ from '^''([a-z0-9_]+)''$') t from named where typ ~ '^''[a-z0-9_]+''$'
+           union all
+           select fn, has_queue, has_title, m[1] from named, regexp_matches(typ, '\m(?:then|else)\s+''([a-z0-9_]+)''', 'g') m where typ ~* '^case\M')
+select coalesce(string_agg(distinct fn || ' raises ' || t, ', '), 'none') from types
+ where not exists (select 1 from task_rules r where r.task_type = types.t) and not (has_queue and has_title)), 'none');
+-- REQ-1021: the live audit's checks run read only, one failure never stops the others, and a done REQ whose check fails
+-- opens one Admin To do that closes itself when the check passes again
+-- (the checks turn their transaction read only, so their result goes through a psql variable before test.eq records it)
+select app.req_live_eval(jsonb_build_array(
+  jsonb_build_object('id', 'REQ-T1', 'n', 1, 'sql', 'select count(*) > 0 from task_rules'),
+  jsonb_build_object('id', 'REQ-T1', 'n', 2, 'sql', 'select no_such_column'),
+  jsonb_build_object('id', 'REQ-T1', 'n', 3, 'sql', 'select app.raise_task(p_type => ''req_live_regression'', p_title => ''x'') is not null')))::text as rq_eval \gset
+select test.eq('REQ-1021 live checks: a true check, an error and a write attempt',
+  (select string_agg((x ->> 'ok') || ':' || coalesce(left(x ->> 'detail', 30), ''), ' ' order by (x ->> 'n')::int)
+     from jsonb_array_elements(:'rq_eval'::jsonb) x),
+  'true: false:error: column "no_such_column" false:error: cannot execute INSERT i');
+create temp table rq_live (k int, r jsonb);
+insert into rq_live select 1, app.req_live_audit_report('{"results": [{"id": "REQ-999901", "title": "T", "status": "done", "ok": false, "failed": ["page / has x"]}]}');
+insert into rq_live select 2, app.req_live_audit_report('{"results": [{"id": "REQ-999901", "title": "T", "status": "done", "ok": false, "failed": ["page / has x"]}]}');
+select test.eq('REQ-1021 a failed done REQ opens one Admin To do, twice the same',
+  (select string_agg(r ->> 'opened', '/' order by k) from rq_live)
+  || '/' || (select count(*) from tasks where dedupe_key = 'req_live:REQ-999901' and queue = 'admin' and status = 'open'), '1/0/1');
+insert into rq_live select 3, app.req_live_audit_report('{"results": [{"id": "REQ-999902", "status": "in progress", "ok": false}, {"id": "REQ-999901", "status": "done", "ok": true}]}');
+select test.eq('REQ-1021 a REQ not done never opens one; the To do closes when the check passes',
+  (select r ->> 'closed' from rq_live where k = 3)
+  || '/' || (select count(*) from tasks where dedupe_key in ('req_live:REQ-999901', 'req_live:REQ-999902') and status = 'open'), '1/0');

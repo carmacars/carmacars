@@ -3,19 +3,19 @@ import { Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Stack } from 'expo-router';
 import { forgetLoaded, useApp, useLoad } from '@/app-state';
-import { ANGLES, FUEL_EIGHTHS, anglesDone, emptyReading, readingPayload, readingPhotos, readingProblem, readingValues, selfieLive, type ReadingState } from '@/shared';
+import { ANGLES, FUEL_EIGHTHS, emptyReading, readingPayload, readingPhotos, readingProblem, readingValues, selfieLive, type ReadingState } from '@/shared';
 import { locate, photoProblem, takePhoto } from '@/native';
 import { loadTrip, type TripData } from '@/trip-data';
 import { pickupNotRecorded, timeOptions, clock12, torontoInstant, torontoParts } from '@/logic/renter/shared';
 import { color, font, radius, space, type } from '@/theme';
-import { Busy, Button, Check, Failed, Field, H1, Notice, P, Row, Screen, Small } from '@/ui/kit';
+import { Busy, Button, Failed, Field, H1, Notice, P, Row, Screen, Small } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { RenterTop } from '@/ui/account/top';
 import { Select } from './booking';
 import { useGo } from './parts';
 
 // Check in at the car yourself (the site's /account/bookings/[number]/pickup with HandoverOneScreen for the renter):
-// many photos, each tagged with an angle if you like, the suggested angles as a checklist (the shared ANGLES list), the
+// many photos, each tagged with an angle if you like, the suggested angles as a plain list (the shared ANGLES list), the
 // time, the dashboard photo with the odometer and fuel, a selfie in front of the car, a note, then Check in. The same
 // action as the site (trip.checkin, selfPickup): the database checks the booking, the photos and the readings.
 export interface Picked { bucket: string; path: string; angle: string | null; name: string; uri: string }
@@ -101,10 +101,8 @@ export function nowParts(): { day: string; time: string } {
 }
 
 /** The site's PhotoPicker: photos added (camera or camera roll), each with an optional angle and Remove, then the
- *  suggested angles (the shared ANGLES list) as a checklist ticked by a tagged photo or by hand. */
+ *  suggested angles (the shared ANGLES list) as a plain list (REQ-1033). */
 export function PhotoPicker({ label, photos, onChange, onAdd, busy, testID }: { label: string; photos: Picked[]; onChange: (p: Picked[]) => void; onAdd: (library: boolean) => void; busy: boolean; testID: string }) {
-  const [ticked, setTicked] = useState<Set<string>>(new Set());
-  const done = anglesDone(photos, ticked);
   const setPhotos = (f: (x: Picked[]) => Picked[]) => onChange(f(photos));
   const add = onAdd;
   return (<View testID={testID}>
@@ -124,8 +122,8 @@ export function PhotoPicker({ label, photos, onChange, onAdd, busy, testID }: { 
           <Button label="Remove" variant="ghost" onPress={() => setPhotos((x) => x.filter((_, j) => j !== i))} style={{ marginBottom: 0 }} />
         </Row>))}
       <View style={{ padding: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, marginBottom: space.md }} testID={`${testID}-angles`}>
-        <Text style={[type.small, { marginBottom: space.xs }]}><Text style={{ fontFamily: font.semi }}>Suggested angles</Text> ({done.size} of {ANGLES.length})</Text>
-        {ANGLES.map(([k, l]) => <Check key={k} label={l} on={done.has(k)} onChange={(on) => setTicked((s) => { const n = new Set(s); if (on) n.add(k); else n.delete(k); return n; })} />)}
+        <Text style={[type.small, { marginBottom: space.xs }]}><Text style={{ fontFamily: font.semi }}>Suggested angles</Text></Text>
+        <View accessibilityRole="list">{ANGLES.map(([k, l]) => <Text key={k} accessibilityRole="text" style={type.small}>{l}</Text>)}</View>
       </View>
 
   </View>);

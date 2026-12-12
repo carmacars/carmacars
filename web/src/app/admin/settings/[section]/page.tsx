@@ -17,7 +17,7 @@ import { notFound } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
 import { Act, SaveForm, type Field } from '@/features/admin/Act';
-import { fieldsFrom, RETIRED_CARD_SETTINGS } from '@/features/admin/fields';
+import { fieldsFrom } from '@/features/admin/fields';
 import { LogoUpload } from '@/features/admin/SettingsClient';
 import { InviteForm, PasswordLinkButton } from '@/features/admin/AccountTools';
 import { ViewAsButton } from '@/features/admin/ViewAs';
@@ -494,7 +494,7 @@ export default async function Section({ params, searchParams }: { params: Promis
         <SaveForm table="program_settings" rowKey="current" testId="program-drive-key" label="Save the key" fields={[{ name: 'google_drive_api_key', label: s.program.google_drive_api_key_set ? 'New key (replaces the one set; empty and Save removes it)' : 'Google API key (optional)', value: '', hint: 'A Google API key with the Drive API on. Set: the import lists and downloads through the Drive API and reads folders of any size.' }]} />
       </Card>
       </>}
-      {PROGRAM_GROUPS.map(([title, test]) => { const ks = keys.filter((k) => k !== 'google_drive_api_key' && !RETIRED_PROGRAM.test(k) && !RETIRED_CARD_SETTINGS.includes(k) && !used.has(k) && test(k)); ks.forEach((k) => used.add(k)); if (!ks.length || tabOfGroup(title) !== cur) return null; return (
+      {PROGRAM_GROUPS.map(([title, test]) => { const ks = keys.filter((k) => k !== 'google_drive_api_key' && !RETIRED_PROGRAM.test(k) && !used.has(k) && test(k)); ks.forEach((k) => used.add(k)); if (!ks.length || tabOfGroup(title) !== cur) return null; return (
         <Card key={title} title={title}><details open={title === 'Booking requests and offers' || title.startsWith('Card payments')}><summary className="link">{ks.length} settings</summary>
           <SaveForm table="program_settings" rowKey="current" testId={`program-${title.split(' ')[0]!.toLowerCase()}`} fields={fieldsFrom(s.program, ks)} /></details></Card>); })}
       {/* r36 (2110): what the AI auto-replies did (their settings are the group above) */}

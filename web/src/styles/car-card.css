@@ -64,17 +64,17 @@
   .car-card__name a { transition: background-size 200ms var(--ease-out); }
   html:not([data-motion="reduced"]) .car-card__dots, html:not([data-motion="reduced"]) .car-card__dots > i { transition: opacity 160ms var(--ease), transform 160ms var(--ease-out); }
 
-  /* design-allow: the drive-off is one sequence (a 3% wind-up back, then off along a slight arc, 620 ms), played on the click that opens the car page; the page starts loading at once */
-  html:not([data-motion="reduced"]) .car-card.is-driving .car-drive__car { animation: car-drive-x 620ms both; }
+  /* design-allow: the drive-off is one sequence (a 3% wind-up back, then off along a slight arc, DRIVE_MS), played on the click that opens the car page; the page starts loading at once */
+  html:not([data-motion="reduced"]) .car-card.is-driving .car-drive__car { animation: car-drive-x var(--drive-ms, 450ms) both; }
   /* design-allow: the same sequence, the lift of the arc */
-  html:not([data-motion="reduced"]) .car-card.is-driving .car-drive__lift { animation: car-drive-y 620ms var(--ease-out) both; }
+  html:not([data-motion="reduced"]) .car-card.is-driving .car-drive__lift { animation: car-drive-y var(--drive-ms, 450ms) var(--ease-out) both; }
   /* design-allow: the same sequence, the body's squat as it pulls away */
-  html:not([data-motion="reduced"]) .car-card.is-driving .car-drive__body { animation: car-drive-squat 620ms var(--ease-out) both; }
+  html:not([data-motion="reduced"]) .car-card.is-driving .car-drive__body { animation: car-drive-squat var(--drive-ms, 450ms) var(--ease-out) both; }
   /* design-allow: the same sequence, the motion blur at speed */
-  html:not([data-motion="reduced"]) .car-card.is-driving .car-drive__ghost { animation: car-drive-blur 620ms var(--mo-ease-in) both; }
+  html:not([data-motion="reduced"]) .car-card.is-driving .car-drive__ghost { animation: car-drive-blur var(--drive-ms, 450ms) var(--mo-ease-in) both; }
   html:not([data-motion="reduced"]) .car-card.is-driving .car-drive__ghost + .car-drive__ghost { animation-name: car-drive-blur-2; } /* design-allow: the same sequence */
   /* design-allow: the same sequence, the floor shadow fading as the car leaves it */
-  html:not([data-motion="reduced"]) .car-card.is-driving .car-drive__floor { animation: car-drive-floor 620ms var(--ease) both; }
+  html:not([data-motion="reduced"]) .car-card.is-driving .car-drive__floor { animation: car-drive-floor var(--drive-ms, 450ms) var(--ease) both; }
 
   /* still on the page after the drive-off (a refused or slow page): the car fades back in where it stood */
   html:not([data-motion="reduced"]) .car-card.is-back .car-drive { visibility: visible; animation: car-drive-back 240ms var(--ease) both; }

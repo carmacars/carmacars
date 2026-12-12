@@ -9,7 +9,7 @@
 export * from '../../../web/src/features/mobile-api/contract.ts';
 export { parse, ShapeError, type Shape } from '../../../web/src/features/mobile-api/shape.ts';
 export { familyTree, modelFamily } from '../../../web/src/features/vin/model-family.ts';
-export { ANGLES, angleLabel, anglesDone } from '../../../web/src/features/handover/angles.ts';
+export { ANGLES, angleLabel } from '../../../web/src/features/handover/angles.ts';
 export { FUEL_EIGHTHS, emptyReading, fuelWords, readingPayload, readingPhotos, readingProblem, readingValues, selfieLive, type ReadingState } from '../../../web/src/features/handover/reading.ts';
 export { applyChange, BOOKING_NOTE, bookingNote, CADENCES, CHANNELS, channelNote, clockWords, summaryLine, type Cadence, type Channel, type PrefChange, type PrefState, type PrefType } from '../../../web/src/features/notifications/prefs.ts';
 export { goodFix, REPORT_MS, STATE_MS, stateLine, type MyLocation } from '../../../web/src/features/live-map/people.ts';
@@ -30,6 +30,7 @@ export * as Msg from '../../../web/src/features/messenger/model.ts';
 // REQ-984: the short menus of the renter and owner portals and what moved to their account menu
 export { RENTER_MENU, RENTER_MORE } from '../../../web/src/features/portal/menu.ts';
 export { OWNER_MENU, OWNER_MORE } from '../../../web/src/features/owner/menu.ts';
+export { DRIVE_MS } from '../../../web/src/lib/card-photos-model.ts';
 // REQ-1002: the pull to refresh backdrop and the car on each pull (web/src/features/pull-refresh/cars.ts)
 export { BAND, carWidth, carX, nextCar, type PullCar } from '../../../web/src/features/pull-refresh/cars.ts';
 // REQ-1003: the Admin's quick switcher, the same demo accounts as the website's "Preview as" (web/src/features/view-as/demo.ts)

@@ -1,0 +1,117 @@
+name: req-live-audit
+
+# REQ-1021 (Dec 12): every "Live check:" of docs/owner/requirements.md against carmacars.ca and the production database
+# (scripts/req-live-audit.mjs). Every day, and after each deploy-vps run. A REQ marked done whose check fails opens one
+# Admin To do (task type req_live_regression, app.req_live_audit_report); it closes itself when the check passes again.
+# The run summary lists every REQ: done and passing, done and failing, not done but already passing (mark it done), and
+# waiting on the owner.
+on:
+  schedule:
+    - cron: '20 11 * * *'   # 06:20 Toronto (EST)
+  workflow_run:
+    workflows: [deploy-vps]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: Only these REQs (comma separated), default all
+        type: string
+        default: ''
+      shots:
+        description: 'Screenshots only: page paths (comma separated) at 375 and 1440 px, pushed to branch live-shots/<run id>/'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+  actions: read   # scripts/live-sha.sh: which commit the live website runs
+
+concurrency:
+  group: req-live-audit
+  cancel-in-progress: false
+
+env:
+  DB_BACKEND: ${{ vars.DB_BACKEND }}
+  VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+
+jobs:
+  audit:
+    if: (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && !inputs.shots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      BASE_URL: https://carmacars.ca
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # "code" checks read files from the commit the live website runs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: A phone-size browser for the "view" checks (375 px)
+        run: |
+          npm i --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright@1.56.1 > /dev/null
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium > /dev/null
+          echo "PLAYWRIGHT_DIR=$RUNNER_TEMP/pw" >> "$GITHUB_ENV"
+      - name: Live checks of every requirement
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export LIVE_SHA="$(bash scripts/live-sha.sh)"
+          git fetch --no-tags origin "$LIVE_SHA" 2>/dev/null || true
+          echo "::notice title=req-live-audit::live website build ${LIVE_SHA:-unknown}"
+          status=0
+          node scripts/req-live-audit.mjs --sql ${{ github.event_name != 'push' && '--report-db' || '' }} --verbose --out "$RUNNER_TEMP/req-live.json" ${{ inputs.ids && format('--ids {0}', inputs.ids) || '' }} > "$RUNNER_TEMP/req-live.txt" || status=$?
+          cat "$RUNNER_TEMP/req-live.txt"
+          head -n 1 "$RUNNER_TEMP/req-live.txt" | sed 's/^/::notice title=req-live-audit::/'
+          grep '^FAIL ' "$RUNNER_TEMP/req-live.txt" | head -n 9 | sed 's/^/::error title=regression::/' || true
+          {
+            echo "## Live audit of the owner requirements"; echo
+            echo '```'; cat "$RUNNER_TEMP/req-live.txt"; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: req-live-audit
+          path: ${{ runner.temp }}/req-live.*
+          retention-days: 30
+
+  # Any thread can ask for a live page at phone and desktop width (their containers cannot reach carmacars.ca):
+  #   gh api -X POST repos/carmacars/carmacars/actions/workflows/req-live-audit.yml/dispatches -f ref=<branch> -f inputs[shots]=/cars,/about
+  # The log lists status and sideways overflow per page and width; the pictures are at
+  #   https://raw.githubusercontent.com/carmacars/carmacars/live-shots/<run id>/<page>-<375|1440>.png
+  shots:
+    if: inputs.shots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write   # pushes the pictures to the live-shots branch
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Browser
+        run: |
+          npm i --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright@1.56.1 > /dev/null
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium > /dev/null
+          echo "PLAYWRIGHT_DIR=$RUNNER_TEMP/pw" >> "$GITHUB_ENV"
+      - name: Screenshots at 375 and 1440 px
+        env:
+          SHOTS: ${{ inputs.shots }}
+        run: |
+          status=0
+          node scripts/live-shots.mjs --out "$RUNNER_TEMP/shots/${{ github.run_id }}" "$SHOTS" | tee "$RUNNER_TEMP/shots.txt" || status=$?
+          { echo "## Live screenshots"; echo; echo '```'; cat "$RUNNER_TEMP/shots.txt"; echo '```'
+            echo "Pictures: https://raw.githubusercontent.com/${{ github.repository }}/live-shots/${{ github.run_id }}/"; } >> "$GITHUB_STEP_SUMMARY"
+          cd "$RUNNER_TEMP/shots"
+          R="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git init -q && git symbolic-ref HEAD refs/heads/live-shots
+          if git fetch -q "$R" live-shots 2>/dev/null; then git update-ref refs/heads/live-shots FETCH_HEAD && git read-tree FETCH_HEAD; fi
+          git add "${{ github.run_id }}"
+          git -c user.name=live-shots -c user.email=live-shots@users.noreply.github.com commit -qm "shots ${{ github.run_id }}"
+          git push -q "$R" HEAD:live-shots
+          exit "$status"

@@ -108,7 +108,7 @@ export function PullActions({ children, onRefresh, refreshing: loading = false, 
     if (was.current) {
       was.current = false;
       setLeaving(true);
-      Animated.timing(off, { toValue: 1, duration: 290, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => { setLeaving(false); off.setValue(0); });
+      Animated.timing(off, { toValue: 1, duration: PULL.leaveMs, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => { setLeaving(false); off.setValue(0); });
     }
   }, [refreshing, drive, bob, off, road]);
   // the page moves down with the pull and, while the car idles and drives off, keeps a band free above it: the car

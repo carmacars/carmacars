@@ -1,5 +1,5 @@
 -- 99_r50_heal: the self-healing engine (4800). Fixtures start with "heal". Each scenario has its own signal (an error spike on
--- its own page, the stripe site check, the heal agent's report) and its own test playbooks, so what the earlier files left
+-- its own page, a card payment site check, the heal agent's report) and its own test playbooks, so what the earlier files left
 -- does not decide the results. The engine is driven with explicit times (app.job_heal(p_now)).
 select test.suite('99 r50 self-healing');
 select test.mk_user('heal_admin', 'admin');
@@ -108,23 +108,25 @@ select test.eq('3 an Admin switches it on again with a clean count',
 delete from client_errors where path = '/heal-c';
 
 -- ================================================================ 4. money is never fixed automatically
-insert into heal_playbooks (key, title, source, match_key, action, successes) values ('test.heal-money', 'Recheck Stripe', 'uptime', '^stripe$', 'uptime_recheck', 50);
-create temp table heal_stripe as select status, consecutive_failures from uptime_checks where key = 'stripe';
-update uptime_checks set status = 'failing', consecutive_failures = 3, enabled = true, last_detail = 'Stripe webhooks failing' where key = 'stripe';
+-- a money site check (REQ-1028, 6549: the Stripe check is gone; a check whose key names payments is money)
+insert into uptime_checks (key, label, kind, advice, sort) values ('heal_payments', 'Card payment updates', 'internal', 'Check the card processor', 999);
+insert into heal_playbooks (key, title, source, match_key, action, successes) values ('test.heal-money', 'Recheck card payments', 'uptime', '^heal_payments$', 'uptime_recheck', 50);
+update uptime_checks set status = 'failing', consecutive_failures = 3, enabled = true, last_detail = 'Card payment updates failing' where key = 'heal_payments';
 select app.job_heal(now());
 select test.eq('4 a money problem is escalated at once, with no attempt, even with a matching fix',
-  (select format('%s|%s|%s', status, money, attempts) from heal_incidents where fingerprint = 'uptime:stripe'), 'escalated|t|0');
+  (select format('%s|%s|%s', status, money, attempts) from heal_incidents where fingerprint = 'uptime:heal_payments'), 'escalated|t|0');
 select test.eq('4 the matching fix never ran', (select count(*) from heal_attempts a join heal_playbooks p on p.id = a.playbook_id where p.key = 'test.heal-money'), 0::bigint);
 select test.throws('4 no action runs on a money incident',
-  $$select app.heal_run_action('resync_sequences', '{}', test.heal_inc('uptime:stripe'))$$, 'Money is never fixed automatically');
+  $$select app.heal_run_action('resync_sequences', '{}', test.heal_inc('uptime:heal_payments'))$$, 'Money is never fixed automatically');
 select test.ok('4 money jobs and checks are recognised',
-  app.heal_is_money('cron', 'carmacars-deposits-due', null) and app.heal_is_money('cron', 'carmacars-owner-invoices', null) and app.heal_is_money('uptime', 'stripe', null)
+  app.heal_is_money('cron', 'carmacars-deposits-due', null) and app.heal_is_money('cron', 'carmacars-owner-invoices', null) and app.heal_is_money('uptime', 'heal_payments', null)
   and app.heal_is_money('data_health', 'unmatched_payments', null) and not app.heal_is_money('cron', 'carmacars-uptime', 'select app.job_uptime()'));
 select test.throws('4 Save as fix refuses a money incident',
-  format($$select app.heal_save_fix(%L, jsonb_build_object('incident', %L, 'action', 'uptime_recheck'))$$, test.id('heal_admin'), (test.heal_inc('uptime:stripe')).id), 'money');
-update uptime_checks u set status = s.status, consecutive_failures = s.consecutive_failures from heal_stripe s where u.key = 'stripe';
+  format($$select app.heal_save_fix(%L, jsonb_build_object('incident', %L, 'action', 'uptime_recheck'))$$, test.id('heal_admin'), (test.heal_inc('uptime:heal_payments')).id), 'money');
+update uptime_checks set status = 'ok', consecutive_failures = 0 where key = 'heal_payments';
 select app.job_heal(now() + interval '1 minute');
-select test.eq('4 cleared on its own: closed, with its To do', (select format('%s|%s', i.status, t.status) from heal_incidents i join tasks t on t.id = i.todo_id where i.fingerprint = 'uptime:stripe'), 'healed|done');
+select test.eq('4 cleared on its own: closed, with its To do', (select format('%s|%s', i.status, t.status) from heal_incidents i join tasks t on t.id = i.todo_id where i.fingerprint = 'uptime:heal_payments'), 'healed|done');
+delete from uptime_checks where key = 'heal_payments';
 
 -- ================================================================ 5. the server: the heal agent's report, a queued action, its answer
 select app.heal_agent_tick('{"web_tag": "abc1234", "previous_tag": "abc0001", "web_health": "healthy", "disk_pct": "93", "problems": [{"key": "disk_full", "title": "The disk is 93% full", "detail": "93%", "state": "full"}]}');
