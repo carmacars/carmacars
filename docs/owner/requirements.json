@@ -13481,6 +13481,21 @@
     ]
   },
   {
+    "id": "REQ-1120",
+    "title": "Handover photo catch-up built into the site and the app (Dec 12 2026)",
+    "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 19:43 UTC (Abbas, with his catch-up page https://claude.ai/artifact/6ELoQXcC1ewP2n3hFP8ZxG): \"U built a version of this for the website right?\"; 19:50 UTC: \"Go ahead\"",
+    "owner_quote": "the camera roll goes in once; photos are grouped into sessions by time and GPS, each session is filed under its booking as a check-in or check-out, with a Check flag when unsure, booking flags (check-in not recorded, overdue, other open bookings, insurance replacement, deposit), odometer and fuel read from the photos, who did the handover, and an Admin push with preview, confirm and Override. One screen for Admin, staff, field and the app (replaces Upload many photos 6415 and extends Add old photos 5185).",
+    "rule": null,
+    "done_when": "on the live site and in the app, Add old photos > A pile of photos matches sessions with flags and Check, reads the readings, tags who did it, and an Admin adds all clear sessions with a preview, recording a never-recorded check-in or check-out (Override when a check stops it).",
+    "proof": "supabase/migrations/6730_req1120_handover_catchup.sql, web/src/features/old-photos/Bulk.tsx, web/src/features/old-photos/catchup.ts",
+    "test": "supabase/tests/99_fleet_on_behalf_handover.sql (6730 block); web/src/features/handover/reading.test.ts (catch-up tests)",
+    "live_checks": [
+      "sql select exists (select 1 from pg_proc where proname = 'catchup_report_set')"
+    ]
+  },
+  {
     "id": "REQ-1103",
     "title": "Urgent only when a real person is waiting (Dec 12 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",

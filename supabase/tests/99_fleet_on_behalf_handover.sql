@@ -70,3 +70,42 @@ create temp table fb_s as select test.fb_do('fb_fleet', test.fb_payload('fbB', n
 select test.eq('without on_behalf_of the caller is credited and nobody entered it for another',
   (select (performed_by = test.id('fb_fleet')) || ':' || (entered_by is null) from condition_reports where booking_id = test.b('fbB') and kind = 'return'), 'true:true');
 select test.eq('an unassigned job closed for the field person is theirs', (select (assigned_to = test.id('fb_field'))::text from field_jobs where booking_id = test.b('fbA')), 'true');
+
+-- ================================================================ 6730 (REQ-1120): the handover photo catch-up
+create function test.fb_sugg(p_user text, p_mid interval, p_plate text default null, p_weak boolean default false) returns jsonb language sql as $$
+  select public.door(test.id(p_user), 'aal2', 'ops_read', 'old_photo_suggest', jsonb_build_object('groups', jsonb_build_array(jsonb_build_object(
+    'i', 0, 'from', now() + p_mid - interval '5 minutes', 'to', now() + p_mid + interval '5 minutes', 'mid', now() + p_mid, 'plate', p_plate, 'weak', p_weak)))) -> 'groups' -> 0 $$;
+-- fbB is still out, due back in 1 hour; fbA came back just now (above)
+select test.eq('a session now on the car still out: its check-out, to record, clear match',
+  (select (g -> 'options' -> 0 ->> 'booking_number' = (select booking_number from bookings where id = test.b('fbB'))) || ':' || (g -> 'options' -> 0 ->> 'kind') || ':' || (g -> 'options' -> 0 ->> 'needs_record') || ':' || (g ->> 'check')
+     from (select test.fb_sugg('fb_field', interval '1 hour', (select plate from vehicles where id = (select vehicle_id from bookings where id = test.b('fbB'))))) x(g)),
+  'true:return:true:false');
+select test.eq('two check-outs 1 hour apart, no plate: flagged Check (close runner-up)',
+  (select (g ->> 'check') || ':' || (g ->> 'check_why') from (select test.fb_sugg('fb_field', interval '0 minutes')) x(g)), 'true:close_runner_up');
+select test.eq('a time from the file date is always Check', (select g ->> 'check_why' from (select test.fb_sugg('fb_field', interval '1 hour',
+  (select plate from vehicles where id = (select vehicle_id from bookings where id = test.b('fbB'))), true)) x(g)), 'weak_time');
+select test.eq('each option carries its flags and deposit word',
+  (select (o -> 'flags') ?& array['checkin_not_recorded', 'due_back_days', 'other_open', 'insurer', 'deposit'] from (select test.fb_sugg('fb_field', interval '0 minutes') -> 'options' -> 0) x(o)), true);
+select test.eq('nothing near the time: no option, no Check', (select jsonb_array_length(g -> 'options') || ':' || coalesce(g ->> 'check', '') from (select test.fb_sugg('fb_field', interval '-30 days')) x(g)), '0:false');
+select test.throws('a renter cannot ask', $$select public.door(test.id('fb_r'), 'aal2', 'ops_read', 'old_photo_suggest', '{"groups": []}'::jsonb)$$, 'Only an Admin');
+
+set session_replication_role = replica;
+update condition_reports set odometer_km = null, fuel_pct = null where booking_id = test.b('fbA') and kind = 'pickup';
+set session_replication_role = origin;
+create function test.fb_set(p_user text, p jsonb) returns jsonb language sql as $$
+  select public.door(test.id(p_user), 'aal2', 'ops_do', 'catchup_report_set', p) $$;
+select test.throws('field staff tag only themselves',
+  $$select test.fb_set('fb_field', jsonb_build_object('booking', test.b('fbA'), 'kind', 'pickup', 'done_by', test.id('fb_field2')))$$, 'tag only themselves');
+select test.throws('a renter is not tagged',
+  $$select test.fb_set('fb_fleet', jsonb_build_object('booking', test.b('fbA'), 'kind', 'pickup', 'done_by', test.id('fb_r')))$$, 'works here');
+select test.eq('Fleet tags the field person who did the check-in',
+  (select r -> 'set' from (select test.fb_set('fb_fleet', jsonb_build_object('booking', test.b('fbA'), 'kind', 'pickup', 'done_by', test.id('fb_field2')))) x(r)), '["tagged"]'::jsonb);
+select test.eq('Tagged to me lists it while the readings are missing',
+  (select count(*) from jsonb_array_elements(public.door(test.id('fb_field2'), 'aal2', 'ops_read', 'catchup_tagged', '{}'::jsonb) -> 'rows') r where r ->> 'booking_id' = test.b('fbA')::text), 1::bigint);
+select test.eq('the readings read from the photos are set',
+  (select (r ->> 'odometer_km') || ':' || (r ->> 'fuel_pct') from (select test.fb_set('fb_field2', jsonb_build_object('booking', test.b('fbA'), 'kind', 'pickup', 'odometer_km', 20010, 'fuel_pct', 88))) x(r)), '20010:88');
+select test.eq('a reading on file is never overwritten',
+  (select (r -> 'set')::text || ':' || (r ->> 'odometer_km') from (select test.fb_set('fb_fleet', jsonb_build_object('booking', test.b('fbA'), 'kind', 'pickup', 'odometer_km', 99999))) x(r)), '[]:20010');
+select test.eq('the history says who added what', (select count(*) from booking_events where booking_id = test.b('fbA') and details ->> 'catchup' = 'true'), 2::bigint);
+select test.eq('done: Tagged to me no longer lists it',
+  (select count(*) from jsonb_array_elements(public.door(test.id('fb_field2'), 'aal2', 'ops_read', 'catchup_tagged', '{}'::jsonb) -> 'rows') r where r ->> 'booking_id' = test.b('fbA')::text), 0::bigint);

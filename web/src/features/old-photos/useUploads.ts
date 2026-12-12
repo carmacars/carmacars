@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { toStandardImage } from '@/features/uploads/standard-image';
-import { captureInstant, captureTime } from './exif';
+import { captureGps, captureInstant, captureTime } from './exif';
 import { retryDelay, uploadKey } from './group';
 
 // Add old photos (5185): the photos upload in the background, two at a time, each with its own progress. A photo that fails
@@ -22,6 +22,17 @@ export async function pickedTime(f: File): Promise<string | null> {
     if (!c && f.size > 256 * 1024) c = captureTime(new Uint8Array(await f.slice(0, 16 * 1024 * 1024).arrayBuffer()));
     return c ? captureInstant(c) : null;
   } catch { return null; }
+}
+
+/** REQ-1120: the capture time, else the file's own date marked weak (a Check flag), and the GPS point when the phone wrote one. */
+export async function pickedMeta(f: File): Promise<{ at: string | null; weak: boolean; gps: { lat: number; lng: number } | null }> {
+  let head: Uint8Array | null = null;
+  try { head = new Uint8Array(await f.slice(0, 256 * 1024).arrayBuffer()); } catch { head = null; }
+  const at = await pickedTime(f);
+  let gps = head ? captureGps(head) : null;
+  if (!gps && f.size > 256 * 1024) { try { gps = captureGps(new Uint8Array(await f.slice(0, 16 * 1024 * 1024).arrayBuffer())); } catch { gps = null; } }
+  if (at) return { at, weak: false, gps };
+  return { at: f.lastModified ? new Date(f.lastModified).toISOString() : null, weak: true, gps };
 }
 
 type Sent = { status: number; body: { ok?: boolean; duplicate?: boolean; message?: string } | null };

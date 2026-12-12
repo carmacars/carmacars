@@ -12,19 +12,34 @@ import type { Kind } from './useUploads';
 export interface OldRow { booking_id: string; booking_number: string; status: string; car: string | null; plate: string | null; renter: string | null;
   pickup_at: string; return_at: string | null; kinds: Kind[]; photos: Record<Kind, number> }
 interface OldList { days: number; group_minutes: number; rows: OldRow[] }
+// REQ-1120 (6730): the check-ins and check-outs tagged to this person that still miss photos or readings
+interface Tagged { rows: Array<{ booking_id: string; booking_number: string; kind: Kind; at: string; car: string | null; plate: string | null; photos: number; readings_missing: boolean }> }
 
 // app.old_photo_bookings returns at most this many rows (5185)
 const SHOWN = 60;
 const at = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
 
-export async function OldPhotos({ userId, aal, base, sp }: { userId: string; aal?: 'aal1' | 'aal2' | null; base: string; sp: Record<string, string | undefined> }) {
+export async function OldPhotos({ userId, aal, base, sp, lead = false }: { userId: string; aal?: 'aal1' | 'aal2' | null; base: string; sp: Record<string, string | undefined>; lead?: boolean }) {
   const bulk = sp.mode === 'bulk';
+  const mine = sp.mode === 'mine';
   const q = (sp.booking ?? sp.q ?? '').slice(0, 60);
   const list = await door<OldList>(userId, 'ops_read', 'old_photo_bookings', bulk ? {} : { q }, aal).catch(() => null);
-  const tabs = <SegTabs label="How to add" current={bulk ? `${base}?mode=bulk` : base} testId="op-tabs"
-    items={[{ href: base, label: 'One booking', testId: 'op-tab-one' }, { href: `${base}?mode=bulk`, label: 'A pile of photos', testId: 'op-tab-bulk' }]} />;
+  const tabs = <SegTabs label="How to add" current={bulk ? `${base}?mode=bulk` : mine ? `${base}?mode=mine` : base} testId="op-tabs"
+    items={[{ href: base, label: 'One booking', testId: 'op-tab-one' }, { href: `${base}?mode=bulk`, label: 'A pile of photos', testId: 'op-tab-bulk' },
+      { href: `${base}?mode=mine`, label: 'Tagged to me', testId: 'op-tab-mine' }]} />;
+  if (mine) {
+    const t = await door<Tagged>(userId, 'ops_read', 'catchup_tagged', {}, aal).catch(() => null);
+    return <>{tabs}{!t ? <p className="alert alert--error" role="alert"><span>The list did not load. Try again in a moment.</span></p>
+      : t.rows.length ? <ul className="op-rows" data-testid="op-mine">{t.rows.map((r) => (
+        <li key={`${r.booking_id}-${r.kind}`}><Link prefetch={false} className="op-row" href={`${base}?booking=${encodeURIComponent(r.booking_number)}`}>
+          {r.plate ? <span className="op-plate">{r.plate}</span> : <span className="op-plate is-none">No plate</span>}
+          <span className="op-row__main"><b>{r.kind === 'pickup' ? 'Check-in' : 'Check-out'} {r.booking_number}</b><span className="op-sub">{[r.car, at(r.at)].filter(Boolean).join(', ')}</span>
+            <span className="op-sub">{[r.photos ? null : 'No photos', r.readings_missing ? 'Readings missing' : null].filter(Boolean).join(', ')}</span></span>
+        </Link></li>))}</ul>
+      : <p className="op-empty" data-testid="op-mine-empty">Nothing tagged to you is missing photos or readings.</p>}</>;
+  }
   if (!list) return <>{tabs}<p className="alert alert--error" role="alert"><span>The past bookings did not load. Try again in a moment.</span></p></>;
-  if (bulk) return <>{tabs}<Bulk gapMinutes={list.group_minutes} /></>;
+  if (bulk) return <>{tabs}<Bulk gapMinutes={list.group_minutes} lead={lead} /></>;
   const one = sp.booking ? list.rows.find((r) => r.booking_number === sp.booking!.toUpperCase()) : null;
   if (sp.booking) {
     return (
