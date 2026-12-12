@@ -18,3 +18,7 @@ select test.eq('a new holiday takes its increase',
 select test.eq('saving without uplift_bps leaves it', (select h ->> 'uplift_bps' from jsonb_array_elements(app.rewards_occasions_admin_do(test.id('hua_admin'), 'rewards_holiday_save',
      '{"code":"good_friday","enabled":true}') -> 'holidays') h where h ->> 'code' = 'good_friday'), '1250');
 select test.eq('who changed it is kept', (select updated_by = test.id('hua_admin') from reward_holidays where code = 'good_friday'), true);
+-- REQ-1053 (6659): the uplift is kept for the transaction, and a change to the holidays in the same transaction shows at once
+select test.eq('the uplift for the new holiday', app.holiday_uplift_for('2027-06-09 10:00 America/Toronto') ->> 'bps', '700');
+select app.rewards_occasions_admin_do(test.id('hua_admin'), 'rewards_holiday_save', format('{"code":"%s","uplift_bps":900}', (select code from reward_holidays where name = 'Hua Day'))::jsonb);
+select test.eq('a changed uplift shows in the same transaction', app.holiday_uplift_for('2027-06-09 10:00 America/Toronto') ->> 'bps', '900');
