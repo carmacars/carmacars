@@ -1,8 +1,8 @@
 -- 6626 (REQ-1061, owner Dec 12 2026 09:26 UTC): "payouts are being sent automatically right away once that's done" (the
 -- owner's profile complete and agreements signed) and "Make sure that all future statements are seamless and none of this
 -- has to ever be done manually again."
--- Owner statements and owner payouts need no hand step any more. The Sunday-call approval of REQ-793 stays for staff and
--- partner payouts; for owner payouts the owner's instruction replaces it. Every guard of 6060 stays (one live payout a
+-- Owner statements and owner payouts need no hand step any more. The Sunday-call approval of REQ-793 stays for partner
+-- payouts (staff pay is sent from the pay run approval, REQ-1008); for owner payouts the owner's instruction replaces it. Every guard of 6060 stays (one live payout a
 -- statement, the claim under a row lock, the bank account pinned at approval, the Airwallex switch, the request id).
 --   1. app.owner_statement_problems(statement): what is wrong with a statement, each {code, label}: a car of the owner in
 --      the program without fee terms, a rental of the owner's car that ended in the period and counts for the owner but is on
@@ -19,8 +19,7 @@
 --         nothing left to do (and, for an owner who chose to pay invoices first, once those invoices are paid). The payouts
 --         job sends it within 5 minutes. While the owner still has something to do, nothing is sent and nothing is asked
 --         twice: the existing payout_bank_needed To do and email cover a missing bank account.
---      c. staff pay: each line of an Admin-approved pay run gets its payout and it is approved by itself once the staff
---         member has a verified bank account (owner Dec 12 09:40 UTC: "Make sure automatic payouts are setup for staff and owners").
+--      Staff pay is sent by itself from the pay run approval (REQ-1008, 6630-6632), not from this job.
 --   4. app.job_statements_selfcheck(now): on the 8th (after the period closes) every draft of the month just closed is
 --      checked and the Admins get one To do listing every statement with a problem. Cron monthly, 14:00 UTC on the 8th.
 -- SCHEMA_MARKER 6626. No applied migration is edited.
@@ -123,8 +122,6 @@ declare
   n_held integer := 0;
   n_released integer := 0;
   n_waiting integer := 0;
-  n_staff integer := 0;
-  n_staff_waiting integer := 0;
 begin
   if v_admin is null then return jsonb_build_object('skipped', 'no active Admin'); end if;
   perform pg_advisory_xact_lock(hashtext('job_statements_finalize'));
@@ -189,29 +186,7 @@ begin
     n_released := n_released + 1;
   end loop;
 
-  -- c. staff pay (Abbas Dec 12 09:40 UTC: "Make sure automatic payouts are setup for staff and owners"): the line of an
-  --    Admin-approved pay run gets its payout (the existing run build, also used by the call deck) and it is approved by
-  --    itself once the staff member has a verified bank account. Guards: the payout never exceeds its pay line, the line is
-  --    still pending, test staff are never paid. No bank account: the existing To do and email, once per payout.
-  perform app.payout_run_build(null);
-  for p in select q.* from payouts q join field_pay_lines l on l.id = q.field_pay_line_id join field_pay_runs pr on pr.id = l.run_id
-            where q.payee_type = 'field_staff' and q.kind = 'staff_pay' and pr.status = 'approved' and l.status = 'pending'
-              and q.status in ('draft', 'pending_approval', 'approved') and q.call_approved_at is null and q.awx_request_id is null
-              and not q.requires_both_principals and q.amount_cents > 0 and q.amount_cents <= l.gross_cents
-              and not app.staff_is_test(q.staff_user_id)
-            for update of q skip locked loop
-    if app.payout_bank(p) is null then perform app.payout_bank_needed(p.id); n_staff_waiting := n_staff_waiting + 1; continue; end if;
-    update payouts set status = 'approved', approved_by = coalesce(approved_by, v_admin), approved_at = coalesce(approved_at, p_now),
-                       call_approved_by = v_admin, call_approved_at = p_now,
-                       awx_account_id = coalesce(awx_account_id, (app.payout_bank(p) ->> 'id')::uuid), updated_at = p_now
-     where id = p.id;
-    insert into audit_log (actor_user_id, action, entity_table, entity_id, after)
-    values (v_admin, 'payout_auto_approved', 'payouts', p.id::text,
-            jsonb_build_object('amount_cents', p.amount_cents, 'field_pay_line_id', p.field_pay_line_id, 'req', 'REQ-1061'));
-    n_staff := n_staff + 1;
-  end loop;
-  return jsonb_build_object('approved', n_approved, 'held', n_held, 'released', n_released, 'waiting_on_owner', n_waiting,
-                            'staff_released', n_staff, 'staff_waiting_on_bank', n_staff_waiting);
+  return jsonb_build_object('approved', n_approved, 'held', n_held, 'released', n_released, 'waiting_on_owner', n_waiting);
 end $$;
 revoke all on function app.job_statements_finalize(timestamptz) from public, anon, authenticated;
 grant execute on function app.job_statements_finalize(timestamptz) to service_role;

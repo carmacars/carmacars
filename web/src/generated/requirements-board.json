@@ -8051,7 +8051,7 @@
  },
  {
   "id": "REQ-1061",
-  "title": "Owner statements approve themselves, and owner and staff payouts go out automatically once the payee is ready, with a monthly self-check (Dec 12 2026)",
+  "title": "Owner statements approve themselves and owner payouts go out automatically once the owner is ready, with a monthly self-check (Dec 12 2026)",
   "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 09:26 UTC and 09:40 UTC (Abbas, relayed by the coordinator)",
