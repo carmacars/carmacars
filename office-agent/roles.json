@@ -31,6 +31,7 @@
     "write": [
       "update_booking",
       "set_car_status",
+      "set_car_plate",
       "assign_field_job",
       "upload_booking_photo",
       "update_claim",
