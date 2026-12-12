@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
@@ -11,6 +12,7 @@ import { InvoiceActions } from '@/features/owner-billing/InvoiceActions';
 import { invoiceWhat, type InvoiceRow } from '@/features/owner-billing/InvoiceList';
 import { INVOICE_BADGE, statusText } from '@/features/owner-billing/shared';
 import { ManualPaymentForm, ManualPaymentList, type ManualRow } from '@/features/manual/ManualRecords';
+import { MasterInvoice, type MasterDetail } from '@/features/owner-billing/MasterInvoice';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Owner invoice', path: '/admin/invoices', noindex: true, description: 'One owner invoice.' });
@@ -36,9 +38,14 @@ export default async function AdminInvoice({ params, searchParams }: { params: P
   if (!/^INV-\d+$/i.test(number)) notFound();
   const { user } = await page(`/admin/invoices/${number}`);
   const i = await door<Detail>(user.id, 'ops_read', 'owner_invoice_admin', { id: number.toUpperCase() }).catch(() => null);
-  if (!i) notFound();
-  const facts = await door<{ hst_bps: number; insurance_fee_hst?: boolean }>(user.id, 'ops_read', 'owner_add_car_facts', {});
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  if (!i) {
+    // REQ-1023 (6540): a combined invoice has its own page shape
+    const m = await door<MasterDetail>(user.id, 'ops_read', 'owner_invoice_master_admin', { id: number.toUpperCase() }).catch(() => null);
+    if (!m) notFound();
+    return <MasterInvoice m={m} today={today} />;
+  }
+  const facts = await door<{ hst_bps: number; insurance_fee_hst?: boolean }>(user.id, 'ops_read', 'owner_add_car_facts', {});
   const paths = [`/admin/owners/${i.owner_id}`, '/admin/owner-money'];
   return (
     <>
@@ -84,7 +91,8 @@ export default async function AdminInvoice({ params, searchParams }: { params: P
         <div className="stack">
           <Card title="Invoice" testId="invoice-facts">
             <Kv rows={[['Owner', <Link key="o" prefetch={false} className="link" href={`/admin/owners/${i.owner_id}?tab=invoices`}>{i.owner_name}</Link>], ['Email', i.owner_email], ['Car', i.vehicle_name],
-              ['Application', i.application_number], ['Issued', i.issued_at ? t(i.issued_at) : 'Not yet'], ['Due', i.due_on ? d(i.due_on) : ''], ['Replaces', i.replaces], ['Replaced by', i.replaced_by], ['Credit for', i.credit_for],
+              ['Application', i.application_number], ['Issued', i.issued_at ? t(i.issued_at) : 'Not yet'], ['Due', i.due_on ? d(i.due_on) : ''], ['Replaces', i.replaces], ['Replaced by', i.replaced_by],
+              ...(i.combined_into ? [['On combined invoice', <Link key="m" prefetch={false} className="link" href={`/admin/invoices/${i.combined_into}`}>{i.combined_into}</Link>] as [string, ReactNode]] : []), ['Credit for', i.credit_for],
               ['Credit notes', i.credit_notes.map((c) => `${c.invoice_number} (${money(c.total_cents, { cents: true })})`).join(', ')]]} />
           </Card>
           {/* R23 (0238): how it is paid: bank debit on the 15th, or deducted from the owner's payouts until paid */}

@@ -126,7 +126,7 @@ export default async function AdminOwner({ params, searchParams }: { params: Pro
   if (tab === 'profit') return <>{head}<ProfitExtras userId={user.id} level="owner" id={id} sp={sp} base={`/admin/owners/${id}?tab=profit`} carLink={(v) => `/admin/vehicles/${v}?tab=profit`} /></>;
   if (tab === 'invoices') {
     const list = await door<InvoiceListData>(user.id, 'ops_read', 'owner_invoices_admin', { owner_id: id });
-    return <>{head}<InvoiceList data={list} owner={false} newHref={`/admin/invoices/new?owner=${id}`} testId="owner-invoice-list" /></>;
+    return <>{head}<InvoiceList data={list} owner={false} newHref={`/admin/invoices/new?owner=${id}`} testId="owner-invoice-list" ownerId={id} /></>;
   }
   const rec = await adminRead<{ documents: Array<Record<string, unknown>>; statements: Array<Record<string, unknown>>; payouts: Array<Record<string, unknown>>; deductions: Array<Record<string, unknown>> }>(user.id, 'owner_records', { id });
   // what is paid and signed, the paper signatures and the payments recorded by hand (migration 0044)
