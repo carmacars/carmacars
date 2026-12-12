@@ -8163,6 +8163,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      contact_confirmations: {
+        Row: {
+          id: string;
+          channel: string;
+          contact: string;
+          sent_on: string;
+          source: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          channel: string;
+          contact: string;
+          sent_on?: string;
+          source: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          channel?: string;
+          contact?: string;
+          sent_on?: string;
+          source?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       contact_sources: {
         Row: {
           id: string;
@@ -25916,6 +25943,7 @@ export type Database = {
           payroll_pay_day: number;
           payroll_approval_sends: boolean;
           payroll_auto_approve: boolean;
+          contact_confirm_enabled: boolean;
         };
         Insert: {
           id?: string;
@@ -26986,6 +27014,7 @@ export type Database = {
           payroll_pay_day?: number;
           payroll_approval_sends?: boolean;
           payroll_auto_approve?: boolean;
+          contact_confirm_enabled?: boolean;
         };
         Update: {
           id?: string;
@@ -28056,6 +28085,7 @@ export type Database = {
           payroll_pay_day?: number;
           payroll_approval_sends?: boolean;
           payroll_auto_approve?: boolean;
+          contact_confirm_enabled?: boolean;
         };
         Relationships: [];
       };
