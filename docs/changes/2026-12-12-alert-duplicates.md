@@ -1,6 +1,6 @@
-# REQ-1093: one alert for one event (Dec 12)
+# REQ-1100: one alert for one event (Dec 12)
 
-Migration 6678. Abbas asked what was wrong in the alerts log. Two alerts repeated for a single event.
+Migration 6693. Abbas asked what was wrong in the alerts log. Two alerts repeated for a single event.
 
 ## What it does
 - A licence has two sides; both uploads made a "Licence to review" alert. Now one alert per booking per hour.

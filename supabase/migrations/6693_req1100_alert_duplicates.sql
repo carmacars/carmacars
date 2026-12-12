@@ -1,4 +1,4 @@
--- REQ-1093 (Abbas Dec 12 15:04Z: "tell me what you can see that's an issue" in the alerts log): alerts that repeat or point nowhere.
+-- REQ-1100 (Abbas Dec 12 15:04Z: "tell me what you can see that's an issue" in the alerts log): alerts that repeat or point nowhere.
 --   3. No deposit-hold alerts (expires in 24/48 hours, not re-authorized) for a booking that is over, nor while cards are off.
 --   1. A licence photo has two sides, so two uploads made two identical "Licence to review" alerts: one alert per booking per hour now.
 --   2. A customer who writes three lines in a live chat made three "Live chat LC-1717: X wrote" alerts: one per chat per 10 minutes now
@@ -8,7 +8,7 @@ create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) ret
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '6678: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
+  if position(p_old in d) = 0 then raise exception '6693: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
   execute replace(d, p_old, p_new);
 end $$;
 
