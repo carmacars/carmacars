@@ -8160,6 +8160,16 @@
   "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
  },
  {
+  "id": "REQ-975",
+  "title": "Insurance replacements: authorized rate vs entered rate, with an authorization history (Mahad doc 2 edit 24, Dec 7 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "done",
+  "asked": "Dec 7 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 24)",
+  "done_when": "on a rental, Extend with the insurer's new days and rate adds an authorization line, the card shows authorized vs entered with the gap, a rate typed above the authorization on the invoice shows the warning, and the CSV and PDF list every rental with its booking and invoice.",
+  "reason": "",
+  "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
+ },
+ {
   "id": "REQ-971",
   "title": "Owner portal Next step card is readable in light and dark mode (Mahad doc 2 edit 11, Dec 11 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
@@ -8218,6 +8228,16 @@
   "done_when": "the 6392 train is live, a recorded override confirm shows no $0 paid alert, and the recent payments sweep finds no wrong amount.",
   "reason": "migrations/6392_req996_no_paid_notice_without_payment.sql (app.booking_paid_cents, app.ntf_paid_notices, ntf_bookings_status_after holds renter_booking_confirmed and staff_offer_approved_paid until money is paid, payments_confirm_notice sends them on the first payment...",
   "test": "supabase/tests/99_pay_link_confirms.sql (6392 section: override confirm with nothing paid, pickup override then payment); web/src/integrations/payments/airwallex.test.ts (a link payment's card read from its attempts)"
+ },
+ {
+  "id": "REQ-1053",
+  "title": "Staff reads never fail as \"busy\" because of the Messages list (Dec 12 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 03:24 UTC (live audit item 3, REQ-123/561/940/941 follow-up)",
+  "done_when": "after the deploy, db-load shows the Messages list under 1 s for an Admin and for a Sales member, server_msg is not among the top database users, and site_errors shows no \"system was busy\" or \"database is busy\" for 24 hours.",
+  "reason": "migrations/6603_req1053_messages_list_speed.sql; 6612_req1053_car_change_options_lazy.sql (booking pages read the \"Change the car\" cars only when the form opens, web/src/features/booking-page/CarChange.tsx); .github/workflows/vps-ops.yml (db-load: last 18 hours by hou...",
+  "test": "supabase/tests/99_req805_person_reads.sql (REQ-1053 section); supabase/tests/99_req293_car_swap_price.sql (without the cars)"
  },
  {
   "id": "REQ-1044",
@@ -8603,7 +8623,7 @@
   "id": "REQ-893",
   "title": "Porsche Cayenne 2018 is a company car (Dec 7 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "not started",
+  "status": "done",
   "asked": "Dec 7 2026 23:43 UTC",
   "done_when": "owner set to the company in Admin.",
   "reason": "",
@@ -8773,11 +8793,11 @@
   "id": "REQ-910",
   "title": "Error log is rising: fix permanently (Dec 8 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Dec 8 2026 03:08 UTC",
   "done_when": "error log trends to zero with causes recorded.",
-  "reason": "",
-  "test": ""
+  "reason": "branch claude/project-thread-fderze: migration 6599 (transition skipped and Outlook scanner reports are noise kinds, their To dos closed; server pipe and abort errors stored as network; site_errors reads 72 h without a timeout), hydration #418 fixes (lib/use-toronto-now.ts on ...",
+  "test": "99_req785_crawler_errors.sql section 9; partner-site/run-log.test.ts"
  },
  {
   "id": "REQ-911",
@@ -8954,10 +8974,10 @@
   "title": "Owners can be charged on a card on file (Dec 7 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
   "status": "in progress",
-  "asked": "Dec 7 2026 14:05 UTC",
+  "asked": "Dec 7 2026 14:05 UTC; Dec 12 2026 (coordinator, Abbas's ask): \"Cards are off and payment account provider cards are pending, so build owner card on file through the payment account provider (save the card through a consent, then charge the owner's invoices) behind the payment account provider provider switch.\"",
   "done_when": "an owner with a saved card is charged for own-booking charges by Admin To do, one charge only.",
-  "reason": "",
-  "test": ""
+  "reason": "migrations 6610 (owner_card, owner_card_save, owner_card_todo, owner_card_charge_begin/finish, owner_use_bill patch, door), 6611 (guides); web/src/server/owner/card.ts, features/owner/OwnerCardForm.tsx, server/actions/ops.ts (owner_card_charge), server/intent-events.ts, featur...",
+  "test": "supabase/tests/99_r48rw_owner_money.sql section G."
  },
  {
   "id": "REQ-929",
@@ -8986,8 +9006,8 @@
   "status": "in progress",
   "asked": "Dec 7 2026 14:05 UTC",
   "done_when": "AI calls succeed on the paid plan and crawlers reach pages with no 5xx.",
-  "reason": "",
-  "test": ""
+  "reason": "cause: lib/env.ts schema lacked CLOUDFLARE_ACCOUNT_ID, zod stripped it, so every paid AI call fell to the fake text or answered unavailable with no ai_served row (ai_served had no hosted AI row ever, $0 spend). Fix a7eb0eed in train 4v; integrations/ai/links.ts now logs and r...",
+  "test": "integrations/ai/chain.test.ts (every setting api.ts reads is in the env schema)"
  },
  {
   "id": "REQ-932",
@@ -9046,8 +9066,8 @@
   "status": "in progress",
   "asked": "Dec 7 2026 21:46 UTC",
   "done_when": "no feature breaks between trains.",
-  "reason": "",
-  "test": ""
+  "reason": "scripts/check-change-has-test.mjs in scripts/train-precheck.sh and branch-check.yml: a code change carries a test under the same REQ or a 'Test: none (kind) what' line; CLAUDE.md rule 18, docs/testing.md.",
+  "test": "none (tooling) the checker itself"
  },
  {
   "id": "REQ-938",
@@ -9066,8 +9086,8 @@
   "status": "in progress",
   "asked": "Dec 8 2026 17:32 UTC",
   "done_when": "PageSpeed passes on key pages.",
-  "reason": "",
-  "test": ""
+  "reason": ".github/workflows/pagespeed.yml measures 6 key pages nightly on mobile (run 48926940864: 5 pass, /list-your-car 71). Fixes: hero car cutouts as small WebP (app/cutout route, lib/cutout-sizes.ts) instead of 650 to 830 KiB PNGs; owner calculator a shared read (first byte 1.2 s).",
+  "test": "lib/cutout-sizes.test.ts, lib/db/shared-reads.test.ts"
  },
  {
   "id": "REQ-940",
@@ -9485,9 +9505,19 @@
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 00:29 UTC",
-  "done_when": "on the live site at 375 px, an Admin combines an owner's open invoices with one click, the master shows one line per invoice with the right total, one payment on it settles them all, voiding it restores them, and the owner sees the issued master on the web and in the app.",
-  "reason": "migrations/6540_req1023_combined_owner_invoice.sql (owner_invoice_masters, owner_invoices.combined_into_id, app.owner_invoice_combine/_master_add/_remove/_issue/_void/_pay, owner portal, PDF, door); web/src/features/owner-billing/InvoiceList.tsx (button, combined rows...",
+  "done_when": "on the live site at 375 px, an Admin combines an owner's open invoices with one click, the master shows one line per invoice with the right total, one payment on it settles them all, voiding it restores them, and the owner sees the issued master on the web and in the app; and an owner combines their own open invoices and splits them again on the web and in the app.",
+  "reason": "migrations/6541_req1023_combined_invoice_connector.sql (connector tools, app.owner_invoice_combine_mine, public.server_owner_invoice_combine, combinable, can_split); web/src/features/owner/CombineInvoices.tsx; owner.invoiceCombine in the app API; apps/carmacars-native...",
   "test": "supabase/tests/99_r48rw_owner_money.sql section J"
+ },
+ {
+  "id": "REQ-1056",
+  "title": "Owners choose: invoices off the payout, or pay them first and get the full payout",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 04:49 UTC (urgent, 04:52: \"Do this asap, urgent\")",
+  "done_when": "on the live site and app at 375 px, an owner with open invoices and a payout sees both options; pay first leaves the invoices off the draft statement and holds the payout until they are paid; deduct subtracts them; Admin sees the choice.",
+  "reason": "migrations/6613_owner_payout_invoice_choice.sql; web/src/features/owner/PayoutChoice.tsx; web/src/features/owner-billing/InvoiceList.tsx; apps/carmacars-native/src/ui/owner-money.tsx PayoutChoiceBlock.",
+  "test": "supabase/tests/99_r48rw_owner_money.sql section K"
  },
  {
   "id": "REQ-1024",
@@ -9508,6 +9538,46 @@
   "done_when": "Mahad's Claude sends an invoice file with its amount through submit_vendor_invoice, the preview names the car, the owner and our charge, and on confirm the company expense and the owner's draft line exist; an invoice with no single car waits under Vendor invoices to sort and File puts it on a car; the owner portal shows no vendor file and no email goes to an owner; a WhatsApp photo from a staff number is filed and answered once the WhatsApp Cloud API number id and token are set (owner step: the CarmaCars WhatsApp number is not connected to the Cloud API yet, auto_reply_whatsapp_phone_id is empty).",
   "reason": "migrations/6520_req1018_vendor_invoices_owner_charges.sql (vendor_invoices, owner_rebill_markup_bps, vendor_invoice_match/charge/take/file/sort/list, expense_log wrapper, connector tools submit_vendor_invoice, list_vendor_invoices, sort_vendor_invoice, server_api_vend...",
   "test": "supabase/tests/99_r50h2_expense_receipts.sql (owner pays through our draft charge, vendor invoices, markup, at-cost rules, review queue, move and issue guard, connector preview and confirm), web/src/features/vendor-invoices/caption.test.ts"
+ },
+ {
+  "id": "REQ-1047",
+  "title": "Licence upload is fast on a phone (Mahad doc 2 edit 3, Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 7 2026 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 3); numbered Dec 12 2026",
+  "done_when": "on a phone on mobile data, a licence photo shows at once, uploads in a few seconds with a progress bar, and the renter can go on while the read runs; a blurry photo still asks for a retake.",
+  "reason": "",
+  "test": "supabase/tests/99_licence_reader.sql"
+ },
+ {
+  "id": "REQ-1048",
+  "title": "A deposit hold covers a rental longer than 7 days (Mahad doc 2 edit 5, Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 7 2026 (Mahad's doc, edit 5); Abbas decided Dec 11 2026: an extended payment account provider hold, then a fresh hold before it lapses (project notes, Dec 11)",
+  "done_when": "on a booking longer than 7 days, the hold is still there and chargeable on the return day, and the deposit panel says when it renews.",
+  "reason": "",
+  "test": "web/src/integrations/payments/airwallex.test.ts"
+ },
+ {
+  "id": "REQ-1049",
+  "title": "Staff join in-site meetings from their own portal (Mahad doc 2 edit 8, Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 7 2026 (Mahad's doc, edit 8); numbered Dec 12 2026",
+  "done_when": "an Admin books a meeting with a sales rep and a field staff member; both see it on their portal home on a phone and reach Join; an old /admin/meetings link takes them there too.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1050",
+  "title": "Edit, Extend and Deposit buttons on the booking, with the effect shown before saving (Mahad doc 2 edit 33, Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 7 2026 (Mahad's doc, edit 33); numbered Dec 12 2026",
+  "done_when": "on a booking, Extend shows the price difference and deposit before saving, Save records it, and the payment link is offered for what is open.",
+  "reason": "",
+  "test": "supabase/tests/99_r35h_extension_all_in.sql"
  },
  {
   "id": "REQ-1034",
@@ -9568,5 +9638,15 @@
   "done_when": "after a deploy, the popup opens once for each portal that has new lines, and the Team group gets one short post by itself with the laptop off; the missed updates of Dec 6 to 12 are posted once after the one-time link.",
   "reason": "web/scripts/whats-new.mjs, web/src/lib/whats-new.ts, docs/changes/2026-12-12-whats-new-catchup.md, infra/vps/wa-relay/, scripts/deploy/wa-relay.sh, .github/workflows/wa-relay.yml, deploy-vps.yml (last step)",
   "test": "infra/vps/wa-relay/compose.test.mjs (the post text and which updates are owed)"
+ },
+ {
+  "id": "REQ-1051",
+  "title": "Calls, texts and emails tie themselves to their booking, going forward and back (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 03:28 UTC (coordinator, from the owner's chat after the reset; follows REQ-999)",
+  "done_when": "the 6595 train is live, the job's first run is logged, and the Unmatched list holds only real unknown customers, each then tied or marked not a customer.",
+  "reason": "migrations/6595_req1051_comms_auto_link.sql (app.phone_match by users.phone, app.comms_booking_at, app.job_comms_relink every 15 minutes and once at migration, app.comms_unmatched filters and id); web/src/features/api-access/tools.ts (list_unmatched_comms id)",
+  "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1051 section: number heard before the renter existed, sign-in phone, Quo contact name, text and later text on their bookings, adjuster call, later renter's email, staff link kept, toll-free and code-only numbers off the list, one conversation read)"
  }
 ]

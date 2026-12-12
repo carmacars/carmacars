@@ -6,6 +6,7 @@ import { pageMeta } from '@/features/seo/meta';
 import { door, requireStaff } from '@/server/door';
 import { TeamGroupCard } from '@/features/staff-clock/TeamGroupCard';
 import { TownhallCard } from '@/features/townhall/TownhallCard';
+import { MeetingsCard } from '@/features/meetings/MeetingsCard';
 import { MyRewardsCard } from '@/features/staff-rewards/MyRewards';
 import { FieldButton } from '@/features/field/FieldButton';
 import { Plate } from '@/features/field/Plate';
@@ -64,6 +65,8 @@ export default async function FieldToday({ searchParams }: { searchParams: Promi
       {!tomorrow && <MissingHandovers userId={user.id} mode="field" base="/staff" />}
       {/* 2590: the weekly townhall, from the day before until it ends */}
       <TownhallCard userId={user.id} />
+      {/* Mahad doc 2 edit 8: the meetings this person is invited to, Join from 15 minutes before */}
+      <MeetingsCard userId={user.id} />
       {/* r48 (3261): the staff member's discount and free rental days */}
       {!tomorrow && <MyRewardsCard userId={user.id} href="/staff/field/rewards" />}
       <nav className="fd-days" aria-label="Day">

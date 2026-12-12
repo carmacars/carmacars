@@ -58,7 +58,9 @@ export async function unlockWithDevice(reason = 'Unlock CarmaCars'): Promise<boo
 export type Shot = UploadFile & { takenAt: string; width: number; height: number };
 export type ShotResult = { ok: true; shot: Shot } | { ok: false; reason: 'cancelled' | 'denied' | 'failed' };
 /** One photo with the phone's camera, made a JPEG no wider than 2,000 px (a licence stays readable, an upload stays small). */
-export async function takePhoto(o: { front?: boolean; library?: boolean } = {}): Promise<ShotResult> {
+/** `target`: the most bytes the JPEG may be (REQ-1047: a licence or selfie at about 900 KB, ID_TARGET_BYTES); lower qualities
+ *  are tried, as the website's toStandardImage does, still 2,000 px so every line stays readable. */
+export async function takePhoto(o: { front?: boolean; library?: boolean; target?: number } = {}): Promise<ShotResult> {
   try {
     const perm = o.library ? await ImagePicker.requestMediaLibraryPermissionsAsync() : await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) return { ok: false, reason: 'denied' };
@@ -69,7 +71,9 @@ export async function takePhoto(o: { front?: boolean; library?: boolean } = {}):
     const longest = Math.max(a.width, a.height);
     const ctx = ImageManipulator.manipulate(a.uri);
     if (longest > 2000) ctx.resize(a.width >= a.height ? { width: 2000 } : { height: 2000 });
-    const out = await (await ctx.renderAsync()).saveAsync({ compress: 0.82, format: SaveFormat.JPEG });
+    const img = await ctx.renderAsync();
+    let out = await img.saveAsync({ compress: 0.82, format: SaveFormat.JPEG });
+    for (const q of o.target ? [0.72, 0.62, 0.52, 0.42] : []) { if ((await fileBlob(out.uri)).size <= o.target!) break; out = await img.saveAsync({ compress: q, format: SaveFormat.JPEG }); }
     return { ok: true, shot: { uri: out.uri, name: `photo-${Date.now()}.jpg`, type: 'image/jpeg', takenAt: new Date().toISOString(), width: out.width, height: out.height } };
   } catch { return { ok: false, reason: 'failed' }; }
 }

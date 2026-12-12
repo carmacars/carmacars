@@ -15,6 +15,16 @@ step "test budget" node scripts/check-test-budget.mjs
 step "vendor names" node scripts/check-vendor-names.mjs
 step "services" node scripts/check-services.mjs
 step "date-safe tests" node scripts/check-date-safe.mjs --base "$base"
+step "a test with every change (REQ-937)" node scripts/check-change-has-test.mjs --base "$base"
+step "text and release notes" bash scripts/check-text.sh
+step "change notes name their guides" node scripts/check-change-guides.mjs
+step "guides accuracy" node scripts/check-guides-accuracy.mjs
+step "migrations" node scripts/check-migrations.mjs
+step "duplicates" node scripts/check-duplicates.mjs
+# Dec 12: security definer functions in the train's new migrations end search_path with pg_temp (99_r48sec failed 4w run 2)
+step "security definer search_path ends with pg_temp (new migrations)" bash -c 'bad=$(git diff --name-only --diff-filter=AM "$0"...HEAD -- supabase/migrations | xargs -r grep -liE "security definer" | xargs -r grep -nE "security definer set search_path *= *[^$]*" | grep -v pg_temp | head -5); [ -z "$bad" ] || { echo "$bad"; exit 1; }' "$base"
+step "web lint (eslint, design and density rules)" bash -c 'cd web && npm run lint'
+step "web unit tests (emails build, then every *.test.ts)" bash -c 'cd web && npm run test:unit'
 before=$(git diff | sha1sum)
 step "requirements export" node scripts/check-requirements.mjs --export
 step "requirements board" node web/scripts/requirements-board.mjs
