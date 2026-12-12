@@ -9526,7 +9526,7 @@
   "status": "in progress",
   "asked": "Nov 30 and Dec 1 (REQ-689); found still live by the Dec 12 2026 live audit",
   "done_when": "the live database has none of the tables, columns or the card processor site check, and Link a payment still records an payment account provider payment.",
-  "reason": "migrations/6549_req1028_stripe_helcim_leftovers.sql (patched from the live definitions: processor_details_after, api_call_pre3730, door_pre1106, server_jobs_due_pre1202, link_stripe_payment, server_stripe_link_untied, uptime_internal_pre3410, uptime_notify, site_healt...",
+  "reason": "the 6549 migration (patched from the live definitions of the functions that still read the retired tables)",
   "test": "supabase/tests/99_req741_airwallex.sql"
  },
  {
