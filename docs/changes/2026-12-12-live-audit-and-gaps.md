@@ -8,6 +8,9 @@
 - REQ-1032: the car drives off in under a second, only the car moves.
 - REQ-1033: the suggested photo angles at check-in and check-out are a plain list.
 
+## Guides
+No guide change: the live audit runs by itself, and its Admin To do (Live check failed) names the REQ and the failing check, so no screen gains steps; the gap fixes keep every screen's steps.
+
 ## For admins
 - A To do now appears when something you asked for stops working on the live site.
 - Owner bank debits wait while Owner bank debit on Airwallex is off in Settings.
