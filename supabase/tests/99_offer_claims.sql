@@ -358,3 +358,10 @@ select test.eq('chat alert is keyed on a 10 minute bucket', position('/ 600' in 
 -- 6693 (REQ-1100): no deposit-hold alerts for a booking that is over or while cards are off
 select test.eq('hold alerts skip returned bookings', position('no_show' in pg_get_functiondef('app.deposit_reauth_alert(uuid, text)'::regprocedure)) > 0
   and position('card_payments_on' in pg_get_functiondef('app.drr_alerts(timestamptz)'::regprocedure)) > 0, true);
+-- 6697 (REQ-1101): a rental still on rent a day after its return time gets one "Check out" To do; an owner booking gets none
+select test.mk_booking('TP2005', 'TP20V', 'tp20_ren', '2026-10-01 10:00', '2026-10-03 10:00', 'on_rent');
+select test.mk_booking('TP2006', 'TP20V', 'tp20_ren', '2026-10-05 10:00', '2026-10-06 10:00', 'on_rent', null, 'owner');
+select app.job_auto_checkout('2026-10-20 12:00+00');
+select test.eq('auto check-out: the stuck rental has a Check out To do, the owner booking none',
+  (select string_agg(b.booking_number, ',' order by b.booking_number) from tasks t join bookings b on b.id = t.booking_id
+    where t.task_type = 'checkout_needed' and b.booking_number in ('TP2005', 'TP2006')), 'TP2005');
