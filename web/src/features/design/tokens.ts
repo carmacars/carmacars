@@ -67,3 +67,12 @@ export const TYPE = {
  *  (the load before it pulls), then it leaves 122% of the photo's width toward its nose, lifting 2.5% on a slight arc while
  *  the body squats and settles. check-app.mjs reads car-card.css against these. */
 export const CAR_DRIVE = { ms: 620, at: 0.18, back: 0.03, out: 1.22, dip: 0.004, lift: 0.025, squat: [-0.5, 1.4, 0.6] } as const;
+
+/** REQ-1039 (Abbas Dec 12: "Website has way better loading screen and animations than app. They should be the same"):
+ *  the site's loader (components/loader/BrandLoader.tsx LOADER_CSS: the mark's pulse and ring, the shimmer), its launch
+ *  screen (core.css .launch, launch-turn) and the page's arrival (motion.css page-enter). The app draws the same from
+ *  these; apps/carmacars-native/scripts/check-app.mjs fails when the site's CSS and these differ. */
+export const LOADER = { size: { sm: 18, md: 32, lg: 56 }, pulseMs: 1400, pulse: [0.92, 1], pulseOpacity: [0.82, 1], ring: [0.85, 1.25], ringOpacity: 0.5,
+  shimmerMs: 1300, base: 'grey-200', shine: 0.72, darkBase: 'grey-900', darkShine: 0.08, barHeight: 3 } as const;
+export const LAUNCH = { turnMs: 300, delayMs: 120, fromDeg: -70, fromScale: 0.7, outAtMs: 850, endMs: 1150, fadeMs: 300, mark: 72 } as const;
+export const PAGE_ENTER = { ms: 300, rise: 10 } as const;

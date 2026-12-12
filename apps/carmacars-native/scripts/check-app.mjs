@@ -136,6 +136,34 @@ for (const m of tokensTs.matchAll(/'((?:ui-)?r-[a-z0-9-]+)': (\d+)/g)) ok(parseI
   ok(Number(ms) === n('ms'), `car drive-off is ${ms} ms on the site, ${n('ms')} in CAR_DRIVE`);
 }
 
+// REQ-1039: the app's loader, launch screen and page arrival are the site's (tokens.ts LOADER, LAUNCH, PAGE_ENTER and
+// design/mark.ts against BrandLoader.tsx, core.css, motion.css and public/favicon.svg)
+{
+  const W = (f) => readFileSync(path.resolve(APP, '../../web', f), 'utf8');
+  const bl = W('src/components/loader/BrandLoader.tsx'), core = W('src/styles/core.css'), mo = W('src/styles/motion.css');
+  const sect = (name) => tokensTs.slice(tokensTs.indexOf(`export const ${name}`)).split('\n')[0] + tokensTs.slice(tokensTs.indexOf(`export const ${name}`)).split('\n')[1];
+  const L = sect('LOADER'), La = sect('LAUNCH'), P = sect('PAGE_ENTER');
+  const has = (T, frag, what) => ok(T.includes(frag), `${what}: tokens.ts should hold "${frag}" (the site's CSS changed?)`);
+  const px = /const PX: Record<Size, number> = \{ sm: (\d+), md: (\d+), lg: (\d+) \}/.exec(bl);
+  has(L, `size: { sm: ${px?.[1]}, md: ${px?.[2]}, lg: ${px?.[3]} }`, 'loader sizes');
+  const pulse = /bl__mark \{ animation: bl-pulse ([0-9.]+)s/.exec(bl), pk = /@keyframes bl-pulse \{ 0%, 100% \{ transform: scale\(([0-9.]+)\); opacity: ([0-9.]+); \} 50% \{ transform: scale\(([0-9.]+)\); opacity: ([0-9.]+); \}/.exec(bl);
+  has(L, `pulseMs: ${Math.round(Number(pulse?.[1]) * 1000)}`, 'loader pulse time');
+  has(L, `pulse: [${pk?.[1]}, ${pk?.[3]}], pulseOpacity: [${pk?.[2]}, ${pk?.[4]}]`, 'loader pulse');
+  const ring = /@keyframes bl-ring \{ 0% \{ transform: scale\(([0-9.]+)\); opacity: ([0-9.]+); \} 100% \{ transform: scale\(([0-9.]+)\)/.exec(bl);
+  has(L, `ring: [${ring?.[1]}, ${ring?.[3]}], ringOpacity: ${ring?.[2]}`, 'loader ring');
+  const sh = /bl-sh::after \{ animation: bl-shimmer ([0-9.]+)s/.exec(bl);
+  has(L, `shimmerMs: ${Math.round(Number(sh?.[1]) * 1000)}`, 'shimmer time');
+  const base = /:root \{ --bl-accent: [^;]+; --bl-base: var\(--([a-z0-9-]+), #[0-9A-F]+\); --bl-shine: rgb\(255 255 255 \/ ([0-9.]+)\)/.exec(bl), dark = /\.bl-dark \.bl-sh \{ --bl-base: var\(--([a-z0-9-]+), #[0-9A-F]+\); --bl-shine: rgb\(255 255 255 \/ ([0-9.]+)\)/.exec(bl);
+  has(L, `base: '${base?.[1]}', shine: ${base?.[2]}, darkBase: '${dark?.[1]}', darkShine: ${dark?.[2]}`, 'shimmer colours');
+  const turn = /\.launch__key \{ animation: launch-turn (\d+)ms (\d+)ms/.exec(core), tk = /@keyframes launch-turn \{ 0% \{ transform: rotate\((-?\d+)deg\) scale\(([0-9.]+)\)/.exec(core);
+  has(La, `turnMs: ${turn?.[1]}, delayMs: ${turn?.[2]}, fromDeg: ${tk?.[1]}, fromScale: 0${tk?.[2]}`, 'launch turn');
+  const ls = W('src/features/app-shell/LaunchScreen.tsx'), t = /setPhase\('out'\), (\d+)\), b = window\.setTimeout\(\(\) => setPhase\('off'\), (\d+)\)/.exec(ls);
+  has(La, `outAtMs: ${t?.[1]}, endMs: ${t?.[2]}`, 'launch timing');
+  const pe = /main\.page-enter \{ animation: page-enter (\d+)ms/.exec(mo), pk2 = /@keyframes page-enter \{ from \{ opacity: 0; transform: translateY\((\d+)px\)/.exec(mo);
+  has(P, `ms: ${pe?.[1]}, rise: ${pk2?.[1]}`, 'page arrival');
+  ok(W('public/favicon.svg').trim() === /MARK_SVG = `([^`]*)`/.exec(W('src/features/design/mark.ts'))?.[1], 'design/mark.ts MARK_SVG differs from public/favicon.svg');
+}
+
 // REQ-844: a website file the app imports (src -> web/src) imports nothing but other such files, react and packages the
 // app itself lists (pdf-lib for the registry form filler): metro bundles it with the app's packages only, so an '@/' path
 // or a web-only package there breaks the build on the phone.
