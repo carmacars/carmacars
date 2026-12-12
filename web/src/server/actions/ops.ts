@@ -41,7 +41,8 @@ export async function opsAct<T = Record<string, unknown>>(action: string, p: Rec
       : await door<T>(user.id, 'ops_do', action, p, aal);
     for (const x of refresh) revalidatePath(x);
     // 0770: an offer booked now (an Admin approved staff's Book it now): its agreement now, and the renter's Sign and pay link
-    if (action === 'override_decide') await bookNowAgreement(data);
+    // REQ-1011 (6397): a silent call contacts nobody
+    if (action === 'override_decide' && !p.silent) await bookNowAgreement(data);
     // REQ-579 (5531): a revived booking is booked now: its agreement and the renter's Sign and pay link
     // REQ-860 (6370): silent = the renter is not contacted, so no agreement email or Sign and pay link
     if (action === 'booking_revive' && !p.silent) await bookNowAgreement(data);

@@ -628,6 +628,9 @@ def build():
         f'{B("Suggest a reply")} writes a draft into the box. Read it and change it: it is never sent until you press Send text.',
     ])
     g.task('Unknown callers', f'Press {B("Unknown callers")}. Type the name if they told you and press {B("Create lead")}, or find the renter and press {B("Link to")} their name.')
+    g.task('Unmatched calls, texts and emails', f'Open {P("Renters", "Unmatched")}: calls and texts from numbers nobody knows, and emails to rent@ from addresses on no renter or owner, '
+           f'from the last 30 days. Someone paying for a friend is the usual case. Press {B("Tie to a booking")} and type the booking number: its calls and texts, or the email, '
+           f'show on that booking and its renter. {B("Tie to a renter")} takes their email or phone. Spam, suppliers and wrong numbers: {B("Not a customer")} with the reason.')
     g.para('Quo\'s contacts follow the site: everyone on the site with a phone number is a contact in Quo under the same name, added or updated within about five minutes. '
            'Change a name or number on the site, not in Quo: the site\'s version is sent again.')
     g.task('Missed calls', 'A missed call gives you the task "Missed call from ..." when you have Live chat or Texts and calls open; otherwise it waits in the customer service queue. Call back with the Call button, or text, then mark the task done. Quo itself texts the caller back, so do not send the same message again.')

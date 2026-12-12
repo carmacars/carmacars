@@ -37,15 +37,24 @@ test('trips@ goes straight to the Turo reader', async () => {
 });
 
 test('an inbox with automatic answers is answered and never reaches the Turo reader', async () => {
-  const p = poster({ '/api/inbound/ask': { status: 200, json: { handled: true, reply: { subject: 'Hours', text: 'We are open.', in_reply_to: 'id@x' } } } });
+  const p = poster({ '/api/inbound/store': { status: 200, json: { stored: true } }, '/api/inbound/ask': { status: 200, json: { handled: true, reply: { subject: 'Hours', text: 'We are open.', in_reply_to: 'id@x' } } } });
   assert.deepEqual(await routeInbound({ from: 'a@example.test', to: 'help@in.carmacars.ca', raw: 'x' }, p.post), { status: 200, reply: { subject: 'Hours', text: 'We are open.', in_reply_to: 'id@x' } });
-  assert.deepEqual(p.calls, ['/api/inbound/ask']);
+  assert.deepEqual(p.calls, ['/api/inbound/store', '/api/inbound/ask']);
 });
 
 test('an address that is not such an inbox falls through to the Turo reader', async () => {
-  const p = poster({ '/api/inbound/ask': { status: 404, json: { handled: false } }, '/api/inbound/turo': { status: 200, json: {} } });
+  const p = poster({ '/api/inbound/store': { status: 200, json: { stored: true } }, '/api/inbound/ask': { status: 404, json: { handled: false } }, '/api/inbound/turo': { status: 200, json: {} } });
   assert.equal((await routeInbound({ from: 'a@example.test', to: 'other@in.carmacars.ca', raw: 'x' }, p.post)).status, 200);
-  assert.deepEqual(p.calls, ['/api/inbound/ask', '/api/inbound/turo']);
+  assert.deepEqual(p.calls, ['/api/inbound/store', '/api/inbound/ask', '/api/inbound/turo']);
+});
+
+test('REQ-999: an e-Transfer notice is kept and matched, and never becomes a lead or a Turo email', async () => {
+  const p = poster({ '/api/inbound/store': { status: 200, json: { stored: true, etransfer: true } } });
+  assert.deepEqual(await routeInbound({ from: 'notify@payments.interac.ca', to: 'rent@in.carmacars.ca', raw: 'x' }, p.post), { status: 200, reply: null });
+  assert.deepEqual(p.calls, ['/api/inbound/store']);
+  const down = poster({ '/api/inbound/store': { status: 503, json: null } });
+  assert.equal((await routeInbound({ from: 'a@example.test', to: 'rent@in.carmacars.ca', raw: 'x' }, down.post)).status, 502);
+  assert.deepEqual(down.calls, ['/api/inbound/store']);
 });
 
 test('the app failing is a 502 (the sender tries again); too large is a 413', async () => {

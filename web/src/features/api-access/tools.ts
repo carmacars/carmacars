@@ -72,6 +72,8 @@ export const TOOLS: Tool[] = [
 // older than 10 minutes or used before.
 const id = (description: string) => ({ type: 'string', format: 'uuid', description });
 const cents = (description: string) => ({ type: 'integer', minimum: 0, description });
+// REQ-1011 (6397): every write can be silent: no renter, owner or insurer email, text or notice comes of it (staff are still told)
+const SILENT_PROP = { type: 'boolean', description: 'true: a back-entry nobody outside the company hears about. No email, text, push or in-app notice to the renter, owner or insurer comes of this call; staff are still told. A booking marked do_not_email is always silent.' };
 const confirmProps = {
   confirm: { type: 'boolean', description: 'Leave out (or false) for the preview. true, with the preview_id, to do it.' },
   preview_id: { type: 'string', format: 'uuid', description: 'The preview_id the preview returned (only with confirm: true).' }
@@ -81,7 +83,7 @@ const OPEN_FORMS = ['create_offer', 'revise_offer', 'change_booking', 'record_pa
 const write = (name: string, title: string, description: string, required: string[], properties: Record<string, unknown>, destructive = false): Tool => ({
   name, scope: 'admin:write', readOnly: false, destructive, title,
   description: `${description} Two steps: call without confirm for a preview of what will change (nothing is changed), then again with the same arguments plus confirm: true and the preview_id.`,
-  inputSchema: { type: 'object', additionalProperties: OPEN_FORMS.includes(name), required, properties: { ...properties, ...confirmProps } }
+  inputSchema: { type: 'object', additionalProperties: OPEN_FORMS.includes(name), required, properties: { silent: SILENT_PROP, ...properties, ...confirmProps } }
 });
 const read = (name: string, title: string, description: string, properties: Record<string, unknown> = {}, required: string[] = []): Tool => ({
   name, scope: 'admin:read', readOnly: true, title, description, inputSchema: { type: 'object', additionalProperties: false, required, properties }
@@ -419,6 +421,19 @@ export const EVIDENCE_READ_TOOLS: Tool[] = [
   read('get_booking_invoice', 'A booking\'s invoice lines', 'Every line of a booking (not voided): its category (base_rate, add_on, fee, damage, pass_through, ...), the fee, quantity, unit amount, amount, HST and total, the stage and whether it is paid; the rate card applied; and the totals: base rate, add-ons, fees, subtotal, HST and total. Read only.', booking, ['booking'])
 ];
 TOOLS.push(...EVIDENCE_READ_TOOLS);
+
+// REQ-999 (6394): every call, text and email tied to its booking. list_unmatched_comms is the Unmatched list (phone
+// conversations and emails tied to nobody); link_comms ties one to a booking, a renter or an owner, moves one call or text
+// to another booking, or marks it not a customer. The database decides (app.comms_link); the write is previewed, then confirmed.
+export const COMMS_LINK_TOOLS: Tool[] = [
+  read('list_unmatched_comms', 'Unmatched calls, texts and emails', 'Phone conversations (a number on no renter, owner, lead or staff member: id, number, name, last time, last message, calls and texts) and emails received at the company inboxes (id, from, name, subject, preview, received) from the last days (default 30, up to 90) that are tied to nobody, not automatic and not marked not a customer. Tie each with link_comms. Card and ID numbers are taken out. Read only.',
+    { days: { type: 'integer', minimum: 1, maximum: 90, default: 30, description: 'How many days back (default 30)' } }),
+  write('link_comms', 'Tie a call, text or email to a booking', 'kind thread (a phone conversation from list_unmatched_comms, or any conversation): ties the number to the booking\'s renter (or a renter, or an owner) and moves its calls and texts that had no booking, or the old one, to the booking. kind activity (one call or text, its id from list_comms): moves it to another booking. kind email (an email received, its id from list_unmatched_comms or list_comms): ties it to the booking, renter or owner. dismiss true with a reason marks a conversation or an email not a customer (it leaves the list). Give booking (CC-...), or renter (their id, user id, email or phone), or owner_id. In the audit log.',
+    ['kind', 'id'], { kind: { type: 'string', enum: ['thread', 'activity', 'email'] }, id: id('The conversation, call or text, or email'), booking: str('A booking number, for example CC-10482'),
+      renter: str('A renter: their renter id, user id, email or phone'), owner_id: id('An owner'), dismiss: { type: 'boolean', description: 'Mark it not a customer (with reason)' },
+      reason: str('dismiss: why (spam, a supplier, a wrong number)') })
+];
+TOOLS.push(...COMMS_LINK_TOOLS);
 
 // Release 50 (4500): the weekly townhall. townhall_status reads it (the next meeting in Toronto time, the call link, this
 // week's deck, the active staff on the deck and those missing from it, the reminders, the field-call slots of the hour before);
