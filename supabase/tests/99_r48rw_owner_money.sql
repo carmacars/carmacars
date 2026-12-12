@@ -289,3 +289,15 @@ select app.issue_upfront_invoice(test.id('vehicle:ZRMH'));
 update owner_invoices set status = 'issued' where vehicle_id = test.id('vehicle:ZRMH') and kind = 'upfront';
 update owner_invoices set status = 'void' where vehicle_id = test.id('vehicle:ZRMH') and kind = 'upfront';
 select test.eq('I a voided upfront invoice takes back the prepaid months nothing used', (select count(*) from vehicle_prepaids where vehicle_id = test.id('vehicle:ZRMH')), 0::bigint);
+-- 6482: an upfront invoice typed by hand with custom lines named "First month's Insurance Fee" still funds the prepaid months
+select test.mk_owner('zrm_fm4');
+select test.mk_vehicle('ZRMI', 'zrm_fm4', 'managed', 30000, 0, 3000, date '2026-11-01');
+insert into owner_invoices (owner_id, vehicle_id, kind, billing_date, status)
+values (test.id('owner:zrm_fm4'), test.id('vehicle:ZRMI'), 'upfront', date '2026-11-01', 'draft');
+insert into owner_invoice_lines (owner_invoice_id, kind, description, amount_cents)
+select i.id, 'custom', x.d, 30000 from owner_invoices i, (values ('First month''s Insurance Fee'), ('Last month''s Insurance Fee')) x(d)
+ where i.vehicle_id = test.id('vehicle:ZRMI') and i.kind = 'upfront';
+update owner_invoices set status = 'issued' where vehicle_id = test.id('vehicle:ZRMI') and kind = 'upfront';
+select test.eq('I typed custom first and last month lines are saved as the prepaid months',
+  (select string_agg(kind || ':' || amount_cents, ' ' order by kind) from vehicle_prepaids where vehicle_id = test.id('vehicle:ZRMI')),
+  'first_month_insurance:30000 last_month_insurance:30000');
