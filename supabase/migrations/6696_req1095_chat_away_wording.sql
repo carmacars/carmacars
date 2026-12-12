@@ -5,8 +5,18 @@
 -- 2. A chat handed over to a person while nobody is on shift goes back to the assistant on the visitor's next message, so a
 --    visitor is never left with no answer (code, then the assistant, then a person).
 
+create function pg_temp.copy_grants(p_new regprocedure, p_old regprocedure) returns void
+language plpgsql as $$
+declare g text;
+begin
+  execute format('revoke all on function %s from public, anon, authenticated', p_new);
+  foreach g in array array['anon', 'authenticated', 'service_role'] loop
+    if has_function_privilege(g, p_old, 'execute') then execute format('grant execute on function %s to %I', p_new, g); end if;
+  end loop;
+end $$;
+
 create function app.chat_open_now(p_at timestamptz default now()) returns boolean
-language plpgsql stable security definer set search_path = public, app as $$
+language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare
   v_hours jsonb := (app.settings(app.local_date(p_at))).opening_hours;
   v_open time := coalesce((v_hours ->> 'open')::time, time '09:00');
@@ -20,7 +30,7 @@ end $$;
 
 alter function app.server_chat_handoff(text, text, text, boolean) rename to server_chat_handoff_pre1095;
 create function app.server_chat_handoff(p_token text, p_reason text, p_message text default null, p_escalate boolean default false) returns jsonb
-language plpgsql security definer set search_path = public, app as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   r jsonb := app.server_chat_handoff_pre1095(p_token, p_reason, p_message, p_escalate);
   c chat_conversations;
@@ -44,7 +54,7 @@ grant execute on function app.server_chat_handoff_pre1095(text, text, text, bool
 
 alter function app.server_chat_visitor_message(text, text) rename to server_chat_visitor_message_pre1095;
 create function app.server_chat_visitor_message(p_token text, p_body text) returns jsonb
-language plpgsql security definer set search_path = public, app as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   r jsonb := app.server_chat_visitor_message_pre1095(p_token, p_body);
   c chat_conversations;
