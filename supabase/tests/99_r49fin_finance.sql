@@ -274,7 +274,7 @@ select test.eq('the sender logs it', (select app.receipt_inbox_done(test.id('x49
 select test.eq('and it is no longer waiting', jsonb_array_length(app.receipt_inbox_list(test.id('x49m_fleet'))), 0);
 
 -- 6579 (REQ-890): the WhatsApp number of an active staff member names that person; any other number names nobody; the browser roles cannot ask
-update users set phone = '+14165550142' where id = test.id('x49m_fleet');
-select test.eq('WhatsApp: a staff number names its person', public.server_wa_sender('1 (416) 555-0142'), test.id('x49m_fleet'));
+update users set phone = '+14165550931' where id = test.id('x49m_fleet');
+select test.eq('WhatsApp: a staff number names its person', public.server_wa_sender('1 (416) 555-0931'), test.id('x49m_fleet'));
 select test.eq('WhatsApp: an unknown number names nobody', public.server_wa_sender('+14165550199') is null, true);
 select test.eq('WhatsApp: a browser session cannot ask', has_function_privilege('authenticated', 'public.server_wa_sender(text)', 'execute') or has_function_privilege('anon', 'public.server_wa_sender(text)', 'execute'), false);
