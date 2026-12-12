@@ -11667,6 +11667,27 @@ export type Database = {
         };
         Relationships: [];
       };
+      filter_use_counts: {
+        Row: {
+          list_id: string;
+          filter: string;
+          day: string;
+          uses: number;
+        };
+        Insert: {
+          list_id: string;
+          filter: string;
+          day?: string;
+          uses?: number;
+        };
+        Update: {
+          list_id?: string;
+          filter?: string;
+          day?: string;
+          uses?: number;
+        };
+        Relationships: [];
+      };
       finance_model_actuals: {
         Row: {
           month: string;
@@ -42039,6 +42060,8 @@ export type Database = {
       effective_fee: { Args: { p_fee: string; p_vehicle: string; p_on?: string }; Returns: { amount_cents: number; cap_cents: number; percent_bps: number; source: string }[] };
       enquiry_has_match: { Args: { p_reference: string }; Returns: boolean };
       featured_cars: { Args: { p_limit?: number }; Returns: Json[] };
+      filter_use_record: { Args: { p_user: string; p: Json }; Returns: undefined };
+      filter_use_report: { Args: { p_user: string; p_days?: number }; Returns: Json };
       fleet: { Args: { p_filters?: Json }; Returns: Json[] };
       fleet_popular_ids: { Args: never; Returns: string[] };
       game_cfg: { Args: never; Returns: Json };
@@ -43025,8 +43048,6 @@ export type Database = {
       submit_partner_signup: { Args: { p: Json; p_ip?: string }; Returns: Json };
       submit_place_lead: { Args: { p: Json; p_ip?: string }; Returns: Json };
       submit_tracker_waitlist: { Args: { p: Json; p_ip?: string }; Returns: Json };
-      filter_use_record: { Args: { p_user: string; p: Json }; Returns: undefined };
-      filter_use_report: { Args: { p_user: string; p_days?: number }; Returns: Json };
       track_beat: { Args: { p: Json }; Returns: Json };
       track_ingest: { Args: { p: Json; p_geo?: Json }; Returns: Json };
       tracker_install_places: { Args: { p_limit?: number }; Returns: Json };
