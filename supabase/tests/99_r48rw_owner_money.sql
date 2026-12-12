@@ -544,3 +544,34 @@ select app.job_statements_refresh();   -- a statement built in a run can change 
 create temp table zrl_audit as select count(*) as n from audit_log;
 select test.eq('L a refresh with nothing new changes no statement', (app.job_statements_refresh() ->> 'changed')::int, 0);
 select test.eq('L and writes no audit rows', (select count(*) from audit_log), (select n from zrl_audit));
+
+-- ================================================================ M. statements and owner payouts need no hand step (REQ-1061, 6626)
+select test.mk_owner('zrm_o');
+update owners set address_line1 = '1 Test St', city = 'Toronto', province = 'ON', postal_code = 'M1M 1M1' where id = test.id('owner:zrm_o');
+insert into owner_private_details (owner_id, licence_number, date_of_birth) values (test.id('owner:zrm_o'), 'T1234-56789-01234', date '1990-01-01');
+select test.mk_vehicle('ZRMO', 'zrm_o', 'managed', 30000, 0, 3000, date '2026-09-01');
+select test.mk_booking('ZRM-O', 'ZRMO', 'zrl_r', '2026-10-12 10:00', '2026-10-15 10:00', 'returned', 40000);
+update bookings set owner_id = test.id('owner:zrm_o') where id = test.id('booking:ZRM-O') and owner_id is null;
+select test.eq('M without a verified bank account the owner still has to give one', app.owner_payout_blockers(test.id('owner:zrm_o')), array['bank']);
+create temp table zrm_st as select app.build_owner_statement(test.id('owner:zrm_o'), date '2026-10-01') as id;
+select test.eq('M a clean statement has no problems', jsonb_array_length(app.owner_statement_problems((select id from zrm_st))), 0);
+select app.job_statements_finalize((date '2026-11-11' + time '10:00') at time zone 'America/Toronto');
+select test.eq('M on its payout date a clean statement approves itself', (select status from owner_statements where id = (select id from zrm_st)), 'approved');
+select test.eq('M its payout waits while the owner has no bank account',
+  (select count(*)::int from payouts where owner_statement_id = (select id from zrm_st) and call_approved_at is not null), 0);
+insert into owner_payout_accounts (owner_id, method, account_holder, institution_no, transit_no, account_no, account_last4, verified_at)
+values (test.id('owner:zrm_o'), 'bank_transfer', 'Zrm O', '001', '00011', '7654321', '4321', (date '2026-11-11' + time '10:00') at time zone 'America/Toronto');
+select app.job_statements_finalize((date '2026-11-11' + time '10:10') at time zone 'America/Toronto');
+select test.eq('M once the owner is ready the payout is released to be sent, once',
+  (select count(*)::int from payouts where owner_statement_id = (select id from zrm_st) and status = 'approved' and call_approved_at is not null), 1);
+
+-- a statement with a problem is held and the Admins get a To do
+select test.mk_booking('ZRM6-2', 'ZRMO', 'zrl_r', '2026-11-28 10:00', '2026-11-30 10:00', 'returned', 20000);
+update bookings set owner_id = test.id('owner:zrm_o') where id = test.id('booking:ZRM6-2') and owner_id is null;
+create temp table zrm_st2 as select app.build_owner_statement(test.id('owner:zrm_o'), date '2026-11-01') as id;
+delete from owner_statement_lines where owner_statement_id = (select id from zrm_st2) and booking_id = test.id('booking:ZRM6-2');
+select test.ok('M a rental left off the statement is a problem',
+  app.owner_statement_problems((select id from zrm_st2)) @> '[{"code": "missing_rental"}]');
+select app.job_statements_finalize((date '2026-12-11' + time '10:00') at time zone 'America/Toronto');
+select test.eq('M a statement with a problem stays a draft', (select status from owner_statements where id = (select id from zrm_st2)), 'draft');
+select test.ok('M and the Admins get a To do', exists (select 1 from tasks where dedupe_key = 'owner_statement_problem:' || (select id from zrm_st2)));

@@ -8050,6 +8050,26 @@
   "test": "supabase/tests/99_req805_person_reads.sql (REQ-1053 section); supabase/tests/99_req293_car_swap_price.sql (without the cars)"
  },
  {
+  "id": "REQ-1061",
+  "title": "Owner statements approve themselves and owner payouts go out automatically once the owner is ready, with a monthly self-check (Dec 12 2026)",
+  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 09:26 UTC (Abbas, relayed by the coordinator)",
+  "done_when": "6626 is live, the December statements approve themselves on Jan 10 with no click, a ready owner's payout is sent by the payment account provider the same day, and the Dec 8 self-check To do lists any held statement.",
+  "reason": "migrations/6626_req1061_automatic_owner_payouts.sql (app.owner_statement_problems: no fee terms, a returned rental on no statement, an unpaid statement not brought forward, a void invoice line, a payout above the earnings, an invoice the build left out; app.owner_payo...",
+  "test": "supabase/tests/99_r48rw_owner_money.sql (section M)"
+ },
+ {
+  "id": "REQ-1060",
+  "title": "Goodwill 20% management fee for Salah and Aditya, and every owner told their statements are updated (Dec 12 2026)",
+  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 09:26 UTC (Abbas, relayed by the coordinator)",
+  "done_when": "6625 is live, Salah's and Aditya's December statements show the goodwill lines, and every active owner has the portal chat message.",
+  "reason": "migrations/6625_req1060_goodwill_fee_salah_aditya.sql (one correction credit per car, 10% of the October plus November rental revenue, so the fee is 20% instead of 30%; on the next statement; idempotent; audit owner_goodwill_credit); owner portal chat message to every...",
+  "test": "none (data repair and messages; the credit path is covered by section L)"
+ },
+ {
   "id": "REQ-1055",
   "title": "Owner ledger repair from the ground-up rebuild (Dec 12 2026)",
   "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
