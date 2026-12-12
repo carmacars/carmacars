@@ -13,7 +13,7 @@ export default async function StaffMarketingEmails() {
   const { user } = await vaPage('/staff/marketing/emails', ['sales', 'growth']);
   const d = (await rpc('server_marketing_emails', { p_user: user.id }, { role: 'service_role' })) as unknown as MarketingEmailsData;
   return (<>
-    <PageHead title="Email campaigns" kicker="Marketing" purpose="Everyone who gave us their email on the site gets the weekly email and an email for each new car, unless they unsubscribed. Read only: the Admin changes the switches." />
+    <PageHead title="Email campaigns" kicker="Marketing" purpose="Who gets the weekly and new-car emails. Read only." />
     <MarketingEmailsView d={d} />
   </>);
 }

@@ -74,7 +74,7 @@ export async function Payroll({ userId, aal, base, date }: { userId: string; aal
         { key: 'act', label: '', render: (r) => (draft ? <Act ops action="payroll_adjust" payload={{ id: r.id, remove: true }} label="Remove" refresh={R} done="Removed." confirm="Remove this bonus or deduction?" /> : null) }]} />}
     </Card>
     <Card title="Salaries" testId="pay-salaries">
-      <p className="small muted">Paid every two weeks: the monthly salary x 12 / 26, for the days employed in the period. A person&apos;s own salary replaces their role&apos;s; the role salaries are in <Link prefetch={false} className="link" href="/admin/settings/program">Program settings</Link> (va_salary_defaults).</p>
+      <p className="small muted">Paid every two weeks: the monthly salary x 12 / 26, for the days employed in the period.</p>
       <Table<Record<string, unknown>> rows={v.salaried as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.id)} empty="No customer service, Fleet or Finance staff yet." cols={[
         { key: 'name', label: 'Staff member' }, { key: 'functions', label: 'Role', render: (r) => (r.functions as string[]).map(fnLabel).join(', ') },
         { key: 'monthly_cents', label: 'A month', num: true, render: (r) => (r.monthly_cents === null ? 'Not set' : `${payMoney(r.monthly_cents, String(r.currency))}${r.own ? '' : ' (role)'}`) },

@@ -11,6 +11,6 @@ export const metadata = pageMeta({ title: 'Ownership documents', path: '/staff/o
 export default async function StaffOwnershipDocuments() {
   const { user, aal } = await vaPage('/staff/ownership-documents', ['fleet', 'cs']);
   const d = await door<{ waiting: Waiting[]; filed: Filed[]; cars: PermitCar[] }>(user.id, 'ops_read', 'permit_uploads', {}, aal);
-  return (<><PageHead title="Ownership documents" purpose="Upload the ownership permits of many cars at once. Each is read for its VIN and plate and filed on its car; pick the car for any that did not match." />
+  return (<><PageHead title="Ownership documents" purpose="Upload many ownership permits at once. Each is filed on its car." />
     <PermitBulk waiting={d.waiting} filed={d.filed} cars={d.cars} base="/staff" /></>);
 }

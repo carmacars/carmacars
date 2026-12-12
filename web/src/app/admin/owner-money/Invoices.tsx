@@ -16,7 +16,7 @@ export async function Invoices({ ctx: { user }, sp }: { ctx: AdminPage; sp: Reco
   const data = await door<InvoiceListData>(user.id, 'ops_read', 'owner_invoices_admin', { status, q: sp.q ?? '' });
   return (
     <>
-      <PageHead title="Owner invoices" purpose="What owners owe: every invoice, drafts and voids included. Open one to record a payment, void it or credit it." />
+      <PageHead title="Owner invoices" purpose="Every owner invoice, drafts and voids included." />
       <Tiles items={[
         { k: 'Open', v: String(data.counts.open), sub: 'waiting for payment', href: '/admin/owner-money?tab=invoices&status=open', warn: data.counts.open > 0 },
         { k: 'Drafts', v: String(data.counts.draft), sub: 'not issued yet', href: '/admin/owner-money?tab=invoices&status=draft' },

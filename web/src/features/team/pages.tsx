@@ -15,7 +15,7 @@ export async function TeamPage({ userId, aal }: { userId: string; aal: 'aal1' | 
   const r = await door<{ members: TeamRow[]; followups: Followup[]; followups_waiting: number; manager_passed: boolean; manager_section: string }>(userId, 'ops_read', 'my_team', {}, aal);
   return (
     <>
-      <PageHead title="My team" kicker="Manager" purpose="The staff assigned to you, read only: hours in the last 7 days, academy, pay owed, field jobs and when they were last on. Open a person for their KPIs, jobs and activity." />
+      <PageHead title="My team" kicker="Manager" purpose="The staff assigned to you, read only. Open a person for details." />
       {/* 5206 (REQ-138): the follow-ups, after the Manager section of the academy is passed */}
       <Card title={`Follow up (${r.followups_waiting})`} testId="team-followups" tone={r.followups_waiting ? 'next' : undefined}>
         {!r.manager_passed ? <div className="alert alert--warn stack" role="status" data-testid="team-followups-locked"><span className="alert__title">Pass the Manager section first</span>
@@ -57,7 +57,7 @@ export async function TeamPage({ userId, aal }: { userId: string; aal: 'aal1' | 
 export function AddSalespersonPage() {
   return (
     <>
-      <PageHead title="Add a salesperson" kicker="Team" purpose="Invite someone to sell for CarmaCars under you. They get an invitation email, then the academy and onboarding." />
+      <PageHead title="Add a salesperson" kicker="Team" purpose="Invite someone to sell for CarmaCars under you." />
       <Card title="Add a salesperson" testId="team-add-card"><p className="small muted">They join your team. Your manager or an Admin sets anything beyond that.</p><AddSalesperson /></Card>
     </>
   );

@@ -40,6 +40,13 @@ Local e2e runs use the CI build: `npm run build:worker` (webpack) then `node scr
 12. **Never write account, card or ID numbers in the repo.**
 13. **DB tests always run on a database built fresh from migrations.**
 
+## Page density (REQ-1036, Abbas Dec 12: "never build stuff that's overly informative anymore")
+
+Every portal page follows docs/style-guide.md "Density": one job per view (tabs, not stacked sections), status first and
+details on a tap, at most 4 numbers at the top, one primary action, no explanatory paragraphs or long purpose lines (help
+goes in the guides), settings and history folded behind More. `web/tests/lint/density-rules.mjs` (in `npm run lint`)
+fails a new breach; its baseline only shrinks.
+
 ## Tests and AI review (REQ-789, Dec 6)
 
 16. **Only mandatory tests.** A test guards money, security or privacy, migrations and data, sign-in and roles, an owner rule, or a critical flow (book, pay, sign, staff call). Nothing else gets a test: not wording, layout, SEO, games, academy or marketing. docs/testing.md has the list. scripts/check-test-budget.mjs fails when a suite grows past its budget: merge or remove before adding, never raise the budget.
