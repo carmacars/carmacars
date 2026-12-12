@@ -377,9 +377,11 @@ export class MapEngine {
         { id: 'pin-breath', type: 'circle', source: 'pins', filter: ['==', ['get', 'live'], 1],
           paint: { 'circle-color': '#22d3ee', 'circle-radius': 9 * k, 'circle-blur': 0.9, 'circle-opacity': 0.3 } },
         { id: 'pin', type: 'circle', source: 'pins',
-          paint: { 'circle-color': ['get', 'colour'],
-            'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, ['case', ['==', ['get', 'hot'], 1], 5.2 * k, 4 * k], 12, ['case', ['==', ['get', 'hot'], 1], 7 * k, 5.5 * k]],
-            'circle-stroke-color': '#07090e', 'circle-stroke-width': 1.5 * k } },
+          // REQ-1090: three looks: in a booking = big filled dot with a white ring, a lead = hollow ring, on the site = small filled dot
+          paint: { 'circle-color': ['case', ['==', ['get', 'stage'], 'progress'], '#0b1020', ['get', 'colour']],
+            'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, ['case', ['==', ['get', 'hot'], 1], 5.2 * k, ['==', ['get', 'stage'], 'booked'], 5.5 * k, 4 * k], 12, ['case', ['==', ['get', 'hot'], 1], 7 * k, ['==', ['get', 'stage'], 'booked'], 7.5 * k, 5.5 * k]],
+            'circle-stroke-color': ['case', ['==', ['get', 'stage'], 'booked'], '#ffffff', ['==', ['get', 'stage'], 'progress'], ['get', 'colour'], '#07090e'],
+            'circle-stroke-width': ['case', ['==', ['get', 'stage'], 'booked'], 2 * k, ['==', ['get', 'stage'], 'progress'], 2.5 * k, 1.5 * k] } },
         // the names by the dots (Release 27): only for leads and hot visitors, from city zoom up, the hottest first, a name with no room waits
         { id: 'pin-name', type: 'symbol', source: 'pins', filter: ['==', ['get', 'named'], 1], minzoom: NAME_ZOOM,
           layout: { 'text-field': ['get', 'who'], 'text-font': ['noto-medium'], 'text-size': 11 * k, 'text-anchor': 'left', 'text-offset': [0.9, 0],

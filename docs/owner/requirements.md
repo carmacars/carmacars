@@ -11557,3 +11557,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code scripts/check-seo-copy.mjs has "exaggerated claim"
 - Live check: page / lacks "lowest price"
 - Live check: page /about lacks "#1 car rental"
+
+### REQ-1086 The live map shows everyone in a booking, everyone on the website and every active lead
+- Status: built
+- Asked: Dec 12 2026 14:10 UTC (Abbas)
+- Owner: "The live visitor map should have every single person that is currently in a booking, and it should have all of the people that are currently on the website. And all of the active leads." Then: "We've worked very hard on the live visitor map, and it feels like a lot of the changes you did aren't even live."
+- Rule: the Admin and staff Live map draws three layers at once, each with its own marker look and a filter chip: people in a booking (placed on the rented car's tracker, else the visit or home city), people on the website now, and active leads. Tapping a pin opens the booking, visitor or lead. Same on the website and in the app. Staff only. Earlier map REQs are audited against the live release.
+- Proof: web/src/features/live-map/model.ts (toView tracker placement, STAGES), engine.ts and canvas.ts (marker looks); docs/changes/2026-12-12-req1086-map-three-layers.md
+- Test: web/src/features/live-map/tracker-pin.test.ts
+- Done when: after the deploy the Visitors map at 375 and 1440 shows a person on rent on their car, and the three chips hide and show their layer.

@@ -5,7 +5,7 @@ import type { Intent } from '../intent/model.ts';
 import { cleanRoles, notRenterOnly } from './roles.ts';
 
 export type LeadType = 'session' | 'game' | 'draft' | 'lead' | 'request' | 'booking' | 'on_rent' | 'previous';
-export type Precision = 'visit' | 'home_city' | 'visit_city' | null;
+export type Precision = 'tracker' | 'visit' | 'home_city' | 'visit_city' | null;
 
 export interface CarPhoto { path: string; variants?: Array<{ width: number; path: string; format?: string }> | null; alt?: string; sample?: boolean }
 export interface MapCar { id: string; code: string | null; name: string; daily_cents: number | null; photo: CarPhoto | null; how: string }
@@ -100,9 +100,9 @@ export const TYPE: Record<LeadType, { label: string; short: string; colour: stri
 /** Four stages for the wall: one hue each (green booked, amber in progress, cyan on the site, grey past). */
 export type Stage = 'booked' | 'progress' | 'site' | 'past';
 export const STAGES: Array<{ stage: Stage; label: string; colour: string; types: LeadType[] }> = [
-  { stage: 'booked', label: 'On rent or booked', colour: '#34d399', types: ['on_rent', 'booking'] },
-  { stage: 'progress', label: 'Requests and forms', colour: '#fbbf24', types: ['request', 'lead', 'draft'] },
-  { stage: 'site', label: 'On site and games', colour: '#22d3ee', types: ['session', 'game'] },
+  { stage: 'booked', label: 'In a booking', colour: '#34d399', types: ['on_rent', 'booking'] },
+  { stage: 'progress', label: 'Leads', colour: '#fbbf24', types: ['request', 'lead', 'draft'] },
+  { stage: 'site', label: 'On the website now', colour: '#22d3ee', types: ['session', 'game'] },
   { stage: 'past', label: 'Past renters', colour: '#94a3b8', types: ['previous'] }
 ];
 export const stageOf = (t: LeadType): Stage => STAGES.find((s) => s.types.includes(t))?.stage ?? 'site';
@@ -240,7 +240,11 @@ export function visitorLabel(city: string | null): string {
  * not even in part.
  */
 export function toView(raw: RawMap, contact: boolean): MapView {
+  // REQ-1090: a person on rent sits where the rented car is (its tracker), else where the visit or home city puts them
+  const fleetAt = new Map((raw.fleet ?? []).map((c) => [c.vehicle_id, c]));
   const pins = (raw.pins ?? []).map((p): Pin => {
+    const tracked = p.type === 'on_rent' && p.car?.id ? fleetAt.get(p.car.id) : undefined;
+    if (tracked) p = { ...p, lat: tracked.lat, lng: tracked.lng, precision: 'tracker' };
     const signals = signalsOf(p), score = scoreOf(signals);
     const known = shortName(p.name);
     return {
@@ -343,6 +347,7 @@ export function agoText(iso: string, now = Date.now()): string {
 export const isNew = (iso: string, ms: number, now = Date.now()) => now - new Date(iso).getTime() < ms;
 
 export const PRECISION_WORDS: Record<Exclude<Precision, null>, string> = {
+  tracker: 'The rented car\'s tracker, live',
   visit: 'Approximate, from the visit (about 1 km)', home_city: 'Centre of their home city', visit_city: 'Centre of the visit\'s city'
 };
 export const CAR_HOW: Record<string, string> = { on_rent: 'Renting', booking: 'Booked', request: 'Requested', previous: 'Rented last', viewed: 'Last viewed' };
