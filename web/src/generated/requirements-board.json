@@ -8758,5 +8758,15 @@
   "done_when": "on production a renter signs with no \"Checking your signature\" wait, and the signature record gets its id_match after the save.",
   "reason": "web/src/server/actions/esign.ts (after() runs compareSignatureWithId), migrations/6716_req1110_signature_check_background.sql",
   "test": "supabase/tests/99_req186_drawn_signatures.sql (6716 lines)"
+ },
+ {
+  "id": "REQ-1118",
+  "title": "Sauga City Rentals comparison SEO pages, the same as 01 Motors",
+  "area": "REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 20:25 UTC (Abbas)",
+  "done_when": "live /car-rental/sauga-city-rentals-alternative/<place> and /car-rental/carmacars-vs-sauga-city-rentals/<place> answer 200 and appear in the sitemap.",
+  "reason": "migrations/6722_req1118_sauga_comparison_terms.sql",
+  "test": "supabase/tests/99_r50h2_hotfix.sql (6722 lines)"
  }
 ]
