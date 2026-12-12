@@ -8,7 +8,7 @@ import { moneyOf } from '@/logic/renter/shared';
 const money = (c: number | null | undefined) => moneyOf(c ?? 0, { cents: true });
 import { span, type ClockView, type DocRow, type Hero, type MoneyPart, type NextActionView, type Price, type QuickTile, type StatusView, type TodoView, type TrackView } from '@/logic/renter/shared';
 import { color, font, radius, space, type } from '@/theme';
-import { Appear, Badge, Button, Card, Glow, Pair, Row, Small } from '@/ui/kit';
+import { Appear, Badge, Button, Card, Glow, Pair, Row, Small, StepBar } from '@/ui/kit';
 
 /** Words on the black panel: a soft grey, and a light red that reads on black (the brand red is too dark there). */
 const SOFT = '#B8B8BD', LATE = '#FF6B70';
@@ -149,10 +149,14 @@ export function NextPanel({ a, extra, testID = 'next-step' }: { a: NextActionVie
       {a.detail ? <Text style={[type.body, { color: SOFT, marginTop: space.xs }]}>{a.detail}</Text> : null}
       {d ? <Row style={{ marginTop: space.sm }}><Text style={[type.label, { color: d.late || d.soon ? LATE : SOFT }]}>{d.late ? `${d.label} overdue by` : `${d.label} in`}</Text>
         <LiveCount c={{ until: d.at, before: '', after: '{t}', initial: '' }} style={{ color: d.late || d.soon ? LATE : color.white, fontFamily: font.semi }} /></Row> : null}
+      {/* one red button full width; the others small, side by side under it (one primary per area, Dec 12) */}
       <View style={{ marginTop: space.md }}>
-        {shown.map((x) => <Button key={x.key} label={x.label} variant={x.primary ? 'primary' : 'outline'} flat={!x.primary} onPress={() => go(x.href)} testID={x.primary ? `${testID}-cta` : undefined}
-          style={x.primary ? undefined : { borderColor: 'rgba(255,255,255,0.7)' }} textStyle={x.primary ? undefined : { color: color.white }} />)}
-        {rest.length || extra ? <Button label={more ? 'Less' : 'More'} variant="text" onPress={() => setMore(!more)} testID={`${testID}-more`} textStyle={{ color: color.white }} /> : null}
+        {shown.filter((x) => x.primary).map((x) => <Button key={x.key} label={x.label} onPress={() => go(x.href)} testID={`${testID}-cta`} />)}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' }}>
+          {shown.filter((x) => !x.primary).map((x) => <Button key={x.key} label={x.label} variant="outline" size="sm" flat onPress={() => go(x.href)}
+            style={{ borderColor: 'rgba(255,255,255,0.7)', marginBottom: 0 }} textStyle={{ color: color.white }} />)}
+          {rest.length || extra ? <Button label={more ? 'Less' : 'More'} variant="ghost" size="sm" flat onPress={() => setMore(!more)} testID={`${testID}-more`} style={{ marginBottom: 0 }} textStyle={{ color: color.white }} /> : null}
+        </View>
         {more ? <Appear>{rest.map((x) => <Button key={x.key} label={x.label} variant="text" onPress={() => go(x.href)} textStyle={{ color: color.white }} />)}{extra}</Appear> : null}
       </View>
     </View></Appear>
@@ -195,10 +199,7 @@ export function Tracker({ t, children }: { t: TrackView; children?: ReactNode })
   const complete = t.stages.length > 0 && done === t.stages.length;
   return (
     <Section title={t.summary} testID="trip-progress">
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm, marginBottom: space.sm }} testID="step-tracker">
-        <Text accessibilityElementsHidden importantForAccessibility="no" style={[type.h2, { color: color.ink }]}>{done}<Text style={[type.body, { color: color.muted }]}>/{t.stages.length}</Text></Text>
-        <Text style={[type.small, { flex: 1, color: color.body }]}>{complete ? 'All done' : `Now: ${t.stages.find((x) => x.state === 'now')?.label ?? t.summary}`}</Text>
-      </View>
+      <StepBar done={done} total={t.stages.length} testID="step-tracker" />
       <View accessibilityRole="list" accessibilityLabel="Steps for this booking">
         {t.stages.map((x, i) => {
           const open = openKey === x.key;

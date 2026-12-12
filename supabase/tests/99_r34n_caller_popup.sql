@@ -32,6 +32,8 @@ create function test.zcp_live(p_user text, p_call text default 'va_read') return
 
 -- ================================================================ 1. the pop-up
 select test.zcp_call('ACRN1', '+1 289-555-0871');
+-- 6598 (REQ-933): staff see only calls they are on, so customer service answers it first
+update phone_activity set sent_by = test.id('zcp_cs') where quo_id = 'ACRN1';
 create table test.zcp_l as select jsonb_build_object('calls', jsonb_build_array(x)) as j from jsonb_array_elements(test.zcp_live('zcp_cs') -> 'calls') x where x ->> 'number' = '+12895550871';
 select test.eq('pop-up: customer service sees the ringing call, matched to the renter on the E.164 number',
   (select (j #>> '{calls,0,kind}') || '/' || (j #>> '{calls,0,number}') || '/' || (j #>> '{calls,0,live}') || '/' || (j #>> '{calls,0,renter,name}') from test.zcp_l
@@ -41,6 +43,7 @@ select test.eq('pop-up: the deposit held', (select (j #>> '{calls,0,renter,depos
 select test.ok('pop-up: the balance owed is a number of cents', (select (j #>> '{calls,0,renter,balance,owed_cents}')::bigint >= 0 from test.zcp_l));
 select test.ok('pop-up: the open question to the renter is listed', (select j #> '{calls,0,renter,requests}' @> '[{"kind": "question", "booking_number": "ZCP-1"}]' from test.zcp_l));
 select test.eq('pop-up: notes start empty', (select jsonb_array_length(j #> '{calls,0,renter,notes}') from test.zcp_l), 0);
+select test.eq('pop-up (6598): another staff member does not see a call they are not on', (select count(*) from jsonb_array_elements(test.zcp_live('zcp_fleet') -> 'calls') x where x ->> 'number' = '+12895550871'), 0::bigint);
 select test.eq('pop-up: an Admin sees it too', (select jsonb_array_length(test.zcp_live('zcp_admin', 'admin_read') -> 'calls') >= 1), true);
 select test.lives('pop-up: Fleet staff get it too (0970, the Fleet lane)', $$ select test.zcp_live('zcp_fleet') $$);
 -- r48 (2995): Sales take incoming calls in the browser (phone_inbound_ring), so they get the pop-up too
@@ -48,6 +51,7 @@ select test.lives('pop-up: Sales get it too (2995)', $$ select test.zcp_live('zc
 
 -- an unknown number
 select test.zcp_call('ACRN2', '+12895550873');
+update phone_activity set sent_by = test.id('zcp_cs') where quo_id = 'ACRN2';
 select test.eq('pop-up: an unknown number is an unknown caller, with its thread for Create lead', (
   select (x ->> 'kind') || '/' || (x ->> 'renter' is null)::text || '/' || (x ->> 'thread_id' is not null)::text
     from jsonb_array_elements(test.zcp_live('zcp_cs') -> 'calls') x where x ->> 'number' = '+12895550873'), 'unknown/true/true');

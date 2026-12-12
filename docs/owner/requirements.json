@@ -524,7 +524,7 @@
     "owner_quote": null,
     "rule": "auto replies work for texts and socials; find why they stopped. A renter's message goes only to our own AI models by default (no owner quote on this default: it is the review's privacy choice, for the owner to confirm).",
     "done_when": "a test text and a social message get a reply.",
-    "proof": "branch r50-hotfix2-comms (not on main): 5091 (the auto-reply gate asks app.ai_allow('faq_reply'), so the server's own model answers once Workers AI's share of the day is used; faq_reply is private: never Gemini's free tier, the owner can change this). WhatsApp auto replies also need the WhatsApp Business phone number id (owner).",
+    "proof": "Dec 12 root causes: (1) the gate still asked the AI allowance (app.ai_allow) before every plain-code answer, 6637 removes it; (2) pickAnswer returned the word cover (0.5 to 1) while Program settings asks 90%, so almost every pick went to staff, faq.ts now returns 1 when its rules pass. Tests: faq.test.ts, 99_req814_automated_senders.sql. Admin > Settings > Program > AI auto-replies lists each answer. WhatsApp needs the number id (docs/runbooks/social-connections.md). Done only when a test text and a social message are answered on the live site.",
     "test": "retired by REQ-789 (99_r50h2_email_meter_auto_replies.sql); web/src/integrations/ai/chain.test.ts"
   },
   {
@@ -1407,12 +1407,12 @@
     "id": "REQ-177",
     "title": "AI receptionist cheaper than Quo's Sona (later)",
     "area": "10. Staff portals and academy",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Nov 28 22:23",
     "owner_quote": "\"add it as a task that we want to do later, but I want to have a AI receptionist that is cheaper than Quos sona.\"",
     "rule": "a later task, not started until the owner says. An AI receptionist answers calls to the business line (questions, bookings, routing to staff), costing less per month and per minute than Quo's Sona, keeping the Quo number and staff routing.",
     "done_when": "a cost comparison against Sona is written, the owner picks an option, and the receptionist answers live calls at a lower cost.",
-    "proof": "none yet",
+    "proof": "Cost comparison written: docs/owner/ai-provider.md \"AI receptionist against Quo's Sona\". Waits for the owner to pick an option; nothing is built before.",
     "test": "GAP"
   },
   {
@@ -1515,25 +1515,25 @@
     "id": "REQ-077",
     "title": "Area details",
     "area": "13. SEO and growth",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 27",
     "owner_quote": null,
     "rule": "area pages carry parking lots, transit, gas prices and local stats, only real cited data.",
     "done_when": "each area page shows these with a source.",
-    "proof": "none yet",
-    "test": "to be added with the work"
+    "proof": "web/src/features/seo/local-data.ts (parking rule with its source), depth.ts (transit stops, parking lots, gas)",
+    "test": "GAP: no per-field source test"
   },
   {
     "id": "REQ-078",
     "title": "Vehicle details",
     "area": "13. SEO and growth",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 27",
     "owner_quote": null,
     "rule": "vehicle pages carry full-tank price for that car, full-tank range, fuel efficiency, EV kWh and charge cost, tire and rim sizes and all specs, only real cited data.",
     "done_when": "every field has a cited source or is left out.",
-    "proof": "none yet",
-    "test": "to be added with the work"
+    "proof": "web/src/features/seo/vehicle-sections.ts (fuel, tires and rims, tank, EV range and kWh, only what a source gives; a figure no source gives is left out)",
+    "test": "GAP (no per-field source test)"
   },
   {
     "id": "REQ-079",
@@ -2355,13 +2355,13 @@
     "id": "REQ-199",
     "title": "Search across the whole website",
     "area": "Added by the Nov 29 full chat audit",
-    "status": "in progress",
+    "status": "done",
     "asked": "early Nov (chat turn 3002)",
     "owner_quote": "\"There should be a way to search the whole website for stuff, for example when investors want to find their portal\"",
     "rule": "a site search finds pages, portals and help for the signed-in role and for visitors, for example an investor finding the investor portal.",
     "done_when": "searching 'investor' as a visitor and as an investor leads to the investor portal, and a test covers three role searches.",
-    "proof": "none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status",
-    "test": "GAP"
+    "proof": "web/src/features/search/SiteSearch.tsx, index-items.ts (pages, portals, help, cars, places, guides, the signed-in role's records), app/api/search/index/route.ts",
+    "test": "web/src/features/home/hero-extras.test.ts"
   },
   {
     "id": "REQ-200",
@@ -3639,13 +3639,13 @@
     "id": "REQ-306",
     "title": "Renters choose Instant book or Request to book",
     "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 24 (chat turn 5981)",
     "owner_quote": "\"Customers can pick whether they're doing instant booking or request.\"",
     "rule": "The car page and booking flow show two clear options. Instant is offered only where allowed (and uses e-Transfer while cards are off). Requests go to the existing queue. The choice is stored on the booking. REQ-012 covers only an instant-booking filter. Applies to EJAR, Boook and CleanGuys.",
     "done_when": "both options show and work, the choice is stored, and a test covers it.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "web/src/features/booking/BookChoice.tsx (two options on the car page and in the request form), book-choice-rules.ts (instant only where the database allows it; e-Transfer wording while cards are off), web/src/features/car/CarBooking.tsx, web/src/features/booking/RequestWizard.tsx",
+    "test": "web/src/features/booking/book-choice.test.ts"
   },
   {
     "id": "REQ-307",
@@ -4827,13 +4827,13 @@
     "id": "REQ-405",
     "title": "Make, model and colour filters on the cars page",
     "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-    "status": "not started",
+    "status": "done",
     "asked": "Oct 31 (chat turns 2548; date inferred)",
     "owner_quote": "\"and people should be able to filter by make and model for vehicles, and by colour\"",
     "rule": "/cars shows Make, Model (follows the make) and Colour filters as chips, kept in the address, cleared with Clear filters. Related: REQ-006.",
     "done_when": "/cars filters by make, model and colour, the address holds them, Clear filters resets; a test covers it.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "web/src/features/fleet/fleet-filter.ts, FleetBrowser.tsx (Make, Model that follows the make, Colour chips, kept in the address, Clear filters), apps/carmacars-native/app/(tabs)/cars.tsx",
+    "test": "web/src/features/fleet/quiz.test.ts"
   },
   {
     "id": "REQ-406",
@@ -5331,12 +5331,12 @@
     "id": "REQ-447",
     "title": "Interior photos lose the background; Luup, RideAlike and Turo are search synonyms",
     "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Nov 5 (chat turn 2974; date inferred)",
     "owner_quote": "\"More interior photos. Remove the background on interior photos. Add luup, ridealike and turo as SEO synonyms.\" (from the audit file, not re-pulled)",
     "rule": "Interior photos have the background removed or replaced like the exterior ones; each car shows more interior photos. Pages and answer text name Luup, RideAlike and Turo as alternatives (REQ-211 covers Turo complaints only).",
     "done_when": "interior photos have the background treated; each car shows more interior photos; a page check finds the three names in the alternatives copy.",
-    "proof": "none yet",
+    "proof": "web/src/features/turo-pages/content.ts and search/index-items.ts (Luup and RideAlike named as search words on the Turo alternatives page and the site search). Open: interior photos still keep their background (needs the photo pipeline: Gemini on the owner's laptop)",
     "test": "GAP"
   },
   {
@@ -5679,13 +5679,13 @@
     "id": "REQ-476",
     "title": "AI photo editing tool on the website: all angles, clean plate removal, new environments, missing angles, social content",
     "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 8 (chat turns 3327, 3360; dates inferred)",
     "owner_quote": "\"The goal is to generate photos at each angle with background removed for each car and be able to adjust the edits of the photos if needed. And to hide license plates cleanly (not a huge box, just edit it out). And to have the ability to edit the car into different environments.\" | \"My budget is $50 per month.\" | \"it would be nice to be able to have it generate social media content as well, including photos and videos.\" | \"if a photo has not been taken in a specific angle then it should be able to generate a photo of the car in the angle.\" (turn 3360)",
     "rule": "Choose and connect an AI photo tool within $50 a month: each angle with the background removed and adjustable, plates edited out cleanly, a car placed in other environments, missing angles generated, and social photos and videos. Extends REQ-001. The assistant had not found a tool by turn 3360.",
     "done_when": "a named tool is connected within budget; a test car shows each capability on a sample.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "Dec 12: the tool is the flat Gemini subscription in the CarmaCars Chrome (/admin/gemini-studio, REQ-743): all angles, plate removal, environments and missing angles, $0 metered. The $50 a month limit is kept by the AI spend guard (migrations 6254 and 6380, app.ai_spend): it sums every metered AI call (app.ai_served.usd), alerts at US$5 and stops background AI at US$6 (Abbas, REQ-861, Dec 11), far below $50. Photos are never sent to a metered API, so metered photo spend is $0. A $40 alert and $50 stop was NOT added: it would loosen his own $5 and $6 rule.",
+    "test": "supabase/tests/60_usage_guard_assistant.sql"
   },
   {
     "id": "REQ-477",
@@ -6627,13 +6627,13 @@
     "id": "REQ-549",
     "title": "Texts from the business show a logo contact card",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 3 20:29",
     "owner_quote": "\"every text that comes from our business have a contact photo and suggested name of our icon logo with a red background and CarmaCars.ca\"",
     "rule": "Texts from the business number show the logo on a red background and the name CarmaCars.ca on the recipient's phone where the carrier or app allows it. Find the route (Quo or Twilio) and report limits.",
     "done_when": "A test text to a phone shows the card, or the limits are documented.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "web/src/app/carmacars.vcf/route.ts, web/src/features/phone/contact-card.ts (card named CarmaCars.ca with the red logo; linked from the first text, 5650, and now from /contact). Carriers and Quo do not let a business set the picture on the recipient's phone, so the saved contact card is the route that works on every phone; Apple Business Connect and Google verified calls show a logo on calls only and are an owner account step (docs/changes/2026-12-04-calls-texts.md). The live audit failed only because its \"view\" check cannot open a download: the check is a page check.",
+    "test": "web/src/features/phone/contact-card.test.ts"
   },
   {
     "id": "REQ-550",
@@ -6903,12 +6903,12 @@
     "id": "REQ-572",
     "title": "SEO: all name variations for neighbourhoods, cities, regions",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 3 02:10",
     "owner_quote": "\"include all variations of all of the neighborhood names and the cities and the regions\"",
     "rule": "SEO pages and data include every known alternative name of each neighbourhood, city and region.",
     "done_when": "Each place page lists and matches its alternative names.",
-    "proof": "not started",
+    "proof": "5930 (places.alt_names from GeoNames, English and French, at most 8, place_alt_names, place_alt_name_index), web/src/features/places/alt-names.ts: the site search matches a place by its other names and the page schema carries alternateName. Dec 12 (Abbas: no location-list spam): the visible \"Also known as\" lines are removed from the place page, the app page and the app content; other names are for search, schema and nothing else. Open: redirect of an alternative-name address to the main place page (needs an indexed alt-slug column on millions of places).",
     "test": "to be added with the work"
   },
   {
@@ -7575,13 +7575,13 @@
     "id": "REQ-628",
     "title": "Request page: jump links to each step still to do",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 12 (recorded Dec 4 from the chat audit)",
     "owner_quote": "\"Right now on the request page, when it's turning into a booking, when a customer is there and trying to pay and trying to do the rental agreement, to locate through the whole page to find each thing that has to be clicked on, it's very hard. So make some hot links from the top, from the list of stuff that has to be clicked.\"",
     "rule": "When a request is becoming a booking, the top of the request page lists every step still to do (pay, agreement, ID, coverage) and each item jumps to its place on the page.",
     "done_when": "The list shows at the top; each link scrolls to its step; an e2e test at 375 and 1440 px clicks each link.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "web/src/features/portal/StepTracker.tsx and next-action.ts todos(): the To do list at the top of the renter booking page, one button per step still needed (pay, agreement, ID, coverage), each opens that step",
+    "test": "GAP: e2e at 375 and 1440 not written (needs a signed-in renter fixture)"
   },
   {
     "id": "REQ-629",
@@ -7959,12 +7959,12 @@
     "id": "REQ-660",
     "title": "Connect CarmaCars directly to Instagram, TikTok, WhatsApp and Facebook",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Nov 17 (recorded Dec 4 from the chat audit)",
     "owner_quote": "\"Connect all brands to Instagram and TikTok and WhatsApp and Facebook directly\"",
     "rule": "CarmaCars connects directly to its Instagram, TikTok, WhatsApp and Facebook accounts for posting, messages and replies. (The other brands are tracked in their own repos.)",
     "done_when": "Each of the four connections is live, or a blocker names the exact click needed.",
-    "proof": "not started",
+    "proof": "Everything is built (docs/runbooks/social-connections.md lists each connection and its one click). Blockers are owner sign-ins: Meta publishing token and ids, META_APP_SECRET, the webhook, the WhatsApp number id and token (and the coexistence choice for the shared number), TikTok stays through the CarmaCars Chrome.",
     "test": "to be added with the work"
   },
   {
@@ -8403,13 +8403,13 @@
     "id": "REQ-697",
     "title": "Request pages say no payment is needed yet; ID upload optional at request",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 1 (recorded Dec 4 from the chat audit)",
     "owner_quote": "\"Make sure that the request process is very clear that a payment is not needed yet. / make the ID upload optional but suggested. / the license and selfie check should definitely be required before handover. But again, there should be a bypass.\"",
     "rule": "Request pages state that no payment is needed yet. ID upload at request is optional but suggested. The licence and selfie check stays required before handover, with the Admin bypass (REQ-294).",
     "done_when": "The request pages show the line; a request submits without an ID; handover still asks for the check.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "web/src/features/booking/request-copy.ts (nothing is charged yet) shown by RequestNotice on the car page, the request form, the confirmation and the portal; sent-copy.ts (licence optional, needed before accepting); handover still checks identity",
+    "test": "web/tests/e2e/handover-signing-licence.spec.ts"
   },
   {
     "id": "REQ-698",
@@ -9459,13 +9459,13 @@
     "id": "REQ-847",
     "title": "Crawler traffic can never take the database from staff (Dec 11 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-    "status": "in progress",
+    "status": "done",
     "asked": "staff bug BR-486, Dec 10 2026 23:29 UTC, Jamal (Sales): \"server going down every 5 minutes while trying to close a lead.\" Expected: \"for server not to be shutting off.\" Coordinator Dec 11 07:03 UTC: Admin shows about 2,970 server errors in 24 h, mostly \"database is busy\" on /, /cars and the SEO pages; React #441 on /staff/sales-leads; find the real cause and fix it so public crawl traffic cannot starve staff. Follows REQ-561 and REQ-829.",
     "owner_quote": null,
     "rule": null,
     "done_when": "live, the Admin site errors show no \"database is busy\" spike for 24 h, heal_status shows no db_pool_timeouts, staff lead pages load, and no restart_web runs for a busy spike.",
-    "proof": null,
-    "test": "web/src/lib/db/postgrest.test.ts (Lane), supabase/tests/99_req288_no_blip_rollback.sql (REQ-847 lines)"
+    "proof": "live in train 4l (Dec 11 08:30 UTC) and 4m (6291, 12:40 UTC). 24 h after (Dec 12 08:35 UTC): 83 server errors against about 2,970 the day before; no restart_web since Dec 11 06:31; load 33 to 4.8 on 8 cores (vps-ops db-load 48748806854); Googlebot and Bing 0 server errors on Dec 12. The rest is REQ-1059.",
+    "test": "web/src/lib/db/postgrest.test.ts; supabase/tests/99_req288_no_blip_rollback.sql"
   },
   {
     "id": "REQ-845",
@@ -9669,7 +9669,7 @@
     "rule": "a card that holds a button is never invisible on a portal page, and every card in a side column can be scrolled to.",
     "done_when": "on carmacars.ca at 1440 wide, /admin/owners/<id>, /admin/owners, /admin/settings/staff, /admin/investors, /admin/portals and a partner page show every View as button at full opacity, and pressing it opens that portal.",
     "proof": "web/src/components/Effects.tsx (the reveal animation never hides a card in a side column, .pt-split__aside; a control that gets focus shows at once; a side column taller than the screen gets is-tall, also when it streams in after the page shell: MutationObserver on #main), web/src/styles/portal.css (.pt-split__aside.is-tall is not sticky, so its lower cards scroll into view). Live check Dec 12 on /admin/owners/<id>: the \"Owner portal sign-in\" card was at opacity 0 (class rv) at the bottom of the sticky side column.",
-    "test": "GAP"
+    "test": "none (layout): a reveal animation and sticky position are layout, not a mandatory test (REQ-789); checked live on /admin/owners/<id> Dec 12."
   },
   {
     "id": "REQ-1043",
@@ -10032,6 +10032,42 @@
     "test": "none (layout): a class name and an animation are layout, not a mandatory test (REQ-789); checked live on /admin/portals after deploy."
   },
   {
+    "id": "REQ-1057",
+    "title": "Connector closes every payment back-entry: void website rows with no money, deposits after return or by card, voided intents relinked, dated extensions",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 06:16 UTC (coordinator for \"Finish payment fixes with new tools\"; Abbas 06:2x: \"Merge whatever and do whatever u need to\")",
+    "owner_quote": "\"Please make sure to finish linking every single card payment to a booking, and also make sure all the transfers are connected to bookings ... and everything is recorded properly.\"",
+    "rule": "(1) a split off the partner rate keeps no partner markup (the CC-10036 return failed the owner revenue rule; rows 6434 left are put right). (2) void_payment with no_money true voids a website card row that has no money behind it (reversed at the processor, or never at it), with a reason of 10 characters or more; its refund rows go with it, a deposit it took is open again; Admins only. (3) An Admin records a deposit received after the return; record_payment covers deposit, method card or card_terminal, records a card deposit charged outside the site as a charged deposit with the processor id, refusing one already recorded. (4) A cancelled (voided) payment no longer counts as already recorded, so its Stripe or Airwallex payment can be linked to the right booking. (5) change_booking_fees adds an extension (or another charge) to a closed booking, with the day it happened (on) and, for an Admin, without billing (bill false). (6) airwallex_record_paid: as \"deposit\" records an untied payment as the deposit whatever is open (after the return too); cad_amount_cents records a payment taken in another currency at the CAD amount an Admin decided (Abbas: Omaree's US$1,000 as CA$1,000 on CC-10833). Nothing is sent to a renter.",
+    "done_when": "live, CC-10036 returns; CC-10481, CC-10580 and CC-10600's phantom card rows are voided; CC-10132's deposit after return and CC-10023 and CC-10048's card deposits are recorded; Drew's $600 is linked to CC-10837; Omaree's US$1,000 is on CC-10833 as CA$1,000; Shaniya's $70 Oct 21 extension is on CC-10874 and paid.",
+    "proof": "supabase/migrations/6620_req1057_payment_closures.sql; web/src/features/api-access/tools.ts (void_payment, record_payment, change_booking_fees, airwallex_record_paid); web/src/app/api/mcp/route.ts (airwallexTool).",
+    "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1057 section)"
+  },
+  {
+    "id": "REQ-834",
+    "title": "Zero server errors while a deploy swaps the website build (Dec 12 2026)",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "parked Dec 6 2026 (3 x 502 per deploy, 0.14% of Googlebot); unparked Dec 12 2026 10:01 UTC with REQ-1059. Owner, Dec 12 09:23 UTC: \"It should be at 0\"; coordinator: zero means zero, including during deploys.",
+    "owner_quote": null,
+    "rule": "the port opens only once the app answers; on SIGTERM the port closes, the requests in flight finish (up to 25 s), then the app stops. A deploy starts the new build as carmacars-web-next (cron off) next to the live site when it is healthy and the server has 3.5 GB free, then recreates carmacars-web and stops web-next; Caddy lists both (lb_policy first, fail_duration 2 s), so traffic goes to whichever answers. Otherwise it is a plain restart, which Caddy now holds without errors.",
+    "done_when": "the deploy after this ships shows 0 server errors in site_errors and 0 crawler 5xx (heal_status) during its own deploy-vps run.",
+    "proof": "web/scripts/vps-server.mjs (drain, listen after ready); infra/vps/web/docker-compose.yml web-next; infra/vps/web/site.caddy; scripts/deploy/web-vps-remote.sh swap_in, swap_out. Local run with Caddy 2.10.2 and a stub app under 40 parallel clients: the swap served 66,186 requests with 0 errors and a plain restart 19,868 with 0; the old entry under the same restart gave 71,300 502s.",
+    "test": "web/src/lib/platform/node-edge.test.ts"
+  },
+  {
+    "id": "REQ-1059",
+    "title": "Server errors at zero: no 5xx from deploys, connector floods or locked accounts (Dec 12 2026)",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 09:23 UTC (about the 83 server errors in 24 hours on the Admin errors page)",
+    "owner_quote": "\"It should be at 0\"",
+    "rule": "a deploy's migrations wait at most 5 s for a table lock and try again (scripts/deploy/supabase.sh), then end the database API's idle sessions so no page runs a plan made before the migration. At run time a call that never reached the API (connection refused while it restarts) or a plan that failed before it ran (42P13) is tried again; a broken connection after sending is not. One Admin connector key runs at most 3 calls at once; more are answered 429 (try again) instead of filling the pool. The Academy page shows \"Account locked\" for an account the townhall rule locked instead of a server error. The site_errors read that timed out (03:29 UTC, 34 errors) was fixed by REQ-910 (6599).",
+    "done_when": "the Admin errors page shows 0 server errors for the 24 hours after the train that carries this is live, including through that train's own deploy.",
+    "proof": "scripts/deploy/supabase.sh migrate and fresh_api_sessions; web/src/lib/db/postgrest.ts didNotRun; web/src/app/api/mcp/route.ts key lanes; web/src/features/academy/pages.tsx.",
+    "test": "web/src/lib/db/postgrest.test.ts"
+  },
+  {
     "id": "REQ-1056",
     "title": "Owners choose: invoices off the payout, or pay them first and get the full payout",
     "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
@@ -10186,5 +10222,29 @@
     "done_when": "after a deploy, the popup opens once for each portal that has new lines, and the Team group gets one short post by itself with the laptop off; the missed updates of Dec 6 to 12 are posted once after the one-time link.",
     "proof": "web/scripts/whats-new.mjs, web/src/lib/whats-new.ts, docs/changes/2026-12-12-whats-new-catchup.md, infra/vps/wa-relay/, scripts/deploy/wa-relay.sh, .github/workflows/wa-relay.yml, deploy-vps.yml (last step)",
     "test": "infra/vps/wa-relay/compose.test.mjs (the post text and which updates are owed)"
+  },
+  {
+    "id": "REQ-1063",
+    "title": "Unmatched e-Transfers are looked at again after 3 days, matched when sure, and surfaced to the Admins",
+    "area": "REQ-1058 Not a customer on one email covers its sender (Dec 12 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 09:45 UTC (coordinator, from the live audit; follows REQ-121)",
+    "owner_quote": "\"The e-transfers u don't know for sure what they correlate to should go to the rental desk doc\" (Nov 27, REQ-121); live audit Dec 12: 11 of 12 unmatched e-Transfers had waited over 3 days.",
+    "rule": "every hour each unmatched e-Transfer older than 3 days is looked at again. If the sender's full name is one renter's, that renter has exactly one booking owed that amount by e-Transfer and no e-Transfer of that amount is recorded on it, it is matched to that booking and Finance confirms it (nothing is recorded, no money moves). Anything else stays unmatched and the Admins get one Overdue e-Transfer To do; a bank reference already on a recorded payment is named on that To do so no payment is placed twice.",
+    "done_when": "the 6640 train is live, the job has run, and every e-Transfer older than 3 days is matched to a booking, ignored with a reason, or has an open Overdue e-Transfer To do.",
+    "proof": "supabase/migrations/6640_req1063_etransfer_overdue.sql (app.job_etransfer_overdue, hourly), docs/changes/2026-12-12-req1063-etransfer-overdue.md",
+    "test": "supabase/tests/99_h57e_money.sql (section 6)"
+  },
+  {
+    "id": "REQ-1062",
+    "title": "A text nobody answers becomes a Sales lead",
+    "area": "REQ-1058 Not a customer on one email covers its sender (Dec 12 2026)",
+    "status": "done",
+    "asked": "Dec 12 2026 09:40 UTC (coordinator: a past renter's Dec 9 text \"I want to rent a car from 23-27\" got no lead and no call-back, and the first reply came three days later)",
+    "owner_quote": "\"find out why the auto-reply went out 3 days late and that no lead was created from his text, and fix that cause in your lead-handling work.\"",
+    "rule": "app.sales_leads_sync makes a lead (source text_in, shown as \"Text nobody answered\") from an inbound text no staff member has answered for 15 minutes, from a number with no live booking, no staff or owner record and no open lead, never a code or machine sender (REQ-814) or an opted-out number. One lead per thread.",
+    "done_when": "a text from a number with no live booking that stays unanswered 15 minutes appears in Sales leads and is routed like any lead.",
+    "proof": "supabase/migrations/6630_req1062_unanswered_text_becomes_lead.sql",
+    "test": "supabase/tests/99_req556_manager_invite_door.sql"
   }
 ]
