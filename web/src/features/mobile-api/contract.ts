@@ -386,7 +386,7 @@ export type PageBlock =
   | { t: 'b-gift'; facts: import('./routes-pages.ts').BGiftFacts; today: string; signedIn: boolean }
   // ---- end group B
   ;
-export interface PageDoc { page: string; title: string; eyebrow?: string; h1: string; lead?: string; hero?: Photo | null; dark?: boolean; blocks: PageBlock[]; updated?: string | null }
+export interface PageDoc { page: string; title: string; /** the home hero's logo, drawn in (the site's LineDraw) */ logo?: boolean; eyebrow?: string; h1: string; lead?: string; hero?: Photo | null; dark?: boolean; blocks: PageBlock[]; updated?: string | null }
 
 /** What each route answers with; a route not listed answers with whatever its server action returns. */
 export interface Responses extends PagesResponses, BookResponses, RenterResponses, AccountResponses, AuthResponses, ScreenResponses, PreviewResponses {

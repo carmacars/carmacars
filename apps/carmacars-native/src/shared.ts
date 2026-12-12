@@ -16,6 +16,7 @@ export { applyChange, BOOKING_NOTE, bookingNote, CADENCES, CHANNELS, channelNote
 export { goodFix, REPORT_MS, STATE_MS, stateLine, type MyLocation } from '../../../web/src/features/live-map/people.ts';
 export { BUTTON, CAR_DRIVE, LAUNCH, LOADER, PAGE_ENTER, TYPE, COLOR, FONT_SIZE, FONTS, gutterAt, LAYOUT, LINE_HEIGHT, MOTION_MS, RADIUS, SPACE } from '../../../web/src/features/design/tokens.ts';
 export { MARK_SVG } from '../../../web/src/features/design/mark.ts';
+export { LOGO_PATHS, LOGO_VIEWBOX } from '../../../web/src/features/home/logo-paths.ts';
 // the Admin menu (REQ-842 slice 2): the website's own groups, sections and page groups   web/src/features/admin/nav-groups.ts, hubs.ts
 export { GROUPS as ADMIN_GROUPS, type NavGroup, type NavLink } from '../../../web/src/features/admin/nav-groups.ts';
 export { ADMIN_HUBS, ADMIN_SECTIONS, placeOf, sectionItems, type Hub, type HubTab, type Section, type SectionItem } from '../../../web/src/features/admin/hubs.ts';
