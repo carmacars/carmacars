@@ -133,12 +133,12 @@ select test.eq('no pay by hand for e-Transfer staff: the line waits, one email a
   (select format('%s|%s|%s|%s', count(*) filter (where o.to_address = 'prx_fleet@example.test'), count(*) filter (where o.to_address = 'prx_ann@example.test'),
      bool_and(not (o.payload ? 'payout_amount')),
      (select count(*) from payouts q where q.field_pay_line_id = (select id from prx_fl) and q.call_approved_at is null))
-     from notification_outbox o where o.code = 'staff_payout_bank_needed' and o.dedupe_key like '%:' || (select v ->> 'run_id' from prx_mar)), '1|0|true|1');
+     from notification_outbox o where o.code = 'staff_payout_bank_needed' and o.dedupe_key like '%:' || (select v ->> 'run_id' from prx_mar)), '1|0|t|1');
 update staff_payout_accounts set is_current = false where user_id = test.id('prx_fleet') and is_current;
 insert into staff_payout_accounts (user_id, method, account_holder, institution_no, transit_no, account_no, account_last4, is_current)
 values (test.id('prx_fleet'), 'bank_transfer', 'Prx Fleet', '004', '12345', 'v1.eeee.ffff', '4321', true);
 select test.eq('saving a bank account sends the held pay through Airwallex at once',
-  (select format('%s|%s', q.status, q.call_approved_at is not null) from payouts q where q.field_pay_line_id = (select id from prx_fl)), 'approved|true');
+  (select format('%s|%s', q.status, q.call_approved_at is not null) from payouts q where q.field_pay_line_id = (select id from prx_fl)), 'approved|t');
 
 -- the settings back as the other suites expect them
 update program_settings set va_salary_defaults = '{}'::jsonb;
