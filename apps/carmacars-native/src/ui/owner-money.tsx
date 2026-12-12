@@ -45,7 +45,8 @@ export function CombineStep({ action, id, label, how, yes, onDone, testID }: { a
 export function PayoutChoiceBlock({ c, onDone }: { c: { choice: 'deduct' | 'pay_first'; chosen_at?: string | null; open_count: number; open_cents: number }; onDone: () => void }) {
   const { api } = useApp();
   const a = useAct();
-  if (c.open_count < 1) return null;
+  // 6690: every owner picks once, open invoices or not
+  if (c.open_count < 1 && c.chosen_at) return null;
   const pick = async (choice: 'deduct' | 'pay_first') => {
     if ((choice === c.choice && c.chosen_at) || a.busy) return;
     const r = await a.act('choice', () => api.call('owner.payoutChoice', { body: { choice } }));

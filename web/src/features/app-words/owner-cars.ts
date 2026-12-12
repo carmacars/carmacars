@@ -56,7 +56,8 @@ export const HOME = {
 };
 export const ATTENTION = {
   processing: { title: 'Your payment is processing', note: 'A pre-authorized debit takes 3 to 5 business days to clear. We email you when it does.', href: '/owner/money?tab=invoices', cta: 'See invoices' },
-  payout: { title: 'Add the bank account we pay you into', note: 'Payouts need it.', href: '/owner/account?tab=banking', cta: 'Banking' }
+  payout: { title: 'Add the bank account we pay you into', note: 'Payouts need it.', href: '/owner/account?tab=banking', cta: 'Banking' },
+  choice: { title: 'Pick what to do with your invoices', note: 'Your statement and payout are finished once you pick.', href: '/owner/money?tab=invoices', cta: 'Pick now' }
 };
 export interface NextStep { title: string; note: string; href: string; cta: string }
 /** The home's one next thing to do (04-owner.md section 2): an updated schedule, the partner agreement, the agreements, a

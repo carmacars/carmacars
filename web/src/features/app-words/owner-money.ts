@@ -98,7 +98,7 @@ export const INVOICES = {
   combineHow: 'You get one invoice with each open invoice as a line, to pay with one e-Transfer or deposit. Each invoice keeps its own amount, and a payment counts once.',
   combineYes: 'Yes, combine them',
   /** REQ-1056: how open invoices are settled against the payout */
-  choiceTitle: (n: number, amount: string) => `You owe ${amount} on ${n} invoice${n === 1 ? '' : 's'}`,
+  choiceTitle: (n: number, amount: string) => n < 1 ? 'How should we handle your invoices?' : `You owe ${amount} on ${n} invoice${n === 1 ? '' : 's'}`,
   choiceDeduct: 'Take them off my payout',
   choicePayFirst: 'I will pay them first, then get my full payout',
   choiceNone: 'Pick one to get your payout.',

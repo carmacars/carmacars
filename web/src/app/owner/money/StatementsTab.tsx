@@ -7,6 +7,9 @@ import { BarChart, DocumentList, DocumentRow, StatCard } from '@/components/port
 import { MonthToDate } from '@/features/owner/MonthToDate';
 import { OwnerExtras } from '@/features/profit-extras/OwnerExtras';
 import { STATEMENTS } from '@/features/app-words/owner-money';
+import { ATTENTION } from '@/features/app-words/owner-cars';
+import { needsPayoutChoice } from '@/features/owner/insights';
+import Link from '@/components/Link';
 
 // Money > Statements: this month so far (provisional), then one statement a month with the booking behind every number.
 export async function StatementsTab({ user, home }: OwnerCtx) {
@@ -16,6 +19,10 @@ export async function StatementsTab({ user, home }: OwnerCtx) {
   return (
     <>
       <p className="ph__purpose">{STATEMENTS.purpose(home.auto_debit.terms.payout_day_text)}</p>
+      {needsPayoutChoice(home) && (
+        <p className="alert alert--warn" role="status" data-testid="owner-statement-choice-needed"><span className="alert__title">{ATTENTION.choice.title}</span>
+          <span>{ATTENTION.choice.note} <Link prefetch={false} className="link" href={ATTENTION.choice.href}>{ATTENTION.choice.cta}</Link></span></p>
+      )}
       <MonthToDate m={mtd} />
       {/* r29 (0581): only when staff show this owner their repair costs and kickbacks */}
       <OwnerExtras userId={user.id} />
