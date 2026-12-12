@@ -6965,7 +6965,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: An e2e test draws the first initials, taps each next box to reuse them, and signs; the agreement shows the initials on every key term.
 
 ### REQ-723 The AI signature check answers before the signature is saved
-- Status: in progress
+- Status: done
+- Superseded by: REQ-1113 (Dec 12: the signature saves at once and the ID check runs after it; never put the wait back)
 - Proof: branch claude/project-thread-p8v847 (no time limit on the check, step-by-step prompt, unsure plus To do on failure)
 - Test: to be added with the work
 - Asked: Dec 4 11:00
@@ -6973,6 +6974,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: The drawn signature is compared with the ID (REQ-186) while the signer waits, and the comparison answers. Evidence Dec 4: CC-10820's signature shows id_match not_checked "The model did not answer"; the local vision model on the VPS waits 90 seconds or more per model (web/src/integrations/vision/local.ts:10) and the VPS model uses half the CPU nonstop (server busy thread). A check that cannot answer in time never blocks signing: it is recorded as unclear and raises the staff To do to check it by hand.
 - Owner Dec 4 11:54: "across the entire website, it should be using the servers own model and I'm no longer paying for workers so I don't think you can even use their AI. I'm not giving you the Claude API access so you can't use that either. There's no sense in putting a time limit on a free model. It's OK if it takes some time it's literally free and people are waiting. It's better than having nothing. Just make sure that the free model has extremely clear instructions and very good workflow of steps because it probably is dumb." Rule: the signature step waits for the server's own model with no time limit and shows the signer a clear waiting state; the model gets numbered step-by-step instructions; a model that fails records unsure with a staff To do.
 - Done when: On production, 5 test signatures in a row each get match, unsure or mismatch from the server's own model while the signer waits; a forced model failure records unsure with a To do; no signature is left "not checked".
+- Live check: superseded REQ-1113 (Dec 12: the save no longer waits for the model; the check runs after it)
 
 ### REQ-724 A short sound plays for a new lead, a new visitor, a new live chat message and a new notification
 - Status: in progress
@@ -9209,3 +9211,89 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: code answers first (REQ-835), Workers AI second (REQ-836), a person last. Evidence Dec 5 to 12 (Admin chats): rideshare, a licence from another province or country, age and G2, returns when the office is closed, withdrawing a request, driving outside Ontario, one-way returns, tolls, winter tires and kilometres got only "A person will reply shortly". Each now gets the site's own answer at once, and the dates question after it. Anything still unmatched gets one Workers AI call (5 s at most, grounded only in the site facts and policies, same reply rules: no amount it was not given, no insurance words); if it times out or is not confident, a person replies. Every complaint, payment, damage and insurance question goes straight to a person, never to the model.
 - Done when: a test chat asking "Can I use the car for Uber Eats?" gets the rideshare answer in seconds, not "A person will reply shortly".
 - Live check: code web/src/features/chat/policy.ts has "rideshare"
+
+
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sales_leads_sync' and p.prosrc like '%text_in%')
+- Done when: 6647 is live, the two chapters read as in the repo, and the next train's CI runs the new check green.
+### REQ-1093 Real "Updated" dates and no exaggerated claims (Google rater guidelines, Dec 10 2026)
+- Status: in progress
+- Asked: Dec 12 2026 14:36 UTC (Abbas sent instagram.com/p/DgzRMrCE0bY, a carousel on Google's rater guidelines update of Dec 10: 189 pages, up from 182)
+- Owner: sent the post with no words; the coordinator's brief: "build what applies to CarmaCars on web and the app". The post's three points: fake dates that make old content look new are rated Low; a product page with clearly exaggerated claims can be rated Low; a long search is judged part by part and a result must answer most parts.
+- Rule: the "Updated" day on the home, About, Car rental and Delivery answer blocks (web and app) is the last day the facts shown really changed: the content epoch (site facts, fuel, fees, template; migration 1100), a car going live, a landing page's content date or a guide's date. A car row's updated_at (moved by any photo or status write) never dates the facts. No public page, email or app text makes a claim no fact backs (#1, best car rental, lowest prices, guaranteed, award-winning, 100%, always available, hassle-free): scripts/check-seo-copy.mjs fails CI on one. Long searches: each combination page already answers its parts from merged data (REQ-815, REQ-828), so nothing new is built for the third point.
+- Proof: web/src/features/seo/lastmod.ts (factsUpdated), web/src/features/seo/facts.ts (contentEpoch), web/src/app/delivery/page.tsx, web/src/server/mobile/content.ts, web/src/features/seo/copy-lint.ts (EXAGGERATED_CLAIMS, claimSource), scripts/check-seo-copy.mjs, docs/changes/2026-12-12-req1093-rater-guidelines.md. Migration 6555 was assigned and is not needed.
+- Test: web/src/features/seo/no-fleet-size.test.ts (REQ-1093 lines)
+- Done when: the train is live, the home page "Updated" day is not today unless a fact changed today, and the claims check passes in CI.
+- Live check: code web/src/features/seo/facts.ts has "factsUpdated(real, epoch"
+- Live check: code scripts/check-seo-copy.mjs has "exaggerated claim"
+- Live check: page / lacks "lowest price"
+- Live check: page /about lacks "#1 car rental"
+
+### REQ-1086 The live map shows everyone in a booking, everyone on the website and every active lead
+- Status: in progress
+- Asked: Dec 12 2026 14:10 UTC (Abbas)
+- Owner: "The live visitor map should have every single person that is currently in a booking, and it should have all of the people that are currently on the website. And all of the active leads." Then: "We've worked very hard on the live visitor map, and it feels like a lot of the changes you did aren't even live."
+- Rule: the Admin and staff Live map draws three layers at once, each with its own marker look and a filter chip: people in a booking (placed on the rented car's tracker, else the visit or home city), people on the website now, and active leads. Tapping a pin opens the booking, visitor or lead. Same on the website and in the app. Staff only. Earlier map REQs are audited against the live release.
+- Proof: web/src/features/live-map/model.ts (toView tracker placement, STAGES), engine.ts and canvas.ts (marker looks); docs/changes/2026-12-12-req1086-map-three-layers.md
+- Test: web/src/lib/track/shared.test.ts
+- Done when: after the deploy the Visitors map at 375 and 1440 shows a person on rent on their car, and the three chips hide and show their layer.
+### REQ-1098 Every car photo and cutout carries its own metadata inside the file
+- Status: in progress
+- Asked: Dec 12 2026 14:46 UTC (Abbas, via the coordinator)
+- Owner: "every single new cutout or photo is automatically getting metadata in it"; "make sure you go back and you do all the previous ones too"; "don't give every single vehicle photo of one vehicle the exact same metadata. Make sure to make it differ between photo to photo and cutout to cutout".
+- Rule: every public vehicle image (photo, size, cutout, matte, plate) gets XMP and EXIF (title, description, keywords, creator, rights) written into the file on upload, built from the car and the view. No two images of one car carry the same metadata. A backfill job stamps the files already stored, 25 per listing-worker run, and records each in photo_meta_done.
+- Proof: supabase/migrations/6691_req1098_photo_file_meta.sql, supabase/migrations/6692_req1098_photo_meta_backfill.sql, web/src/features/photos-meta/, web/src/integrations/storage/with-meta.ts, web/src/server/photo-meta.ts, docs/changes/2026-12-12-req1098-photo-metadata.md
+- Test: web/src/features/drive-import/image-size.test.ts (embed, idempotent, no two files of one car match), supabase/tests/99_r48_plates_present.sql (photo_file_meta, due and mark)
+- Done when: 6692 is live and a stored photo and a cutout of one car each show different XMP and EXIF, and photo_meta_done fills until every stored file is marked.
+
+### REQ-1089 One editor once per page: Winter tire fee showed twice on the booking Money tab
+- Status: in progress
+- Asked: Dec 12 2026 14:23 and 14:24 UTC (Abbas, live mobile Admin booking, Money tab)
+- Owner: "The winter tire fee doesn't belong here. This should be under the fees section and under a menu or something, along with all the other fees. This is a really weird layout."; "it seems to actually also exist under the fees section. So it's there twice. You should never allow that to happen anywhere on the site. You have to be extremely careful of doing shit like that."
+- Rule: the Winter tire fee editor shows once, as a folded row in the Money tab's fees area, never above the money summary. No editor or form shows twice on one page: noOverflow (web/tests/e2e/helpers.ts) now fails a page that repeats an id or a form box's data-testid.
+- Proof: web/src/features/booking-page/BookingPage.tsx, web/tests/e2e/helpers.ts, supabase/migrations/6675_req1089_winter_fee_guides.sql, docs/changes/2026-12-12-req1089-one-editor-once.md
+- Test: web/tests/e2e/helpers.ts noDuplicateEditors (runs in every spec that checks overflow)
+- Open: the other per-fee editors (coverage, delivery, young driver, extra driver, mileage) in one Fees section; the app's Money tab; a crawl of every portal page for repeats (the Renter licence card and Renter documents share one data-testid and may both show).
+- Done when: on a live booking's Money tab the winter tire fee appears once, inside the fees area, and the money summary comes first.
+- Live check: page /admin has "Admin"
+- Done when: 6653 is live and Admin > Preview as opens the Sales, Customer service, Finance, Fleet and Field staff portals without the sign-in page or Welcome, the renter preview shows a request with the licence upload, and the staff homes show the sample meeting.
+### REQ-1096 Lens: see where visitors click, scroll and get stuck, built on our own site
+- Status: in progress
+- Asked: Dec 12 2026 15:05 UTC (Abbas, Instagram reel Dg0mQw8ucw0)
+- Owner: "set this up for me by building it natively and not using whatever repo this person is advertising."
+- Rule: visitors who accepted analytics get recordings, click and scroll heat maps, rage and dead click flags, and an AI traffic channel line in Visitors > Lens (website and app). Public pages only, never what is typed, page copy masked in the browser and again on the server, no third-party service. A share of visits is recorded (setting), kept 30 days.
+- Proof: supabase/migrations/6678_req1096_lens.sql, web/src/features/lens/, web/src/app/api/lens/route.ts, web/src/app/api/staff/lens/route.ts, apps/carmacars-native/src/ui/clients/ops/Lens.tsx
+- Test: web/src/lib/track/shared.test.ts (lens model), supabase/tests/99_r35sec_security.sql (lens tables)
+- Live check: code web/src/features/lens/capture.ts has "startLens"
+- Done when: 6678 is live, Admin > Visitors > Lens shows recordings and a heat map on the website and in the app, and a recording never shows typed text.
+
+### REQ-1097 Watch the page a live visitor is on, right now
+- Status: in progress
+- Asked: Dec 12 2026 15:05 UTC (Abbas, Instagram reel Dg0mQw8ucw0)
+- Owner: "if it's possible, to have a screenshot of what page live visitors are actually looking at live, that would be nice."
+- Rule: on a live visitor with analytics consent, staff (Admin, Customer service, Sales) press Watch page and see a masked picture of the page, refreshed every 2 seconds for up to 10 minutes, with the visitor's cursor and scroll. Each watch is logged in the audit log.
+- Proof: supabase/migrations/6678_req1096_lens.sql (lens_watch, lens_frame), web/src/features/lens/WatchLive.tsx, web/src/features/live/LiveVisitors.tsx
+- Test: supabase/tests/99_r35sec_security.sql (watch is staff only and audited)
+- Live check: code web/src/features/lens/WatchLive.tsx has "lens_watch"
+- Done when: 6678 is live and Watch page on a live visitor shows their page on the website and in the app.
+- Added Dec 12 16:09 UTC (Abbas): "The rendered photos should be first as they are now". The site self-check (app.selfqa_db_findings, 6692) flags a stand-in only for a car with a real exterior original that is approved and plate checked; an interior-only or pending upload is not a finding. Test: supabase/tests/99_req808_cover_name.sql
+
+### REQ-1110 Signing never waits for the signature check against the ID
+- Status: in progress
+- Asked: Dec 12 2026 17:59 UTC (Abbas, CC-10879), and 18:01 UTC
+- Owner: "This shouldn't be happening. Renter needs to pay asap". Then: "Well it shouldn't take that long".
+- Cause: the drawn signature was compared with the ID by the vision model during the save; the renter waited over 49 seconds and the Sign button stayed off.
+- Rule: the signature saves at once; the comparison runs after the answer is sent and writes its result (server_esign_id_match_set). A mismatch or unclear result raises the staff To do; the renter never waits and is never asked to redraw.
+- Proof: supabase/migrations/6716_req1110_signature_check_background.sql, web/src/server/actions/esign.ts, web/src/features/signing/EsignFlow.tsx, apps/carmacars-native/src/ui/clients/sself/EsignFlow.tsx, apps/carmacars-native/src/ui/clients/people/EsignFlow.tsx
+- Test: supabase/tests/99_req186_drawn_signatures.sql (6716 lines)
+- Done when: 6716 is live and a renter's signature saves in a few seconds on the live site.
+- Live check: code web/src/server/actions/esign.ts has "server_esign_id_match_set"
+
+### REQ-1113 The signature saves at once; the ID check never makes the signer wait (replaces REQ-723)
+- Status: in progress
+- Asked: Dec 12 2026 18:59 UTC (Abbas, while renter CC-10879 sat at "Checking your signature against the signature on your ID")
+- Owner: "This shouldn't be happening. Renter needs to pay asap" / "Well it shouldn't take that long" / "Fix that rental agreement signing shit asap"
+- Rule: REQ-723 (Dec 4: the signature save waits for the AI check) is replaced. The drawn signature is saved and the signer moves on straight away; the comparison with the ID runs in the background after the save (REQ-1110) and a mismatch or unclear answer raises the staff To do. No thread may put a wait for the model back in the signing step.
+- Proof: web/src/server/actions/esign.ts (after() runs compareSignatureWithId), supabase/migrations/6716_req1110_signature_check_background.sql
+- Test: supabase/tests/99_req186_drawn_signatures.sql (6716 lines)
+- Done when: on production a renter signs with no "Checking your signature" wait, and the signature record gets its id_match after the save.
+- Live check: code web/src/server/actions/esign.ts has "after(async"

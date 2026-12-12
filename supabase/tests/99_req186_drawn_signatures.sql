@@ -55,7 +55,7 @@ update drivers set licence_number = 'H6700-00000-00505', licence_expiry = '2031-
  where id = (select driver_id from booking_drivers where booking_id = test.h67b() and role = 'renter');
 update booking_drivers set licence_number = 'H6700-00000-00505', licence_expiry = '2031-05-05', licence_issuer = 'ON' where booking_id = test.h67b() and role = 'renter';
 insert into coverage_proofs (booking_id, coverage_option, status, insurer_name, policy_number, policy_expiry)
-values (test.h67b(), 1, 'submitted', 'Example Mutual', 'TEST-POLICY-67', current_date + 300);
+values (test.h67b(), 1, 'submitted', 'Example Mutual', 'TEST-POLICY-67', current_date + 300); -- date-safe: a policy expiry far ahead, not a due date
 select app.send_offer(test.h67b(), test.id('h67_cs'));
 select public.renter_approve_offer(test.h67b(), 1, test.h67u());
 -- a first agreement opened and voided: the next one keeps the same number (as CC-10468's RA-20038 did)
@@ -91,6 +91,14 @@ select test.eq('ID check: the result and the reason are kept',
   (select id_match || '/' || id_match_reason from esign_sessions where id = (select v::uuid from h67_x where k = 's')), 'mismatch/Different letters');
 select test.eq('ID check: a mismatch raises one high To do on the booking',
   (select count(*) || '/' || max(priority) from tasks where task_type = 'signature_id_review' and booking_id = test.h67b()), '1/high');
+-- 6716 (REQ-1110): the comparison's answer after signing: kept, the same one To do (never a second), nonsense refused
+select test.eq('ID check after signing: an unclear answer is kept and the To do stays one',
+  public.server_esign_id_match_set((select v::uuid from h67_x where k = 's'), 'unsure', 'Too faint')::text || '/'
+  || (select id_match || '/' || id_match_reason from esign_sessions where id = (select v::uuid from h67_x where k = 's')) || '/'
+  || (select count(*) from tasks where task_type = 'signature_id_review' and booking_id = test.h67b()), 'true/unsure/Too faint/1');
+select test.eq('ID check after signing: an unknown result changes nothing', public.server_esign_id_match_set((select v::uuid from h67_x where k = 's'), 'great', 'x'), false);
+select public.server_esign_id_match_set((select v::uuid from h67_x where k = 's'), 'mismatch', 'Different letters');
+select test.eq('ID check after signing: the browser roles cannot write it', has_function_privilege('authenticated', 'public.server_esign_id_match_set(uuid, text, text)', 'execute'), false);
 select test.eq('ID check: the certificate carries the name, the place and the check',
   (select (j ->> 'full_name') || '/' || (j -> 'ip_place' ->> 'city') || '/' || (j ->> 'id_match') from app.esign_cert_json((select v::uuid from h67_x where k = 's')) j), 'Hana Signer/Toronto/mismatch');
 -- 5434: the function the signed copy reads (public.server_esign_certificate) carries them too, not only app.esign_cert_json

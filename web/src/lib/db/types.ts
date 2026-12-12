@@ -42676,6 +42676,7 @@ export type Database = {
       server_esign_id_image: { Args: { p_session: string }; Returns: Json };
       server_esign_owner: { Args: { p_session: string }; Returns: Json };
       server_esign_redraw: { Args: { p_session: string; p_reason: string; p_ip?: string; p_user_agent?: string }; Returns: boolean };
+      server_esign_id_match_set: { Args: { p_session: string; p_result: string; p_reason: string }; Returns: boolean };
       server_esign_saved: { Args: { p_session: string }; Returns: Json };
       server_esign_set_mobile: { Args: { p_session: string; p_mobile: string; p_by: string }; Returns: Json };
       server_esign_signer: { Args: { p_booking: string; p_user: string; p_signer?: string }; Returns: Json };

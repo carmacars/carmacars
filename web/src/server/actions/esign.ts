@@ -6,6 +6,7 @@ import type { ActionResult } from '@/features/forms/schemas';
 import { storage } from '@/integrations/storage';
 import { phoneLine } from '@/integrations/phone';
 import { headers } from 'next/headers';
+import { after } from 'next/server';
 import { requestMeta } from '@/server/request';
 import { compareSignatureWithId } from '@/server/signature-match';
 import { geoFromHeaders } from '@/lib/platform/node-edge';
@@ -227,17 +228,17 @@ export async function esignStep(ctx: EsignContext, session: string, step: EsignS
     else if (step.kind === 'signature') {
       const b = step.png ? pngBytes(step.png) : null;
       if (!b) throw new Error('Draw your signature in the box.');
-      // REQ-186: compared with the signature on the signer's ID; a clear mismatch asks for one more drawing
-      // REQ-862 (owner Dec 11, replaces REQ-723's no time limit): the check answers within 12 seconds or counts as
-      // "unsure" (signature-match.ts), which raises the staff To do; the signer is never held by the AI
-      const m = await compareSignatureWithId(session, b);
-      if (m.result === 'mismatch' && (await rpc('server_esign_redraw', { p_session: session, p_reason: m.reason, p_ip: meta.ip ?? undefined, p_user_agent: meta.userAgent }, SR)) === true) {
-        return { ok: false, code: 'redraw', message: 'Your signature does not look like the one on your ID. Please draw it again the way you sign your ID.' };
-      }
+      // REQ-186: compared with the signature on the signer's ID. REQ-1110 (Dec 12: a renter waited over 49 seconds and
+      // could not pay): never while the signer waits. The signature is saved now; the comparison runs after the answer
+      // and writes its result (server_esign_id_match_set), which raises the staff To do on a mismatch or unclear result.
       path = await store(b, 'signature');
       const g = geoFromHeaders((n) => h.get(n));
-      detail = { method: 'drawn', path, full_name: (step.fullName ?? '').trim().slice(0, 120) || undefined, id_match: m.result, id_match_reason: m.reason,
+      detail = { method: 'drawn', path, full_name: (step.fullName ?? '').trim().slice(0, 120) || undefined, id_match: 'not_checked', id_match_reason: 'Checked against the ID after signing',
         ip_place: g.country ? { city: g.city, region: g.region, country: g.country } : undefined };
+      after(async () => {
+        const m = await compareSignatureWithId(session, b);
+        await rpc('server_esign_id_match_set', { p_session: session, p_result: m.result, p_reason: m.reason }, SR).then(() => undefined, () => undefined);
+      });
     }
     const v = (await rpc('server_esign_step', { p_session: session, p_kind: step.kind, p_detail: detail as unknown as Json, p_ip: meta.ip ?? undefined, p_user_agent: meta.userAgent }, SR)) as unknown as EsignView;
     return { ok: true, data: { ...v, path } };
