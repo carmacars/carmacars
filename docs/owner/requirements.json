@@ -10416,7 +10416,7 @@
     "test": "supabase/tests/99_offer_claims.sql (6693 block)"
   },
   {
-    "id": "REQ-1101",
+    "id": "REQ-1105",
     "title": "Rentals nobody checked out complete by themselves so owners can be paid",
     "area": "REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)",
     "status": "in progress",
@@ -10424,7 +10424,7 @@
     "owner_quote": "\"I think there are a bunch of bookings that weren’t checked out but u need to check them out so that It marks the bookings as complete, and payment can be issued to owners.\"",
     "rule": "a rental still on rent 24 hours after its return time is returned silently when a later rental of the car was picked up (note \"auto-completed: next rental on this car started\"), else gets one Admin To do \"Check out CC-x\". Not owner bookings, insurer rentals, off-calendar bookings or bookings with an open claim.",
     "done_when": "after the deploy the stuck rentals are returned or have a To do, and the owners' statements include them.",
-    "proof": "supabase/migrations/6697_req1101_auto_checkout.sql",
-    "test": "supabase/tests/99_offer_claims.sql (6697 block)"
+    "proof": "supabase/migrations/6701_req1101_auto_checkout.sql",
+    "test": "supabase/tests/99_offer_claims.sql (6701 block)"
   }
 ]

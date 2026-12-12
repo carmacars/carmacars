@@ -9203,11 +9203,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_offer_claims.sql (6693 block)
 - Done when: the Alerts log shows one licence alert per booking and one chat alert per chat burst.
 
-### REQ-1101 Rentals nobody checked out complete by themselves so owners can be paid
+### REQ-1105 Rentals nobody checked out complete by themselves so owners can be paid
 - Status: in progress
 - Asked: Dec 12 2026 17:23 UTC
 - Owner: "I think there are a bunch of bookings that weren’t checked out but u need to check them out so that It marks the bookings as complete, and payment can be issued to owners."
 - Rule: a rental still on rent 24 hours after its return time is returned silently when a later rental of the car was picked up (note "auto-completed: next rental on this car started"), else gets one Admin To do "Check out CC-x". Not owner bookings, insurer rentals, off-calendar bookings or bookings with an open claim.
-- Proof: supabase/migrations/6697_req1101_auto_checkout.sql
-- Test: supabase/tests/99_offer_claims.sql (6697 block)
+- Proof: supabase/migrations/6701_req1101_auto_checkout.sql
+- Test: supabase/tests/99_offer_claims.sql (6701 block)
 - Done when: after the deploy the stuck rentals are returned or have a To do, and the owners' statements include them.

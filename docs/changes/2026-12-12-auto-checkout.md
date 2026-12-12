@@ -1,6 +1,6 @@
-# REQ-1101: rentals nobody checked out complete by themselves (Dec 12)
+# REQ-1105: rentals nobody checked out complete by themselves (Dec 12)
 
-Migration 6697. Abbas: "a bunch of bookings that weren't checked out ... so that it marks the bookings as complete, and payment can be issued to owners."
+Migration 6701. Abbas: "a bunch of bookings that weren't checked out ... so that it marks the bookings as complete, and payment can be issued to owners."
 
 ## What it does
 - Every hour the To do sweep looks at rentals still on rent 24 hours after their return time (not owner bookings, insurer rentals, bookings off the calendar, or bookings with an open claim).
