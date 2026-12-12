@@ -12,3 +12,17 @@ html[data-ptr="on"] body { overscroll-behavior-y: none; }
 @keyframes ptr-spin { to { transform: rotate(360deg); } }
 /* design-allow: a spinner, slower for reduced motion */
 @media (prefers-reduced-motion: reduce) { .ptr.is-busy .ptr__dot { animation-duration: 1600ms; } }
+/* REQ-845: the branded refresh (a car cutout drives in with the pull, parks while it loads, leaves to the right: transform and opacity only) and the action tray */
+.ptr-car { position: fixed; top: calc(var(--header-h, 56px) + env(safe-area-inset-top, 0px)); left: 0; z-index: 49; height: 34px; pointer-events: none; opacity: 0; will-change: transform; }
+.ptr-car.is-shown { opacity: 1; }
+.ptr-car img { display: block; height: 34px; width: auto; max-width: none; }
+.ptr-car.is-leaving { transition: transform 300ms var(--ease-out), opacity 300ms var(--ease); }
+/* design-allow: the parked car idles at a steady pace while the page loads */
+.ptr-car.is-busy img { animation: ptr-bob 520ms ease-in-out infinite alternate; }
+@keyframes ptr-bob { to { transform: translateY(-1.5px); } }
+.ptr-tray { position: fixed; top: calc(var(--header-h, 56px) + env(safe-area-inset-top, 0px) + var(--s-2)); left: var(--s-3); right: var(--s-3); z-index: 50; display: flex; gap: var(--s-2); margin: 0; padding: var(--s-2);
+  list-style: none; border-radius: var(--r-3, 12px); background: var(--white); box-shadow: 0 6px 24px rgb(0 0 0 / 0.22); animation: ptr-tray-in 180ms var(--ease-out) both; }
+.ptr-tray li { flex: 1 1 0; min-width: 0; min-height: 44px; display: grid; place-items: center; gap: 2px; padding: var(--s-1); border-radius: var(--r-2, 8px); text-align: center; font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.ptr-tray li.is-hover { background: var(--red-600); color: var(--white); }
+@keyframes ptr-tray-in { from { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .ptr-tray { animation: none; } .ptr-car.is-leaving { transition: none; } .ptr-car.is-busy img { animation: none; } }

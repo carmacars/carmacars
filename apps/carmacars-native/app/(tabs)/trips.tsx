@@ -48,7 +48,7 @@ export default function Trips() {
       ) : null}
       <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <View style={{ flex: 1 }}><H1>Your trips</H1>{!h.empty ? <Small>Your next trip first, with what to do next. Then your other trips.</Small> : null}</View>
-        {!h.empty ? <Button label="Book a car" variant="ghost" onPress={() => router.push('/cars' as never)} testID="book-a-car" /> : null}
+        {!h.empty ? <Button label="Book a car" variant="outline" onPress={() => router.push('/cars' as never)} testID="book-a-car" /> : null}
       </Row>
 
       {h.empty ? (

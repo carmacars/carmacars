@@ -10,7 +10,9 @@ import { PARSED_LABEL, instantOfTorontoInput, type Parsed } from './web';
 type Car = { id: string; name: string; plate: string | null; retired: boolean };
 type Insurer = { id: string; name: string };
 export type InsF = Partial<Record<'renter_name' | 'renter_phone' | 'renter_email' | 'insurer_id' | 'insurer_name' | 'claim_number' | 'adjuster_name' | 'adjuster_email' | 'adjuster_phone'
-  | 'pickup_at' | 'return_at' | 'car_mode' | 'vehicle_id' | 'car_year' | 'car_make' | 'car_model' | 'car_plate' | 'daily_rate' | 'total' | 'rate_typed' | 'authorized_days' | 'pays' | 'bypass' | 'notes', string>>;
+  | 'pickup_at' | 'return_at' | 'car_mode' | 'vehicle_id' | 'car_year' | 'car_make' | 'car_model' | 'car_plate' | 'daily_rate' | 'total' | 'rate_typed' | 'authorized_days' | 'pays' | 'bypass' | 'notes'
+  /** REQ-994: the request or offer this rental replaces (it closes on Add, the renter told nothing about it) */
+  | 'from_booking', string>>;
 export interface InsDraft { id: string; data: { form?: string; f?: InsF } }
 
 const money = (s: string | undefined) => { const n = Number(String(s ?? '').replace(/[$,\s]/g, '')); return s && Number.isFinite(n) ? Math.round(n * 100) : undefined; };
@@ -29,10 +31,10 @@ function fillOther(typed: string, days: number, want: 'rate' | 'total'): string 
   return ((want === 'total' ? c * days : Math.round(c / days)) / 100).toFixed(2);
 }
 
-export const NewInsuranceRental: ClientComp<{ cars: Car[]; insurers: Insurer[]; base: '/admin' | '/staff'; draft: InsDraft | null }> = ({ p, ctx }) => {
-  const { cars, insurers, base, draft } = p;
+export const NewInsuranceRental: ClientComp<{ cars: Car[]; insurers: Insurer[]; base: '/admin' | '/staff'; draft: InsDraft | null; seed?: InsF | null }> = ({ p, ctx }) => {
+  const { cars, insurers, base, draft, seed } = p;
   const { busy: pending, fn } = useCall();
-  const [f, setF] = useState<InsF>(() => ({ car_mode: 'fleet', pays: 'insurer', ...(draft?.data.f ?? {}) }));
+  const [f, setF] = useState<InsF>(() => ({ car_mode: 'fleet', pays: 'insurer', ...(seed ?? {}), ...(draft?.data.f ?? {}) }));
   const [err, setErr] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [found, setFound] = useState<{ found: Parsed; ai: boolean } | null>(null);
@@ -108,7 +110,7 @@ export const NewInsuranceRental: ClientComp<{ cars: Car[]; insurers: Insurer[]; 
       pickup_at: from, return_at: to,
       ...(outside ? { car: { year: Number(f.car_year), make: f.car_make, model: f.car_model, plate: f.car_plate || undefined } } : { vehicle_id: f.vehicle_id }),
       ...(f.rate_typed === 'total' ? { total_cents: money(f.total) } : { daily_rate_cents: money(f.daily_rate) }), authorized_days: f.authorized_days ? Number(f.authorized_days) : undefined, pays: f.pays, bypass, notes: f.notes || undefined,
-      ...(idRef.current ? { draft_id: idRef.current } : {}) } });
+      ...(f.from_booking ? { from_booking: f.from_booking } : {}), ...(idRef.current ? { draft_id: idRef.current } : {}) } });
     if (!r.ok) { setErr(r.message); return; }
     ctx.open(`${base}/insurance-replacements/${encodeURIComponent(r.data.booking_number)}?added=1`);
   };
@@ -123,6 +125,7 @@ export const NewInsuranceRental: ClientComp<{ cars: Car[]; insurers: Insurer[]; 
 
   return (
     <Appear><View testID="ins-form">
+      {f.from_booking ? <View testID="ins-switch-note" style={{ marginBottom: space.md }}><Status s={{ ok: true, text: `Switching ${f.from_booking}: the renter, car and dates come from it. When you add the rental, ${f.from_booking} closes and the renter gets nothing about it; they get the new rental's agreement to sign. Nothing goes to the insurer.` }} /></View> : null}
       <Card style={{ marginBottom: space.md }}>
         <H2>Paste text</H2>
         <Field label="The adjuster's email or the claim notice" value={text} onChangeText={setText} multiline placeholder="Paste it here: the fields fill themselves after you check them." testID="ins-paste" />
@@ -168,7 +171,7 @@ export const NewInsuranceRental: ClientComp<{ cars: Car[]; insurers: Insurer[]; 
       </Card>
 
       {err ? <View testID="ins-error"><Status s={{ ok: false, text: err }} /></View> : null}
-      <Button label="Add the rental" onPress={() => void submit()} disabled={pending} testID="ins-submit" />
+      <Button label={f.from_booking ? 'Switch and add the rental' : 'Add the rental'} onPress={() => void submit()} disabled={pending} testID="ins-submit" />
       <Button variant="ghost" label="Save draft" onPress={() => void save()} disabled={pending} testID="ins-save-draft" />
       {draftId ? <Button variant="ghost" label="Discard" onPress={() => void discard()} disabled={pending} testID="ins-discard" /> : null}
       <Text testID="ins-draft-status" accessibilityLiveRegion="polite" style={[type.small, { color: color.muted }]}>{savedAt ? `Saved as a draft at ${new Date(savedAt).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })}.` : 'Saved as a draft as you type.'}</Text>

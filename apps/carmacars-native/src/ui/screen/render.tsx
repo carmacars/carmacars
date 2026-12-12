@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDime
 import { Image } from 'expo-image';
 import type { SNode } from '../../shared.ts';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
-import { Badge, Button, Check, Chip, Notice, Small, Wrap } from '@/ui/kit';
+import { Badge, Button, Check, Chip, Glow, Notice, Small, Wrap } from '@/ui/kit';
 import { useLayout } from '@/ui/layout';
 import { classes, clientFor, textOf, type ScreenCtx } from './registry';
 import { SLICE2_CLIENTS } from '@/ui/clients';
@@ -175,7 +175,9 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
   const text = hand ? textOut(hand, scope.text) : undefined;
   if (m && m.h.grid && m.h.tracks) return <TrackGrid tracks={m.h.tracks} style={css} kids={n.kids} />;
   if (m && m.h.grid && (m.h.cols ?? 1) > 1) return <Grid cols={m.h.cols!} style={css} kids={n.kids} />;
-  return <View style={css ?? [boxStyle(c), cell ? s.gridCell : null]}><Nodes nodes={n.kids} text={text} /></View>;
+  // the dark hero panels' red corner glow, which the site draws with ::before (admin-ui.css .ad-today)
+  const glow = c.includes('ad-today');
+  return <View style={[css ?? [boxStyle(c), cell ? s.gridCell : null], glow && { overflow: 'hidden' }]}>{glow ? <Glow id="glow-today" /> : null}<Nodes nodes={n.kids} text={text} /></View>;
 }
 
 /** An inline SVG icon of the site, drawn with react-native-svg at the size its CSS or attributes give; currentColor is the text colour in force. */

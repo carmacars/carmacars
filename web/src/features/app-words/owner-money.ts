@@ -77,6 +77,7 @@ export const PAYOUTS = {
   next: 'Next payout',
   nextOn: (day: string) => `On ${day}`,
   onStatement: 'Amount on your statement',
+  overdue: 'Due and being sent',
   every: 'Every payout',
   listLabel: 'Payouts',
   monthly: 'Monthly payout',

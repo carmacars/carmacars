@@ -1,5 +1,6 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
+import { settleCardIntent } from '@/server/card-settle';
 import { payments, type Intent } from '@/integrations/payments';
 
 // Gift cards bought on /gift-cards (migration 3600). One card PaymentIntent per order, captured at once (the card is not
@@ -22,20 +23,12 @@ export async function giftIntent(o: GiftOrder, userId: string): Promise<Intent> 
 export type GiftSettle = { ok: true; id: string; view_token?: string; already?: boolean } | { ok: false; reason: string; message: string };
 
 export async function settleGiftIntent(intentId: string): Promise<GiftSettle> {
-  const p = await payments();
-  const i = await p.retrieveIntent(intentId);
-  const id = i.metadata.gift_card_id;
-  if (!id || i.metadata.purpose !== 'gift_card') return { ok: false, reason: 'not_gift', message: 'This payment is not for a gift card.' };
-  if (i.status !== 'succeeded') return { ok: false, reason: 'not_paid', message: i.lastError ?? 'The card was not approved. Nothing was charged.' };
-  const card = i.card ? `${i.card.brand.charAt(0).toUpperCase()}${i.card.brand.slice(1)} ending ${i.card.last4}` : null;
-  const r = (await rpc('server_gift_order_paid', { p_id: id, p: { id: i.id, amount_cents: i.amountCents, currency: i.currency, status: i.status, card_text: card } }, SR)) as unknown as
-    { ok: boolean; reason?: string; message?: string; view_token?: string; already?: boolean };
-  if (!r.ok) {
+  const s = await settleCardIntent({ intentId, purpose: 'gift_card', idKey: 'gift_card_id', notMine: { ok: false, reason: 'not_gift', message: 'This payment is not for a gift card.' },
+    record: async (i, id, card) => (await rpc('server_gift_order_paid', { p_id: id, p: { id: i.id, amount_cents: i.amountCents, currency: i.currency, status: i.status, card_text: card } }, SR)) as unknown as
+      { ok: boolean; reason?: string; message?: string; view_token?: string; already?: boolean },
     // paid but refused (the amount changed, another order): the money goes back at once
-    if (r.reason === 'amount_mismatch' || r.reason === 'other_payment' || r.reason === 'not_pending') {
-      await p.refund({ paymentIntentId: i.id, chargeId: i.chargeId, amountCents: i.amountCents, idempotencyKey: `refund:${i.id}`, metadata: { gift_card_id: id, purpose: 'gift_card_refused' } }).catch(() => undefined);
-    }
-    return { ok: false, reason: r.reason ?? 'refused', message: r.message ?? 'The payment could not be recorded. It was refunded.' };
-  }
-  return { ok: true, id, view_token: r.view_token, already: r.already };
+    refundOn: ['amount_mismatch', 'other_payment', 'not_pending'], refundPurpose: 'gift_card_refused' });
+  if (!s.ok) return s;
+  if (s.pending) return { ok: false, reason: 'not_paid', message: s.message };
+  return { ok: true, id: s.id, view_token: s.r.view_token, already: s.r.already };
 }

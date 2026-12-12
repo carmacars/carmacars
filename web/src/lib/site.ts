@@ -29,6 +29,12 @@ export const getCutouts = cache(async () => {
   const [side, front] = await Promise.all([read('left'), read('front_left')]);
   return [...side, ...front];
 });
+/** REQ-845: one real car's side cutout, the mover of the branded pull to refresh (website and app; the art of the drive-off). */
+export type PullMover = { url: string; width: number; height: number; facing: 'left' | 'right' };
+export const getMover = cache(async (): Promise<PullMover | null> => {
+  const c = (await getCutouts().catch(() => [])).find((x) => !x.shot || x.shot === 'left');
+  return c ? { url: photoUrl(c.path), width: c.width, height: c.height, facing: c.facing } : null;
+});
 export const getStudioCovers = cache(async () => ((await rpc('site_studio_covers', { p_limit: 24 }).catch(() => [])) ?? []) as unknown as StudioCover[]);
 /** The fleet; a card whose photo is a sample photo carries real cars' studio covers to show in turn (`studio`). */
 export const getFleet = cache(async () => {
@@ -63,7 +69,8 @@ export async function cookieWording(): Promise<CookieWording | null> {
 /** "We reply within 2 hours", from site settings (the {{reply}} token, without loading every token). */
 export const replyText = (s: SiteSettings) => (s.reply_wording ? `We reply ${s.reply_wording}` : '');
 
-export { photoUrl } from '@/lib/photo';
+import { photoUrl } from '@/lib/photo';
+export { photoUrl };
 export const siteUrl = () => env().NEXT_PUBLIC_APP_URL.replace(/\/$/, '');
 
 export type Tokens = Record<string, string>;

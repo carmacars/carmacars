@@ -295,3 +295,184 @@ select test.throws('a decided application cannot be decided again', $$select tes
 select test.eq('the received and the approved email are queued', (select string_agg(code, ',' order by code) from notification_outbox where entity = 'partner_signup' and to_address = 'dana.ps@example.test'), 'partner_signup_approved,partner_signup_received');
 select test.eq('the three emails are in the catalogue', (select count(*)::int from notification_catalogue where code in ('partner_signup_received', 'partner_signup_approved', 'partner_signup_declined') and has_email), 3);
 select test.eq('a place with fewer than 10,000 people has no US page', app.partner_place('nowhere-tx') is null, true);
+
+-- ================================================================ REQ-989 (6433): the partner portal
+-- Invite links (one use, expiry), cars and prices from the partner (Admin approves, denies or adds an upcharge; the renter
+-- sees only the final price), date blocks, the partner's rules applied at booking, its insurance policies, the partner's side
+-- of a booking agreement, partner cars out of the company numbers, and who may call what. Fixtures start "zzpp".
+select test.mk_user('zzpp_admin', 'admin');
+select test.mk_user('zzpp_cs', 'va', 'cs');
+select test.mk_user('zzpp_partner', 'owner');
+select test.mk_user('zzpp_stranger', 'owner');
+select test.mk_renter('zzpp_rita');
+create table test.zzpp (k text primary key, v text);
+create function test.zzpp_v(p text) returns text language sql stable as $$ select v from test.zzpp where k = p $$;
+create function test.zzpp_do(p_who text, p_name text, p jsonb) returns jsonb language sql as $$ select public.door(test.id(p_who), 'aal2', 'ops_do', p_name, p) $$;
+create function test.zzpp_day(p integer) returns text language sql stable as $$ select (app.today() + p)::text $$;  -- date-safe: blocks are refused in the past, so the days follow today
+
+-- 1. invite links
+insert into test.zzpp select 'inv', test.zzpp_do('zzpp_admin', 'partner_invite_create', '{"business_name":"Zzpp Harbour Rentals","email":"hana.zzpp@example.test","days":7}') ->> 'token';
+select test.ok('invite: a 64-character token, shown once, only its SHA-256 kept',
+  test.zzpp_v('inv') ~ '^[0-9a-f]{64}$' and not exists (select 1 from partner_invites where token_sha256 = test.zzpp_v('inv')));
+select test.eq('invite: the email with the link is queued', (select count(*)::int from notification_outbox where code = 'partner_invite' and to_address = 'hana.zzpp@example.test' and payload ->> 'invite_url' like '%/partner-invite/' || test.zzpp_v('inv')), 1);
+select test.throws('invite: customer service cannot make one', $$select test.zzpp_do('zzpp_cs', 'partner_invite_create', '{"business_name":"Zzpp Other"}')$$, '%');
+select test.eq('invite: the page sees an open link for the company', public.server_partner_invite_peek(test.zzpp_v('inv')) ->> 'business_name', 'Zzpp Harbour Rentals');
+select test.eq('invite: a made-up token is unknown', public.server_partner_invite_peek(repeat('a', 64)) ->> 'reason', 'unknown');
+select test.throws('invite: registering needs a phone number', format('select public.server_partner_invite_claim(%L, %L)', test.zzpp_v('inv'), '{"contact_name":"Hana Zz","email":"hana.zzpp@example.test"}'), '%phone%');
+select test.throws('invite: a link sent to an address registers only that address', format('select public.server_partner_invite_claim(%L, %L)', test.zzpp_v('inv'), '{"contact_name":"Eve Zz","email":"eve.zzpp@example.test","phone":"416-555-0143"}'), '%invite was sent to%');
+insert into test.zzpp select 'claim', public.server_partner_invite_claim(test.zzpp_v('inv'), '{"contact_name":"Hana Zz","email":"hana.zzpp@example.test","phone":"416-555-0142"}', '198.51.100.9')::text;
+select test.eq('invite: registering makes the partner, as a partner owner record',
+  (select format('%s %s %s', p.business_name, o.kind, o.user_id is null) from partners p join owners o on o.id = p.owner_id where p.id = (test.zzpp_v('claim')::jsonb ->> 'partner_id')::uuid),
+  'Zzpp Harbour Rentals partner t');
+select test.throws('invite: spent only once the sign-in is linked', format('select public.server_partner_invite_done(%L, %L)', test.zzpp_v('inv'), test.id('zzpp_partner')), '%not linked%');
+update owners set user_id = test.id('zzpp_partner') where id = (test.zzpp_v('claim')::jsonb ->> 'owner_id')::uuid;
+select test.eq('invite: done', public.server_partner_invite_done(test.zzpp_v('inv'), test.id('zzpp_partner')) ->> 'ok', 'true');
+select test.eq('invite: the link is now used', public.server_partner_invite_peek(test.zzpp_v('inv')) ->> 'reason', 'used');
+select test.eq('invite: the queued email no longer holds the link', (select count(*)::int from notification_outbox where code = 'partner_invite' and payload ->> 'invite_url' like '%' || test.zzpp_v('inv') || '%'), 0);
+select test.throws('invite: a used link cannot register again', format('select public.server_partner_invite_claim(%L, %L)', test.zzpp_v('inv'), '{"contact_name":"Eve Zz","email":"eve.zzpp@example.test","phone":"416-555-0143"}'), '%no longer works%');
+select test.eq('invite: Admin gets a To do', (select count(*)::int from tasks where task_type = 'partner_invite_used' and related_id = (test.zzpp_v('claim')::jsonb ->> 'partner_id')::uuid), 1);
+insert into test.zzpp select 'inv2', test.zzpp_do('zzpp_admin', 'partner_invite_create', '{"business_name":"Zzpp Late Rentals","days":1}') ->> 'token';
+update partner_invites set expires_at = expires_at - interval '2 days' where token_sha256 = encode(sha256(convert_to(test.zzpp_v('inv2'), 'UTF8')), 'hex');
+select test.eq('invite: an expired link says so', public.server_partner_invite_peek(test.zzpp_v('inv2')) ->> 'reason', 'expired');
+insert into test.zzpp values ('pid', test.zzpp_v('claim')::jsonb ->> 'partner_id');
+
+-- 2. a car and its price from the partner
+select test.throws('car: only a partner account adds one', $$select public.server_partner_portal(test.id('zzpp_stranger'), 'car_add', '{"plate":"ZZPP1","year":2024,"make":"toyota","model":"camry","daily_cents":9000}')$$, '%partner account%');
+select test.throws('car: a VIN has 17 characters', $$select public.server_partner_portal(test.id('zzpp_partner'), 'car_add', '{"vin":"123","year":2024,"make":"toyota","model":"camry","daily_cents":9000}')$$, '%17%');
+select test.throws('car: the price a day goes down with the length', $$select public.server_partner_portal(test.id('zzpp_partner'), 'car_add', '{"plate":"ZZPP1","year":2024,"make":"toyota","model":"camry","daily_cents":9000,"multi_day_cents":9500}')$$, '%goes down%');
+insert into test.zzpp select 'car', public.server_partner_portal(test.id('zzpp_partner'), 'car_add', '{"plate":"ZZPP1","year":2024,"make":"toyota","model":"camry","colour":"Grey","daily_cents":9000,"multi_day_cents":8000,"long_term_cents":7000}') ->> 'vehicle_id';
+select test.eq('car: waits for review, off the site, its price on request',
+  (select format('%s %s %s %s', status, supply_type, price_on_request, partner_id = test.zzpp_v('pid')::uuid) from vehicles where id = test.zzpp_v('car')::uuid), 'onboarding partner t t');
+select test.eq('car: Admin gets the review and the price To do',
+  (select string_agg(task_type, ',' order by task_type) from tasks where related_id = test.zzpp_v('car')::uuid and status = 'open'), 'partner_car_review,partner_price_request');
+select test.throws('car: not approved before its price is', format('select test.zzpp_do(%L, %L, %L)', 'zzpp_admin', 'partner_car_review', jsonb_build_object('vehicle_id', test.zzpp_v('car'), 'decision', 'approve')), '%price first%');
+select test.throws('price: a denial says why', format('select test.zzpp_do(%L, %L, %L)', 'zzpp_admin', 'partner_price_decide',
+  jsonb_build_object('id', (select id from partner_price_requests where vehicle_id = test.zzpp_v('car')::uuid and status = 'pending'), 'decision', 'deny')), '%why%');
+select test.zzpp_do('zzpp_admin', 'partner_price_decide', jsonb_build_object('id', (select id from partner_price_requests where vehicle_id = test.zzpp_v('car')::uuid and status = 'pending'), 'decision', 'approve', 'upcharge_cents', 1000));
+select test.eq('price: the partner''s rates are the asked ones', (select format('%s %s %s', base_cents, multi_day_cents, long_term_cents) from partner_rates where vehicle_id = test.zzpp_v('car')::uuid), '9000 8000 7000');
+select test.eq('price: the renter''s daily rate is the partner''s rate less the discount, plus the upcharge',
+  (select daily_rate_cents from rate_cards where vehicle_id = test.zzpp_v('car')::uuid and effective_to is null order by effective_from desc limit 1),
+  app.partner_selling_cents(9000, app.partner_discount_bps(test.zzpp_v('car')::uuid)) + 1000);
+select test.eq('price: the partner is told in the portal and by email',
+  (select count(*)::int from notifications where user_id = test.id('zzpp_partner') and code = 'partner_price_decided')
+  || '/' || (select count(*)::int from notification_outbox where code = 'partner_price_decided' and to_address = 'hana.zzpp@example.test'), '1/1');
+select test.eq('car: approved', test.zzpp_do('zzpp_admin', 'partner_car_review', jsonb_build_object('vehicle_id', test.zzpp_v('car'), 'decision', 'approve')) ->> 'status', 'available');
+select test.eq('car: the partner''s page lists it approved with its price', (select x ->> 'review' from jsonb_array_elements(public.server_partner_desk(test.id('zzpp_partner')) -> 'cars') x where x ->> 'id' = test.zzpp_v('car')), 'approved');
+
+-- 3. the rules (applied at booking) and the dates the partner blocks
+select test.zzpp_do('zzpp_admin', 'partner_requirements_save', jsonb_build_object('partner_id', test.zzpp_v('pid'), 'min_age', 25, 'deposit_cents', 50000, 'min_licence_years', 3, 'extra_documents', 'Proof of address'));
+select test.eq('rules: the deposit is on the car''s rate card', (select deposit_cents from rate_cards where vehicle_id = test.zzpp_v('car')::uuid and effective_to is null order by effective_from desc limit 1), 50000::bigint);
+select test.zzpp_do('zzpp_admin', 'partner_requirements_save', jsonb_build_object('vehicle_id', test.zzpp_v('car'), 'min_age', 30));
+select test.eq('rules: a car''s own minimum age wins over the partner''s, the rest stays the partner''s',
+  (select format('%s %s', q ->> 'min_age', q ->> 'deposit_cents') from (select app.partner_requirements_for(test.zzpp_v('car')::uuid) q) s), '30 50000');
+insert into bookings (id, booking_number, booking_type, status, vehicle_id, renter_id, pickup_at, return_at, original_return_at, billable_days, rental_charge_cents,
+                      daily_rate_cents, weekend_rate_cents, weekly_rate_cents, monthly_rate_cents, rate_applied, km_allowance_per_day, km_allowance_total, overage_cents_per_km, deposit_cents)
+values (test.id('booking:ZZPP-1'), 'ZZPP-1', 'standard', 'confirmed', test.zzpp_v('car')::uuid, test.id('renter:zzpp_rita'),
+        ((app.today() + 40) + time '10:00') at time zone 'America/Toronto', ((app.today() + 43) + time '10:00') at time zone 'America/Toronto',
+        ((app.today() + 43) + time '10:00') at time zone 'America/Toronto', 3, 30000, 10000, 12000, 56000, 180000, 'daily', 200, 600, 35, 50000);
+select test.throws('rules: a driver under the car''s minimum age is refused', $$insert into booking_drivers (booking_id, driver_id, role, full_name, date_of_birth) values (test.id('booking:ZZPP-1'), test.id('driver:zzpp_rita'), 'renter', 'Zzpp Rita', (app.today() + 40 - interval '29 years')::date)$$, '%30 or older%');
+select test.eq('rules: confirmed, CS gets a To do to check the licence years and documents', (select count(*)::int from tasks where task_type = 'partner_requirements_check' and booking_id = test.id('booking:ZZPP-1')), 1);
+select test.throws('blocks: never over a booking', format('select public.server_partner_portal(%L, %L, %L)', test.id('zzpp_partner'), 'block',
+  jsonb_build_object('vehicle_id', test.zzpp_v('car'), 'starts_on', test.zzpp_day(41), 'ends_on', test.zzpp_day(41))), '%booked%');
+insert into test.zzpp select 'blk', public.server_partner_portal(test.id('zzpp_partner'), 'block', jsonb_build_object('vehicle_id', test.zzpp_v('car'), 'starts_on', test.zzpp_day(50), 'ends_on', test.zzpp_day(52))) ->> 'id';
+select test.eq('blocks: the days are off the car''s calendar', (select format('%s %s', reason, source) from vehicle_calendar_blocks where id = test.zzpp_v('blk')::uuid), 'owner_unavailable partner');
+select test.throws('blocks: another account cannot open them', format('select public.server_partner_portal(%L, %L, %L)', test.id('zzpp_stranger'), 'unblock', jsonb_build_object('id', test.zzpp_v('blk'))), '%partner account%');
+select test.eq('blocks: the partner opens them again', public.server_partner_portal(test.id('zzpp_partner'), 'unblock', jsonb_build_object('id', test.zzpp_v('blk'))) ->> 'removed', 'true');
+
+-- 4. insurance: the partner sends, Admin verifies, the booking says whose policy applies
+insert into test.zzpp select 'pol', public.server_partner_portal(test.id('zzpp_partner'), 'policy', jsonb_build_object('insurer', 'Example Mutual', 'policy_number', 'ZZ-1', 'ends_on', test.zzpp_day(300), 'covers_renters', true)) ->> 'id';
+select test.eq('policy: from the partner it waits for Admin', (select format('%s %s', verified_at is null, (select count(*) from tasks t where t.task_type = 'partner_policy_review' and t.related_id = x.id)) from partner_policies x where x.id = test.zzpp_v('pol')::uuid), 't 1');
+select test.eq('policy: before it is verified the booking shows the partner''s policy missing', app.booking_parties(test.id('booking:ZZPP-1')) ->> 'policy_source', 'partner_missing');
+select test.zzpp_do('zzpp_admin', 'partner_policy_verify', jsonb_build_object('id', test.zzpp_v('pol')));
+select test.eq('policy: verified, it is the partner''s summary and its cars need no personal policy',
+  (select format('%s %s', p.insurance_company, v.insurance_included) from partners p join vehicles v on v.partner_id = p.id where p.id = test.zzpp_v('pid')::uuid and v.id = test.zzpp_v('car')::uuid), 'Example Mutual t');
+select test.eq('parties: the partner owns the car, the company contracts, the partner''s policy applies',
+  (select format('%s|%s|%s', q ->> 'owner_name', q ->> 'contracting_party' is not null, q ->> 'policy_source') from (select app.booking_parties(test.id('booking:ZZPP-1')) q) s), 'Zzpp Harbour Rentals|t|partner');
+select test.eq('parties: the renter sees the insurer, never the policy number', public.server_booking_parties(test.id('booking:ZZPP-1'), test.id('zzpp_rita')) #>> '{policy,policy_number}', null);
+select test.throws('parties: another person cannot read them', format('select public.server_booking_parties(%L, %L)', test.id('booking:ZZPP-1'), test.id('zzpp_stranger')), '%Not permitted%');
+select app.partner_insurance_check(((app.today() + 290) + time '10:00') at time zone 'America/Toronto');
+select app.partner_insurance_check(((app.today() + 291) + time '10:00') at time zone 'America/Toronto');
+select test.eq('policy: the expiry check warns per policy once (To do, email)',
+  (select count(*)::int from tasks where task_type = 'partner_insurance' and dedupe_key like 'partner_policy:' || test.zzpp_v('pol') || ':%')
+  || '/' || (select count(*)::int from notification_outbox where code = 'partner_insurance_expiring' and to_address = 'hana.zzpp@example.test'), '1/1');
+
+-- 5. the partner's side of the booking agreement (the PA5V booking above: its owner becomes a partner company)
+insert into partners (owner_id, business_name, status) values (test.id('owner:pa5_partner'), 'Zzpp Pa5 Partner', 'active');
+update vehicles set supply_type = 'partner', partner_id = (select id from partners where business_name = 'Zzpp Pa5 Partner') where id = test.id('vehicle:PA5V');
+select test.ok('sign: the partner sees the booking''s agreement', jsonb_array_length(public.server_partner_desk(test.id('pa5_partner')) -> 'agreements') >= 1);
+-- the renter's signature on a partner car tells the partner to sign its side (partner_agreement_to_sign)
+create temp table zzpp_rs as select id, renter_signed_at, status from booking_partner_agreements where booking_id in (select id from bookings where vehicle_id = test.id('vehicle:PA5V')) and renter_signed_at is not null;
+update booking_partner_agreements a set renter_signed_at = null, status = 'open' from zzpp_rs r where a.id = r.id;
+update booking_partner_agreements a set renter_signed_at = r.renter_signed_at, status = r.status from zzpp_rs r where a.id = r.id;
+select test.ok('sign: the partner is told the renter signed', (select count(*) from zzpp_rs) >= 1 and exists (select 1 from notification_outbox where code = 'partner_agreement_to_sign'));
+-- the signing session's steps are 99_r50h2's own above; here the signature itself (esign_strict off for these lines)
+update program_settings set esign_strict = false where id is not null;
+insert into test.zzpp select 'bpa', x ->> 'id' from jsonb_array_elements(public.server_partner_desk(test.id('pa5_partner')) -> 'agreements') x where (x ->> 'can_sign')::boolean limit 1;
+select test.throws('sign: a typed name alone is not a signature', format('select public.server_partner_portal(%L, %L, %L)', test.id('pa5_partner'), 'sign',
+  jsonb_build_object('id', test.zzpp_v('bpa'), 'document_sha256', (select coalesce(signed_sha256, document_sha256) from booking_partner_agreements where id = test.zzpp_v('bpa')::uuid), 'signer_name', 'Pat Partner', 'consent_text', 'I sign.')), '%Draw%');
+select test.throws('sign: another partner cannot sign it', format('select public.server_partner_portal(%L, %L, %L)', test.id('zzpp_partner'), 'sign', jsonb_build_object('id', test.zzpp_v('bpa'))), '%not found%');
+select test.ok('sign: the signing session opens on the agreement the partner was shown',
+  (app.esign_start_documents(jsonb_build_object('context', 'documents', 'signer_ref', test.id('pa5_partner'), 'documents', jsonb_build_array(jsonb_build_object('kind', 'partner_booking',
+     'ref', test.zzpp_v('bpa'), 'title', 'Agreement', 'sha256', (select coalesce(signed_sha256, document_sha256) from booking_partner_agreements where id = test.zzpp_v('bpa')::uuid)))))) is not null);
+select test.throws('sign: not on another fingerprint', format('select app.esign_start_documents(%L)', jsonb_build_object('context', 'documents', 'signer_ref', test.id('pa5_partner'),
+  'documents', jsonb_build_array(jsonb_build_object('kind', 'partner_booking', 'ref', test.zzpp_v('bpa'), 'title', 'Agreement', 'sha256', repeat('c', 64))))), '%changed%');
+insert into test.zzpp select 'sig', public.server_partner_portal(test.id('pa5_partner'), 'sign',
+     jsonb_build_object('id', test.zzpp_v('bpa'), 'document_sha256', (select coalesce(signed_sha256, document_sha256) from booking_partner_agreements where id = test.zzpp_v('bpa')::uuid),
+                        'signer_name', 'Pat Partner', 'consent_text', 'I sign.', 'drawn_signature', 'signatures/zzpp/partner.png', 'ip', '203.0.113.9')) ->> 'signature_record_id';
+select test.eq('sign: the partner signs with a drawn signature, recorded with the document''s fingerprint',
+  (select format('%s %s %s', r.signer_role, r.method, r.document_sha256 = (select coalesce(signed_sha256, document_sha256) from booking_partner_agreements where id = test.zzpp_v('bpa')::uuid))
+     from signature_records r where r.id = test.zzpp_v('sig')::uuid), 'partner drawn t');
+select test.throws('sign: only once', format('select public.server_partner_portal(%L, %L, %L)', test.id('pa5_partner'), 'sign', jsonb_build_object('id', test.zzpp_v('bpa'))), '%already signed%');
+update program_settings s set esign_strict = p.x from pa5_ps p where s.id = p.id;
+
+-- 6. partner cars stay out of the company's and investors' numbers; the new functions are the server's alone
+select test.ok('numbers: the finance model and the town hall count no partner car',
+  position('supply_type <> ''partner''' in pg_get_functiondef('app.finance_model_month(date)'::regprocedure)) > 0
+  and (to_regprocedure('app.townhall_slides_1505(date)') is null or position('supply_type <> ''partner''' in pg_get_functiondef('app.townhall_slides_1505(date)'::regprocedure)) > 0));
+select test.ok('6433: the website''s calls are the server''s alone, with pg_temp on the search path',
+  not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+               where p.proname in ('server_partner_desk', 'server_partner_portal', 'server_partner_invite_peek', 'server_partner_invite_claim', 'server_partner_invite_done',
+                                   'server_car_partner_facts', 'server_booking_parties', 'partner_invite_create', 'partner_price_decide', 'partner_policy_save', 'partner_portal_sign')
+                 and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute')
+                      or not exists (select 1 from unnest(p.proconfig) c where c like 'search_path=%pg\_temp'))));
+select test.ok('6433: row-level security and the audit trigger on the four new tables',
+  (select bool_and(c.relrowsecurity) from pg_class c where c.relname in ('partner_invites', 'partner_price_requests', 'partner_requirements', 'partner_policies'))
+  and (select count(*) from pg_trigger where tgname in ('audit_partner_invites', 'audit_partner_price_requests', 'audit_partner_requirements', 'audit_partner_policies')) = 4);
+
+-- ================================================================ REQ-997 (6434): partner cars we buy and re-rent
+-- The partner is not paid a share or by statement: staff write down what we pay it on each booking, that is a company expense,
+-- and the profit is the renter's charge less it.
+update partners set payout_basis = 'purchase' where id = test.zzpp_v('pid')::uuid;
+insert into bookings (id, booking_number, booking_type, status, vehicle_id, renter_id, pickup_at, return_at, original_return_at, billable_days, rental_charge_cents,
+                      daily_rate_cents, weekend_rate_cents, weekly_rate_cents, monthly_rate_cents, rate_applied, km_allowance_per_day, km_allowance_total, overage_cents_per_km, deposit_cents,
+                      subtotal_at_booking_cents)
+values (test.id('booking:ZZPP-2'), 'ZZPP-2', 'standard', 'confirmed', test.zzpp_v('car')::uuid, test.id('renter:zzpp_rita'),
+        ((app.today() + 60) + time '10:00') at time zone 'America/Toronto', ((app.today() + 63) + time '10:00') at time zone 'America/Toronto',
+        ((app.today() + 63) + time '10:00') at time zone 'America/Toronto', 3, 30000, 10000, 12000, 56000, 180000, 'daily', 200, 600, 35, 50000, 30000);
+select test.eq('cost: a confirmed booking without its cost gives Finance a To do', (select count(*)::int from tasks where task_type = 'partner_cost_missing' and booking_id = test.id('booking:ZZPP-2') and status = 'open'), 1);
+select app.compute_booking_split(test.id('booking:ZZPP-2'));
+select test.eq('cost: no owner payout and never on a statement', (select format('%s %s %s', sum(owner_payout_cents), sum(company_share_bps) / count(*), max(payout_month)) from booking_splits where booking_id = test.id('booking:ZZPP-2')), '0 10000 9999-12-01');
+select test.throws('cost: only staff write it down', $$select public.door(test.id('zzpp_rita'), 'aal2', 'ops_do', 'partner_cost_set', jsonb_build_object('booking', test.id('booking:ZZPP-2'), 'cost_cents', 20000))$$, '%');
+select test.throws('cost: customer service cannot write it (a company expense)', $$select public.door(test.id('zzpp_cs'), 'aal2', 'ops_do', 'partner_cost_set', jsonb_build_object('booking', test.id('booking:ZZPP-2'), 'cost_cents', 20000))$$, '%Admin or Finance%');
+select test.throws('cost: not on a program owner''s car', $$select public.door(test.id('zzpp_admin'), 'aal2', 'ops_do', 'partner_cost_set', jsonb_build_object('booking', test.pa5b('a'), 'cost_cents', 20000))$$, '%not on a partner car%');
+select public.door(test.id('zzpp_admin'), 'aal2', 'ops_do', 'partner_cost_set', jsonb_build_object('booking', test.id('booking:ZZPP-2'), 'cost_cents', 20000, 'note', 'Agreed by phone'));
+select public.door(test.id('zzpp_admin'), 'aal2', 'ops_do', 'partner_cost_set', jsonb_build_object('booking', test.id('booking:ZZPP-2'), 'cost_cents', 22000, 'note', 'Corrected'));
+select test.eq('cost: one live expense of the latest amount, the first replaced',
+  (select format('%s/%s/%s', count(*) filter (where voided_at is null), sum(amount_cents) filter (where voided_at is null), count(*) filter (where voided_at is not null))
+     from company_expenses where category = 'partner_rental_cost' and vehicle_id = test.zzpp_v('car')::uuid), '1/22000/1');
+select test.eq('cost: the profit is the charge less the cost; the To do is done',
+  (select format('%s %s %s', q ->> 'charge_cents', q ->> 'cost_cents', q ->> 'profit_cents') from (select app.booking_partner_money(test.id('booking:ZZPP-2')) q) s)
+  || ' ' || (select status from tasks where task_type = 'partner_cost_missing' and booking_id = test.id('booking:ZZPP-2')), '30000 22000 8000 done');
+select test.eq('report: Admin sees the booking with its profit',
+  (select x ->> 'profit_cents' from jsonb_array_elements(public.door(test.id('zzpp_admin'), 'aal2', 'admin_read', 'partner_profit',
+     jsonb_build_object('from', test.zzpp_day(0), 'to', test.zzpp_day(90))) -> 'rows') x where x ->> 'booking_number' = 'ZZPP-2'), '8000');
+select test.throws('report: customer service cannot read it', $$select public.door(test.id('zzpp_cs'), 'aal2', 'admin_read', 'partner_profit', '{}')$$, '%');
+select test.eq('statement: the monthly run and an Admin rebuild skip the partner', app.build_owner_statement((select owner_id from partners where id = test.zzpp_v('pid')::uuid), date '2026-11-01') is null
+  and app.build_owner_statement((select owner_id from partners where id = test.zzpp_v('pid')::uuid), date '2026-11-01', test.id('zzpp_admin')) is null, true);
+select test.throws('statement: Build one in Admin says the partner has no statement',
+  format($q$select public.door(%L, 'aal2', 'admin_do', 'statement_build', jsonb_build_object('owner', %L, 'month', '2026-11-01'))$q$, test.id('zzpp_admin'), (select owner_id from partners where id = test.zzpp_v('pid')::uuid)), '%paid per booking%');
+insert into booking_cancellations (booking_id, received_at, cancelled_by, reason, channel, total_paid_cents)
+values (test.id('booking:ZZPP-2'), timestamp '2026-11-20 10:00' at time zone 'America/Toronto', 'renter', 'renter_request', 'email', 0);
+update bookings set status = 'cancelled' where id = test.id('booking:ZZPP-2');
+select test.eq('cost: a cancelled booking takes its cost off the expenses',
+  (select count(*)::int from company_expenses where category = 'partner_rental_cost' and vehicle_id = test.zzpp_v('car')::uuid and voided_at is null), 0);

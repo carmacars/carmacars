@@ -20,7 +20,7 @@ export default {
     facts(
       ['Pickup place', '{{pickup_place}}'],
       ['Return place', '{{return_place}}'],
-      ['Estimate', '{{estimate_amount}} with HST. This is an estimate, not the final price. It may go up or down in our offer.'],
+      ['Estimate', '{{estimate_amount}} with HST. This is an estimate.'],
     ),
     h('What happens next'),
     steps(

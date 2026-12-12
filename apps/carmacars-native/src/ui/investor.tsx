@@ -8,6 +8,7 @@ import { openSite } from '@/native';
 import { BLENDED, INVESTOR_NAV, INVESTOR_NAV_LABEL, compact, cents, day, figure, growth, headline, monthWords, NO_ACCESS, SEARCH, TRACTION, trendBars, tractionBars, change, WHATS_NEW, type DeckSearch, type DeckTraction } from '@/logic/investor';
 import { color, font, motion, radius, shadow, space, type } from '@/theme';
 import { Appear, Busy, Button, Card, Empty, Failed, Notice, Row, Screen, Small, useReducedMotion, Wrap } from '@/ui/kit';
+import { Icon } from '@/ui/icons';
 
 // The investor portal's screen parts (REQ-844): the website's portal-ui pieces (hero, stat cards with the number roll,
 // action tiles, timeline, line chart, progress ring, document rows) drawn natively, and the panels every investor screen
@@ -52,7 +53,7 @@ export function InvestorMenu({ deck }: { deck: boolean }) {
       {shown.map((l) => (
         <Pressable key={l.href} accessibilityRole="link" onPress={() => router.push(l.href as never)} style={({ pressed }) => [s.menu, pressed && { backgroundColor: color.field }]} testID={`investor-menu-${l.href.split('/').pop()}`}>
           <Text style={[type.body, { color: color.ink, fontFamily: font.semi, flex: 1 }]}>{l.label}</Text>
-          <Text style={{ color: color.red, fontSize: 20 }} accessibilityElementsHidden>›</Text>
+          <Icon name="next" size={20} tint={color.red} />
         </Pressable>
       ))}
     </Panel>
@@ -211,7 +212,7 @@ export function DocRow({ badge, title, meta, amount, onPress, busy, testID }: { 
           {meta ? <Small>{meta}</Small> : null}
         </View>
         {amount ? <Text style={[type.body, { color: color.ink, fontFamily: font.semi, fontVariant: ['tabular-nums'] }]}>{amount}</Text> : null}
-        {busy ? <Small>…</Small> : onPress ? <Text style={{ color: color.red, fontSize: 20 }} accessibilityElementsHidden>›</Text> : null}
+        {busy ? <Small>…</Small> : onPress ? <Icon name="next" size={20} tint={color.red} /> : null}
       </Row>
     </Card>
   );
