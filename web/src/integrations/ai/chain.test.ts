@@ -189,3 +189,9 @@ test('API staff assistant: one step from the API', async () => {
   assert.ok(r.ok && r.step.action === 'reply');
 });
 
+test('REQ-931: a guide rewrite gets room for the whole chapter in its JSON answer', async () => {
+  const { rewriteMaxTokens } = await import('../../features/guides/upkeep.ts');
+  assert.equal(rewriteMaxTokens('short'), 4000);
+  assert.equal(rewriteMaxTokens('x'.repeat(24_000)), 9500);
+  assert.equal(rewriteMaxTokens('x'.repeat(90_000)), 16000);
+});

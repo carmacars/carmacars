@@ -3,7 +3,7 @@ import { rpc } from '@/lib/db/repo';
 import { jobAuthorized } from '@/server/job-auth';
 import { asyncJob } from '@/server/async-job';
 import { renderGuide } from '@/features/guides/markdown';
-import { labelOnlyRewrite, REWRITE_ATTEMPTS, REWRITE_SCHEMA, REWRITE_SYSTEM, rewritePrompt, rewriteProblems, type SectionFacts } from '@/features/guides/upkeep';
+import { labelOnlyRewrite, REWRITE_ATTEMPTS, rewriteMaxTokens, REWRITE_SCHEMA, REWRITE_SYSTEM, rewritePrompt, rewriteProblems, type SectionFacts } from '@/features/guides/upkeep';
 
 // The guides keep up with the portals (migration 0055), with the jobs' bearer token (web/scripts/guide-upkeep.mjs):
 //   GET   ?run=<id>  every published section, with the screenshots this run replaced in it
@@ -45,7 +45,7 @@ async function rewrite(req: Request) {
   let neurons = 0;
   for (let attempt = 1; attempt <= REWRITE_ATTEMPTS; attempt++) {
     const r = await gen.generate<{ body_md?: string; summary?: string }>({ task: 'guide_rewrite', system: REWRITE_SYSTEM,
-      prompt: rewritePrompt(s.title, s.body_md, p.facts, reason, attempt, last.problems), schema: REWRITE_SCHEMA, maxOutputTokens: 4000, temperature: attempt === 1 ? 0.1 : 0 });
+      prompt: rewritePrompt(s.title, s.body_md, p.facts, reason, attempt, last.problems), schema: REWRITE_SCHEMA, maxOutputTokens: rewriteMaxTokens(s.body_md), temperature: attempt === 1 ? 0.1 : 0 });
     // the model refused for its quota (it no longer does): stop here, the section keeps its text and the next run tries again
     if (!r.ok && r.reason === 'quota') {
       // the attempts before the pause spent neurons too: recorded, so the day's budget by feature counts them (0133)
