@@ -177,6 +177,25 @@ export function Glow({ id = 'glow', tone = 'corner' }: { id?: string; tone?: 'co
   );
 }
 
+/** The portal hero (portal-ui PortalHero), one for every portal home the app draws itself (owner, investor): a black
+ *  panel with the red corner glow, the kicker, the name or greeting, the lead, then the figures as glass tiles and any
+ *  chart (Abbas Dec 12 02:00Z: "gradients and black are ok in some places"). */
+export function PortalHero({ kicker, title, lead, stats, media, children, testID }: { kicker: string; title: string; lead?: string | null; stats?: ReactNode; media?: ReactNode; children?: ReactNode; testID?: string }) {
+  return (
+    <Appear style={s.hero}>
+      <Glow id={`glow-${testID ?? 'hero'}`} />
+      <View testID={testID}>
+        <Text style={type.eyebrow}>{kicker}</Text>
+        <Text accessibilityRole="header" style={[type.d1, { color: color.white, marginTop: space.xs }]} testID={testID === 'investor-hero' ? 'investor-name' : undefined}>{title}</Text>
+        {lead ? <Text style={[type.body, { color: color.quiet, marginTop: space.sm }]}>{lead}</Text> : null}
+        {stats ? <View style={{ gap: space.sm, marginTop: space.lg }}>{stats}</View> : null}
+        {media ? <View style={{ marginTop: space.lg }}>{media}</View> : null}
+        {children}
+      </View>
+    </Appear>
+  );
+}
+
 /** The website's alert (core.css .alert): a grey box with a 4 px bar on the left and a round black mark (i, a tick, or
  *  ! in red for a problem), the title in the semibold body face, the words beside the mark. A warning is white with a
  *  black outline. Colour is never the only signal: the mark and the words say it too. */
@@ -274,6 +293,7 @@ export function Failed({ message, onRetry }: { message: string; onRetry: () => v
 // color-mix(in srgb, --red-700 75%, black), as the website's ledge
 const LEDGE = '#7A090F';
 const s = StyleSheet.create({
+  hero: { borderRadius: 16, backgroundColor: color.black, padding: space.lg, marginBottom: space.md, overflow: 'hidden' },
   ledge: { shadowColor: LEDGE, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 1, shadowRadius: 0 },
   ledgeDown: { shadowColor: LEDGE, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 1, shadowRadius: 0 },
   screen: { flex: 1, backgroundColor: color.white },

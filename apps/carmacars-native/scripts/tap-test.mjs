@@ -15,7 +15,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const APP = arg('app', 'http://localhost:4600');
 const who = arg('who'); const password = arg('password', process.env.TAP_PASSWORD);
-const paths = (arg('paths', 'tab:Home') || '').split(',').filter(Boolean);
+// `tabs` stands for every tab of the signed-in person's tab bar
+let paths = (arg('paths', 'tabs') || '').split(',').filter(Boolean);
 const out = arg('out', '/tmp/tap'); mkdirSync(out, { recursive: true });
 const skip = new RegExp(arg('skip', '^(Sign out|Delete my account|Delete|Remove|Cancel booking|Log out|Back to Admin)$'), 'i');
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -26,7 +27,12 @@ const page = await ctx.newPage();
 let errors = []; let calls = 0; let opened = [];
 page.on('pageerror', (e) => errors.push(e.message.slice(0, 300)));
 page.on('request', (r) => { if (/\/api\//.test(r.url())) calls++; });
-await page.addInitScript(() => { window.open = (u) => { window.__opened = (window.__opened || []).concat(String(u)); return null; }; });
+// window.open and the share sheet (a phone's own, absent in a headless browser) count as opened
+await page.addInitScript(() => {
+  const note = (u) => { window.__opened = (window.__opened || []).concat(String(u)); };
+  window.open = (u) => { note(u); return null; };
+  navigator.share = (d) => { note(d?.url ?? d?.text ?? 'share'); return Promise.resolve(); };
+});
 
 async function signIn() {
   await page.goto(`${APP}/sign-in`, { waitUntil: 'networkidle', timeout: 60000 }).catch(() => {});
@@ -48,39 +54,56 @@ async function go(p) {
 // every control a person can tap, by its accessible name, in page order
 const controls = () => page.evaluate(() => {
   const els = [...document.querySelectorAll('[role=button],[role=link],a[href],button,[role=switch],[role=tab]')]
-    .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; });
-  const seen = new Map();
+    .filter((e) => {
+      // only the screen in front: other tabs stay mounted beside it (off to one side) or under an aria-hidden layer
+      const r = e.getBoundingClientRect();
+      if (!(r.width > 0 && r.height > 0) || r.left < 0 || r.left >= innerWidth || getComputedStyle(e).visibility === 'hidden') return false;
+      for (let x = e; x; x = x.parentElement) { if (x.getAttribute('aria-hidden') === 'true' || getComputedStyle(x).display === 'none' || getComputedStyle(x).pointerEvents === 'none') return false; }
+      // and not covered by another screen: the control (or a part of it) is what a finger at its middle touches
+      e.scrollIntoView({ block: 'center' });
+      const b = e.getBoundingClientRect(); const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      return !!hit && (e === hit || e.contains(hit) || hit.contains(e));
+    });
+  const seen = new Map(); let i = 0;
   return els.map((e) => {
     const name = (e.getAttribute('aria-label') || e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60);
     const n = seen.get(name) ?? 0; seen.set(name, n + 1);
-    return { name, nth: n };
+    e.setAttribute('data-tap', String(i++));
+    // the tab already in front does nothing when tapped again, as on iOS
+    return { name, nth: n, id: e.getAttribute('data-tap'), here: e.getAttribute('aria-selected') === 'true' };
   }).filter((c) => c.name);
 });
 const snapshot = () => page.evaluate(() => ({ url: location.href, text: document.body.innerText.length + ':' + document.body.innerText.slice(0, 4000), dialogs: document.querySelectorAll('[role=dialog],[aria-modal=true]').length, opened: (window.__opened || []).length }));
 
 const report = [];
 await signIn();
+if (paths.includes('tabs')) {
+  const tabs = await page.evaluate(() => [...document.querySelectorAll('[role="tab"]')].filter((e) => e.getBoundingClientRect().top > innerHeight - 120).map((e) => e.innerText.trim()).filter(Boolean));
+  paths = paths.flatMap((p) => (p === 'tabs' ? tabs.map((t) => `tab:${t}`) : [p]));
+}
 for (const p of paths) {
   await go(p);
   const list = await controls();
   console.log(`${p}: ${list.length} controls`);
   for (const c of list) {
+    if (c.here) { report.push({ page: p, name: c.name, nth: c.nth, result: 'skipped' }); continue; }
     if (skip.test(c.name)) { report.push({ page: p, ...c, result: 'skipped' }); continue; }
     errors = []; calls = 0;
     const before = await snapshot();
-    const el = page.locator('[role=button],[role=link],a[href],button,[role=switch],[role=tab]').filter({ hasText: c.name }).nth(c.nth);
     let result;
     try {
-      const target = (await el.count()) ? el : page.getByLabel(c.name, { exact: true }).nth(c.nth);
-      await target.scrollIntoViewIfNeeded({ timeout: 3000 });
-      await target.click({ timeout: 3000 });
+      // tagged on this load; after a reload the same control is found again by its name and place
+      if (!(await page.locator(`[data-tap="${c.id}"]`).count())) { const again = await controls(); const m = again.find((x) => x.name === c.name && x.nth === c.nth); if (m) c.id = m.id; }
+      const target = page.locator(`[data-tap="${c.id}"]`);
+      await target.scrollIntoViewIfNeeded({ timeout: 2000 });
+      await target.click({ timeout: 2000 });
       await page.waitForTimeout(1500);
       const after = await snapshot();
       result = errors.length ? 'crash' : after.url !== before.url || after.dialogs !== before.dialogs || after.opened !== before.opened || calls > 0 || after.text !== before.text ? 'ok' : 'no effect';
       if (result === 'ok' && after.url !== before.url) await go(p);
       else if (after.dialogs !== before.dialogs) { await page.keyboard.press('Escape'); await page.waitForTimeout(500); }
     } catch (e) { result = errors.length ? 'crash' : `not tappable: ${String(e.message).split('\n')[0].slice(0, 120)}`; await go(p); }
-    report.push({ page: p, ...c, result, error: errors[0] });
+    report.push({ page: p, name: c.name, nth: c.nth, result, error: errors[0] });
     if (result !== 'ok') console.log(`  ${result.padEnd(12)} ${c.name}${errors[0] ? ` (${errors[0]})` : ''}`);
   }
 }
