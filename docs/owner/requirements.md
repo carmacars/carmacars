@@ -8994,3 +8994,22 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6644_req1067_toll_tie.sql; web/src/features/api-access/tools.ts (tie_toll)
 - Test: supabase/tests/99_offer_claims.sql (6644 block)
 - Done when: after the deploy the 19 tolls are tied to CC-10012, CC-10004 and CC-10022 and wait for their disputes.
+
+### REQ-1068 An alert someone has seen leaves the main list; every alert stays under All alerts
+- Status: in progress
+- Asked: Dec 12 2026 13:57 UTC
+- Owner: "Alerts don’t make sense to just keep growing, if they are just viewed then it should mark it as seen and it goes to an all alerts tab or something"
+- Rule: an alert on screen for a moment is marked seen (REQ-900). The Alerts page opens on Unread only; every alert, seen or not, is under the All alerts tab. Same on the app.
+- Proof: web/src/features/alerts/types.ts (filterOf defaults to unread, chips Unread, All alerts, Urgent), AlertsFeed.tsx, apps/carmacars-native/src/ui/clients/settings/AlertsFeed.tsx
+- Test: web/src/features/alerts/types.test.ts
+- Done when: the Alerts page shows only unseen alerts and All alerts holds the rest, on web and in the app.
+
+### REQ-1069 To do's of finished bookings close by themselves; a callback To do closes when the customer is called or texted back
+- Status: in progress
+- Asked: Dec 12 2026 13:57 UTC
+- Owner: "If any old bookings require id check or something then obviously skip that… A task relating to a callback or a message back of some sort should automatically be marked as handled if the customer is called back or messaged."
+- Rule: the hourly To do sweep closes booking To do's (ID check, signature, request follow-ups, schedule, paper scan) once the booking is over, and a missed call, renter message or chat contact once staff called or texted that customer afterwards (not the automatic missed-call text) or replied in the chat. Each closed To do keeps its reason.
+- Proof: supabase/migrations/6650_req1069_todo_auto_close.sql
+- Test: supabase/tests/99_offer_claims.sql (6650 block)
+- Done when: after the deploy the sweep's first run closes the current backlog of both kinds.
+

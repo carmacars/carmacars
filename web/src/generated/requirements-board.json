@@ -8488,5 +8488,25 @@
   "done_when": "after the deploy the 19 tolls are tied to CC-10012, CC-10004 and CC-10022 and wait for their disputes.",
   "reason": "migrations/6644_req1067_toll_tie.sql; web/src/features/api-access/tools.ts (tie_toll)",
   "test": "supabase/tests/99_offer_claims.sql (6644 block)"
+ },
+ {
+  "id": "REQ-1068",
+  "title": "An alert someone has seen leaves the main list; every alert stays under All alerts",
+  "area": "REQ-1051 Calls, texts and emails tie themselves to their booking, going forward and back (Dec 12 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 13:57 UTC",
+  "done_when": "the Alerts page shows only unseen alerts and All alerts holds the rest, on web and in the app.",
+  "reason": "web/src/features/alerts/types.ts (filterOf defaults to unread, chips Unread, All alerts, Urgent), AlertsFeed.tsx, apps/carmacars-native/src/ui/clients/settings/AlertsFeed.tsx",
+  "test": "web/src/features/alerts/types.test.ts"
+ },
+ {
+  "id": "REQ-1069",
+  "title": "To do's of finished bookings close by themselves; a callback To do closes when the customer is called or texted back",
+  "area": "REQ-1051 Calls, texts and emails tie themselves to their booking, going forward and back (Dec 12 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 13:57 UTC",
+  "done_when": "after the deploy the sweep's first run closes the current backlog of both kinds.",
+  "reason": "migrations/6650_req1069_todo_auto_close.sql",
+  "test": "supabase/tests/99_offer_claims.sql (6650 block)"
  }
 ]
