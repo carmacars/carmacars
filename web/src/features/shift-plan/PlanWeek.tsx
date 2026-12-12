@@ -18,7 +18,7 @@ export function PlanWeek({ p, base }: { p: Plan; base: '/admin' | '/staff' }) {
   const noShift = new Set(p.no_shift);
   const skipped = skippedPeople(p);
   return (<>
-    <PageHead title="Plan next week's shifts" kicker={weekWords(p.week_start)} purpose="Add the shifts and put people on them. Staff see a shift, and are told, only after you publish the week.">
+    <PageHead title="Plan next week's shifts" kicker={weekWords(p.week_start)} purpose="Add the shifts and put people on them.">
       <Link prefetch={false} className="btn btn--ghost btn--sm" href={board}>Field jobs</Link>
       <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${self}?week=${nextMonday(p.week_start)}`} data-testid="plan-later">The week after</Link>
     </PageHead>

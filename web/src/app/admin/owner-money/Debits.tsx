@@ -1,6 +1,7 @@
 import Link from '@/components/Link';
 import type { AdminPage } from '@/server/admin/api';
 import { Act } from '@/features/admin/Act';
+import { More } from '@/features/portal/Chrome';
 import { $, Badge, Card, d, Kv, PageHead, Table, Tiles, t } from '@/features/admin/ui';
 import { CarCell } from '@/features/admin/revamp/CarCell';
 import { carPhotos } from '@/server/car-photos';
@@ -93,7 +94,7 @@ export async function Debits({ ctx: { read }, sp = {} }: { ctx: AdminPage; sp?: 
   const photos = await carPhotos(x.upcoming);
   const s = x.settings;
   return (<>
-    <PageHead title="Owner debits" purpose="The automatic monthly debit of owner invoices: what is scheduled, what went to the bank and what came back.">
+    <PageHead title="Owner debits" purpose="The monthly bank debit of owner invoices.">
       <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/settings/program">Debit settings</Link>
     </PageHead>
     <FixCard x={x} sp={sp} />
@@ -104,9 +105,9 @@ export async function Debits({ ctx: { read }, sp = {} }: { ctx: AdminPage; sp?: 
       { k: 'Next debit day', v: d(x.next_debit_on), sub: `Notices on ${d(x.next_notice_on)}` },
       { k: 'Scheduled', v: String(x.counts.scheduled), sub: $(x.counts.scheduled_cents) },
       { k: 'Processing at the bank', v: String(x.counts.processing), sub: $(x.counts.processing_cents) },
-      { k: 'Cleared, 30 days', v: String(x.counts.succeeded_30d) },
       { k: 'Returned, 30 days', v: String(x.counts.failed_30d), warn: x.counts.failed_30d > 0 }
     ]} />
+    <More summary="Cleared, 30 days"><Tiles items={[{ k: 'Cleared, 30 days', v: String(x.counts.succeeded_30d) }]} /></More>
     <Card title="How it runs" testId="debit-policy">
       <Kv rows={[
         ['Debit day', `The ${ord(s.debit_day)} of each month (billing_day), from ${String(s.run_hour).padStart(2, '0')}:00 Toronto time`],
@@ -132,7 +133,7 @@ export async function Debits({ ctx: { read }, sp = {} }: { ctx: AdminPage; sp?: 
       ]} />
     </Card>
     <Card title="Owners">
-      <Table testId="debit-owners" rows={x.owners} rowKey={(r) => String(r.id)} empty="No owner has an invoice yet. Fee invoices appear here on the notice day each month." cols={[
+      <Table testId="debit-owners" rows={x.owners} rowKey={(r) => String(r.id)} empty="No owner has an invoice yet." cols={[
         { key: 'name', label: 'Owner', render: (r) => <><Link prefetch={false} className="link" href={`/admin/owners/${String(r.id)}`}>{String(r.name)}</Link>{r.is_test ? <> <Badge s="draft">test</Badge></> : null}</> },
         { key: 'mandate', label: 'Bank debit', render: (r) => r.mandate ? `Set up, ending ${String(r.bank_last4 ?? '')}` : <Badge s="failed">No bank debit set up</Badge> },
         { key: 'open_invoices', label: 'Open invoices', num: true },
@@ -156,7 +157,7 @@ export async function Debits({ ctx: { read }, sp = {} }: { ctx: AdminPage; sp?: 
         { key: 'act', label: '', render: (r) => <Act action="owner_debit_resume" payload={{ invoice: r.id }} label="Resume" refresh={R} /> }]} />
     </Card>}
     <Card title="Results">
-      <Table testId="debit-recent" rows={x.recent} rowKey={(r) => String(r.id)} empty="No debit has settled yet. Results appear here a few business days after the debit day." cols={[
+      <Table testId="debit-recent" rows={x.recent} rowKey={(r) => String(r.id)} empty="No debit has settled yet." cols={[
         { key: 'at', label: 'When', render: (r) => t(r.at) },
         { key: 'owner_name', label: 'Owner' }, { key: 'invoice_number', label: 'Invoice', render: inv },
         { key: 'attempt_no', label: 'Attempt', num: true }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) },

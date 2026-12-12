@@ -148,7 +148,7 @@ export const AddonsAdmin: ClientComp<{ data: Data }> = ({ p, ctx }) => {
   const cur = open && open !== 'new' ? data.addons.find((x) => x.id === open) : null;
   return (
     <View testID="addons-admin">
-      <Small>{`Add-ons are offered on the car page, in requests, in offers and rentals staff add, and in the renter's portal until ${data.cutoff_hours} hours before pickup (Program settings, addon_portal_cutoff_hours, or an add-on's own notice if longer). Their revenue is CarmaCars' own: never Owner Revenue, a partner's share or a commission.`}</Small>
+      <Small>{`Add-ons are offered until ${data.cutoff_hours} hours before pickup. Their revenue is CarmaCars' own: never Owner Revenue.`}</Small>
       <View style={{ height: space.md }} />
       {data.addons.map((a, i) => (
         <Appear key={a.id} delay={Math.min(i, 6) * 40}>

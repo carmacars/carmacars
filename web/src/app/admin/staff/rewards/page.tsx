@@ -27,7 +27,7 @@ export default async function StaffRewardsAdmin() {
   const refresh = ['/admin/staff/rewards'];
   return (<>
     <PageHead kicker={<Link prefetch={false} className="link" href="/admin/settings/staff">Team</Link>} title="Staff rewards"
-      purpose="A discount on their own rentals and free rental days they earn. In-person staff in Canada only." />
+      purpose="Rental discount and free days for in-person staff in Canada." />
     <Tiles items={[{ k: 'Eligible now', v: a.staff.filter((x) => x.eligible).length }, { k: 'No rental perks', v: a.staff.filter((x) => !x.eligible).length },
       { k: `Used in ${a.month}`, v: $(a.cost_month_cents) }, { k: 'Used this year', v: $(a.cost_year_cents) }]} />
     <Card title="The program" testId="sr-settings" aside={s.enabled ? <Badge s="published">On</Badge> : <Badge s="draft">Off</Badge>}>
@@ -38,7 +38,7 @@ export default async function StaffRewardsAdmin() {
         ['Top seller of the month', `${s.top_seller_days} free day${s.top_seller_days === 1 ? '' : 's'}`],
         ['Never in the way of a renter', `Pickup within ${s.max_ahead_hours} hours of booking; never on dates a renter asked for; no exotic or partner cars`],
         ['A free day ends after', `${s.expiry_months} months`], ['Counted from', d(s.count_from)]]} />
-      <p className="small muted">Free days go on CarmaCars&apos; and shareholders&apos; cars first; on a co-host owner&apos;s car the owner is paid as at the full rate. Each perk used is posted as a staff benefit expense. Change any number under <Link prefetch={false} className="link" href="/admin/settings/program">Settings &gt; Program settings &gt; Staff rewards</Link>.</p>
+      <p className="small muted">Free days go on CarmaCars&apos; and shareholders&apos; cars first. Each perk used is posted as a staff benefit expense. Numbers: <Link prefetch={false} className="link" href="/admin/settings/program">Settings &gt; Program settings &gt; Staff rewards</Link>.</p>
     </Card>
     <Card title="Staff" testId="sr-staff">
       <Table<R> rows={a.staff as unknown as R[]} rowKey={(x) => String(x.user_id)} empty="No active staff yet." cols={[
@@ -55,7 +55,7 @@ export default async function StaffRewardsAdmin() {
             fields={[{ name: 'days', label: 'Free days', type: 'number', required: true, value: 1, min: 1, max: 7 }, { name: 'note', label: 'What for (they read it)', type: 'text', required: true, wide: true }]} /></span> }]} />
     </Card>
     <Card title="Used" testId="sr-used">
-      <Table<R> rows={a.used as unknown as R[]} rowKey={(x) => `${String(x.expense_on)}-${String(x.description)}`} empty="No perk has been used yet. Each use shows here and in the books as a staff benefit." cols={[
+      <Table<R> rows={a.used as unknown as R[]} rowKey={(x) => `${String(x.expense_on)}-${String(x.description)}`} empty="No perk used yet." cols={[
         { key: 'expense_on', label: 'Day', render: (x) => d(x.expense_on) }, { key: 'name', label: 'Person' }, { key: 'description', label: 'What', className: 'wrap' },
         { key: 'amount_cents', label: 'Amount', num: true, render: (x) => $(x.amount_cents) }]} />
     </Card>

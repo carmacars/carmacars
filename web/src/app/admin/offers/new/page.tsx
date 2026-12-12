@@ -23,7 +23,7 @@ export default async function NewOffer({ searchParams }: { searchParams: Promise
   const open = draft && draft.status === 'open' ? draft : null;
   return (<>
     <PageHead kicker={<Link prefetch={false} className="link" href="/admin/bookings">Bookings</Link>} title="Send an offer" />
-    <p className="small muted" style={{ maxWidth: '52rem' }}>For a customer on the phone, by text or in person: no request needed. The renter gets the offer link, approves, signs and pays (or you record the payment); then it is on the calendar. For a rental that is already agreed and paid, use <Link prefetch={false} className="link" href="/admin/bookings/new">Add a rental</Link>.</p>
+    <p className="small muted" style={{ maxWidth: '52rem' }}>For a customer on the phone, by text or in person. For a rental already agreed and paid, use <Link prefetch={false} className="link" href="/admin/bookings/new">Add a rental</Link>.</p>
     <p className="gm-links"><GuideMeLink flow="create-offer" /></p>
     <p className="small" data-testid="open-customer-tablet"><Link prefetch={false} className="btn btn--ghost btn--sm" href="/kiosk">Customer tablet</Link> <span className="muted">Customer in the shop who wants to pick the car themselves: hand them the tablet.</span></p>
     <MyDrafts rows={drafts} base="/admin" current={open?.id} />

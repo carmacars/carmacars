@@ -147,7 +147,7 @@ export const LiveMap: ClientComp<{ initial: MapView | null; tv: boolean; at?: nu
         </>) : null}
       {tv ? <Filmstrip pins={onTheRoad(pins, now)} onOpen={setCard} /> : null}
       {!embedded && layers.leads ? <LeadTable pins={shownPins} now={now} cap={view && view.pins.length >= view.cap ? view.cap : null} open={ctx.open} /> : null}
-      <Small>Score: the points of the signals added up, at most 100 (60 or more is hot). Places are approximate: the visit&apos;s network (about 1 km), else the centre of the renter&apos;s home city or the visit&apos;s city; nothing is looked up. Refreshes every 30 seconds. Basemap: Natural Earth; boundaries: Statistics Canada via geoBoundaries (ODbL); the GTA&apos;s highways, arterial roads and ridges drawn by CarmaCars.</Small>
+      <Small>Score: the points of the signals added up, at most 100 (60 or more is hot).</Small>
     </View>
   );
 };

@@ -23,7 +23,7 @@ export default async function RideshareDocs({ params }: { params: Promise<{ numb
       <h1 className="d3 rs-noprint">Rideshare and delivery documents</h1>
       {!f || (!f.open && f.requests.length === 0) ? <p className="muted">These documents are made for a booked trip, from the offer you accepted until the return.</p> : <>
         <section className="pt-card stack rs-noprint">
-          <p className="small">Driving for a rideshare or delivery platform with this car? Pick the platforms and we make the documents they usually ask for: a copy of your rental agreement, a proof of insurance and coverage letter and a vehicle registration letter (ready at once), then the insurance slip and the safety certificate (made by our team in {RIDESHARE_WAIT}). Check each platform&apos;s own vehicle rules too.</p>
+          <p className="small">Driving for a rideshare or delivery platform? Pick the platforms and we make the documents they ask for; the insurance slip and safety certificate take {RIDESHARE_WAIT}.</p>
           {f.open && <RideshareForm number={b.booking_number} />}
         </section>
         {f.requests.length > 0 && <>

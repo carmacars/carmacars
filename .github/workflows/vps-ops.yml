@@ -38,6 +38,9 @@ name: vps-ops
 #                        and the new batch file (artifact ai-rewrite) are in the run; nothing is published until seo-import reads the batch
 #   db-explain           read only: EXPLAIN (analyze) of the /rent-vs-own page calls (rent_vs_own_page with and without a city, rent_vs_own_inputs,
 #                        vehicle_specs_for) with the plan of every statement inside them over 20 ms, the table sizes they read, and the mean time per call. Plans and counts only.
+#   ai-check             read only (REQ-931/934): is the site's AI working? app.ai_served per day, provider and reason (7 days),
+#                        which AI settings the website container has (set or not, never a value of a key), the AI lines of its
+#                        log (masked), and one tiny test call (a few tokens) to the text model from inside the container.
 # Every action ends with a ::notice summary (readable in the run's annotations without the logs).
 on:
   workflow_dispatch:
@@ -45,7 +48,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD
@@ -341,6 +344,48 @@ jobs:
           echo "== Karan's invoices (owner 6484ba68): number, kind, vehicle, status, total, line kinds"
           P "select i.invoice_number, i.kind, left(i.vehicle_id::text, 8), i.status, i.total_cents, (select string_agg(l.kind || ' ' || l.amount_cents, ', ') from owner_invoice_lines l where l.owner_invoice_id = i.id) from owner_invoices i where i.owner_id::text like '6484ba68%' order by 1"
           REMOTE
+
+  ai-check:
+    # REQ-931/934: why the AI features fail. Counts, setting names and one test call; no key, row or person is printed.
+    if: inputs.action == 'ai-check'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: AI calls, settings and a test call (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE' | tee /tmp/ai.txt
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 80; }
+          echo "== web container"; docker ps --filter name=carmacars-web --format '{{.Names}} {{.Image}} {{.Status}}'
+          echo "== AI settings in the website container (set or not; model names only)"
+          for k in AI_API_KEY CLOUDFLARE_ACCOUNT_ID AI_API_BASE LLM_PROVIDER PHOTO_PROVIDER LOCAL_OCR_URL; do printf '%s: %s\n' "$k" "$(docker exec carmacars-web sh -c "[ -n \"\${$k:-}\" ] && echo set || echo NOT SET")"; done
+          for k in AI_TEXT_MODEL AI_VISION_MODEL AI_STT_MODEL AI_API_CONCURRENCY; do printf '%s: %s\n' "$k" "$(docker exec carmacars-web printenv $k 2>/dev/null || echo default)"; done
+          echo "== app.ai_served per day, purpose, provider, ok, reason (7 days)"
+          P "select at::date::text as day, purpose, provider, ok, coalesce(reason,'') as reason, count(*) as n, round(avg(ms)) as avg_ms from app.ai_served where at > now() - interval '7 days' group by 1,2,3,4,5 order by 1 desc, 6 desc limit 80"
+          echo "== last AI call recorded"; P "select max(at)::text, count(*) filter (where at > now() - interval '24 hours') as last_24h from app.ai_served"
+          echo "== record function grants"; P "select has_function_privilege('service_role', 'public.server_ai_served(jsonb)', 'execute'), has_function_privilege('service_role', 'public.server_ai_spend()', 'execute')"
+          echo "== spend this month"; P "select coalesce(round(sum(usd), 4), 0) from app.ai_served where usd is not null and at >= date_trunc('month', now())"
+          echo "== AI lines in the website log (48 h, masked, top 25)"
+          docker logs --since 48h carmacars-web 2>&1 | grep -iE 'AI API|Workers AI|ai/v1|server_ai|llm|vision|transcri|ai_spend|breaker' \
+            | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/<email>/g; s/[0-9a-f]{8}-[0-9a-f-]{27,}/<id>/g; s/[0-9]{3,}/<n>/g' | cut -c1-180 | sort | uniq -c | sort -rn | head -n 25
+          echo "== test call from the website container (3 tokens to the text model)"
+          docker exec -i carmacars-web node - <<'JS'
+          const key = process.env.AI_API_KEY, acct = process.env.CLOUDFLARE_ACCOUNT_ID;
+          const base = (process.env.AI_API_BASE || (acct ? `https://api.cloudflare.com/client/v4/accounts/${acct}/ai/v1` : '')).replace(/\/$/, '');
+          const model = process.env.AI_TEXT_MODEL || '@cf/deepseek-ai/deepseek-v4.1-flash-1017';
+          if (!key || !base) { console.log('test call: SKIPPED, key or base missing'); process.exit(0); }
+          const t0 = Date.now();
+          try {
+            const r = await fetch(base + '/chat/completions', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+              body: JSON.stringify({ model, max_tokens: 5, messages: [{ role: 'user', content: 'Say OK' }] }), signal: AbortSignal.timeout(60000) });
+            const b = await r.text();
+            console.log(`test call: HTTP ${r.status} in ${Date.now() - t0} ms; model ${model}; body ${b.replace(/\s+/g, ' ').slice(0, 300)}`);
+          } catch (e) { console.log(`test call: FAILED in ${Date.now() - t0} ms: ${String(e?.cause?.code || e?.message || e).slice(0, 200)}`); }
+          JS
+          REMOTE
+          echo "::notice title=ai-check::$(grep -m1 '^test call' /tmp/ai.txt); AI_API_KEY $(grep -m1 '^AI_API_KEY' /tmp/ai.txt | cut -d' ' -f2-); last call $(sed -n '/== last AI call/{n;p}' /tmp/ai.txt)"
 
   crawl-report:
     if: inputs.action == 'crawl-report'

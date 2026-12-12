@@ -25730,6 +25730,7 @@ export type Database = {
           commission_request_max_bps: number;
           money_sync_day: number;
           owner_rebill_markup_bps: number;
+          toll_dispute_first: boolean;
         };
         Insert: {
           id?: string;
@@ -26794,6 +26795,7 @@ export type Database = {
           commission_request_max_bps?: number;
           money_sync_day?: number;
           owner_rebill_markup_bps?: number;
+          toll_dispute_first?: boolean;
         };
         Update: {
           id?: string;
@@ -27858,6 +27860,7 @@ export type Database = {
           commission_request_max_bps?: number;
           money_sync_day?: number;
           owner_rebill_markup_bps?: number;
+          toll_dispute_first?: boolean;
         };
         Relationships: [];
       };
@@ -35160,6 +35163,11 @@ export type Database = {
           forwarded_at: string | null;
           closed_reason: string | null;
           closed_at: string | null;
+          dispute_stage: string | null;
+          dispute_reference: string | null;
+          dispute_decided_at: string | null;
+          dispute_decided_by: string | null;
+          dispute_decision_note: string | null;
         };
         Insert: {
           id?: string;
@@ -35217,6 +35225,11 @@ export type Database = {
           forwarded_at?: string | null;
           closed_reason?: string | null;
           closed_at?: string | null;
+          dispute_stage?: string | null;
+          dispute_reference?: string | null;
+          dispute_decided_at?: string | null;
+          dispute_decided_by?: string | null;
+          dispute_decision_note?: string | null;
         };
         Update: {
           id?: string;
@@ -35274,6 +35287,11 @@ export type Database = {
           forwarded_at?: string | null;
           closed_reason?: string | null;
           closed_at?: string | null;
+          dispute_stage?: string | null;
+          dispute_reference?: string | null;
+          dispute_decided_at?: string | null;
+          dispute_decided_by?: string | null;
+          dispute_decision_note?: string | null;
         };
         Relationships: [];
       };
@@ -42214,6 +42232,7 @@ export type Database = {
       owner_portal_bookings: { Args: { p_by: string; p_from?: string; p_to?: string }; Returns: Json };
       owner_portal_document: { Args: { p_by: string; p_document: string }; Returns: Json };
       owner_portal_documents: { Args: { p_by: string }; Returns: Json };
+      owner_portal_fee_breakdown: { Args: { p_by: string; p_statement?: string; p_booking?: string }; Returns: Json };
       owner_portal_forms: { Args: { p_by: string }; Returns: Json };
       owner_portal_home: { Args: { p_by: string }; Returns: Json };
       owner_portal_invoice: { Args: { p_by: string; p_number: string }; Returns: Json };
@@ -42557,6 +42576,7 @@ export type Database = {
       server_deposit_guard_sweep_pre0541: { Args: never; Returns: Json };
       server_deposit_hold_expiry: { Args: { p_intent: string; p_capture_before: number; p_extended?: boolean }; Returns: Json };
       server_deposit_hold_lapsed: { Args: { p_intent: string }; Returns: Json };
+      server_deposit_line: { Args: { p_booking: string }; Returns: string };
       server_deposit_link_payreq: { Args: { p_booking: string; p_token_sha256: string }; Returns: Json };
       server_deposit_link_send: { Args: { p_id: string; p_link: string }; Returns: Json };
       server_deposit_link_send_pre2970: { Args: { p_id: string; p_link: string }; Returns: Json };
@@ -43089,6 +43109,7 @@ export type Database = {
       server_voice_ring: { Args: { p: Json }; Returns: Json };
       server_voice_settings: { Args: never; Returns: Json };
       server_voicemail_key: { Args: { p_user: string; p_id: string }; Returns: string };
+      server_wa_sender: { Args: { p_from: string }; Returns: string };
       server_wallet_card_state: { Args: { p_serial: string }; Returns: Json };
       server_wallet_pending: { Args: never; Returns: Json };
       server_wallet_pushed: { Args: { p_serials: string[] }; Returns: undefined };

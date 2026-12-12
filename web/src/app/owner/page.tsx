@@ -15,7 +15,7 @@ import { amountText, carThisMonth, nextPayout, upcoming, viewOf } from '@/featur
 import { OwnerMonths } from '@/features/owner/OwnerMonths';
 import { ForecastPanel } from '@/features/owner/Forecast';
 import type { OwnerForecast } from '@/features/owner/forecast';
-import { PageHeader } from '@/features/portal/Chrome';
+import { More, PageHeader } from '@/features/portal/Chrome';
 import { ATTENTION, HOME, ownerNextStep } from '@/features/app-words/owner-cars';
 import { OnboardingChecklist } from '@/features/onboarding/OnboardingChecklist';
 import { onboardingData } from '@/server/onboarding';
@@ -77,6 +77,11 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
   const next = ownerNextStep({ changes, partner, previewOnly, signingNeeded: home.signing.needed, onScreen, checklist, formsCar, due }, day, (c) => money(c, { cents: true }));
   const attention: ActionTileItem[] = [
     ...(!next && pending.length ? [{ key: 'processing', ...ATTENTION.processing, testId: 'owner-next-step', icon: 'clock' as const }] : []),
+    // REQ-1041: a car booked or out with no plate on file (a partner's cars especially): the plate is asked here
+    ...(() => {
+      const noPlate = home.vehicles.filter((v) => plateMissing(v.plate) && view.bookings.some((b) => b.vehicle_id === v.vehicle_id && ['pending_payment', 'confirmed', 'on_rent'].includes(b.status)));
+      return noPlate.length ? [{ key: 'plate', title: HOME.plateTile(noPlate.length), note: HOME.plateTileNote, href: `/owner/vehicles/${noPlate[0]!.vehicle_id}#plate`, cta: HOME.plateTileCta, icon: 'car' as const, urgent: true, testId: 'owner-plate-tile' }] : [];
+    })(),
     ...(home.vehicles.length && !home.payout_accounts.length ? [{ key: 'payout', ...ATTENTION.payout, icon: 'bank' as const, urgent: true }] : [])
   ];
   const { months, live, photo, bookings } = view;
@@ -158,7 +163,7 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
         } />
       <ActionTiles items={attention} title={next ? HOME.alsoNeeds : HOME.needsAttention} />
       {/* REQ-677: the live visitor map and the visitor totals, anonymous */}
-      <VisitorPulse />
+      <More summary="Visitors on the site" testId="owner-visitors-more"><VisitorPulse /></More>
       {home.fleet_lease && <FleetLeaseCard lease={home.fleet_lease} />}
       <div className="pu-grid-2 pu-grid-2--wide">
         <section className="pu-panel" aria-labelledby="ow-coming" data-testid="owner-coming-up">
@@ -174,9 +179,8 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
           ) : <p className="small muted">{HOME.noneComing}</p>}
           {!home.trackers_available && home.tracker_pending.length > 0 && <p className="small muted">{TRACKER_LATER}</p>}
         </section>
-        <OwnerMonths months={months} />
       </div>
-      {forecast && <ForecastPanel f={forecast} />}
+      <More summary="Earnings by month and forecast" testId="owner-months-more"><OwnerMonths months={months} />{forecast && <ForecastPanel f={forecast} />}</More>
       {pending.length > 0 && <section className="stack" aria-labelledby="ow-open"><div className="row" style={{ justifyContent: 'space-between' }}><h2 className="pt-section-title" id="ow-open">{HOME.invoicesPaid}</h2><Link prefetch={false} className="link small" href="/owner/money?tab=invoices">{HOME.allInvoices}</Link></div><InvoiceRows items={pending.slice(0, 3)} /></section>}
       {onboarding && onboarding.cars.length > 0 && <OnboardingChecklist data={onboarding} />}
       <section className="stack" aria-labelledby="ow-cars">

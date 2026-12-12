@@ -48,7 +48,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<Re
   }
   if (tab === 'countdowns') {
     const c = await door<Countdowns>(user.id, 'ops_read', 'finance_countdowns', { sort: sp.sort });
-    return <><PageHead title="Countdowns" purpose="Deposit holds expiring, deposits owed back to renters and the next payment of weekly, biweekly and monthly plans. Red within 24 hours or late, amber within 48." />
+    return <><PageHead title="Countdowns" purpose="Red within 24 hours or late, amber within 48." />
       <CountdownTable c={c} base="/admin/money?tab=countdowns" bookingBase="/admin/bookings" /></>;
   }
   if (tab === 'reconciliation') return <Reconciliation read={read} userId={user.id} month={sp.month} />;
@@ -56,7 +56,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<Re
     const { rows } = await list('refunds', { eq: sp.status ? { status: sp.status } : {}, limit: 200 });
     return (<><PageHead title="Refunds" />
       <ListFilters id="admin-money-status" base="/admin/money?tab=refunds" sp={sp} chips={{ name: 'status', label: 'Status', value: sp.status ?? '', options: [['', 'All'], ['pending_approval', 'Waiting for approval'], ['approved', 'Approved'], ['paid', 'Paid'], ['failed', 'Failed']] }} />
-      <p className="small muted">Approving is checked against your approval limit and the second-approver rule; the payments module then issues the refund. <Link prefetch={false} className="link" href="/admin/money?tab=day">By day</Link> lists the refunds waiting with the policy maths, decided in the same row.</p>
+      <p className="small muted">Approval is checked against your limit and the second-approver rule. <Link prefetch={false} className="link" href="/admin/money?tab=day">By day</Link> lists the refunds with the policy maths.</p>
       <Table<R> testId="refunds" rows={rows} empty="No refunds waiting for approval." cols={[{ key: 'created_at', label: 'Requested', render: (r) => t(r.created_at) }, { key: 'booking_number', label: 'Booking', render: (r) => <BookingLink n={r.booking_number} /> }, { key: 'reason', label: 'Reason', render: (r) => friendly(REFUND_REASON, r.reason) },
         { key: 'refund_bps', label: '%', num: true, render: (r) => r.refund_bps !== null ? `${Number(r.refund_bps) / 100}%` : '' }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'status', label: 'Status', render: (r) => <Badge s={String(r.status)} /> },
         { key: 'due_by', label: 'Due by', render: (r) => d(r.due_by) }, { key: 'paid_at', label: 'Paid', render: (r) => t(r.paid_at) }, { key: 'note', label: 'Note', className: 'wrap' },

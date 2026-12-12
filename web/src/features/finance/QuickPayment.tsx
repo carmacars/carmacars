@@ -70,7 +70,7 @@ export function QuickPayment({ bookingBase, refresh, staff, me, booking: preset 
         <div className="field ad-field ad-field--wide"><label className="label" htmlFor="qp-p">Receipt or screenshot (optional, photo or PDF)</label>
           <input className="input" id="qp-p" type="file" accept="image/jpeg,image/png,application/pdf" onChange={(e) => setProof(e.target.files?.[0] ?? null)} data-testid="qp-proof" /></div>
       </div>
-      {card ? <p className="alert alert--info" role="status" data-testid="qp-card"><span>A card or Airwallex payment records itself on its booking. One taken outside the site (the Airwallex dashboard or a link): open the booking, Money, Record card payment, or link it from Unmatched payments.</span></p> : (
+      {card ? <p className="alert alert--info" role="status" data-testid="qp-card"><span>A card or Airwallex payment records itself on its booking. One taken outside the site: open the booking, Money, Record card payment, or link it from Unmatched payments.</span></p> : (
         <fieldset className="stack"><legend className="label">Bookings it pays (empty: match it later)</legend>
           {parts.map((p, i) => (
             <div className="ad-fields" key={i} data-testid={`qp-part-${i}`}>

@@ -71,7 +71,7 @@ export async function PartnerPortalCards({ userId, base, id, p, cars, purchase }
             <Act ops action="partner_requirements_clear" payload={{ vehicle_id: r.vehicle_id }} label="Use the partner's" confirm="This car follows the partner's rules again." refresh={refresh} /></span> }]} />
         {carOptions.length > 0 && <Act ops action="partner_requirements_save" payload={{ partner_id: id }} label="Rules for one car" refresh={refresh}
           fields={[{ name: 'vehicle_id', label: 'Car', type: 'select', options: carOptions, required: true }, ...PARTNER_RULE_FIELDS(null)]} />}
-        <p className="small muted">The deposit and kilometres go on the car&apos;s rates; a driver under the minimum age cannot book; licence years and extra documents give customer service a To do on each booking; the area and cancellation rules show on the car page and the booking.</p>
+        <p className="small muted">The deposit and kilometres go on the car&apos;s rates. A driver under the minimum age cannot book.</p>
       </Card>
       <Card title="Insurance" testId="partner-policies" aside={<Act ops action="partner_policy_save" payload={{ partner_id: id }} label="Add a policy" refresh={refresh}
           fields={[{ name: 'vehicle_id', label: 'Only for one car (empty: all its cars)', type: 'select', options: carOptions }, ...POLICY_FIELDS(null)]} />}>
