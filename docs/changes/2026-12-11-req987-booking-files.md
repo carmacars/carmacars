@@ -4,4 +4,4 @@ Photos and files on the renter's booking page and the Admin and staff booking pa
 
 ## Guides
 
-renter/during-your-trip, admin/requests-offers-and-bookings, va/customer-service
+`renter/during-your-trip`, `admin/requests-offers-and-bookings`, `va/customer-service`

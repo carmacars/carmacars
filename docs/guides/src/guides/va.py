@@ -108,6 +108,7 @@ def build():
         'Each week\'s recording is listed on the Townhall page.',
     ])
     g.tip('Three townhalls missed in a row lock your account until an Admin restores it. A townhall that did not happen (nobody attended, or an Admin cancelled it) counts nobody absent, and a cancelled one sends no reminders.', 'Watch out')
+    g.tip(f'Invited to a meeting? {B("Your meeting")} shows on your portal home with {B("Join")} from 15 minutes before; every reminder opens the meeting under Meetings in your own portal. Not on a meeting? Ask the office to add you.')
 
     # ---------------------------------------------------------------- 2
     g.chapter('Customer service',
@@ -162,6 +163,7 @@ def build():
         'How the rental and the deposit are paid (card online, e-Transfer, cash, platform payout, the insurer; deposit by card hold, cash or e-Transfer), who found this client, the message, how long it is open (48 hours at most) and Email, Text or both.',
         f'Check the offer as the renter will see it on the right, then press {B("Send the offer")}.',
     ])
+    g.tip(f'The customer\'s insurer is paying instead: {B("More actions")} > {B("Switch to insurance replacement")} opens Insurance replacements > Add with the renter, car and dates filled in. Choose the insurer and type the claim, then press {B("Switch and add the rental")}. The old request or offer closes and the renter gets nothing about it; they get the new rental\'s agreement to sign. Not for a booking with a payment taken.', label='Insurer paying')
     g.tip(f'An offer that is out is changed in place: {B("More actions")} > {B("Edit the offer")}, change it, then {B("Send the update")} or {B("Save without sending")}. No need to withdraw it first.')
 
     g.task('New quote for a caller')
@@ -174,7 +176,7 @@ def build():
 
     g.task('Edit a booking, a fee or the renter', 'A booking that is confirmed, on trip or returned is edited directly; the renter\'s details are corrected from the booking.')
     g.steps([
-        f'Overview, open the folded {B("Edit the booking")} section: the return (extend or shorten), the car, the rental charge, each fee, the kilometres and the note. Tick {B("Email the renter what changed")}, or leave it off for a silent correction.',
+        f'Press {B("Edit")} at the top of the booking (or {B("Extend")} for a new return only): the return (extend or shorten), the car, the rental charge, each fee, the kilometres and the note. Press {B("Show the effect")}: the dates, rental, total and deposit before and after show, nothing saved yet. Tick {B("Email the renter what changed")}, or leave it off for a silent correction, then {B("Save the changes")}. {B("Deposit")} at the top opens the deposit on the Money tab.',
         f'Money tab, Fees, {B("Change or add a fee")}: a fee forgotten (the young driver fee shows its price for the dates) or a charge of its own.',
         f'What is open shows at once: {B("Email a pay link")} or {B("Text a pay link")} for exactly that amount, or record cash or an e-Transfer ({B("Record a payment")}, For: the rental and fees).',
         f'{B("Edit renter")}: a wrong email, phone, name, licence or address. A new email is their sign-in at once.',
@@ -332,6 +334,8 @@ def build():
     g.para('The invoice is marked paid or partly paid, the automatic debit stops for that amount and the owner gets a receipt. '
            'Above your single limit the payment needs an Admin. Recorded something wrong? Ask an Admin to void it; you cannot void a payment.')
     g.para('Each month\'s payments recorded by hand are listed under Reconciliation, with the totals by method, to check against the bank.')
+    g.para(f'Any payment, any time: {B("Create")} in the top bar, then {B("Record a payment")}. Split it across bookings or leave the booking empty; it then waits under {B("Unmatched payments")} on Finance until you press {B("Match")}. Finance also writes invoices to anyone ({B("New invoice")}), keeps Our claims, sees Expenses by month and marks the monthly sync done.')
+    g.para(f'Vendor invoices we paid are sorted to their car and owner by themselves; the ones with no single car or no amount wait under {B("Vendor invoices to sort")} on Expenses (Finance and Fleet): press {B("File")} and pick the car. The owner is charged on a draft owner invoice with the markup and never sees the vendor\'s invoice. Send one from your phone: WhatsApp the photo to the CarmaCars number with the total and the plate in the caption, for example "214.50 hst 24.68 DJXR901 brakes".')
     g.task('Cards, holds and deposits given back', 'On the booking\'s Money tab.')
     g.steps([
         f'{B("Charge the saved card")}: a later charge (extra kilometres, fuel, damage, a late return) with the reason on the renter\'s receipt, or the deposit of a rental over 7 days.',
@@ -628,6 +632,9 @@ def build():
         f'{B("Suggest a reply")} writes a draft into the box. Read it and change it: it is never sent until you press Send text.',
     ])
     g.task('Unknown callers', f'Press {B("Unknown callers")}. Type the name if they told you and press {B("Create lead")}, or find the renter and press {B("Link to")} their name.')
+    g.task('Unmatched calls, texts and emails', f'Open {P("Renters", "Unmatched")}: calls and texts from numbers nobody knows, and emails to rent@ from addresses on no renter or owner, '
+           f'from the last 30 days. Someone paying for a friend is the usual case. Press {B("Tie to a booking")} and type the booking number: its calls and texts, or the email, '
+           f'show on that booking and its renter. {B("Tie to a renter")} takes their email or phone. Spam, suppliers and wrong numbers: {B("Not a customer")} with the reason.')
     g.para('Quo\'s contacts follow the site: everyone on the site with a phone number is a contact in Quo under the same name, added or updated within about five minutes. '
            'Change a name or number on the site, not in Quo: the site\'s version is sent again.')
     g.task('Missed calls', 'A missed call gives you the task "Missed call from ..." when you have Live chat or Texts and calls open; otherwise it waits in the customer service queue. Call back with the Call button, or text, then mark the task done. Quo itself texts the caller back, so do not send the same message again.')

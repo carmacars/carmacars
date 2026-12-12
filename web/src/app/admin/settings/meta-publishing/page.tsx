@@ -19,7 +19,7 @@ export default async function MetaPublishing() {
   const refresh = ['/admin/settings/meta-publishing', '/admin/marketing/social'];
   return (<>
     <PageHead kicker={<Link prefetch={false} className="link" href="/admin/settings">Settings</Link>} title="Meta publishing"
-      purpose="Post approved drafts to the Facebook Page and Instagram automatically. Off until you enter the Page id, the Instagram account id and a Page access token." />
+      purpose="Post approved drafts to Facebook and Instagram. Off until set up." />
     <Card title="Connection" testId="meta-settings" aside={m.usable ? <Badge s="published">On</Badge> : <Badge s="draft">{m.enabled ? 'Not ready' : 'Off'}</Badge>}>
       <Kv rows={[['Facebook Page id', m.page_id ?? 'Not set'], ['Instagram account id', m.ig_user_id ?? 'Not set (Instagram posts stay by hand)'], ['Page access token', m.has_token ? `Set, ending ${m.token_hint ?? ''} (${m.token_store === 'vault' ? 'in the vault' : 'stored'})` : 'Not set'],
         ['Graph API version', m.graph_version], ['Publishing', m.usable ? 'On: approved posts go out on their day' : 'Off: copy and post by hand'], ['Posts published through Meta', String(m.posted_by_api)],
@@ -43,7 +43,7 @@ export default async function MetaPublishing() {
         <li>For posts seen by the public the app must be in Live mode; Meta may ask for App Review of instagram_content_publish and pages_manage_posts before that.</li>
         <li>Enter the two ids and the token above, then press Switch on. The token goes to the vault; this page shows only its last four characters.</li>
       </ol>
-      <p className="small muted">How it posts: the Facebook Page gets the caption with its tracked link and the draft&apos;s first photo; Instagram gets the first photo and the caption (Instagram takes 100 posts in 24 hours, far more than the plan uses). Carousels are posted by hand. A refusal is shown on the draft and here, and the draft is tried at most 3 times. Facebook Marketplace is never posted from here: Meta does not take vehicle listings from business Pages.</p>
+      <p className="small muted">Facebook gets the caption, tracked link and first photo; Instagram gets the first photo and caption. Carousels are posted by hand. A draft is tried at most 3 times.</p>
     </Card>
   </>);
 }

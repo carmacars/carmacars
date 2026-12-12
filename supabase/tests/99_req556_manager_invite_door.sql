@@ -154,6 +154,27 @@ select test.eq('roles by words: anything else is customer service', app.agent_ro
 select public.server_agent_set_role(test.id('rq6150_admin'), 'finance', test.id('rq6150_agent_fin'), false);
 select test.eq('an off agent queues nothing', app.agent_enqueue('finance', 'staff', 'x', 'Something'), null::uuid);
 
+-- 6341 (REQ-856): Admin > Agents "Set up all agents": an account and a key for every role in one Admin step
+select test.mk_user('rq856_admin', 'admin');
+do $$
+declare r jsonb; h jsonb := '{}'::jsonb; x text; n integer;
+begin
+  foreach x in array array['cs', 'sales', 'fleet', 'finance', 'growth', 'admin'] loop
+    h := h || jsonb_build_object(x, jsonb_build_object('hash', encode(sha256(('rq856-' || x)::bytea), 'hex'), 'prefix', 'cc_live_rq856'));
+  end loop;
+  perform test.throws('a staff member cannot set the agents up', format($q$ select public.server_agent_setup_make(%L, %L::jsonb) $q$, test.id('rq6150_staff'), h), '');
+  r := public.server_agent_setup_make(test.id('rq856_admin'), h);
+  perform test.eq('all six roles are set up', jsonb_array_length(r -> 'roles'), 6);
+  perform test.eq('every role has an Admin account', (select count(*)::integer from agent_roles a where a.user_id is not null and app.user_is_admin(a.user_id)), 6);
+  perform test.eq('a new agent account has no sign-in address', (select count(*)::integer from users where email = 'agent-sales@agents.invalid'), 1);
+  perform test.eq('every agent has one working key', (select count(*)::integer from api_keys k join agent_roles a on a.user_id = k.user_id where k.revoked_at is null and k.name like 'office agent %' and k.scopes = array['admin:read', 'admin:write']), 6);
+  perform test.eq('the key works as the agent', public.server_agent_op(encode(sha256('rq856-sales'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'sales');
+  select count(*) into n from users;
+  perform public.server_agent_setup_make(test.id('rq856_admin'), jsonb_build_object('sales', jsonb_build_object('hash', encode(sha256('rq856-sales-2'::bytea), 'hex'), 'prefix', 'cc_live_rq856')));
+  perform test.eq('the old key stops working', (public.server_agent_op(encode(sha256('rq856-sales'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'status')::integer, 401);
+  perform test.eq('the new key works', public.server_agent_op(encode(sha256('rq856-sales-2'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'sales');
+  perform test.eq('a second press makes no new accounts', (select count(*)::integer from users), n);
+end $$;
 -- 6405 (REQ-868, REQ-873): a team line carries the person's email and phone; only staff may add a salesperson, a manager or not
 select test.mk_user('mi6405_renter', 'renter');
 select test.mk_user('mi6405_staff', 'va', 'sales');
@@ -202,3 +223,18 @@ select test.mk_renter('pr6414_r');
 select test.ok('renter profile: Sales reads a renter in their window', (public.door(test.id('pr6414_sales'), null, 'va_read', 'renter', jsonb_build_object('id', test.id('renter:pr6414_r'))) ->> 'id') is not null);
 select test.throws('renter profile: Sales still has no search', format($$select public.door(%L, null, 'va_read', 'find_renter', jsonb_build_object('q', 'Pr6414'))$$, test.id('pr6414_sales')), 'Not permit%');
 select test.ok('renter profile: the requests list carries the renter id', not exists (select 1 from jsonb_array_elements(app.admin_requests(null, '{}'::jsonb)) x where (x ->> 'sample') is distinct from 'true' and x ->> 'renter_id' is null));
+
+-- 6548 (REQ-1027): the Admin connector works a lead: note, status (spam keeps the Sales lost count clean), handled, assign
+select test.mk_user('ul6548_admin', 'admin');
+select test.mk_user('ul6548_sales', 'va', 'sales');
+insert into leads (kind, name, phone, source, status, assigned_to) values ('contact', 'Ul6548 Junk', '+14165550177', 'web', 'new', null);
+select test.throws('update lead: only an Admin', format($$select app.lead_update(%L, jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'note', 'x'))$$, test.id('ul6548_sales')), '%');
+select test.throws('update lead: something to change is needed', format($$select app.lead_update(%L, jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk')))$$, test.id('ul6548_admin')), 'Give a note%');
+select test.throws('update lead: spam needs a reason', format($$select app.lead_update(%L, jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'status', 'spam'))$$, test.id('ul6548_admin')), 'Say why%');
+select public.door(test.id('ul6548_admin'), 'aal2', 'ops_do', 'lead_update', jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'note', 'Called, no answer'));
+select test.eq('update lead: the note is logged', (select count(*)::integer from lead_contacts where lead_id = (select id from leads where name = 'Ul6548 Junk') and channel = 'note' and note = 'Called, no answer'), 1);
+select app.lead_update(test.id('ul6548_admin'), jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'status', 'spam', 'reason', 'Google Alerts mail'));
+select test.ok('update lead: spam is closed, handled and has no sales outcome', exists (select 1 from leads where name = 'Ul6548 Junk' and status = 'spam' and handled_at is not null and closed_reason = 'Google Alerts mail' and sales_outcome is null));
+select app.lead_update(test.id('ul6548_admin'), jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'handled', false, 'assign_to', test.id('ul6548_sales')));
+select test.ok('update lead: opened again and given to the person', exists (select 1 from leads where name = 'Ul6548 Junk' and handled_at is null and assigned_to = test.id('ul6548_sales')));
+select test.ok('update lead: the connector names the action and the lead record', app.api_action('update_lead') ->> 'name' = 'lead_update' and (app.api_target('lead', jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'))) ->> 'status') = 'contacted');

@@ -8,7 +8,8 @@ import { carChangePayload, carLabel, previewLine, typedRental, type CarOptions, 
 // "Keep the same price" (the default) leaves the rental, the fees and the total as booked; "Adjust the price" takes the
 // new car's rate sheet or a rental charge typed for the whole trip. The preview is the database's own result of the
 // change, rolled back (app.car_change_preview). A lower price only prepares the refund To do; money never goes by itself.
-export function CarChange({ booking, opts, refresh }: { booking: string; opts: CarOptions; refresh: string[] }) {
+// REQ-1053 (6612): the cars and their prices are read when the form opens, not with the page.
+export function CarChange({ booking, refresh }: { booking: string; refresh: string[] }) {
   const router = useRouter();
   const id = useId().replace(/:/g, '');
   const dlg = useRef<HTMLDialogElement>(null);
@@ -18,7 +19,17 @@ export function CarChange({ booking, opts, refresh }: { booking: string; opts: C
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, run] = useTransition();
   const [find, setFind] = useState('');
-  const shownCars = opts.cars.filter((v) => { const hay = `${v.name} ${v.plate ?? ''}`.toLowerCase(); return !find.trim() || find.trim().toLowerCase().split(/\s+/).every((w) => hay.includes(w)); });
+  const [cars, setCars] = useState<CarOptions['cars'] | null>(null);
+  useEffect(() => {
+    if (!open || cars) return;
+    let live = true;
+    void offersRead<CarOptions>('car_change_options', { booking }).then((r) => {
+      if (!live) return;
+      if (r.ok) setCars(r.data.cars); else setMsg({ ok: false, text: r.message });
+    });
+    return () => { live = false; };
+  }, [open, cars, booking]);
+  const shownCars = (cars ?? []).filter((v) => { const hay = `${v.name} ${v.plate ?? ''}`.toLowerCase(); return !find.trim() || find.trim().toLowerCase().split(/\s+/).every((w) => hay.includes(w)); });
   const badRental = f.price === 'adjust' && Number.isNaN(typedRental(f.rental) ?? 0);
 
   // the preview of what is in the form now (one that answers for an older choice is not shown)
@@ -56,7 +67,7 @@ export function CarChange({ booking, opts, refresh }: { booking: string; opts: C
           <input className="input" id={`cc-${id}-find`} type="search" placeholder="Make, model, year or plate" value={find} onChange={(e) => setFind(e.target.value)} data-testid="car-change-find" /></div>
         <div className="field ad-field ad-field--wide"><label className="label" htmlFor={`cc-${id}-car`}>The new car (free for these dates)</label>
           <select className="select" id={`cc-${id}-car`} value={f.vehicle} onChange={(e) => setF((s) => ({ ...s, vehicle: e.target.value }))} data-testid="car-change-vehicle">
-            <option value="">{opts.cars.length ? 'Choose the car' : 'No other car is free for these dates'}</option>
+            <option value="">{!cars ? 'Finding the free cars' : cars.length ? 'Choose the car' : 'No other car is free for these dates'}</option>
             {shownCars.map((v) => <option key={v.vehicle_id} value={v.vehicle_id}>{carLabel(v)}</option>)}
           </select></div>
         <fieldset className="field ad-field ad-field--wide"><legend className="label">The price</legend>

@@ -28,6 +28,7 @@ import type { Dashboard } from '@/features/sales-leads/model';
 import { ClockCard } from '@/features/staff-clock/ClockCard';
 import { TeamGroupCard } from '@/features/staff-clock/TeamGroupCard';
 import { TownhallCard } from '@/features/townhall/TownhallCard';
+import { MeetingsCard } from '@/features/meetings/MeetingsCard';
 import { MyRewardsCard } from '@/features/staff-rewards/MyRewards';
 
 export const dynamic = 'force-dynamic';
@@ -121,6 +122,8 @@ export default async function Queue({ searchParams }: { searchParams: Promise<Re
       <TeamGroupCard userId={user.id} aal={aal} refresh="/staff" />
       {/* 2590: the weekly townhall, from the day before until it ends */}
       <TownhallCard userId={user.id} />
+      {/* Mahad doc 2 edit 8: the meetings this person is invited to, Join from 15 minutes before */}
+      <MeetingsCard userId={user.id} />
       {/* r48 (3261): the staff member's discount, tier and free rental days */}
       <MyRewardsCard userId={user.id} aal={aal} href="/staff/rewards" />
       <PortalHero testId="va-hero" titleId="va-title" kicker={<>{FN_LABEL[fn]} <span aria-hidden="true">/</span> {dateWords}, Toronto time</>} title="To do"

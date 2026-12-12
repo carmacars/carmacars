@@ -264,3 +264,42 @@ select app.lead_alert_emit('staff_hot_visitor', 'visitor', gen_random_uuid(), 'g
 select test.ok('lead alert to the group ends "Sent to All Sales."', exists (select 1 from app_events e where e.code = 'staff_hot_visitor' and e.payload ->> 'alert_title' = 'Hot visitor: Test' and (e.payload ->> 'alert_body') = 'Score 9 Sent to All Sales.'));
 select app.lead_alert_emit('staff_hot_visitor', 'visitor', gen_random_uuid(), 'one6413', 'Hot visitor: Worked', 'Score 9', jsonb_build_object('assigned_to', gen_random_uuid()));
 select test.ok('a person someone already works is not announced as a group', exists (select 1 from app_events e where e.code = 'staff_hot_visitor' and e.payload ->> 'alert_title' = 'Hot visitor: Worked' and (e.payload ->> 'alert_body') = 'Score 9'));
+
+-- 6417 (REQ-877, Abbas Dec 11): the month's top seller gets 1 free day, not 2
+select test.eq('top seller of the month: 1 free day', (app.settings()).staff_perk_top_seller_days, 1);
+
+-- and leaves money To do's and young ones. Fixtures start with "tp20". Fixed dates (no today).
+
+select test.mk_owner('tp20_own');
+select test.mk_vehicle('TP20V', 'tp20_own');
+select test.mk_renter('tp20_ren');
+select test.mk_booking('TP2001', 'TP20V', 'tp20_ren', '2026-10-01 10:00', '2026-10-03 10:00', 'returned');
+select test.mk_booking('TP2002', 'TP20V', 'tp20_ren', '2026-10-05 10:00', '2026-10-07 10:00', 'on_rent');
+
+create function pg_temp.mk(p_type text, p_number text, p_created timestamptz) returns uuid language plpgsql as $$
+declare v uuid;
+begin
+  insert into tasks (task_type, queue, title, status, priority, booking_id, created_at)
+  select p_type, 'cs', p_type || ' ' || coalesce(p_number, 'none'), 'open', 'normal', (select id from bookings where booking_number = p_number), p_created
+  returning id into v;
+  return v;
+end $$;
+
+select pg_temp.mk('live_rental_identity', 'TP2001', '2026-10-02 10:00+00');   -- rental over
+select pg_temp.mk('live_rental_identity', 'TP2002', '2026-10-06 10:00+00');   -- rental live
+select pg_temp.mk('period_charge_failed', 'TP2001', '2026-10-02 10:00+00');         -- money: never closed here
+select pg_temp.mk('handover_details', 'TP2001', '2026-10-02 10:00+00');        -- 14 days old
+select pg_temp.mk('handover_details', 'TP2002', '2026-11-30 10:00+00');        -- young
+
+select app.job_todo_sweep('2026-12-01 12:00+00');
+select test.eq('over rental: the live check is closed', (select status::text from tasks where title = 'live_rental_identity TP2001'), 'cancelled');
+select test.eq('live rental: the check stays', (select status::text from tasks where title = 'live_rental_identity TP2002'), 'open');
+select test.eq('money To do stays open', (select status::text from tasks where title = 'period_charge_failed TP2001'), 'open');
+select test.eq('old handover record is closed with its reason',
+  (select count(*) from tasks where title = 'handover_details TP2001' and status::text = 'cancelled' and completion_note like 'Expired%'), 1::bigint);
+select test.eq('young handover record stays', (select count(*) from tasks where title = 'handover_details TP2002' and status::text = 'open'), 1::bigint);
+-- 6535: one roll-up To do for cars with no service record, never one per car
+select app.maint_backfill_rollup();
+select test.ok('service records: at most one open roll-up To do, no per-car ones',
+  (select count(*) from tasks where task_type = 'maintenance_backfill' and status::text = 'open') <= 1
+  and not exists (select 1 from tasks where task_type = 'maintenance_backfill' and status::text = 'open' and dedupe_key like 'maint_backfill:%'));

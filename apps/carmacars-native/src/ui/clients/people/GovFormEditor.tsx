@@ -79,7 +79,7 @@ export const GovFormVersions: ClientComp<{ versions: GovVersion[]; base: '/admin
       {p.versions.map((v) => (
         <View key={v.id} testID="gov-form-version" style={{ marginBottom: space.sm }}>
           <Small>Version {v.version}{v.current ? ' (current)' : ''}: {STATUS[v.status] ?? v.status}, {whenToronto(v.generated_at)}, {v.by === 'automatic' ? 'by itself' : `by ${v.by}`}{v.edits ? `, ${v.edits} value${v.edits === 1 ? '' : 's'} changed by hand` : ''}</Small>
-          <Row><Button label={`Version ${v.version}`} variant="ghost" onPress={() => ctx.open(`${p.base}/government-forms/${v.id}`)} /><Button label="Data sheet" variant="outline" onPress={() => ctx.open(`${p.base}/government-forms/${v.id}/sheet`)} /></Row>
+          <Row><Button label={`Version ${v.version}`} variant="ghost" onPress={() => ctx.open(`${p.base}/government-forms/${v.id}`)} /></Row>
         </View>))}
     </Card>
   );

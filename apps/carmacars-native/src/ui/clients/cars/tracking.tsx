@@ -7,6 +7,7 @@ import { Button, Notice, Row } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { useCall, usePhotoUrls, type Res } from './parts';
 import { ALERT, STATE, ago, circle, sorted, stateLine, stateOf, when, withDemo, type CarPhoto, type Fleet, type TrackedCar, type TrackerAlert } from './tracking-model';
+import { Icon } from '@/ui/icons';
 
 // Cars > Fleet tracking, the tracker ingest key and the pound lots' pins (web/src/features/tracking). The web's map is
 // MapLibre with a basemap; the app has no map library, so the map here is react-native-svg: every car a dot in its
@@ -24,8 +25,9 @@ const pathOf = (p: CarPhoto | null | undefined, w = 160): string | null => {
   const v = (p.variants ?? []).filter((x) => x?.path && x.width >= w).sort((a, b) => a.width - b.width)[0];
   return v?.path ?? p.path;
 };
-type Tab = 'alerts' | 'trips';
-type P = { initial: Fleet | null; at: number; staff?: boolean | 'field' };
+// REQ-1034: one view at a time, the page's tabs choose it (the web's FleetTracking `show`)
+type FleetView = 'cars' | 'alerts' | 'trips';
+type P = { initial: Fleet | null; at: number; staff?: boolean | 'field'; show?: FleetView; focus?: string | null; trip?: string | null; here?: string };
 
 export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
   const { act } = useCall();
@@ -33,8 +35,8 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
   const [raw, setRaw] = useState<Fleet | null>(p.initial);
   const [now, setNow] = useState(p.at || Date.now());
   const [err, setErr] = useState('');
-  const [sel, setSel] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>('alerts');
+  const show = p.show ?? 'cars', here = p.here ?? '';
+  const [sel, setSel] = useState<string | null>(p.focus ?? null);
   const [trail, setTrail] = useState<{ trip: string; path: Array<[number, number]> } | null>(null);
   const [spot, setSpot] = useState<[number, number] | null>(null);
   const [busy, setBusy] = useState('');
@@ -67,6 +69,8 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
     const r = await act<{ path?: Array<[number, number]> }>('opsread', 'tracker_trip_path', { trip: id });
     if (r.ok) setTrail({ trip: id, path: r.data.path ?? [] }); else setErr(r.message || 'Could not read the trip');
   };
+  // a trip chosen on the Trips view: draw its route once
+  useEffect(() => { if (show === 'cars' && p.trip) void showTrip(p.trip); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const ack = async (a: TrackerAlert | null) => {
     setBusy(a?.id ?? 'all');
     const r = await act('ops', 'tracker_alert_ack', a ? { id: a.id } : { all: true });
@@ -80,19 +84,63 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
   const bookingHref = (n: string) => (staff === 'field' ? '/staff/field' : `${base}/bookings/${encodeURIComponent(n)}`);
   const zone = st?.zone_lat != null && st.zone_lng != null && st.zone_radius_km ? circle(Number(st.zone_lat), Number(st.zone_lng), Number(st.zone_radius_km)) : null;
 
+  const carsHref = (q: Record<string, string>) => `${here}?${new URLSearchParams({ tab: 'cars', ...q }).toString()}`;
+  const seen = (view?.alerts ?? []).filter((a) => a.ack_at);
+  const alertRow = (a: TrackerAlert) => (
+    <View key={a.id} style={[s.alert, { borderLeftColor: a.ack_at ? '#475569' : ALERT[a.kind].tone === 'red' ? '#f87171' : ALERT[a.kind].tone === 'amber' ? '#facc15' : '#94a3b8' }, a.ack_at && { opacity: 0.6 }]} testID="ft-alert">
+      <Text style={s.dim}>{ALERT[a.kind].label}{a.demo ? ' · demo' : ''}</Text>
+      <Text style={s.b}>{a.title}</Text>
+      <Text style={s.dim}>{a.detail ? `${a.detail} ` : ''}{ago(a.at, now) === 'now' ? 'Just now' : `${ago(a.at, now)} ago`}{a.booking_number ? ' · ' : ''}{a.booking_number ? <Text style={s.link} accessibilityRole="link" onPress={() => ctx.open(bookingHref(a.booking_number!))}>{a.booking_number}</Text> : null}</Text>
+      {a.ack_at ? <Text style={s.dim}>Seen by {a.ack_by ?? 'staff'}{a.ack_note ? `: ${a.ack_note}` : ''}</Text> : null}
+      <Row style={{ flexWrap: 'wrap' }}>
+        {a.vehicle_id && here ? <Button label="Show" variant="ghost" onPress={() => ctx.open(carsHref({ car: a.vehicle_id! }))} /> : null}
+        {!ro && !a.ack_at && !a.demo ? <Button label="Seen" variant="outline" busy={busy === a.id} onPress={() => void ack(a)} testID="ft-ack" /> : null}
+      </Row>
+    </View>);
+  const [seenOpen, setSeenOpen] = useState(false);
+  const errLine = err ? <Text style={s.err} accessibilityRole="alert">Not refreshed: {err}.</Text> : null;
+
+  if (show === 'alerts') return (
+    <View testID="fleet-tracking" style={s.panel}>
+      <View accessibilityLabel="Alerts" testID="ft-alerts">
+        {!ro && open.filter((a) => !a.demo).length > 1 ? <Button label="Mark all as seen" busy={busy === 'all'} onPress={() => void ack(null)} /> : null}
+        {open.length ? open.map(alertRow) : <Text style={s.dim}>No open alerts.</Text>}
+        {seen.length ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: seenOpen }} onPress={() => setSeenOpen(!seenOpen)} style={s.tripBtn}><Text style={s.b}>Seen ({seen.length})</Text></Pressable> : null}
+        {seenOpen ? seen.map(alertRow) : null}
+      </View>
+      {errLine}
+    </View>);
+
+  if (show === 'trips') return (
+    <View testID="fleet-tracking" style={s.panel}>
+      <View accessibilityLabel="Trips by booking" testID="ft-trips">
+        {view?.bookings.length ? view.bookings.map((b) => {
+          const t = b.list[0]!, red = !!(b.max_speed && st && b.max_speed >= st.speed_alert_kmh);
+          return (
+            <View key={b.booking_id + (b.demo ? 'd' : '')} style={s.trip}>
+              <Text style={s.link} accessibilityRole="link" onPress={() => ctx.open(bookingHref(b.number))}>{b.number}{b.demo ? <Text style={s.dim}> demo</Text> : null}</Text>
+              <Text style={s.dim}>{b.vehicle}  ·  {b.km} km  ·  top <Text style={red ? { color: '#f87171' } : undefined}>{b.max_speed ?? 0} km/h</Text></Text>
+              <Pressable accessibilityRole="link" accessibilityLabel={`Last trip ${when(t.started_at)}, ${t.km} km`} onPress={() => here && ctx.open(carsHref({ trip: t.id, car: b.vehicle_id }))} style={s.tripBtn}>
+                <Text style={s.link}>Last trip: {when(t.started_at)}, {t.km} km</Text>
+              </Pressable>
+            </View>);
+        }) : <Text style={s.dim}>No trips yet.</Text>}
+      </View>
+      {errLine}
+    </View>);
+
   return (
     <View testID="fleet-tracking" style={s.panel}>
       <View accessibilityLabel="The fleet now" testID="ft-kpis" style={s.kpis}>
-        {([['On rent', k?.on_rent ?? 0, false], ['Moving', k?.moving ?? 0, false], ['Parked', k?.parked ?? 0, false], ['Open alerts', open.length, open.length > 0]] as const).map(([l, v, red]) => (
+        {([['On rent', k?.on_rent ?? 0, false], ['Moving', k?.moving ?? 0, false], ['Open alerts', open.length, open.length > 0]] as const).map(([l, v, red]) => (
           <View key={l} style={s.kpi} accessible accessibilityLabel={`${l}: ${v}`}>
             <Text style={[s.kpiV, red && { color: '#f87171' }]}>{v}</Text><Text style={s.dim}>{l}</Text>
           </View>))}
       </View>
-      {view?.demo ? <Text style={s.demo} testID="ft-demo">Demo mode: simulated cars</Text> : null}
-      <Text style={s.dim}>{k ? `${k.tracked} of ${k.cars} cars have a tracker` : ''}</Text>
+      {view?.demo ? <Text style={s.demo} testID="ft-demo">Demo mode</Text> : null}
 
       <FleetMap cars={placed} now={now} sel={sel} trail={trail?.path ?? null} zone={zone} hq={view?.hq ?? null} spot={spot} onCar={(id) => { setSel(id); setSpot(null); }} />
-      {!placed.length ? <Text style={s.dim} testID="ft-no-tracker">No tracker yet. No car is reporting yet. Each car shows here once its tracker is paired and reports{view?.admin ? ', or turn on demo mode below to see simulated cars.' : '.'}</Text> : null}
+      {!placed.length ? <Text style={s.dim} testID="ft-no-tracker">No car is reporting yet.</Text> : null}
 
       <View accessibilityLabel="Cars" testID="ft-cars" style={{ marginTop: space.md }}>
         <Text style={s.h} accessibilityRole="header">Cars {cars.length}</Text>
@@ -100,60 +148,22 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
         {cars.map((c) => {
           const sNow = stateOf(c, now), src = urls[pathOf(c.photo, 96) ?? ''];
           const on = sel === c.vehicle_id;
+          const low = c.pos?.battery != null && c.pos.battery < (st?.battery_low_pct ?? 20);
           return (
             <Pressable key={c.vehicle_id} onPress={() => pick(c)} accessibilityRole="button" accessibilityState={{ selected: on }} testID="ft-car"
-              accessibilityLabel={`${c.name}, ${stateLine(c, now)}`} style={[s.row, on && s.rowOn]}>
+              accessibilityLabel={`${c.name}, ${stateLine(c, now)}${c.booking?.overdue ? ', late' : ''}`} style={[s.row, on && s.rowOn]}>
               <View style={[s.ph, { borderColor: STATE[sNow].colour }]}>{src ? <Image source={{ uri: src }} style={s.phImg} contentFit="cover" accessible={false} /> : null}</View>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={s.b}>{c.name}</Text>
-                <Text style={s.dim}>{c.booking ? <>{c.booking.renter ?? 'Renter'} · {c.booking.status === 'on_rent' ? <>back {when(c.booking.return_at)}{c.booking.overdue ? <Text style={s.late}> late</Text> : null}</> : `pickup ${when(c.booking.pickup_at)}`}</> : (c.code ?? c.plate ?? 'Not on rent')}</Text>
                 <Text style={[s.dim, { color: STATE[sNow].colour }]}>● {stateLine(c, now)}</Text>
               </View>
-              {c.pos?.battery != null && c.pos.battery < (st?.battery_low_pct ?? 20) ? <Text style={s.flag} accessibilityLabel={`Tracker battery low, ${c.pos.battery}%`}>{c.pos.battery}%</Text> : null}
+              {c.booking?.overdue ? <Text style={[s.flag, { color: '#f87171', borderColor: '#f87171' }]}>Late</Text>
+                : low ? <Text style={s.flag} accessibilityLabel={`Tracker battery low, ${c.pos!.battery}%`}>{c.pos!.battery}%</Text> : null}
             </Pressable>);
         })}
         {!cars.length ? <Text style={s.dim}>No cars in the fleet.</Text> : null}
       </View>
-
-      <View accessibilityRole="tablist" accessibilityLabel="Alerts and trips" style={s.tabs}>
-        {([['alerts', `Alerts${open.length ? ` (${open.length})` : ''}`], ['trips', 'Trips by booking']] as const).map(([t, l]) => (
-          <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: tab === t }} accessibilityLabel={l} onPress={() => setTab(t)} testID={`ft-tab-${t}`}
-            style={[s.tab, tab === t && s.tabOn]}><Text style={[s.b, tab !== t && { color: '#94a3b8' }]}>{l}</Text></Pressable>))}
-      </View>
-      {tab === 'alerts' ? (
-        <View accessibilityLabel="Alerts" testID="ft-alerts">
-          {!ro && open.filter((a) => !a.demo).length > 1 ? <Button label="Mark all as seen" variant="outline" busy={busy === 'all'} onPress={() => void ack(null)} /> : null}
-          {view?.alerts.length ? view.alerts.map((a) => (
-            <View key={a.id} style={[s.alert, { borderLeftColor: a.ack_at ? '#475569' : ALERT[a.kind].tone === 'red' ? '#f87171' : ALERT[a.kind].tone === 'amber' ? '#facc15' : '#94a3b8' }, a.ack_at && { opacity: 0.6 }]} testID="ft-alert">
-              <Text style={s.dim}>{ALERT[a.kind].label}{a.demo ? ' · demo' : ''}</Text>
-              <Text style={s.b}>{a.title}</Text>
-              <Text style={s.dim}>{a.detail} {ago(a.at, now) === 'now' ? 'Just now' : `${ago(a.at, now)} ago`}{a.booking_number ? ' · ' : ''}{a.booking_number ? <Text style={s.link} accessibilityRole="link" onPress={() => ctx.open(bookingHref(a.booking_number!))}>{a.booking_number}</Text> : null}</Text>
-              {a.ack_at ? <Text style={s.dim}>Seen by {a.ack_by ?? 'staff'}{a.ack_note ? `: ${a.ack_note}` : ''}</Text> : null}
-              <Row style={{ flexWrap: 'wrap' }}>
-                {a.lat != null && a.lng != null ? <Button label="Show" variant="ghost" onPress={() => { setSpot([a.lng!, a.lat!]); if (a.vehicle_id) setSel(a.vehicle_id); }} /> : null}
-                {!ro && !a.ack_at && !a.demo ? <Button label="Seen" variant="outline" busy={busy === a.id} onPress={() => void ack(a)} testID="ft-ack" /> : null}
-              </Row>
-            </View>))
-            : <Text style={s.dim}>No alerts. Speeding over {st?.speed_alert_kmh ?? 140} km/h, leaving Ontario{st?.zone_name ? ` or ${st.zone_name}` : ''}, driving after the return time, a low or unplugged tracker and a tracker that stops reporting show here, in the bell and as a phone alert.</Text>}
-        </View>
-      ) : (
-        <View accessibilityLabel="Trips by booking" testID="ft-trips">
-          {view?.bookings.length ? view.bookings.map((b) => {
-            const t = b.list[0]!, red = !!(b.max_speed && st && b.max_speed >= st.speed_alert_kmh);
-            return (
-              <View key={b.booking_id + (b.demo ? 'd' : '')} style={s.trip}>
-                <Text style={s.link} accessibilityRole="link" onPress={() => ctx.open(bookingHref(b.number))}>{b.number}{b.demo ? <Text style={s.dim}> demo</Text> : null}</Text>
-                <Text style={s.dim}>Renter: {b.renter}  ·  Car: {b.vehicle}</Text>
-                <Text style={s.dim}>Trips: {b.trips}  ·  Km: {b.km}  ·  Top speed: <Text style={red ? { color: '#f87171' } : undefined}>{b.max_speed ?? ''}{b.max_speed ? ' km/h' : ''}</Text></Text>
-                <Pressable accessibilityRole="button" accessibilityLabel={`Last trip ${when(t.started_at)}, ${t.km} km`} accessibilityState={{ selected: trail?.trip === t.id }} onPress={() => void showTrip(t.id)} style={s.tripBtn}>
-                  <Text style={s.link}>Last trip: {when(t.started_at)}, {t.km} km</Text>
-                </Pressable>
-              </View>);
-          }) : <Text style={s.dim}>Trips show here per booking once the trackers report: each trip from ignition on to off, its km and top speed. Choose one to draw its route.</Text>}
-        </View>
-      )}
-      {err ? <Text style={s.err} accessibilityRole="alert">Not refreshed: {err}.</Text> : null}
-      <Text style={[s.dim, { marginTop: space.md }]}>Positions are seen by CarmaCars staff (read only; Admins and fleet staff mark alerts as seen) and each car&apos;s owner sees their own car. History is kept {st?.history_days ?? 90} days, trips and alerts {st?.trip_days ?? 365} days.</Text>
+      {errLine}
     </View>
   );
 };
@@ -208,7 +218,7 @@ function CarCard({ c, now, open, onClose }: { c: TrackedCar; now: number; open: 
     <View style={s.card} testID="ft-card">
       <Row style={{ justifyContent: 'space-between' }}>
         <Text style={[s.b, { flex: 1 }]}>{c.name}{c.code ? <Text style={s.dim}> · {c.code}</Text> : null}</Text>
-        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={s.x}><Text style={[s.b, { fontSize: 22 }]}>×</Text></Pressable>
+        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={s.x}><Icon name="close" size={22} tint={color.ink} /></Pressable>
       </Row>
       {c.booking ? <Text style={s.dim}><Text style={s.link} accessibilityRole="link" onPress={open}>{c.booking.number}</Text> · {c.booking.renter} · {c.booking.status === 'on_rent' ? `due back ${when(c.booking.return_at)}` : `pickup ${when(c.booking.pickup_at)}`}{c.booking.overdue ? <Text style={s.late}> late</Text> : null}</Text> : null}
       {rows.map(([kk, v]) => <Row key={kk} style={{ justifyContent: 'space-between' }}><Text style={s.dim}>{kk}</Text><Text style={[s.b, { flexShrink: 1, textAlign: 'right' }]}>{v}</Text></Row>)}
@@ -282,9 +292,6 @@ const s = StyleSheet.create({
   phImg: { width: '100%', height: '100%' },
   late: { color: '#f87171', fontStyle: 'italic' },
   flag: { color: '#fb923c', fontFamily: type.label.fontFamily },
-  tabs: { flexDirection: 'row', gap: space.sm, marginTop: space.md },
-  tab: { minHeight: TOUCH, flex: 1, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
-  tabOn: { borderBottomColor: color.red },
   alert: { borderLeftWidth: 4, backgroundColor: '#1e293b', borderRadius: radius.md, padding: space.sm, marginTop: space.sm, gap: 2 },
   trip: { backgroundColor: '#1e293b', borderRadius: radius.md, padding: space.sm, marginTop: space.sm, gap: 2 },
   tripBtn: { minHeight: TOUCH, justifyContent: 'center' },

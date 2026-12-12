@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { chainText, chainTranscriber, chainVision, providerOrder, type Served } from './chain.ts';
 import { createLane, priorityOf } from './queue.ts';
 import { apiModel } from '../../features/assistant/models.ts';
@@ -118,6 +119,12 @@ test('API settings: Workers AI on the account by default, any OpenAI-compatible 
   assert.match(cf.visionModel, /^@cf\//);
   const kimi = apiConfFrom({ AI_API_KEY: 'k', AI_API_BASE: 'https://api.moonshot.ai/v1/', AI_TEXT_MODEL: 'kimi-k3' })!;
   assert.deepEqual([kimi.base, kimi.provider, kimi.textModel], ['https://api.moonshot.ai/v1', 'api', 'kimi-k3']);
+  // REQ-931: the site reads these through env() (src/lib/env.ts), whose schema drops any name it does not list. A missing name
+  // (CLOUDFLARE_ACCOUNT_ID until Dec 12) leaves the live site with no AI and no error: every name apiConfFrom reads must be there.
+  const read = [...new Set([...readFileSync(new URL('./api.ts', import.meta.url), 'utf8').matchAll(/\be\.([A-Z][A-Z0-9_]+)/g)].map((m) => m[1]!))];
+  const listed = readFileSync(new URL('../../lib/env.ts', import.meta.url), 'utf8');
+  assert.ok(read.includes('CLOUDFLARE_ACCOUNT_ID') && read.includes('AI_API_KEY'));
+  for (const k of read) assert.match(listed, new RegExp(`\\n\\s+${k}: z\\.`), `${k} is read by apiConfFrom but missing from the env schema`);
 });
 
 const conf = apiConfFrom({ AI_API_KEY: 'key1', CLOUDFLARE_ACCOUNT_ID: 'acct' })!;
@@ -145,6 +152,9 @@ test('API text: chat completions with the key and the schema, JSON read back; a 
   assert.equal(seen[0]!.url, 'https://api.cloudflare.com/client/v4/accounts/acct/ai/v1/chat/completions');
   assert.equal(seen[0]!.auth, 'Bearer key1');
   assert.equal((seen[0]!.body as { response_format: { type: string } }).response_format.type, 'json_schema');
+  // REQ-931: no reasoning on the text model (live it spent max_tokens on reasoning and answered nothing)
+  assert.equal((seen[0]!.body as { reasoning_effort?: string }).reasoning_effort, 'none');
+  assert.equal((seen[1]!.body as { reasoning_effort?: string }).reasoning_effort, 'none');
 });
 
 test('API: a bad key is unavailable at once; rate limited is asked again; down is unavailable, never a throw', async () => {

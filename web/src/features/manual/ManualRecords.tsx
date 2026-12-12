@@ -65,6 +65,8 @@ export function ManualPaymentForm({ invoice, booking, number, balance, today, re
       </div>
       <Field id={id('proof')} label="Proof (optional)" err={a.err('proof')} hint="A screenshot of the e-Transfer or a photo of the cheque. PDF, JPEG or PNG."><input className="input" id={id('proof')} name="proof" type="file" accept="application/pdf,image/jpeg,image/png" aria-describedby={desc('proof', true)} /></Field>
       <Field id={id('note')} label={method === 'other' ? 'How it was paid' : 'Note (optional)'} err={a.err('note')}><input className="input" id={id('note')} name="note" aria-describedby={desc('note')} /></Field>
+      {/* REQ-1011 (6397): a back-entry the renter or owner must not hear about: no email, text or notice goes to them */}
+      <label className="check small" htmlFor={id('silent')}><input id={id('silent')} name="silent" type="checkbox" data-testid={`${prefix}-silent`} /> Don&apos;t notify the renter or owner</label>
       <Problem res={a.res} />
       {a.res?.ok && <p className="alert alert--ok" role="status" data-testid="manual-payment-done"><span>{a.res.data.repeat ? 'That payment was already recorded.' : a.res.data.invoice_status === 'paid' || a.res.data.balance_cents === 0 ? (invoice ? 'Recorded. The invoice is paid and the owner gets a receipt.' : 'Recorded.') : `Recorded. ${money(a.res.data.balance_cents ?? 0, { cents: true })} is still owing.`}</span></p>}
       <div className="row"><button className="btn btn--primary btn--sm" type="submit" disabled={a.pending}>{a.pending ? 'Recording' : 'Record payment'}</button><button className="btn btn--quiet btn--sm" type="button" onClick={() => setOpen(false)}>Close</button></div>

@@ -90,3 +90,17 @@ select test.eq('deduct from: logged', (select count(*)::int from audit_log where
 select app.build_owner_statement(test.id('owner:osp_olga'), date '2026-11-01');
 select test.ok('deduct from January: not on the December 10 payout',
   not exists (select 1 from owner_statement_lines l join osp_st s on s.id = l.owner_statement_id where s.statement_month = date '2026-11-01' and l.owner_invoice_id = test.id('inv:osp')));
+
+-- 6483 (REQ-1025): October was approved and never paid out: November brings it forward as one amount, and approving
+-- November cancels the October payout so the owner is paid once
+select test.eq('unpaid October is brought forward onto November',
+  (select sum(l.amount_cents) from owner_statement_lines l join osp_st s on s.id = l.owner_statement_id
+    where s.statement_month = date '2026-11-01' and l.brought_forward_statement_id is not null),
+  (select payout_cents from osp_st where statement_month = date '2026-10-01')::numeric);
+select app.approve_owner_statement((select id from osp_st where statement_month = date '2026-11-01'), test.id('osp_admin'));
+select test.eq('approved November: the October payout is cancelled as brought forward',
+  (select status || '/' || failure_reason from payouts where owner_statement_id = (select id from osp_st where statement_month = date '2026-10-01')),
+  'cancelled/Brought forward to ' || (select statement_number from osp_st where statement_month = date '2026-11-01'));
+select test.eq('a later statement does not bring October forward again',
+  (select count(*)::int from app.owner_unpaid_statements(test.id('owner:osp_olga'), date '2026-12-01') u
+    where u.statement_id = (select id from osp_st where statement_month = date '2026-10-01')), 0);
