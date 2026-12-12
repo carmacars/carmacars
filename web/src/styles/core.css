@@ -434,6 +434,12 @@ dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env
 .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-go[aria-current="page"] { background: var(--black); color: var(--white); }
 .ad .ad__who .hd-go .al-bell__n, .ad .ad__who .gd-frame-links:has(.hd-go) .al-bell__n { top: 3px; right: auto; left: calc(50% + 3px); min-width: 1rem; height: 1rem; padding: 0 0.25rem; font-size: 0.625rem; line-height: 1rem; }
 @media (max-width: 22rem) { .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-act, .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn { font-size: 0.625rem; letter-spacing: -0.02em; } }
+/* REQ-984 (Dec 12): with Messages and Create the phone row holds 7 or 8 buttons, about 45px each, and "Requests" or
+   "Insurance" was cut short: from 7 buttons the row is two rows of four, every word whole */
+@media (max-width: 63.99rem) {
+  .ad .ad__who .gd-frame-links:has(.hd-go):has(> :nth-child(7)) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+  .ad .ad__who .gd-frame-links:has(.hd-go):has(> :nth-child(7)) > .hd-more.is-open { grid-column: 1 / -1; }
+}
 @media (min-width: 64rem) {
   .ad .ad__who .gd-frame-links:has(.hd-go) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-act, .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn { min-height: 48px; font-size: var(--fs-2xs); }

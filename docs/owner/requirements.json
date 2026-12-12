@@ -9632,7 +9632,7 @@
     "owner_quote": "\"Group chats (field team, sales team) and direct staff chats; unread badges on menu, push notifications, mute and pin.\"",
     "rule": "Team groups (All staff, Customer service, Sales, Fleet, Finance, Field team) have their members from the staff roles, so a new hire is in and a leaver is out with no step. Any staff member can start a direct chat with another, and Admin can make a named group. Every post is kept; a member gets an alert unless they muted the chat.",
     "done_when": "a field staff member and a salesperson each see their team group and All staff, post in it, start a direct chat with a colleague, and the colleague gets the alert and an unread badge on the Messages menu link.",
-    "proof": "branch claude/project-thread-mgvkqe (not live): migration 6490 (team groups from staff roles, direct chats, app.msg_in_group); same Messages screen",
+    "proof": "branch claude/project-thread-mgvkqe (live in train 4s): migration 6490 (team groups from staff roles, direct chats, app.msg_in_group; 6493 lists a team chat before its first post); same Messages screen",
     "test": "supabase/tests/99_r48_site_calls.sql (section REQ-982: team group membership, direct chat, colleague unread, third person refused)"
   },
   {

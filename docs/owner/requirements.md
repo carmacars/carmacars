@@ -8351,7 +8351,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-983 Staff group chats and direct chats in the portal (Mahad doc 2 edit 30)
 - Status: in progress
-- Proof: branch claude/project-thread-mgvkqe (not live): migration 6490 (team groups from staff roles, direct chats, app.msg_in_group); same Messages screen
+- Proof: branch claude/project-thread-mgvkqe (live in train 4s): migration 6490 (team groups from staff roles, direct chats, app.msg_in_group; 6493 lists a team chat before its first post); same Messages screen
 - Test: supabase/tests/99_r48_site_calls.sql (section REQ-982: team group membership, direct chat, colleague unread, third person refused)
 - Asked: Dec 7 (Mahad's doc, edit 30); Abbas Dec 11: "implement the stuff in Mahad's artifact"
 - Owner: "Group chats (field team, sales team) and direct staff chats; unread badges on menu, push notifications, mute and pin."
