@@ -42458,6 +42458,7 @@ export type Database = {
       server_airwallex_dispute_event: { Args: { p: Json }; Returns: Json };
       server_airwallex_known: { Args: { p_ids: string[] }; Returns: Json };
       server_airwallex_payout_record: { Args: { p_by: string; p: Json }; Returns: Json };
+      server_airwallex_record_deposit: { Args: { p_by: string; p: Json }; Returns: Json };
       server_airwallex_refund_event: { Args: { p: Json }; Returns: Json };
       server_airwallex_risk: { Args: { p_booking: string }; Returns: Json };
       server_airwallex_sweep_due: { Args: never; Returns: Json };

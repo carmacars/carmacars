@@ -7883,11 +7883,11 @@
   "id": "REQ-847",
   "title": "Crawler traffic can never take the database from staff (Dec 11 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "in progress",
+  "status": "done",
   "asked": "staff bug BR-486, Dec 10 2026 23:29 UTC, Jamal (Sales): \"server going down every 5 minutes while trying to close a lead.\" Expected: \"for server not to be shutting off.\" Coordinator Dec 11 07:03 UTC: Admin shows about 2,970 server errors in 24 h, mostly \"database is busy\" on /, /cars and the SEO pages; React #441 on /staff/sales-leads; find the real cause and fix it so public crawl traffic cannot starve staff. Follows REQ-561 and REQ-829.",
   "done_when": "live, the Admin site errors show no \"database is busy\" spike for 24 h, heal_status shows no db_pool_timeouts, staff lead pages load, and no restart_web runs for a busy spike.",
   "reason": "",
-  "test": "web/src/lib/db/postgrest.test.ts (Lane), supabase/tests/99_req288_no_blip_rollback.sql (REQ-847 lines)"
+  "test": "web/src/lib/db/postgrest.test.ts; supabase/tests/99_req288_no_blip_rollback.sql"
  },
  {
   "id": "REQ-845",
@@ -8360,6 +8360,26 @@
   "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1057 section)"
  },
  {
+  "id": "REQ-834",
+  "title": "Zero server errors while a deploy swaps the website build (Dec 12 2026)",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "parked Dec 6 2026 (3 x 502 per deploy, 0.14% of Googlebot); unparked Dec 12 2026 10:01 UTC with REQ-1059. Owner, Dec 12 09:23 UTC: \"It should be at 0\"; coordinator: zero means zero, including during deploys.",
+  "done_when": "the deploy after this ships shows 0 server errors in site_errors and 0 crawler 5xx (heal_status) during its own deploy-vps run.",
+  "reason": "web/scripts/vps-server.mjs (drain, listen after ready); infra/vps/web/docker-compose.yml web-next; infra/vps/web/site.caddy; scripts/deploy/web-vps-remote.sh swap_in, swap_out. Local run with Caddy 2.10.2 and a stub app under 40 parallel clients: the swap served 66,186 request...",
+  "test": "web/src/lib/platform/node-edge.test.ts"
+ },
+ {
+  "id": "REQ-1059",
+  "title": "Server errors at zero: no 5xx from deploys, connector floods or locked accounts (Dec 12 2026)",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 09:23 UTC (about the 83 server errors in 24 hours on the Admin errors page)",
+  "done_when": "the Admin errors page shows 0 server errors for the 24 hours after the train that carries this is live, including through that train's own deploy.",
+  "reason": "scripts/deploy/database.sh migrate and fresh_api_sessions; web/src/lib/db/postgrest.ts didNotRun; web/src/app/api/mcp/route.ts key lanes; web/src/features/academy/pages.tsx.",
+  "test": "web/src/lib/db/postgrest.test.ts"
+ },
+ {
   "id": "REQ-1056",
   "title": "Owners choose: invoices off the payout, or pay them first and get the full payout",
   "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
@@ -8492,11 +8512,21 @@
  {
   "id": "REQ-1063",
   "title": "Unmatched e-Transfers are looked at again after 3 days, matched when sure, and surfaced to the Admins",
-  "area": "REQ-1051 Calls, texts and emails tie themselves to their booking, going forward and back (Dec 12 2026)",
+  "area": "REQ-1058 Not a customer on one email covers its sender (Dec 12 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 09:45 UTC (coordinator, from the live audit; follows REQ-121)",
   "done_when": "the 6640 train is live, the job has run, and every e-Transfer older than 3 days is matched to a booking, ignored with a reason, or has an open Overdue e-Transfer To do.",
   "reason": "migrations/6640_req1063_etransfer_overdue.sql (app.job_etransfer_overdue, hourly), docs/changes/2026-12-12-req1063-etransfer-overdue.md",
   "test": "supabase/tests/99_h57e_money.sql (section 6)"
+ },
+ {
+  "id": "REQ-1062",
+  "title": "A text nobody answers becomes a Sales lead",
+  "area": "REQ-1058 Not a customer on one email covers its sender (Dec 12 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 09:40 UTC (coordinator: a past renter's Dec 9 text \"I want to rent a car from 23-27\" got no lead and no call-back, and the first reply came three days later)",
+  "done_when": "a text from a number with no live booking that stays unanswered 15 minutes appears in Sales leads and is routed like any lead.",
+  "reason": "",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql"
  }
 ]
