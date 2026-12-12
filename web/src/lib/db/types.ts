@@ -7029,6 +7029,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      comms_reviewed: {
+        Row: {
+          kind: string;
+          item_id: string;
+          reason: string;
+          marked_by: string | null;
+          marked_at: string;
+        };
+        Insert: {
+          kind: string;
+          item_id: string;
+          reason: string;
+          marked_by?: string | null;
+          marked_at?: string;
+        };
+        Update: {
+          kind?: string;
+          item_id?: string;
+          reason?: string;
+          marked_by?: string | null;
+          marked_at?: string;
+        };
+        Relationships: [];
+      };
       company_document_email_codes: {
         Row: {
           request_id: string;
@@ -13790,6 +13814,63 @@ export type Database = {
           verified_at?: string | null;
           purge_after?: string | null;
           purged_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      inbound_emails: {
+        Row: {
+          id: string;
+          message_id: string;
+          from_address: string;
+          from_name: string | null;
+          to_address: string | null;
+          subject: string | null;
+          body: string | null;
+          received_at: string;
+          automated: boolean;
+          renter_id: string | null;
+          owner_id: string | null;
+          booking_id: string | null;
+          match_how: string | null;
+          linked_by: string | null;
+          linked_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          message_id: string;
+          from_address: string;
+          from_name?: string | null;
+          to_address?: string | null;
+          subject?: string | null;
+          body?: string | null;
+          received_at?: string;
+          automated?: boolean;
+          renter_id?: string | null;
+          owner_id?: string | null;
+          booking_id?: string | null;
+          match_how?: string | null;
+          linked_by?: string | null;
+          linked_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          message_id?: string;
+          from_address?: string;
+          from_name?: string | null;
+          to_address?: string | null;
+          subject?: string | null;
+          body?: string | null;
+          received_at?: string;
+          automated?: boolean;
+          renter_id?: string | null;
+          owner_id?: string | null;
+          booking_id?: string | null;
+          match_how?: string | null;
+          linked_by?: string | null;
+          linked_at?: string | null;
           created_at?: string;
         };
         Relationships: [];
