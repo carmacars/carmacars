@@ -26,4 +26,5 @@ The owner (Dec 12): "Make sure that all future statements are seamless and none 
 ## For owners
 - Pick how to settle invoices on Money > Invoices: your payout is sent once you pick.
 - The statement email tells you it is ready; log in to see the amounts.
+- Your statement shows one plain line for what was taken off your payout, and no longer a past payout date.
 - Your payout is now sent automatically once your profile is complete, your agreement is signed and your bank account is added.
