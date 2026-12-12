@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { SlotCredit, SlotPicture } from '@/components/Picture';
 import { photoUrl } from '@/lib/photo';
 import { carPlace, slotScene, type SiteCutout } from '@/lib/slot-cars';
+import { cutoutSizes, cutoutSrcSet } from '@/lib/cutout-sizes';
 import type { SlotPhoto } from '@/lib/types';
 import { FADE, STEP, driveKeyframes, heroKeyframes } from '@/features/home/hero-keyframes';
 
@@ -31,13 +32,14 @@ export function SlotCars({ slot, photo, cutouts, rotate = false, offset = 0, dri
           const w = carPlace(wide.boxes[i]!), t = carPlace(tall.boxes[i] ?? wide.boxes[i]!);
           const pos = { '--dir': scene.dir, '--wl': w.left, '--wcw': w.width, '--wb': w.bottom, '--tl': t.left, '--tcw': t.width, '--tb': t.bottom } as CSSProperties;
           const n = cars.length;
+          const carSizes = cutoutSizes(sizes, w.width, t.width);
           return (
             <span key={i} className="slot-cars__pos" style={pos} aria-hidden="true" data-count={n} data-mode={drive ? 'drive' : 'fade'}>
               {n > 1 && <style>{drive ? `${driveKeyframes(n)}.slot-cars__pos[data-mode="drive"][data-count="${n}"] .slot-cars__turn{animation:reel-drive-${n} ${n * STEP}s linear infinite}` : `${heroKeyframes(n)}.slot-cars__pos[data-mode="fade"][data-count="${n}"] .slot-cars__turn{animation:hero-slides-${n} ${n * STEP}s linear infinite}`}</style>}
               {cars.map((c, k) => (
                 <span key={c.path} className="slot-cars__turn" style={n > 1 ? { animationDelay: `${k === 0 ? -FADE : k * STEP - FADE}s` } : { opacity: 1 }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className={c.mirror ? 'slot-cars__car slot-cars__car--mirror' : 'slot-cars__car'} src={photoUrl(c.path)} width={c.width} height={c.height} alt=""
+                  <img className={c.mirror ? 'slot-cars__car slot-cars__car--mirror' : 'slot-cars__car'} src={photoUrl(c.path)} srcSet={cutoutSrcSet(c, photoUrl)} sizes={carSizes} width={c.width} height={c.height} alt=""
                     loading={eager && k === 0 ? 'eager' : 'lazy'} fetchPriority={eager && k === 0 ? 'high' : 'low'} decoding="async" data-testid="slot-car" />
                 </span>))}
             </span>
