@@ -39,7 +39,7 @@ export function Pick<T extends string>({ label, value, options, onChange, disabl
   return (
     <View style={{ marginBottom: space.md }} testID={testID}>
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
-      <Wrap>{options.map(([v, l]) => <Chip key={v} label={l} on={v === value} onPress={() => { if (!disabled) onChange(v); }} testID={testID ? `${testID}-${v}` : undefined} />)}</Wrap>
+      <Wrap>{options.map(([v, l]) => <View key={v} style={{ maxWidth: '100%' }}><Chip label={l} on={v === value} onPress={() => { if (!disabled) onChange(v); }} testID={testID ? `${testID}-${v}` : undefined} /></View>)}</Wrap>
     </View>
   );
 }

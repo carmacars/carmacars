@@ -130,6 +130,7 @@ export function InsuranceRental({ x, base, added, packReady = false }: { x: InsR
         <Act ops action="insurer_money" payload={{ booking: n, action: 'payment', client_id: `pay:${i!.id}:${i!.version}:${i!.paid_cents}` }} label="Record a payment" variant="primary" title="Money received from the insurer" testId="ins-pay" refresh={R} done="Payment recorded."
           fields={[{ name: 'amount_cents', label: 'Amount received', type: 'money', required: true, value: i!.balance_cents },
             { name: 'method', label: 'How', type: 'select', required: true, value: 'cheque', options: [['cheque', 'Cheque'], ['e_transfer', 'e-Transfer'], ['direct_deposit', 'Direct deposit']] },
+            // REQ-1009: an insurer is never emailed a payment receipt
             { name: 'reference', label: 'Reference (cheque or transfer number)' }, { name: 'received_on', label: 'Received on', type: 'date', value: today() }]} />
         <Act ops action="insurer_money" payload={{ booking: n, action: 'approved' }} label="Approved amount" title="What the adjuster approved" testId="ins-approved" refresh={R} done="Saved."
           fields={[{ name: 'amount_cents', label: 'Approved', type: 'money', required: true, value: i!.approved_cents ?? i!.total_cents }, { name: 'note', label: 'Note' }]} />
@@ -137,6 +138,13 @@ export function InsuranceRental({ x, base, added, packReady = false }: { x: InsR
           {...(i!.negotiating_at ? { confirm: 'The adjuster no longer disputes the invoice.' } : { title: 'What the adjuster disputes', fields: [{ name: 'note', label: 'What is disputed', type: 'textarea' as const, required: true }] })} />
         <Act ops action="insurer_money" payload={{ booking: n, action: 'write_off' }} label="Write off the rest" variant="danger" title={`Write off ${$(i!.balance_cents)}`} testId="ins-write-off" refresh={R} done="Written off."
           fields={[{ name: 'reason', label: 'Reason', required: true }]} />
+      </div> : x.may_money && i?.status === 'draft' ? <div className="ins-actions">
+        <p className="small muted">Send the invoice first: payments, the approved amount and write-offs go on a sent invoice. Paid already without it? Record the payment: the draft becomes the invoice, marked as sent another way, and nothing is emailed.</p>
+        {/* REQ-1009: an insurer that paid an invoice we never sent (CAA, Dec 11) */}
+        <Act ops action="insurer_money" payload={{ booking: n, action: 'payment', settle_draft: true, client_id: `settle:${i.id}` }} label="Paid without the invoice: record it" title="Money received for an invoice never sent" testId="ins-settle-draft" refresh={R} done="Payment recorded. Nothing was emailed."
+          fields={[{ name: 'amount_cents', label: 'Amount received', type: 'money', required: true, value: i.total_cents },
+            { name: 'method', label: 'How', type: 'select', required: true, value: 'cheque', options: [['cheque', 'Cheque'], ['e_transfer', 'e-Transfer'], ['direct_deposit', 'Direct deposit']] },
+            { name: 'reference', label: 'Reference (cheque or transfer number)' }, { name: 'received_on', label: 'Received on', type: 'date', value: today() }]} />
       </div> : x.may_money ? <p className="small muted">Send the invoice first: payments, the approved amount and write-offs go on a sent invoice.</p> : <p className="small muted">Finance or an Admin records payments.</p>}
     </Card>
 

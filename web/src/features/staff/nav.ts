@@ -35,7 +35,7 @@ export const STAFF_GROUPS: NavGroup[] = [
   // REQ-682: the Growth operator (marketing, ads, SEO, leads, the salespeople, the town hall, the Admin weekly call, each car's numbers)
   { key: 'growth', label: 'Growth', links: [sec('growth', 'Growth')] },
   // r35 part X: the field portal's four tabs (Cars now and the map are links on Today)
-  { key: 'field', label: 'Field work', links: [{ href: '/staff/field', label: 'Today', also: ['/staff/field/now', '/staff/field/map', '/staff/field/help', '/staff/field/check-ins'] }, { href: '/staff/inbox', label: 'Inbox' }, { href: '/staff/field/shifts', label: 'My shifts' }, { href: '/staff/field/pay', label: 'My pay', also: ['/staff/field/hours'] }, { href: '/staff/field/training', label: 'Training', also: ['/staff/field/guide'] }] },
+  { key: 'field', label: 'Field work', links: [{ href: '/staff/field', label: 'Today', also: ['/staff/field/now', '/staff/field/map', '/staff/field/help', '/staff/field/check-ins'] }, { href: '/staff/messages', label: 'Messages' }, { href: '/staff/field/shifts', label: 'My shifts' }, { href: '/staff/field/pay', label: 'My pay', also: ['/staff/field/hours'] }, { href: '/staff/field/training', label: 'Training', also: ['/staff/field/guide'] }] },
   { key: 'bookings', label: 'Bookings', links: [sec('bookings', 'Bookings', 'b')] },
   { key: 'me', label: 'Me', links: [sec('me', 'Me')] }
 ];

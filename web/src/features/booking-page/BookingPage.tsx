@@ -1,3 +1,4 @@
+import { BookingFilesCard } from '@/features/booking-files/BookingFilesCard';
 import Link from '@/components/Link';
 import { money } from '@/lib/format';
 import { notFound } from 'next/navigation';
@@ -47,6 +48,7 @@ import { BookingSummary } from '@/features/admin/BookingSummary';
 import { ReviewPanel } from '@/features/reviews/ReviewPanel';
 import { AgreementPanel } from '@/features/agreements/AgreementPanel';
 import { OwnerDeductionsPanel, OwnerVisibilityPanel } from '@/features/admin/OwnerControls';
+import { BookingPartnerCard } from '@/features/partner-portal/BookingPartnerCard';
 import { MarketingSource, type MarketingData } from '@/features/ads/MarketingSource';
 import { ClaimBanner, ClaimGate, RequestClaim, RequestMail } from '@/features/offers/RequestClaim';
 import { BookingConversation } from '@/features/messages/BookingConversation';
@@ -335,6 +337,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         {can.offer && (can.editOfferPending || b.status === 'offered') && ['offered', 'pending_payment'].includes(b.status) && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=review`} data-testid="edit-offer">Edit the offer</Link>}
         {can.extras && ['confirmed', 'on_rent'].includes(b.status) && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=changes`} data-testid="edit-booking">Change the booking</Link>}
         {can.offer && ['offered', 'pending_payment'].includes(b.status) && <Act action="withdraw_offer" payload={{ ...P, expected_version: b.current_offer_version }} label="Withdraw the offer" confirm="The renter's offer is withdrawn and they are told. To change it instead, press Edit the offer." fields={[{ name: 'note', label: 'Note to the renter', type: 'text' }]} refresh={refresh} />}
+        {/* REQ-994 (6464): a request or an unpaid offer becomes an insurance replacement: Add opens filled in from this booking */}
+        {can.insurerClaim && notOwner && ARRANGING.includes(b.status) && !(payments ?? []).some((r) => r.kind === 'charge' && r.status === 'succeeded') && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${portal}/insurance-replacements/new?from=${encodeURIComponent(b.booking_number)}`} data-testid="switch-insurer">Switch to insurance replacement</Link>}
         {can.resendOffer && b.status === 'offered' && <Act action="resend_offer" payload={{ ...P, expected_version: b.current_offer_version }} label="Send again, later expiry" testId="resend-offer" fields={[{ name: 'expires_at', label: 'Open until', type: 'datetime', required: true }, { name: 'message', label: 'Message', type: 'textarea' },
           // staff choose once who found the client (0058), when the booking has no choice yet
           ...(can.admin || (b as R).sales_choice ? [] : [{ name: 'sales_choice', label: 'Who found this client?', type: 'select' as const, required: true, options: [['sourced', 'I sourced this client'], ['for_carmacars', 'Entered for CarmaCars']] as Array<[string, string]> }])]} refresh={refresh} />}
@@ -445,7 +449,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       {section === 'car' && <BookingCarSection base={base} number={b.booking_number} vehicleId={b.vehicle_id} vehicleName={b.vehicle?.name ?? null} vehicleHref={carHref} status={b.status} canSign={can.sign} />}
       {hist && near && <More summary={`The request and its offers (${hist.offers?.length ?? 0} sent)`} testId="booking-history-fold"><RequestHistory h={hist} base={base} /></More>}
       {revert && 'error' in revert && <p className="alert alert--error" role="alert" data-testid="revert-error"><span>{revert.error}</span></p>}
-      {near && (second || instant) && <More summary="Secondary contact and instant booking" testId="booking-contact-fold"><div className={can.admin ? 'ad-cols ad-cols--2' : undefined}><SecondaryContactCard c={second ?? null} booking={b.booking_number} />{instant && <InstantBookCard s={instant} refresh={[base]} />}</div></More>}
+      {near && (second || instant) && <More summary="Emergency contact and instant booking" testId="booking-contact-fold"><div className={can.admin ? 'ad-cols ad-cols--2' : undefined}><SecondaryContactCard c={second ?? null} booking={b.booking_number} />{instant && <InstantBookCard s={instant} refresh={[base]} />}</div></More>}
       {ride && <RideshareStaffCard f={ride} lettersHref={`${base}/rideshare`} />}
       {on('review') && (
         <>
@@ -463,7 +467,9 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
                   ['Sales credit', credit ? <SalesCreditLine key="sc" c={credit} booking={b.booking_number} refresh={refresh} /> : '']] as Array<[string, React.ReactNode]>
                   : [['Car free', b.available ? 'yes' : 'no']] as Array<[string, React.ReactNode]>), ...helpedRow]} />
             </Card>
-            {can.admin && <Card title="Competing for these dates" testId="competing" aside={<span className="small">{b.available ? 'car free' : <b className="ad-late">car not free</b>}</span>}>
+            {can.admin && <Card title="Competing for these dates" testId="competing" aside={<span className="small">{!b.available ? <b className="ad-late">Car not free: a confirmed booking or block holds these dates</b>
+              : b.competing.some((c) => c.holds) ? <b className="ad-late">Car not free</b>
+              : b.competing.length ? 'Car is free: nothing below is confirmed for these dates' : 'Car is free'}</span>}>
               <DateConflicts items={b.competing} self={{ placeholder: !!b.placeholder?.on }} />
             </Card>}
           </div>
@@ -479,6 +485,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       {/* conflicting dates on this car (0284), once the booking is past the request */}
       {can.admin && on('overview') && b.competing.length > 0 && <Card title="Also on this car for these dates" testId="date-conflicts-card"><DateConflicts items={b.competing} self={{ placeholder: !!b.placeholder?.on }} /></Card>}
       {on('overview') && editForm && <More summary={versions?.versions.length ? `Edit the booking, or restore one of its ${versions.versions.length} versions` : 'Edit the booking'} testId="booking-edit-fold"><div className="stack"><BookingEdit x={editForm} fees={fees} />{versions && <BookingVersions x={versions} />}</div></More>}
+      {/* REQ-989, REQ-997: a partner's car: the parties, its rules, what we pay the partner and the profit */}
+      {(on('overview') || on('money')) && <BookingPartnerCard userId={user.id} aal={aal} va={fn} booking={b.booking_number} refresh={[base]} showMoney={can.admin || fn === 'finance'} />}
       {(on('overview') || on('money')) && insurerCard?.billed_to_insurer && <BookingInsurer x={insurerCard} />}
       {adjusters && <InsurerClaimEdit compact={!['insurer', 'split'].includes(b.bill_to)} insurers={ins.rows} adjusters={adjusters} x={{
         booking: b.booking_number, bill_to: b.bill_to, insurer_id: b.insurer_id, claim_number: b.insurer_claim_number, adjuster_name: b.insurer_adjuster_name,
@@ -647,6 +655,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
             { key: 'identity_verified_on', label: 'Identity', render: (r: R) => r.identity_verified_on ? `Verified${r.identity_method === 'in_person' ? ' in person' : ''}`
               : can.verifyInPerson && ['confirmed', 'pending_payment'].includes(String(b.status)) ? <Act ops action="verify_driver_in_person" payload={{ booking_driver_id: r.id }} label="Verified in person" testId={`verify-in-person-${String(r.role)}`} refresh={[base]}
                   fields={[{ name: 'note', label: 'What you checked (the licence seen, its number, the face matched)', type: 'text', required: true }]} /> : 'Not verified' }] : [])]} /></Card>
+          {notOwner && <Card title="Photos and files" testId="booking-files-card"><BookingFilesCard bookingId={String(b.id)} staff /></Card>}
           {can.admin && <Card title="Documents"><Table rows={b.documents ?? []} empty="No documents." cols={[{ key: 'title', label: 'Title', render: (r) => <Link prefetch={false} className="link" href={`/admin/documents/${r.id}`}>{String(r.title ?? label(r.kind))}</Link> }, { key: 'kind', label: 'Kind', render: (r) => label(r.kind) }, { key: 'created_at', label: 'Added', render: (r) => t(r.created_at) }]} /></Card>}
           {can.driverLinks && <Card title="Additional drivers' signing links"><DriverLinks rows={driverLinks} refresh={[base]} /></Card>}
           {/* 0720: no new signature on paper (every agreement is signed in the portal); one recorded before stays readable */}

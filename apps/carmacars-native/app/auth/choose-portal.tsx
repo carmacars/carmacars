@@ -8,6 +8,7 @@ import { color, font, radius, space, type } from '@/theme';
 import { Appear, Badge, Button, Card, Empty, H1, Notice, Screen } from '@/ui/kit';
 import { choosePortal, useChosenPortal } from '@/ui/auth/portal-choice';
 import { InlineLink } from '@/ui/auth/parts';
+import { Icon } from '@/ui/icons';
 
 // /choose-portal, as the website (REQ-844): one large card per portal the account holds, the one used last first, each
 // with its icon, what is there and the person's role. Choosing one shows that portal's tabs in the app (src/logic/roles.ts
@@ -48,7 +49,7 @@ export default function ChoosePortal() {
                 <Text style={type.body}>{c.what}</Text>
                 <Text style={type.small}>{c.role}</Text>
               </View>
-              <Text style={[type.h3, { color: color.muted }]} accessibilityElementsHidden>›</Text>
+              <Icon name="next" size={18} tint={color.muted} />
             </Card>
           </Appear>
         ))}

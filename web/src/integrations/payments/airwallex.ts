@@ -1,5 +1,5 @@
 import type { DebitConsent, Intent, IntentCard, IntentStatus, PaymentsAdapter, Refund } from './types';
-import { AirwallexError, cents, dollars, requestId, type AirwallexApi, type AwxCard, type AwxConsent, type AwxIntent, type AwxRefund } from './airwallex-api.ts';
+import { AirwallexError, cents, dollars, requestId, type AirwallexApi, type AwxAttempt, type AwxCard, type AwxConsent, type AwxIntent, type AwxRefund } from './airwallex-api.ts';
 import { holdWindowDays } from './provider.ts';
 import { dropInToken, type CaptureMode } from './airwallex-token.ts';
 export { dropInToken, readDropInToken, type CaptureMode, type DropInToken } from './airwallex-token.ts';
@@ -162,7 +162,14 @@ export function airwallexAdapter(api: AirwallexApi, o: AirwallexOptions = {}): A
   async function must(id: string): Promise<AwxIntent> {
     if (/^(pi|seti|ch)_/.test(id)) throw new Error(`${id} is a payment of the old card processor (closed): give money back by e-Transfer`);
     if (/^hc_/.test(id)) throw new Error(`${id} is not an Airwallex payment`);
-    return api.intent(id);
+    const i = await api.intent(id);
+    // REQ-996 (CC-10850): a payment-link payment can come back with no card on the payment itself; its attempts carry it
+    if (!cardOf(i) && /^(SUCCEEDED|REQUIRES_CAPTURE)$/i.test(String(i.status ?? ''))) {
+      const paid = (await api.attempts(i.id).catch(() => ({ items: [] as AwxAttempt[] }))).items
+        .find((a) => /^(SETTLED|PAID|CAPTURE_REQUESTED|AUTHORIZED|SUCCEEDED)$/i.test(String(a.status ?? '')) && cardOf({ latest_payment_attempt: a }));
+      if (paid) return { ...i, latest_payment_attempt: { ...(i.latest_payment_attempt ?? {}), payment_method: paid.payment_method } };
+    }
+    return i;
   }
 
   const adapter: AirwallexAdapter = {

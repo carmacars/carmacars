@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { classify, decodeWords, findDates, gmailConfirmation, parseMime, parseTuroEmail, plainAddress, redact, torontoToUtc, type MatchCar } from './email.ts';
+import { classify, decodeWords, findDates, gmailConfirmation, mimeFiles, parseMime, parseTuroEmail, plainAddress, redact, torontoToUtc, type MatchCar } from './email.ts';
 
 const raw = (f: string) => readFileSync(join(import.meta.dirname, 'samples', `${f}.eml`), 'utf8');
 const CARS: MatchCar[] = [
@@ -126,3 +126,15 @@ test('helpers: encoded words, Gmail\'s forwarding envelope, dates in words and n
   assert.equal(torontoToUtc(2026, 11, 1, 12, 0).toISOString(), '2026-11-01T17:00:00.000Z');
 });
 
+
+test('receipts sent in (REQ-977): the photo and PDF attachments are taken, text parts and other files are not', () => {
+  const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString('base64');
+  const raw = ['From: Staff <staff@example.test>', 'Subject: Gas', 'Content-Type: multipart/mixed; boundary="b1"', '', '--b1', 'Content-Type: text/plain', '', 'gas receipt',
+    '--b1', 'Content-Type: image/jpeg; name="r.jpg"', 'Content-Transfer-Encoding: base64', 'Content-Disposition: attachment; filename="r.jpg"', '', jpg,
+    '--b1', 'Content-Type: application/zip; name="x.zip"', 'Content-Transfer-Encoding: base64', '', 'UEsDBA==', '--b1--', ''].join('\r\n');
+  const f = mimeFiles(raw);
+  assert.equal(f.length, 1);
+  assert.equal(f[0]!.type, 'image/jpeg');
+  assert.equal(f[0]!.name, 'r.jpg');
+  assert.deepEqual([...f[0]!.bytes.slice(0, 3)], [0xff, 0xd8, 0xff]);
+});

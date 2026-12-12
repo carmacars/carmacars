@@ -6,6 +6,7 @@ import { AUTH, CHANNEL_HINT, CHANNEL_LABEL, CHANNELS, type Channel } from '@/log
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Button, Field, Notice } from '@/ui/kit';
 import { BOT_CHECK_FAILED, useBotCheck } from '@/ui/shell';
+import { Icon } from '@/ui/icons';
 
 // The parts the sign-in and account screens share (REQ-844), drawn as the website's auth pages draw them at 375 px:
 // the Sign in / Create account tabs, the password field with Show, links inside a sentence, the terms box, the channel
@@ -47,7 +48,7 @@ export function AgreeBox({ on, onChange, minAge, error }: { on: boolean; onChang
   return (
     <View style={{ marginBottom: space.md }}>
       <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => onChange(!on)} style={s.check} testID="agree">
-        <View style={[s.box, on && { backgroundColor: color.red, borderColor: color.red }, !!error && { borderColor: color.red }]}>{on ? <Text style={{ color: color.white, fontFamily: font.displayHeavy }}>✓</Text> : null}</View>
+        <View style={[s.box, on && { backgroundColor: color.red, borderColor: color.red }, !!error && { borderColor: color.red }]}>{on ? <Icon name="tick" size={16} tint={color.white} /> : null}</View>
         <Text style={[type.small, { flex: 1, color: color.body }]}>{AUTH.agree(minAge)} <InlineLink label={AUTH.terms} to="/terms" /> {AUTH.and} <InlineLink label={AUTH.privacy} to="/privacy" />.</Text>
       </Pressable>
       {error ? <Text accessibilityLiveRegion="polite" style={[type.small, { color: color.red }]}>{error}</Text> : null}

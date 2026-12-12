@@ -15,6 +15,7 @@ import { SocialPictures } from '../marketing/SocialPictures';
 import { isExtra } from '@/shared';
 import type { ClientComp, ClientCtx } from '../types';
 import { Line, Msg, Section, Select, pickPhotos, useCall, usePhotoUrls, useRun, wire, type Picked, type Res } from './parts';
+import { Icon } from '@/ui/icons';
 
 // Listings (REQ-842): the native counterparts of web/src/features/listing/* and admin/ListingReview.tsx. Same words, same
 // steps, same server calls (cars.* in fns-cars.ts run the website's own actions and routes).
@@ -647,7 +648,7 @@ export const ListingCapture: ClientComp<{ initial: Capture; refresh?: string[] }
       {similar > 0 ? <Notice tone="warn">This car looks like another car on file. Staff check it before it is published; keep going.</Notice> : null}
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: guide }} onPress={() => setGuide(!guide)} style={s.summary}>
         <Text style={type.small}><Text style={{ fontFamily: font.semi, color: color.ink }}>Shot guide</Text> (optional): take each angle with the camera</Text>
-        <Text style={[type.body, { transform: [{ rotate: guide ? '180deg' : '0deg' }] }]}>▾</Text>
+        <Icon name="down" size={18} tint={color.ink} />
       </Pressable>
       {guide ? c.shots.map((x) => {
         const has = x.photos.length > 0;

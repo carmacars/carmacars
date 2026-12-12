@@ -6,6 +6,7 @@ import { clock, diffDays, longDate, monthAdd, monthCells, monthTitle, shortDate,
 import { pickDay, type DayInfo } from '@/logic/book/pick';
 import { COLOR } from '@/shared';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
+import { Icon } from '@/ui/icons';
 import { Notice, useReducedMotion } from '@/ui/kit';
 
 // The parts the car page and the request form share: the calendar of free days, the time list, the estimate with its
@@ -32,9 +33,9 @@ export function Calendar({ min, days, maxDays, from, to, onChange, hideTaken = f
   return (
     <View>
       <View style={s.calHead}>
-        <Pressable accessibilityRole="button" accessibilityLabel={CAL.prev} disabled={first} onPress={() => setView(monthAdd(view, -1))} style={[s.icon, first && { opacity: 0.35 }]}><Text style={s.iconT}>‹</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={CAL.prev} disabled={first} onPress={() => setView(monthAdd(view, -1))} style={[s.icon, first && { opacity: 0.35 }]}><Icon name="prev" size={18} tint={color.ink} /></Pressable>
         <Text accessibilityLiveRegion="polite" style={s.calTitle}>{months === 2 ? `${monthTitle(view).split(' ')[0]} and ${monthTitle(monthAdd(view, 1)).split(' ')[0]}` : monthTitle(view)}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={CAL.next} onPress={() => setView(monthAdd(view, 1))} style={s.icon}><Text style={s.iconT}>›</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={CAL.next} onPress={() => setView(monthAdd(view, 1))} style={s.icon}><Icon name="next" size={18} tint={color.ink} /></Pressable>
       </View>
       {Array.from({ length: months }, (_, mi) => monthAdd(view, mi)).map((m) => (
         <View key={m} style={{ marginBottom: months === 2 ? space.lg : 0 }}>
@@ -169,7 +170,7 @@ export function Sheet({ open, onClose, title, label, children, footer }: { open:
         {title ? (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: space.sm }}>
             <Text accessibilityRole="header" style={type.h2}>{title}</Text>
-            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={`Close ${title.toLowerCase()}`} hitSlop={10} style={s.icon}><Text style={s.iconT}>×</Text></Pressable>
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={`Close ${title.toLowerCase()}`} hitSlop={10} style={s.icon}><Icon name="close" size={22} /></Pressable>
           </View>) : null}
         <ScrollView style={{ maxHeight: 520 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
         {footer}
@@ -268,8 +269,8 @@ export function RequestNotice({ line = false }: { line?: boolean }) {
   if (line) return <Text style={[type.small, { color: color.ink, marginVertical: space.sm }]}><Text style={{ fontFamily: font.semi }}>Estimate, not final.</Text> {REQUEST_ONE_LINE}</Text>;
   return (
     <View style={s.rqn} accessibilityRole="summary">
-      <Text style={[type.h3, { marginBottom: space.xs }]}>{REQUEST_TITLE}</Text>
-      {REQUEST_POINTS.map((t) => <Item key={t} style={type.body}>{t}</Item>)}
+      <Text style={[type.body, { fontFamily: font.semi, color: color.ink, marginBottom: space.sm }]}>{REQUEST_TITLE}</Text>
+      {REQUEST_POINTS.map((t) => <Text key={t} style={[type.body, { fontSize: 14, lineHeight: 21, color: color.ink, paddingLeft: space.md, marginBottom: space.sm }]}>{t}</Text>)}
     </View>
   );
 }
@@ -341,7 +342,7 @@ export function AddonList({ options, value, onChange }: { options: AddonRow[]; v
             ) : (
               <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: !!c, disabled: !can }} disabled={!can} style={{ flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' }}
                 onPress={() => put(o.code, c ? null : { code: o.code, quantity: 1, hours: o.per_hour ? (o.min_hours ?? 1) : null })}>
-                <View style={[s.box, !!c && { backgroundColor: color.black, borderColor: color.black }]}>{c ? <Text style={{ color: color.white, fontFamily: font.semi }}>✓</Text> : null}</View>
+                <View style={[s.box, !!c && { backgroundColor: color.black, borderColor: color.black }]}>{c ? <Icon name="tick" size={16} tint={color.white} /> : null}</View>
                 <View style={{ flex: 1 }}>{title}</View>
               </Pressable>
             )}
@@ -410,7 +411,7 @@ const s = StyleSheet.create({
   total: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md },
   dot: { width: 5, height: 5, borderRadius: 3, marginTop: 9 },
   tick: { width: 6, height: 11, borderRightWidth: 2, borderBottomWidth: 2, transform: [{ rotate: '45deg' }], marginTop: 3, marginLeft: 3, marginRight: 2 },
-  rqn: { borderLeftWidth: 4, borderLeftColor: color.red, backgroundColor: color.redSoft, borderRadius: radius.md, padding: space.md, marginVertical: space.md },
+  rqn: { backgroundColor: color.track, borderLeftWidth: 4, borderLeftColor: color.red, paddingVertical: space.md, paddingHorizontal: space.md, marginVertical: space.md },
   link: { color: color.red, textDecorationLine: 'underline', marginTop: -space.xs, marginBottom: space.sm },
   addon: { borderWidth: 1.5, borderColor: color.line, borderRadius: radius.md, padding: space.md, marginBottom: space.sm },
   box: { width: 22, height: 22, borderRadius: 4, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
