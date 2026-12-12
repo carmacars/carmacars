@@ -481,55 +481,21 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: photo_standard timing and the listed cars' photos (read only; statuses and counts, no plates)
+      - name: one address as Cloudflare, Caddy and the web container answer it, and Caddy's log lines for it (read only)
         continue-on-error: true
         run: |
           source scripts/deploy/vps.sh
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
           set -uo pipefail
-          Q() { docker exec -i supabase-db psql -U supabase_admin -d postgres -X 2>&1 | head -n 500; }
-          Q <<'SQL'
-          \timing on
-          select r.user_id as aid from user_roles r join users u on u.id = r.user_id where r.role = 'admin' and u.status = 'active' order by r.user_id limit 1 \gset
-          begin read only;
-          set local statement_timeout = '120s';
-          select count(*) as cars from vehicles;
-          select count(*) as photos from vehicle_photos;
-          select length(app.photo_standard_read(:'aid'::uuid, '{"limit":10}')::text) as bytes_10;
-          select length(app.photo_standard_read(:'aid'::uuid, '{"limit":50}')::text) as bytes_50;
-          select length(app.photo_standard_read(:'aid'::uuid, '{"limit":200}')::text) as bytes_200;
-          set local jit = off;
-          select length(app.photo_standard_read(:'aid'::uuid, '{"limit":200}')::text) as bytes_200_jit_off;
-          set local jit = on;
-          load 'auto_explain';
-          set local auto_explain.log_min_duration = 40;
-          set local auto_explain.log_nested_statements = on;
-          set local auto_explain.log_analyze = on;
-          set local client_min_messages = log;
-          select length(app.photo_standard_read(:'aid'::uuid, '{"limit":3}')::text) as bytes_3_explained;
-          rollback;
-          SQL
-          echo "== the listed cars"
-          Q <<'SQL'
-          begin read only;
-          select c.vehicle_id, c.row ->> 'slug' slug, c.refreshed_at, c.valid_until,
-                 (select string_agg(k || '=' || left(c.row ->> k, 90), ' | ') from jsonb_object_keys(c.row) k where k ~* 'photo|cover|image|studio|sample') cached,
-                 (select string_agg(k || '=' || left(app.public_listing_row_live(c.vehicle_id) ->> k, 90), ' | ') from jsonb_object_keys(c.row) k where k ~* 'photo|cover|image|studio|sample') live
-            from app.listing_row_cache c
-           where c.row ->> 'slug' like '2024-volkswagen-jetta-comfortline-sport%' or c.row ->> 'slug' like 'bmw-4-series-m4%';
-          select p.vehicle_id, p.id, p.status, p.plate_status, p.created_at, (to_jsonb(p) - 'plate_boxes') - 'exif' as row
-            from vehicle_photos p
-           where p.vehicle_id in (select vehicle_id from app.listing_row_cache where row ->> 'slug' like '2024-volkswagen-jetta-comfortline-sport%' or row ->> 'slug' like 'bmw-4-series-m4%')
-           order by p.vehicle_id, p.created_at;
-          rollback;
-          SQL
-          echo "== React #418 reports, 72 h (page, time, browser, stack start; no person)"
-          Q <<'SQL'
-          select split_part(path, '?', 1) page, created_at, left(ua, 140) ua, left(regexp_replace(coalesce(stack, ''), '\s+', ' ', 'g'), 700) stack
-            from client_errors where message ~ 'error #(418|419|423|425)' and created_at > now() - interval '72 hours' order by created_at desc limit 12;
-          SQL
-          echo "== the server's lines for photo_standard_read over 200 ms"
-          docker logs --since 5m supabase-db 2>&1 | grep -A40 -E 'duration: [0-9]{3,}' | grep -vE 'password|secret' | head -n 300
+          P=/cars/chevrolet/express
+          UA='Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'
+          for i in 1 2 3; do curl -s -o /dev/null -A "$UA" -w "cloudflare %{http_code} %{time_total}s -> %{redirect_url}\n" "https://carmacars.ca$P"; done
+          for i in 1 2 3; do docker exec supabase-caddy wget -S -q -O /dev/null --max-redirect=0 -U "$UA" "http://carmacars-web:3000$P" 2>&1 | grep -E "HTTP/|Location" | tr '\n' ' '; echo; done
+          echo "== caddy log lines for $P (status, time, ua start)"
+          docker logs --since 30h supabase-caddy 2>&1 | grep -F "\"uri\":\"$P" | head -n 40 | sed -E 's/.*"ts":([0-9.]+).*"uri":"([^"]+)".*"status":([0-9]+).*/\1 \2 \3/' 
+          docker logs --since 30h supabase-caddy 2>&1 | grep -F "$P" | grep -oE '"status":[0-9]+' | sort | uniq -c
+          echo "== web container log lines for $P"
+          docker logs --since 30h carmacars-web 2>&1 | grep -F "$P" | tail -n 20 | cut -c1-400
           REMOTE
 
   db-explain:
