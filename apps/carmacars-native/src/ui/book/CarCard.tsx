@@ -93,7 +93,7 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
           ) : <View style={{ aspectRatio: row ? 4 / 3 : 3 / 2, backgroundColor: color.field }} />}
           {width > 0 && c.studio?.length ? <StudioTurn photos={c.studio} width={width} ratio={row ? 3 / 4 : 2 / 3} reduce={reduce} /> : null}
           {n > 1 ? <View style={s.dots} pointerEvents="none">{Array.from({ length: n }, (_, i) => <View key={i} style={[s.dot, i === at && s.dotOn]} />)}</View> : null}
-          {c.cover?.sample && !c.cover.placeholder ? <Text style={s.caption}>{W.repPhoto}</Text> : null}
+          {c.cover?.sample && !c.cover.placeholder ? <Text numberOfLines={1} style={s.caption}>{W.repPhoto}</Text> : null}
           {c.cover?.placeholder ? <Text style={s.caption}>{W.soon}</Text> : null}
           {c.is_sample ? <Text style={[s.flag, { left: space.sm }]}>{W.example}</Text> : null}
           {booked ? <Text style={[s.flag, { right: space.sm, backgroundColor: color.ink }]}>{W.booked}</Text> : c.hot ? <Text style={[s.flag, { right: space.sm, backgroundColor: color.red }]}>{W.hot}</Text> : null}
@@ -101,7 +101,7 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
         <View style={row ? { flex: 1 } : undefined}>
         <Pressable onPress={open} onPressIn={() => sink(0.985)} onPressOut={() => sink(1)} accessibilityRole="link" accessibilityLabel={name} style={row ? { gap: 3 } : { padding: space.lg, paddingBottom: space.sm }}>
           <Text style={[type.h3, row && { fontSize: 19, lineHeight: 22 }]} numberOfLines={2}>{c.make} <Text style={{ fontFamily: font.displaySemi }}>{c.model}</Text></Text>
-          <Text style={[type.small, { marginTop: 2 }]}>{[c.year, c.trim].filter(Boolean).join(' ')}{c.car_code ? W.code(c.car_code) : ''}</Text>
+          <Text style={[type.small, { marginTop: 2 }]}>{[[c.year, c.trim].filter(Boolean).join(' '), c.car_code ? W.code(c.car_code).replace(/^ · /, '') : ''].filter(Boolean).join(' · ')}</Text>
           {c.insurance_included ? <Text style={[type.small, { color: color.ok, fontFamily: font.semi, marginTop: space.xs }]}>{W.perk(c.no_credit_card)}</Text> : null}
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.xs, marginTop: space.sm, flexWrap: 'wrap' }}>
             <Text style={[type.h2, { fontVariant: ['tabular-nums'] }, row && { fontSize: 20, lineHeight: 24 }]}>{price ?? money(c.daily_rate_cents)}</Text>
@@ -166,7 +166,8 @@ const s = StyleSheet.create({
   dots: { position: 'absolute', bottom: space.sm, alignSelf: 'center', flexDirection: 'row', gap: 5 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: color.white, opacity: 0.55 },
   dotOn: { opacity: 1, width: 14 },
-  caption: { position: 'absolute', bottom: space.sm, left: space.sm, ...type.small, color: color.white, backgroundColor: color.ink, paddingHorizontal: space.sm, borderRadius: radius.pill, overflow: 'hidden' },
+  // a small tag in the corner, as the site's (Dec 12: at body size it covered half the photo)
+  caption: { position: 'absolute', bottom: space.xs, left: space.xs, maxWidth: '90%', fontFamily: font.semi, fontSize: 11, lineHeight: 14, color: color.white, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.badge, overflow: 'hidden' },
   flag: { position: 'absolute', top: space.sm, ...type.label, color: color.white, backgroundColor: color.black, paddingHorizontal: space.sm, paddingVertical: 3, borderRadius: radius.pill, overflow: 'hidden' },
   save: { flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start', minHeight: 44, marginLeft: space.lg, marginBottom: space.sm, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line }
 });
