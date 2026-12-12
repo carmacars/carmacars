@@ -11234,3 +11234,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6595_req1051_comms_auto_link.sql (app.phone_match by users.phone, app.comms_booking_at, app.job_comms_relink every 15 minutes and once at migration, app.comms_unmatched filters and id); web/src/features/api-access/tools.ts (list_unmatched_comms id)
 - Test: supabase/tests/99_req814_automated_senders.sql (REQ-1051 section: number heard before the renter existed, sign-in phone, Quo contact name, text and later text on their bookings, adjuster call, later renter's email, staff link kept, toll-free and code-only numbers off the list, one conversation read)
 - Done when: the 6595 train is live, the job's first run is logged, and the Unmatched list holds only real unknown customers, each then tied or marked not a customer.
+
+### REQ-1070 The FAQ answers every service, not only rentals (Dec 12 2026)
+- Status: in progress
+- Asked: Dec 12 2026 10:45 UTC
+- Owner: "Our FAQ section includes information about all of our services and not just rentals, right?"
+- Rule: /faq (and the app and chat, which read the same rows) has an "Other services" group: tracker and kill switch, chauffeur, insurance replacement, accident help, body work, detailing, add-ons, gift cards and the partner program. Every answer repeats that service's own page; no price is written into the FAQ. A new service on /services gets a question in this group in the same change.
+- Proof: supabase/migrations/6551_req1070_faq_every_service.sql
+- Test: none (copy) FAQ wording
+- Done when: /faq shows the Other services group live.
+- Live check: page /faq has "Other services"
+- Live check: page /faq has "kill switch"
