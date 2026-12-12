@@ -8040,6 +8040,26 @@
   "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-858)"
  },
  {
+  "id": "REQ-1087",
+  "title": "Alerts say one thing once, and name groups, never people (Dec 12 2026)",
+  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 14:22 UTC and 14:25 UTC (Abbas): \"Lots of repeated alerts here.\" / \"Notifications for leads not answered still tell me all the names of who the lead is being sent to, which is like just stupid information. It should just say it was sent to managers or to all sales staff or to customer service\" / \"I've requested that multiple times, by the way.\"",
+  "done_when": "no new text lead after a lead is closed, one alert per request, and no alert lists a group's people.",
+  "reason": "migrations/6674_req1087_text_leads_once_one_alert.sql",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql (6674 block)"
+ },
+ {
+  "id": "REQ-1079",
+  "title": "The landing pages' snapshot job stops failing (Dec 12 2026)",
+  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 12:47 UTC (coordinator: \"fix the failing server_seo_snapshots job (12 failures an hour) at its cause\")",
+  "done_when": "after the deploy, site_errors shows no server_seo_snapshots error for 24 hours and the pg_cron job keeps succeeding.",
+  "reason": "web/src/server/seo-job.ts; web/src/lib/db/postgrest.ts",
+  "test": "web/src/lib/db/postgrest.test.ts (server_seo_snapshots is not a public service call)"
+ },
+ {
   "id": "REQ-1053",
   "title": "Staff reads never fail as \"busy\" because of the Messages list (Dec 12 2026)",
   "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
