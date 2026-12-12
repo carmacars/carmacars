@@ -30642,6 +30642,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      rideshare_doc_files: {
+        Row: {
+          id: string;
+          request_id: string;
+          booking_id: string;
+          kind: string;
+          document_id: string;
+          uploaded_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          request_id: string;
+          booking_id: string;
+          kind: string;
+          document_id: string;
+          uploaded_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          request_id?: string;
+          booking_id?: string;
+          kind?: string;
+          document_id?: string;
+          uploaded_by?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       rideshare_doc_requests: {
         Row: {
           id: string;
@@ -30651,6 +30681,9 @@ export type Database = {
           other_platform: string | null;
           requested_by: string | null;
           created_at: string;
+          status: string;
+          ready_at: string | null;
+          ready_by: string | null;
         };
         Insert: {
           id?: string;
@@ -30660,6 +30693,9 @@ export type Database = {
           other_platform?: string | null;
           requested_by?: string | null;
           created_at?: string;
+          status?: string;
+          ready_at?: string | null;
+          ready_by?: string | null;
         };
         Update: {
           id?: string;
@@ -30669,6 +30705,9 @@ export type Database = {
           other_platform?: string | null;
           requested_by?: string | null;
           created_at?: string;
+          status?: string;
+          ready_at?: string | null;
+          ready_by?: string | null;
         };
         Relationships: [];
       };
@@ -42987,7 +43026,7 @@ export type Database = {
       booking_status: "requested" | "offered" | "tentative" | "pending_payment" | "confirmed" | "on_rent" | "returned" | "closed" | "cancelled" | "no_show" | "expired" | "declined";
       booking_type: "standard" | "non_refundable" | "owner";
       charge_stage: "booking" | "pickup" | "extension" | "check_in" | "after_return" | "on_decline" | "monthly" | "split";
-      document_kind: "rental_agreement" | "condition_report" | "renter_statement" | "coverage_proof" | "coverage_terms" | "coverage_activation" | "id_front" | "id_back" | "face_photo" | "enrollment_agreement" | "title_agreement" | "vehicle_schedule" | "additional_vehicle_schedule" | "title_schedule" | "form_a_trust_declaration" | "form_b_lease_summary" | "form_c_finance_permission_ack" | "form_d_power_of_attorney" | "form_e_exit_checklist" | "finance_party_permission" | "ownership_permit" | "insurer_confirmation" | "owner_insurance_proof" | "safety_certificate" | "appraisal" | "registry_form" | "owner_invoice" | "owner_statement" | "receipt" | "repair_estimate" | "repair_invoice" | "police_report" | "incident_report" | "toll_ticket_notice" | "investment_agreement" | "investment_schedule_a" | "investment_schedule_c" | "investment_schedule_d" | "investor_statement" | "securities_form" | "fleet_report" | "staff_agreement" | "notice" | "dispute_evidence" | "other" | "insurer_invoice" | "company_statement" | "rental_amendment" | "partner_agreement" | "partner_insurance" | "lien_payout_letter" | "uvip" | "new_registration" | "corporate_documents" | "owner_id" | "company_document";
+      document_kind: "rental_agreement" | "condition_report" | "renter_statement" | "coverage_proof" | "coverage_terms" | "coverage_activation" | "id_front" | "id_back" | "face_photo" | "enrollment_agreement" | "title_agreement" | "vehicle_schedule" | "additional_vehicle_schedule" | "title_schedule" | "form_a_trust_declaration" | "form_b_lease_summary" | "form_c_finance_permission_ack" | "form_d_power_of_attorney" | "form_e_exit_checklist" | "finance_party_permission" | "ownership_permit" | "insurer_confirmation" | "owner_insurance_proof" | "safety_certificate" | "appraisal" | "registry_form" | "owner_invoice" | "owner_statement" | "receipt" | "repair_estimate" | "repair_invoice" | "police_report" | "incident_report" | "toll_ticket_notice" | "investment_agreement" | "investment_schedule_a" | "investment_schedule_c" | "investment_schedule_d" | "investor_statement" | "securities_form" | "fleet_report" | "staff_agreement" | "notice" | "dispute_evidence" | "other" | "insurer_invoice" | "company_statement" | "rental_amendment" | "partner_agreement" | "partner_insurance" | "lien_payout_letter" | "uvip" | "new_registration" | "corporate_documents" | "owner_id" | "company_document" | "rideshare_document";
       field_function: "driver" | "detailer" | "driver_detailer";
       finance_permission: "not_applicable" | "attached" | "not_obtained";
       fuel_type: "gasoline" | "diesel" | "hybrid" | "plug_in_hybrid" | "electric";
