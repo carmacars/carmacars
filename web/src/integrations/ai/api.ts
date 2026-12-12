@@ -84,7 +84,8 @@ const sleep = (ms: number, signal?: AbortSignal) => new Promise<void>((done) => 
 export function apiChat(conf: ApiConf, model: string, c: ChatIn, timeoutMs: number, f: Fetch = fetch): Promise<ChatOut> {
   const go = (signal?: AbortSignal) => apiNow(conf, model, c, timeoutMs, f, signal);
   if (!c.priority) return go();
-  return apiLane.run(c.priority, go, (message): ChatOut => ({ ok: false, reason: 'unavailable', message }));
+  // REQ-807, REQ-1029: keyed by model and input kind, so background calls that keep timing out are skipped with the backoff
+  return apiLane.run(c.priority, go, (message): ChatOut => ({ ok: false, reason: 'unavailable', message }), `${model}|${c.images?.length ? 'image' : 'text'}`);
 }
 
 async function apiNow(conf: ApiConf, model: string, c: ChatIn, timeoutMs: number, f: Fetch, signal?: AbortSignal): Promise<ChatOut> {

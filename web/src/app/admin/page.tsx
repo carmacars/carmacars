@@ -27,7 +27,7 @@ export const metadata = pageMeta({ title: 'To do', path: '/admin', noindex: true
 
 interface Health {
   enabled: boolean; interval: number; alert_email: string;
-  rules?: { page_minutes: number; email_minutes: number; stripe_minutes: number; max_emails: number; quiet_from: number; quiet_until: number; quiet_outage_minutes: number; emailed_today: number };
+  rules?: { page_minutes: number; email_minutes: number; max_emails: number; quiet_from: number; quiet_until: number; quiet_outage_minutes: number; emailed_today: number };
   checks: Array<{ key: string; label: string; kind: string; status: 'ok' | 'failing' | 'unknown' | 'waiting'; checked_at: string | null; ok_at: string | null; detail: string | null; failures: number; day: { checks: number; failed: number } }>;
   open: Array<{ id: string; label: string; opened_at: string; detail: string | null; emailed: boolean; real?: boolean; held?: string | null; advice: string }>;
   recent: Array<{ label: string; opened_at: string; resolved_at: string; detail: string | null }>;
@@ -164,7 +164,7 @@ function SiteHealth({ h }: { h: Health }) {
           <span className={c.status === 'failing' ? 'small ad-late' : 'small'} data-testid={`check-${c.key}-words`}>{words(c.status)}</span>
           <span className="ad-sub">{c.detail ?? ''}{c.checked_at ? ` · ${t(c.checked_at)}` : ''}{c.day.checks ? ` · ${c.day.failed} of ${c.day.checks} checks failed in 24 hours` : ''}</span>
         </li>))}</ul>
-      {r && <p className="small muted" data-testid="site-health-rules">Emails only for a real outage: a page down {r.page_minutes} minutes, emails failing {r.email_minutes} minutes, card payments failing {r.stripe_minutes} minutes, or the backup failing.
+      {r && <p className="small muted" data-testid="site-health-rules">Emails only for a real outage: a page down {r.page_minutes} minutes, emails failing {r.email_minutes} minutes, or the backup failing.
         At most {r.max_emails} a day ({r.emailed_today} today), none from {hourWords(r.quiet_from)} to {hourWords(r.quiet_until)} unless the site is down over {r.quiet_outage_minutes} minutes. Short problems go in the morning digest.</p>}
       {h.sms && <SmsVolume s={h.sms} />}
       {h.recent.length > 0 && <details className="todo__clear"><summary className="small muted">{h.recent.length} resolved in the last 7 days</summary>
