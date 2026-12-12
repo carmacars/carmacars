@@ -25682,7 +25682,6 @@ export type Database = {
           commission_request_max_bps: number;
           money_sync_day: number;
           owner_rebill_markup_bps: number;
-
           toll_dispute_first: boolean;
         };
         Insert: {
@@ -26748,7 +26747,6 @@ export type Database = {
           commission_request_max_bps?: number;
           money_sync_day?: number;
           owner_rebill_markup_bps?: number;
-
           toll_dispute_first?: boolean;
         };
         Update: {
@@ -27814,7 +27812,6 @@ export type Database = {
           commission_request_max_bps?: number;
           money_sync_day?: number;
           owner_rebill_markup_bps?: number;
-
           toll_dispute_first?: boolean;
         };
         Relationships: [];
