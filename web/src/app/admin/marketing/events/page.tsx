@@ -12,7 +12,7 @@ export default async function AdminEvents() {
   const { user } = await page('/admin/marketing/events');
   const rows = await door<EventRow[]>(user.id, 'admin_read', 'seo_events', {}).catch(() => []);
   return (<>
-    <PageHead title="Event pages" purpose='Toronto and GTA events, each with a "Rent a car for" page: add one, set its dates when announced, or switch a page off.' />
+    <PageHead title="Event pages" purpose="Toronto and GTA events, each with a rent-a-car page." />
     <EventsAdmin rows={rows} refresh={['/admin/marketing/events']} />
   </>);
 }

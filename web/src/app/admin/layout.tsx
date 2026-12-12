@@ -35,6 +35,7 @@ import { viewAsCookieSet } from '@/server/view-as';
 import { BugReportButton } from '@/features/bug-report/BugReport';
 import { GuideMe } from '@/features/guide-me/GuideMe';
 import { AccountMenu } from '@/components/AccountMenu';
+import { PreviewAs } from '@/features/view-as/PreviewAs';
 import { adminCounts } from '@/server/admin-counts';
 import { PhoneMore, TopLinks } from '@/features/top-bar/TopLinks';
 import { ADMIN_CREATE, ADMIN_TOP } from '@/features/top-bar/links';
@@ -63,7 +64,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         {gate?.admin ? (
           <aside className="ad__rail">
             <div className="ad__who"><span className="muted"><BrandMark size={22} className="ad__mark" />Admin · <b data-testid="account-email">{gate.name ?? user?.email}</b></span>
-              <span className="gd-frame-links">{user ? <AlertPulse topic={live.me} /> : null}{user && gate?.admin ? <LivePortal tokens={live} /> : null}<TopLinks links={ADMIN_TOP} counts={counts} />{user ? <MessagesButton href="/admin/messages" /> : null}{user && !viewing ? <CreateMenu links={ADMIN_CREATE} /> : null}{user ? <AlertsBell userId={user.id} href="/admin/alerts" /> : null}<AccountMenu label="Menu"><PhoneMore links={ADMIN_TOP} create={user && !viewing ? ADMIN_CREATE : []} /><AssistantPanel portal="admin" greeting={greetName(gate)} />{user ? <WhatsNew portal="admin" userId={user.id} /> : null}{user && gate?.admin && !viewing ? <GuideMe portal="admin" admin /> : <GuideLink portal="admin" />}{user && gate?.admin && !viewing ? <SoundAlerts userId={user.id} topics={[live.me, live.leads, live.messages]} /> : null}{user ? <BugReportButton portal="admin" mineHref="/admin/bug-reports?mine=1" /> : null}<SignOutOrExit /></AccountMenu></span>
+              <span className="gd-frame-links">{user ? <AlertPulse topic={live.me} /> : null}{user && gate?.admin ? <LivePortal tokens={live} /> : null}<TopLinks links={ADMIN_TOP} counts={counts} />{user ? <MessagesButton href="/admin/messages" /> : null}{user && !viewing ? <CreateMenu links={ADMIN_CREATE} /> : null}{user ? <AlertsBell userId={user.id} href="/admin/alerts" /> : null}<AccountMenu label="Menu"><PhoneMore links={ADMIN_TOP} create={user && !viewing ? ADMIN_CREATE : []} /><AssistantPanel portal="admin" greeting={greetName(gate)} />{user ? <WhatsNew portal="admin" userId={user.id} /> : null}{user && gate?.admin && !viewing ? <GuideMe portal="admin" admin /> : <GuideLink portal="admin" />}{user && gate?.admin && !viewing ? <SoundAlerts userId={user.id} topics={[live.me, live.leads, live.messages]} /> : null}{user ? <BugReportButton portal="admin" mineHref="/admin/bug-reports?mine=1" /> : null}{user && gate?.admin && !viewing ? <PreviewAs /> : null}<SignOutOrExit /></AccountMenu></span>
               </div>
             <PortalSwitch current="admin" />
             <div className="ad__find"><AdminSearch /><AdminCommand groups={JUMP} /></div>

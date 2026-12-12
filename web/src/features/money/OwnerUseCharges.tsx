@@ -17,6 +17,7 @@ export function OwnerUseCharges({ data, isAdmin }: { data: OwnerUse; isAdmin: bo
     <section className="pt-card ad-card stack" aria-labelledby="bm-ou-h" data-testid="bm-owner-use">
       <div className="pt-card__head"><h2 className="d4" id="bm-ou-h">Charges billed to the owner</h2>
         <span className="small muted">{data.invoices.length ? (open > 0 ? `${fmt(open)} open` : 'All paid') : 'None yet'}</span></div>
+      {/* density-allow: owner money rule staff must see before acting */}
       <p className="small muted">This is an Owner Booking: its charges go to the owner, never to a renter. The card on file is charged at once; if that fails the owner is sent the invoice with a pay link, and anything unpaid is deducted from the next statement (at 7 days or the statement cut-off, whichever comes first).</p>
       {!data.on && <p className="alert alert--warn small" data-testid="bm-ou-off"><span>Billing owner-use charges is off in Program settings: nothing is billed by itself.</span></p>}
       {data.waiting.length > 0 && (

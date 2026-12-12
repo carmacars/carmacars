@@ -2,6 +2,8 @@
 -- deposits, vehicle and onboarding flow, owner invoice flow, claims and their ledger,
 -- tracker commands, tolls, investors, the fleet minimum and the audit log.
 select test.suite('03 flows');
+-- REQ-1040: these files test the match and the charge themselves; the dispute-first rule has its own test in 99_r50h2_tolls_407
+update program_settings set toll_dispute_first = false;
 
 select test.mk_owner('fiona', 'FIONA20');
 select test.mk_vehicle('F1', 'fiona');

@@ -78,7 +78,7 @@ export function SelfPickup({ number }: { number: string }) {
       <H1>Check in your car</H1>
       <P>Take the photos yourself when you get the car: pick them all at once from your camera roll. We add ours if anything is missing.</P>
       {!signed && b.status !== 'on_rent' ? <Notice tone="warn">Sign the rental agreement first: {link('sign now', path('checkout'))}.</Notice> : null}
-      {pickupNotRecorded(b) ? <Notice>Your pickup time has passed. You can still check in here: your photos, km and fuel are kept and we confirm the pickup. Returning the car? {link('Return it here', path('returned'))}: documents still being checked never stop a return.</Notice> : null}
+      {pickupNotRecorded(b) ? <Notice>Your pickup time has passed. You can still check in here. Returning the car? {link('Return it here', path('returned'))}.</Notice> : null}
       {b.status === 'on_rent' ? <Notice tone="ok">Your trip has started. You can still add your check-in photos, km and fuel here: they join the pickup report.</Notice> : null}
 
       <PhotoPicker label="Photos of the car as you get it (all sides, inside, any damage)" photos={photos} onChange={setPhotos} onAdd={(library) => void add(library)} busy={busy === 'photo'} testID="os-pickup-photos" />

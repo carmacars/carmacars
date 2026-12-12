@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { API_PREFIX, APP_HEADER, ROUTES, bearerOf, compareVersions, matchRoute, type RouteDef, type RouteId } from '@/features/mobile-api/contract';
+import { API_PREFIX, APP_HEADER, VIEW_AS_HEADER, ROUTES, bearerOf, compareVersions, matchRoute, type RouteDef, type RouteId } from '@/features/mobile-api/contract';
 import { parse } from '@/features/mobile-api/shape';
 import { answerOf, answerOfError, type Answer } from '@/features/mobile-api/respond';
 import { asMobileCall } from '@/server/mobile/context';
@@ -34,8 +34,17 @@ async function handle(req: Request, { params }: Params): Promise<Response> {
   if (app && /^\d+\.\d+\.\d+$/.test(app) && compareVersions(app, MIN_APP) < 0) return json({ status: 426, body: { ok: false, code: 'update', message: 'Update the CarmaCars app to continue.' } });
 
   const token = bearerOf(req.headers.get('authorization'));
-  const user = token ? await tokenUser(token).catch(() => null) : null;
+  let user = token ? await tokenUser(token).catch(() => null) : null;
   if (def.auth === 'user' && !user) return json({ status: 401, body: { ok: false, code: token ? 'expired' : 'auth', message: 'Sign in first.' } });
+  // REQ-1003: an Admin's preview of a demo account. The signed view-as is checked as the website checks its cookie (the
+  // same Admin, still an Admin, two-step when required); the call then runs as that account, and only reads are answered.
+  const preview = user ? (req.headers.get(VIEW_AS_HEADER) ?? '').slice(0, 2000) : '';
+  if (preview) {
+    const v = await asMobileCall(token!, async () => (await import('@/server/view-as')).viewAs(), preview).catch(() => null);
+    if (!v) return json({ status: 401, body: { ok: false, code: 'preview_ended', message: 'The preview ended. Back to your own account.' } });
+    if (def.method !== 'GET' && m.id !== 'auth.refresh') return json({ status: 403, body: { ok: false, code: 'read_only', message: 'Read only while you preview another portal. Tap Back to Admin to change anything.' } });
+    user = { id: v.target.id, email: v.target.email, aal: 'aal1' };
+  }
 
   let body: unknown;
   if (def.body) {
@@ -51,7 +60,7 @@ async function handle(req: Request, { params }: Params): Promise<Response> {
 
   const ctx = { user, token: user ? token! : '', params: m.params, query: new URL(req.url).searchParams, body, req } as Ctx<RouteId>;
   try {
-    const out = await asMobileCall(ctx.token, () => (HANDLERS[m.id] as (c: Ctx<RouteId>) => Promise<unknown>)(ctx));
+    const out = await asMobileCall(ctx.token, () => (HANDLERS[m.id] as (c: Ctx<RouteId>) => Promise<unknown>)(ctx), preview || undefined);
     return out instanceof Response ? out : json(answerOf(out));
   } catch (e) {
     const a = answerOfError(e);

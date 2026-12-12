@@ -71,7 +71,7 @@ export function SocialQueue({ admin = false }: { admin?: boolean }) {
       <h2 className="d4" id="sq-h">Scheduled posts</h2>
       {d.meta.connected
         ? <p className="small" data-testid="sq-meta-on">Meta is connected: Facebook{d.meta.instagram ? ' and Instagram' : ''} posts go out by themselves at their time. TikTok is always posted by hand (its posting API needs TikTok&apos;s app review).</p>
-        : <p className="alert small" data-testid="sq-connect-meta"><span><b>Connect Meta</b> to post Facebook and Instagram by themselves: {admin ? <Link prefetch={false} className="link" href="/admin/settings/meta-publishing">Settings &gt; Meta publishing</Link> : 'ask an Admin (Settings > Meta publishing)'} (the Page id, the Instagram business account id and a Page token). Until then this is a queue: each post is due at its time to copy, download and post by hand. TikTok is always by hand.</span></p>}
+        : <p className="alert small" data-testid="sq-connect-meta"><span><b>Connect Meta</b> to post Facebook and Instagram by themselves: {admin ? <Link prefetch={false} className="link" href="/admin/settings/meta-publishing">Settings &gt; Meta publishing</Link> : 'ask an Admin (Settings > Meta publishing)'} Until then each post is due at its time to post by hand.</span></p>}
       {d.meta.last_error && d.meta.connected && <p className="small muted">Meta&apos;s last refusal: {d.meta.last_error}</p>}
       <fieldset className="stack" disabled={pending} data-testid="sq-form" data-guide="sq-form">
         <legend className="small"><b>Schedule a post</b></legend>

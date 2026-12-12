@@ -38,7 +38,7 @@ export function VisitorsPage({ portal, view, sp, d, kicker, openId }: { portal: 
   const badge = (v: VisitorsView) => (v === 'live' ? d.hot : v === 'chat' ? d.waiting + (d.phone?.unread ?? 0) : 0);
   return (
     <>
-      <PageHead title="Visitors" kicker={kicker} purpose="Who is on the site now, the chats and texts with them, and who came before. Press a lead for its card." />
+      <PageHead title="Visitors" kicker={kicker} purpose="Who is on the site now, the chats and texts with them, and who came before." />
       {d.active !== undefined && <ActiveUsersStrip a={d.active} />}
       <nav className="vs-tabs vs-tabs--top" aria-label="Visitors" data-testid="vs-tabs">
         {VIEWS.map((v) => {

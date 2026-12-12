@@ -14,7 +14,7 @@ export default async function AdminSeo({ searchParams }: { searchParams: Promise
   const [{ user }, sp] = await Promise.all([page('/admin/marketing/seo'), searchParams]);
   const data = (await rpc('server_seo_actions', { p_user: user.id }, { role: 'service_role' })) as unknown as SeoData;
   return (<>
-    <PageHead title="SEO" kicker="Sales and marketing" purpose="Clicks from Google against the monthly goal, what people search, and the pages Google knows but has not indexed. Search Console is read every three hours." />
+    <PageHead title="SEO" kicker="Sales and marketing" purpose="Google clicks against the monthly goal." />
     <SeoActionsView data={data} gscFlash={sp.gsc} />
   </>);
 }
