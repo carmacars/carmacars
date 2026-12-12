@@ -503,6 +503,7 @@
     "admins": [
      "A To do now appears when something you asked for stops working on the live site.",
      "Owner bank debits wait while Owner bank debit on Airwallex is off in Settings.",
+     "An owner's Invoices tab shows their payout choice. Deduct from the payout instead releases a payout waiting on the owner.",
      "Record a payment from Finance for any method but card, with who paid and a receipt; unmatched payments wait in Finance for you to match",
      "Receipts can be sent in by email, text or WhatsApp from a staff address or number; money paid from a person's own pocket creates the reimbursement at once",
      "Cars to buy ranks the cars we hold by demand, with advice: Buy more, Hold, Do not buy",
@@ -512,6 +513,8 @@
     ],
     "staff": [
      "The suggested photo angles at check-in and check-out are a simple list, nothing to tick.",
+     "Booking pages open faster: the free cars for \"Change the car\" load when you open it.",
+     "Messages, the live chat inbox and the live map open faster, and they no longer say \"The system was busy\" when many tabs are open.",
      "Messages is one inbox: chats with renters and owners on the left, the chat on the right, an unread count, and a reminder after 15 minutes without an answer",
      "Team chats (Everyone, Customer service, Sales, Fleet, Finance, Field) and direct chats with a colleague are in Messages too",
      "The menu is shorter, and search at the top of the menu finds a booking by number, name or plate",
@@ -529,6 +532,8 @@
      "The menu is shorter: Search cars, My bookings, Messages, Documents, Help"
     ],
     "owners": [
+     "You can combine your open invoices into one on Money, Invoices, and split them again.",
+     "When you owe invoices and a payout is coming, choose: take them off your payout, or pay them first and get your full payout.",
      "Insurance replacements no longer show in your bookings lists; the calendar shows a plain Unavailable block",
      "Your portal has Messages, and the menu is shorter: Cars, Bookings, Earnings, Statements, Messages"
     ]

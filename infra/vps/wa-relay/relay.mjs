@@ -31,7 +31,7 @@ const MAX_PER_HOUR = Number(process.env.WA_MAX_PER_HOUR ?? 12);
 const MAX_TRIES = 5;
 const SITE = (process.env.WA_SITE_URL ?? 'https://carmacars.ca').replace(/\/$/, '');
 const TOKEN = process.env.WA_RELAY_TOKEN ?? '';
-const WORTH_FORWARDING = /^\s*(bug|receipt)\b|\bCC-?\s?\d{3,7}\b/i; // keep in step with web/src/features/whatsapp-intake/parse.ts
+const WORTH_FORWARDING = /^\s*(bug|receipt)\b|\bCC[-\s]?\d{3,7}\b/i; // keep in step with web/src/features/whatsapp-intake/parse.ts
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024, BURST_MS = 6000, CAPTION_MS = 3 * 60_000, MAX_REPLIES_PER_HOUR = 60;
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 const dirs = { outbox: join(STATE, 'outbox'), sent: join(STATE, 'sent'), failed: join(STATE, 'failed'), auth: join(STATE, 'auth') };
@@ -151,7 +151,7 @@ async function flush(phone) {
   let text = b.text;
   const last = lastCaption.get(phone);
   if (!text && b.files.length && last && Date.now() - last.at < CAPTION_MS) text = last.text;
-  if (b.text && /\bCC-?\s?\d{3,7}\b/i.test(b.text)) lastCaption.set(phone, { text: b.text, at: Date.now() });
+  if (b.text && /\bCC[-\s]?\d{3,7}\b/i.test(b.text)) lastCaption.set(phone, { text: b.text, at: Date.now() });
   let r;
   try { r = await site({ from: phone, message_id: b.ids.join(',').slice(0, 190), text }, b.files); }
   catch (e) { log('site did not take the message:', e.message); r = { reply: 'That did not reach the site. Try again in a minute.' }; }

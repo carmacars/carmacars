@@ -108,6 +108,7 @@ def build():
         'Each week\'s recording is listed on the Townhall page.',
     ])
     g.tip('Three townhalls missed in a row lock your account until an Admin restores it. A townhall that did not happen (nobody attended, or an Admin cancelled it) counts nobody absent, and a cancelled one sends no reminders.', 'Watch out')
+    g.tip(f'Invited to a meeting? {B("Your meeting")} shows on your portal home with {B("Join")} from 15 minutes before; every reminder opens the meeting under Meetings in your own portal. Not on a meeting? Ask the office to add you.')
 
     # ---------------------------------------------------------------- 2
     g.chapter('Customer service',
@@ -175,7 +176,7 @@ def build():
 
     g.task('Edit a booking, a fee or the renter', 'A booking that is confirmed, on trip or returned is edited directly; the renter\'s details are corrected from the booking.')
     g.steps([
-        f'Overview, open the folded {B("Edit the booking")} section: the return (extend or shorten), the car, the rental charge, each fee, the kilometres and the note. Tick {B("Email the renter what changed")}, or leave it off for a silent correction.',
+        f'Press {B("Edit")} at the top of the booking (or {B("Extend")} for a new return only): the return (extend or shorten), the car, the rental charge, each fee, the kilometres and the note. Press {B("Show the effect")}: the dates, rental, total and deposit before and after show, nothing saved yet. Tick {B("Email the renter what changed")}, or leave it off for a silent correction, then {B("Save the changes")}. {B("Deposit")} at the top opens the deposit on the Money tab.',
         f'Money tab, Fees, {B("Change or add a fee")}: a fee forgotten (the young driver fee shows its price for the dates) or a charge of its own.',
         f'What is open shows at once: {B("Email a pay link")} or {B("Text a pay link")} for exactly that amount, or record cash or an e-Transfer ({B("Record a payment")}, For: the rental and fees).',
         f'{B("Edit renter")}: a wrong email, phone, name, licence or address. A new email is their sign-in at once.',

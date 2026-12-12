@@ -258,7 +258,7 @@ jobs:
           echo "== host"; nproc; uptime; free -m | head -2
           docker stats --no-stream --format '{{.Name}} cpu {{.CPUPerc}} mem {{.MemUsage}}' | sort
           echo "== settings"
-          P "select name, setting from pg_settings where name in ('max_connections','statement_timeout','shared_buffers','work_mem','idle_in_transaction_session_timeout')"
+          P "select name, setting from pg_settings where name in ('jit','max_connections','statement_timeout','shared_buffers','work_mem','idle_in_transaction_session_timeout')"
           P "select rolname, rolconfig from pg_roles where rolname in ('anon','authenticated','service_role','authenticator')"
           docker inspect supabase-rest --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^PGRST_DB_(POOL|POOL_ACQUISITION_TIMEOUT|POOL_MAX_LIFETIME|POOL_MAX_IDLETIME)=' || true
           echo "== connections now (by user, app, state)"
@@ -286,6 +286,32 @@ jobs:
           grep -oE '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}' /tmp/slow.txt | sort | uniq -c | tail -n 96
           echo "== Postgres errors by kind (96 h)"
           for k in 'statement timeout' 'acquiring connection' 'too many clients' 'remaining connection slots' 'deadlock detected' 'out of memory' 'could not serialize'; do printf '%6s %s\n' "$(docker logs --since 96h supabase-db 2>&1 | grep -cF "$k" || true)" "$k"; done
+          echo "== last 18 h: PostgREST 5xx by function"
+          docker logs --since 18h supabase-rest 2>&1 | grep -E '" 50[0-9] ' | grep -oE 'rpc/[a-z0-9_]+' | sort | uniq -c | sort -rn | head -n 20
+          echo "== last 18 h: PostgREST 5xx per hour and function"
+          docker logs --since 18h supabase-rest 2>&1 | grep -E '" 50[0-9] ' | sed -nE 's#.*[0-9]{2}/[A-Za-z]{3}/[0-9]{4}:([0-9]{2}).*(rpc/[a-z0-9_]+).*#\1 \2#p' | sort | uniq -c | sort -k2,2 -k1,1rn | head -n 60
+          echo "== last 18 h: statement timeouts by hour and function (log line after the error)"
+          docker logs -t --since 18h supabase-db 2>&1 | grep -A1 -F 'statement timeout' | sed -nE 's/^([0-9-]+T[0-9]{2}).*statement timeout.*/H \1/p; s/.*STATEMENT:.*("public"\."?[a-z0-9_]+|app\.[a-z0-9_]+\().*/F \1/p' | awk '/^H/{h=$2; next} /^F/{print h, $2}' | sort | uniq -c | sort -rn | head -n 40
+          echo "== last 18 h: timed-out door calls by call and name"
+          docker logs --since 18h supabase-db 2>&1 | grep -A3 -F 'statement timeout' | grep -oE '\\?"p_call\\?": ?\\?"[a-z_]+\\?", ?\\?"p_name\\?": ?\\?"[a-z_]*' | tr -d '\\"' | sed -E 's/p_call: ?//; s/, ?p_name: ?/ /' | sort | uniq -c | sort -rn | head -n 30
+          echo "== last 18 h: slow door calls (over 2 s) by hour, call and name"
+          docker logs -t --since 18h supabase-db 2>&1 | grep -A2 -E 'duration: [0-9]{4,}.*"public"\."?door' | sed -nE 's/^([0-9-]+T[0-9]{2}).*duration.*/H \1/p; s/.*p_call\\?": ?\\?"([a-z_]+)\\?", ?\\?"p_name\\?": ?\\?"([a-z_]*).*/F \1:\2/p' | awk '/^H/{h=$2; next} /^F/{print h, $2}' | sort | uniq -c | sort -k2,3 | tail -n 80
+          echo "== last 18 h: Postgres log lines around a schema cache reload or DDL"
+          docker logs --since 18h supabase-rest 2>&1 | grep -iE 'schema cache|listener|reload' | cut -c1-160 | tail -n 20
+          docker logs --since 18h supabase-db 2>&1 | grep -E 'FATAL|PANIC|terminating|checkpoints are occurring|database system' | cut -c1-160 | tail -n 20
+          echo "== now: database time per function over 120 s (pg_stat_statements difference)"
+          P "create temp table s0 as select userid, queryid, calls, total_exec_time from pg_stat_statements; select pg_sleep(120); with d as (select coalesce(substring(p.query from '\"public\"\.\"?([a-z0-9_]+)'), substring(p.query from 'app\.([a-z0-9_]+)\('), left(regexp_replace(p.query, '\s+', ' ', 'g'), 50)) as fn, r.rolname, p.calls - coalesce(s.calls, 0) as calls, p.total_exec_time - coalesce(s.total_exec_time, 0) as ms from pg_stat_statements p join pg_roles r on r.oid = p.userid left join s0 s on s.userid = p.userid and s.queryid = p.queryid) select fn, rolname, sum(calls)::bigint as calls, round((sum(ms)/1000)::numeric, 1) as db_s, round((sum(ms)/nullif(sum(calls),0))::numeric) as mean_ms from d group by 1,2 having sum(ms) > 500 order by db_s desc limit 30"
+          echo "== now: every busy backend (cron workers included)"
+          P "select backend_type, usename, coalesce(substring(query from '\"public\"\.\"?([a-z0-9_]+)'), substring(query from 'app\.([a-z0-9_]+)\('), left(regexp_replace(query, '\s+', ' ', 'g'), 40)) as fn, state, wait_event_type, count(*), max(now() - query_start) from pg_stat_activity where state <> 'idle' group by 1,2,3,4,5 order by 6 desc"
+          echo "== pg_cron jobs, last 6 h: runs, failures, average and longest (s), schedule"
+          P "select j.jobname, j.schedule, count(*) as runs, count(*) filter (where d.status <> 'succeeded') as failed, round(avg(extract(epoch from d.end_time - d.start_time))::numeric, 1) as avg_s, round(max(extract(epoch from d.end_time - d.start_time))::numeric, 1) as max_s, round(sum(extract(epoch from d.end_time - d.start_time))::numeric) as total_s from cron.job_run_details d join cron.job j on j.jobid = d.jobid where d.start_time > now() - interval '6 hours' group by 1,2 order by total_s desc nulls last limit 30"
+          echo "== Messages (REQ-982): conversations listed per kind and the list's cost for one Admin and one Sales member"
+          P "select r.kind, count(*), count(*) filter (where r.unread > 0) from app.msg_list_rows((select u.id from users u where u.status = 'active' and app.user_is_admin(u.id) order by u.created_at limit 1)) r group by 1 order by 1"
+          P "explain (analyze, timing off, summary on) select count(*) from app.msg_list_rows((select u.id from users u where u.status = 'active' and app.user_is_admin(u.id) order by u.created_at limit 1))" | grep -E 'Execution Time'
+          P "explain (analyze, timing off, summary on) select count(*) from app.msg_list_rows((select u.id from users u where u.status = 'active' and app.inbox_scope(u.id) = 'sales' order by u.created_at limit 1))" | grep -E 'Execution Time'
+          P "select count(*) as messages_30d from messages where occurred_at > now() - interval '30 days'"
+          P "select count(*) as phone_30d from phone_activity where started_at > now() - interval '30 days'"
+          P "select count(*) as open_leads_30d from leads where created_at > now() - interval '30 days' and status not in ('closed', 'converted', 'spam') and merged_into is null"
           echo "== AI calls by feature and provider (96 h; app.ai_served)"
           P "select purpose, provider, ok, coalesce(reason,'') as reason, count(*) as n, round(avg(ms)) as avg_ms, max(at)::text as last from app.ai_served where at > now() - interval '96 hours' group by 1,2,3,4 order by n desc limit 30"
           echo "== paid AI spend this month (REQ-836; app.ai_spend)"
@@ -379,7 +405,7 @@ jobs:
           const t0 = Date.now();
           try {
             const r = await fetch(base + '/chat/completions', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-              body: JSON.stringify({ model, max_tokens: 5, messages: [{ role: 'user', content: 'Say OK' }] }), signal: AbortSignal.timeout(60000) });
+              body: JSON.stringify({ model, max_tokens: 5, reasoning_effort: 'none', messages: [{ role: 'user', content: 'Say OK' }] }), signal: AbortSignal.timeout(60000) });
             const b = await r.text();
             console.log(`test call: HTTP ${r.status} in ${Date.now() - t0} ms; model ${model}; body ${b.replace(/\s+/g, ' ').slice(0, 300)}`);
           } catch (e) { console.log(`test call: FAILED in ${Date.now() - t0} ms: ${String(e?.cause?.code || e?.message || e).slice(0, 200)}`); }

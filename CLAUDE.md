@@ -53,6 +53,7 @@ fails a new breach; its baseline only shrinks.
 
 16. **Only mandatory tests.** A test guards money, security or privacy, migrations and data, sign-in and roles, an owner rule, or a critical flow (book, pay, sign, staff call). Nothing else gets a test: not wording, layout, SEO, games, academy or marketing. docs/testing.md has the list. scripts/check-test-budget.mjs fails when a suite grows past its budget: merge or remove before adding, never raise the budget.
 17. **The AI review and AI fix in ci.yml are the first responders.** On an integration branch a red run is fixed by the ai-fix job (up to 3 AI commits in a row) and the run starts again by itself. A thread does not loop on the same red: it reads the AI fix summary and acts only on what it lists as not fixed or as an owner rule conflict.
+18. **Every change ships with a test (REQ-937, Dec 12).** A change to code (web/src, apps, migrations, scripts) carries a test that fails without it, in a commit naming the same REQ. A change of a kind docs/testing.md gives no test says why in its commit message: `Test: none (copy|layout|style|seo|docs|ci|tooling) <what>`. `scripts/check-change-has-test.mjs` (train-precheck, branch-check) fails otherwise.
 
 ## Releases (REQ-783, Dec 5): keep them fast
 

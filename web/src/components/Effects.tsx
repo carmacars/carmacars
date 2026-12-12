@@ -168,10 +168,16 @@ export function Effects() {
   useEffect(() => {
     const tall = () => document.querySelectorAll<HTMLElement>('.pt-split__aside').forEach((a) => { a.classList.toggle('is-tall', a.offsetHeight > window.innerHeight - 96); });
     const ro = 'ResizeObserver' in window ? new ResizeObserver(tall) : null;
-    document.querySelectorAll<HTMLElement>('.pt-split__aside').forEach((a) => ro?.observe(a));
-    tall();
+    const seen = new WeakSet<Element>();
+    // a side column streamed in after this ran (a loading.tsx boundary) is watched too (Dec 12: the owner page's was not)
+    const watch = () => { document.querySelectorAll<HTMLElement>('.pt-split__aside').forEach((a) => { if (!seen.has(a)) { seen.add(a); ro?.observe(a); } }); tall(); };
+    let raf = 0;
+    const mo = new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; watch(); }); });
+    const main = document.getElementById('main');
+    if (main) mo.observe(main, { childList: true, subtree: true });
+    watch();
     window.addEventListener('resize', tall, { passive: true });
-    return () => { ro?.disconnect(); window.removeEventListener('resize', tall); };
+    return () => { ro?.disconnect(); mo.disconnect(); cancelAnimationFrame(raf); window.removeEventListener('resize', tall); };
   }, [path]);
 
   // reveals, image fade-in, counters (and again for what client components add later)
