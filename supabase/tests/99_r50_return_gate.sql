@@ -102,3 +102,32 @@ select test.throws('a renter cannot record it from the staff door',
 select test.ok('privileges: only the database calls the pickup function',
   not has_function_privilege('authenticated', 'app.pickup_record_booked_time(uuid, uuid, text)', 'execute')
   and not has_function_privilege('anon', 'public.server_return_claim_submit(uuid, jsonb, uuid)', 'execute'));
+
+-- ---------------------------------------------------------------- REQ-1117 (6706): an Admin undoes a return recorded by mistake
+select test.mk_vehicle('URV', 'rg_o');
+select test.mk_renter('ur_r');
+select test.mk_booking('UR-1', 'URV', 'ur_r', '2026-11-02 10:00', '2026-11-30 10:00', 'on_rent');
+update vehicles set status = 'on_rent' where id = test.id('vehicle:URV');
+insert into condition_reports (vehicle_id, booking_id, kind) values (test.id('vehicle:URV'), test.id('booking:UR-1'), 'return');
+update bookings set status = 'returned', checked_in_at = timestamptz '2026-11-20 15:00+00', odometer_in_km = 12000, fuel_in_pct = 50 where id = test.id('booking:UR-1');
+select app.raise_task(p_type => 'release_deposit', p_title => 'Booking UR-1: release the deposit', p_booking => test.id('booking:UR-1'), p_dedupe => 'release_deposit:ur1');
+select test.mk_line('UR-1', 'fuel', 4000, false);
+update booking_line_items set stage = 'check_in', assessment_key = 'fuel' where booking_id = test.id('booking:UR-1') and charge_type = 'fuel';
+select test.throws('REQ-1117 a returned booking is not put back on rent by a plain update',
+  $$update bookings set status = 'on_rent' where id = test.id('booking:UR-1')$$, 'Undo the return');
+select test.throws('REQ-1117 only an Admin undoes a return',
+  $$select app.booking_undo_return(test.id('rg_fleet'), '{"booking":"UR-1","reason":"Renter still has the car"}')$$, '');
+select test.throws('REQ-1117 the reason is needed', $$select app.booking_undo_return(test.id('rg_admin'), '{"booking":"UR-1"}')$$, 'Say why');
+select test.eq('REQ-1117 the Admin door undoes it: back on rent',
+  public.door(test.id('rg_admin'), 'aal2', 'admin_do', 'booking_undo_return', '{"booking":"UR-1","reason":"Renter still has the car"}') ->> 'status', 'on_rent');
+select test.ok('REQ-1117 the check-out is cleared and the car is on rent again',
+  (select b.status = 'on_rent' and b.checked_in_at is null and b.odometer_in_km is null and b.fuel_in_pct is null from bookings b where b.id = test.id('booking:UR-1'))
+  and (select status = 'on_rent' from vehicles where id = test.id('vehicle:URV')));
+select test.ok('REQ-1117 the deposit release and the detail To dos are cancelled',
+  not exists (select 1 from tasks where booking_id = test.id('booking:UR-1') and task_type in ('release_deposit', 'schedule_detail') and status in ('open', 'in_progress', 'waiting'))
+  and exists (select 1 from tasks where booking_id = test.id('booking:UR-1') and task_type = 'release_deposit' and status = 'cancelled'));
+select test.ok('REQ-1117 the charge assessed at the check-out is voided',
+  (select voided_at is not null from booking_line_items where booking_id = test.id('booking:UR-1') and charge_type = 'fuel'));
+select test.ok('REQ-1117 audit log and booking history', exists (select 1 from audit_log where action = 'booking_undo_return' and entity_id = test.id('booking:UR-1')::text));
+select test.throws('REQ-1117 a booking on rent has no return to undo',
+  $$select app.booking_undo_return(test.id('rg_admin'), '{"booking":"UR-1","reason":"Renter still has the car"}')$$, 'only a returned booking');
