@@ -74,14 +74,15 @@ export function Effects() {
     };
     // Only a photo React already owns is changed: a part streamed in after the shell hydrates later, and a photo of it
     // changed before then fails that hydration (React #418, Dec 11: every car photo missing on the preflight stack).
-    // A photo not owned yet waits for its hydration; one still not owned after about 5 seconds is not React's (a photo added
-    // by a script) and is changed then.
+    // A photo not owned yet waits for its hydration; one still not owned after 2 minutes is not React's (a photo added by a
+    // script) and is changed then. Dec 12: 5 seconds was too short: a slow streamed part (Admin car, owner and booking pages,
+    // the owner sign and checkout pages) hydrated later, and the placeholder put in before then failed it (React #418).
     const waiting = new Map<HTMLImageElement, number>();
     let t = 0;
     const retry = () => {
       t = 0;
       waiting.forEach((n, img) => {
-        if (owned(img) || n >= 12) { waiting.delete(img); broken(img); } else waiting.set(img, n + 1);
+        if (owned(img) || n >= 300) { waiting.delete(img); broken(img); } else waiting.set(img, n + 1);
       });
       if (waiting.size) t = window.setTimeout(retry, 400);
     };
