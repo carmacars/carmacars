@@ -10947,6 +10947,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: GAP
 - Done when: a baseline is saved in docs/seo and the footer change ships in train 4t (owner decision Dec 11: removing the spam pattern is the safer side), with the 28-day comparison after Google marks the update finished.
 - Live check: doc docs/seo/baseline-2026-12-11-spam-update.md has "baseline"
+- Dec 12 2026 13:15 UTC: second snapshot during the rollout (window end Dec 9: 583 clicks, 17,030 impressions; 53 pages with server errors) in the project files, seo/spam-update-2026-12-snapshot.md. Judge after Google marks the update finished.
 
 ### REQ-1005 Cloudflare Search for Agents toggle (Dec 11 2026)
 - Status: done
@@ -10967,6 +10968,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/tests/lint/design-rules.mjs
 - Done when: the video is watched signed in and any extra point is listed.
 - Live check: code web/tests/lint/design-rules.mjs has "font"
+- Dec 12 2026 13:10 UTC: watched signed in (Almash Chrome). Extra points beyond the caption: the App Store screenshots must sell the result (the roasted app's first screenshot was its login form, "which sells nothing"); the sign-in screen is the first impression and should carry the brand, not a bare form; no screen may be a dead end; the app name and subtitle carry the search words. CarmaCars state: the 6 store screenshots (apps/carmacars-native/scripts/sim-shots.sh) are app screens with no headline, and the app sign-in (apps/carmacars-native/app/sign-in.tsx) is a bare form: both handed to the app thread for build 1.0.13. The store name stays "CarmaCars" (REQ-1031, owner decision); "Car rental" is in the subtitle.
 
 ### REQ-1012 ServiceOntario form pages give the official form, never a data sheet
 - Status: done
