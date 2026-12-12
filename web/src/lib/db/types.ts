@@ -19353,6 +19353,60 @@ export type Database = {
         };
         Relationships: [];
       };
+      owner_invoice_masters: {
+        Row: {
+          id: string;
+          invoice_number: string;
+          owner_id: string;
+          status: string;
+          title: string | null;
+          notes: string | null;
+          due_on: string | null;
+          issued_at: string | null;
+          issued_by: string | null;
+          void_reason: string | null;
+          voided_at: string | null;
+          voided_by: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          invoice_number?: string;
+          owner_id: string;
+          status?: string;
+          title?: string | null;
+          notes?: string | null;
+          due_on?: string | null;
+          issued_at?: string | null;
+          issued_by?: string | null;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          invoice_number?: string;
+          owner_id?: string;
+          status?: string;
+          title?: string | null;
+          notes?: string | null;
+          due_on?: string | null;
+          issued_at?: string | null;
+          issued_by?: string | null;
+          void_reason?: string | null;
+          voided_at?: string | null;
+          voided_by?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       owner_invoices: {
         Row: {
           id: string;
@@ -19411,6 +19465,7 @@ export type Database = {
           owner_use_reminded_at: string | null;
           owner_use_reminders: number;
           late_fee_reminded_at: string | null;
+          combined_into_id: string | null;
         };
         Insert: {
           id?: string;
@@ -19469,6 +19524,7 @@ export type Database = {
           owner_use_reminded_at?: string | null;
           owner_use_reminders?: number;
           late_fee_reminded_at?: string | null;
+          combined_into_id?: string | null;
         };
         Update: {
           id?: string;
@@ -19527,6 +19583,7 @@ export type Database = {
           owner_use_reminded_at?: string | null;
           owner_use_reminders?: number;
           late_fee_reminded_at?: string | null;
+          combined_into_id?: string | null;
         };
         Relationships: [];
       };

@@ -318,7 +318,7 @@ create temp table zrm_m as select app.owner_invoice_combine(test.id('zrm_admin')
 select test.eq('J one click combines every open and draft invoice of the owner: 3 lines, the total of the 3 (HST in each)',
   (select (v ->> 'line_count') || '/' || (v ->> 'total_cents') || '/' || (v ->> 'status') from zrm_m), '3/' || (35000 + public.calc_hst(10000) + public.calc_hst(20000) + public.calc_hst(5000)) || '/draft');
 select test.eq('J each original is marked as covered by the master; the other owner''s invoice is not',
-  (select string_agg(invoice_number, ',' order by billing_date, invoice_number) = (select string_agg(l ->> 'invoice_number', ',') from zrm_m, jsonb_array_elements(v -> 'lines') l)
+  (select (string_agg(invoice_number, ',' order by billing_date, invoice_number) = (select string_agg(l ->> 'invoice_number', ',') from zrm_m, jsonb_array_elements(v -> 'lines') l))::text
      || '/' || count(*) from owner_invoices where combined_into_id = (select (v ->> 'id')::uuid from zrm_m)), 'true/3');
 select test.eq('J the originals keep their own amounts and status (the master holds no money)',
   (select string_agg(status || ':' || total_cents, ',' order by billing_date, invoice_number) from owner_invoices where owner_id = test.id('owner:zrm_cmb')),

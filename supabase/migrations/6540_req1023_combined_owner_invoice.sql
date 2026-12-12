@@ -67,7 +67,7 @@ $$;
 create function app.oim_json(m owner_invoice_masters) returns jsonb
 language sql stable security definer set search_path = public, app, pg_temp as $$
   with l as (
-    select i.*, app.vehicle_name(i.vehicle_id) as car from owner_invoices i where i.combined_into_id = m.id
+    select i.*, app.vehicle_name(i.vehicle_id) as car, app.oim_what(i) as what from owner_invoices i where i.combined_into_id = m.id
   ), t as (
     select coalesce(sum(total_cents) filter (where status <> 'void'), 0) as total, coalesce(sum(paid_cents), 0) as paid,
            coalesce(sum(deducted_cents), 0) as deducted, coalesce(sum(greatest(balance_cents, 0)) filter (where status <> 'void'), 0) as owing,
@@ -85,8 +85,8 @@ language sql stable security definer set search_path = public, app, pg_temp as $
     'total_cents', t.total, 'paid_cents', t.paid, 'deducted_cents', t.deducted, 'balance_cents', t.owing,
     'partly_paid', m.status <> 'void' and t.owing > 0 and (t.paid + t.deducted) > 0,
     'line_count', t.n, 'draft_count', t.drafts, 'car_count', t.cars, 'processing', coalesce(t.processing, false),
-    'vehicle_name', case when t.cars = 1 then (select min(car) from l) else t.cars || ' cars' end,
-    'lines', coalesce((select jsonb_agg(jsonb_build_object('id', l.id, 'invoice_number', l.invoice_number, 'what', app.oim_what(l::owner_invoices), 'vehicle_name', l.car,
+    'vehicle_name', case when t.cars = 0 then null when t.cars = 1 then (select min(car) from l) else t.cars || ' cars' end,
+    'lines', coalesce((select jsonb_agg(jsonb_build_object('id', l.id, 'invoice_number', l.invoice_number, 'what', l.what, 'vehicle_name', l.car,
                  'status', l.status, 'total_cents', l.total_cents, 'paid_cents', l.paid_cents, 'deducted_cents', l.deducted_cents,
                  'balance_cents', case when l.status = 'void' then 0 else greatest(l.balance_cents, 0) end, 'billing_date', l.billing_date)
                order by l.billing_date, l.invoice_number) from l), '[]'::jsonb))
@@ -124,8 +124,8 @@ begin
     'can', jsonb_build_object('issue', m.status = 'draft' and (v ->> 'line_count')::int > 0, 'void', m.status <> 'void',
                               'remove', m.status <> 'void', 'add', m.status <> 'void',
                               'record_payment', m.status = 'issued' and (v ->> 'balance_cents')::bigint > 0 and not (v ->> 'processing')::boolean),
-    'history', (select coalesce(jsonb_agg(jsonb_build_object('action', a.action, 'at', a.created_at, 'by', (select u.full_name from users u where u.id = a.actor_user_id),
-                  'detail', a.after) order by a.created_at), '[]'::jsonb)
+    'history', (select coalesce(jsonb_agg(jsonb_build_object('action', a.action, 'at', a.at, 'by', (select u.full_name from users u where u.id = a.actor_user_id),
+                  'detail', a.after) order by a.at, a.id), '[]'::jsonb)
                   from audit_log a where a.entity_table = 'owner_invoice_masters' and a.entity_id = m.id::text and a.action like 'owner_invoice_master%'));
 end $$;
 
@@ -259,6 +259,7 @@ declare
   v_left bigint;
   v_take bigint;
   v_done jsonb := '[]'::jsonb;
+  v_r jsonb;
   i owner_invoices;
 begin
   perform app.assert_admin(p_by);
@@ -277,8 +278,12 @@ begin
             order by billing_date, invoice_number loop
     exit when v_left <= 0;
     v_take := least(v_left, i.balance_cents);
-    perform app.record_manual_payment(p_by, jsonb_build_object('invoice', i.id, 'method', p ->> 'method', 'reference', p ->> 'reference', 'received_on', p ->> 'received_on',
+    v_r := app.record_manual_payment(p_by, jsonb_build_object('invoice', i.id, 'method', p ->> 'method', 'reference', p ->> 'reference', 'received_on', p ->> 'received_on',
       'note', concat_ws(' ', nullif(btrim(coalesce(p ->> 'note', '')), ''), 'Paid on combined invoice ' || m.invoice_number || '.'), 'amount_cents', v_take, 'receipt', 'false'));
+    -- the same reference already on that invoice records nothing: refuse rather than report money as placed
+    if coalesce((v_r ->> 'repeat')::boolean, false) then
+      raise exception 'Reference % is already recorded on %: use the reference of this payment', p ->> 'reference', i.invoice_number using errcode = '23505';
+    end if;
     v_done := v_done || jsonb_build_object('invoice_number', i.invoice_number, 'amount_cents', v_take);
     v_left := v_left - v_take;
   end loop;
@@ -328,7 +333,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
            'owner_email', o.email, 'company_hst_number', (app.settings()).company_hst_number,
            'payments', '[]'::jsonb, 'saved_methods', '[]'::jsonb, 'manual', '[]'::jsonb, 'paid_by', null)
     from owner_invoice_masters m join owners o on o.id = m.owner_id
-   where m.invoice_number = upper(btrim(p_number)) and o.user_id = p_by and m.status <> 'draft'
+   where m.invoice_number = upper(btrim(p_number)) and o.id = app.portal_owner_id(p_by) and m.status <> 'draft'
 $$;
 
 alter function app.owner_portal_invoice(uuid, text) rename to owner_portal_invoice_pre6540;
@@ -352,8 +357,9 @@ declare
   v_m jsonb;
 begin
   if v is null or not (v ? 'invoices') then return v; end if;
-  select jsonb_agg(app.owner_portal_master(p_by, m.invoice_number) - 'lines' order by m.created_at desc) into v_m
-    from owner_invoice_masters m join owners o on o.id = m.owner_id where o.user_id = p_by and m.status <> 'draft';
+  -- the home list sums what is due from its payable rows: a master row is not payable there, so nothing is due twice
+  select jsonb_agg((app.owner_portal_master(p_by, m.invoice_number) - 'lines') || jsonb_build_object('payable', false) order by m.created_at desc) into v_m
+    from owner_invoice_masters m where m.owner_id = app.portal_owner_id(p_by) and m.status <> 'draft';
   if v_m is null then return v; end if;
   return jsonb_set(v, '{invoices}', v_m || coalesce(v -> 'invoices', '[]'::jsonb));
 end $$;
@@ -369,8 +375,7 @@ begin
   if p_kind = 'owner_invoice' then
     select * into m from owner_invoice_masters where id = app.file_key_id(p_key);
     if m.id is not null then
-      return p_user is not null and (app.user_runs_finance(p_user)
-        or (m.status <> 'draft' and exists (select 1 from owners o where o.id = m.owner_id and o.user_id = p_user)));
+      return p_user is not null and (app.user_runs_finance(p_user) or (m.status <> 'draft' and m.owner_id = app.portal_owner_id(p_user)));
     end if;
   end if;
   return app.file_access_pre6540(p_user, p_kind, p_key);
@@ -390,7 +395,7 @@ begin
     if m.id is not null then
       select * into o from owners where id = m.owner_id;
       v := app.oim_json(m);
-      return jsonb_build_object('final', false, 'store', false, 'draft', m.status = 'draft',
+      return jsonb_build_object('final', m.status <> 'draft', 'store', false, 'draft', m.status = 'draft',
         'title', 'Invoice ' || m.invoice_number, 'file_name', 'carmacars-' || lower(m.invoice_number) || '.pdf', 'invoice_number', m.invoice_number,
         'kind_label', 'Combined invoice', 'subject', v ->> 'title', 'status', v ->> 'status', 'issued_at', coalesce(m.issued_at, m.created_at), 'due_on', m.due_on,
         'period_month', null, 'notes', m.notes, 'void_reason', m.void_reason, 'vehicle', v ->> 'vehicle_name', 'plate', null,
