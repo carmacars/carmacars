@@ -50,8 +50,10 @@ export class Ledger {
 export async function ask({ apiKey, model = DEFAULT_MODEL, system, prompt, mcpServers = {}, allowedTools = [], tools = [], addDirs = [], cwd, timeoutMs, budgetUsd, maxTurns = 40 }) {
   if (!apiKey) return { code: -1, out: '', err: 'No API key: set CARMA_ANTHROPIC_KEY.', cost: 0 };
   const { query } = await import('@anthropic-ai/claude-agent-sdk');
-  const env = { ...process.env, ANTHROPIC_API_KEY: apiKey };
-  delete env.ANTHROPIC_AUTH_TOKEN; delete env.CLAUDE_CODE_OAUTH_TOKEN; // the API key only: never a subscription login
+  // The API key only: never a subscription login. Every CLAUDE_* and ANTHROPIC_* setting is dropped, so a run started from inside another
+  // Claude Code session cannot inherit its login or routing (Dec 12: that made the plan credit look empty, "Credit balance is too low").
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(CLAUDE|ANTHROPIC)_/.test(k)));
+  env.ANTHROPIC_API_KEY = apiKey;
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), timeoutMs);
   let result = null, err = '';
