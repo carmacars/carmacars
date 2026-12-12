@@ -8535,7 +8535,7 @@
   "area": "REQ-1058 Not a customer on one email covers its sender (Dec 12 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 00:45 UTC and 10:37 UTC (Abbas, via the coordinator)",
-  "done_when": "6647 is live, the three chapters read as in the repo, and the next train's CI runs the new check green.",
+  "done_when": "6647 is live, the two chapters read as in the repo, and the next train's CI runs the new check green.",
   "reason": "scripts/check-guides-published.mjs, .github/workflows/ci.yml, migrations/6647_req1069_guides_sweep.sql, docs/changes/2026-12-12-req1069-guides-sweep.md",
   "test": ""
  }

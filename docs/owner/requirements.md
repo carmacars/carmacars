@@ -9062,4 +9062,4 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a guide chapter changed in docs/guides/content is published by a migration of the same train; CI on release branches fails otherwise.
 - Proof: scripts/check-guides-published.mjs, .github/workflows/ci.yml, supabase/migrations/6647_req1069_guides_sweep.sql, docs/changes/2026-12-12-req1069-guides-sweep.md
 - Test: GAP (the check itself is the guard; run it against a train base)
-- Done when: 6647 is live, the three chapters read as in the repo, and the next train's CI runs the new check green.
+- Done when: 6647 is live, the two chapters read as in the repo, and the next train's CI runs the new check green.
