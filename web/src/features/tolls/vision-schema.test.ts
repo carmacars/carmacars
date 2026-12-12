@@ -42,5 +42,5 @@ test('the JSON inside a model answer is found', () => {
 
 test('the pdf.js worker served from /vendor is the one of the installed pdfjs-dist', () => {
   const h = (p: string) => createHash('sha256').update(readFileSync(new URL(p, import.meta.url))).digest('hex');
-  assert.equal(h('../../../public/vendor/pdfjs/pdf.worker.min.mjs'), h('../../../node_modules/pdfjs-dist/build/pdf.worker.min.mjs'), 'copy node_modules/pdfjs-dist/build/pdf.worker.min.mjs to public/vendor/pdfjs/');
+  assert.equal(h('../../../public/vendor/pdfjs/pdf.worker.min.mjs'), h('../../../node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs'), 'copy node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs to public/vendor/pdfjs/');
 });
