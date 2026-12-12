@@ -42,7 +42,7 @@ export const StaffDefaults: ClientComp<{ value: Value }> = ({ p, ctx }) => {
   };
   return (
     <View testID="staff-defaults-form">
-      <Small>What a staff agreement starts with when you press Send the agreement to sign. You can still change any value before sending. An empty value is asked for at that time. Every function also earns the commission of section 3.4 of the agreement. Commission only (Sales) has no rate and no set days or hours.</Small>
+      <Small>What a staff agreement starts with when you press Send the agreement to sign. You can still change any value before sending. An empty value is asked for at that time.</Small>
       <View style={{ height: 12 }} />
       {FNS.map(([f, l]) => (
         <Card key={f} testID={`staff-defaults-${f}`}>

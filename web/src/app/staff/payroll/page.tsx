@@ -12,7 +12,7 @@ export const metadata = pageMeta({ title: 'Payroll', path: '/staff/payroll', noi
 export default async function StaffPayroll({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ user, aal }, sp] = await Promise.all([vaPage('/staff/payroll', ['finance']), searchParams]);
   return (<>
-    <PageHead title="Payroll" purpose="Every two weeks: start the payroll once the period has ended, check each line against the timesheet, add any bonus or deduction with its reason, then Send for approval. An Admin approves it and records the payments." />
+    <PageHead title="Payroll" purpose="Every two weeks: check each line, then send for approval." />
     <Payroll userId={user.id} aal={aal} base="/staff/payroll" date={sp.date} />
     <ReimbursementsPanel {...await reimbursementsOwed(user.id, aal, 'finance')} />
   </>);

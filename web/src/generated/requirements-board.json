@@ -8220,6 +8220,56 @@
   "test": "supabase/tests/99_pay_link_confirms.sql (6392 section: override confirm with nothing paid, pickup override then payment); web/src/integrations/payments/airwallex.test.ts (a link payment's card read from its attempts)"
  },
  {
+  "id": "REQ-1044",
+  "title": "View as buttons are always visible and work (Dec 12 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "done",
+  "asked": "Dec 12 2026 02:36 UTC (coordinator)",
+  "done_when": "on carmacars.ca at 1440 wide, /admin/owners/<id>, /admin/owners, /admin/settings/staff, /admin/investors, /admin/portals and a partner page show every View as button at full opacity, and pressing it opens that portal.",
+  "reason": "",
+  "test": ""
+ },
+ {
+  "id": "REQ-1043",
+  "title": "Back-entries are never stuck: partner car returns, payment account provider payments with no card, void, move a deposit, move a credit, e-Transfer screenshots (Dec 12 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "done",
+  "asked": "Dec 12 2026 02:02 UTC (coordinator, from \"Record every rental\") and 02:13 UTC (Abbas, CC-10867 ET-1002)",
+  "done_when": "6575 is live, CC-10036 is returned, CC-10850's deposit is linked, Mike Samis's $684 void, $1,000 deposit move and $80.62 credit are done with the tools, and ET-1002 on CC-10867 shows as received.",
+  "reason": "",
+  "test": "supabase/tests/99_req814_automated_senders.sql"
+ },
+ {
+  "id": "REQ-1037",
+  "title": "Receipts show how the payment was actually made (Dec 12 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 01:08 UTC (coordinator, from \"Record every rental\")",
+  "done_when": "the 6398 train is live and the next receipt for an e-Transfer says \"Paid with Interac e-Transfer\".",
+  "reason": "migrations/6398_req1037_receipt_paid_with.sql (app.payment_paid_with: the card and its last four only for a card payment, else Interac e-Transfer, Cash, Cheque, Bank transfer, Bank debit or Paid by your insurer; app.notification_payload adds paid_with to renter_paymen...",
+  "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1037 section: an e-Transfer receipt says Interac e-Transfer and names no card; a card receipt names the card used; a deposit to come by e-Transfer and a deposit paid by e-Transfer name no card)"
+ },
+ {
+  "id": "REQ-1038",
+  "title": "Admin quick switcher into demo portals and the signed-out view (Dec 12 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 01:17 UTC",
+  "done_when": "an Admin can open each portal type's demo and the signed-out view from the app and the website in one tap and come back in one tap.",
+  "reason": "web/src/features/view-as/demo.ts (the demo accounts per portal, shared with the app), web/src/server/view-as-demo.ts (looks up the demo account and starts \"view as\" through app.view_as_start with the audit log), web/src/app/api/view-as/demo/route.ts and web/src/features/view-a...",
+  "test": ""
+ },
+ {
+  "id": "REQ-1039",
+  "title": "Every portal looks native, every button works, pull to refresh reveals a red backdrop with a new car each pull (Dec 12 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 01:17 and 01:18 UTC",
+  "done_when": "renter, Sales, CS, Finance, Fleet, field, owner, investor and partner screens follow the app look, a tap test presses every button on every screen without an error, and the pull shows the red band with a different car each time on the app and the website.",
+  "reason": "apps/carmacars-native src/ui/screen/pull-actions.tsx and web/src/features/pull-refresh/PullToRefresh.tsx with cars.ts (the page slides down over a red band with a road; the car drives on it, never over the page; the next fleet cutout each pull; web/src/lib/site.ts getMovers, /...",
+  "test": "apps/carmacars-native/scripts/tap-test.mjs (taps every button and link on each given tab or screen as a given account; lists a crash or a tap with no effect)"
+ },
+ {
   "id": "REQ-1011",
   "title": "Silent back-entries contact no renter, owner or insurer (Dec 11 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
@@ -8523,11 +8573,11 @@
   "id": "REQ-890",
   "title": "Staff send check-in and check-out photos and bugs through WhatsApp (Dec 7 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
-  "status": "not started",
-  "asked": "Dec 7 2026 23:11 UTC",
-  "done_when": "a WhatsApp photo with details creates the check-in or bug report.",
-  "reason": "",
-  "test": ""
+  "status": "in progress",
+  "asked": "Dec 7 2026 23:11 UTC; Dec 11 19:18 (photo intake and past-booking upload to be announced to the team); Dec 12 03:25 (build it on the server's linked-device relay, never move the number to the Cloud API)",
+  "done_when": "after the one-time link, a staff member's photo with \"CC-12345 in\" lands on that booking's check-in and the chat gets one line back; \"bug ...\" creates a bug report the Admins see; a stranger's message gets no answer; the academy lesson is updated.",
+  "reason": "migrations/6579_req890_whatsapp_sender.sql; web/src/server/whatsapp-intake.ts, web/src/app/api/whatsapp-relay/inbound/route.ts, web/src/features/whatsapp-intake/parse.ts, web/src/server/old-photo-attach.ts and bug-report-create.ts (shared with the screens), infra/vps/...",
+  "test": "supabase/tests/99_r49fin_finance.sql (server_wa_sender: staff number, stranger, no browser access)"
  },
  {
   "id": "REQ-891",
@@ -9458,5 +9508,65 @@
   "done_when": "Mahad's Claude sends an invoice file with its amount through submit_vendor_invoice, the preview names the car, the owner and our charge, and on confirm the company expense and the owner's draft line exist; an invoice with no single car waits under Vendor invoices to sort and File puts it on a car; the owner portal shows no vendor file and no email goes to an owner; a WhatsApp photo from a staff number is filed and answered once the WhatsApp Cloud API number id and token are set (owner step: the CarmaCars WhatsApp number is not connected to the Cloud API yet, auto_reply_whatsapp_phone_id is empty).",
   "reason": "migrations/6520_req1018_vendor_invoices_owner_charges.sql (vendor_invoices, owner_rebill_markup_bps, vendor_invoice_match/charge/take/file/sort/list, expense_log wrapper, connector tools submit_vendor_invoice, list_vendor_invoices, sort_vendor_invoice, server_api_vend...",
   "test": "supabase/tests/99_r50h2_expense_receipts.sql (owner pays through our draft charge, vendor invoices, markup, at-cost rules, review queue, move and issue guard, connector preview and confirm), web/src/features/vendor-invoices/caption.test.ts"
+ },
+ {
+  "id": "REQ-1034",
+  "title": "Fleet tracker shows one view at a time (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 01:11 UTC",
+  "done_when": "live Fleet tracking opens on Cars with the map and a short list, and each other part is one tab away.",
+  "reason": "web/src/features/tracking/FleetTracking.tsx (show), web/src/app/admin/vehicles/tracking/page.tsx, web/src/app/staff/fleet/map/page.tsx, apps/carmacars-native/src/ui/clients/cars/tracking.tsx.",
+  "test": ""
+ },
+ {
+  "id": "REQ-1035",
+  "title": "Declutter every portal page (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 01:11 UTC",
+  "done_when": "the density check passes with an empty baseline and the guides hold the rules taken off the screens.",
+  "reason": "web/tests/lint/density-rules.baseline.json is empty (all 348 breaches found on Dec 12 fixed or marked density-allow with a reason).",
+  "test": "web/tests/lint/density-rules.mjs (npm run lint)."
+ },
+ {
+  "id": "REQ-1036",
+  "title": "Never build overly informative pages again (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 01:11 UTC",
+  "done_when": "npm run lint fails when a portal page adds a long purpose line, an explanation paragraph, a long empty state or more than 4 tiles.",
+  "reason": "docs/style-guide.md, CLAUDE.md, web/tests/lint/density-rules.mjs in web package.json lint.",
+  "test": "web/tests/lint/density-rules.mjs"
+ },
+ {
+  "id": "REQ-1040",
+  "title": "Dispute every parking, toll and traffic ticket before paying it",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 01:29 UTC (Abbas)",
+  "done_when": "a new ticket cannot be paid or charged until its dispute is filed and lost, the notice page shows every link, the Finance agent's brief and the academy, guides and investor deck say so, and it is live.",
+  "reason": "migrations/6560_req1040_ticket_dispute_first.sql; web/src/features/tolls/TicketSteps.tsx; web/src/app/admin/tolls/[id]/page.tsx; web/src/app/staff/tolls/[id]/page.tsx; web/src/features/api-access/tools.ts (dispute_ticket); office-agent/briefs/finance.md.",
+  "test": "supabase/tests/99_r50h2_tolls_407.sql (dispute first section)"
+ },
+ {
+  "id": "REQ-1041",
+  "title": "Every car has its plate on file (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 01:53 UTC",
+  "done_when": "every car of ours shows a plate in list_cars and no \"Plate needed\" To do is open; checked live after the deploy.",
+  "reason": "migrations/6563_req1041_set_car_plate.sql, 6564_req1041_partner_plate_booked.sql, web/src/app/owner/page.tsx, 5212_r51_plate_later.sql; web/src/features/api-access/tools.ts (set_car_plate); office-agent/roles.json.",
+  "test": "web/src/features/api-access/tools.test.ts; supabase/tests/99_r50h2_avail.sql (set_car_plate maps to vehicle_plate_set)"
+ },
+ {
+  "id": "REQ-1042",
+  "title": "What's new shows every update, and release updates reach the Team WhatsApp group from the server",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 01:54 UTC",
+  "done_when": "after a deploy, the popup opens once for each portal that has new lines, and the Team group gets one short post by itself with the laptop off; the missed updates of Dec 6 to 12 are posted once after the one-time link.",
+  "reason": "web/scripts/whats-new.mjs, web/src/lib/whats-new.ts, docs/changes/2026-12-12-whats-new-catchup.md, infra/vps/wa-relay/, scripts/deploy/wa-relay.sh, .github/workflows/wa-relay.yml, deploy-vps.yml (last step)",
+  "test": "infra/vps/wa-relay/compose.test.mjs (the post text and which updates are owed)"
  }
 ]

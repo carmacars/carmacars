@@ -27,6 +27,7 @@ import { PARTNER_H } from './areas/partner';
 import { MESSAGES_H } from './areas/messages';
 import { OWNER_ACCOUNT_H } from './areas/owner-account';
 import { INVESTOR_H } from './areas/investor';
+import { PREVIEW_H } from './areas/preview';
 import { passkeyAdd, passkeyList, passkeyOptions, passkeyRemove, passkeySignIn, relyingParty } from './passkeys';
 
 // The handlers of the mobile API (release 48; the table is src/features/mobile-api/contract.ts). Each one is a thin call
@@ -108,7 +109,7 @@ export const HANDLERS: Handlers = {
       passkeys: { rp_id: relyingParty().id }, push: nativePushConfig() !== null, wallet: (await import('@/server/wallet')).walletReady(),
       turnstile: e.TURNSTILE_PROVIDER === 'off' ? 'off' as const : e.TURNSTILE_PROVIDER === 'fake' ? 'fake' as const : 'cloudflare' as const,
       min_app_version: '1.0.0',
-      mover: await (await import('@/lib/site')).getMover(),
+      ...await (await import('@/lib/site')).getMovers().then((movers) => ({ mover: movers[0] ?? null, movers })),
       rules: { min_age: f.min_renter_age, max_days: f.max_rental_days, notice_minutes: f.booking_min_notice_minutes, licence_classes: [...f.accepted_licence_classes].sort() },
       airports: f.airports.map((a) => ({ code: a.code, name: a.name })),
       realtime: await (async () => { const { publicEnv } = await import('@/lib/public-env');
@@ -487,5 +488,6 @@ export const HANDLERS: Handlers = {
   ...PARTNER_H,
   ...MESSAGES_H,
   ...OWNER_ACCOUNT_H,
-  ...INVESTOR_H
+  ...INVESTOR_H,
+  ...PREVIEW_H
 };

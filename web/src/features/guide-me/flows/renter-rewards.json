@@ -38,7 +38,7 @@
       "id": "refer",
       "target": "rewards-referral",
       "text": "Share your referral link: you both earn when a friend rents.",
-      "on": "/account/rewards",
+      "on": "/account/rewards?tab=earn",
       "page": "rewards-tier",
       "when": {
         "exists": "rewards-referral"

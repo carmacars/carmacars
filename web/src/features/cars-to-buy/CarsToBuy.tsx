@@ -37,7 +37,7 @@ export function CarsToBuy({ data, base }: { data: CarsToBuyData; base: '/admin' 
       </Card>
       <Card title="By make and model" aside={<span className="small muted">best demand per car first</span>} testId="cars-to-buy-types">
         <Table<Ranked> rows={types} rowKey={(r) => `${r.make}|${r.model}`} empty="No cars in the fleet yet." cols={cols('Car', (r) => `${r.make} ${r.model}`)} />
-        <p className="small muted">Demand adds views (1 point), requests (8), offers (10), bookings (15), calls (6), messages (4), emails (4) and leads (8) about cars of that type, then divides by the cars we hold. Buy more: rented 70% of days or more with demand at or above average, or demand per car 1.5 times the average with the cars rented at least 30% of days (views with few rentals point to price or photos). Do not buy: rented under 30% of days and demand per car under half the average. Leads count when the vehicle named on the contact form matches the make and model.</p>
+        <p className="small muted">Demand adds views (1 point), requests (8), offers (10), bookings (15), calls (6), messages (4), emails (4) and leads (8) about cars of that type, then divides by the cars we hold.</p>
       </Card>
     </div>
   );

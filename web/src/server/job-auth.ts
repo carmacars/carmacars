@@ -27,3 +27,20 @@ export async function turoGmailAuthorized(req: Request): Promise<boolean> {
   for (let i = 0; i < want.length; i++) d |= want.charCodeAt(i) ^ (got.charCodeAt(i) || 0);
   return d === 0;
 }
+
+/** The WhatsApp poster's token (REQ-890): derived from LINK_SIGNING_KEY like the others but for /api/whatsapp-relay/inbound only,
+ *  so the poster on the server cannot run any other job. scripts/deploy/wa-relay.sh derives the same value with openssl. */
+export async function waRelayToken(): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(linkSecret()), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode('carmacars-wa-relay-v1')));
+  return Array.from(mac, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export async function waRelayAuthorized(req: Request): Promise<boolean> {
+  const want = await waRelayToken();
+  const got = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
+  let d = want.length ^ got.length;
+  for (let i = 0; i < want.length; i++) d |= want.charCodeAt(i) ^ (got.charCodeAt(i) || 0);
+  return d === 0;
+}

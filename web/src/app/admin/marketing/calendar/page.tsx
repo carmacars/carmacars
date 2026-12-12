@@ -13,7 +13,7 @@ export default async function AdminContentCalendar({ searchParams }: { searchPar
   const month = sp.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.month) ? sp.month : undefined;
   const d = await read<CalData>('social_calendar', { month: month ?? '' });
   return (<>
-    <PageHead kicker="Sales and marketing" title="Content calendar" purpose="A month of reels, carousels, photos and stories, written from the fleet. Nothing is published until someone approves it." />
+    <PageHead kicker="Sales and marketing" title="Content calendar" purpose="Nothing is published until someone approves it." />
     <ContentCalendar d={d} base="/admin/marketing/calendar" status={sp.status} />
   </>);
 }
