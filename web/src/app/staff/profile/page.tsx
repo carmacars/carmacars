@@ -4,8 +4,6 @@ import { vaPage, FN_LABEL } from '@/server/va';
 import { PageHead } from '@/features/admin/ui';
 import { HomeAddressSection, homeAddressOf } from '@/features/staff/HomeAddress';
 import { PayDetails } from '@/features/staff/PayDetails';
-import { PayIdentityForm } from '@/features/field-portal/PayIdentityForm';
-import type { PayIdentity } from '@/server/actions/field-work';
 import { MyLine } from '@/features/phone/MyLine';
 import { door } from '@/server/door';
 import type { PayDetailsView } from '@/features/staff/pay-details';
@@ -32,8 +30,6 @@ export default async function VaProfile() {
   const { user, roles } = await vaPage('/staff/profile');
   const [home, si, nc, pay, sp] = await Promise.all([homeAddressOf(user.id, 'va'), signInState(user.id), notifyReach(user.id),
     door<PayDetailsView>(user.id, 'va_read', 'my_pay_details').catch(() => null), selfProfile(user.id)]);
-  // 6633 (REQ-1008): a bank account is paid by Airwallex only once a void cheque confirms it
-  const pid = pay?.current?.method === 'bank_transfer' && !pay.current.verified ? await door<PayIdentity>(user.id, 'va_read', 'my_pay_identity').catch(() => null) : null;
   return (
     <>
       <PageHead title="Profile" />
@@ -42,7 +38,6 @@ export default async function VaProfile() {
           <dl className="pt-dl"><div><dt>Email</dt><dd>{user.email}</dd></div><div><dt>Function</dt><dd>{FN_LABEL[roles.va!]}</dd></div></dl></section>
         {home.missing ? <p className="small" data-testid="home-address-above">Fill in your home address at the top of the page.</p> : <HomeAddressSection portal="va" state={home} />}
         <PayDetails portal="va" view={pay} canada={!!home.canada} />
-        {pid && !pid.cheque && <PayIdentityForm v={pid} />}
         <MyLine userId={user.id} call="va_read" className="pt-card stack" />
         {sp && <SelfProfile data={sp} password={false} />}
         <BirthdaySection userId={user.id} portal="va" className="pt-card stack" refresh={['/staff/profile']} />

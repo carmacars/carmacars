@@ -8,7 +8,7 @@ import { STAFF_FN_LABEL, type StaffFn } from '@/features/staff/nav';
 // Payroll (migration 1503, monthly since 6503 REQ-1008): one run a month for the salaried office staff, the field staff
 // (hours x rate) and everyone's approved commissions and reimbursements. On the pay day (the 10th) the run of the month before
 // is built and an Admin gets an Approve To do; Finance can also prepare it (start, refresh, adjustments, Send for approval).
-// Only an Admin approves it: Airwallex then sends to verified Canadian bank accounts, the rest is recorded here by hand. The same component on Admin > Money > Payroll and on
+// It approves itself on the 10th (REQ-1079) or an Admin approves it: Airwallex then sends to Canadian bank accounts, the rest is recorded here by hand. The same component on Admin > Money > Payroll and on
 // Finance's Payroll page; the Admin-only buttons are shown to an Admin only (the database refuses them to anyone else).
 export type PayLine = { id: string; staff_id: string; name: string; kind: 'salary' | 'hourly'; currency: string; rate_cents: number; minutes_total: number; clock_minutes: number;
   wage_cents: number; salary_cents: number; monthly_salary_cents: number | null; salary_days: number | null; commission_cents: number; vacation_cents: number; adjustment_cents: number; /** 6503 */ reimbursement_cents?: number; airwallex?: boolean;
@@ -43,8 +43,8 @@ export async function Payroll({ userId, aal, base, date }: { userId: string; aal
           { name: 'amount_cents', label: 'Amount (a deduction is negative), in the line\'s currency', type: 'money', required: true }, { name: 'reason', label: 'Reason (on the pay stub)', type: 'text', required: true }]} />}
       {draft && !run!.prepared_at && v.period.ended && <Act ops action="payroll_submit" payload={{ run_id: run!.id }} label="Send for approval" variant={v.admin ? 'ghost' : 'primary'} testId="run-submit" refresh={R}
         done="Sent: the Admins are asked to approve it." confirm={`Send the payroll of ${v.period.label} for approval: ${totals}.`} />}
-      {v.admin && draft && <Act ops action="field_pay_run_approve" payload={{ run_id: run!.id }} label="Approve" variant="primary" testId="run-approve" refresh={R} done="Approved. The stubs are numbered and in each portal; Airwallex sends to verified bank accounts, the rest is on your To do list."
-        confirm={`Approve the payroll of ${v.period.label}: ${totals}. Field hours of the month are locked. Airwallex sends each line to a verified Canadian bank account; the other lines go on one To do to pay by hand.`} />}
+      {v.admin && draft && <Act ops action="field_pay_run_approve" payload={{ run_id: run!.id }} label="Approve" variant="primary" testId="run-approve" refresh={R} done="Approved. The stubs are numbered and in each portal; Airwallex sends to bank accounts, the rest is on your To do list."
+        confirm={`Approve the payroll of ${v.period.label}: ${totals}. Field hours of the month are locked. Airwallex sends each line to a Canadian bank account; the other lines go on one To do to pay by hand.`} />}
       {v.admin && run?.status === 'approved' && <Act ops action="payroll_pay_all" payload={{ run_id: run.id }} label="Record all payments" variant="primary" testId="run-pay-all" refresh={R}
         done="Payments recorded. Each stub is emailed." fields={[{ name: 'method', label: 'How they were paid', type: 'select', required: true, options: PAY_METHODS, value: 'e_transfer' },
           { name: 'reference', label: 'Reference (each stub number is added to it; not needed for cash)', type: 'text' }, { name: 'paid_on', label: 'Date paid', type: 'date', value: v.today }]} />}
@@ -70,7 +70,7 @@ export async function Payroll({ userId, aal, base, date }: { userId: string; aal
             fields={[{ name: 'method', label: 'How it was paid', type: 'select', required: true, options: PAY_METHODS, value: 'e_transfer' }, { name: 'reference', label: 'Reference (e-Transfer or bank number; not needed for cash)', type: 'text' },
               { name: 'paid_on', label: 'Date paid', type: 'date', value: v.today }, { name: 'note', label: 'Note', type: 'text' }]} />}
           {v.admin && r.status === 'paid' && <Act ops action="field_pay_line_email" payload={{ line_id: r.id }} label={r.emailed_at ? 'Send again' : 'Email the stub'} testId={`email-${r.id}`} refresh={R} done="Emailed." />}</span> }]} />
-      <p className="small" data-testid="pay-total" data-guide="pay-total">Total: <b>{totals}</b>. Amounts are before any deduction for tax. Nothing is paid before an Admin approves; then Airwallex pays verified bank accounts and the rest is recorded here.</p>
+      <p className="small" data-testid="pay-total" data-guide="pay-total">Total: <b>{totals}</b>. Amounts are before any deduction for tax. Nothing is paid before the run is approved (by itself on the 10th); then Airwallex pays bank accounts and the rest is recorded here.</p>
       {v.adjustments.length > 0 && <Table<Record<string, unknown>> testId="pay-adjustments" rows={v.adjustments as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.id)} cols={[
         { key: 'name', label: 'Bonus or deduction for' }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => payMoney(r.amount_cents, v.lines.find((l) => l.staff_id === r.staff_id)?.currency) },
         { key: 'reason', label: 'Reason', className: 'wrap' }, { key: 'by', label: 'By', render: (r) => `${String(r.by)}, ${t(String(r.at))}` },

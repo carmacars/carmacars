@@ -8760,6 +8760,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r35c_payroll.sql (monthly run, the 10th tick, Airwallex or by hand, no double pay)
 - Done when: on the 10th last month's pay of every staff member is in one run with an Admin To do, approving it sends Airwallex payouts to verified bank accounts and lists the rest to pay by hand, and Darren's CAA sourcer commissions are payable once CAA's payments are recorded.
 
+
+### REQ-1079 Staff are paid what they are owed now, automatically, with no bank verification (Dec 12 2026)
+- Status: in progress
+- Asked: Dec 12 2026 13:14 and 13:24 UTC
+- Owner: "Why would I verify bank details? Owners put them in and then we send out payment. There's nothing for me to do there" and "Staff need to be paid out asap for previous amounts owed just like owners do"
+- Rule: a staff member's Canadian bank account is paid as they entered it (no Admin verify step). The monthly run approves itself once it is built (setting payroll_auto_approve, default on), so Airwallex sends each bank-account line at once; lines paid another way (e-Transfer, OnlineJobs) stay on the pay-by-hand To do. At the deploy, earned commissions pending approval of ended months and own-money field spending waiting for approval (as our own expense) are approved, and November's run is built and approved.
+- Proof: supabase/migrations/6683_req1079_staff_paid_now.sql (payout_bank staff branch, payroll_month_tick auto approve, one-time approvals)
+- Test: supabase/tests/99_r35c_payroll.sql section 5 (the run approves itself, an unverified bank account gets an approved Airwallex payout)
+- Done when: on the live site November's run is approved, each staff bank-account line has an Airwallex payout sent, the rest is on one pay-by-hand To do, and nobody is asked to verify staff bank details.
 ### REQ-1001 Google spam policy: no list of cities in the footer (Dec 11 2026)
 - Status: done
 - Asked: Dec 11 2026 22:23 UTC, with the reel https://www.instagram.com/reel/Dgzu389hyHO/ (dylanolivagrows: Google's spam policy names "blocks of text that list cities and regions that a web page is trying to rank for" as keyword stuffing)

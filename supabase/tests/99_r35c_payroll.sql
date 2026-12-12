@@ -84,6 +84,7 @@ select test.ok('the stub''s PDF facts carry the salary and the currency',
   (select (f ->> 'salary_cents')::bigint = 123400 and f ->> 'currency' = 'USD' from (select app.pdf_facts('pay_statement', (select id::text from field_pay_lines where staff_id = test.id('prx_cs') and run_id = (select (v ->> 'run_id')::uuid from prx_run))) f) x));
 
 -- ================================================================ 4. the 10th (REQ-1008): a fixed month, February 2026
+update program_settings set payroll_auto_approve = false;  -- the Admin approves here; 5 checks the run that approves itself
 insert into company_expenses (expense_on, category, description, amount_cents, created_by) values (test.prx_prev() + 3, 'other', 'prx parking paid by Ann', 4200, test.id('prx_admin'));
 insert into staff_reimbursements (staff_id, company_expense_id, amount_cents, description, status, decided_by, decided_at)
 select test.id('prx_ann'), id, 4200, 'prx parking paid by Ann', 'owed', test.id('prx_admin'), now() from company_expenses where description = 'prx parking paid by Ann';
@@ -96,7 +97,7 @@ select test.eq('on the 10th: February''s run, ready, with one Approve To do',
      from field_pay_runs r where r.id = (select (v ->> 'run_id')::uuid from prx_feb)), '2026-02-01|2026-02-28|t|1');
 select test.eq('the approved reimbursement is on the person''s line', (select reimbursement_cents from field_pay_lines where staff_id = test.id('prx_ann') and run_id = (select (v ->> 'run_id')::uuid from prx_feb)), 4200::bigint);
 create temp table prx_feb_ok as select test.prx_do('prx_admin', 'field_pay_run_approve', jsonb_build_object('run_id', (select v ->> 'run_id' from prx_feb))) as a;
-select test.eq('approving closes the To do and lists the lines to pay by hand (no verified bank account)',
+select test.eq('approving closes the To do and lists the lines to pay by hand (no bank account on file)',
   (select format('%s|%s|%s', (a ->> 'airwallex')::integer, (a ->> 'by_hand')::integer > 0,
      (select string_agg(t.task_type || ':' || t.status, ',' order by t.task_type) from tasks t where t.related_id = (select (v ->> 'run_id')::uuid from prx_feb)))
      from prx_feb_ok),
@@ -108,18 +109,20 @@ select test.prx_do('prx_admin', 'field_pay_line_paid', jsonb_build_object('line_
   'method', 'e_transfer', 'reference', 'ET-FEB'));
 select test.eq('paying the line pays the reimbursement back', (select status from staff_reimbursements where description = 'prx parking paid by Ann'), 'paid');
 
--- 6683: a bank account waits for a void cheque; the person gets a To do, the cheque closes it and the Admin check says so
+-- ================================================================ 5. REQ-1079: March pays itself, to a bank account nobody verified
+update program_settings set payroll_auto_approve = true;
 update staff_payout_accounts set is_current = false where user_id = test.id('prx_ann') and is_current;
 insert into staff_payout_accounts (user_id, method, account_holder, institution_no, transit_no, account_no, account_last4, is_current)
 values (test.id('prx_ann'), 'bank_transfer', 'Prx Ann', '003', '54321', 'v1.cccc.dddd', '5678', true);
-select test.eq('no cheque: the person has their own Upload a void cheque To do',
-  (select format('%s|%s', count(*), bool_and(t.assigned_to = test.id('prx_ann'))) from tasks t where t.dedupe_key = 'pay_cheque_needed:' || test.id('prx_ann') and t.status = 'open'), '1|t');
-insert into staff_pay_identity (user_id, cheque_path, updated_by) values (test.id('prx_ann'), 'staff-pay/' || test.id('prx_ann') || '/' || gen_random_uuid() || '.jpg', test.id('prx_ann'))
-on conflict (user_id) do update set cheque_path = excluded.cheque_path;
-select test.eq('the cheque closes it and the Admin''s Pay details to verify To do says the cheque is in, nothing verified by itself',
-  (select format('%s|%s|%s', (select count(*) from tasks t where t.dedupe_key = 'pay_cheque_needed:' || test.id('prx_ann') and t.status = 'open'),
-     (select bool_or(t.detail like '%void cheque in: compare it%') from tasks t where t.task_type = 'verify_staff_payout' and t.status = 'open'),
-     a.verified_at is null) from staff_payout_accounts a where a.user_id = test.id('prx_ann') and a.is_current), '0|t|t');
+insert into company_expenses (expense_on, category, description, amount_cents, created_by) values (date '2026-03-12', 'other', 'prx tolls paid by Ann', 1500, test.id('prx_admin'));
+insert into staff_reimbursements (staff_id, company_expense_id, amount_cents, description, status, decided_by, decided_at)
+select test.id('prx_ann'), id, 1500, 'prx tolls paid by Ann', 'owed', test.id('prx_admin'), now() from company_expenses where description = 'prx tolls paid by Ann';
+create temp table prx_mar as select app.payroll_month_tick(timestamptz '2026-04-10 10:00 America/Toronto') as v;
+select test.eq('on the 10th the run approves itself and Ann''s line goes to her bank account through Airwallex, no verify step',
+  (select format('%s|%s|%s', r.status, (select count(*) from tasks t where t.dedupe_key = 'payroll_approve:' || r.id and t.status = 'open'),
+     (select count(*) from payouts q join field_pay_lines l on l.id = q.field_pay_line_id
+       where l.run_id = r.id and l.staff_id = test.id('prx_ann') and q.status = 'approved' and q.call_approved_at is not null))
+     from field_pay_runs r where r.id = (select (v ->> 'run_id')::uuid from prx_mar)), 'approved|0|1');
 
 -- the settings back as the other suites expect them
 update program_settings set va_salary_defaults = '{}'::jsonb;

@@ -216,7 +216,7 @@ def build():
     g.task('Your pay and your pay statements', 'A pay period is a calendar month. On the 10th the pay of the month before is worked out and an Admin approves it.')
     g.steps([
         'The pay is your hours times your hourly rate, plus the commissions and referral fees an Admin approved by the time the pay is worked out (see Commissions) and the spending an Admin agreed to pay back. Overtime and vacation pay are added only if CarmaCars has switched them on.',
-        'An Admin approves the pay run. A verified Canadian bank account is paid through Airwallex; otherwise an Admin pays you (e-Transfer, bank transfer or cash) and records it. You get an email with the amount and how you were paid.',
+        'On the 10th the pay run approves itself. A Canadian bank account is paid through Airwallex; otherwise an Admin pays you (e-Transfer, bank transfer or cash) and records it. You get an email with the amount and how you were paid.',
         f'Under {B("Pay statements")} on {B("My hours")}, press {B("PDF")} for the statement of a period: your hours day by day, the amounts, the commissions in it and how it was paid.',
     ])
     g.tip('A pay statement shows no income tax, CPP or EI. They are not worked out in the portal: for your tax slips, ask CarmaCars or your accountant.')

@@ -37,8 +37,8 @@ const WORDS = [
   ['and payroll every two weeks goes through an Admin\'s approval.', 'and the monthly payroll, ready on the 10th, goes through an Admin\'s approval.'],
   ['Every two weeks', 'Monthly, on the 10th'],
   ['Prepare the run with any bonus or deduction and its reason, then send it for approval. An Admin approves and records the payments. Nothing is paid by itself.',
-    'On the 10th the run of the month before is ready: add any bonus or deduction and its reason. An Admin approves it; Airwallex pays verified bank accounts and the rest is paid by hand and recorded.'],
-  ['Start it after the period ends', 'Ready on the 10th'], ['Send for approval', 'An Admin approves'], ['An Admin approves and records', 'Airwallex pays, or paid by hand and recorded'],
+    'On the 10th the run of the month before is worked out and approves itself: Airwallex pays each bank account and the rest is paid by hand and recorded.'],
+  ['Start it after the period ends', 'Ready on the 10th'], ['Send for approval', 'It approves itself'], ['An Admin approves and records', 'Airwallex pays, or paid by hand and recorded'],
   ['Pay stubs come every two weeks under My pay', 'Pay stubs come monthly (on the 10th, for the month before) under My pay'],
   ['every two weeks', 'monthly, on the 10th'],
 ];
