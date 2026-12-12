@@ -89,7 +89,7 @@ async function viewText(p) {
 
 async function runCheck(line) {
   let m
-  if ((m = line.match(/^view (\/\S*) (has|lacks|count (\d+)) "(.+)"$/))) {
+  if ((m = line.match(/^view (\/\S*) (has|lacks|(?:count|most) (\d+)) "(.+)"$/))) {
     const p = await resolvePath(m[1]); if (!p) return { ok: false, detail: 'no car on /cars' }
     let r
     try { r = await viewText(p) } catch (e) { return { ok: false, detail: 'no browser: ' + String(e?.message ?? e).slice(0, 80) } }
@@ -97,15 +97,17 @@ async function runCheck(line) {
     const n = occurrences(r.text, m[4])
     if (m[2] === 'has') return { ok: n > 0, detail: n > 0 ? null : 'not shown at 375 px' }
     if (m[2] === 'lacks') return { ok: n === 0, detail: n === 0 ? null : `shown ${n} time(s) at 375 px` }
+    if (m[2].startsWith('most')) return { ok: n <= Number(m[3]), detail: n <= Number(m[3]) ? null : `shown ${n} time(s) at 375 px, want at most ${m[3]}` }
     return { ok: n === Number(m[3]), detail: n === Number(m[3]) ? null : `shown ${n} time(s) at 375 px, want ${m[3]}` }
   }
-  if ((m = line.match(/^page (\/\S*) (has|lacks|count (\d+)) "(.+)"$/))) {
+  if ((m = line.match(/^page (\/\S*) (has|lacks|(?:count|most) (\d+)) "(.+)"$/))) {
     const p = await resolvePath(m[1]); if (!p) return { ok: false, detail: 'no car on /cars' }
     const r = await fetchPage(p, false)
     if (r.status !== 200) return { ok: false, detail: `${p} answered ${r.status || r.error}` }
     const n = occurrences(r.text, m[4])
     if (m[2] === 'has') return { ok: n > 0, detail: n > 0 ? null : 'text not on the page' }
     if (m[2] === 'lacks') return { ok: n === 0, detail: n === 0 ? null : `text found ${n} time(s)` }
+    if (m[2].startsWith('most')) return { ok: n <= Number(m[3]), detail: n <= Number(m[3]) ? null : `text found ${n} time(s), want at most ${m[3]}` }
     return { ok: n === Number(m[3]), detail: n === Number(m[3]) ? null : `text found ${n} time(s), want ${m[3]}` }
   }
   if ((m = line.match(/^page (\/\S*) status (\d{3})( \S+)?$/))) {

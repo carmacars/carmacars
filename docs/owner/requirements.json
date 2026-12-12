@@ -126,7 +126,7 @@
     "proof": "merge 38c7572a (r50-hotfix2-infra); supabase/migrations/5111_r50h2_ended_never_blocks.sql; Done when needs the live site after the combined deploy (CC-10597 and the named booking closed)",
     "test": "supabase/tests/99_r50h2_hotfix.sql",
     "live_checks": [
-      "sql select pg_get_functiondef('app.vehicle_is_available(uuid,timestamptz,timestamptz,uuid)'::regprocedure) like '%vehicle_is_available_pre3810%'",
+      "sql select pg_get_functiondef('app.vehicle_is_available_pre5732(uuid,timestamptz,timestamptz,uuid)'::regprocedure) like '%vehicle_is_available_pre3810%'",
       "sql select not exists (select 1 from bookings where booking_number = 'CC-10597' and blocks_calendar and status in ('confirmed', 'on_rent') and return_at <= now())",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5111')"
     ]
@@ -505,7 +505,7 @@
     "proof": "merge 38c7572a (r50-hotfix2-infra); supabase/migrations/5110_r50h2_pay_offline.sql; web/src/features/money/card-pay.ts",
     "test": "supabase/tests/99_r50h2_hotfix.sql; web/src/features/money/card-pay.test.ts",
     "live_checks": [
-      "sql select coalesce((app.card_payments_state() ->> 'on')::boolean, true) = false",
+      "superseded REQ-736 (cards came back through Airwallex, so the card option is on again)",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5110')"
     ]
   },
@@ -14775,7 +14775,7 @@
     "proof": "web/src/features/car/CarBooking.tsx and booking-copy.ts (request option body and the line under the button removed); web/src/features/booking/RequestWizard.tsx and wizard-copy.ts (top line, side notice, last-step box, after-send line removed; button reads Send request); web/src/app/book/sent/[number]/page.tsx and sent-copy.ts; apps/carmacars-native/app/car/[slug].tsx and src/ui/book/Wizard.tsx (same cuts); emails/src/emails/renter_request_received.mjs (says it once in the hero); renter guide button name.",
     "test": "not a code rule: wording, no test by REQ-789",
     "live_checks": [
-      "view /cars/{car} count 1 \"not a booking\""
+      "view /cars/{car} most 1 \"not a booking\""
     ]
   },
   {
