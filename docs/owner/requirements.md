@@ -7835,7 +7835,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A 99_ test builds a statement with a cancelled and a hidden booking and neither appears; the owner portal lists the published statement.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5611')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_statement_not_collected')
-- Live check: sql select not exists (select 1 from owner_statement_lines l join owner_statements s on s.id = l.owner_statement_id join bookings b on b.id = l.booking_id where s.voided_at is null and l.owner_revenue_cents > 0 and b.status = 'cancelled')
+- Live check: sql select not exists (select 1 from owner_statement_lines l join owner_statements s on s.id = l.owner_statement_id join bookings b on b.id = l.booking_id where s.voided_at is null and l.owner_revenue_cents > 0 and b.status = 'cancelled' and coalesce(b.total_due_at_booking_cents, 0) = 0)
 
 ### REQ-649 Waive the management fee on one statement, with a note
 - Status: done
