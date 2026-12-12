@@ -106,7 +106,7 @@ update users set phone = '+14165550882' where id = test.id('cyy_sam');
 select test.mk_booking('CC-99911', 'cyy_car', 'cyy_sam', '2026-12-01 10:00', '2026-12-03 10:00', 'returned', 20000);
 select test.mk_booking('CC-99912', 'cyy_car', 'cyy_sam', '2026-12-20 10:00', '2026-12-22 10:00', 'confirmed', 20000);
 select test.mk_booking('CC-99913', 'cyy_car', 'c999_rita', '2026-12-05 10:00', '2026-12-07 10:00', 'returned', 20000);
-update bookings set insurer_adjuster_phone = '416-555-0885' where booking_number = 'CC-99913';
+update bookings set insurer_adjuster_phone = '416-555-0885', insurer_claim_number = '046-586209' where booking_number = 'CC-99913';
 insert into phone_threads (number, name, match_kind, last_direction, last_preview, last_at) values
   ('+14165550881', null, 'unknown', 'in', 'is the car ready', now()), ('+14165550882', null, 'unknown', 'in', 'running late', now()),
   ('+14165550883', 'cyy sam', 'unknown', 'in', 'here', now()), ('+14165550885', null, 'unknown', 'in', 'claim update', now()),
@@ -119,6 +119,8 @@ select t.id, x.kind, x.dir, x.body, (x.d + time '10:00') at time zone 'America/T
                ('+14165550887', 'text', 'out', 'CarmaCars code: 123456. It expires in 5 minutes. Don''t share it.', date '2026-12-06')) x(n, kind, dir, body, d)
   join phone_threads t on t.number = x.n;
 select app.inbound_email_store('{"message_id":"<cyy-1@x>","from":"later.cyy@example.test","subject":"my trip","received_at":"2026-12-02T15:00:00Z"}');
+select app.inbound_email_store('{"message_id":"<cyy-3@x>","from":"adjuster@insurer.example.test","subject":"RE: Rental Replacement - Claim # 046586209","received_at":"2026-12-06T15:00:00Z"}');
+select app.inbound_email_store('{"message_id":"<cyy-4@x>","from":"adjuster@insurer.example.test","subject":"Invoice 10465862091","received_at":"2026-12-06T16:00:00Z"}');
 select app.inbound_email_store('{"message_id":"<cyy-2@x>","from":"applicant-1@indeedemail.com","subject":"My application","received_at":"2026-12-02T16:00:00Z"}');
 select test.ok('an email that is not hiring mail shows on the list', app.comms_unmatched(test.id('c999_admin'), '{"days":90}') -> 'emails' @> '[{"from":"later.cyy@example.test"}]');
 select test.ok('hiring mail never shows on the list', not (app.comms_unmatched(test.id('c999_admin'), '{"days":90}') -> 'emails' @> '[{"from":"applicant-1@indeedemail.com"}]'));
@@ -133,6 +135,8 @@ select test.eq('a text goes on the booking it falls in', (select b.booking_numbe
 select test.eq('a later text goes on the later booking', (select b.booking_number from phone_activity a join phone_threads t on t.id = a.thread_id join bookings b on b.id = a.booking_id where t.number = '+14165550882'), 'CC-99912');
 select test.eq('the adjuster''s call goes on the insurer rental', (select b.booking_number from phone_activity a join phone_threads t on t.id = a.thread_id join bookings b on b.id = a.booking_id where t.number = '+14165550885'), 'CC-99913');
 select test.eq('an email from a later renter goes on its booking', (select b.booking_number from inbound_emails e join bookings b on b.id = e.booking_id where e.message_id = '<cyy-1@x>'), 'CC-99911');
+select test.eq('an insurer''s email with the claim number goes on the insurer rental; digits inside a longer number do not',
+  (select string_agg(coalesce(b.booking_number, '-'), ' ' order by e.message_id) from inbound_emails e left join bookings b on b.id = e.booking_id where e.message_id in ('<cyy-3@x>', '<cyy-4@x>')), 'CC-99913 -');
 select test.eq('a staff link is never changed', (select b.booking_number from phone_activity a join phone_threads t on t.id = a.thread_id join bookings b on b.id = a.booking_id where t.number = '+14165550999'), 'CC-99902');
 select test.ok('toll-free, code-only and tied numbers leave the list', not (app.comms_unmatched(test.id('c999_admin'), '{"days":90}') -> 'threads'
   @> any (array['[{"number":"+18005550100"}]', '[{"number":"+14165550887"}]', '[{"number":"+14165550885"}]', '[{"number":"+14165550883"}]']::jsonb[])));

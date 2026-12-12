@@ -61,6 +61,10 @@ revoke all on function app.comms_booking_at(uuid, timestamptz) from public, anon
 grant execute on function app.comms_booking_at(uuid, timestamptz) to service_role;
 
 -- ================================================================ 3. the job
+-- an email tied by the claim number it names (step g)
+alter table inbound_emails drop constraint inbound_emails_match_how_check;
+alter table inbound_emails add constraint inbound_emails_match_how_check check (match_how in ('booking_number', 'renter_email', 'owner_email', 'staff', 'claim_number'));
+
 create function app.job_comms_relink(p_now timestamptz default now(), p_days integer default 30) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
@@ -74,6 +78,7 @@ declare
   n_name integer := 0;
   n_calls integer := 0;
   n_adjuster integer := 0;
+  n_claim integer := 0;
   n_emails integer := 0;
 begin
   -- a. numbers heard before their person was on the site: only numbers now on someone are re-matched (one pass over the
@@ -165,7 +170,22 @@ begin
     end if;
   end loop;
 
-  return jsonb_build_object('rematched', n_rematch, 'by_name', n_name, 'calls_texts', n_calls, 'adjuster', n_adjuster, 'emails', n_emails);
+  -- g. an insurer's email names the claim of an insurer rental (its claim number, 6 letters or digits or more, as a whole word in
+  --    the subject or the text; spaces and dashes inside it may differ): the email goes on that booking
+  update inbound_emails ie set booking_id = x.b, match_how = 'claim_number'
+    from (select ie2.id, (select b.id from bookings b
+                           where length(regexp_replace(coalesce(b.insurer_claim_number, ''), '[^A-Za-z0-9]', '', 'g')) >= 6
+                             and coalesce(ie2.subject, '') || ' ' || left(coalesce(ie2.body, ''), 20000)
+                                 ~* ('(^|[^A-Za-z0-9])' || regexp_replace(regexp_replace(b.insurer_claim_number, '[^A-Za-z0-9]', '', 'g'), '(.)(?!$)', '\1[ -]?', 'g') || '($|[^A-Za-z0-9])')
+                           order by abs(extract(epoch from (ie2.received_at - b.pickup_at))) limit 1) b
+            from inbound_emails ie2
+           where ie2.booking_id is null and ie2.renter_id is null and ie2.owner_id is null and not ie2.automated and ie2.received_at >= v_since
+             and ie2.match_how is distinct from 'staff'
+             and not exists (select 1 from comms_reviewed c where c.kind = 'email' and c.item_id = ie2.id)) x
+   where ie.id = x.id and x.b is not null and ie.booking_id is null and ie.match_how is distinct from 'staff';
+  get diagnostics n_claim = row_count;
+
+  return jsonb_build_object('rematched', n_rematch, 'by_name', n_name, 'calls_texts', n_calls, 'adjuster', n_adjuster, 'emails', n_emails, 'claim_emails', n_claim);
 end $$;
 revoke all on function app.job_comms_relink(timestamptz, integer) from public, anon, authenticated;
 grant execute on function app.job_comms_relink(timestamptz, integer) to service_role;
