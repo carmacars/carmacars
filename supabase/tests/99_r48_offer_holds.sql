@@ -137,3 +137,7 @@ select test.ok('sweep: logged in the booking history without telling the renter'
   (pg_temp.bk('OH4806')).status = 'expired'
   and exists (select 1 from booking_events e where e.booking_id = test.id('booking:OH4806') and e.kind = 'adjusted' and e.to_status = 'expired')
   and not exists (select 1 from booking_events e where e.booking_id = test.id('booking:OH4806') and e.kind = 'offer_expired'));
+
+-- 6418 hotfix: the pickup-passed To do names its queue (without it the offers-expire job failed and no offer expired)
+select test.ok('expire_offers raises the pickup-passed To do with a queue', position($$'offer_pickup_passed', p_queue => 'cs'$$ in pg_get_functiondef('app.expire_offers(timestamptz)'::regprocedure)) > 0);
+select test.ok('the pickup-passed To do can be raised', app.raise_task(p_type => 'offer_pickup_passed', p_queue => 'cs', p_title => 'Booking X: the pickup time passed', p_detail => 'y', p_dedupe => 'tst6418') is not null);
