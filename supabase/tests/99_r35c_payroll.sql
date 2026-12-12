@@ -116,7 +116,7 @@ select test.eq('no cheque: the person has their own Upload a void cheque To do',
   (select format('%s|%s', count(*), bool_and(t.assigned_to = test.id('prx_ann'))) from tasks t where t.dedupe_key = 'pay_cheque_needed:' || test.id('prx_ann') and t.status = 'open'), '1|t');
 insert into staff_pay_identity (user_id, cheque_path, updated_by) values (test.id('prx_ann'), 'staff-pay/' || test.id('prx_ann') || '/' || gen_random_uuid() || '.jpg', test.id('prx_ann'))
 on conflict (user_id) do update set cheque_path = excluded.cheque_path;
-select test.eq('the cheque closes it and the Admin's Pay details to verify To do says the cheque is in, nothing verified by itself',
+select test.eq('the cheque closes it and the Admin''s Pay details to verify To do says the cheque is in, nothing verified by itself',
   (select format('%s|%s|%s', (select count(*) from tasks t where t.dedupe_key = 'pay_cheque_needed:' || test.id('prx_ann') and t.status = 'open'),
      (select bool_or(t.detail like '%void cheque in: compare it%') from tasks t where t.task_type = 'verify_staff_payout' and t.status = 'open'),
      a.verified_at is null) from staff_payout_accounts a where a.user_id = test.id('prx_ann') and a.is_current), '0|t|t');
