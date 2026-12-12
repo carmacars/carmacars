@@ -34,7 +34,7 @@ concurrency:
 jobs:
   wa-relay:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     env:
       VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
       ACTION: ${{ inputs.action }}

@@ -5,7 +5,7 @@
 #   wa-relay.sh announce          the updates not yet posted (docs/changes "## For staff", dated WA_ANNOUNCE_SINCE or later,
 #                                 default 2026-12-12) put in the poster's outbox; a failure here never fails a deploy
 #   wa-relay.sh pair <phone>      link the CarmaCars Business number: prints an 8-letter code to type in WhatsApp Business >
-#                                 Linked devices > Link with phone number (waits up to 10 minutes)
+#                                 Linked devices > Link with phone number (waits up to 35 minutes)
 #   wa-relay.sh status            what the poster is doing, and how many posts wait, were sent, failed
 #   wa-relay.sh post <text>       one post now (a test line)
 # Environment: VPS_SSH_KEY (as web-vps.sh). The number is typed when pairing; it is not kept in the repository.
@@ -42,6 +42,8 @@ key="\$( set +x; . /opt/carmacars/web/web.env 2>/dev/null; printf %s "\${LINK_SI
 [ -n "\$key" ] || echo "[wa-relay] the site's LINK_SIGNING_KEY is not on the server yet: the poster will not read staff photos"
 cmp -s $t/relay.env $APP/relay.env || { install -m 600 $t/relay.env $APP/relay.env; changed=1; }
 rm -rf $t
+# a pairing request left over from an earlier try must not make the poster ask WhatsApp for codes while nobody is at the phone
+grep -Eq '"registered": ?true' $ST/auth/creds.json 2>/dev/null || rm -f $ST/pair-phone
 cd $APP
 if [ "\$changed" = 1 ] || ! docker ps --format '{{.Names}}' | grep -qx carmacars-wa-relay; then
   docker compose up -d --build 2>&1 | tail -5
@@ -86,16 +88,17 @@ pair() {
   install_relay
   vps_ssh "sudo sh -c 'printf %s $phone > $ST/pair-phone && chown 1000:1000 $ST/pair-phone && rm -f $ST/status.json && docker restart carmacars-wa-relay > /dev/null'"
   say "In WhatsApp Business on the CarmaCars phone: Settings > Linked devices > Link a device > Link with phone number instead, then type the code below."
-  local i last="" st code state
-  for i in $(seq 1 120); do
+  local i last="" lastnote="" st code state note
+  for i in $(seq 1 420); do
     sleep 5
     st="$(vps_ssh "sudo cat $ST/status.json 2>/dev/null || true")"
     state="$(jq -r '.state // empty' <<<"$st" 2>/dev/null || true)"; code="$(jq -r '.code // empty' <<<"$st" 2>/dev/null || true)"
     if [ "$state" = connected ]; then say "linked: the poster is connected and found the group"; return 0; fi
     if [ "$state" = group_missing ]; then die "linked, but the number is in no group named exactly \"${WA_GROUP_NAME:-CarmaCars Team}\""; fi
+    note="$(jq -r '.note // empty' <<<"$st" 2>/dev/null || true)"; [ -z "$note" ] || [ "$note" = "$lastnote" ] || { lastnote="$note"; say "poster says: $note (retry after $(jq -r '.retry_after // "?"' <<<"$st"))"; }
     if [ -n "$code" ] && [ "$code" != "$last" ]; then last="$code"; echo "::notice title=wa-relay pairing code::$code"; say "pairing code: $code"; fi
   done
-  die "not linked after 10 minutes: run the pair action again"
+  die "not linked after 35 minutes: run the pair action again"
 }
 
 post() {
