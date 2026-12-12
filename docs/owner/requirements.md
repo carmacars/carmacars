@@ -8860,6 +8860,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48rw_owner_money.sql section J
 - Done when: on the live site at 375 px, an Admin combines an owner's open invoices with one click, the master shows one line per invoice with the right total, one payment on it settles them all, voiding it restores them, and the owner sees the issued master on the web and in the app; and an owner combines their own open invoices and splits them again on the web and in the app.
 
+### REQ-1059 Server errors at zero: no 5xx from deploys, connector floods or locked accounts (Dec 12 2026)
+- Status: in progress
+- Asked: Dec 12 2026 09:23 UTC (about the 83 server errors in 24 hours on the Admin errors page)
+- Owner: "It should be at 0"
+- Rule: a deploy's migrations wait at most 5 s for a table lock and try again (scripts/deploy/supabase.sh), then end the database API's idle sessions so no page runs a plan made before the migration. At run time a call that never reached the API (connection refused while it restarts) or a plan that failed before it ran (42P13) is tried again; a broken connection after sending is not. One Admin connector key runs at most 3 calls at once; more are answered 429 (try again) instead of filling the pool. The Academy page shows "Account locked" for an account the townhall rule locked instead of a server error. The site_errors read that timed out (03:29 UTC, 34 errors) was fixed by REQ-910 (6599).
+- Proof: scripts/deploy/supabase.sh migrate and fresh_api_sessions; web/src/lib/db/postgrest.ts didNotRun; web/src/app/api/mcp/route.ts key lanes; web/src/features/academy/pages.tsx.
+- Test: web/src/lib/db/postgrest.test.ts
+- Done when: the Admin errors page shows 0 server errors for the 24 hours after the train that carries this is live, including through that train's own deploy.
+
 ### REQ-1056 Owners choose: invoices off the payout, or pay them first and get the full payout
 - Status: in progress
 - Asked: Dec 12 2026 04:49 UTC (urgent, 04:52: "Do this asap, urgent")
