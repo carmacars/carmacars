@@ -48,7 +48,7 @@ function Booking({ r, bookingHref }: { r: FeeRow; bookingHref?: (n: string) => s
                   <span className="ow-meta"><span>{day(p.at)}</span>{p.reference && <span>{FEES.ref(p.reference)}</span>}</span></li>
               ))}
             </ul>
-          ) : <p className="small muted">{FEES.noPayments}</p>}
+          ) : r.paid_cents === 0 ? <p className="small muted">{FEES.noPayments}</p> : null}
         </div>
       </details>
     </li>

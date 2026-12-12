@@ -366,7 +366,7 @@ function ownerFeeBreakdown(f: F): Block[] {
   const o = (f.owner ?? {}) as Row;
   const used = bucketsUsed(b);
   const blocks = header(f, [['Owner', s(o.legal_name)]], [['Statement', s(f.statement_number)], ['Month', month(f.statement_month)], ['Status', label(f.status)]]);
-  blocks.push({ t: 'p', text: FEES.lead.split('. ')[0] + '.' });
+  blocks.push({ t: 'p', text: FEES.pdfLead });
   if (!b.cars.length) blocks.push({ t: 'p', text: FEES.none });
   for (const c of b.cars) {
     blocks.push({ t: 'h2', text: `${c.vehicle_name}${c.plate ? `, ${c.plate}` : ''}` });

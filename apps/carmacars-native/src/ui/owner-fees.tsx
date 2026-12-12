@@ -32,7 +32,7 @@ export function FeeBreakdownCard({ data, onPdf, onCsv, busy }: { data: FeeBreakd
               r.fees.map((f) => `${f.label} ${cash(f.amount_cents)}`).join(', '),
               ...moneyLines(r, { split: r.has_split, pct: pctOf(r.company_share_bps) }).map(([l, v]) => `${l} ${cash(v)}`),
               ...r.payments.map((p) => `${day(p.at)} ${p.kind === 'refund' ? FEES.refund : (p.method ?? '').replace(/_/g, ' ')} ${cash(p.amount_cents)}${p.reference ? ` ${FEES.ref(p.reference)}` : ''}`),
-              r.payments.length ? '' : FEES.noPayments
+              r.payments.length || r.paid_cents !== 0 ? '' : FEES.noPayments
             ]} />
           ))}
           <Text style={[type.label, { marginTop: space.sm }]}>{FEES.carTotals}</Text>

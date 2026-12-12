@@ -455,6 +455,7 @@ export const FEE_BUCKETS: ReadonlyArray<readonly [string, string]> = [
 export const FEES = {
   title: 'Every fee, booking by booking',
   lead: 'What each renter was charged for every fee, what was paid and from where, and how it splits. Open a booking for its fees and payments.',
+  pdfLead: 'What each renter was charged for every fee, what was paid and from where, and how it splits.',
   csv: 'Download CSV',
   pdf: 'Download PDF',
   none: 'No bookings on this statement.',
@@ -476,7 +477,7 @@ export const FEES = {
   owing: 'Still owing',
   overpaid: 'Overpaid',
   revenue: 'Owner Revenue',
-  keptBefore: 'Kept before the split',
+  keptBefore: 'Off before the owner share',
   share: (pct: string) => `CarmaCars share${pct ? ` (${pct}%)` : ''}`,
   ownerShare: 'Owner share',
   onStatement: 'On this statement',

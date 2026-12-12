@@ -9,7 +9,7 @@
 --           owner-use bookings are left out (p_company: Admin's company view keeps the first kind, with counts_for_owner false). A cancelled or no-show booking shows only when it kept a charge.
 --   Money:  charged before tax per fee, HST, paid (app.booking_paid_cents: payments less refunds paid), deposit applied to charges,
 --           balance; then the split (booking_splits): Owner Revenue, what comes off before the owner's share, the company's share and
---           the owner's payout. On a statement, the amounts the statement itself carries (a rental spread over two months is part).
+--           the owner's payout (what comes off before the owner's share: the company's fees, kickbacks and booking expenses). On a statement, the amounts the statement itself carries (a rental spread over two months is part).
 -- Regular owners keep the 1830 privacy rule: they never reach this read (refused in the database).
 
 -- ---------------------------------------------------------------- 1. a fee's group
@@ -79,11 +79,11 @@ language sql stable security definer set search_path = public, app, pg_temp as $
             or coalesce((select sp.owner_id from booking_splits sp where sp.booking_id = seg.bid and sp.vehicle_id = seg.vid), seg.oid) = p_owner)
   ),
   li as (
-    -- each charge to the renter, shared out to its car the way the split shares it
+    -- each charge to the renter, shared out to its car the way the split shares it (every car of the booking, so the shares add up)
     select r.bid, r.vid, x.charge_type, coalesce(ft.label, x.charge_type) as label, x.revenue_class,
            app.fee_bucket(x.charge_type, x.revenue_class, x.extension_id is not null) as bucket,
            app.cut(x.amount_cents, a.w_lo, a.w_hi, a.w_sum) as amt, app.cut(x.hst_cents, a.w_lo, a.w_hi, a.w_sum) as hst
-      from rows0 r
+      from seg r
       join booking_line_items x on x.booking_id = r.bid and x.voided_at is null and x.charged_to_renter
       join lateral (select al.* from app.booking_line_allocation(r.bid) al where al.line_id = x.id and al.vehicle_id = r.vid) a on true
       left join fee_types ft on ft.code = x.charge_type
@@ -105,14 +105,14 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   ),
   money as (
     -- the booking's money, shared out to its cars by what each was charged (one car: all of it)
-    select r.bid, r.vid, r.oid, r.ord, coalesce(fee.amt, 0) as amt, coalesce(fee.hst, 0) as hst,
+    select r.bid, r.vid, r.oid, r.ord, count(*) over (partition by r.bid) as cars, coalesce(fee.amt, 0) as amt, coalesce(fee.hst, 0) as hst,
            app.booking_paid_cents(r.bid) as paid,
            coalesce((select sum(d.applied_cents) from deposits d where d.booking_id = r.bid), 0)::bigint as dep,
            coalesce(sum(greatest(coalesce(fee.amt, 0) + coalesce(fee.hst, 0), 0)) over (partition by r.bid order by r.ord rows between unbounded preceding and 1 preceding), 0)::bigint as lo,
            (sum(greatest(coalesce(fee.amt, 0) + coalesce(fee.hst, 0), 0)) over (partition by r.bid order by r.ord rows between unbounded preceding and current row))::bigint as hi,
            (sum(greatest(coalesce(fee.amt, 0) + coalesce(fee.hst, 0), 0)) over (partition by r.bid))::bigint as tot,
            row_number() over (partition by r.bid order by r.ord desc) as from_last
-      from rows0 r left join fee on fee.bid = r.bid and fee.vid = r.vid
+      from seg r left join fee on fee.bid = r.bid and fee.vid = r.vid
   ),
   m2 as (
     select money.*,
@@ -126,20 +126,22 @@ language sql stable security definer set search_path = public, app, pg_temp as $
          coalesce(fee.fees, '[]'::jsonb), coalesce(bkt.buckets, '{}'::jsonb), m.amt, m.hst, m.amt + m.hst,
          app.cut(m.paid, m.lo2, m.hi2, m.tot2), app.cut(m.dep, m.lo2, m.hi2, m.tot2),
          m.amt + m.hst - app.cut(m.paid, m.lo2, m.hi2, m.tot2) - app.cut(m.dep, m.lo2, m.hi2, m.tot2),
+         -- the payments booking_paid_cents counts (no deposit; refunds paid), listed on a booking of one car (another car may be another owner's)
          (select coalesce(jsonb_agg(e order by e ->> 'at'), '[]'::jsonb) from (
             select jsonb_build_object('kind', 'payment', 'id', p.id, 'at', coalesce(p.processed_at, p.created_at), 'method', p.method, 'provider', p.provider,
                                       'purpose', p.purpose, 'amount_cents', p.amount_cents,
                                       'reference', (select mp.reference from manual_payments mp where mp.payment_id = p.id and mp.voided_at is null order by mp.recorded_at desc limit 1)) as e
-              from payments p where p.booking_id = b.id and p.status = 'succeeded' and p.kind in ('charge', 'capture')
+              from payments p where m.cars = 1 and p.booking_id = b.id and p.status = 'succeeded' and p.kind in ('charge', 'capture') and p.purpose <> 'deposit'
             union all
-            select jsonb_build_object('kind', 'refund', 'id', f.id, 'at', coalesce(f.paid_at, f.approved_at, f.created_at), 'method', null, 'provider', null,
-                                      'purpose', f.reason, 'amount_cents', -f.amount_cents, 'reference', null, 'status', f.status)
-              from refunds f where f.booking_id = b.id and f.status in ('approved', 'processing', 'paid')) x),
+            select jsonb_build_object('kind', 'refund', 'id', f.id, 'at', coalesce(f.paid_at, f.created_at), 'method', null, 'provider', null,
+                                      'purpose', f.reason, 'amount_cents', -f.amount_cents, 'reference', null)
+              from refunds f where m.cars = 1 and f.booking_id = b.id and f.status = 'paid') x),
          sp.booking_id is not null, sp.owner_revenue_cents, case when sp.booking_id is not null then m.amt - sp.owner_revenue_cents end,
          sp.company_share_bps, sp.company_share_cents, sp.owner_payout_cents, sp.kickback_cents, sp.owner_expense_cents, b.partner_cost_cents,
          coalesce(p_statement, sp.owner_statement_id), (select os.statement_number from owner_statements os where os.id = coalesce(p_statement, sp.owner_statement_id)),
          st.rev, st.share, st.amt, st.partial, st.earned, st.days, app.booking_counts_for_owner(b)
     from m2 m
+    join rows0 r0 on r0.bid = m.bid and r0.vid = m.vid
     join bookings b on b.id = m.bid
     join vehicles v on v.id = m.vid
     left join booking_splits sp on sp.booking_id = m.bid and sp.vehicle_id = m.vid
@@ -236,7 +238,8 @@ begin
     select * into s from owner_statements where id = v_st;
     if s.id is null then raise exception 'Statement not found' using errcode = 'P0002'; end if;
   end if;
-  return app.fee_breakdown_view(v_from, v_to, nullif(p ->> 'owner', '')::uuid, nullif(p ->> 'vehicle', '')::uuid, v_st, nullif(p ->> 'booking', '')::uuid)
+  return app.fee_breakdown_view(v_from, v_to, nullif(p ->> 'owner', '')::uuid, nullif(p ->> 'vehicle', '')::uuid, v_st, nullif(p ->> 'booking', '')::uuid,
+                                coalesce((p ->> 'company')::boolean, false))
          || case when s.id is null then '{}'::jsonb else jsonb_build_object('statement_number', s.statement_number, 'statement_month', s.statement_month,
                  'owner_name', (select o.legal_name from owners o where o.id = s.owner_id)) end;
 end $$;
@@ -275,7 +278,8 @@ begin
   if p_kind = 'owner_fee_breakdown' then
     return p_user is not null and app.file_key_id(p_key) is not null
        and (app.user_runs_finance(p_user)
-            or exists (select 1 from owner_statements s join owners o on o.id = s.owner_id
+            or exists (select 1 from owner_statements s join owners o on o.id = s.owner_id join users u on u.id = o.user_id and u.status = 'active'
+                         join user_roles ur on ur.user_id = u.id and ur.role = 'owner'
                         where s.id = app.file_key_id(p_key) and o.user_id = p_user and o.is_shareholder and s.status in ('approved', 'paid')));
   end if;
   return app.file_access_pre6570(p_user, p_kind, p_key);
