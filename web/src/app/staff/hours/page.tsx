@@ -11,7 +11,7 @@ export const metadata = pageMeta({ title: 'My hours', path: '/staff/hours', noin
 export default async function StaffHours() {
   const { user, aal } = await vaPage('/staff/hours', ['cs', 'fleet', 'finance']);
   return (<>
-    <PageHead title="My hours" purpose="Clock in when you start and out when you stop, on your home page. Your pay stubs are below, every two weeks." />
+    <PageHead title="My hours" purpose="Clock in and out on your home page. Pay stubs are below." />
     <MyHours userId={user.id} aal={aal} />
     {/* r35 part C (1503): the pay stubs of the two-week payroll */}
     <MyPayStubs userId={user.id} aal={aal} />

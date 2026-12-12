@@ -27,7 +27,7 @@ function Tie({ kind, id }: { kind: 'thread' | 'email'; id: string }) {
 export function UnmatchedComms({ d }: { d: Unmatched }) {
   return (
     <>
-      <PageHead title="Unmatched calls, texts and emails" purpose={`From the last ${d.days} days: tie each one to its booking or renter, so every conversation is on the booking it belongs to.`} />
+      <PageHead title="Unmatched calls, texts and emails" purpose={`From the last ${d.days} days: tie each one to its booking or renter.`} />
       <Card title={`Calls and texts (${d.threads.length})`} testId="unmatched-threads">
         <Table<UnmatchedThread> rows={d.threads} empty="Every call and text is tied to someone." testId="unmatched-threads-table" cols={[
           { key: 'number', label: 'Number', render: (r) => <>{r.number}{r.name ? <><br /><span className="muted">{r.name}</span></> : null}</> },

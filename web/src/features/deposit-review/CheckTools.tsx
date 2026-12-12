@@ -24,7 +24,7 @@ export function CheckTools({ rin, tollUrl, places, readHref, settingsHref }: {
         <a className="btn btn--primary btn--sm" href={tollUrl} target="_blank" rel="noreferrer" data-testid="check-407">Open the 407 ETR account</a>
         <Link prefetch={false} className="btn btn--ghost btn--sm" href={readHref} data-testid="check-upload">Upload a statement or screenshot</Link>
       </div>
-      <p className="xs muted">In the 407 account, download the statement (PDF or CSV) and upload it here. For a ticket, take a screenshot of what the city shows and upload it. The site reads it and matches each line to the booking that had the car.</p>
+      <p className="xs muted">In the 407 account, download the statement (PDF or CSV) and upload it here. For a ticket, take a screenshot of what the city shows and upload it.</p>
       {places.length > 0 && <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }} data-testid="check-places">
         {places.map((p) => <a key={p.key} className="btn btn--ghost btn--sm" href={p.url} target="_blank" rel="noreferrer" data-testid={`check-place-${p.key}`}>{p.name}</a>)}
       </div>}

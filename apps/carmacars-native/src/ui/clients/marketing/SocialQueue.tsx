@@ -85,7 +85,7 @@ export const SocialQueue: ClientComp<{ admin?: boolean }> = ({ p, ctx }) => {
       {d.meta.connected
         ? <View testID="sq-meta-on"><Small>Meta is connected: Facebook{d.meta.instagram ? ' and Instagram' : ''} posts go out by themselves at their time. TikTok is always posted by hand (its posting API needs TikTok&apos;s app review).</Small></View>
         : <View testID="sq-connect-meta"><Notice tone="info">
-          <Text style={type.small}><Text style={type.label}>Connect Meta</Text> to post Facebook and Instagram by themselves: {p.admin ? <Text style={{ color: color.red, textDecorationLine: 'underline' }} onPress={() => ctx.open('/admin/settings/meta-publishing')}>Settings &gt; Meta publishing</Text> : 'ask an Admin (Settings > Meta publishing)'} (the Page id, the Instagram business account id and a Page token). Until then this is a queue: each post is due at its time to copy, download and post by hand. TikTok is always by hand.</Text>
+          <Text style={type.small}><Text style={type.label}>Connect Meta</Text> to post Facebook and Instagram by themselves: {p.admin ? <Text style={{ color: color.red, textDecorationLine: 'underline' }} onPress={() => ctx.open('/admin/settings/meta-publishing')}>Settings &gt; Meta publishing</Text> : 'ask an Admin (Settings > Meta publishing)'} Until then each post is due at its time to post by hand.</Text>
         </Notice></View>}
       {d.meta.last_error && d.meta.connected ? <Small>Meta&apos;s last refusal: {d.meta.last_error}</Small> : null}
       <View testID="sq-form" style={{ gap: space.xs, marginTop: space.sm }}>

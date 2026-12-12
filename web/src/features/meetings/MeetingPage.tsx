@@ -10,10 +10,16 @@ import { span, type Meeting } from './model';
 // can use the same room with the camera off). With an owner lead on a phone meeting, the call is made from the lead page.
 export async function MeetingPage({ userId, id, portal }: { userId: string; id: string; portal: '/admin' | '/staff' }) {
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const m = await door<Meeting & { in_site: boolean }>(userId, 'ops_read', 'meeting', { id }).catch(() => null);
-  if (!m) notFound();
-  const v = { in_site: m.in_site };
+  // a refusal (not on it, or no such meeting) is answered below; any other failure shows the error page
+  const m = await door<Meeting & { in_site: boolean }>(userId, 'ops_read', 'meeting', { id })
+    .catch((e: unknown) => { if (/not found|for Admins and staff/i.test(e instanceof Error ? e.message : '')) return null; throw e; });
   const back = `${portal}/meetings`;
+  // Mahad doc 2 edit 8: a person not invited (or a meeting that is gone) is told who to ask, not shown a blank 404
+  if (!m) return (
+    <Card title="Meeting" testId="meeting-not-invited" aside={<Link prefetch={false} className="link small" href={back}>All meetings</Link>}>
+      <p className="small">You are not on this meeting. Ask the office to add you.</p>
+    </Card>);
+  const v = { in_site: m.in_site };
   const media = v.in_site && mediaConfig().provider !== 'off';
   const leadPhone = m.mode === 'phone' && m.lead;
   return (

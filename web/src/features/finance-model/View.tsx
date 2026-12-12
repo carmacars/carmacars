@@ -24,7 +24,7 @@ export function CompanyModelView({ read, inputs, model, tab: asked, actions }: {
   const sum = (xs: ModelMonth[], f: (m: ModelMonth) => number) => xs.reduce((s, m) => s + f(m), 0);
   const latest = model.latestActual;
   const head = (
-    <PageHead title="Company model" kicker="Money, internal: do not share" purpose={`Actuals fill themselves from the database each hour (last ${when(read.computed_at)}). The forecast runs from ${latest ? mon(latest) : 'the assumptions (no complete month yet)'} and the assumptions below.`}>
+    <PageHead title="Company model" kicker="Money, internal: do not share" purpose={`Actuals refresh each hour (last ${when(read.computed_at)}). The forecast runs from ${latest ? mon(latest) : 'the assumptions'}.`}>
       {actions}
     </PageHead>
   );
@@ -110,7 +110,7 @@ export function CompanyModelView({ read, inputs, model, tab: asked, actions }: {
               : <tr key={r.label + i} className={r.strong ? 'is-strong' : undefined}><th scope="row">{r.label}</th>{A.map((a) => <td key={a.month} className="num">{r.v(a)}</td>)}</tr>)}</tbody>
           </table>
         </div>
-        <p className="small muted">A booking&apos;s rental and fees are spread evenly over its days; each day counts in the month it starts in. Cancelled, unconfirmed and placeholder bookings are left out. The month in progress shows its figures so far.</p>
+        <p className="small muted">A booking&apos;s rental and fees are spread evenly over its days; each day counts in the month it starts in. Cancelled, unconfirmed and placeholder bookings are left out.</p>
       </section></>);
   }
 
@@ -147,6 +147,6 @@ export function CompanyModelView({ read, inputs, model, tab: asked, actions }: {
                 {l.label.startsWith('A = ') ? <span className={`im-pill ${m.kind === 'A' ? 'is-a' : 'is-proj'}`}>{m.kind}</span> : l.v(m)}</td>))}</tr>)}</tbody>
         </table>
       </div>
-      <p className="small muted">Grey figures are forecast. A cost marked est. is the assumption, used where nothing was entered in Admin &gt; Expenses for an actual month. The pro forma tab sums the same months by year, out to 5 years.</p>
+      <p className="small muted">Grey figures are forecast. A cost marked est. is the assumption, used where nothing was entered in Admin &gt; Expenses for an actual month.</p>
     </section></>);
 }

@@ -154,7 +154,7 @@ export const BookingVersions: ClientComp<{ x: Data }> = ({ p, ctx }) => {
       <Head title="Versions of this booking" aside={<Small>{x.versions.length} versions</Small>} />
       {!x.may_restore && x.refusal ? <Hint>{x.refusal}</Hint> : null}
       {[...x.versions].reverse().map((v) => <VersionRow key={v.no} v={v} booking={x.booking_number} may={x.may_restore} reload={ctx.reload} />)}
-      {x.may_restore ? <Hint>Restore puts the dates, the car, the rental charge and the fees back as they were in that version, after a preview. It is one more change in the history; payments are not touched, and any difference is a balance or a credit.</Hint> : null}
+      {x.may_restore ? <Hint>Restore puts the dates, the car, the rental charge and the fees back as they were in that version, after a preview.</Hint> : null}
     </Card>
   );
 };

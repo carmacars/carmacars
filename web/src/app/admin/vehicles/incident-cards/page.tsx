@@ -22,7 +22,7 @@ export default async function IncidentCardsPage() {
   const p = data.policy;
   return (
     <>
-      <PageHead title="Incident cards" kicker={<Link prefetch={false} className="link" href="/admin/vehicles">Vehicles</Link>} purpose="One card for every car: print on Letter paper (two cards a page, cut at the crop marks), as many copies as you need, then laminate and put one in each car. Its QR code opens the renter's digital incident card.">
+      <PageHead title="Incident cards" kicker={<Link prefetch={false} className="link" href="/admin/vehicles">Vehicles</Link>} purpose="Print one card per car, two to a Letter page, then laminate.">
         <PrintButton label="Print the cards" testId="print-cards" />
       </PageHead>
       <Card title="Fleet insurance policy" testId="fleet-policy">

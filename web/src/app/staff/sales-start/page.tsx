@@ -20,7 +20,7 @@ export default async function SalesStart() {
   const total = st?.progress?.sections.length ?? 0;
   const R = ['/staff/sales-start'];
   return (<>
-    <PageHead title="Do sales too" purpose="Sell rentals too and earn commission on the rentals you bring in. The Sales path in the academy comes first." />
+    <PageHead title="Do sales too" purpose="Earn commission on rentals you bring in. The Sales path comes first." />
     <Card title="Sales" testId="sales-hub">
       {!st?.opted_in ? <><p className="small">Your Finance work stays as it is. The Sales path is added to your academy; the Sales pages open once you pass it.</p>
         <Act ops action="finance_sales_optin" payload={{ on: true }} label="I want to do sales too" variant="primary" testId="sales-on" refresh={R} done="The Sales path is on your academy." /></>

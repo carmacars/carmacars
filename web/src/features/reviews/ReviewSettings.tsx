@@ -35,7 +35,7 @@ export function ReviewSettings({ data, message, keysSet, timings, link }: { data
     <div className="stack" data-testid="review-settings">
       {m && <p className={`alert ${m[1] ? 'alert--ok' : 'alert--warn'}`} role="status" data-testid="review-google-message"><span>{m[0]}</span></p>}
       <Card title="When review requests go" testId="review-timings">
-        <p className="small muted">A mid-trip check for longer rentals (no review ask in it), the review request after the check-out, a reminder and a final follow-up, by email and text as each renter chose, only between the hours below. Nothing goes while charges are open (the hold list in Reviews), after the renter reviewed, or after an unsubscribe.</p>
+        <p className="small muted">The review request, a reminder and a final follow-up go only between the hours below. Nothing goes while charges are open.</p>
         {timings}
       </Card>
       <Card title="The Google review link" testId="review-link">
@@ -49,14 +49,14 @@ export function ReviewSettings({ data, message, keysSet, timings, link }: { data
             : <span className="small muted" data-testid="review-google-nokeys">Google app keys not set</span>}
           {g.status !== 'not_connected' && <Act action="review_google_disconnect" label="Disconnect" variant="quiet" confirm="Stop reading Google reviews. The reviews already read and their matches stay." refresh={['/admin/settings/reviews']} done="Disconnected." />}
         </span>}>
-        <p className="small">Reads the CarmaCars reviews on Google every 6 hours and matches each one to a renter by name within the days after their return, so their reminders stop. Sign in with <b>rent@carmacars.ca</b> (the Business Profile&apos;s owner or manager) and allow access.</p>
+        <p className="small">Reads the CarmaCars reviews on Google every 6 hours and matches each one to a renter by name within the days after their return, so their reminders stop.</p>
         <Kv rows={[
           ['Status', <span key="s" data-testid="review-google-status">{STATUS[g.status] ?? g.status}</span>],
           ['Account', g.account_email ?? ''], ['Location', g.location_title ?? g.location_name ?? ''],
           ['Connected', t(g.connected_at)], ['Last read', t(g.last_ok_at)], ['Last error', g.status !== 'connected' ? g.last_error ?? '' : ''],
           ['Reviews read', g.status === 'not_connected' && !data.counts.google_reviews ? '' : `${data.counts.google_reviews}${data.counts.suggested ? `, ${data.counts.suggested} to confirm in Reviews` : ''}`]
         ]} />
-        {!keysSet && <p className="small muted">To connect: a Google Cloud project with the Business Profile APIs (approved by Google), an OAuth Web client with the redirect address https://carmacars.ca/api/google/reviews/callback, its id and secret in the vault as deploy_google_reviews_client_id and deploy_google_reviews_client_secret, then a deploy.</p>}
+        {!keysSet && <p className="small muted">Google keys are not set yet: see the setup guide.</p>}
         {!g.vault && <p className="small muted">This database has no vault: the connection cannot be kept here (local and test databases).</p>}
         <p className="small"><Link prefetch={false} className="link" href="/admin/reviews">Reviews</Link>: requests sent, the hold list, Google reviews and their matches.</p>
       </Card>

@@ -8,6 +8,31 @@ The owner: "make all the buttons on the portals ... have the same style, like th
 styling stuff on the bookings page but it doesnt match the requests page. make sure design styling is coherent across every
 portal and every page and every staff member."
 
+## Density (REQ-1036, Dec 12 2026)
+
+The owner: "The fleet tracker page is just way too chaotic ... make sure that you never build stuff that's overly
+informative anymore, and that you do a cleanup of all the portal pages that are overly informative and make it more
+organized and easy to scroll through and easy to look through and easy to use."
+
+Every work page (Admin, staff, field, owner, renter, investor, partner; web and app draw the same page) follows these:
+
+1. **One job per view.** A page that does several jobs splits them into tabs (`Tabs` / `SegTabs`, each tab an address),
+   never stacks them. Example: Fleet tracking is Cars, Alerts, Trips, Events, Setup.
+2. **Status first, details on a tap.** A list row shows the name, the key status and at most one flag. Everything else
+   (readings, history, renter details) opens on a tap, in a card, a drawer or the record's own page.
+3. **At most 4 numbers** at the top (`Tiles`, KPI rows). More figures belong on Reports.
+4. **One primary action per view** (red). The rest are ghost or quiet buttons, or sit in the row they act on.
+5. **No explanations on work pages.** A page head has no purpose line, or one under 90 characters. No paragraph of fixed
+   text over 200 characters. Empty states are one short sentence (80 characters at most). How a screen works goes in
+   its guide chapter (Guide me), not on the screen. Field hints inside a form are allowed.
+6. **Fold what most visits skip.** Settings, seen or closed items, history and setup tables go behind `More`
+   (features/portal/Chrome) or `Disclosure` (components/portal-ui), closed by default.
+7. **Say a thing once.** The same sentence never appears twice on a page.
+
+The guard: `web/tests/lint/density-rules.mjs` (part of `npm run lint`) fails on a new breach of rules 3 and 5.
+`density-rules.baseline.json` lists the breaches left from before the rule; it only shrinks (`--update`). A line with
+`density-allow` and a reason is let through (legal text a person must read before signing).
+
 ## Where the patterns come from
 
 | Pattern | From | Used for |

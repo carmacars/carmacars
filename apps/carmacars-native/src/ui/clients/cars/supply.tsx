@@ -349,7 +349,7 @@ export const AddCarForm: ClientComp<{ owners: Opt[]; partners: Opt[]; defaultCom
         </> : null}
       </Section>
       <Section title="Rates and kilometres">
-        <Line muted>The daily rate starts from similar cars, else the class. Keep it to post the car in one pass, change it, or empty it and set the rates on the car&apos;s Rates tab. The kilometres start from the defaults.</Line>
+        <Line muted>The daily rate starts from similar cars, else the class. Keep it to post the car in one pass, change it, or empty it and set the rates on the car&apos;s Rates tab.</Line>
         <RateFields v={rates} set={(k, x) => setRates((y) => ({ ...y, [k]: x }))} context={{ class: car.class, make: ec.make ?? '', model: ec.model ?? '' }} prefix="add-car" optional onCheck={setChk} />
       </Section>
       {err ? <Notice tone="bad">{err}</Notice> : null}

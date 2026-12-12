@@ -17,7 +17,7 @@ export default async function VaReport({ params }: { params: Promise<{ number: s
   if (!r?.booking_id) notFound();
   const base = `/staff/bookings/${encodeURIComponent(n)}`;
   return (<>
-    <PageHead kicker={<><Link prefetch={false} className="link" href="/staff">Queue</Link> · <Link prefetch={false} className="link" href={base}>{n}</Link></>} title="Photo report" purpose="The check-in and the check-out: times, kilometres, fuel, photos, damage and the return charges." />
+    <PageHead kicker={<><Link prefetch={false} className="link" href="/staff">Queue</Link> · <Link prefetch={false} className="link" href={base}>{n}</Link></>} title="Photo report" purpose="Check-in and check-out: times, km, fuel, photos, damage and charges." />
     <HandoverReport r={r} staff canWaive={fn === 'finance' || fn === 'fleet'} refresh={[`${base}/report`, base]} />
   </>);
 }

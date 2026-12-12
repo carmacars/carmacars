@@ -11,7 +11,7 @@ export default async function AdminGrowth() {
   const { read } = await page('/admin/marketing/growth');
   const g = await read<GrowthData>('growth_home');
   return (<>
-    <PageHead title="Growth" purpose="What the Growth operator sees: the last 30 days of leads, the salespeople, each car's numbers and the next meetings." />
+    <PageHead title="Growth" purpose="The last 30 days of leads, salespeople and cars." />
     <GrowthHome g={g} base="/admin" />
   </>);
 }

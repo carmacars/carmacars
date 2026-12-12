@@ -69,7 +69,7 @@ export default async function InvestorHome() {
               ]} />
           </div>) : undefined} />
       {/* REQ-677: the live visitor map and the visitor totals, anonymous */}
-      <VisitorPulse />
+      <More summary="Visitors on the site" testId="investor-visitors-more"><VisitorPulse /></More>
       <div className="pu-grid-2 pu-grid-2--wide">
         <div className="stack-lg">
           {h.investments.map((x) => {
@@ -142,8 +142,7 @@ export default async function InvestorHome() {
             <p className="small muted">{HOME.deckLead}</p>
             <p><Link href="/investor/deck" prefetch={false} className="btn btn--primary btn--sm iv-deck__cta"><PuIcon name="play" />{HOME.deckOpen}</Link></p>
           </section>}
-          <Traction t={traction} today={today} portal />
-          <WhatsNewFeed limit={3} compact />
+          <More summary="Traction and what is new" testId="investor-traction-more"><Traction t={traction} today={today} portal /><WhatsNewFeed limit={3} compact /></More>
           {h.requests.length > 0 && <section className="pu-panel" aria-labelledby="rq-t"><h2 className="pu-title" id="rq-t">{HOME.notices}</h2><ul className="small">{h.requests.map((r, i) => <li key={i}>{HOME.notice(when(r.created_at), r.title, r.status === 'done')}</li>)}</ul></section>}
         </div>
       </div>

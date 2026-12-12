@@ -257,7 +257,7 @@ reference manifest carries the full text of the stylesheets its layouts use, and
 the Worker: release 4 came to 131 MiB, almost all of it the same 15 stylesheets repeated about 2,600 times.
 `scripts/worker-size.mjs patch` (part of `npm run cf:build`, which CI runs) adds a step to OpenNext's load-manifest
 plugin so each stylesheet text is written once and shared by every page (19 MiB); `check` stops the build when the
-server bundle is over its budget (58 MiB; 40 MiB since the Dec 5 trim). The Worker is built with Webpack (`npm run build:worker`, set in `open-next.config.ts`): Turbopack copies each route's server-action modules into every route's chunks (docs/changes/2026-12-05-worker-bundle-trim.md). The patch also writes each module-map entry of the page manifests once. The patch stops the build if an OpenNext upgrade changes that plugin.
+server bundle is over its budget (60 MiB since train 4w, 58 before; 40 MiB after the Dec 5 trim). The Worker is built with Webpack (`npm run build:worker`, set in `open-next.config.ts`): Turbopack copies each route's server-action modules into every route's chunks (docs/changes/2026-12-05-worker-bundle-trim.md). The patch also writes each module-map entry of the page manifests once. The patch stops the build if an OpenNext upgrade changes that plugin.
 
 To measure: `npm run cf:build`, then
 `npx wrangler deploy --dry-run --outdir /tmp/w` prints `Total Upload: ... / gzip: ...`;

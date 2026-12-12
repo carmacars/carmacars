@@ -469,7 +469,7 @@ export const ManualRentalForm: ClientComp<P> = ({ p, ctx }) => {
           })}
         </View>
       </View>
-      {placeholder ? <View testID="mr-placeholder-note"><Notice tone="warn"><Text style={[type.small, { color: color.warn }]}><Text style={{ fontFamily: font.semi }}>Placeholder booking.</Text> It never blocks the calendar, is never handed over, sends the renter nothing and is never matched to a toll or ticket: those go to the real rental. Enter the real rental as usual, even for the same days.</Text></Notice></View> : null}
+      {placeholder ? <View testID="mr-placeholder-note"><Notice tone="warn"><Text style={[type.small, { color: color.warn }]}><Text style={{ fontFamily: font.semi }}>Placeholder booking.</Text> It never blocks the calendar, is never handed over, sends the renter nothing and is never matched to a toll or ticket: those go to the real rental.</Text></Notice></View> : null}
 
       <Step title="1. The car and the dates">
         <Text style={[type.label, { marginBottom: space.xs }]}>Car</Text>

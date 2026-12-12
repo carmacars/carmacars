@@ -17,7 +17,7 @@ export default async function AdminReport({ params }: { params: Promise<{ number
   if (!r?.booking_id) notFound();
   const base = `/admin/bookings/${encodeURIComponent(n)}`;
   return (<>
-    <PageHead kicker={<><Link prefetch={false} className="link" href="/admin/bookings">Bookings</Link> · <Link prefetch={false} className="link" href={base}>{n}</Link></>} title="Photo report" purpose="The check-in and the check-out: times, kilometres, fuel, photos, damage and the return charges." />
+    <PageHead kicker={<><Link prefetch={false} className="link" href="/admin/bookings">Bookings</Link> · <Link prefetch={false} className="link" href={base}>{n}</Link></>} title="Photo report" purpose="Check-in and check-out: times, km, fuel, photos, damage, charges." />
     <HandoverReport r={r} staff canWaive canCorrect refresh={[`${base}/report`, base]} />
   </>);
 }

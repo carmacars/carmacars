@@ -53,6 +53,12 @@ Each rule says how it is enforced. "Test" means it fails CI; "review" means noth
 | Commits are one change each, with a message that says what and why; no unrelated refactor inside a fix. | Review |
 | APP+WEB (REQ-844, Dec 7): a change to a page or a portal screen changes the native app (apps/carmacars-native) in the same branch, and the words live once (web/src/features/site-pages/copy.ts or the mobile API) for both. The app never opens the website for a screen it should have. | docs/apps/parity.md, review |
 
+## What's new (REQ-1042)
+
+| Rule | Enforced by |
+| --- | --- |
+| A change note (docs/changes) for anything a person sees ends with `## For staff`, `## For admins`, `## For owners`, `## For renters`, `## For investors` or `## For partners`: `- ` lines in plain words, no long dashes, no customer details. Those lines are the What's new pop-up (one release a day) and the post to the Team WhatsApp group after the deploy. A note without them adds nothing to either. Run `node web/scripts/whats-new.mjs` and commit web/src/generated/whats-new.json. | Review; `node web/scripts/whats-new.mjs --check` in the build |
+
 ## Tests
 
 | Rule | Enforced by |

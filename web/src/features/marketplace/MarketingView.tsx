@@ -108,7 +108,7 @@ export function MarketingView({ data, car, academyHref, scenes }: { data: Market
   })();
 
   return (<>
-    <PageHead kicker="Sales" title="Marketing" purpose={`Facebook Marketplace from your own profile: what to post today, your own copy of each car (never the same ad twice), the replies, and your log. ${s.posts_per_day} posts or renewals a day.`} />
+    <PageHead kicker="Sales" title="Marketing" purpose={`What to post today, the replies and your log. ${s.posts_per_day} posts or renewals a day.`} />
     <Tiles items={[
       { k: 'My live listings', v: plan.mine_live, sub: plan.open_cars ? `${plan.open_cars} ${plan.open_cars === 1 ? 'car' : 'cars'} you can still post` : 'Nothing left to post' },
       { k: 'Left today', v: `${plan.left_today} of ${s.posts_per_day}`, sub: 'Your new posts and renewals' },
@@ -146,7 +146,7 @@ export function MarketingView({ data, car, academyHref, scenes }: { data: Market
     </Card>
 
     <Card title="Your Claude in Chrome" testId="mk-claude" aside={<Link prefetch={false} className="btn btn--ghost btn--sm" href={academyHref} data-testid="mk-academy">Academy lesson</Link>}>
-      <p className="small">Claude can post and answer for you in your own Chrome. Sign in to Facebook and to this site yourself, then paste these instructions into Claude and say &quot;Run my Marketplace session&quot;. Claude stops at any Facebook check and never types a password.</p>
+      <p className="small">Claude can post and answer for you in your own Chrome. Sign in to Facebook and to this site yourself, then paste these instructions into Claude and say &quot;Run my Marketplace session&quot;.</p>
       <CopyText label="Instructions for Claude" value={claudePrompt(data.site_url)} rows={10} max={6000} testId="mk-prompt" />
     </Card>
 

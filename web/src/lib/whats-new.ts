@@ -41,10 +41,21 @@ export function latestFor(data: WnData, portal: WnPortal): WnShow | null {
   return null;
 }
 
-/** The release to show now: the newest with words for this portal, if the person has not seen it there; otherwise null */
+/** The release to show now: every release with words for this portal that the person has not seen, newest first. Seeing a
+ *  release counts as seeing every older one (the pop-up marks only the newest). One unseen release shows as itself; several
+ *  show together (REQ-1042: a person who missed some days sees them all, at most MAX_POPUP_ITEMS lines). */
+export const MAX_POPUP_ITEMS = 8;
 export function pickPopup(data: WnData, portal: WnPortal, seen: readonly string[]): WnShow | null {
-  const s = latestFor(data, portal);
-  return s && !seen.includes(s.release) ? s : null;
+  const unseen: WnShow[] = [];
+  for (const id of releaseOrder(data)) {
+    if (seen.includes(id)) break;
+    const s = showFor(data, id, portal);
+    if (s) unseen.push(s);
+  }
+  if (!unseen.length) return null;
+  const [newest] = unseen as [WnShow];
+  if (unseen.length === 1) return newest;
+  return { release: newest.release, date: newest.date, summary: `${unseen.length} updates since you last looked.`, items: unseen.flatMap((u) => u.items).slice(0, MAX_POPUP_ITEMS) };
 }
 
 /** "November 12, 2026" for 2026-11-12 (no time zone involved) */
@@ -66,7 +77,9 @@ export function feedFor(data: WnData, portal: WnPortal, limit = Infinity): WnFee
     if (out.length >= limit) break;
     const r = data.releases[id]!;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(r.date)) continue;
-    out.push({ release: id, date: r.date, summary: r.summary, items: showFor(data, id, portal)?.items ?? [] });
+    const items = showFor(data, id, portal)?.items ?? [];
+    if (!items.length && /^u\d{8}$/.test(id)) continue; // a per-day update with nothing for this portal has no summary worth a line
+    out.push({ release: id, date: r.date, summary: r.summary, items });
   }
   return out;
 }

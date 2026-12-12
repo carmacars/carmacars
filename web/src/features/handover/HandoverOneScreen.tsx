@@ -112,7 +112,7 @@ export function HandoverOneScreen({ booking, number, kind, who, refresh = [], is
       {who === 'staff' && people.length > 0 && <div className="field"><label className="label" htmlFor={`os-${kind}-behalf`}>Entering this for a field person (optional)</label>
         <select className="input" id={`os-${kind}-behalf`} value={onBehalf} onChange={(e) => setOnBehalf(e.target.value)} data-testid={`os-${kind}-behalf`}>
           <option value="">No: I did it myself</option>{people.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
-        <p className="small muted">Upload the photos and the selfie they sent you (for example on WhatsApp). They get the credit; the report shows you entered it. The deposit, the renter&apos;s signature and the Admin reason are asked as usual.</p></div>}
+        <p className="small muted">Upload the photos and the selfie they sent you (for example on WhatsApp). They get the credit; the report shows you entered it.</p></div>}
       {who === 'staff' && <div className="stack">
         <button className="btn btn--ghost btn--sm" type="button" onClick={showPreview} disabled={reusing || pending || !!reusedFrom || !!prev} title={reusedFrom ? "Already added below" : reusing || pending ? "Wait for the save to finish" : undefined} data-testid={`os-${kind}-reuse`}>
           {reusing ? 'Working' : pickup ? 'Car not driven since the last check-out: use those photos' : 'Car came back as it left: use the check-in photos'}</button>

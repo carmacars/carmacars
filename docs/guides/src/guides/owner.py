@@ -181,6 +181,7 @@ def build():
         'This month so far, at the top of Statements: the rentals finished this month, your Owner Revenue, the Revenue Share, fees and deductions and the expected payout, worked out live and marked Provisional. Rentals still under way are listed below it.',
         'Statements: one a month, once approved by CarmaCars; the approved statement is the final one. Open one to see every booking, the revenue share, deductions and the payout.',
         f'Press {B("Download PDF")} to keep a copy. We also email it to you with the PDF attached.',
+        f'Shareholder owners: under the cars, {B("Every fee, booking by booking")} lists what each renter was charged for every fee (rental, Protection Plan, delivery, extra km, winter tires and the rest), what was paid and how, and how it splits. Open a booking for its fees and payments. {B("Download CSV")} and {B("Download PDF")} keep a copy.',
         'Payouts shows what was paid to you and when. Payouts are made on the 10th for the month before.',
     ], shot=S('owner/09-statement-desktop', 0, 280, 1440, 1000, pins=[(2, 230, 450), (1, 950, 532)]))
     g.tip('Paid a flat monthly payment for a car? Its statement shows a Flat monthly payment line for the month (a part month by the day) instead of the Revenue Share. '

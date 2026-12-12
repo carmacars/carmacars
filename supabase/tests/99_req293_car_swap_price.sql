@@ -28,7 +28,7 @@ insert into test.sw293 select 'car' || i, app.vehicle_add(test.id('sw293_admin')
 -- car 2 is in a class whose Protection Plan costs more ($60): a swap that keeps the price must keep the booked $40
 create temp table sw293_lux as select id, amount_cents, note from fee_defaults where fee_type_code = 'coverage_sold' and vehicle_class = 'luxury';
 insert into fee_defaults (fee_type_code, vehicle_class, amount_cents, note, effective_from)
-select 'coverage_sold', 'luxury', 6000, 'test sw293', current_date - 400 where not exists (select 1 from sw293_lux);
+select 'coverage_sold', 'luxury', 6000, 'test sw293', current_date - 400 where not exists (select 1 from sw293_lux); -- date-safe: a start date long before every test date
 update fee_defaults set amount_cents = 6000 where id in (select id from sw293_lux);
 update vehicles set class = 'luxury' where id = test.swcar('car2');
 
@@ -61,6 +61,10 @@ select test.eq('confirmed on car 1 with the plan: $300 rental, $40 plan', (test.
 -- ================================================================ 1. the options and the preview
 insert into test.sw293 select 'opts', app.door(test.id('sw293_cs'), 'aal2', 'ops_read', 'car_change_options', jsonb_build_object('booking', (test.swb()).booking_number));
 select test.ok('the cheaper car is offered with its rate sheet total', exists (select 1 from jsonb_array_elements(test.sw('opts') -> 'cars') c where (c ->> 'vehicle_id')::uuid = test.swcar('car2') and (c ->> 'difference_cents')::bigint < 0));
+-- REQ-1053 (6612): the page asks without the cars (same answer for the booking, no pricing); the form asks with them
+select test.eq('without the cars: same refusal and total, no cars priced',
+  (select (o ->> 'refusal') is null and (o ->> 'total_cents') = (test.sw('opts') ->> 'total_cents') and o -> 'cars' = '[]'::jsonb
+     from app.door(test.id('sw293_cs'), 'aal2', 'ops_read', 'car_change_options', jsonb_build_object('booking', (test.swb()).booking_number, 'cars', false)) o), true);
 insert into test.sw293 select 'pk', app.door(test.id('sw293_cs'), 'aal2', 'ops_read', 'car_change_preview', jsonb_build_object('booking', (test.swb()).booking_number, 'vehicle', test.swcar('car2'), 'price', 'keep'));
 select test.eq('preview, keep: the total stays', (test.sw('pk') ->> 'total_cents')::bigint, (test.sw('b0') ->> 'total')::bigint);
 select test.eq('and no difference', (test.sw('pk') ->> 'difference_cents')::bigint, 0::bigint);

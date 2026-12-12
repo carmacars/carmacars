@@ -8,6 +8,8 @@
 -- part B uses Owner "tz_olga" and three others in June 2026, so the company statement for June
 -- holds only what this file creates.
 select test.suite('10 tolls statements');
+-- REQ-1040: these files test the match and the charge themselves; the dispute-first rule has its own test in 99_r50h2_tolls_407
+update program_settings set toll_dispute_first = false;
 
 -- ------------------------------------------------------------------ fixture
 create or replace function test.at(p_local text) returns timestamptz
@@ -291,7 +293,7 @@ select app.mark_toll_company_paid((test.tz_t('staff')).id, test.id('tz_fin'), 'B
 select test.eq('O staff: CarmaCars pays, noted against the staff member',
   (select status || '/' || (staff_user_id = test.id('tz_driver')) || '/' || payment_reference from toll_tickets where notice_number = 'N-staff'), 'company_paid/true/BANK-9');
 select app.dispute_toll_ticket((test.tz_t('near')).id, test.id('tz_fin'), 'Renter shows a receipt for the trip');
-select test.eq('O dispute', (test.tz_t('near')).status || '/' || (test.tz_t('near')).dispute_reason, 'disputed/Renter shows a receipt for the trip');
+select test.eq('O dispute', (test.tz_t('near')).status || '/' || (test.tz_t('near')).dispute_stage || '/' || (test.tz_t('near')).dispute_reason, 'disputed/filed/Renter shows a receipt for the trip');
 select test.throws('O only an Admin names a renter to the authority', format('select app.name_renter_to_authority(%L, %L)', (test.tz_t('near')).id, test.id('tz_fin')), 'Only an Admin');
 select app.name_renter_to_authority((test.tz_t('near')).id, test.id('tz_admin'));
 select test.eq('O named to the authority, with the event', (test.tz_t('near')).status || '/' ||

@@ -208,7 +208,7 @@ export function VinEntry({ value, onChange, prefix = 'vin', allowNone = false, e
         {allowNone ? <Button variant="ghost" label="Neither the VIN nor the plate yet? Save it with the year, make and model" onPress={() => set({ mode: 'none', facts: null, edits: {} })} testID={`${prefix}-use-none`} /> : null}
       </> : null}
       {value.mode === 'none' ? <View testID={`${prefix}-none`} style={{ gap: space.xs }}>
-        <Notice tone="warn">VIN or plate needed later: the car is saved as an onboarding draft with its fleet number. It is not listed, booked or put on the fleet policy until the VIN or the plate is added.</Notice>
+        <Notice tone="warn">VIN or plate needed later: the car is saved as a draft and is not listed or booked until it is added.</Notice>
         <Button variant="ghost" label="Use the VIN" onPress={() => set({ mode: 'vin', edits: {} })} />
       </View> : null}
       {value.facts?.taken && value.mode === 'vin' ? <View testID={`${prefix}-taken`}><Notice tone="bad">{`Already in the fleet: ${value.facts.taken.name} (${value.facts.taken.supply}${value.facts.taken.retired ? ', retired' : ''}).`}</Notice>

@@ -10,6 +10,7 @@ import { Badge, Card, Kv, PageHead, Table, d, t } from '@/features/admin/ui';
 import { InvoiceEditor, type DraftLine } from '@/features/owner-billing/InvoiceEditor';
 import { InvoiceActions } from '@/features/owner-billing/InvoiceActions';
 import { invoiceWhat, type InvoiceRow } from '@/features/owner-billing/InvoiceList';
+import { More } from '@/features/portal/Chrome';
 import { INVOICE_BADGE, statusText } from '@/features/owner-billing/shared';
 import { ManualPaymentForm, ManualPaymentList, type ManualRow } from '@/features/manual/ManualRecords';
 import { MasterInvoice, type MasterDetail } from '@/features/owner-billing/MasterInvoice';
@@ -46,6 +47,8 @@ export default async function AdminInvoice({ params, searchParams }: { params: P
     return <MasterInvoice m={m} today={today} />;
   }
   const facts = await door<{ hst_bps: number; insurance_fee_hst?: boolean }>(user.id, 'ops_read', 'owner_add_car_facts', {});
+  // REQ-928 (6610): the owner's card on file (Airwallex), when cards are on: charge the balance once
+  const card = await door<{ brand: string | null; last4: string | null; under_way: boolean } | null>(user.id, 'ops_read', 'owner_card_of_invoice', { id: i.id }).catch(() => null);
   const paths = [`/admin/owners/${i.owner_id}`, '/admin/owner-money'];
   return (
     <>
@@ -100,6 +103,10 @@ export default async function AdminInvoice({ params, searchParams }: { params: P
             <p className="small" data-testid="invoice-collect-by-now">{(i as unknown as Record<string, unknown>).collect_by === 'payout'
               ? `Deducted from the owner's monthly payouts until paid (never debited). Deducted so far: ${money(Number((i as unknown as Record<string, unknown>).deducted_cents ?? 0), { cents: true })}; left: ${money(i.balance_cents, { cents: true })}.`
               : 'Bank debit on the 15th.'}</p>
+            {card && i.balance_cents > 0 && ['issued', 'failed', 'in_arrears'].includes(i.status) && i.kind !== 'credit_note' && (i as unknown as Record<string, unknown>).collect_by !== 'payout'
+              && <Act ops action="owner_card_charge" payload={{ invoice: i.id }} label={`${card.under_way ? 'Check the card charge' : 'Charge the card on file'} (${card.brand ?? 'card'} ending ${card.last4 ?? ''})`}
+                variant="primary" refresh={[`/admin/invoices/${i.invoice_number}`, ...paths]} testId="invoice-charge-card"
+                confirm={`${money(i.balance_cents, { cents: true })} is charged to the owner's card on file now, once. The owner is emailed the receipt.`} done="Done: the result is on this invoice." />}
             {!['paid', 'deducted', 'void'].includes(i.status) && i.kind !== 'credit_note' && <Act action="owner_invoice_collect_by" payload={{ id: i.id }} label="Change how it's paid" variant="quiet" refresh={paths} testId="invoice-collect-by-change"
               done="Saved." submitLabel="Save" fields={[{ name: 'collect_by', label: 'How it is paid', type: 'select', required: true, value: String((i as unknown as Record<string, unknown>).collect_by ?? 'bank_debit'),
                 options: [['bank_debit', 'Bank debit on the 15th'], ['payout', 'Deduct from payouts']] }]} />}
@@ -110,12 +117,14 @@ export default async function AdminInvoice({ params, searchParams }: { params: P
               done="Saved." submitLabel="Save" fields={[{ name: 'date', label: 'First payout date to deduct from (empty: the next payout)', type: 'date', value: String((i as unknown as Record<string, unknown>).deduct_from_payout_on ?? '') }]} />}
           </Card>
           <Card title="Actions"><InvoiceActions id={i.id} number={i.invoice_number} status={i.status} can={i.can} paths={paths} /></Card>
+          <More summary="Emails and history" testId="invoice-more">
           <Card title="Emails" testId="invoice-emails">
             {i.emails.length ? <ul className="ad-list">{i.emails.map((e, k) => <li key={k}><span>{EMAIL[e.code] ?? e.code.replace(/_/g, ' ')}</span><span className="small">{t(e.at)}{e.processed ? '' : ' · waiting'}</span></li>)}</ul> : <p className="small muted">No email yet.</p>}
           </Card>
           <Card title="History">
             {i.history.length ? <ul className="ad-list">{i.history.map((h, k) => <li key={k}><span>{ACTION[h.action] ?? h.action.replace(/_/g, ' ')}</span><span className="small">{t(h.at)}{h.by ? ` · ${h.by}` : ''}</span></li>)}</ul> : <p className="small muted">Nothing yet.</p>}
           </Card>
+          </More>
         </div>
       </div>
     </>

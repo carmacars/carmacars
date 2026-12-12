@@ -8,7 +8,7 @@ import { AppProvider, useApp } from '@/app-state';
 import { homeTab } from '@/logic/roles';
 import { color, font } from '@/theme';
 import { useFonts } from 'expo-font';
-import { LockScreen, OfflineBanner } from '@/ui/shell';
+import { LockScreen, OfflineBanner, PreviewBar } from '@/ui/shell';
 import { SiteHeader } from '@/ui/site';
 // defines the live map's background location task before anything else runs (expo-task-manager needs it at the start)
 import '@/location';
@@ -54,6 +54,7 @@ function Shell() {
         <Stack.Screen name="chat" options={{ title: 'Chat', presentation: 'modal' }} />
       </Stack>
       <OfflineBanner />
+      <PreviewBar />
       <LockScreen />
     </>
   );

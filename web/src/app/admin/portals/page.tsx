@@ -33,7 +33,7 @@ export default async function Portals({ searchParams }: { searchParams: Promise<
   return (<>
     <PageHead title="Portals and sign-in" kicker="Settings" />
     {error && <p className="alert alert--error" role="alert" data-testid="portals-error"><span>{error}</span></p>}
-    <p className="muted">Open any portal as one of its people to see exactly what they see. It is read only: nothing can be changed while viewing, a red banner shows whose view it is, and every view is recorded in the audit log. It ends after 30 minutes, or with Exit.</p>
+    <p className="muted">Open a portal as one of its people. It is read only, every view is logged, and it ends after 30 minutes or with Exit.</p>
     <div className="ad-cols ad-cols--3" data-testid="portal-list">
       {sections.map((s) => (
         <Card key={s.key} title={s.title} testId={`portal-${s.key}`} aside={<Link prefetch={false} className="link small" href={`/sign-in?next=${encodeURIComponent(s.home)}`}>Its sign-in page</Link>}>

@@ -1,0 +1,8 @@
+/* REQ-1003: the Admin's "Preview as" list: one tile per portal, two across on a phone */
+.pv__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: var(--s-2); margin-top: var(--s-4); }
+.pv__grid > form { display: contents; }
+.pv__tile { display: grid; gap: 2px; min-height: 64px; padding: var(--s-3) var(--s-4); text-align: start; background: var(--grey-50); color: var(--black);
+  border: 1px solid var(--grey-200); border-radius: var(--r-3); cursor: pointer; transition: border-color var(--t-1) var(--ease), background var(--t-1) var(--ease); }
+.pv__tile:hover, .pv__tile:focus-visible { border-color: var(--black); background: var(--white); }
+.pv__tile b { font-size: var(--fs-body); }
+.pv__tile span { font-size: var(--fs-sm); color: var(--grey-600); overflow-wrap: anywhere; }

@@ -49,7 +49,7 @@ export async function PartnerView({ userId, base, id }: { userId: string; base: 
           {p.insurance_warning && <p className="alert alert--warn" role="note"><span>{p.insurance_warning}. Ask the partner for their current insurance.</span></p>}
         </Card>
         <Card title="Portal and agreement">
-          <p className="small muted">The partner uses the partner portal: their cars and prices, bookings, the days they block, their rules and insurance, their side of each booking agreement, and the partner agreement, signed on screen with the e-signature (a signature on paper is not recorded). An invite link registers them without a password email from you.</p>
+          <p className="small muted">The partner uses the partner portal. An invite link registers them without a password email from you.</p>
           {base === '/admin' && <div className="ad-actions">
             {p.portal_user_id ? <><ViewAsButton user={p.portal_user_id} portal="owner" testId="partner-view-as" /><PasswordLinkButton userId={p.portal_user_id} /></>
               : <InviteRecordButton role="owner" recordId={p.owner_id} email={p.email} name={p.business_name} testId="partner-invite" />}
@@ -71,7 +71,7 @@ export async function PartnerView({ userId, base, id }: { userId: string; base: 
             ? <Kv rows={[['How we pay them', 'We ask their rate for each rental and write it on the booking (Money, Partner cost). It is a company expense; we keep everything the renter pays'],
                 ['Our rates', 'Their listed rate less the discount, plus any upcharge, then our own rules'], ['Statements', 'None: no owner statement and no payout']]} />
             : <Kv rows={[['CarmaCars keeps', `${pc(p.commission_effective_bps)} of what the renter paid`], ['Partner is owed', `${pc(10000 - p.commission_effective_bps)} of what the renter paid`]]} />}
-          <p className="small muted">Each car keeps its own listed rates (1 to 2 days, 3 or more, 7 or more, a day) and may have its own discount or kickback: Edit on its row. Our rates follow at once. Replace the stand-in photos with real ones on the car page (Photos).</p>
+          <p className="small muted">Each car keeps its own listed rates (1 to 2 days, 3 or more, 7 or more, a day) and may have its own discount or kickback: Edit on its row. Our rates follow at once.</p>
         </Card>
         {/* REQ-220 (5820): the Protection Plan (RentalCover) on this partner's cars; a car's own switch wins */}
         <Card title="Protection Plan" testId="partner-rentalcover" aside={<Act ops action="rentalcover_switch_save" payload={{ partner_id: id }} label="Change" testId="partner-rentalcover-edit" refresh={refresh}

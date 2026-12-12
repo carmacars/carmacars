@@ -44,6 +44,7 @@ def build():
         'Moving a car that has no job? Use Vehicle moves (see below).',
     ], shot=S('field/01-today-phone', 0, 640, 390, 2110, pins=[(1, 355, 810), (2, 350, 1395), (3, 350, 1520), (4, 350, 1930)]))
     g.tip('Need help on a job? Call CarmaCars at 289-312-5991. The link is at the bottom of My jobs.')
+    g.tip('Invited to a meeting? It shows on your home page with Join from 15 minutes before, and every reminder opens it in your own portal.')
 
     g.task('Claim your shifts', f'Jobs go to the people on a shift. Open {B("My shifts")}: the shifts you hold, and under {B("Free to claim")} the open ones.')
     g.steps([

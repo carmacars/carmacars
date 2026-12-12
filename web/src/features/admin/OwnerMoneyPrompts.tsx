@@ -71,7 +71,7 @@ export function FirstLastPaid({ p }: { p: Prompt }) {
         <div className="gd-dialog__head"><h2 className="d4" id={`${idp}-t`}>First and last month paid by {p.owner}</h2>
           <button className="btn btn--quiet btn--sm" type="button" onClick={() => dlg.current?.close()}>Close</button></div>
         <form className="ad-form" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
-          <p className="small">Type what they really paid, tax included. Each car gets its first and last month invoice marked paid (no invoice email; the owner gets a receipt only if you tick it below), and the two prepaid months count on their monthly invoices.</p>
+          <p className="small">Type what they really paid, tax included.</p>
           <fieldset className="gd-cars"><legend className="pt-kicker">Amount</legend>
             <label className="check"><input type="radio" name={`${idp}-mode`} checked={mode === 'car'} onChange={() => setMode('car')} /> <span>Per car</span></label>
             <label className="check"><input type="radio" name={`${idp}-mode`} checked={mode === 'total'} onChange={() => setMode('total')} data-testid={`${tid}-total-mode`} /> <span>One total for several cars (split evenly)</span></label>

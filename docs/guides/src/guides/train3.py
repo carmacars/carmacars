@@ -109,6 +109,7 @@ def _photos(g, who):
         f'Photos with no booking within 8 hours of when they were taken are listed apart. Add them from the booking itself, or press {B("Remove")}.',
     ])
     g.tip('A booking is matched by the camera time, so do not edit the photos first: an edited copy may lose its time.')
+    g.para("Or send them by WhatsApp. Message the CarmaCars WhatsApp number from the phone number saved on your profile (a one-to-one chat, not a group). Send the photos with the booking number and in or out as the caption, for example CC-12345 in for a check-in or CC-12345 out for a check-out. The photos are added to that booking's check-in or check-out, as with Upload many photos, and the answer comes back in the same chat. To add photos to a car's gallery, send them with its fleet number as the caption, for example CC 4219. To report a bug, send a message that starts with bug and says what happened, with a screenshot if you have one. To send a receipt, send the photo with the word receipt. Messages from a number that is not on a staff profile are ignored.")
 
 
 def _checkout(g):

@@ -47,8 +47,8 @@ export function FieldJobsBoard({ b, cal, now, photos, base, focus }: { b: Board;
   const bookingHref = (n: unknown) => `${base}/bookings/${encodeURIComponent(String(n))}`;
   return (
     <div className="fj-board">
-      <PageHead title="Field jobs" kicker={`${b.unscheduled.length} without a job · ${b.jobs.filter((j) => !j.assigned_to).length} unassigned`} purpose="Today's handovers, returns and moves by the clock, every car's state now, then every job of the next three days. Where every car is: Fleet map." />
-      <p className="small muted" data-testid="fleet-auto-note">Handover and return jobs are made from each confirmed booking, at its times and place. Each job goes on a shift (the one covering its time, or that day&apos;s), and work lands only on days with shifts. The people on a shift share its jobs, least busy first; a shift nobody holds keeps its jobs for whoever claims it. Move a job to another shift, give it to a person on a shift that day, or change its time and place below.</p>
+      <PageHead title="Field jobs" kicker={`${b.unscheduled.length} without a job · ${b.jobs.filter((j) => !j.assigned_to).length} unassigned`} purpose="Today's handovers, returns and moves, then the next three days." />
+      <p className="small muted" data-testid="fleet-auto-note">Handover and return jobs are made from each confirmed booking, at its times and place.</p>
       {base === '/admin' && <p className="small" data-testid="admin-field-portal">Jobs given to you open on the <Link prefetch={false} className="link" href="/staff/field">field portal</Link>. You do not need a Fleet role: an Admin has every action here.</p>}
       {b.no_shift_days.length > 0 && (
         <div className="alert alert--warn" role="status" data-testid="no-shift-days">

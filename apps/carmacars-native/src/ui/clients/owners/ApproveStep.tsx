@@ -84,7 +84,7 @@ function FleetApprove({ plan, owner, ctx }: { plan: Plan; owner: string; ctx: { 
   };
   return (
     <View testID="approve-fleet" style={{ gap: space.sm }}>
-      <Small>Fleet supplier: each car goes on the lease at the tier the supplier chose. No fees and no invoice: he is paid the lease a month on the 10th, for the month before. He signs his agreements in the owner portal only.</Small>
+      <Small>Fleet supplier: each car goes on the lease at the tier the supplier chose. No fees and no invoice: he is paid the lease a month on the 10th, for the month before.</Small>
       <View testID="approve-fleet-cars">{cars.map((c) => <Pair key={c.vehicle_id} k={c.name} v={c.lease_tier ? `${c.lease_tier === 'troubled' ? 'Troubled' : 'Regular'}, ${dollarsText(c.lease_cents ?? 0).replace(/\.00$/, '')} a month` : 'No tier yet'} />)}</View>
       <WhenField label="Delivered on (the lease starts)" mode="date" value={on} onChange={setOn} testID="approve-fleet-delivered" />
       <Small>A tier chosen by mistake: correct it on the owner's Terms tab (Fleet lease) before you approve.</Small>

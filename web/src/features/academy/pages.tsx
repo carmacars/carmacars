@@ -13,7 +13,7 @@ export async function AcademyHomePage({ userId, base, locked }: { userId: string
   const h = await academyHome(userId);
   return (
     <>
-      <PageHead title="Academy" kicker="Training" purpose="Your training path: watch each lesson (narrated by your browser, with captions), then pass the section's quiz to open the next one." />
+      <PageHead title="Academy" kicker="Training" purpose="Watch each lesson, then pass its quiz to open the next." />
       {(locked || h.locked) && <p className="alert alert--warn" role="status" data-testid="academy-locked"><span className="alert__title">Training first</span><span>The rest of the portal opens once you pass the basics of your path{h.paths.length > 1 ? 's' : ''}{h.practice?.left ? ' and finish your practice runs' : ''}.{base === '/staff/academy' ? <> <Link prefetch={false} className="link" href="/staff/welcome">Your first steps</Link></> : null}</span></p>}
       {!(locked || h.locked) && dueWords(h.lock_from, h.paths.every((p) => p.passed)) && <p className="alert alert--warn" role="status" data-testid="academy-due" data-guide="academy-due"><span>{dueWords(h.lock_from, h.paths.every((p) => p.passed))}</span></p>}
       {h.required && h.required.length > 0 && <section className="alert alert--warn stack" role="status" data-testid="academy-required" aria-labelledby="ac-req">

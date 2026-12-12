@@ -42,7 +42,7 @@ export default async function Money({ searchParams }: { searchParams: Promise<Re
   // r35 part RR (1010): the time left on each deposit hold, deposit return and plan payment
   if (tab === 'countdowns') {
     const c = await door<Countdowns>(ctx.user.id, 'ops_read', 'finance_countdowns', { sort: one('sort'), _va: ctx.fn }, ctx.aal);
-    return <><PageHead title="Countdowns" purpose="Deposit holds expiring, deposits owed back to renters and the next payment of weekly, biweekly and monthly plans. Red within 24 hours or late, amber within 48." />
+    return <><PageHead title="Countdowns" purpose="Red within 24 hours or late, amber within 48." />
       <CountdownTable c={c} base="/staff/money?tab=countdowns" bookingBase="/staff/bookings" /></>;
   }
   if (tab === 'payments') return <Payments ctx={ctx} status={one('status')} />;

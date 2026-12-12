@@ -574,6 +574,10 @@ function build() {
   add('r795-short-booking-screens',
     S('See it: the shorter booking screens', 'Read the summary first, open only the fold you need, compare protection side by side, and answer a request in three steps.',
       flow('A shorter booking', [['gauge', 'To do by area'], ['doc', 'The Overview summary'], ['swap', 'Switch protection'], ['check', 'Answer in three steps']])));
+  // REQ-1040 (6562): every ticket is disputed first, paid only when the dispute is lost
+  add('r1040-dispute-first',
+    S('See it: dispute a ticket first', 'Open the notice, file the dispute on the issuer page, press I filed the dispute, and record what the issuer decides. Only a lost dispute is paid.',
+      flow('Dispute first', [['doc', 'Open the notice and its links'], ['phone', 'File the dispute with the issuer'], ['check', 'I filed the dispute'], ['star', 'Won: closed. Lost: an Admin pays']])));
   return V;
 }
 

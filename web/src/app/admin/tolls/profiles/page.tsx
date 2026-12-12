@@ -12,7 +12,7 @@ export default async function Profiles() {
   const rows = await door<Parameters<typeof ProfileList>[0]['profiles']>(user.id, 'ops_read', 'toll_profiles');
   return (<>
     <PageHead kicker={<><Link prefetch={false} className="link" href="/admin/tolls">Tolls and tickets</Link> · <Link prefetch={false} className="link" href="/admin/tolls/read">Read a notice</Link></>} title="Reading profiles" />
-    <p className="small muted">Each issuer&apos;s notices are read with the words below. The 407 ETR profile was built from the public layout of its statements: adjust it with the first real statement (paste its text under &quot;Try it&quot;).</p>
+    <p className="small muted">Each issuer&apos;s notices are read with the words below. Adjust the 407 ETR profile with the first real statement.</p>
     <ProfileList profiles={rows} />
   </>);
 }

@@ -27,7 +27,7 @@ export default async function Channels() {
   const live = d.channels.filter((c) => c.status === 'live').length;
   return (<>
     <PageHead kicker={<Link prefetch={false} className="link" href="/admin/marketing/listings">Sales and marketing</Link>} title="Listing channels"
-      purpose={`Where our cars can be listed beyond carmacars.ca: ${live} live of ${d.channels.length}. Every feed has CarmaCars' own and co-hosted cars only, never a partner's car.`} />
+      purpose={`${live} live of ${d.channels.length}. Own and co-hosted cars only.`} />
     <Card title="Channels" testId="channels" aside={<Act action="listing_channel_save" label="Add a channel" refresh={refresh} done="Added." testId="channel-add"
       fields={[{ name: 'name', label: 'Site name', type: 'text', required: true }, { name: 'url', label: 'Address (https://...)', type: 'text' },
         { name: 'kind', label: 'Kind', type: 'select', value: 'directory', options: Object.entries(KIND) }, { name: 'login_owner', label: 'Who holds the login', type: 'text' }, { name: 'notes', label: 'Notes', type: 'textarea' }]} />}>

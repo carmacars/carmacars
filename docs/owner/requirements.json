@@ -5679,13 +5679,13 @@
     "id": "REQ-476",
     "title": "AI photo editing tool on the website: all angles, clean plate removal, new environments, missing angles, social content",
     "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 8 (chat turns 3327, 3360; dates inferred)",
     "owner_quote": "\"The goal is to generate photos at each angle with background removed for each car and be able to adjust the edits of the photos if needed. And to hide license plates cleanly (not a huge box, just edit it out). And to have the ability to edit the car into different environments.\" | \"My budget is $50 per month.\" | \"it would be nice to be able to have it generate social media content as well, including photos and videos.\" | \"if a photo has not been taken in a specific angle then it should be able to generate a photo of the car in the angle.\" (turn 3360)",
     "rule": "Choose and connect an AI photo tool within $50 a month: each angle with the background removed and adjustable, plates edited out cleanly, a car placed in other environments, missing angles generated, and social photos and videos. Extends REQ-001. The assistant had not found a tool by turn 3360.",
     "done_when": "a named tool is connected within budget; a test car shows each capability on a sample.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "Dec 12: the tool is the flat Gemini subscription in the CarmaCars Chrome (/admin/gemini-studio, REQ-743): all angles, plate removal, environments and missing angles, $0 metered. The $50 a month limit is kept by the AI spend guard (migrations 6254 and 6380, app.ai_spend): it sums every metered AI call (app.ai_served.usd), alerts at US$5 and stops background AI at US$6 (Abbas, REQ-861, Dec 11), far below $50. Photos are never sent to a metered API, so metered photo spend is $0. A $40 alert and $50 stop was NOT added: it would loosen his own $5 and $6 rule.",
+    "test": "supabase/tests/60_usage_guard_assistant.sql"
   },
   {
     "id": "REQ-477",
@@ -6903,12 +6903,12 @@
     "id": "REQ-572",
     "title": "SEO: all name variations for neighbourhoods, cities, regions",
     "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-    "status": "not started",
+    "status": "done",
     "asked": "Dec 3 02:10",
     "owner_quote": "\"include all variations of all of the neighborhood names and the cities and the regions\"",
     "rule": "SEO pages and data include every known alternative name of each neighbourhood, city and region.",
     "done_when": "Each place page lists and matches its alternative names.",
-    "proof": "not started",
+    "proof": "5930 (places.alt_names from GeoNames, English and French, at most 8, place_alt_names, place_alt_name_index), web/src/features/places/alt-names.ts: the site search matches a place by its other names and the page schema carries alternateName. Dec 12 (Abbas: no location-list spam): the visible \"Also known as\" lines are removed from the place page, the app page and the app content; other names are for search, schema and nothing else. Open: redirect of an alternative-name address to the main place page (needs an indexed alt-slug column on millions of places).",
     "test": "to be added with the work"
   },
   {
@@ -9600,6 +9600,18 @@
     "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
   },
   {
+    "id": "REQ-975",
+    "title": "Insurance replacements: authorized rate vs entered rate, with an authorization history (Mahad doc 2 edit 24, Dec 7 2026)",
+    "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
+    "status": "done",
+    "asked": "Dec 7 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 24)",
+    "owner_quote": "\"Insurance replacements: authorized rate vs entered rate. Separate sections: Authorized by insurer (daily rate, days, total, authorization date and reference); Entered and billed by us (daily rate, days, total billed); Difference (gap in rate/days/total, warn if entered above authorized). Every extension adds a new authorization line (history kept). Invoice and agreement use the same figures. Do not name the insurer on any public page.\"",
+    "rule": "Each insurance replacement shows Authorized by the insurer, Entered and billed by us and the Difference side by side, warns when entered is above authorized, and keeps every authorization as its own line. Nothing here is public or sent to an insurer.",
+    "done_when": "on a rental, Extend with the insurer's new days and rate adds an authorization line, the card shows authorized vs entered with the gap, a rate typed above the authorization on the invoice shows the warning, and the CSV and PDF list every rental with its booking and invoice.",
+    "proof": "supabase/migrations/6568_req975_insurer_authorized_vs_entered.sql (insurer_authorizations, one frozen line an authorization: Add, every Extend, a rate or days change; app.insurer_rate_compare; app.insurer_rate_report and ops_read insurer_rate_report; insurer_rental_json rates), web/src/features/insurance/InsuranceRental.tsx (Authorized and billed card: three sections, warning above authorized, Record an authorization, Extend takes the authorized days and rate), web/src/features/insurance/rates.ts and rates-pdf.ts, web/src/app/api/staff/insurer-rates/route.ts (CSV and PDF, every rental tied to its booking, invoice and payments), InsuranceList.tsx (download links), connector tools insurer_rental_update and insurer_rental_extend (web/src/features/api-access/tools.ts), guides admin/insurance-replacements-rates-and-billing and va/finance (6569). Judgement calls: entered = the invoice's rental line (working copy; from the booking when there is no invoice); the agreement keeps printing the authorized figures (the booking's), so it always equals the current authorization; lines from before 6568 carry the booking's figures with day and reference \"not recorded\"; the exports name no company.",
+    "test": "supabase/tests/99_req600_insurer_rental_edits.sql"
+  },
+  {
     "id": "REQ-971",
     "title": "Owner portal Next step card is readable in light and dark mode (Mahad doc 2 edit 11, Dec 11 2026)",
     "area": "REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)",
@@ -9634,6 +9646,66 @@
     "done_when": "live, /car-rental/suv-rental/austin-tx answers 301 to /car-rental/suv-rental/united-states, /cars/honda/civic/1998 answers 301 to /cars/honda/civic, no sitemap address answers 3xx/404/410, and every Almash brand follows the rule.",
     "proof": "web/src/lib/edge/scraper-guard.ts (removedPageTarget, movedTo, liveTermKeys), web/scripts/vps-server.mjs (301 before the 410), web/src/app/car-rental/[slug]/page.tsx (one-segment foreign place pages, 308), web/scripts/verify-live.mjs (sitemap_page_moved).",
     "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-858)"
+  },
+  {
+    "id": "REQ-1053",
+    "title": "Staff reads never fail as \"busy\" because of the Messages list (Dec 12 2026)",
+    "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 03:24 UTC (live audit item 3, REQ-123/561/940/941 follow-up)",
+    "owner_quote": "\"this can never happen again ... is the server overloaded or is this a bug? fix it permanently\" (REQ-561)",
+    "rule": "live evidence Dec 12 03:40 UTC (vps-ops db-load): the visitor \"database is busy\" errors stopped when REQ-846 went live (Dec 11 08:20 UTC) and the crawler 503s when REQ-848 did (17:30 UTC). What was left: staff reads (live chat inbox, live map, booking pages) slow and failing as \"The system was busy\". Cause: the Messages list (6490) took 5.9 s a read for an Admin and 32.8 s for a Sales member, and the top-bar Messages badge read the whole list every 30 seconds in every open staff tab. Most of the time was JIT compiling (1.6 s of 1.7 s on a nine-conversation database), the rest five reads of each conversation and the person's roles worked out again for each conversation. Fix: the list reads each conversation once, works the roles out once, runs without JIT, and the badge is kept 30 seconds per person (cleared when the person reads, mutes or replies). Same rows and columns as before (checked against the old functions for Admin, customer service, Sales and field staff, with and without a search).",
+    "done_when": "after the deploy, db-load shows the Messages list under 1 s for an Admin and for a Sales member, server_msg is not among the top database users, and site_errors shows no \"system was busy\" or \"database is busy\" for 24 hours.",
+    "proof": "supabase/migrations/6603_req1053_messages_list_speed.sql; 6612_req1053_car_change_options_lazy.sql (booking pages read the \"Change the car\" cars only when the form opens, web/src/features/booking-page/CarChange.tsx); .github/workflows/vps-ops.yml (db-load: last 18 hours by hour, database time per function over 2 minutes, pg_cron cost, the Messages list cost)",
+    "test": "supabase/tests/99_req805_person_reads.sql (REQ-1053 section); supabase/tests/99_req293_car_swap_price.sql (without the cars)"
+  },
+  {
+    "id": "REQ-1044",
+    "title": "View as buttons are always visible and work (Dec 12 2026)",
+    "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 12 2026 02:36 UTC (coordinator)",
+    "owner_quote": "Coordinator: \"on /admin/owners/<id>, the 'View as (owner portal)' button sits inside a collapsed section, so clicking it does nothing (browser tools flag it as hidden). Make it visible and working, and check the same thing on the other View as buttons.\"",
+    "rule": "a card that holds a button is never invisible on a portal page, and every card in a side column can be scrolled to.",
+    "done_when": "on carmacars.ca at 1440 wide, /admin/owners/<id>, /admin/owners, /admin/settings/staff, /admin/investors, /admin/portals and a partner page show every View as button at full opacity, and pressing it opens that portal.",
+    "proof": "web/src/components/Effects.tsx (the reveal animation never hides a card in a side column, .pt-split__aside; a control that gets focus shows at once; a side column taller than the screen gets is-tall, also when it streams in after the page shell: MutationObserver on #main), web/src/styles/portal.css (.pt-split__aside.is-tall is not sticky, so its lower cards scroll into view). Live check Dec 12 on /admin/owners/<id>: the \"Owner portal sign-in\" card was at opacity 0 (class rv) at the bottom of the sticky side column.",
+    "test": "GAP"
+  },
+  {
+    "id": "REQ-1043",
+    "title": "Back-entries are never stuck: partner car returns, Airwallex payments with no card, void, move a deposit, move a credit, e-Transfer screenshots (Dec 12 2026)",
+    "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 12 2026 02:02 UTC (coordinator, from \"Record every rental\") and 02:13 UTC (Abbas, CC-10867 ET-1002)",
+    "owner_quote": "\"Why haven't you marked this deposit as paid? You have access to the e-transfers, and I thought you set up a thing for the e-transfers to automatically route to the website.\" Coordinator: \"1) CC-10850 deposit ... Allow link payments without card details ... 2) override_handover return on CC-10036 ... violates the booking_splits_owner_revenue check constraint. 3) Add connector tools void_payment, move_deposit and apply_credit.\"",
+    "rule": "a payment the bank or Airwallex shows is always recordable on its booking, once, and the renter's page then says it is received in the words of the way it was paid.",
+    "done_when": "6575 is live, CC-10036 is returned, CC-10850's deposit is linked, Mike Samis's $684 void, $1,000 deposit move and $80.62 credit are done with the tools, and ET-1002 on CC-10867 shows as received.",
+    "proof": "supabase/migrations/6575_req1043_back_entry_blockers.sql (app.compute_booking_split: a partner car we buy (6434) zeroes kickback, partner markup and owner expense and keeps owner_revenue = rental + km + shareholder extra, so the owner revenue rule holds and CC-10036 can be returned; app.link_stripe_payment, server_stripe_link_untied and record_card_payment_pre0203 link a verified Airwallex payment (int_) with no card digits, app.card_words; app.payment_void_any, app.deposit_move, app.credit_apply with app.booking_overpaid behind the door and the connector tools void_payment, move_deposit, apply_credit (a move or a credit is silent); app.etransfer_report_autoclose (an e-Transfer recorded on a booking confirms the open screenshot report of the same amount) and etransfer_decide ties a report to an e-Transfer already recorded with the bank reference given; public.server_deposit_line); web/src/features/api-access/tools.ts; web/src/features/money/deposit-own-line.ts, web/src/features/portal/Blocks.tsx (PriceBreakdown depositNote), web/src/app/account/bookings/[number]/checkout/page.tsx and web/src/server/mobile/renter-pages.ts (a deposit taken, waived, or set to e-Transfer or cash is never \"held on your card\")",
+    "test": "supabase/tests/99_req814_automated_senders.sql"
+  },
+  {
+    "id": "REQ-1038",
+    "title": "Admin quick switcher into demo portals and the signed-out view (Dec 12 2026)",
+    "area": "REQ-1037 Receipts show how the payment was actually made (Dec 12 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 01:17 UTC",
+    "owner_quote": "\"enable a quick switcher and a dummy checker for looking at the dummy portals for the other types of portals like owners and renters, and also make sure that we can switch into a not signed in account so we can see what it looks like publicly very easily as well.\"",
+    "rule": "Admins only. Demo accounts only (the live verification's test accounts and the seed's sample owner), never a real person. Read only: any write while previewing is refused. One tap in, one tap back.",
+    "done_when": "an Admin can open each portal type's demo and the signed-out view from the app and the website in one tap and come back in one tap.",
+    "proof": "web/src/features/view-as/demo.ts (the demo accounts per portal, shared with the app), web/src/server/view-as-demo.ts (looks up the demo account and starts \"view as\" through app.view_as_start with the audit log), web/src/app/api/view-as/demo/route.ts and web/src/features/view-as/PreviewAs.tsx (Admin Menu > Preview as on the website), web/src/app/api/m/v1/[...path]/route.ts, web/src/server/mobile/context.ts and web/src/server/view-as.ts (the app sends the signed view-as as X-CC-View-As; the door checks the same Admin and answers reads only), web/src/server/mobile/areas/preview.ts (route admin.preview), apps/carmacars-native app/(tabs)/more.tsx (More > Preview as), src/app-state.tsx and src/api/client.ts (preview as a demo account, or the app signed out with the Admin session kept), src/ui/shell.tsx (PreviewBar: Back to Admin)",
+    "test": "GAP (the door's read-only rule reuses view-as; checked locally: Sales preview, its tabs, Back to Admin)"
+  },
+  {
+    "id": "REQ-1039",
+    "title": "Every portal looks native, every button works, pull to refresh reveals a red backdrop with a new car each pull (Dec 12 2026)",
+    "area": "REQ-1037 Receipts show how the payment was actually made (Dec 12 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 01:17 and 01:18 UTC",
+    "owner_quote": "\"make sure every single type of portal is fixed up, not just the admin one. Most important ones are renter and sales staff.\" \"Make sure every single button is functional and all the animations are working properly ... when you scroll down to refresh, the entire page should go down, kind of like revealing like a hidden backdrop ... make that like a red background or something cool like that. And also make sure that the car is changed each time you scroll down to release.\"",
+    "rule": null,
+    "done_when": "renter, Sales, CS, Finance, Fleet, field, owner, investor and partner screens follow the app look, a tap test presses every button on every screen without an error, and the pull shows the red band with a different car each time on the app and the website.",
+    "proof": "apps/carmacars-native src/ui/screen/pull-actions.tsx and web/src/features/pull-refresh/PullToRefresh.tsx with cars.ts (the page slides down over a red band with a road; the car drives on it, never over the page; the next fleet cutout each pull; web/src/lib/site.ts getMovers, /api/pull-mover movers), src/ui/screen/app-skin.ts (portal hero, stats, lanes and Next up as grouped native tiles for every staff, owner and investor home), src/ui/kit.tsx (Screen grouped, borderless cards), src/ui/list.tsx (one grouped list for Account and settings), app/(tabs)/profile.tsx and trips.tsx (renter Account and Trips), src/ui/renter/parts.tsx (Do this next as a black panel with the red glow and white outline buttons: they were black on black), black hero with red glow and glass stat tiles, red gradient Next up and Account header (Abbas Dec 12 02:00 UTC: \"Don't make everything a grey and white background, that makes it look unfinished, gradients and black are ok in some places\"; render.tsx draws app-skin GLOW and RED_PANEL, place.ts useOnDark makes buttons on them white), src/ui/screen/frame-strip.tsx (a staff menu's links drew as empty buttons over every staff page)",
+    "test": "apps/carmacars-native/scripts/tap-test.mjs (taps every button and link on each given tab or screen as a given account; lists a crash or a tap with no effect)"
   },
   {
     "id": "REQ-861",
@@ -9943,9 +10015,21 @@
     "asked": "Dec 12 2026 00:29 UTC",
     "owner_quote": "\"And also, there should be separate invoices for each thing, as well as just a way to combine all the invoices into one with a click of a button somehow, with making each separate invoice into a combined line item on one master invoice or something like that.\"",
     "rule": "each charge stays its own owner invoice. On an owner's Invoices tab, Admin presses Combine open invoices into one: a master invoice (its own INV number) lists every open or draft invoice with something owing, one line each, and each original is marked as on it. The master holds no money: its total, paid and owing are read from its invoices, so no statement, debit or balance counts anything twice. Admin can remove a line, add more, issue it to the owner (no email: owner emails wait for Abbas), record one payment that is spread over its invoices oldest first, or void it with a reason (every original stands alone again). The owner sees an issued master in the portal, the app and as a PDF. Website and app.",
-    "done_when": "on the live site at 375 px, an Admin combines an owner's open invoices with one click, the master shows one line per invoice with the right total, one payment on it settles them all, voiding it restores them, and the owner sees the issued master on the web and in the app.",
-    "proof": "supabase/migrations/6540_req1023_combined_owner_invoice.sql (owner_invoice_masters, owner_invoices.combined_into_id, app.owner_invoice_combine/_master_add/_remove/_issue/_void/_pay, owner portal, PDF, door); web/src/features/owner-billing/InvoiceList.tsx (button, combined rows), MasterInvoice.tsx (Admin page); web/src/app/owner/invoices/[number]/page.tsx and apps/carmacars-native/app/owner/invoices/[number].tsx (owner view).",
+    "done_when": "on the live site at 375 px, an Admin combines an owner's open invoices with one click, the master shows one line per invoice with the right total, one payment on it settles them all, voiding it restores them, and the owner sees the issued master on the web and in the app; and an owner combines their own open invoices and splits them again on the web and in the app.",
+    "proof": "supabase/migrations/6541_req1023_combined_invoice_connector.sql (connector tools, app.owner_invoice_combine_mine, public.server_owner_invoice_combine, combinable, can_split); web/src/features/owner/CombineInvoices.tsx; owner.invoiceCombine in the app API; apps/carmacars-native/src/ui/owner-money.tsx CombineStep.",
     "test": "supabase/tests/99_r48rw_owner_money.sql section J"
+  },
+  {
+    "id": "REQ-1056",
+    "title": "Owners choose: invoices off the payout, or pay them first and get the full payout",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 04:49 UTC (urgent, 04:52: \"Do this asap, urgent\")",
+    "owner_quote": "\"Give each owner that has (invoices to pay and also has income for us to pay them) the option to receive the payout with the invoices subtracted or to pay the invoices (either combined or individually) and then receive the payout\"",
+    "rule": "owners.payout_invoice_choice is deduct (default: the statement subtracts the open invoices) or pay_first (the owner pays them, one by one or combined; the statement leaves them off and the payout cannot be approved while any invoice billed by the payout date is open, then it is paid in full). Owner sets it on Money > Invoices (web and app); Admin sees and switches it on the owner's Invoices tab and with the connector (set_owner_payout_choice). A change rebuilds draft statements; switching to deduct releases a waiting payout (its invoices come off the next statement). An invoice already taken off an approved statement is never asked of the owner. No email.",
+    "done_when": "on the live site and app at 375 px, an owner with open invoices and a payout sees both options; pay first leaves the invoices off the draft statement and holds the payout until they are paid; deduct subtracts them; Admin sees the choice.",
+    "proof": "supabase/migrations/6613_owner_payout_invoice_choice.sql; web/src/features/owner/PayoutChoice.tsx; web/src/features/owner-billing/InvoiceList.tsx; apps/carmacars-native/src/ui/owner-money.tsx PayoutChoiceBlock.",
+    "test": "supabase/tests/99_r48rw_owner_money.sql section K"
   },
   {
     "id": "REQ-1024",
@@ -9970,5 +10054,125 @@
     "done_when": "Mahad's Claude sends an invoice file with its amount through submit_vendor_invoice, the preview names the car, the owner and our charge, and on confirm the company expense and the owner's draft line exist; an invoice with no single car waits under Vendor invoices to sort and File puts it on a car; the owner portal shows no vendor file and no email goes to an owner; a WhatsApp photo from a staff number is filed and answered once the WhatsApp Cloud API number id and token are set (owner step: the CarmaCars WhatsApp number is not connected to the Cloud API yet, auto_reply_whatsapp_phone_id is empty).",
     "proof": "supabase/migrations/6520_req1018_vendor_invoices_owner_charges.sql (vendor_invoices, owner_rebill_markup_bps, vendor_invoice_match/charge/take/file/sort/list, expense_log wrapper, connector tools submit_vendor_invoice, list_vendor_invoices, sort_vendor_invoice, server_api_vendor_invoice_record, server_whatsapp_vendor_invoice, door vendor_invoices and vendor_invoice_sort), web/src/features/api-access/tools.ts (VENDOR_TOOLS), web/src/app/api/mcp/route.ts (vendorFile), web/src/integrations/meta-messaging.ts (incomingMedia, fetchWhatsAppMedia), web/src/server/vendor-invoice-bot.ts, web/src/features/vendor-invoices/caption.ts and reply.ts, web/src/app/api/webhooks/meta/route.ts, web/src/features/expenses/VendorInvoices.tsx (Admin and staff Expenses), web/src/features/expenses/ExpenseCapture.tsx, web/src/features/admin/fields.ts",
     "test": "supabase/tests/99_r50h2_expense_receipts.sql (owner pays through our draft charge, vendor invoices, markup, at-cost rules, review queue, move and issue guard, connector preview and confirm), web/src/features/vendor-invoices/caption.test.ts"
+  },
+  {
+    "id": "REQ-1047",
+    "title": "Licence upload is fast on a phone (Mahad doc 2 edit 3, Dec 12 2026)",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 7 2026 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 3); numbered Dec 12 2026",
+    "owner_quote": "Mahad, edit 3: \"Make the driver's licence upload faster. Shrink photo on phone before upload; upload straight to storage with progress bar and instant preview; renter carries on while checks run in background; smaller files. Open: measure where the time goes first. Done when: licence uploads from phone on mobile data in a few seconds, no spinner wait.\"",
+    "rule": "the renter's licence and selfie photos are redrawn on the phone at 2000 px and sent at about 900 KB at most (was 3 MB), straight to private storage through the short-lived link, with the photo shown at once and a progress bar. The upload is saved first; the licence read (barcode, OCR, then the model) runs after, once per upload and only on the registered newest file, so the renter is never held on a spinner; a photo it cannot use still comes back as \"take it again\". Where the time went (code read, Dec 12): the website waited for the whole server read (JPEG decode, PDF417, OCR, and a model call when OCR fails) before it answered, on top of up to 3 MB of upload. The app does the same (Dec 12): takePhoto target ID_TARGET_BYTES, the photo shown at once, putWithProgress, upload.confirm later then upload.check not waited on (apps/carmacars-native app/trip/[number]/verify.tsx, routes upload.confirm later and upload.check).",
+    "done_when": "on a phone on mobile data, a licence photo shows at once, uploads in a few seconds with a progress bar, and the renter can go on while the read runs; a blurry photo still asks for a retake.",
+    "proof": "web/src/features/portal/UploadCard.tsx, web/src/features/uploads/put-progress.ts, web/src/features/uploads/formats.ts (ID_TARGET_BYTES), web/src/features/uploads/standard-image.ts, web/src/server/actions/portal.ts (confirmUpload later, checkUpload), supabase/migrations/6585_req1050_booking_edit_preview.sql (server_licence_check_due)",
+    "test": "supabase/tests/99_licence_reader.sql"
+  },
+  {
+    "id": "REQ-1048",
+    "title": "A deposit hold covers a rental longer than 7 days (Mahad doc 2 edit 5, Dec 12 2026)",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 7 2026 (Mahad's doc, edit 5); Abbas decided Dec 11 2026: an extended Airwallex hold, then a fresh hold before it lapses (project notes, Dec 11)",
+    "owner_quote": "Mahad, edit 5: \"Airwallex deposit holds lapse after 7 days (Abbas decides). Suggested: (1) request extended authorization window (up to 30 days) on every hold; (2) for longer bookings place a fresh hold a day or two before expiry then release the old one; (3) show hold expiry date on deposit page and warn when booking end is after it; (4) fallback: charge deposit as normal payment and refund after return. Do 1 and 3, add 2 only for bookings longer than the extended window. Done when: hold on a booking longer than 7 days still there and chargeable on return day.\"",
+    "rule": "every deposit hold asks for the extended (pre_auth, 30-day) authorization on Visa and Mastercard (program_settings.deposit_extended_holds, on since 2650; web/src/integrations/payments/airwallex.ts). About 24 hours before a hold expires on a booking not settled, the deposit guard places a fresh hold on the saved card for what is still held and then releases the old one; with no saved card or a refusal it alerts Finance and an Admin (0750 app.deposit_reauth_due, web/src/server/deposit-guard.ts reauthorizeDueHolds). The agreement says the hold is renewed before it lapses (web/src/features/agreement/extra.ts). New: the deposit panel shows \"Longer than the hold\" when the return is after the hold's expiry, with what will happen.",
+    "done_when": "on a booking longer than 7 days, the hold is still there and chargeable on the return day, and the deposit panel says when it renews.",
+    "proof": "web/src/features/money/BookingMoney.tsx (bm-hold-renews), web/src/features/booking-page/BookingPage.tsx (returnAt)",
+    "test": "web/src/integrations/payments/airwallex.test.ts"
+  },
+  {
+    "id": "REQ-1049",
+    "title": "Staff join in-site meetings from their own portal (Mahad doc 2 edit 8, Dec 12 2026)",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 7 2026 (Mahad's doc, edit 8); numbered Dec 12 2026",
+    "owner_quote": "Mahad, edit 8: \"Staff can join in-site meetings. Admin > Meetings link (/admin/meetings/...) gave sales reps 'no access'. Change: staff-side page (/staff/meetings/:id) for any invited signed-in staff with large Join button and call link; every alert/reminder/calendar invite/push links there, never /admin; Meetings card on each staff portal home (today/upcoming, Join like townhall); non-invited sees 'You are not on this meeting, ask the office'; no meeting alerts if no join link set (warn on Admin meeting page); invite staff by email on the calendar event. Test: Admin creates meeting, invites a sales rep and a field staff, both reach Join on phone.\"",
+    "rule": "/staff/meetings and /staff/meetings/<id> already existed (REQ-787, 6040) and alerts and invites already pick the staff link for a non-Admin. New: an Admin meeting link opened by a non-Admin staff member goes to the same meeting in the staff portal; a person not on the meeting sees \"You are not on this meeting. Ask the office to add you.\"; the office and field portal homes show the next meetings for 7 days with Join from 15 minutes before. Meetings are calls in the site, so a meeting always has its join room: the \"no join link\" warning does not apply.",
+    "done_when": "an Admin books a meeting with a sales rep and a field staff member; both see it on their portal home on a phone and reach Join; an old /admin/meetings link takes them there too.",
+    "proof": "web/src/features/meetings/MeetingsCard.tsx, web/src/features/meetings/staff-redirect.ts, web/src/features/meetings/MeetingPage.tsx, web/src/app/admin/meetings/page.tsx, web/src/app/admin/meetings/[id]/page.tsx, web/src/app/staff/page.tsx, web/src/app/staff/field/page.tsx",
+    "test": "GAP (browser test budget full)"
+  },
+  {
+    "id": "REQ-1050",
+    "title": "Edit, Extend and Deposit buttons on the booking, with the effect shown before saving (Mahad doc 2 edit 33, Dec 12 2026)",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 7 2026 (Mahad's doc, edit 33); numbered Dec 12 2026",
+    "owner_quote": "Mahad, edit 33: \"Change deposit, extend and edit on the fly. Money tab: editable deposit amount and method (card hold or cash) with Save and reason, show collected/held/released. Edit and Extend buttons on the booking page (Extend picks new return date/time, shows price difference, fees, deposit change, offers to send payment link). Inline edits for dates/times, car, delivery, extras, fees, discounts, notes, each showing price effect before saving. Every change logged who/when/why; renter gets clear message if affected. Price/deposit/refund changes need permission and show before/after. Releases and refunds prepared as Admin To do (money out), not done silently.\"",
+    "rule": "Edit, Extend and Deposit sit at the top of a confirmed, on-trip or returned booking (Edit also on a closed one for an Admin). Extend opens the edit form on the new return only. The form first shows the effect (dates, days, rental, total with fees and tax, deposit, what is left to collect): ops_read booking_edit_preview runs the real booking_staff_edit through the door and rolls it back, so the same permission and refusals apply and nothing is kept or sent. Save appears only for the values shown. After saving, the open amount offers the payment link (BalanceActions). Already built: the deposit amount change with a reason on the deposit panel (REQ-944, 6416), every edit logged with who, when and why (0139), money out only as an Admin To do.",
+    "done_when": "on a booking, Extend shows the price difference and deposit before saving, Save records it, and the payment link is offered for what is open.",
+    "proof": "supabase/migrations/6585_req1050_booking_edit_preview.sql, web/src/features/money/BookingEdit.tsx, web/src/features/booking-page/BookingPage.tsx, web/src/server/actions/offers.ts",
+    "test": "supabase/tests/99_r35h_extension_all_in.sql"
+  },
+  {
+    "id": "REQ-1034",
+    "title": "Fleet tracker shows one view at a time (Dec 12 2026)",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 01:11 UTC",
+    "owner_quote": "\"The fleet tracker page is just way too chaotic. You have to clean it up.\"",
+    "rule": "Fleet tracking (Admin Cars > Fleet tracking, staff Fleet map, the app) is split into tabs: Cars (3 numbers, the map, each car's name, state and at most one flag; readings and renter on a tap), Alerts (open alerts, Mark all as seen as the one primary action, seen ones folded), Trips, Events, and Admin's Setup (trackers, pound lots, settings folded). No explanatory paragraphs.",
+    "done_when": "live Fleet tracking opens on Cars with the map and a short list, and each other part is one tab away.",
+    "proof": "web/src/features/tracking/FleetTracking.tsx (show), web/src/app/admin/vehicles/tracking/page.tsx, web/src/app/staff/fleet/map/page.tsx, apps/carmacars-native/src/ui/clients/cars/tracking.tsx.",
+    "test": "GAP (layout only; REQ-789 keeps no layout tests). Checked by screenshots at 375 and 1440 px."
+  },
+  {
+    "id": "REQ-1035",
+    "title": "Declutter every portal page (Dec 12 2026)",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 01:11 UTC",
+    "owner_quote": "\"do a cleanup of all the portal pages that are overly informative and make it more organized and easy to scroll through and easy to look through and easy to use.\"",
+    "rule": "every Admin, staff, owner, renter and investor page passes the density rule (REQ-1036): short or no purpose lines, no explanation paragraphs, short empty states, at most 4 top figures with figures that need someone kept in view, extras folded behind More. Rules removed from screens live in the guides.",
+    "done_when": "the density check passes with an empty baseline and the guides hold the rules taken off the screens.",
+    "proof": "web/tests/lint/density-rules.baseline.json is empty (all 348 breaches found on Dec 12 fixed or marked density-allow with a reason).",
+    "test": "web/tests/lint/density-rules.mjs (npm run lint)."
+  },
+  {
+    "id": "REQ-1036",
+    "title": "Never build overly informative pages again (Dec 12 2026)",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 01:11 UTC",
+    "owner_quote": "\"And I shouldn't be telling you that you have to be cleaning up stuff that's too chaotic. Make sure that you never build stuff that's overly informative anymore\"",
+    "rule": "docs/style-guide.md \"Density\" and CLAUDE.md \"Page density\": one job per view, status first and details on a tap, at most 4 numbers on top, one primary action, no explanations on work pages, fold settings and history. CI fails a new breach.",
+    "done_when": "npm run lint fails when a portal page adds a long purpose line, an explanation paragraph, a long empty state or more than 4 tiles.",
+    "proof": "docs/style-guide.md, CLAUDE.md, web/tests/lint/density-rules.mjs in web package.json lint.",
+    "test": "web/tests/lint/density-rules.mjs"
+  },
+  {
+    "id": "REQ-1040",
+    "title": "Dispute every parking, toll and traffic ticket before paying it",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 01:29 UTC (Abbas)",
+    "owner_quote": "\"we need to make sure that the finance employee is not only just paying all of the tickets and coordinating which booking it belongs to and taking out of their deposit and billing them if the deposit doesn't cover it, but they're also disputing all of the charges, because they shouldn't just be paying it instantly. They should dispute every single one. And since an agent will be doing this job, make sure there's a flow of getting all that done. And all of the links are easily provided for doing this stuff.\"",
+    "rule": "every toll, parking and traffic ticket starts at \"dispute it first\" (toll_tickets.dispute_stage to_file) with a Finance To do. Order: 1 dispute with the issuer, 2 tie it to its booking, 3 the issuer decides (won: closed, nobody pays; lost: an Admin To do to pay it, money out is only prepared), 4 charge the renter (the deposit first, the rest on the invoice). Paying the issuer, CarmaCars paying, billing an Owner and charging a renter all refuse until the dispute is lost. Each notice page (Admin and Staff Finance) and the connector's list_tolls rows give the steps and every direct link (issuer page, notice, booking, Money tab with deposit and invoice, deposit review). The Finance role agent works this flow through dispute_ticket and a browser, and never types card numbers.",
+    "done_when": "a new ticket cannot be paid or charged until its dispute is filed and lost, the notice page shows every link, the Finance agent's brief and the academy, guides and investor deck say so, and it is live.",
+    "proof": "supabase/migrations/6560_req1040_ticket_dispute_first.sql; web/src/features/tolls/TicketSteps.tsx; web/src/app/admin/tolls/[id]/page.tsx; web/src/app/staff/tolls/[id]/page.tsx; web/src/features/api-access/tools.ts (dispute_ticket); office-agent/briefs/finance.md.",
+    "test": "supabase/tests/99_r50h2_tolls_407.sql (dispute first section)"
+  },
+  {
+    "id": "REQ-1041",
+    "title": "Every car has its plate on file (Dec 12 2026)",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 01:53 UTC",
+    "owner_quote": "\"We need to make sure every single car's license plate is on file.\"",
+    "rule": "the connector's set_car_plate saves a plate (REQ-141's call: real plate, no duplicate, logged). A car of ours without a plate already has the Fleet To do \"Plate needed\" and cannot be published or handed over (5212). A partner's car needs its plate once it has a booking in progress (6564): Admin To do \"Plate needed\", pickup blocked (an Admin override stays, REQ-775), the partner portal home asks for it. A partner's car with no booking is not asked.",
+    "done_when": "every car of ours shows a plate in list_cars and no \"Plate needed\" To do is open; checked live after the deploy.",
+    "proof": "supabase/migrations/6563_req1041_set_car_plate.sql, 6564_req1041_partner_plate_booked.sql, web/src/app/owner/page.tsx, 5212_r51_plate_later.sql; web/src/features/api-access/tools.ts (set_car_plate); office-agent/roles.json.",
+    "test": "web/src/features/api-access/tools.test.ts; supabase/tests/99_r50h2_avail.sql (set_car_plate maps to vehicle_plate_set)"
+  },
+  {
+    "id": "REQ-1042",
+    "title": "What's new shows every update, and release updates reach the Team WhatsApp group from the server",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 01:54 UTC",
+    "owner_quote": "\"The what's new stuff doesn't seem to be working anymore because I see a bunch of things getting deployed, but I don't know what the changes are because the what's new isn't popping up, and also it seems like the WhatsApp chat is not being messaged anymore with the updates, which is problematic. You need to figure out a way to automatically message stuff on WhatsApp instead of needing my computer open.\"",
+    "rule": "What's new is one release per day built from the \"## For <portal>\" lines of docs/changes notes (web/scripts/whats-new.mjs); a person who missed days sees them together. Every deploy-vps run then hands the new \"## For staff\" lines to a poster on the server (infra/vps/wa-relay, a linked device on the CarmaCars Business number, never a personal number) that posts them to the group named CarmaCars Team. No laptop or Chrome. Every change note written from now on carries its \"## For <portal>\" lines (docs/engineering-rules.md).",
+    "done_when": "after a deploy, the popup opens once for each portal that has new lines, and the Team group gets one short post by itself with the laptop off; the missed updates of Dec 6 to 12 are posted once after the one-time link.",
+    "proof": "web/scripts/whats-new.mjs, web/src/lib/whats-new.ts, docs/changes/2026-12-12-whats-new-catchup.md, infra/vps/wa-relay/, scripts/deploy/wa-relay.sh, .github/workflows/wa-relay.yml, deploy-vps.yml (last step)",
+    "test": "infra/vps/wa-relay/compose.test.mjs (the post text and which updates are owed)"
   }
 ]

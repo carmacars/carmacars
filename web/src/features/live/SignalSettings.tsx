@@ -96,7 +96,7 @@ export function SignalSettings({ initial }: { initial: SignalSettingsData }) {
             </li>))}</ul>
         </section>))}
       {can && <p className="ss-save"><button type="button" className="btn btn--primary" onClick={() => void saveRules()} data-testid="save-rules">Save the signals</button> <span className="small" role="status">{msg}</span></p>}
-      <p className="small muted">In messages, {'{car}'}, {'{other}'}, {'{days}'}, {'{pickup}'}, {'{booking}'}, {'{topics}'}, {'{similar}'}, {'{first_name_sp}'} and {'{staff}'} are filled in from the visit. The first six signals (offer opened, change proposal, pay page left, request stopped, returning visitor, viewing spree) keep their thresholds in Program settings, group &quot;Live visitors and live chat&quot;.</p>
+      <p className="small muted">In messages, {'{car}'}, {'{other}'}, {'{days}'}, {'{pickup}'}, {'{booking}'}, {'{topics}'}, {'{similar}'}, {'{first_name_sp}'} and {'{staff}'} are filled in from the visit.</p>
     </div>
   );
 }

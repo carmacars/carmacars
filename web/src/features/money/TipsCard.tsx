@@ -34,7 +34,7 @@ export function TipsReport({ r, bookingBase }: { r: TipsReportData; bookingBase:
   return (
     <section className="stack" data-testid="tips-report">
       <h1 className="d2">Tips</h1>
-      <p className="small muted">From {day(r.from)}: {fmt(r.total_cents)} in tips. CarmaCars&apos; share, kept as company revenue (direct bookings, self pickups): <b data-testid="tips-company">{fmt(r.company_cents)}</b>. Tips are never part of the owners&apos; revenue share. Change one tip&apos;s split on its booking&apos;s Money tab.</p>
+      <p className="small muted">From {day(r.from)}: {fmt(r.total_cents)} in tips. CarmaCars&apos; share, kept as company revenue (direct bookings, self pickups): <b data-testid="tips-company">{fmt(r.company_cents)}</b>. Tips are never part of the owners&apos; revenue share.</p>
       <form className="row" method="get"><input type="hidden" name="tab" value="tips" />
         <QuickRange base="" keep={{ tab: 'tips' }} from={r.from.slice(0, 10)} today={torontoToday()} customId="tips-from" label="Tips period" />
         <label className="label" htmlFor="tips-from">From</label><DateInput className="input" type="date" id="tips-from" name="from" defaultValue={r.from.slice(0, 10)} />

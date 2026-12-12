@@ -3,6 +3,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
 import { pullDistance, stageOf, trayIndex, PULL } from './model';
 import { pullListFor } from './lists';
+import { BAND, carWidth, carX, nextCar, type PullCar } from './cars';
 import { haptic, inApp } from '@/lib/native/bridge';
 import './pull-refresh.css';
 
@@ -13,6 +14,9 @@ import './pull-refresh.css';
 // Branded (Abbas Dec 7: "nicer and more appealing pull down to refresh"): a car cutout drives in with the pull, idles while
 // the page loads, then drives off to the right; reduced motion, or no cutout yet, shows the red ring. The numbers and the
 // stages are model.ts, shared with the app. The page's data is fetched again in place (router.refresh), never a full reload.
+// REQ-1002 (Abbas, Dec 12: "the entire page should go down, kind of like revealing like a hidden backdrop"): the page
+// slides down and a red band with a road opens above it; the car drives on that road, never over the page; every pull
+// shows the next car of the fleet (cars.ts, the same rules as the app).
 // Touch only; one finger; vertical; from the very top; not while a dialog, a menu or a scrolled inner list has the touch.
 const noop = () => () => undefined;
 const touchy = () => 'ontouchstart' in window || navigator.maxTouchPoints > 0;
@@ -20,8 +24,9 @@ function shell(): boolean {
   const standalone = window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
   return touchy() && (document.documentElement.dataset.shell === 'app' || !!standalone);
 }
-type Mover = { url: string; width: number; height: number; facing: 'left' | 'right' };
-const CAR_H = 34;
+// the fleet's cutouts, read once a visit; the last car shown, so the next pull shows the next one
+let fleet: PullCar[] | null = null;
+let lastCar = -1;
 const NO_ACTIONS: readonly never[] = [];
 
 export function PullToRefresh() {
@@ -37,7 +42,7 @@ export function PullToRefresh() {
   const [leaving, setLeaving] = useState(false);
   const [tray, setTray] = useState(false);
   const [hover, setHover] = useState(-1);
-  const [mover, setMover] = useState<Mover | null>(null);
+  const [mover, setMover] = useState<PullCar | null>(null);
   const [pending, start] = useTransition();
   const from = useRef<{ x: number; y: number; vertical: boolean | null } | null>(null);
   const pullRef = useRef(0);
@@ -57,9 +62,12 @@ export function PullToRefresh() {
   useEffect(() => {
     if (!on || reduce || mover) return;
     let dead = false;
-    fetch('/api/pull-mover').then((r) => (r.ok ? r.json() : null)).then((j: { mover?: Mover | null } | null) => {
-      if (dead || !j?.mover) return;
-      const img = new Image(); img.src = j.mover.url; setMover(j.mover);
+    fetch('/api/pull-mover').then((r) => (r.ok ? r.json() : null)).then((j: { mover?: PullCar | null; movers?: PullCar[] } | null) => {
+      if (dead) return;
+      fleet = (j?.movers?.length ? j.movers : j?.mover ? [j.mover] : []).filter((c) => c && typeof c.url === 'string');
+      for (const c of fleet) { const img = new Image(); img.src = c.url; }
+      lastCar = nextCar(fleet.length, -1);
+      setMover(fleet[lastCar] ?? null);
     }).catch(() => undefined);
     return () => { dead = true; };
   }, [on, reduce, mover]);
@@ -90,7 +98,11 @@ export function PullToRefresh() {
       const f = from.current;
       if (!f || e.touches.length !== 1) return;
       const dx = e.touches[0]!.clientX - f.x, dy = e.touches[0]!.clientY - f.y;
-      if (f.vertical === null && Math.abs(dx) + Math.abs(dy) > 8) f.vertical = Math.abs(dy) > Math.abs(dx) && dy > 0;
+      if (f.vertical === null && Math.abs(dx) + Math.abs(dy) > 8) {
+        f.vertical = Math.abs(dy) > Math.abs(dx) && dy > 0;
+        // a new pull: the next car of the fleet
+        if (f.vertical && fleet && fleet.length > 1) { lastCar = nextCar(fleet.length, lastCar); setMover(fleet[lastCar] ?? null); }
+      }
       if (!f.vertical || window.scrollY > 0) { if (pullRef.current) reset(); return; }
       if (e.cancelable) e.preventDefault();
       pullRef.current = pullDistance(dy);
@@ -133,30 +145,45 @@ export function PullToRefresh() {
     };
   }, [on, busy, router, list, acts, tray]);
 
+  const drive = !reduce && !!mover;
+  // how far the page is down: the pull itself, then the band's resting height while it reloads and the car leaves
+  const open = reduce ? 0 : pull > 0 ? pull : busy || leaving ? (drive ? BAND.busy : PULL.rest) : 0;
+  useEffect(() => {
+    if (!on) return;
+    const d = document.documentElement;
+    if (open > 0) { d.style.setProperty('--ptr-y', `${open}px`); d.dataset.ptrPull = pull > 0 ? 'drag' : 'rest'; return; }
+    d.style.setProperty('--ptr-y', '0px');
+    if (!d.dataset.ptrPull) return;
+    d.dataset.ptrPull = 'back';
+    const t = setTimeout(() => { delete d.dataset.ptrPull; }, 260);
+    return () => clearTimeout(t);
+  }, [on, open, pull]);
+
   if (!on) return null;
   const shown = busy ? PULL.rest : pull;
   const ready = pull >= PULL.trigger;
-  const drive = !reduce && !!mover;
-  const w = mover ? Math.round((mover.width / Math.max(1, mover.height)) * CAR_H) : 0;
-  // the car's travel: from off the left edge to the middle with the pull; it parks in the middle while loading and leaves to the right
   const vw = typeof window === 'undefined' ? 375 : window.innerWidth;
-  const x = leaving ? vw + w : busy ? vw / 2 : -w + Math.min(1, pull / PULL.trigger) * (vw / 2 + w / 2);
+  const cw = mover ? carWidth(mover) : 0;
+  const x = leaving ? vw + 8 : busy ? Math.round((vw - cw) / 2) : carX(vw, cw, pull, PULL.trigger);
   return (
     <>
-      {drive && mover ? (
-        <div className={`ptr-car${shown > 0 || leaving ? ' is-shown' : ''}${busy ? ' is-busy' : ''}${leaving ? ' is-leaving' : ''}`} data-testid="ptr-car" aria-hidden={!busy}
-          style={{ transform: `translate(${Math.round(x - w / 2)}px, ${Math.round(Math.max(shown, leaving ? PULL.rest : 0) - CAR_H - 6)}px)` }}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- one preloaded cutout, moved by transform only */}
-          <img src={mover.url} alt="" width={w} height={CAR_H} style={mover.facing === 'left' ? { transform: 'scaleX(-1)' } : undefined} />
-          <span className="vh" role="status">{busy ? 'Refreshing' : ''}</span>
-        </div>
-      ) : (
-        <div className={`ptr${shown > 0 ? ' is-shown' : ''}${busy ? ' is-busy' : ''}${ready ? ' is-ready' : ''}`} data-testid="ptr" aria-hidden={!busy}
-          style={{ transform: `translate(-50%, ${Math.round(shown - PULL.size)}px)` }}>
+      <div className={`ptr-stage${open > 0 ? ' is-open' : ''}${busy ? ' is-busy' : ''}`} aria-hidden="true" data-testid="ptr-stage">
+        {pull > 0 && !busy && !tray ? <span className="ptr-stage__hint">{ready ? 'Release to refresh' : 'Pull to refresh'}</span> : null}
+        <span className="ptr-stage__road" />
+        {drive && mover ? (
+          <span className={`ptr-stage__car${leaving ? ' is-leaving' : ''}${pull > 0 ? ' is-drag' : ''}`} data-testid="ptr-car" style={{ width: cw, height: BAND.car, transform: `translateX(${x}px)` }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- preloaded cutouts, moved by transform only */}
+            <img src={mover.url} alt="" width={cw} height={BAND.car} style={mover.facing === 'left' ? { transform: 'scaleX(-1)' } : undefined} />
+          </span>
+        ) : null}
+      </div>
+      {!drive ? (
+        <div className={`ptr${shown > 0 ? ' is-shown' : ''}${busy ? ' is-busy' : ''}${ready ? ' is-ready' : ''}${reduce ? '' : ' is-band'}`} data-testid="ptr" aria-hidden={!busy}
+          style={{ transform: `translate(-50%, ${reduce ? Math.round(shown - PULL.size) : Math.round((open - PULL.size) / 2)}px)` }}>
           <span className="ptr__dot" style={{ transform: busy ? undefined : `rotate(${Math.round(Math.min(1, pull / PULL.trigger) * 270)}deg)` }} aria-hidden="true" />
-          <span className="vh" role="status">{busy ? 'Refreshing' : ''}</span>
         </div>
-      )}
+      ) : null}
+      <span className="vh" role="status">{busy ? 'Refreshing' : ''}</span>
       {tray && acts.length > 0 && (
         <ul ref={trayRef} className="ptr-tray" data-testid="ptr-tray" aria-label="Quick actions">
           {acts.map((a, i) => <li key={a.key} className={hover === i ? 'is-hover' : undefined}><span aria-hidden="true">{a.glyph}</span>{a.label}</li>)}

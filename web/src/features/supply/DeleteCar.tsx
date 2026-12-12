@@ -65,7 +65,7 @@ export function DeleteSampleCars({ count }: { count: number }) {
         router.refresh();
       });
     }}>
-      <p className="small">Deletes each of the {count} sample cars that has nothing tied to money (no confirmed or paid booking, payment, issued invoice, statement or stored document). Booking requests that never confirmed and never took money go with their car; the renters stay. A sample car with any of the others stays, with the reason.</p>
+      <p className="small">Deletes each of the {count} sample cars that has nothing tied to money (no confirmed or paid booking, payment, issued invoice, statement or stored document).</p>
       <div className="field"><label className="label" htmlFor="ds-confirm">Type DELETE SAMPLE CARS to confirm</label>
         <input className="input" id="ds-confirm" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" data-testid="delete-samples-confirm" /></div>
       {res && <p className={`alert ${res.ok ? 'alert--ok' : 'alert--error'}`} role={res.ok ? 'status' : 'alert'}><span>{res.text}</span></p>}

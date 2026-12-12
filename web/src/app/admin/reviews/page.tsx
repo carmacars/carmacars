@@ -24,7 +24,7 @@ export default async function Reviews({ searchParams }: { searchParams: Promise<
   const [{ rows }, held] = await Promise.all([list('reviews', { eq: status ? { status } : {}, limit: 200 }), list('review_request_decisions', { eq: { status: 'held' }, limit: 100 })]);
   const R = ['/admin/reviews'];
   return (<>
-    <PageHead title="Reviews" purpose="Review requests, the hold list, Google reviews and their matches, and the reviews left on the site." />
+    <PageHead title="Reviews" purpose="Requests, Google reviews and site reviews." />
     <Filters base="/admin/reviews" name="days" value={String(days)} sp={sp} options={[['7', '7 days'], ['30', '30 days'], ['90', '90 days'], ['365', '12 months']]} />
     {overview && <ReviewsDashboard o={overview} base="/admin/reviews" bookingBase="/admin/bookings" admin canMatch />}
     <OutsideReviews rows={outside} cars={fleet.filter((c) => !c.is_sample).map((c) => ({ id: c.vehicle_id, name: [c.year, c.make, c.model, c.trim].filter(Boolean).join(' ') }))} admin refresh={R} />

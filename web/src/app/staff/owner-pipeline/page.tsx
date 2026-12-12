@@ -18,7 +18,7 @@ export default async function StaffOwnerPipeline() {
   const [board, d] = await Promise.all([read<Board>('owner_stage_board').catch(() => null), fn === 'cs' ? read<PipelineData>('owner_pipeline') : Promise.resolve(null)]);
   const refresh = ['/staff/owner-pipeline'];
   return (<>
-    <PageHead title="Owner pipeline" purpose="Every owner's car by step, whose turn it is and the one next action. Nudge the owner in one tap; the call script of each step is on the card.">
+    <PageHead title="Owner pipeline" purpose="Every owner's car by step, and the one next action.">
       <Link prefetch={false} className="btn btn--ghost btn--sm" href="/staff/owners/add-car" data-testid="add-car-link">Add a car for an owner</Link></PageHead>
     <p className="gm-links"><GuideMeLink flow="sales-move-owner" label="Guide me: move an owner forward" /></p>
     {board && <StageBoard b={board} base="/staff" refresh={refresh} />}

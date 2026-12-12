@@ -11,7 +11,7 @@ export default async function StaffWebPresence() {
   const { read } = await vaPage('/staff/marketing/presence', ['sales']);
   const d = await read<PresenceData>('web_presence');
   return (<>
-    <PageHead title="Web presence" kicker="Marketing" purpose="Ask each partner for a link to carmacars.ca and record what happened. The steps that need the owner's accounts are his." />
+    <PageHead title="Web presence" kicker="Marketing" purpose="Ask each partner for a link to carmacars.ca and record what happened." />
     <WebPresence d={d} refresh={['/staff/marketing/presence']} />
   </>);
 }

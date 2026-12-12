@@ -37,7 +37,7 @@ export const ChannelPartners: ClientComp<{ s: ChannelState }> = ({ p, ctx }) => 
   return (
     <View testID="channel-partners" style={{ gap: space.lg }}>
       {!s.enabled ? <Notice tone="warn">The channel API is off (Settings &gt; Program, channel_api_enabled): every partner key is refused.</Notice> : null}
-      <Muted>Partners see only public car details and public prices with their markup: never a renter, an owner, a plate, a VIN, a cost or another partner. A booking they send is an ordinary request: the renter verifies their licence before it is confirmed. What to send a partner: docs/channel-api.md.</Muted>
+      <Muted>Partners see only public car details and public prices with their markup: never a renter, an owner, a plate, a VIN, a cost or another partner.</Muted>
       <MsgNotice m={msg} />
       {key ? <View testID="channel-new-key"><Notice tone="info" title={`The key for ${key.partner}: copy it now, it is shown once`}><Text selectable style={[type.small, { color: color.ink }]}>{key.key}</Text></Notice></View> : null}
 

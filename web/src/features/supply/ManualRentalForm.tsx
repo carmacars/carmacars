@@ -525,7 +525,7 @@ export function ManualRentalForm({ cars, base, isAdmin, draft = null, owner = nu
         {([['phone', 'Phone'], ['walk_in', 'Walk-in'], ['turo', 'Turo or another platform'], ['insurer', 'Insurance replacement'], ...(isAdmin ? [['owner', 'Owner using own car'], ['dummy', 'Placeholder']] : [])] as Array<[Parameters<typeof preset>[0], string]>).map(([k, l]) => (
           <button key={k} className={`btn btn--sm ${(k === f.source || (k === 'owner' && f.source_note?.startsWith('The owner')) || (k === 'dummy' && f.source_note?.startsWith('Placeholder'))) ? 'btn--primary' : 'btn--ghost'}`} type="button" onClick={() => preset(k)} data-testid={`mr-preset-${k}`}>{l}</button>))}
       </div>
-      {placeholder && <p className="pt-note small" data-testid="mr-placeholder-note"><b>Placeholder booking.</b> It never blocks the calendar, is never handed over, sends the renter nothing and is never matched to a toll or ticket: those go to the real rental. Enter the real rental as usual, even for the same days.</p>}
+      {placeholder && <p className="pt-note small" data-testid="mr-placeholder-note"><b>Placeholder booking.</b> It never blocks the calendar, is never handed over, sends the renter nothing and is never matched to a toll or ticket: those go to the real rental.</p>}
       <fieldset className="stack"><legend className="d4">1. The car and the dates</legend>
         <div className="ad-fields">
           <div className="field ad-field ad-field--wide"><label className="label" htmlFor={id('vehicle_id')}>Car</label>

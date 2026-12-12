@@ -14,7 +14,7 @@ export function ExpenseEntries({ rows, base, categories = [] }: { rows: ExpenseE
   const refresh = [`${base}/expenses`];
   return (
     <Table<ExpenseEntry & Record<string, unknown>> testId="expense-entries" rows={rows as Array<ExpenseEntry & Record<string, unknown>>} caption="Expenses logged from receipts"
-      empty="No expense logged from a receipt yet. Take a photo of a receipt above to log one."
+      empty="No expense logged from a receipt yet."
       cols={[{ key: 'expense_on', label: 'Date', render: (r) => d(r.expense_on) }, { key: 'vendor', label: 'Shop', render: (r) => r.vendor ?? '' },
         { key: 'category_label', label: 'Category', className: 'wrap' }, { key: 'vehicle_name', label: 'Car', render: (r) => [r.vehicle_name ?? 'No car', r.booking_number, r.claim_number].filter(Boolean).join(' · ') },
         { key: 'payer', label: 'Paid by', render: (r) => (r.payer === 'owner' ? `Owner's statement${r.owner_status && r.owner_status !== 'open' ? ` (${r.owner_status})` : ''}` : r.voided ? 'CarmaCars (void)'

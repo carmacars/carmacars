@@ -149,7 +149,7 @@ export function AddonsAdmin({ data }: { data: AddonsData }) {
   const [open, setOpen] = useState<string | null>(null);
   return (
     <div className="stack" data-testid="addons-admin">
-      <p className="small muted">Add-ons are offered on the car page, in requests, in offers and rentals staff add, and in the renter&apos;s portal until {data.cutoff_hours} hours before pickup (Program settings, addon_portal_cutoff_hours, or an add-on&apos;s own notice if longer). Their revenue is CarmaCars&apos; own: never Owner Revenue, a partner&apos;s share or a commission.</p>
+      <p className="small muted">Add-ons are offered until {data.cutoff_hours} hours before pickup. Their revenue is CarmaCars&apos; own: never Owner Revenue.</p>
       <div className="table-scroll ad-scroll" tabIndex={0} role="region" aria-label="Add-ons"><table className="ad-table ad-table--dense" data-testid="addons-table"><caption className="sr-only">Add-ons</caption>
         <thead><tr><th scope="col">Add-on</th><th scope="col">Price</th><th scope="col">On</th><th scope="col">Notice</th><th scope="col">Stock</th><th scope="col">Booked, next 30 days</th>{data.may_edit && <th scope="col"><span className="sr-only">Edit</span></th>}</tr></thead>
         <tbody>{data.addons.map((a) => (

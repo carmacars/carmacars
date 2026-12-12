@@ -17,8 +17,7 @@ export function AutoReplies({ limit = 20 }: { limit?: number }) {
   const t = d.today;
   return (
     <div className="stack" data-testid="auto-replies">
-      <p className="small">Today: {t.sent ?? 0} answered, {t.queued ?? 0} held for the quiet hours, {t.handoff ?? 0} for a person, {t.skipped ?? 0} not answered (off, the daily cap, or the free AI allowance used).
-        Answers come only from the FAQ (Settings &gt; Site content); a question it does not cover is left for staff.</p>
+      <p className="small">Today: {t.sent ?? 0} answered, {t.queued ?? 0} held for the quiet hours, {t.handoff ?? 0} for a person, {t.skipped ?? 0} not answered (off, the daily cap, or the free AI allowance used).</p>
       {d.rows.length ? <ul className="stack small" aria-label="Recent automatic answers">{d.rows.map((r) => (
         <li key={r.id} data-status={r.status}>
           <b>{CH[r.channel] ?? r.channel}</b> · {when(r.at)} · {ST[r.status]}{r.reason && r.status !== 'sent' ? ` (${r.reason})` : ''}

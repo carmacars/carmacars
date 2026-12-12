@@ -37,7 +37,7 @@ export default async function CallHelperSettings() {
     <Act action="call_helper_remove" payload={{ id: x.id }} label="Remove" variant="quiet" confirm={`Remove "${x.title}"? To hide it for a while, switch it off instead.`} refresh={refresh} done="Removed." testId={`ch-remove-${x.code}`} />);
   return (<>
     <PageHead kicker={<Link prefetch={false} className="link" href="/admin/settings">Settings</Link>} title="Call helper"
-      purpose="What staff see inside the caller pop-up while on a call: the greeting to read out, a button for each situation with its steps, and quick answers to search. A change shows on the next call." />
+      purpose="What staff see in the caller pop-up. Changes show on the next call." />
     <Card title="Greetings" testId="ch-greetings">
       <Table<Item> rows={of('greeting')} rowKey={(x) => x.code} cols={[{ key: 'title', label: 'Caller' }, { key: 'body', label: 'What to say', className: 'wrap' },
         { key: 'is_active', label: 'On', render: on }, { key: 'act', label: '', render: change }]} />

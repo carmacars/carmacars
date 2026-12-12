@@ -1,10 +1,32 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Image, Modal, StyleSheet, Text, View } from 'react-native';
+import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { useApp } from '@/app-state';
 import { color, font, space, type } from '@/theme';
 import { Button, Small } from '@/ui/kit';
+
+/** REQ-1003: while an Admin previews another portal (or the app signed out), a bar above the tabs says so and takes
+ *  them back in one tap. */
+export function PreviewBar() {
+  const { preview, endPreview } = useApp();
+  const insets = useSafeAreaInsets();
+  if (!preview) return null;
+  return (
+    <View pointerEvents="box-none" style={[s.pvWrap, { bottom: insets.bottom + 58 }]}>
+      <View style={s.pv} accessibilityRole="alert" testID="preview-bar">
+        <View style={s.pvDot} />
+        <View style={{ flex: 1 }}>
+          <Text style={s.pvT} numberOfLines={1}>{preview.kind === 'public' ? 'Signed out' : preview.label}</Text>
+          <Text style={s.pvSub} numberOfLines={1}>{preview.kind === 'public' ? 'Preview: what a visitor sees' : 'Preview: demo account, read only'}</Text>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back to Admin" hitSlop={8} onPress={() => void endPreview()} style={({ pressed }) => [s.pvBtn, pressed && { opacity: 0.8 }]} testID="preview-back">
+          <Text style={s.pvBtnT}>Back to Admin</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
 
 /** A thin black bar under the header while the server cannot be reached; screens keep showing what they last loaded. */
 export function OfflineBanner() {
@@ -74,6 +96,14 @@ export function useBotCheck(): { ask: () => Promise<string | null>; sheet: React
 export const BOT_CHECK_FAILED = 'The security check did not finish. Check your connection and try again.';
 
 const s = StyleSheet.create({
+  pvWrap: { position: 'absolute', left: space.md, right: space.md, alignItems: 'center', zIndex: 90 },
+  pv: { flexDirection: 'row', alignItems: 'center', gap: space.sm, maxWidth: 520, alignSelf: 'stretch', backgroundColor: color.black, borderRadius: 14,
+    paddingVertical: 8, paddingLeft: space.md, paddingRight: 6, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 8 },
+  pvDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.red },
+  pvT: { color: color.white, fontFamily: font.semi, fontSize: 14 },
+  pvSub: { color: '#A1A1A6', fontFamily: font.text, fontSize: 12 },
+  pvBtn: { backgroundColor: color.red, borderRadius: 10, paddingHorizontal: 12, minHeight: 34, justifyContent: 'center' },
+  pvBtnT: { color: color.white, fontFamily: font.semi, fontSize: 14 },
   offline: { backgroundColor: color.black, paddingVertical: 8, paddingHorizontal: space.lg },
   lock: { backgroundColor: color.black, alignItems: 'center', justifyContent: 'space-between', zIndex: 100 },
   sheetBack: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },

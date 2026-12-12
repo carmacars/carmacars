@@ -34,7 +34,7 @@ export default async function NotifyAdmin({ searchParams }: { searchParams: Prom
   const locked = a.types.filter((t) => t.locked);
   return (<>
     <PageHead kicker={<Link prefetch={false} className="link" href="/admin/settings">Settings</Link>} title="Notification preferences"
-      purpose="Everyone chooses what they get by push, email and text on their own Notifications page. Here: what each kind starts as, and each person's choices." />
+      purpose="What each kind starts as, and each person's choices." />
     <Tiles items={[{ k: 'Kinds people can switch', v: optional.length }, { k: 'Always sent', v: locked.length }, { k: 'People who changed something', v: a.people.length },
       { k: 'Lines waiting for a summary', v: a.waiting }]} />
 
@@ -67,7 +67,7 @@ export default async function NotifyAdmin({ searchParams }: { searchParams: Prom
         { key: 'label', label: 'Kind', className: 'wrap', render: (x) => <><b>{String(x.label)}</b><br /><span className="small muted">{String(x.detail ?? '')}</span></> },
         { key: 'portals', label: 'For', render: (x) => (x.portals as string[]).map((p) => PORTAL[p] ?? p).join(', ') },
         { key: 'codes', label: 'Messages of this kind', num: true }]} />
-      <p className="small muted">Nobody can switch these off: security and sign-in codes, legal and agreement notices, charges and fees (the record if a charge is disputed), receipts, booking confirmations and changes, pickup and return reminders, safety; for staff, the work assigned to them and onboarding or suspension notices.</p>
+      <p className="small muted">Nobody can switch these off: security, legal and agreement notices, charges, receipts, booking and reminder notices, safety, and staff assignments.</p>
     </Card>
 
     <Card title="People who changed something" testId="np-people">
@@ -88,7 +88,7 @@ export default async function NotifyAdmin({ searchParams }: { searchParams: Prom
           ['Sent to owners, 30 days', String(tp.sent_30d)]]} />
         <p className="small muted">An owner&apos;s alert names their car only: never the renter or the booking. Each owner switches each kind on their Notifications tab.</p>
         <h3 className="d4">Places watched</h3>
-        <Table<R> rows={tp.places as unknown as R[]} rowKey={(x) => String(x.id)} empty="No places yet. Add the auto shops and shipping ports to watch: a car that stops at one raises an alert for staff and its owner. Impound lots are the pound lots of Fleet tracking." cols={[
+        <Table<R> rows={tp.places as unknown as R[]} rowKey={(x) => String(x.id)} empty="No places yet." cols={[
           { key: 'name', label: 'Place', className: 'wrap' }, { key: 'kind', label: 'Kind', render: (x) => KIND[String(x.kind)] ?? String(x.kind) },
           { key: 'where', label: 'Where', render: (x) => `${Number(x.latitude).toFixed(4)}, ${Number(x.longitude).toFixed(4)}` }, { key: 'radius_m', label: 'Within (m)', num: true },
           { key: 'is_active', label: 'Watched', render: (x) => yes(Boolean(x.is_active)) },

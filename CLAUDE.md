@@ -16,6 +16,8 @@ Read `docs/owner/services.md` before you add, keep or mention any provider, vend
 6. A chat audit (Nov 28: SEO page content was asked many times and never recorded) is a search of every claude.ai chat since Oct 1 (conversation_search, read_conversation), each owner instruction checked against this file; anything not recorded is added before the audit is reported. Never report an audit from memory of the current session alone.
 7. Any change that alters a screen (a button name, a menu path, a flow, a new page) updates its guide chapter (docs/guides/src/guides, then docs/guides/content) and its academy section (and practice run, if it has one) in the same branch, for every role that sees the screen. `web/src/features/guides/upkeep.test.ts` fails when a guide names a button or path that no screen has (Dec 6: Stripe, the crawler card and Pipeline.tsx replacing StaffOnboarding left stale names).
 
+8. Every change note for something a person sees ends with `## For <portal>` bullet lines (docs/engineering-rules.md, What's new): they feed the What's new pop-up and the Team WhatsApp post after the deploy (REQ-1042, Dec 12: updates stopped showing because notes had no lines).
+
 ## CI (REQ-117, Nov 27)
 
 CI runs only on the integration branch (main, r50-hotfix2, release/**); helpers test locally; never push onto a red base. A helper runs the suites its change touches locally (scripts/test.sh, npm run test:unit, the node checks) and pushes with [skip ci]. If the integration branch is red, it is fixed first, then helpers branch from it. A 99_ database test never depends on data or settings another 99_ test leaves. After resolving a merge conflict, run `git diff --cached --check` and grep the staged files for `^<<<<<<<|^=======$|^>>>>>>>` before the commit (Nov 28: a sed fix left conflict lines in schema-marker.ts and they were pushed). Before pushing, a helper also runs `npm run lint` in web (Nov 29: an unused import failed the fast checks), and a new notice, email or text updates the catalogue counts in supabase/tests/07_notifications.sql in the same commit. Stop only your own test run (its PID, or the sessions of your own database name), never `pkill -f scripts/test.sh` or `pkill psql`: helpers share the machine (Nov 29: h63n's pkill stopped h64p's base run). Before redefining a database function, start from its live definition (pg_get_functiondef on a database built from every migration), never from the migration that first created it: later pg_temp.patch_fn patches are not visible there (Nov 29: a draft of 5390 dropped 3030's sitemap photo patch). A helper that adds a migration runs the base suite (00_ to 98_) on a database built after the migration exists, not on an earlier dump (Dec 4: 5491 passed its 99_ files on a dump made before it, and 61_local_seo_places failed in the train). A test of a job queue claims with the production batch (the listing worker asks for 4) and with other due work in the queue, never with a larger limit on an empty queue (Nov 29: 5370's test claimed 50 and missed that other steps filled every claim of 4).
@@ -40,10 +42,18 @@ Local e2e runs use the CI build: `npm run build:worker` (webpack) then `node scr
 12. **Never write account, card or ID numbers in the repo.**
 13. **DB tests always run on a database built fresh from migrations.**
 
+## Page density (REQ-1036, Abbas Dec 12: "never build stuff that's overly informative anymore")
+
+Every portal page follows docs/style-guide.md "Density": one job per view (tabs, not stacked sections), status first and
+details on a tap, at most 4 numbers at the top, one primary action, no explanatory paragraphs or long purpose lines (help
+goes in the guides), settings and history folded behind More. `web/tests/lint/density-rules.mjs` (in `npm run lint`)
+fails a new breach; its baseline only shrinks.
+
 ## Tests and AI review (REQ-789, Dec 6)
 
 16. **Only mandatory tests.** A test guards money, security or privacy, migrations and data, sign-in and roles, an owner rule, or a critical flow (book, pay, sign, staff call). Nothing else gets a test: not wording, layout, SEO, games, academy or marketing. docs/testing.md has the list. scripts/check-test-budget.mjs fails when a suite grows past its budget: merge or remove before adding, never raise the budget.
 17. **The AI review and AI fix in ci.yml are the first responders.** On an integration branch a red run is fixed by the ai-fix job (up to 3 AI commits in a row) and the run starts again by itself. A thread does not loop on the same red: it reads the AI fix summary and acts only on what it lists as not fixed or as an owner rule conflict.
+18. **Every change ships with a test (REQ-937, Dec 12).** A change to code (web/src, apps, migrations, scripts) carries a test that fails without it, in a commit naming the same REQ. A change of a kind docs/testing.md gives no test says why in its commit message: `Test: none (copy|layout|style|seo|docs|ci|tooling) <what>`. `scripts/check-change-has-test.mjs` (train-precheck, branch-check) fails otherwise.
 
 ## Releases (REQ-783, Dec 5): keep them fast
 

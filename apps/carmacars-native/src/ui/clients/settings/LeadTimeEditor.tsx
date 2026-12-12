@@ -82,7 +82,7 @@ export const LeadTimeSettings: ClientComp<{ enabled: boolean; insurer: boolean; 
   return (
     <View testID="lead-time-settings">
       <Check label={`Lead-time pricing is ${on ? 'on' : 'off'}. A premium for short notice, a little off for booking ahead`} on={on} onChange={setOn} testID="lt-on" />
-      <Small>{'A percentage of the rental charge only, before tax: never the fees, the deposit or add-ons. It is worked out when the quote is made and locked on the request, so the offer and the payment keep it. The car page and the cars list show it once dates are chosen; "From $X a day" stays at the base rate.'}</Small>
+      <Small>{'A percentage of the rental charge only, before tax: never the fees, the deposit or add-ons.'}</Small>
       <View style={{ height: 8 }} />
       <TierTable rows={rows} setRows={setRows} disabled={!on} />
       <Check label="Also adjust bookings billed to an insurer. Off: an insurer pays its own rate, never a short-notice premium" on={ins} onChange={(v) => { if (on) setIns(v); }} testID="lt-insurer" />

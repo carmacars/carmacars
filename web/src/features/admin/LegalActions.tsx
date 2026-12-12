@@ -16,7 +16,7 @@ export function Cosigners({ ownerId, ownerName, rows, locked }: { ownerId: strin
   const [open, setOpen] = useState(false);
   return (
     <div className="stack" data-testid="owner-cosigners">
-      <p className="small">{ownerName} signs in the owner portal. Each other Owner named in the Title Schedule (a co-owner, or the person beside an Owner Corporation) signs with their own link, sent by email when the documents open. The agreements take effect when the last Owner signs.</p>
+      <p className="small">{ownerName} signs in the owner portal. Each other Owner named in the Title Schedule (a co-owner, or the person beside an Owner Corporation) signs with their own link, sent by email when the documents open.</p>
       {rows.length ? <ul className="small">{rows.map((r) => (
         <li key={r.id} data-testid="cosigner-row">{r.name} ({r.email}): {r.status === 'signed' ? `signed ${day(r.signed_at)}` : r.link_sent_at ? `link sent ${day(r.link_sent_at)}${r.link_sent_count > 1 ? `, ${r.link_sent_count} times` : ''}` : 'link not sent yet (sent when the documents open)'}
           {r.status === 'pending' && <> <button type="button" className="btn btn--quiet btn--sm" disabled={a.pending} onClick={() => a.run(() => resendCosigner(ownerId, r.id), () => router.refresh())}>Send the link again</button>

@@ -5,8 +5,10 @@ import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
 import { door } from '@/server/door';
 import { Act } from '@/features/admin/Act';
-import { $, Badge, BookingLink, Card, Kv, PageHead, Table, d, label } from '@/features/admin/ui';
+import { $, Badge, BookingLink, Card, Kv, PageHead, Table, bookingHref, d, label } from '@/features/admin/ui';
 import type { NotCollected } from '@/features/owner/types';
+import { FeeBreakdown } from '@/features/owner-fees/FeeBreakdown';
+import type { FeeBreakdown as FeeData } from '@/features/owner-fees/model';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Owner statement', path: '/admin/statements', noindex: true, description: 'One owner statement, per vehicle.' });
@@ -20,7 +22,9 @@ export default async function Statement({ params }: { params: Promise<{ id: stri
   const s = await read<(R & { vehicles: Veh[]; owner_lines: R[]; row: R; not_collected?: NotCollected }) | null>('owner_statement', { id });
   if (!s?.row) notFound();
   // REQ-033 (5615): every rental on the statement against the terms stored for the car
-  const audit = await door<{ checked: number; overridden: number; mismatches: Array<{ booking_number: string; problem: string }> } | null>(user.id, 'ops_read', 'statement_terms_audit', { statement: id }).catch(() => null);
+  // REQ-973 (6570): every fee, booking by booking, as the shareholder sees it (any owner, for Admin and Finance)
+  const [fees, audit] = await Promise.all([door<FeeData>(user.id, 'ops_read', 'fee_breakdown', { statement: id }).catch(() => null),
+    door<{ checked: number; overridden: number; mismatches: Array<{ booking_number: string; problem: string }> } | null>(user.id, 'ops_read', 'statement_terms_audit', { statement: id }).catch(() => null)]);
   const r = s.row; const status = String(r.status);
   const fw = (s as { fee_waived?: { note: string } | null }).fee_waived ?? null;
   const R = [`/admin/statements/${id}`, '/admin/owner-money'];
@@ -55,6 +59,7 @@ export default async function Statement({ params }: { params: Promise<{ id: stri
         <Kv rows={[['Owner Revenue', $(v.owner_revenue_cents)], ['Management fee (Revenue Share)', $(v.revenue_share_cents)], ['Fees deducted', $(v.fees_deducted_cents)], ['Owner costs', $(v.owner_costs_deducted_cents)], ['Credits', $(v.credits_cents)], ...(v.flat_payment_cents ? [['Of which flat monthly payment', $(v.flat_payment_cents)] as [string, ReturnType<typeof $>]] : [])]} />
         <Table rows={v.lines} rowKey={(_, i) => String(i)} empty="No activity in this period." cols={[{ key: 'line_type', label: 'Line' }, { key: 'description', label: 'Description', className: 'wrap' }, { key: 'booking_number', label: 'Booking', render: (x) => x.booking_number ? <BookingLink n={x.booking_number} /> : null }, { key: 'amount_cents', label: 'Amount', num: true, render: (x) => $(x.amount_cents) }]} />
       </Card>))}
+    {fees && <FeeBreakdown data={fees} csvHref={`/files/owner_fee_breakdown/${id}?format=csv`} pdfHref={`/files/owner_fee_breakdown/${id}`} bookingHref={bookingHref} />}
     {s.owner_lines?.length > 0 && <Card title="Owner lines"><Table rows={s.owner_lines} rowKey={(_, i) => String(i)} cols={[{ key: 'line_type', label: 'Line' }, { key: 'description', label: 'Description', className: 'wrap' }, { key: 'amount_cents', label: 'Amount', num: true, render: (x) => $(x.amount_cents) }]} /></Card>}
   </>);
 }

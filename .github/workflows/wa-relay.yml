@@ -1,0 +1,54 @@
+name: wa-relay
+
+# REQ-1042: the server posts release updates to the CarmaCars Team WhatsApp group (infra/vps/wa-relay, scripts/deploy/wa-relay.sh).
+# One action per run, by hand only:
+#   status     read only: what the poster is doing and how many posts wait, were sent, failed (the pairing code is hidden)
+#   install    the poster's files and image on the server, the container started (deploy-vps does this too, on every deploy)
+#   pair       links the CarmaCars Business number once: the run prints an 8-letter code, typed in WhatsApp Business >
+#              Linked devices > Link a device > Link with phone number instead. Needs "phone" (country code, digits only)
+#   announce   hands the updates not yet posted to the poster now (deploy-vps does this after every deploy)
+#   test-post  one line to the group: "text" (default: a short test line)
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'status, install, pair, announce or test-post'
+        required: true
+        default: status
+        type: choice
+        options: [status, install, pair, announce, test-post]
+      phone:
+        description: 'pair only: the CarmaCars WhatsApp number with country code, digits only'
+        default: ''
+      text:
+        description: 'test-post only: the line to send'
+        default: 'Test from the server: updates will be posted here automatically.'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wa-relay
+  cancel-in-progress: false
+
+jobs:
+  wa-relay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      ACTION: ${{ inputs.action }}
+      PHONE: ${{ inputs.phone }}
+      TEXT: ${{ inputs.text }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run
+        run: |
+          case "$ACTION" in
+            status) scripts/deploy/wa-relay.sh status ;;
+            install) scripts/deploy/wa-relay.sh install ;;
+            pair) scripts/deploy/wa-relay.sh pair "$PHONE" ;;
+            announce) scripts/deploy/wa-relay.sh announce ;;
+            test-post) scripts/deploy/wa-relay.sh post "$TEXT" ;;
+            *) echo "::error::unknown action"; exit 1 ;;
+          esac

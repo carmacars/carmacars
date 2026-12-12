@@ -21,7 +21,7 @@ function Periods({ rows, booking }: { rows: PeriodRow[]; booking: string }) {
   const next = rows.find((r) => r.status === 'upcoming');
   return (
     <Panel title={`Monthly periods (${rows.length})`} testID="booking-periods">
-      <Small muted>A rental this long is cut into periods. Each later period gets its own version of the agreement (CarmaCars&apos; and Blind Spot&apos;s), sent to the renter to sign a few days before it starts, with what is due for it.</Small>
+      <Small muted>A rental this long is cut into periods.</Small>
       {rows.map((r) => (
         <View key={r.seq} testID="period-row" style={{ paddingVertical: space.sm, borderBottomWidth: 0.5, borderBottomColor: color.line, gap: 2 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.sm }}>

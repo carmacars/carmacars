@@ -19,7 +19,7 @@ export default async function Settings() {
   if (!googleWalletReady()) s.problems.push({ message: 'Add to Google Wallet (the stamp card and the booking pass) is hidden until Google Wallet is set up. In the Google Pay and Wallet console, create an issuer account and accept the terms, then in Google Cloud create a service account, add it as a user of the issuer, and add deploy_google_wallet_issuer_id, deploy_google_wallet_sa_email and deploy_google_wallet_sa_key to the vault (the key is the PKCS#8 PEM). It is free.' });
   return (
     <>
-      <PageHead title="Settings" kicker="Changes reach the public site at once" purpose="Everything you can change without a developer, in six sections. Type in the box to find one." />
+      <PageHead title="Settings" kicker="Changes reach the public site at once" purpose="Everything you can change without a developer. Type to find one." />
       {s.problems.length > 0 && <Card title="Setup checklist" tone="warn"><ul className="small">{s.problems.map((p) => <li key={p.message}>{p.message}{p.href && <> <Link prefetch={false} className="link" href={p.href}>Open</Link></>}</li>)}</ul><Link prefetch={false} className="link small" href="/admin/settings/site">Open site settings</Link></Card>}
       {/* r27: the settings pages in six sections with anchors and a search (the menu now has one Settings link) */}
       <SettingsIndex sections={settingsSections(SECTIONS)} />

@@ -14,7 +14,7 @@ export default async function AdminEndedTrips() {
   const { user } = await page('/admin/bookings/past-trips');
   const v = await door<{ admin: boolean; can_no_show: boolean; rows: EndedRow[] }>(user.id, 'ops_read', 'ended_trips', {});
   return (<>
-    <PageHead kicker={<Link prefetch={false} className="link" href="/admin/bookings">Bookings</Link>} title="Close ended trips" purpose="Bookings past their return time that are not closed: never picked up in the system, on rent after the return, or returned and never closed." />
+    <PageHead kicker={<Link prefetch={false} className="link" href="/admin/bookings">Bookings</Link>} title="Close ended trips" purpose="Bookings past their return time that are not closed." />
     <EndedTrips rows={v.rows} base="/admin" admin={v.admin} canNoShow={v.can_no_show} />
   </>);
 }

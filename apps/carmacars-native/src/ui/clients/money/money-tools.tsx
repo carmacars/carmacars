@@ -136,7 +136,7 @@ export function BookingTips({ ctx, booking, tips, mayRecord, isAdmin, status, pl
   });
   return (
     <Panel title="Tips" aside={paid.length ? `${fmt(total)} in all` : 'None yet'} testID="bm-tips">
-      <Small muted>A tip goes half to the salesperson and half to the staff member at the handover (CarmaCars keeps the half with no staff member; one person who did both gets it all). It is never part of the rental or the owner&apos;s share.</Small>
+      <Small muted>A tip goes half to the salesperson and half to the staff member at the handover (CarmaCars keeps the half with no staff member; one person who did both gets it all).</Small>
       {pledged ? <Notice tone="warn"><Text style={[type.body, { color: color.warn }]}><B>The renter chose a tip of {fmt(pledged.amount_cents)}, {pledged.method === 'cash' ? 'in cash at handover' : 'by e-Transfer'}.</B> {pledged.method === 'cash' ? 'When you receive it, press Record a tip.' : 'Sent with the rental, Confirm received records it. Sent on its own, press Record a tip.'}</Text></Notice> : null}
       {tips.map((t) => (
         <View key={t.id} style={{ marginBottom: space.sm }}>

@@ -1,6 +1,7 @@
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { PageHeader } from '@/features/portal/Chrome';
+import { Tabs } from '@/features/admin/ui';
 import { rpc } from '@/lib/db/repo';
 import { requireUser } from '@/server/portal/data';
 import { money } from '@/lib/format';
@@ -29,7 +30,9 @@ const HOW: Record<TierPerk['code'], (hours: number) => string> = {
   any_car: (h) => `On a car's page, pick your dates even when they show as taken, and send the request. We answer within ${h} ${h === 1 ? 'hour' : 'hours'}.`,
   free_day: () => 'Your code is below. Type it in the promo code box of your next request.'
 };
-export default async function Rewards() {
+export default async function Rewards({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const sp = await searchParams;
+  const tab = sp.tab === 'earn' || sp.tab === 'history' ? sp.tab : 'points';
   const user = await requireUser('/account/rewards');
   const [r, discounts] = await Promise.all([rpc('my_rewards', {}, { role: 'authenticated', userId: user.id }).then((x) => x as unknown as RewardsState),
     // r40 (2423): every discount code the renter holds
@@ -41,9 +44,10 @@ export default async function Rewards() {
   const lv = l ? ladderView(l) : null;
   return (
     <>
-      <PageHeader title="Rewards" purpose="Points on every rental, off your next rental charge. Earn more to reach Gold, Platinum and Black." testId="rewards-head"
+      <PageHeader title="Rewards" purpose="Points on every rental, off your next rental charge." testId="rewards-head"
         action={<Link prefetch={false} className="btn btn--ghost btn--sm" href="/account/gift-cards" data-testid="rewards-gift-cards">Gift cards</Link>} />
-      <div className="pt-split">
+      <Tabs label="Rewards" current={`/account/rewards?tab=${tab}`} items={[['/account/rewards?tab=points', 'Points'], ['/account/rewards?tab=earn', 'Earn'], ['/account/rewards?tab=history', 'History']]} />
+      {tab === 'points' && <div className="pt-split">
         <div className="stack">
           {lv && l && (
             <section className="pt-card stack" aria-labelledby="rw-tier" data-testid="rewards-tier" data-guide="rewards-tier" data-tier={l.tier_code ?? 'member'}>
@@ -75,8 +79,6 @@ export default async function Rewards() {
             <p>Worth <b>{money(r.value_cents, { cents: true })}</b> off the rental charge. {r.expires_on ? `They end on ${fmtDate(r.expires_on)} unless you rent or redeem before then.` : ''}</p>
             {r.tier.promo_code && <p className="small">Your earlier tier code {r.tier.promo_code} still works until it ends.</p>}
           </section>
-          {/* r50 hotfix 2 (5151): the games inside Rewards, for points */}
-          <RewardsGame userId={user.id} portal="renter" />
           <MyDiscounts list={discounts} />
           <section className="pt-card" aria-labelledby="rw-use">
             <h2 className="d4" id="rw-use">Use your points</h2>
@@ -87,6 +89,24 @@ export default async function Rewards() {
                 {!c.in_use && <CancelCode code={c.code} />}
               </li>))}</ul>}
           </section>
+        </div>
+        <aside className="pt-split__aside">
+          {lv && l && (
+            <section className="pt-card" aria-labelledby="rw-tiers" data-testid="rewards-ladder">
+              <h2 className="d4" id="rw-tiers">Tiers</h2>
+              <p className="small muted">By points earned in the last 12 months. A complete profile with a verified ID also gets you Gold. Each tier keeps the perks of the ones before it.</p>
+              {/* r50 hotfix 2: the tiers on the shared stepped tracker; the next tier says the points to go */}
+              <Milestones testId="rewards-ladder" storageKey="rewards-ladder" label="Rewards tiers" finish={`Top tier: ${lv.states[lv.states.length - 1]?.tier.name ?? 'Black'}`}
+                steps={lv.states.map(({ tier, state }) => ({ key: tier.code, label: `${tier.name}: ${tier.min_points.toLocaleString('en-CA')} points${tier.code === l.tier_code ? ' (your tier)' : ''}`, state,
+                  hint: [state === 'now' ? lv.line : null, tier.perks.map((k) => k.label).join(', ') || null].filter(Boolean).join('. ') || null, yours: state === 'now', turn: state === 'now' ? lv.line : undefined }))} />
+            </section>
+          )}
+        </aside>
+      </div>}
+      {tab === 'earn' && <div className="pt-split">
+        <div className="stack">
+          {/* r50 hotfix 2 (5151): the games inside Rewards, for points */}
+          <RewardsGame userId={user.id} portal="renter" />
           <section className="pt-card" aria-labelledby="rw-earn" data-testid="rewards-earn">
             <h2 className="d4" id="rw-earn">Ways to earn</h2>
             <ul className="linklist">{r.actions.map((a) => (
@@ -115,16 +135,6 @@ export default async function Rewards() {
           </section>
         </div>
         <aside className="pt-split__aside">
-          {lv && l && (
-            <section className="pt-card" aria-labelledby="rw-tiers" data-testid="rewards-ladder">
-              <h2 className="d4" id="rw-tiers">Tiers</h2>
-              <p className="small muted">By points earned in the last 12 months. A complete profile with a verified ID also gets you Gold. Each tier keeps the perks of the ones before it.</p>
-              {/* r50 hotfix 2: the tiers on the shared stepped tracker; the next tier says the points to go */}
-              <Milestones testId="rewards-ladder" storageKey="rewards-ladder" label="Rewards tiers" finish={`Top tier: ${lv.states[lv.states.length - 1]?.tier.name ?? 'Black'}`}
-                steps={lv.states.map(({ tier, state }) => ({ key: tier.code, label: `${tier.name}: ${tier.min_points.toLocaleString('en-CA')} points${tier.code === l.tier_code ? ' (your tier)' : ''}`, state,
-                  hint: [state === 'now' ? lv.line : null, tier.perks.map((k) => k.label).join(', ') || null].filter(Boolean).join('. ') || null, yours: state === 'now', turn: state === 'now' ? lv.line : undefined }))} />
-            </section>
-          )}
           {r.occasions && <section className="pt-card stack" aria-labelledby="rw-occ" data-testid="rewards-occasions">
             <h2 className="d4" id="rw-occ">Birthday and holiday rewards</h2>
             {r.occasions.birthday_pct || r.occasions.holiday_pct
@@ -135,14 +145,16 @@ export default async function Rewards() {
             <h3 className="d4">Your birthday</h3>
             <BirthdayForm b={r.birthday} idp="rewards-birthday" />
           </section>}
+        </aside>
+      </div>}
+      {tab === 'history' && <div className="stack">
           <section className="pt-card" aria-labelledby="rw-hist" data-testid="rewards-history">
             <h2 className="d4" id="rw-hist">History</h2>
             {r.ledger.length ? <ul className="linklist">{r.ledger.map((l, i) => (
               <li key={i}><span className="num"><b>{l.points > 0 ? '+' : ''}{l.points.toLocaleString('en-CA')}</b></span> {l.reason}{l.reversed ? ' (reversed)' : ''} <span className="xs muted">{fmtAt(l.at)}</span></li>))}</ul>
               : <p className="small muted">Nothing yet. Your first rental earns points when it closes.</p>}
           </section>
-        </aside>
-      </div>
+      </div>}
     </>
   );
 }

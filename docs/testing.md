@@ -57,6 +57,14 @@ Budget (scripts/check-test-budget.mjs, in the fast job and branch-check): 32 bro
 database release files, 400 unit files. To add a test over budget, merge it into an existing file or remove one that
 guards less.
 
+### Every change ships with a test (REQ-937, Dec 12 2026)
+
+Abbas, Dec 7: "why r u regressing? this is becoming more and more buggy". Each change (the commits that name one REQ, or one
+commit with none) that touches code also touches a test that fails without it. A change of a kind section 2 gives no test
+(wording, layout, style, SEO, docs, CI, tooling) says so in a commit message line: `Test: none (layout) the card padding`.
+`node scripts/check-change-has-test.mjs --base <train base>` checks it in scripts/train-precheck.sh and branch-check.yml.
+Generated files (requirements board, database types, schema marker) do not count. Commits before Dec 12 05:00 UTC are not judged.
+
 ## 3. The AI review and AI fix (ci.yml)
 
 Choice: the Claude Code GitHub Action (anthropics/claude-code-action, pinned to v1.0.296) on Abbas's Claude subscription

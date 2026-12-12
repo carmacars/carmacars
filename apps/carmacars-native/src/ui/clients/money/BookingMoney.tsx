@@ -378,7 +378,7 @@ function Money_({ m, lines = [], totalCents, waived = false, rentalExtras, depos
           <Btn label="Keep it" disabled={pending} busy={pending} onPress={capture} />
         </Form> : null}
         {open === 'release' && dep ? <Form testID="bm-release-form">
-          <Small muted>The deposit stays held while the car is out, until tolls and tickets have had time to come in, and while anything is still open. After the return, settle it instead; an Admin may release it now with the reason.</Small>
+          <Small muted>The deposit stays held while the car is out, until tolls and tickets have had time to come in, and while anything is still open.</Small>
           <Field label="Reason (an Admin, 10 characters or more)" value={rel} onChangeText={setRel} />
           <Btn label="Release" disabled={pending} busy={pending} onPress={release} testID="bm-release-go" />
         </Form> : null}

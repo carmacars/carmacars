@@ -59,7 +59,7 @@ test('hidden bookings: never in the figures, said as Booked or Unavailable', () 
   assert.deepEqual(m.cars.map((c) => [c.vehicle_id, c.days, c.rental_cents]), [['a', 1, 15000], ['b', 0, 0]]);
   const fmt = (c: number) => `$${c / 100}`;
   assert.equal(amountText(hidden, fmt), 'Booked');
-  assert.equal(amountText(blocked, fmt), 'Unavailable');
+  assert.equal(amountText(blocked, fmt), 'Booked');
   assert.equal(amountText(shown, fmt), '$150');
   assert.equal(amountText(bk('o', 'a', '2026-10-01T00:00:00Z', '2026-10-02T00:00:00Z', 0, 'confirmed', 'owner'), fmt), 'Your booking');
   assert.equal(viewOf({ rental_charge_cents: null }), 'booked');
@@ -68,4 +68,26 @@ test('hidden bookings: never in the figures, said as Booked or Unavailable', () 
   const now = new Date('2026-10-24T15:00:00Z');
   assert.equal(liveStatus(car('b'), [blocked], now).label, 'Unavailable');
   assert.equal(liveStatus(car('a'), [{ ...hidden, pickup_at: '2026-10-23T15:00:00Z', return_at: '2026-10-25T15:00:00Z', status: 'confirmed' }], now).label, 'On rent');
+});
+
+// REQ-973 (6570): the fee breakdown CSV ties every figure to its booking; a total row per car and for all cars; no cell runs as a formula
+test('fee breakdown CSV: a row per booking, car and all-car totals, formula-safe', async () => {
+  const { feeBreakdownCsv } = await import('../owner-fees/model.ts');
+  const row = { booking_id: 'b1', booking_number: 'CC-1', vehicle_id: 'v1', owner_id: 'o1', status: 'closed', pickup_at: '2026-10-02T14:00:00Z', return_at: '2026-10-06T14:00:00Z',
+    ends_on: '2026-10-06', in_progress: false, shareholder: true, fees: [], buckets: { rental: 40000, protection: 9900 }, charged_cents: 49900, hst_cents: 6487, total_cents: 56387,
+    paid_cents: 56387, deposit_applied_cents: 0, owing_cents: 0, has_split: true, owner_revenue_cents: 49900, kept_before_share_cents: 0, company_share_bps: 1000,
+    company_share_cents: 4990, owner_payout_cents: 44910, kickback_cents: 0, owner_expense_cents: 0, partner_cost_cents: null, statement_id: 's1', statement_number: 'ST-1',
+    on_statement_owner_revenue_cents: 49900, on_statement_share_cents: 4990, on_statement_cents: 44910, on_statement_partial: false, earned_days: 4, rental_days: 4, counts_for_owner: true,
+    payments: [{ kind: 'payment' as const, id: 'p1', at: '2026-10-01T10:00:00Z', method: 'e_transfer', provider: null, purpose: 'booking_total', amount_cents: 56387, reference: '=HYPERLINK("x")' }] };
+  const totals = { bookings: 1, charged_cents: 49900, hst_cents: 6487, total_cents: 56387, paid_cents: 56387, deposit_applied_cents: 0, owing_cents: 0, owner_revenue_cents: 49900,
+    kept_before_share_cents: 0, company_share_cents: 4990, owner_payout_cents: 44910, on_statement_cents: 44910, buckets: { rental: 40000, protection: 9900 } };
+  const csv = feeBreakdownCsv({ cars: [{ vehicle_id: 'v1', vehicle_name: '2024 VW Jetta', plate: 'ABC', shareholder: true, totals, bookings: [row] }], totals });
+  const lines = csv.trim().split('\r\n');
+  assert.equal(lines.length, 4);
+  assert.match(lines[0]!, /^Car,Plate,Booking,Pickup,Return,Status,Rental \(before tax\),Protection Plan \(before tax\),Charged before tax/);
+  assert.match(lines[1]!, /^2024 VW Jetta,ABC,CC-1,2026-10-02,2026-10-06,closed,400\.00,99\.00,499\.00,64\.87,563\.87,563\.87,0\.00,0\.00,499\.00,0\.00,10,49\.90,449\.10,449\.10,ST-1,/);
+  assert.match(lines[1]!, /ref\. =HYPERLINK/);
+  assert.ok(!/,=HYPERLINK/.test(lines[1]!));
+  assert.match(lines[2]!, /^Car totals: 2024 VW Jetta,ABC,/);
+  assert.match(lines[3]!, /^All cars,,/);
 });

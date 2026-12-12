@@ -36,9 +36,12 @@ async function issueRefund(userId: string, aal: 'aal1' | 'aal2' | null, id: stri
 export async function opsAct<T = Record<string, unknown>>(action: string, p: Record<string, unknown> = {}, refresh: string[] = []): Promise<R<T>> {
   try {
     const { user, aal } = await me();
+    // REQ-928 (6610): an Admin charges an owner invoice to the owner's card on file: the database begins it, Airwallex charges once
     const data = action === 'refund_issue'
       ? (await issueRefund(user.id, aal, String(p.id ?? ''))) as unknown as T
-      : await door<T>(user.id, 'ops_do', action, p, aal);
+      : action === 'owner_card_charge'
+        ? (await (await import('@/server/owner/card')).chargeOwnerCard(<X,>(name: string, q: Record<string, unknown>) => door<X>(user.id, 'ops_do', name, q, aal), String(p.invoice ?? ''))) as unknown as T
+        : await door<T>(user.id, 'ops_do', action, p, aal);
     for (const x of refresh) revalidatePath(x);
     // 0770: an offer booked now (an Admin approved staff's Book it now): its agreement now, and the renter's Sign and pay link
     // REQ-1011 (6397): a silent call contacts nobody

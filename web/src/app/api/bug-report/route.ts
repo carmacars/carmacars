@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server';
 import { currentUser } from '@/server/portal/data';
 import { door, sessionAal } from '@/server/door';
 import { storage } from '@/integrations/storage';
-import { SCHEMA_MARKER } from '@/lib/schema-marker';
-import { MAX_SHOTS, MAX_SHOT_BYTES, MIN_HAPPENED, SEVERITIES, cleanContext, cleanLogs, imageKind, pagePath, redact } from '@/features/bug-report/logs';
+import { MAX_SHOTS, MAX_SHOT_BYTES, MIN_HAPPENED, SEVERITIES } from '@/features/bug-report/logs';
+import { storeBugReport } from '@/server/bug-report-create';
 import { foreignOrigin } from '@/lib/security/same-origin';
 
 // Release 37 (2340): a bug report from a staff member or an Admin. POST (form: report = JSON of the fields, the browser's
@@ -16,10 +16,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const H = { 'cache-control': 'private, no-store' };
 type Shot = { path: string; mime: string; bytes: number; kind: string };
 const msg = (e: unknown, d: string) => (e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : d);
-
-async function build(): Promise<string | null> {
-  try { return await (await import('@/lib/platform/runtime')).deploymentId(); } catch { return null; }
-}
 
 export async function POST(req: Request) {
   const origin = req.headers.get('origin');
@@ -37,29 +33,11 @@ export async function POST(req: Request) {
   if (files.length > MAX_SHOTS) return NextResponse.json({ ok: false, message: `At most ${MAX_SHOTS} pictures.` }, { status: 400, headers: H });
   if (files.some((f) => f.size > MAX_SHOT_BYTES)) return NextResponse.json({ ok: false, message: 'Each picture must be under 5 MB.' }, { status: 413, headers: H });
 
-  const id = crypto.randomUUID();
-  const site = `https://${host ?? 'carmacars.ca'}`;
-  const st = await storage();
-  const shots: Shot[] = [];
   try {
-    for (const [i, f] of files.entries()) {
-      const bytes = new Uint8Array(await f.arrayBuffer());
-      const kind = imageKind(bytes);
-      if (!kind) throw new Error('Pictures must be PNG, JPEG or WebP images.');
-      const path = `bug-reports/${id}/${crypto.randomUUID()}.${kind.ext}`;
-      await st.put('documents', path, bytes, kind.mime);
-      shots.push({ path, mime: kind.mime, bytes: bytes.length, kind: i === 0 && r.auto_shot === true ? 'auto' : 'upload' });
-    }
-    const context = { ...cleanContext(r.context), schema: SCHEMA_MARKER, build: (await build()) ?? SCHEMA_MARKER, user_agent: redact(req.headers.get('user-agent') ?? '', 300),
-      reported_at: new Date().toISOString(), user_id: user.id };
-    const data = await door<Record<string, unknown>>(user.id, 'ops_do', 'bug_report_create', {
-      id, happened: happened.slice(0, 4000), expected: typeof r.expected === 'string' ? r.expected.slice(0, 2000) : null, steps: typeof r.steps === 'string' ? r.steps.slice(0, 4000) : null,
-      severity: r.severity, portal: ['admin', 'staff', 'field'].includes(String(r.portal)) ? r.portal : 'staff', page_path: pagePath(String(r.page ?? '/'), site),
-      context, client_logs: cleanLogs(r.logs, site), screenshots: shots
-    }, await sessionAal());
+    const data = await storeBugReport(user.id, { ...r, happened }, await Promise.all(files.map(async (f) => new Uint8Array(await f.arrayBuffer()))),
+      { site: `https://${host ?? 'carmacars.ca'}`, userAgent: req.headers.get('user-agent') ?? '' }, await sessionAal());
     return NextResponse.json({ ok: true, data }, { headers: H });
   } catch (e) {
-    await Promise.all(shots.map((s) => st.remove('documents', s.path).catch(() => undefined)));
     return NextResponse.json({ ok: false, message: msg(e, 'The report was not sent.') }, { status: 400, headers: H });
   }
 }

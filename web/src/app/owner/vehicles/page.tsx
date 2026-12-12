@@ -35,7 +35,7 @@ export default async function OwnerCars({ searchParams }: { searchParams: Promis
   if (sp.tab === 'referred' && referred.length) {
     return (
       <>
-        <PageHeader title="Cars" purpose="The cars of the owners you referred: bookings, use and revenue, read only. Your referral share is on your statements." />
+        <PageHeader title="Cars" purpose="Cars of the owners you referred. Read only." />
         <PortalTabs label="Cars" tabs={tabs} current="referred" />
         {signNotice}
         <ReferredCars cars={referred} />
@@ -48,7 +48,7 @@ export default async function OwnerCars({ searchParams }: { searchParams: Promis
   if (tab.key === 'bookings') {
     return (
       <>
-        <PageHeader title="Cars" purpose="What is out now, what is booked ahead and what is finished, with the money of each booking. Filter by car." />
+        <PageHeader title="Cars" purpose="What is out now, booked ahead and finished. Filter by car." />
         <PortalTabs label="Cars" tabs={tabs} current={tab.key} />
         <BookingsTab {...ctx} vehicle={sp.vehicle} history={historyQuery(sp)} when={sp.when} />
       </>
@@ -62,7 +62,7 @@ export default async function OwnerCars({ searchParams }: { searchParams: Promis
   const nextOf = (id: string) => upcoming(bookings.filter((b) => b.vehicle_id === id), new Date(), 1)[0] ?? null;
   return (
     <>
-      <PageHeader title="Cars" purpose="Where each car is right now, this month so far, its terms and what it still needs. Open one for its months and bookings." action={add} />
+      <PageHeader title="Cars" purpose="Where each car is now, its month and what it still needs." action={add} />
       <PortalTabs label="Cars" tabs={tabs} current={tab.key} />
       {signNotice}
       {home.vehicles.length ? <ul className="ow-cars">{home.vehicles.map((v) => <VehicleCard key={v.vehicle_id} v={v} compact trackers={home.trackers_available} photo={photo[v.vehicle_id]} live={live[v.vehicle_id]} month={carThisMonth(months, v.vehicle_id)} next={nextOf(v.vehicle_id)} />)}</ul>

@@ -49,7 +49,7 @@ export default async function Hiring({ searchParams }: { searchParams: Promise<R
   const waiting = data.roles.reduce((n, r) => n + (r.counts.below_bar ?? 0), 0);
   const tabs = <Tabs current={`${base}?tab=${tab}`} items={[[`${base}?tab=stages`, 'Pipeline'], [`${base}?tab=pipeline`, 'Applications', waiting], [`${base}?tab=calls`, 'Calls'], [`${base}?tab=shortlist`, 'Shortlist'],
     [`${base}?tab=days`, 'Interview days'], [`${base}?tab=roles`, 'Roles and links'], [`${base}?tab=emails`, 'Emails to send', data.decisions_waiting ?? 0]]} />;
-  const pageHead = <PageHead title="Hiring" kicker={`${data.roles.filter((r) => r.active).length} roles open`} purpose="Every applicant is scored on the server: a knock-out gets a decline (Field staff: an offer to apply for Sales), a pass gets a booking link (remote assistants: an AI interview), the rest wait here for you." />;
+  const pageHead = <PageHead title="Hiring" kicker={`${data.roles.filter((r) => r.active).length} roles open`} purpose="Applicants are scored on the server. The rest wait here for you." />;
   // r37 (2303): video calls on Google Meet once the company calendar is connected, else Jitsi
   const meet = await read<MeetState>('calendar_google_state').catch(() => null);
   const head = <>{pageHead}<MeetCard s={meet} flash={sp.calendar} /></>;
@@ -186,7 +186,7 @@ export default async function Hiring({ searchParams }: { searchParams: Promise<R
     <ListFilters id="admin-hiring" base={`${base}?tab=pipeline`} sp={sp} chips={{ name: 'status', label: 'Status', options: STATUS_FILTERS.filter(([v]) => ['', 'open', 'invited', 'booked', 'interviewed'].includes(v)) }}
       kept={['role', 'source', 'min_score']} />
     <Card title={`Applications (${data.applications.length})`} testId="hiring-apps">
-      <Table<App & R> defaultSort="newest" rows={data.applications as Array<App & R>} rowKey={(x) => x.id} empty="No applications match. Paste the apply link of a role into Indeed messages (Roles and links)." cols={[
+      <Table<App & R> defaultSort="newest" rows={data.applications as Array<App & R>} rowKey={(x) => x.id} empty="No applications match." cols={[
         { key: 'full_name', label: 'Candidate', render: (x) => <span><Link prefetch={false} className="link" href={`${base}/${x.id}`} data-testid={`app-${x.email ?? x.id}`}>{x.full_name}</Link>
           {x.referred_from && <span className="cr-sub">Referred from another role</span>}{x.referral_application && <span className="cr-sub">Applied for {x.referred_role} too</span>}</span> },
         { key: 'role', label: 'Role' },

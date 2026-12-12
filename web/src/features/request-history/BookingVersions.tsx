@@ -66,7 +66,7 @@ export function BookingVersions({ x }: { x: Data }) {
     <Card title="Versions of this booking" testId="booking-versions" aside={<span className="small muted">{x.versions.length} versions</span>}>
       {!x.may_restore && x.refusal && <p className="small muted">{x.refusal}</p>}
       <ol className="stack" style={{ listStyle: 'none', padding: 0 }}>{[...x.versions].reverse().map((v) => <Row key={v.no} v={v} booking={x.booking_number} may={x.may_restore} />)}</ol>
-      {x.may_restore && <p className="small muted">Restore puts the dates, the car, the rental charge and the fees back as they were in that version, after a preview. It is one more change in the history; payments are not touched, and any difference is a balance or a credit.</p>}
+      {x.may_restore && <p className="small muted">Restore puts the dates, the car, the rental charge and the fees back as they were in that version, after a preview.</p>}
     </Card>
   );
 }

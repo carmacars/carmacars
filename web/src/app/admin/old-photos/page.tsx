@@ -9,5 +9,5 @@ export const metadata = pageMeta({ title: 'Add old photos', path: '/admin/old-ph
 // R50 hotfix 2 (5185): the same screen as field staff's, for an Admin.
 export default async function AdminOldPhotos({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ user }, sp] = await Promise.all([page('/admin/old-photos'), searchParams]);
-  return (<><PageHead title="Add old photos" kicker="Cars" purpose="Check-in and check-out photos taken earlier, onto the past booking. They show on its photo report as added later." /><OldPhotos userId={user.id} base="/admin/old-photos" sp={sp} /></>);
+  return (<><PageHead title="Add old photos" kicker="Cars" purpose="Add earlier check-in and check-out photos to a past booking." /><OldPhotos userId={user.id} base="/admin/old-photos" sp={sp} /></>);
 }

@@ -14,5 +14,5 @@ export default async function StaffTownhall({ searchParams }: { searchParams: Pr
   if (!me) redirect('/sign-in?next=/staff/townhall');
   const kind = (await rolesOf(me.id)).va ? 'va' : 'field';
   const { user } = await requireStaff(kind, '/staff/townhall');
-  return (<><PageHead title="Townhall" purpose="The weekly staff call: how the week went, what changed on the platform, and what comes next." /><TownhallDeck userId={user.id} base="/staff" week={sp.week} /></>);
+  return (<><PageHead title="Townhall" purpose="The weekly staff call: the week, platform changes and next steps." /><TownhallDeck userId={user.id} base="/staff" week={sp.week} /></>);
 }

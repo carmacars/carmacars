@@ -9,5 +9,5 @@ export const metadata = pageMeta({ title: 'Demo portals', path: '/admin/demo', n
 // r50 hotfix 2: the demo renter and owner portals (made-up data, nothing is saved or sent).
 export default async function DemoPage() {
   await demoViewer('/admin/demo');
-  return (<><PageHead title="Demo portals" purpose="See each process as a renter or an owner sees it, with made-up data. Nothing is saved or sent." /><DemoIndex base={'/admin'} /></>);
+  return (<><PageHead title="Demo portals" purpose="Each process as a renter or owner sees it. Nothing is saved." /><DemoIndex base={'/admin'} /></>);
 }

@@ -94,7 +94,7 @@ export const SignalSettings: ClientComp<{ initial: Data }> = ({ p }) => {
       ))}
       {can ? <Button label="Save the signals" busy={busy} onPress={() => void saveRules()} testID="save-rules" /> : null}
       {msg ? <Small>{msg}</Small> : null}
-      <P>{"In messages, {car}, {other}, {days}, {pickup}, {booking}, {topics}, {similar}, {first_name_sp} and {staff} are filled in from the visit. The first six signals (offer opened, change proposal, pay page left, request stopped, returning visitor, viewing spree) keep their thresholds in Program settings, group \"Live visitors and live chat\"."}</P>
+      <P>{"In messages, {car}, {other}, {days}, {pickup}, {booking}, {topics}, {similar}, {first_name_sp} and {staff} are filled in from the visit."}</P>
     </View>
   );
 };

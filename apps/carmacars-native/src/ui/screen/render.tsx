@@ -14,7 +14,9 @@ import { SLICE3_CLIENTS } from '@/ui/clients/slice3';
 import type { ClientComp } from '@/ui/clients/types';
 import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Polyline, Rect } from 'react-native-svg';
 import { parseSort, sortItems, splitPath, type SortKey, type SortValues } from '@/ui/clients/common/rules';
-import { useButtonPlace } from './place';
+import { useButtonPlace, useOnDark } from './place';
+import { GLOW, RED_PANEL } from './app-skin';
+import { useAnchor } from './anchors';
 import { cssWidthFor, headingInherit, matchCss, rawStyles, ScopeCtx, setCssWidth, textOut, useScope, type Match } from './css';
 
 /** Counterparts kept by area (src/ui/clients, the Admin slices), next to the ones registered here. */
@@ -123,7 +125,14 @@ function Block({ n }: { n: SNode }) {
   const m = useMemo(() => { if (!m0 || !Object.keys(m0.raw).length) return m0; const r = rawStyles(m0.raw, vars); return { ...m0, v: { ...m0.v, ...r.v }, t: { ...m0.t, ...r.t } }; }, [m0, vars]);
   const scope = useMemo(() => (el && m ? { vars, chain: [...parent.chain, { tag: el.tag, cls }], text: { ...parent.text, ...m.t }, parentText: parent.text, row: m.v.flexDirection === 'row', container: !!(m.h.flex || m.h.grid), even: !!(m.h.grid && m.h.autocol), cell: !!(parent.cell && m.h.grid && (m.h.cols ?? 1) <= 1 && !m.h.tracks && el.kids.filter((k) => k.t !== 'text' || k.v.trim()).length === 1) } : parent), [parent, el, m, vars]);
   if (m?.hide) return null;
-  return <ScopeCtx.Provider value={scope}><BlockInner n={n} m={m} inRow={parent.row} even={!!parent.even} cell={!!parent.cell} /></ScopeCtx.Provider>;
+  const inner = <ScopeCtx.Provider value={scope}><BlockInner n={n} m={m} inRow={parent.row} even={!!parent.even} cell={!!parent.cell} /></ScopeCtx.Provider>;
+  // a part with an id is where the page's #id links jump to (a Finance tile's "#deposits-back"), as on the site
+  const id = el && typeof el.a?.id === 'string' && el.a.id && !parent.row ? el.a.id : null;
+  return id ? <AnchorPart id={id}>{inner}</AnchorPart> : inner;
+}
+function AnchorPart({ id, children }: { id: string; children: ReactNode }) {
+  const ref = useAnchor(id);
+  return <View ref={ref} collapsable={false}>{children}</View>;
 }
 
 function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; inRow: boolean; even: boolean; cell: boolean }) {
@@ -153,6 +162,7 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
   if (c.includes('ad-b')) return <Badge label={textOf(n.kids)} tone={c.includes('ad-b--red') ? 'red' : c.includes('ad-b--light') || c.includes('ad-b--grey') || c.includes('ad-b--wait') ? 'muted' : 'dark'} />;
   if (c.includes('ad-filters') || c.includes('ad-tabs') || c.includes('lf__chips') || c.includes('pt-tabs')) return <Chips n={n} />;
   if (tag === 'table') return <TableCards n={n} />;
+  if (c.includes('pu-ring')) return <Ring n={n} />;
   // a list or term list the site lays out itself (a grid, a row, no bullets) is drawn as those boxes, as on the site
   const laidOut = !!m && (m.h.nolist || m.h.grid || m.h.flex);
   if (tag === 'dl' && !laidOut) return <Kv n={n} />;
@@ -185,9 +195,30 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
   if (m && m.h.grid && m.h.tracks) return <TrackGrid tracks={m.h.tracks} style={css} kids={n.kids} />;
   if (m && m.h.grid && (m.h.cols ?? 1) > 1) return <Grid cols={m.h.cols!} style={css} kids={n.kids} />;
   // the dark hero panels' red corner glow, which the site draws with ::before (admin-ui.css .ad-today)
-  // (the To do hero is no longer a dark panel in the app, app-skin.ts: no glow there)
-  const glow = false;
-  return <View style={[css ?? [boxStyle(c), ...fit], glow && { overflow: 'hidden' }]}>{glow ? <Glow id="glow-today" /> : null}<Nodes nodes={n.kids} text={text} /></View>;
+  // drawn only where the app's own skin asks for it (app-skin.ts GLOW, RED_PANEL): the site's CSS gradients are not drawn
+  const glow = m?.h.gradient === GLOW ? 'corner' : m?.h.gradient === RED_PANEL ? 'red' : null;
+  return <View style={[css ?? [boxStyle(c), ...fit], glow && { overflow: 'hidden' }]}>{glow ? <Glow id={`glow-${c[0] ?? 'panel'}`} tone={glow} /> : null}<Nodes nodes={n.kids} text={text} /></View>;
+}
+
+/** The site's progress ring (components/portal-ui Ring): its bar length lives in CSS custom properties the app does not
+ *  read, so it is drawn here from the ring's own label ("Rental days this month: 4 of 100"), the words in its middle. */
+function Ring({ n }: { n: Extract<SNode, { t: 'el' }> }) {
+  const dark = useOnDark();
+  const svg = n.kids.find((k): k is Extract<SNode, { t: 'el' }> => k.t === 'el' && k.tag === 'svg');
+  const label = n.kids.filter((k) => k !== svg);
+  const hit = /([\d.]+)\s*(?:of|\/)\s*([\d.]+)/.exec(String(n.a?.['aria-label'] ?? ''));
+  const share = hit && Number(hit[2]) > 0 ? Math.min(1, Number(hit[1]) / Number(hit[2])) : 0;
+  const size = Math.min(Number(svg?.a?.width) || 112, 112), wide = 10, r = (size - wide) / 2, around = 2 * Math.PI * r;
+  return (
+    <View accessibilityRole="image" accessibilityLabel={String(n.a?.['aria-label'] ?? '')} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={dark ? 'rgba(255,255,255,0.18)' : '#E2E2E2'} strokeWidth={wide} fill="none" />
+        {share > 0 ? <Circle cx={size / 2} cy={size / 2} r={r} stroke={dark === 'red' ? color.white : color.red} strokeWidth={wide} fill="none" strokeLinecap="round"
+          strokeDasharray={`${around * share} ${around}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} /> : null}
+      </Svg>
+      <Nodes nodes={label} />
+    </View>
+  );
 }
 
 /** An inline SVG icon of the site, drawn with react-native-svg at the size its CSS or attributes give; currentColor is the text colour in force. */
@@ -312,7 +343,7 @@ function Chips({ n }: { n: SNode }) {
   );
 }
 
-const ACTION_ROWS = ['ad-head__actions', 'bk-head__acts', 'ad-today__actions'];
+const ACTION_ROWS = ['ad-head__actions', 'bk-head__acts', 'ad-today__actions', 'pu-hero__actions'];
 const SORTED_BODY = 'features/admin/SortTable.tsx#SortedBody';
 /** Rows of a table as cards: the first cell is the card's title, every other cell is its column's label and value. */
 function TableCards({ n }: { n: SNode }) {
@@ -518,12 +549,18 @@ function Input({ n }: { n: SNode }) {
  *  - elsewhere: the kit's flat button (the 3D ledge stays for the app's own screens). */
 export function ScreenButton({ label, cls, onPress, disabled, style, textStyle }: { label: string; cls: string[]; onPress: () => void; disabled?: boolean; style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle> }) {
   const place = useButtonPlace();
+  const dark = useOnDark();
   const v = variantOf(cls);
-  if (place === 'card' && v !== 'danger') return <Button label={label} variant="text" flat onPress={onPress} disabled={disabled} />;
-  // a page's own actions: the app's colours, not the site's (a white ghost button made for a dark panel vanished on grey)
-  if (place === 'head') return <Button label={label} variant={v === 'primary' || v === 'danger' ? v : 'outline'} flat size="sm" onPress={onPress} disabled={disabled} style={{ alignSelf: 'flex-start', marginBottom: 0 }} />;
+  if (place === 'card' && v !== 'danger') return <Button label={label} variant="text" flat onPress={onPress} disabled={disabled} textStyle={dark ? ON_DARK.text : undefined} />;
+  // a page's own actions: the app's colours, not the site's (a white ghost button made for a dark panel vanished on grey);
+  // on a black or red panel the outline and its words turn white, and a red button on a red panel turns white
+  if (place === 'head') return <Button label={label} variant={v === 'primary' || v === 'danger' ? v : 'outline'} flat size="sm" onPress={onPress} disabled={disabled}
+    style={[{ alignSelf: 'flex-start', marginBottom: 0 }, dark && v !== 'primary' && v !== 'danger' ? ON_DARK.outline : null, dark === 'red' && v === 'primary' ? ON_DARK.fill : null]}
+    textStyle={dark && v !== 'primary' && v !== 'danger' ? ON_DARK.text : dark === 'red' && v === 'primary' ? ON_DARK.fillText : undefined} />;
   return <Button label={label} variant={v} flat size={cls.includes('btn--sm') ? 'sm' : 'md'} onPress={onPress} disabled={disabled} style={style} textStyle={textStyle} />;
 }
+
+const ON_DARK = { outline: { borderColor: 'rgba(255,255,255,0.7)' }, text: { color: '#FFFFFF' }, fill: { backgroundColor: '#FFFFFF' }, fillText: { color: '#000000' } } as const;
 
 /** A host button: inside a GET form it sends the form; elsewhere it is the page's words only (its work runs on the site). */
 function HostButton({ n, m, inRow, even }: { n: SNode; m?: Match | null; inRow?: boolean; even?: boolean }) {

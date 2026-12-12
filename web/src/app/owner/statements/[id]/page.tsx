@@ -5,7 +5,8 @@ import { money } from '@/lib/format';
 import { Back, Dl } from '@/features/portal/Blocks';
 import { day } from '@/features/owner/Blocks';
 import { MODE_LABEL, type StatementLine } from '@/features/owner/types';
-import { ownerStatement, requireOwner } from '@/server/owner/data';
+import { ownerFeeBreakdown, ownerStatement, requireOwner } from '@/server/owner/data';
+import { FeeBreakdown } from '@/features/owner-fees/FeeBreakdown';
 import { STATEMENT, statementLine } from '@/features/app-words/owner-money';
 
 export const dynamic = 'force-dynamic';
@@ -23,6 +24,8 @@ export default async function OwnerStatementPage({ params }: { params: Promise<{
   const [{ user, home }, { id }] = await Promise.all([requireOwner('/owner/statements'), params]);
   const s = await ownerStatement(user, id);
   const st = s.statement;
+  // REQ-973 (6570): a shareholder sees every fee, booking by booking (null for a regular owner)
+  const fees = await ownerFeeBreakdown(user, st.id);
   // r44 (2783): a statement shorter than a full period says so
   const partial = partialMonthNotice({ statement_month: st.statement_month, period_starts_on: s.period_starts_on ?? st.period_starts_on, period_ends_on: s.period_ends_on ?? st.period_ends_on, partial_month: s.partial_month });
   return (
@@ -51,6 +54,7 @@ export default async function OwnerStatementPage({ params }: { params: Promise<{
               </dl>
             </section>
           ))}
+          {fees && <FeeBreakdown data={fees} csvHref={`/files/owner_fee_breakdown/${st.id}?format=csv`} pdfHref={`/files/owner_fee_breakdown/${st.id}`} />}
           {s.owner_lines.length > 0 && <section className="pt-card" aria-labelledby="ow-ol"><h2 className="d4" id="ow-ol">{STATEMENT.across}</h2><ul className="ow-rows">{s.owner_lines.map((l) => <LineRow key={l.id} l={l} />)}</ul></section>}
         </div>
         <aside className="pt-split__aside">

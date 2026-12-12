@@ -29,7 +29,7 @@ export default async function SocialDrafts({ searchParams }: { searchParams: Pro
   const days = Array.from({ length: 7 }, (_, i) => addDays(d.week, i));
   const label = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-CA', { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' });
   return (<>
-    <PageHead kicker="Sales and marketing" title="Social drafts" purpose="Posts for the Facebook Page and Instagram, written from the fleet each week. Nothing is posted until a person approves it.">
+    <PageHead kicker="Sales and marketing" title="Social drafts" purpose="Facebook and Instagram drafts. Nothing posts until approved.">
       <form action={writeWeekDrafts}><input type="hidden" name="week" value={d.week} /><button className="btn btn--primary btn--sm" type="submit" data-testid="ads-write-week">Write drafts for this week</button></form>
     </PageHead>
     {/* r48 (3263): the monthly content calendar takes the place of the week's drafts while it is on */}

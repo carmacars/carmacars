@@ -69,7 +69,7 @@ export function PermitBulk({ waiting, filed, cars, base }: { waiting: Waiting[];
     <div className="stack" data-testid="permit-bulk">
       <section className="pt-card ad-card stack" aria-labelledby="pb-h">
         <div className="pt-card__head"><h2 className="d4" id="pb-h">Upload ownership documents</h2></div>
-        <p className="small muted">Choose as many permit photos or PDFs as you have. Each is read for its VIN and plate and filed on the car with that VIN; the owner sees it in their portal. One whose VIN matches no car waits below: confirm the car its plate suggests, or pick the car.</p>
+        <p className="small muted">Choose as many permit photos or PDFs as you have. Each is read for its VIN and plate and filed on the car with that VIN; the owner sees it in their portal.</p>
         <label className="btn btn--primary" data-testid="permit-pick-label">{busy ? 'Working' : 'Choose the files'}
           <input className="vh" type="file" accept={PHOTO_ACCEPT} multiple disabled={busy} data-testid="permit-files" onChange={(e) => { void run(e.target.files); e.target.value = ''; }} /></label>
         {rows.length > 0 && <ol className="pb-rows" aria-live="polite" data-testid="permit-rows">{rows.map((r) => (

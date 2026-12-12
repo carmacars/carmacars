@@ -55,7 +55,7 @@ export function StaffDefaults({ value }: { value: StaffDefaultsValue }) {
 
   return (
     <form className="stack" noValidate onSubmit={save} data-testid="staff-defaults-form">
-      <p className="small muted">What a staff agreement starts with when you press Send the agreement to sign. You can still change any value before sending. An empty value is asked for at that time. Every function also earns the commission of section 3.4 of the agreement. Commission only (Sales) has no rate and no set days or hours.</p>
+      <p className="small muted">What a staff agreement starts with when you press Send the agreement to sign. You can still change any value before sending. An empty value is asked for at that time.</p>
       <div className="table-scroll ad-scroll" tabIndex={0} role="region" aria-label="Assistants by function">
         <table className="ad-table ad-table--dense">
           <caption className="vh">Assistants by function</caption>
