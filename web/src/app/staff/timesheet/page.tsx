@@ -10,7 +10,7 @@ export const metadata = pageMeta({ title: 'Timesheet', path: '/staff/timesheet',
 export default async function StaffTimesheet({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ user, aal }, sp] = await Promise.all([vaPage('/staff/timesheet', ['finance']), searchParams]);
   return (<>
-    <PageHead title="Timesheet" purpose="The hours customer service, Fleet and Finance clocked. Add hours someone forgot, or void a wrong entry, with the reason." />
+    <PageHead title="Timesheet" purpose="Hours clocked by customer service, Fleet and Finance." />
     <Timesheet userId={user.id} aal={aal} from={sp.from} to={sp.to} base="/staff/timesheet" />
   </>);
 }

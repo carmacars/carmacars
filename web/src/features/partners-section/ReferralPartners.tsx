@@ -22,7 +22,7 @@ export async function ReferralPartnersView({ userId, base, sp, read }: { userId:
   const root = `${base}/referral-partners`;
   const list = await read<{ today: string; settings: { flat_cents: number; percent_bps: number; sales_staff?: Array<[string, string]>; insurers?: Array<[string, string]> }; partners: Partner[]; waiting: number }>('referral_partners');
   const tabs = <Tabs current={`${root}?tab=${tab}`} items={[[`${root}?tab=partners`, 'Partners', list.waiting], [`${root}?tab=ledger`, 'Kickbacks'], [`${root}?tab=payments`, 'Payments made'], [`${root}?tab=invoices`, 'Invoices']]} />;
-  const head = <PageHead title="Referral partners" kicker={`${list.partners.filter((p) => p.status === 'active').length} active`} purpose="Body shops and tow trucks that send renters. A partner earns when the rental is completed and paid in full; you approve it and record the payment.">
+  const head = <PageHead title="Referral partners" kicker={`${list.partners.filter((p) => p.status === 'active').length} active`} purpose="Body shops and tow trucks that send renters.">
     <Act action="referral_partner_save" label="Add a partner" variant="primary" testId="rp-add" go={`${root}/{id}`} fields={PARTNER_FIELDS({}, list.settings)} /></PageHead>;
   // 0547: invoices to partners for their kickback on claim, towing or storage money, and the money they send
   if (tab === 'invoices') return (<>{head}{tabs}<PartnerInvoices userId={user.id} base={`${root}?tab=invoices`} sp={sp} /></>);
@@ -37,7 +37,7 @@ export async function ReferralPartnersView({ userId, base, sp, read }: { userId:
   if (tab === 'ledger') {
     const r = await read<{ rows: Ledger[] }>('referral_earnings', { status: sp.status ?? '' });
     return (<>{head}{tabs}
-      <p className="small muted">A kickback is earned when the rental is completed and paid in full, on the rental charge after discounts. Approve it, then record how you paid it under Partners. A refund or chargeback after payment comes back as a clawback on the next payment. On a program owner&apos;s car it is deducted before Owner Revenue, with the staff commissions; on a partner&apos;s or CarmaCars&apos; own car CarmaCars pays it.</p>
+      <p className="small muted">A kickback is earned when the rental is completed and paid in full, on the rental charge after discounts. Approve it, then record how you paid it under Partners.</p>
       <ListFilters id="admin-referral-partners-status" base={`${root}?tab=ledger`} sp={sp} chips={{ name: 'status', label: 'Status', value: sp.status ?? '', options: [['', 'All'], ['pending_approval', 'Pending approval'], ['approved', 'Approved'], ['accruing', 'Not earned yet'], ['paid', 'Paid']] }} />
       <Table<Ledger & R> testId="rp-ledger" rows={r.rows as Array<Ledger & R>} rowKey={(x) => x.id} empty="No kickbacks with this status." cols={[
         { key: 'partner', label: 'Partner', render: (x) => <Link prefetch={false} className="link" href={`${base}/referral-partners/${x.partner_id}`}>{x.partner}</Link> },
@@ -53,7 +53,7 @@ export async function ReferralPartnersView({ userId, base, sp, read }: { userId:
   const partners = list.partners;
   return (<>{head}{tabs}
     <Card title={`Partners (${partners.length})`} testId="rp-partners">
-      <Table<Partner & R> rows={partners as Array<Partner & R>} rowKey={(x) => x.id} empty="No referral partners yet. Add a body shop or a tow truck company, or wait for a sign-up from the public page." cols={[
+      <Table<Partner & R> rows={partners as Array<Partner & R>} rowKey={(x) => x.id} empty="No referral partners yet." cols={[
         { key: 'business_name', label: 'Partner', render: (x) => <Link prefetch={false} className="link" href={`${base}/referral-partners/${x.id}`} data-testid={`rp-${x.referral_code}`}>{x.business_name}</Link> },
         { key: 'kind', label: 'Kind', render: (x) => kindLabel(x.kind) },
         { key: 'status', label: 'Status', render: (x) => <Badge s={x.status === 'active' ? 'published' : x.status === 'pending' ? 'draft' : 'closed'}>{STATUS_WORDS[x.status] ?? x.status}</Badge> },

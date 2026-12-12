@@ -5,6 +5,8 @@ import type { Block } from '@/features/agreement/model';
 import { hoursText } from '@/features/field-pay/model';
 import { partialMonthNotice, periodOf } from '@/features/owner/period';
 import { partyLines, type BookingParties } from '@/features/partner-portal/rules';
+import { bucketsUsed, moneyLines, pctOf, type FeeBreakdown } from '@/features/owner-fees/model';
+import { FEES } from '@/features/app-words/owner-money';
 import { insurerInvoiceBlocks, invoiceFooter, issuerBlock, payBlocks, type Pay } from './invoice-blocks';
 
 // The generated documents (docs/blueprint/11-statements-and-reports.md sections 2, 4 and 7): owner
@@ -13,9 +15,9 @@ import { insurerInvoiceBlocks, invoiceFooter, issuerBlock, payBlocks, type Pay }
 // same pdf-lib renderer as the agreements, with the CarmaCars wordmark on every page. Deterministic: the
 // same facts give the same bytes, so a stored copy is identified by its SHA-256.
 export type DocKind = 'owner_statement' | 'renter_statement' | 'receipt' | 'insurer_invoice' | 'investor_statement' | 'investor_year'
-  | 'company_statement' | 'company_owners' | 'company_vehicles' | 'owner_invoice' | 'terms_notice' | 'pay_statement';
+  | 'company_statement' | 'company_owners' | 'company_vehicles' | 'owner_invoice' | 'terms_notice' | 'pay_statement' | 'owner_fee_breakdown';
 export const DOC_KINDS: readonly DocKind[] = ['owner_statement', 'renter_statement', 'receipt', 'insurer_invoice', 'investor_statement', 'investor_year',
-  'company_statement', 'company_owners', 'company_vehicles', 'owner_invoice', 'terms_notice', 'pay_statement'];
+  'company_statement', 'company_owners', 'company_vehicles', 'owner_invoice', 'terms_notice', 'pay_statement', 'owner_fee_breakdown'];
 
 type F = Record<string, unknown> & { title: string; file_name: string; final: boolean; company: Company };
 interface Company { brand: string; legal_name: string; address: string; hst_number: string | null; phone: string; email: string; site: string; logo_key?: string | null }
@@ -358,6 +360,32 @@ function companyVehicles(f: F): Block[] {
   return blocks;
 }
 
+// REQ-973 (6570): every fee of a statement, per car and per booking, with the payments behind each booking (same read as the screens)
+function ownerFeeBreakdown(f: F): Block[] {
+  const b = (f.breakdown ?? { cars: [], totals: { bookings: 0, buckets: {} } }) as FeeBreakdown;
+  const o = (f.owner ?? {}) as Row;
+  const used = bucketsUsed(b);
+  const blocks = header(f, [['Owner', s(o.legal_name)]], [['Statement', s(f.statement_number)], ['Month', month(f.statement_month)], ['Status', label(f.status)]]);
+  blocks.push({ t: 'p', text: FEES.pdfLead });
+  if (!b.cars.length) blocks.push({ t: 'p', text: FEES.none });
+  for (const c of b.cars) {
+    blocks.push({ t: 'h2', text: `${c.vehicle_name}${c.plate ? `, ${c.plate}` : ''}` });
+    blocks.push({ t: 'table', head: ['Booking', 'Dates', FEES.fees, FEES.total, FEES.paid, FEES.ownerShare],
+      rows: c.bookings.map((r) => [r.booking_number, `${day(r.pickup_at)} to ${day(r.return_at)}`, r.fees.map((x) => `${x.label} ${dollars(x.amount_cents)}`).join('; '),
+        dollars(r.total_cents), dollars(r.paid_cents + r.deposit_applied_cents), r.has_split ? dollars(r.on_statement_cents ?? r.owner_payout_cents) : FEES.noSplit]) });
+    const pays = c.bookings.flatMap((r) => r.payments.map((p) => [r.booking_number, day(p.at), p.kind === 'refund' ? FEES.refund : label(p.method), s(p.reference), dollars(p.amount_cents)]));
+    if (pays.length) blocks.push({ t: 'table', head: ['Booking', 'Date', FEES.payments, 'Reference', 'Amount'], rows: pays });
+    const pct = [...new Set(c.bookings.map((r) => r.company_share_bps).filter((x) => x !== null))];
+    blocks.push({ t: 'table', head: [FEES.carTotals, ''], kv: true, rows: [
+      ...used.filter(([k]) => (c.totals.buckets?.[k] ?? 0) !== 0).map(([k, l]) => [l, dollars(c.totals.buckets[k])] as [string, string]),
+      ...moneyLines(c.totals, { split: c.bookings.some((r) => r.has_split), pct: pct.length === 1 ? pctOf(pct[0]) : '' }).map(([l, v]) => [l, dollars(v)] as [string, string])] });
+  }
+  if (b.cars.length > 1) blocks.push({ t: 'table', head: [FEES.allTotals, ''], kv: true, rows: [
+    ...used.filter(([k]) => (b.totals.buckets?.[k] ?? 0) !== 0).map(([k, l]) => [l, dollars(b.totals.buckets[k])] as [string, string]),
+    ...moneyLines(b.totals).map(([l, v]) => [l, dollars(v)] as [string, string])] });
+  return blocks;
+}
+
 export function documentBlocks(kind: DocKind, f: F): Block[] {
   switch (kind) {
     case 'owner_statement': return ownerStatement(f);
@@ -372,6 +400,7 @@ export function documentBlocks(kind: DocKind, f: F): Block[] {
     case 'owner_invoice': return ownerInvoice(f);
     case 'terms_notice': return termsNotice(f);
     case 'pay_statement': return payStatement(f);
+    case 'owner_fee_breakdown': return ownerFeeBreakdown(f);
   }
 }
 

@@ -1,3 +1,4 @@
+import { More } from '@/features/portal/Chrome';
 import Link from '@/components/Link';
 import type { ReactNode } from 'react';
 import { pct } from '@/lib/format';
@@ -62,14 +63,16 @@ export function SalesBoard({ s, base: path, sp, own, bookingHref, dealAction, co
  <Commissions c={s.commissions} own={own} rowAction={commissionAction} />
       <Filters base={path} name="period" value={s.period} sp={sp} options={[['week', 'By week'], ['month', 'By month']]} />
       {now && <div data-testid="sales-tiles"><Tiles items={[
-        { k: `Quotes created ${unit}`, v: now.quotes },
         { k: `Offers sent ${unit}`, v: now.offers_sent },
-        { k: `Rentals added ${unit}`, v: now.rentals_added },
         { k: `Bookings confirmed ${unit}`, v: now.confirmed, sub: now.cancelled ? `${now.cancelled} cancelled since` : undefined },
-        { k: 'Conversion', v: conversion(now.conversion_bps), sub: `${now.won} of ${now.deals} deals confirmed` },
         { k: `Booked revenue ${unit}`, v: $(now.revenue_cents), sub: 'rental charge before tax' },
         { k: 'Follow-ups due', v: s.follow_ups.length, warn: s.follow_ups.some((f) => late(f.due_at)) }
-      ]} /></div>}
+      ]} />
+      <More summary="More figures" testId="sales-more-figures"><Tiles items={[
+        { k: `Quotes created ${unit}`, v: now.quotes },
+        { k: `Rentals added ${unit}`, v: now.rentals_added },
+        { k: 'Conversion', v: conversion(now.conversion_bps), sub: `${now.won} of ${now.deals} deals confirmed` }
+      ]} /></More></div>}
       <Card title={s.period === 'week' ? 'By week' : 'By month'} testId="sales-periods">
         <Table<SalesPeriod & Record<string, unknown>> caption={s.period === 'week' ? 'Sales by week' : 'Sales by month'} rows={s.periods as Array<SalesPeriod & Record<string, unknown>>} rowKey={(r) => r.start} cols={[
           { key: 'label', label: s.period === 'week' ? 'Week' : 'Month', render: (r) => r.current ? <b>{r.label}</b> : r.label },

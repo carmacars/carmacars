@@ -1,0 +1,71 @@
+name: pagespeed
+
+# REQ-939 (Abbas, Dec 8: "PageSpeed Insights ... we're failing. Fix that."): the live site's key pages measured the way
+# PageSpeed Insights' mobile lab test does (Lighthouse, mobile emulation, slow 4G, median of 3 runs), every night and on
+# demand. It reads public pages only. A page fails when its mobile performance score is under 90, LCP over 2.5 s, TBT
+# over 200 ms or CLS over 0.1 (Google's "good" lines). A red run is a to-do for the next train, never a deploy hold.
+# 08:10 UTC is 03:10 in Toronto (after audits.yml). CI-only branches rule (REQ-117) does not apply: nothing is built or tested here.
+on:
+  # also when the check itself changes, so a new measure is proven on the live site at once
+  push:
+    paths: ['.github/workflows/pagespeed.yml', 'web/tests/lint/lighthouse.mjs']
+  schedule:
+    - cron: '10 8 * * *'
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: Paths to measure (comma separated); empty = the key pages
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pagespeed
+  cancel-in-progress: true
+
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: web
+    env:
+      BASE_URL: https://carmacars.ca
+      RUNS: '3'
+      PAGES: ${{ inputs.pages || '/,/cars,/car-rental/toronto,/car-rental/suv-rental/toronto-on,/guides/407-etr-tolls-in-a-rental-car,/list-your-car' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lighthouse and Playwright's Chromium only (no app build)
+        run: |
+          npm install --no-save --no-audit --no-fund lighthouse@$(node -p "require('./package.json').devDependencies.lighthouse") chrome-launcher@$(node -p "require('./package-lock.json').packages['node_modules/chrome-launcher'].version") @playwright/test@$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")
+          npx playwright install chromium
+      - name: Server time and cache state of each page (a slow first byte is a page the server renders every time)
+        run: |
+          IFS=',' read -ra P <<< "$PAGES"
+          for p in "${P[@]}"; do
+            for i in 1 2; do
+              h=$(curl -s -o /dev/null -D - -w 'ttfb=%{time_starttransfer}' -H 'User-Agent: Mozilla/5.0 (Linux; Android 11) pagespeed-check' "$BASE_URL$p" | tr -d '\r' | grep -iE '^(x-nextjs-cache|cf-cache-status|cache-control|age):|ttfb=' | tr '\n' ' ')
+              echo "::notice::$p try $i: $h"
+            done
+          done
+      - name: Lighthouse mobile on the live site
+        run: |
+          CHROME_PATH="$(node -e "console.log(require('@playwright/test').chromium.executablePath())")" node tests/lint/lighthouse.mjs
+      - name: Report and judge
+        run: |
+          jq -r 'to_entries[] | "::notice title=pagespeed \(.key)::performance \(.value.performance); LCP \(.value.lcp) (\(.value.lcpElement)); TBT \(.value.tbt); CLS \(.value.cls); server \(.value.ttfbMs) ms; to fix: \(.value.failed | join(", "))"' reports/lighthouse.json
+          jq -r 'to_entries[] | "::notice title=pagespeed images \(.key)::\(.value.images | join(" | "))"' reports/lighthouse.json
+          jq -r 'to_entries[] | "::notice title=pagespeed scripts \(.key)::\(.value.scripts | join(" | "))"' reports/lighthouse.json
+          bad=$(jq -r 'to_entries[] | select(.value.performance < 90 or .value.lcpMs > 2500 or .value.tbtMs > 200 or .value.clsValue > 0.1) | .key' reports/lighthouse.json)
+          if [ -n "$bad" ]; then echo "::error title=pagespeed::below Google's good lines on mobile: $(echo $bad | tr ' ' ',')"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pagespeed
+          path: web/reports/lighthouse.json

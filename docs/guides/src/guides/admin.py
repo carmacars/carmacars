@@ -221,10 +221,10 @@ def build():
     ])
     g.tip('A booking with a payment taken cannot switch: move or refund the payment first. Admins, Finance and customer service can switch, on the website and the app.')
 
-    g.task('Edit a booking that has started', f'On a confirmed, on-trip or returned booking (an Admin: a closed one too), Overview, {B("Edit the booking")}, {B("Edit")}.')
+    g.task('Edit a booking that has started', f'On a confirmed, on-trip or returned booking (an Admin: a closed one too), press {B("Edit")} at the top of the booking, or {B("Extend")} for a new return only.')
     g.steps([
         'Change the pickup or the return (extend or shorten: the rental charge is worked out again at this booking\'s rates), the car (on trip: the car it leaves goes to Out of service for Fleet to check), the rental charge for the trip, each fee, the kilometres a day, the deposit (an Admin) and the note.',
-        f'Type why, if you like, and tick {B("Email the renter what changed")}, or leave it off for a silent correction. Press {B("Save the changes")}.',
+        f'Type why, if you like, and tick {B("Email the renter what changed")}, or leave it off for a silent correction. Press {B("Show the effect")}: the dates, rental, total and deposit before and after show, nothing saved yet. Then press {B("Save the changes")}.',
         f'What is open now shows at once: {B("Email a pay link")} or {B("Text a pay link")} for exactly that amount, {B("Charge")} the saved card (the renter agreed), or record cash or an e-Transfer on the Money tab.',
     ])
     g.tip('Each edit is kept with who, when, why, before and after (Edits, under the form) and in the booking\'s history. A closed booking\'s owner split and the staff commission follow. To have the renter accept and sign first, use Propose a change instead.', label='Good to know')
@@ -258,7 +258,7 @@ def build():
     g.steps([
         f'{B("Record a payment")}: choose what it is for (the rental, fees, the deposit or a later charge) and how it was paid (e-Transfer, cash, cheque, bank transfer, platform payout, the insurer). An e-Transfer, cheque or transfer needs its reference. Press {B("Record it")}. The renter gets a receipt; {B("Print")} prints one to hand over.',
         f'{B("Collect a card")}: a payment (Everything open by default: the rental, the fees and any later charge in one), the deposit hold or saving the card. The renter types the card in Stripe\'s secure form: on this device ({B("Open the card form")}, then hand it over) or by a link texted or emailed to them ({B("Send the link")}). Staff never type a card number.',
-        f'A deposit hold lasts about 7 days and shows the days left; while the car is out it is collected by itself before it lapses. After the return, settle the deposit (below). {B("Capture the hold")} for all of it keeps the money; a part capture or {B("Release the hold")} waits for the settlement while the car is out or something is open (an Admin may do it with the reason).',
+        f'A deposit hold lasts up to 30 days on Visa and Mastercard (about 7 on other cards) and shows the days left. A rental longer than the hold shows {B("Longer than the hold")}: about a day before it expires, a fresh hold goes on the saved card and the old one is released (Finance is alerted if the card refuses). After the return, settle the deposit (below). {B("Capture the hold")} for all of it keeps the money; a part capture or {B("Release the hold")} waits for the settlement while the car is out or something is open (an Admin may do it with the reason).',
         f'{B("Charge the saved card")} (Finance or an Admin): extra kilometres, fuel, damage or a late return, with the reason the renter\'s receipt shows. For a rental over 7 days, save the card and charge the deposit this way.',
         f'An offer paid another way: once the renter approved and signed and the money is recorded, the booking is confirmed (or press {B("Confirm the booking")}).',
         f'A deposit taken in cash or by e-Transfer is given back the same way after the return: Finance gets a task; press {B("Returned")} with the reference or receipt number.',
@@ -1003,6 +1003,7 @@ def build():
         f'Press {B("Build all for a month")} (or {B("Build one")}).',
         f'Open each draft. Check it, {B("Rebuild")} after a correction, {B("Preview PDF")}, then {B("Approve")}.',
         f'Press {B("Issue to the owner")}. {B("Reissue")} sends a corrected copy; {B("CSV")} exports it.',
+        f'{B("Every fee, booking by booking")}, at the foot of a statement: each booking\'s fees, payments and split, per car and in total, with {B("Download CSV")} and {B("Download PDF")}. A shareholder owner sees the same once the statement is approved.',
     ], shot=S('admin/16-statements-desktop', 0, 0, 1440, 400, pins=[(1, 1150, 109)]))
     g.figure(S('admin/17-statement-desktop', 0, 0, 1440, 520, pins=[(3, 1238, 118)]),
              note='An approved statement: the owner gets it by email with the PDF on the 10th, and payouts follow under Payouts.')

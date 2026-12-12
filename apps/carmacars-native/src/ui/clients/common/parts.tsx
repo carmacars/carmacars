@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { Animated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
-import type { ButtonPlace } from '@/ui/screen/place';
+import { useOnDark, type ButtonPlace } from '@/ui/screen/place';
 import { Button, useReducedMotion } from '@/ui/kit';
 import type { ClientCtx, ClientProps } from '../types';
 
@@ -41,6 +41,10 @@ export function MorphButton({ label, onPress, look = 'primary', busy, busyLabel,
   /** where a page's control sits (src/ui/screen/place.ts): in a card it is a red text action, in a head row a small one */ place?: ButtonPlace;
 }) {
   const { x, shake } = useShake();
+  // on the app's black or red panels (app-skin.ts) an outline or text action is white, a red button on red is white
+  const onDark = useOnDark();
+  const dark = place ? onDark : null;
+  const lite = dark && look !== 'primary' && look !== 'danger';
   useEffect(() => { if (morph && !morph.ok) shake(); }, [morph]); // eslint-disable-line react-hooks/exhaustive-deps
   const done = morph?.ok ? `✓ ${(morph.word ?? 'Done').replace(/\.$/, '')}` : null;
   return (
@@ -48,7 +52,8 @@ export function MorphButton({ label, onPress, look = 'primary', busy, busyLabel,
       <Button label={busy ? (busyLabel ?? 'Working') : done ?? label} onPress={onPress} variant={place === 'card' && look !== 'danger' ? 'text' : variantOf(look)} busy={busy} disabled={disabled || !!done}
         flat={!!place} size={place === 'head' ? 'sm' : 'md'}
         hint={disabled ? (why ?? 'Fill in what is marked as needed on this screen first') : undefined} testID={testID}
-        style={[look === 'danger' && { backgroundColor: color.redPressed }, morph && !morph.ok && { borderWidth: 1.5, borderColor: color.red }]} />
+        textStyle={lite || (dark && place === 'card') ? { color: color.white } : dark === 'red' && look === 'primary' ? { color: color.black } : undefined}
+        style={[look === 'danger' && { backgroundColor: color.redPressed }, lite ? { borderColor: 'rgba(255,255,255,0.7)' } : null, dark === 'red' && look === 'primary' ? { backgroundColor: color.white } : null, morph && !morph.ok && { borderWidth: 1.5, borderColor: color.red }]} />
       {disabled && why ? <Text style={[type.small, { marginTop: -space.xs, marginBottom: space.sm }]}>{why}</Text> : null}
     </Animated.View>
   );

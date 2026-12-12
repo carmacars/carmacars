@@ -78,3 +78,26 @@ test('a new version lists what changed and nothing else', () => {
   assert.deepEqual(diffVersions(a, a), []);
   assert.deepEqual(diffVersions(null, a), []);
 });
+
+// REQ-975 (6568): authorized vs entered, the CSV and the PDF of the report
+test('REQ-975: entered above authorized warns on each figure that is above; the CSV ties each line to its booking', async () => {
+  const { aboveWarning, compareRows, rateReportCsv, rateReportFileName } = await import('./rates.ts');
+  const { rateReportPdf } = await import('./rates-pdf.ts');
+  const c = { authorized: { daily_rate_cents: 6000, days: 10, total_cents: 60000, authorized_on: '2026-12-01', reference: 'AUTH-1', kind: 'initial' as const, recorded_at: null, unrecorded: false },
+    entered: { daily_rate_cents: 6500, days: 10, total_cents: 65000, source: 'draft' as const, invoice_number: 'INS-1', invoice_status: 'draft' },
+    last_sent: null, paid_cents: 0, difference: { daily_rate_cents: 500, days: 0, total_cents: 5000, above_authorized: true }, history: [] };
+  const [rate, days, total] = compareRows(c);
+  assert.deepEqual([rate.gap, rate.above, days.gap, days.above, total.gap], ['+$5.00', true, 'none', false, '+$50.00']);
+  assert.match(aboveWarning(c) ?? '', /daily rate \+\$5\.00, total \+\$50\.00/);
+  assert.equal(aboveWarning({ ...c, difference: { daily_rate_cents: -500, days: 0, total_cents: -5000, above_authorized: false } }), null);
+  const report = { rows: [{ booking_number: 'CC-1', claim_number: '=HYPERLINK("x")', insurer: 'Example Mutual', pickup_at: '2026-12-01T15:00:00Z', return_at: '2026-12-11T15:00:00Z',
+    booking_status: 'on_rent', authorized: c.authorized, entered: c.entered, last_sent: null, paid_cents: 0, difference: { ...c.difference, days: -1, total_cents: -100 }, authorizations: 2 }],
+    count: 1, from: null, to: null, today: '2026-12-12', insurer: null, above_count: 1, authorized_cents: 60000, entered_cents: 65000, paid_cents: 0 };
+  const [head, line] = rateReportCsv(report).split('\r\n');
+  assert.match(head ?? '', /^Booking,Insurer,Claim/);
+  assert.match(line ?? '', /^CC-1,Example Mutual,"'=HYPERLINK\(""x""\)",2026-12-01,2026-12-11,on rent,60.00,10,600.00,2026-12-01,AUTH-1,2,65.00,10,650.00/);
+  assert.match(line ?? '', /,5.00,-1,-1.00,yes$/);
+  assert.equal(rateReportFileName('2026-12-12', 'pdf'), 'insurer-authorized-vs-billed-2026-12-12.pdf');
+  const pdf = await rateReportPdf(report);
+  assert.equal(new TextDecoder().decode(pdf.slice(0, 5)), '%PDF-');
+});

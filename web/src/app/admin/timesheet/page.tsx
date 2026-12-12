@@ -10,7 +10,7 @@ export const metadata = pageMeta({ title: 'Timesheet', path: '/admin/timesheet',
 export default async function AdminTimesheet({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ user }, sp] = await Promise.all([page('/admin/timesheet'), searchParams]);
   return (<>
-    <PageHead title="Timesheet" purpose="The hours customer service, Fleet and Finance clocked. Add hours someone forgot, or void a wrong entry, with the reason." />
+    <PageHead title="Timesheet" purpose="Hours clocked. Add forgotten hours or void a wrong entry." />
     <Timesheet userId={user.id} from={sp.from} to={sp.to} base="/admin/timesheet" />
   </>);
 }
