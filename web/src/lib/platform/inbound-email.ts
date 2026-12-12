@@ -74,6 +74,8 @@ export async function verifyInboundStream(secret: string, header: string | null 
 }
 
 export interface InboundMessage { from: string; to: string; raw: string }
+/** The envelope sender of Interac's notices (notify@payments.interac.ca, bounces at mail.payments.interac.ca). */
+export const INTERAC_SENDER = /@(?:[a-z0-9-]+\.)*interac\.ca>?\s*$/i;
 export interface InboundReply { subject: string; text: string; in_reply_to: string | null }
 /** Posts the raw message to one of the app's inbound routes (with the jobs' token) and gives its status and JSON. */
 export type InboundPost = (path: '/api/inbound/store' | '/api/inbound/ask' | '/api/inbound/turo' | '/api/inbound/receipts', m: InboundMessage) => Promise<{ status: number; json: unknown }>;
@@ -94,7 +96,9 @@ export async function routeInbound(m: InboundMessage, post: InboundPost): Promis
     // kept first; the app failing is a 502 so the sender tries again (the store, the lead and the receipt each keep a message once)
     const s = await post('/api/inbound/store', m);
     if (s.status >= 500) return { status: 502, reply: null };
-    if ((s.json as { etransfer?: boolean } | null)?.etransfer === true) return { status: 200, reply: null };
+    // an Interac e-Transfer notice is money, not a customer: the store put it in etransfer_receipts; it never reaches the
+    // automatic answers or the leads, even when its wording was not read (Dec 11: a $1,000 deposit notice became a lead)
+    if ((s.json as { etransfer?: boolean } | null)?.etransfer === true || INTERAC_SENDER.test(m.from)) return { status: 200, reply: null };
     const a = await post('/api/inbound/ask', m);
     if (a.status !== 404) {
       const r = (a.json as { reply?: InboundReply } | null)?.reply;

@@ -87,3 +87,13 @@ test('a streamed receipt (REQ-977): the signed size must match, only for receipt
   // receipts@ takes up to 25 MB through routeInbound; other inboxes keep the 1 MB limit
   assert.equal((await routeInbound({ from: 'a', to: 'receipts@in.carmacars.ca', raw: 'x'.repeat(MAX_INBOUND_BYTES + 1) }, async () => ({ status: 200, json: {} }))).status, 200);
 });
+
+test('REQ-999: an Interac e-Transfer notice stops after the store even when its wording was not read', async () => {
+  const p = poster({ '/api/inbound/store': { status: 200, json: { stored: true, etransfer: false } } });
+  const from = '010d01a2-x-000000@mail.payments.interac.ca';
+  assert.deepEqual(await routeInbound({ from, to: 'rent@in.carmacars.ca', raw: 'x' }, p.post), { status: 200, reply: null });
+  assert.deepEqual(p.calls, ['/api/inbound/store']);
+  const other = poster({ '/api/inbound/store': { status: 200, json: { stored: true } }, '/api/inbound/ask': { status: 404, json: {} }, '/api/inbound/turo': { status: 200, json: {} } });
+  await routeInbound({ from: 'a@interac.ca.example.test', to: 'rent@in.carmacars.ca', raw: 'x' }, other.post);
+  assert.deepEqual(other.calls, ['/api/inbound/store', '/api/inbound/ask', '/api/inbound/turo'], 'a longer domain is not Interac');
+});
