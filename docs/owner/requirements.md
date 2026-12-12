@@ -11496,3 +11496,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: scripts/check-guides-published.mjs, .github/workflows/ci.yml, supabase/migrations/6647_req1069_guides_sweep.sql, docs/changes/2026-12-12-req1069-guides-sweep.md
 - Test: GAP (the check itself is the guard; run it against a train base)
 - Done when: 6647 is live, the three chapters read as in the repo, and the next train's CI runs the new check green.
+
+
+### REQ-1095 Live chat answers the common questions at once, in plain code
+- Status: done
+- Proof: web/src/features/chat/policy.ts (nine topic answers from the site's own words), agent.ts (runAgent answers them before any hand-over)
+- Test: web/src/features/chat/policy.test.ts, rules.test.ts
+- Asked: Dec 12 09:32
+- Owner: "It seems like the site’s AI is not responding to live chat messages. I’m kind of confused why not though. And there’s questions being asked in the live chat that could definitely be responded to with auto responses that are code."
+- Rule: the chat has no AI model (REQ-835): code answers or hands over. Evidence Dec 5 to 12 (Admin chats): rideshare, a licence from another province or country, age and G2, returns when the office is closed, withdrawing a request, driving outside Ontario, one-way returns, tolls, winter tires and kilometres got only "A person will reply shortly". Each now gets the site's own answer at once, and the dates question after it. Anything still unmatched, and every complaint, payment, damage and insurance question, still goes to a person.
+- Done when: a test chat asking "Can I use the car for Uber Eats?" gets the rideshare answer in seconds, not "A person will reply shortly".
+- Live check: code web/src/features/chat/policy.ts has "rideshare"
