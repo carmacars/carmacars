@@ -567,7 +567,9 @@ select test.eq('A every table that holds money, pricing or status is audited',
                             'crawler_minutes',
                             -- who is typing in Messages (6490, REQ-982): one row a person and conversation, overwritten every few
                             -- seconds while they type; no money, pricing or status (the messages, notes and hand overs are audited)
-                            'msg_typing')
+                            'msg_typing',
+                            -- who opened a booking file (6432, REQ-987): the log of views itself, written by app.booking_file_open; no money, pricing or status
+                            'booking_file_views')
       and not exists (select 1 from pg_trigger g where g.tgrelid = c.oid and g.tgname = 'audit_' || c.relname)), null::text);
 select test.eq('A a new rate card is logged',
   (select count(*) > 0 from audit_log where entity_table = 'rate_cards' and action = 'INSERT' and after ->> 'daily_rate_cents' = '10000'), true);

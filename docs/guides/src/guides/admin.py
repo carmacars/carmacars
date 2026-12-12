@@ -1,5 +1,5 @@
 from lib import Guide, S, B, P, U
-from guides import messages, train2, train3
+from guides import messages, outage1, train2, train3
 
 
 def build():
@@ -1040,7 +1040,7 @@ def build():
         f'You press {B("Approve")}, then {B("Record all payments")} (one method and reference; each stub number is added to it) or {B("Record payment")} line by line. Each person gets their stub by email and in their portal.',
     ])
     g.tip('Admin > Team also has Schedules (each role\'s days and hours, anyone\'s own, who is late today) and KPIs (every staff member\'s KPIs for a week against the targets in Program settings).')
-    g.tip('The townhall page: pick the craziest story, enter the week\'s social media figures, add the recording link, and mark anyone present or absent. Staff who miss two townhalls in a row are locked until you press Unlock on the staff list.', 'Good to know')
+    g.tip('The townhall page: pick the craziest story, enter the week\'s social media figures, add the recording link, and mark anyone present or absent. Staff who miss three townhalls in a row are locked until you press Unlock on the staff list.', 'Good to know')
     g.tip(f'Meetings, on the townhall page: a townhall nobody attended is recorded as not held and counts nobody absent. {B("This townhall did not happen")} does the same for a past one (its absences and alerts are cleared, and a lockout it caused is lifted); {B("Cancel this townhall")} on an upcoming one sends no reminders for it, and {B("Put it back on")} undoes that.', 'Good to know')
     g.tip('Each renter and lead shows an Intent card (hot, warm or cold, with the budget, car, length, dates, urgency, delivery and coverage they mentioned). The live map shows it on each pin. An AI reading fills the gaps within the free daily allowance only (Program settings, intent_ai_enabled).', 'Good to know')
     g.tip('Investors see Search traction under the deck: Google clicks and impressions of the last 28 days, indexed pages and the weekly trend. Type the indexed pages from Search Console on the investor deck page under Investors (no API exists for it).', 'Good to know')
@@ -1901,6 +1901,7 @@ def build():
 
     train2.admin(g)
     train3.admin(g)
+    outage1.admin(g)
     messages.staff(g, admin=True)
     g.reference(
         nav_rows=[('To do', 'What needs you now, most urgent first'),

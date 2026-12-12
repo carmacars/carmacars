@@ -78,6 +78,7 @@ export default function Sent() {
           <Appear>
             <View style={s.licence} testID="sent-licence">
               <Text accessibilityRole="header" style={type.h2}>{SENT.licence}</Text>
+              <Text style={type.body} testID="sent-turn-offer"><Text style={s.b}>{SENT.turnOffer}.</Text>{SENT.turnOfferBody}</Text>
               <Text style={type.body}><Text style={s.b}>{SENT.licenceLead}</Text>{SENT.licenceBody}</Text>
               <Button label={SENT.licenceButton} onPress={() => router.push(`/trip/${encodeURIComponent(number)}/verify` as never)} testID="sent-licence-link" />
               <Text style={type.small}>{SENT.licenceNote}</Text>

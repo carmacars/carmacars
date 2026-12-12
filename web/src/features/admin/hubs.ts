@@ -31,7 +31,7 @@ export const ADMIN_HUBS: Hub[] = [
   // Company accounts and Staff pay were two pages of the Money row: one now
   // r49 (3480): the Finance dashboard (cash, money in and out, HST, receivables, the bank reconciliation) opens the group
   { key: 'company', label: 'Company', tabs: [{ href: '/admin/finance', label: 'Finance' }, { href: '/admin/reports', label: 'Monthly statements' }, { href: '/admin/money/model', label: 'Company model' }, { href: '/admin/expenses', label: 'Expenses' },
-    { href: '/admin/money/commissions', label: 'Commissions' }, { href: '/admin/money/field-pay', label: 'Payroll' }, { href: '/admin/money/kickbacks', label: 'Kickbacks and repairs' }] },
+    { href: '/admin/money/commissions', label: 'Commissions' }, { href: '/admin/commission-requests', label: 'Commission requests' }, { href: '/admin/money/field-pay', label: 'Payroll' }, { href: '/admin/money/kickbacks', label: 'Kickbacks and repairs' }] },
   { key: 'problems', label: 'Damage and claims', tabs: [
     { href: '/admin/damages?tab=damage', label: 'Damage' }, { href: '/admin/damages?tab=incidents', label: 'Incidents' }, { href: '/admin/damages?tab=claims', label: 'Claims' }] },
   { key: 'logs', label: 'Logs', tabs: [
@@ -69,13 +69,12 @@ export const ADMIN_HUBS: Hub[] = [
   { key: 'partners', label: 'Partners and investors', tabs: [{ href: '/admin/partners', label: 'Rental partners' }, { href: '/admin/referral-partners', label: 'Referral partners' }, { href: '/admin/investors', label: 'Investors' }] },
   // REQ-152: Team had twelve tabs. The staff and their work stay here; the meetings and the Academy are their own group;
   // Portals and view as and the demo portals (tools used rarely) are under Settings
+  // REQ-990 (Mahad edit 21): the Team group named as Mahad asked: People (staff and roles), Onboarding (hiring), Schedule and tasks;
+  // the documents are in Settings; the pay pages are in Money (Commissions, Payroll); the clocked hours, shift claims, KPIs and rewards follow
   { key: 'team', label: 'Team', tabs: [
-    { href: '/admin/settings/staff', label: 'Staff and roles' }, { href: '/admin/hiring', label: 'Hiring' },
-    // r35 part C (1502, 1504), r35 part K: the schedules, the clocked hours and the role KPIs
-    { href: '/admin/schedules', label: 'Schedules' }, { href: '/admin/timesheet', label: 'Timesheet' },
-    // r50 hotfix 2 (5136): salespeople's shift claims to approve
-    { href: '/admin/shift-claims', label: 'Shift claims' }, { href: '/admin/kpis', label: 'KPIs' },
-    // r48 (3261): who gets staff perks, what was used
+    { href: '/admin/settings/staff', label: 'Staff and roles' }, { href: '/admin/hiring', label: 'Onboarding' },
+    { href: '/admin/schedules', label: 'Schedule and tasks' },
+    { href: '/admin/timesheet', label: 'Timesheet' }, { href: '/admin/shift-claims', label: 'Shift claims' }, { href: '/admin/kpis', label: 'KPIs' },
     { href: '/admin/staff/rewards', label: 'Staff rewards' }] },
   // the weekly townhall (1062), the weekly Admin call (5150) and the Academy
   // REQ-787 (6040): meetings with the team and owner leads, booked and held on the platform

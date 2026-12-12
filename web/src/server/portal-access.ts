@@ -64,7 +64,7 @@ export const STAFF_ONLY = {
   vehicle: ['fleet', 'cs', 'finance'],
   listing: ['cs', 'fleet'],
   requests: ['cs', 'sales'],
-  renters: ['cs', 'finance', 'fleet'],
+  renters: ['cs', 'finance', 'fleet', 'sales'],
   addCar: ['cs', 'fleet', 'sales'],
   finance: ['finance'],
   // r50 hotfix 2 (5120): Insurance replacements, for Finance and customer service (never Field)
