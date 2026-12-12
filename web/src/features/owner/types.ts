@@ -127,7 +127,7 @@ export interface StatementLine {
 export interface OwnerStatement {
   statement: { id: string; statement_number: string; statement_month: string; payout_date: string; status: string; is_final: boolean;
     owner_revenue_cents: number; revenue_share_cents: number; net_earnings_cents: number; deductions_cents: number; vehicles_payable_cents: number;
-    arrears_moved_cents: number; kickbacks_earned_cents: number; hst_on_payout_cents: number; balance_brought_forward_cents: number;
+    arrears_moved_cents: number; kickbacks_earned_cents: number; hst_on_payout_cents: number; balance_brought_forward_cents: number; invoices_owing_cents?: number;
     payout_cents: number; balance_carried_forward_cents: number; period_starts_on?: string | null; period_ends_on?: string | null };
   vehicles: Array<{ vehicle_id: string; name: string; plate: string | null; management_mode: string; totals: Record<string, number>; lines: StatementLine[] }>;
   owner_lines: StatementLine[];

@@ -79,7 +79,7 @@ function ownerStatement(f: F): Block[] {
     const itemized = rentals.filter((l) => n(l.owner_expense_cents) > 0 || (l.booking_share_bps !== null && l.booking_share_bps !== undefined));
     if (itemized.length) blocks.push({ t: 'table', head: ['Booking', 'Deductions on the booking'], rows: itemized.map((l) => [s(l.booking_number), s(l.description).split('; ').slice(1).join('; ')]) });
     const others = lines.filter((l) => !['rental', 'turo_trip'].includes(String(l.line_type)));
-    if (others.length) blocks.push({ t: 'table', head: ['Item', 'Detail', 'Amount'], rows: others.map((l) => [label(l.line_type), s(l.description) || s(l.booking_number), dollars(n(l.amount_cents) || n(l.fee_cents) + n(l.late_fee_cents))]) });
+    if (others.length) blocks.push({ t: 'table', head: ['Item', 'Detail', 'Amount'], rows: others.map((l) => [label(l.line_type), s(l.description) || s(l.booking_number), dollars(l.line_type === 'invoice_owing' ? -n(l.fee_cents) : n(l.amount_cents) || n(l.fee_cents) + n(l.late_fee_cents))]) });
     blocks.push({ t: 'table', head: ['Vehicle totals', ''], kv: true, rows: [
       // 0196: a car paid a flat monthly payment
       ...(n(v.flat_payment_cents) > 0 ? [['Flat monthly payment', dollars(v.flat_payment_cents)] as [string, string]] : []),
@@ -93,6 +93,7 @@ function ownerStatement(f: F): Block[] {
   blocks.push({ t: 'table', head: ['Totals', ''], kv: true, rows: [
     ['Vehicles payable', dollars(t.vehicles_payable_cents)], ['Arrears moved between vehicles', dollars(t.arrears_moved_cents)], ['Referral Kickbacks earned', dollars(t.kickbacks_earned_cents)],
     ['HST on payout', dollars(t.hst_on_payout_cents)], ['Balance brought forward', dollars(t.balance_brought_forward_cents)],
+    ...(n(t.invoices_owing_cents) > 0 ? [['Still owed on invoices, taken from the next statement', dollars(-n(t.invoices_owing_cents))] as [string, string]] : []),
     [n(t.payout_cents) > 0 ? '**Payout**' : '**Balance owing**', `**${dollars(n(t.payout_cents) > 0 ? t.payout_cents : -n(t.balance_carried_forward_cents))}**`],
     ...(paid ? [['Paid', `${day(paid.paid_at)}, ${label(paid.method)}, reference ${s(paid.reference)}`] as [string, string]] : [])] });
   // 1702: revenue counts when earned; the part not paid yet, with the bookings behind it

@@ -128,6 +128,7 @@ export const STATEMENT = {
   kickbacks: 'Referral Kickbacks and shares earned',
   hst: 'HST on payout',
   broughtForward: 'Balance brought forward',
+  stillOwed: 'Still owed on invoices',
   owing: 'Balance owing',
   payout: 'Payout',
   notCollected: '. Revenue counts when it is earned; we collect these bookings and nothing more is asked of you.',
@@ -155,7 +156,7 @@ export const STATEMENT = {
   feesHst: (v: string) => `Fees with HST ${v}`,
   lateFee: (v: string) => `Late Fee ${v}`
 };
-export const STATEMENT_LINE: Record<string, string> = { rental: 'Rental', turo_trip: 'Turo trip', withheld: 'Withheld (chargeback open)', fees_deducted: 'Unpaid Fees deducted', owner_cost: 'Owner cost deducted', refund_or_chargeback: 'Earlier refund or chargeback', arrears_moved: 'Arrears moved', kickback_earned: 'Referral Kickback earned', hst_on_payout: 'HST on payout', balance_brought_forward: 'Balance brought forward', credit: 'Credit', later_revenue: 'Credit', flat_payment: 'Flat monthly payment', referral_share: 'Referral share' };
+export const STATEMENT_LINE: Record<string, string> = { rental: 'Rental', turo_trip: 'Turo trip', withheld: 'Withheld (chargeback open)', fees_deducted: 'Unpaid Fees deducted', owner_cost: 'Owner cost deducted', refund_or_chargeback: 'Earlier refund or chargeback', arrears_moved: 'Arrears moved', kickback_earned: 'Referral Kickback earned', hst_on_payout: 'HST on payout', balance_brought_forward: 'Balance brought forward', credit: 'Credit', later_revenue: 'Credit', flat_payment: 'Flat monthly payment', referral_share: 'Referral share', invoice_owing: 'Still owed' };
 
 // ---------------------------------------------------------------- one invoice
 export const INVOICE = {
