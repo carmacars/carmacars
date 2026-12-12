@@ -41,6 +41,7 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
   const busy = useRef(false);
   const [dir, setDir] = useState(1);
   const n = c.photos;
+  const matte = c.cover?.matte ?? null;
   // the card's other photos load once it is about to be swiped (as the website fills its slides on intent)
   const more = () => {
     if (n < 2 || slides.length > 1) return;
@@ -49,7 +50,9 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
   };
   const open = () => {
     if (busy.current) return;
-    if (reduce || !c.cover || c.cover.sample || c.cover.placeholder) { onOpen(); return; }
+    // Dec 12 (Abbas: "the drive off animation is including the background. It's not doing it with the cutout"): only a car
+    // with its matte drives off, the matte alone over the plate; a car without one simply opens
+    if (reduce || !c.cover?.matte) { onOpen(); return; }
     busy.current = true;
     const dir = c.cover.facing === 'right' ? 1 : -1;
     // the car page opens when the drive-off has finished (DRIVE_NAV_MS is the fallback if the end never reports)
@@ -86,9 +89,22 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
               accessibilityLabel={n > 1 ? `Photos of the ${name}: ${n}. Swipe to see the next one.` : undefined}
               renderItem={({ item, index: i }) => (
                 <Pressable onPress={open} onPressIn={() => sink(0.985)} onPressOut={() => sink(1)} accessibilityRole="link" accessibilityLabel={`${name}, ${price ?? money(c.daily_rate_cents)} ${unit ?? W.aDay}`}>
-                  <Animated.View style={{ width, aspectRatio: row ? 4 / 3 : 3 / 2, transform: i === 0 ? [{ translateX: tx }, { translateY: ty }, { rotate: rot }] : [] }}>
-                    <Image source={{ uri: img(item.url) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
-                  </Animated.View>
+                  <View style={{ width, aspectRatio: row ? 4 / 3 : 3 / 2, overflow: 'hidden' }}>
+                    {/* the photo; on a drive-off it gives way to the plate (the floor without the car) under the moving matte */}
+                    <Animated.View style={[StyleSheet.absoluteFill, i === 0 && matte ? { opacity: drive.interpolate({ inputRange: [0, 0.001], outputRange: [1, 0], extrapolate: 'clamp' }) } : null]}>
+                      <Image source={{ uri: img(item.url) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
+                    </Animated.View>
+                    {i === 0 && matte ? (
+                      <>
+                        <Animated.View style={[StyleSheet.absoluteFill, { opacity: drive.interpolate({ inputRange: [0, 0.001], outputRange: [0, 1], extrapolate: 'clamp' }) }]}>
+                          <Image source={{ uri: img(matte.plate) }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
+                        </Animated.View>
+                        <Animated.View style={[StyleSheet.absoluteFill, { opacity: drive.interpolate({ inputRange: [0, 0.001], outputRange: [0, 1], extrapolate: 'clamp' }), transform: [{ translateX: tx }, { translateY: ty }, { rotate: rot }] }]}>
+                          <Image source={{ uri: img(matte.url) }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
+                        </Animated.View>
+                      </>
+                    ) : null}
+                  </View>
                 </Pressable>
               )} />
           ) : <View style={{ aspectRatio: row ? 4 / 3 : 3 / 2, backgroundColor: color.field }} />}

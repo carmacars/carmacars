@@ -58,7 +58,10 @@ export interface CardCar {
   allows_18_to_20: boolean; is_featured: boolean; popular: boolean; insurance_included: boolean; no_credit_card: boolean; car_code: string | null;
   /** the filters' make and model family (features/vin/car-identity) and colour, as the website's filters read them */
   make_name: string; family: string; colour_name: string;
-  cover: { url: string; alt: string; sample: boolean; placeholder: boolean; facing: 'left' | 'right' | null } | null;
+  cover: { url: string; alt: string; sample: boolean; placeholder: boolean; facing: 'left' | 'right' | null;
+    /** Dec 12 (Abbas: "the drive off animation is including the background"): the side render's matte (the car alone, in the
+     *  render's frame) and its plate (the floor without the car); the app drives only the matte off, as the site's card */
+    matte?: { url: string; plate: string } | null } | null;
   /** how many photos the card may swipe through, the cover included */
   photos: number;
   /** r48 (3040): over a sample cover, real cars' studio covers shown in turn (Picture.tsx StudioTurn): the photo, the room under
