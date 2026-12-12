@@ -44,7 +44,7 @@ export async function Payroll({ userId, aal, base, date }: { userId: string; aal
       {draft && !run!.prepared_at && v.period.ended && <Act ops action="payroll_submit" payload={{ run_id: run!.id }} label="Send for approval" variant={v.admin ? 'ghost' : 'primary'} testId="run-submit" refresh={R}
         done="Sent: the Admins are asked to approve it." confirm={`Send the payroll of ${v.period.label} for approval: ${totals}.`} />}
       {v.admin && draft && <Act ops action="field_pay_run_approve" payload={{ run_id: run!.id }} label="Approve" variant="primary" testId="run-approve" refresh={R} done="Approved. The stubs are numbered and in each portal; Airwallex sends to bank accounts, the rest is on your To do list."
-        confirm={`Approve the payroll of ${v.period.label}: ${totals}. Field hours of the month are locked. Airwallex sends each line to a Canadian bank account; the other lines go on one To do to pay by hand.`} />}
+        confirm={`Approve the payroll of ${v.period.label}: ${totals}. Field hours of the month are locked. Airwallex sends each line to a Canadian bank account; a line without one waits until the person adds it.`} />}
       {v.admin && run?.status === 'approved' && <Act ops action="payroll_pay_all" payload={{ run_id: run.id }} label="Record all payments" variant="primary" testId="run-pay-all" refresh={R}
         done="Payments recorded. Each stub is emailed." fields={[{ name: 'method', label: 'How they were paid', type: 'select', required: true, options: PAY_METHODS, value: 'e_transfer' },
           { name: 'reference', label: 'Reference (each stub number is added to it; not needed for cash)', type: 'text' }, { name: 'paid_on', label: 'Date paid', type: 'date', value: v.today }]} />}

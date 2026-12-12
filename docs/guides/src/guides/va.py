@@ -97,7 +97,7 @@ def build():
     ], head=['Role', 'Schedule'])
     g.steps([
         f'Clock in when you start and out when you stop. A clock-in more than 10 minutes after your start counts as late.',
-        f'You are paid monthly, on the 10th for the month before: your monthly salary, plus any approved commissions and reimbursements. Your pay stubs are under {P("Hours", "My hours")}, each with its PDF, once an Admin approves the payroll.',
+        f'You are paid monthly, on the 10th for the month before: your monthly salary, plus any approved commissions and reimbursements. In Canada, add your bank account under Profile, Pay details (a card on your home page asks for it): your pay goes to it by itself and waits until you do. Your pay stubs are under {P("Hours", "My hours")}, each with its PDF, once the payroll is approved.',
         f'Finance prepares the payroll under {P("Hours", "Payroll")}: start it once the period has ended, add any bonus or deduction with its reason, then {B("Send for approval")}. An Admin approves it and records the payments; nothing is paid by itself.',
     ])
 

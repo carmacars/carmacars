@@ -115,21 +115,30 @@ update program_settings set payroll_auto_approve = true;
 update staff_payout_accounts set is_current = false where user_id = test.id('prx_ann') and is_current;
 insert into staff_payout_accounts (user_id, method, account_holder, institution_no, transit_no, account_no, account_last4, is_current)
 values (test.id('prx_ann'), 'bank_transfer', 'Prx Ann', '003', '54321', 'v1.cccc.dddd', '5678', true);
-insert into company_expenses (expense_on, category, description, amount_cents, created_by) values (date '2026-03-12', 'other', 'prx tolls paid by Ann', 1500, test.id('prx_admin'));
+insert into company_expenses (expense_on, category, description, amount_cents, created_by) values
+  (date '2026-03-12', 'other', 'prx tolls paid by Ann', 1500, test.id('prx_admin')), (date '2026-03-12', 'other', 'prx gas paid by Fleet', 2500, test.id('prx_admin'));
 insert into staff_reimbursements (staff_id, company_expense_id, amount_cents, description, status, decided_by, decided_at)
-select test.id('prx_ann'), id, 1500, 'prx tolls paid by Ann', 'owed', test.id('prx_admin'), now() from company_expenses where description = 'prx tolls paid by Ann';
+select case when description like '%Ann' then test.id('prx_ann') else test.id('prx_fleet') end, id, amount_cents, description, 'owed', test.id('prx_admin'), now()
+  from company_expenses where description in ('prx tolls paid by Ann', 'prx gas paid by Fleet');
+update staff_payout_accounts set is_current = false where user_id = test.id('prx_fleet') and is_current;
+insert into staff_payout_accounts (user_id, method, account_holder, email, is_current) values (test.id('prx_fleet'), 'e_transfer', 'Prx Fleet', 'prx_fleet@example.test', true);
 create temp table prx_mar as select app.payroll_month_tick(timestamptz '2026-04-10 10:00 America/Toronto') as v;
+create temp table prx_fl as select l.id from field_pay_lines l where l.run_id = (select (v ->> 'run_id')::uuid from prx_mar) and l.staff_id = test.id('prx_fleet') and l.currency = 'CAD';
 select test.eq('on the 10th the run approves itself and Ann''s line goes to her bank account through Airwallex, no verify step',
   (select format('%s|%s|%s', r.status, (select count(*) from tasks t where t.dedupe_key = 'payroll_approve:' || r.id and t.status = 'open'),
      (select count(*) from payouts q join field_pay_lines l on l.id = q.field_pay_line_id
        where l.run_id = r.id and l.staff_id = test.id('prx_ann') and q.status = 'approved' and q.call_approved_at is not null))
      from field_pay_runs r where r.id = (select (v ->> 'run_id')::uuid from prx_mar)), 'approved|0|1');
-select test.eq('everyone in the run with no pay details is asked once for a bank account, with no amount; Ann (bank on file) is not',
-  (select format('%s|%s|%s', count(*) filter (where o.to_address = 'prx_ann@example.test'),
-     count(*) = (select count(distinct l.staff_id) from field_pay_lines l where l.run_id = (select (v ->> 'run_id')::uuid from prx_mar) and l.gross_cents > 0
-                   and not exists (select 1 from staff_payout_accounts a where a.user_id = l.staff_id and a.is_current)) and count(*) > 0,
-     bool_and(not (o.payload ? 'payout_amount')))
-     from notification_outbox o where o.code = 'staff_payout_bank_needed' and o.dedupe_key like '%:' || (select v ->> 'run_id' from prx_mar)), '0|true|true');
+select test.eq('no pay by hand for e-Transfer staff: the line waits, one email asks for a bank account (no amount), Ann is not asked',
+  (select format('%s|%s|%s|%s', count(*) filter (where o.to_address = 'prx_fleet@example.test'), count(*) filter (where o.to_address = 'prx_ann@example.test'),
+     bool_and(not (o.payload ? 'payout_amount')),
+     (select count(*) from payouts q where q.field_pay_line_id = (select id from prx_fl) and q.call_approved_at is null))
+     from notification_outbox o where o.code = 'staff_payout_bank_needed' and o.dedupe_key like '%:' || (select v ->> 'run_id' from prx_mar)), '1|0|true|1');
+update staff_payout_accounts set is_current = false where user_id = test.id('prx_fleet') and is_current;
+insert into staff_payout_accounts (user_id, method, account_holder, institution_no, transit_no, account_no, account_last4, is_current)
+values (test.id('prx_fleet'), 'bank_transfer', 'Prx Fleet', '004', '12345', 'v1.eeee.ffff', '4321', true);
+select test.eq('saving a bank account sends the held pay through Airwallex at once',
+  (select format('%s|%s', q.status, q.call_approved_at is not null) from payouts q where q.field_pay_line_id = (select id from prx_fl)), 'approved|true');
 
 -- the settings back as the other suites expect them
 update program_settings set va_salary_defaults = '{}'::jsonb;
