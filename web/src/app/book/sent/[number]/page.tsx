@@ -74,7 +74,7 @@ export default async function Sent({ params }: { params: Promise<{ number: strin
             <section className="panel stack" aria-labelledby="sent-lic" data-testid="sent-licence" style={{ border: '2px solid var(--red-600)' }}>
               <h2 className="d3" id="sent-lic">{SENT.licence}</h2>
               <p data-testid="sent-turn-offer"><b>{SENT.turnOffer}.</b>{SENT.turnOfferBody}</p>
-              <p><b>{SENT.licenceLead}</b>{SENT.licenceBody}</p>
+              <p>{SENT.licenceBody}</p>
               <p><Link className="btn btn--primary" href={`/account/bookings/${encodeURIComponent(number)}/verify`} data-testid="sent-licence-link">{SENT.licenceButton}</Link></p>
               <p className="small muted">{SENT.licenceNote}</p>
             </section>

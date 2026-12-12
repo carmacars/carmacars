@@ -1,3 +1,4 @@
+import Svg, { Defs, Path as SvgPath, RadialGradient, Rect as SvgRect, Stop } from 'react-native-svg';
 import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -84,7 +85,10 @@ export function Button({ label, onPress, variant = 'primary', busy = false, disa
       onPressIn={press.onPressIn} onPressOut={press.onPressOut} hitSlop={4}
       onPress={() => { if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined); onPress(); }}
       style={[s.button, { backgroundColor: press.pressed && !off ? pressedFill : fill, opacity: disabled && !busy ? 0.45 : 1 },
-        (variant === 'outline' || variant === 'danger') && { borderWidth: 1.5, borderColor: variant === 'danger' ? color.red : color.ink }, style, { transform: press.transform }]}>
+        (variant === 'outline' || variant === 'danger') && { borderWidth: 1.5, borderColor: variant === 'danger' ? color.red : color.ink },
+        // the website's 3D ledge under a primary button (motion-kit.css, the button reel): the press squashes it
+        variant === 'primary' && !off ? (press.pressed ? s.ledgeDown : s.ledge) : null,
+        style, { transform: press.pressed && variant === 'primary' && !off ? [...press.transform, { translateY: 3 }] : press.transform }]}>
       {/* busy: the label stays (the button keeps its width and says what it is doing), a small spinner before it */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         {busy ? <ActivityIndicator color={text} size="small" /> : null}
@@ -136,13 +140,41 @@ function CardPress({ children, onPress, style, label, testID }: { children: Reac
     style={[s.card, press.pressed && { backgroundColor: color.field }, style, { transform: press.transform }]}>{children}</AnimatedPressable>;
 }
 
-export function Notice({ tone = 'info', children, title, testID }: { tone?: 'info' | 'ok' | 'warn' | 'bad'; children?: ReactNode; title?: string; testID?: string }) {
-  const bg = tone === 'ok' ? color.okSoft : tone === 'warn' ? color.warnSoft : tone === 'bad' ? color.redSoft : color.field;
-  const fg = tone === 'ok' ? color.ok : tone === 'warn' ? color.warn : tone === 'bad' ? color.red : color.ink;
+/** The red glow in the corner of the website's dark hero panels (admin-ui.css .ad-today::before, the renter's Now panel):
+ *  radial-gradient(90% 120% at 100% 0%, rgb(208 17 27 / 0.28), transparent 60%). Put it first inside a dark View with
+ *  overflow hidden; it draws behind the rest and takes no touches. */
+export function Glow({ id = 'glow' }: { id?: string }) {
   return (
-    <View testID={testID} accessibilityRole={tone === 'bad' ? 'alert' : undefined} accessibilityLiveRegion={tone === 'bad' ? 'assertive' : 'polite'} style={[s.notice, { backgroundColor: bg }]}>
-      {title ? <Text style={[type.h3, { color: fg, marginBottom: children ? 2 : 0 }]}>{title}</Text> : null}
-      {typeof children === 'string' ? <Text style={[type.body, { color: fg }]}>{children}</Text> : children}
+    <View pointerEvents="none" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
+        <Defs>
+          <RadialGradient id={id} cx="100" cy="0" rx="90" ry="120" fx="100" fy="0" gradientUnits="userSpaceOnUse">
+            <Stop offset="0" stopColor={color.red} stopOpacity={0.28} />
+            <Stop offset="0.6" stopColor={color.red} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <SvgRect x="0" y="0" width="100" height="100" fill={`url(#${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
+/** The website's alert (core.css .alert): a grey box with a 4 px bar on the left and a round black mark (i, a tick, or
+ *  ! in red for a problem), the title in the semibold body face, the words beside the mark. A warning is white with a
+ *  black outline. Colour is never the only signal: the mark and the words say it too. */
+export function Notice({ tone = 'info', children, title, testID }: { tone?: 'info' | 'ok' | 'warn' | 'bad'; children?: ReactNode; title?: string; testID?: string }) {
+  const bad = tone === 'bad';
+  return (
+    <View testID={testID} accessibilityRole={bad ? 'alert' : undefined} accessibilityLiveRegion={bad ? 'assertive' : 'polite'}
+      style={[s.notice, bad && { borderLeftColor: color.red, backgroundColor: color.redSoft }, tone === 'warn' && s.noticeWarn]}>
+      <View style={[s.mark, bad && { backgroundColor: color.red }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {tone === 'ok' ? <Svg width={14} height={14} viewBox="0 0 16 16"><SvgPath d="M3.5 8.5l3 3 6-7" fill="none" stroke={color.white} strokeWidth={2} /></Svg>
+          : <Text style={s.markText}>{tone === 'info' ? 'i' : '!'}</Text>}
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+        {title ? <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{title}</Text> : null}
+        {typeof children === 'string' ? <Text style={[type.body, { fontSize: 14, lineHeight: 21, color: color.ink }]}>{children}</Text> : children}
+      </View>
     </View>
   );
 }
@@ -158,7 +190,7 @@ export function Chip({ label, on, onPress, testID }: { label: string; on: boolea
 export function Check({ label, on, onChange, error, testID }: { label: string; on: boolean; onChange: (v: boolean) => void; error?: string | null; testID?: string }) {
   return (
     <Pressable testID={testID} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={() => onChange(!on)} style={s.check}>
-      <View style={[s.box, on && { backgroundColor: color.red, borderColor: color.red }, !!error && { borderColor: color.red }]}>{on ? <Text style={{ color: color.white, fontFamily: font.displayHeavy }}>✓</Text> : null}</View>
+      <View style={[s.box, on && { backgroundColor: color.red, borderColor: color.red }, !!error && { borderColor: color.red }]}>{on ? <Svg width={14} height={14} viewBox="0 0 16 16"><SvgPath d="M3.5 8.5l3 3 6-7" fill="none" stroke={color.white} strokeWidth={2.2} /></Svg> : null}</View>
       <View style={{ flex: 1 }}>
         <Text style={type.body}>{label}</Text>
         {error ? <Text style={[type.small, { color: color.red }]}>{error}</Text> : null}
@@ -218,14 +250,21 @@ export function Failed({ message, onRetry }: { message: string; onRetry: () => v
   return <View style={{ padding: space.lg }}><Notice tone="bad">{message}</Notice><Button label="Try again" variant="outline" onPress={onRetry} /></View>;
 }
 
+// color-mix(in srgb, --red-700 75%, black), as the website's ledge
+const LEDGE = '#7A090F';
 const s = StyleSheet.create({
+  ledge: { shadowColor: LEDGE, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 1, shadowRadius: 0 },
+  ledgeDown: { shadowColor: LEDGE, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 1, shadowRadius: 0 },
   screen: { flex: 1, backgroundColor: color.white },
   pad: { padding: space.lg, paddingBottom: space.xxl },
   footer: { padding: space.lg, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line, backgroundColor: color.white },
   button: { minHeight: TOUCH + 4, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.lg, marginBottom: space.sm },
   input: { minHeight: TOUCH + 2, borderRadius: radius.sm, fontFamily: font.text, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md, fontSize: 16, color: color.ink },
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, ...shadow },
-  notice: { borderRadius: radius.md, padding: space.md, marginBottom: space.md },
+  notice: { flexDirection: 'row', gap: 13.6, padding: space.md, marginBottom: space.md, borderLeftWidth: 4, borderLeftColor: color.black, backgroundColor: color.track },
+  noticeWarn: { backgroundColor: color.white, borderWidth: 1.5, borderColor: color.black, borderLeftWidth: 4 },
+  mark: { width: 22, height: 22, borderRadius: 11, backgroundColor: color.black, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  markText: { color: color.white, fontFamily: font.displayHeavy, fontSize: 13, lineHeight: 16 },
   chip: { maxWidth: '100%', minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white },
   check: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start', minHeight: TOUCH, paddingVertical: space.sm },
   box: { width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center', marginTop: 1 },

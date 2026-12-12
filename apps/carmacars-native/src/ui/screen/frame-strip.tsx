@@ -12,7 +12,8 @@ import { ScreenNodes } from './render';
 // Account; the top bar buttons are the app's tabs; the side menu is in More; the sign-out form is in Account.
 const TAKE = new Set(['ad__who', 'th-link']);
 const RUN = new Set(['features/staff-clock/ActivityBeat.tsx#ActivityBeat', 'features/live/realtime/LiveRefresh.tsx#LivePortal', 'features/live/realtime/LiveRefresh.tsx#LiveRefresh']);
-const DROP = new Set(['features/top-bar/TopLinks.tsx#TopLinks']);
+// Messages is a tab of its own in the app, so the header does not repeat it
+const DROP = new Set(['features/top-bar/TopLinks.tsx#TopLinks', 'features/messenger/MessagesButton.tsx#MessagesButton']);
 
 function prune(n: SNode): SNode | null {
   if (n.t === 'c' && DROP.has(n.c)) return null;

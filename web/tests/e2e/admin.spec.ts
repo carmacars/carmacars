@@ -341,6 +341,7 @@ test('admin: rates, site settings, listing review, tolls, statements', async ({ 
   // ---------------------------------------------------------------- an owner statement built and approved
   const [ow] = await sql`select o.id, m.month::text from owners o cross join lateral (select (date_trunc('month', now()) - make_interval(months => g))::date as month from generate_series(0, 24) g) m
     where o.status = 'active' and o.kind <> 'company' -- the company fleet has no owner statement (0046)
+      and not exists (select 1 from partners p where p.owner_id = o.id and p.payout_basis = 'purchase') -- partners paid per booking have none (6434)
       and exists (select 1 from vehicles v where v.owner_id = o.id and v.enrollment_date is not null and v.enrollment_date < m.month + interval '1 month')
       and not exists (select 1 from owner_statements s where s.owner_id = o.id and s.status <> 'draft' and s.statement_month = m.month)
     order by m.month desc limit 1`;

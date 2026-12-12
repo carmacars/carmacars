@@ -66,6 +66,7 @@ export const PATHS = {
   owner_statement: '/owner/statements/{{statement_number}}',
   owner_claim: '/owner/claims/{{incident_number}}',
   owner_cosign: '/sign/owner/{{token}}',
+  owner_partner: '/owner/partner',
   owner_rewards: '/owner/rewards',
   owner_vehicles: '/owner/vehicles',
 
@@ -85,6 +86,7 @@ export const PATHS = {
   admin_weekly: '/admin/reports/weekly',
   admin_reports: '/admin/reports',
   admin_debits: '/admin/debits',
+  admin_finance_unmatched: '/admin/finance?tab=unmatched',
   admin_usage: '/admin/settings/usage',
   admin_seo: '/admin/marketing/seo',
 

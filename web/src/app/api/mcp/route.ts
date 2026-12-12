@@ -110,8 +110,8 @@ export async function POST(req: Request) {
       // (staff-style requests wait for an Admin: bookNowAgreement does nothing until the booking is approved)
       if (r.ok && BOOK_NOW_TOOLS.includes(name)) {
         const done = r.result as { done?: boolean; result?: unknown } | undefined;
-        // REQ-860 (6370): revive_booking with silent true contacts nobody
-        const silent = name === 'revive_booking' && (msg.params?.arguments as { silent?: unknown } | undefined)?.silent === true;
+        // REQ-860 (6370), REQ-1011 (6397): a silent call contacts nobody (no agreement email, no Sign and pay link)
+        const silent = (msg.params?.arguments as { silent?: unknown } | undefined)?.silent === true;
         if (done?.done && !silent) await bookNowAgreement(done.result);
       }
       // REQ-741 (5730): Airwallex, read here with the server's key after the database checked the key, the scope and the preview
