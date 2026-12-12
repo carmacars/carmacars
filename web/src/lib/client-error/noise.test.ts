@@ -2,7 +2,7 @@
 //   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NOISE, foreignError } from './noise.ts';
+import { NOISE, foreignError, hydrationHints, HYDRATION } from './noise.ts';
 
 const O = 'https://example.test';
 test('foreignError: extension and injected scripts are left out, our own crashes are kept', () => {
@@ -16,4 +16,13 @@ test('foreignError: extension and injected scripts are left out, our own crashes
 test('NOISE: chunk and abort errors are not crashes', () => {
   assert.ok(NOISE.test('ChunkLoadError: Loading chunk 12 failed'));
   assert.ok(!NOISE.test("Cannot read properties of undefined (reading 'toLowerCase')"));
+});
+test('hydrationHints (REQ-1059): names what changed the page before React, no text', () => {
+  const owned = { tagName: 'DIV', id: 'main', __reactFiber$x: 1 };
+  const doc = { documentElement: { getAttributeNames: () => ['lang', 'class'] },
+    body: { getAttributeNames: () => ['data-gr-ext-installed'], children: [owned, { tagName: 'GRAMMARLY-DESKTOP-INTEGRATION' }, { tagName: 'SCRIPT' }] },
+    querySelectorAll: (sel: string) => ({ length: sel === 'font' ? 0 : 2 }) };
+  assert.equal(hydrationHints(doc), 'hints html[lang class] body[data-gr-ext-installed] foreign[grammarly-desktop-integration] font=0 tel=2');
+  assert.ok(HYDRATION.test('Minified React error #418; visit https://react.dev/errors/418?args[]=HTML'));
+  assert.ok(!HYDRATION.test('error #4180'));
 });
