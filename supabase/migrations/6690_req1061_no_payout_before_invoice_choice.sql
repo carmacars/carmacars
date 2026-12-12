@@ -1,0 +1,83 @@
+-- 6690 (REQ-1061 hotfix, Abbas Dec 12 14:05 UTC): "I made it super clear to you to not pay out anybody until they pick what
+-- to do with their outstanding invoices." 6626 only held an owner who had open invoices; owners with none were released.
+-- 1. app.owner_payout_blockers: invoice_choice until the owner (or an Admin for them) has picked, open invoices or not.
+-- 2. The pay step checks it too: server_payouts_due and server_payout_claim never send an owner payout before the owner
+--    picked the invoice option, whoever approved it, for every owner and month.
+-- 3. Owner payouts already released but not sent go back to waiting (call approval cleared), audited.
+-- 4. The Admin mirror names each owner: "Sent to All owners" only when the same notice for the same record went to
+--    several people (6413 grouped any 2 owner notices of one code within 10 minutes, so four owners' own statement
+--    emails read as one sent to every owner).
+-- 6. app.payout_bank_needed gives owner emails the payee_name their footer needs.
+-- 5. owner_statement_ready carries no amounts (Abbas card 14:05 UTC: "No amounts, just log in").
+-- Applied migrations are not edited. SCHEMA_MARKER 6690.
+set local check_function_bodies = off;
+
+create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) returns void
+language plpgsql as $$
+declare d text := pg_get_functiondef(p_sig);
+begin
+  if position(p_old in d) = 0 then raise exception '6690: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
+  execute replace(d, p_old, p_new);
+end $$;
+
+-- 1. every owner picks first
+select pg_temp.patch_fn('app.owner_payout_blockers(uuid)'::regprocedure,
+  $o$    case when (select o.payout_invoice_choice_at is null from owners o where o.id = p_owner)
+              and exists (select 1 from app.owner_open_for_payout(p_owner))
+         then 'invoice_choice' end], null)$o$,
+  $n$    case when (select o.payout_invoice_choice_at is null from owners o where o.id = p_owner)
+         then 'invoice_choice' end], null)$n$);
+
+-- 2. the pay step
+select pg_temp.patch_fn('app.server_payouts_due()'::regprocedure,
+  $o$         and app.payout_bank(p) is not null), '[]'::jsonb),$o$,
+  $n$         and app.payout_bank(p) is not null
+         and not (p.payee_type = 'owner' and 'invoice_choice' = any (app.owner_payout_blockers(p.owner_id)))), '[]'::jsonb),$n$);
+select pg_temp.patch_fn('app.server_payout_claim(uuid)'::regprocedure,
+  $o$  if r.call_approved_at is null then return jsonb_build_object('ok', false, 'reason', 'Not approved in the Admin call'); end if;$o$,
+  $n$  if r.call_approved_at is null then return jsonb_build_object('ok', false, 'reason', 'Not approved in the Admin call'); end if;
+  if r.payee_type = 'owner' and 'invoice_choice' = any (app.owner_payout_blockers(r.owner_id)) then
+    return jsonb_build_object('ok', false, 'reason', 'The owner has not picked the invoice option');
+  end if;$n$);
+
+-- 3. released, not sent: back to waiting
+with back as (
+  update payouts p set call_approved_at = null, call_approved_by = null, updated_at = now()
+   where p.payee_type = 'owner' and p.status = 'approved' and p.call_approved_at is not null
+     and p.awx_transfer_id is null and p.awx_request_id is null
+     and 'invoice_choice' = any (app.owner_payout_blockers(p.owner_id))
+  returning p.id)
+insert into audit_log (action, entity_table, entity_id, after)
+select 'payout_back_to_waiting', 'payouts', b.id::text,
+       jsonb_build_object('reason', 'owner has not picked the invoice option', 'req', 'REQ-1061', 'migration', 6690)
+  from back b;
+
+-- 4. the mirror: a group label only for one notice about one record sent to several people
+select pg_temp.patch_fn('app.sa_outbox_mirror()'::regprocedure,
+  $o$and o.id <> new.id and o.created_at > new.created_at - interval '10 minutes')$o$,
+  $n$and o.id <> new.id and o.created_at > new.created_at - interval '10 minutes'
+                                      and o.entity_id is not distinct from new.entity_id and o.to_name is distinct from new.to_name)$n$);
+
+
+-- 6. the "add your bank details" email to an owner failed with "Missing value: payee_name" (3 failed Dec 12 13:45 UTC):
+--    every owner email from billing@ names the payee in its footer; app.payout_bank_needed (6060) writes its payload
+--    itself, not through app.notification_payload, so it never had it. Staff and partner versions do not use it.
+select pg_temp.patch_fn('app.payout_bank_needed(uuid)'::regprocedure,
+  $o$      'payout_what', lower(app.payout_kind_label(r.kind)), 'bank_url', v_link),$o$,
+  $n$      'payout_what', lower(app.payout_kind_label(r.kind)), 'bank_url', v_link)
+      || case when r.payee_type = 'owner' then jsonb_build_object('payee_name', app.owner_payee_name()) else '{}'::jsonb end,$n$);
+
+-- 5. the statement email without amounts (template text from emails/src/emails/owner_statement_ready.mjs)
+-- CATALOGUE 6690 START (generated by supabase/seed/gen-catalogue.mjs; do not edit by hand)
+insert into notification_catalogue (code, audience, also_sent_to, category, is_digest, digest_slot, from_address, reply_to,
+    subject, preheader, timing, trigger_text, replaces_template, link_path, variables, template_html, template_text) values
+  ('owner_statement_ready', 'owner', '{}'::text[], 'transactional', false, null, 'CarmaCars <billing@carmacars.ca>', 'billing@carmacars.ca', 'Your {{statement_month}} statement is ready', 'Log in to see your statement.', '10th of each month', 'An owner statement changes to issued: on the 10th of the month, after an admin approves the payout run, for the previous month. One statement and one email per owner, covering all their vehicles. (Message template T26, statement part.)', 'T26', '/owner/statements/{{statement_number}}', '[{"name":"company_address","type":"string","global":true},{"name":"contact_email","type":"string","global":true},{"name":"first_name","type":"string"},{"name":"instagram_url","type":"url","global":true},{"name":"opening_hours","type":"string","global":true},{"name":"payee_name","type":"string"},{"name":"reply_time","type":"string","global":true},{"name":"statement_month","type":"string"},{"name":"statement_number","type":"string"},{"name":"support_phone","type":"string","global":true},{"name":"tiktok_url","type":"url","global":true}]'::jsonb, 'templates/owner_statement_ready.html', 'templates/owner_statement_ready.txt')
+on conflict (code) do update set
+  audience = excluded.audience, also_sent_to = excluded.also_sent_to, category = excluded.category,
+  is_digest = excluded.is_digest, digest_slot = excluded.digest_slot, from_address = excluded.from_address,
+  reply_to = excluded.reply_to, subject = excluded.subject, preheader = excluded.preheader, timing = excluded.timing,
+  trigger_text = excluded.trigger_text, replaces_template = excluded.replaces_template, link_path = excluded.link_path,
+  variables = excluded.variables, template_html = excluded.template_html, template_text = excluded.template_text,
+  in_catalogue = true, updated_at = now();
+select app.notification_catalogue_refresh();
+-- CATALOGUE 6690 END

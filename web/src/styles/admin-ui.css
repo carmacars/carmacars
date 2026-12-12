@@ -160,20 +160,6 @@
 .ad-board { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; grid-template-columns: repeat(2, minmax(0, 1fr)); background: rgb(255 255 255 / 0.12); border-radius: var(--ui-r-card); overflow: hidden; }
 .ad-board > li { display: grid; min-width: 0; }
 .ad-board > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
-/* REQ-158 (Nov 28, the owner: "you can fit more than 2 buttons side by side on the top dash"): a phone shows three tiles a
-   row and the board's buttons side by side; a lone last tile takes the row */
-@media (max-width: 39.99rem) {
-  .ad-board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ad-board > li:last-child:nth-child(odd) { grid-column: auto; }
-  .ad-board > li:last-child:nth-child(3n+1) { grid-column: 1 / -1; }
-  .ad-board__tile { min-height: 6.25rem; padding: var(--s-2) var(--s-2) var(--s-3); }
-  .ad-board__top { flex-direction: column; align-items: flex-start; gap: var(--s-1); }
-  .ad-board__icon { width: 1.5rem; height: 1.5rem; }
-  .ad-board__label, .ad-board__note { font-size: var(--fs-2xs); overflow-wrap: break-word; hyphens: none; }
-  .ad-board__count { font-size: 1.75rem; margin-top: var(--s-1); }
-  .ad-today__actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); flex: 1 1 100%; width: 100%; }
-  .ad-today__actions > .btn { min-width: 0; padding-inline: 2px; font-size: var(--fs-xs); white-space: nowrap; text-align: center; justify-content: center; }
-}
 @media (max-width: 22rem) { .ad-today__actions > .btn { font-size: var(--fs-2xs); letter-spacing: -0.01em; } }
 .ad-board__tile { position: relative; display: grid; align-content: start; gap: var(--s-1); min-height: 7.5rem; padding: var(--s-3) var(--s-3) var(--s-4); background: var(--grey-950); color: var(--white); text-decoration: none; transition: background var(--t-1); }
 .ad-board__tile:hover { background: var(--grey-900); }
@@ -189,6 +175,20 @@
 .ad-board__tile.is-urgent .ad-board__count, .ad-board__tile.is-urgent .ad-board__note { color: var(--red-400); }
 .ad-board__tile.is-urgent .ad-board__icon { background: rgb(208 17 27 / 0.22); color: var(--red-400); }
 .ad-board__note .ad-wait { color: inherit; }
+/* (after the base tile rules, so the phone sizes win: Dec 12 the base rules came later and undid them) REQ-158 (Nov 28, the owner: "you can fit more than 2 buttons side by side on the top dash"): a phone shows three tiles a
+   row and the board's buttons side by side; a lone last tile takes the row */
+@media (max-width: 39.99rem) {
+  .ad-board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ad-board > li:last-child:nth-child(odd) { grid-column: auto; }
+  .ad-board > li:last-child:nth-child(3n+1) { grid-column: 1 / -1; }
+  .ad-board__tile { min-height: 6.25rem; padding: var(--s-2) var(--s-2) var(--s-3); }
+  .ad-board__top { flex-direction: column; align-items: flex-start; gap: var(--s-1); }
+  .ad-board__icon { width: 1.5rem; height: 1.5rem; }
+  .ad-board__label, .ad-board__note { font-size: var(--fs-2xs); overflow-wrap: break-word; hyphens: none; }
+  .ad-board__count { font-size: 1.75rem; margin-top: var(--s-1); }
+  .ad-today__actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); flex: 1 1 100%; width: 100%; }
+  .ad-today__actions > .btn { min-width: 0; padding-inline: 2px; font-size: var(--fs-xs); white-space: nowrap; text-align: center; justify-content: center; }
+}
 @media (min-width: 40rem) { .ad-today { padding: var(--s-6) var(--s-5) var(--s-5); } .ad-board { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ad-board > li:last-child:nth-child(odd) { grid-column: auto; } }
 @media (min-width: 88rem) { .ad-board { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
 

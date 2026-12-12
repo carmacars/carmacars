@@ -1,11 +1,11 @@
-import Svg, { Defs, LinearGradient, Path as SvgPath, RadialGradient, Rect as SvgRect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path as SvgPath, RadialGradient, Rect as SvgRect, Stop, SvgXml } from 'react-native-svg';
 import { createContext, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, Animated, Easing, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { btn, color, font, motion, radius, shadow, space, TOUCH, type } from '@/theme';
 import { useLayout } from '@/ui/layout';
-import { PAGE_ENTER } from '@/shared';
+import { MARK_SVG, PAGE_ENTER } from '@/shared';
 import { BrandLoader, Shimmer } from '@/ui/loader';
 
 // The app's own controls, in the website's design kit (docs/style-guide.md: pill buttons, 16 px cards with a hairline and
@@ -208,11 +208,12 @@ export function Glow({ id = 'glow', tone = 'corner' }: { id?: string; tone?: 'co
 /** The portal hero (portal-ui PortalHero), one for every portal home the app draws itself (owner, investor): a black
  *  panel with the red corner glow, the kicker, the name or greeting, the lead, then the figures as glass tiles and any
  *  chart (Abbas Dec 12 02:00Z: "gradients and black are ok in some places"). */
-export function PortalHero({ kicker, title, lead, stats, media, children, testID }: { kicker: string; title: string; lead?: string | null; stats?: ReactNode; media?: ReactNode; children?: ReactNode; testID?: string }) {
+export function PortalHero({ kicker, title, lead, stats, media, children, testID, mark = false }: { kicker: string; title: string; lead?: string | null; stats?: ReactNode; media?: ReactNode; children?: ReactNode; testID?: string; mark?: boolean }) {
   return (
     <Appear style={s.hero}>
       <Glow id={`glow-${testID ?? 'hero'}`} />
       <View testID={testID}>
+        {mark ? <View style={{ marginBottom: space.md }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><SvgXml xml={MARK_SVG} width={44} height={44} /></View> : null}
         <Text style={type.eyebrow}>{kicker}</Text>
         <Text accessibilityRole="header" style={[type.d1, { color: color.white, marginTop: space.xs }]} testID={testID === 'investor-hero' ? 'investor-name' : undefined}>{title}</Text>
         {lead ? <Text style={[type.body, { color: color.quiet, marginTop: space.sm }]}>{lead}</Text> : null}

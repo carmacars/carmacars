@@ -34,10 +34,13 @@ export function AccountMenu({ children, label = 'Account', icon = 'user', testId
 
   useEffect(() => { box.current?.querySelectorAll('[data-going]').forEach((e) => e.removeAttribute('data-going')); }, [path]);
 
+  // Dec 12 (Abbas: "None of these buttons work", a page left open from before a deploy): a client navigation that has not
+  // arrived after 6 s opens the page as a full load instead, so a tapped item always gets there
   useEffect(() => {
     if (!going) return;
+    const hard = window.setTimeout(() => window.location.assign(going), 6000);
     const t = window.setTimeout(() => { setGoing(null); setOpen(false); }, 15000);
-    return () => window.clearTimeout(t);
+    return () => { window.clearTimeout(hard); window.clearTimeout(t); };
   }, [going]);
 
   useEffect(() => {
@@ -52,7 +55,14 @@ export function AccountMenu({ children, label = 'Account', icon = 'user', testId
 
   return (
     <div ref={box} className={`hd-more${open ? ' is-open' : ''}${going ? ' is-going' : ''}${className ? ` ${className}` : ''}`} data-testid={testId} aria-busy={going ? true : undefined}
-      onBlur={(e) => { if (open && e.relatedTarget && !box.current?.contains(e.relatedTarget as Node)) setOpen(false); }}>
+      onBlur={(e) => {
+        // Dec 12 (Abbas, iPhone: "It just closes the menu when I click on one of the buttons"): Safari does not focus a tapped
+        // link, it focuses the nearest focusable box around it, here <main tabindex=-1> (app/layout.tsx), which holds this
+        // menu. That blur closed the menu before the tap's click arrived, so the click fell on a hidden panel. Focus moving to a
+        // box around the menu is not leaving it; only focus moving to something else closes it (and a tap outside, below).
+        const to = e.relatedTarget as Node | null;
+        if (open && to && box.current && !box.current.contains(to) && !to.contains(box.current)) setOpen(false);
+      }}>
       <button ref={btn} type="button" className="btn btn--quiet btn--sm hd-act hd-more__btn" aria-haspopup="true" aria-expanded={open} aria-controls={id} title={label}
         onClick={() => setOpen((v) => !v)} data-testid={`${testId}-button`}>
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{icon === 'plus' ? <path d="M12 5v14M5 12h14" /> : <><circle cx="12" cy="8" r="3.5" /><path d="M5 20c.6-3.6 3.2-5.5 7-5.5s6.4 1.9 7 5.5" /></>}</svg>
@@ -70,7 +80,7 @@ export function AccountMenu({ children, label = 'Account', icon = 'user', testId
             if (to.origin === window.location.origin && to.pathname !== window.location.pathname) {
               // another page: stay open, marked, until it arrives (the address change above closes the menu)
               a.setAttribute('data-going', 'true');
-              setGoing(to.pathname);
+              setGoing(to.href);
               return;
             }
           }
