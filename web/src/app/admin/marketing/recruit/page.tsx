@@ -25,7 +25,7 @@ export default async function Recruit({ searchParams }: { searchParams: Promise<
     // REQ-340 (5843): campaigns under the consent log
     read<CampaignPreview>('recruit_campaign_preview', { channel: 'email' }), read<CampaignPreview>('recruit_campaign_preview', { channel: 'text' }), read<CampaignRow[]>('recruit_campaigns')]);
   return (<>
-    <PageHead kicker="Sales and marketing" title="Owner recruitment" purpose="Prospective owners from classified ads. Phone them first; email or text only with consent in the log.">
+    <PageHead kicker="Sales and marketing" title="Owner recruitment" purpose="Phone first. Email or text only with consent in the log.">
       <Act action="recruit_lead_save" label="Add a lead" variant="primary" testId="rc-add" go="/admin/marketing/recruit/{id}" done="Added."
         fields={[{ name: 'listing_url', label: 'The classified ad\'s address (https://...)', type: 'text', wide: true },
           { name: 'contact_kind', label: 'Who is selling', type: 'select', options: CONTACT_KINDS, value: 'private_seller', required: true },

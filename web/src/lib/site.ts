@@ -31,10 +31,10 @@ export const getCutouts = cache(async () => {
 });
 /** REQ-845: one real car's side cutout, the mover of the branded pull to refresh (website and app; the art of the drive-off). */
 export type PullMover = { url: string; width: number; height: number; facing: 'left' | 'right' };
-export const getMover = cache(async (): Promise<PullMover | null> => {
-  const c = (await getCutouts().catch(() => [])).find((x) => !x.shot || x.shot === 'left');
-  return c ? { url: photoUrl(c.path), width: c.width, height: c.height, facing: c.facing } : null;
-});
+/** REQ-1002 (Dec 12: "make sure that the car is changed each time"): every side cutout (up to 12), a different one on each pull. */
+export const getMovers = cache(async (): Promise<PullMover[]> => (await getCutouts().catch(() => [])).filter((x) => !x.shot || x.shot === 'left')
+  .map((c) => ({ url: photoUrl(c.path), width: c.width, height: c.height, facing: c.facing })));
+export const getMover = cache(async (): Promise<PullMover | null> => (await getMovers())[0] ?? null);
 export const getStudioCovers = cache(async () => ((await rpc('site_studio_covers', { p_limit: 24 }).catch(() => [])) ?? []) as unknown as StudioCover[]);
 /** The fleet; a card whose photo is a sample photo carries real cars' studio covers to show in turn (`studio`). */
 export const getFleet = cache(async () => {

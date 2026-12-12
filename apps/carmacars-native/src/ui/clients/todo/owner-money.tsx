@@ -67,7 +67,7 @@ export const FirstLastPaid: ClientComp<{ p: Prompt }> = ({ p: { p }, ctx }) => {
         <Dismiss k={p.key} label="Not needed" testId={`${tid}-dismiss`} reload={ctx.reload} />
       </Buttons>
       <Sheet open={open} onClose={() => setOpen(false)} title={`First and last month paid by ${p.owner ?? ''}`} testID={`${tid}-dialog`}>
-        <P style={type.small}>Type what they really paid, tax included. Each car gets its first and last month invoice marked paid (no invoice email; the owner gets a receipt only if you tick it below), and the two prepaid months count on their monthly invoices.</P>
+        <P style={type.small}>Type what they really paid, tax included.</P>
         <Kicker>Amount</Kicker>
         <Radio label="Per car" on={mode === 'car'} onPress={() => setMode('car')} />
         <Radio label="One total for several cars (split evenly)" on={mode === 'total'} onPress={() => setMode('total')} testID={`${tid}-total-mode`} />

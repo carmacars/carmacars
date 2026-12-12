@@ -9,6 +9,6 @@ export const metadata = pageMeta({ title: 'Messages', path: '/owner/messages', n
 // REQ-982 (Mahad doc 2 edit 30): the owner's (and partner's) one conversation with CarmaCars.
 export default async function OwnerMessages() {
   await requireOwner('/owner/messages');
-  return (<><PageHeader title="Messages" purpose="Your conversation with the CarmaCars team. Send a question, a photo or a file; we answer here." />
+  return (<><PageHeader title="Messages" purpose="Your conversation with the CarmaCars team." />
     <Messenger side="owner" base="/owner" /></>);
 }

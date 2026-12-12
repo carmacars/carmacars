@@ -102,7 +102,7 @@ export const GeminiStudio: ClientComp<{ cars: Car[]; copies: MarketingItem[] }> 
         <Appear key={c.vehicleId}><Card testID="gs-car"><Row style={{ justifyContent: 'space-between' }}><H3>{c.car}</H3>{carLink(c.slug)}</Row>
           {c.items.map((it) => <View1 key={it.photoId} it={fromView(it)} onDone={() => setTimeout(() => ctx.reload(), 1500)} />)}</Card></Appear>))}
       <H2>Marketplace and social photos</H2>
-      <Small>Each copy of a car&apos;s marketing set that needs a new place or a person. Copy the images and the words into Gemini, check the result (the same car, colour and angle, a new background, no licence plate, and for a lifestyle shot one fully dressed adult), then paste it here. Make a set on the car&apos;s Marketing photos.</Small>
+      <Small>Each copy of a car&apos;s marketing set that needs a new place or a person.</Small>
       {p.copies.length === 0 ? <Small>No Marketplace or social copy is waiting for an image.</Small> : groupCopies(p.copies).map((c) => (
         <Appear key={c.vehicleId}><Card testID="gs-copies"><Row style={{ justifyContent: 'space-between' }}><H3>{c.car}</H3>{carLink(c.slug)}</Row>
           {c.items.map((it) => <View1 key={it.copyId} it={fromCopy(it)} onDone={() => setTimeout(() => ctx.reload(), 1500)} />)}</Card></Appear>))}

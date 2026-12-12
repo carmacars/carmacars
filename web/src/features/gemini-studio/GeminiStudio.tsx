@@ -131,7 +131,7 @@ export function GeminiStudio({ cars, copies }: { cars: Car[]; copies: MarketingS
         </Card>
       ))}
       <h2 className="gs-section">Marketplace and social photos</h2>
-      <p className="gs-note">Each copy of a car&apos;s marketing set that needs a new place or a person. Copy the images and the words into Gemini, check the result (the same car, colour and angle, a new background, no licence plate, and for a lifestyle shot one fully dressed adult), then paste it here. Make a set on the car&apos;s Marketing photos.</p>
+      <p className="gs-note">Each copy of a car&apos;s marketing set that needs a new place or a person.</p>
       {copies.length === 0 ? <p className="ad-empty">No Marketplace or social copy is waiting for an image.</p> : groupCopies(copies).map((c) => (
         <Card key={c.vehicleId} title={c.car} aside={c.slug ? <Link className="link" href={`/cars/${c.slug}`}>Car page</Link> : undefined} testId="gs-copies">
           <ol className="gs-views">{c.items.map((it) => <View key={it.copyId} it={fromCopy(it)} onDone={() => setTimeout(() => router.refresh(), 1500)} />)}</ol>

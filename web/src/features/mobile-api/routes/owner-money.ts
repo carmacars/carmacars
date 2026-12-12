@@ -16,7 +16,7 @@ export const OWNER_MONEY = {
   'owner.invoicePayFake': send('POST', '/owner/invoices/:number/payment/fake', obj({ intentId: str({ min: 3, max: 200 }), card: str({ max: 30, trim: false }), name: str({ max: 120 }), exp: str({ max: 10 }) })),
   'owner.invoicePayFinish': send('POST', '/owner/invoices/:number/payment/finish', obj({ intentId: str({ min: 3, max: 200 }) })),
   // a statement or invoice PDF: the site's own /files/<kind>/<id>, with a five minute link for this person and this file
-  'owner.fileLink': send('POST', '/owner/files', obj({ kind: oneOf('owner_statement', 'owner_invoice'), id: str({ re: UUID, what: 'the document' }) })),
+  'owner.fileLink': send('POST', '/owner/files', obj({ kind: oneOf('owner_statement', 'owner_invoice', 'owner_fee_breakdown'), id: str({ re: UUID, what: 'the document' }) })),
   // Banking: where we pay you, and the pre-authorized debit
   'owner.payoutAccount': send('POST', '/owner/payout-account', obj({ method: oneOf('bank_transfer', 'e_transfer'), account_holder: field(120), institution_no: field(10),
     transit_no: field(10), account_no: field(30), e_transfer_email: field(200) })),

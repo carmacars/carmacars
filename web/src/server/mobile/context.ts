@@ -6,7 +6,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 // they look for a cookie, so every existing server action and database call sees the same signed-in person, with the
 // same checks, as it would for the website. Nothing outside /api/m/v1 ever sets it: a bearer token sent to any other
 // address is ignored.
-export interface MobileCall { token: string; /** the screen route's page ("/staff/tolls?x=1"): what a page or layout reads as the request's path */ screenPath?: string }
+export interface MobileCall { token: string; /** REQ-1003: the Admin's preview of a demo account (the signed view-as the app sends as X-CC-View-As) */ viewAs?: string; /** the screen route's page ("/staff/tolls?x=1"): what a page or layout reads as the request's path */ screenPath?: string }
 
 // one store for the whole server, however the bundler splits the modules that import this file
 const KEY = Symbol.for('carmacars.mobile.call');
@@ -15,8 +15,12 @@ const store = (g[KEY] ??= new AsyncLocalStorage<MobileCall>());
 
 /** Runs `fn` as the person whose access token this is; an empty token is a call with nobody signed in (the session
  *  cookies of a browser are never read inside a mobile call). */
-export function asMobileCall<T>(token: string, fn: () => Promise<T>): Promise<T> {
-  return store.run({ token }, fn);
+export function asMobileCall<T>(token: string, fn: () => Promise<T>, viewAs?: string): Promise<T> {
+  return store.run(viewAs ? { token, viewAs } : { token }, fn);
+}
+/** REQ-1003: the signed view-as of an Admin's preview in the app, else null (src/server/view-as.ts reads it in place of the cookie). */
+export function mobileViewAs(): string | null {
+  return store.getStore()?.viewAs ?? null;
 }
 
 /** The app's access token while one of its calls is running ('' when nobody is signed in), else null (every website request). */

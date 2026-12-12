@@ -10,6 +10,7 @@ import { Badge, Card, Kv, PageHead, Table, d, t } from '@/features/admin/ui';
 import { InvoiceEditor, type DraftLine } from '@/features/owner-billing/InvoiceEditor';
 import { InvoiceActions } from '@/features/owner-billing/InvoiceActions';
 import { invoiceWhat, type InvoiceRow } from '@/features/owner-billing/InvoiceList';
+import { More } from '@/features/portal/Chrome';
 import { INVOICE_BADGE, statusText } from '@/features/owner-billing/shared';
 import { ManualPaymentForm, ManualPaymentList, type ManualRow } from '@/features/manual/ManualRecords';
 import { MasterInvoice, type MasterDetail } from '@/features/owner-billing/MasterInvoice';
@@ -116,12 +117,14 @@ export default async function AdminInvoice({ params, searchParams }: { params: P
               done="Saved." submitLabel="Save" fields={[{ name: 'date', label: 'First payout date to deduct from (empty: the next payout)', type: 'date', value: String((i as unknown as Record<string, unknown>).deduct_from_payout_on ?? '') }]} />}
           </Card>
           <Card title="Actions"><InvoiceActions id={i.id} number={i.invoice_number} status={i.status} can={i.can} paths={paths} /></Card>
+          <More summary="Emails and history" testId="invoice-more">
           <Card title="Emails" testId="invoice-emails">
             {i.emails.length ? <ul className="ad-list">{i.emails.map((e, k) => <li key={k}><span>{EMAIL[e.code] ?? e.code.replace(/_/g, ' ')}</span><span className="small">{t(e.at)}{e.processed ? '' : ' · waiting'}</span></li>)}</ul> : <p className="small muted">No email yet.</p>}
           </Card>
           <Card title="History">
             {i.history.length ? <ul className="ad-list">{i.history.map((h, k) => <li key={k}><span>{ACTION[h.action] ?? h.action.replace(/_/g, ' ')}</span><span className="small">{t(h.at)}{h.by ? ` · ${h.by}` : ''}</span></li>)}</ul> : <p className="small muted">Nothing yet.</p>}
           </Card>
+          </More>
         </div>
       </div>
     </>

@@ -453,3 +453,41 @@ export function statementLine(l: LineIn, c: (v?: number) => string, day: (iso: s
     : [l.description ?? ''];
   return { title: `${STATEMENT_LINE[l.line_type] ?? l.line_type}${ref ? ` · ${ref}` : ''}`, detail: detail.filter(Boolean) };
 }
+
+// ---------------------------------------------------------------- Every fee (REQ-973, 6570): a shareholder's statement, booking by booking
+export const FEE_BUCKETS: ReadonlyArray<readonly [string, string]> = [
+  ['rental', 'Rental'], ['extension', 'Extensions'], ['extra_km', 'Extra km'], ['protection', 'Protection Plan'], ['young_driver', 'Young driver'],
+  ['delivery', 'Delivery and pickup'], ['winter_tires', 'Winter tires'], ['extras', 'Extras'], ['late_return', 'Late return'], ['tolls_fines', 'Tolls and fines'],
+  ['fuel', 'Fuel'], ['cleaning', 'Cleaning'], ['damage', 'Damage'], ['other', 'Other']
+];
+export const FEES = {
+  title: 'Every fee, booking by booking',
+  lead: 'What each renter was charged for every fee, what was paid and from where, and how it splits. Open a booking for its fees and payments.',
+  pdfLead: 'What each renter was charged for every fee, what was paid and from where, and how it splits.',
+  csv: 'Download CSV',
+  pdf: 'Download PDF',
+  none: 'No bookings on this statement.',
+  booking: (n: string) => `Booking ${n}`,
+  underWay: 'Under way',
+  partial: (earned: number, days: number) => `${earned} of ${days} rental days on this statement`,
+  carTotals: 'Car totals',
+  allTotals: 'All cars',
+  fees: 'Fees charged',
+  payments: 'Payments',
+  noPayments: 'No payment recorded yet.',
+  refund: 'Refund',
+  ref: (r: string) => `ref. ${r}`,
+  fromDeposit: 'From the deposit',
+  charged: 'Charged before tax',
+  hst: 'HST',
+  total: 'Total charged',
+  paid: 'Paid',
+  owing: 'Still owing',
+  overpaid: 'Overpaid',
+  revenue: 'Owner Revenue',
+  keptBefore: 'Off before the owner share',
+  share: (pct: string) => `CarmaCars share${pct ? ` (${pct}%)` : ''}`,
+  ownerShare: 'Owner share',
+  onStatement: 'On this statement',
+  noSplit: 'Company car: no owner split'
+};

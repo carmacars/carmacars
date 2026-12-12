@@ -1,5 +1,6 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
+import { depositOwnLine } from '@/features/money/deposit-own-line';
 import { money } from '@/lib/format';
 import { torontoParts } from '@/lib/dates';
 import { getFacts, getSettings } from '@/lib/site';
@@ -166,9 +167,10 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
   const et = cardOff || etAll?.request ? etAll : null;
   const due = c$(s.due_cents || b.renter_due_at_booking_cents);
   const choice = depositChoiceText(depState, c$);
-  const depositLine = cardOff
+  // REQ-1043: a deposit taken, waived, or set to e-Transfer or cash says so, never "held on your card"
+  const depositLine = (await depositOwnLine(b.id)) ?? (cardOff
     ? `The refundable deposit of ${money(et?.deposit_cents || depState?.offline_cents || b.deposit_cents)} is paid by e-Transfer (or in cash at pickup) and given back the same way after the trip.`
-    : `The refundable deposit of ${money(b.deposit_cents)} is held on your card on the day of pickup${debitDeposit ? ` (${money(debitDeposit)} on a debit or prepaid card)` : ''}.` + (choice ? ` ${choice}` : '');
+    : `The refundable deposit of ${money(b.deposit_cents)} is held on your card on the day of pickup${debitDeposit ? ` (${money(debitDeposit)} on a debit or prepaid card)` : ''}.` + (choice ? ` ${choice}` : ''));
   const payOffline = !!offline && offline.rental_pay_method !== 'card' && b.status === 'pending_payment' && !live;
   const o = payOffline && offline ? offline : null;
   const l = renterMissing(lic);

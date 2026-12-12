@@ -125,6 +125,13 @@ export const ADMIN_TOOLS: Tool[] = [
   // REQ-863 (6372)
   write('change_signin_email', 'Change an account\'s sign-in email', 'An Admin moves one account\'s sign-in email to a new address: the SAME sign-in user and the same data (owner, renter or staff), nothing re-created. Name the account with owner (the owner id or its current email) or user (the sign-in id), give the new email and the reason. The contact records follow, and a set-password link is sent to the new address. Refused when another account already signs in with that address. Safe to run again if the sign-in service failed the first time.', ['email', 'reason'],
     { owner: str('The owner id or the owner\'s current email'), user: id('The sign-in user id'), email: str('The new sign-in email'), reason: str('Why (5 characters or more)') }),
+  // REQ-1043 (6575): fix back-entries without the Admin screens
+  write('void_payment', 'Void a payment', 'Void a payment recorded by hand or linked on a booking (payment_id: the record\'s id or its payment id), with the reason. The money is not touched: what it paid is open again (a deposit is no longer taken). A payment taken on the website cannot be voided: a refund is prepared as a To do (request_refund). Logged in the booking history and the audit log. Admins only.', ['booking', 'payment_id', 'reason'],
+    { ...booking, payment_id: id('The payment (its record id or payment id)'), reason: str('Why it is voided (5 characters or more)') }, true),
+  write('move_deposit', 'Move a deposit to another booking', 'A deposit taken in cash or by e-Transfer on booking goes to the booking "to" (the same renter) with its method, amount, reference and date received: it is voided on the first booking and recorded on the second. A card deposit is refused (void it and link the card payment on the other booking). Bookkeeping only: nothing is sent to anyone. Admins only.', ['booking', 'to', 'reason'],
+    { ...booking, to: str('The booking that gets the deposit, for example CC-10483'), reason: str('Why it moves (5 characters or more)') }),
+  write('apply_credit', 'Move an overpayment to another booking', 'Part of what was paid over a booking\'s total (rental and fees, at most the overpaid amount) goes to another booking of the same renter as a payment of its rental and fees, by the same method with the same reference and date. The payment it comes from (payment_id, else the latest one made another way than by card that is large enough) is voided and recorded again for the rest. Bookkeeping only: nothing is sent to anyone. Admins only.', ['booking', 'to', 'amount_cents', 'reason'],
+    { ...booking, to: str('The booking that gets the credit'), amount_cents: { type: 'integer', minimum: 1 }, payment_id: id('The payment the credit comes from (optional)'), reason: str('Why (5 characters or more)') }),
   // REQ-1027 (6548)
   write('update_lead', 'Work a lead', 'An Admin works one lead (from list_leads, lead_id): note logs a note on it; status sets contacted, qualified, closed or spam (closed and spam need reason, end any claim and mark it handled; the Sales won/lost numbers are not touched); handled true marks it handled and false opens it again; assign_to (a Sales or customer service user id) gives it to that person. Give at least one. Nothing is sent to the lead.', ['lead_id'],
     { lead_id: id('The lead (list_leads gives lead_id)'), note: str('A note to log on the lead (up to 1000 characters)'), status: { type: 'string', enum: ['contacted', 'qualified', 'closed', 'spam'] },
@@ -592,7 +599,10 @@ export const RENTAL_TOOLS: Tool[] = [
     ['booking', 'reason', 'at'], { ...booking, reason: str('Why it started before payment'), ...PAST_PICKUP }),
   // 5195: a car's status, as the Admin car page changes it
   write('set_car_status', 'Change a car\'s status', 'Change a car\'s status (available, cleaning, out of service, ...) to one the Admin car page offers from its current status, with the reason (kept in the audit log). Admins only. Cleaning never stops a booking or a handover.',
-    ['vehicle_id', 'status', 'reason'], { vehicle_id: id('The car'), status: str('The new status, for example available'), reason: str('Why it changes') })
+    ['vehicle_id', 'status', 'reason'], { vehicle_id: id('The car'), status: str('The new status, for example available'), reason: str('Why it changes') }),
+  // 6563 (REQ-1041): a car's plate (the call of 5212, REQ-141)
+  write('set_car_plate', 'Set a car\'s plate', 'Set or correct the plate on file for a car of ours (2 to 8 letters or digits as on the ownership permit; spaces dropped, upper case; not a placeholder such as TBD). Refused when another car in the fleet has it. Closes the car\'s "Plate needed" To do and lets it be published and handed over. Admins only; logged before and after.',
+    ['vehicle_id', 'plate'], { vehicle_id: id('The car'), plate: str('The plate, as on the ownership permit') })
 ];
 TOOLS.push(...RENTAL_TOOLS);
 
@@ -662,3 +672,11 @@ export const VENDOR_TOOLS: Tool[] = [
       discard: { type: 'boolean', description: 'Set it aside (not a cost of ours, sent twice)' }, reason: str('Why it is set aside') }, true)
 ];
 TOOLS.push(...VENDOR_TOOLS);
+
+// REQ-1040 (6560): every toll, parking or traffic ticket is disputed first and paid only when the dispute is lost.
+// list_tolls rows carry dispute_stage and flow (the steps, the next step and every direct link); this writes the stages, as the notice page does.
+export const TICKET_TOOLS: Tool[] = [
+  write('dispute_ticket', 'Record a ticket dispute', 'Record a step of the dispute of a toll, parking or traffic ticket (id from list_tolls; its flow lists the links). stage filed (default): you filed the dispute with the issuer; give the grounds in reason and the issuer\'s reference. stage won: the issuer cancelled it, give the decision in note (the notice closes, nobody pays). stage lost: the issuer kept it, give the decision in note (an Admin To do opens to pay it; the renter is then charged from the deposit first). Nothing is paid or charged here, and a notice is never paid before its dispute is lost.',
+    ['id'], { id: id('The toll or ticket (list_tolls)'), stage: { type: 'string', enum: ['filed', 'won', 'lost'] }, reason: str('filed: the grounds given to the issuer'), reference: str('filed: the number the issuer gave'), note: str('won or lost: what the issuer decided') })
+];
+TOOLS.push(...TICKET_TOOLS);
