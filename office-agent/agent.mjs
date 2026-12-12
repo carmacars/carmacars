@@ -46,7 +46,7 @@ async function readTools(role) {
   return (j.result?.tools ?? []).filter((t) => t.annotations?.readOnlyHint).map((t) => t.name);
 }
 
-const brief = (role) => ['common.md', `${role}.md`].map((f) => join(HERE, 'briefs', f)).filter(existsSync).map((f) => readFileSync(f, 'utf8')).join('\n\n');
+const brief = (role) => ['common.md', 'rules.md', 'recent.md', `${role}.md`].map((f) => join(HERE, 'briefs', f)).filter(existsSync).map((f) => readFileSync(f, 'utf8')).join('\n\n');
 
 /** The system text: the brief, the Admin's note for this agent, and the lessons of its academy path (its handbook). */
 function system(role, label, note, handbook) {

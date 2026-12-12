@@ -29,3 +29,19 @@ test('the academy answers come from the last ANSWERS line only', () => {
   assert.equal(parseAnswers('no line'), null);
   assert.equal(parseAnswers('ANSWERS [1,2]'), null);
 });
+
+// REQ-1071 (Dec 12): the rules the owner stated are in every agent's brief, and each day's new rules reach it by the digest script.
+test('every agent brief carries the Dec 12 owner rules', async () => {
+  const rules = readFileSync(new URL('./briefs/rules.md', import.meta.url), 'utf8');
+  for (const re of [/Credit card: deposit 1x/, /Debit, cash and e-Transfer: deposit 2x/, /3% fee/, /never cancelled over its card type/, /bankrollz/, /Signing never waits on the ID/, /Protection Plan booking never asks for insurer details/,
+    /tax-included/, /invoice option/, /no dollar amounts/, /pay-only portal/, /only the CarmaCars number/, /REQ-613/, /Team WhatsApp group and What's new/]) assert.match(rules, re);
+  assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /'common\.md', 'rules\.md', 'recent\.md'/);
+  assert.doesNotMatch(readFileSync(new URL('./briefs/common.md', import.meta.url), 'utf8'), /Cards are off/);
+});
+test('the digest keeps recent rules only', async () => {
+  const { digest } = await import('../scripts/agent-rules-digest.mjs');
+  const md = '### REQ-1 Old\n- Asked: Nov 1 2026 (x)\n- Rule: old rule.\n### REQ-2 New\n- Asked: Dec 12 2026 (x)\n- Rule: new   rule\n  here.\n### REQ-3 No rule\n- Asked: Dec 12 2026\n';
+  const out = digest(md, new Date(Date.UTC(2026, 11, 12, 20)), 2);
+  assert.match(out, /REQ-2 New: new rule/);
+  assert.doesNotMatch(out, /REQ-1|REQ-3/);
+});
