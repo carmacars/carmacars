@@ -4,6 +4,7 @@ import { SortedBody, SortSelect, FocusRow, QuickRange, GetForm, RememberFilters,
 import { DateInput } from './date-input';
 import { InfoTip } from './info-tip';
 import { ContactButtons } from './contact';
+export { CarPick } from './car-pick';
 
 // REQ-842 slice 2: the native counterparts of the website's client components in this area, by the website's id
 // (module#Export, the id the screen route sends). Filled by the area's builder.

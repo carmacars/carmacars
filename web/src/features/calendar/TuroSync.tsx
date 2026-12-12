@@ -8,6 +8,7 @@ import { DateInput } from '@/components/DateInput';
 import { ContactButtons } from '@/features/phone/QuoButtons';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 // Turo by email on Calendar sync (migrations 0063, 0088). Turo has no calendar link, so:
 //   in:  Turo's trip emails block the car. No setup per car: each email is matched to a car by itself (the Turo car id,
 //        VIN, plate, year, make, model, trim, colour, the trip and what earlier emails taught each car); the rare email
@@ -74,9 +75,7 @@ export function TripForm({ cars, carId, email, initial, onDone }: { cars?: Array
         email ? 'Trip added and the email checked' : 'Turo trip added: the car is blocked');
     }}>
       <div className="cs-trip__fields">
-        {cars && <div className="field"><label className="label" htmlFor={`tc-${id}`}>Car</label>
-          <select className="select" id={`tc-${id}`} required value={vehicle} onChange={(e) => setVehicle(e.target.value)}>
-            <option value="">Choose the car</option>{cars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>}
+        {cars && <div className="field"><CarPicker id={`tc-${id}`} required value={vehicle} onChange={setVehicle} cars={cars.map((c) => ({ id: c.id, label: c.name }))} /></div>}
         <div className="field"><label className="label" htmlFor={`tf-${id}`}>Trip start (Toronto time)</label>
           <DateInput className="input" id={`tf-${id}`} type="datetime-local" required value={from} onChange={(e) => setFrom(e.target.value)} /></div>
         <div className="field"><label className="label" htmlFor={`tt-${id}`}>Trip end</label>

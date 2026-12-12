@@ -6,6 +6,7 @@ import { WhenField } from '@/ui/inputs';
 import { space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { ask, dollars, dollarsText, hstOf, Pick, Problem, Sheet, toCents, useAct } from './lib';
+import { CarPick } from '../common/car-pick';
 
 // A draft owner invoice, line by line: description, quantity, unit amount to the cent, HST on or off per line, a note per
 // line; the title, due date and notes. Saved as a draft, or saved and issued. An issued invoice never comes here.
@@ -54,7 +55,7 @@ export const InvoiceEditor: ClientComp<{ draft?: { id: string; vehicle_id: strin
   return (
     <View testID="invoice-editor" style={{ gap: space.sm }}>
       {!draft ? <>
-        <Pick label="Car" value={vehicle} onChange={setVehicle} options={cars.map((c) => [c.id, c.name])} error={a.err('vehicle_id')} testID="invoice-car" />
+        <CarPick label="Car" value={vehicle} onChange={setVehicle} options={cars.map((c) => [c.id, c.name])} error={a.err('vehicle_id')} testID="invoice-car" />
         {p.kinds !== false ? <Pick label="Kind" value={kind} onChange={setKind} options={KIND_OPTIONS} testID="invoice-kind" /> : null}
       </> : null}
       <Field label="Title (optional)" value={title} onChangeText={setTitle} placeholder="For example: Registration fee" testID="invoice-title" />

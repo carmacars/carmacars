@@ -13,6 +13,7 @@ import { AddressInput } from '@/features/forms/AddressInput';
 import { TypedInput } from '@/components/DateInput';
 import { instantOfTorontoInput, torontoInputOf } from '@/lib/dates';
 import { ShortNoticeWaiver } from '@/features/sales/ShortNoticeWaiver';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 
 // Edit a booking that is confirmed, on trip, returned or (an Admin) closed, directly (migration 0132): the pickup and the
 // return (extend or shorten), the car, the rental charge, each fee, the kilometres, the deposit and the note, in one form.
@@ -111,9 +112,7 @@ export function BookingEdit({ x, fees, start = null }: { x: EditForm; fees: Fees
           {shortNotice && extending && <ShortNoticeWaiver idPrefix="be" on={waive} reason={waiveReason} onChange={(on, r) => { setWaive(on); setWaiveReason(r); }}
             amount={{ amount_cents: shortNotice.amount_cents, description: shortNotice.label }} fmt={(c) => fmt(c)} />}
           {sameRate && <p className="alert alert--info small" role="status" data-testid="be-same-rate"><span>Same rate as the booked period: about {sameRate.days} days, rental about {fmt(sameRate.cents)} ({fmt(Math.round(x.now.rental_charge_cents / Math.max(1, x.now.billable_days)))} a day). Per-trip fees scale the same way. Type a rental charge to set another price.</span></p>}
-          {!extendOnly && <><div className="field ad-field ad-field--wide"><label className="label" htmlFor="be-vehicle_id">Car</label>
-            <select className="select" id="be-vehicle_id" value={f.vehicle_id} onChange={set('vehicle_id')} data-testid="be-vehicle_id">
-              {x.cars.map((c) => <option key={c.id} value={c.id}>{c.name}{c.car_code ? `, ${c.car_code}` : ''}{c.plate ? `, ${c.plate}` : ''}</option>)}</select>
+          {!extendOnly && <><div className="field ad-field ad-field--wide"><CarPicker id="be-vehicle_id" testId="be-vehicle_id" value={f.vehicle_id} onChange={(v) => set('vehicle_id')({ target: { value: v } })} cars={x.cars.map((c) => ({ id: c.id, label: `${c.name}${c.car_code ? `, ${c.car_code}` : ''}${c.plate ? `, ${c.plate}` : ''}` }))} />
             {f.vehicle_id !== x.now.vehicle_id && x.status === 'on_rent' && <p className="hint">A swap during the trip: the car it leaves goes to Out of service until Fleet checks it.</p>}</div>
           {(['pickup_place', 'return_place'] as const).map((k) => <div className="field ad-field" key={k}><label className="label" htmlFor={`be-${k}`}>{k === 'pickup_place' ? 'Pickup place or address' : 'Return place or address'}</label>
             <AddressInput id={`be-${k}`} name={k} value={{ label: f[k], placeId: '' }} onChange={(v) => setF((s) => ({ ...s, [k]: v.label }))} testId={`be-${k}`} /></div>)}

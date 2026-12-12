@@ -6,6 +6,7 @@ import { CopyLink } from '@/features/portal/CopyLink';
 import { fromLocalInput, toLocalInput } from './Act';
 import { useDoor } from './door';
 import { DateInput } from '@/components/DateInput';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 
 // A change staff propose to a confirmed booking (migration 0040): new pickup or return, another car, or a new rental
 // charge, with the reason the renter reads. "Preview" asks the database for the new price and any problem; "Send to
@@ -64,11 +65,7 @@ export function ProposeChange({ booking, number, pickupAt, returnAt, vehicleId, 
       <div className="ad-fields">
         <div className="field ad-field"><label className="label" htmlFor="pc-pickup">New pickup</label><DateInput className="input" id="pc-pickup" type="datetime-local" value={pickup} onChange={(e) => { setPickup(e.target.value); setPrev(null); }} /></div>
         <div className="field ad-field"><label className="label" htmlFor="pc-return">New return</label><DateInput className="input" id="pc-return" type="datetime-local" value={ret} onChange={(e) => { setRet(e.target.value); setPrev(null); }} /></div>
-        <div className="field ad-field"><label className="label" htmlFor="pc-car">Car</label>
-          <select className="select" id="pc-car" value={car} onChange={(e) => { setCar(e.target.value); setPrev(null); }}>
-            {!cars.some((c) => c.id === vehicleId) && <option value={vehicleId}>The booking&apos;s car</option>}
-            {cars.map((c) => <option key={c.id} value={c.id}>{c.name}{c.plate ? ` (${c.plate})` : ''}{c.id === vehicleId ? ', current' : ''}</option>)}
-          </select></div>
+        <div className="field ad-field"><CarPicker id="pc-car" value={car} onChange={(v) => { setCar(v); setPrev(null); }} cars={[...(cars.some((c) => c.id === vehicleId) ? [] : [{ id: vehicleId, label: 'The booking\u2019s car' }]), ...cars.map((c) => ({ id: c.id, label: `${c.name}${c.plate ? ` (${c.plate})` : ''}${c.id === vehicleId ? ', current' : ''}` }))]} /></div>
         <div className="field ad-field"><label className="label" htmlFor="pc-price">New rental charge ($, before tax)</label>
           <input className="input" id="pc-price" inputMode="decimal" placeholder={(rentalCents / 100).toFixed(2)} value={price} onChange={(e) => { setPrice(e.target.value); setPrev(null); }} aria-describedby="pc-price-hint" />
           <p className="hint" id="pc-price-hint">Leave empty: a later return costs the booking&apos;s own price a day, fees and coverage included; other changes are priced at its rates.</p></div>

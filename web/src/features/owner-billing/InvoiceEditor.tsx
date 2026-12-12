@@ -7,6 +7,7 @@ import { money } from '@/lib/format';
 import { issueInvoice, saveDraft, type LineInput } from '@/server/actions/owner-billing';
 import { dollars, hstOf, toCents } from './shared';
 import { DateInput } from '@/components/DateInput';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 
 // A draft owner invoice, line by line (migration 0067): description, quantity, unit amount to the cent, HST on or off
 // per line, a note per line; the title, due date and notes of the invoice. Saved as a draft, or saved and issued.
@@ -61,9 +62,7 @@ export function InvoiceEditor({ draft, cars, applicationId, hstBps, paths = [], 
     <form className="stack ob-editor" noValidate aria-label={draft ? 'Edit the draft invoice' : 'New invoice'} data-testid="invoice-editor" onSubmit={(e) => { e.preventDefault(); save(false); }}>
       {!draft && (
         <div className="field-row">
-          <div className={`field${err('vehicle_id') ? ' has-error' : ''}`}><label className="label" htmlFor={`${uid}-car`}>Car</label>
-            <select className="select" id={`${uid}-car`} value={vehicle} onChange={(e) => setVehicle(e.target.value)} data-testid="invoice-car" aria-describedby={`${uid}-car-err`}>
-              <option value="">Choose the car</option>{cars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+          <div className={`field${err('vehicle_id') ? ' has-error' : ''}`}><CarPicker id={`${uid}-car`} testId="invoice-car" value={vehicle} onChange={setVehicle} describedBy={`${uid}-car-err`} cars={cars.map((c) => ({ id: c.id, label: c.name }))} />
             <p className="error" role="alert" id={`${uid}-car-err`}>{err('vehicle_id') ?? ''}</p></div>
           {kinds && <div className="field"><label className="label" htmlFor={`${uid}-kind`}>Kind</label>
             <select className="select" id={`${uid}-kind`} value={kind} onChange={(e) => setKind(e.target.value)} data-testid="invoice-kind">

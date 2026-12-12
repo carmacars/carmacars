@@ -6,6 +6,7 @@ import { vaAct } from '@/server/actions/va';
 import { SourcedChoice, type Choice } from '@/features/sales/SourcedChoice';
 import { PRICE_TAX_OPTIONS } from '@/features/sales/priceTax';
 import { DateInput } from '@/components/DateInput';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 
 // A quote from a phone, email or WhatsApp lead (05-va.md section 5, /va/sales/quotes/new): the staff request
 // form. It becomes a request (the database prices it and checks the car, the ages and the licence), then
@@ -32,8 +33,7 @@ export function QuoteForm({ vehicles, minNotice }: { vehicles: Array<{ id: strin
       if (!r.ok) { setErr(r.message); return; }
       router.push(`/staff/bookings/${encodeURIComponent(r.data.booking_number)}?tab=review`, scrollOption(`/staff/bookings/${encodeURIComponent(r.data.booking_number)}?tab=review`));
     }); }}>
-      <div className="field"><label className="label" htmlFor="q-car">Car</label><select className="select" id="q-car" name="vehicle_id" required defaultValue="">
-        <option value="" disabled>Choose the car</option>{vehicles.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></div>
+      <div className="field"><CarPicker id="q-car" name="vehicle_id" required defaultValue="" cars={vehicles.map((v) => ({ id: v.id, label: v.name }))} /></div>
       <div className="field"><label className="label" htmlFor="q-from">Pickup</label><DateInput className="input" id="q-from" name="pickup_at" type="datetime-local" required aria-describedby="q-from-hint" />
         <p className="hint" id="q-from-hint">At least {Math.round(minNotice / 60)} hours from now.</p></div>
       <div className="field"><label className="label" htmlFor="q-to">Return</label><DateInput className="input" id="q-to" name="return_at" type="datetime-local" required /></div>

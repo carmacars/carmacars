@@ -7,6 +7,7 @@ import { money } from '@/lib/format';
 import { PREP_ITEMS, clockText } from './model';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 // Fleet and Admin (r35 part X, 0930): each field person's list of the day with its completion and what they left open at clock out,
 // and the onboarding prep of cars joining the fleet: give it to a person for a day they hold a shift, and see each car's progress.
 export interface WorkLists { day: string; people: Array<{ id: string; name: string; shift: { starts_at: string; ends_at: string } | null; clocked_in: boolean; must: number; done: number;
@@ -56,8 +57,7 @@ export function PrepPanel({ p, vehicle, title = 'Onboarding prep' }: { p: PrepLi
           {t.status === 'planned' && <> <button type="button" className="btn btn--quiet btn--sm" disabled={pending} onClick={() => start(async () => { const r = await prepDo('field_prep_cancel', { id: t.id }); if (r.ok) router.refresh(); else setMsg({ ok: false, text: r.message }); })}>Take it off</button></>}</li>))}</ul>}
       <details><summary className="btn btn--ghost btn--sm">Give onboarding prep to a field person</summary>
         <div className="stack" style={{ marginTop: 'var(--s-2)' }}>
-          {!vehicle && <div className="field"><label className="label" htmlFor="prep-car">Car</label><select id="prep-car" className="select" value={car} onChange={(e) => setCar(e.target.value)}>
-            {(p.cars ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>}
+          {!vehicle && <div className="field"><CarPicker id="prep-car" value={car} onChange={setCar} cars={(p.cars ?? []).map((c) => ({ id: c.id, label: c.name }))} placeholder="Choose the car" /></div>}
           <div className="field"><label className="label" htmlFor={`prep-who-${vehicle?.id ?? 'all'}`}>Who</label><select id={`prep-who-${vehicle?.id ?? 'all'}`} className="select" value={staff} onChange={(e) => setStaff(e.target.value)}>
             {p.people.map((x) => <option key={x.id} value={x.id}>{x.name}{x.admin ? ' (Admin)' : ''}</option>)}</select></div>
           <div className="field"><label className="label" htmlFor={`prep-day-${vehicle?.id ?? 'all'}`}>Day (one they hold a shift)</label><DateInput id={`prep-day-${vehicle?.id ?? 'all'}`} type="date" className="input" value={day} onChange={(e) => setDay(e.target.value)} /></div>

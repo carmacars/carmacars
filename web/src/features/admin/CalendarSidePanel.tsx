@@ -9,6 +9,7 @@ import { useDoor } from './door';
 import { fromLocalInput, toLocalInput } from './Act';
 import { isCleaningJob, jobLabel, type JobEntry } from './calendar-fleet';
 import type { Entry, Veh } from './MasterCalendar';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 
 // The calendar's side panel (a drawer on a desktop, a sheet on a phone): what a bar or a job is, its booking, and for a
 // block its end and removal; with no entry, the New block form. r48 ops: split out of MasterCalendar.tsx; a booking says
@@ -78,7 +79,7 @@ export function SidePanel({ sel, vehicles, onClose, onDone }: { sel: { entry?: E
       )}
       {!e && !sel.job && (
         <form className="ad-form" data-testid="block-form" onSubmit={(ev) => { ev.preventDefault(); run('block_create', blockBody()); }}>
-          <div className="field"><label className="label" htmlFor="bk-v">Vehicle</label><select className="select" id="bk-v" value={f.vehicle} onChange={(x) => setF({ ...f, vehicle: x.target.value })}>{vehicles.map((v) => <option key={v.id} value={v.id}>{v.label} {v.plate ?? ''}</option>)}</select></div>
+          <div className="field"><CarPicker id="bk-v" label="Vehicle" value={f.vehicle} onChange={(v) => setF({ ...f, vehicle: v })} cars={vehicles.map((v) => ({ id: v.id, label: `${v.label} ${v.plate ?? ''}`.trim() }))} /></div>
           <div className="field"><label className="label" htmlFor="bk-r">Reason</label><select className="select" id="bk-r" value={f.reason} onChange={(x) => setF({ ...f, reason: x.target.value })}>{REASONS.map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select></div>
           <div className="field"><label className="label" htmlFor="bk-s">From</label><DateInput className="input" id="bk-s" type="datetime-local" value={f.starts_at} onChange={(x) => setF({ ...f, starts_at: x.target.value })} required /></div>
           <div className="field"><label className="label" htmlFor="bk-e">To (empty: until further notice)</label><DateInput className="input" id="bk-e" type="datetime-local" value={f.ends_at} onChange={(x) => setF({ ...f, ends_at: x.target.value })} /></div>

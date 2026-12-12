@@ -6,6 +6,7 @@ import { staffDo } from '@/server/actions/staff-tools';
 import { PHOTO_ACCEPT } from '@/features/uploads/formats';
 import type { PermitRead } from './permit-read';
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 
 // Ownership documents in bulk (migration 5144): choose many permit photos or PDFs at once; each is read for its VIN and plate
 // (the permit reader of 0290), stored, and filed on its car by the database (by the exact VIN; a plate match waits for a person); the owner sees it in
@@ -83,9 +84,7 @@ export function PermitBulk({ waiting, filed, cars, base }: { waiting: Waiting[];
             <p className="small"><b>{w.file_name ?? 'Permit'}</b>{w.vin ? ` · VIN ${w.vin}` : ''}{w.plate ? ` · plate ${w.plate}` : ''}{w.document_id ? <> · <a className="link" href={`${base}/documents/${w.document_id}`} target="_blank" rel="noopener">Open the file</a></> : null}</p>
             {w.note && <p className="small muted">{w.note}</p>}
             <div className="ad-fields">
-              <div className="field ad-field"><label className="label" htmlFor={`pb-car-${w.id}`}>Car</label>
-                <select className="select" id={`pb-car-${w.id}`} value={pick[w.id] ?? w.suggested_vehicle_id ?? ''} onChange={(e) => setPick((x) => ({ ...x, [w.id]: e.target.value }))} data-testid="permit-wait-car">
-                  <option value="">Choose the car</option>{cars.map((c) => <option key={c.id} value={c.id}>{[c.name, c.plate, c.owner_name].filter(Boolean).join(', ')}</option>)}</select></div>
+              <div className="field ad-field"><CarPicker id={`pb-car-${w.id}`} testId="permit-wait-car" value={pick[w.id] ?? w.suggested_vehicle_id ?? ''} onChange={(v) => setPick((x) => ({ ...x, [w.id]: v }))} cars={cars.map((c) => ({ id: c.id, label: [c.name, c.plate, c.owner_name].filter(Boolean).join(', ') }))} /></div>
               <div className="field ad-field"><label className="label" htmlFor={`pb-why-${w.id}`}>Or set it aside: why</label>
                 <input className="input" id={`pb-why-${w.id}`} value={why[w.id] ?? ''} onChange={(e) => setWhy((x) => ({ ...x, [w.id]: e.target.value }))} /></div>
             </div>
