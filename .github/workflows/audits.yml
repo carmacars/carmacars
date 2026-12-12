@@ -1,0 +1,84 @@
+name: audits
+
+# The page audits that no longer gate a deploy (REQ-789, docs/testing.md): the crawl as every role (every page answers,
+# no 500, no overflow, axe), the link check, the copy lint and the SEO audit. They took 5 to 30 minutes a job and found
+# wording and SEO details; they now run every night on the newest release branch (main when there is none) and report.
+# A red run here is a to-do for the next train, never a deploy hold. 07:30 UTC is 02:30 in Toronto.
+on:
+  schedule:
+    - cron: '30 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audits
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  CARMACARS_LOCAL_DIR: /tmp/cc-local
+
+jobs:
+  pick:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      ref: ${{ steps.pick.outputs.ref }}
+    steps:
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then echo "ref=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"; exit 0; fi
+          b="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/release/" --jq 'map(.ref|sub("refs/heads/";""))|.[]' | while read -r r; do echo "$(gh api "repos/$GITHUB_REPOSITORY/commits/$r" --jq .commit.committer.date) $r"; done | sort | tail -1 | cut -d' ' -f2)"
+          echo "ref=${b:-main}" >> "$GITHUB_OUTPUT"
+
+  audit:
+    name: ${{ matrix.label }}
+    needs: pick
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    # a finding is a to-do, not a failed run: a red run makes GitHub email the person who last pushed (the findings stay as error
+    # annotations and the uploaded report; workflow-watch.yml lists the jobs that failed)
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: 'links, crawl owner', links: true, roles: owner, part: '1/1' }
+          - { label: 'copy, crawl anon and investor', copy: true, roles: 'anon,investor', part: '1/1' }
+          - { label: 'SEO, crawl field and renter', seo: true, roles: 'field,renter', part: '1/1' }
+          - { label: 'crawl va_finance and va_sales', roles: 'va_finance,va_sales', part: '1/1' }
+          - { label: 'crawl va_cs and va_fleet', roles: 'va_cs,va_fleet', part: '1/1' }
+          - { label: 'crawl admin 1 of 2', roles: admin, part: '1/2' }
+          - { label: 'crawl admin 2 of 2', roles: admin, part: '2/2' }
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.pick.outputs.ref }}
+      - uses: ./.github/actions/full-stack
+      - name: Link check
+        if: ${{ !cancelled() && matrix.links }}
+        run: npm run -s check:links
+      - name: Copy lint
+        if: ${{ !cancelled() && matrix.copy }}
+        run: npm run -s check:copy
+      - name: SEO
+        if: ${{ !cancelled() && matrix.seo }}
+        run: node tests/lint/seo-audit.mjs
+      - name: Crawl as ${{ matrix.roles }} ${{ matrix.part }}
+        if: ${{ !cancelled() && matrix.roles }}
+        run: node tests/lint/crawl-roles.mjs --per-shape 1 --roles ${{ matrix.roles }} --part ${{ matrix.part }} --out reports/crawl.json
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: audit-${{ strategy.job-index }}
+          retention-days: 7
+          path: |
+            web/reports
+            /tmp/serve.log
