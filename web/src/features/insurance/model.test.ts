@@ -79,7 +79,7 @@ test('a new version lists what changed and nothing else', () => {
   assert.deepEqual(diffVersions(null, a), []);
 });
 
-// REQ-975 (6570): authorized vs entered, the CSV and the PDF of the report
+// REQ-975 (6568): authorized vs entered, the CSV and the PDF of the report
 test('REQ-975: entered above authorized warns on each figure that is above; the CSV ties each line to its booking', async () => {
   const { aboveWarning, compareRows, rateReportCsv, rateReportFileName } = await import('./rates.ts');
   const { rateReportPdf } = await import('./rates-pdf.ts');

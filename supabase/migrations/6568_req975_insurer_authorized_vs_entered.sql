@@ -1,4 +1,4 @@
--- 6570 (REQ-975, Mahad doc 2 edit 24, Dec 7): an insurance replacement shows what the insurer authorized beside what we
+-- 6568 (REQ-975, Mahad doc 2 edit 24, Dec 7): an insurance replacement shows what the insurer authorized beside what we
 -- entered and bill, and the gap between them.
 --   * Authorized by the insurer: the daily rate, the days, the total (rate x days), the day it was authorized and its
 --     reference. Each authorization is a line of insurer_authorizations, never changed: Add makes the first, every
@@ -11,7 +11,7 @@
 --   * One report of every rental (app.insurer_rate_report, ops_read insurer_rate_report) for the CSV and the PDF.
 -- Nothing here is sent to an insurer. The checks are the ones of every insurance replacement action (app.insurer_assert:
 -- an Admin, Finance or customer service). Existing rentals get one line from their booking's figures, with no date or
--- reference (not recorded, never guessed). No applied migration is edited: functions are wrapped (_pre6570).
+-- reference (not recorded, never guessed). No applied migration is edited: functions are wrapped (_pre6568).
 set local check_function_bodies = off;
 
 create function pg_temp.copy_grants(p_new regprocedure, p_old regprocedure) returns void
@@ -42,9 +42,9 @@ create table if not exists insurer_authorizations (
 );
 create index if not exists insurer_authorizations_booking_idx on insurer_authorizations (booking_id, seq desc);
 create index if not exists insurer_authorizations_created_by_idx on insurer_authorizations (created_by);
-comment on table insurer_authorizations is 'What an insurer authorized for an insurance replacement (6570, REQ-975), one line an authorization: initial (Add), extension (Extend), change (the rate or the days changed on the claim). Never changed; the newest line is the current one. Written only by app.insurer_auth_record.';
+comment on table insurer_authorizations is 'What an insurer authorized for an insurance replacement (6568, REQ-975), one line an authorization: initial (Add), extension (Extend), change (the rate or the days changed on the claim). Never changed; the newest line is the current one. Written only by app.insurer_auth_record.';
 comment on column insurer_authorizations.days is 'The days the insurer authorizes in all (not the days added by the extension).';
-comment on column insurer_authorizations.authorized_on is 'The day the insurer authorized it, as staff typed it. Null: not recorded (lines made from rentals added before 6570).';
+comment on column insurer_authorizations.authorized_on is 'The day the insurer authorized it, as staff typed it. Null: not recorded (lines made from rentals added before 6568).';
 alter table insurer_authorizations enable row level security;
 create policy admin_all on insurer_authorizations for all to authenticated using (app.is_admin()) with check (app.is_admin());
 create trigger audit_insurer_authorizations after insert or update or delete on insurer_authorizations for each row execute function app.audit_row();
@@ -152,23 +152,23 @@ grant execute on function app.insurer_rate_compare(uuid) to service_role;
 
 -- ================================================================ 3. writing: Add, Extend, the claim
 -- Add: p as before, plus authorized_on and authorization_reference: the first line.
-alter function app.insurer_rental_create(uuid, jsonb) rename to insurer_rental_create_pre6570;
+alter function app.insurer_rental_create(uuid, jsonb) rename to insurer_rental_create_pre6568;
 create function app.insurer_rental_create(p_by uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
-  v jsonb := app.insurer_rental_create_pre6570(p_by, coalesce(p, '{}'::jsonb) - 'authorized_on' - 'authorization_reference');
+  v jsonb := app.insurer_rental_create_pre6568(p_by, coalesce(p, '{}'::jsonb) - 'authorized_on' - 'authorization_reference');
 begin
   if nullif(v ->> 'booking_id', '') is not null and not exists (select 1 from insurer_authorizations where booking_id = (v ->> 'booking_id')::uuid) then
     perform app.insurer_auth_record(p_by, (v ->> 'booking_id')::uuid, 'initial', coalesce(p, '{}'::jsonb));
   end if;
   return v;
 end $$;
-select pg_temp.copy_grants('app.insurer_rental_create(uuid, jsonb)'::regprocedure, 'app.insurer_rental_create_pre6570(uuid, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.insurer_rental_create(uuid, jsonb)'::regprocedure, 'app.insurer_rental_create_pre6568(uuid, jsonb)'::regprocedure);
 
 -- Extend: p as before, plus what the insurer authorized with it: authorized_days (the days in all; empty: the days of
 -- the new dates when they are more, as before), daily_rate_cents (empty: unchanged), authorized_on, authorization_reference.
 -- Every extension adds a line; the invoice's next version follows the new figures.
-alter function app.insurer_rental_extend(uuid, jsonb) rename to insurer_rental_extend_pre6570;
+alter function app.insurer_rental_extend(uuid, jsonb) rename to insurer_rental_extend_pre6568;
 create function app.insurer_rental_extend(p_by uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
@@ -184,7 +184,7 @@ begin
   exception when others then raise exception 'authorized_days: whole days; daily_rate_cents: the rate a day in cents' using errcode = '22023'; end;
   if v_days is not null and (v_days < 1 or v_days > 400) then raise exception 'authorized_days: 1 to 400' using errcode = '22023'; end if;
   if v_rate is not null and (v_rate < 0 or v_rate > 1000000) then raise exception 'daily_rate_cents: the rate a day in cents' using errcode = '22023'; end if;
-  v := app.insurer_rental_extend_pre6570(p_by, q - 'authorized_days' - 'daily_rate_cents' - 'authorized_on' - 'authorization_reference');
+  v := app.insurer_rental_extend_pre6568(p_by, q - 'authorized_days' - 'daily_rate_cents' - 'authorized_on' - 'authorization_reference');
   b := app.insurer_booking(q ->> 'booking');
   if (v_days is not null and v_days is distinct from b.insurer_authorized_days) or (v_rate is not null and v_rate is distinct from b.insurer_authorized_daily_rate_cents) then
     update bookings set insurer_authorized_days = coalesce(v_days, insurer_authorized_days),
@@ -195,13 +195,13 @@ begin
   perform app.insurer_auth_record(p_by, b.id, 'extension', q || jsonb_build_object('authorization_note', q ->> 'reason'));
   return v;
 end $$;
-select pg_temp.copy_grants('app.insurer_rental_extend(uuid, jsonb)'::regprocedure, 'app.insurer_rental_extend_pre6570(uuid, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.insurer_rental_extend(uuid, jsonb)'::regprocedure, 'app.insurer_rental_extend_pre6568(uuid, jsonb)'::regprocedure);
 
 -- The claim: p as before, plus authorized_daily_rate_cents (empty clears it), authorized_on, authorization_reference,
 -- authorization_note, record_authorization (true: add a line even when the figures stay). A day, reference or note given
 -- also adds a line.
 -- A change of the rate or the days adds a line, and the invoice's next version follows.
-alter function app.insurer_rental_update(uuid, jsonb) rename to insurer_rental_update_pre6570;
+alter function app.insurer_rental_update(uuid, jsonb) rename to insurer_rental_update_pre6568;
 create function app.insurer_rental_update(p_by uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
@@ -222,7 +222,7 @@ begin
      and (q ->> 'authorized_days')::numeric not between 1 and 400 then
     raise exception 'authorized_days: 1 to 400 (empty: not given)' using errcode = '22023';
   end if;
-  v := app.insurer_rental_update_pre6570(p_by, q - 'authorized_daily_rate_cents' - 'authorized_on' - 'authorization_reference' - 'authorization_note' - 'record_authorization');
+  v := app.insurer_rental_update_pre6568(p_by, q - 'authorized_daily_rate_cents' - 'authorized_on' - 'authorization_reference' - 'authorization_note' - 'record_authorization');
   if q ? 'authorized_daily_rate_cents' and v_rate is distinct from b0.insurer_authorized_daily_rate_cents then
     update bookings set insurer_authorized_daily_rate_cents = v_rate where id = b0.id;
     v := jsonb_set(v, '{changed}', coalesce(v -> 'changed', '[]'::jsonb) || to_jsonb('rate authorized'::text));
@@ -240,17 +240,17 @@ begin
   end if;
   return v;
 end $$;
-select pg_temp.copy_grants('app.insurer_rental_update(uuid, jsonb)'::regprocedure, 'app.insurer_rental_update_pre6570(uuid, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.insurer_rental_update(uuid, jsonb)'::regprocedure, 'app.insurer_rental_update_pre6568(uuid, jsonb)'::regprocedure);
 
 -- ================================================================ 4. reading: the rental and the report
-alter function app.insurer_rental_json(uuid, jsonb) rename to insurer_rental_json_pre6570;
+alter function app.insurer_rental_json(uuid, jsonb) rename to insurer_rental_json_pre6568;
 create function app.insurer_rental_json(p_user uuid, p jsonb) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
-declare x jsonb := app.insurer_rental_json_pre6570(p_user, p);
+declare x jsonb := app.insurer_rental_json_pre6568(p_user, p);
 begin
   return x || jsonb_build_object('rates', app.insurer_rate_compare((x #>> '{booking,id}')::uuid));
 end $$;
-select pg_temp.copy_grants('app.insurer_rental_json(uuid, jsonb)'::regprocedure, 'app.insurer_rental_json_pre6570(uuid, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.insurer_rental_json(uuid, jsonb)'::regprocedure, 'app.insurer_rental_json_pre6568(uuid, jsonb)'::regprocedure);
 
 -- p: insurer (id), from and to (pickup day, Toronto), above (true: only rentals entered above what was authorized).
 -- The rentals of Insurance replacements, oldest pickup first, each with its booking, claim, invoice and payments.
@@ -294,7 +294,7 @@ revoke all on function app.insurer_rate_report(uuid, jsonb) from public, anon, a
 grant execute on function app.insurer_rate_report(uuid, jsonb) to service_role;
 
 -- ================================================================ 5. the door
-alter function app.door(uuid, text, text, text, jsonb) rename to door_pre6570;
+alter function app.door(uuid, text, text, text, jsonb) rename to door_pre6568;
 create function app.door(p_user uuid, p_aal text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
@@ -302,6 +302,6 @@ begin
     perform app.door_begin(p_user, p_aal);
     return app.insurer_rate_report(p_user, coalesce(p, '{}'::jsonb));
   end if;
-  return app.door_pre6570(p_user, p_aal, p_call, p_name, p);
+  return app.door_pre6568(p_user, p_aal, p_call, p_name, p);
 end $$;
-select pg_temp.copy_grants('app.door(uuid, text, text, text, jsonb)'::regprocedure, 'app.door_pre6570(uuid, text, text, text, jsonb)'::regprocedure);
+select pg_temp.copy_grants('app.door(uuid, text, text, text, jsonb)'::regprocedure, 'app.door_pre6568(uuid, text, text, text, jsonb)'::regprocedure);

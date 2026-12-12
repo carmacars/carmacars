@@ -1,4 +1,4 @@
-// REQ-975 (6570): the authorized vs billed report as a PDF (pdf-lib, standard fonts). Kept apart from rates.ts so the
+// REQ-975 (6568): the authorized vs billed report as a PDF (pdf-lib, standard fonts). Kept apart from rates.ts so the
 // pages that show the figures do not load the PDF library. Pure: the unit tests run it directly.
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
 import { dollars } from '../insurers/rates.ts';

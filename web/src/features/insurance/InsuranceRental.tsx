@@ -34,7 +34,7 @@ export interface InsRental {
   insurers: Array<{ id: string; name: string }>;
   /** REQ-552 (5851): the referral partner the rental is tied to; the partners an Admin may change it to (Admin only) */
   referral_partner?: { id: string; name: string } | null; partners?: Array<{ id: string; name: string }> | null;
-  /** 6570 (REQ-975): authorized by the insurer, entered and billed by us, the difference, every authorization */
+  /** 6568 (REQ-975): authorized by the insurer, entered and billed by us, the difference, every authorization */
   rates?: RateCompare;
 }
 
@@ -183,7 +183,7 @@ export function InsuranceRental({ x, base, added, packReady = false }: { x: InsR
 
 const td = (iso: string | null | undefined) => (iso ? d(iso) : 'not recorded');
 
-// REQ-975 (6570): what the insurer authorized, what we entered and bill, and the gap, side by side, then every authorization.
+// REQ-975 (6568): what the insurer authorized, what we entered and bill, and the gap, side by side, then every authorization.
 // The agreement prints the authorized figures (the booking's); the invoice prints the entered ones (its rental line).
 function RatesCard({ r, n, refresh }: { r: RateCompare; n: string; refresh: string[] }) {
   const a = r.authorized, e = r.entered, rows = compareRows(r), [rate, days, total] = rows, warn = aboveWarning(r);

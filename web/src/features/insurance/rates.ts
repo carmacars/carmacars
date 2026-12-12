@@ -1,4 +1,4 @@
-// REQ-975 (Mahad doc 2 edit 24, migration 6570): what an insurer authorized beside what we entered and bill on an insurance
+// REQ-975 (Mahad doc 2 edit 24, migration 6568): what an insurer authorized beside what we entered and bill on an insurance
 // replacement, the gap, and the report of every rental as CSV and PDF. The figures come from app.insurer_rate_compare; this
 // file only reads them out. Pure: the unit tests run it directly. The files name no company: they are for our own books.
 import { money } from '../../lib/format.ts';

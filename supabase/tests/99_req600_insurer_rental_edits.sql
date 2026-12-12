@@ -1,6 +1,6 @@
 -- 99: The partner's edits to Insurance replacements (migration 5560, REQ-600 to 605, REQ-607, REQ-646): View PDF prints the latest edit,
 -- a past return keeps the rental open and saves on Add and Extend, a typed car needs no plate, a total instead of the rate,
--- the claim status in the list, a rental with no renter email or phone, and authorized vs entered (REQ-975, 6570). Fixtures start with "rq6".
+-- the claim status in the list, a rental with no renter email or phone, and authorized vs entered (REQ-975, 6568). Fixtures start with "rq6".
 select test.suite('99 req600 insurer rental edits');
 select set_config('app.paper_fixture', 'on', false);
 
@@ -116,7 +116,7 @@ select test.eq('REQ-646: an Admin marks it to be made after the trip',
   app.door(test.id('rq6_admin'), 'aal2', 'ops_do', 'agreement_after_trip', jsonb_build_object('booking', (test.rq6b('past')).id)) ->> 'after_trip', 'true');
 select test.eq('REQ-646: the invoice of the closed rental is still made from the booking', (app.insurer_from_booking((test.rq6b('past')).id) #>> '{lines,0,quantity}') is not null, true);
 
--- ================================================================ REQ-975 (6570): authorized vs entered, the authorization history
+-- ================================================================ REQ-975 (6568): authorized vs entered, the authorization history
 insert into test.rq6 select 'auth', app.insurer_rental_create(test.id('rq6_cs'), test.rq6new(jsonb_build_object('claim_number', 'RQ6-AUTH',
   'car', jsonb_build_object('year', 2024, 'make', 'Mazda', 'model', '3'), 'daily_rate_cents', 6000, 'authorized_days', 10,
   'authorized_on', '2026-12-01', 'authorization_reference', 'AUTH-1')));
