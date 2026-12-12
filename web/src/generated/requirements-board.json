@@ -4387,7 +4387,7 @@
   "asked": "Nov 1 to Nov 2 (chat turns 2913, 2915; date inferred)",
   "done_when": "a site-wide test fails on 1 px of overflow and passes on every page.",
   "reason": "web/src/app/layout.tsx viewport minimumScale 1 (Dec 12: a phone cannot zoom out); the overflow safety net in web/src/styles/core.css and web/tests/e2e/helpers.ts",
-  "test": "web/src/lib/viewport.test.ts; overflow checks in web/tests/e2e/phone.spec.ts"
+  "test": "web/src/lib/nav/nav.test.ts"
  },
  {
   "id": "REQ-442",
@@ -4507,7 +4507,7 @@
   "asked": "Nov 6 (chat turns 3150, 3153, 3156; date inferred)",
   "done_when": "a list of merged tabs and pages per portal is published; no page has a More filters panel; each filter has a use count.",
   "reason": "",
-  "test": "supabase/tests/99_req606_695_overrides_undo_writeoff.sql; web/src/features/list-filters/use-counts.test.ts"
+  "test": "supabase/tests/99_req606_695_overrides_undo_writeoff.sql"
  },
  {
   "id": "REQ-454",

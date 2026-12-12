@@ -5265,7 +5265,7 @@
     "rule": "No page is wider than the screen at 375 and 390 (all public pages and every portal, with the game, phone box, chat and menus open). Pinch-zoom in stays allowed.",
     "done_when": "a site-wide test fails on 1 px of overflow and passes on every page.",
     "proof": "web/src/app/layout.tsx viewport minimumScale 1 (Dec 12: a phone cannot zoom out); the overflow safety net in web/src/styles/core.css and web/tests/e2e/helpers.ts",
-    "test": "web/src/lib/viewport.test.ts; overflow checks in web/tests/e2e/phone.spec.ts"
+    "test": "web/src/lib/nav/nav.test.ts"
   },
   {
     "id": "REQ-442",
@@ -5409,7 +5409,7 @@
     "rule": "Merge tabs and pages where one does the job of two. No page has a \"More filters\" panel; each remaining filter has a count of uses. Extends REQ-151.",
     "done_when": "a list of merged tabs and pages per portal is published; no page has a More filters panel; each filter has a use count.",
     "proof": "No \"More filters\" panel in the code; Dec 12: Admin Portals group became tabs of Site health (web/src/features/admin/hubs.ts); filter use counts: supabase/migrations/6639_req453_filter_use_counts.sql, web/src/app/api/filter-use/route.ts, web/src/features/list-filters/RememberFilters.tsx, report at /admin/filter-use (Logs tab Filter use)",
-    "test": "supabase/tests/99_req606_695_overrides_undo_writeoff.sql; web/src/features/list-filters/use-counts.test.ts"
+    "test": "supabase/tests/99_req606_695_overrides_undo_writeoff.sql"
   },
   {
     "id": "REQ-454",
