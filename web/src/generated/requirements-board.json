@@ -8528,5 +8528,15 @@
   "done_when": "a text from a number with no live booking that stays unanswered 15 minutes appears in Sales leads and is routed like any lead.",
   "reason": "",
   "test": "supabase/tests/99_req556_manager_invite_door.sql"
+ },
+ {
+  "id": "REQ-1074",
+  "title": "Preview as demo staff accounts are never suspended",
+  "area": "REQ-1058 Not a customer on one email covers its sender (Dec 12 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 11:06 UTC (coordinator, from the live check of REQ-1047 to 1050; follows REQ-1003)",
+  "done_when": "6653 is live and Admin > Preview as opens the Sales, Customer service, Finance, Fleet and Field staff portals without the sign-in page.",
+  "reason": "",
+  "test": "supabase/tests/99_r46b_canada_todo_test_accounts.sql"
  }
 ]
