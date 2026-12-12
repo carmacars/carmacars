@@ -1,0 +1,66 @@
+name: req-live-audit
+
+# REQ-1014 (Dec 12): every "Live check:" of docs/owner/requirements.md against carmacars.ca and the production database
+# (scripts/req-live-audit.mjs). Every day, and after each deploy-vps run. A REQ marked done whose check fails opens one
+# Admin To do (task type req_live_regression, app.req_live_audit_report); it closes itself when the check passes again.
+# The run summary lists every REQ: done and passing, done and failing, not done but already passing (mark it done), and
+# waiting on the owner.
+on:
+  schedule:
+    - cron: '20 11 * * *'   # 06:20 Toronto (EST)
+  workflow_run:
+    workflows: [deploy-vps]
+    types: [completed]
+  # TEMPORARY (REQ-1014 backfill): runs on pushes of the backfill branch, without the To do report. Removed before the head is sent.
+  push:
+    branches: [claude/project-thread-mrt5gs]
+    paths: [docs/owner/requirements.md, scripts/req-live-audit.mjs, .github/workflows/req-live-audit.yml]
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: Only these REQs (comma separated), default all
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: req-live-audit
+  cancel-in-progress: false
+
+env:
+  DB_BACKEND: ${{ vars.DB_BACKEND }}
+  VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+
+jobs:
+  audit:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      BASE_URL: https://carmacars.ca
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Live checks of every requirement
+        run: |
+          status=0
+          node scripts/req-live-audit.mjs --sql ${{ github.event_name != 'push' && '--report-db' || '' }} --verbose --out "$RUNNER_TEMP/req-live.json" ${{ inputs.ids && format('--ids {0}', inputs.ids) || '' }} > "$RUNNER_TEMP/req-live.txt" || status=$?
+          head -n 1 "$RUNNER_TEMP/req-live.txt" | sed 's/^/::notice title=req-live-audit::/'
+          grep '^FAIL ' "$RUNNER_TEMP/req-live.txt" | head -n 9 | sed 's/^/::error title=regression::/' || true
+          {
+            echo "## Live audit of the owner requirements"; echo
+            echo '```'; cat "$RUNNER_TEMP/req-live.txt"; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: req-live-audit
+          path: ${{ runner.temp }}/req-live.*
+          retention-days: 30
