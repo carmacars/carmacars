@@ -11643,3 +11643,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/lens/WatchLive.tsx has "lens_watch"
 - Done when: 6678 is live and Watch page on a live visitor shows their page on the website and in the app.
 - Added Dec 12 16:09 UTC (Abbas): "The rendered photos should be first as they are now". The site self-check (app.selfqa_db_findings, 6692) flags a stand-in only for a car with a real exterior original that is approved and plate checked; an interior-only or pending upload is not a finding. Test: supabase/tests/99_req808_cover_name.sql
+
+## REQ-1109 Sales can call from a booking request; phones stored as E.164; move 647-447-1474 off Ariyan Davani (Dec 12 2026)
+- Status: in progress
+- Asked: Dec 12 2026 17:54 UTC
+- Owner: "Remove 6474471474 from Ariyan davani and instead make that my phone number, Abbas Al-Mashita. Car owner" (and, from the Sales group: Call on a request page shows "Open the record again and press Call or Text there")
+- Rule: owned by Make calls and texts reliable. A phone is stored as E.164 on save; the Call and Text buttons find the number even when a stray plus sits before the bracket; an unverified account phone never makes comms match a renter.
+- Done when: Sales press Call and Text on a request and the call starts; every stored phone is E.164; 647-447-1474 is on the owner record and not on Ariyan Davani's account or driver row.
+- Proof: supabase/migrations/6720_req1109_unmask_plus_before_bracket.sql, supabase/migrations/6721_req1109_phones_e164.sql
+- Test: supabase/tests/99_req715_calls_failing.sql

@@ -9998,5 +9998,15 @@
   "done_when": "6678 is live and Watch page on a live visitor shows their page on the website and in the app.",
   "reason": "migrations/6678_req1096_lens.sql (lens_watch, lens_frame), web/src/features/lens/WatchLive.tsx, web/src/features/live/LiveVisitors.tsx",
   "test": "supabase/tests/99_r35sec_security.sql (watch is staff only and audited)"
+ },
+ {
+  "id": "REQ-1109",
+  "title": "Sales can call from a booking request; phones stored as E.164; move 647-447-1474 off Ariyan Davani (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 17:54 UTC",
+  "done_when": "Sales press Call and Text on a request and the call starts; every stored phone is E.164; 647-447-1474 is on the owner record and not on Ariyan Davani's account or driver row.",
+  "reason": "migrations/6720_req1109_unmask_plus_before_bracket.sql, migrations/6721_req1109_phones_e164.sql",
+  "test": "supabase/tests/99_req715_calls_failing.sql"
  }
 ]
