@@ -15,3 +15,6 @@ supabase/tests/99_r48rw_owner_money.sql sections J and K.
 
 ## For admins
 - An owner's Invoices tab shows their payout choice. Deduct from the payout instead releases a payout waiting on the owner.
+
+## Guides
+`owner/fees-payments-and-payouts`, `admin/owner-money`.
