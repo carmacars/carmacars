@@ -244,7 +244,7 @@
 .so-funnel { list-style: none; margin: 0 0 var(--s-4); padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--pu-radius-sm, 10px); overflow: hidden; }
 .so-funnel li { display: grid; align-content: start; gap: 0.15rem; padding: var(--s-3); border-left: 1px solid var(--line); min-width: 0; }
 .so-funnel li:first-child { border-left: 0; }
-/* REQ-1109: five steps in a 375 px row stood one word a line ("First paid rental"); a phone shows three a row */
+/* REQ-1116: five steps in a 375 px row stood one word a line ("First paid rental"); a phone shows three a row */
 @media (max-width: 39.99rem) { .so-funnel { grid-template-columns: repeat(3, minmax(0, 1fr)); } .so-funnel li:nth-child(4) { border-left: 0; } .so-funnel li:nth-child(n+4) { border-top: 1px solid var(--line); } }
 .so-funnel b { font-family: var(--font-display); font-size: var(--fs-d4); line-height: 1.1; font-variant-numeric: tabular-nums; }
 .so-funnel span { font-size: var(--fs-2xs); color: var(--text-2); line-height: 1.25; }

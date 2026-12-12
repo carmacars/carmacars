@@ -109,7 +109,7 @@ async function signIn(page, email) {
   await page.waitForURL((u) => !u.pathname.startsWith('/sign-in'), { timeout: 150_000 });
 }
 
-// REQ-1109: words nearly the colour of what is painted behind them (a white button on a white card), contrast under 1.6
+// REQ-1116: words nearly the colour of what is painted behind them (a white button on a white card), contrast under 1.6
 function contrastScan() {
   const rgb = (v) => { const m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/.exec(v); return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null; };
   const lum = (c) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
@@ -147,7 +147,7 @@ async function scanPage(page, role, url, dynPatterns, found) {
   await page.setViewportSize({ width: Math.min(...WIDTHS), height: 800 }); // load at the narrowest width
   const res = await page.goto(BASE + url, { waitUntil: 'load', timeout: 60_000 }).catch(() => null);
   if (!res) { console.log(`  ! ${role} ${url}: did not load`); failed.push(`${role} ${url}`); return; }
-  // REQ-1109 (Dec 12: "Do a thorough review of all pages"): a page that answers an error or shows the crash panel is a
+  // REQ-1116 (Dec 12: "Do a thorough review of all pages"): a page that answers an error or shows the crash panel is a
   // finding of its own, not only squeezed words
   const bad = (kind, extra) => { const k = `${kind}|${url}`; const f = findings.get(k) ?? { kind, sel: url, text: '', extra, pages: new Set(), widths: new Set(), roles: new Set() }; f.pages.add(url); f.roles.add(role); findings.set(k, f); };
   if (res.status() >= 400 && res.status() !== 404) bad('http-error', `status ${res.status()}`);

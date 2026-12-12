@@ -11497,7 +11497,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: GAP (the check itself is the guard; run it against a train base)
 - Done when: 6647 is live, the three chapters read as in the repo, and the next train's CI runs the new check green.
 
-### REQ-1109 The app's To do page shows its tiles and buttons, and every page and click works on the app and the website (Dec 12 2026)
+### REQ-1116 The app's To do page shows its tiles and buttons, and every page and click works on the app and the website (Dec 12 2026)
 - Status: in progress
 - Asked: Dec 12 2026 19:24 UTC (Abbas, with a screenshot of the app's To do page: two blank white cards and an invisible Overview button)
 - Owner: "Wtf is happening here. Do a thorough review of all pages and clicks on the app and website"
