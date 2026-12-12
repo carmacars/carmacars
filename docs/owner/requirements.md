@@ -8748,7 +8748,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 12 2026 01:53 UTC
 - Owner: "We need to make sure every single car's license plate is on file."
-- Rule: the connector's set_car_plate saves a plate (REQ-141's call: real plate, no duplicate, logged). A car of ours without a plate already has the Fleet To do "Plate needed" and cannot be published or handed over (5212). A partner's car is left out (the partner holds it).
-- Proof: supabase/migrations/6563_req1041_set_car_plate.sql, 5212_r51_plate_later.sql; web/src/features/api-access/tools.ts (set_car_plate); office-agent/roles.json.
+- Rule: the connector's set_car_plate saves a plate (REQ-141's call: real plate, no duplicate, logged). A car of ours without a plate already has the Fleet To do "Plate needed" and cannot be published or handed over (5212). A partner's car needs its plate once it has a booking in progress (6564): Admin To do "Plate needed", pickup blocked (an Admin override stays, REQ-775), the partner portal home asks for it. A partner's car with no booking is not asked.
+- Proof: supabase/migrations/6563_req1041_set_car_plate.sql, 6564_req1041_partner_plate_booked.sql, web/src/app/owner/page.tsx, 5212_r51_plate_later.sql; web/src/features/api-access/tools.ts (set_car_plate); office-agent/roles.json.
 - Test: web/src/features/api-access/tools.test.ts; supabase/tests/99_r50h2_avail.sql (set_car_plate maps to vehicle_plate_set)
 - Done when: every car of ours shows a plate in list_cars and no "Plate needed" To do is open; checked live after the deploy.
