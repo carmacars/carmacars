@@ -94,9 +94,8 @@ select test.eq('the agreement set stays the fleet lease (no car on the lease yet
   'fleet_lease:enrollment/fleet_lease/sent,title_holding/standard/draft');
 
 -- ---------------------------------------------------------------- 4. the gates
-select test.throws('a car is not delivered (on the lease) before the owner signs', format($$select app.fleet_lease_car_set(test.id('s50_admin'), '{"vehicle_id": "%s", "tier": "regular"}')$$,
-  test.s50v_id('S50A')), 'waits for the owner''s signature');
-select test.throws('a car is not rented (live) before the owner signs', format($$update vehicles set status = 'available' where id = %L$$, test.s50v_id('S50A')), 'waits for the owner''s signature');
+-- REQ-988: signing never blocks a car: the gate of 3800 never closes (was: a car is refused delivery and going live before the owner signs)
+select test.ok('an unsigned car has no gate', app.owner_sign_gate(test.s50v_id('S50A')) is null);
 insert into test.s50 select 'ap1', app.application_approve(test.id('s50_admin'), jsonb_build_object('id', test.s50v('app1') ->> 'application_id', 'delivered_on', app.today()));
 select test.eq('an Admin''s approval before the signature waits for it and says what is missing',
   (test.s50v('ap1') ->> 'waiting_for_signature') || ' | ' || (select status from owner_applications where id = (test.s50v('app1') ->> 'application_id')::uuid)
@@ -113,7 +112,7 @@ select test.throws('Sales cannot read an owner they did not bring', format($$sel
 select test.eq('each car: on Schedule A, not signed, not approved, and why it cannot move',
   (select string_agg((c ->> 'plate') || ':' || (c ->> 'scheduled') || ':' || (c ->> 'schedule_signed') || ':' || (c ->> 'approved') || ':' || (c ->> 'waiting_approval') || ':' || (c ->> 'gate' is not null), ',' order by c ->> 'plate')
      from jsonb_array_elements(app.owner_sign_status(test.id('s50_admin'), jsonb_build_object('owner_id', test.s50o())) -> 'cars') c),
-  'S50A:true:false:false:true:true,S50B:true:false:false:true:true');
+  'S50A:true:false:false:true:false,S50B:true:false:false:true:false');
 select test.throws('Sales cannot send a reminder', format($$select app.owner_sign_reminder(test.id('s50_sales'), '{"owner_id": "%s"}')$$, test.s50o()), 'Admin, customer service or Fleet');
 select test.eq('a preview sends nothing', (select (r ->> 'preview') || ':' || test.s50events('owner_sign_reminder', test.s50o())
   from (select app.owner_sign_reminder(test.id('s50_fleet'), jsonb_build_object('owner_id', test.s50o(), 'preview', true)) r) z), 'true:0');
@@ -145,8 +144,7 @@ select test.eq('the new car is the next numbered Schedule A entry, by an Additio
 select test.eq('the owner is asked to confirm the batch', (select payload ->> 'car_list' from app_events where code = 'owner_schedule_ready' and entity_id = test.s50o()), '2021 Toyota Camry (S50C)');
 select test.eq('the master stays signed; only the confirmation is missing',
   (select string_agg(x ->> 'code', ',') from jsonb_array_elements(app.owner_sign_missing(test.s50o())) x), 'schedule');
-select test.throws('the new car is not delivered before its confirmation', format($$select app.fleet_lease_car_set(test.id('s50_admin'), '{"vehicle_id": "%s", "tier": "regular"}')$$,
-  test.s50v_id('S50C')), 'Confirm 2021 Toyota Camry');
+-- REQ-988: the new car's delivery is no longer refused before its confirmation (the sign gate never closes)
 
 -- ---------------------------------------------------------------- 8. the VIN list for a supplier: a tier and a plate per row
 insert into vin_decodes (vin, provider, ok, raw, year, make, model) values (test.s50vin(4), 'test', true, '{}', 2020, 'Honda', 'Civic');

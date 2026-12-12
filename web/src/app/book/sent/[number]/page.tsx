@@ -73,7 +73,8 @@ export default async function Sent({ params }: { params: Promise<{ number: strin
             {/* REQ-697: the licence is optional with the request; the offer cannot be accepted without it */}
             <section className="panel stack" aria-labelledby="sent-lic" data-testid="sent-licence" style={{ border: '2px solid var(--red-600)' }}>
               <h2 className="d3" id="sent-lic">{SENT.licence}</h2>
-              <p><b>{SENT.licenceLead}</b>{SENT.licenceBody}</p>
+              <p data-testid="sent-turn-offer"><b>{SENT.turnOffer}.</b>{SENT.turnOfferBody}</p>
+              <p>{SENT.licenceBody}</p>
               <p><Link className="btn btn--primary" href={`/account/bookings/${encodeURIComponent(number)}/verify`} data-testid="sent-licence-link">{SENT.licenceButton}</Link></p>
               <p className="small muted">{SENT.licenceNote}</p>
             </section>
@@ -87,7 +88,7 @@ export default async function Sent({ params }: { params: Promise<{ number: strin
           </div>
           <aside className="c-4 s-8 stack-lg" aria-label="Your request">
             <ConfRows number={number} depLead={t.depLead!} />
-            <div className="stack"><h2 className="d4">{SENT.change}</h2><p className="small">{bookings && <>Email <a className="link" href={`mailto:${bookings}`}>{bookings}</a> with your request number</>}{s.phone && <>, or call <a className="link" href={`tel:${s.phone}`}>{s.phone_display}</a></>}. Nothing is locked in until you sign and pay.</p></div>
+            <div className="stack"><h2 className="d4">{SENT.change}</h2><p className="small">{bookings && <>Email <a className="link" href={`mailto:${bookings}`}>{bookings}</a> with your request number</>}{s.phone && <>, or call <a className="link" href={`tel:${s.phone}`}>{s.phone_display}</a></>}.</p></div>
             <p className="row"><Link className="btn" href="/cars">{SENT.back}</Link><Link className="btn btn--ghost" href="/how-it-works">{SENT.how}</Link></p>
           </aside>
         </div>

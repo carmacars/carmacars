@@ -9,7 +9,7 @@ import { SOURCE_LABEL, STATUS_LABEL, STATUS_TONE, academyDone, agentSilent, canU
 // Admin: every request with what the agent did (each connector call with the values before and after), retry, undo, and the setup of each agent.
 type Say = { kind: 'idle' | 'busy' | 'ok' | 'error'; text: string };
 
-async function post(body: Record<string, unknown>): Promise<{ ok: boolean; message?: string; number?: string }> {
+async function post(body: Record<string, unknown>): Promise<{ ok: boolean; message?: string; number?: string; lines?: string[] }> {
   const r = await fetch('/api/agents', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
   return (await r?.json().catch(() => null)) ?? { ok: false, message: 'The site did not answer. Try again.' };
 }
@@ -104,6 +104,31 @@ function Item({ it, admin, onDone }: { it: AgentItem; admin: boolean; onDone: ()
   );
 }
 
+/** REQ-856 (6341): makes every agent account and key in one step; the key lines are shown once, with one Copy button. */
+function SetupAll({ onDone }: { onDone: () => void }) {
+  const [say, setSay] = useState<Say>({ kind: 'idle', text: '' });
+  const [lines, setLines] = useState<string[]>([]);
+  const make = async () => {
+    setSay({ kind: 'busy', text: 'Making the accounts and keys...' });
+    const r = await post({ action: 'setup' });
+    if (!r.ok) return setSay({ kind: 'error', text: r.message ?? 'Could not set the agents up.' });
+    setLines(r.lines ?? []);
+    setSay({ kind: 'ok', text: 'Done. Copy the keys now: they are shown once.' });
+    onDone();
+  };
+  const copy = async () => { await navigator.clipboard.writeText(`${lines.join('\n')}\n`).catch(() => null); setLines([]); setSay({ kind: 'ok', text: 'Copied. The keys are no longer shown.' }); };
+  return (
+    <div className="ag-form" data-testid="ag-setup-all">
+      <p className="ag-note">Makes an account and a working key for every agent that has none (and a new key for the others; old agent keys stop working). Nobody signs in as an agent.</p>
+      <div className="row">
+        <button type="button" className="btn" disabled={say.kind === 'busy'} title="Make the agent accounts and keys" onClick={() => void make()}>Set up all agents</button>
+        {lines.length ? <button type="button" className="btn btn--ghost" title="Copy the keys, once" onClick={() => void copy()} data-testid="ag-copy-keys">Copy the keys</button> : null}
+        {say.text ? <span className={say.kind === 'error' ? 'ag-warn' : 'ag-note'} role="status">{say.text}</span> : null}
+      </div>
+    </div>
+  );
+}
+
 export function AgentsPanel({ data }: { data: AgentOverview }) {
   const router = useRouter();
   const refresh = () => router.refresh();
@@ -112,6 +137,7 @@ export function AgentsPanel({ data }: { data: AgentOverview }) {
       <Card title="Ask an agent"><Ask roles={data.roles} onDone={refresh} /></Card>
       {data.admin ? (
         <Card title="The agents" testId="ag-roles">
+          <SetupAll onDone={refresh} />
           <ul className="ag-roles">{data.roles.map((r) => (
             <li key={r.role} className="ag-role">
               <div className="ag-role__head"><strong>{r.label}</strong><Badge s={r.enabled ? 'approved' : 'cancelled'}>{r.enabled ? 'On' : 'Off'}</Badge></div>

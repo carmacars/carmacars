@@ -8,6 +8,7 @@ import { color, space, type } from '@/theme';
 import { Appear, Busy, Button, Card, Empty, Failed, H1, H2, Notice, Row, Screen, Small, Wrap } from '@/ui/kit';
 import { VisitorPulse } from '@/ui/investor';
 import { AppTaskCard, as, CarCardView, ChecklistCard, ComingList, FleetLeaseCard, ForecastCard, HOME, InvoiceRows, Kicker, LinkText, MonthsChart, OWNER_APP_MENU, PathCard, Photo, PillBadge, StagesCard, useGo, type OwnerHomePage } from '@/ui/owner-cars';
+import { Icon } from '@/ui/icons';
 
 // The owner portal's home (/owner, web app/owner/page.tsx): the next step, the month, the cars right now, what is coming,
 // the months, the forecast and the cars; and the portal's menu, each page of it a screen of the app.
@@ -23,7 +24,7 @@ export default function OwnerHome() {
   if (!o.data) return <><Stack.Screen options={{ title: HOME.kicker }} /><Failed message={o.error ?? 'Your owner portal could not be loaded.'} onRetry={o.reload} /></>;
   const h = o.data;
   const partner = !!h.partner;
-  const menu = OWNER_APP_MENU.filter((m) => !(partner && m.href === '/owner/rewards')).map((m) => ({ ...m, items: m.items.filter((i) => (partner ? i.href !== '/owner/vehicles/add' : i.href !== '/owner/partner-agreement')) }));
+  const menu = OWNER_APP_MENU.filter((m) => (partner ? m.href !== '/owner/rewards' : m.href !== '/owner/partner')).map((m) => ({ ...m, items: m.items.filter((i) => (partner ? i.href !== '/owner/vehicles/add' : i.href !== '/owner/partner-agreement')) }));
   return (
     <Screen onRefresh={o.reload} refreshing={o.refreshing} testID="owner">
       <Stack.Screen options={{ title: HOME.kicker }} />
@@ -129,7 +130,7 @@ export default function OwnerHome() {
       <View testID="owner-menu">
         {menu.map((m) => (
           <Card key={m.href} onPress={() => go(m.href)} label={m.label} testID={`owner-menu-${m.href.split('/').pop()}`}>
-            <Row style={{ justifyContent: 'space-between' }}><Text style={type.h3}>{m.label}</Text><Text style={[type.h3, { color: color.quiet }]}>›</Text></Row>
+            <Row style={{ justifyContent: 'space-between' }}><Text style={type.h3}>{m.label}</Text><Icon name="next" size={18} tint={color.quiet} /></Row>
             {m.items.length ? <Wrap style={{ marginTop: space.sm }}>{m.items.map((i) => <LinkText key={i.href} label={i.label} onPress={() => go(i.href)} testID={`owner-menu-item-${i.href.split('/').pop()}`} />)}</Wrap> : null}
           </Card>
         ))}

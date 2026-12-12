@@ -7,6 +7,7 @@ import { Button, Notice, Row } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { useCall, usePhotoUrls, type Res } from './parts';
 import { ALERT, STATE, ago, circle, sorted, stateLine, stateOf, when, withDemo, type CarPhoto, type Fleet, type TrackedCar, type TrackerAlert } from './tracking-model';
+import { Icon } from '@/ui/icons';
 
 // Cars > Fleet tracking, the tracker ingest key and the pound lots' pins (web/src/features/tracking). The web's map is
 // MapLibre with a basemap; the app has no map library, so the map here is react-native-svg: every car a dot in its
@@ -208,7 +209,7 @@ function CarCard({ c, now, open, onClose }: { c: TrackedCar; now: number; open: 
     <View style={s.card} testID="ft-card">
       <Row style={{ justifyContent: 'space-between' }}>
         <Text style={[s.b, { flex: 1 }]}>{c.name}{c.code ? <Text style={s.dim}> · {c.code}</Text> : null}</Text>
-        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={s.x}><Text style={[s.b, { fontSize: 22 }]}>×</Text></Pressable>
+        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={s.x}><Icon name="close" size={22} tint={color.ink} /></Pressable>
       </Row>
       {c.booking ? <Text style={s.dim}><Text style={s.link} accessibilityRole="link" onPress={open}>{c.booking.number}</Text> · {c.booking.renter} · {c.booking.status === 'on_rent' ? `due back ${when(c.booking.return_at)}` : `pickup ${when(c.booking.pickup_at)}`}{c.booking.overdue ? <Text style={s.late}> late</Text> : null}</Text> : null}
       {rows.map(([kk, v]) => <Row key={kk} style={{ justifyContent: 'space-between' }}><Text style={s.dim}>{kk}</Text><Text style={[s.b, { flexShrink: 1, textAlign: 'right' }]}>{v}</Text></Row>)}

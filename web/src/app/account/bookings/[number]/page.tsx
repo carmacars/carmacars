@@ -1,3 +1,4 @@
+import { BookingFilesCard } from '@/features/booking-files/BookingFilesCard';
 import { signPayOf, signPayOpen } from '@/features/portal/sign-pay';
 import { TripDoneOnce } from '@/features/loyalty/TripDoneOnce';
 import { DepositReleasedOnce } from '@/features/loyalty/DepositReleasedOnce';
@@ -35,6 +36,7 @@ import { EtransferPay } from '@/features/money/EtransferPay';
 import { cardOn, type RenterEtransfer } from '@/features/money/card-pay';
 import { cardPayments } from '@/server/card-provider';
 import type { HandoverReportData } from '@/features/handover/types';
+import { partyLines, ruleLines, type BookingParties } from '@/features/partner-portal/rules';
 import { AnimatedNumber, Disclosure, DocumentList, DocumentRow, MoneyCard, PortalCard, ProgressRing, QuickAction, QuickActions, type MoneyPart } from '@/components/portal-ui';
 import { TripHero, ourAddress, tripPhoto } from '@/features/portal/trip';
 import { CheckinCard } from '@/features/checkins/CheckinCard';
@@ -85,6 +87,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
     // the booking's messages, read as the signed-in renter (migration 0033)
     rpc('my_booking_messages', { p_number: b.booking_number }, { role: 'authenticated', userId: user.id }).then((x) => (x ?? []) as unknown as Msg[]).catch(() => [] as Msg[]),
     myTripPhotos(user), getFleet().catch(() => [])]);
+  // REQ-989 (6433): a partner's car: who owns it, who you contract with, whose policy applies and the owner's rules (null for our cars)
+  const parties = (await rpc('server_booking_parties', { p_booking: b.id, p_by: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as BookingParties | null;
   const [sp, s, addons, report, walk] = await Promise.all([searchParams, getSettings(),
     // the add-ons on the booking and what may still be added (0066)
     b.booking_type === 'owner' ? Promise.resolve(null) : rpc('server_my_booking_addons', { p_booking: b.id, p_by: user.id }, { role: 'service_role' }).then((x) => x as unknown as MyAddons).catch(() => null),
@@ -207,8 +211,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         </PortalCard>
       ) : (() => { const n = stillNeededOf(b); return showNeeds(n) ? <StillNeeded quiet number={b.booking_number} needs={n} testId="still-needed" /> : null; })()}
       <TripHero b={b} photo={photo} settings={s} kmDriven={report?.km_driven ?? null} prepaidFuel={(addons?.items ?? []).some((a) => a.prepaid_fuel)}>
-        <p className="small muted" data-testid="status-blurb">{awaitingSignature(b) ? AWAITING_SIGNATURE.blurb : STATUS[b.status].blurb}
-          {b.status === 'confirmed' && <> Bring your original licence{card ? ` and the card ending ${card.card_last4}` : ' and the card you paid with'}.</>}</p>
+        {b.status !== 'requested' && <p className="small muted" data-testid="status-blurb">{awaitingSignature(b) ? AWAITING_SIGNATURE.blurb : STATUS[b.status].blurb}
+          {b.status === 'confirmed' && <> Bring your original licence{card ? ` and the card ending ${card.card_last4}` : ' and the card you paid with'}.</>}</p>}
       </TripHero>
       {b.status === 'requested' && <RequestNotice testId="portal-request-notice" />}
       {checkin?.on && <CheckinCard s={checkin} number={b.booking_number} />}
@@ -262,7 +266,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               {b.status === 'on_rent' && <QuickAction href={roadside ? `tel:${roadside}` : `${bookingPath(b.booking_number)}?ask=problem#messages`} icon="alert" tone="warn" title="Report a problem" note={roadside ? `Roadside help ${s.roadside_phone_display ?? roadside}` : 'A breakdown, damage or anything wrong'} testId="action-problem" />}
               {['on_rent', 'returned', 'closed'].includes(b.status) && <QuickAction href={bookingPath(b.booking_number, 'condition-report')} icon="camera" title="Photo report" note="Check-in and check-out, every photo" testId="renter-photo-report" />}
               <QuickAction href="#documents" icon="doc" title="Documents" note="Agreements, receipts, statements" testId="action-documents" />
-              {b.status === 'closed' && b.booking_type !== 'owner' && <QuickAction href={bookingPath(b.booking_number, 'review')} icon="star" title="Review your rental" note="Stars and a few words" testId="review-link" />}
+              {['returned', 'closed'].includes(b.status) && b.booking_type !== 'owner' && <QuickAction href={bookingPath(b.booking_number, 'review')} icon="star" title="Review your rental" note="Stars and a few words" testId="review-link" />}
               {b.status === 'confirmed' && <QuickAction href={bookingPath(b.booking_number, 'cancel')} icon="x" title="Cancel booking" note="See what you get back first" />}
               {['closed', 'returned', 'cancelled', 'expired', 'declined'].includes(b.status) && <QuickAction href={b.slug ? `/cars/${b.slug}` : '/cars'} icon="repeat" title="Book again" note="Same car, new dates" testId="book-again" />}
             </QuickActions>
@@ -274,6 +278,11 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           </PortalCard>}
 
           {tips?.on && <TipPicker number={b.booking_number} options={tips} source="receipt" />}
+          {parties?.supply_type === 'partner' && (
+            <PortalCard id="pt-parties" title="Who owns this car" testId="renter-parties">
+              <dl className="kv">{[...partyLines(parties), ...ruleLines(parties.rules)].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+            </PortalCard>
+          )}
           {protection && protection.option !== 4 && (
             <PortalCard id="pt-protection" title="Protection" testId="renter-protection">
               <MyProtection number={b.booking_number} x={protection} cards={protectionCards} />
@@ -317,14 +326,20 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             </PortalCard>
           )}
           {/* r35a: the less-used things, folded: a secondary contact (1302) and rideshare documents (1303) */}
-          {(second || rideshareOpen) && <PortalCard id="pt-more" title="More" testId="trip-more">
+          {/* REQ-987 (Mahad edit 17): the emergency contact (the secondary contact of 1302, one form on the booking and the profile) and the files of this trip */}
+          {second && <PortalCard id="pt-emergency" title="Emergency contact" testId="trip-secondary-contact">
+            <p className="small muted">{second.booking ? `For this trip: ${second.booking.name} (${second.booking.relationship}).` : second.profile ? `From your profile: ${second.profile.name} (${second.profile.relationship}). Change it for this trip below.` : 'Someone we may call if we cannot reach you during the trip.'}</p>
+            <SecondaryContactForm initial={second.booking ?? second.profile} booking={b.booking_number} testId="trip-secondary-form" />
+          </PortalCard>}
+          {b.booking_type !== 'owner' && !['cancelled', 'declined', 'expired'].includes(b.status) && <PortalCard id="pt-files" title="Photos and files" testId="trip-files">
+            <p className="small muted">Add your insurance slip or policy, receipts, tickets or tolls, and photos of any damage. Our team sees them on your booking.</p>
+            <BookingFilesCard bookingId={b.id} staff={false} />
+          </PortalCard>}
+          {rideshareOpen && <PortalCard id="pt-more" title="More" testId="trip-more">
             <Disclosure summary="More options for this trip" open={false} testId="trip-more-menu">
               <ul className="pt-list">
-                {second && <li className="stack" data-testid="trip-secondary-contact"><b>Secondary contact</b>
-                  <p className="small muted">{second.booking ? `For this trip: ${second.booking.name} (${second.booking.relationship}).` : second.profile ? `From your profile: ${second.profile.name} (${second.profile.relationship}). Change it for this trip below.` : 'Someone we may call if we cannot reach you during the trip. Optional.'}</p>
-                  <SecondaryContactForm initial={second.booking ?? second.profile} booking={b.booking_number} testId="trip-secondary-form" /></li>}
-                {rideshareOpen && <li><Link prefetch={false} className="link" href={bookingPath(b.booking_number, 'rideshare')} data-testid="trip-rideshare-link">Rideshare or delivery documents</Link>
-                  <p className="small muted">For Uber, Lyft, DoorDash, Uber Eats, Instacart and others.</p></li>}
+                <li><Link prefetch={false} className="link" href={bookingPath(b.booking_number, 'rideshare')} data-testid="trip-rideshare-link">Rideshare or delivery documents</Link>
+                  <p className="small muted">For Uber, Lyft, DoorDash, Uber Eats, Instacart and others.</p></li>
               </ul>
             </Disclosure>
           </PortalCard>}

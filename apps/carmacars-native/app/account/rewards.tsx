@@ -9,6 +9,7 @@ import { color, font, motion, radius, space, type } from '@/theme';
 import { Badge, Busy, Button, Chip, Failed, Field, Screen, Small, useReducedMotion, Wrap } from '@/ui/kit';
 import { CopyButton, Head, Moment, Say, Section } from '@/ui/account/parts';
 import { BirthdayForm } from '@/ui/account/birthday';
+import { Icon } from '@/ui/icons';
 
 // CarmaCars Rewards (/account/rewards, web app/account/rewards/page.tsx): the tier with its progress and perks, the
 // points and what they are worth, today's game, the saved discounts, points to a code, ways to earn, the tiers, the
@@ -61,7 +62,7 @@ export default function Rewards() {
           <Progress value={lv.progress} label={lv.line} complete={!lv.next} />
           {lv.perks.length > 0 ? <View testID="rewards-perks" accessibilityLabel="Your perks" style={{ gap: space.sm, marginTop: space.sm }}>{lv.perks.map((k) => (
             <View key={k.code} style={{ flexDirection: 'row', gap: space.sm }}>
-              <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: color.ok, alignItems: 'center', justifyContent: 'center', marginTop: 2 }}><Text style={{ color: color.white, fontFamily: font.semi }}>✓</Text></View>
+              <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: color.ok, alignItems: 'center', justifyContent: 'center', marginTop: 2 }}><Icon name="tick" size={16} tint={color.white} /></View>
               <View style={{ flex: 1 }}><Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{k.label}</Text><Small>{HOW[k.code]?.(l.any_car_hours) ?? k.detail}</Small></View>
             </View>))}</View>
             : <Small style={{ marginTop: space.sm }}>Earn points on every rental, review and referral. At {num(lv.next?.min_points)} points you reach {lv.next?.name} and get {lv.next?.perks.map((k) => k.label).join(' and ') || 'its perks'}.</Small>}
@@ -122,7 +123,7 @@ export default function Rewards() {
             <View key={tier.code} style={{ flexDirection: 'row', gap: space.md }} accessibilityLabel={`${tier.name}: ${state === 'done' ? 'reached' : state === 'now' ? 'next' : 'later'}`}>
               <View style={{ alignItems: 'center' }}>
                 <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: state === 'later' ? color.line : color.red, backgroundColor: state === 'done' ? color.red : color.white, alignItems: 'center', justifyContent: 'center' }}>
-                  {state === 'done' ? <Text style={{ color: color.white, fontFamily: font.semi, fontSize: 12 }}>✓</Text> : null}
+                  {state === 'done' ? <Icon name="tick" size={14} tint={color.white} /> : null}
                 </View>
                 {i < lv.states.length - 1 ? <View style={{ width: 2, flex: 1, minHeight: 20, backgroundColor: state === 'done' ? color.red : color.line }} /> : null}
               </View>
