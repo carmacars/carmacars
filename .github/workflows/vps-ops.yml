@@ -498,12 +498,15 @@ jobs:
           select length(app.photo_standard_read(:'aid'::uuid, '{"limit":10}')::text) as bytes_10;
           select length(app.photo_standard_read(:'aid'::uuid, '{"limit":50}')::text) as bytes_50;
           select length(app.photo_standard_read(:'aid'::uuid, '{"limit":200}')::text) as bytes_200;
+          set local jit = off;
+          select length(app.photo_standard_read(:'aid'::uuid, '{"limit":200}')::text) as bytes_200_jit_off;
+          set local jit = on;
           load 'auto_explain';
-          set local auto_explain.log_min_duration = 200;
+          set local auto_explain.log_min_duration = 40;
           set local auto_explain.log_nested_statements = on;
           set local auto_explain.log_analyze = on;
           set local client_min_messages = log;
-          select length(app.photo_standard_read(:'aid'::uuid, '{"limit":200}')::text) as bytes_200_explained;
+          select length(app.photo_standard_read(:'aid'::uuid, '{"limit":3}')::text) as bytes_3_explained;
           rollback;
           SQL
           echo "== the listed cars"
