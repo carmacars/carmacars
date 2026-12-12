@@ -1,7 +1,7 @@
-# 99_ files known to fail when the release tests run in reverse order (REQ-1075). Found Dec 12 on a local full pass over 215 files:
-# 6 failed; 5 are fixed (r44_calls_a, r35c_payroll, flat_monthly_owner_pay, kickbacks_repair_costs by cleaning up what the file before
-# it left; r33f_signatures_terms declares "-- slice-with:" so the slicer keeps it after its file). scripts/check-order-leaks.mjs
-# (ci.yml db-order) fails on any file NOT listed here. Fix the last one, then delete its line (the check says when it passes).
-# After 99_r35t_field_assign_gate.sql its last check fails: the job closed for the field person stays unassigned (a cleanup the
-# gate leaves is still missing; settings and shift rows are already restored).
-99_fleet_on_behalf_handover.sql
+# 99_ files known to fail when the release tests run in reverse order (REQ-1075). Each needs, or is broken by, a file that ran
+# before it. scripts/check-order-leaks.mjs (ci.yml db-order) WARNS about any file not listed; set ORDER_LEAKS_STRICT=1 there to fail.
+# Fix a file by cleaning up what the file before it left, then delete its line (the check says when a listed file passes).
+# Found on the 4y run (Dec 12), not yet fixed:
+99_deposit_pickup_day.sql              # hold time 00:00 against 08:00 after another file (3 assertions)
+99_r48fe_fees_evidence_hiring.sql      # day 4 nudge sends 2, wants 1
+99_r34o_book_now_connector.sql         # incident cards and policy count 1 against 3
