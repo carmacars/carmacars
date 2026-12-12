@@ -11,7 +11,7 @@ import { door } from '@/server/door';
 import type { OwnerHistory } from '@/features/maintenance/model';
 import { TRACKER_LATER } from '@/features/owner/types';
 import { ApplicationTask, type AppTask } from '@/features/owner/ApplicationTask';
-import { amountText, carThisMonth, nextPayout, upcoming, viewOf } from '@/features/owner/insights';
+import { amountText, carThisMonth, needsPayoutChoice, nextPayout, upcoming, viewOf } from '@/features/owner/insights';
 import { OwnerMonths } from '@/features/owner/OwnerMonths';
 import { ForecastPanel } from '@/features/owner/Forecast';
 import type { OwnerForecast } from '@/features/owner/forecast';
@@ -77,7 +77,9 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
   const next = ownerNextStep({ changes, partner, previewOnly, signingNeeded: home.signing.needed, onScreen, checklist, formsCar, due }, day, (c) => money(c, { cents: true }));
   const attention: ActionTileItem[] = [
     ...(!next && pending.length ? [{ key: 'processing', ...ATTENTION.processing, testId: 'owner-next-step', icon: 'clock' as const }] : []),
-    ...(home.vehicles.length && !home.payout_accounts.length ? [{ key: 'payout', ...ATTENTION.payout, icon: 'bank' as const, urgent: true }] : [])
+    ...(home.vehicles.length && !home.payout_accounts.length ? [{ key: 'payout', ...ATTENTION.payout, icon: 'bank' as const, urgent: true }] : []),
+    // REQ-1061: the statement waits for the invoice option, so the owner is told where to pick it
+    ...(needsPayoutChoice(home) ? [{ key: 'choice', ...ATTENTION.choice, testId: 'owner-payout-choice-needed', icon: 'pay' as const, urgent: true }] : [])
   ];
   const { months, live, photo, bookings } = view;
   const payout = nextPayout(home);
