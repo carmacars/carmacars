@@ -11,6 +11,8 @@ How to use this file:
 - Every feature ships with its emails and notifications for every portal type it touches, smooth buttons, no squished text, and the existing design kit look (docs/style-guide.md).
 - Only real, cited data on public pages. Never invent a value.
 
+Live checks (REQ-1014, Dec 12): "done" means it works on the live site, not that the code merged. Each item has one or more `- Live check:` lines, one check each: `page /path has "text"`, `page /path lacks "text"`, `page /path count 1 "text"`, `page /path status 301 /to`, `sql select <one boolean>` (read only, production), `ci scripts/<check>` (a CI gate that enforces the rule), `doc <file> has "text"` (a working rule in force while the file says it) or `owner <reason>` (waits on the owner's own step). A done item needs at least one and cannot wait on the owner. Mark an item done only after its feature is live: CI (fast job) runs the live checks of every item a branch newly marks done and fails if one fails. The req-live-audit workflow runs every check daily and after each deploy and opens an Admin To do for a done item that fails. Mark "in progress" while built but not live.
+
 `scripts/check-requirements.mjs` (run by scripts/check-text.sh) fails if this file is missing, an item lacks ID, Status or Done when, or a done item lacks Proof or Test. `node scripts/check-requirements.mjs --export` rewrites docs/owner/requirements.json, which the weekly Admin call deck reads for its "Requirements not done" section (status not done).
 
 Status as of 2026-11-27: "in progress" means built or being built on the named hotfix 2 branch, not yet on main. The ledger of this first pass is hotfix-notes/owner-requests-ledger.md; the first extraction of the owner chat (up to Nov 12) is merged as section 16; the complete pass follows from the owner data export.
@@ -7519,6 +7521,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a first message shows no form; the bar shows after the first answer and dismisses for good; the form never covers the composer at 375 or 1440.
 
 ## REQ-831 Live chat answers again (Dec 6 2026)
+- Status: in progress
 - Asked: Dec 6 2026 12:04 UTC (Admin shows "The local model answered 503: server busy, maximum pending requests exceeded"; chats LC-1648, LC-1650 got "Our team is away")
 - Owner: all site AI uses only the server's own free model; slow is fine; chat must answer
 - Rule: a person's AI call goes before background work (it waits through busy answers and aborts a running background call, which starts again after it); busy background work backs off; the heal agent restarts the model when it refuses 3 requests in 5 minutes (migration 6240)
@@ -7526,17 +7529,20 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - REQ-831 addendum (coordinator Dec 6 13:57): the chat's payment and deposit facts read from live settings (cards on or off, e-Transfer multiple, release days) so they cannot drift. Migration 6241 public.server_chat_pay_facts, web/src/features/chat/agent.ts depositWords, test in reply-path.test.ts.
 
 ## REQ-832 Send sales follow-up texts without hand typing (Dec 6 2026)
+- Status: in progress
 - Asked: Dec 6 2026 14:01 UTC (coordinator, after Abbas tapped "Yes, send short texts" on the sales follow-up card; texts had to be typed one by one in Quo web)
 - Owner: "I don't have to do any of them" (clear every Admin To do)
 - Rule: workflow quo-send (workflow_dispatch only, dry run by default) sends a JSON batch through the Quo API with QUO_API_KEY; skips US numbers, any text with an email address or phone number (REQ-613) and booking CC-10597; logs show the last 4 digits only.
 - Done when: a dry run lists the batch, and a real batch from the CarmaCars line shows as delivered in Quo.
 ## REQ-833 Guide and academy for partner sign-ups (Dec 6 2026)
+- Status: in progress
 - Asked: Dec 6 2026 13:56 UTC (coordinator: "REQ-825 partner signup ... is live in train 4b but its guide JSON wasn't regenerated and it has no academy section"); Abbas Dec 6 04:25 Toronto: the guides and academies must follow every change
 - Owner: guides and academy match the portals (CLAUDE.md Owner requirements 7)
 - Rule: guide chapter "Partner sign-ups from the website" for Admin and Sales (admin.json, va.json); academy section r833-partner-signups on the admin, sales_in_person and sales_remote paths; staff who finished their path are grandfathered, never held (6230)
 - Done when: migrations 6252 (academy) and 6253 (guides) are live and a finished Admin or Sales person is still open.
 - REQ-831 hotfix (Abbas Dec 6 23:51 Toronto-adjacent: "Did you fix it? a lot of people haven't been able to submit requests"): chats LC-1656 and LC-1657 failed after train 4c with "model not reachable" after exactly 5 minutes (fetch header timeout on a non-streamed answer). The model answer now streams; a header or body timeout is a timeout (slow), not "not reachable". Done when: a chat sent while background photo work runs gets an AI answer, and no chat shows "container is not running".
 ## REQ-835 Replace AI features with plain code (Dec 7 2026)
+- Status: in progress
 - Asked: Dec 6 2026 20:16 Toronto (Abbas): "Most of the stuff you had the AI doing, like the chat assistant and the ID checks and whatever else you had the AI doing, could be done with code. Please try to do your best to do that." Driver: the chat failed Dec 6 night because the local model was overloaded; visitors got no answers.
 - Owner: web/src/features/chat/rules.ts (chat planner), features/auto-reply/faq.ts pickAnswer, features/licence/barcode.ts, docs/owner/ai-inventory.md
 - Rule: code first. The live chat has no model: a rules planner reads dates, car, price or availability questions, the booking request details and hand-over words; price and search still come from the database tools and every reply passes checkReply. FAQ auto-replies (text, email, WhatsApp, Meta) pick the FAQ entry in code and send its own text; unsure goes to staff. Turo email reading, the Turo car tie-break, insurer notice reading and the lead intent top-up lost their model step (rules only; the unsure case goes to staff). The licence PDF417 barcode read tries 3 sizes x 4 turns before any model. Every AI use left is listed with its reason in docs/owner/ai-inventory.md.
@@ -7544,6 +7550,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: features/chat/rules.test.ts, features/auto-reply/faq.test.ts.
 
 ## REQ-838 Mark a renter's agreement signed from their screenshot (Dec 7 2026)
+- Status: in progress
 - Asked: Abbas Dec 6 04:36 Toronto-adjacent: renters who could not finish signing (REQ-671) sent Quo screenshots instead; "I hope you also marked it as signed." Coordinator Dec 7 01:43Z: build an Admin-only "mark signed from screenshot" button that attaches the screenshot as evidence and logs who marked it.
 - Owner: supabase/migrations/6263_req838_mark_signed_from_screenshot.sql (app.agreement_mark_signed_screenshot, table agreement_signoff_evidence), web/src/server/actions/agreements.ts, features/agreements/AgreementActions.tsx (MarkSignedFromScreenshot, in the booking's Agreement panel).
 - Rule: Admin only; the booking must be pending payment or confirmed with an open agreement and an unsigned renter; the screenshot (PNG or JPEG, under 10 MB) is stored privately with its SHA-256, a note says what it shows, and the booking history and audit log say who and when. The signature record has method staff_screenshot (never drawn or typed). Nothing is sent to the renter. A booking already paid before signing is countersigned now (0185).
@@ -7562,6 +7569,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: an AI text task (interview score or email reply), an ID photo read and a speech clip are answered by the API (live chat is plain code since REQ-835) (app.ai_served provider workers_ai), then the carmacars-llm and carmacars-stt containers are gone from the server and from deploy-vps.
 
 ## REQ-839 Guides and academy for role agents and the rules-based chat (Dec 7 2026)
+- Status: in progress
 - Asked: Dec 7 2026 01:30 UTC (Abbas asked whether more is owed); Abbas Dec 6 04:25 Toronto: the guides and academies must follow every change
 - Owner: guides and academy match the portals (CLAUDE.md Owner requirements 7)
 - Rule: guide chapters "Ask an agent" (va) and "Role agents" (admin); academy section r839-ask-an-agent (cs, sales_remote, fleet, finance, growth, admin), grandfathered (6230); the live chat paragraph says it runs on plain rules (REQ-835)
@@ -7613,7 +7621,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a saved action, an Admin Undo, a failed action with Retry, a new request alert and an app alert all show in the one pill on the site, Admin, staff and the app at 375 and 1440, and nothing runs off the screen. Open: Almash kit port (separate repo, almashdev), renter and owner portals use toast() already so they are covered.
 
 ## REQ-843 Shrink the cookie banner (Dec 7 2026)
-- Status: built
+- Status: in progress
 - Proof: web/src/components/CookieBanner.tsx, web/src/styles/core.css (compact cookie bar, cookie chip)
 - Test: web/tests/e2e/legible-controls.spec.ts
 - Asked: Dec 7 2026 08:00 UTC
@@ -7640,7 +7648,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: none (layout and motion get no test: REQ-789; typecheck and design-rules lint pass)
 
 ## REQ-849 Which-car quiz in the fleet filters (Dec 9 2026)
-- Status: built
+- Status: in progress
 - Proof: web/src/features/fleet/quiz.ts, FleetQuiz.tsx, FleetBrowser.tsx (quiz button at the top of the filters panel, qz address parameter, quiz chip)
 - Test: web/src/features/fleet/quiz.test.ts
 - Asked: Dec 9 2026 18:14 UTC, with the reel https://www.instagram.com/reel/DgtjJVJRN9l/ ; a second reel on Dec 10 16:48 UTC (https://www.instagram.com/reel/DgwYVowRIIm/) came with no words
@@ -7667,7 +7675,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: 1.0.4 is on TestFlight with the red icon and these screens, a before and after contact sheet is posted, and Abbas says the app is good; the App Store submission waits for that.
 
 ## REQ-855 The app works well on iPads and dual-screen phones (Dec 11 2026)
-- Status: built
+- Status: in progress
 - Proof: apps/carmacars-native/app.config.ts (ios.supportsTablet true, orientation default), apps/carmacars-native/src/ui/layout.tsx (useLayout: tablet at 768, wide at 1024, landscape, gutter and frame from web/src/features/design/tokens.ts LAYOUT and gutterAt; Columns and Panes split at the hinge), apps/carmacars-native/modules/carma-hinge (Android Jetpack WindowManager fold and hinge position), apps/carmacars-native/scripts/css-native.mjs (website CSS rules at 375, 640, 768, 1024 and 1280; src/ui/screen/css.ts picks the widest that fits the window), src/ui/kit.tsx and src/ui/page.tsx (content framed and centred on a tablet, reading measure, steps, options, contact and reviews in columns), app/(tabs)/cars.tsx (cars in 2 or 3 columns like the website grid)
 - Test: GAP (layout only; checked by the app type check and the css-native --check gate)
 - Asked: Dec 11 2026 15:06 UTC
@@ -7677,7 +7685,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 
 ## REQ-854 Hide the automated test accounts from the staff lists (Dec 11 2026)
-- Status: built
+- Status: in progress
 - Proof: web/src/features/data-checks/DataIssuesCard.tsx (staff list drops test accounts), web/src/app/admin/settings/[section]/page.tsx (both Staff agreements lists, AgreementGate and StaffAgreements, drop test accounts; the second was missed at first, BR-474 still showed them live Dec 11), web/src/features/staff/test-accounts.ts
 - Test: web/src/features/staff/test-accounts.test.ts
 - Asked: Dec 11 2026 15:02 UTC (follow-up to REQ-567)
@@ -7686,7 +7694,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Admin > Settings > Staff and roles shows no Verify account in the staff table, Staff: data to check, or Staff agreements.
 
 ## REQ-853 Track which cars to buy next (Dec 9 2026)
-- Status: built
+- Status: in progress
 - Proof: supabase/migrations/6330_req848_cars_to_buy.sql (app.cars_to_buy, door read cars_to_buy), web/src/features/cars-to-buy/model.ts, web/src/features/cars-to-buy/CarsToBuy.tsx, web/src/app/admin/marketing/cars-to-buy/page.tsx, web/src/app/staff/cars-to-buy/page.tsx
 - Test: web/src/features/cars-to-buy/model.test.ts, supabase/tests/99_person_roles.sql
 - Asked: Dec 9 2026 23:31 UTC
@@ -7695,7 +7703,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the page loads for an Admin, a Fleet and a Growth staff member at 375 and 1440, other roles are refused by the database, and a type with high rented days and demand shows Buy more. Open: cars we do not own cannot be ranked because nothing records demand for a car type we do not hold (searches store dates only); live check on production data after the deploy.
 
 ## REQ-852 A complete profile with a verified ID gets Gold and Instant Book (Dec 9 2026)
-- Status: built
+- Status: in progress
 - Proof: supabase/migrations/6320_req852_verified_profile_gold.sql (app.rewards_tier_of: Gold floor from app.renter_profile_complete; trigger renters_rewards_profile_sync keeps the tier in step; Instant Book perk on Gold again; tier-up notice carries the reason; my_rewards ladder profile_complete/profile_tier; one silent backfill), emails/src/emails/renter_rewards_tier_up.mjs ({{tier_reason}}), web/src/features/rewards/types.ts (ladderView counts the held tier), web/src/app/account/rewards/page.tsx (reason line and "Get Gold" prompt), web/src/app/account/profile/ProfileTab.tsx (note), web/src/features/request-history/BookingExtras.tsx (Admin and staff Instant booking card wording). Instant Book itself stays app.instant_book_check (5113). Migration 6321 and web/src/features/api-access/tools.ts: the Admin connector read get_renter_rewards (tier, profile and Instant Book state of a renter).
 - Test: supabase/tests/99_person_roles.sql, web/src/features/rewards/types.test.ts
 - Asked: Dec 9 2026 18:15 UTC
@@ -7740,7 +7748,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the owner portal with an unpaid invoice, on a phone in dark mode and in light mode, shows the amount, due date and button readable in both.
 
 ## REQ-860 Revive expired bookings in silence (Dec 11 2026)
-- Status: built
+- Status: in progress
 - Proof: supabase/migrations/6370_req860_revive_silent.sql (booking_revive silent), web/src/server/actions/ops.ts, web/src/app/api/mcp/route.ts, web/src/features/offers/ReviveBooking.tsx, web/src/features/api-access/tools.ts, supabase/migrations/6371_req860_time_fix_claim_create.sql
 - Test: supabase/tests/99_req579_booking_revive.sql
 - Asked: Dec 11 2026 15:35 UTC
@@ -7753,7 +7761,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - REQ-839 addendum (coordinator Dec 7 08:04 UTC, REQ-836 settled: paid Workers AI, US$20 alert, US$40 stop): migration 6267 rewrites the guide lines that said "free allowance" (live chat, phone transcripts, hiring, settings auto-replies, assistant tip, Usage chapter) and the REQ-835 rules wording. Unchecked: the Usage chapter's "by feature" and "Change the shares" lines.
 
 ## REQ-863 Change an owner's sign-in email and make sure the owner can get in (Dec 11 2026)
-- Status: built
+- Status: in progress
 - Proof: supabase/migrations/6372_req863_owner_signin_email.sql (account_email_change), web/src/server/signin-email.ts, web/src/server/actions/ops.ts, web/src/app/api/mcp/route.ts, web/src/app/admin/owners/[id]/page.tsx, web/src/features/api-access/tools.ts
 - Test: supabase/tests/99_req579_booking_revive.sql
 - Asked: Dec 11 2026 16:08 UTC
@@ -7784,7 +7792,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 
 ## REQ-996 Payments recorded accurately, never "paid $0.00" (Dec 11 2026)
-- Status: built
+- Status: in progress
 - Proof: supabase/migrations/6392_req996_no_paid_notice_without_payment.sql (app.booking_paid_cents, app.ntf_paid_notices, ntf_bookings_status_after holds renter_booking_confirmed and staff_offer_approved_paid until money is paid, payments_confirm_notice sends them on the first payment or a receipt when the car is already out); the rental-started email's Deposit line is deposit_line (waived, not taken, cash, e-Transfer, held or charged on a named card), emails/src/emails/renter_rental_started.mjs; supabase/migrations/6393_req996_airwallex_link_payments.sql and web/src/integrations/payments/airwallex.ts (an Airwallex payment-link payment is recorded on its booking: its card is read from the payment attempts, the no-card message names Airwallex, and airwallex_record_paid takes same_card for a rental whose coverage is the renter's credit card; CC-10850 and CC-10843)
 - Test: supabase/tests/99_pay_link_confirms.sql (6392 section: override confirm with nothing paid, pickup override then payment); web/src/integrations/payments/airwallex.test.ts (a link payment's card read from its attempts)
 - Asked: Dec 11 2026 21:29 UTC
@@ -7793,7 +7801,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the 6392 train is live, a recorded override confirm shows no $0 paid alert, and the recent payments sweep finds no wrong amount.
 
 ## REQ-864 Fix every open staff bug report (Dec 11 2026)
-- Status: built
+- Status: in progress
 - Proof: supabase/migrations/6391_req864_no_deposit_owed_handover.sql (deposit_waive on a $0 deposit), supabase/migrations/6390_req864_staff_bug_reports.sql (fx_today onboarding photo cards, fx_may_car, admin_search staff/leads/applicants, voice_contacts Sales renters), web/src/components/Link.tsx and web/src/lib/nav/same-page.ts (samePageHash), web/src/features/booking-page/BookingPage.tsx (overview call button), web/src/features/vehicles/data.ts (old model link 301), apps/carmacars-native/src/ui/screen/anchors.tsx, pull-actions.tsx, portal-page.tsx, src/ui/clients/booking/review.tsx
 - Test: supabase/tests/99_req575_waive_deposit.sql (4b, $0 deposit waiver); web/src/lib/nav/nav.test.ts (samePageHash); Test: GAP for the 6390 functions (wrappers of tested functions; checked on a fresh database)
 - Asked: Dec 11 2026 15:17 UTC
@@ -8071,7 +8079,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the hero text advances with scroll position, not a timer, and reads Book with an extra.
 
 ## REQ-895 450 before tax must not show as 450 after tax (Dec 7 2026)
-- Status: built
+- Status: in progress
 - Asked: Dec 7 2026 16:05 UTC
 - Owner: "I clicked 450 before tax and it shows 450 after tax"
 - Rule: owned by Group 3 portal and site bugs.
@@ -8080,7 +8088,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/sales/taxIncluded.test.ts
 
 ## REQ-896 Use the red app icon, not the black one (Dec 7 2026)
-- Status: built
+- Status: in progress
 - Proof: branch claude/project-thread-o0yer7 (not on main, not live): web/scripts/gen-app-icons.mjs renders every web icon, the staff icons and the phone app icon and adaptive layers from public/brand/carma-icon-red-rounded.svg; needs a new store build for the phone app
 - Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 16:25 UTC
@@ -8096,7 +8104,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: every menu item opens its page on web and app.
 
 ## REQ-898 Save and compare on car cards must not open the cars page (Dec 7 2026)
-- Status: built
+- Status: in progress
 - Proof: branch claude/project-thread-o0yer7 (not on main, not live): web/src/styles/car-card.css .car-actions (z-index 4 above the card's stretched link)
 - Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 21:06 UTC
@@ -8105,7 +8113,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Save and Compare act in place.
 
 ## REQ-899 Live availability does not load (Dec 7 2026)
-- Status: built
+- Status: in progress
 - Proof: branch claude/project-thread-o0yer7 (not on main, not live): web/src/app/api/availability/route.ts shared read (repo.ts SHARED_READS, 60 s); FleetBrowser asks it when the browser read fails twice; cause: search_available is 2.5 s for 87 cars on an idle database, over the 5 s anon limit when busy
 - Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 21:15 UTC
@@ -8114,7 +8122,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: live availability loads on every car page.
 
 ## REQ-900 Alerts clear when viewed, not only when marked read (Dec 7 2026)
-- Status: built
+- Status: in progress
 - Proof: branch claude/project-thread-o0yer7 (not on main, not live): features/alerts/AlertsFeed.tsx: unread alerts on screen are marked read after 1.5 s and stay listed
 - Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 21:24 UTC
@@ -8151,7 +8159,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the birthday field accepts a date and saves.
 
 ## REQ-905 The Me tab shows content for staff (Dec 7 2026)
-- Status: built
+- Status: in progress
 - Proof: branch claude/project-thread-o0yer7 (not on main, not live): the Me header in the staff section bar is a link to the person's Profile (office: /staff/profile, field: /staff/field/profile), which is where the birthday is; it is not one of the section's items, so the REQ-152 limit of seven holds (features/admin/HubBar.tsx, app/staff/layout.tsx).
 - Test: GAP (a link in the header)
 - Asked: Dec 7 2026 21:46 UTC
@@ -8160,7 +8168,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Me shows the staff member’s own profile and tasks.
 
 ## REQ-906 Live call popup floats over the page, not shifts it (Dec 7 2026)
-- Status: built
+- Status: in progress
 - Proof: branch claude/project-thread-o0yer7 (not on main, not live): features/caller/caller.css: the padding that moved the page over is gone, the panel floats
 - Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 22:15 UTC
@@ -8169,7 +8177,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the popup overlays the page with no layout shift.
 
 ## REQ-907 Dots outside the square (Dec 7 2026)
-- Status: built
+- Status: in progress
 - Proof: branch claude/project-thread-o0yer7 (not on main, not live): styles/core.css: bullets of plain lists inside .pt-card stay inside the card (offer page If you cancel)
 - Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 22:43 UTC
@@ -8178,7 +8186,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the dots sit inside the square on every width.
 
 ## REQ-908 Visitor counts: last 7 days and last 30 days (Dec 7 2026)
-- Status: built
+- Status: in progress
 - Proof: branch claude/project-thread-o0yer7 (not on main, not live): migration 6430: app.visitor_weeks also returns last_7_days and last_30_days (Toronto days back from today)
 - Test: GAP (UI change, no mandatory test)
 - Asked: Dec 7 2026 23:25 UTC
@@ -8187,7 +8195,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the week and month are rolling windows.
 
 ## REQ-909 Competing for these dates panel is clear (Dec 8 2026)
-- Status: built
+- Status: in progress
 - Proof: branch claude/project-thread-o0yer7 (not on main, not live): DateConflicts.tsx (presumed_out rows now say what they are) and BookingPage.tsx header: Car is free / Car not free with the reason
 - Test: GAP (UI change, no mandatory test)
 - Asked: Dec 8 2026 00:16 UTC
@@ -8203,7 +8211,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: error log trends to zero with causes recorded.
 
 ## REQ-911 Car pickers need filter and search (Dec 8 2026)
-- Status: built
+- Status: in progress
 - Proof: branch claude/project-thread-o0yer7 (not on main, not live): components/FilterSelect.tsx used by Act select fields and the booking car field: a search box above any list over 8 options
 - Test: GAP (UI change, no mandatory test)
 - Asked: Dec 8 2026 09:18 UTC
@@ -8212,7 +8220,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: every car picker has filter and search.
 
 ## REQ-912 Search shows owners and everything (Dec 9 2026)
-- Status: built
+- Status: in progress
 - Asked: Dec 9 2026 00:11 UTC
 - Owner: "The search doesn’t show everything, like for example owners"
 - Rule: owned by Group 3 portal and site bugs.
@@ -8234,7 +8242,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the email is identified, its cause fixed or explained.
 
 ## REQ-915 New-car emails become a weekly summary (Dec 7 2026)
-- Status: built
+- Status: in progress
 - Asked: Dec 7 2026 15:40 UTC
 - Owner: "I think you're spamming everybody with the new cards that are posted. It's a bit much. You have to either summarize them into a weekly summary of the new cards that have been added, or somehow figure out how to just be smarter about those emails about the new cards that are being added."
 - Rule: owned by Group 4 (this thread).
@@ -8249,7 +8257,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: refund and payout state reported from the dashboard.
 
 ## REQ-917 Email leads (renters and owners) show on the website (Dec 7 2026)
-- Status: built
+- Status: in progress
 - Asked: Dec 7 2026 21:08 UTC
 - Owner: "Leads from emails for renters as well as for owners should show up on the website as well. Figure out a way to do that."
 - Rule: owned by Group 4 (this thread).
@@ -8264,7 +8272,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Kevin signs in.
 
 ## REQ-919 Why new-vehicle emails spam his address (Dec 8 2026)
-- Status: built
+- Status: in progress
 - Asked: Dec 8 2026 15:48 UTC
 - Owner: "Is my email getting spammed with new vehicle listing emails from Caramel Cars because people are using my email on the website, or because we're actually sending out that many emails to the same people?"
 - Rule: owned by Group 4 (this thread).
@@ -8279,7 +8287,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: email facts recorded and acted on.
 
 ## REQ-921 iCloud relay problem when owners sign up (Dec 9 2026)
-- Status: built
+- Status: in progress
 - Asked: Dec 9 2026 00:09 UTC
 - Owner: "Some sort of iCloud relay issue when owners trying to make an account is happening"
 - Rule: owned by Group 4 (this thread).
@@ -8294,7 +8302,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: list of approvals and what each unlocks.
 
 ## REQ-923 Email leads for owners and renters with quick sales response (Dec 9 2026)
-- Status: built
+- Status: in progress
 - Asked: Dec 9 2026 00:24 UTC
 - Owner: "Make sure that email leads for owners and renters are showing up on the website, and they have a way to, like salespeople have a way to respond to them efficiently."
 - Rule: owned by Group 4 (this thread).
@@ -8302,7 +8310,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Built: 6441 (Quick reply on the lead page) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-924 Owner approval sets insurance rate, split and sales commission (Dec 9 2026)
-- Status: built
+- Status: in progress
 - Asked: Dec 9 2026 00:47 UTC
 - Owner: "When an owner applications happens, the approval should include setting their insurance rate and their revenue split and the commission for any applicable salespeople"
 - Rule: owned by Group 4 (this thread).
@@ -8310,7 +8318,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Built: 6442 (approval decides the salesperson commission) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-925 Add to calendar automatically (Dec 9 2026)
-- Status: built
+- Status: in progress
 - Asked: Dec 9 2026 01:28 UTC
 - Owner: "it should be auto added to calendar"
 - Rule: owned by Group 4 (this thread).
@@ -8318,7 +8326,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Built: 6443 (the booking confirmation carries the renter invite) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-926 New fleet emails list cars that are owner applications (Dec 9 2026)
-- Status: built
+- Status: in progress
 - Asked: Dec 9 2026 14:03 UTC
 - Owner: "Why are there cars showing up for people as new additions to the fleet that aren't even new additions to the fleet? Like they're cars from owner applications. For example, like the 2012 S63."
 - Rule: owned by Group 4 (this thread).
@@ -8498,7 +8506,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 
 ## REQ-979 Photo carousels loop round (Dec 11 2026)
-- Status: built
+- Status: in progress
 - Asked: Dec 11 2026 18:59 UTC
 - Owner: "Photos should cycle back to the beginning once you swipe on the last photo."
 - Rule: every photo carousel, swipe, arrow keys and buttons, goes from the last photo to the first and from the first to the last, on the website and in the phone app, from one rule each (web/src/lib/carousel-loop.ts, apps/carmacars-native/src/ui/loopPaging.ts). Number taken from the unassigned range after 978: the deploy thread confirms it.
@@ -8507,7 +8515,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: GAP (UI behaviour, no mandatory test)
 
 ## REQ-986 Steps record in any order: a warning and a To do, not a block (Mahad edit 22, Dec 11 2026)
-- Status: built
+- Status: in progress
 - Asked: Mahad's edit list, Dec 7 2026; scope chosen by Abbas on a decision card Dec 11 19:07 UTC ("Pickup, deposit and paper sign only")
 - Owner: "Tasks must not depend on each other. Steps often out of order ... Remove hard blocks where one step must finish before another can be saved: replace with a warning and a visible To do for the missing step."
 - Rule: a pickup recorded now records even when the deposit is not taken, the renter has not signed the check-in report, or the agreement lacks claim details; one Fleet To do (pickup_gap) lists each gap. A deposit taken before the offer is approved records and raises a CS To do (out_of_order). The car release rule (booking_signature_guard) stays a hard stop. Paper signatures stay refused (REQ on 0720, own rule). Licence-before-offer and signature-before-payment were already removed (REQ-186). Audit: /mnt/project-files/outage/edit22-blocking-audit.md. Number taken from the unassigned range after 978: the deploy thread confirms it.
@@ -8516,7 +8524,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_record_now_renter_details_vlf.sql (pickup gaps, deposit before approval)
 
 ## REQ-987 Files on every booking and the emergency contact (Mahad edit 17, Dec 11 2026)
-- Status: built
+- Status: in progress
 - Asked: Mahad's edit list, Dec 7 2026; scope confirmed by the coordinator Dec 11 (everything except the credit card photo)
 - Owner: "Uploads section on every booking page in Admin and renter portal (like Turo trip photos) ... insurance slip and policy, receipts (car wash, gas, oil change, parking), tickets/tolls/fines, damage or condition photos, any other with free note ... add one or many photos at once ... Emergency contact is a separate form (name, phone, relationship) saved to booking and renter profile, shown to staff on booking and check-in, reusable next booking."
 - Rule: one shared Photos and files card (web/src/features/booking-files) on the renter booking page and the Admin and staff booking page. Many files at once, camera or library, an amount and a note. Check-in and check-out photos show in the same gallery under their stage. Staff and Admin see everything with who added it and when, and can tie a file to a toll, claim or cost line. Renters see what they added and the stage photos, and remove their own before the trip starts. Field staff see damage photos, owners see receipts, tickets, tolls and damage of their own car only. A renter's upload raises a To do (Admin for a receipt with an amount, Finance for a ticket or toll, customer service otherwise). Every view is logged. Files are private, photos and PDFs up to 10 MB, the real type read from the first bytes. The emergency contact is the existing secondary contact (1302), renamed and on its own card. HELD: the credit card photo upload (card data: privacy officer and a lawyer first); a virus scan is not built (no scanner on the server).
@@ -8569,3 +8577,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6510_req1013_offer_pickup_passed_rule.sql (adds the rule, queue cs); supabase/tests/99_r48_offer_holds.sql (6510 line).
 - Test: supabase/tests/99_r48_offer_holds.sql
 - Done when: the offers-expire job runs ok on the live site, the Scheduled jobs check is ok, and the two failed-job To dos are closed.
+
+### REQ-1014 Every past ask is proven live, and stays live
+- Status: in progress
+- Asked: Dec 12 2026 00:21 UTC
+- Owner: "when im telling u these issues, i want u to solve it at its root and make sure it doesnt happen again, not do bandaid fixes ... what if there r other things ive mentioned in the past that u havent done and i havent noticed or i forgot about them too"
+- Rule: done means it works on the live site. Every REQ carries "Live check:" lines (page text at carmacars.ca, a read-only production query, a CI check or a standing rule in an instructions file; "owner" when it waits on the owner). A REQ is marked done only after its feature is live and its check passes: CI fails a branch that marks a REQ done while its live check fails. The req-live-audit workflow runs every check every day and after each deploy; a done REQ that fails opens one Admin To do (req_live_regression) that closes itself when it passes again. Every To do type a database function raises has its task_rules row (base test in 09_operations).
+- Proof: scripts/req-live-audit.mjs; scripts/check-requirements.mjs (Live check kinds, done needs one, "## REQ-" items read too); .github/workflows/req-live-audit.yml; .github/workflows/ci.yml (fast: newly done REQs); supabase/migrations/6511_req_live_audit.sql (task rule, app.req_live_eval read only, app.req_live_audit_report); supabase/tests/09_operations.sql (REQ-1014 lines).
+- Test: supabase/tests/09_operations.sql
+- Live check: sql select exists (select 1 from task_rules where task_type = 'req_live_regression')
+- Live check: ci scripts/req-live-audit.mjs
+- Done when: every REQ has a live check, the audit runs daily on production, its failures show as Admin To dos, and CI refuses a REQ marked done whose live check fails.

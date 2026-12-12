@@ -1,0 +1,156 @@
+#!/usr/bin/env node
+// REQ-1014 (Dec 12): runs the "Live check:" lines of docs/owner/requirements.md (exported to requirements.json by
+// scripts/check-requirements.mjs) against the live site and the production database.
+//   node scripts/req-live-audit.mjs                       every REQ; exit 1 when a REQ marked done fails (a regression)
+//   node scripts/req-live-audit.mjs --ids REQ-822,REQ-1000 only those
+//   node scripts/req-live-audit.mjs --newly-done BASE     the CI gate: only REQs done here but not done in git ref BASE;
+//                                                         exit 1 when one of them fails (done means it works live)
+// Options: --sql (run the sql checks through scripts/deploy/sb.sh; without it they are "skipped", which fails the gate),
+// --report-db (send the results to app.req_live_audit_report: one Admin To do per failing done REQ), --out FILE (JSON).
+// BASE_URL defaults to https://carmacars.ca. Page text is the HTML with tags, scripts and styles removed, entities
+// decoded and spaces collapsed; matching ignores case. "{car}" in a path is the first car linked from /cars.
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const BASE = (process.env.BASE_URL ?? 'https://carmacars.ca').replace(/\/$/, '')
+const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null }
+const has = (k) => process.argv.includes(k)
+const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 CarmaCarsLiveAudit/1.0'
+
+const all = JSON.parse(fs.readFileSync(path.join(root, 'docs/owner/requirements.json'), 'utf8'))
+let items = all
+if (arg('--ids')) { const ids = new Set(arg('--ids').split(',')); items = all.filter((r) => ids.has(r.id)) }
+if (arg('--newly-done')) {
+  let base = []
+  try { base = JSON.parse(execFileSync('git', ['show', `${arg('--newly-done')}:docs/owner/requirements.json`], { cwd: root, encoding: 'utf8', maxBuffer: 64 << 20 })) } catch { base = [] }
+  const wasDone = new Set(base.filter((r) => r.status === 'done').map((r) => r.id))
+  items = all.filter((r) => r.status === 'done' && !wasDone.has(r.id))
+}
+
+export function pageText(html) {
+  return html.replace(/<script\b[\s\S]*?<\/script>/gi, ' ').replace(/<style\b[\s\S]*?<\/style>/gi, ' ').replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/&#x27;|&#39;|&rsquo;|&#8217;/g, "'")
+    .replace(/&quot;|&#34;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim()
+}
+const occurrences = (text, needle) => { const t = text.toLowerCase(), n = needle.toLowerCase().replace(/[‘’]/g, "'"); let c = 0, i = 0; while ((i = t.indexOf(n, i)) >= 0) { c++; i += n.length } return c }
+
+const pages = new Map()
+async function fetchPage(p, manual) {
+  const key = (manual ? 'M ' : 'F ') + p
+  if (!pages.has(key)) pages.set(key, (async () => {
+    for (let i = 0; ; i++) {
+      try {
+        const r = await fetch(BASE + p, { redirect: manual ? 'manual' : 'follow', headers: { 'user-agent': UA }, signal: AbortSignal.timeout(30_000) })
+        return { status: r.status, location: r.headers.get('location') ?? '', text: manual ? '' : pageText(await r.text()) }
+      } catch (e) { if (i >= 2) return { status: 0, location: '', text: '', error: String(e?.message ?? e).slice(0, 120) } }
+    }
+  })())
+  return pages.get(key)
+}
+let carSlug
+async function resolvePath(p) {
+  if (!p.includes('{car}')) return p
+  if (carSlug === undefined) {
+    const r = await fetch(BASE + '/cars', { headers: { 'user-agent': UA } }).then((x) => x.text()).catch(() => '')
+    carSlug = /href="\/cars\/([a-z0-9]+(?:-[a-z0-9]+)+)"/.exec(r)?.[1] ?? null
+  }
+  return carSlug ? p.replace('{car}', carSlug) : null
+}
+
+async function runCheck(line) {
+  let m
+  if ((m = line.match(/^page (\/\S*) (has|lacks|count (\d+)) "(.+)"$/))) {
+    const p = await resolvePath(m[1]); if (!p) return { ok: false, detail: 'no car on /cars' }
+    const r = await fetchPage(p, false)
+    if (r.status !== 200) return { ok: false, detail: `${p} answered ${r.status || r.error}` }
+    const n = occurrences(r.text, m[4])
+    if (m[2] === 'has') return { ok: n > 0, detail: n > 0 ? null : 'text not on the page' }
+    if (m[2] === 'lacks') return { ok: n === 0, detail: n === 0 ? null : `text found ${n} time(s)` }
+    return { ok: n === Number(m[3]), detail: n === Number(m[3]) ? null : `text found ${n} time(s), want ${m[3]}` }
+  }
+  if ((m = line.match(/^page (\/\S*) status (\d{3})( \S+)?$/))) {
+    const p = await resolvePath(m[1]); if (!p) return { ok: false, detail: 'no car on /cars' }
+    const r = await fetchPage(p, true)
+    const loc = m[3]?.trim()
+    const ok = r.status === Number(m[2]) && (!loc || r.location.replace(BASE, '') === loc)
+    return { ok, detail: ok ? null : `${p} answered ${r.status || r.error}${r.location ? ' to ' + r.location : ''}` }
+  }
+  if ((m = line.match(/^(ci|doc) (\S+)( has "(.+)")?$/))) {
+    const f = path.join(root, m[2])
+    if (!fs.existsSync(f)) return { ok: false, detail: 'file not found' }
+    if (m[4] && !fs.readFileSync(f, 'utf8').includes(m[4])) return { ok: false, detail: 'the file no longer says it' }
+    return { ok: true, detail: null }
+  }
+  if (/^owner /.test(line)) return { ok: false, owner: true, detail: 'waits on the owner' }
+  if (/^sql /is.test(line)) return { sql: line.slice(4) }
+  return { ok: false, detail: 'unknown kind' }
+}
+
+const results = []
+const sqlChecks = []
+const queue = [...items]
+await Promise.all(Array.from({ length: 6 }, async () => {
+  while (queue.length) {
+    const it = queue.shift()
+    const checks = []
+    for (const [n, line] of (it.live_checks ?? []).entries()) {
+      const r = await runCheck(line)
+      if ('sql' in r) { sqlChecks.push({ id: it.id, n, sql: r.sql }); checks.push({ line, ok: false, detail: 'skipped (no --sql)', pendingSql: true }) }
+      else checks.push({ line, ...r })
+    }
+    results.push({ id: it.id, title: it.title, status: it.status, checks })
+  }
+}))
+
+if (has('--sql') && sqlChecks.length) {
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'reqlive-')), 'eval.sql')
+  fs.writeFileSync(f, `select app.req_live_eval($reqlive$${JSON.stringify(sqlChecks)}$reqlive$::jsonb) as r`)
+  let out = []
+  try {
+    const raw = JSON.parse(execFileSync('bash', [path.join(root, 'scripts/deploy/sb.sh'), 'sql-file', f], { encoding: 'utf8', maxBuffer: 64 << 20 }))
+    out = typeof raw[0].r === 'string' ? JSON.parse(raw[0].r) : raw[0].r
+  } catch (e) {
+    // before migration 6511 is live: each check on its own (they are selects written in this repository)
+    if (!/req_live_eval/.test(String(e?.stderr ?? e?.message ?? e))) console.error('::warning title=req-live-audit::the sql checks could not run: ' + String(e?.message ?? e).slice(0, 200))
+    else for (const c of sqlChecks) {
+      try {
+        const raw = JSON.parse(execFileSync('bash', [path.join(root, 'scripts/deploy/sb.sh'), 'sql', `select (${c.sql})::boolean as ok`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }))
+        out.push({ id: c.id, n: c.n, ok: raw[0]?.ok === true, detail: raw[0]?.ok === true ? null : 'returned ' + raw[0]?.ok })
+      } catch (e2) { out.push({ id: c.id, n: c.n, ok: false, detail: 'error: ' + String(e2?.stderr ?? e2?.message ?? e2).slice(0, 200) }) }
+    }
+  }
+  for (const o of out) {
+    const c = results.find((r) => r.id === o.id)?.checks[o.n]
+    if (c) Object.assign(c, { ok: o.ok, detail: o.detail, pendingSql: false })
+  }
+}
+
+for (const r of results) {
+  r.ok = r.checks.length > 0 && r.checks.every((c) => c.ok)
+  r.owner = r.checks.some((c) => c.owner)
+  r.failed = r.checks.filter((c) => !c.ok).map((c) => `${c.line.slice(0, 160)} (${c.detail})`)
+}
+results.sort((a, b) => Number(a.id.slice(4)) - Number(b.id.slice(4)))
+const report = { base: BASE, at: new Date().toISOString(), results }
+if (arg('--out')) fs.writeFileSync(arg('--out'), JSON.stringify(report, null, 1))
+
+if (has('--report-db')) {
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'reqlive-')), 'report.sql')
+  const slim = results.filter((r) => r.checks.length && !r.checks.some((c) => c.pendingSql)).map(({ id, title, status, ok, failed }) => ({ id, title, status, ok, failed }))
+  fs.writeFileSync(f, `select app.req_live_audit_report($reqlive$${JSON.stringify({ results: slim })}$reqlive$::jsonb) as r`)
+  try { console.log('Admin To dos: ' + execFileSync('bash', [path.join(root, 'scripts/deploy/sb.sh'), 'sql-file', f], { encoding: 'utf8' }).trim()) }
+  catch (e) { console.error('::error title=req-live-audit::could not report to the database: ' + String(e?.message ?? e).slice(0, 200)); process.exitCode = 1 }
+}
+
+const done = results.filter((r) => r.status === 'done')
+const regress = done.filter((r) => !r.ok)
+const ready = results.filter((r) => r.status !== 'done' && r.ok)
+const noCheck = results.filter((r) => r.checks.length === 0)
+console.log(`live audit of ${BASE}: ${results.length} REQs; done ${done.length} (${regress.length} failing); not done but passing ${ready.length}; owner steps ${results.filter((r) => r.owner).length}; no live check ${noCheck.length}`)
+for (const r of regress) console.log(`FAIL ${r.id} ${r.title}: ${r.failed.join('; ')}`)
+if (has('--verbose')) for (const r of results.filter((x) => x.status !== 'done')) console.log(`${r.ok ? 'PASS' : r.owner ? 'OWNER' : r.checks.length ? 'OPEN' : 'NOCHECK'} ${r.id} [${r.status}] ${r.title}${r.ok ? '' : ': ' + r.failed.join('; ')}`)
+if (regress.length) process.exitCode = 1
