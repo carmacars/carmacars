@@ -6,7 +6,7 @@ import type { TextGenerator } from '../../integrations/llm/types.ts';
 import {
   ARTICLE_PROMPT_VERSION, ARTICLE_SCHEMA, CAR_COPY_SCHEMA, CAR_PROMPT_VERSION, PAGE_COPY_SCHEMA, PAGE_PROMPT_VERSION,
   allowedNumbers, articleProblems, articleSystemPrompt, articleUserPrompt, carCopyProblems, carSystemPrompt, carUserPrompt,
-  carFixed, fillHighlights, normalizeArticle, normalizeCarCopy, normalizePageCopy, numbersIn, pageCopyProblems, pageSystemPrompt, pageUserPrompt,
+  carFixed, fillHighlights, normalizeArticle, normalizeCarCopy, normalizePageCopy, numbersIn, pageCopyProblems, plainCarCopy, pageSystemPrompt, pageUserPrompt,
   type CarCopy, type Faq, type PageCopy
 } from './copy.ts';
 
@@ -116,6 +116,12 @@ export async function writeCar(t: TextGenerator, car: SeoClaim['cars'][number], 
   // the same model must read differently (the setting); any other car only must not be a near copy
   const same = (car.others ?? []).filter(Boolean);
   const rest = (car.all_intros ?? []).filter((x) => x && !same.includes(x));
+  const checks = (c: CarCopy) => carCopyProblems(c, car.facts, { banned: o.banned, others: same, maxSimilarity: o.maxSimilarity, skip: locked })
+    .concat(carCopyProblems(c, car.facts, { others: rest, maxSimilarity: Math.max(o.maxSimilarity, 0.8), skip: locked }).filter((x) => /repeats another/.test(x)));
+  // REQ-934: plain code first; the model only when the code's page does not pass the checks
+  const plain = plainCarCopy(car.facts);
+  for (const k of locked) if (k in (car.current ?? {})) (plain as unknown as Record<string, unknown>)[k] = (car.current as Record<string, unknown>)[k];
+  if (!checks(plain).length) return { ok: true, copy: plain, problems: [], model: 'code', prompt_version: CAR_PROMPT_VERSION, neurons: 0, ms: 0, provider: 'code' };
   const r = await attempt(t, o.tries,
     (problems, strict) => ({ task: 'car_copy', system: carSystemPrompt(), prompt: carUserPrompt(car.facts, { locked, avoid: car.others, problems, strict }), schema: CAR_COPY_SCHEMA as unknown as Record<string, unknown>, max: 1800 }),
     (x) => {
@@ -126,8 +132,7 @@ export async function writeCar(t: TextGenerator, car: SeoClaim['cars'][number], 
       for (const k of locked) if (k in (car.current ?? {})) (c as unknown as Record<string, unknown>)[k] = (car.current as Record<string, unknown>)[k];
       return c;
     },
-    (c) => carCopyProblems(c, car.facts, { banned: o.banned, others: same, maxSimilarity: o.maxSimilarity, skip: locked })
-      .concat(carCopyProblems(c, car.facts, { others: rest, maxSimilarity: Math.max(o.maxSimilarity, 0.8), skip: locked }).filter((x) => /repeats another/.test(x))));
+    checks);
   return { ok: !!r.best, copy: r.best ?? undefined, problems: r.problems, error: r.best ? undefined : r.error ?? (r.problems.length ? 'The copy did not pass the checks' : 'No answer'),
     model: r.model, prompt_version: CAR_PROMPT_VERSION, neurons: r.neurons, ms: r.ms, provider: t.name };
 }

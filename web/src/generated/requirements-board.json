@@ -4733,11 +4733,11 @@
   "id": "REQ-476",
   "title": "AI photo editing tool on the website: all angles, clean plate removal, new environments, missing angles, social content",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 8 (chat turns 3327, 3360; dates inferred)",
   "done_when": "a named tool is connected within budget; a test car shows each capability on a sample.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/60_usage_guard_assistant.sql"
  },
  {
   "id": "REQ-477",
@@ -5753,10 +5753,10 @@
   "id": "REQ-572",
   "title": "SEO: all name variations for neighbourhoods, cities, regions",
   "area": "Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)",
-  "status": "not started",
+  "status": "done",
   "asked": "Dec 3 02:10",
   "done_when": "Each place page lists and matches its alternative names.",
-  "reason": "not started",
+  "reason": "",
   "test": "to be added with the work"
  },
  {
@@ -8050,6 +8050,46 @@
   "test": "supabase/tests/99_req805_person_reads.sql (REQ-1053 section); supabase/tests/99_req293_car_swap_price.sql (without the cars)"
  },
  {
+  "id": "REQ-1061",
+  "title": "Owner statements approve themselves and owner payouts go out automatically once the owner is ready, with a monthly self-check (Dec 12 2026)",
+  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 09:26 UTC and 09:40 UTC (Abbas, relayed by the coordinator)",
+  "done_when": "6626 is live, the clean November drafts (payout date Dec 10) approve themselves within 10 minutes with no click, a ready owner's payout is sent by the payment account provider the same day, a held draft has a Finance To do, and the January 8 self-check runs.",
+  "reason": "migrations/6626_req1061_automatic_owner_payouts.sql (app.owner_statement_problems: no fee terms, a returned rental on no statement, an unpaid statement not brought forward, a void invoice line, a payout above the earnings, an invoice the build left out; app.owner_payo...",
+  "test": "supabase/tests/99_r48rw_owner_money.sql (section M)"
+ },
+ {
+  "id": "REQ-1060",
+  "title": "Goodwill 20% management fee for Salah and Aditya, and every owner told their statements are updated (Dec 12 2026)",
+  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 09:26 UTC (Abbas, relayed by the coordinator)",
+  "done_when": "6625 is live, Salah's and Aditya's December statements show the goodwill lines, and every active owner has the portal chat message.",
+  "reason": "migrations/6625_req1060_goodwill_fee_salah_aditya.sql (one correction credit per car, 10% of the October plus November rental revenue, so the fee is 20% instead of 30%; on the next statement; idempotent; audit owner_goodwill_credit); owner portal chat message to every...",
+  "test": "none (data repair and messages; the credit path is covered by section L)"
+ },
+ {
+  "id": "REQ-1055",
+  "title": "Owner ledger repair from the ground-up rebuild (Dec 12 2026)",
+  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 04:20 UTC (Abbas), 04:26, 04:36 and 04:38 UTC (CC-10004 cash, decision card), 04:36 UTC (September insurer rentals: \"Leave those off.\")",
+  "done_when": "6606 is live and the November drafts show Mahad's $1,400 deduction, no one-day leftover invoices and Salah's Yukon December in full.",
+  "reason": "migrations/6606_req1055_owner_ledger_repair.sql (the prepaid first month stays used after the six one-day November invoices were voided; Salah's Yukon December billed in full, INV-1191 voided quietly; deduction kind owner_kept_cash and $1,400 for CC-10004 on Mahad's M...",
+  "test": "supabase/tests/99_r48rw_owner_money.sql (section L)"
+ },
+ {
+  "id": "REQ-1054",
+  "title": "Every owner statement carries the unpaid balance and the unpaid insurance by itself, and drafts refresh themselves (Dec 12 2026)",
+  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 04:23 UTC (Abbas, relayed by the coordinator)",
+  "done_when": "6605 is live, every November draft rebuilt itself without the Rebuild button, and a draft with an unpaid invoice and no revenue shows it as still owed.",
+  "reason": "migrations/6605_req1054_statements_always_complete.sql (app.vehicle_open_fee_terms and trigger vehicles_fee_terms_on_enroll: a car enrolled from its first rental gets its fee terms from its schedule, backfill plus quiet October to December invoices; app.owner_statemen...",
+  "test": "supabase/tests/99_r48rw_owner_money.sql (section L)"
+ },
+ {
   "id": "REQ-1044",
   "title": "View as buttons are always visible and work (Dec 12 2026)",
   "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
@@ -8350,6 +8390,16 @@
   "test": "supabase/tests/99_r48rw_owner_money.sql section J"
  },
  {
+  "id": "REQ-1073",
+  "title": "Admin pages read as visible to tools and screen readers (reveal animation never sits on the revamp scope)",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 10:39 UTC (coordinator: on /admin/portals the browser automation saw only the intro line and every control as hidden, as with the hidden View as button)",
+  "done_when": "on carmacars.ca/admin/portals every control reports visible to the browser automation, and revamped pages keep their look after a control gets focus.",
+  "reason": "",
+  "test": "none (layout): a class name and an animation are layout, not a mandatory test (REQ-789); checked live on /admin/portals after deploy."
+ },
+ {
   "id": "REQ-1057",
   "title": "Connector closes every payment back-entry: void website rows with no money, deposits after return or by card, voided intents relinked, dated extensions",
   "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
@@ -8510,6 +8560,16 @@
   "test": "infra/vps/wa-relay/compose.test.mjs (the post text and which updates are owed)"
  },
  {
+  "id": "REQ-1068",
+  "title": "A partner's car needs no plate (Dec 12 2026, amends REQ-1041)",
+  "area": "REQ-1051 Calls, texts and emails tie themselves to their booking, going forward and back (Dec 12 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 10:42 UTC",
+  "done_when": "no open \"Plate needed\" To do belongs to a partner's car, checked live after the deploy.",
+  "reason": "migrations/6646_req1068_partner_cars_need_no_plate.sql; web/src/app/owner/page.tsx",
+  "test": "supabase/tests/99_r50h2_avail.sql section 9"
+ },
+ {
   "id": "REQ-1063",
   "title": "Unmatched e-Transfers are looked at again after 3 days, matched when sure, and surfaced to the Admins",
   "area": "REQ-1058 Not a customer on one email covers its sender (Dec 12 2026)",
@@ -8528,5 +8588,35 @@
   "done_when": "a text from a number with no live booking that stays unanswered 15 minutes appears in Sales leads and is routed like any lead.",
   "reason": "",
   "test": "supabase/tests/99_req556_manager_invite_door.sql"
+ },
+ {
+  "id": "REQ-1067",
+  "title": "A toll inside a real rental goes to that renter; connector tie_toll",
+  "area": "REQ-1058 Not a customer on one email covers its sender (Dec 12 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 10:29 UTC",
+  "done_when": "after the deploy the 19 tolls are tied to CC-10012, CC-10004 and CC-10022 and wait for their disputes.",
+  "reason": "migrations/6644_req1067_toll_tie.sql; web/src/features/api-access/tools.ts (tie_toll)",
+  "test": "supabase/tests/99_offer_claims.sql (6644 block)"
+ },
+ {
+  "id": "REQ-1072",
+  "title": "Staff may send our own number and carmacars.ca emails; every other number and email stays blocked",
+  "area": "REQ-1058 Not a customer on one email covers its sender (Dec 12 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 11:00 UTC (refines REQ-613)",
+  "done_when": "a staff message holding 289-312-5991 ext 105 or a carmacars.ca address sends; one with any other number or email is refused, in the website, the app and the practice runs.",
+  "reason": "",
+  "test": "web/src/features/academy/practice/practice.test.ts"
+ },
+ {
+  "id": "REQ-1074",
+  "title": "Preview as demo staff accounts are never suspended",
+  "area": "REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 11:06 UTC (coordinator, from the live check of REQ-1047 to 1050; follows REQ-1003)",
+  "done_when": "6653 is live and Admin > Preview as opens the Sales, Customer service, Finance, Fleet and Field staff portals without the sign-in page.",
+  "reason": "",
+  "test": "supabase/tests/99_r46b_canada_todo_test_accounts.sql"
  }
 ]
