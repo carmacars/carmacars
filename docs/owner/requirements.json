@@ -9624,6 +9624,18 @@
     "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-858)"
   },
   {
+    "id": "REQ-1043",
+    "title": "Back-entries are never stuck: partner car returns, Airwallex payments with no card, void, move a deposit, move a credit, e-Transfer screenshots (Dec 12 2026)",
+    "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 12 2026 02:02 UTC (coordinator, from \"Record every rental\") and 02:13 UTC (Abbas, CC-10867 ET-1002)",
+    "owner_quote": "\"Why haven't you marked this deposit as paid? You have access to the e-transfers, and I thought you set up a thing for the e-transfers to automatically route to the website.\" Coordinator: \"1) CC-10850 deposit ... Allow link payments without card details ... 2) override_handover return on CC-10036 ... violates the booking_splits_owner_revenue check constraint. 3) Add connector tools void_payment, move_deposit and apply_credit.\"",
+    "rule": "a payment the bank or Airwallex shows is always recordable on its booking, once, and the renter's page then says it is received in the words of the way it was paid.",
+    "done_when": "6566 is live, CC-10036 is returned, CC-10850's deposit is linked, Mike Samis's $684 void, $1,000 deposit move and $80.62 credit are done with the tools, and ET-1002 on CC-10867 shows as received.",
+    "proof": "supabase/migrations/6566_req1043_back_entry_blockers.sql (app.compute_booking_split: a partner car we buy (6434) zeroes kickback, partner markup and owner expense and keeps owner_revenue = rental + km + shareholder extra, so the owner revenue rule holds and CC-10036 can be returned; app.link_stripe_payment, server_stripe_link_untied and record_card_payment_pre0203 link a verified Airwallex payment (int_) with no card digits, app.card_words; app.payment_void_any, app.deposit_move, app.credit_apply with app.booking_overpaid behind the door and the connector tools void_payment, move_deposit, apply_credit (a move or a credit is silent); app.etransfer_report_autoclose (an e-Transfer recorded on a booking confirms the open screenshot report of the same amount) and etransfer_decide ties a report to an e-Transfer already recorded with the bank reference given; public.server_deposit_line); web/src/features/api-access/tools.ts; web/src/features/money/deposit-own-line.ts, web/src/features/portal/Blocks.tsx (PriceBreakdown depositNote), web/src/app/account/bookings/[number]/checkout/page.tsx and web/src/server/mobile/renter-pages.ts (a deposit taken, waived, or set to e-Transfer or cash is never \"held on your card\")",
+    "test": "supabase/tests/99_req814_automated_senders.sql"
+  },
+  {
     "id": "REQ-861",
     "title": "AI spend alert at US$5 a month (Dec 11 2026)",
     "area": "REQ-864 Fix every open staff bug report (Dec 11 2026)",
