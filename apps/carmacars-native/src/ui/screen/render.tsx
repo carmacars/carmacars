@@ -6,6 +6,7 @@ import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Badge, Button, Check, Chip, Glow, Notice, Small, Wrap } from '@/ui/kit';
 import { useLayout } from '@/ui/layout';
 import { classes, clientFor, textOf, type ScreenCtx } from './registry';
+import { FloatRoom } from './overlay';
 import { SLICE2_CLIENTS } from '@/ui/clients';
 import { FormCtx as AreaForm, ScreenCtx as AreaScreen } from '@/ui/clients/common/parts';
 import { SLICE5_CLIENTS } from '@/ui/clients/slice5';
@@ -139,7 +140,10 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
   const c = classes(n);
   const tag = n.tag;
   // a grid cell fills its row's height, as CSS grid stretches it (the To do tiles stood at uneven heights)
-  const css = m && m.any ? [m.v, inRow ? s.shrink : null, even ? s.even : null, cell ? s.gridCell : null] : null;
+  // a flex item shrinks to its row as CSS's flex-shrink: 1 does, class or no class (Dec 12: the Bookings head's
+  // unclassed <div> took its lead's full width and ran the words off the screen)
+  const fit = [inRow ? s.shrink : null, even ? s.even : null, cell ? s.gridCell : null];
+  const css = m && m.any ? [m.v, ...fit] : null;
   if (isButton(n)) return <HostButton n={n} m={m} inRow={inRow} even={even} />;
   if (c.includes('ad-b')) return <Badge label={textOf(n.kids)} tone={c.includes('ad-b--red') ? 'red' : c.includes('ad-b--light') || c.includes('ad-b--grey') || c.includes('ad-b--wait') ? 'muted' : 'dark'} />;
   if (c.includes('ad-filters') || c.includes('ad-tabs') || c.includes('lf__chips') || c.includes('pt-tabs')) return <Chips n={n} />;
@@ -168,7 +172,7 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
         <Text style={[type.body, { color: color.muted, flexShrink: 1 }, textOut(scope.text)]}><Nodes nodes={n.kids} inText /></Text>
       </View>
     );
-    return <View style={[s.p, css]}><Nodes nodes={n.kids} text={textOut(tx, scope.text)} /></View>;
+    return <View style={[s.p, css ?? fit]}><Nodes nodes={n.kids} text={textOut(tx, scope.text)} /></View>;
   }
   if (tag === 'a') return <LinkBlock href={String(n.a?.href ?? '')} kids={n.kids} cls={c} css={css} />;
   const hand = c.includes('muted') ? { color: color.muted } : c.includes('small') ? type.small : undefined;
@@ -177,7 +181,7 @@ function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; in
   if (m && m.h.grid && (m.h.cols ?? 1) > 1) return <Grid cols={m.h.cols!} style={css} kids={n.kids} />;
   // the dark hero panels' red corner glow, which the site draws with ::before (admin-ui.css .ad-today)
   const glow = c.includes('ad-today');
-  return <View style={[css ?? [boxStyle(c), cell ? s.gridCell : null], glow && { overflow: 'hidden' }]}>{glow ? <Glow id="glow-today" /> : null}<Nodes nodes={n.kids} text={text} /></View>;
+  return <View style={[css ?? [boxStyle(c), ...fit], glow && { overflow: 'hidden' }]}>{glow ? <Glow id="glow-today" /> : null}<Nodes nodes={n.kids} text={text} /></View>;
 }
 
 /** An inline SVG icon of the site, drawn with react-native-svg at the size its CSS or attributes give; currentColor is the text colour in force. */
@@ -220,17 +224,28 @@ function Grid({ cols, style, kids }: { cols: number; style: unknown; kids: SNode
   const num = (x: unknown) => (typeof x === 'number' ? x : 0);
   // the cells share the width inside the padding and the border (a bordered grid of two wrapped to one a row)
   const pad = num(flat.paddingLeft) + num(flat.paddingRight) + num(flat.borderLeftWidth ?? flat.borderWidth) + num(flat.borderRightWidth ?? flat.borderWidth);
-  const cell = w ? Math.floor((w - pad - gap * (cols - 1)) / cols) : undefined;
+  // a hair under the share: a phone lays views out on its pixel grid (3 px a point), and cells summing to the exact
+  // width can come out a pixel wider and wrap a row of three to two (the To do board on an iPhone, Dec 12); the cells of
+  // a full row then grow to close that hair, so the board still fills the width
+  const cell = w ? Math.floor((w - pad - gap * (cols - 1)) / cols) - 1 : undefined;
   // the gap between cells is placed by this grid: RN's own gap on the row would add it a second time
   const own = { columnGap: gap, gap: undefined } as ViewStyle;
   const items = kids.filter((k) => k.t !== 'text' || k.v.trim());
   const scope = useScope();
   const inCell = useMemo(() => ({ ...scope, cell: true }), [scope]);
+  const spans = items.map((k) => (k.t === 'el' ? Math.min(cols, matchCss(k.tag, classes(k)).h.span ?? 1) : 1));
+  // which cells sit in a full row (a short last row keeps its cells' width, as CSS grid does)
+  const full: boolean[] = [];
+  for (let i = 0, used = 0, row: number[] = []; i <= spans.length; i++) {
+    const sp = spans[i];
+    if (sp === undefined || used + sp > cols) { row.forEach((j) => { full[j] = used === cols; }); row = []; used = 0; if (sp === undefined) break; }
+    row.push(i); used += sp;
+  }
   return (
     <View style={[style as ViewStyle, own, { flexDirection: 'row', flexWrap: 'wrap', rowGap: typeof flat.rowGap === 'number' ? flat.rowGap : typeof flat.gap === 'number' ? flat.gap : 0 }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {items.map((k, i) => {
-        const span = k.t === 'el' ? Math.min(cols, matchCss(k.tag, classes(k)).h.span ?? 1) : 1;
-        return <View key={i} style={{ width: cell ? cell * span + gap * (span - 1) : `${(100 / cols) * span - 2}%` }}><ScopeCtx.Provider value={inCell}><Nodes nodes={[k]} /></ScopeCtx.Provider></View>;
+        const span = spans[i]!;
+        return <View key={i} style={{ width: cell ? cell * span + gap * (span - 1) : `${(100 / cols) * span - 2}%`, flexGrow: cell && full[i] ? 1 : 0 }}><ScopeCtx.Provider value={inCell}><Nodes nodes={[k]} /></ScopeCtx.Provider></View>;
       })}
     </View>
   );
@@ -487,20 +502,22 @@ function HostButton({ n, m, inRow, even }: { n: SNode; m?: Match | null; inRow?:
   // the kit's button, in the colours and size the site's CSS gives it in this place (a ghost button on a dark card is white)
   const v = m?.v ?? {}; const t = m?.t ?? {};
   const look: ViewStyle = { ...(v.backgroundColor ? { backgroundColor: v.backgroundColor } : {}), ...(v.borderColor ? { borderColor: v.borderColor, borderWidth: typeof v.borderWidth === 'number' ? v.borderWidth : 1.5 } : {}) };
-  const style = [cls.includes('btn--sm') ? s.smallBtn : null, look, inRow ? s.shrink : null, even ? s.even : null, inRow && !even ? { alignSelf: 'flex-start' as const } : null];
+  // in a row of buttons the words get the room (three of the site's buttons fit one line at 375 px, as on the site)
+  const style = [cls.includes('btn--sm') ? s.smallBtn : null, look, inRow ? s.shrink : null, inRow ? { paddingHorizontal: space.md } : null, even ? s.even : null, inRow && !even ? { alignSelf: 'flex-start' as const } : null];
   const textStyle: TextStyle = { ...(t.color ? { color: t.color } : {}), ...(typeof t.fontSize === 'number' ? { fontSize: t.fontSize } : {}) };
   if (typeof href === 'string') return <Button label={label} variant={variantOf(cls)} onPress={() => ctx.open(href)} style={style} textStyle={textStyle} />;
   return <Button label={label} variant={variantOf(cls)} disabled={!f} onPress={() => f?.submit()} style={style} textStyle={textStyle} />;
 }
 
-/** A client component with no native counterpart yet: its inner content if it has any, and the site for the rest. */
+/** A client component with no native counterpart: its inner content if it has any, else nothing. A development build
+ *  marks the gap; a store build never shows a placeholder or a website button (Dec 12: a dashed "Open on carmacars.ca"
+ *  box floated over the To do). */
 function Missing({ id, kids }: { id: string; kids?: SNode[] }) {
-  const ctx = useScreen();
   if (kids?.length) return <Nodes nodes={kids} />;
+  if (!__DEV__) return null;
   return (
     <View style={s.missing} testID="screen-missing" nativeID={`missing:${id}`}>
-      <Small>{__DEV__ ? `No native part for ${id}.` : 'This part opens on carmacars.ca.'}</Small>
-      <Button label="Open on carmacars.ca" variant="ghost" onPress={() => ctx.open(`web:${ctx.path}`)} style={s.smallBtn} />
+      <Small>{`No native part for ${id}.`}</Small>
     </View>
   );
 }
@@ -533,7 +550,9 @@ export function ScreenNodes({ nodes, ctx, page = false }: { nodes: SNode[]; ctx:
   const { width } = useWindowDimensions();
   setCssWidth(width);
   const w = cssWidthFor(width);
-  return <ScreenProvider ctx={ctx} key={w}>{page ? <View style={{ flexGrow: 1, backgroundColor: bg }}><Nodes nodes={nodes} /></View> : <Nodes nodes={nodes} />}</ScreenProvider>;
+  // room at the bottom for the floating Phone button and call chips (overlay.tsx)
+  const room = useContext(FloatRoom);
+  return <ScreenProvider ctx={ctx} key={w}>{page ? <View style={{ flexGrow: 1, backgroundColor: bg, paddingBottom: room }}><Nodes nodes={nodes} /></View> : <Nodes nodes={nodes} />}</ScreenProvider>;
 }
 export { Notice };
 

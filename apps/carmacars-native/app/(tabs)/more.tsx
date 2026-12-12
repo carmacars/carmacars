@@ -7,6 +7,7 @@ import { Screen } from '@/ui/kit';
 import { PortalMenu } from '@/ui/screen/menu';
 import { ChatButton, SiteFooter } from '@/ui/site';
 import { Icon } from '@/ui/icons';
+import { FrameTools } from '@/ui/screen/frame-strip';
 
 // More: the app's menu. Renters and visitors get the public pages; Admin and staff get their portal's menu and the
 // policies only (Abbas, Dec 11: no website pages inside a work app).
@@ -47,6 +48,8 @@ export default function More() {
           ))}
         </View>
       )) : null}
+      {/* the portal's tools (the website's header buttons): the assistant, Guide me, Report a bug, Alerts */}
+      {admin || staff ? <FrameTools title={(nodes) => <View style={{ marginBottom: space.lg }}><Text accessibilityRole="header" style={[type.h2, { marginBottom: space.sm }]}>Help</Text>{nodes}</View>} /> : null}
       {GROUPS.filter(([title]) => title === 'Policies' || (!admin && !staff)).map(([title, items]) => (
         <View key={title} style={{ marginBottom: space.lg }}>
           <Text accessibilityRole="header" style={[type.h2, { marginBottom: space.sm }]}>{title}</Text>
@@ -62,7 +65,7 @@ export default function More() {
       </View>
       <SiteFooter />
     </Screen>
-    <ChatButton />
+    {admin || staff ? null : <ChatButton />}
     </>
   );
 }
