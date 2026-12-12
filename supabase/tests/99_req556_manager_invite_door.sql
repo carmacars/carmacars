@@ -253,3 +253,8 @@ select test.ok('text lead: a text staff answered is not a lead', not exists (sel
 select app.sales_leads_sync(now());
 select test.eq('text lead: once only', (select count(*)::integer from leads where source = 'text_in' and phone = '+14165550631'), 1);
 select test.eq('text lead: the list names the source', (select app.sl_source(l) from leads l where l.source = 'text_in' and l.phone = '+14165550631'), 'Text nobody answered');
+
+-- REQ-1072 (Dec 12): our own number (any format, with an extension) and carmacars.ca emails pass; every other number and email is blocked
+update site_settings set phone = '+12893125991';
+select test.eq('contact guard: the main line with an extension in any format passes', (select count(*)::integer from unnest(array['Call 289-312-5991, press 9 then enter extension 105', 'Call (289) 312-5991 ext. 105', 'call 1-289-312-5991 x105', '+1 289 312 5991 ext 12', '289.312.5991', 'extension 1 0 5', 'sam.ahmed@CarmaCars.ca']) s where cardinality(app.contact_leaks(s)) > 0), 0);
+select test.eq('contact guard: any other number or email is blocked', (select count(*)::integer from unnest(array['My cell is 416-555-0199', 'text 4165550199', 'WhatsApp 289-312-5991 or 647 555 0123', 'write to sam@gmail.com', 'sam@carmacars.ca.evil.com']) s where cardinality(app.contact_leaks(s)) = 0), 0);
