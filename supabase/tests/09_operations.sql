@@ -1190,7 +1190,7 @@ select test.eq('J a safety certificate about to run out with no registry visit b
     where (related_id = test.id('onb:OPN') and task_type = 'safety_certificate_window') or (related_id = test.id('reg:OP8') and task_type = 'plate_renewal')),
   'plate_renewal:fleet safety_certificate_window:fleet');
 
--- REQ-1014 (Dec 12): every To do type a function raises has its task_rules row, or the call gives both the queue and the
+-- REQ-1021 (Dec 12): every To do type a function raises has its task_rules row, or the call gives both the queue and the
 -- title. 6408 raised offer_pickup_passed with no rule and the offers-expire job failed every run until 6510 added it.
 -- The calls are read from the live function bodies (pg_proc), so a type added by any later migration is checked too.
 -- splits the argument list of every raise_task( call in a function body: top-level commas, quotes and parens respected
@@ -1223,7 +1223,7 @@ begin
     args := out; return next;
   end loop;
 end $$;
-select test.eq('REQ-1014 every raised To do type has a rule (or the call names its queue and title)', (
+select test.eq('REQ-1021 every raised To do type has a rule (or the call names its queue and title)', (
 with src as (select n.nspname || '.' || p.proname fn, p.prosrc from pg_proc p join pg_namespace n on n.oid = p.pronamespace
               where p.prosrc ~ 'raise_task\(' and p.proname !~ '^raise_task' and p.prokind = 'f'),
 calls as (select fn, c.args from src, pg_temp.raise_calls(src.prosrc) c),
@@ -1237,24 +1237,24 @@ types as (select fn, has_queue, has_title, substring(typ from '^''([a-z0-9_]+)''
            select fn, has_queue, has_title, m[1] from named, regexp_matches(typ, '\m(?:then|else)\s+''([a-z0-9_]+)''', 'g') m where typ ~* '^case\M')
 select coalesce(string_agg(distinct fn || ' raises ' || t, ', '), 'none') from types
  where not exists (select 1 from task_rules r where r.task_type = types.t) and not (has_queue and has_title)), 'none');
--- REQ-1014: the live audit's checks run read only, one failure never stops the others, and a done REQ whose check fails
+-- REQ-1021: the live audit's checks run read only, one failure never stops the others, and a done REQ whose check fails
 -- opens one Admin To do that closes itself when the check passes again
 -- (the checks turn their transaction read only, so their result goes through a psql variable before test.eq records it)
 select app.req_live_eval(jsonb_build_array(
   jsonb_build_object('id', 'REQ-T1', 'n', 1, 'sql', 'select count(*) > 0 from task_rules'),
   jsonb_build_object('id', 'REQ-T1', 'n', 2, 'sql', 'select no_such_column'),
   jsonb_build_object('id', 'REQ-T1', 'n', 3, 'sql', 'select app.raise_task(p_type => ''req_live_regression'', p_title => ''x'') is not null')))::text as rq_eval \gset
-select test.eq('REQ-1014 live checks: a true check, an error and a write attempt',
+select test.eq('REQ-1021 live checks: a true check, an error and a write attempt',
   (select string_agg((x ->> 'ok') || ':' || coalesce(left(x ->> 'detail', 30), ''), ' ' order by (x ->> 'n')::int)
      from jsonb_array_elements(:'rq_eval'::jsonb) x),
   'true: false:error: column "no_such_column" false:error: cannot execute INSERT i');
 create temp table rq_live (k int, r jsonb);
 insert into rq_live select 1, app.req_live_audit_report('{"results": [{"id": "REQ-999901", "title": "T", "status": "done", "ok": false, "failed": ["page / has x"]}]}');
 insert into rq_live select 2, app.req_live_audit_report('{"results": [{"id": "REQ-999901", "title": "T", "status": "done", "ok": false, "failed": ["page / has x"]}]}');
-select test.eq('REQ-1014 a failed done REQ opens one Admin To do, twice the same',
+select test.eq('REQ-1021 a failed done REQ opens one Admin To do, twice the same',
   (select string_agg(r ->> 'opened', '/' order by k) from rq_live)
   || '/' || (select count(*) from tasks where dedupe_key = 'req_live:REQ-999901' and queue = 'admin' and status = 'open'), '1/0/1');
 insert into rq_live select 3, app.req_live_audit_report('{"results": [{"id": "REQ-999902", "status": "in progress", "ok": false}, {"id": "REQ-999901", "status": "done", "ok": true}]}');
-select test.eq('REQ-1014 a REQ not done never opens one; the To do closes when the check passes',
+select test.eq('REQ-1021 a REQ not done never opens one; the To do closes when the check passes',
   (select r ->> 'closed' from rq_live where k = 3)
   || '/' || (select count(*) from tasks where dedupe_key in ('req_live:REQ-999901', 'req_live:REQ-999902') and status = 'open'), '1/0');

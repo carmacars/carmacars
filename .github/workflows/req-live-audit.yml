@@ -1,6 +1,6 @@
 name: req-live-audit
 
-# REQ-1014 (Dec 12): every "Live check:" of docs/owner/requirements.md against carmacars.ca and the production database
+# REQ-1021 (Dec 12): every "Live check:" of docs/owner/requirements.md against carmacars.ca and the production database
 # (scripts/req-live-audit.mjs). Every day, and after each deploy-vps run. A REQ marked done whose check fails opens one
 # Admin To do (task type req_live_regression, app.req_live_audit_report); it closes itself when the check passes again.
 # The run summary lists every REQ: done and passing, done and failing, not done but already passing (mark it done), and
@@ -11,7 +11,7 @@ on:
   workflow_run:
     workflows: [deploy-vps]
     types: [completed]
-  # TEMPORARY (REQ-1014 backfill): runs on pushes of the backfill branch, without the To do report. Removed before the head is sent.
+  # TEMPORARY (REQ-1021 backfill): runs on pushes of the backfill branch, without the To do report. Removed before the head is sent.
   push:
     branches: [claude/project-thread-mrt5gs]
     paths: [docs/owner/requirements.md, scripts/req-live-audit.mjs, .github/workflows/req-live-audit.yml]

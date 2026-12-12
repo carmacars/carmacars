@@ -3,7 +3,7 @@
 //   node scripts/check-requirements.mjs --export   also rewrite docs/owner/requirements.json
 // Fails if the file is missing, an item lacks its ID, Status, Done when, or a done item lacks
 // Proof or Test, or a Test path does not exist, or the JSON export is out of date.
-// REQ-1014 (Dec 12): "done" means it works on the live site. A done item needs at least one "Live check:" line, and every
+// REQ-1021 (Dec 12): "done" means it works on the live site. A done item needs at least one "Live check:" line, and every
 // Live check line must parse (the kinds are in LIVE below). page and sql checks run against production in the
 // req-live-audit workflow (scripts/req-live-audit.mjs); ci and doc checks are proven here. An item may be headed
 // "### REQ-" or "## REQ-" (until Dec 12 the "## REQ-" items were silently skipped).
@@ -41,7 +41,7 @@ for (const ln of lines) {
 }
 if (items.length === 0) stop('no items found')
 
-// REQ-1014: the kinds of live check. Returns an error text, or null when the line is valid.
+// REQ-1021: the kinds of live check. Returns an error text, or null when the line is valid.
 //   page PATH has "TEXT" | page PATH lacks "TEXT" | page PATH count N "TEXT" | page PATH status CODE   (server HTML)
 //   view PATH has|lacks|count N "TEXT"   the text a phone shows at 375 px after the page runs (a real browser)
 //   sql SELECT ...         one boolean, true when live (run read only against production)
@@ -97,7 +97,7 @@ for (const it of items) {
   if (f['Status'] === 'done') {
     if (!f['Proof'] || /^none/i.test(f['Proof'])) fail(`${it.id} is done but has no Proof`)
     if (!f['Test']) fail(`${it.id} is done but has no Test line (use "GAP" to record a missing test)`)
-    if (it.live.length === 0) fail(`${it.id} is done but has no "Live check:" line (REQ-1014: done means it works on the live site)`)
+    if (it.live.length === 0) fail(`${it.id} is done but has no "Live check:" line (REQ-1021: done means it works on the live site)`)
     if (/^GAP/i.test(f['Test'])) gaps++
     else for (const p of f['Test'].split(';').map((s) => s.trim())) {
       for (const q of p.split(/[\s,]+/).filter((w) => /^(supabase|web|scripts)\/\S+\.\w+$/.test(w))) {

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// REQ-1014 (Dec 12): runs the "Live check:" lines of docs/owner/requirements.md (exported to requirements.json by
+// REQ-1021 (Dec 12): runs the "Live check:" lines of docs/owner/requirements.md (exported to requirements.json by
 // scripts/check-requirements.mjs) against the live site and the production database.
 //   node scripts/req-live-audit.mjs                       every REQ; exit 1 when a REQ marked done fails (a regression)
 //   node scripts/req-live-audit.mjs --ids REQ-822,REQ-1000 only those
@@ -157,10 +157,10 @@ if (has('--sql') && sqlChecks.length) {
     const raw = JSON.parse(execFileSync('bash', [path.join(root, 'scripts/deploy/sb.sh'), 'sql-file', f], { encoding: 'utf8', maxBuffer: 64 << 20 }))
     out = typeof raw[0].r === 'string' ? JSON.parse(raw[0].r) : raw[0].r
   } catch (e) {
-    // before migration 6511 is live: each check on its own (they are selects written in this repository)
+    // before migration 6530 is live: each check on its own (they are selects written in this repository)
     if (!/req_live_eval/.test(String(e?.stderr ?? e?.message ?? e))) console.error('::warning title=req-live-audit::the sql checks could not run: ' + String(e?.message ?? e).slice(0, 200))
     else {
-      // before migration 6511 is live: the checks in batches of one select each; a batch with an error is split in two
+      // before migration 6530 is live: the checks in batches of one select each; a batch with an error is split in two
       const sb = (q) => JSON.parse(execFileSync('bash', [path.join(root, 'scripts/deploy/sb.sh'), 'sql-file', q], { encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'] }))
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reqlive-'))
       const run = (batch) => {

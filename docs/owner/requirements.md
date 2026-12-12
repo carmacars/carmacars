@@ -11,7 +11,7 @@ How to use this file:
 - Every feature ships with its emails and notifications for every portal type it touches, smooth buttons, no squished text, and the existing design kit look (docs/style-guide.md).
 - Only real, cited data on public pages. Never invent a value.
 
-Live checks (REQ-1014, Dec 12): "done" means it works on the live site, not that the code merged. Each item has one or more `- Live check:` lines, one check each: `page /path has "text"`, `page /path lacks "text"`, `page /path count 1 "text"`, `page /path status 301 /to`, `sql select <one boolean>` (read only, production), `ci scripts/<check>` (a CI gate that enforces the rule), `doc <file> has "text"` (a working rule in force while the file says it) or `owner <reason>` (waits on the owner's own step). A done item needs at least one and cannot wait on the owner. Mark an item done only after its feature is live: CI (fast job) runs the live checks of every item a branch newly marks done and fails if one fails. The req-live-audit workflow runs every check daily and after each deploy and opens an Admin To do for a done item that fails. Mark "in progress" while built but not live.
+Live checks (REQ-1021, Dec 12): "done" means it works on the live site, not that the code merged. Each item has one or more `- Live check:` lines, one check each: `page /path has "text"`, `page /path lacks "text"`, `page /path count 1 "text"`, `page /path status 301 /to`, `sql select <one boolean>` (read only, production), `ci scripts/<check>` (a CI gate that enforces the rule), `doc <file> has "text"` (a working rule in force while the file says it) or `owner <reason>` (waits on the owner's own step). A done item needs at least one and cannot wait on the owner. Mark an item done only after its feature is live: CI (fast job) runs the live checks of every item a branch newly marks done and fails if one fails. The req-live-audit workflow runs every check daily and after each deploy and opens an Admin To do for a done item that fails. Mark "in progress" while built but not live.
 
 `scripts/check-requirements.mjs` (run by scripts/check-text.sh) fails if this file is missing, an item lacks ID, Status or Done when, or a done item lacks Proof or Test. `node scripts/check-requirements.mjs --export` rewrites docs/owner/requirements.json, which the weekly Admin call deck reads for its "Requirements not done" section (status not done).
 
@@ -10577,12 +10577,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from task_rules where task_type = 'offer_pickup_passed')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6510')
 
-### REQ-1014 Every past ask is proven live, and stays live
+### REQ-1021 Every past ask is proven live, and stays live
 - Status: in progress
 - Asked: Dec 12 2026 00:21 UTC
 - Owner: "when im telling u these issues, i want u to solve it at its root and make sure it doesnt happen again, not do bandaid fixes ... what if there r other things ive mentioned in the past that u havent done and i havent noticed or i forgot about them too"
 - Rule: done means it works on the live site. Every REQ carries "Live check:" lines (page text at carmacars.ca, a read-only production query, a CI check or a standing rule in an instructions file; "owner" when it waits on the owner). A REQ is marked done only after its feature is live and its check passes: CI fails a branch that marks a REQ done while its live check fails. The req-live-audit workflow runs every check every day and after each deploy; a done REQ that fails opens one Admin To do (req_live_regression) that closes itself when it passes again. Every To do type a database function raises has its task_rules row (base test in 09_operations).
-- Proof: scripts/req-live-audit.mjs; scripts/check-requirements.mjs (Live check kinds, done needs one, "## REQ-" items read too); .github/workflows/req-live-audit.yml; .github/workflows/ci.yml (fast: newly done REQs); supabase/migrations/6511_req_live_audit.sql (task rule, app.req_live_eval read only, app.req_live_audit_report); supabase/tests/09_operations.sql (REQ-1014 lines).
+- Proof: scripts/req-live-audit.mjs; scripts/check-requirements.mjs (Live check kinds, done needs one, "## REQ-" items read too); .github/workflows/req-live-audit.yml; .github/workflows/ci.yml (fast: newly done REQs); supabase/migrations/6530_req1021_live_audit.sql (task rule, app.req_live_eval read only, app.req_live_audit_report); supabase/tests/09_operations.sql (REQ-1021 lines).
 - Test: supabase/tests/09_operations.sql
 - Live check: sql select exists (select 1 from task_rules where task_type = 'req_live_regression')
 - Live check: ci scripts/req-live-audit.mjs

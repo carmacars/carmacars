@@ -14795,7 +14795,7 @@
     ]
   },
   {
-    "id": "REQ-1014",
+    "id": "REQ-1021",
     "title": "Every past ask is proven live, and stays live",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
     "status": "in progress",
@@ -14803,7 +14803,7 @@
     "owner_quote": "\"when im telling u these issues, i want u to solve it at its root and make sure it doesnt happen again, not do bandaid fixes ... what if there r other things ive mentioned in the past that u havent done and i havent noticed or i forgot about them too\"",
     "rule": "done means it works on the live site. Every REQ carries \"Live check:\" lines (page text at carmacars.ca, a read-only production query, a CI check or a standing rule in an instructions file; \"owner\" when it waits on the owner). A REQ is marked done only after its feature is live and its check passes: CI fails a branch that marks a REQ done while its live check fails. The req-live-audit workflow runs every check every day and after each deploy; a done REQ that fails opens one Admin To do (req_live_regression) that closes itself when it passes again. Every To do type a database function raises has its task_rules row (base test in 09_operations).",
     "done_when": "every REQ has a live check, the audit runs daily on production, its failures show as Admin To dos, and CI refuses a REQ marked done whose live check fails.",
-    "proof": "scripts/req-live-audit.mjs; scripts/check-requirements.mjs (Live check kinds, done needs one, \"## REQ-\" items read too); .github/workflows/req-live-audit.yml; .github/workflows/ci.yml (fast: newly done REQs); supabase/migrations/6511_req_live_audit.sql (task rule, app.req_live_eval read only, app.req_live_audit_report); supabase/tests/09_operations.sql (REQ-1014 lines).",
+    "proof": "scripts/req-live-audit.mjs; scripts/check-requirements.mjs (Live check kinds, done needs one, \"## REQ-\" items read too); .github/workflows/req-live-audit.yml; .github/workflows/ci.yml (fast: newly done REQs); supabase/migrations/6530_req1021_live_audit.sql (task rule, app.req_live_eval read only, app.req_live_audit_report); supabase/tests/09_operations.sql (REQ-1021 lines).",
     "test": "supabase/tests/09_operations.sql",
     "live_checks": [
       "sql select exists (select 1 from task_rules where task_type = 'req_live_regression')",
