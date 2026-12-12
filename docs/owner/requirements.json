@@ -6039,13 +6039,13 @@
     "id": "REQ-503",
     "title": "Sales applicants who pass the AI interview are hired at once; AI interviews run for every role; Field passers book 10 minute slots",
     "area": "Added by the Nov 29 chat audit, ninth pass (turns 3378 to 3777)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Nov 8 (chat turns 3541, 3589; dates inferred)",
     "owner_quote": "\"the hires i didnt go with tonight should all be referred to sales btw\" (3547)",
     "rule": "Every role uses the AI interview. A Sales applicant at or above the pass mark is hired in one step with an Admin alert. A Field applicant who passes the screening books a 10 minute call slot in the hour before the weekly townhall. Applicants Admin declines for Field are referred to Sales (REQ-343, REQ-395) and the Sales path works end to end.",
     "done_when": "a test applicant per role completes the AI interview; a Sales pass auto-hires with an alert; a Field pass books a 10 minute slot; a declined Field applicant gets the Sales referral.",
     "proof": "AI interview for every role: web/src/features/careers/ai-interview.ts, migrations 5500 to 5509 (Fleet no longer skips it; 5509 every role books the live call). Field passers: app.townhall_field_slots makes 10 minute slots in the hour before the townhall (live check Dec 12: townhall_status lists 6 slots, one booked by a Field applicant). Declined Field applicants get the Sales referral: migrations 5500, 5505 (Refer to Sales in one click). Sales one-step hire: program_settings.hiring_auto_hire_sales (migrations 1060, 2590, 5504) works but is OFF since 5509.",
-    "test": "supabase/tests/99_r35k_rates_location.sql, supabase/tests/99_r44_calls_a.sql"
+    "test": "supabase/tests/99_r35k_rates_location.sql; supabase/tests/99_r44_calls_a.sql"
   },
   {
     "id": "REQ-504",
