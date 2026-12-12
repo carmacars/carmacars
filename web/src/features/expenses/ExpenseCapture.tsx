@@ -109,7 +109,7 @@ export function ExpenseCapture({ inbox }: { inbox?: string } = {}) {
     setMsg({ ok: true, text: `Saved: ${money(r.data.total_cents, { cents: true })}${r.data.vehicle_name ? ` for the ${r.data.vehicle_name}` : ''}, ${r.data.owner_charge?.invoice_number ? `a company expense, and the owner is charged ${money(Number(r.data.owner_charge.charge_cents ?? 0), { cents: true })} + HST on draft ${r.data.owner_charge.invoice_number} (nothing sent)` : 'a company expense'}${r.data.reimbursement_status ? `, ${r.data.reimbursement_status === 'owed' ? 'owed back' : 'to be paid back once Finance approves'}` : ''}.` });
     for (const s of shots) URL.revokeObjectURL(s.url);
     setShots([]); setF({ ...EMPTY, date: today() }); touched.current.clear(); setEntryId(crypto.randomUUID());
-    if (inbox) { router.replace(location.pathname); return; }
+    if (inbox) { router.replace(location.pathname, { scroll: false }); return; }
     router.refresh();
   }
 

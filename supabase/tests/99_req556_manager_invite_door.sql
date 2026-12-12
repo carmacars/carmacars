@@ -271,3 +271,12 @@ select test.ok('text lead: a short acknowledgement is not a lead', not exists (s
 select test.ok('text lead: a conversation staff already had is not a lead', not exists (select 1 from leads where phone = '+14165550642'));
 select test.ok('text lead: an owner number is not a lead', not exists (select 1 from leads where phone = '+14165550645'));
 select test.ok('text lead: a cold question is a lead', exists (select 1 from leads where phone = '+14165550646' and source = 'text_in') and exists (select 1 from leads where phone = '+14165550643' and source = 'text_in'));
+
+-- 6658 (REQ-1078): the car index for the staff car pickers: staff only, each car with its owner, partner and fleet number
+select test.mk_owner('ci6658_owner');
+select test.mk_vehicle('ci6658_car', 'ci6658_owner');
+select test.mk_user('ci6658_renter', 'renter');
+select test.throws('car index: staff only', format($$select app.car_index(%L)$$, test.id('ci6658_renter')), 'Staff only');
+select test.ok('car index: a staff member reads the car with make, plate, fleet number and owner',
+  exists (select 1 from jsonb_array_elements(public.door(test.id('ul6548_sales'), 'aal2', 'ops_read', 'car_index', '{}'::jsonb)) c
+           where c ->> 'id' = test.id('vehicle:ci6658_car')::text and c ->> 'make' = 'Mercedes-Benz' and c ->> 'fleet' = 'F-ci6658_car' and c ->> 'whose' = 'Ci6658 Owner' and c ->> 'group' = 'owner'));

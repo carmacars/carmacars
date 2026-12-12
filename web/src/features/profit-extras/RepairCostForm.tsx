@@ -5,6 +5,7 @@ import { staffDo } from '@/server/actions/staff-tools';
 import { DateInput } from '@/components/DateInput';
 import { toStandardImage } from '@/features/uploads/standard-image';
 import { PAID_BY, type Repair } from './model';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 
 const UPKEEP: Array<[string, string]> = [['engine', 'Engine'], ['transmission', 'Transmission'], ['shocks', 'Shocks and struts'], ['rustproofing', 'Rustproofing'],
   ['refurbishment', 'Refurbishment not part of a claim'], ['tires', 'Tires'], ['brakes', 'Brakes'], ['oil_change', 'Oil changes'], ['ball_joints', 'Ball joints']];
@@ -53,9 +54,7 @@ export function RepairCostForm({ vehicleId, claimId, partners, claims, cars, edi
   return (
     <form className="stack ad-form" data-testid={`rc-form-${id}`} onSubmit={(e) => { e.preventDefault(); save(); }}>
       <div className="ad-fields">
-        {cars && cars.length > 0 && !vehicleId && <div className="field ad-field"><label className="label" htmlFor={`rc-${id}-car`}>Car</label>
-          <select className="select" id={`rc-${id}-car`} value={f.vehicle_id} onChange={(e) => set('vehicle_id')(e.target.value)} required={!f.claim_id}>
-            <option value="">Choose</option>{cars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>}
+        {cars && cars.length > 0 && !vehicleId && <div className="field ad-field"><CarPicker id={`rc-${id}-car`} value={f.vehicle_id} onChange={set('vehicle_id')} required={!f.claim_id} placeholder="Choose" cars={cars.map((c) => ({ id: c.id, label: c.name }))} /></div>}
         <div className="field ad-field"><label className="label" htmlFor={`rc-${id}-d`}>Date (empty: today)</label><DateInput className="input" id={`rc-${id}-d`} type="date" value={f.spent_on} onChange={(e) => set('spent_on')(e.target.value)} /></div>
         <div className="field ad-field"><label className="label" htmlFor={`rc-${id}-p`}>Shop (a partner)</label>
           <select className="select" id={`rc-${id}-p`} value={f.vendor_partner_id} onChange={(e) => set('vendor_partner_id')(e.target.value)}>

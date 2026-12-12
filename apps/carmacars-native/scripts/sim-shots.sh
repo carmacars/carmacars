@@ -53,4 +53,7 @@ for dev in "iphone|^iPhone [0-9]+ Pro Max$" "ipad|^iPad Pro 13-inch"; do
   done
   xcrun simctl shutdown "$id"
 done
+# REQ-1006: a short headline band over each shot that says what the person gets (scripts/shot-bands.mjs)
+npm i --no-save --no-audit --no-fund sharp@0.34 >/dev/null
+node scripts/shot-bands.mjs "$OUT"
 ls -R "$OUT"

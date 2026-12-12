@@ -10,6 +10,7 @@ import { CopyValue } from './CopyValue';
 import { MissingAngles } from '@/features/listing/MissingAngle';
 import { ShortVideo } from '@/features/social/ShortVideo';
 import { SocialPictures } from '@/features/social/SocialPictures';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 
 // One car's Marketplace kit as cards (migration 0410; the copy variants of 0510): the fields in the vehicle form's order,
 // the description, the tracked link, the photos in order with the ZIP, and the inbox replies. Admin's Marketplace page shows
@@ -24,10 +25,7 @@ export function KitCards({ c, k, rules, phone, ext, aside, action, options, zipH
   return (<>
     <Card id="kit" title={`Kit: ${c.name}${c.car_code ? ` (${c.car_code})` : ''}${variant && variant > 1 ? `, variant ${variant}` : ''}`} testId="mp-kit" aside={aside}>
       <form method="get" action={`${action}#kit`} className="mp-pick">
-        <label className="label" htmlFor="mp-car">Car</label>
-        <select className="select" id="mp-car" name="car" defaultValue={c.vehicle_id} data-testid="mp-car">
-          {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-        </select>
+        <CarPicker id="mp-car" name="car" testId="mp-car" defaultValue={c.vehicle_id} cars={options} />
         <button className="btn btn--ghost btn--sm" type="submit">Show</button>
       </form>
       {k.blockers.length > 0 && <p className="small mp-warn" data-testid="mp-blockers"><b>Do not post yet:</b> {k.blockers.join('. ')}.</p>}

@@ -45,7 +45,8 @@ export const BROWSE: readonly FootLink[] = [
   { href: '/buy/cars-for-sale/toronto', label: 'Buying a car' }, { href: '/places', label: 'Every place we cover' }, { href: '/makes', label: 'Every make and model' }
 ];
 /** The popular hubs, in this order, under these headings. */
-export const HUB_HEADINGS = [['Services', 'services'], ['Popular makes', 'makes'], ['Popular models', 'models']] as const;
+/** REQ-1001 (Dec 12): no Services row: it was every service "in" one neighbourhood (keyword stuffing); the Rent column lists the services. */
+export const HUB_HEADINGS = [['Popular makes', 'makes'], ['Popular models', 'models']] as const;
 export const FOOTER_LEGAL_LINES = ['{{brand}}. {{area}}, Canada.', 'Prices in Canadian dollars, before HST unless stated.'] as const;
 export const INVESTOR_LINK: FootLink = { href: '/investors', label: 'Investor sign in' };
 /** The footer of a portal: one short line. */

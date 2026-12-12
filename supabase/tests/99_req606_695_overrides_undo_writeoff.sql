@@ -94,5 +94,37 @@ select test.ok('REQ-577: by_adjuster is on the rate sheet and adds up to the bil
   and coalesce((select sum((a ->> 'bookings')::int) from jsonb_array_elements(app.insurer_rate_sheet(test.id('rn6_admin'), '{}') -> 'by_adjuster') a), 0)
     = coalesce((select sum((a ->> 'bookings')::int) from jsonb_array_elements(app.insurer_rate_sheet(test.id('rn6_admin'), '{}') -> 'billed') a), 0));
 
+
+select test.mk_user('ac_fleet', 'va', 'fleet');
+select test.mk_owner('ac_o');
+select test.mk_renter('ac_r');
+select test.mk_vehicle('ACV1', 'ac_o');
+select test.mk_vehicle('ACV2', 'ac_o');
+select test.mk_vehicle('ACV3', 'ac_o');
+select test.mk_vehicle('ACV4', 'ac_o');
+select test.mk_vehicle('ACV5', 'ac_o');
+select test.mk_vehicle('ACV6', 'ac_o');
+select test.mk_booking('AC-1', 'ACV1', 'ac_r', '2031-05-01 10:00', '2031-06-01 10:00', 'on_rent');
+select test.mk_booking('AC-2', 'ACV2', 'ac_r', '2031-05-01 10:00', '2031-06-02 10:00', 'on_rent');
+select test.mk_booking('AC-3', 'ACV3', 'ac_r', '2031-05-01 10:00', '2031-06-03 10:00', 'on_rent');
+select test.mk_booking('AC-4', 'ACV4', 'ac_r', '2031-05-01 10:00', '2031-06-04 10:00', 'on_rent');
+select test.mk_booking('AC-5', 'ACV5', 'ac_r', '2031-05-01 10:00', '2031-06-05 10:00', 'on_rent');
+select test.mk_booking('AC-6', 'ACV6', 'ac_r', '2031-05-01 10:00', '2031-06-06 10:00', 'on_rent');
+
+select test.eq('all six cars on rent are listed as check-outs',
+  (select count(*) from jsonb_array_elements(app.handovers_due(test.id('ac_fleet'), '{}'::jsonb)) x
+    where x ->> 'kind' = 'return' and x ->> 'booking_number' like 'AC-%'), 6::bigint);
+
+select test.mk_user('fu_admin', 'admin');
+select test.mk_user('fu_va', 'va', 'cs');
+
+select app.filter_use_record(test.id('fu_va'), '{"list":"fu-bookings","filters":["status","status","q","Bad Name!"]}'::jsonb);
+select app.filter_use_record(test.id('fu_va'), '{"list":"fu-bookings","filters":["status"]}'::jsonb);
+select app.filter_use_record(test.id('fu_va'), '{"list":"BAD LIST","filters":["status"]}'::jsonb);
+
+select test.eq('status counted twice, q once, a bad name and a bad list never',
+  (select string_agg(filter || '=' || uses, ',' order by filter) from filter_use_counts where list_id like 'fu-%' or list_id = 'BAD LIST'), 'q=1,status=2');
+select test.throws('only an Admin reads the report', format($$ select public.filter_use_report(%L, 30) $$, test.id('fu_va')), '%Not permitted%');
+select test.eq('the Admin report lists the most used first', (public.filter_use_report(test.id('fu_admin'), 30) -> 0 ->> 'filter') || ':' || (public.filter_use_report(test.id('fu_admin'), 30) -> 0 ->> 'uses'), 'status:2');
 -- REQ-606 (6642): every typed box has a log row, as the live audit checks
 select test.ok('REQ-606: every typed Blind Spot box has a log row', not exists (select 1 from blindspot_box_overrides o where not exists (select 1 from blindspot_box_override_log l where l.booking_id = o.booking_id and l.box = o.box)));

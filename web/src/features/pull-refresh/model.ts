@@ -4,7 +4,7 @@
 // Pull a list down from its very top: a short pull on a list with a search field opens the search; past `trigger` a
 // release refreshes (with a haptic tick); pulled past `tray` and held for `holdMs`, a tray of the list's actions slides in
 // and a release over one runs it.
-export const PULL = { search: 36, trigger: 72, tray: 120, max: 150, rest: 56, size: 40, holdMs: 280 } as const;
+export const PULL = { search: 36, trigger: 72, tray: 120, max: 150, rest: 56, size: 40, holdMs: 280, leaveMs: 300 } as const;
 
 /** How far the mark follows a finger dragged `dy` down: one to one at first, then stiffer, never past max (as the site's). */
 export function pullDistance(dy: number): number {

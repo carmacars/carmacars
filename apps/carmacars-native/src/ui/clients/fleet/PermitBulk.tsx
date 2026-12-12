@@ -9,6 +9,7 @@ import { Badge, Button, Card, Field, H2, Row } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { Small, Select } from './parts';
 import { pickPhotoOrPdf, useFleetUpload, type Picked } from './upload';
+import { CarPick } from '../common/car-pick';
 
 type Waiting = { id: string; file_name: string | null; vin: string | null; plate: string | null; note: string | null; suggested_vehicle_id?: string | null; document_id: string | null; created_at: string };
 type Filed = { id: string; file_name: string | null; vin: string | null; plate: string | null; vehicle_name: string | null; matched_by: string | null; note: string | null; document_id: string | null; filed_at: string };
@@ -95,7 +96,7 @@ export const PermitBulk: ClientComp<{ waiting: Waiting[]; filed: Filed[]; cars: 
               <Text style={type.small}><Text style={{ fontWeight: '700' }}>{w.file_name ?? 'Permit'}</Text>{w.vin ? ` · VIN ${w.vin}` : ''}{w.plate ? ` · plate ${w.plate}` : ''}</Text>
               {w.document_id ? <Text style={[type.small, { color: color.red }]} onPress={() => ctx.open(`${base}/documents/${w.document_id}`)}>Open the file</Text> : null}
               {w.note ? <Small>{w.note}</Small> : null}
-              <Select label="Car" testID="permit-wait-car" value={car} placeholder="Choose the car" onChange={(v) => setPick((x) => ({ ...x, [w.id]: v }))} options={cars.map((c) => [c.id, [c.name, c.plate, c.owner_name].filter(Boolean).join(', ')])} />
+              <CarPick label="Car" testID="permit-wait-car" value={car} placeholder="Choose the car" onChange={(v) => setPick((x) => ({ ...x, [w.id]: v }))} options={cars.map((c) => [c.id, [c.name, c.plate, c.owner_name].filter(Boolean).join(', ')])} />
               <Field label="Or set it aside: why" value={why[w.id] ?? ''} onChangeText={(v) => setWhy((x) => ({ ...x, [w.id]: v }))} />
               <Button label="File it on this car" disabled={pending || !car} onPress={() => void go(w.id, 'permit_assign')} testID="permit-wait-file" />
               {!car ? <Small>Choose the car first</Small> : null}

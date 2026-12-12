@@ -6,6 +6,7 @@ import { WhenField } from '@/ui/inputs';
 import { space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { dollarsText, Pick, Sheet, useAct } from './lib';
+import { CarPick } from '../common/car-pick';
 
 // The invoice builder: the partner, the claim it is for, the lines (wording, quantity and amount, or a percentage of the
 // partner's total), HST per line, the due date and reminders. Saved as a draft; Send numbers it and emails the partner.
@@ -74,7 +75,7 @@ export const Builder: ClientComp<{ partners: Partner[]; inv?: InvoiceIn; refresh
       <Field label="Vehicle" value={f.vehicle} onChangeText={set('vehicle')} testID="pi-vehicle" />
       <Field label="Customer (renter)" value={f.renter_name} onChangeText={set('renter_name')} testID="pi-renter_name" />
       <Field label="Booking number (optional)" value={f.booking} onChangeText={set('booking')} testID="pi-booking" />
-      {p.cars?.length ? <Pick label="Car (empty: from the booking or the claim)" value={f.vehicle_id} onChange={(v) => set('vehicle_id')(v === f.vehicle_id ? '' : v)} options={p.cars.map((c) => [c.id, c.name])} testID="pi-car" /> : null}
+      {p.cars?.length ? <CarPick label="Car (empty: from the booking or the claim)" value={f.vehicle_id} onChange={(v) => set('vehicle_id')(v === f.vehicle_id ? '' : v)} options={p.cars.map((c) => [c.id, c.name])} testID="pi-car" /> : null}
       <Field label="The partner's claim, tow or storage total ($)" value={f.partner_total} onChangeText={set('partner_total')} keyboardType="decimal-pad" testID="pi-partner-total" />
       <WhenField label="Due (empty: set when sent)" mode="date" value={f.due_on} onChange={set('due_on')} />
       <Field label="Reminder, days before due (0: none)" value={f.remind_before_days} onChangeText={set('remind_before_days')} keyboardType="number-pad" />

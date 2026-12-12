@@ -87,3 +87,27 @@ insert into academy_practice_runs (code, title, paths, sort) values ('zzlater', 
 select test.eq('finished staff do not need a run added later', app.academy_practice_left(test.id('rp786_done')), 0);
 select test.eq('a person who has done nothing does', app.academy_practice_left(test.id('rp786_new')) > 0, true);
 delete from academy_practice_runs where code = 'zzlater';
+
+-- ================================================================ REQ-504 (1061): office staff clock in and out; REQ-663 (5640): no waiver before 6 sections
+select test.eq('customer service clocks in', (pg_temp.dr('rp786_cs', 'ops_do', 'va_clock_in') -> 'open') is not null and (pg_temp.dr('rp786_cs', 'ops_read', 'va_clock') ->> 'open') is not null, true);
+select test.throws('a second clock in is refused', $$ select pg_temp.dr('rp786_cs', 'ops_do', 'va_clock_in') $$, 'already clocked in');
+select test.eq('customer service clocks out: no open entry in the state', coalesce(pg_temp.dr('rp786_cs', 'ops_do', 'va_clock_out') ->> 'open', 'none'), 'none');
+select test.eq('the entry is closed', (select count(*)::int from staff_clock_entries where user_id = test.id('rp786_cs') and ended_at is not null and voided_at is null), 1);
+select app.staff_onboarding_refresh(test.id('rp786_fin'));
+select test.eq('Finance clocks in too', (pg_temp.dr('rp786_fin', 'ops_do', 'va_clock_in') ->> 'open') is not null, true);
+select test.mk_user('rp786_new_hire', 'va', 'cs');
+select test.throws('no academy waiver before 6 sections are passed', $$ select pg_temp.dr('rp786_admin', 'admin_do', 'academy_waive', jsonb_build_object('user_id', test.id('rp786_new_hire'), 'reason', 'Trusted')) $$, 'Not yet');
+select test.eq('role pay is stored: customer service 350 a month, Fleet 400, Finance 200',
+  (select (a #>> '{va,by_function,cs,rate}') || '/' || (a #>> '{va,by_function,fleet,rate}') || '/' || (a #>> '{va,by_function,finance,rate}') from (select (app.settings()).staff_agreement_defaults as a) x), '350.00/400.00/200.00');
+
+-- ================================================================ REQ-784 (6634): the Team chat roster, both ways
+update users set phone = '+14165550101' where id = test.id('rp786_cs');
+update users set phone = '+14165550102' where id = test.id('rp786_fin');
+update users set phone = '+14165550100' where id = test.id('rp786_admin');
+create function pg_temp.roster(p text) returns jsonb language sql as $$ select pg_temp.dr('rp786_admin', 'admin_read', 'staff_team_roster', jsonb_build_object('numbers', p)) $$;
+select test.eq('a group number with no staff account is listed; staff, an owner and a name-only line are not',
+  (pg_temp.roster(E'+1 (416) 555-0101\n+14165550100\n416-555-0199\nSome Name') -> 'in_group_no_portal')::text, '["+14165550199"]');
+select test.eq('a name-only line is reported as unreadable', (pg_temp.roster(E'416-555-0101\nSome Name') -> 'unreadable')::text, '["Some Name"]');
+select test.eq('staff outside the group are listed, those inside are not',
+  (select bool_or(x ->> 'name' = 'Rp786 Fin') and not bool_or(x ->> 'name' = 'Rp786 Cs') from jsonb_array_elements(pg_temp.roster('4165550101') -> 'portal_not_in_group') x), true);
+select test.throws('only an Admin reads the roster', $$ select pg_temp.dr('rp786_cs', 'admin_read', 'staff_team_roster', '{"numbers":"4165550101"}') $$, 'Only an Admin');
