@@ -8255,18 +8255,18 @@
   "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 11 2026 23:10 UTC",
-  "done_when": "on the 10th last month's pay of every staff member is in one run with an Admin To do, approving it sends payment account provider payouts to verified bank accounts and lists the rest to pay by hand, and Darren's CAA sourcer commissions are payable once CAA's payments are recorded.",
+  "done_when": "on the 10th last month's pay of every staff member is in one run with an Admin To do, approving it sends payment account provider payouts to Canadian bank accounts and lists the rest to pay by hand, and Darren's CAA sourcer commissions are payable once CAA's payments are recorded.",
   "reason": "migrations/6680_req1008_monthly_payroll.sql (fp_period month, payroll_month_tick and cron carmacars-payroll-monthly, fp_run_refresh, field_pay_run_approve wrapper, field_pay_line_paid wrapper, payroll_line_guard triggers); 6681 guides and academy; 6682_req1008_insurer...",
   "test": "supabase/tests/99_r35c_payroll.sql (monthly run, the 10th tick, Airwallex or by hand, no double pay)"
  },
  {
-  "id": "REQ-1079",
+  "id": "REQ-1080",
   "title": "Staff are paid what they are owed now, automatically, with no bank verification (Dec 12 2026)",
   "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 13:14 and 13:24 UTC",
   "done_when": "on the live site November's run is approved, each staff bank-account line has an payment account provider payout sent, the rest is on one pay-by-hand To do, and nobody is asked to verify staff bank details.",
-  "reason": "migrations/6683_req1079_staff_paid_now.sql (payout_bank staff branch, payroll_month_tick auto approve, one-time approvals)",
+  "reason": "migrations/6683_req1080_staff_paid_now.sql (payout_bank staff branch, payroll_month_tick auto approve, one-time approvals)",
   "test": "supabase/tests/99_r35c_payroll.sql section 5 (the run approves itself, an unverified bank account gets an approved Airwallex payout)"
  },
  {

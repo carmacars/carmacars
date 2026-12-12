@@ -1,4 +1,4 @@
--- 6683 (REQ-1079, Abbas Dec 12): "Staff need to be paid out asap for previous amounts owed just like owners do", and bank
+-- 6683 (REQ-1080, Abbas Dec 12): "Staff need to be paid out asap for previous amounts owed just like owners do", and bank
 -- details are not verified by hand ("Owners put them in and then we send out payment").
 --   1. A staff member's current Canadian bank account is paid as entered: app.payout_bank no longer asks for verified_at on
 --      staff_payout_accounts (the owner and partner branches are unchanged here).
@@ -24,7 +24,7 @@ select pg_temp.patch_fn('app.payout_bank(payouts)'::regprocedure,
 
 -- 2. the run approves itself
 alter table program_settings add column if not exists payroll_auto_approve boolean not null default true;
-comment on column program_settings.payroll_auto_approve is 'REQ-1079 (6683): the monthly staff payroll approves itself once it is built on the pay day, and its Airwallex payouts go out at once.';
+comment on column program_settings.payroll_auto_approve is 'REQ-1080 (6683): the monthly staff payroll approves itself once it is built on the pay day, and its Airwallex payouts go out at once.';
 select set_config('app.settings_gen', gen_random_uuid()::text, true);
 
 select pg_temp.patch_fn('app.payroll_month_tick(timestamptz)'::regprocedure,
@@ -33,7 +33,7 @@ select pg_temp.patch_fn('app.payroll_month_tick(timestamptz)'::regprocedure,
     begin
       v_total := (app.field_pay_run_approve(app.system_admin(), jsonb_build_object('run_id', r.id))) ->> 'status';
       insert into audit_log (actor_user_id, action, entity_table, entity_id, after)
-      values (app.system_admin(), 'payroll_auto_approved', 'field_pay_runs', r.id::text, jsonb_build_object('req', 'REQ-1079', 'lines', n));
+      values (app.system_admin(), 'payroll_auto_approved', 'field_pay_runs', r.id::text, jsonb_build_object('req', 'REQ-1080', 'lines', n));
       return jsonb_build_object('due', true, 'run_id', r.id, 'lines', n, 'approved', true);
     exception when others then
       -- left for an Admin, with the reason (for example someone still clocked in)
@@ -57,7 +57,7 @@ begin
     begin
       perform app.commission_approve(v_admin, jsonb_build_object('staff', r.staff_id, 'month', r.month));
       insert into audit_log (actor_user_id, action, entity_table, entity_id, after)
-      values (v_admin, 'commission_auto_approved', 'users', r.staff_id::text, jsonb_build_object('req', 'REQ-1079', 'month', r.month));
+      values (v_admin, 'commission_auto_approved', 'users', r.staff_id::text, jsonb_build_object('req', 'REQ-1080', 'month', r.month));
     exception when others then
       raise warning '6683: commissions of % (%) not approved: %', r.staff_id, r.month, sqlerrm;
     end;
@@ -66,7 +66,7 @@ begin
             where s.status = 'submitted' and s.paid_with = 'own' and not app.staff_is_test(s.staff_id) loop
     begin
       perform app.fx_spend_decide(v_admin, jsonb_build_object('id', r.id, 'approve', true, 'charge_to', 'company',
-        'note', 'Approved as our own expense so it is paid back now (REQ-1079)'));
+        'note', 'Approved as our own expense so it is paid back now (REQ-1080)'));
     exception when others then
       raise warning '6683: field spending % not approved: %', r.id, sqlerrm;
     end;

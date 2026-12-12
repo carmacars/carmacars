@@ -110,7 +110,7 @@ select test.prx_do('prx_admin', 'field_pay_line_paid', jsonb_build_object('line_
   'method', 'e_transfer', 'reference', 'ET-FEB'));
 select test.eq('paying the line pays the reimbursement back', (select status from staff_reimbursements where description = 'prx parking paid by Ann'), 'paid');
 
--- ================================================================ 5. REQ-1079: March pays itself, to a bank account nobody verified
+-- ================================================================ 5. REQ-1080: March pays itself, to a bank account nobody verified
 update program_settings set payroll_auto_approve = true;
 update staff_payout_accounts set is_current = false where user_id = test.id('prx_ann') and is_current;
 insert into staff_payout_accounts (user_id, method, account_holder, institution_no, transit_no, account_no, account_last4, is_current)

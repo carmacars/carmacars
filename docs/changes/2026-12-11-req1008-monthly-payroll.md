@@ -9,10 +9,10 @@ Migrations 6680 to 6682. REQ-1008 (supersedes the biweekly cadence of REQ-219).
 - **Statements.** The pay statement PDF lists reimbursements and adjustments. Staff agreement defaults say monthly on the 10th.
 - **6682 insurer-paid commissions.** A booking billed to an insurer counts as paid in full once its live insurer invoice is paid (`app.insurer_paid_in_full`), so commissions and sourcer commissions become earned. Darren's four CAA sourcer commissions are set to pending approval with an override note (Abbas: "All payments are in.").
 
-- **6683 staff paid now, no verify gate (REQ-1079).** Staff are paid to the bank account they entered, with no Admin verify step (as owners). The monthly run is approved by itself once built (setting payroll_auto_approve), so its Airwallex transfers go out at once. Once, at deploy: earned commissions pending approval (months already ended) and own-money field spending waiting for approval (as our own expense) are approved, so November's run pays everything owed. Lines paid by e-Transfer or another method stay on the pay-by-hand To do.
+- **6683 staff paid now, no verify gate (REQ-1080).** Staff are paid to the bank account they entered, with no Admin verify step (as owners). The monthly run is approved by itself once built (setting payroll_auto_approve), so its Airwallex transfers go out at once. Once, at deploy: earned commissions pending approval (months already ended) and own-money field spending waiting for approval (as our own expense) are approved, so November's run pays everything owed. Lines paid by e-Transfer or another method stay on the pay-by-hand To do.
 
 ## Not code
-- Airwallex pays every staff line with a Canadian bank account on file; no verify step (REQ-1079). e-Transfer lines go on the pay-by-hand To do. The CAD wallet must hold enough to cover the run.
+- Airwallex pays every staff line with a Canadian bank account on file; no verify step (REQ-1080). e-Transfer lines go on the pay-by-hand To do. The CAD wallet must hold enough to cover the run.
 - Current staff signed agreements that say every two weeks; they should be told about the monthly date.
 
 ## Tests

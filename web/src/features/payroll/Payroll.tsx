@@ -8,7 +8,7 @@ import { STAFF_FN_LABEL, type StaffFn } from '@/features/staff/nav';
 // Payroll (migration 1503, monthly since 6503 REQ-1008): one run a month for the salaried office staff, the field staff
 // (hours x rate) and everyone's approved commissions and reimbursements. On the pay day (the 10th) the run of the month before
 // is built and an Admin gets an Approve To do; Finance can also prepare it (start, refresh, adjustments, Send for approval).
-// It approves itself on the 10th (REQ-1079) or an Admin approves it: Airwallex then sends to Canadian bank accounts, the rest is recorded here by hand. The same component on Admin > Money > Payroll and on
+// It approves itself on the 10th (REQ-1080) or an Admin approves it: Airwallex then sends to Canadian bank accounts, the rest is recorded here by hand. The same component on Admin > Money > Payroll and on
 // Finance's Payroll page; the Admin-only buttons are shown to an Admin only (the database refuses them to anyone else).
 export type PayLine = { id: string; staff_id: string; name: string; kind: 'salary' | 'hourly'; currency: string; rate_cents: number; minutes_total: number; clock_minutes: number;
   wage_cents: number; salary_cents: number; monthly_salary_cents: number | null; salary_days: number | null; commission_cents: number; vacation_cents: number; adjustment_cents: number; /** 6503 */ reimbursement_cents?: number; airwallex?: boolean;
