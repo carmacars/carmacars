@@ -8727,7 +8727,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the home page rotates its cars and the cars with edited photos lead on the home page and in All cars, checked live at 375 px.
 
 ### REQ-1014 A page in the sitemap never answers 410 after a restart
-- Status: built
+- Status: in progress
 - Asked: Dec 12 2026 00:22 UTC (deploy thread live check: listed pages /body-shop/brake-repair/united-states, a province page and other term pages answered 410)
 - Owner: Abbas (Dec 11 rule, REQ-858): a removed page gets one 301 to its closest live page, 410 only when nothing relevant exists; a redirected or removed page is in no sitemap.
 - Rule: the website server answers 410 for a place of a region that is off only after its first tick has read the regions that are on. Before that (a restart, a deploy, a busy database) it passes the page to the app, so the live check does not see the Ontario-only default as a removal. The sitemap and the edge then read the same regions.
@@ -8736,7 +8736,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: right after a deploy and after the first tick, no address in a sitemap answers 3xx, 404 or 410.
 
 ### REQ-1015 A failing scheduled job makes one To do and one email, not one per run
-- Status: built
+- Status: in progress
 - Asked: Dec 12 2026 00:25 UTC
 - Owner: "still many automatic tasks failing"
 - Rule: while a job keeps failing, Admins see one open To do for that job and one "Automatic task failed" email; a job still failing 6 hours later reminds again. The failure itself is fixed at its cause (REQ-1013).
