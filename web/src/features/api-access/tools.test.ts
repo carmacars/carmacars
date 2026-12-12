@@ -341,10 +341,10 @@ test('r50: list_company_documents reads (admin:read); company_document_upload an
   const up = byName.company_document_upload!;
   assert.ok(!up.readOnly && up.scope === 'admin:write');
   assert.deepEqual(Object.keys((up.inputSchema as { properties: Record<string, unknown> }).properties).sort(),
-    ['body_md', 'confirm', 'fields', 'kind', 'notes', 'pdf_base64', 'preview_id', 'signers', 'title']);
+    ['body_md', 'confirm', 'fields', 'kind', 'notes', 'pdf_base64', 'preview_id', 'signers', 'silent', 'title']);
   assert.deepEqual((up.inputSchema as { required: string[] }).required, ['title', 'kind']);
   const f = byName.company_document_fields!;
-  assert.deepEqual(Object.keys((f.inputSchema as { properties: Record<string, unknown> }).properties).sort(), ['confirm', 'document', 'fields', 'preview_id']);
+  assert.deepEqual(Object.keys((f.inputSchema as { properties: Record<string, unknown> }).properties).sort(), ['confirm', 'document', 'fields', 'preview_id', 'silent']);
   for (const t of COMPANY_DOC_TOOLS) assert.ok(TOOLS.includes(t), t.name);
   assert.ok(!toolsFor(['admin:read']).includes(up), 'a read-only key cannot upload');
   assert.ok(!toolsFor(['bookings:read', 'owners:read', 'requests:read']).some((t) => COMPANY_DOC_TOOLS.includes(t)), 'only Admin keys see them');
