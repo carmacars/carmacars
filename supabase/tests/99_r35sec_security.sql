@@ -164,4 +164,9 @@ do $$ declare s uuid := gen_random_uuid(); n integer; begin
     perform app.lens_staff_do(gen_random_uuid(), 'lens_watch', jsonb_build_object('session', s));
     perform test.ok('lens: a stranger cannot watch', false);
   exception when others then perform test.ok('lens: a stranger cannot watch', true); end;
+
+  -- a signed-in person's page copy is never kept, and nobody can watch them
+  update visitor_sessions set consent = 'analytics', user_id = (select id from users limit 1) where id = s;
+  perform server_lens_ingest(jsonb_build_object('sid', s, 'vid', (select visitor_id from visitor_sessions where id = s), 'pv', gen_random_uuid(), 'path', '/', 'dev', 'desktop', 'dh', 900, 'vw', 1200, 'vh', 800, 'z', encode('\x1f8b0800000000000000'::bytea, 'base64')));
+  perform test.eq('lens: a signed-in person leaves clicks and scroll but no page copy', (select count(*) from lens_recordings where session_id = s), 0::bigint);
 end $$;

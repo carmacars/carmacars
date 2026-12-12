@@ -8,7 +8,7 @@
 // every 8 seconds while the tab is shown; a frame every 2 seconds only while watched). Nothing a person types is read.
 import { analyticsOn, sessionId, visitorId } from '@/features/live/beacon';
 import { createHeartbeat } from '@/features/live/heartbeat';
-import { createRage, lensSkip, MAX_Z_CHARS, type LensBatch, type LensClick, type LensPos } from './model';
+import { createRage, lensSkip, signedInCookie, MAX_Z_CHARS, type LensBatch, type LensClick, type LensPos } from './model';
 import { packHtml, snapshotHtml } from './snapshot';
 
 const POLL_MS = 8000, LIVE_MS = 2000, FLUSH_MS = 6000, SETTLE_MS = 2000, DEAD_MS = 700;
@@ -57,7 +57,7 @@ async function send(o: { final?: boolean; poll?: boolean; start?: boolean; snap?
     b.clicks = v!.clicks.splice(0, 40);
     if (rec || v!.flagged || watched) b.track = v!.track.slice(-400);
   }
-  if (o.snap || o.live) {
+  if ((o.snap || o.live) && !signedInCookie(document.cookie)) {
     const html = snapshotHtml();
     if (html) {
       const h = `${html.length}:${html.slice(-200)}`;

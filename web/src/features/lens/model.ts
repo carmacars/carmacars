@@ -7,7 +7,7 @@
 // of the page (inputs emptied, emails and phone numbers hidden, no scripts) so staff can see what they saw.
 
 /** Pages Lens never records: every page that is about one person (account, booking, pay, sign, owner, partner, staff). */
-const SKIP = /^\/(admin|va|field|staff|staff-restore|investor|investors|owner|partners\/portal|partner-invite|partner-widget|partner-feed|account|sign|sign-in|sign-document|create-account|reset-password|update-password|verify|two-step|oauth|auth|pay|read-only|d|p|r|t|files|api|link-expired|returned|review|my-request|continue|choose-portal|unsubscribe|go|call|kiosk|meet|requirements|live-map|app-check|alerts|saved|cutout|incident|fb|notes)(\/|$)|^\/book\/sent(\/|$)/i;
+const SKIP = /^\/(admin|va|field|staff|staff-restore|investor|investors|owner|partners\/portal|partner-invite|partner-widget|partner-feed|account|sign|sign-in|sign-document|create-account|reset-password|update-password|verify|two-step|oauth|auth|pay|read-only|d|p|r|t|files|api|link-expired|returned|review|my-request|continue|choose-portal|unsubscribe|go|call|kiosk|meet|requirements|live-map|app-check|alerts|saved|cutout|incident|fb|notes|renter|checkout|book|contact|list-your-car|careers|gift-cards|accident-help|my-bookings|request|offer|booking)(\/|$)/i;
 /** A language prefix on an address (/fr/cars): the rest decides. */
 const LANG = /^\/[a-z]{2}(?:-[a-z]{2})?(?=\/|$)/i;
 export function lensSkip(path: string): boolean {
@@ -15,6 +15,9 @@ export function lensSkip(path: string): boolean {
   const rest = path.replace(LANG, '') || '/';
   return SKIP.test(path) || SKIP.test(rest);
 }
+
+/** A Supabase session cookie is present: the person is signed in, so the page may show their name, bookings and amounts. */
+export function signedInCookie(cookie: string): boolean { return /(?:^|;\s*)sb-[a-z0-9]+-auth-token(?:\.\d+)?=/.test(cookie); }
 
 export type LensDevice = 'phone' | 'tablet' | 'desktop';
 /** The layout a page was drawn in decides which heat map a click belongs to, so the width decides, not the browser's name. */
