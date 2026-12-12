@@ -12,7 +12,7 @@ import { MIN_HAPPENED } from '@/features/bug-report/logs';
 //   photos + "CC-12345 in" or "CC-12345 out"  -> the booking's check-in or check-out photos (Add old photos, 5185)
 //   "bug <what happened>" (+ photos)            -> a bug report, as from the bug button
 //   photos + "receipt"                          -> Expenses > Receipts sent in (REQ-977)
-// Check-in is the pickup, check-out is the return. Every answer is one short line the poster sends back.
+// Check-in: the car is handed to the customer. Check-out: it comes back to us. Every answer is one short line the poster sends back.
 const SR = { role: 'service_role' as const };
 export interface WaIn { from: string; messageId: string; text: string; files: Blob[]; check?: boolean }
 export interface WaOut { staff: boolean; reply: string | null }

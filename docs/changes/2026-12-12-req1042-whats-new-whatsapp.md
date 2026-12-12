@@ -22,3 +22,6 @@ Run the GitHub workflow wa-relay with action pair and the CarmaCars number (coun
 
 ## Tests
 infra/vps/wa-relay/compose.test.mjs (`node --test infra/vps/wa-relay/compose.test.mjs`). The link and the send need the real number and cannot be tested here.
+
+## Guides
+No guide change: the pop-up and the WhatsApp post show release notes, they add no screen or button.

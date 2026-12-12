@@ -25,4 +25,4 @@ Same one-time link as REQ-1042 (workflow wa-relay, action pair). Staff need thei
 supabase/tests/99_r49fin_finance.sql (server_wa_sender).
 
 ## Guides
-docs/guides/content field.json, va.json, admin.json and src/guides/train3.py, chapter Upload many photos: a paragraph on sending photos by WhatsApp.
+Chapter `field/upload-many-photos`, `va/upload-many-photos` and `admin/upload-many-photos` (docs/guides/src/guides/train3.py): a paragraph on sending photos by WhatsApp.

@@ -29,3 +29,6 @@ The pop-up and the Team WhatsApp post had nothing new to say since r50 (Nov 24):
 - Messages in your account works like a chat app: your conversation with us in one place, with a reminder if we are slow
 - Add photos and files to your booking: insurance slip, receipts, tickets and damage photos
 - The menu is shorter: Search cars, My bookings, Messages, Documents, Help
+
+## Guides
+No guide change: this note only lists changes whose own notes carry their guide chapters.
