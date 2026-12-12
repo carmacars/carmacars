@@ -15,6 +15,7 @@ step "test budget" node scripts/check-test-budget.mjs
 step "vendor names" node scripts/check-vendor-names.mjs
 step "services" node scripts/check-services.mjs
 step "date-safe tests" node scripts/check-date-safe.mjs --base "$base"
+step "a test with every change (REQ-937)" node scripts/check-change-has-test.mjs --base "$base"
 before=$(git diff | sha1sum)
 step "requirements export" node scripts/check-requirements.mjs --export
 step "requirements board" node web/scripts/requirements-board.mjs

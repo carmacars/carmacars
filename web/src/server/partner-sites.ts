@@ -3,6 +3,7 @@ import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { caught } from '@/server/caught';
 import { fetchFeed, importPhotos, publicHttps } from '@/server/partner-crm';
+import { runNeedsLog } from '@/features/partner-site/run-log';
 import { importRow, planSite, siteCars, type FleetCar, type ShopifyProduct } from '@/features/partner-site/shopify';
 
 // Partner websites as a source of cars and photos (migration 5702, REQ-706). Once a day per partner with a site_kind: a Shopify
@@ -70,8 +71,8 @@ export async function runDuePartnerSites(): Promise<Array<{ name: string; ok: bo
     try {
       const r = await runSite(s);
       out.push({ name: s.name, ok: true, ...r });
-      // the result of every run is kept in the site's errors (Admin > site errors), so a site that adds nothing can be explained
-      caught('/api/jobs/partner-crm', `partner site ${s.name} ran: added ${r.added}, photos ${r.copied}, failed ${r.failed}, ambiguous ${r.ambiguous}, done ${r.done}`, null)(new Error('ok'));
+      // REQ-910: only a run with failed photos or ambiguous cars goes to the site's errors (a clean run is in the job's result)
+      if (runNeedsLog(r)) caught('/api/jobs/partner-crm', `partner site ${s.name} ran: added ${r.added}, photos ${r.copied}, failed ${r.failed}, ambiguous ${r.ambiguous}, done ${r.done}`, null)(new Error('partial run'));
     } catch (e) {
       out.push({ name: s.name, ok: false, error: (e instanceof Error ? e.message : String(e)).slice(0, 300) });
       caught('/api/jobs/partner-crm', `partner site ${s.name} failed`, null)(e);

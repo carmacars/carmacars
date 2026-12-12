@@ -1,6 +1,7 @@
 -- 99_req785_crawler_errors: what Google and Bing met on the website (6020). The heal agent hands the server's per-minute counts
 -- to app.heal_agent_crawl; the problems it answers go into the agent's report, and the self-healing engine runs the fixes.
 -- Every minute here is relative to now() and the file clears crawler_minutes first, so no other file decides the results.
+-- Section 9: REQ-910 (6599), the error log's noise kinds and the site_errors read.
 select test.suite('99 REQ-785 crawler errors');
 select test.mk_user('crawl_admin', 'admin');
 select test.mk_user('crawl_sales', 'va', 'sales');
@@ -117,6 +118,23 @@ insert into vehicle_catalog_years (make_slug, model_slug, year) values ('req785m
 select test.eq('8 hummer-ev-pickup answers 301 to the hummer-ev page', app.vehicle_model_page('req785make', 'hummer-ev-pickup') ->> 'redirect', '/cars/req785make/hummer-ev');
 select test.eq('8 a model that is not in the catalog with or without body words stays 404', app.vehicle_model_page('req785make', 'nothing-pickup'), null::jsonb);
 delete from vehicle_catalog_makes where slug = 'req785make';
+
+-- ================================================================ 9. REQ-910 (6599): the error log keeps real errors only
+select test.eq('9 a skipped page change is transition, the Outlook link scanner is foreign, a real error stays a crash',
+  concat_ws('|', app.client_error_kind('Transition was skipped. Navigation aborted'), app.client_error_kind('Object Not Found Matching Id:5, MethodName:update, ParamCount:4'),
+            app.client_error_kind('Minified React error #418')), 'transition|foreign|crash');
+delete from client_errors where path like '/req910/%';
+select public.server_error_log(jsonb_build_object('path', '/req910/sitemap.xml', 'message', 'GET route /sitemap-files/vehicles/[file]: failed to pipe response'));
+select public.server_error_log(jsonb_build_object('path', '/req910/a', 'message', 'GET render /req910: boom for ana@example.com'));
+select public.server_error_log(jsonb_build_object('path', '/req910/a', 'message', 'GET render /req910: boom for bo@example.com', 'user_id', test.id('crawl_sales')));
+select test.eq('9 a client that hung up is network, a page that failed is server',
+  (select string_agg(kind, ',' order by kind) from client_errors where path like '/req910/%'), 'network,server,server');
+select test.eq('9 site_errors groups after masking: one group, two people, both roles, emails hidden',
+  (select format('%s|%s|%s|%s', x ->> 'count', x ->> 'people', x -> 'roles', x ->> 'message')
+     from jsonb_array_elements(app.site_errors(test.id('crawl_admin'), '{"path": "/req910/a", "hours": 1}') -> 'items') x),
+  '2|2|["staff:sales", "visitor"]|GET render /req910: boom for [email]');
+select test.throws('9 only an Admin reads the site errors', $$select app.site_errors(test.id('crawl_sales'), '{}')$$, 'Only an Admin');
+delete from client_errors where path like '/req910/%';
 
 -- leave nothing for later files
 delete from crawler_minutes;
