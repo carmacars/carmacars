@@ -1183,6 +1183,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-075 Tracker alerts
 - Status: done
+- Dec 12 live audit: the audit found tracker_settings events_on off (default false since 3320). Migration 6641 turns events_on, renter_notices and owner_notices on; Admin can still switch them off.
 - Proof: docs/changes/2026-11-20-r48-tracker-alerts.md
 - Test: retired by REQ-789 (99_r48trk_tracker_events.sql)
 - Asked: Nov 20
@@ -5366,6 +5367,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-551 Next oil change due and current odometer are mandatory
 - Status: done
+- Dec 12 live audit: the audit failed on live cars with no odometer or oil service row. They are 01 Motors partner cars (REQ-666), whose odometer the partner does not give us; no value is invented. The rule is for owner onboarding and owner Add a car, so the audit check should skip partner supply cars (app.vehicle_supply_group <> owner).
 - Proof: Migration 5610: the odometer and the next oil change are required on the owner application and Add a vehicle (apply-schema vehicleErrors, used by the server action), Admin and staff Add a car (AddOwnerCar and staffAddOwnerCar, a draft with only year, make and model may wait) and the VIN list (VinList and vinListCreate). The stated km is the Oil and filter item's next due in the maintenance tracker until a service is recorded after it; Admin or Fleet can set it later (app.maint_set_stated_due). Karan's five next oil changes (107k, 133k, 118k, 136k, 65k) are loaded by 5610. The refusal is in the actions, not the database: 27 database test files add cars without the fields (follow-up).
 - Test: retired by REQ-789 (99_req551_oil_odometer.sql); retired by REQ-789 (owner-onboarding.spec.ts)
 - Asked: Dec 2 14:26
@@ -5878,6 +5880,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-606 Mahad edit 7: manual override of agreement details and a Blind Spot version
 - Status: done
+- Dec 12 live audit: the audit found typed boxes with no log row (typed before 5561 added the trigger). Migration 6642 backfills one log row per box; test line added to 99_req606_695_overrides_undo_writeoff.sql.
 - Proof: 5561 (typed boxes keep the original and an edit log, every drawn box typeable), web/src/features/blindspot/box-positions.ts, layout.ts; Blind Spot version never names CarmaCars.
 - Test: supabase/tests/99_req606_695_overrides_undo_writeoff.sql; web/src/features/blindspot/boxes.test.ts
 - Asked: Dec 2 (owner approved Dec 4)
@@ -7643,6 +7646,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-849 Which-car quiz in the fleet filters (Dec 9 2026)
 - Status: built
+- Proof: Dec 12: the phone app has the quiz too: apps/carmacars-native/app/(tabs)/cars.tsx (fleet-quiz-open, fleet-quiz-go) on the same quiz.ts rule. Live check after deploy.
 - Proof: web/src/features/fleet/quiz.ts, FleetQuiz.tsx, FleetBrowser.tsx (quiz button at the top of the filters panel, qz address parameter, quiz chip)
 - Test: web/src/features/fleet/quiz.test.ts
 - Asked: Dec 9 2026 18:14 UTC, with the reel https://www.instagram.com/reel/DgtjJVJRN9l/ ; a second reel on Dec 10 16:48 UTC (https://www.instagram.com/reel/DgwYVowRIIm/) came with no words
@@ -8132,7 +8136,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the pickup records with ID entered by staff.
 
 ## REQ-888 Jamal sees all check-outs, not 4 (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: supabase/migrations/6415_outage_checkout_field_photos.sql: app.handovers_due lists every car on rent as a check-out (on train4u, not live until it deploys)
 - Asked: Dec 7 2026 23:08 UTC
 - Owner: "Why does Jamal only see 4 of the checkouts? He should see all of them."
 - Rule: owned by Group 2 check-out and photos.
@@ -8203,7 +8208,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: app and home-screen icons use the red icon.
 
 ## REQ-897 Buttons under the menu do not work (Dec 7 2026)
-- Status: not started
+- Status: in progress
+- Proof: Dec 12: web/src/features/staff/nav-pages.test.ts proves every menu, tab, section and page-button address of Admin and staff opens a page (none dead). A dead button is therefore a click or script failure, not a missing page; needs the exact button from Abbas or a browser run.
 - Asked: Dec 7 2026 19:24 UTC
 - Owner: "And buttons under menu don’t work"
 - Rule: owned by Group 3 portal and site bugs.
@@ -8373,7 +8379,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Built: 6441 (email to a lead inbox becomes a lead; /api/inbound/ask) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-918 Kevin cannot sign in with the right email (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: Dec 12 check: Kevin T (kevin543210@live.com) signed in on Dec 11 2:53 p.m. after the Team chat asked which address he wanted; Admin > Staff shows him active with ext 42. Nothing to change; ask him in the chat only if he reports it again.
 - Asked: Dec 7 2026 22:43 UTC
 - Owner: "Kevin gave the right email, and he's still not getting the right email and not able to sign in. Something's wrong, fix it ASAP."
 - Rule: owned by Group 4 (this thread).
@@ -8403,7 +8410,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Built: owner apply form refuses an Apple Hide My Email address with words (app-words/owner-apply.ts) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-922 Deep dive services folder for approvals (Google Wallet API) (Dec 9 2026)
-- Status: not started
+- Status: built
+- Proof: docs/owner/services.md lists the approvals found in the rent@ Services folder (Dec 12 read): Google Wallet API approved Dec 8, Apple Developer and App Store Connect API Dec 6, Twilio Business Profile Dec 6, Google Cloud paid, Quo US registration pending.
 - Asked: Dec 9 2026 00:23 UTC
 - Owner: "There's more emails in the services folder for Karma Cars that mean that we got approved for other stuff. For example, like the Google Wallet API. Just do a deep dive because I'm probably missing some stuff that are in there that are approved and I just haven't even noticed."
 - Rule: owned by Group 4 (this thread).
@@ -8482,13 +8490,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-932 Remove staff from the portal if not in the chats, and from the chats if no portal access or member tags (Dec 7 2026)
 - Status: in progress
+- Proof: /mnt/project-files/staff-sync/removal-list-2026-12-12.md: portal staff vs Team WhatsApp members, ready for Abbas to approve; nothing removed.
 - Asked: Dec 7 2026 15:15 UTC
 - Owner: "Boot staff out of the portal access if they’re not in the chats and boot people out of the chats if they don’t have portal access and if they haven’t done their member tags properly"
 - Rule: owned by Remove staff not in the team group.
 - Done when: both lists match, with Abbas approving the removal list.
 
 ## REQ-933 Portal calls show only your own calls (Admin sees all) (Dec 7 2026)
-- Status: in progress
+- Status: built
+- Proof: supabase/migrations/6598_req933_own_calls_only.sql: app.caller_live shows a non-Admin only the incoming calls they answered plus the calls they place; tests 99_r48_site_calls.sql and 99_r34n_caller_popup.sql updated and green on a fresh local database. Not changed: the Texts and calls inbox (phone_inbox), which stays a shared lane by REQ-698.
 - Asked: Dec 7 2026 16:20 UTC
 - Owner: "I also want to confirm that the calls that show up when you're signed into a portal are only showing up for the calls that you personally are on. So as admin, I see all of the calls that I'm taking on QUO and I'm making outbound, but a regular staff member would only see the calls that they are making themselves and they're getting to their extension, right?"
 - Rule: owned by Make calls and texts reliable.
@@ -8503,6 +8513,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-935 Visitor map is the old version and fails to load (Dec 7 2026)
 - Status: in progress
+- Proof: Dec 12: /live-map answered 404; web/next.config.ts now sends it to /admin/visitors. The map data and tiles are owned by the visitor map thread.
 - Asked: Dec 7 2026 21:24 UTC
 - Owner: "The visitor map, it still seems like it's the old version of it. I swear you did an update, and for some reason it only shows the C on the map. It doesn't even show the 3 on site anywhere on there, or the cars that are rented. But it also says couldn't load the visitors and leads, trying again in 30 seconds, so maybe that's why. But regardless, you were supposed to refresh this view."
 - Rule: owned by Rebuild the visitor map.

@@ -53,11 +53,13 @@ select test.lives('call helper: Sales read it', format($$ select app.call_helper
 select app.server_phone_event(jsonb_build_object('event_id', 'twilio:CA' || repeat('4', 32) || ':call.ringing', 'type', 'call.ringing', 'call_id', 'CA' || repeat('4', 32),
   'quo_id', 'CA' || repeat('4', 32), 'direction', 'in', 'their_number', '+16475550381', 'status', 'ringing', 'at', now()));
 create temp table zsc_in as select id from phone_activity where quo_id = 'CA' || repeat('4', 32);
-select test.eq('incoming: Sales (whose browser rings) and customer service and Admins see it ringing; Finance does not',
+select test.eq('incoming (6598, REQ-933): before anyone answers only an Admin sees it; Sales, customer service and Finance do not',
   (select test.zsc_has('zsc_sales', id)::text || '/' || test.zsc_has('zsc_cs', id)::text || '/' || test.zsc_has('zsc_admin', id, 'admin_read')::text || '/' || test.zsc_has('zsc_fin', id)::text from zsc_in),
-  'true/true/true/false');
+  'false/false/true/false');
 select test.eq('incoming: the activity id by its CallSid', (select app.server_twilio_inbound_id('CA' || repeat('4', 32)) = id from zsc_in), true);
 select app.server_twilio_inbound(jsonb_build_object('kind', 'answered', 'call_sid', 'CA' || repeat('4', 32), 'user_id', test.id('zsc_sales')));
+select test.eq('answered (6598): the Sales rep who took it sees it, customer service does not',
+  (select test.zsc_has('zsc_sales', id)::text || '/' || test.zsc_has('zsc_cs', id)::text from zsc_in), 'true/false');
 select test.eq('answered: on the phone now, by the Sales rep who took it',
   (select (a.answered_at is not null)::text || '/' || (a.sent_by = test.id('zsc_sales'))::text from phone_activity a join zsc_in using (id)), 'true/true');
 select test.eq('answered: the pop-up says so', (select x ->> 'answered_at' is not null from jsonb_array_elements(test.zsc_live('zsc_sales') -> 'calls') x where x ->> 'id' = (select id::text from zsc_in)), true);
