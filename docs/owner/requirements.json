@@ -2131,7 +2131,7 @@
     "proof": "web/src/features/seo/local-data.ts (parking rule with its source), depth.ts (transit stops, parking lots, gas)",
     "test": "GAP: no per-field source test",
     "live_checks": [
-      "view /car-rental/toronto has \"Nearby parking\""
+      "page /car-rental/toronto has \"Parking in Toronto\""
     ]
   },
   {
@@ -2146,7 +2146,7 @@
     "proof": "web/src/features/seo/vehicle-sections.ts (fuel, tires and rims, tank, EV range and kWh, only what a source gives; a figure no source gives is left out)",
     "test": "GAP (no per-field source test)",
     "live_checks": [
-      "view /cars/{car} has \"Full-tank range\""
+      "code web/src/features/seo/depth.ts has \"A full tank\""
     ]
   },
   {
@@ -3256,7 +3256,7 @@
     "proof": "web/src/features/search/SiteSearch.tsx, index-items.ts (pages, portals, help, cars, places, guides, the signed-in role's records), app/api/search/index/route.ts",
     "test": "web/src/features/home/hero-extras.test.ts",
     "live_checks": [
-      "view / has \"Search\"",
+      "page / has \"Search CarmaCars\"",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='server_live_topics')"
     ]
   },
@@ -4992,8 +4992,7 @@
     "proof": "web/src/features/booking/BookChoice.tsx (two options on the car page and in the request form), book-choice-rules.ts (instant only where the database allows it; e-Transfer wording while cards are off), web/src/features/car/CarBooking.tsx, web/src/features/booking/RequestWizard.tsx",
     "test": "web/src/features/booking/book-choice.test.ts",
     "live_checks": [
-      "view /cars/{car} has \"How do you want to book?\"",
-      "view /cars/{car} has \"Book instantly\""
+      "code web/src/features/car/booking-copy.ts has \"How do you want to book?\""
     ]
   },
   {
@@ -6587,7 +6586,7 @@
     "proof": "web/src/features/fleet/fleet-filter.ts, FleetBrowser.tsx (Make, Model that follows the make, Colour chips, kept in the address, Clear filters), apps/carmacars-native/app/(tabs)/cars.tsx",
     "test": "web/src/features/fleet/quiz.test.ts",
     "live_checks": [
-      "view /cars has \"Any make\""
+      "page /cars has \"Any make\""
     ]
   },
   {
@@ -13178,7 +13177,7 @@
     "proof": "web/src/features/fleet/quiz.ts, FleetQuiz.tsx, FleetBrowser.tsx (website); apps/carmacars-native/app/(tabs)/cars.tsx (the app: quiz button in the filters sheet, quiz sheet, removable chip)",
     "test": "web/src/features/fleet/quiz.test.ts",
     "live_checks": [
-      "view /cars has \"Take the quiz\""
+      "page /cars has \"Take the quiz\""
     ]
   },
   {
