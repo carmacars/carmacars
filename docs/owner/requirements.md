@@ -11253,6 +11253,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6695_req1102_new_car_email_ready.sql (app.marketing_car_ready, app.marketing_car_photo, the weekly list, the send step); emails/src/emails/marketing_new_vehicles.mjs (picture per car).
 - Test: supabase/tests/99_req814_automated_senders.sql
 - Done when: live, the Tesla campaign's remaining addresses show skipped on Admin > Email campaigns, and the next weekly email lists only ready cars, each with its picture.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'marketing_car_ready')
 
 ### REQ-1073 Admin pages read as visible to tools and screen readers (reveal animation never sits on the revamp scope)
 - Status: done

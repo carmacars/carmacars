@@ -117,7 +117,7 @@ export function formatProblems(name, s, offset = 0, out = []) {
 }
 
 // applied migrations are never edited: one whose bad string a later migration replaced is named here with that migration
-const REPLACED = { '6674_req1087_text_leads_once_one_alert.sql': '6700 (the Sales thread hotfix of Dec 12)' };
+const REPLACED = { '6674_req1087_text_leads_once_one_alert.sql': '6700 (the Sales thread hotfix of Dec 12)' , '6700_req1087_fix_not_opened_format.sql': 'it quotes the bad string it replaces' };
 
 const sqlLit = (v) => `'${v.replace(/'/g, "''")}'`;
 /** One rolled back transaction that runs each job in its own subtransaction and prints the ones that fail. */
