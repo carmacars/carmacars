@@ -10068,6 +10068,18 @@
     "test": "supabase/tests/99_r48rw_owner_money.sql section J"
   },
   {
+    "id": "REQ-1073",
+    "title": "Admin pages read as visible to tools and screen readers (reveal animation never sits on the revamp scope)",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 12 2026 10:39 UTC (coordinator: on /admin/portals the browser automation saw only the intro line and every control as hidden, as with the hidden View as button)",
+    "owner_quote": "\"You don't need my permission to do the work that I'm asking you to do.\" (the automation doing his payment and booking work could not use the Admin pages)",
+    "rule": "the scroll reveal uses its own class fx-rv. rv is the Admin revamp scope (RevampScope wraps whole pages, display: contents), so the reveal rule .rv { opacity: 0 } made every element of a revamped page compute as opacity 0 (no visual change, but tools and checkVisibility read it all as hidden), and a focused control removed the revamp class. A tab in the background holds nothing back (its observer never runs).",
+    "done_when": "on carmacars.ca/admin/portals every control reports visible to the browser automation, and revamped pages keep their look after a control gets focus.",
+    "proof": "web/src/components/Effects.tsx, web/src/styles/motion.css, web/src/styles/car-card.css. Live check Dec 12: /admin/portals had div.rv (data-revamp, display: contents) at opacity 0 around the whole page.",
+    "test": "none (layout): a class name and an animation are layout, not a mandatory test (REQ-789); checked live on /admin/portals after deploy."
+  },
+  {
     "id": "REQ-1057",
     "title": "Connector closes every payment back-entry: void website rows with no money, deposits after return or by card, voided intents relinked, dated extensions",
     "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",

@@ -8913,6 +8913,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48rw_owner_money.sql section J
 - Done when: on the live site at 375 px, an Admin combines an owner's open invoices with one click, the master shows one line per invoice with the right total, one payment on it settles them all, voiding it restores them, and the owner sees the issued master on the web and in the app; and an owner combines their own open invoices and splits them again on the web and in the app.
 
+### REQ-1073 Admin pages read as visible to tools and screen readers (reveal animation never sits on the revamp scope)
+- Status: done
+- Asked: Dec 12 2026 10:39 UTC (coordinator: on /admin/portals the browser automation saw only the intro line and every control as hidden, as with the hidden View as button)
+- Owner: "You don't need my permission to do the work that I'm asking you to do." (the automation doing his payment and booking work could not use the Admin pages)
+- Rule: the scroll reveal uses its own class fx-rv. rv is the Admin revamp scope (RevampScope wraps whole pages, display: contents), so the reveal rule .rv { opacity: 0 } made every element of a revamped page compute as opacity 0 (no visual change, but tools and checkVisibility read it all as hidden), and a focused control removed the revamp class. A tab in the background holds nothing back (its observer never runs).
+- Proof: web/src/components/Effects.tsx, web/src/styles/motion.css, web/src/styles/car-card.css. Live check Dec 12: /admin/portals had div.rv (data-revamp, display: contents) at opacity 0 around the whole page.
+- Test: none (layout): a class name and an animation are layout, not a mandatory test (REQ-789); checked live on /admin/portals after deploy.
+- Done when: on carmacars.ca/admin/portals every control reports visible to the browser automation, and revamped pages keep their look after a control gets focus.
+
 ### REQ-1057 Connector closes every payment back-entry: void website rows with no money, deposits after return or by card, voided intents relinked, dated extensions
 - Status: in progress
 - Asked: Dec 12 2026 06:16 UTC (coordinator for "Finish payment fixes with new tools"; Abbas 06:2x: "Merge whatever and do whatever u need to")
