@@ -48,9 +48,11 @@ export async function verifyInbound(secret: string, header: string | null | unde
 }
 
 export interface InboundMessage { from: string; to: string; raw: string }
+/** The envelope sender of Interac's notices (notify@payments.interac.ca, bounces at mail.payments.interac.ca). */
+export const INTERAC_SENDER = /@(?:[a-z0-9-]+\.)*interac\.ca>?\s*$/i;
 export interface InboundReply { subject: string; text: string; in_reply_to: string | null }
 /** Posts the raw message to one of the app's inbound routes (with the jobs' token) and gives its status and JSON. */
-export type InboundPost = (path: '/api/inbound/ask' | '/api/inbound/turo', m: InboundMessage) => Promise<{ status: number; json: unknown }>;
+export type InboundPost = (path: '/api/inbound/ask' | '/api/inbound/turo' | '/api/inbound/etransfer', m: InboundMessage) => Promise<{ status: number; json: unknown }>;
 /** 200: taken (with the automatic answer to send back, when there is one). 413: too large, refuse it. 502: the app could
  *  not take it, so the forwarder fails and the sender tries again. */
 export interface InboundResult { status: 200 | 413 | 502; reply: InboundReply | null }
@@ -58,6 +60,13 @@ export interface InboundResult { status: 200 | 413 | 502; reply: InboundReply | 
 /** The Worker entry's email() as a function: the same two routes in the same order with the same outcomes. */
 export async function routeInbound(m: InboundMessage, post: InboundPost): Promise<InboundResult> {
   if (m.raw.length > MAX_INBOUND_BYTES) return { status: 413, reply: null };
+  // REQ-999 hotfix: an Interac e-Transfer notice is money, not a customer: it goes to etransfer_receipts (Finance's Check
+  // e-Transfer) and never to the automatic answers or the leads (Dec 11: a $1,000 deposit notice became a contact lead).
+  if (INTERAC_SENDER.test(m.from)) {
+    const e = await post('/api/inbound/etransfer', m);
+    if (e.status === 413) return { status: 413, reply: null };
+    return { status: e.status >= 200 && e.status < 300 ? 200 : 502, reply: null };
+  }
   if (!/^trips@/i.test(m.to)) {
     const a = await post('/api/inbound/ask', m);
     if (a.status !== 404) {

@@ -57,3 +57,15 @@ test('the app failing is a 502 (the sender tries again); too large is a 413', as
   const refused = poster({ '/api/inbound/turo': { status: 413, json: null } });
   assert.equal((await routeInbound({ from: 'a@example.test', to: 'trips@in.carmacars.ca', raw: 'x' }, refused.post)).status, 413);
 });
+
+test('REQ-999: an Interac e-Transfer notice goes to the e-Transfer reader only, never to the answers or the leads', async () => {
+  const p = poster({ '/api/inbound/etransfer': { status: 200, json: { ok: true } } });
+  const from = '010d01a2-x-000000@mail.payments.interac.ca';
+  assert.deepEqual(await routeInbound({ from, to: 'rent@in.carmacars.ca', raw: 'x' }, p.post), { status: 200, reply: null });
+  assert.deepEqual(p.calls, ['/api/inbound/etransfer']);
+  const down = poster({ '/api/inbound/etransfer': { status: 503, json: null } });
+  assert.equal((await routeInbound({ from: 'notify@payments.interac.ca', to: 'rent@in.carmacars.ca', raw: 'x' }, down.post)).status, 502);
+  const other = poster({ '/api/inbound/ask': { status: 404, json: {} }, '/api/inbound/turo': { status: 200, json: {} } });
+  await routeInbound({ from: 'a@interac.ca.example.test', to: 'rent@in.carmacars.ca', raw: 'x' }, other.post);
+  assert.deepEqual(other.calls, ['/api/inbound/ask', '/api/inbound/turo'], 'a longer domain is not Interac');
+});
