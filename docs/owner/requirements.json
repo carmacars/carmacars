@@ -10020,7 +10020,7 @@
     "test": "supabase/tests/99_r48rw_owner_money.sql section J"
   },
   {
-    "id": "REQ-1068",
+    "id": "REQ-1073",
     "title": "Admin pages read as visible to tools and screen readers (reveal animation never sits on the revamp scope)",
     "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
     "status": "done",

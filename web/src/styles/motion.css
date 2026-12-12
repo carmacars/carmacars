@@ -72,7 +72,7 @@
   .nav-progress.is-done { opacity: 0; transform: scaleX(1); transition: transform 200ms var(--ease-out), opacity 300ms 160ms; }
 
   /* ---------- scroll reveals (Effects marks only what is below the viewport). fx-rv, never rv: rv is the Admin revamp scope
-     (RevampScope wraps whole pages), and a reveal class on it made every control read as hidden (REQ-1068, Dec 12) ---------- */
+     (RevampScope wraps whole pages), and a reveal class on it made every control read as hidden (REQ-1073, Dec 12) ---------- */
   .fx-rv { opacity: 0; transform: translate3d(0, var(--rv-y), 0); }
   .fx-rv.is-in { opacity: 1; transform: none; transition: opacity 300ms var(--ease-out) var(--rv-d, 0ms), transform 300ms var(--ease-out) var(--rv-d, 0ms); }
 

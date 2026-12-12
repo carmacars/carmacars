@@ -229,7 +229,7 @@ export function Effects() {
         done.add(el);
         if (el.getBoundingClientRect().top > h) io.observe(el);
       });
-      // Dec 12 (REQ-1068): a tab in the background (automation, a tab opened behind) never runs the observer, so nothing is held back there
+      // Dec 12 (REQ-1073): a tab in the background (automation, a tab opened behind) never runs the observer, so nothing is held back there
       if (document.visibilityState === 'visible') later.forEach((el) => { el.classList.add('fx-rv'); io.observe(el); });
       document.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((img) => {
         if (done.has(img)) return;
