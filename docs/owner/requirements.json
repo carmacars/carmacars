@@ -10290,9 +10290,21 @@
     "status": "done",
     "asked": "Dec 12 2026 09:40 UTC (coordinator: a past renter's Dec 9 text \"I want to rent a car from 23-27\" got no lead and no call-back, and the first reply came three days later)",
     "owner_quote": "\"find out why the auto-reply went out 3 days late and that no lead was created from his text, and fix that cause in your lead-handling work.\"",
-    "rule": "app.sales_leads_sync makes a lead (source text_in, shown as \"Text nobody answered\") from an inbound text no staff member has answered for 15 minutes, from a number with no live booking, no staff or owner record and no open lead, never a code or machine sender (REQ-814) or an opted-out number. One lead per thread.",
+    "rule": "app.sales_leads_sync makes a lead (source text_in, shown as \"Text nobody answered\") from an inbound text no staff member has answered for 15 minutes, from a number with no live booking, no staff or owner record and no open lead, never a code or machine sender (REQ-814) or an opted-out number. One lead per thread. Dec 12 fix (6649): never a number tied to a booking live or ended in the last 21 days, an owner, partner or staff number, a conversation staff already had in the 14 days before, or a short acknowledgement (under 15 characters or 3 words).",
     "done_when": "a text from a number with no live booking that stays unanswered 15 minutes appears in Sales leads and is routed like any lead.",
-    "proof": "supabase/migrations/6630_req1062_unanswered_text_becomes_lead.sql",
+    "proof": "supabase/migrations/6630_req1062_unanswered_text_becomes_lead.sql, 6649_req1062_text_leads_only_prospects.sql",
     "test": "supabase/tests/99_req556_manager_invite_door.sql"
+  },
+  {
+    "id": "REQ-1072",
+    "title": "Staff may send our own number and carmacars.ca emails; every other number and email stays blocked",
+    "area": "REQ-1058 Not a customer on one email covers its sender (Dec 12 2026)",
+    "status": "done",
+    "asked": "Dec 12 2026 11:00 UTC (refines REQ-613)",
+    "owner_quote": "\"Make sure that staff are able to send our own phone number and their extension number into chats, and that doesn't get blocked. But any other phone number does get blocked. And they can send our own emails, but they cannot send any other emails.\"",
+    "rule": "in staff-to-customer chats, texts and emails the main line (any format) with an extension in any format and any carmacars.ca address pass; every other phone number and email address is blocked. The server rule is app.contact_leaks (5690, the triggers on chat_messages, messages, phone_outbox); the academy practice runs and the app now use the same rule from one module, web/src/features/contact-guard/contact-leaks.ts (app: src/shared.ts), which blocked our own number before.",
+    "done_when": "a staff message holding 289-312-5991 ext 105 or a carmacars.ca address sends; one with any other number or email is refused, in the website, the app and the practice runs.",
+    "proof": "web/src/features/contact-guard/contact-leaks.ts; practice/model.ts and the app's people/rules.ts use it; hints in both LeadActions say so.",
+    "test": "web/src/features/academy/practice/practice.test.ts"
   }
 ]

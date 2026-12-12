@@ -3,6 +3,7 @@
 // partner-agreements/model.ts, onboarding/missing.ts). Those files are not on metro's watch list: the integrator may move
 // them into src/shared.ts and delete this copy.
 
+import { hasContact } from '../../../../../../web/src/features/contact-guard/contact-leaks.ts';
 // ---- academy
 export type Visual =
   | { kind: 'title'; heading: string; text?: string }
@@ -78,7 +79,7 @@ export interface Run { code: string; title: string; blurb: string; paths: string
 export type Values = Record<string, string | boolean | string[] | undefined>;
 export type Mode = 'show' | 'own';
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9@.]/g, '').replace(/\.$/, '');
-export const hasContact = (s: string) => /[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(s) || /(\d[\s().-]*){7,}/.test(s);
+export { hasContact };
 export function widgetProblem(w: Widget, v: Values): string | null {
   switch (w.kind) {
     case 'info': case 'price': case 'changes': return null;
@@ -86,7 +87,7 @@ export function widgetProblem(w: Widget, v: Values): string | null {
     case 'text': {
       const t = String(v[w.id] ?? '').trim();
       if (!t) return w.optional ? null : w.hint;
-      if (w.forbid === 'contact' && hasContact(t)) return 'Take out the phone number or the email address: nobody sends one to a customer. The text goes from the CarmaCars number.';
+      if (w.forbid === 'contact' && hasContact(t)) return 'Take out the phone number or the email address: only our own number and carmacars.ca addresses may go to a customer.';
       if (w.expect !== undefined && !norm(t).includes(norm(w.expect))) return w.hint;
       return null;
     }
