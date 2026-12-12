@@ -7,6 +7,7 @@ import { color, font, space, type } from '@/theme';
 import { Badge, Button, Field, Small } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { Dl, Radio, Say, Section } from '@/ui/account/parts';
+import { ChangeEmail } from '@/ui/clients/settings/ChangeEmail';
 
 // The cards of Account > Profile that act at once (web features/portal: SelfProfile, RenterIdentity, SignInSettings,
 // ChangeEmail, NotifyChannel), with the site's words. Each sends one account.profileAct and reloads the page's data.
@@ -170,7 +171,7 @@ export function SignInCard({ state, onSaved, delay }: { state: AccSignIn; onSave
         ['Phone', state.phone_verified && state.phone
           ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}><Text style={[type.body, { color: color.ink }]}>{formatPhone(state.phone)}</Text><Badge label="Verified" tone="ok" /></View>
           : state.phone_on_file ? `${formatPhone(state.phone_on_file)} (contact number, not verified)` : 'Not added']]} />
-      {state.email ? <ChangeEmail current={state.email} onSaved={onSaved} /> : null}
+      {state.email ? <ChangeEmail p={{ current: state.email }} ctx={{ open: (h) => void openSite(h), reload: onSaved, path: '/account/profile' }} /> : null}
       {msg && !msg.where ? <Line m={msg} /> : null}
 
       {state.enabled && !adding ? <Button variant="ghost" label={state.phone_verified ? 'Change my phone number' : 'Add and verify my phone number'} onPress={() => { setAdding(true); setMsg(null); }} testID="phone-add" /> : null}
@@ -215,35 +216,6 @@ export function SignInCard({ state, onSaved, delay }: { state: AccSignIn; onSave
         <Small>{state.phone_verified ? 'Both keep working; this is the one the sign-in page opens on.' : 'Verify a phone number to sign in with a texted code.'}</Small>
       </View>
     </Section>
-  );
-}
-
-function ChangeEmail({ current, onSaved }: { current: string | null; onSaved: () => void }) {
-  const act = useProfileAct();
-  const [open, setOpen] = useState(false);
-  const [email, setEmail] = useState('');
-  const [pending, setPending] = useState(false);
-  const [msg, setMsg] = useState<Msg>(null);
-  const send = async () => {
-    setMsg(null); setPending(true);
-    const r = await act('change_email', { email });
-    setPending(false);
-    if (!r.ok) { setMsg({ ok: false, text: r.fieldErrors?.email ?? r.message }); return; }
-    setOpen(false); setEmail('');
-    const to = (r.data as { email: string }).email;
-    setMsg({ ok: true, text: `We emailed ${to} a link to confirm it, and told ${current ?? 'your old address'}. You keep signing in with ${current ?? 'your old address'} until the link is opened.` });
-    onSaved();
-  };
-  return (
-    <View testID="change-email">
-      {msg?.ok ? <Line m={msg} /> : null}
-      {!open ? <Button variant="ghost" label="Change my email" onPress={() => { setOpen(true); setMsg(null); }} testID="change-email-open" /> : (<>
-        <Field label="New email" keyboardType="email-address" autoCapitalize="none" autoComplete="email" value={email} onChangeText={setEmail} error={msg && !msg.ok ? msg.text : null}
-          help="We send a link to confirm it to this address and tell your current one. Nothing changes until the link is opened." testID="change-email-input" />
-        <Button label={pending ? 'Sending' : 'Send the link'} busy={pending} disabled={!email.trim()} hint={!email.trim() ? 'Enter the email address first' : undefined} onPress={() => void send()} testID="change-email-send" />
-        <Button variant="ghost" label="Cancel" onPress={() => { setOpen(false); setMsg(null); }} />
-      </>)}
-    </View>
   );
 }
 

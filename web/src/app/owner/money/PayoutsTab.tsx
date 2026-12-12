@@ -13,11 +13,11 @@ export function PayoutsTab({ home }: OwnerCtx) {
   const np = nextPayout(home);
   return (
     <>
-      <p className="ph__purpose">{PAYOUTS.purpose(day(home.next_payout_date))}</p>
+      <p className="ph__purpose">{PAYOUTS.purpose(day(np.date))}</p>
       <More summary={PAYOUTS.howSummary}><p className="small muted">{PAYOUTS.how(home.auto_debit.terms.payout_day_text)}</p></More>
       <div className="pu-stats ow-pay-stats">
         <StatCard card label={PAYOUTS.paidToDate} value={home.payouts.filter((p) => p.status === 'paid').reduce((t, p) => t + p.amount_cents, 0)} format="cents" testId="owner-paid-to-date" />
-        <StatCard card label={PAYOUTS.next} value={np.cents ?? day(np.date)} format="cents" sub={np.cents !== null ? PAYOUTS.nextOn(day(np.date)) : PAYOUTS.onStatement} />
+        <StatCard card label={PAYOUTS.next} value={np.cents ?? day(np.date)} format="cents" sub={np.overdue ? PAYOUTS.overdue : np.cents !== null ? PAYOUTS.nextOn(day(np.date)) : PAYOUTS.onStatement} />
       </div>
       {home.payouts.length ? (
         <section className="pu-panel" aria-labelledby="ow-pay-list"><h2 className="pu-title" id="ow-pay-list">{PAYOUTS.every}</h2>

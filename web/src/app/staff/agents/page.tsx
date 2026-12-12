@@ -11,5 +11,5 @@ export const metadata = pageMeta({ title: 'Ask an agent', path: '/staff/agents',
 export default async function StaffAgents() {
   const { user } = await vaPage('/staff/agents', ['cs', 'fleet', 'finance', 'sales']);
   const data = await agentOverview(user.id);
-  return (<><PageHead title="Ask an agent" purpose="Send a task to the agent of a role. It answers here and in your notices. It never sends money: anything that needs a person comes back to you as a To do." /><AgentsPanel data={data} /></>);
+  return (<><PageHead title="Ask an agent" purpose="Send a task to the agent of a role. It never sends money." /><AgentsPanel data={data} /></>);
 }

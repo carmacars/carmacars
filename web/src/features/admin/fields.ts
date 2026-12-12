@@ -27,7 +27,7 @@ const LABELS: Record<string, string> = {
   staff_perk_days_per_free_day: 'Sales: rental days booked for 1 free rental day', staff_perk_handovers_per_free_day: 'Field: handovers for 1 free rental day',
   staff_perk_handover_kinds: 'Field job kinds that count as a handover', staff_perk_silver_days: 'Silver: rental days booked in a month', staff_perk_silver_bps: 'Silver: discount',
   staff_perk_gold_days: 'Gold: rental days booked in a month', staff_perk_gold_bps: 'Gold: discount', staff_perk_gold_bonus_days: 'Gold: bonus free days that month',
-  staff_perk_top_seller_days: 'Top seller of the month: free days (2 is a weekend)', staff_perk_max_ahead_hours: 'A staff perk rental is picked up within this many hours of booking',
+  staff_perk_top_seller_days: 'Top seller of the month: free days (1 by default)', staff_perk_max_ahead_hours: 'A staff perk rental is picked up within this many hours of booking',
   staff_perk_expiry_months: 'A free day ends after (months)', staff_perk_expiry_notice_days: 'Reminder before a free day ends (days)', staff_perk_count_from: 'Rental days and handovers count from',
   owner_reward_enabled: 'Owner rewards on', owner_reward_fleet_bps: 'Fleet discount while the owner\'s own car is not available', owner_reward_ff_bps: 'Friends and family: off a first rental',
   owner_use_bill: 'Owner-use bookings: bill their charges to the owner', owner_use_charge_due_days: 'Owner-use charges: days unpaid before the statement takes it', owner_use_reminder_days: 'Owner-use charges: days between reminders', owner_use_settle_minutes: 'Owner-use charges: minutes before a new charge is billed',
@@ -111,6 +111,8 @@ const LABELS: Record<string, string> = {
   vpage_min_year: 'Oldest model year with vehicle pages, 2005 or later (older years: no page, in no sitemap)',
   search_scope: 'Search scope',
   card_types_accepted: 'Card types accepted',
+  money_sync_day: 'Monthly money sync: day of the month (1 to 28)',
+  owner_rebill_markup_bps: 'Markup on vendor invoices charged to owners',
   deposit_timing: 'Deposit timing', deposit_auto_hour: 'Deposit hold: hour on the pickup day', deposit_extended_holds: 'Extended deposit holds (up to about 30 days)',
   deposit_auto_capture: 'Capture a deposit hold by itself before it lapses (off: a To do to re-authorize it instead)',
   deposit_pending_retry: 'A car out with the deposit owed: try the saved card each morning, then send the deposit link',
@@ -203,6 +205,7 @@ const LABELS: Record<string, string> = {
   email_ses_marketing: 'Marketing emails may go through Amazon SES too (off: SES sends booking, payment, sign-in, staff and owner email only; marketing goes through Resend\'s free plan)',
   cf_email_daily_budget: 'Cloudflare emails a day, only while "Cloudflare email" is on (never past the month\'s included emails)', notify_class_limits: 'Daily count under which each kind may still send: customer, owner and investor, staff, digests, marketing',
   notify_cap_warn_bps: 'Warn the Admins in the portal at this share of the daily limit', notify_count_auth_emails: 'Count sign-in emails (sent by the sign-in service through the same provider) in the daily limit',
+  owner_debit_enabled: 'Owner bank debit on Airwallex',
   owner_debit_notice_days: 'Pre-debit notice (days before each debit, 10 to 30)',
   owner_flat_agreements_awaiting_lawyer: 'Flat-rate agreements awaiting lawyer OK',
   owner_sign_first: 'Sign first: owners sign their agreement before cars are approved, delivered or rented',
@@ -248,6 +251,7 @@ const LABELS: Record<string, string> = {
   visitor_tracking_enabled: 'Live visitors: record visits on the site', visitor_events_keep_days: 'Live visitors: keep page views and events (days)',
   visitor_sessions_keep_days: 'Visitor history: keep each visit\'s summary (days)', visitor_daily_keep_days: 'Visitor history: keep the daily totals (days)',
   visitor_live_minutes: 'Live visitors: "on the site now" means seen in the last (minutes)', visitor_heartbeat_seconds: 'Live visitors: an open page says the visitor is still there every (seconds)',
+  lens_enabled: 'Lens: record clicks and scrolling for visitors who accepted analytics', lens_sample_percent: 'Lens: share of visits recorded (percent)', lens_keep_days: 'Lens: keep recordings and heat maps for (days)', lens_live_enabled: 'Lens: staff may watch a visitor\'s page live',
   visitor_spree_cars: 'Signal "Viewing spree": cars viewed',
   visitor_spree_minutes: 'Signal "Viewing spree": within (minutes)', visitor_offer_no_answer_hours: 'Follow-up: offer opened, no answer after (hours)',
   visitor_proposal_opens: 'Signal: change proposal opened this many times', visitor_returning_visits: 'Signal "Returning visitor": visits in 7 days',
@@ -367,7 +371,7 @@ const LABELS: Record<string, string> = {
   sms_stop_line: 'Text alerts: add "Reply STOP to opt out." to the first text to a number', sms_generic_text: 'Text alerts: the text of a notification without its own',
   sms_stop_confirm_text: 'Text alerts: the confirmation texted after STOP', sms_start_confirm_text: 'Text alerts: the confirmation texted after START',
   // field pay (0165)
-  field_pay_anchor: 'Field pay: the first day of a pay period (every period is two weeks from it)', field_default_hourly_cents: 'Field pay: the hourly rate of a field staff member with no rate of their own',
+  field_pay_anchor: 'Field pay: not used since pay became monthly (REQ-1008)', payroll_pay_day: 'Payroll: the day of the month last month\'s pay is worked out and put up for approval', payroll_auto_approve: 'Payroll: the monthly run approves itself on the pay day and Airwallex pays it (REQ-1080)', payroll_approval_sends: 'Payroll: approving it also sends Airwallex payouts to verified bank accounts', field_default_hourly_cents: 'Field pay: the hourly rate of a field staff member with no rate of their own',
   field_overtime_on: 'Field pay: pay overtime', field_overtime_weekly_hours: 'Field pay: overtime starts after this many hours in a week', field_overtime_bps: 'Field pay: overtime is paid at this share of the hourly rate',
   field_vacation_pay_bps: 'Field pay: vacation pay added to each pay statement (0 is off)', field_shift_max_hours: 'Field pay: the longest shift (hours)',
   licence_auto_approve: 'Approve automatically when every check passes', licence_primary_ontario: 'Primary driver must hold an Ontario licence',
@@ -392,6 +396,8 @@ const HINTS: Record<string, string> = {
   ev_charge_kwh_cents: '0.40 by default. An electric car: battery kWh x the charge missing x this, plus the refuelling fee.',
   delivery_base_cents: '$75 by default, each way, with the km below included from the delivery origin (below); then the rate per km. A car with its own delivery fee on its rate card keeps it (the per-car override); every other car follows this.',
   delivery_road_factor: '1.3 by default. Without a road distance from the maps service, the straight line from the delivery origin times this.',
+  owner_rebill_markup_bps: '15% by default. A vendor invoice we paid for a program owner\'s car is charged to the owner on our own draft owner invoice: the amount before HST plus this, HST on it. Government fees (registration, plates, tax), tolls and fines, and a shareholder\'s own car are charged at cost. Owners never see the vendor\'s invoice (REQ-1018).',
+  money_sync_day: 'On this day each month the Admins get a To do, a notice and an email to sync the month before\'s company account transactions, with the count of unmatched payments (REQ-977).',
   card_payments: 'On by default. Off: Sign and pay, pay links and the offer show e-Transfer instructions (the e-Transfer email below, the booking number as the message, the exact rental and deposit) and the renter uploads the screenshot for Finance; staff card tools are paused. Cards are also off by themselves while the processor reports it cannot take payments.',
   card_provider: 'Airwallex (REQ-741). Cards are off by themselves while Airwallex has no keys on the server or cannot take charges.',
   opcf27_before_payment: 'Off by default (Nov 23). On: a booking on OPCF 27 is paid, and so confirmed, only once the renter uploaded the pink slip and the OPCF 27 endorsement page. Off: the renter pays at once and the pages are checked before handover (the car is not released without confirmed coverage).',
@@ -443,7 +449,7 @@ const HINTS: Record<string, string> = {
   turnaround_buffer_minutes: 'Follows the buffer between trips above (default 90). No trip may start within it after another ends, and a trip must end this long before the next starts. After each trip it shows as the cleaning block; removing the block frees the time. It is never added twice. A car can have its own under Vehicles, the car, Calendar.',
   turnaround_block_enabled: 'Off: the same time is still held after each trip, without a block on the calendar.',
   offer_cutoff_before_pickup_minutes: 'Default 60. An offer never stays open closer to the pickup than this; with the pickup closer, it closes at the pickup.',
-  offer_unpaid_hold_minutes: 'Default 120. After the renter accepts, the car is held this long for the payment. Then the hold ends: while the car is still free the renter gets a fresh offer and a text with the link to pay; otherwise the booking expires.',
+  offer_unpaid_hold_minutes: 'Default 2880 (48 hours). After the renter accepts, the car is held this long for the payment. Then the hold ends: while the car is still free the renter gets a fresh offer and a text with the link to pay; otherwise the booking expires.',
   street_address: 'Where renters pick up and return cars. This address will change: update it here and every page, email and agreement uses the new one. Nothing else holds it.',
   mailing_address: 'The company mailing address. Marketing emails, the PAD agreement and its confirmation print it.',
   signing_officer_name: 'Signs every automatic countersignature for the company and countersigns investment agreements.',
@@ -468,6 +474,7 @@ const HINTS: Record<string, string> = {
   fleet_lease_default_regular_cents: 'The terms a supplier starts with when he signs up on the fleet supplier route (or staff add him on it). Admin changes one supplier\'s terms on his Terms tab (Fleet lease); a change here applies to suppliers who sign up later.',
   owner_sign_first: 'On (the default): the master agreement is made as soon as an owner\'s profile is complete and signed in the portal before any car; each car added goes on Schedule A and is confirmed by signature; a car is approved, delivered or rented only once both are signed, and an approval made before goes through by itself when the owner signs. Off: the agreements are made when a car\'s terms are set, as before.',
   owner_flat_agreements_awaiting_lawyer: 'Off: the lawyer approved the flat-rate text. On: Admin marks the Flat-Rate Vehicle Enrollment Agreement "Awaiting lawyer OK", for a new text still under review. Owners can sign either way.',
+  owner_debit_enabled: 'On: owner invoices due by bank debit are debited through the owner\'s Airwallex pre-authorized debit on the debit day, and an owner-use charge at once. Off: no bank debit is sent to Airwallex; the Debits tab says so. Renters\' debit cards are a separate setting: Card types accepted.',
   owner_debit_notice_days: 'Payments Canada Rule H1: an owner gets the notice of a variable debit at least 10 days ahead. The owner\'s PAD agreement does not waive it, so 10 is the least allowed.',
   toll_read_min_confidence: 'Lines read below this, or with something missing, wait for a person to check them; the rest are imported when the read is confirmed.',
   notify_class_limits: 'Five numbers, in this order: customer booking emails, owner and investor emails, immediate staff emails, digests and summaries, marketing. Keep the first under the daily limit so sign-in emails always have room (default 97, 95, 90, 80, 60 of 100). What cannot go waits until after midnight; nothing is dropped.',
@@ -549,10 +556,6 @@ const HINTS: Record<string, string> = {
 };
 // numbers with a range the database also checks
 const RANGES: Record<string, [number, number]> = { usage_cached_pct: [1, 100], occupancy_base_pct: [5, 100], owner_calc_base_days: [1, 28], owner_calc_discount_pct: [0, 60], owner_calc_occupancy_pct: [10, 95], owner_calc_typical_age: [0, 30], owner_calc_age_step_pct: [0, 20], owner_calc_premium_max_age: [1, 40], seo_low_ctr_min_impressions: [1, 1000000], phone_gate_free_photos: [1, 30], phone_gate_texts_per_number_day: [1, 20], phone_gate_texts_per_ip_day: [1, 200], phone_gate_texts_per_day: [1, 5000], review_checkin_min_days: [1, 30], review_preask_days_before: [1, 7], review_checkin_after_hours: [1, 240], review_ask_after_minutes: [0, 10080], review_reminder_hours: [1, 336], review_final_days: [1, 60], review_send_from_hour: [0, 23], review_send_until_hour: [1, 24], review_ask_max_days: [1, 365], review_google_match_days: [1, 365], sms_quiet_from_hour: [0, 23], sms_quiet_until_hour: [0, 23], signin_phone_hourly_per_number: [1, 50], signin_phone_hourly_per_ip: [1, 500], phone_missed_call_text_hours: [1, 168], phone_keep_months: [1, 120], owner_debit_notice_days: [10, 30], game_trigger_car_pages: [0, 20], game_max_per_day: [0, 50], game_points_max_per_day: [0, 1000000], game_site_max_per_day: [0, 50], game_trigger_seconds: [0, 1800], game_reshow_car_pages: [0, 20], game_reshow_seconds: [0, 3600], fleet_trending_days: [1, 90], fleet_hot_count: [0, 12], fleet_demand_cap_rank: [2, 50], fleet_demand_min_requests: [1, 1000], seo_rental_count_min: [1, 100], own_term_months: [12, 96], own_km_per_month: [100, 10000], game_visit_gap_minutes: [5, 1440], game_replay_after_claim_days: [0, 90], game_saved_again_days: [0, 30], default_km_allowance_per_day: [1, 5000], request_response_target_minutes: [1, 1440], request_claim_minutes: [5, 240], request_sales_after_minutes: [0, 1440], sales_remote_min_touches: [0, 10000], sales_remote_drop_tiers: [0, 3], sales_remote_cover_hours: [0, 84], sales_remote_reply_minutes: [1, 240], sales_remote_peak_from_hour: [0, 23], sales_remote_peak_until_hour: [1, 24], deposit_release_reminder_days: [1, 60], chat_auto_close_minutes: [2, 1440], notify_pickup_soon_hours: [1, 12], notify_return_soon_hours: [1, 12], notify_late_first_minutes: [0, 110], notify_renter_from_hour: [0, 23], notify_renter_until_hour: [1, 24], notify_pickup_unrecorded_minutes: [5, 600], notify_lead_burst_count: [2, 50], notify_lead_burst_minutes: [1, 120], notify_pickup_unrecorded_admin_minutes: [10, 1440], notify_not_back_minutes: [0, 600], listing_photo_r48_daily_tries: [1, 20], listing_photo_r48_max_calls_per_pass: [2, 100], listing_photo_r48_extras: [0, 20], listing_showroom_ai_call_microusd: [0, 10000000] };
-// REQ-689: settings of the closed card processor (phone-order cards and its outage alert delay). The columns stay
-// for old rows; Admin settings does not show them.
-export const RETIRED_CARD_SETTINGS = ['stripe_moto_enabled', 'uptime_stripe_alert_minutes'];
-
 export function fieldFor(k: string, v: unknown, options?: Array<[string, string]>): Field {
   const f = fieldForBase(k, v, options);
   const g: Field = { ...f, ...(LABELS[k] ? { label: LABELS[k] } : {}), ...(HINTS[k] ? { hint: HINTS[k], info: false as const } : {}), ...(RANGES[k] ? { min: RANGES[k][0], max: RANGES[k][1] } : {}) };

@@ -13,7 +13,7 @@ const esignStep = obj({
   lat: opt(num({ min: -90, max: 90 })), lng: opt(num({ min: -180, max: 180 })), accuracy: opt(num({ min: 0, max: 100_000 }))
 });
 export const PROFILE_ACTIONS = ['details', 'secondary', 'birthday', 'display_name', 'name_change', 'identity', 'phone_code', 'phone_verify', 'contact_phone',
-  'sign_in_with', 'add_email', 'change_email', 'channel'] as const;
+  'sign_in_with', 'add_email', 'channel'] as const;
 export const REWARDS_ACTIONS = ['redeem', 'cancel_code', 'google', 'birthday', 'play', 'follow'] as const;
 export const ESIGN_LINKS = ['version', 'driver', 'cosigner'] as const;
 

@@ -4,6 +4,7 @@ import { ShiftFeedCard } from '@/features/shift-feed/ShiftFeedCard';
 import { pageMeta } from '@/features/seo/meta';
 import { vaPage } from '@/server/va';
 import { redirect } from 'next/navigation';
+import { Tabs } from '@/features/admin/ui';
 import { door, rolesOf } from '@/server/door';
 import { currentUser } from '@/server/portal/data';
 import { FieldJobsBoard, type Board } from '@/features/va/FieldJobs';
@@ -49,19 +50,25 @@ export default async function Fleet({ searchParams }: { searchParams: Promise<Re
   const approvals = await door<ApprovalRow[]>(user.id, 'ops_read', 'staff_onboarding_approvals', {}, aal).catch(() => [] as ApprovalRow[]);
   // r43: the same pipeline as the Admin's (staff stages only), when this role may read the list; else the approvals alone
   const onboarding = await door<OnboardingRow[]>(user.id, 'ops_read', 'staff_onboarding_list', {}, aal).catch(() => [] as OnboardingRow[]);
+  const tab = sp.tab === 'people' || sp.tab === 'feed' ? sp.tab : 'jobs';
   return (
     <>
       {past > 0 && <p className="alert alert--warn" role="status" data-testid="past-trips-banner"><span>{past} {past === 1 ? 'trip is' : 'trips are'} still open after the return time. <Link prefetch={false} className="link" href="/staff/past-trips">Close past trips</Link></span></p>}
       {/* REQ-483 (5852): Fleet plans next week's shifts by hand, as an Admin does */}
       <p className="row"><Link prefetch={false} className="btn btn--primary btn--sm" href="/staff/fleet/plan" data-testid="plan-week-link">Plan next week&apos;s shifts</Link></p>
+      <Tabs label="Fleet" current={`/staff/fleet?tab=${tab}`} items={[['/staff/fleet?tab=jobs', 'Jobs'], ['/staff/fleet?tab=people', 'Prep and onboarding'], ['/staff/fleet?tab=feed', 'Shift feed']]} />
+      {tab === 'jobs' && <>
       {wl && <WorkListsPanel w={wl} />}
       <FieldJobsBoard b={b} cal={cal} now={now} photos={photos} base="/staff" focus={focus} />
-      {prep && <PrepPanel p={prep} />}
       <MissingHandovers userId={user.id} aal={aal} mode="fleet" base="/staff" />
+      </>}
+      {tab === 'people' && <>
+      {prep && <PrepPanel p={prep} />}
       {calls.length > 0 && <FieldCallsCard calls={calls} />}
       {approvals.length > 0 && onboarding.length > 0 && <section className="pt-card stack" aria-labelledby="onb-appr" data-testid="fleet-onboarding"><h2 className="d4" id="onb-appr">Onboarding</h2><OnboardingPipeline staff={onboarding} approvals={approvals} refresh={['/staff/fleet']} /></section>}
       {approvals.length > 0 && onboarding.length === 0 && <section className="pt-card stack" aria-labelledby="onb-appr"><h2 className="d4" id="onb-appr">Onboarding approvals</h2><OnboardingApprovals rows={approvals} refresh={['/staff/fleet']} /></section>}
-      <ShiftFeedCard userId={user.id} call="ops_read" />
+      </>}
+      {tab === 'feed' && <ShiftFeedCard userId={user.id} call="ops_read" />}
     </>
   );
 }

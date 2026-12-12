@@ -53,11 +53,13 @@ select test.lives('call helper: Sales read it', format($$ select app.call_helper
 select app.server_phone_event(jsonb_build_object('event_id', 'twilio:CA' || repeat('4', 32) || ':call.ringing', 'type', 'call.ringing', 'call_id', 'CA' || repeat('4', 32),
   'quo_id', 'CA' || repeat('4', 32), 'direction', 'in', 'their_number', '+16475550381', 'status', 'ringing', 'at', now()));
 create temp table zsc_in as select id from phone_activity where quo_id = 'CA' || repeat('4', 32);
-select test.eq('incoming: Sales (whose browser rings) and customer service and Admins see it ringing; Finance does not',
+select test.eq('incoming (6598, REQ-933): before anyone answers only an Admin sees it; Sales, customer service and Finance do not',
   (select test.zsc_has('zsc_sales', id)::text || '/' || test.zsc_has('zsc_cs', id)::text || '/' || test.zsc_has('zsc_admin', id, 'admin_read')::text || '/' || test.zsc_has('zsc_fin', id)::text from zsc_in),
-  'true/true/true/false');
+  'false/false/true/false');
 select test.eq('incoming: the activity id by its CallSid', (select app.server_twilio_inbound_id('CA' || repeat('4', 32)) = id from zsc_in), true);
 select app.server_twilio_inbound(jsonb_build_object('kind', 'answered', 'call_sid', 'CA' || repeat('4', 32), 'user_id', test.id('zsc_sales')));
+select test.eq('answered (6598): the Sales rep who took it sees it, customer service does not',
+  (select test.zsc_has('zsc_sales', id)::text || '/' || test.zsc_has('zsc_cs', id)::text from zsc_in), 'true/false');
 select test.eq('answered: on the phone now, by the Sales rep who took it',
   (select (a.answered_at is not null)::text || '/' || (a.sent_by = test.id('zsc_sales'))::text from phone_activity a join zsc_in using (id)), 'true/true');
 select test.eq('answered: the pop-up says so', (select x ->> 'answered_at' is not null from jsonb_array_elements(test.zsc_live('zsc_sales') -> 'calls') x where x ->> 'id' = (select id::text from zsc_in)), true);
@@ -112,3 +114,63 @@ select test.ok('the server doors are for the server only',
   and has_function_privilege('service_role', 'public.server_call_backfill_done(jsonb)', 'execute'));
 
 update program_settings s set require_staff_two_step = x.t, phone_ai_summaries = x.s, phone_inbound_ring = x.r, phone_enabled = x.e from zsc_ps x where s.id = x.id;
+
+-- ---------------------------------------------------------------- REQ-982, REQ-983, REQ-984 (migration 6490): Messages (folded here: test budget)
+-- Who may open a conversation, notes never reach the customer, unread and read, staff chats for members only, a renter
+-- reads only their own bookings, the staff search by role. Fixtures start with "m981"; every address is example.test.
+select test.suite('99 Messages (REQ-982)');
+select test.mk_user('m981_cs', 'va', 'cs');
+select test.mk_user('m981_sales', 'va', 'sales');
+select test.mk_user('m981_field', 'field');
+select test.mk_user('m981_admin', 'admin');
+select test.mk_owner('m981_owner');
+select test.mk_vehicle('m981_car', 'm981_owner');
+select test.mk_renter('m981_renter');
+select test.mk_renter('m981_other');
+select test.mk_booking('CC-98101', 'm981_car', 'm981_renter', '2026-12-20 10:00', '2026-12-23 10:00', 'confirmed');
+select test.mk_booking('CC-98102', 'm981_car', 'm981_other', '2026-12-27 10:00', '2026-12-29 10:00', 'confirmed');
+insert into messages (booking_id, renter_id, channel, direction, status, body)
+  values (test.id('booking:CC-98101'), test.id('renter:m981_renter'), 'portal', 'inbound', 'received', 'm981 when can I pick up');
+
+select test.eq('customer service may open the renter', app.msg_can(test.id('m981_cs'), 'r:' || test.id('renter:m981_renter'), false), true);
+select test.eq('an Admin may open any conversation', app.msg_can(test.id('m981_admin'), 'r:' || test.id('renter:m981_renter'), false), true);
+select test.eq('Sales may not open a renter who is not their lead', app.msg_can(test.id('m981_sales'), 'r:' || test.id('renter:m981_renter'), false), false);
+select test.eq('field staff without a job on the booking may not open it', app.msg_can(test.id('m981_field'), 'r:' || test.id('renter:m981_renter'), false), false);
+select test.throws('Sales reading the thread is refused', format($$select public.server_msg(%L, 'thread', jsonb_build_object('key', %L))$$, test.id('m981_sales'), 'r:' || test.id('renter:m981_renter')), 'not yours');
+select test.ok('the renter is in customer service''s list with one unread',
+  (select (x ->> 'unread')::int = 1 from jsonb_array_elements(public.server_msg(test.id('m981_cs'), 'list', '{}'::jsonb) -> 'rows') x where x ->> 'convo' = 'r:' || test.id('renter:m981_renter')));
+select test.ok('the renter is not in Sales'' list',
+  not exists (select 1 from jsonb_array_elements(public.server_msg(test.id('m981_sales'), 'list', '{}'::jsonb) -> 'rows') x where x ->> 'convo' = 'r:' || test.id('renter:m981_renter')));
+
+-- a staff note stays with staff; a reply reaches the renter, signed
+select public.server_msg(test.id('m981_cs'), 'note', jsonb_build_object('key', 'r:' || test.id('renter:m981_renter'), 'body', 'm981 note only staff see'));
+select public.server_msg(test.id('m981_cs'), 'portal_reply', jsonb_build_object('key', 'r:' || test.id('renter:m981_renter'), 'body', 'm981 from 10 am', 'booking', 'CC-98101'));
+select test.ok('the note is in the staff thread, as a note',
+  exists (select 1 from jsonb_array_elements(public.server_msg(test.id('m981_cs'), 'thread', jsonb_build_object('key', 'r:' || test.id('renter:m981_renter'))) -> 'items') i where i ->> 'dir' = 'note' and i ->> 'body' = 'm981 note only staff see'));
+select test.ok('the note never reaches the renter (no message row, not in their thread)',
+  not exists (select 1 from messages where body = 'm981 note only staff see')
+  and not exists (select 1 from jsonb_array_elements(public.server_msg_renter(test.id('m981_renter'), 'thread', jsonb_build_object('booking', 'CC-98101')) -> 'items') i where i ->> 'body' like '%only staff see%'));
+select test.eq('the reply is an outbound portal message on the booking, signed by the staff member',
+  (select count(*) from messages where booking_id = test.id('booking:CC-98101') and direction = 'outbound' and channel = 'portal' and body like '%m981 from 10 am%' and sent_by = test.id('m981_cs')), 1::bigint);
+select test.eq('the renter''s thread was read above: nothing unread now', (public.server_msg_renter(test.id('m981_renter'), 'unread', '{}'::jsonb) ->> 'n')::int, 0);
+select test.throws('a renter cannot open another renter''s booking', format($$select public.server_msg_renter(%L, 'thread', jsonb_build_object('booking', 'CC-98102'))$$, test.id('m981_renter')), 'Not your booking');
+select test.throws('a renter cannot call the staff Messages', format($$select public.server_msg(%L, 'list', '{}'::jsonb)$$, test.id('m981_renter')), 'for staff');
+
+-- staff chats: the team group is its members', a direct chat is the two people's
+select test.eq('customer service is in the customer service team chat', app.msg_in_group(test.id('m981_cs'), (select id from msg_groups where kind = 'team' and team = 'cs')), true);
+select test.ok('6493: the team chat is in the list before anyone posts in it',
+  exists (select 1 from jsonb_array_elements(public.server_msg(test.id('m981_sales'), 'list', '{}'::jsonb) -> 'rows') x where x ->> 'convo' = 'g:' || (select id from msg_groups where kind = 'team' and team = 'sales')));
+select test.throws('field staff cannot read the customer service team chat',
+  format($$select public.server_msg(%L, 'thread', jsonb_build_object('key', %L))$$, test.id('m981_field'), 'g:' || (select id from msg_groups where kind = 'team' and team = 'cs')), 'not yours');
+select test.lives('a direct chat with a colleague, and a post in it',
+  format($$select public.server_msg(%L, 'post', jsonb_build_object('key', public.server_msg(%L, 'direct', jsonb_build_object('to', %L)) ->> 'key', 'body', 'm981 hello'))$$, test.id('m981_cs'), test.id('m981_cs'), test.id('m981_sales')));
+select test.ok('the colleague has it unread', (public.server_msg(test.id('m981_sales'), 'unread', '{}'::jsonb) ->> 'n')::int >= 1);
+select test.throws('a third person cannot read the direct chat',
+  format($$select public.server_msg(%L, 'thread', jsonb_build_object('key', %L))$$, test.id('m981_field'), 'g:' || (select id from msg_groups where kind = 'direct' and direct_key like '%' || test.id('m981_cs') || '%' and direct_key like '%' || test.id('m981_sales') || '%')), 'not yours');
+
+-- the staff search box (REQ-984): booking number, name, plate; renters only for the roles that open them
+select test.ok('customer service finds the booking by the renter''s name',
+  exists (select 1 from jsonb_array_elements(public.server_staff_search(test.id('m981_cs'), 'M981 Renter') -> 'groups') g, jsonb_array_elements(g -> 'rows') r where g ->> 'key' = 'bookings' and r ->> 'title' = 'CC-98101'));
+select test.eq('Sales gets no renter list', (select jsonb_array_length(g -> 'rows') from jsonb_array_elements(public.server_staff_search(test.id('m981_sales'), 'M981 Renter') -> 'groups') g where g ->> 'key' = 'renters'), 0);
+select test.eq('field staff find no booking that is not their job', (select jsonb_array_length(g -> 'rows') from jsonb_array_elements(public.server_staff_search(test.id('m981_field'), 'CC-98101') -> 'groups') g where g ->> 'key' = 'bookings'), 0);
+select test.throws('a renter cannot use the staff search', format($$select public.server_staff_search(%L, 'CC-98101')$$, test.id('m981_renter')), 'Not permitted');

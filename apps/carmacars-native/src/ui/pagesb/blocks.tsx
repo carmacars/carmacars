@@ -8,6 +8,7 @@ import { Appear, Badge, Button, Card, Row, Wrap } from '@/ui/kit';
 import { PageForm } from '@/ui/pagesb/form';
 import { CardTable } from '@/ui/pagesb/cards';
 import { GiftBuy } from '@/ui/pagesb/gift';
+import { Icon } from '@/ui/icons';
 
 // REQ-844 slice 1, pages B: the page blocks of group B (web/src/features/mobile-api/contract.ts, 'b-' kinds), drawn as the
 // site draws the same parts at 375 px: the hero's buttons, the kit's section heads, trust chips, icon tiles, price cards,
@@ -30,7 +31,7 @@ export function PagesB({ b }: { b: B }) {
         <Text accessibilityRole="header" style={[type.h2, { marginTop: 2 }]}>{b.title}</Text>
         {b.lead ? <Text style={[type.body, { marginTop: space.xs }]}>{b.lead}</Text> : null}
       </View>);
-    case 'b-trust': return <Wrap style={[pad, { marginVertical: space.md }]}>{b.items.map((x, i) => <View key={i} style={s.trust}><Text style={{ color: color.red }} accessibilityElementsHidden>✓</Text><Text style={[type.label, { flexShrink: 1 }]}>{x}</Text></View>)}</Wrap>;
+    case 'b-trust': return <Wrap style={[pad, { marginVertical: space.md }]}>{b.items.map((x, i) => <View key={i} style={s.trust}><Icon name="tick" size={16} tint={color.red} /><Text style={[type.label, { flexShrink: 1 }]}>{x}</Text></View>)}</Wrap>;
     case 'b-tiles': return (
       <View style={pad}>{b.items.map((x, i) => (
         <Appear key={i} delay={Math.min(i, 5) * 40}>
@@ -38,7 +39,7 @@ export function PagesB({ b }: { b: B }) {
             <Text style={[type.h3, x.to ? { color: color.ink } : null]}>{x.title}</Text>
             {x.text ? <Text style={[type.body, { marginTop: 2 }]}>{x.text}</Text> : null}
             {x.points?.map((p, j) => <Text key={j} style={[type.small, { color: color.body, marginTop: 4 }]}>• {p}</Text>)}
-            {x.to ? <Text style={[type.label, { color: color.red, marginTop: space.sm }]}>›</Text> : null}
+            {x.to ? <Icon name="next" size={18} tint={color.red} /> : null}
           </Card>
         </Appear>))}</View>);
     case 'b-prices': return (

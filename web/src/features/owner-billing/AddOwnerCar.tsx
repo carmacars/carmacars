@@ -190,6 +190,10 @@ export function AddOwnerCar({ initial, base, sales = false, fleet = null }: { in
           hint="Not in the VIN. Leave it empty and it is read from the cover photo once there is one." />
         <div className="ad-fields ob-terms">
           {car.mode === 'vin' && f('plate', 'Plate')}{f('odometer_km', 'Odometer (km)', { mode: 'numeric', req: car.mode !== 'none' })}{f('next_oil_change_km', 'Next oil change due (km)', { mode: 'numeric', req: car.mode !== 'none', hint: 'On the oil change sticker on the windshield.' })}{f('current_insurer', 'Current insurer')}
+          {f('tire_size', 'Tire size', { hint: 'As printed on the tire side, for example 225/45R17.' })}
+          <div className="field"><label className="label" htmlFor={`${uid}-tire-season`}>Tires on the car now</label>
+            <select className="select" id={`${uid}-tire-season`} value={v.tire_season ?? ''} onChange={(e) => setV({ ...v, tire_season: e.target.value })} data-testid="addcar-tire_season">
+              <option value="">Not sure yet</option><option value="summer">Summer tires</option><option value="winter">Winter tires</option><option value="all_season">All-season tires</option><option value="all_weather">All-weather (snowflake) tires</option></select></div>
           {f('permit_number', 'Ontario permit number')}{f('sticker_expires_on', 'Plate sticker expires', { type: 'date', hint: 'Fleet gets a task 30 and 7 days before.' })}
           {!isFleet && <>
           <div className="field"><label className="label" htmlFor={`${uid}-ts`}>It is</label>

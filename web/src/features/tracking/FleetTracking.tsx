@@ -11,10 +11,11 @@ import { usePeople } from '@/features/live-map/usePeople';
 import { opsAct } from '@/server/actions/ops';
 import { ALERT, STATE, ago, circle, sorted, stateLine, stateOf, when, withDemo, type CarPhoto, type Fleet, type TrackedCar, type TrackerAlert } from './model';
 
-// Cars > Fleet tracking (migration 0400). One dark panel like the Live map: four numbers, the map with every car's photo
-// marker (its ring the car's state, an arrow its heading) beside the list of cars (renter, booking, due back, state),
-// then the alerts and the trips per booking. A car chosen on the map or the list opens its card and its trip's route.
-// Refreshes every 15 seconds while visible; in demo mode the simulated cars move every 2 seconds in the browser.
+// Cars > Fleet tracking (migration 0400; REQ-1034 one view at a time). `show` picks the view, the page's tabs pick `show`:
+// cars = three numbers, the map beside the list (each car: name and its state, a flag only when late or the battery is
+// low; renter, booking and readings open on a tap); alerts = open alerts with the one primary action, seen ones folded;
+// trips = the trips per booking, each opening the cars view with its route. Refreshes every 15 seconds while visible;
+// in demo mode the simulated cars move every 2 seconds in the browser.
 
 const REFRESH_MS = 15_000, DEMO_TICK_MS = 2_000;
 const imgOf = (p: CarPhoto | null | undefined, w = 160): string | null => {
@@ -22,14 +23,14 @@ const imgOf = (p: CarPhoto | null | undefined, w = 160): string | null => {
   const v = (p.variants ?? []).filter((x) => x?.path && x.width >= w).sort((a, b) => a.width - b.width)[0];
   return photoUrl(v?.path ?? p.path);
 };
-type Tab = 'alerts' | 'trips';
+export type FleetView = 'cars' | 'alerts' | 'trips';
 
-export function FleetTracking({ initial, at, staff = false }: { initial: Fleet | null; at: number; /** the fleet staff's page: booking links go to /staff; 'field' (r27 consolidation): field staff's map of their jobs' cars, a booking opens My jobs */ staff?: boolean | 'field' }) {
+export function FleetTracking({ initial, at, staff = false, show = 'cars', focus = null, trip = null, here = '' }: { initial: Fleet | null; at: number; /** the fleet staff's page: booking links go to /staff; 'field' (r27 consolidation): field staff's map of their jobs' cars, a booking opens My jobs */ staff?: boolean | 'field';
+  /** REQ-1034: the one view this tab shows */ show?: FleetView; /** the car to open first (an alert's Show) */ focus?: string | null; /** the trip whose route to draw first */ trip?: string | null; /** this page's address, for the links between views */ here?: string }) {
   const [raw, setRaw] = useState<Fleet | null>(initial);
   const [now, setNow] = useState(at);
   const [err, setErr] = useState('');
-  const [sel, setSel] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>('alerts');
+  const [sel, setSel] = useState<string | null>(focus);
   const [trail, setTrail] = useState<{ trip: string; path: Array<[number, number]> } | null>(null);
   const [mode, setMode] = useState<'loading' | 'map' | 'nogl'>('loading');
   const [busy, setBusy] = useState('');
@@ -65,7 +66,7 @@ export function FleetTracking({ initial, at, staff = false }: { initial: Fleet |
 
   // ---------------------------------------------------------------- the map
   useEffect(() => {
-    if (!boxRef.current) return;
+    if (show !== 'cars' || !boxRef.current) return;
     const e = new MapEngine(boxRef.current, { select: () => undefined, hover: () => undefined, moved: () => undefined, car: (id) => setSel(id) }, { tv: false, scale: 1 });
     engine.current = e;
     void e.start().then((m) => setMode(m));
@@ -73,7 +74,7 @@ export function FleetTracking({ initial, at, staff = false }: { initial: Fleet |
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => e.resize());
     ro?.observe(boxRef.current);
     return () => { ro?.disconnect(); e.destroy(); engine.current = null; };
-  }, []);
+  }, [show]);
   useEffect(() => {
     const e = engine.current;
     if (!e || mode !== 'map') return;
@@ -115,6 +116,14 @@ export function FleetTracking({ initial, at, staff = false }: { initial: Fleet |
       if (p) { boxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); engine.current?.flyTo(p[0], p[1], 10); }
     } catch (e) { setErr(e instanceof Error ? e.message : 'Could not read the trip'); }
   };
+  // a trip chosen on the Trips view: draw its route once the map is up
+  const tripDone = useRef(false);
+  useEffect(() => {
+    if (mode !== 'map' || tripDone.current) return;
+    if (trip) { tripDone.current = true; void Promise.resolve(trip).then(showTrip); return; }
+    const c = focus ? placed.find((x) => x.vehicle_id === focus) : null;
+    if (c) { tripDone.current = true; engine.current?.flyTo(c.pos!.lng, c.pos!.lat); }
+  });
   const ack = async (a: TrackerAlert | null) => {
     setBusy(a?.id ?? 'all');
     const r = await opsAct('tracker_alert_ack', a ? { id: a.id } : { all: true });
@@ -126,6 +135,48 @@ export function FleetTracking({ initial, at, staff = false }: { initial: Fleet |
   const open = (view?.alerts ?? []).filter((a) => !a.ack_at);
   const ro = !!view?.read_only;
   const bookingHref = (n: string) => (staff === 'field' ? '/staff/field' : `${base}/bookings/${encodeURIComponent(n)}`);
+  const carsHref = (q: Record<string, string>) => `${here}?${new URLSearchParams({ tab: 'cars', ...q }).toString()}`;
+  const seen = (view?.alerts ?? []).filter((a) => a.ack_at);
+  const alertRow = (a: TrackerAlert) => (
+    <li key={a.id} className={`ft-alert ft-alert--${ALERT[a.kind].tone}${a.ack_at ? ' is-seen' : ''}`} data-testid="ft-alert">
+      <span className="ft-alert__k">{ALERT[a.kind].label}{a.demo ? ' · demo' : ''}</span>
+      <span className="ft-alert__t"><b>{a.title}</b><span className="ft-sub">{a.detail ? `${a.detail} ` : ''}{ago(a.at, now) === 'now' ? 'Just now' : `${ago(a.at, now)} ago`}{a.booking_number && <> · <Link prefetch={false} href={bookingHref(a.booking_number)}>{a.booking_number}</Link></>}</span>
+        {a.ack_at && <span className="ft-sub">Seen by {a.ack_by ?? 'staff'}{a.ack_note ? `: ${a.ack_note}` : ''}</span>}</span>
+      <span className="ft-alert__acts">
+        {a.vehicle_id && here && <Link prefetch={false} className="ft-btn ft-btn--q" href={carsHref({ car: a.vehicle_id })}>Show</Link>}
+        {!ro && !a.ack_at && !a.demo && <button type="button" className="ft-btn" onClick={() => void ack(a)} disabled={busy === a.id} data-testid="ft-ack">Seen</button>}
+      </span>
+    </li>);
+
+  if (show === 'alerts') return (
+    <div className="lm lm--page ft" data-testid="fleet-tracking">
+      <section className="ft-sec" aria-label="Alerts" data-testid="ft-alerts">
+        {!ro && open.filter((a) => !a.demo).length > 1 && <p><button type="button" className="btn btn--primary btn--sm" onClick={() => void ack(null)} disabled={busy === 'all'}>Mark all as seen</button></p>}
+        {open.length ? <ul className="ft-alerts">{open.map(alertRow)}</ul> : <p className="lm-quiet">No open alerts.</p>}
+        {seen.length > 0 && <details className="ft-more"><summary>Seen ({seen.length})</summary><ul className="ft-alerts">{seen.map(alertRow)}</ul></details>}
+      </section>
+      {err && <p className="lm-err" role="status">Not refreshed: {err}.</p>}
+    </div>);
+
+  if (show === 'trips') return (
+    <div className="lm lm--page ft" data-testid="fleet-tracking">
+      <section className="ft-sec" aria-label="Trips by booking" data-testid="ft-trips">
+        {view?.bookings.length ? <div className="ft-scroll"><table className="ft-table">
+          <thead><tr><th scope="col">Booking</th><th scope="col">Car</th><th scope="col" className="num">Km</th><th scope="col" className="num">Top speed</th><th scope="col">Last trip</th></tr></thead>
+          <tbody>{view.bookings.map((b) => {
+            const last = b.list[0]!;
+            return (
+              <tr key={b.booking_id + (b.demo ? 'd' : '')}>
+                <td><Link prefetch={false} href={bookingHref(b.number)}>{b.number}</Link>{b.demo && <span className="ft-sub"> demo</span>}</td><td>{b.vehicle}</td>
+                <td className="num">{b.km}</td>
+                <td className={`num${b.max_speed && st && b.max_speed >= st.speed_alert_kmh ? ' ft-red' : ''}`}>{b.max_speed ?? ''}{b.max_speed ? ' km/h' : ''}</td>
+                <td>{here ? <Link prefetch={false} className="ft-link" href={carsHref({ trip: last.id, car: b.vehicle_id })}>{when(last.started_at)}, {last.km} km</Link> : `${when(last.started_at)}, ${last.km} km`}</td>
+              </tr>);
+          })}</tbody></table></div>
+          : <p className="lm-quiet">No trips yet.</p>}
+      </section>
+      {err && <p className="lm-err" role="status">Not refreshed: {err}.</p>}
+    </div>);
 
   return (
     <div className="lm lm--page ft" data-testid="fleet-tracking">
@@ -133,20 +184,16 @@ export function FleetTracking({ initial, at, staff = false }: { initial: Fleet |
         <ul className="lm-kpis" aria-label="The fleet now" data-testid="ft-kpis">
           <li><b className="lm-kpi__v">{k?.on_rent ?? 0}</b><span className="lm-kpi__k">On rent</span></li>
           <li><b className="lm-kpi__v">{k?.moving ?? 0}</b><span className="lm-kpi__k"><span className="lm-live" aria-hidden="true" />Moving</span></li>
-          <li><b className="lm-kpi__v">{k?.parked ?? 0}</b><span className="lm-kpi__k">Parked</span></li>
           <li><b className={`lm-kpi__v${open.length ? ' ft-red' : ''}`}>{open.length}</b><span className="lm-kpi__k">Open alerts</span></li>
         </ul>
-        <div className="lm-head__acts">
-          {view?.demo && <span className="ft-demo" data-testid="ft-demo">Demo mode: simulated cars</span>}
-          <span className="lm-quiet ft-small">{k ? `${k.tracked} of ${k.cars} cars have a tracker` : ''}</span>
-        </div>
+        {view?.demo && <div className="lm-head__acts"><span className="ft-demo" data-testid="ft-demo">Demo mode</span></div>}
       </div>
 
       <div className="ft-hero">
         <div className="ft-mapwrap">
         <div className="lm-map ft-map" ref={boxRef} data-testid="ft-map" data-mode={mode}>
-          {mode === 'nogl' && <p className="lm-map__note">The map needs WebGL, which this browser does not have. The list beside it has every car.</p>}
-          {mode === 'map' && !placed.length && <p className="ft-empty" data-testid="ft-no-tracker">No tracker yet. No car is reporting yet. Each car shows here once its tracker is paired and reports{view?.admin ? ', or turn on demo mode below to see simulated cars.' : '.'}</p>}
+          {mode === 'nogl' && <p className="lm-map__note">This browser cannot draw the map. The list has every car.</p>}
+          {mode === 'map' && !placed.length && <p className="ft-empty" data-testid="ft-no-tracker">No car is reporting yet.</p>}
         </div>
         {peopleChips && <div className="lm-layers" role="group" aria-label="Layers">{peopleChips}</div>}
         </div>
@@ -156,6 +203,7 @@ export function FleetTracking({ initial, at, staff = false }: { initial: Fleet |
           <ul>
             {cars.map((c) => {
               const s = stateOf(c, now), src = imgOf(c.photo, 96);
+              const low = c.pos?.battery != null && c.pos.battery < (st?.battery_low_pct ?? 20);
               return (
                 <li key={c.vehicle_id}>
                   <button type="button" className={`ft-row${sel === c.vehicle_id ? ' is-sel' : ''}`} onClick={() => pick(c)} aria-pressed={sel === c.vehicle_id} data-testid="ft-car">
@@ -163,10 +211,9 @@ export function FleetTracking({ initial, at, staff = false }: { initial: Fleet |
                     <span className="ft-ph" style={{ ['--c' as string]: STATE[s].colour }}>{src ? <img src={src} alt="" decoding="async" /> : <span dangerouslySetInnerHTML={{ __html: CAR_SILHOUETTE }} />}</span>
                     <span className="ft-t">
                       <b>{c.name}</b>
-                      <span className="ft-sub">{c.booking ? <>{c.booking.renter ?? 'Renter'} · {c.booking.status === 'on_rent' ? <>back {when(c.booking.return_at)}{c.booking.overdue && <em className="ft-late"> late</em>}</> : `pickup ${when(c.booking.pickup_at)}`}</> : (c.code ?? c.plate ?? 'Not on rent')}</span>
                       <span className="ft-state" style={{ ['--c' as string]: STATE[s].colour }}><span className="lm-dot" aria-hidden="true" />{stateLine(c, now)}</span>
                     </span>
-                    {c.pos?.battery != null && c.pos.battery < (st?.battery_low_pct ?? 20) && <span className="ft-flag" title="Tracker battery low">{c.pos.battery}%</span>}
+                    {c.booking?.overdue ? <span className="ft-flag ft-flag--late">Late</span> : low ? <span className="ft-flag" title="Tracker battery low">{c.pos!.battery}%</span> : null}
                   </button>
                 </li>
               );
@@ -175,41 +222,7 @@ export function FleetTracking({ initial, at, staff = false }: { initial: Fleet |
           {!cars.length && <p className="lm-quiet">No cars in the fleet.</p>}
         </section>
       </div>
-
-      <div className="ft-tabs" role="tablist" aria-label="Alerts and trips">
-        <button type="button" role="tab" aria-selected={tab === 'alerts'} className={tab === 'alerts' ? 'is-on' : ''} onClick={() => setTab('alerts')} data-testid="ft-tab-alerts">Alerts{open.length ? ` (${open.length})` : ''}</button>
-        <button type="button" role="tab" aria-selected={tab === 'trips'} className={tab === 'trips' ? 'is-on' : ''} onClick={() => setTab('trips')} data-testid="ft-tab-trips">Trips by booking</button>
-      </div>
-      {tab === 'alerts' ? (
-        <section className="ft-sec" aria-label="Alerts" data-testid="ft-alerts">
-          {!ro && open.filter((a) => !a.demo).length > 1 && <p><button type="button" className="ft-btn" onClick={() => void ack(null)} disabled={busy === 'all'}>Mark all as seen</button></p>}
-          {view?.alerts.length ? <ul className="ft-alerts">{view.alerts.map((a) => (
-            <li key={a.id} className={`ft-alert ft-alert--${ALERT[a.kind].tone}${a.ack_at ? ' is-seen' : ''}`} data-testid="ft-alert">
-              <span className="ft-alert__k">{ALERT[a.kind].label}{a.demo ? ' · demo' : ''}</span>
-              <span className="ft-alert__t"><b>{a.title}</b><span className="ft-sub">{a.detail} {ago(a.at, now) === 'now' ? 'Just now' : `${ago(a.at, now)} ago`}{a.booking_number && <> · <Link prefetch={false} href={bookingHref(a.booking_number)}>{a.booking_number}</Link></>}</span>
-                {a.ack_at && <span className="ft-sub">Seen by {a.ack_by ?? 'staff'}{a.ack_note ? `: ${a.ack_note}` : ''}</span>}</span>
-              <span className="ft-alert__acts">
-                {a.lat != null && a.lng != null && <button type="button" className="ft-btn ft-btn--q" onClick={() => { boxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); engine.current?.flyTo(a.lng!, a.lat!); if (a.vehicle_id) setSel(a.vehicle_id); }}>Show</button>}
-                {!ro && !a.ack_at && !a.demo && <button type="button" className="ft-btn" onClick={() => void ack(a)} disabled={busy === a.id} data-testid="ft-ack">Seen</button>}
-              </span>
-            </li>))}</ul> : <p className="lm-quiet">No alerts. Speeding over {st?.speed_alert_kmh ?? 140} km/h, leaving Ontario{st?.zone_name ? ` or ${st.zone_name}` : ''}, driving after the return time, a low or unplugged tracker and a tracker that stops reporting show here, in the bell and as a phone alert.</p>}
-        </section>
-      ) : (
-        <section className="ft-sec" aria-label="Trips by booking" data-testid="ft-trips">
-          {view?.bookings.length ? <div className="ft-scroll"><table className="ft-table">
-            <thead><tr><th scope="col">Booking</th><th scope="col">Renter</th><th scope="col">Car</th><th scope="col" className="num">Trips</th><th scope="col" className="num">Km</th><th scope="col" className="num">Top speed</th><th scope="col">Last trip</th></tr></thead>
-            <tbody>{view.bookings.map((b) => (
-              <tr key={b.booking_id + (b.demo ? 'd' : '')}>
-                <td><Link prefetch={false} href={bookingHref(b.number)}>{b.number}</Link>{b.demo && <span className="ft-sub"> demo</span>}</td><td>{b.renter}</td><td>{b.vehicle}</td>
-                <td className="num">{b.trips}</td><td className="num">{b.km}</td>
-                <td className={`num${b.max_speed && st && b.max_speed >= st.speed_alert_kmh ? ' ft-red' : ''}`}>{b.max_speed ?? ''}{b.max_speed ? ' km/h' : ''}</td>
-                <td><button type="button" className="ft-link" onClick={() => void showTrip(b.list[0]!.id)} aria-pressed={trail?.trip === b.list[0]!.id}>{when(b.list[0]!.started_at)}, {b.list[0]!.km} km</button></td>
-              </tr>))}</tbody></table></div>
-            : <p className="lm-quiet">Trips show here per booking once the trackers report: each trip from ignition on to off, its km and top speed. Choose one to draw its route.</p>}
-        </section>
-      )}
       {err && <p className="lm-err" role="status">Not refreshed: {err}.</p>}
-      <p className="lm-foot">Positions are seen by CarmaCars staff (read only; Admins and fleet staff mark alerts as seen) and each car&apos;s owner sees their own car. History is kept {st?.history_days ?? 90} days, trips and alerts {st?.trip_days ?? 365} days. Basemap: Natural Earth; the GTA&apos;s highways drawn by CarmaCars.</p>
     </div>
   );
 }

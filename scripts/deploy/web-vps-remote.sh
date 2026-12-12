@@ -14,17 +14,44 @@ S=/opt/carmacars/supabase
 TAG="@TAG@"
 CRON="@CRON@"
 say() { echo "[web-vps] $*"; }
-dcw() { docker compose --project-directory "$W" -f "$W/docker-compose.yml" "$@"; }
+# --profile swap: web-next (REQ-834) is part of the project, so --remove-orphans never takes it for an orphan; every
+# "up" below names its service, so it starts only when swap_in asks for it
+dcw() { docker compose --project-directory "$W" -f "$W/docker-compose.yml" --profile swap "$@"; }
 
-healthy() {
-  local i st=none
+healthy() { # [container]
+  local c="${1:-carmacars-web}" i st=none
   for i in $(seq 1 60); do
-    st=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' carmacars-web 2>/dev/null || echo none)
+    st=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$c" 2>/dev/null || echo none)
     [ "$st" = healthy ] && return 0
     sleep 3
   done
-  say "the container is $st after 3 minutes; its last lines:"; docker logs --tail 60 carmacars-web 2>&1 | sed 's/^/  /' || true
+  say "$c is $st after 3 minutes; its last lines:"; docker logs --tail 60 "$c" 2>&1 | sed 's/^/  /' || true
   return 1
+}
+
+# REQ-834 (zero server errors through a deploy, Dec 12): before carmacars-web is recreated, the new build starts next to
+# it as carmacars-web-next (cron off) and must be healthy; Caddy (site.caddy, lb_policy first) sends traffic to it while
+# carmacars-web stops (its requests in flight finish first) and starts again, and to carmacars-web once it answers. Then
+# web-next stops the same way. Without a healthy live site or the memory for a second one, it is a plain restart (Caddy
+# holds requests up to 30 s, as before).
+SWAP_MIN_MB="${SWAP_MIN_MB:-3500}"
+swap_in() {
+  local live avail
+  [ "${site_ok:-1}" = 1 ] || { say "swap: Caddy does not know carmacars-web-next yet: plain restart"; return 1; }
+  live=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{end}}' carmacars-web 2>/dev/null || true)
+  [ "$live" = healthy ] || { say "swap: the live site is not healthy ($live): plain restart"; return 1; }
+  avail=$(awk '/^MemAvailable:/ {print int($2 / 1024)}' /proc/meminfo)
+  [ "${avail:-0}" -ge "$SWAP_MIN_MB" ] || { say "swap: only ${avail} MB free (needs $SWAP_MIN_MB): plain restart"; return 1; }
+  dcw up -d --force-recreate --no-deps web-next > /dev/null 2>&1 || { say "swap: carmacars-web-next did not start: plain restart"; swap_out; return 1; }
+  healthy carmacars-web-next || { say "swap: carmacars-web-next is not healthy: plain restart"; swap_out; return 1; }
+  say "swap: carmacars-web-next ($1) answers next to the live site"
+}
+# also clears a web-next left behind by a deploy that was cut off (the swap profile keeps it out of --remove-orphans)
+swap_out() {
+  docker inspect carmacars-web-next > /dev/null 2>&1 || return 0
+  dcw stop -t 30 web-next > /dev/null 2>&1 || true
+  dcw rm -f web-next > /dev/null 2>&1 || docker rm -f carmacars-web-next > /dev/null 2>&1 || true
+  say "swap: carmacars-web-next stopped"
 }
 
 # r48 O (3080): the background remover for the cutouts of the decorative sections. Its image is built here from the files the
@@ -80,8 +107,10 @@ start() { # tag
   case "$CRON" in on) cron=1 ;; off) cron=0 ;; esac
   printf 'WEB_IMAGE_TAG=%s\nCRON_ENABLED=%s\n' "$1" "${cron:-0}" > "$W/.env"
   if [ -s "$W/rembg.tag" ]; then printf 'REMBG_IMAGE_TAG=%s\n' "$(cat "$W/rembg.tag")" >> "$W/.env"; fi
-  dcw up -d --remove-orphans web || return 1
-  healthy || return 1
+  swap_in "$1" || true
+  dcw up -d --remove-orphans web || { swap_out; return 1; }
+  healthy || { swap_out; return 1; }
+  swap_out
   rembg_up
   say "running carmacars-web:$1 (cron $( [ "${cron:-0}" = 1 ] && echo on || echo off ))"
 }
@@ -306,12 +335,15 @@ case "${1:-}" in
     install -m 644 "$T/docker-compose.yml" "$W/docker-compose.yml"
     install -m 600 "$T/web.env" "$W/web.env"
     rembg_env
+    swap_out
     listen_env
     rest_staff_up
     prev=$(docker inspect -f '{{.Config.Image}}' carmacars-web 2>/dev/null | sed 's/^carmacars-web://' || true)
     if [ -n "$prev" ] && [ "$prev" != "$TAG" ]; then echo "$prev" > "$W/previous-tag"; fi
     # r50 (4800): a build that never gets healthy goes straight back to the one before it (kept on the server), and the
     # deploy fails; within 30 minutes of a deploy the heal agent does the same if the site turns unhealthy or its errors spike
+    # REQ-834: Caddy's site file first, so it knows carmacars-web-next before the swap (a refused file keeps the old one)
+    site_ok=1; caddy_site || { site_ok=0; say "WARNING: Caddy kept its site file: this swap is a plain restart"; }
     if ! start "$TAG"; then
       if [ -n "$prev" ] && [ "$prev" != "$TAG" ] && docker image inspect "carmacars-web:$prev" > /dev/null 2>&1; then
         say "carmacars-web:$TAG is not healthy: going back to carmacars-web:$prev"
@@ -326,7 +358,7 @@ case "${1:-}" in
     rm -f "$W/rolled-back-from"
     heal_agent_up
     tiles_up
-    caddy_site
+    [ "$site_ok" = 1 ] || caddy_site
     ai_local || say "OCR: the warm-up could not be started (reads go to the AI API until it is ready)"
     livekit_up || say "media server: not started (the calls use the outside link meanwhile)"
     caddy_cert_sync

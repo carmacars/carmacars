@@ -11,7 +11,7 @@ export default async function StaffPromos() {
   const { read } = await vaPage('/staff/marketing/promos', ['sales']);
   const d = await read<PromoData>('promo_calendar');
   return (<>
-    <PageHead title="Promo calendar" kicker="Marketing" purpose="The holiday, sale and event promos coming up, their codes and their emails. Read only: the Admin sets the amounts." />
+    <PageHead title="Promo calendar" kicker="Marketing" purpose="Coming promos, their codes and emails. Read only." />
     <PromoCalendar d={d} refresh={['/staff/marketing/promos']} />
   </>);
 }

@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { currentUser } from '@/server/portal/data';
-import { fileResponse, generatedFile, isDocKind, mayDownload, validKey } from '@/server/files';
+import { feeBreakdownCsvFile, fileResponse, generatedFile, isDocKind, mayDownload, validKey } from '@/server/files';
 import { readToken } from '@/server/links';
 
 // A generated document for a signed-in person (portals and admin screens): /files/<kind>/<record>.
@@ -20,7 +20,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
   const userId = (await currentUser())?.id ?? (linked && linked.k === kind && linked.key === key ? linked.u : null);
   if (!userId) redirect(`/sign-in?next=${encodeURIComponent(url.pathname)}`);
   if (!(await mayDownload(userId, kind, key))) return new Response('Not found', { status: 404 });
-  const f = await generatedFile(kind, key, userId);
+  // REQ-973 (6570): the fee breakdown also comes as a CSV (?format=csv), after the same access check
+  const csv = kind === 'owner_fee_breakdown' && url.searchParams.get('format') === 'csv';
+  const f = csv ? await feeBreakdownCsvFile(key, userId) : await generatedFile(kind, key, userId);
   if (!f) return new Response('Not found', { status: 404 });
-  return fileResponse(f, url.searchParams.has('download'));
+  return fileResponse(f, csv || url.searchParams.has('download'));
 }

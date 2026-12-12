@@ -91,7 +91,7 @@ export const InvoiceEditor: ClientComp<P> = ({ p, ctx }) => {
 
   return (
     <Appear><View testID="inv-editor">
-      {differs ? <View testID="inv-differs"><Notice tone="warn" title="This invoice differs from the booking">The invoice says {money(wkTotal)}; the booking&apos;s days, rate and fees now come to {money(fbTotal)}. Lines typed by hand (not on the booking) also make a difference.</Notice>
+      {differs ? <View testID="inv-differs"><Notice tone="warn" title="This invoice differs from the booking">The invoice says {money(wkTotal)}; the booking&apos;s days, rate and fees now come to {money(fbTotal)}.</Notice>
         <Button variant="ghost" label="Use the booking's figures" disabled={pending} onPress={() => void fromTheBooking()} testID="inv-differs-use" /></View> : null}
       <View accessibilityLabel="Lines">
         {rows.map((r, i) => (

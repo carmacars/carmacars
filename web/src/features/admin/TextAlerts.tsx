@@ -12,7 +12,7 @@ const AUD: Record<string, string> = { renter: 'Renter', owner: 'Owner', investor
 
 export function TextAlertsSettings({ data, form }: { data: SmsSettings; form: ReactNode }) {
   return (<>
-    <p className="small muted">Each person chooses how we reach them: Email, Text or Both, on their profile, in the booking request and when they sign up with a phone number. Texts go only to a phone they verified with a code, from the CarmaCars number, and each has a link to the page. Signed documents, statements, receipts and invoices are always emailed when there is an email address; someone on Text also gets a text with a link to view or download it. A reply STOP stops texts at once (START turns them back on); we text one confirmation right away and email them instead. US numbers wait for A2P 10DLC registration{data.us_allowed ? ' (allowed now)' : ' (not allowed yet)'}. All of this is on now; nothing needs setting up.</p>
+    <p className="small muted">Each person chooses how we reach them: Email, Text or Both, on their profile, in the booking request and when they sign up with a phone number.</p>
     <Card title="Defaults and quiet hours" testId="sms-defaults">{form}</Card>
     <Card title="People" testId="sms-people"><Kv rows={[['Chose Text', String(data.people.text)], ['Chose Both', String(data.people.both)], ['Chose Email', String(data.people.email)],
       ['Verified phones', String(data.people.verified_phones)], ['Numbers that replied STOP', String(data.opted_out)]]} />

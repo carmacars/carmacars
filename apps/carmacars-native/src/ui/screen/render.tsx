@@ -1,10 +1,14 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextStyle, type ViewStyle } from 'react-native';
+import { useReducedMotion } from '@/ui/motion';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import type { SNode } from '../../shared.ts';
-import { color, font, radius, space, TOUCH, type } from '@/theme';
-import { Badge, Button, Check, Chip, Notice, Small, Wrap } from '@/ui/kit';
+import { btn, color, font, radius, space, TOUCH, type } from '@/theme';
+import { Badge, Button, Check, Chip, Glow, Notice, Small, Wrap } from '@/ui/kit';
+import { useLayout } from '@/ui/layout';
 import { classes, clientFor, textOf, type ScreenCtx } from './registry';
+import { FadeRow } from '@/ui/fade-row';
+import { FloatRoom } from './overlay';
 import { SLICE2_CLIENTS } from '@/ui/clients';
 import { FormCtx as AreaForm, ScreenCtx as AreaScreen } from '@/ui/clients/common/parts';
 import { SLICE5_CLIENTS } from '@/ui/clients/slice5';
@@ -12,7 +16,10 @@ import { SLICE3_CLIENTS } from '@/ui/clients/slice3';
 import type { ClientComp } from '@/ui/clients/types';
 import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Polyline, Rect } from 'react-native-svg';
 import { parseSort, sortItems, splitPath, type SortKey, type SortValues } from '@/ui/clients/common/rules';
-import { headingInherit, matchCss, rawStyles, ScopeCtx, textOut, useScope, type Match } from './css';
+import { useButtonPlace, useOnDark } from './place';
+import { GLOW, RED_PANEL } from './app-skin';
+import { useAnchor } from './anchors';
+import { cssWidthFor, headingInherit, matchCss, rawStyles, ScopeCtx, setCssWidth, textOut, useScope, type Match } from './css';
 
 /** Counterparts kept by area (src/ui/clients, the Admin slices), next to the ones registered here. */
 const AREA_CLIENTS: Record<string, ClientComp> = { ...SLICE2_CLIENTS, ...SLICE3_CLIENTS, ...SLICE5_CLIENTS };
@@ -35,6 +42,8 @@ const hidden = (n: SNode) => { const c = classes(n); return c.includes('vh') || 
 export function isInline(n: SNode): boolean {
   if (n.t === 'text') return true;
   if (n.t === 'el') return INLINE.has(n.tag) && !isButton(n) && !n.kids.some((k) => !isInline(k));
+  // the site's Link inside a span is an <a> there too (REQ-1039: "Send an offer" in a practice row stayed a 20 px line)
+  if (LINK_IDS.has(n.c)) return isInline(asHost(n));
   const c = clientFor(n.c);
   return !!c?.inline?.(n.p, n.kids);
 }
@@ -52,12 +61,38 @@ export function asHost(n: SNode): SNode {
 /** Several nodes: runs of inline nodes become one paragraph; blocks are drawn in turn. */
 export function Nodes({ nodes, text, inText }: { nodes: SNode[] | undefined; text?: TextStyle; inText?: boolean }) {
   const scope = useScope();
+  const ctx = useScreen();
   const out: ReactNode[] = [];
   let run: SNode[] = [];
+  // the line box of a lone inline element is its own (a 13 px label with line-height 1.2 sat in 25 px body lines)
+  const lone = (r: SNode[]): TextStyle => { const e = r.filter((n) => n.t !== 'text' || n.v.trim()); const n = e[0]; return e.length === 1 && n?.t === 'el' ? textOut(text ?? scope.text, matchCss(n.tag, classes(n), scope.chain).t) : text ?? textOut(scope.text); };
+  // REQ-1039: a link that stands alone on its line (a car's name in a list, "My hours", a footer link) gets the whole
+  // 44 pt line as its tap area (Apple's smallest target); a link inside a sentence stays part of the sentence
+  // (several links with only separators between them, "Townhall Wed 6:30 p.m. · Call", become a row of such links)
+  // a link is the site's <a> or its Link component (a client node with an href)
+  const hrefOf = (n: SNode): string | null => (n.t === 'el' && n.tag === 'a' && typeof n.a?.href === 'string' ? n.a.href : n.t === 'c' && typeof (n.p as Record<string, unknown>)?.href === 'string' ? String((n.p as Record<string, unknown>).href) : null);
+  const isLink = (n: SNode) => hrefOf(n) !== null;
+  const para = (r: SNode[], key: string): ReactNode => {
+    const e = r.filter((n) => n.t !== 'text' || n.v.trim());
+    const links = e.filter(isLink);
+    if (links.length > 1 && e.every((n) => isLink(n) || (n.t === 'text' && !/[\p{L}\p{N}]/u.test(n.v)))) {
+      return <View key={key} style={[s.linkRow, scope.row ? s.shrink : null]}>{links.map((l, i) => para([l], `${key}-${i}`))}</View>;
+    }
+    // a line that opens with its only link ("Send an offer" then a Required badge and "· no mistakes", Academy practice
+    // runs) is tapped as a whole too, through any one wrapping span
+    const deep = (ns: SNode[]): SNode[] => ns.flatMap((n) => (isLink(n) ? [n] : n.t !== 'text' ? deep(n.kids ?? []) : []));
+    let lead: SNode | undefined = e[0];
+    while (lead && lead.t !== 'text' && !isLink(lead)) lead = (lead.kids ?? []).find((n) => n.t !== 'text' || n.v.trim());
+    const only = deep(e);
+    const flat = lead ? [lead] : [];
+    const a = e.length === 1 && isLink(e[0]!) ? e[0]! : only.length === 1 && flat[0] === only[0] ? only[0]! : null;
+    const txt = <Text key={a ? undefined : key} style={[type.body, lone(r), scope.row ? s.shrink : null]}>{r.map((n, i) => <Inline key={i} n={n} />)}</Text>;
+    return a ? <Pressable key={key} accessibilityRole="link" onPress={() => ctx.open(hrefOf(a)!)} style={[s.loneLink, scope.row ? s.shrink : null]}>{txt}</Pressable> : txt;
+  };
   const flush = () => {
-    if (scope.container && !inText) { run.forEach((n, i) => { if (n.t !== 'text' || n.v.trim()) out.push(<Text key={`c${out.length}-${i}`} style={[type.body, text ?? textOut(scope.text), scope.row ? s.shrink : null]}><Inline n={n} /></Text>); }); run = []; return; }
+    if (scope.container && !inText) { run.forEach((n, i) => { if (n.t !== 'text' || n.v.trim()) out.push(para([n], `c${out.length}-${i}`)); }); run = []; return; }
     if (inText) out.push(...run.map((n, i) => <Inline key={`i${out.length}-${i}`} n={n} />));
-    else if (run.some((n) => n.t !== 'text' || n.v.trim())) out.push(<Text key={`t${out.length}`} style={[type.body, text ?? textOut(scope.text), scope.row ? s.shrink : null]}>{run.map((n, i) => <Inline key={i} n={n} />)}</Text>);
+    else if (run.some((n) => n.t !== 'text' || n.v.trim())) out.push(para(run, `t${out.length}`));
     run = [];
   };
   for (const n0 of nodes ?? []) {
@@ -73,9 +108,35 @@ export function Nodes({ nodes, text, inText }: { nodes: SNode[] | undefined; tex
   return <>{out}</>;
 }
 
-function Inline({ n }: { n: SNode }) {
+// The site's count-up (components/Effects.tsx countUp, data-count): the first number of the part counts up from zero in
+// 300 ms when it appears, ending on the exact text; never with Reduce Motion.
+const CountCtx = createContext<{ node: SNode | null } | null>(null);
+function CountText({ v }: { v: string }) {
+  const reduce = useReducedMotion();
+  const m = v.match(/\d[\d,]*(\.\d+)?/);
+  const target = m ? Number(m[0].replace(/,/g, '')) : 0;
+  const [shown, setShown] = useState(reduce || !m || !target ? v : v.replace(m[0], '0'));
+  const raf = useRef(0);
+  useEffect(() => {
+    if (reduce || !m || !Number.isFinite(target) || !target) { setShown(v); return; }
+    const dec = m[1] ? m[1].length - 1 : 0; const grouped = m[0].includes(',');
+    const fmt = (x: number) => (grouped ? x.toLocaleString('en-CA', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : x.toFixed(dec));
+    const t0 = Date.now();
+    const step = () => { const p = Math.min(1, (Date.now() - t0) / 300); const e = 1 - Math.pow(1 - p, 3); setShown(p < 1 ? v.replace(m[0], fmt(target * e)) : v); if (p < 1) raf.current = requestAnimationFrame(step); };
+    raf.current = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf.current);
+  }, [v]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <>{shown}</>;
+}
+
+function Inline({ n: n0 }: { n: SNode }) {
   const ctx = useScreen();
-  if (n.t === 'text') return <>{n.v}</>;
+  const count = useContext(CountCtx);
+  const n = asHost(n0);
+  if (n.t === 'text') {
+    if (count && /\d/.test(n.v) && (count.node ?? (count.node = n0)) === n0) return <CountText v={n.v} />;
+    return <>{n.v}</>;
+  }
   if (n.t === 'c') { const C = clientFor(n.c)!; return <C p={n.p} kids={n.kids} ctx={ctx} />; }
   if (n.tag === 'br') return <>{'\n'}</>;
   return <InlineEl n={n} />;
@@ -116,12 +177,21 @@ function Block({ n }: { n: SNode }) {
   // custom properties set here (and above) give the colours of declarations that read them
   const vars = useMemo(() => (m0 && Object.keys(m0.set).length ? { ...parent.vars, ...m0.set } : parent.vars ?? {}), [m0, parent.vars]);
   const m = useMemo(() => { if (!m0 || !Object.keys(m0.raw).length) return m0; const r = rawStyles(m0.raw, vars); return { ...m0, v: { ...m0.v, ...r.v }, t: { ...m0.t, ...r.t } }; }, [m0, vars]);
-  const scope = useMemo(() => (el && m ? { vars, chain: [...parent.chain, { tag: el.tag, cls }], text: { ...parent.text, ...m.t }, parentText: parent.text, row: m.v.flexDirection === 'row', container: !!(m.h.flex || m.h.grid), even: !!(m.h.grid && m.h.autocol) } : parent), [parent, el, m, vars]);
+  const scope = useMemo(() => (el && m ? { vars, chain: [...parent.chain, { tag: el.tag, cls }], text: { ...parent.text, ...m.t }, parentText: parent.text, row: m.v.flexDirection === 'row', container: !!(m.h.flex || m.h.grid), even: !!(m.h.grid && m.h.autocol), cell: !!(parent.cell && m.h.grid && (m.h.cols ?? 1) <= 1 && !m.h.tracks && el.kids.filter((k) => k.t !== 'text' || k.v.trim()).length === 1) } : parent), [parent, el, m, vars]);
+  const counted = useMemo(() => (el && el.a?.['data-count'] !== undefined ? { node: null as SNode | null } : null), [el]);
   if (m?.hide) return null;
-  return <ScopeCtx.Provider value={scope}><BlockInner n={n} m={m} inRow={parent.row} even={!!parent.even} /></ScopeCtx.Provider>;
+  const body = <ScopeCtx.Provider value={scope}><BlockInner n={n} m={m} inRow={parent.row} even={!!parent.even} cell={!!parent.cell} /></ScopeCtx.Provider>;
+  const inner = counted ? <CountCtx.Provider value={counted}>{body}</CountCtx.Provider> : body;
+  // a part with an id is where the page's #id links jump to (a Finance tile's "#deposits-back"), as on the site
+  const id = el && typeof el.a?.id === 'string' && el.a.id && !parent.row ? el.a.id : null;
+  return id ? <AnchorPart id={id}>{inner}</AnchorPart> : inner;
+}
+function AnchorPart({ id, children }: { id: string; children: ReactNode }) {
+  const ref = useAnchor(id);
+  return <View ref={ref} collapsable={false}>{children}</View>;
 }
 
-function BlockInner({ n, m, inRow, even }: { n: SNode; m: Match | null; inRow: boolean; even: boolean }) {
+function BlockInner({ n, m, inRow, even, cell }: { n: SNode; m: Match | null; inRow: boolean; even: boolean; cell: boolean }) {
   const ctx = useScreen();
   const scope = useScope();
   if (n.t === 'text') return null;
@@ -135,11 +205,20 @@ function BlockInner({ n, m, inRow, even }: { n: SNode; m: Match | null; inRow: b
   }
   const c = classes(n);
   const tag = n.tag;
-  const css = m && m.any ? [m.v, inRow ? s.shrink : null, even ? s.even : null] : null;
+  // a page's own actions: one row that scrolls sideways, never three rows of buttons (REQ-998 design pass: Cars had six)
+  if (c.some((x) => ACTION_ROWS.includes(x))) return (
+    <FadeRow style={s.actRow} contentContainerStyle={s.actRowIn}><Nodes nodes={n.kids} /></FadeRow>
+  );
+  // a grid cell fills its row's height, as CSS grid stretches it (the To do tiles stood at uneven heights)
+  // a flex item shrinks to its row as CSS's flex-shrink: 1 does, class or no class (Dec 12: the Bookings head's
+  // unclassed <div> took its lead's full width and ran the words off the screen)
+  const fit = [inRow ? s.shrink : null, even ? s.even : null, cell ? s.gridCell : null];
+  const css = m && m.any ? [m.v, ...fit] : null;
   if (isButton(n)) return <HostButton n={n} m={m} inRow={inRow} even={even} />;
   if (c.includes('ad-b')) return <Badge label={textOf(n.kids)} tone={c.includes('ad-b--red') ? 'red' : c.includes('ad-b--light') || c.includes('ad-b--grey') || c.includes('ad-b--wait') ? 'muted' : 'dark'} />;
   if (c.includes('ad-filters') || c.includes('ad-tabs') || c.includes('lf__chips') || c.includes('pt-tabs')) return <Chips n={n} />;
   if (tag === 'table') return <TableCards n={n} />;
+  if (c.includes('pu-ring')) return <Ring n={n} />;
   // a list or term list the site lays out itself (a grid, a row, no bullets) is drawn as those boxes, as on the site
   const laidOut = !!m && (m.h.nolist || m.h.grid || m.h.flex);
   if (tag === 'dl' && !laidOut) return <Kv n={n} />;
@@ -164,14 +243,38 @@ function BlockInner({ n, m, inRow, even }: { n: SNode; m: Match | null; inRow: b
         <Text style={[type.body, { color: color.muted, flexShrink: 1 }, textOut(scope.text)]}><Nodes nodes={n.kids} inText /></Text>
       </View>
     );
-    return <View style={[s.p, css]}><Nodes nodes={n.kids} text={textOut(tx, scope.text)} /></View>;
+    return <View style={[s.p, css ?? fit]}><Nodes nodes={n.kids} text={textOut(tx, scope.text)} /></View>;
   }
   if (tag === 'a') return <LinkBlock href={String(n.a?.href ?? '')} kids={n.kids} cls={c} css={css} />;
   const hand = c.includes('muted') ? { color: color.muted } : c.includes('small') ? type.small : undefined;
   const text = hand ? textOut(hand, scope.text) : undefined;
   if (m && m.h.grid && m.h.tracks) return <TrackGrid tracks={m.h.tracks} style={css} kids={n.kids} />;
   if (m && m.h.grid && (m.h.cols ?? 1) > 1) return <Grid cols={m.h.cols!} style={css} kids={n.kids} />;
-  return <View style={css ?? boxStyle(c)}><Nodes nodes={n.kids} text={text} /></View>;
+  // the dark hero panels' red corner glow, which the site draws with ::before (admin-ui.css .ad-today)
+  // drawn only where the app's own skin asks for it (app-skin.ts GLOW, RED_PANEL): the site's CSS gradients are not drawn
+  const glow = m?.h.gradient === GLOW ? 'corner' : m?.h.gradient === RED_PANEL ? 'red' : null;
+  return <View style={[css ?? [boxStyle(c), ...fit], glow && { overflow: 'hidden' }]}>{glow ? <Glow id={`glow-${c[0] ?? 'panel'}`} tone={glow} /> : null}<Nodes nodes={n.kids} text={text} /></View>;
+}
+
+/** The site's progress ring (components/portal-ui Ring): its bar length lives in CSS custom properties the app does not
+ *  read, so it is drawn here from the ring's own label ("Rental days this month: 4 of 100"), the words in its middle. */
+function Ring({ n }: { n: Extract<SNode, { t: 'el' }> }) {
+  const dark = useOnDark();
+  const svg = n.kids.find((k): k is Extract<SNode, { t: 'el' }> => k.t === 'el' && k.tag === 'svg');
+  const label = n.kids.filter((k) => k !== svg);
+  const hit = /([\d.]+)\s*(?:of|\/)\s*([\d.]+)/.exec(String(n.a?.['aria-label'] ?? ''));
+  const share = hit && Number(hit[2]) > 0 ? Math.min(1, Number(hit[1]) / Number(hit[2])) : 0;
+  const size = Math.min(Number(svg?.a?.width) || 112, 112), wide = 10, r = (size - wide) / 2, around = 2 * Math.PI * r;
+  return (
+    <View accessibilityRole="image" accessibilityLabel={String(n.a?.['aria-label'] ?? '')} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={dark ? 'rgba(255,255,255,0.18)' : '#E2E2E2'} strokeWidth={wide} fill="none" />
+        {share > 0 ? <Circle cx={size / 2} cy={size / 2} r={r} stroke={dark === 'red' ? color.white : color.red} strokeWidth={wide} fill="none" strokeLinecap="round"
+          strokeDasharray={`${around * share} ${around}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} /> : null}
+      </Svg>
+      <Nodes nodes={label} />
+    </View>
+  );
 }
 
 /** An inline SVG icon of the site, drawn with react-native-svg at the size its CSS or attributes give; currentColor is the text colour in force. */
@@ -206,17 +309,37 @@ function Icon({ n }: { n: Extract<SNode, { t: 'el' }> }) {
 function Grid({ cols, style, kids }: { cols: number; style: unknown; kids: SNode[] }) {
   const [w, setW] = useState(0);
   const flat = StyleSheet.flatten(style as ViewStyle) ?? {};
-  const gap = typeof flat.columnGap === 'number' ? flat.columnGap : 0;
+  const lay = useLayout();
+  // the CSS gap counts too when only `gap` is set (the To do board's 1px hairlines wrapped three tiles a row to two)
+  const cssGap = typeof flat.columnGap === 'number' ? flat.columnGap : typeof flat.gap === 'number' ? flat.gap : 0;
+  // REQ-853: two columns across a spanned dual screen take the hinge as their gap, so no cell sits under it
+  const gap = lay.split && cols === 2 && w > lay.width * 0.8 ? Math.max(cssGap, lay.split.gap) : cssGap;
   const num = (x: unknown) => (typeof x === 'number' ? x : 0);
   // the cells share the width inside the padding and the border (a bordered grid of two wrapped to one a row)
   const pad = num(flat.paddingLeft) + num(flat.paddingRight) + num(flat.borderLeftWidth ?? flat.borderWidth) + num(flat.borderRightWidth ?? flat.borderWidth);
-  const cell = w ? Math.floor((w - pad - gap * (cols - 1)) / cols) : undefined;
+  // a hair under the share: a phone lays views out on its pixel grid (3 px a point), and cells summing to the exact
+  // width can come out a pixel wider and wrap a row of three to two (the To do board on an iPhone, Dec 12); the cells of
+  // a full row then grow to close that hair, so the board still fills the width
+  const cell = w ? Math.floor((w - pad - gap * (cols - 1)) / cols) - 1 : undefined;
+  // the gap between cells is placed by this grid: RN's own gap on the row would add it a second time
+  const own = { columnGap: gap, gap: undefined } as ViewStyle;
   const items = kids.filter((k) => k.t !== 'text' || k.v.trim());
+  const scope = useScope();
+  const inCell = useMemo(() => ({ ...scope, cell: true }), [scope]);
+  const spans = items.map((k) => (k.t === 'el' ? Math.min(cols, matchCss(k.tag, classes(k)).h.span ?? 1) : 1));
+  // which cells sit in a full row (a short last row keeps its cells' width, as CSS grid does)
+  const full: boolean[] = [];
+  for (let i = 0, used = 0, row: number[] = []; i <= spans.length; i++) {
+    const sp = spans[i];
+    // a lone last cell of a two-column grid takes the row (the To do board's seventh tile stood alone at half width)
+    if (sp === undefined || used + sp > cols) { row.forEach((j) => { full[j] = used === cols || (sp === undefined && cols === 2 && row.length === 1); }); row = []; used = 0; if (sp === undefined) break; }
+    row.push(i); used += sp;
+  }
   return (
-    <View style={[style as ViewStyle, { flexDirection: 'row', flexWrap: 'wrap' }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+    <View style={[style as ViewStyle, own, { flexDirection: 'row', flexWrap: 'wrap', rowGap: typeof flat.rowGap === 'number' ? flat.rowGap : typeof flat.gap === 'number' ? flat.gap : 0 }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
       {items.map((k, i) => {
-        const span = k.t === 'el' ? Math.min(cols, matchCss(k.tag, classes(k)).h.span ?? 1) : 1;
-        return <View key={i} style={{ width: cell ? cell * span + gap * (span - 1) : `${(100 / cols) * span - 2}%` }}><Nodes nodes={[k]} /></View>;
+        const span = spans[i]!;
+        return <View key={i} style={{ width: cell ? cell * span + gap * (span - 1) : `${(100 / cols) * span - 2}%`, flexGrow: cell && full[i] ? 1 : 0 }}><ScopeCtx.Provider value={inCell}><Nodes nodes={[k]} /></ScopeCtx.Provider></View>;
       })}
     </View>
   );
@@ -269,13 +392,14 @@ function Chips({ n }: { n: SNode }) {
   n.t === 'el' && n.kids.forEach(visit);
   if (!items.length) return null;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingVertical: space.xs }} style={{ marginBottom: space.md, flexGrow: 0 }}
+    <FadeRow contentContainerStyle={{ gap: space.sm, paddingVertical: space.xs }} style={{ marginBottom: space.md, flexGrow: 0 }}
       accessibilityLabel={typeof n.t === 'string' && n.t === 'el' ? String(n.a?.['aria-label'] ?? '') : undefined}>
       {items.map((i) => <Chip key={i.href + i.label} label={i.label} on={i.on} onPress={() => ctx.open(i.href)} />)}
-    </ScrollView>
+    </FadeRow>
   );
 }
 
+const ACTION_ROWS = ['ad-head__actions', 'bk-head__acts', 'ad-today__actions', 'pu-hero__actions'];
 const SORTED_BODY = 'features/admin/SortTable.tsx#SortedBody';
 /** Rows of a table as cards: the first cell is the card's title, every other cell is its column's label and value. */
 function TableCards({ n }: { n: SNode }) {
@@ -312,11 +436,22 @@ function TableCards({ n }: { n: SNode }) {
   );
   return (
     <View style={{ marginBottom: space.md }}>
-      {rows.map((cs, i) => (
-        <View key={i} style={s.rowCard}>
-          {cs.map((cell, j) => {
+      {rows.map((cs, i) => <RowCard key={i} cs={cs} head={head} />)}
+    </View>
+  );
+}
+/** One row of a card table: its title and first details, the rest behind "All details" (REQ-998 design pass: a car was a
+ *  ten-line table on the phone). */
+const ROW_SHOWN = 4;
+function RowCard({ cs, head }: { cs: SNode[]; head: string[] }) {
+  const [all, setAll] = useState(false);
+  const filled = cs.map((cell, j) => ({ cell, j })).filter(({ cell }) => { const kids = cell.t === 'el' ? cell.kids : []; return kids.length && (textOf(kids) || kids.some((x) => x.t === 'c' || (x.t === 'el' && x.tag !== 'span'))); });
+  const shown = all ? filled : filled.slice(0, ROW_SHOWN);
+  const more = filled.length - shown.length;
+  return (
+        <View style={s.rowCard}>
+          {shown.map(({ cell, j }) => {
             const kids = cell.t === 'el' ? cell.kids : [];
-            if (!kids.length || (!textOf(kids) && !kids.some((x) => x.t === 'c' || (x.t === 'el' && x.tag !== 'span')))) return null;
             if (j === 0) return <View key={j} style={{ marginBottom: space.sm }}><Nodes nodes={kids} text={{ fontFamily: font.semi, color: color.ink }} /></View>;
             const label = head[j] ?? '';
             return (
@@ -326,9 +461,10 @@ function TableCards({ n }: { n: SNode }) {
               </View>
             );
           })}
+          {more > 0 || all ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: all }} onPress={() => setAll(!all)} hitSlop={6} style={s.rowMore}>
+            <Text style={[type.small, { color: color.red, fontFamily: font.semi }]}>{all ? 'Fewer details' : `All details (${more} more)`}</Text>
+          </Pressable> : null}
         </View>
-      ))}
-    </View>
   );
 }
 
@@ -356,7 +492,10 @@ function Kv({ n }: { n: SNode }) {
 
 function List({ n, ordered }: { n: SNode; ordered: boolean }) {
   const items = n.t === 'el' ? n.kids.filter((k) => k.t !== 'text') : [];
-  const plain = classes(n).some((c) => /list--plain|ad-list|pt-list|unstyled|links/.test(c));
+  // the site's core.css: `ul[class], ol[class] { list-style: none }`, so a list with any class has no markers (REQ-1039:
+  // the staff welcome's numbered cards read "1. 1. Welcome"); only the guide article lists (gd-ul, gd-stepblock) keep them
+  const cs = classes(n);
+  const plain = cs.length > 0 && !cs.some((c) => /^gd-/.test(c));
   return (
     <View style={{ marginBottom: space.md, gap: space.xs }}>
       {items.map((li, i) => (
@@ -404,8 +543,8 @@ const siteOf = (_: ScreenCtx) => SITE;
 /** A link drawn as a block: a button when the kit says so, otherwise a pressable box (a tile, a card). */
 function LinkBlock({ href, kids, cls, css }: { href: string; kids: SNode[]; cls: string[]; css?: unknown }) {
   const ctx = useScreen();
-  if (cls.some((c) => c === 'btn' || c.startsWith('btn--'))) return <Button label={textOf(kids)} variant={variantOf(cls)} onPress={() => ctx.open(href)} style={cls.includes('btn--sm') ? s.smallBtn : undefined} />;
-  return <Pressable accessibilityRole="link" onPress={() => ctx.open(href)} style={({ pressed }) => [...(css ? [css as ViewStyle] : boxStyle(cls)), pressed && { opacity: 0.7 }]}><Nodes nodes={kids} /></Pressable>;
+  if (cls.some((c) => c === 'btn' || c.startsWith('btn--'))) return <ScreenButton label={textOf(kids)} cls={cls} onPress={() => ctx.open(href)} style={s.smallBtn} />;
+  return <Pressable accessibilityRole="link" onPress={() => ctx.open(href)} style={({ pressed }) => [s.loneLink, ...(css ? [css as ViewStyle] : boxStyle(cls)), pressed && { opacity: 0.7 }]}><Nodes nodes={kids} /></Pressable>;
 }
 export const variantOf = (cls: string[]): 'primary' | 'dark' | 'outline' | 'ghost' | 'danger' =>
   cls.includes('btn--primary') || cls.includes('btn--red') ? 'primary' : cls.includes('btn--dark') || cls.includes('btn--black') ? 'dark' : cls.includes('btn--danger') ? 'danger' : cls.includes('btn--link') ? 'ghost' : 'outline';
@@ -463,6 +602,25 @@ function Input({ n }: { n: SNode }) {
   );
 }
 
+/** Where a button of a portal page sits decides how it looks in the app (Dec 12 design pass, one rule for every page):
+ *  - a page's own actions (its head row): small flat buttons, the primary one filled;
+ *  - inside a card or a list row: a red text action, never a filled button (a screen had ten red pills);
+ *  - elsewhere: the kit's flat button (the 3D ledge stays for the app's own screens). */
+export function ScreenButton({ label, cls, onPress, disabled, style, textStyle }: { label: string; cls: string[]; onPress: () => void; disabled?: boolean; style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle> }) {
+  const place = useButtonPlace();
+  const dark = useOnDark();
+  const v = variantOf(cls);
+  if (place === 'card' && v !== 'danger') return <Button label={label} variant="text" flat onPress={onPress} disabled={disabled} textStyle={dark ? ON_DARK.text : undefined} />;
+  // a page's own actions: the app's colours, not the site's (a white ghost button made for a dark panel vanished on grey);
+  // on a black or red panel the outline and its words turn white, and a red button on a red panel turns white
+  if (place === 'head') return <Button label={label} variant={v === 'primary' || v === 'danger' ? v : 'outline'} flat size="sm" onPress={onPress} disabled={disabled}
+    style={[{ alignSelf: 'flex-start', marginBottom: 0 }, dark && v !== 'primary' && v !== 'danger' ? ON_DARK.outline : null, dark === 'red' && v === 'primary' ? ON_DARK.fill : null]}
+    textStyle={dark && v !== 'primary' && v !== 'danger' ? ON_DARK.text : dark === 'red' && v === 'primary' ? ON_DARK.fillText : undefined} />;
+  return <Button label={label} variant={v} flat size={cls.includes('btn--sm') ? 'sm' : 'md'} onPress={onPress} disabled={disabled} style={style} textStyle={textStyle} />;
+}
+
+const ON_DARK = { outline: { borderColor: 'rgba(255,255,255,0.7)' }, text: { color: '#FFFFFF' }, fill: { backgroundColor: '#FFFFFF' }, fillText: { color: '#000000' } } as const;
+
 /** A host button: inside a GET form it sends the form; elsewhere it is the page's words only (its work runs on the site). */
 function HostButton({ n, m, inRow, even }: { n: SNode; m?: Match | null; inRow?: boolean; even?: boolean }) {
   const ctx = useScreen();
@@ -473,20 +631,22 @@ function HostButton({ n, m, inRow, even }: { n: SNode; m?: Match | null; inRow?:
   // the kit's button, in the colours and size the site's CSS gives it in this place (a ghost button on a dark card is white)
   const v = m?.v ?? {}; const t = m?.t ?? {};
   const look: ViewStyle = { ...(v.backgroundColor ? { backgroundColor: v.backgroundColor } : {}), ...(v.borderColor ? { borderColor: v.borderColor, borderWidth: typeof v.borderWidth === 'number' ? v.borderWidth : 1.5 } : {}) };
-  const style = [cls.includes('btn--sm') ? s.smallBtn : null, look, inRow ? s.shrink : null, even ? s.even : null, inRow && !even ? { alignSelf: 'flex-start' as const } : null];
+  // in a row of buttons the words get the room (three of the site's buttons fit one line at 375 px, as on the site)
+  const style = [cls.includes('btn--sm') ? s.smallBtn : null, look, inRow ? s.shrink : null, inRow ? { paddingHorizontal: space.md } : null, even ? s.even : null, inRow && !even ? { alignSelf: 'flex-start' as const } : null];
   const textStyle: TextStyle = { ...(t.color ? { color: t.color } : {}), ...(typeof t.fontSize === 'number' ? { fontSize: t.fontSize } : {}) };
-  if (typeof href === 'string') return <Button label={label} variant={variantOf(cls)} onPress={() => ctx.open(href)} style={style} textStyle={textStyle} />;
-  return <Button label={label} variant={variantOf(cls)} disabled={!f} onPress={() => f?.submit()} style={style} textStyle={textStyle} />;
+  if (typeof href === 'string') return <ScreenButton label={label} cls={cls} onPress={() => ctx.open(href)} style={style} textStyle={textStyle} />;
+  return <ScreenButton label={label} cls={cls} disabled={!f} onPress={() => f?.submit()} style={style} textStyle={textStyle} />;
 }
 
-/** A client component with no native counterpart yet: its inner content if it has any, and the site for the rest. */
+/** A client component with no native counterpart: its inner content if it has any, else nothing. A development build
+ *  marks the gap; a store build never shows a placeholder or a website button (Dec 12: a dashed "Open on carmacars.ca"
+ *  box floated over the To do). */
 function Missing({ id, kids }: { id: string; kids?: SNode[] }) {
-  const ctx = useScreen();
   if (kids?.length) return <Nodes nodes={kids} />;
+  if (!__DEV__) return null;
   return (
     <View style={s.missing} testID="screen-missing" nativeID={`missing:${id}`}>
-      <Small>{__DEV__ ? `No native part for ${id}.` : 'This part opens on carmacars.ca.'}</Small>
-      <Button label="Open on carmacars.ca" variant="ghost" onPress={() => ctx.open(`web:${ctx.path}`)} style={s.smallBtn} />
+      <Small>{`No native part for ${id}.`}</Small>
     </View>
   );
 }
@@ -514,16 +674,29 @@ function pageBackground(nodes: SNode[], depth = 0): string | undefined {
 /** A page drawn edge to edge: the site's own frame gives the gutters, and its background fills the screen to the bottom. */
 export function ScreenNodes({ nodes, ctx, page = false }: { nodes: SNode[]; ctx: ScreenCtx; /** the whole page (fills the screen) */ page?: boolean }) {
   const bg = useMemo(() => (page ? pageBackground(nodes) : undefined), [nodes, page]);
-  return <ScreenProvider ctx={ctx}>{page ? <View style={{ flexGrow: 1, backgroundColor: bg }}><Nodes nodes={nodes} /></View> : <Nodes nodes={nodes} />}</ScreenProvider>;
+  // REQ-853: the website's rules for this window's width (an iPad, split view, a spanned dual screen); a new width
+  // draws the page again with that width's rules
+  const { width } = useWindowDimensions();
+  setCssWidth(width);
+  const w = cssWidthFor(width);
+  // room at the bottom for the floating Phone button and call chips (overlay.tsx)
+  const room = useContext(FloatRoom);
+  return <ScreenProvider ctx={ctx} key={w}>{page ? <View style={{ flexGrow: 1, backgroundColor: bg, paddingBottom: room }}><Nodes nodes={nodes} /></View> : <Nodes nodes={nodes} />}</ScreenProvider>;
 }
 export { Notice };
 
 const s = StyleSheet.create({
+  loneLink: { minHeight: 44, justifyContent: 'center' },
+  linkRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16 },
   shrink: { flexShrink: 1, minWidth: 0 },
   even: { flexGrow: 1, flexBasis: 0, minWidth: 0 },
-  link: { color: color.red, textDecorationLine: 'underline' },
+  gridCell: { flexGrow: 1 },
+  // links read as the app's tint colour, as iOS draws them (no web underline)
+  link: { color: color.red },
   head: { marginBottom: space.sm },
   p: { marginBottom: space.sm },
+  actRow: { flexGrow: 0, marginBottom: space.md },
+  actRowIn: { gap: space.sm, alignItems: 'center' },
   headBox: { marginBottom: space.lg, gap: space.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' },
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
@@ -535,7 +708,8 @@ const s = StyleSheet.create({
   emptyRow: { flexDirection: 'row', gap: space.md },
   emptyMark: { width: 28, height: 28, borderRadius: 14, backgroundColor: color.track, alignItems: 'center', justifyContent: 'center' },
   hr: { height: StyleSheet.hairlineWidth, backgroundColor: color.line, marginVertical: space.md },
-  rowCard: { borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, padding: space.md, marginBottom: space.sm, backgroundColor: color.white },
+  rowCard: { borderRadius: 12, padding: space.md, marginBottom: space.sm, backgroundColor: color.white },
+  rowMore: { minHeight: 36, justifyContent: 'center', marginTop: 2 },
   tRow: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },
   tCell: { width: 150, paddingVertical: space.sm, paddingRight: space.md },
   cell: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, paddingVertical: 4, alignItems: 'flex-start' },
@@ -544,6 +718,6 @@ const s = StyleSheet.create({
   summary: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   form: { gap: space.sm, marginBottom: space.md },
   input: { minHeight: TOUCH, borderRadius: radius.sm, fontFamily: font.text, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md, fontSize: 16, color: color.ink, marginBottom: space.sm },
-  smallBtn: { minHeight: TOUCH, alignSelf: 'flex-start', marginBottom: 0 },
+  smallBtn: { minHeight: btn.height.sm, alignSelf: 'flex-start', marginBottom: 0 },
   missing: { borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', borderColor: color.line, padding: space.md, marginBottom: space.md, gap: space.xs }
 });

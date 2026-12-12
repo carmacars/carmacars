@@ -79,7 +79,7 @@ export const ClassRules: ClientComp<{ data: Data }> = ({ p, ctx }) => {
     <View>
       <Card testID="class-rules">
         <H2>Rules</H2>
-        <Small>{"A new car's class comes from the first rule that matches it, lowest rank first; a car that matches none is Standard. Changing a rule changes cars entered from now on; a car already listed keeps its class until you change it on the car. Every change is in the audit log."}</Small>
+        <Small>{"A new car's class comes from the first rule that matches it, lowest rank first; a car that matches none is Standard."}</Small>
         <View style={{ height: 8 }} />
         {form === 'new' ? <RuleForm classes={data.classes} title="Add a rule" doneText="" onDone={() => setForm(null)} onSaved={() => { setMsg({ ok: true, text: 'Rule added.' }); ctx.reload(); }} />
           : <Button label="Add a rule" testID="rule-add" onPress={() => setForm('new')} />}

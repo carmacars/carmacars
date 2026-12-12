@@ -16,7 +16,7 @@ export default async function PartnersSettings() {
   return (
     <>
       <PageHead kicker={<Link prefetch={false} className="link" href="/admin/settings">Settings</Link>} title="Partners" />
-      <p className="small muted">Connect a partner company&apos;s CRM so they see the cars we can rent them ({r.shareable} on the site now: CarmaCars&apos; own and program owners&apos; cars, never a partner&apos;s), and their cars come to us. The partner record itself (contacts, commission, insurance, payouts) is in People &gt; Partners.</p>
+      <p className="small muted">Connect a partner company&apos;s CRM so they see our cars ({r.shareable} on the site now) and their cars come to us. The partner record is in People &gt; Partners.</p>
       <Card title={`Partner companies (${r.partners.length})`} testId="crm-partners">
         <Table rows={r.partners as unknown as Array<Record<string, unknown>>} rowKey={(x) => String(x.id)} empty="No partners yet. Add one in People > Partners." cols={[
           { key: 'business_name', label: 'Partner', render: (x) => <Link prefetch={false} className="link" href={`/admin/settings/partners/${String(x.id)}`} data-testid={`crm-partner-${String(x.business_name).toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}>{String(x.business_name)}</Link> },

@@ -19,6 +19,11 @@ select test.eq('$300 becomes $600 on a debit or prepaid card', app.debit_deposit
 select test.eq('a credit card: the deposit', app.deposit_hold_amount(test.dd_b(), 'credit'), 30000::bigint);
 select test.eq('a debit card on a booking that needs credit: no higher amount (the card is refused anyway)', app.deposit_hold_amount(test.dd_b(), 'debit'), 30000::bigint);
 select test.ok('not said to the renter before the override', public.server_booking_debit_deposit((test.dd_b()).id) is null);
+-- REQ-1030: a debit card is refused by default; the site setting (Card types accepted: Credit, debit and prepaid) opens it
+select test.eq('REQ-1030: by default a debit card is refused', (app.settings()).card_types_accepted || '/' || app.booking_card_ok((test.dd_b()).id, '{"funding": "debit"}')::text, 'credit/false');
+update program_settings set card_types_accepted = 'any' where id = (app.settings()).id;
+select test.eq('REQ-1030: Credit, debit and prepaid in Program settings: taken', app.booking_card_ok((test.dd_b()).id, '{"funding": "debit"}'), true);
+update program_settings set card_types_accepted = 'credit' where id = (app.settings()).id;
 select test.lives('an Admin allows a debit card', $$select app.door(test.id('dd_admin'), 'aal2', 'admin_do', 'booking_allow_debit', '{"booking": "CC-DD1", "allow": true, "reason": "Renter has only a debit card"}')$$);
 select test.eq('with the override: $600 on debit', app.deposit_hold_amount(test.dd_b(), 'debit'), 60000::bigint);
 select test.eq('and on prepaid', app.deposit_hold_amount(test.dd_b(), 'prepaid'), 60000::bigint);
@@ -46,7 +51,8 @@ select test.eq('asked again: the new amount and authorization on the same link',
 -- staff set another amount for the booking
 select test.throws('only an Admin', $$select app.door(test.id('dd_cs'), 'aal2', 'admin_do', 'booking_debit_deposit', '{"booking": "CC-DD1", "amount_cents": 45000, "reason": "x"}')$$, null);
 select test.throws('with a reason', $$select app.door(test.id('dd_admin'), 'aal2', 'admin_do', 'booking_debit_deposit', '{"booking": "CC-DD1", "amount_cents": 45000}')$$, 'reason');
-select test.throws('not below the deposit', $$select app.door(test.id('dd_admin'), 'aal2', 'admin_do', 'booking_debit_deposit', '{"booking": "CC-DD1", "amount_cents": 20000, "reason": "Long-time renter"}')$$, 'at least the deposit');
+select test.lives('any amount of 0 or more, below the deposit too (REQ-944)', $$select app.door(test.id('dd_admin'), 'aal2', 'admin_do', 'booking_debit_deposit', '{"booking": "CC-DD1", "amount_cents": 20000, "reason": "Long-time renter"}')$$);
+select test.throws('not below 0', $$select app.door(test.id('dd_admin'), 'aal2', 'admin_do', 'booking_debit_deposit', '{"booking": "CC-DD1", "amount_cents": -1, "reason": "x"}')$$, '0 or more');
 select test.eq('an Admin sets $450 for this booking', app.door(test.id('dd_admin'), 'aal2', 'admin_do', 'booking_debit_deposit', '{"booking": "CC-DD1", "amount_cents": 45000, "reason": "Long-time renter"}') ->> 'debit_deposit_cents', '45000');
 select test.ok('the Money tab says it was set, audited', (app.booking_money(test.id('dd_admin'), '{"booking": "CC-DD1"}') #>> '{debit_deposit,set_by_staff}')::boolean
   and exists (select 1 from audit_log where action = 'booking_debit_deposit' and entity_id = (test.dd_b()).id::text));

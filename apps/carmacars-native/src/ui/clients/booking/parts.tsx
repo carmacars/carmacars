@@ -4,6 +4,7 @@ import { photoProblem, takePhoto } from '@/native';
 import { usePortalAct, type ActKind, type ActResult } from '@/api/portal';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Button, Notice } from '@/ui/kit';
+import { Icon } from '@/ui/icons';
 
 // The parts the booking page's counterparts share (REQ-842 slice 2): the server call, the result line, a bottom sheet,
 // a choice list, a switch, a fold, a photo picker, and the More tools of a card (the web's ToolsProvider and useTool).
@@ -61,14 +62,14 @@ export function Select<V extends string>({ label, value, options, onChange, disa
       <Pressable testID={testID} disabled={disabled} accessibilityRole="button" accessibilityLabel={`${label}: ${shown}`} accessibilityState={{ disabled: !!disabled, expanded: open }} onPress={() => setOpen(true)}
         style={[st.select, disabled && { opacity: 0.5 }]}>
         <Text style={[type.body, { color: color.ink, flex: 1 }]} numberOfLines={2}>{shown}</Text>
-        <Text style={{ color: color.muted }} accessibilityElementsHidden>▾</Text>
+        <Icon name="down" size={18} tint={color.muted} />
       </Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
         {options.map(([v, l]) => (
           <Pressable key={v || '_'} accessibilityRole="radio" accessibilityState={{ selected: v === value }} accessibilityLabel={l} onPress={() => { onChange(v); setOpen(false); }}
             style={[st.option, v === value && { backgroundColor: color.field }]}>
             <Text style={[type.body, { color: color.ink, flex: 1, fontFamily: v === value ? font.semi : font.text }]}>{l}</Text>
-            {v === value ? <Text style={{ color: color.red }}>✓</Text> : null}
+            {v === value ? <Icon name="tick" size={16} tint={color.red} /> : null}
           </Pressable>
         ))}
       </Sheet>

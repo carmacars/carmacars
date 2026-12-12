@@ -5,7 +5,7 @@ import { useApp, useAct } from '@/app-state';
 import { CAREER } from '@/logic/auth/shared-auth';
 import { space, type } from '@/theme';
 import { Appear, Button, H1, Notice, Screen } from '@/ui/kit';
-import { InlineLink } from '@/ui/auth/parts';
+import { LinkLine } from '@/ui/auth/parts';
 
 // /careers/book/[token]/confirm, as the website (REQ-844): the link of the email a remote role's candidate gets 24 hours
 // before the call. One press confirms (a button, never the link itself, so a mail scanner confirms nothing).
@@ -30,7 +30,7 @@ export default function ConfirmCall() {
             {error ? <Notice tone="bad">{error}</Notice> : null}
           </>
         )}
-        <Text style={[type.small, { marginTop: space.md }]}><InlineLink label={CAREER.seeOrChange} to={`/careers/book/${token}`} /></Text>
+        <LinkLine style={[type.small, { marginTop: space.md }]} label={CAREER.seeOrChange} to={`/careers/book/${token}`} />
       </Appear>
     </Screen>
   );

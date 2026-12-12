@@ -25,11 +25,10 @@ export function PayoutBoard({ data, base, sp, admin }: { data: PayoutBoardData; 
   const w = rows.filter(waiting);
   const going = rows.filter((r) => r.status === 'sent' || (r.status === 'approved' && r.call_approved_at));
   return (<>
-    <PageHead title="Payouts" purpose="Money going out to owners, staff and partners. Each payout is approved in the Sunday Admin call, then Airwallex sends it to the payee's verified bank account." />
+    <PageHead title="Payouts" purpose="Money going out to owners, staff and partners." />
     <p className="small" data-testid="payouts-state">
       {data.on ? 'Airwallex payouts are on.' : 'Airwallex payouts are off: approved payouts wait.'}{' '}
-      {data.call_open ? 'The Admin call is on now: payouts can be approved.' : `Payouts are approved in the Admin call${data.next_call ? `, next ${t(data.next_call)}` : ''}.`}
-    </p>
+      {data.call_open ? 'The Admin call is on now: payouts can be approved.' : `Payouts are approved in the Admin call${data.next_call ? `, next ${t(data.next_call)}` : ''}.`}</p>
     <Tiles items={[{ k: 'Waiting for the call', v: String(w.length), sub: sum(w), href: `${base}&status=waiting`, warn: w.length > 0 },
       { k: 'Approved, Airwallex sending', v: String(going.length), sub: sum(going), href: `${base}&status=sent` },
       { k: 'Failed', v: String(rows.filter((r) => r.status === 'failed').length), href: `${base}&status=failed`, warn: rows.some((r) => r.status === 'failed') },
@@ -40,7 +39,7 @@ export function PayoutBoard({ data, base, sp, admin }: { data: PayoutBoardData; 
         confirm={data.on ? 'Approved payouts stop going out until you turn this on again.' : 'Approved payouts go out through Airwallex within 5 minutes.'} testId="payouts-switch" />
     </div>}
     <ListFilters id="payouts-status" base={base} sp={sp} chips={{ name: 'status', label: 'Status', value: sp.status ?? '', options: [['', 'All'], ['waiting', 'Waiting for the call'], ['approved', 'Approved'], ['sent', 'Sending'], ['paid', 'Paid'], ['failed', 'Failed'], ['cancelled', 'Cancelled']] }} />
-    <Table<PayoutRow & Record<string, unknown>> testId="payouts" rows={rows as Array<PayoutRow & Record<string, unknown>>} empty="No payouts yet. The run is built before each Admin call from approved statements, pay runs and partner commissions."
+    <Table<PayoutRow & Record<string, unknown>> testId="payouts" rows={rows as Array<PayoutRow & Record<string, unknown>>} empty="No payouts yet."
       cols={[{ key: 'created_at', label: 'Created', render: (r) => t(r.created_at) },
         { key: 'payee', label: 'Payee', render: (r) => <>{r.payee} <span className="muted small">{PAYEE[r.payee_type] ?? r.payee_type}</span></> },
         { key: 'kind_label', label: 'For', render: (r) => r.owner_statement_id ? <Link prefetch={false} className="link" href={`/admin/statements/${r.owner_statement_id}`}>{r.kind_label}</Link> : r.kind_label },

@@ -13,7 +13,7 @@ export default async function AdminCosts() {
   const rows = await door<CostRow[]>(user.id, 'admin_read', 'seo_costs', {}).catch(() => []);
   const specs = await door<SpecRow[]>(user.id, 'admin_read', 'vehicle_specs_entered', {}).catch(() => []);
   return (<>
-    <PageHead title="Page costs" purpose="The oil, tire and rim prices that car pages show with their source and date, next to what our own recorded jobs cost." />
+    <PageHead title="Page costs" purpose="Oil, tire and rim prices shown on car pages." />
     <CostsAdmin rows={rows} refresh={['/admin/marketing/costs']} />
     <SpecsAdmin rows={specs} refresh={['/admin/marketing/costs']} />
   </>);

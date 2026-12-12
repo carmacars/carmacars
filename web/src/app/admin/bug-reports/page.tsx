@@ -17,7 +17,7 @@ export default async function BugReports({ searchParams }: { searchParams: Promi
   const mine = sp.mine === '1';
   const data = await door<BugList>(ctx.user.id, 'ops_read', 'bug_reports', { status: status === 'all' ? null : status, mine }).catch(() => ({ reports: [], counts: { new: 0, triaged: 0, fixed: 0, wont_fix: 0 } }) as BugList);
   return (<>
-    <PageHead title="Bug reports" purpose={`Bugs staff reported with "Report a bug": each with a picture of the page, the browser and its last errors. ${data.counts.new} new, ${data.counts.triaged} being looked at.`} />
+    <PageHead title="Bug reports" purpose={`${data.counts.new} new, ${data.counts.triaged} being looked at.`} />
     <Filters base="/admin/bug-reports" name="status" value={status} options={STATUSES} sp={sp} />
     <Filters base="/admin/bug-reports" name="mine" value={mine ? '1' : ''} options={[['', 'Everyone'], ['1', 'Mine']]} sp={sp} />
     <BugTable rows={data.reports} href={(r) => `/admin/bug-reports/${r.id}`} who />

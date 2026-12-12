@@ -12,6 +12,7 @@ import { HistoryList } from './HistoryList';
 import { ActiveUsersStrip, type ActiveUsers } from './ActiveUsersStrip';
 import type { HistoryData } from './history';
 import { FunnelReport } from './FunnelReport';
+import { LensPanel } from '@/features/lens/LensPanel';
 import type { FunnelData } from './funnel';
 import { VIEWS, viewHref, viewLabel, visitorsBase, type VisitorsPortal, type VisitorsView } from './tabs';
 import './visitors.css';
@@ -38,7 +39,7 @@ export function VisitorsPage({ portal, view, sp, d, kicker, openId }: { portal: 
   const badge = (v: VisitorsView) => (v === 'live' ? d.hot : v === 'chat' ? d.waiting + (d.phone?.unread ?? 0) : 0);
   return (
     <>
-      <PageHead title="Visitors" kicker={kicker} purpose="Who is on the site now, the chats and texts with them, and who came before. Press a lead for its card." />
+      <PageHead title="Visitors" kicker={kicker} purpose="Who is on the site now, the chats and texts with them, and who came before." />
       {d.active !== undefined && <ActiveUsersStrip a={d.active} />}
       <nav className="vs-tabs vs-tabs--top" aria-label="Visitors" data-testid="vs-tabs">
         {VIEWS.map((v) => {
@@ -56,6 +57,8 @@ export function VisitorsPage({ portal, view, sp, d, kicker, openId }: { portal: 
             ? (d.phone ? <PhoneInbox initial={d.phone} portal={lv} openId={openId} /> : <p className="vs-empty">Texts and calls could not be read. Reload the page.</p>)
             : (d.chat ? <ChatInbox initial={d.chat} portal={lv} openId={openId} /> : <p className="vs-empty">The chats could not be read. Reload the page.</p>)}
         </section>
+      ) : view === 'lens' ? (
+        <section className="vs-panel" aria-label="Lens" data-testid="visitors-lens"><LensPanel /></section>
       ) : view === 'funnel' ? (
         <section className="vs-panel" aria-label="Funnel" data-testid="visitors-funnel">
           {d.funnel ? <FunnelReport d={d.funnel} /> : <p className="vs-empty">The funnel could not be read. Reload the page.</p>}

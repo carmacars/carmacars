@@ -51,6 +51,8 @@ const config: NextConfig = {
   // The server image is built from web/ alone: unit tests that import ../supabase are type-checked by CI, not here.
   typescript: { ...(nodeTarget ? { tsconfigPath: 'tsconfig.node-build.json' } : {}), ignoreBuildErrors: process.env.SKIP_BUILD_TYPECHECK === '1' },
   env: {
+    // Dec 12: each build's own id; a page of an older build sees a newer one at /api/build (lib/new-version.ts)
+    NEXT_PUBLIC_BUILD: (process.env.GITHUB_SHA ?? '').slice(0, 12) || `b${Date.now().toString(36)}`,
     NEXT_PUBLIC_DATA_BACKEND: process.env.DATA_BACKEND ?? 'local',
     NEXT_PUBLIC_TURNSTILE_PROVIDER: process.env.TURNSTILE_PROVIDER ?? 'fake'
   },
@@ -113,6 +115,8 @@ const config: NextConfig = {
       { source: '/owners.html', destination: '/list-your-car', permanent: true },
       { source: '/signin.html', destination: '/sign-in', permanent: true },
       { source: '/sign-up', destination: '/create-account', permanent: true },
+      // REQ-935: the live map's public address answered 404; its page is Admin > Today > Visitors (sign-in first)
+      { source: '/live-map', destination: '/admin/visitors', permanent: false },
       // r48 (3231): the GPS tracker page of release 36 moved to /trackers, one address for the product
       { source: '/gps-tracker', destination: '/trackers', permanent: true },
       // the unsubscribe link's first path (0018); marketing links now go to /unsubscribe (0034)

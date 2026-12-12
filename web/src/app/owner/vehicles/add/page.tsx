@@ -16,7 +16,7 @@ export default async function OwnerAddCars() {
   if (home.kind === 'partner') redirect('/owner/vehicles');
   return (<>
     <Back href="/owner/vehicles">Cars</Back>
-    <PageHeader title="Add cars" purpose="Several cars at once from their VINs. For one car with its photos and details, use Add a vehicle." />
+    <PageHeader title="Add cars" purpose="Several cars at once from their VINs." />
     <VinList ownerId={home.owner.id} viewer="owner" refresh={['/owner/vehicles', '/owner']} fleet={!!home.fleet_supplier} done="Open each car from Cars for its photos and next steps." />
     <p className="small"><Link prefetch={false} className="link" href="/list-your-car/apply">Add one vehicle with all its details</Link></p>
   </>);

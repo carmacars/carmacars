@@ -5,12 +5,14 @@ import { Appear, Badge, Button, Card, Chip, Field, Line, Notice, Pair, Wrap } fr
 import { WhenField } from '@/ui/inputs';
 import { money, when } from '@/logic/format';
 import type { ClientComp } from '../types';
+import { useAnchor } from '@/ui/screen/anchors';
 import { Fold, Head, Hint, Label, Radios, Select, Small, Toggle, cents$, instantOf, localParts, useCall, type Res } from './parts';
 import {
   DEPOSIT_PAY, INSURER_FEES, PICKUP_PASSED, RENTAL_PAY, TAX_MODE_OPTIONS, beforeTax, convertBoxes, describeRevision, feeForDays, hasMobile, insurerFeesPayload, insurerFeesRemoval,
   isInsurerFee, lineLive, offerChannels, pickupPassed, prefillRate, rateCheck, rateLine, rateProblem, solveRental, toBeforeTax, totalDifference, typedFrom, withTax,
   type LineChoices, type Revert, type SheetRate, type TaxMode
 } from './rules';
+import { CarPick } from '../common/car-pick';
 
 // The native counterpart of web/src/features/admin/BookingReview.tsx#BookingReview: review and adjust a booking request
 // or an offer that is out, priced live by the database (adminPreview booking_preview), and one main action: Send the
@@ -357,6 +359,7 @@ export const BookingReview: ClientComp<{ b: B; insurers: Array<{ id: string; nam
     setDoneLabel(action === 'send_offer' ? 'Sent' : 'Saved');
     ctx.reload();
   });
+  const sendPart = useAnchor('rv-send');
   const primary = () => (out ? revise(tellRenter) : send('send_offer'));
   const quiet = () => (out ? revise(false) : send('booking_save'));
   const primaryLabel = pending ? (out ? 'Saving' : 'Sending') : doneLabel ? `${doneLabel} ✓` : out ? (tellRenter ? 'Send the update' : 'Save the update (not sent)') : 'Send the offer';
@@ -383,7 +386,7 @@ export const BookingReview: ClientComp<{ b: B; insurers: Array<{ id: string; nam
 
           <Fold summary={`${quick ? 'Change the car, dates, price or extras (only if needed)' : 'Car, dates, price and extras'}${dirty || addonsChanged ? ' (changed)' : ''}`} open={changeOpen} testID="review-change">
             <Sec t="Car and dates" />
-            <Select label="Car" value={String(v.vehicle_id)} disabled={!editable} onChange={set('vehicle_id')} testID="review-car"
+            <CarPick label="Car" value={String(v.vehicle_id)} disabled={!editable} onChange={set('vehicle_id')} testID="review-car"
               options={[...(!opts.some((o) => o.id === b.vehicle_id) ? [[b.vehicle_id, `${b.vehicle?.name ?? ''} ${b.vehicle?.plate ?? ''}`] as [string, string]] : []),
                 ...opts.map((o) => [o.id, `${o.name} ${o.plate ?? ''}${o.free ? '' : ' (not free)'}${o.daily_rate_cents ? `, ${money(o.daily_rate_cents)} a day` : ''}`] as [string, string])]} />
             <DT k="pickup_at" l="Pickup" />
@@ -493,7 +496,7 @@ export const BookingReview: ClientComp<{ b: B; insurers: Array<{ id: string; nam
             <Field label="Message to the renter (optional)" maxLength={1000} value={String(v.message)} onChangeText={set('message')} multiline placeholder={out || diffs.length ? 'What changed and why' : ''} testID="review-message" />
           </> : null}
 
-          {editable ? <View testID="review-revise">
+          {editable ? <View testID="review-revise" ref={sendPart} collapsable={false}>
             {diffs.length > 0 ? <Diffs diffs={diffs} /> : null}
             {sendable && !out && fresh ? <Small testID="review-check" style={{ marginBottom: space.sm }}>The renter gets: {shown.vehicle?.name ?? 'the car'}, {when(shown.pickup_at)} to {when(shown.return_at)}, {cents$(total)} due at booking. {(preview?.available ?? true) ? 'The car is free.' : <Text style={{ color: color.red, fontFamily: font.semi }}>The car is not free for these dates.</Text>}</Small> : null}
             {!fresh ? <Small testID="review-updating" style={{ marginBottom: space.sm }}>Updating the price for what you changed…</Small> : null}

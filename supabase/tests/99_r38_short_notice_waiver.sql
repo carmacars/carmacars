@@ -39,6 +39,7 @@ select test.eq('waived with a reason (staff): no short-notice line, the rental c
 select test.ok('waiving without a reason is refused',
   (select x ->> 'error' from (select app.door(test.id('sw_sales'), 'aal2', 'ops_read', 'offer_preview', test.s99sw('car1', '{"waive_short_notice": true}')) x) q) like '%reason for waiving%');
 select test.throws('a renter never waives it', $$select app.short_notice_waive_begin(test.id('sw_rita'), '{"waive_short_notice": true, "short_notice_waive_reason": "please"}')$$, '%Admin or staff%');
+select test.sales_called(test.id('sw_sales'), test.id('renter:sw_rita'));  -- 6400 (REQ-870)
 insert into s99sw select 'offer', app.door(test.id('sw_sales'), 'aal2', 'ops_do', 'offer_create',
   test.s99sw('car1', '{"waive_short_notice": true, "short_notice_waive_reason": "Regular renter", "notify": false}'));
 select test.eq('the offer made keeps the waiver: who, why and the +15% it took away, and no line',

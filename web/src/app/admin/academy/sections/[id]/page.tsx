@@ -47,7 +47,6 @@ export default async function AcademySectionEdit({ params }: { params: Promise<{
           fields={[{ name: 'title', label: 'Title', required: true }, { name: 'scenes', label: 'Scenes', type: 'json', required: true, value: [{ caption: 'The point', say: 'What the voice says.', visual: { kind: 'title', heading: 'The point' } }], hint: SCENES_HINT }]} />
       </Card>
       <Card title={`Quiz (${s.questions.length} questions)`}>
-        <p className="small muted">About one question in three carries its own funny wrong option, written for that question. It is put back by itself when the question is saved, is always wrong and never counts as the right answer. A new or reworded question has none until a joke is written for it.</p>
         <ol className="stack">{s.questions.map((q) => (
           <li key={q.id} data-testid={`qe-${q.sort}`}>
             <p><b>{q.prompt}</b></p>

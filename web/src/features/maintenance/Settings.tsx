@@ -22,7 +22,7 @@ export function MaintenanceSettings({ s, program }: { s: MaintSettings; program:
   const label = (code: string) => s.items.find((i) => i.code === code)?.label ?? code;
   return (<>
     <Card title="Service items and their intervals" testId="maint-settings-items">
-      <p className="small muted">Whichever of km and months comes first is due. An empty or 0 interval means not by that measure. Due soon: empty follows the reminder settings below (1,000 km or 14 days). A change applies to every car at once.</p>
+      <p className="small muted">Whichever of km and months comes first is due. An empty or 0 interval means not by that measure. Due soon: empty follows the reminder settings below (1,000 km or 14 days).</p>
       <Table rows={s.items} rowKey={(r) => r.code} caption="Service items" cols={[
         { key: 'label', label: 'Item', render: (r) => <span><b>{r.label}</b>{!r.active ? <span className="small muted"> (off)</span> : null}<br /><span className="small muted">{KIND[r.kind]}</span></span> },
         { key: 'interval', label: 'Every', render: (r) => [r.interval_km ? kmText(r.interval_km) : '', r.interval_months ? `${r.interval_months} months` : ''].filter(Boolean).join(' or ') || <span className="muted">none</span> },
@@ -55,7 +55,7 @@ export function MaintenanceSettings({ s, program }: { s: MaintSettings; program:
         { key: 'act', label: '', render: (r) => <Act ops action="maint_rule_delete" payload={{ id: r.id }} label="Remove" variant="quiet" refresh={R_} confirm="The cars go back to the next level's interval." /> }]} />
     </Card>
     <Card title="Expense categories that are a service" testId="maint-settings-categories">
-      <p className="small muted">An expense entered under Money, Expenses with a car and one of these categories records a service of its items on that car (the timers reset). A service recorded under Maintenance and paid by CarmaCars is entered under the category whose items match.</p>
+      <p className="small muted">An expense entered under Money, Expenses with a car and one of these categories records a service of its items on that car (the timers reset).</p>
       <Table rows={s.categories.filter((c) => c.is_service || c.code.startsWith('repair'))} rowKey={(r) => r.code} caption="Service categories" cols={[
         { key: 'label', label: 'Category' },
         { key: 'items', label: 'Records', className: 'wrap', render: (r) => r.is_service ? ((r.item_codes ?? []).map(label).join(', ') || 'A service with no item (other work)') : <span className="muted">not a service</span> },

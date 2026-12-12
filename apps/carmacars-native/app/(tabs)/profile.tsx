@@ -5,8 +5,10 @@ import { useApp } from '@/app-state';
 import { APP_VERSION, openSite } from '@/native';
 import { heldMessage, portalPath } from '@/logic/roles';
 import { disablePush, enablePush, pushIsOn } from '@/push';
-import { space, type } from '@/theme';
-import { Button, Card, Check, H2, Line, Notice, Pair, Screen, Small } from '@/ui/kit';
+import { StyleSheet } from 'react-native';
+import { color, font, space, type } from '@/theme';
+import { Button, Glow, Line, Notice, Screen, Small } from '@/ui/kit';
+import { ListGroup, ListRow } from '@/ui/list';
 
 // Profile: the account, alerts on this phone, the app lock, passkeys, deleting the account, and the rest of the site.
 export default function Profile() {
@@ -16,7 +18,6 @@ export default function Profile() {
   const [msg, setMsg] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   useEffect(() => { void pushIsOn().then(setPush); }, [session]);
-  const site = (path: string) => void openSite(path, config?.site_url);
   // REQ-780: the Rewards stamp card in Apple Wallet (iPhone, once the server has its pass certificate)
   const rewardsCard = async () => {
     setBusy('wallet'); setMsg(null);
@@ -51,66 +52,71 @@ export default function Profile() {
   const held = heldMessage(me?.roles ?? null);
   const portalHome = portalPath(me?.roles ?? null);
 
+  const name = me?.roles.greeting ?? me?.roles.name ?? 'Your account';
   return (
-    <Screen onRefresh={() => void reloadMe()} testID="profile">
-      <Text style={type.h1}>{me?.roles.greeting ?? me?.roles.name ?? 'Your account'}</Text>
+    <Screen onRefresh={() => void reloadMe()} testID="profile" grouped>
       {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
       {me?.needs_two_step ? <Notice tone="warn" title="Two-step sign-in needed"><Button label="Enter the code" onPress={() => router.push('/two-step')} /></Notice> : null}
       {held ? <Notice tone="warn">{held}</Notice> : null}
-      <Card>
-        {me?.user.email ? <Pair k="Email" v={me.user.email} /> : null}
-        {me?.user.phone ? <Pair k="Mobile" v={me.user.phone} /> : null}
-        <Button label="Edit my details on carmacars.ca" variant="ghost" onPress={() => site('/account/profile')} />
-      </Card>
+      {/* REQ-998: the account as iOS Settings draws it: who you are first, then grouped rows */}
+      {/* Dec 12 02:00Z (Abbas: "gradients and black are ok in some places"): who you are on the brand's red panel */}
+      <View style={st.who} testID="profile-who">
+        <Glow id="glow-who" tone="red" />
+        <View style={st.avatar}><Text style={st.initial}>{name.trim().charAt(0).toUpperCase() || 'C'}</Text></View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={st.name} numberOfLines={1}>{name}</Text>
+          {me?.user.email ? <Text style={st.sub} numberOfLines={1}>{me.user.email}</Text> : null}
+          {me?.user.phone ? <Text style={st.sub} numberOfLines={1}>{me.user.phone}</Text> : null}
+        </View>
+      </View>
+      <ListGroup>
+        <ListRow label="My details" hint="Name, phone, address and licence" onPress={() => open('/account/profile')} testID="edit-details" />
+        {Platform.OS === 'ios' && config?.wallet && me?.roles.renter ? <ListRow label="Add my Rewards card to Apple Wallet" onPress={() => void rewardsCard()} busy={busy === 'wallet'} testID="rewards-wallet" /> : null}
+      </ListGroup>
 
-      {Platform.OS === 'ios' && config?.wallet && me?.roles.renter ? <Button label="Add my Rewards card to Apple Wallet" variant="dark" onPress={() => void rewardsCard()} busy={busy === 'wallet'} testID="rewards-wallet" /> : null}
+      <ListGroup title="Notifications">
+        <ListRow label="Notification preferences" hint="Push, email and text, quiet hours, summaries" onPress={() => router.push('/settings/notifications' as never)} testID="notify-prefs-open" />
+        {me?.push_available ? <ListRow label="Alerts on this phone" hint="Offers, payments, pickups and messages" on={push} onToggle={(v) => void togglePush(v)} busy={busy === 'push'} testID="push-toggle" /> : null}
+        {me?.push_available && push ? <ListRow label="Choose what alerts me" onPress={() => router.push('/settings/alerts' as never)} /> : null}
+        {me?.push_available && push ? <ListRow label="Send a test alert" onPress={() => void test()} busy={busy === 'test'} /> : null}
+      </ListGroup>
 
-      <H2>Notifications</H2>
-      <Card>
-        <Small>Each kind of notification by push, email and text, quiet hours, and instant or a daily or weekly summary.</Small>
-        <Button label="Notification preferences" variant="outline" onPress={() => router.push('/settings/notifications' as never)} testID="notify-prefs-open" />
-      </Card>
+      <ListGroup title="Security" foot={lockAvailable ? undefined : 'Set up Face ID, a fingerprint or a passcode on this phone to lock the app.'}>
+        {lockAvailable ? <ListRow label="App lock" hint="Face ID, fingerprint or passcode after 5 minutes away" on={lockEnabled} onToggle={(v) => void toggleLock(v)} testID="lock-toggle" /> : null}
+        <ListRow label="Passkeys" onPress={() => router.push('/settings/passkeys' as never)} testID="passkeys" />
+      </ListGroup>
 
-      <H2>This phone</H2>
-      <Card>
-        {me?.push_available ? (<>
-          <Check label="Alerts on this phone" on={push} onChange={(v) => void togglePush(v)} testID="push-toggle" />
-          <Small>Offers, payments, pickups and messages, as they happen.</Small>
-          {push ? <View style={{ marginTop: space.sm }}><Button label="Send a test alert" variant="outline" onPress={() => void test()} busy={busy === 'test'} /><Button label="Choose what alerts me" variant="ghost" onPress={() => router.push('/settings/alerts' as never)} /></View> : null}
-          <Line />
-        </>) : null}
-        {lockAvailable ? (<>
-          <Check label="App lock" on={lockEnabled} onChange={(v) => void toggleLock(v)} testID="lock-toggle" />
-          <Small>Face ID, fingerprint or your passcode opens CarmaCars after 5 minutes away.</Small>
-        </>) : <Small>Set up Face ID, a fingerprint or a passcode on this phone to lock the app.</Small>}
-        <Line />
-        <Button label="Passkeys" variant="outline" onPress={() => router.push('/settings/passkeys' as never)} testID="passkeys" />
-      </Card>
+      <ListGroup title="Privacy" foot="Staff only on shift or on a job; renters and owners only around a pickup or return.">
+        <ListRow label="Location on the live map" onPress={() => router.push('/settings/location' as never)} testID="location-open" />
+      </ListGroup>
 
-      <H2>Privacy</H2>
-      <Card>
-        <Small>Location on the live map: staff only on shift or on a job, renters and owners only around a pickup or return.</Small>
-        <Button label="Location on the live map" variant="outline" onPress={() => router.push('/settings/location' as never)} testID="location-open" />
-      </Card>
-
-      {portalHome ? (<>
-        <H2>{me?.roles.admin ? 'Admin' : 'More of your work'}</H2>
-        <Card>
-          <Small style={{ marginBottom: space.sm }}>{me?.roles.admin ? 'The Admin portal opens in the browser inside the app, signed in on carmacars.ca.' : 'Pages the app does not have open on carmacars.ca, inside the app.'}</Small>
-          <Button label={me?.roles.admin ? 'Open the Admin portal' : 'Open my portal'} variant="dark" onPress={() => site(portalHome)} testID="open-portal" />
+      {portalHome ? (
+        <ListGroup title={me?.roles.admin ? 'Admin' : 'More of your work'}>
+          <ListRow label={me?.roles.admin ? 'Admin portal' : 'My portal'} onPress={() => open(portalHome)} testID="open-portal" />
           {/* R51 (5302, REQ-131): a manager's team, read only */}
-          {me?.roles.manager && !me.roles.admin ? <Button label="My team" variant="outline" onPress={() => site('/staff/team')} testID="open-team" /> : null}
-        </Card>
-      </>) : null}
+          {me?.roles.manager && !me.roles.admin ? <ListRow label="My team" onPress={() => open('/staff/team')} testID="open-team" /> : null}
+        </ListGroup>
+      ) : null}
 
-      <H2>Help and legal</H2>
-      <Button label="Contact us" variant="outline" onPress={() => open('/contact')} />
-      <Button label="Privacy" variant="ghost" onPress={() => open('/privacy')} />
-      <Button label="Terms" variant="ghost" onPress={() => open('/terms')} />
-      <Line />
-      <Button label="Sign out" variant="outline" onPress={out} testID="sign-out" />
-      <Button label="Delete my account" variant="danger" onPress={() => router.push('/settings/delete-account' as never)} testID="delete-account" />
-      <Small style={{ textAlign: 'center', marginTop: space.md }}>CarmaCars {APP_VERSION} · 18122211 Canada Inc.</Small>
+      <ListGroup title="Help and legal">
+        <ListRow label="Contact us" onPress={() => open('/contact')} />
+        <ListRow label="Privacy" onPress={() => open('/privacy')} />
+        <ListRow label="Terms" onPress={() => open('/terms')} />
+      </ListGroup>
+
+      <ListGroup>
+        <ListRow label="Sign out" tone="red" onPress={out} testID="sign-out" />
+        <ListRow label="Delete my account" tone="red" onPress={() => router.push('/settings/delete-account' as never)} testID="delete-account" />
+      </ListGroup>
+      <Small style={{ textAlign: 'center', marginTop: space.sm, color: '#8E8E93' }}>CarmaCars {APP_VERSION} · 18122211 Canada Inc.</Small>
     </Screen>
   );
 }
+
+const st = StyleSheet.create({
+  who: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: color.red, borderRadius: 16, overflow: 'hidden', padding: space.lg, marginBottom: space.lg },
+  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: color.white, alignItems: 'center', justifyContent: 'center' },
+  initial: { fontFamily: font.display, fontSize: 24, color: color.red },
+  name: { fontFamily: font.semi, fontSize: 20, color: color.white },
+  sub: { fontFamily: font.text, fontSize: 15, color: 'rgba(255,255,255,0.85)' }
+});

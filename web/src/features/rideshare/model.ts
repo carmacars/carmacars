@@ -13,8 +13,18 @@ export interface RideshareFacts {
   coverage_card: { short: string | null; proof_words: string } | null;
   fleet_policy: { insurer_name: string; policy_number: string; effective_on: string; expires_on: string; named_insured: string | null } | null;
   agreement_document_id: string | null;
-  requests: Array<{ id: string; platforms: RidesharePlatform[]; other_platform: string | null; created_at: string; labels: string[] }>;
+  requests: Array<{ id: string; platforms: RidesharePlatform[]; other_platform: string | null; created_at: string; labels: string[];
+    status: 'waiting' | 'ready'; ready_at: string | null; files: RideshareFile[] }>;
 }
+/** A file staff uploaded for a request (6545): the insurance slip, the safety certificate or another document. */
+export interface RideshareFile { id: string; kind: 'insurance_slip' | 'safety_certificate' | 'other'; label: string; document_id: string; created_at: string }
+export const RIDESHARE_FILE_KINDS: ReadonlyArray<readonly [RideshareFile['kind'], string]> = [['insurance_slip', 'Insurance slip (pink slip)'], ['safety_certificate', 'Safety certificate'], ['other', 'Other document']];
+
+// REQ-1024: the agreement copy and the two letters are made at once; the insurance slip and the safety certificate are made by hand.
+// One place for the words, for the site and the app.
+export const RIDESHARE_WAIT = '2 to 12 hours';
+export const RIDESHARE_WAIT_NOTE = `The agreement copy and the letters are ready now. Our team makes the insurance slip and the safety certificate by hand, which takes ${RIDESHARE_WAIT}. We email you when they are ready.`;
+export const RIDESHARE_MADE_NOTE = `Your request is in. The letters are below. The insurance slip and the safety certificate take ${RIDESHARE_WAIT}: we email you when they are ready.`;
 
 export type LetterKind = 'coverage' | 'vehicle';
 

@@ -36,14 +36,21 @@ async function issueRefund(userId: string, aal: 'aal1' | 'aal2' | null, id: stri
 export async function opsAct<T = Record<string, unknown>>(action: string, p: Record<string, unknown> = {}, refresh: string[] = []): Promise<R<T>> {
   try {
     const { user, aal } = await me();
+    // REQ-928 (6610): an Admin charges an owner invoice to the owner's card on file: the database begins it, Airwallex charges once
     const data = action === 'refund_issue'
       ? (await issueRefund(user.id, aal, String(p.id ?? ''))) as unknown as T
-      : await door<T>(user.id, 'ops_do', action, p, aal);
+      : action === 'owner_card_charge'
+        ? (await (await import('@/server/owner/card')).chargeOwnerCard(<X,>(name: string, q: Record<string, unknown>) => door<X>(user.id, 'ops_do', name, q, aal), String(p.invoice ?? ''))) as unknown as T
+        : await door<T>(user.id, 'ops_do', action, p, aal);
     for (const x of refresh) revalidatePath(x);
     // 0770: an offer booked now (an Admin approved staff's Book it now): its agreement now, and the renter's Sign and pay link
-    if (action === 'override_decide') await bookNowAgreement(data);
+    // REQ-1011 (6397): a silent call contacts nobody
+    if (action === 'override_decide' && !p.silent) await bookNowAgreement(data);
     // REQ-579 (5531): a revived booking is booked now: its agreement and the renter's Sign and pay link
-    if (action === 'booking_revive') await bookNowAgreement(data);
+    // REQ-860 (6370): silent = the renter is not contacted, so no agreement email or Sign and pay link
+    if (action === 'booking_revive' && !p.silent) await bookNowAgreement(data);
+    // REQ-863 (6372): the sign-in email moved in the database; the sign-in service takes it and the account gets a set-password link
+    if (action === 'account_email_change') { const { applySignInEmail } = await import('@/server/signin-email'); return { ok: true, data: { ...(data as object), ...(await applySignInEmail(data as never)) } as unknown as T }; }
     // 1063: an Admin pressed Release on Close ended trips: the money steps of the settlement run at Stripe now
     if (action === 'trip_close_release') {
       const s = data as unknown as { booking_id?: string; status?: string; server_actions?: Array<{ action: string; payment_id: string }> };

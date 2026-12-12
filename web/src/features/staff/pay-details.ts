@@ -28,3 +28,8 @@ export function checkPayDetails(p: PayDetailsInput): Record<string, string> {
 export const CANADA_PAY_METHODS: PayMethod[] = ['bank_transfer', 'e_transfer'];
 export const payMethodsFor = (canada: boolean, current?: PayMethod | null): PayMethod[] =>
   canada ? PAY_METHODS.filter((m) => CANADA_PAY_METHODS.includes(m) || m === current) : [...PAY_METHODS];
+
+/** REQ-1080: a staff member in Canada without a Canadian bank account on file is asked for one (their pay waits for it). */
+export function needsBankAccount(view: PayDetailsView | null, canada: boolean) {
+  return canada && !!view && view.current?.method !== 'bank_transfer';
+}

@@ -9,7 +9,7 @@ import { Platform } from 'react-native';
 import { color, radius, space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { Button, H3, Row, Small } from '@/ui/kit';
-import { MsgNotice, Muted, shareFile, useSend, useStaff, useStaffRead, usePhotoUrl, when, type Msg } from './_ui';
+import { FIT, FIT_TEXT, MsgNotice, Muted, shareFile, useSend, useStaff, useStaffRead, usePhotoUrl, when, type Msg } from './_ui';
 import { loadSkImage, videoDrawer, videoPlan } from './_social';
 import { BITRATE, FPS, MAX_BYTES, VIDEO_H, VIDEO_W, videoSeconds, type VideoKit } from '../../../../../../web/src/features/social/video.ts';
 
@@ -88,7 +88,7 @@ export const ShortVideo: ClientComp<{ vehicle: string }> = ({ p }) => {
       <Muted>A 9:16 video for Reels, TikTok and Stories from this car&apos;s {kit.photos.length} approved photo{kit.photos.length === 1 ? '' : 's'}: a slow zoom on each, {kit.brand} at the top, {kit.cta ? `“${kit.cta}”` : 'the call to action'} at the bottom. Made on this phone, free.</Muted>
       {kit.photos.length < 2 ? <Small>Approve at least two photos of the car first.</Small> : (
         <Row><Button label={state.busy && state.progress > 0 ? `Recording… ${Math.round(state.progress * 100)}%` : 'Make a short video'} disabled={state.busy} onPress={() => void make()} testID="short-video-make" /><Small>About {videoSeconds(kit.photos.length, per)} seconds.</Small></Row>)}
-      <View style={{ alignItems: 'flex-start' }}><Button label="Upload a filmed clip (a reel needs real footage)" variant="outline" disabled={state.busy} onPress={() => void upload()} testID="short-video-upload" /></View>
+      <View style={{ alignItems: 'flex-start' }}><Button label="Upload a filmed clip (a reel needs real footage)" variant="outline" style={FIT} textStyle={FIT_TEXT} disabled={state.busy} onPress={() => void upload()} testID="short-video-upload" /></View>
       <MsgNotice m={state.msg} />
       {kit.videos.length > 0 ? <View testID="short-video-list" style={{ gap: space.md }}>{kit.videos.map((v) => (
         <View key={v.id} style={{ gap: space.xs }}>

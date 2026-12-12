@@ -12,6 +12,9 @@ import { fileURLToPath } from 'node:url';
 
 const WEB = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const NOTES_DIR = join(WEB, '..', 'docs', 'releases');
+export const CHANGES_DIR = join(WEB, '..', 'docs', 'changes');
+/** Per-update notes (REQ-1042): change notes dated after r50 whose "## For <portal>" sections make one release per day, u<YYYYMMDD> */
+export const UPDATES_FROM = '2026-11-25';
 export const OUT = join(WEB, 'src', 'generated', 'whats-new.json');
 export const SECTIONS = { 'For staff': 'staff', 'For owners': 'owners', 'For renters': 'renters', 'For investors': 'investors', 'For partners': 'partners', 'For admins': 'admins' };
 const DASH = /[–—―]/;
@@ -61,11 +64,43 @@ export function buildData(dir = NOTES_DIR) {
   out.sort((a, b) => (a.date === b.date ? a.seq - b.seq : a.date < b.date ? -1 : 1));
   return { releases: Object.fromEntries(out.map(({ release, ...rest }) => [release, rest])) };
 }
-export const build = (dir) => JSON.stringify(buildData(dir), null, 1) + '\n';
+
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** The change notes of one folder as per-day releases: the "## For <portal>" lines of every docs/changes/YYYY-MM-DD-*.md
+ *  dated UPDATES_FROM or later, merged by day (files in name order). A note with no such section adds nothing. */
+export function updatesData(dir = CHANGES_DIR) {
+  const byDay = {};
+  for (const f of readdirSync(dir).filter((n) => /^\d{4}-\d{2}-\d{2}-.+\.md$/.test(n)).sort()) {
+    const day = f.slice(0, 10);
+    if (day < UPDATES_FROM) continue;
+    const text = readFileSync(join(dir, f), 'utf8').replace(/\r\n/g, '\n');
+    let cur = null;
+    for (const line of text.split('\n')) {
+      const h = /^##\s+(.+?)\s*$/.exec(line);
+      if (h) { cur = SECTIONS[h[1]] ?? null; continue; }
+      const it = cur && /^[-*]\s+(.+)$/.exec(line);
+      if (!it) continue;
+      const item = plain(it[1]);
+      if (DASH.test(item)) throw new Error(`docs/changes/${f}: no long dashes in the copy ("${item.slice(0, 60)}")`);
+      if (item) ((byDay[day] ??= {})[cur] ??= []).push(item);
+    }
+  }
+  const out = {};
+  for (const day of Object.keys(byDay).sort()) {
+    const [y, m, d] = day.split('-').map(Number);
+    out[`u${day.replaceAll('-', '')}`] = { date: day, seq: 0, summary: `What went live on ${MONTHS[m - 1]} ${d}, ${y}.`, sections: byDay[day] };
+  }
+  return out;
+}
+export const build = (dir, changes) => {
+  const data = buildData(dir);
+  Object.assign(data.releases, updatesData(changes));
+  return JSON.stringify(data, null, 1) + '\n';
+};
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   // The server image is built from web/ alone (no docs/ folder): it keeps the committed whats-new.json.
-  if (!existsSync(NOTES_DIR) && existsSync(OUT)) { console.log('whats-new: no docs/releases here, the committed whats-new.json is used'); process.exit(0); }
+  if ((!existsSync(NOTES_DIR) || !existsSync(CHANGES_DIR)) && existsSync(OUT)) { console.log('whats-new: no docs/releases here, the committed whats-new.json is used'); process.exit(0); }
   const data = build();
   if (process.argv.includes('--check')) {
     if (!existsSync(OUT) || readFileSync(OUT, 'utf8') !== data) { console.error('whats-new.json is out of date: run node scripts/whats-new.mjs'); process.exit(1); }

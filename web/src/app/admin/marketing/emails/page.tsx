@@ -14,7 +14,7 @@ export default async function AdminMarketingEmails() {
   const { user } = await page('/admin/marketing/emails');
   const d = (await rpc('server_marketing_emails', { p_user: user.id }, { role: 'service_role' })) as unknown as MarketingEmailsData;
   return (<>
-    <PageHead title="Email campaigns" kicker="Sales and marketing" purpose="Everyone who gave us their email on the site gets the weekly email and an email for each new car, unless they unsubscribed. The emails go within the free daily email budgets, after every booking email." />
+    <PageHead title="Email campaigns" kicker="Sales and marketing" purpose="Weekly and new-car emails to site subscribers." />
     <MarketingEmailsView d={d} />
     <Card title="Switches and timing" testId="mkt-email-settings">
       <SaveForm table="program_settings" rowKey="current" testId="program-marketing-emails" fields={fieldsFrom(d.settings, MARKETING_EMAIL_KEYS)} />

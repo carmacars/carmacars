@@ -8,6 +8,7 @@ import { DateInput } from '@/components/DateInput';
 import { ContactButtons } from '@/features/phone/QuoButtons';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 // Turo by email on Calendar sync (migrations 0063, 0088). Turo has no calendar link, so:
 //   in:  Turo's trip emails block the car. No setup per car: each email is matched to a car by itself (the Turo car id,
 //        VIN, plate, year, make, model, trim, colour, the trip and what earlier emails taught each car); the rare email
@@ -74,9 +75,7 @@ export function TripForm({ cars, carId, email, initial, onDone }: { cars?: Array
         email ? 'Trip added and the email checked' : 'Turo trip added: the car is blocked');
     }}>
       <div className="cs-trip__fields">
-        {cars && <div className="field"><label className="label" htmlFor={`tc-${id}`}>Car</label>
-          <select className="select" id={`tc-${id}`} required value={vehicle} onChange={(e) => setVehicle(e.target.value)}>
-            <option value="">Choose the car</option>{cars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>}
+        {cars && <div className="field"><CarPicker id={`tc-${id}`} required value={vehicle} onChange={setVehicle} cars={cars.map((c) => ({ id: c.id, label: c.name }))} /></div>}
         <div className="field"><label className="label" htmlFor={`tf-${id}`}>Trip start (Toronto time)</label>
           <DateInput className="input" id={`tf-${id}`} type="datetime-local" required value={from} onChange={(e) => setFrom(e.target.value)} /></div>
         <div className="field"><label className="label" htmlFor={`tt-${id}`}>Trip end</label>
@@ -147,7 +146,7 @@ export function TuroPanel({ turo, cars }: { turo: TuroData; cars: Array<{ id: st
   return (
     <section className="pt-card ad-card cs-turo" id="turo" aria-labelledby="turo-h" data-testid="turo-panel">
       <h2 className="d4" id="turo-h">Turo by email</h2>
-      <p className="small">Turo has no calendar link. Turo emails rent@carmacars.ca for every trip booked, changed, extended or cancelled; those
+      <p /* density-allow: setup note with a status */ className="small">Turo has no calendar link. Turo emails rent@carmacars.ca for every trip booked, changed, extended or cancelled; those
         emails reach us from rent@&apos;s Gmail (or forwarded to <b>{turo.address}</b>) and each one blocks its car here within a minute (the
         turnaround included). The car is found by itself: nothing to set up per car.
         {turo.enabled ? '' : ' Turo by email is turned off in Program settings.'}</p>

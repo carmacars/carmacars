@@ -9,5 +9,5 @@ export const metadata = pageMeta({ title: 'Townhall', path: '/admin/townhall', n
 // 1062: the weekly townhall, built every Sunday night from the live data.
 export default async function AdminTownhall({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ user }, sp] = await Promise.all([page('/admin/townhall'), searchParams]);
-  return (<><PageHead title="Townhall" purpose="The weekly staff call. The deck builds itself every Sunday night; add your notes to each slide." /><TownhallDeck userId={user.id} base="/admin" week={sp.week} /></>);
+  return (<><PageHead title="Townhall" purpose="The weekly staff call. Add notes to each slide." /><TownhallDeck userId={user.id} base="/admin" week={sp.week} /></>);
 }

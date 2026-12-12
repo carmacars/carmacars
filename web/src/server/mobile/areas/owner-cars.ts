@@ -312,7 +312,7 @@ async function vehiclePage(c: C) {
     tracker: L?.tracker ? (events ? events.events.map((e) => `${e.title ?? eventLabel(e)}: ${e.what} (${when(e.at)})${mapUrl(e) ? '' : ''}`) : null) : null,
     trackerNote: L?.tracker ? (events && !events.events.length ? `Nothing recorded in the last ${events.days} days: no speeding, harsh driving, tampering or pound alerts. We tell you by email, text or the app when there is one, as your notification settings say.`
       : events ? 'CarmaCars handles each one with the renter. You see the event and the place only, never the renter or the booking.' : 'The tracker alerts could not be read. Reload the page.') : null,
-    bookings: bookings.map((b) => {
+    bookings: bookings.filter((b) => (b.owner_view ?? 'full') !== 'unavailable').map((b) => {
       const vw = b.owner_view ?? (b.rental_charge_cents === null ? 'booked' : 'full');
       return { id: b.booking_id, title: vw === 'unavailable' ? 'Unavailable' : [b.booking_number].filter(Boolean).join(' · ') + (b.booking_type === 'owner' ? ' · Your booking' : ''),
         amount: bookingMoney(b).kind === 'amount' ? cents(b.rental_charge_cents ?? 0) : bookingMoney(b).label,

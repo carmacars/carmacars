@@ -16,7 +16,7 @@ export function RenterMerge({ renterId, name, rows }: { renterId: string; name: 
   return (
     <section className="pt-card ad-card stack" aria-labelledby="rm-h" data-testid="renter-merge">
       <h2 className="d4" id="rm-h">Possible duplicates of {name} ({rows.length})</h2>
-      <p className="small muted">The same person entered twice? Merge the other record into this one: its bookings, licences, cards, payments, documents and messages move here, and any detail missing here is filled from it. The other record stays, blocked, with the merge in both histories.</p>
+      <p className="small muted">The same person entered twice? Merge the other record into this one: its bookings, licences, cards, payments, documents and messages move here, and any detail missing here is filled from it.</p>
       <ul className="stack" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
         {rows.map((r) => (
           <li key={r.id} className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }} data-testid="renter-duplicate">

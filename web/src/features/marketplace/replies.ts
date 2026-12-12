@@ -9,8 +9,13 @@ export interface Reply { key: ReplyKey; label: string; when: string; text: strin
 
 export const replyLink = (link: string) => { const u = new URL(link); u.searchParams.set('utm_content', 'reply'); return u.toString(); };
 
-/** The replies for one car. link: the kit's tracked link (utm_source=fb_marketplace). */
-export function replies(c: CarFacts, r: Rules, link: string, phone: string | null): Reply[] {
+/** REQ-872: the person's own extension (6407): the company number, the Quo menu key and the extension. */
+export interface OwnExt { extension: string; key: string | null; phone: string | null }
+/** How a caller reaches this person: dial the company number, press the key, enter the extension. Null until Quo has the key. */
+export const extWords = (e: OwnExt | null | undefined): string | null => (e && e.key && e.phone ? `call ${e.phone}, press ${e.key}, then enter ${e.extension} to reach me directly` : null);
+
+/** The replies for one car. link: the kit's tracked link (utm_source=fb_marketplace). ext: the person's own extension. */
+export function replies(c: CarFacts, r: Rules, link: string, phone: string | null, ext?: OwnExt | null): Reply[] {
   const name = carName(c);
   const l = replyLink(link);
   const ask = 'Send your phone number and we will call you in a few minutes.';
@@ -31,7 +36,7 @@ export function replies(c: CarFacts, r: Rules, link: string, phone: string | nul
     { key: 'delivery', label: 'Delivery', when: 'Can you deliver? Where is it? Pickup location?',
       text: `${c.delivery ? `Yes, we deliver across Ontario from ${money(c.delivery)} each way` : 'Yes, we can deliver'}, or you can pick it up from us. Put your address in the request and the delivery price is in your total: ${l}\n\n${ask}` },
     { key: 'number', label: 'Send your number', when: 'Any other question, a long chat, a haggler, or someone ready to book',
-      text: `Easiest by phone. Send your number and one of our team will call you in a few minutes${phone ? `, or call or text us at ${phone}` : ''}. You can also book it here: ${l}` },
+      text: `Easiest by phone. Send your number and one of our team will call you in a few minutes${extWords(ext) ? `, or ${extWords(ext)}` : phone ? `, or call or text us at ${phone}` : ''}. You can also book it here: ${l}` },
     { key: 'after_number', label: 'After they send a number', when: 'Right after a number arrives (then log it in Admin)',
       text: `Thank you! Someone from CarmaCars will call you shortly. To save time, you can start the request here: ${l}` }
   ];

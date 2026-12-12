@@ -52,8 +52,7 @@ export function MarketingPhotos({ vehicle }: { vehicle: string }) {
           const r = await staffDo<{ queued: number }>('marketing_set', { vehicle, scene, ...(data.studio ? { lifestyle: Number(life) } : {}) });
           setMsg(r.ok ? { ok: true, text: `${r.data.queued} marketing photo${r.data.queued === 1 ? ' is' : 's are'} being made.` } : { ok: false, text: r.message });
           if (r.ok) load(); })}>{busy ? 'Being made…' : 'Make the marketing set'}</button>
-        {picked.length > 0 && <a className="btn btn--ghost btn--sm" href={zipHref(vehicle, made, off)} download data-testid="marketing-zip">Download ({picked.length}, ZIP)</a>}
-      </p>
+        {picked.length > 0 && <a className="btn btn--ghost btn--sm" href={zipHref(vehicle, made, off)} download data-testid="marketing-zip">Download ({picked.length}, ZIP)</a>}</p>
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
       {data.photos.length > 0 && <ul className="ad-photos" data-testid="marketing-set">{data.photos.map((p) => (
         <li key={p.id} data-testid="marketing-copy" data-status={p.status}>
@@ -88,7 +87,7 @@ export function SceneReferences() {
   const done = (r: { ok: boolean; message?: string }, text: string) => { setMsg(r.ok ? { ok: true, text } : { ok: false, text: r.message ?? 'Not saved.' }); if (r.ok) { setOpen(null); load(); } };
   return (
     <div className="stack" data-testid="scene-refs">
-      <p className="small">The scenes staff choose from for marketing photos (Marketplace and social). Their words are in <b>Marketing scenes</b> below. A scene can be made in a real place: choose a photo of it, and the image model puts the car in that same place.</p>
+      <p className="small">The scenes staff choose from for marketing photos (Marketplace and social). Their words are in <b>Marketing scenes</b> below.</p>
       <ul className="stack">{d.scenes.map((s) => (
         <li key={s.code} data-testid={`scene-${s.code}`}>
           <p className="row"><b>{s.label}</b><span className="small muted">{s.made === 'local' ? 'made by the site when the image model is not there' : 'needs the image model'}</span>
@@ -96,8 +95,7 @@ export function SceneReferences() {
               : s.ready ? <span className="small">Reference photo chosen.</span> : s.needs_reference ? <span className="ad-flag ad-flag--red" data-testid="scene-needs-ref">Choose the reference photo: this scene is not used until you do</span> : null}</p>
           <p className="row">
             <button className="btn btn--sm btn--ghost" type="button" onClick={() => setOpen(open === s.code ? null : s.code)} data-testid={`scene-pick-${s.code}`}>{s.ready ? 'Change the reference photo' : 'Choose the reference photo'}</button>
-            {s.reference && <button className="btn btn--sm btn--quiet" type="button" disabled={pending} onClick={() => start(async () => done(await staffDo('marketing_scene_reference', { code: s.code, clear: true }), 'Reference taken off.'))}>Take it off</button>}
-          </p>
+            {s.reference && <button className="btn btn--sm btn--quiet" type="button" disabled={pending} onClick={() => start(async () => done(await staffDo('marketing_scene_reference', { code: s.code, clear: true }), 'Reference taken off.'))}>Take it off</button>}</p>
           {open === s.code && <div className="stack">
             <p className="small">Pick a photo of the place (the shareholders&apos; cars first), or upload one.</p>
             <ul className="ad-photos" data-testid="scene-photos">{d.photos.map((p) => (

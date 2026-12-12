@@ -1,9 +1,7 @@
 import { NextResponse } from 'next/server';
-import { storage } from '@/integrations/storage';
-import { door } from '@/server/door';
+import { attachOldPhoto, OldPhotoError } from '@/server/old-photo-attach';
 import { realUser } from '@/server/portal/data';
 import { MAX_PHOTO_BYTES, UUID } from '@/features/returns/claim';
-import { imageSniff } from '@/lib/file-sniff';
 import { foreignOrigin } from '@/lib/security/same-origin';
 
 // Add old photos (5185): one photo of a past check-in or check-out, made a standard JPEG on the phone first. The database
@@ -24,26 +22,14 @@ export async function POST(req: Request) {
   const kind = String(form?.get('kind') ?? '');
   const key = String(form?.get('key') ?? '');
   if (!UUID.test(booking) || !UUID.test(key) || !['pickup', 'return'].includes(kind)) return no('Not permitted.', 400);
-  let gate: { booking_id: string; duplicate: boolean };
-  try { gate = await door(user.id, 'ops_read', 'old_photo_gate', { booking, kind, key }); } catch (e) { return no(words(e), 403); }
-  if (gate.duplicate) return NextResponse.json({ ok: true, duplicate: true }, { headers: H });
   const file = form?.get('file');
   if (!(file instanceof Blob) || file.size === 0 || file.size > MAX_PHOTO_BYTES) return no('Each photo must be under 8 MB.', 400);
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const { jpg, png } = imageSniff(bytes);
-  if (!jpg && !png) return no('That file is not a photo.', 400);
-  const path = `bookings/${gate.booking_id}/old/${crypto.randomUUID()}.${png ? 'png' : 'jpg'}`;
-  const s = await storage();
-  await s.put('condition-photos', path, bytes, png ? 'image/png' : 'image/jpeg');
   const num = (k: string) => { const v = Number(form?.get(k)); return Number.isFinite(v) && v > 0 ? Math.round(v) : null; };
   try {
-    const r = await door<{ duplicate: boolean; seq: number }>(user.id, 'ops_do', 'old_photo_attach',
-      { booking, kind, key, path, taken_at: String(form?.get('taken_at') ?? '') || null, width: num('width'), height: num('height') });
-    // a second upload of the same key that raced the first: the stored copy is not needed
-    if (r.duplicate) await s.remove('condition-photos', path).catch(() => undefined);
-    return NextResponse.json({ ok: true, duplicate: r.duplicate, seq: r.seq }, { headers: H });
+    const r = await attachOldPhoto(user.id, { booking, kind: kind as 'pickup' | 'return', key, bytes: new Uint8Array(await file.arrayBuffer()),
+      takenAt: String(form?.get('taken_at') ?? '') || null, width: num('width'), height: num('height') });
+    return NextResponse.json({ ok: true, duplicate: r.duplicate, ...(r.duplicate ? {} : { seq: r.seq }) }, { headers: H });
   } catch (e) {
-    await s.remove('condition-photos', path).catch(() => undefined);
-    return no(words(e), 400);
+    return no(words(e), e instanceof OldPhotoError ? e.status : 400);
   }
 }

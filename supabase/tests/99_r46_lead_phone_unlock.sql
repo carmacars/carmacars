@@ -104,3 +104,21 @@ select test.eq('the table and the functions are the server''s only',
     where n.nspname = 'app' and p.proname in ('lead_phone_unlock', 'lead_phone_hide', 'lead_phone_ask', 'lead_phone_state', 'phone_unlocked_for')
       and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute')))::int
   + (case when has_table_privilege('authenticated', 'lead_phone_unlocks', 'select') then 1 else 0 end), 0);
+
+-- REQ-917, REQ-923 (6441): an email to a lead inbox is a lead once, and a salesperson's Quick reply sends one email
+select test.mk_user('zp_em_admin', 'admin');
+select test.eq('owners@ is an owner lead inbox, help@ a renter one, others none',
+  app.email_lead_inbox_kind('Owners') || '/' || app.email_lead_inbox_kind('help') || '/' || coalesce(app.email_lead_inbox_kind('trips'), 'none'), 'owner_program/contact/none');
+select app.email_lead_capture('{"from": "Ola.Owner@Example.test", "name": "Ola Owner", "subject": "I have a Camry", "body": "Can I list it?", "inbox": "owners", "ref": "<m1@x>"}'::jsonb);
+select app.email_lead_capture('{"from": "ola.owner@example.test", "subject": "I have a Camry", "body": "Can I list it?", "inbox": "owners", "ref": "<m1@x>"}'::jsonb);
+select test.eq('one lead for a retried email, an owner lead from email', (select count(*)::int || '/' || min(kind) || '/' || min(source) from leads where payload ->> 'message_id' = '<m1@x>'), '1/owner_program/email');
+select test.eq('an unknown inbox makes no lead', app.email_lead_capture('{"from": "a@example.test", "inbox": "trips", "ref": "<m2@x>"}'::jsonb) ->> 'ok', 'false');
+create function test.zp_em_lead() returns uuid language sql as $$ select id from leads where payload ->> 'message_id' = '<m1@x>' $$;
+select test.throws('a reply with a phone number is refused', $$select app.lead_email_reply(test.id('zp_em_admin'), jsonb_build_object('lead', test.zp_em_lead(), 'body', 'Call me on 647-555-0142'))$$, 'phone number');
+select app.lead_email_reply(test.id('zp_em_admin'), jsonb_build_object('lead', test.zp_em_lead(), 'body', 'Yes, send us the details of your car.'));
+select test.eq('Quick reply makes one email event to the lead, with the subject',
+  (select count(*)::int || '/' || min(payload ->> 'to') || '/' || min(payload ->> 'subject') from app_events where code = 'sales_lead_reply'), '1/ola.owner@example.test/I have a Camry');
+select test.eq('and the contact is logged', (select count(*)::int from lead_contacts where lead_id = test.zp_em_lead() and channel = 'email'), 1);
+select app.process_events(1000);
+select test.eq('the Quick reply email is built for the lead''s address, with the salesperson''s words',
+  (select count(*)::int || '/' || min(to_address) from notification_outbox where code = 'sales_lead_reply'), '1/ola.owner@example.test');

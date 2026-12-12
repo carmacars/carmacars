@@ -42,7 +42,7 @@ export function EndedTrips({ rows, base, admin, canNoShow }: { rows: EndedRow[];
     <div className="stack" data-testid="ended-trips">
       <section className="pt-card ad-card stack" aria-label="Close the trips ticked">
         <h2 className="d4">Trips ended and not closed ({open.length})</h2>
-        <p className="small muted">A trip never checked out or in is closed at its booked times (or the time it came back). The renter gets no email for a back-dated close. Deposits are never released by themselves: an Admin presses Release below.</p>
+        <p className="small muted">A trip never checked out or in is closed at its booked times (or the time it came back). The renter gets no email for a back-dated close.</p>
         {open.length > 0 && <div className="row" style={{ gap: 'var(--s-2)', flexWrap: 'wrap', alignItems: 'end' }}>
           <label className="small">Mark them<select className="input" value={mark} onChange={(e) => setMark(e.target.value as typeof mark)} data-testid="ended-mark">
             <option value="on_time">Returned on time</option><option value="late">Returned late, at</option>{canNoShow && <option value="no_show">No-show (never picked up)</option>}</select></label>

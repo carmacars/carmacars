@@ -3,10 +3,11 @@ import { AppState as PhoneState } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { useRouter } from 'expo-router';
 import { createClient, type Client, type Result } from '@/api/client';
-import { STATE_MS, type AppConfig, type Me, type MobileSession, type Portal, type RouteId } from '@/shared';
+import { DEMOS, STATE_MS, type AppConfig, type Me, type MobileSession, type Portal, type RouteId } from '@/shared';
 import { API_URL, APP_VERSION, canLock, getFlag, openSite, PLATFORM, sessionStore, setFlag, SITE_HOSTS, unlockWithDevice } from '@/native';
 import { onBackground, onForeground, onUnlocked, type LockState } from '@/logic/lock';
 import { targetFor } from '@/logic/links';
+import { homeTab } from '@/logic/roles';
 import { packSnapshot, readSnapshot } from '@/logic/snapshot';
 import { forgetPushOnSignOut, watchPush } from '@/push';
 import { setLocationClient, stopAll as stopLocation, sync as syncLocation } from '@/location';
@@ -33,7 +34,12 @@ interface Value {
   /** Opens a link to the site: a screen when the app has one, else the in-app browser. */
   open(link: string): void;
   portal: Portal;
+  /** REQ-1003: the Admin's preview of another portal (read only), or of the app signed out; null when not previewing */
+  preview: Preview | null;
+  startPreview(key: string): Promise<string | null>;
+  endPreview(): Promise<void>;
 }
+export type Preview = { kind: 'public'; label: string } | { kind: 'as'; label: string; name: string; token: string; home: string };
 const Ctx = createContext<Value | null>(null);
 const SNAP_CONFIG = 'snap.config.v1';
 const SNAP_ME = 'snap.me.v1';
@@ -51,9 +57,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [lock, setLock] = useState<LockState>({ enabled: false, signedIn: false, locked: false, backgroundAt: null });
   const meRef = useRef<Me | null>(null);
   meRef.current = me;
+  // REQ-1003: kept in memory only (a restart of the app is back to the Admin's own account)
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const previewRef = useRef<Preview | null>(null);
+  previewRef.current = preview;
+  const endRef = useRef<() => void>(() => undefined);
 
   const api = useMemo(() => createClient({ baseUrl: API_URL, fetch: (...a) => fetch(...a), session: sessionStore, appVersion: APP_VERSION, platform: PLATFORM,
-    onReachable: setReachable, onSignedOut: () => { setMe(null); } }), []);
+    onReachable: setReachable, onSignedOut: () => { setMe(null); },
+    preview: () => { const p = previewRef.current; return !p ? null : p.kind === 'public' ? 'public' : { as: p.token }; },
+    onPreviewEnded: () => endRef.current() }), []);
 
   const reloadMe = useCallback(async (): Promise<Me | null> => {
     const r = await api.call('me');
@@ -130,7 +143,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   openRef.current = open;
   useEffect(() => (session ? watchPush(api, () => portalRef.current, (u) => openRef.current(u)) : undefined), [api, !!session]); // eslint-disable-line react-hooks/exhaustive-deps
   // Location on the live map (src/location): asked again when the account loads, when the app comes back, and every 5 minutes
-  const meId = me?.user.id ?? null;
+  const meId = preview ? null : me?.user.id ?? null;
   useEffect(() => {
     if (!meId) return;
     setLocationClient(api);
@@ -140,10 +153,39 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => { clearInterval(t); sub.remove(); };
   }, [api, meId]);
 
+  const goHome = useCallback((m: Me | null) => {
+    const tab = homeTab(m?.roles ?? null);
+    router.replace((tab === 'home' ? '/' : `/${tab === 'explore' ? 'cars' : tab}`) as never);
+  }, [router]);
+  const endPreview = useCallback(async () => {
+    if (!previewRef.current) return;
+    previewRef.current = null; setPreview(null);
+    forgetLoaded(); setMe(null);
+    goHome(await reloadMe());
+  }, [reloadMe, goHome]);
+  endRef.current = () => { void endPreview(); };
+  const startPreview = useCallback(async (key: string): Promise<string | null> => {
+    const d = DEMOS.find((x) => x.key === key);
+    if (!d) return 'Choose a portal to preview.';
+    if (!d.as) {
+      previewRef.current = { kind: 'public', label: d.label }; setPreview(previewRef.current);
+      forgetLoaded(); setMe(null);
+      goHome(null);
+      return null;
+    }
+    const r = await api.call('admin.preview', { body: { demo: key as never } });
+    if (!r.ok) return r.message;
+    previewRef.current = { kind: 'as', label: r.data.label, name: r.data.name, token: r.data.token, home: r.data.home }; setPreview(previewRef.current);
+    forgetLoaded(); setMe(null);
+    goHome(await reloadMe());
+    return null;
+  }, [api, reloadMe, goHome]);
+
   const value: Value = {
-    api, ready, config, session, me, online: connected && reachable, locked: lock.locked, lockEnabled: lock.enabled, lockAvailable, portal, open, reloadMe,
+    preview, startPreview, endPreview,
+    api, ready, config, session: preview?.kind === 'public' ? null : session, me: preview?.kind === 'public' ? null : me, online: connected && reachable, locked: lock.locked, lockEnabled: lock.enabled, lockAvailable, portal, open, reloadMe,
     async signedIn(s) { await api.adopt(s); return reloadMe(); },
-    async signOut() { await stopLocation().catch(() => undefined); await forgetPushOnSignOut(api).catch(() => undefined); await api.signOut(); setMe(null); },
+    async signOut() { if (previewRef.current) return endPreview(); await stopLocation().catch(() => undefined); await forgetPushOnSignOut(api).catch(() => undefined); await api.signOut(); setMe(null); },
     async setLockEnabled(on) {
       // turning it on or off asks for the face, the finger or the passcode first
       if (!(await unlockWithDevice(on ? 'Turn on app lock' : 'Turn off app lock'))) return false;

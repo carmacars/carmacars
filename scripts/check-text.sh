@@ -40,8 +40,24 @@ node scripts/check-vendor-names.mjs
 node scripts/check-checkin-wording.mjs
 # a server page passes only server actions to client components (Dec 11, /owner/sign/forms)
 node scripts/check-server-props.mjs
+# no placeholder label ships in a public asset (Dec 12: "STAND-IN HOME HERO CAR ON LOCATION" showed on the live home hero)
+if grep -rIl "STAND-IN" web/public 2>/dev/null | grep .; then
+  echo "TEXT CHECK FAILED: a public asset carries the placeholder label STAND-IN (remove it or use the real photo)"
+  exit 1
+fi
 # the owner's standing requirements: ids, status, Done when, proof and test for done items
 node scripts/check-requirements.mjs
 # the Admin progress board lists every requirement of that file (REQ-530)
 node web/scripts/requirements-board.mjs --check
+# the old lot address never comes back (REQ-319, 5041 moved it to 1940 Eglinton Ave E): screens, emails, guides, apps and
+# every migration after 5041. The Turo sample email keeps the address Turo printed then.
+OLD_ADDR="$(git ls-files -z -- web/src emails apps docs/guides supabase/migrations \
+  | xargs -0 grep -l -I -i -E '1570 Midland' -- 2>/dev/null \
+  | grep -v -E '^web/src/features/turo/samples/' \
+  | awk -F/ '$1 != "supabase" || ($3+0) > 5041' || true)"
+if [ -n "$OLD_ADDR" ]; then
+  echo "$OLD_ADDR"
+  echo "TEXT CHECK FAILED: the old Midland Ave address is back (REQ-319); use the site settings address"
+  exit 1
+fi
 echo "TEXT CHECK PASSED"

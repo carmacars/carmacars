@@ -36,6 +36,7 @@ export default async function Contact() {
           <div className="c-5 stack-lg">
             <table className="spec"><tbody>
               {s.phone && <tr><th scope="row">Phone</th><td>{tel(s.phone, s.phone_display)}</td></tr>}
+              <tr><th scope="row">Contact card</th><td><a className="link" href="/carmacars.vcf" download>Save CarmaCars.ca to your contacts</a> (our logo shows on every text and call)</td></tr>
               {s.whatsapp && <tr><th scope="row">WhatsApp</th><td><a className="link" href={waLink(s.whatsapp)} rel="noopener">WhatsApp {s.whatsapp_display}</a></td></tr>}
               <tr><th scope="row">Email</th><td><Mail a={E.contact ?? s.public_email} /></td></tr>
               {s.roadside_phone && <tr><th scope="row">On a rental right now</th><td>Call the 24-hour incident and roadside line, {tel(s.roadside_phone, s.roadside_phone_display)}</td></tr>}

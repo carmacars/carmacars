@@ -123,3 +123,10 @@ function solve(s: Step): Values {
   }
   return v;
 }
+
+// REQ-613 refined (REQ-1072): our own number and carmacars.ca emails pass, extensions in any format pass, anything else is blocked
+test('contact guard: own number, own emails and extensions pass; other numbers and emails are blocked', () => {
+  for (const ok of ['Call 289-312-5991, press 9 then enter extension 105', 'Call (289) 312-5991 ext. 105', 'call 1-289-312-5991 x105', '+1 289 312 5991 ext 12', '289.312.5991', '2893125991',
+    'extension 1 0 5', 'Write to sam.ahmed@CarmaCars.ca or contact@carmacars.ca', 'Friday 10:00 to Sunday 18:00', 'Booking CC-10482, $745.90']) assert.equal(hasContact(ok), false, ok);
+  for (const bad of ['My cell is 416-555-0199', 'text 4165550199', 'WhatsApp 289-312-5991 or 647 555 0123', 'write to sam@gmail.com', 'owners@carmacars.ca and a@x.com', '+44 20 7946 0958', 'sam@carmacars.ca.evil.com']) assert.equal(hasContact(bad), true, bad);
+});

@@ -1,4 +1,5 @@
 'use client';
+import { WorkSteps } from '@/portable/motion/react';
 import './pickup-identity.css';
 import { useState, useTransition } from 'react';
 import { DocView } from '@/features/docs-view/DocView';
@@ -92,6 +93,7 @@ export function PickupIdentityStep({ booking, driver, who, call = 'ops_read', on
             {ask('Is the name on the card the name on the ID?', cname, setCname, 'cname')}
           </div>)}
         <button className="btn btn--primary pid__go" type="button" disabled={pending || !ready} onClick={check} data-testid="pid-check" aria-describedby={`pid-why-${booking}`}>{pending ? 'Checking' : 'Check now'}</button>
+        <WorkSteps on={pending} steps={['Reading the licence', 'Matching the name and the face', 'Checking the dates', 'Almost done']} />
         <WhyDisabled id={`pid-why-${booking}`} why={!ready && (staff ? 'Take the photo of the licence first, or answer for the card.' : 'Take the photo of your licence or the selfie first.')} />
         {err && <p className="small alert alert--error" role="alert" data-testid="pid-error"><span>{err}</span></p>}
         {shown && (

@@ -10,7 +10,7 @@ export function ChannelPolicyCard({ l, ready, refresh }: { l: PolicyList | null;
   const saved = textsSaved(l);
   return (
     <Card title="Texts and email by message type" testId="channel-policy-card">
-      <p className="small muted">Texts cost money; email does not. Once email is ready for production, only the urgent messages keep their texts (the pickup details and codes, a late return, a failed payment, a declined deposit). Every other message goes by email, and by text only when the person has no email address or their email bounced. The deposit link, sign-in codes, staff alerts and texts typed by staff always stay texts. While the switch is off nothing changes.</p>
+      <p className="small muted">Texts cost money; email does not.</p>
       <SaveForm table="program_settings" rowKey="current" testId="program-email-ready" label="Save" fields={[{ name: 'email_production_ready', label: 'Email ready for production (Amazon SES out of its sandbox)', type: 'bool', value: ready,
         hint: 'On: each message type below follows its channel. Off: as before, each person\'s own choice of text, email or both.' }]} />
       {ready && saved > 0 && <p className="small" data-testid="channel-policy-saved">About {saved} texts in the last 30 days were of types that now go by email.</p>}

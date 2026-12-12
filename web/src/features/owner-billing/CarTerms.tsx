@@ -95,6 +95,7 @@ function ModeChange({ c, data, paths, onClose }: { c: CarTermsRow; data: CarTerm
     <button type="button" className="btn btn--quiet btn--sm" onClick={onClose}>Close</button></div>;
   return (
     <div className="stack ct-panel" data-testid="car-mode-panel">
+      {/* density-allow: owner money rule staff must see before acting */}
       <p className="small">Change {c.name} from {MODE_LABEL[c.mode] ?? c.mode}. At the owner&apos;s request the change applies from the date you choose with no signature (unless a fee goes up). Otherwise the owner signs an updated Vehicle Schedule and the notice is {c.mode_change?.notice_days ?? data.notice_days} days at least.</p>
       <div className="field-row">
         <div className="field"><label className="label" htmlFor={`${uid}-mode`}>New Management Mode</label>
@@ -149,6 +150,7 @@ function PayPanel({ c, data, paths, onClose }: { c: CarTermsRow; data: CarTermsD
     <button type="button" className="btn btn--quiet btn--sm" onClick={onClose}>Close</button></div>;
   return (
     <div className="stack ct-panel" data-testid="car-pay-panel">
+      {/* density-allow: owner money rule staff must see before acting */}
       <p className="small">How {c.name}&apos;s owner is paid. A flat monthly payment is the same amount every month, rented or not (part months by the day): no revenue share, no Insurance Fee or Tracker Fee, and CarmaCars keeps the rentals. A booking expense reaches the owner only when you mark it Charge to the owner on the booking.</p>
       <fieldset className="field"><legend className="label">Pay</legend>
         <label className="check"><input type="radio" name={`${uid}-k`} checked={kind === 'flat_monthly'} onChange={() => change(() => setKind('flat_monthly'))} data-testid="car-pay-flat" /> <span>Flat monthly payment</span></label>

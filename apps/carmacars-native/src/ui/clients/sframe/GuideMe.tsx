@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Animated, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { color, font, motion, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Button, Small, useReducedMotion } from '@/ui/kit';
@@ -6,8 +6,9 @@ import { getFlag, setFlag } from '@/native';
 import type { ClientComp } from '../types';
 import { guideListeners, guideListenersChanged } from '../common/misc';
 import { Sheet } from '../common/parts';
-import { DarkButton, HeadButton, Icon, useFn } from './parts';
+import { DarkButton, HeadButton, HeadCompact, Icon, useFn } from './parts';
 import { FLOWS, baseOf, currentStep, flowById, flowsFor, guideBack, onPage, pageFirst, progress, routeMatches, startFor, startRun, type Flow, type GuidePortal, type Run, type Step } from './web';
+import { Icon as LineIcon } from '@/ui/icons';
 
 // features/guide-me/GuideMe.tsx: the walkthrough coach. The website rings the element of each step and moves on by itself
 // when the page says the step is done. The app cannot point at a part of a drawn page or read its fields, so it shows the
@@ -43,6 +44,7 @@ export const GuideMe: ClientComp<{ portal: GuidePortal; admin?: boolean; functio
   const fnRef = useRef(fn); fnRef.current = fn;
   const post = useCallback((body: Record<string, unknown>) => fnRef.current<{ ok?: boolean; id?: string }>('guideDo', body).then((r) => (r.ok ? r.data : null)), []);
   const [menu, setMenu] = useState(false);
+  const mode = useContext(HeadCompact);
   const { path, search } = split(ctx.path);
   const base = baseOf(path) ?? (portal === 'admin' ? '/admin' : '/staff');
 
@@ -97,7 +99,7 @@ export const GuideMe: ClientComp<{ portal: GuidePortal; admin?: boolean; functio
   }, [mine, portal, base, post, ctx, path]);
 
   // "Guide me through this" links and the Stuck? prompt
-  useEffect(() => { const l = (id: string) => start(id); guideListeners.add(l); guideListenersChanged(); return () => { guideListeners.delete(l); guideListenersChanged(); }; }, [start]);
+  useEffect(() => { if (mode === 'row') return; const l = (id: string) => start(id); guideListeners.add(l); guideListenersChanged(); return () => { guideListeners.delete(l); guideListenersChanged(); }; }, [start, mode]);
   // the page's first workflow, for the Stuck? prompt
   useEffect(() => { guideHere.flow = pageFirst(mine, portal, path, search).here[0]?.id ?? null; }, [mine, portal, path, search]);
 
@@ -106,10 +108,10 @@ export const GuideMe: ClientComp<{ portal: GuidePortal; admin?: boolean; functio
   const step = view ? currentStep(view.flow, view.run) : null;
   useEffect(() => {
     const v = store.view;
-    if (!v || v.run.held) return;
+    if (mode === 'row' || !v || v.run.held) return;
     const s = currentStep(v.flow, v.run);
     if (s && routeDone(s, ctx.path, v.run.base)) moveTo(v, { ...v.run, index: v.run.index + 1, openedDone: false, held: false });
-  }, [ctx.path, step?.id, moveTo]);
+  }, [ctx.path, step?.id, moveTo, mode]);
 
   const act = (what: 'next' | 'back' | 'skip') => {
     const v = store.view; if (!v) return;
@@ -131,11 +133,13 @@ export const GuideMe: ClientComp<{ portal: GuidePortal; admin?: boolean; functio
       <Small>{f.summary}</Small>
     </Pressable>
   );
+  // a row of More opens the menu; the coach, the offer and the done note show on the page (the 'quiet' copy there)
+  const onPageToo = mode !== 'row';
   return (
     <View style={{ alignSelf: 'stretch' }}>
-      <HeadButton g="guide" label="Guide" on={store.on || !!view} expanded={menu} onPress={() => setMenu(true)} testID="guide-me-open" />
-      {view && step ? <Coach view={view} step={step} base={view.run.base} path={ctx.path} onAct={act} onExit={() => finish('exited')} onOpen={ctx.open} portal={portal} /> : null}
-      {offer ? (
+      <HeadButton g="guide" label="Guide me" on={store.on || !!view} expanded={menu} onPress={() => setMenu(true)} testID="guide-me-open" />
+      {onPageToo && view && step ? <Coach view={view} step={step} base={view.run.base} path={ctx.path} onAct={act} onExit={() => finish('exited')} onOpen={ctx.open} portal={portal} /> : null}
+      {onPageToo && offer ? (
         <Appear><View style={s.card} testID="guide-me-offer" accessibilityLabel="Guide me">
           <Text style={[type.body, { fontFamily: font.semi, color: color.white }]}>Guide me through {offer.title.charAt(0).toLowerCase() + offer.title.slice(1)}?</Text>
           <View style={s.acts}>
@@ -144,7 +148,7 @@ export const GuideMe: ClientComp<{ portal: GuidePortal; admin?: boolean; functio
           </View>
         </View></Appear>
       ) : null}
-      {store.done ? <View style={s.card} accessibilityRole="alert" testID="guide-me-done"><Text style={[type.body, { color: color.white }]}>✓ {store.done}: all done.</Text></View> : null}
+      {onPageToo && store.done ? <View style={s.card} accessibilityRole="alert" testID="guide-me-done"><Text style={[type.body, { color: color.white }]}>✓ {store.done}: all done.</Text></View> : null}
       <Sheet open={menu} title="Guide me" onClose={() => setMenu(false)} testID="guide-me-menu">
         {guideHref ? <Button label="Read the guide" variant="ghost" onPress={() => { setMenu(false); ctx.open(guideHref); }} testID="guide-link" /> : null}
         <View style={s.keep}>
@@ -178,7 +182,7 @@ function Coach({ view, step, base, path, onAct, onExit, onOpen, portal }: { view
       <View style={s.top}>
         <Text style={[type.small, { color: color.white, fontFamily: font.semi, flex: 1, flexShrink: 1 }]} numberOfLines={2}>{view.flow.title}</Text>
         <Text style={[type.small, { color: color.white }]} testID="guide-me-progress">Step {pg.at} of {pg.of}</Text>
-        <Pressable onPress={onExit} accessibilityRole="button" accessibilityLabel="Exit the guide" hitSlop={8} style={s.x} testID="guide-me-exit"><Text style={[type.h3, { color: color.white }]}>×</Text></Pressable>
+        <Pressable onPress={onExit} accessibilityRole="button" accessibilityLabel="Exit the guide" hitSlop={8} style={s.x} testID="guide-me-exit"><LineIcon name="close" size={18} tint={color.white} /></Pressable>
       </View>
       <View style={s.bar}><Animated.View style={[s.fill, { width: w.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} /></View>
       <Text style={[type.body, { color: color.white }]} accessibilityLiveRegion="polite" testID="guide-me-text">{step.text}</Text>

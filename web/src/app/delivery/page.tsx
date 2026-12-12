@@ -1,4 +1,6 @@
 import Link from '@/components/Link';
+import { factsUpdated } from '@/features/seo/lastmod';
+import { contentEpoch } from '@/features/seo/facts';
 import { ServicePromo } from '@/features/services/ServicePromo';
 import { KitSticky } from '@/features/seo/kit/Kit';
 import { Crumbs } from '@/components/Crumbs';
@@ -28,7 +30,7 @@ export default async function Delivery() {
   // a $0 minimum means no delivery price is set yet: the page then says nothing about a price, never "from $0"
   const delMin = real.length ? Math.min(...real.map((c) => deliveryFrom(c.delivery_fee_cents, facts.delivery_min_cents))) : 0;
   const delFrom = delMin > 0 ? delMin : null;
-  const updated = real.map((c) => c.updated_at ?? '').filter(Boolean).sort().pop() ?? null;
+  const updated = factsUpdated(real, await contentEpoch());
   const F = (x: string) => fill(x, t);
   const fee = (c: { delivery_fee_cents: number }) => deliveryFrom(c.delivery_fee_cents, facts.delivery_min_cents);
   const groups = [...new Set(fleet.map(fee))].sort((a, b) => a - b);

@@ -49,7 +49,7 @@ export default async function Investor({ params }: { params: Promise<{ id: strin
         <Table rows={i.payouts} empty="No payouts." cols={[{ key: 'kind', label: 'Payout' }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'status', label: 'Status' }, { key: 'paid_at', label: 'Paid', render: (r) => t(r.paid_at) }]} /></Card>
       <Card title="Investment agreement" testId="investor-signing">
         <div className="stack">
-          <p className="small">Send the agreement to sign in the investor portal (filled in from this record, or a PDF of your own). The investor signs it there with the e-signature (the identity code, the IP address and the audit trail); a signature on paper is not recorded. It is not countersigned automatically: the signing officer countersigns it here, and CarmaCars is bound once it has countersigned and the funds clear.</p>
+          <p className="small">The investor signs in the portal; paper signatures are not recorded. The signing officer countersigns here. CarmaCars is bound once countersigned and funds clear.</p>
           <InvestmentCountersign investorId={id} rows={countersign} />
           <SignRequestList rows={requests} refresh={here} />
           <PaperSignatureList rows={paper} canVoid refresh={here} />

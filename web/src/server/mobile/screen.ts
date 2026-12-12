@@ -76,7 +76,7 @@ export function htmlNodes(html: string): SNode[] {
   return root.kids;
 }
 /** HTML attributes the app reads; the rest (style, event handlers, aria noise) stays on the web. */
-const KEEP = ['className', 'href', 'src', 'alt', 'id', 'title', 'open', 'type', 'name', 'value', 'placeholder', 'colSpan', 'role', 'aria-label', 'data-label', 'aria-current', 'aria-pressed', 'aria-selected', 'aria-expanded', 'data-testid', 'data-tone', 'data-state', 'dateTime', 'method', 'action', 'disabled', 'checked', 'width', 'height'] as const;
+const KEEP = ['className', 'href', 'src', 'alt', 'id', 'title', 'open', 'type', 'name', 'value', 'placeholder', 'colSpan', 'role', 'aria-label', 'data-label', 'aria-current', 'aria-pressed', 'aria-selected', 'aria-expanded', 'data-testid', 'data-count', 'data-tone', 'data-state', 'dateTime', 'method', 'action', 'disabled', 'checked', 'width', 'height'] as const;
 /** An icon's drawing (REQ-844: the app draws the site's inline SVG icons with react-native-svg). */
 const SVG_TAGS = new Set(['svg', 'path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'g', 'ellipse']);
 const SVG_KEEP = ['viewBox', 'd', 'fill', 'stroke', 'strokeWidth', 'strokeLinecap', 'strokeLinejoin', 'fillRule', 'clipRule', 'points', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'transform', 'opacity'] as const;
@@ -274,6 +274,9 @@ export async function screenOf(full: string): Promise<ScreenDoc> {
     let el: ReactNode = createElement('cc-page', null, Page({ params, searchParams: Promise.resolve(sp) }) as ReactNode);
     for (const k of frames) el = createElement((await SCREEN_LAYOUTS[k]!()).default as (p: { params: typeof params; children?: ReactNode }) => ReactNode, { params }, el);
     const all = await withScreenPath(path + u.search, () => walk(el));
+    // REQ-1039 (Dec 12): a portal's refusal page (NoAccess: "This area is for ...", the signed-in email) is a dead end in
+    // the app: it answers 403 and the app sends the person to their own home instead
+    if (takeOut([...all], (n) => n.t === 'el' && n.a?.['data-testid'] === 'no-access')) return { path, title, status: 403, nodes: [] };
     const menu = takeOut(all, (n) => n.t === 'el' && typeof n.a?.className === 'string' && /(^|\s)ad__rail(\s|$)/.test(n.a.className));
     return { path: path + u.search, title, status: 200, nodes: all, ...(menu ? { menu: menu.kids } : {}) };
   } catch (e) {

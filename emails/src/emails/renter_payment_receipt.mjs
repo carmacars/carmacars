@@ -11,7 +11,7 @@ export default {
   trigger: 'A renter payment of kind charge or capture succeeds, except the payment that confirms a booking (renter_booking_confirmed carries that receipt). Covers extensions, accepted changes, extra charges paid by link and retried payments.',
   timing: 'Immediate',
   subject: 'Receipt: {{amount}} paid, booking {{booking_number}}',
-  preheader: '{{payment_reason}}. Charged to your {{card_brand}} ending {{card_last4}}.',
+  preheader: '{{payment_reason}}. Paid with {{paid_with}}.',
   ref: 'Receipt {{receipt_number}}',
   body: [
     hero('Payment received', 'Thanks. Your payment went through.', 'This is your receipt, {{first_name}}. There is nothing more to do.'),
@@ -20,7 +20,7 @@ export default {
     facts(
       ['Receipt no.', '{{receipt_number}}'],
       ['Paid on', '{{payment_date}}'],
-      ['Card', '{{card_brand}} ending {{card_last4}}'],
+      ['Paid with', '{{paid_with}}'],
       ['Booking', '{{booking_number}}, {{vehicle_name}}'],
     ),
     button('Download the receipt', '{{receipt_url}}'),

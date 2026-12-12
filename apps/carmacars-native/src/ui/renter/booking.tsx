@@ -13,6 +13,7 @@ import { AddonList, Choice, Sheet, type AddonPick } from '@/ui/book/parts';
 import { Radio, Say } from '@/ui/account/parts';
 import { AddressFields, type AddressValue } from '@/ui/account/address';
 import { forgetTrip } from './load';
+import { Icon } from '@/ui/icons';
 
 // The booking page's forms that change the booking (REQ-844 wave 2), each calling the server action the site's form calls:
 // Change my protection (MyProtection), Add an add-on (PortalAddons), a driver's new signing link (DriverLink), the
@@ -27,7 +28,7 @@ export function Select({ label, value, options, onChange, placeholder = 'Choose'
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${shown ?? placeholder}`} accessibilityState={{ disabled }} disabled={disabled} onPress={() => setOpen(true)}
         style={{ opacity: disabled ? 0.5 : 1, minHeight: 48, borderWidth: 1.5, borderColor: color.line, borderRadius: radius.md, paddingHorizontal: space.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: color.white }}>
-        <Text style={[type.body, { color: shown ? color.ink : color.muted, flexShrink: 1 }]}>{shown ?? placeholder}</Text><Text style={type.small}>▾</Text>
+        <Text style={[type.body, { color: shown ? color.ink : color.muted, flexShrink: 1 }]}>{shown ?? placeholder}</Text><Icon name="down" size={18} tint={color.ink} />
       </Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
         {options.map(([v, l]) => <Choice key={v} label={l} on={v === value} onPress={() => { onChange(v); setOpen(false); }} />)}

@@ -84,7 +84,8 @@ const sleep = (ms: number, signal?: AbortSignal) => new Promise<void>((done) => 
 export function apiChat(conf: ApiConf, model: string, c: ChatIn, timeoutMs: number, f: Fetch = fetch): Promise<ChatOut> {
   const go = (signal?: AbortSignal) => apiNow(conf, model, c, timeoutMs, f, signal);
   if (!c.priority) return go();
-  return apiLane.run(c.priority, go, (message): ChatOut => ({ ok: false, reason: 'unavailable', message }));
+  // REQ-807, REQ-1029: keyed by model and input kind, so background calls that keep timing out are skipped with the backoff
+  return apiLane.run(c.priority, go, (message): ChatOut => ({ ok: false, reason: 'unavailable', message }), `${model}|${c.images?.length ? 'image' : 'text'}`);
 }
 
 async function apiNow(conf: ApiConf, model: string, c: ChatIn, timeoutMs: number, f: Fetch, signal?: AbortSignal): Promise<ChatOut> {
@@ -113,6 +114,9 @@ async function apiOnce(conf: ApiConf, model: string, c: ChatIn, timeoutMs: numbe
         method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', authorization: `Bearer ${conf.key}` },
         body: JSON.stringify({
           model, temperature: c.temperature, max_tokens: c.maxTokens,
+          // REQ-931 (Dec 12): the text model reasons by default (effort high). Live, the reasoning used up max_tokens, the answer
+          // came back empty ("invalid_output" on 52 of 57 calls) and every token was still billed. Our tasks need no reasoning.
+          ...(conf.provider === 'workers_ai' && model === conf.textModel ? { reasoning_effort: 'none' } : {}),
           messages: [{ role: 'system', content: c.system }, ...(c.turns?.length ? c.turns : [{ role: 'user', content: user }])],
           ...(schema ? { response_format: c.format === 'json' ? { type: 'json_object' } : { type: 'json_schema', json_schema: { name: 'answer', schema: c.format } } } : {})
         })

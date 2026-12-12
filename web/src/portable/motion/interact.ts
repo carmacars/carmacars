@@ -13,9 +13,12 @@
 //   - prices and steppers ([data-mo-bump] and the build's list): a changed figure rolls in;
 //   - a row removed from a list (one or two at once) collapses instead of vanishing;
 //   - content that replaces a skeleton fades in; an empty state that appears pops its icon in once;
+//   - a phone number left in a tel field is set out as (416) 555-0100 (data-mo-noformat opts a field out);
+//   - REQ-1003: table rows that change place slide there; a [data-step] section slides in from the side it lies on; icon-only
+//     buttons and [data-mo-tip] show a hover tip (first after 500 ms, the next at once);
 //   - bottom sheets on a phone (the build's list, modal dialogs) follow a drag down and close past a threshold;
 //   - window event "mo:feedback" {kind: 'success' | 'error' | 'light'}: sent on each result, for the app's haptics.
-// Everything that moves checks motionAllowed(); under reduced motion an error is colour and focus only, a success is
+// Everything that moves checks allowed(); under reduced motion an error is colour and focus only, a success is
 // the word and the tick without the pop. Nothing on screen at first paint is changed.
 import { doneWord, isRemoval, SHAKE_MS } from './feedback.ts';
 
@@ -199,6 +202,19 @@ export function startFeedback(hooks: FeedbackHooks = {}): () => void {
   const RULED = 'input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="search"]):not([type="date"]):not([type="datetime-local"]):not([type="time"]), textarea';
   const hasRule = (c: HTMLInputElement | HTMLTextAreaElement) => c.required || c.hasAttribute('pattern') || c.minLength > 0
     || (c instanceof HTMLInputElement && ['email', 'tel', 'url', 'number'].includes(c.type));
+  // REQ-1003 (Postel's law, reel DgafL-tR4Ql): a phone number left in a tel field is set out as (416) 555-0100; any other
+  // shape is left as typed. Set through the native setter plus an input event, so a controlled field keeps its state.
+  on(document, 'focusout', (e) => {
+    const f = e.target;
+    if (!(f instanceof HTMLInputElement) || f.type !== 'tel' || f.hasAttribute('data-mo-noformat')) return;
+    const d = f.value.replace(/\D/g, '');
+    const n = d.length === 11 && d[0] === '1' ? d.slice(1) : d;
+    if (n.length !== 10 || /[^\d\s()+.-]/.test(f.value)) return;
+    const out = `(${n.slice(0, 3)}) ${n.slice(3, 6)}-${n.slice(6)}`;
+    if (out === f.value) return;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(f, out);
+    f.dispatchEvent(new Event('input', { bubbles: true }));
+  });
   on(document, 'focusout', (e) => {
     const c = e.target as HTMLInputElement | HTMLTextAreaElement;
     if (!(c instanceof HTMLElement) || !c.matches?.(RULED) || c.readOnly || c.disabled) return;
@@ -332,6 +348,79 @@ export function startFeedback(hooks: FeedbackHooks = {}): () => void {
     } else el.style.translate = '';
   };
   on(document, 'touchend', release, true); on(document, 'touchcancel', release, true);
+
+
+  // REQ-1003 (object constancy, spatial model, hover delay: reel DgafL-tR4Ql). All transform and opacity, motion-allowed only.
+  // A. Rows that change place move there instead of jumping: a table body's rows are measured just before a press or a key
+  //    (a sort, a filter), and after the list changes each row that moved slides from where it was.
+  const rowTops = new WeakMap<Element, number>();
+  const snap = () => {
+    for (const tb of document.querySelectorAll('tbody')) {
+      const rows = tb.children; if (rows.length < 2 || rows.length > 60) continue;
+      const base = tb.getBoundingClientRect().top;
+      for (const r of rows) rowTops.set(r, r.getBoundingClientRect().top - base);
+    }
+  };
+  on(document, 'pointerdown', snap, { capture: true, passive: true }); on(document, 'keydown', snap, { capture: true, passive: true });
+  const flip = new MutationObserver((list) => {
+    if (!ready || !allowed()) return;
+    const bodies = new Set<Element>();
+    for (const m of list) if (m.target instanceof HTMLTableSectionElement && m.target.tagName === 'TBODY' && m.addedNodes.length + m.removedNodes.length > 0) bodies.add(m.target);
+    for (const tb of bodies) {
+      const base = tb.getBoundingClientRect().top;
+      for (const r of tb.children) {
+        const was = rowTops.get(r); if (was === undefined) continue;
+        const d = was - (r.getBoundingClientRect().top - base);
+        if (Math.abs(d) > 2 && Math.abs(d) < 800) (r as HTMLElement).animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
+      }
+    }
+    snap();
+  });
+  flip.observe(document.body, { childList: true, subtree: true }); off.push(() => flip.disconnect());
+  // B. A step that appears slides in from the side it lies on: forward from the right, back from the left. Any
+  //    [data-step] section that loses its hidden attribute counts; the number says forward or back.
+  let lastStep = new WeakMap<Element, number>();
+  const steps = new MutationObserver((list) => {
+    for (const m of list) {
+      const el = m.target as HTMLElement;
+      if (m.attributeName !== 'hidden' || el.hidden || !el.hasAttribute('data-step') || !ready || !allowed()) continue;
+      const n = Number(el.getAttribute('data-step')), parent = el.parentElement; if (!parent) continue;
+      const before = lastStep.get(parent);
+      lastStep.set(parent, n);
+      if (before === undefined || before === n) continue;
+      el.animate([{ transform: `translateX(${n > before ? 28 : -28}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
+    }
+  });
+  steps.observe(document.body, { attributes: true, attributeFilter: ['hidden'], subtree: true }); off.push(() => steps.disconnect());
+  const seedSteps = () => { lastStep = new WeakMap(); for (const el of document.querySelectorAll<HTMLElement>('[data-step]:not([hidden])')) if (el.parentElement) lastStep.set(el.parentElement, Number(el.getAttribute('data-step'))); };
+  seedSteps(); on(window, 'pageshow', seedSteps);
+  // C. Hover tips for icon-only buttons and anything with data-mo-tip: the first waits half a second, the next ones
+  //    (within a second of the last) show at once. Mouse only; touch has no hover. The name is the aria-label.
+  let tipEl: HTMLElement | null = null, tipTimer = 0, tipLast = 0;
+  const hideTip = () => { window.clearTimeout(tipTimer); if (tipEl) { tipEl.remove(); tipEl = null; tipLast = performance.now(); } };
+  const tipFor = (t: Element | null): HTMLElement | null => {
+    const el = t?.closest<HTMLElement>('[data-mo-tip], button[aria-label], a[aria-label]') ?? null;
+    if (!el || el.hasAttribute('data-mo-notip') || el.hasAttribute('title')) return null;
+    if (!el.hasAttribute('data-mo-tip') && (el.textContent ?? '').trim().length > 0 && !el.querySelector('svg, img')) return null;
+    if (!el.hasAttribute('data-mo-tip') && (el.textContent ?? '').trim().length > 1) return null;
+    return el;
+  };
+  on(document, 'pointerover', (e) => {
+    const pe = e as PointerEvent; if (pe.pointerType !== 'mouse' || !allowed()) return;
+    const el = tipFor(pe.target as Element | null); if (!el || (tipEl && tipEl.dataset.for === el.getAttribute('aria-label'))) return;
+    hideTip();
+    const show = () => {
+      const text = el.getAttribute('data-mo-tip') ?? el.getAttribute('aria-label'); if (!text || !el.isConnected) return;
+      const b = el.getBoundingClientRect(), t = document.createElement('div');
+      t.className = 'mo-tip'; t.setAttribute('role', 'tooltip'); t.dataset.for = text; t.textContent = text; document.body.appendChild(t);
+      const w = t.offsetWidth, vw = document.documentElement.clientWidth;
+      t.style.left = `${Math.round(Math.max(8, Math.min(b.left + b.width / 2 - w / 2, vw - 8 - w)))}px`; t.style.top = `${Math.round(b.bottom + 6)}px`; tipEl = t;
+    };
+    if (performance.now() - tipLast < 1000) show(); else tipTimer = window.setTimeout(show, 500);
+  });
+  on(document, 'pointerout', (e) => { if ((e as PointerEvent).pointerType === 'mouse') hideTip(); });
+  on(document, 'pointerdown', hideTip, true); on(document, 'keydown', hideTip, true);
+  off.push(hideTip);
 
   // ready after the first paint: from now on what is added or changed was caused by the person or the page's data
   const r = window.setTimeout(() => { ready = true; }, 600);

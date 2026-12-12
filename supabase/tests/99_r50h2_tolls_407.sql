@@ -19,6 +19,9 @@ select test.mk_booking('RT7-2', 'RT7A', 'rt7_raj', '2026-11-04 12:00', '2026-11-
 -- every dated row (an earlier file may have saved a newer one: the date of the trip picks the row)
 create table test.rt7_margin as select id, toll_boundary_margin_minutes as m from program_settings;
 update program_settings set toll_boundary_margin_minutes = 30;
+-- REQ-1040: this file tests the match and the charge, so dispute-first is off here; its own checks are at the end
+create table test.rt7_df as select id, toll_dispute_first as d from program_settings;
+update program_settings set toll_dispute_first = false;
 
 insert into test.rt7 select 'doc', (app.toll_read_document(test.id('rt7_fin'), jsonb_build_object('storage_path', 'tolls/2026/rt7-statement.pdf', 'mime_type', 'application/pdf', 'title', '2026-11-18 Statement.pdf')) ->> 'id')::uuid;
 -- the lines as web/src/features/tolls/parse.ts reads the 407 PDF (parse.test.ts, "407 PDF"): amount = toll + camera + trip charge
@@ -94,3 +97,45 @@ select test.eq('release: a person who checked the items confirms with release_ho
   (select count(*) from audit_log a where a.action = 'toll_read_hold_release' and a.entity_id = test.rt7('h2')::text), 'true/1');
 
 update program_settings p set toll_boundary_margin_minutes = r.m from test.rt7_margin r where r.id = p.id;
+
+-- REQ-1040 (6560): dispute first. A new ticket starts at "dispute it first"; nothing is paid or charged until the dispute is lost.
+update program_settings set toll_dispute_first = true;
+insert into toll_tickets (id, kind, authority, notice_number, plate, vehicle_id, occurred_at, amount_cents, document_id)
+values (test.id('rt7:df1'), 'parking', 'City of Toronto', 'PN-DF-1', (select plate from vehicles where id = test.id('vehicle:RT7A')), test.id('vehicle:RT7A'),
+        '2026-11-05 11:00 America/Toronto', 6000, test.rt7('doc2')),
+       (test.id('rt7:df2'), 'parking', 'City of Toronto', 'PN-DF-2', (select plate from vehicles where id = test.id('vehicle:RT7A')), test.id('vehicle:RT7A'),
+        '2026-11-05 12:00 America/Toronto', 4000, test.rt7('doc2'));
+select app.run_toll_match(test.id('rt7:df1'));
+select app.run_toll_match(test.id('rt7:df2'));
+select test.eq('dispute first: a new ticket is matched, waits at to_file, and Finance has one To do to dispute it',
+  (select t.matched_to || '/' || t.status || '/' || t.dispute_stage || '/' || (select count(*) from tasks k where k.dedupe_key = 'ticket_dispute:' || t.id and k.queue = 'finance' and k.status = 'open')
+     from toll_tickets t where t.id = test.id('rt7:df1')), 'renter/matched/to_file/1');
+select test.throws('dispute first: the issuer is not paid before the dispute', format('select app.record_toll_authority_payment(%L, %L, %L)', test.id('rt7:df1'), test.id('rt7_fin'), 'X-1'), 'Dispute this notice first');
+select test.eq('dispute first: the renter is not charged before the dispute',
+  (app.charge_toll_ticket(array[test.id('rt7:df1')], test.id('rt7_fin')) -> 0 ->> 'result') || '/' || (select (amount_line_item_id is null)::text from toll_tickets where id = test.id('rt7:df1')), 'failed/true');
+select test.eq('dispute first: the steps give the issuer page and the booking, deposit and review links',
+  (app.ticket_flow(test.id('rt7:df1'), '/admin') ->> 'next_step' like 'Dispute it with the issuer%')::text || '/'
+  || jsonb_path_exists(app.ticket_flow(test.id('rt7:df1'), '/admin'), '$.links[*] ? (@.key == "issuer")')::text || '/'
+  || jsonb_path_exists(app.ticket_flow(test.id('rt7:df1'), '/admin'), '$.links[*] ? (@.url == "/admin/bookings/RT7-2?tab=money")')::text || '/'
+  || jsonb_path_exists(app.ticket_flow(test.id('rt7:df1'), '/staff'), '$.links[*] ? (@.url == "/staff/bookings/RT7-2/deposit-review")')::text, 'true/true/true/true');
+select app.dispute_toll_ticket(test.id('rt7:df1'), test.id('rt7_fin'), 'The car was not ours at that time', 'filed', 'REF-1');
+select test.eq('dispute filed: stage filed, the reference kept, the dispute To do done',
+  (select t.status || '/' || t.dispute_stage || '/' || t.dispute_reference || '/' || (select count(*) from tasks k where k.dedupe_key = 'ticket_dispute:' || t.id and k.status = 'done')
+     from toll_tickets t where t.id = test.id('rt7:df1')), 'disputed/filed/REF-1/1');
+select test.throws('dispute filed: still not paid', format('select app.record_toll_authority_payment(%L, %L, %L)', test.id('rt7:df1'), test.id('rt7_fin'), 'X-1'), 'Dispute this notice first');
+select test.throws('dispute filed: the decision needs a few words', format('select app.dispute_toll_ticket(%L, %L, null, %L)', test.id('rt7:df1'), test.id('rt7_fin'), 'lost'), 'decision');
+select app.dispute_toll_ticket(test.id('rt7:df1'), test.id('rt7_fin'), null, 'lost', null, 'The city kept the ticket');
+select test.eq('dispute lost: back to matched, an Admin To do to pay it, the steps now offer the charge',
+  (select t.status || '/' || t.dispute_stage || '/' || (select count(*) from tasks k where k.dedupe_key = 'ticket_pay:' || t.id and k.queue = 'admin' and k.status = 'open')
+          || '/' || (app.ticket_flow(t.id, '/admin') ->> 'can_pay') || '/' || (app.ticket_flow(t.id, '/admin') ->> 'can_charge')
+     from toll_tickets t where t.id = test.id('rt7:df1')), 'matched/lost/1/true/true');
+select app.record_toll_authority_payment(test.id('rt7:df1'), test.id('rt7_fin'), 'PAID-1');
+create table test.rt7_ch as select app.charge_toll_ticket(array[test.id('rt7:df1')], test.id('rt7_fin')) -> 0 ->> 'result' as r;
+select test.eq('dispute lost: paid to the issuer, then charged to the renter', (select (paid_by_company_at is not null)::text from toll_tickets where id = test.id('rt7:df1'))
+  || '/' || (select r from test.rt7_ch) || '/' || (select (amount_line_item_id is not null)::text from toll_tickets where id = test.id('rt7:df1')), 'true/charged/true');
+select app.dispute_toll_ticket(test.id('rt7:df2'), test.id('rt7_fin'), 'Signs were hidden', 'filed');
+select app.dispute_toll_ticket(test.id('rt7:df2'), test.id('rt7_fin'), null, 'won', null, 'Cancelled by the city');
+select test.eq('dispute won: closed, nobody pays, the renter is not charged',
+  (select t.status || '/' || t.dispute_stage || '/' || (select count(*) from tasks k where k.related_id = t.id and k.status in ('open', 'in_progress')) from toll_tickets t where t.id = test.id('rt7:df2')), 'closed/won/0');
+select test.throws('dispute won: it cannot be paid', format('select app.record_toll_authority_payment(%L, %L, %L)', test.id('rt7:df2'), test.id('rt7_fin'), 'X-2'), 'Dispute this notice first');
+update program_settings p set toll_dispute_first = r.d from test.rt7_df r where r.id = p.id;

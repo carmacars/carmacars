@@ -206,16 +206,37 @@ migrate() {
     grep -qx "$v" <<<"$applied" && continue
     log "applying $name"
     # The file and its history row in one call: one implicit transaction, so a failure leaves nothing behind.
-    local tmp; tmp=$(mktemp)
-    { cat "$f"; printf '\n;\ninsert into supabase_migrations.schema_migrations (version, name) values (%s, %s);\n' "'$v'" "'$name'"; } > "$tmp"
-    if ! sbq_file "$tmp" > /dev/null; then
-      rm -f "$tmp"
+    # REQ-1059 (Dec 12): a table lock is waited for at most 5 s (lock_timeout). A migration that waits on a busy table
+    # behind live reads otherwise queues every later read of that table behind it (train 4u, Dec 12 03:30 UTC: staff pages
+    # and the connector timed out). It gives up, rolls back whole and is tried again a few seconds later, up to 6 times.
+    local tmp err try=1; tmp=$(mktemp); err=$(mktemp)
+    { printf "set local lock_timeout = '5s';\n"; cat "$f"; printf '\n;\ninsert into supabase_migrations.schema_migrations (version, name) values (%s, %s);\n' "'$v'" "'$name'"; } > "$tmp"
+    until sbq_file "$tmp" > /dev/null 2> "$err"; do
+      if grep -qi 'lock timeout' "$err" && [ "$try" -lt 6 ]; then
+        log "  $name waited over 5 s for a table lock: rolled back, trying again ($try of 5)"
+        try=$((try + 1)); sleep $((try * 3)); continue
+      fi
+      cat "$err" >&2; rm -f "$tmp" "$err"
       die "Migration $name failed and was rolled back; later migrations were not run"
-    fi
-    rm -f "$tmp"
+    done
+    rm -f "$tmp" "$err"
     count=$((count + 1))
   done
   notice "Migrations: $count new migration(s) applied; history has $(sbq "select count(*)::int as n from supabase_migrations.schema_migrations" | jq -r '.[0].n') rows"
+  [ "$count" -gt 0 ] && fresh_api_sessions
+  return 0
+}
+
+# REQ-1059 (Dec 12): after migrations, the database API's idle sessions are ended so each reconnects with fresh plans.
+# A session keeps the plan of a function it ran before; once a migration changed a table that function returns, that
+# plan fails with "return type mismatch in function declared to return program_settings" (8 errors after train 4u)
+# until the session ends. Only idle sessions of the API's own role are ended: no query is cut short.
+fresh_api_sessions() {
+  [ "$DB_BACKEND" = vps ] || return 0
+  local n
+  n=$(psql "$(vps_psql_url)" -XAtq -c "select count(pg_terminate_backend(pid)) from pg_stat_activity where usename = 'authenticator' and state = 'idle' and state_change < now() - interval '1 second' and pid <> pg_backend_pid()" 2>/dev/null) \
+    && log "database API: $n idle sessions renewed after the migrations" \
+    || warn "database API: idle sessions not renewed (psql failed); a stale plan can fail a page until its session ends"
 }
 
 # The email templates: migration 0018 stores only the file names; the sender renders the contents.

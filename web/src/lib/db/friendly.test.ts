@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { friendlyDbError, friendlyText, isRawDbError, maskPersonal } from './friendly.ts';
+import { readFileSync } from 'node:fs';
 
 test('the database\'s own refusals pass through as written', () => {
   for (const e of [
@@ -51,4 +52,14 @@ test('r27b: a gateway timeout reads as a sentence that says to check first', () 
   const e = { message: 'The database server did not answer in time (HTTP 504). Try again in a moment.' };
   assert.ok(isRawDbError(e));
   assert.match(friendlyText(e, 'E-1'), /too slow to answer.*refresh the page to check/);
+});
+
+// REQ-939: /list-your-car read the earnings calculator from the database on every render (first byte 1.2 s on mobile).
+// It is the same for every visitor, so it is a shared read kept an hour (the page's own revalidate).
+const src = readFileSync(new URL('./repo.ts', import.meta.url), 'utf8');
+const set = src.slice(src.indexOf('const SHARED_READS'), src.indexOf(']);', src.indexOf('const SHARED_READS')));
+
+test('REQ-939: the owner calculator is one shared read, kept an hour', () => {
+  assert.match(set, /'owner_calc_data'/);
+  assert.match(src, /owner_calc_data: 3600_000/);
 });

@@ -25,10 +25,7 @@ export function SalesModesCard({ data }: { data: SalesModes }) {
   type Row = SalesModes['people'][number] & Record<string, unknown>;
   return (
     <Card title="Sales staff: in person or remote" testId="sales-modes">
-      <p className="small muted">In person: {s.in_person.map(pctBps).join(', ')} at under {s.mid_days}, from {s.mid_days} and from {s.high_days} rental days a month; credit for walk-ins, handovers, partner visits and the rentals they source.
-        Remote: {s.remote.map(pctBps).join(', ')}; only the rentals they source; {s.cover_hours} peak hours a week Thursday to Sunday afternoons, replies within {s.reply_minutes} minutes,
-        the daily checklist and {s.min_touches} touches a month ({s.drop_tiers > 0 ? `under it the month's rate drops ${s.drop_tiers === 1 ? 'one tier' : `${s.drop_tiers} tiers`}, at least ${pctBps(s.floor_bps)}` : 'no drop'}).
-        Change the rates in <Link prefetch={false} className="link" href="/admin/settings/program">Program settings</Link>.</p>
+      <p className="small muted">In person: {s.in_person.map(pctBps).join(', ')} at under {s.mid_days}, from {s.mid_days} and from {s.high_days} rental days a month; credit for walk-ins, handovers, partner visits and the rentals they source.</p>
       <Table<Row> testId="sales-modes-table" caption="Sales staff and their work mode" rows={data.people as Row[]} rowKey={(r) => r.id} empty="No Sales staff yet." cols={[
         { key: 'name', label: 'Name', render: (r) => <Link prefetch={false} className="link" href={`/admin/staff/${r.id}/sales`}>{r.name}</Link> },
         { key: 'mode', label: 'Mode', render: (r) => <span data-testid={`sales-mode-${r.email}`}>{MODE_LABEL[r.mode]}</span> },

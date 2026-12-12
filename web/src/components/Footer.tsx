@@ -10,13 +10,12 @@ import type { AppLinks } from '@/lib/site';
 import { AppDownload } from '@/features/push/AppDownload';
 import { AccidentBand } from '@/features/accident-help/AccidentHelpPage';
 
-import { ALL_AREAS, BROWSE, COMPANY, FIND_A_CAR, FOOTER_BLURB, FOOTER_LEGAL_LINES, HUB_HEADINGS, INVESTOR_LINK, LEGAL_LINKS, PORTAL_FOOTER, RENT_HEAD, RENT_TAIL, SOCIAL, TALK_TO_US, navFill, waLink, type FootLink } from '@/features/site-pages/nav';
+import { BROWSE, COMPANY, FIND_A_CAR, FOOTER_BLURB, FOOTER_LEGAL_LINES, HUB_HEADINGS, INVESTOR_LINK, LEGAL_LINKS, PORTAL_FOOTER, RENT_HEAD, RENT_TAIL, SOCIAL, TALK_TO_US, navFill, waLink, type FootLink } from '@/features/site-pages/nav';
 export { waLink };
 const li = (l: FootLink, v: { city: string }) => <li key={l.href}><Link prefetch={false} href={l.href} data-testid={l.testid}>{navFill(l.label, v)}</Link></li>;
 
 type Link_ = { slug: string; kind: string; name: string; path: string };
 export function Footer({ s, reply, links = [], hubs, careers = false, apps, tracker = false }: { s: SiteSettings; reply: string; links?: Link_[]; hubs?: HubLinks; careers?: boolean; apps?: AppLinks; /** r48: the tracker product is on (its page exists) */ tracker?: boolean }) {
-  const places = links.filter((l) => l.kind === 'location');
   const uses = links.filter((l) => l.kind === 'use');
   const v = { city: s.city, brand: s.brand_name, area: s.service_area };
   const on = (l: FootLink) => !l.when || (l.when === 'careers' ? careers : tracker);
@@ -51,10 +50,6 @@ export function Footer({ s, reply, links = [], hubs, careers = false, apps, trac
             {uses.map((l) => <li key={l.slug}><Link prefetch={false} href={l.path}>{l.name}</Link></li>)}
             {RENT_TAIL.map((l) => li(l, v))}
           </ul></nav>
-          {places.length > 0 && <nav aria-label="Locations"><h2>Locations</h2><ul>
-            {places.map((l) => <li key={l.slug}><Link prefetch={false} href={l.path}>{l.name}</Link></li>)}
-            {li(ALL_AREAS, v)}
-          </ul></nav>}
           <div className="footer-contact"><h2>{TALK_TO_US.heading}</h2><ul>
             {s.phone && <li><a href={`tel:${s.phone}`}>{s.phone_display}</a><span>{TALK_TO_US.phoneNote}</span></li>}
             {s.whatsapp && <li><a href={waLink(s.whatsapp)} rel="noopener">WhatsApp</a></li>}
@@ -76,7 +71,8 @@ export function Footer({ s, reply, links = [], hubs, careers = false, apps, trac
         <nav aria-label="Browse" className="footer-browse"><h2>Browse</h2><ul>
           {BROWSE.map((l) => li(l, v))}
         </ul></nav>
-        {/* 0124: the popular hubs of the priority list (cities nearest us, the first services, the popular makes and
+        {/* REQ-1001 (Google spam policy, owner reel Dgzu389hyHO): no list of cities in the footer, one link to the places page instead.
+            0124: the popular hubs of the priority list (the first services, the popular makes and
             models), on every page, so a crawler reaches them in one click from anywhere */}
         {HUB_HEADINGS.map(([h, k]) => [h, hubs?.[k]] as const)
           .filter(([, l]) => l && l.length > 0).map(([h, l]) => (

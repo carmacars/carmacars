@@ -1,4 +1,6 @@
 'use client';
+import { useTorontoNow } from '@/lib/use-toronto-now';
+import { instantOfTorontoInput } from '@/lib/dates';
 import { useState } from 'react';
 import { DateInput } from '@/components/DateInput';
 import { MAX_PICKED_PHOTOS, claimPayload, reportNote } from './claim';
@@ -12,15 +14,13 @@ import type { PickedPhoto } from '@/features/handover/angles';
 // a selfie at the car taken live. Each photo is made a smaller JPEG in the browser and
 // uploaded on its own, then the report lists them.
 
-function localNow(): string {
-  const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000);
-  return d.toISOString().slice(0, 16);
-}
 
 export function ReturnedForm({ token }: { token: string }) {
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const [uploading, setUploading] = useState(0);
-  const [at, setAt] = useState(localNow());
+  const now = useTorontoNow();
+  const [typed, setAt] = useState<string | null>(null);
+  const at = typed ?? now;
   const [reading, setReading] = useState(emptyReading());
   const [readingBusy, setReadingBusy] = useState(false);
   const [note, setNote] = useState('');
@@ -41,7 +41,7 @@ export function ReturnedForm({ token }: { token: string }) {
   async function send() {
     setErr(null);
     const { odometer_km: km, fuel_pct: fuel } = readingValues(reading);
-    const v = claimPayload({ returned_at: at ? new Date(at).toISOString() : undefined, odometer_km: km, fuel_pct: fuel, note,
+    const v = claimPayload({ returned_at: instantOfTorontoInput(at) ?? undefined, odometer_km: km, fuel_pct: fuel, note,
       photos: [...photos.map(({ bucket, path, angle }) => ({ bucket, path, angle })), ...readingPhotos(reading)], reading: readingPayload(reading) });
     if (!v.ok) { setErr(v.message); return; }
     setBusy(true);
@@ -81,7 +81,7 @@ export function ReturnedForm({ token }: { token: string }) {
       <p className="small muted" data-testid="returned-note">{reportNote(readingProblem(reading))}</p>
       <div className="field">
         <label className="label" htmlFor="ret-at">When you returned it</label>
-        <DateInput className="input" id="ret-at" type="datetime-local" value={at} max={localNow()} onChange={(e) => setAt(e.target.value)} />
+        <DateInput className="input" id="ret-at" type="datetime-local" value={at} max={now || undefined} onChange={(e) => setAt(e.target.value)} />
       </div>
       <DashReading scope="return-claim" id={token} read={{ token }} upload={upload} value={reading} onChange={setReading} onBusy={setReadingBusy} testId="returned-reading" />
       <div className="field">

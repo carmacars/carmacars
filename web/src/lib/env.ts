@@ -48,6 +48,9 @@ const schema = z.object({
   /** REQ-836 (Dec 7): the paid AI API (src/integrations/ai/api.ts): the site's only AI, for text, images and speech. Any provider with
    *  the OpenAI Chat Completions shape; without AI_API_BASE it is Cloudflare Workers AI on CLOUDFLARE_ACCOUNT_ID. Unset key: no API. */
   AI_API_KEY: z.string().optional(),
+  /** REQ-931 (Dec 12): the Workers AI base is built from this account id. It was missing here, so env() dropped it, the
+   *  API had no base on the live site and every AI feature quietly fell back to "not connected" from Dec 11 (train 4l). */
+  CLOUDFLARE_ACCOUNT_ID: z.string().optional(),
   AI_API_BASE: z.string().optional(),
   AI_TEXT_MODEL: z.string().optional(),
   AI_VISION_MODEL: z.string().optional(),

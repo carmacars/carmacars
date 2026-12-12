@@ -25,7 +25,7 @@ export function ShowroomCar({ vehicle, studio }: { vehicle: string; studio: numb
       {!sure
         ? <p className="row"><><button className="btn btn--ghost btn--sm" type="button" disabled={pending || !studio} data-testid="showroom-apply" onClick={() => setSure(true)} aria-describedby="why-showroom-24">Apply showroom to this car</button><WhyDisabled id="why-showroom-24" why={((!studio)) ? 'Choose the studio first' : null} /></>
           <span className="small muted">{studio} outside photo{studio === 1 ? ' is' : 's are'} on the black studio.</span></p>
-        : <p className="row"><span className="small">Put this car&apos;s outside photos in the dark CarmaCars showroom (the model&apos;s name behind the car on the cover)? The versions before are kept: each photo has Back to the original.</span>
+        : <p className="row"><span className="small">Put this car&apos;s outside photos in the dark CarmaCars showroom? The versions before are kept.</span>
           <button className="btn btn--primary btn--sm" type="button" disabled={pending} data-testid="showroom-apply-yes" onClick={() => { setSure(false); start(async () => {
             const r = await staffDo<{ queued: number }>('photo_showroom', { action: 'apply', vehicle });
             setRes(r.ok ? { ok: true, text: r.data.queued ? madeAgain(r.data.queued) : 'Every outside photo is already in the showroom.' } : { ok: false, text: r.message });
@@ -108,7 +108,7 @@ function GeminiAll() {
     <>
       {!sure
         ? <p><button className="btn btn--ghost btn--sm" type="button" disabled={pending} data-testid="gemini-all" onClick={() => setSure(true)}>Redo every car with Gemini</button></p>
-        : <p className="row"><span className="small">Make every car&apos;s outside photos again to the current photo standard with Gemini (today&apos;s allowance now, the rest by themselves over the next days)? The versions before are kept.</span>
+        : <p className="row"><span className="small">Make every car&apos;s outside photos again to the current photo standard? The versions before are kept.</span>
           <button className="btn btn--primary btn--sm" type="button" disabled={pending} data-testid="gemini-all-yes" onClick={() => { setSure(false); start(async () => {
             const r = await staffDo<{ queued: number; resorting: number; sharpened: number; waiting: number }>('photo_showroom', { action: 'gemini', all: true });
             setRes(r.ok ? { ok: true, text: `${geminiDone(r.data.queued, r.data.resorting)}${r.data.sharpened ? ` ${r.data.sharpened} blurred inside photo${r.data.sharpened === 1 ? ' is' : 's are'} made again sharp.` : ''}${r.data.waiting > 0 ? ` ${r.data.waiting} more follow by themselves within Gemini's daily allowance.` : ''}` } : { ok: false, text: r.message });
@@ -128,7 +128,7 @@ export function ShowroomAll() {
   return (
     <div className="stack" data-testid="showroom-all">
       <ShowroomCarry />
-      <p className="small">New outside photos go in the dark CarmaCars showroom by themselves. Photos made before on the black studio move with one press: every angle of a car in the same room, the model&apos;s name behind the car on the cover. Each photo keeps its version before (Back to the original on the listing).</p>
+      <p className="small">New outside photos go in the dark CarmaCars showroom by themselves.</p>
       {!sure
         ? <p><button className="btn btn--ghost btn--sm" type="button" disabled={pending} data-testid="showroom-all-apply" onClick={() => setSure(true)}>Apply showroom to every car</button></p>
         : <p className="row"><span className="small">Make every car&apos;s outside photos again in the showroom? A photo whose car moves is off the site until its plate is checked again.</span>

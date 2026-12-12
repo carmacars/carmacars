@@ -1,5 +1,5 @@
 'use client';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { motionOK } from '@/lib/motion';
 import { cardPhotos } from '@/lib/card-photos';
@@ -25,6 +25,27 @@ type DocVT = Document & { startViewTransition?: (cb: () => Promise<void>) => { f
 
 // React marks every element it owns (hydrated or rendered) with a fiber key (as src/portable/motion/runtime.ts hydrated())
 const owned = (el: Element) => Object.keys(el).some((k) => k.startsWith('__reactFiber$'));
+// REQ-1059 (4z): an element React does not own yet is waiting for its hydration only when it sits in a streamed part: the
+// outermost such element under one React owns follows a Suspense marker (comment $, $? or $!) or is still in the hidden
+// holder of a streamed part (div hidden id S:n). One a script put in (a widget, a test) is not React's and is changed at once.
+const pendingHydration = (el: Element): boolean => {
+  let c: Element = el;
+  for (let p = c.parentElement; p; c = p, p = p.parentElement) {
+    if (!owned(p)) continue;
+    if (c.matches('div[hidden][id^="S:"]')) return true;
+    for (let n = c.previousSibling; n; n = n.previousSibling) {
+      if (n.nodeType === 8) {
+        const d = (n as Comment).data;
+        if (/^\$[?!]?$/.test(d)) return true; // opening marker of a Suspense part
+        if (d === '/$') return false; // end of an earlier part: this one is outside any
+        continue; // a text separator (<!-- -->) or another marker
+      }
+      if (n.nodeType === 1 && owned(n as Element)) return false;
+    }
+    return false;
+  }
+  return true; // nothing above it is React's yet: the page itself has not hydrated
+};
 
 export function Effects() {
   const path = usePathname();
@@ -74,19 +95,20 @@ export function Effects() {
     };
     // Only a photo React already owns is changed: a part streamed in after the shell hydrates later, and a photo of it
     // changed before then fails that hydration (React #418, Dec 11: every car photo missing on the preflight stack).
-    // A photo not owned yet waits for its hydration; one still not owned after about 5 seconds is not React's (a photo added
-    // by a script) and is changed then.
+    // A photo not owned yet waits for its hydration while it is in a streamed part (pendingHydration), at most 2 minutes;
+    // a photo a script added is changed at once. Dec 12: 5 seconds was too short: a slow streamed part (Admin car, owner and booking pages,
+    // the owner sign and checkout pages) hydrated later, and the placeholder put in before then failed it (React #418).
     const waiting = new Map<HTMLImageElement, number>();
     let t = 0;
     const retry = () => {
       t = 0;
       waiting.forEach((n, img) => {
-        if (owned(img) || n >= 12) { waiting.delete(img); broken(img); } else waiting.set(img, n + 1);
+        if (owned(img) || !pendingHydration(img) || n >= 300) { waiting.delete(img); broken(img); } else waiting.set(img, n + 1);
       });
       if (waiting.size) t = window.setTimeout(retry, 400);
     };
     const handle = (img: HTMLImageElement) => {
-      if (owned(img)) { broken(img); return; }
+      if (owned(img) || !pendingHydration(img)) { broken(img); return; }
       if (!waiting.has(img)) waiting.set(img, 0);
       if (!t) t = window.setTimeout(retry, 400);
     };
@@ -164,6 +186,22 @@ export function Effects() {
     return () => { window.removeEventListener('unhandledrejection', onReject); document.removeEventListener('click', onClick, true); window.removeEventListener('popstate', onPop); window.clearTimeout(timer); cancelAnimationFrame(raf); bar.remove(); };
   }, []);
 
+  // REQ-1044: a side column taller than the screen does not stick (sticky, its lower cards such as View as could not be reached)
+  useEffect(() => {
+    const tall = () => document.querySelectorAll<HTMLElement>('.pt-split__aside').forEach((a) => { a.classList.toggle('is-tall', a.offsetHeight > window.innerHeight - 96); });
+    const ro = 'ResizeObserver' in window ? new ResizeObserver(tall) : null;
+    const seen = new WeakSet<Element>();
+    // a side column streamed in after this ran (a loading.tsx boundary) is watched too (Dec 12: the owner page's was not)
+    const watch = () => { document.querySelectorAll<HTMLElement>('.pt-split__aside').forEach((a) => { if (!seen.has(a)) { seen.add(a); ro?.observe(a); } }); tall(); };
+    let raf = 0;
+    const mo = new MutationObserver(() => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; watch(); }); });
+    const main = document.getElementById('main');
+    if (main) mo.observe(main, { childList: true, subtree: true });
+    watch();
+    window.addEventListener('resize', tall, { passive: true });
+    return () => { ro?.disconnect(); mo.disconnect(); cancelAnimationFrame(raf); window.removeEventListener('resize', tall); };
+  }, [path]);
+
   // reveals, image fade-in, counters (and again for what client components add later)
   useEffect(() => {
     if (!motionOK() || !('IntersectionObserver' in window)) return;
@@ -174,10 +212,10 @@ export function Effects() {
         .sort((x, y) => { const a = x.getBoundingClientRect(), b = y.getBoundingClientRect(); return a.top - b.top || a.left - b.left; });
       inView.forEach((el, i) => {
         io.unobserve(el);
-        if (el.classList.contains('rv')) {
+        if (el.classList.contains('fx-rv')) {
           el.style.setProperty('--rv-d', `${Math.min(i, 6) * 70}ms`);
           el.classList.add('is-in');
-          const clean = () => { el.classList.remove('rv', 'is-in'); el.style.removeProperty('--rv-d'); };
+          const clean = () => { el.classList.remove('fx-rv', 'is-in'); el.style.removeProperty('--rv-d'); };
           window.setTimeout(clean, 1300 + Math.min(i, 6) * 70);
         }
         if (el.dataset.count !== undefined) countUp(el);
@@ -201,7 +239,8 @@ export function Effects() {
         // added to it then is a hydration mismatch (React #418 on portal pages). It is looked at again a moment later.
         if (!owned(el)) { waiting = true; return; }
         done.add(el);
-        if (el.closest('dialog, .popover, .filters, .menu-panel, [hidden]')) return;
+        // Dec 12 (REQ-1044): never in a side column (sticky: its lower cards never scroll into view, so they stayed invisible)
+        if (el.closest('dialog, .popover, .filters, .menu-panel, [hidden], .pt-split__aside')) return;
         const r = el.getBoundingClientRect();
         // below the fold only, and never a card off to the side (a horizontal rail: it would wait for good)
         if (r.top > h && r.height > 0 && r.left < w && r.right > 0) later.push(el);
@@ -212,7 +251,8 @@ export function Effects() {
         done.add(el);
         if (el.getBoundingClientRect().top > h) io.observe(el);
       });
-      later.forEach((el) => { el.classList.add('rv'); io.observe(el); });
+      // Dec 12 (REQ-1073): a tab in the background (automation, a tab opened behind) never runs the observer, so nothing is held back there
+      if (document.visibilityState === 'visible') later.forEach((el) => { el.classList.add('fx-rv'); io.observe(el); });
       document.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((img) => {
         if (done.has(img)) return;
         if (!owned(img)) { waiting = true; return; }
@@ -236,17 +276,22 @@ export function Effects() {
     let sraf = 0;
     const net = () => { if (sraf) return; sraf = requestAnimationFrame(() => {
       sraf = 0; const h = vh();
-      document.querySelectorAll<HTMLElement>('.rv:not(.is-in)').forEach((el) => {
-        if (el.getBoundingClientRect().top < h) { io.unobserve(el); el.classList.add('is-in'); window.setTimeout(() => el.classList.remove('rv', 'is-in'), 1300); }
+      document.querySelectorAll<HTMLElement>('.fx-rv:not(.is-in)').forEach((el) => {
+        if (el.getBoundingClientRect().top < h) { io.unobserve(el); el.classList.add('is-in'); window.setTimeout(() => el.classList.remove('fx-rv', 'is-in'), 1300); }
       });
     }); };
     window.addEventListener('scroll', net, { passive: true });
     window.addEventListener('resize', net, { passive: true });
-    return () => { if (ric) window.cancelIdleCallback(idle as number); else clearTimeout(idle as ReturnType<typeof setTimeout>); io.disconnect(); mo.disconnect(); cancelAnimationFrame(raf); cancelAnimationFrame(sraf); window.removeEventListener('scroll', net); window.removeEventListener('resize', net); };
+    // a control reached by Tab, a #link or a tool shows at once (a hidden card must never hold a button)
+    const show = (e: Event) => { const el = (e.target as Element | null)?.closest?.('.fx-rv:not(.is-in)') as HTMLElement | null; if (el) { io.unobserve(el); el.classList.add('is-in'); window.setTimeout(() => el.classList.remove('fx-rv', 'is-in'), 1300); } };
+    document.addEventListener('focusin', show);
+    return () => { document.removeEventListener('focusin', show); if (ric) window.cancelIdleCallback(idle as number); else clearTimeout(idle as ReturnType<typeof setTimeout>); io.disconnect(); mo.disconnect(); cancelAnimationFrame(raf); cancelAnimationFrame(sraf); window.removeEventListener('scroll', net); window.removeEventListener('resize', net); };
   }, [path]);
 
   // the car cards' photos: hover cycles them, a swipe moves through them (one listener set for every card)
-  useEffect(() => cardPhotos(), []);
+  // the car page is fetched ahead while the car drives off (Dec 11), so it shows as soon as the car has left
+  const router = useRouter();
+  useEffect(() => cardPhotos({ prefetch: (href) => router.prefetch(href) }), [router]);
 
   // ripple from the pointer on buttons
   useEffect(() => {

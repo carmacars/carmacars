@@ -97,7 +97,8 @@ export function bannerLine(r: BannerRow): string {
 
 /** A quiet note's row, short: "Website CPU time 123% used, about US$0.88 this month". */
 export function noteLine(r: BannerRow): string {
-  return `${shortLabel(r.label)} ${(r.share_bps / 100).toFixed(0)}% used, about ${usd(r.projected_usd ?? r.overage_usd)} this month`;
+  // the owner (Dec 11): "332% used but under the $5" read as a contradiction; say the free part is used up and what the extra costs
+  return `${shortLabel(r.label)}: free allowance used up, the extra costs about ${usd(r.projected_usd ?? r.overage_usd)} this month`;
 }
 
 /** Where the owner sets Cloudflare Email Service up (Settings > Usage, the steps). */

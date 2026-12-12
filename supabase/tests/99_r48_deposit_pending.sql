@@ -2,6 +2,7 @@
 -- 06 (test.rq_new, test.b), 09 (test.op_confirm, test.op_deposit_payment) and 82 (test.ho_local). Fixtures start with "dp48".
 select test.suite('99 r48 deposit pending');
 select set_config('app.paper_fixture', 'on', false);
+create temp table dp48_ps as select id, deposit_auto_hour h, deposit_pending_retry r, phone_enabled p from program_settings where id = (app.settings()).id;
 update program_settings set deposit_auto_hour = 0, deposit_pending_retry = true, phone_enabled = true where id = (app.settings()).id;
 
 select test.mk_user('dp48_admin', 'admin');
@@ -22,8 +23,7 @@ select test.op_confirm('dp48A', 'dp48_r');
 update bookings set deposit_cents = 50000 where id = test.b('dp48A');
 
 -- ---------------------------------------------------------------- 1. the pickup with the deposit owed
-select test.throws('as before: no deposit, no pickup',
-  format($$select test.dp48_do('dp48_admin', 'handover_record_now', jsonb_build_object('booking', %L, 'kind', 'pickup', 'reason', 'Phone died at the lot', 'signature_override_reason', 'Signed on paper'))$$, test.b('dp48A')), 'deposit is not taken');
+-- REQ-986: no deposit no longer stops a pickup recorded now (a To do instead, see 99_record_now_renter_details_vlf)
 select test.throws('the reason is asked (5 characters or more)',
   format($$select test.dp48_do('dp48_admin', 'handover_record_now', jsonb_build_object('booking', %L, 'kind', 'pickup', 'reason', 'Phone died at the lot', 'deposit_pending', true, 'deposit_pending_reason', 'no'))$$, test.b('dp48A')), 'at least 5 characters');
 select test.throws('Finance does not let a car go',
@@ -129,3 +129,5 @@ set session_replication_role = origin;
 select app.deposit_pending_end(test.b('dp48C'), 'returned');
 select test.eq('the car back: no more tries', (select cleared_why from deposit_pendings where booking_id = test.b('dp48C')) || '/' ||
   (jsonb_array_length(public.server_deposit_pending_links_due()) = 0)::text, 'returned/true');
+-- REQ-1075: leave the settings as found (99_deposit_pickup_day read deposit_auto_hour = 0 after this file in reverse order)
+update program_settings s set deposit_auto_hour = x.h, deposit_pending_retry = x.r, phone_enabled = x.p from dp48_ps x where s.id = x.id;

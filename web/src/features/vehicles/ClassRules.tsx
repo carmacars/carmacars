@@ -30,7 +30,7 @@ export function ClassRules({ data }: { data: ClassRulesData }) {
   return (
     <>
       <Card title="Rules" testId="class-rules" aside={<Act ops action="class_rule_save" label="Add a rule" variant="primary" testId="rule-add" refresh={R} done="Rule added." fields={fieldsFor(data.classes)} />}>
-        <p className="small muted">A new car&apos;s class comes from the first rule that matches it, lowest rank first; a car that matches none is Standard. Changing a rule changes cars entered from now on; a car already listed keeps its class until you change it on the car. Every change is in the audit log.</p>
+        <p className="small muted">A new car&apos;s class comes from the first rule that matches it, lowest rank first; a car that matches none is Standard.</p>
         <div className="table-scroll ad-scroll" tabIndex={0} role="region" aria-label="Vehicle class rules">
           <table className="ad-table ad-table--dense ad-table--cards" data-testid="rules-table">
             <thead><tr><th scope="col" className="num">Rank</th><th scope="col">When the car is</th><th scope="col">Class</th><th scope="col">Note</th><th scope="col">On</th><th scope="col"><span className="vh">Actions</span></th></tr></thead>

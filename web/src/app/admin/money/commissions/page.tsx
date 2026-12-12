@@ -35,7 +35,7 @@ export default async function StaffCommissions({ searchParams }: { searchParams:
     // 0340: Sales ask for a commission on each owner they bring in; nothing accrues until it is approved here
     const o = await read<{ requests: OwnerReq[] }>('owner_recruit_requests', { status: sp.status ?? '' });
     return (<><PageHead title="Owner commission requests" />{tabs}
-      <p className="small muted">Each owner a salesperson brings in has one request: a flat amount (earned at the owner&apos;s first paid rental) or a percent of the company&apos;s share or of the cars&apos; rental revenue, for a number of months or for as long as the car is with us. Approve it as asked, approve other terms, or decline it. Nothing accrues before it is approved; the commissions then come here for approval like any other. A CarmaCars expense: the owner&apos;s revenue is unchanged.</p>
+      <p className="small muted">Approve each request as asked, approve other terms, or decline it. Nothing accrues before it is approved.</p>
       <ListFilters id="admin-money-commissions-status" base={`${base}?tab=owners`} sp={sp} chips={{ name: 'status', label: 'Status', value: sp.status ?? '', options: [['', 'All'], ['pending', 'Waiting'], ['approved', 'Approved'], ['declined', 'Declined']] }} />
       <Table<OwnerReq & R> testId="owner-requests" rows={o.requests as Array<OwnerReq & R>} rowKey={(r) => r.id} empty="No requests." cols={[
         { key: 'owner', label: 'Owner', className: 'wrap', render: (r) => <><Link prefetch={false} className="link" href={`/admin/owners/${r.owner_id}`}>{r.owner}</Link><span className="ad-sub">{STAGE[r.stage] ?? r.stage}, {r.cars} car{r.cars === 1 ? '' : 's'}</span></> },
@@ -86,7 +86,7 @@ export default async function StaffCommissions({ searchParams }: { searchParams:
       { key: 'note', label: 'Note', className: 'wrap' }]} /></>);
   const s = data.settings;
   return (<><PageHead title="Staff commissions" kicker={`Staff outside Sales ${pctBps(s.staff_commission_bps ?? 1000)}; Sales ${pctBps(s.sales_tier_low_bps ?? 1000)}, ${pctBps(s.sales_tier_mid_bps ?? 1500)} from ${s.sales_tier_mid_days} days, ${pctBps(s.sales_tier_high_bps ?? 2000)} from ${s.sales_tier_high_days} days a month`} />{tabs}
-    <p className="small muted">Nothing is paid automatically. Approve each commission (a Sales month once it has ended, when its tier is known), then record how you paid it. A refund or chargeback after payment comes back as a clawback on the next payment. Rates and tiers: <Link prefetch={false} className="link" href="/admin/settings/program">Program settings</Link>.</p>
+    <p className="small muted">Nothing is paid automatically. Approve each commission, then record how you paid it. Rates and tiers: <Link prefetch={false} className="link" href="/admin/settings/program">Program settings</Link>.</p>
     <Card title="By person" testId="commission-people">
       <Table<Person & R> rows={data.people as Array<Person & R>} rowKey={(r) => r.staff_id} empty="No commissions yet." cols={[
         { key: 'name', label: 'Staff member', render: (r) => <Link prefetch={false} className="link" href={`/admin/staff/${r.staff_id}/sales`}>{r.name}</Link> },

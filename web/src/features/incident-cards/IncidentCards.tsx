@@ -19,7 +19,7 @@ function Card({ d, site, docBase }: { d: CardData; site: string; docBase: string
     <article className="ic-card ic-card--generic" data-testid="incident-card" aria-label="Incident card">
       <i className="ic-crop ic-crop--tl" aria-hidden="true" /><i className="ic-crop ic-crop--tr" aria-hidden="true" /><i className="ic-crop ic-crop--bl" aria-hidden="true" /><i className="ic-crop ic-crop--br" aria-hidden="true" />
       <header className="ic-head">
-        <b className="ic-brand">{d.company.trade_name}</b>
+        <b className="ic-brand">{d.company.trade_name}</b>{' '}
         <span className="ic-car">Incident card: keep it in the car</span>
       </header>
       <div className="ic-body ic-body--3">

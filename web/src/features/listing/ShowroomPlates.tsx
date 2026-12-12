@@ -27,7 +27,7 @@ export function ShowroomPlates() {
     <div className="stack" data-testid="r48-plates">
       {data.scenes?.length ? <p className="row"><label className="small">Scene <select value={scene} onChange={(e) => setScene(e.target.value)} data-testid="r48-plate-scene">
         {data.scenes.map((x) => <option key={x.code} value={x.code}>{x.label}{x.code === data.fleet_scene ? ' (every car)' : ''}</option>)}</select></label></p> : null}
-      <p className="small">The room every generated outside view of a car stands in. Gemini made these once and a second check confirmed each looks like a real photo. A real photo of a showroom works best: upload one (an empty floor in the middle, no people, cars, signs or logos, landscape). New views use it; press <b>Redo every car</b> on Listings, Photo standard to make the whole fleet again with it. Inside views use no background.</p>
+      <p className="small">The room every generated outside view of a car stands in. Gemini made these once and a second check confirmed each looks like a real photo.</p>
       <ul className="ad-photos">{(['front', 'side', 'rear'] as const).map((f) => { const p = plates.find((x) => x.family === f); return (
         <li key={f} data-testid={`r48-plate-${f}`}>
           {p ? (<>
@@ -44,8 +44,7 @@ export function ShowroomPlates() {
         <button className="btn btn--sm btn--primary" type="button" disabled={pending} data-testid="r48-plate-upload" onClick={() => start(async () => {
           const f = file.current?.files?.[0]; if (!f) { setMsg({ ok: false, text: 'Choose the photo.' }); return; }
           const fd = new FormData(); fd.set('family', family); fd.set('scene', scene); fd.set('file', f);
-          done(await uploadR48Plate(fd), 'Background photo uploaded: new views use it.'); })}>Upload</button>
-      </p>
+          done(await uploadR48Plate(fd), 'Background photo uploaded: new views use it.'); })}>Upload</button></p>
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
     </div>
   );

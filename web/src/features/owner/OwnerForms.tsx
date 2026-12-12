@@ -41,7 +41,7 @@ export function ExitNoticeForm({ vehicleId, terms }: { vehicleId: string; terms:
   const [open, setOpen] = useState(false);
   if (!open) return (
     <div className="stack">
-      <p className="small">{noticeText(terms)}&apos; notice, on this vehicle only. The Exit Date is the end of the notice or, if later, the end of a rental in progress. Under {monthsText(terms.free_retransfer_months)} on our fleet policy you pay the transfer-back registry fees; after {monthsText(terms.free_retransfer_months)} we do. The final month&apos;s Insurance Fee comes from your prepaid last month; any unused part is refunded.</p>
+      <p /* density-allow: exit and buyout terms the owner must read */ className="small">{noticeText(terms)}&apos; notice, on this vehicle only. The Exit Date is the end of the notice or, if later, the end of a rental in progress. Under {monthsText(terms.free_retransfer_months)} on our fleet policy you pay the transfer-back registry fees; after {monthsText(terms.free_retransfer_months)} we do. The final month&apos;s Insurance Fee comes from your prepaid last month; any unused part is refunded.</p>
       <button type="button" className="btn btn--ghost btn--sm" onClick={() => setOpen(true)}>Give notice</button>
     </div>
   );
@@ -68,7 +68,7 @@ export function BuyoutForm({ vehicleId, terms }: { vehicleId: string; terms: Exi
   const pct = `${terms.buyout_premium_bps / 100}%`;
   if (!open) return (
     <div className="stack">
-      <p className="small">Want us to buy this car? We can buy it for its Canadian Black Book value plus {pct}, plus any sales tax. Ask with {noticeText(terms)}&apos; notice; we answer by the end of it. Any lender or lease company is paid from the price first.</p>
+      <p /* density-allow: exit and buyout terms the owner must read */ className="small">Want us to buy this car? We can buy it for its Canadian Black Book value plus {pct}, plus any sales tax. Ask with {noticeText(terms)}&apos; notice; we answer by the end of it. Any lender or lease company is paid from the price first.</p>
       <button type="button" className="btn btn--ghost btn--sm" onClick={() => setOpen(true)} data-testid="buyout-open">Ask us to buy it</button>
     </div>
   );

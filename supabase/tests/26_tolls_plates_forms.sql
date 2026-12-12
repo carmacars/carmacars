@@ -2,6 +2,8 @@
 -- before import, the reading profiles, the vision model's budget, licence plates on listing photos and the publish
 -- gate, the official ServiceOntario PDFs and their mapping, and one turnaround between trips. Fixtures start with "tp".
 select test.suite('26 tolls plates forms');
+-- REQ-1040: these files test the match and the charge themselves; the dispute-first rule has its own test in 99_r50h2_tolls_407
+update program_settings set toll_dispute_first = false;
 create table test.tp (k text primary key, v uuid);
 create or replace function test.tp(p text) returns uuid language sql stable as $$ select v from test.tp where k = p $$;
 create or replace function test.tp_at(p text) returns timestamptz language sql immutable as $$ select (p::timestamp at time zone 'America/Toronto') $$;

@@ -50,3 +50,10 @@ test('a transfer form for the car: only the empty text boxes are filled, the sig
   const read = await readFields(out.bytes);
   assert.ok(read.fields.some((f) => f.name === 'vin'));
 });
+
+// REQ-921: an Apple Hide My Email address cannot receive our sign-up email: the owner is asked for a real address.
+test('an Apple relay address is refused with words, an iCloud address is not', () => {
+  const o = { ...blankOwner(), email: 'abc123@privaterelay.appleid.com' };
+  assert.match(ownerErrors(o).email ?? '', /Hide My Email/);
+  assert.equal(ownerErrors({ ...o, email: 'name@icloud.com' }).email, undefined);
+});

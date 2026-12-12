@@ -32,11 +32,11 @@ export function MarketingEmailsView({ d }: { d: MarketingEmailsData }) {
         <div className="ad-tile"><span className="ad-tile__k">Sent</span><b className="ad-tile__v" data-testid="mkt-sent">{n(d.sent_7d)}</b><span className="ad-tile__s">last 7 days ({n(d.sent_today)} today, {n(d.sent_30d)} in 30 days)</span></div>
         <div className="ad-tile"><span className="ad-tile__k">Unsubscribed</span><b className="ad-tile__v" data-testid="mkt-unsubscribed">{n(d.unsubscribed)}</b><span className="ad-tile__s">{n(d.unsubscribed_30d)} in the last 30 days; {n(d.bounced)} bounced or complained</span></div>
       </div>
-      <p className="small">Today marketing may send up to <b className="num" data-testid="mkt-daily-max">{n(d.daily_max)}</b> emails of the day&apos;s free capacity of {n(d.day_cap)}, between {d.hours} (Toronto time). Booking, payment and sign-in emails always go first; what does not fit waits for the next day. Nothing is ever sent on a paid plan.</p>
-      <p className="small muted">Where the addresses came from: {SOURCE.map(([k, l]) => `${l} ${n(d.by_source[k] ?? 0)}`).join(', ')}. An address counts once. Consent basis: given on carmacars.ca. Anyone who unsubscribes is never emailed again; the link is in every marketing email and takes effect at once.</p>
+      <p className="small">Today marketing may send up to <b className="num" data-testid="mkt-daily-max">{n(d.daily_max)}</b> emails of the day&apos;s free capacity of {n(d.day_cap)}, between {d.hours} (Toronto time). Booking, payment and sign-in emails always go first; what does not fit waits for the next day.</p>
+      <p className="small muted">Where the addresses came from: {SOURCE.map(([k, l]) => `${l} ${n(d.by_source[k] ?? 0)}`).join(', ')}. An address counts once. Consent basis: given on carmacars.ca.</p>
     </Card>
     <Card title="Campaigns" testId="mkt-campaigns">
-      <Table<Campaign> rows={d.campaigns} rowKey={(c) => c.id} empty="No campaign yet. The weekly email starts on its day; a new car's email starts when its listing goes live." cols={[
+      <Table<Campaign> rows={d.campaigns} rowKey={(c) => c.id} empty="No campaign yet." cols={[
         { key: 'title', label: 'Campaign', render: (c) => <span>{c.title}<br /><span className="xs muted">{t(c.created_at)}</span></span> },
         { key: 'status', label: 'Status', render: (c) => <Badge s={c.status === 'sending' ? 'draft' : c.status === 'done' ? 'published' : 'closed'}>{c.status === 'sending' ? 'Sending' : c.status === 'done' ? 'Done' : 'Stopped'}</Badge> },
         { key: 'audience', label: 'People', render: (c) => <span className="num">{n(c.audience)}</span> },
@@ -46,7 +46,7 @@ export function MarketingEmailsView({ d }: { d: MarketingEmailsData }) {
         { key: 'skipped', label: 'Not sent', render: (c) => <span className="num">{n(c.skipped)}</span> }]} />
     </Card>
     <Card title="Sent in the last 7 days, by email" testId="mkt-report" tone={(d.report ?? []).some((r) => r.flag) ? 'warn' : undefined}>
-      <p className="small muted">Every automated marketing email: rewards, offers and codes ending, the follow-up discounts, the weekly, new car and promo emails. A red flag means it should have sent and did not, with why. An email to someone who unsubscribed is never a fault.</p>
+      <p className="small muted">Every automated marketing email: rewards, offers and codes ending, the follow-up discounts, the weekly, new car and promo emails. A red flag means it should have sent and did not, with why.</p>
       <Table<ReportRow> rows={d.report ?? []} rowKey={(r) => r.code} sort={false} empty="No automated marketing email yet." cols={[
         { key: 'subject', label: 'Email', render: (r) => <span>{r.flag ? <span data-testid={`mkt-flag-${r.code}`}><Badge s="failed">Not sending</Badge> </span> : null}{prefLabel(r.code, r.subject)}<br /><span className="xs muted">{r.timing ?? r.code}</span></span> },
         { key: 'sent_7d', label: 'Sent', render: (r) => <span className="num">{n(r.sent_7d)}</span> },

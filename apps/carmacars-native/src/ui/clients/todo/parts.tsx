@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleShee
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePortalAct, type ActResult } from '@/api/portal';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
-import { Appear, Button, Notice, Small, useReducedMotion } from '@/ui/kit';
+import { Appear, Button, CHIP, Notice, Small, useReducedMotion } from '@/ui/kit';
 
 // The parts the To do pop-ups share (REQ-842): the web <dialog> as a bottom sheet, the radio, the select as chips,
 // the folding <details>, the hint beside a greyed-out button, and one server call with its busy state.
@@ -127,6 +127,6 @@ const s = StyleSheet.create({
   radio: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: TOUCH },
   dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: color.muted, alignItems: 'center', justifyContent: 'center' },
   dotIn: { width: 12, height: 12, borderRadius: 6, backgroundColor: color.red },
-  chip: { minHeight: TOUCH, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white },
+  chip: CHIP,
   fold: { minHeight: TOUCH, justifyContent: 'center' }
 });

@@ -102,8 +102,11 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
     if (!availKey) return;
     let live = true;
     // one quiet retry: a busy moment of the database is not shown to the visitor (the owner's report, Nov 14)
-    const ask = () => browserRpc<Avail[]>('search_available', { p_pickup: torontoInstant(dates.from, tf), p_return: torontoInstant(dates.to, tt), p_filters: {} });
-    ask().catch(() => new Promise<Avail[]>((ok, no) => { setTimeout(() => { if (live) ask().then(ok, no); else no(new Error('gone')); }, 1200); }))
+    const pickup = torontoInstant(dates.from, tf), ret = torontoInstant(dates.to, tt);
+    const ask = () => browserRpc<Avail[]>('search_available', { p_pickup: pickup, p_return: ret, p_filters: {} });
+    // REQ-899: when the browser's own read is cancelled twice, the website's shared read (longer deadline, kept copy) answers
+    const viaSite = () => fetch(`/api/availability?p=${encodeURIComponent(pickup)}&r=${encodeURIComponent(ret)}`).then(async (r) => { if (!r.ok) throw new Error('busy'); return ((await r.json()) as { data: Avail[] }).data; });
+    ask().catch(() => new Promise<Avail[]>((ok, no) => { setTimeout(() => { if (live) ask().then(ok, () => viaSite().then(ok, no)); else no(new Error('gone')); }, 1200); }))
       .then((rows) => { if (live) setRes({ key: availKey, avail: new Map(rows.map((r) => [r.vehicle_id, r])), failed: false }); })
       .catch(() => { if (live) setRes({ key: availKey, avail: null, failed: true }); });
     return () => { live = false; };

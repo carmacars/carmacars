@@ -123,7 +123,7 @@ async function Documents({ userId }: { userId: string }) {
   const data = await door<DocCheck>(userId, 'ops_read', 'owner_documents_check', {});
   return (
     <>
-      <PageHead title="Document check" purpose="Anything on an owner's agreements, schedules or forms that is inconsistent or empty, and what fixes it.">
+      <PageHead title="Document check" purpose="Gaps in owners' agreements, schedules and forms.">
         <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/owners">Owners</Link></PageHead>
       <DocumentCheck data={data} />
     </>

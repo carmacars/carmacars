@@ -23,7 +23,7 @@ export async function Reviews({ vehicleId, limit = 6 }: { vehicleId?: string; li
               <li className="review" key={r.review_id}>
                 <Stars n={r.rating} />
                 <blockquote>{r.title && <p><b>{r.title}</b></p>}<p>{r.body}</p></blockquote>
-                <p className="review__by"><b>{r.reviewer_first_name}</b><span className="muted small">{[r.vehicle_label, month(r.review_month)].filter(Boolean).join(', ')}</span></p>
+                <p className="review__by"><b>{r.reviewer_first_name}</b><span className="badge badge--outline" data-testid="review-verified">Verified rental</span><span className="muted small">{[r.vehicle_label, month(r.review_month)].filter(Boolean).join(', ')}</span></p>
                 {r.staff_reply && <p className="small muted">Reply from {s.brand_name}: {r.staff_reply}</p>}
               </li>
             ))}</ul>

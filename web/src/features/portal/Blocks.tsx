@@ -25,7 +25,7 @@ export const priceLabel = (l: AnyLine) => {
   return words ? `${baseLabel(l)} (${words})` : baseLabel(l);
 };
 
-export function PriceBreakdown({ lines, hst, total, totalLabel = 'Total due now', insurer, deposit }: { lines: AnyLine[]; hst: number; total: number; totalLabel?: string; insurer?: number; deposit?: number }) {
+export function PriceBreakdown({ lines, hst, total, totalLabel = 'Total due now', insurer, deposit, depositNote }: { lines: AnyLine[]; hst: number; total: number; totalLabel?: string; insurer?: number; deposit?: number; depositNote?: string }) {
   return (
     <div className="stack">
       <dl className="pt-dl pt-dl--money" data-testid="price-breakdown">
@@ -34,7 +34,8 @@ export function PriceBreakdown({ lines, hst, total, totalLabel = 'Total due now'
         {insurer ? <div><dt>Billed to your insurer</dt><dd>{money(-insurer, { cents: true })}</dd></div> : null}
         <div><dt><b>{totalLabel}</b></dt><dd className="pt-total" data-testid="total-due">{money(total, { cents: true })}</dd></div>
       </dl>
-      {deposit !== undefined && <p className="small muted">Refundable deposit of {money(deposit)} is a hold on the day of pickup, not today.</p>}
+      {depositNote ? <p className="small muted">{depositNote}</p>
+        : deposit !== undefined && <p className="small muted">Refundable deposit of {money(deposit)} is a hold on the day of pickup, not today.</p>}
     </div>
   );
 }

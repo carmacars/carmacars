@@ -10,5 +10,9 @@ export const OWNER_DOCS_PATHS: RegExp[] = [
   new RegExp(`^/owner/sign/forms/${UUID}$`),
   new RegExp(`^/owner/sign/schedule/${UUID}$`),
   /^\/owner\/partner-agreement$/,
+  // REQ-989 (6433): the partner desk, adding cars, and the partner invite link (public: the link's token is the key)
+  /^\/owner\/partner$/,
+  /^\/owner\/partner\/add$/,
+  /^\/partner-invite\/[0-9a-f]{64}$/,
   new RegExp(`^/owner/referral-agreement/${UUID}$`),
 ];

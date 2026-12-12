@@ -15,7 +15,7 @@ export async function TeamPage({ userId, aal }: { userId: string; aal: 'aal1' | 
   const r = await door<{ members: TeamRow[]; followups: Followup[]; followups_waiting: number; manager_passed: boolean; manager_section: string }>(userId, 'ops_read', 'my_team', {}, aal);
   return (
     <>
-      <PageHead title="My team" kicker="Manager" purpose="The staff assigned to you, read only: hours in the last 7 days, academy, pay owed, field jobs and when they were last on. Open a person for their KPIs, jobs and activity." />
+      <PageHead title="My team" kicker="Manager" purpose="The staff assigned to you, read only. Open a person for details." />
       {/* 5206 (REQ-138): the follow-ups, after the Manager section of the academy is passed */}
       <Card title={`Follow up (${r.followups_waiting})`} testId="team-followups" tone={r.followups_waiting ? 'next' : undefined}>
         {!r.manager_passed ? <div className="alert alert--warn stack" role="status" data-testid="team-followups-locked"><span className="alert__title">Pass the Manager section first</span>
@@ -33,17 +33,32 @@ export async function TeamPage({ userId, aal }: { userId: string; aal: 'aal1' | 
               </span>
             </li>))}</ul>}
       </Card>
+      <p className="small"><Link prefetch={false} className="link" href="/staff/team/commission" data-testid="team-commission-link">Ask for a commission change</Link></p>
       <Card title="Add a salesperson" testId="team-add-card"><p className="small muted">They get an invitation email, then the academy and onboarding. They join your team.</p><AddSalesperson /></Card>
       <Card title={`Your team (${r.members.length})`} testId="team">
         <Table rows={r.members as unknown as Array<TeamRow & Record<string, unknown>>} testId="team-list" empty="Nobody is assigned to you yet. An Admin assigns staff on Settings > Staff." cols={[
           { key: 'name', label: 'Name', render: (m) => <Link prefetch={false} className="link" href={`/staff/team/${m.id}`} data-testid={`team-open-${m.id}`}>{m.name}</Link> },
           { key: 'functions', label: 'Works in', render: (m) => m.functions.map(label).join(', ') },
+          // 6405 (REQ-868): the manager sees how to reach each person, and books a call with them
+          { key: 'email', label: 'Email', render: (m) => m.email ? <a className="link" href={`mailto:${m.email}`} data-testid={`team-email-${m.id}`}>{m.email}</a> : '' },
+          { key: 'phone', label: 'Phone', render: (m) => m.phone ? <ContactButtons phone={m.phone} name={m.name} look="link" testId={`team-phone-${m.id}`}>{m.phone}</ContactButtons> : '' },
+          { key: 'book', label: 'Call', render: (m) => <Link prefetch={false} className="link" href={`/staff/meetings?with=${m.id}`} data-testid={`team-book-${m.id}`}>Book a call</Link> },
           { key: 'minutes_7d', label: 'Hours, 7 days', num: true, render: (m) => hoursWords(m.minutes_7d) },
           { key: 'academy', label: 'Academy', render: (m) => academyWords(m.academy) },
           { key: 'owed', label: 'Pay owed', num: true, render: (m) => <>{$(owedCents(m.pay))}{m.pay.held ? <span className="small muted"> (held: academy)</span> : null}</> },
           { key: 'jobs', label: 'Field jobs', num: true, render: (m) => `${m.jobs_open} open, ${m.jobs_done_7d} done` },
           { key: 'last_seen_at', label: 'Last on', render: (m) => t(m.last_seen_at) }]} />
       </Card>
+    </>
+  );
+}
+
+/** 6405 (REQ-873): a staff member who is not a manager still adds a salesperson under themselves. */
+export function AddSalespersonPage() {
+  return (
+    <>
+      <PageHead title="Add a salesperson" kicker="Team" purpose="Invite someone to sell for CarmaCars under you." />
+      <Card title="Add a salesperson" testId="team-add-card"><p className="small muted">They join your team. Your manager or an Admin sets anything beyond that.</p><AddSalesperson /></Card>
     </>
   );
 }

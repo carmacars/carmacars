@@ -1,5 +1,5 @@
 from lib import Guide, S, B, P, U
-from guides import train2, train3
+from guides import messages, outage1, train2, train3
 
 
 def build():
@@ -213,10 +213,18 @@ def build():
     g.tip(f'No need to withdraw first. {B("Withdraw the offer")} is only for taking it back for good; {B("Send again, later expiry")} gives the renter more time, '
           f'and {B("Renter approved by phone")} records a yes given on a call.')
 
-    g.task('Edit a booking that has started', f'On a confirmed, on-trip or returned booking (an Admin: a closed one too), Overview, {B("Edit the booking")}, {B("Edit")}.')
+    g.task('Switch a request or an offer to an insurance replacement', f'The customer\'s insurer is paying after all. On a request, an offer or an unpaid offer, open {B("More actions")} and press {B("Switch to insurance replacement")}.')
+    g.steps([
+        'Insurance replacements > Add opens with the renter, the car and the dates of that booking filled in (and a claim already on it).',
+        'Choose the insurer, type the claim number, and the rate a day or the total the insurer authorized. Change the dates if they differ.',
+        f'Press {B("Switch and add the rental")}: the rental is added as Add always adds it (the renter gets its agreement to sign, Finance and the Admins are told, nothing goes to the insurer), and the old booking closes. The renter gets nothing about the old one; its history names the new rental.',
+    ])
+    g.tip('A booking with a payment taken cannot switch: move or refund the payment first. Admins, Finance and customer service can switch, on the website and the app.')
+
+    g.task('Edit a booking that has started', f'On a confirmed, on-trip or returned booking (an Admin: a closed one too), press {B("Edit")} at the top of the booking, or {B("Extend")} for a new return only.')
     g.steps([
         'Change the pickup or the return (extend or shorten: the rental charge is worked out again at this booking\'s rates), the car (on trip: the car it leaves goes to Out of service for Fleet to check), the rental charge for the trip, each fee, the kilometres a day, the deposit (an Admin) and the note.',
-        f'Type why, if you like, and tick {B("Email the renter what changed")}, or leave it off for a silent correction. Press {B("Save the changes")}.',
+        f'Type why, if you like, and tick {B("Email the renter what changed")}, or leave it off for a silent correction. Press {B("Show the effect")}: the dates, rental, total and deposit before and after show, nothing saved yet. Then press {B("Save the changes")}.',
         f'What is open now shows at once: {B("Email a pay link")} or {B("Text a pay link")} for exactly that amount, {B("Charge")} the saved card (the renter agreed), or record cash or an e-Transfer on the Money tab.',
     ])
     g.tip('Each edit is kept with who, when, why, before and after (Edits, under the form) and in the booking\'s history. A closed booking\'s owner split and the staff commission follow. To have the renter accept and sign first, use Propose a change instead.', label='Good to know')
@@ -250,7 +258,7 @@ def build():
     g.steps([
         f'{B("Record a payment")}: choose what it is for (the rental, fees, the deposit or a later charge) and how it was paid (e-Transfer, cash, cheque, bank transfer, platform payout, the insurer). An e-Transfer, cheque or transfer needs its reference. Press {B("Record it")}. The renter gets a receipt; {B("Print")} prints one to hand over.',
         f'{B("Collect a card")}: a payment (Everything open by default: the rental, the fees and any later charge in one), the deposit hold or saving the card. The renter types the card in Stripe\'s secure form: on this device ({B("Open the card form")}, then hand it over) or by a link texted or emailed to them ({B("Send the link")}). Staff never type a card number.',
-        f'A deposit hold lasts about 7 days and shows the days left; while the car is out it is collected by itself before it lapses. After the return, settle the deposit (below). {B("Capture the hold")} for all of it keeps the money; a part capture or {B("Release the hold")} waits for the settlement while the car is out or something is open (an Admin may do it with the reason).',
+        f'A deposit hold lasts up to 30 days on Visa and Mastercard (about 7 on other cards) and shows the days left. A rental longer than the hold shows {B("Longer than the hold")}: about a day before it expires, a fresh hold goes on the saved card and the old one is released (Finance is alerted if the card refuses). After the return, settle the deposit (below). {B("Capture the hold")} for all of it keeps the money; a part capture or {B("Release the hold")} waits for the settlement while the car is out or something is open (an Admin may do it with the reason).',
         f'{B("Charge the saved card")} (Finance or an Admin): extra kilometres, fuel, damage or a late return, with the reason the renter\'s receipt shows. For a rental over 7 days, save the card and charge the deposit this way.',
         f'An offer paid another way: once the renter approved and signed and the money is recorded, the booking is confirmed (or press {B("Confirm the booking")}).',
         f'A deposit taken in cash or by e-Transfer is given back the same way after the return: Finance gets a task; press {B("Returned")} with the reference or receipt number.',
@@ -763,6 +771,12 @@ def build():
         'Each charge to the insurer is a line of its own on the invoice (for example VLF (vehicle licence fee): 3 days at $5.00 a day).',
         'The invoice line says the rate and where it comes from (for example at $65.00 a day, Example Mutual rate sheet, Sedan), and the PDF prints the taxes note. Send it and record its payments in Money > Insurer invoices, as before.',
     ])
+    g.task('Payments from the insurer, and insurers we never email')
+    g.bullets([
+        f'{B("Record a payment")} on the rental never emails the insurer: no insurer ever gets a payment receipt. An insurer or adjuster gets an email only when you press Send yourself (the invoice or estimate with email on, or Email the adjuster); nothing goes to them by itself.',
+        f'The insurer paid before the invoice was sent (it is still a draft): press {B("Paid without the invoice: record it")}. The draft becomes the invoice, marked as sent another way, the payment is recorded, and nothing is emailed.',
+        f'Settings, Insurers, {B("Never email this insurer (invoices go another way; REQ-1009)")}: nothing is ever emailed to it or its adjusters. Sending its invoice by email and Email the adjuster are refused, and any email already queued to it is stopped. CAA is set this way.',
+    ])
     g.task('Billing history', f'{P("Money", "Insurer rates")}, then the insurer\'s name.')
     g.steps([
         'The tiles: bookings, days used and authorized, billed, paid, outstanding, the average daily rate and the days the insurer takes to pay (from sent to paid).',
@@ -910,7 +924,7 @@ def build():
     g.steps([
         'Each owner shows how many items are open and how many are done. Owners with nothing left are hidden; press Show every owner to see them.',
         f'Open {B("Checklist and quick actions")}. Each line says Signed in the portal, Signed on paper, Paid by e-Transfer, Not signed, and so on.',
-        f'Paid by e-Transfer, cheque, cash or bank transfer? Press {B("Record payment")}. Choose Paid by, the Date received and the Reference (the cheque number for a cheque). Leave Amount empty for the full balance, or type less for a partial payment. Add a photo of the cheque or a screenshot if you have one.',
+        f'Paid by e-Transfer, cheque, cash or bank transfer? Press {B("Record payment")}. Choose Paid by, the Date received and the Reference (the cheque number for a cheque). Leave Amount empty for the full balance, or type less for a partial payment. Add a photo of the cheque or a screenshot if you have one. Tick Don\'t notify the renter or owner for a back-entry they must not hear about: no email, text or notice goes to them (the pickup, return and past-trip overrides have the same box).',
         f'Signed on paper? Press {B("Record paper signature")}. Choose the Document, check Signed by and Date signed, add the witnesses where the form needs them, and upload the scan of every signed page.',
         'The same checklist sits at the top of each owner\'s page.',
         f'You rarely need to come here: an upfront or overdue owner invoice is a line on To do with {B("Record payment")}, and an owner whose documents were sent two days ago or more and are not signed is a line with {B("Record paper signature")}. Both pop-ups are the same forms, filled in.',
@@ -962,6 +976,7 @@ def build():
     g.para('Invoices issued before October 20, 2026 at the old default (for example $904.00, or $1,017.00 when the Insurance Fee was $450.00) are not changed by themselves. Where an owner agreed another amount, void them and reissue at the agreed amount.')
 
     g.task('The automatic debit', 'The debit runs by itself. Your job is to watch for returned debits and owners without a mandate.')
+    g.para(f'It runs only while {B("Owner bank debit on Airwallex")} is on in Settings, Owner debits and statement emails. Off, no bank debit is sent and the Debits tab says Automatic debits are off. A renter\'s debit card is a separate setting, Card types accepted.')
     g.flow([('Notice day', 'Invoices issued, one notice per owner, 10 days before'),
             ('Debit day', 'The 15th from 6:00: one debit per invoice'),
             ('Cleared', 'The invoice is paid'),
@@ -987,8 +1002,9 @@ def build():
     g.task('Owner statements', f'{P("Money", "Owner statements")}')
     g.steps([
         f'Press {B("Build all for a month")} (or {B("Build one")}).',
-        f'Open each draft. Check it, {B("Rebuild")} after a correction, {B("Preview PDF")}, then {B("Approve")}.',
+        f'Open each draft. Drafts update by themselves every 10 minutes ({B("Rebuild")} does it at once). A clean draft approves itself on its payout date and its payout goes out once the owner\'s profile, agreement and bank are done; a draft with a problem stays a draft with a To do: fix it, then {B("Approve")}. An unpaid owner invoice the payout cannot cover shows as Still owed and comes off the next statement.',
         f'Press {B("Issue to the owner")}. {B("Reissue")} sends a corrected copy; {B("CSV")} exports it.',
+        f'{B("Every fee, booking by booking")}, at the foot of a statement: each booking\'s fees, payments and split, per car and in total, with {B("Download CSV")} and {B("Download PDF")}. A shareholder owner sees the same once the statement is approved.',
     ], shot=S('admin/16-statements-desktop', 0, 0, 1440, 400, pins=[(1, 1150, 109)]))
     g.figure(S('admin/17-statement-desktop', 0, 0, 1440, 520, pins=[(3, 1238, 118)]),
              note='An approved statement: the owner gets it by email with the PDF on the 10th, and payouts follow under Payouts.')
@@ -1013,16 +1029,16 @@ def build():
     ], head=['', 'Commission'])
     g.tip('A commission that changes after an owner statement was built (a refund, or the month\'s Sales tier) goes on the owner\'s next statement as an adjustment line.')
 
-    g.task('Field pay', f'{P("Money", "Payroll")}. Field staff clock in and out on their phones (My hours); you run the pay every two weeks. Nothing is paid automatically.')
+    g.task('Field pay', f'{P("Money", "Payroll")}. Field staff clock in and out on their phones (My hours); the pay of each month is worked out on the 10th of the next month and waits for your Approve.')
     g.flow([('Clocked in and out', 'Field staff press Clock in and Clock out; Fleet or you fix a forgotten clock-out'),
-            ('Pay run started', 'Hours times the hourly rate, plus the approved commissions'),
+            ('Pay run ready on the 10th', 'Hours times the hourly rate, plus the approved commissions and reimbursements; you get a To do'),
             ('Approved', 'The figures are frozen, the period\'s hours are locked, the statements are numbered'),
-            ('Paid', 'You recorded how each person was paid; they get their statement by email')])
+            ('Paid', 'Airwallex paid their bank account, or you recorded how you paid; they get their statement by email')])
     g.steps([
-        f'The tab {B("Pay run")} shows the current two-week period (Sunday to Saturday: the first day is Settings > Program, Field pay). {B("Earlier period")} and {B("Later period")} move between periods.',
-        f'After the period ends, press {B("Start the payroll")}: one line for each person with hours times their hourly rate, plus the staff commissions and referral fees approved by the end of the period (see Staff commissions). {B("Refresh the figures")} takes in a change made since.',
-        f'Press {B("Approve")}. The period\'s hours are locked, each line gets a statement number and the figures are frozen. Someone still clocked in blocks it: fix their shift under {B("Hours")} first. {B("Withdraw")} takes an approved run back while no payment is recorded.',
-        f'Press {B("Record payment")} on a line: choose e-Transfer, bank transfer or cash, the reference (not needed for cash) and the date. The commissions in the line are marked paid and the person gets their pay statement by email ({B("Send again")} repeats it). The statement\'s number opens its PDF; {B("CSV")} gives the run for your accountant.',
+        f'The tab {B("Pay run")} shows the month before (a pay period is a calendar month). {B("Earlier period")} and {B("Later period")} move between months.',
+        f'On the 10th (Settings > Program, payroll_pay_day) the run of the month before is made by itself, and you get an alert and the To do Approve the staff payroll. {B("Start the payroll")} makes it earlier once the month has ended: one line for each person with hours times their hourly rate, plus the staff commissions and referral fees approved by the time it is worked out (see Staff commissions). {B("Refresh the figures")} takes in a change made since.',
+        f'Press {B("Approve")}. The month\'s hours are locked, each line gets a statement number and the figures are frozen. On the 10th the run approves itself (setting payroll_auto_approve); a line to a Canadian bank account is sent by Airwallex that day, as the staff member entered it; a Canadian-dollar line without a bank account waits, the person gets an email and a card on their portal asking for one, and their pay goes out by itself the moment they save it. Only a line in another currency goes on the To do Pay overseas staff. Someone still clocked in blocks it: fix their shift under {B("Hours")} first. {B("Withdraw")} takes an approved run back while no payment is recorded.',
+        f'Press {B("Record payment")} on a line you paid by hand: choose e-Transfer, bank transfer or cash, the reference (not needed for cash) and the date. The commissions and reimbursements in the line are marked paid and the person gets their pay statement by email ({B("Send again")} repeats it). The statement\'s number opens its PDF; {B("CSV")} gives the run for your accountant.',
         f'{B("Hours")} lists everyone\'s shifts of the period. {B("Add hours")} enters a shift for someone who forgot to clock in, {B("Change")} fixes one and {B("Remove")} takes one out. Each needs a reason and is kept in a log. Fleet does the same under Field hours but sees no pay.',
         f'{B("Hourly rates")} shows each person\'s rate: CA$18.00 an hour unless you give them their own with {B("Set the rate")} (a reason is needed). A pay run keeps the rate it was started with.',
     ])
@@ -1033,14 +1049,14 @@ def build():
         ['Commissions that net to nothing', 'A person whose approved commissions add up to nothing or less (a clawback) is not paid them this period: they carry to the next'],
     ], head=['', 'Field pay'])
     g.tip('A shift of more than 16 hours (a setting) is refused, and so are hours that overlap another shift of the same person. The field staff member sees their hours and statements under My hours on their phone.')
-    g.task('Payroll for everyone', f'{P("Money", "Payroll")} is one run every two weeks for the field staff (hours) and for customer service, Fleet and Finance (salary).')
+    g.task('Payroll for everyone', f'{P("Money", "Payroll")} is one run a month for the field staff (hours), customer service, Fleet and Finance (salary) and everyone\'s approved commissions and reimbursements, Sales included.')
     g.steps([
-        f'A salaried person is paid their monthly salary x 12 / 26, for the days they were employed in the period. The salary is their own ({B("Set the salary")}, with a reason), else the monthly pay they were hired at, else their role\'s (Program settings, va_salary_defaults), in US dollars unless set otherwise.',
-        f'Finance prepares it: {B("Start the payroll")}, {B("Add a bonus or deduction")} with the reason, then {B("Send for approval")}. You get an alert.',
-        f'You press {B("Approve")}, then {B("Record all payments")} (one method and reference; each stub number is added to it) or {B("Record payment")} line by line. Each person gets their stub by email and in their portal.',
+        f'A salaried person is paid their monthly salary, for the days they were employed in the month. A US-dollar salary has its own line, paid by hand (OnlineJobs); that person\'s Canadian-dollar commissions and reimbursements are a second line. The salary is their own ({B("Set the salary")}, with a reason), else the monthly pay they were hired at, else their role\'s (Program settings, va_salary_defaults), in US dollars unless set otherwise.',
+        f'It is ready on the 10th with a To do for you. Finance can add a bonus or deduction ({B("Add a bonus or deduction")}, with the reason) before you approve, or prepare it earlier with {B("Start the payroll")} and {B("Send for approval")}.',
+        f'You press {B("Approve")}: Airwallex sends the lines to Canadian bank accounts. For the rest, pay as the To do lists, then {B("Record all payments")} (one method and reference; each stub number is added to it) or {B("Record payment")} line by line. Each person gets their stub by email and in their portal.',
     ])
     g.tip('Admin > Team also has Schedules (each role\'s days and hours, anyone\'s own, who is late today) and KPIs (every staff member\'s KPIs for a week against the targets in Program settings).')
-    g.tip('The townhall page: pick the craziest story, enter the week\'s social media figures, add the recording link, and mark anyone present or absent. Staff who miss two townhalls in a row are locked until you press Unlock on the staff list.', 'Good to know')
+    g.tip('The townhall page: pick the craziest story, enter the week\'s social media figures, add the recording link, and mark anyone present or absent. Staff who miss three townhalls in a row are locked until you press Unlock on the staff list.', 'Good to know')
     g.tip(f'Meetings, on the townhall page: a townhall nobody attended is recorded as not held and counts nobody absent. {B("This townhall did not happen")} does the same for a past one (its absences and alerts are cleared, and a lockout it caused is lifted); {B("Cancel this townhall")} on an upcoming one sends no reminders for it, and {B("Put it back on")} undoes that.', 'Good to know')
     g.tip('Each renter and lead shows an Intent card (hot, warm or cold, with the budget, car, length, dates, urgency, delivery and coverage they mentioned). The live map shows it on each pin. An AI reading fills the gaps within the free daily allowance only (Program settings, intent_ai_enabled).', 'Good to know')
     g.tip('Investors see Search traction under the deck: Google clicks and impressions of the last 28 days, indexed pages and the weekly trend. Type the indexed pages from Search Console on the investor deck page under Investors (no API exists for it).', 'Good to know')
@@ -1052,6 +1068,38 @@ def build():
         f'Download {B("PDF")}, {B("PDF by owner")} or {B("PDF by vehicle")}, or press {B("Email me the PDFs")}.',
         f'{B("Finalize")} freezes the month. {B("Rebuild")} works until then.',
     ], shot=S('admin/18-company-statements-desktop', 0, 0, 1440, 760, pins=[(1, 300, 213), (2, 279, 451), (3, 1110, 118), (4, 676, 118)]))
+
+    g.task('Record a payment and match the unmatched', f'{P("Money", "Finance")}, or {B("Create")} in the top bar, then {B("Record a payment")}. The booking\'s Money tab has the same button.')
+    g.steps([
+        'Type the amount, the date, how it came and who received it. Add who paid, a note and a photo or PDF of the receipt if you have one.',
+        f'Type the booking number. One payment for two bookings: press {B("Split across another booking")} and give each its amount. No booking yet: leave it empty.',
+        f'Press {B("Record the payment")}. More than the booking owes, or a payment that looks like one already recorded, shows a warning: check it, then {B("Record anyway")}.',
+        f'Money with no booking waits under {B("Unmatched payments")} on Finance. Press {B("Match")} on a suggested booking (or type one); {B("Set aside")} parks one that is not a rental payment.',
+    ])
+    g.para('Money for a cancelled or expired booking stays unmatched and you get a To do to revive the booking, then match it. Card and Airwallex money records itself; one taken outside the site is linked from Unmatched payments.')
+    g.task('Invoices to anyone', f'{B("Create")} in the top bar, then {B("New invoice")}, or Finance, the Invoices tab. No booking is needed.')
+    g.steps([
+        'Type who it is for, the lines (description, quantity, price, HST), the due date and notes. Link a booking, car, owner or claim if it belongs to one.',
+        f'{B("Save and send by email")} emails the pay page; {B("Save and get the link")} gives the link to share. The PDF names 18122211 Canada Inc. with the CarmaCars brand.',
+        f'The customer pays on the pay page by card when cards are on, or by e-Transfer. A card payment records itself. Record another payment on the invoice, or {B("Void")} it.',
+    ])
+    g.task('Our claims', f'Repairs and damage the company handles. Admin, Finance and Fleet only: renters and owners never see them. Open Our claims under Problems, or {B("New")}, then {B("New claim")}.')
+    g.steps([
+        'Each claim has the car, the date, the type, what happened, the status and the handler. A booking, renter or owner is optional.',
+        f'Add estimates, photos, invoices, receipts, costs and notes with {B("Add to the claim")}. Money recovered is recorded with who paid it back: the renter, the insurer or the owner.',
+        f'The claim totals what we paid, what we expect back and what was recovered. {B("New invoice for this claim")} bills the person who owes it.',
+    ])
+    g.task('Receipts, the month and the monthly sync')
+    g.steps([
+        'A receipt records who spent the money, how it was paid (company card, own money or cash) and whether to pay it back. Own money becomes a reimbursement at once.',
+        f'A receipt can also be sent in: forward the photo from your own email to receipts@in.carmacars.ca, or by text or WhatsApp to the CarmaCars number. It waits under Receipts sent in on Expenses: press {B("Log it")} to read it and save, or {B("Discard")}.',
+        f'Vendor invoices we paid (Mahad\'s Claude through the connector, a photo or PDF sent by WhatsApp to the CarmaCars number with the total and the plate in the caption, or a receipt logged as the owner pays) are sorted to the car and its owner by VIN, plate or make and model. CarmaCars pays the vendor; a program owner is charged on the car\'s draft {B("Car costs")} owner invoice with the markup (Program settings, 15% by default; government fees, tolls and fines and a shareholder\'s own car at cost). Owners never see the vendor\'s invoice and nothing is sent until you issue the draft.',
+        f'An invoice with no single car or no amount waits under {B("Vendor invoices to sort")} on Expenses: press {B("File")}, pick the car and check the amount, or {B("Set aside")}. A filed one can be moved to another car with {B("Move")} while its owner invoice is still a draft.',
+        f'A receipt read wrong: press {B("Correct")} on its line. The first reading and the photo are kept.',
+        f'{B("This month by person, category and car")} on Expenses lists the month with what is owed to each person.',
+        'On the day set in Program settings (Money sync day), you get a To do and an email to sync the month\'s company account transactions. Finance shows the unmatched count; press Mark (the month) synced when done. A month never marked shows as not synced.',
+    ])
+    g.tip(f'Every pay link on a booking\'s Money tab shows Sent, Opened, Paid, Expired, Cancelled or Failed, with {B("Resend by text")} and {B("Resend by email")}.', 'Good to know')
 
     # ---------------------------------------------------------------- 8
     g.chapter('Tolls and tickets',
@@ -1105,6 +1153,11 @@ def build():
         f'Suggested: the best next step and the message to send. Press {B("Invite to chat with this message")} to send it at once, {B("Edit the message")} to change it first, {B("Offer a 10% discount code")}, {B("Assign to Sales")} or, when their dates are taken, {B("Suggest a similar free car")}.',
         f'Press {B("Pages")} for every page and event of the visit with each signal\'s points, or {B("Start a chat")} to write your own message. They see it in a bubble and reply from it.',
         'Below: hot visitors today (and whether someone acted), the signals of the last 24 hours, and the most viewed cars of the week with prices shown and the car most compared with each. The page refreshes by itself every 15 seconds.',
+    ])
+    g.task('Watch a visitor\'s page and see where people click', 'For visitors who accepted analytics only. Public pages only; nothing a visitor types is ever shown.')
+    g.steps([
+        f'On a live visitor, press {B("Watch page")}. A picture of the page they are on opens, with their cursor and scroll, and refreshes every 2 seconds for up to 10 minutes. Press {B("Stop watching")} to close it. Each watch is logged.',
+        f'Open {P("Today", "Visitors")} then {B("Lens")}. Overview shows where visitors come from (including AI assistants), the pages with rage clicks and dead clicks. {B("Recordings")} replays a visit. {B("Heat maps")} shows clicks and how far people scroll on a page.',
     ])
     g.task('Name a visitor', 'When you learn who a visitor is (they called, or told you in the chat), give them a name. Only staff see it.')
     g.steps([
@@ -1190,6 +1243,9 @@ def build():
         f'{B("Stop texts")} stops every text to the number, booking texts included. A person who texts STOP is stopped the same way; START allows texts again.',
     ])
     g.task('Unknown callers', f'Press {B("Unknown callers")}. For a number nobody on file has, type the name if you know it and press {B("Create lead")}, or find the renter and press {B("Link to")} the name. The calls and texts so far follow the link. {B("Match automatically again")} undoes a link made by hand.')
+    g.task('Unmatched calls, texts and emails', f'Open {P("Renters", "Unmatched")} (customer service has it under Renters too): calls and texts from numbers nobody knows, and emails to rent@ from addresses on no renter or owner, '
+           f'from the last 30 days. Press {B("Tie to a booking")} and type the booking number, {B("Tie to a renter")} with their email or phone, or {B("Not a customer")} with the reason. '
+           'A booking chosen for a number also takes its calls and texts. Emails that name a booking number, or come from a renter\'s or owner\'s email, are tied by themselves. The connector has list_unmatched_comms and link_comms.')
     g.task('Missed calls', 'A missed call raises the task "Missed call from ..." for the person on duty in customer service (whoever has Live chat or Texts and calls open), otherwise the customer service queue, and the Admins when nobody holds that function. In the quiet hours (11 pm to 7 am) the task is due at 7 am. One open task per number.')
     g.tip('Quo itself texts back missed callers (its own auto-reply). The platform can do it instead (Program settings, "Missed call: text the caller back"), once per number in 12 hours: turn off Quo\'s own auto-reply first, or callers get two texts.')
     g.task('Calls and texts on records', 'A booking\'s History tab, a renter\'s page and an owner\'s page have "Calls and texts": the texts, calls, missed calls, voicemails and summaries with that person. Calls are not recorded on the line for now, so there is no transcript or recording to show.')
@@ -1579,7 +1635,7 @@ def build():
         'Live visitors and live chat: recording visits, the signal thresholds, follow-up tasks, the chat and its assistant, and how long visits and chats are kept.',
         'Discount games: the same values as Settings, Discount games (the prize table and the games are easier to change there).',
         'Deposits: the toll and ticket window after the return (7 days: settling sooner suggests a hold-back), the longest hold-back (30 days after the return), how long before a card hold lapses it is collected (36 hours), and collecting what is owed after the deposit by itself (the card on file, then a pay link, then a Finance task). A deposit is never released by itself.',
-        'Field jobs and handovers: field jobs made from each confirmed booking (on) and who gets them (the least busy field staff member, or nobody so Fleet assigns), how field staff may take a deposit at the check-in besides a card (e-Transfer and cash), and whether they may release a car whose tracker is not reporting, with a reason (on; you get an urgent task). Field pay: the first day of a pay period (every period is two weeks), the default hourly rate (CA$18.00), whether overtime is paid (off), after how many hours in a week (44) and at what share of the rate (150%), vacation pay added to each statement (off; Ontario 4%) and the longest shift (16 hours).',
+        'Field jobs and handovers: field jobs made from each confirmed booking (on) and who gets them (the least busy field staff member, or nobody so Fleet assigns), how field staff may take a deposit at the check-in besides a card (e-Transfer and cash), and whether they may release a car whose tracker is not reporting, with a reason (on; you get an urgent task). Field pay: the default hourly rate (CA$18.00), whether overtime is paid (off), after how many hours in a week (44) and at what share of the rate (150%), vacation pay added to each statement (off; Ontario 4%) and the longest shift (16 hours).',
         'Sign-in by phone: codes by text from the CarmaCars number (on), US numbers (off until the Quo number is registered for US texting, A2P 10DLC), codes per number and per connection an hour, and whether a verified phone confirms an account like a confirmed email. Accepting an offer, signing and paying need a confirmed account; an account made by phone gives its email on the pay page before its first payment.',
         'Calendar sync, Turo by email, Booking recovery emails and Site check: how often calendar links are read, the Turo inbound address and who may forward to it, the reminder delays and sending hours, and the site check with the address its alerts go to (rent@carmacars.ca), the minutes before an email, the daily limit and the quiet hours.',
         f'Change a value and press {B("Save")}. It is saved as a new row from today; the rows before stay as they were.',
@@ -1889,7 +1945,7 @@ def build():
         'Every 5 minutes the site checks itself: the home page, a car page, the sign-in page and the site\'s health check, and also emails, scheduled jobs, the nightly backup and Stripe payments.',
         'Each line shows Working, Problem, Waiting for the website deploy or Not checked yet, what was found and how many checks failed in the last 24 hours.',
         'Short problems, such as a single Error 1102, only show here and in your morning digest ("Site check: 6 failed checks in the last 24 hours, no alert email").',
-        'An email goes to rent@carmacars.ca only for a real outage: a page failing every check for 15 minutes, emails failing for 30 minutes, the nightly backup failing, or Stripe failing for 30 minutes. It also raises an urgent task and "Site problems found by the site check" first on To do. A failed scheduled job is never emailed.',
+        'An email goes to rent@carmacars.ca only for a real outage: a page failing every check for 15 minutes, emails failing for 30 minutes, or the nightly backup failing. It also raises an urgent task and "Site problems found by the site check" first on To do. A failed scheduled job is never emailed.',
         'At most 3 alert emails a day, and none from 11 pm to 7 am unless the whole site has been down for an hour. An outage held overnight is emailed at 7 am if it lasts. One "Recovered" email follows each alert, and the task closes by itself.',
         '"Waiting for the website deploy" on the health check means the database was updated before the website: nothing is wrong, and it turns to Working after the deploy.',
     ])
@@ -1901,6 +1957,8 @@ def build():
 
     train2.admin(g)
     train3.admin(g)
+    outage1.admin(g)
+    messages.staff(g, admin=True)
     g.reference(
         nav_rows=[('To do', 'What needs you now, most urgent first'),
                   ('Search', 'Any booking, plate, VIN, name or email'),

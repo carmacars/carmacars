@@ -6,6 +6,7 @@ export const TRANS = [['any', 'Any'], ['Automatic', 'Automatic'], ['Manual', 'Ma
 export const FLEET = {
   h1: (city: string) => `Cars to rent in ${city}`,
   lead: 'Add your dates to see which cars are free and what the whole trip costs. Pick up, or have it delivered.',
+  when: 'Trip dates', addDates: 'Add your dates to see prices', done: 'Done',
   pickupTime: 'Pickup time', returnTime: 'Return time', sortBy: 'Sort by', filters: 'Filters',
   type: 'Type', anyOf: '(any of these)', instant: 'Instant booking', instantNote: '(pay and it is confirmed, with a complete profile)',
   seats: 'Seats', make: 'Make', anyMake: 'Any make', model: 'Model', anyModel: 'Any model', colour: 'Colour', transmission: 'Transmission',

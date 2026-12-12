@@ -48,7 +48,7 @@ export default async function InterviewCall({ params }: { params: Promise<{ id: 
   </div>);
   return (<>
     <PageHead title={`Interview: ${a.full_name}`} kicker={<><Link prefetch={false} className="link" href="/admin/hiring">Hiring</Link> · <Link prefetch={false} className="link" href={base}>{a.full_name}</Link> · {x.role.title}</>}
-      purpose="The candidate joins from the link in their email. Their details and the rubric are beside the video." />
+      purpose="Details and the rubric are beside the video." />
     {a.mode !== 'video' || !a.slot_starts_at
       ? <Card title="No video call" testId="iv-none"><p className="small">This candidate has no video call booked.</p></Card>
       : inSite

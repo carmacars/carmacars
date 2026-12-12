@@ -91,7 +91,7 @@ export function UsageBannerView({ rows: all }: { rows: BannerRow[] }) {
         <span>{red.map(bannerLine).join('; ')}. {settings}</span>{red.some((r) => r.service.startsWith('resend')) && setup}</p>}
       {amber.length > 0 && <p className="alert alert--warn" role="status" data-testid="usage-banner-near"><span className="alert__title">Close to the included allowance</span>
         <span>{amber.map(bannerLine).join('; ')}. {settings}</span>{!red.some((r) => r.service.startsWith('resend')) && setup}</p>}
-      {note.length > 0 && <p className="small muted ug-note" data-testid="usage-banner-note">Small costs above the allowance: {note.map(noteLine).join('; ')}. Under {usd(note[0]!.red_usd ?? 5)} a month, so no alert. {settings}</p>}
+      {note.length > 0 && <p className="small muted ug-note" data-testid="usage-banner-note">{note.map(noteLine).join('; ')}. Alerts start at {usd(note[0]!.red_usd ?? 5)} a month. {settings}</p>}
     </div>
   );
 }

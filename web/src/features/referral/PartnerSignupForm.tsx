@@ -14,7 +14,7 @@ export function PartnerSignupForm({ kind, noun }: { kind: PartnerKind; noun: str
     return (
       <div className="stack" tabIndex={-1} ref={(el) => el?.focus()} data-testid="partner-signup-sent">
         <p className="d3">Thank you. We have your details.</p>
-        <p>A person at CarmaCars reads every sign-up and writes to you by email. Once we approve your business, you get your link, your code, a flyer with a QR code for your counter and a private page for your referrals.</p>
+        <p /* density-allow: sign-up confirmation */>A person at CarmaCars reads every sign-up and writes to you by email. Once we approve your business, you get your link, your code, a flyer with a QR code for your counter and a private page for your referrals.</p>
       </div>
     );
   }

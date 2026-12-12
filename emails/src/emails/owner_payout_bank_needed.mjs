@@ -15,7 +15,7 @@ export default {
   body: [
     hero('Payout waiting', 'Your payout is ready to send', 'Hi {{first_name}}. Your {{payout_what}} payout is approved, but we do not have a bank account for you yet.'),
     figure('Waiting for you', '{{payout_amount}}', 'Sent by bank transfer once your account is confirmed.'),
-    p('Add your Canadian bank account (institution, transit and account number) in your owner portal. We confirm new details with you by phone before the first transfer, then the payout goes out.'),
+    p('Add your Canadian bank account (institution, transit and account number) in your owner portal. The payout goes out as soon as it is saved.'),
     button('Add my bank account', '{{bank_url}}'),
     small('We never ask for bank details by email or text. Only enter them in your owner portal.'),
   ],

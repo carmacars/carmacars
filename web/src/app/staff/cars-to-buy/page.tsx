@@ -12,7 +12,7 @@ export default async function CarsToBuyPage({ searchParams }: { searchParams: Pr
   const [{ read }, sp] = await Promise.all([vaPage('/staff/cars-to-buy', ['fleet', 'growth']), searchParams]);
   const data = await read<CarsToBuyData>('cars_to_buy', { days: sp.days ?? '90' });
   return (<>
-    <PageHead title="Cars to buy" purpose="Which kinds of car to buy next, from the requests, views, bookings, offers, calls, messages, emails and leads of the last weeks." />
+    <PageHead title="Cars to buy" purpose="Which kinds of car to buy next, from the last weeks of demand." />
     <CarsToBuy data={data} base="/staff" />
   </>);
 }

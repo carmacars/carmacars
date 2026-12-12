@@ -3,7 +3,7 @@
 export const KINDS: ReadonlyArray<readonly [string, string]> = [['repair', 'Repair (claim)'], ['towing', 'Towing'], ['storage', 'Storage'], ['other', 'Other']];
 export const DEFAULT_LINE: Record<string, string> = { repair: 'Outsourced repair services', towing: 'Outsourced towing services', storage: 'Outsourced storage services', other: 'Outsourced services' };
 export const STATE_WORDS: Record<string, string> = { draft: 'Draft', sent: 'Sent', partly_paid: 'Partly paid', paid: 'Paid', overdue: 'Overdue', void: 'Void' };
-export const METHODS: ReadonlyArray<readonly [string, string]> = [['cheque', 'Cheque'], ['e_transfer', 'e-Transfer'], ['cash', 'Cash']];
+export const METHODS: ReadonlyArray<readonly [string, string]> = [['cheque', 'Cheque'], ['e_transfer', 'e-Transfer'], ['cash', 'Cash'], ['bank_transfer', 'Bank transfer'], ['other', 'Another way']];
 
 export interface DraftLine { description: string; quantity: string; unit: string; percent: string; base: string; hst: boolean }
 const cents = (s: string) => { const t = s.replace(/[$,\s]/g, ''); return t ? Math.round(Number(t) * 100) : 0; };

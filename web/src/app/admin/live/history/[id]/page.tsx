@@ -2,7 +2,7 @@ import Link from '@/components/Link';
 import { notFound } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
-import { BookingLink, Card, Kv, PageHead, t } from '@/features/admin/ui';
+import { BookingLink, Card, Kv, PageHead, Tabs, t } from '@/features/admin/ui';
 import '@/features/visitors/history.css';
 import { CONVERSION_WORDS, DEVICE_WORDS, EVENT_WORDS, clockS, duration, place, sourceWords, type VisitDetail } from '@/features/visitors/history';
 
@@ -14,8 +14,10 @@ const SENDER: Record<string, string> = { visitor: 'Visitor', ai: 'Assistant', st
 
 // Today > Visitor history > a visit (migration 0118): the pages in order with the time on each, the other actions,
 // the games, chats and forms of the visit, and the renter, leads and bookings it is linked to.
-export default async function Visit({ params }: { params: Promise<{ id: string }> }) {
-  const [{ read }, { id }] = await Promise.all([page('/admin/live/history'), params]);
+export default async function Visit({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
+  const [{ read }, { id }, sp] = await Promise.all([page('/admin/live/history'), params, searchParams]);
+  const tab = sp.tab === 'pages' || sp.tab === 'activity' ? sp.tab : 'visit';
+  const P = `/admin/live/history/${id}`;
   if (!ID.test(id)) notFound();
   let v: VisitDetail;
   try { v = await read<VisitDetail>('visitor_visit', { id }); } catch (e) {
@@ -31,6 +33,8 @@ export default async function Visit({ params }: { params: Promise<{ id: string }
       <PageHead title={v.who} kicker={<Link prefetch={false} className="link" href="/admin/live/history">Visitor history</Link>}>
         {v.renter && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`/admin/renters/${v.renter.id}`}>Renter page</Link>}
       </PageHead>
+      <Tabs label="Visit" current={`${P}?tab=${tab}`} items={[[`${P}?tab=visit`, 'Visit'], [`${P}?tab=pages`, 'Pages', pages.length || undefined], [`${P}?tab=activity`, 'Games, chats and forms']]} />
+      {tab === 'visit' && <>
       <Card title="The visit" testId="vh-visit">
         <Kv rows={[
           ['When', `${t(v.started_at)} to ${clockS(v.last_seen_at)}`],
@@ -61,6 +65,12 @@ export default async function Visit({ params }: { params: Promise<{ id: string }
         </Card>
       )}
 
+      </>}
+      {tab === 'visit' && v.other_visits.recent.length > 0 && (
+        <Card title="Other visits from this browser" testId="vh-others">
+          <ul className="small">{v.other_visits.recent.map((o) => <li key={o.id}><Link prefetch={false} className="link" href={`/admin/live/history/${o.id}`}>{t(o.started_at)}</Link>, {o.page_views} {o.page_views === 1 ? 'page' : 'pages'}{o.conversions.length ? `: ${o.conversions.map((c) => CONVERSION_WORDS[c]).join(', ')}` : ''}</li>)}</ul>
+        </Card>)}
+      {tab === 'pages' && <>
       <Card title={`Pages and actions${pages.length ? ` (${pages.length} pages)` : ''}`} testId="vh-timeline">
         {!v.pages_kept && <p className="small muted" data-testid="vh-pages-gone">Pages viewed are kept {v.pages_keep_days} days; this visit is older, so only its summary is left.</p>}
         {v.timeline.length > 0 ? (
@@ -77,6 +87,8 @@ export default async function Visit({ params }: { params: Promise<{ id: string }
         {capNote(v)}
       </Card>
 
+      </>}
+      {tab === 'activity' && <>
       {v.games.length > 0 && (
         <Card title="Discount games" testId="vh-games">
           <ul className="small">{v.games.map((g, i) => <li key={i}>{t(g.at)}: {g.game.replace(/_/g, ' ')}{g.prize ? `, ${g.prize}` : ''}{g.revealed_at ? `, revealed ${clockS(g.revealed_at)}` : ', not played to the end'}{g.claimed_at ? `, claimed${g.code ? ` (code ${g.code})` : ''}` : ''}</li>)}</ul>
@@ -96,10 +108,7 @@ export default async function Visit({ params }: { params: Promise<{ id: string }
           <ul className="small">{v.forms.map((x, i) => <li key={i}>{x.form}: started {clockS(x.first_at)}, {x.sent ? 'sent' : 'not sent'}{[x.name, x.email, x.phone].some(Boolean) ? ` (${[x.name, x.email, x.phone].filter(Boolean).join(', ')})` : ''}</li>)}</ul>
         </Card>)}
 
-      {v.other_visits.recent.length > 0 && (
-        <Card title="Other visits from this browser" testId="vh-others">
-          <ul className="small">{v.other_visits.recent.map((o) => <li key={o.id}><Link prefetch={false} className="link" href={`/admin/live/history/${o.id}`}>{t(o.started_at)}</Link>, {o.page_views} {o.page_views === 1 ? 'page' : 'pages'}{o.conversions.length ? `: ${o.conversions.map((c) => CONVERSION_WORDS[c]).join(', ')}` : ''}</li>)}</ul>
-        </Card>)}
+      </>}
     </>
   );
 }

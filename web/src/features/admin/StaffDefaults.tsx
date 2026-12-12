@@ -16,8 +16,8 @@ export interface StaffDefaultsValue {
 }
 const FNS: Array<[Fn, string]> = [['cs', 'Customer service'], ['fleet', 'Fleet'], ['finance', 'Finance'], ['sales', 'Sales']];
 const COMMON: Array<[string, string, string?]> = [['currency', 'Currency', 'For example USD'], ['country', 'Country'], ['platform', 'Hiring platform (payment)'],
-  ['pay_timing', 'Payment timing', 'For example every two weeks, or monthly'], ['trial_days', 'Trial Period (days)'], ['coverage', 'Days and times', 'For example Monday to Saturday, 9:00 to 19:00, or as set in the weekly roster']];
-const FIELD: Array<[string, string, string?]> = [['wage', 'Hourly wage (CA$)', 'For example 18.00'], ['pay_dates', 'Pay dates', 'For example every two weeks'],
+  ['pay_timing', 'Payment timing', 'For example monthly, on the 10th of the next month'], ['trial_days', 'Trial Period (days)'], ['coverage', 'Days and times', 'For example Monday to Saturday, 9:00 to 19:00, or as set in the weekly roster']];
+const FIELD: Array<[string, string, string?]> = [['wage', 'Hourly wage (CA$)', 'For example 18.00'], ['pay_dates', 'Pay dates', 'For example monthly, on the 10th of the next month'],
   ['vehicle_types', 'Vehicle types authorized'], ['licence_years', 'Minimum licence period (years)']];
 const blank: ByFn = { pay_basis: '', rate: '', schedule: '', days_per_week: '', hours_per_day: '' };
 const num = (v: string) => /^\d+(\.\d+)?$/.test(v.trim());
@@ -55,7 +55,7 @@ export function StaffDefaults({ value }: { value: StaffDefaultsValue }) {
 
   return (
     <form className="stack" noValidate onSubmit={save} data-testid="staff-defaults-form">
-      <p className="small muted">What a staff agreement starts with when you press Send the agreement to sign. You can still change any value before sending. An empty value is asked for at that time. Every function also earns the commission of section 3.4 of the agreement. Commission only (Sales) has no rate and no set days or hours.</p>
+      <p className="small muted">What a staff agreement starts with when you press Send the agreement to sign. You can still change any value before sending. An empty value is asked for at that time.</p>
       <div className="table-scroll ad-scroll" tabIndex={0} role="region" aria-label="Assistants by function">
         <table className="ad-table ad-table--dense">
           <caption className="vh">Assistants by function</caption>

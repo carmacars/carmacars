@@ -2,6 +2,7 @@ import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
 import { Act } from '@/features/admin/Act';
+import { More } from '@/features/portal/Chrome';
 import { $, Badge, Card, Kv, PageHead, Table, Tiles, d, t } from '@/features/admin/ui';
 import { PLACEMENT_WORDS } from '@/features/referral/model';
 
@@ -21,7 +22,7 @@ export default async function CoverageAffiliate() {
   const refresh = ['/admin/settings/coverage-affiliate'];
   return (<>
     <PageHead kicker={<Link prefetch={false} className="link" href="/admin/settings">Settings</Link>} title="RentalCoverage affiliate"
-      purpose="A commission when a renter buys a policy through the link on our site. Off until you paste the link RentalCoverage gives you." />
+      purpose="A commission on policies bought through our link. Off until you add the link." />
     <Card title="The link" testId="ca-settings" aside={s.usable ? <Badge s="published">On</Badge> : <Badge s="draft">{s.enabled ? 'Not live yet' : 'Off'}</Badge>}>
       <Kv rows={[['Name shown', s.display_name], ['Affiliate link', s.link_url ?? 'Not set'], ['Affiliate ID', s.affiliate_id], ['Shown on the site', s.usable ? 'Yes' : s.enabled ? 'No: the link has {id} in it and no ID is set' : 'No']]} />
       <Act action="coverage_affiliate_save" label={s.link_url ? 'Change the link' : 'Paste the affiliate link'} variant="primary" testId="ca-save" refresh={refresh} done="Saved."
@@ -29,10 +30,10 @@ export default async function CoverageAffiliate() {
           { name: 'affiliate_id', label: 'Affiliate ID (only if the link has {id} in it)', type: 'text', value: s.affiliate_id },
           { name: 'display_name', label: 'Name shown to renters', type: 'text', value: s.display_name },
           { name: 'enabled', label: 'Show the link on the site', type: 'bool', value: s.enabled || !s.link_url }]} />
-      <p className="small muted">Where it shows once on: Requirements and coverage, the credit card coverage guide, and the coverage step of the booking request. Each says it is a separate company&apos;s optional product, that it does not replace the coverage option the renter chooses, that CarmaCars may earn a commission and that it costs the renter nothing extra. Nothing is said about what it covers. Visitors go through a CarmaCars address that counts the click and adds utm_source=carmacars, utm_medium=referral and utm_campaign=coverage_&lt;place&gt;.</p>
+      <p className="small muted">Shown on Requirements and coverage, the credit card coverage guide and the booking request. Each marks it as a separate company&apos;s optional product.</p>
     </Card>
-    <Tiles items={[{ k: 'Clicks, last 30 days', v: a.totals.clicks_30d }, { k: 'Clicks, all time', v: a.totals.clicks }, { k: 'Visitors', v: a.totals.visitors, sub: 'with the site cookie' },
-      { k: 'Clicks from a booking', v: a.totals.with_booking }, { k: 'Received so far', v: $(a.totals.received_cents) }]} />
+    <Tiles items={[{ k: 'Clicks, last 30 days', v: a.totals.clicks_30d }, { k: 'Clicks, all time', v: a.totals.clicks }, { k: 'Clicks from a booking', v: a.totals.with_booking }, { k: 'Received so far', v: $(a.totals.received_cents) }]} />
+    <More summary="Visitors"><Tiles items={[{ k: 'Visitors', v: a.totals.visitors, sub: 'with the site cookie' }]} /></More>
     <Card title="Clicks by place" testId="ca-places">
       <Table<R> rows={a.by_place} rowKey={(x) => String(x.placement)} empty="No clicks yet." cols={[{ key: 'placement', label: 'Where', render: (x) => PLACEMENT_WORDS[String(x.placement)] ?? String(x.placement) },
         { key: 'clicks', label: 'Clicks', num: true }, { key: 'visitors', label: 'Visitors', num: true }, { key: 'with_booking', label: 'From a booking', num: true }]} />

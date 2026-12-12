@@ -4,6 +4,9 @@ import { agreementPdf } from '@/features/agreement/pdf';
 import type { Block } from '@/features/agreement/model';
 import { hoursText } from '@/features/field-pay/model';
 import { partialMonthNotice, periodOf } from '@/features/owner/period';
+import { partyLines, type BookingParties } from '@/features/partner-portal/rules';
+import { bucketsUsed, moneyLines, pctOf, type FeeBreakdown } from '@/features/owner-fees/model';
+import { FEES } from '@/features/app-words/owner-money';
 import { insurerInvoiceBlocks, invoiceFooter, issuerBlock, payBlocks, type Pay } from './invoice-blocks';
 
 // The generated documents (docs/blueprint/11-statements-and-reports.md sections 2, 4 and 7): owner
@@ -12,9 +15,9 @@ import { insurerInvoiceBlocks, invoiceFooter, issuerBlock, payBlocks, type Pay }
 // same pdf-lib renderer as the agreements, with the CarmaCars wordmark on every page. Deterministic: the
 // same facts give the same bytes, so a stored copy is identified by its SHA-256.
 export type DocKind = 'owner_statement' | 'renter_statement' | 'receipt' | 'insurer_invoice' | 'investor_statement' | 'investor_year'
-  | 'company_statement' | 'company_owners' | 'company_vehicles' | 'owner_invoice' | 'terms_notice' | 'pay_statement';
+  | 'company_statement' | 'company_owners' | 'company_vehicles' | 'owner_invoice' | 'terms_notice' | 'pay_statement' | 'owner_fee_breakdown';
 export const DOC_KINDS: readonly DocKind[] = ['owner_statement', 'renter_statement', 'receipt', 'insurer_invoice', 'investor_statement', 'investor_year',
-  'company_statement', 'company_owners', 'company_vehicles', 'owner_invoice', 'terms_notice', 'pay_statement'];
+  'company_statement', 'company_owners', 'company_vehicles', 'owner_invoice', 'terms_notice', 'pay_statement', 'owner_fee_breakdown'];
 
 type F = Record<string, unknown> & { title: string; file_name: string; final: boolean; company: Company };
 interface Company { brand: string; legal_name: string; address: string; hst_number: string | null; phone: string; email: string; site: string; logo_key?: string | null }
@@ -47,6 +50,8 @@ function header(f: F, to: Array<[string, string]>, ref: Array<[string, string]>)
   ];
 }
 
+const takenOff = (v: Row) => n(v.fees_deducted_cents) + n(v.late_fees_deducted_cents) + n(v.owner_costs_deducted_cents) + n(v.refund_chargeback_deducted_cents);
+
 function ownerStatement(f: F): Block[] {
   const o = (f.owner ?? {}) as Row;
   const t = (f.totals ?? {}) as Row;
@@ -55,7 +60,8 @@ function ownerStatement(f: F): Block[] {
     [['Statement', s(f.statement_number)], ['Month', month(f.statement_month)],
       // r44 (2783): the period, and a notice when it is shorter than a full one
       ...(f.period_ends_on ? [['Period', periodOf({ statement_month: s(f.statement_month), period_starts_on: f.period_starts_on ? s(f.period_starts_on) : null, period_ends_on: s(f.period_ends_on) })] as [string, string]] : []),
-      ['Payout date', day(f.payout_date)], ['Status', label(f.status)], ...(f.is_final ? [['Final statement', 'Yes'] as [string, string]] : [])]);
+      // REQ-1061 (6690): a payout past its date goes out once the owner is ready, never on a date already gone
+      ['Payout date', !paid && s(f.payout_date) < new Date().toISOString().slice(0, 10) ? 'Once your account is ready' : day(f.payout_date)], ['Status', label(f.status)], ...(f.is_final ? [['Final statement', 'Yes'] as [string, string]] : [])]);
   const partial = partialMonthNotice({ statement_month: f.statement_month ? s(f.statement_month) : null, period_starts_on: f.period_starts_on ? s(f.period_starts_on) : null,
     period_ends_on: f.period_ends_on ? s(f.period_ends_on) : null, partial_month: typeof f.partial_month === 'boolean' ? f.partial_month : null });
   if (partial) blocks.push({ t: 'p', text: `**${partial}**` });
@@ -68,28 +74,31 @@ function ownerStatement(f: F): Block[] {
     blocks.push({ t: 'h2', text: `${s(v.vehicle)}${v.plate ? `, ${s(v.plate)}` : ''}` });
     const lines = (v.lines ?? []) as Row[];
     const rentals = lines.filter((l) => l.line_type === 'rental' || l.line_type === 'turo_trip');
-    // every kickback is an expense of the booking before Owner Revenue: the Referral Kickback and the staff commission apart (0058)
-    if (rentals.length) blocks.push({ t: 'table', head: ['Rental', 'Dates', 'Rental Charge', 'Referral Kickback', 'Staff commission', 'Booking expenses', 'Owner Revenue'],
+    // Abbas Dec 12: owners do not see the kickbacks and staff commissions taken before Owner Revenue (expenses stay)
+    if (rentals.length) blocks.push({ t: 'table', head: ['Rental', 'Dates', 'Rental Charge', 'Booking expenses', 'Owner Revenue'],
       rows: rentals.map((l) => [s(l.booking_number) || label(l.line_type), `${day(l.starts_on)} to ${day(l.ends_on)}`, dollars(n(l.rental_charge_cents) + n(l.mileage_overage_cents)),
-        dollars(-(n(l.kickback_cents) - n(l.staff_commission_cents))), dollars(-n(l.staff_commission_cents)), dollars(-n(l.owner_expense_cents)), dollars(l.owner_revenue_cents)]) });
+        dollars(-n(l.owner_expense_cents)), dollars(l.owner_revenue_cents)]) });
     // 0156: every documented deduction on a booking, with its reason (an expense line, a Revenue Share for the booking)
     const itemized = rentals.filter((l) => n(l.owner_expense_cents) > 0 || (l.booking_share_bps !== null && l.booking_share_bps !== undefined));
     if (itemized.length) blocks.push({ t: 'table', head: ['Booking', 'Deductions on the booking'], rows: itemized.map((l) => [s(l.booking_number), s(l.description).split('; ').slice(1).join('; ')]) });
     const others = lines.filter((l) => !['rental', 'turo_trip'].includes(String(l.line_type)));
-    if (others.length) blocks.push({ t: 'table', head: ['Item', 'Detail', 'Amount'], rows: others.map((l) => [label(l.line_type), s(l.description) || s(l.booking_number), dollars(n(l.amount_cents) || n(l.fee_cents) + n(l.late_fee_cents))]) });
+    if (others.length) blocks.push({ t: 'table', head: ['Item', 'Detail', 'Amount'], rows: others.map((l) => [label(l.line_type), s(l.description) || s(l.booking_number), dollars(l.line_type === 'invoice_owing' ? -n(l.fee_cents) : n(l.amount_cents) || n(l.fee_cents) + n(l.late_fee_cents))]) });
     blocks.push({ t: 'table', head: ['Vehicle totals', ''], kv: true, rows: [
       // 0196: a car paid a flat monthly payment
       ...(n(v.flat_payment_cents) > 0 ? [['Flat monthly payment', dollars(v.flat_payment_cents)] as [string, string]] : []),
       ['Owner Revenue', dollars(v.owner_revenue_cents)], ['Revenue Share kept by CarmaCars', dollars(-n(v.revenue_share_cents))], ['Net earnings', dollars(v.net_earnings_cents)],
-      ['Unpaid fees and Late Fees deducted', dollars(-(n(v.fees_deducted_cents) + n(v.late_fees_deducted_cents)))], ['Owner costs deducted', dollars(-n(v.owner_costs_deducted_cents))],
-      ['Refund and chargeback shares', dollars(-n(v.refund_chargeback_deducted_cents))], ['Vehicle payable', dollars(v.payable_cents)]] });
+      // one plain line, shown only when something was taken (Abbas Dec 12: "I don't understand what the deductions thing is")
+      ...(takenOff(v) ? [['Taken off your payout: invoices, fees and costs we paid for your car', dollars(-takenOff(v))] as [string, string]] : []),
+      ['Vehicle payable', dollars(v.payable_cents)]] });
   }
   const ol = (f.owner_lines ?? []) as Row[];
   if (ol.length) { blocks.push({ t: 'h2', text: 'Owner lines' }); blocks.push({ t: 'table', head: ['Item', 'Detail', 'Amount'], rows: ol.map((l) => [label(l.line_type), s(l.description) || s(l.booking_number), dollars(l.amount_cents)]) }); }
   blocks.push({ t: 'h2', text: n(t.payout_cents) > 0 ? 'Payout' : 'Balance' });
   blocks.push({ t: 'table', head: ['Totals', ''], kv: true, rows: [
-    ['Vehicles payable', dollars(t.vehicles_payable_cents)], ['Arrears moved between vehicles', dollars(t.arrears_moved_cents)], ['Referral Kickbacks earned', dollars(t.kickbacks_earned_cents)],
-    ['HST on payout', dollars(t.hst_on_payout_cents)], ['Balance brought forward', dollars(t.balance_brought_forward_cents)],
+    ['Vehicles payable', dollars(t.vehicles_payable_cents)],
+    ...([['Arrears moved between vehicles', t.arrears_moved_cents], ['Referral Kickbacks earned', t.kickbacks_earned_cents], ['HST on payout', t.hst_on_payout_cents],
+      ['Balance brought forward', t.balance_brought_forward_cents]] as [string, unknown][]).filter(([, v]) => n(v) !== 0).map(([k, v]) => [k, dollars(v)] as [string, string]),
+    ...(n(t.invoices_owing_cents) > 0 ? [['Still owed on invoices, taken from the next statement', dollars(-n(t.invoices_owing_cents))] as [string, string]] : []),
     [n(t.payout_cents) > 0 ? '**Payout**' : '**Balance owing**', `**${dollars(n(t.payout_cents) > 0 ? t.payout_cents : -n(t.balance_carried_forward_cents))}**`],
     ...(paid ? [['Paid', `${day(paid.paid_at)}, ${label(paid.method)}, reference ${s(paid.reference)}`] as [string, string]] : [])] });
   // 1702: revenue counts when earned; the part not paid yet, with the bookings behind it
@@ -106,7 +115,7 @@ function renterStatement(f: F): Block[] {
   const r = (f.renter ?? {}) as Row;
   const lines = (f.lines ?? []) as Row[];
   const blocks = header(f, [['Renter', s(r.legal_name)]], [['Statement', s(f.statement_number)], ['Kind', label(f.kind)], ['Issued', day(f.issued_at)], ['Booking', s(f.booking_number)], ['Vehicle', s(f.vehicle)],
-    ['Rental', `${day(f.handed_over_at ?? f.pickup_at)} to ${day(f.checked_in_at ?? f.return_at)}`]]);
+    ['Rental', `${day(f.handed_over_at ?? f.pickup_at)} to ${day(f.checked_in_at ?? f.return_at)}`], ...partyLines(f.parties as BookingParties | undefined)]);
   blocks.push({ t: 'h2', text: 'Charges' });
   blocks.push({ t: 'table', head: ['Charge', 'Amount', 'HST'], rows: lines.length ? lines.map((l) => [s(l.label), dollars(l.amount_cents), dollars(l.hst_cents)]) : [['No charges', dollars(0), dollars(0)]] });
   blocks.push({ t: 'table', head: ['Settlement', ''], kv: true, rows: [
@@ -122,7 +131,7 @@ function receipt(f: F): Block[] {
   const payer = (f.payer ?? {}) as Row;
   const blocks = header(f, [['Paid by', s(payer.legal_name)]], [['Receipt', s(f.receipt_number)], ['Date', day(f.paid_at)],
     ...(f.booking_number ? [['Booking', s(f.booking_number)] as [string, string]] : []), ...(f.invoice_number ? [['Invoice', s(f.invoice_number)] as [string, string]] : []),
-    ...(f.vehicle ? [['Vehicle', s(f.vehicle)] as [string, string]] : []), ['For', label(f.purpose)],
+    ...(f.vehicle ? [['Vehicle', s(f.vehicle)] as [string, string]] : []), ...partyLines(f.parties as BookingParties | undefined), ['For', label(f.purpose)],
     // r33 (0750): why it was charged (the reason chosen from the list, with its note)
     ...(f.reason ? [['Reason', s(f.reason)] as [string, string]] : []),
     ['Paid with', f.card_brand ? `${label(f.card_brand)} ending ${s(f.card_last4)}` : label(f.method)]]);
@@ -147,9 +156,11 @@ export function partnerInvoiceBlocks(f: Row): Block[] {
     { t: 'title', text: `Invoice ${s(f.invoice_number) || '(draft)'}` },
     { t: 'table', head: ['From', ''], kv: true, rows: [['Company', s(c.payee)], ...(c.address ? [['Address', s(c.address)] as [string, string]] : []),
       ...(c.hst_number ? [['HST number', s(c.hst_number)] as [string, string]] : []), ...(c.email || c.phone ? [['Contact', [s(c.email), s(c.phone)].filter(Boolean).join(', ')] as [string, string]] : [])] },
-    { t: 'table', head: ['To', ''], kv: true, rows: [['Partner', s(pt.business_name)], ...(pt.contact_name ? [['Attention', s(pt.contact_name)] as [string, string]] : []), ...(s(pt.address) ? [['Address', s(pt.address)] as [string, string]] : [])] },
+    // REQ-978 (6461): an invoice to anyone names its own To (to_name, to_address) and shows a claim only when it has one
+    f.general ? { t: 'table', head: ['Bill to', ''], kv: true, rows: [['Name', s(f.to_name)], ...(s(f.to_address) ? [['Address', s(f.to_address)] as [string, string]] : [])] }
+      : { t: 'table', head: ['To', ''], kv: true, rows: [['Partner', s(pt.business_name)], ...(pt.contact_name ? [['Attention', s(pt.contact_name)] as [string, string]] : []), ...(s(pt.address) ? [['Address', s(pt.address)] as [string, string]] : [])] },
     { t: 'table', head: ['Reference', ''], kv: true, rows: [['Invoice', s(f.invoice_number) || 'Draft'], ['Date', day(f.issued_on) || day(f.created_at)], ...(f.due_on ? [['Due', day(f.due_on)] as [string, string]] : []),
-      ['Claim number', s(f.claim_number) || 'Not given'], ...(f.insurer_name ? [['Insurer', s(f.insurer_name)] as [string, string]] : []), ...(f.vehicle ? [['Vehicle', s(f.vehicle)] as [string, string]] : []),
+      ...(f.general ? (f.company_claim_number ? [['Claim', s(f.company_claim_number)] as [string, string]] : []) : [['Claim number', s(f.claim_number) || 'Not given'] as [string, string]]), ...(f.insurer_name ? [['Insurer', s(f.insurer_name)] as [string, string]] : []), ...(f.vehicle ? [['Vehicle', s(f.vehicle)] as [string, string]] : []),
       ...(f.renter_name ? [['Customer', s(f.renter_name)] as [string, string]] : []), ...(f.booking_number ? [['Booking', s(f.booking_number)] as [string, string]] : []),
       ...(f.state === 'void' ? [['Status', 'Void']] as Array<[string, string]> : [])] },
     { t: 'table', head: ['Description', 'Qty', 'Amount', 'HST'], rows: lines.map((l) => [
@@ -355,6 +366,32 @@ function companyVehicles(f: F): Block[] {
   return blocks;
 }
 
+// REQ-973 (6570): every fee of a statement, per car and per booking, with the payments behind each booking (same read as the screens)
+function ownerFeeBreakdown(f: F): Block[] {
+  const b = (f.breakdown ?? { cars: [], totals: { bookings: 0, buckets: {} } }) as FeeBreakdown;
+  const o = (f.owner ?? {}) as Row;
+  const used = bucketsUsed(b);
+  const blocks = header(f, [['Owner', s(o.legal_name)]], [['Statement', s(f.statement_number)], ['Month', month(f.statement_month)], ['Status', label(f.status)]]);
+  blocks.push({ t: 'p', text: FEES.pdfLead });
+  if (!b.cars.length) blocks.push({ t: 'p', text: FEES.none });
+  for (const c of b.cars) {
+    blocks.push({ t: 'h2', text: `${c.vehicle_name}${c.plate ? `, ${c.plate}` : ''}` });
+    blocks.push({ t: 'table', head: ['Booking', 'Dates', FEES.fees, FEES.total, FEES.paid, FEES.ownerShare],
+      rows: c.bookings.map((r) => [r.booking_number, `${day(r.pickup_at)} to ${day(r.return_at)}`, r.fees.map((x) => `${x.label} ${dollars(x.amount_cents)}`).join('; '),
+        dollars(r.total_cents), dollars(r.paid_cents + r.deposit_applied_cents), r.has_split ? dollars(r.on_statement_cents ?? r.owner_payout_cents) : FEES.noSplit]) });
+    const pays = c.bookings.flatMap((r) => r.payments.map((p) => [r.booking_number, day(p.at), p.kind === 'refund' ? FEES.refund : label(p.method), s(p.reference), dollars(p.amount_cents)]));
+    if (pays.length) blocks.push({ t: 'table', head: ['Booking', 'Date', FEES.payments, 'Reference', 'Amount'], rows: pays });
+    const pct = [...new Set(c.bookings.map((r) => r.company_share_bps).filter((x) => x !== null))];
+    blocks.push({ t: 'table', head: [FEES.carTotals, ''], kv: true, rows: [
+      ...used.filter(([k]) => (c.totals.buckets?.[k] ?? 0) !== 0).map(([k, l]) => [l, dollars(c.totals.buckets[k])] as [string, string]),
+      ...moneyLines(c.totals, { split: c.bookings.some((r) => r.has_split), pct: pct.length === 1 ? pctOf(pct[0]) : '' }).map(([l, v]) => [l, dollars(v)] as [string, string])] });
+  }
+  if (b.cars.length > 1) blocks.push({ t: 'table', head: [FEES.allTotals, ''], kv: true, rows: [
+    ...used.filter(([k]) => (b.totals.buckets?.[k] ?? 0) !== 0).map(([k, l]) => [l, dollars(b.totals.buckets[k])] as [string, string]),
+    ...moneyLines(b.totals).map(([l, v]) => [l, dollars(v)] as [string, string])] });
+  return blocks;
+}
+
 export function documentBlocks(kind: DocKind, f: F): Block[] {
   switch (kind) {
     case 'owner_statement': return ownerStatement(f);
@@ -369,6 +406,7 @@ export function documentBlocks(kind: DocKind, f: F): Block[] {
     case 'owner_invoice': return ownerInvoice(f);
     case 'terms_notice': return termsNotice(f);
     case 'pay_statement': return payStatement(f);
+    case 'owner_fee_breakdown': return ownerFeeBreakdown(f);
   }
 }
 

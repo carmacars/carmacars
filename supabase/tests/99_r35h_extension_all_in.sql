@@ -80,6 +80,20 @@ insert into booking_fee_terms (booking_id, fee_type_code, amount_cents, source, 
 select app.sync_booking_price(test.id('booking:CC-HZ2'));
 create temp table hz2 as select total_due_at_booking_cents t from bookings where id = test.id('booking:CC-HZ2');
 grant select on hz2 to public;
+-- Mahad doc 2 edit 33 (6585): Show the effect runs the same edit and undoes it: the after total is what Save gives, nothing kept
+create temp table hz_ev as select count(*) n from app_events;
+grant select on hz_ev to public;
+create temp table hz_pv as select public.door(test.id('hz_admin'), null, 'ops_read', 'booking_edit_preview', jsonb_build_object('booking', 'CC-HZ2', 'tell_renter', true, 'changes', jsonb_build_object('return_at',
+  (select return_at + interval '4 days' from bookings where booking_number = 'CC-HZ2')))) v;
+grant select on hz_pv to public;
+select test.eq('preview: before and after totals, 4 to 8 days', (select (v -> 'before' ->> 'total_cents') || '/' || (v -> 'after' ->> 'total_cents') || '/' || (v -> 'before' ->> 'billable_days') || '/' || (v -> 'after' ->> 'billable_days') from hz_pv),
+  (select t || '/' || 2 * t || '/4/8' from hz2));
+select test.eq('preview: nothing kept (return, total, no edit recorded, no renter notice)',
+  (select (b.total_due_at_booking_cents = (select t from hz2)) || '/' || (b.return_at = (v -> 'before' ->> 'return_at')::timestamptz) || '/'
+       || (select count(*) from booking_staff_edits e where e.booking_id = b.id) || '/' || ((select count(*) from app_events) - (select n from hz_ev))
+     from bookings b, hz_pv where b.id = test.id('booking:CC-HZ2')), 'true/true/0/0');
+select test.throws('preview: a refusal is the edit''s own refusal (a renter may not)',
+  $q$ select public.door(test.id('hz_r'), null, 'ops_read', 'booking_edit_preview', jsonb_build_object('booking', 'CC-HZ2', 'changes', jsonb_build_object('notes', 'x'))) $q$);
 select public.door(test.id('hz_admin'), null, 'ops_do', 'booking_staff_edit', jsonb_build_object('booking', 'CC-HZ2', 'changes', jsonb_build_object('return_at',
   (select return_at + interval '4 days' from bookings where booking_number = 'CC-HZ2'))));
 select test.eq('staff Edit: 4 days more cost the all-in 4 days again (the total doubles)',

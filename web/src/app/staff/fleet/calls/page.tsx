@@ -15,7 +15,7 @@ export default async function FleetCalls({ searchParams }: { searchParams: Promi
   const inbox = await read<PhoneInboxData>('phone_inbox', { view: 'fleet' }).catch(() => null);
   return (
     <>
-      <PageHead title="Calls and texts" purpose="Fleet's lane: calls and texts about pickups, returns, deliveries and cars on rent. Reply here from the CarmaCars number." />
+      <PageHead title="Calls and texts" purpose="Calls and texts about pickups, returns and cars on rent." />
       {inbox ? <PhoneInbox initial={inbox} portal="va" fn="fleet" openId={sp.id && ID.test(sp.id) ? sp.id : undefined} /> : <p className="small muted">Texts and calls are not open yet.</p>}
     </>
   );

@@ -9,7 +9,7 @@ import { API_URL, fileBlob, openSite, photoProblem, takePhoto } from '@/native';
 import { color, font, radius, space, type } from '@/theme';
 import { Appear, Badge, Button, Card, Check, Chip, Field, H2, Notice, Pair, Row, Small, Wrap } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
-import { Steps as Milestones } from '@/ui/clients/ops/_steps';
+import { Milestones } from '@/ui/clients/booking/changes';
 import { APP_TASK, BOOKINGS, CARS, HOME, LIMITS, OWN_BOOKING, VEHICLE } from '../../../../web/src/features/app-words/owner-cars.ts';
 import type { AppTaskView, CarCard, ChecklistView, CheckStep, ComingView, FleetLeaseView, ForecastView, InvoiceView, Limits, MonthView, PathView, PhotoView, Pill, StagesView, StepView, TimelineView, Tone, UploadTile } from '../../../../web/src/features/app-words/owner-cars-view.ts';
 
@@ -41,7 +41,7 @@ export const Photo = ({ photo, alt, w, h }: { photo: PhotoView | null; alt: stri
   : <View style={{ width: w, height: h, borderRadius: radius.sm, backgroundColor: color.track }} />);
 export const Kicker = ({ children }: { children: ReactNode }) => <Text style={[type.eyebrow, { color: color.red, marginBottom: 2 }]}>{children}</Text>;
 const LinkText = ({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) => (
-  <Pressable accessibilityRole="link" onPress={onPress} hitSlop={8} testID={testID}><Text style={[type.body, { color: color.red, fontFamily: font.semi }]}>{label}</Text></Pressable>
+  <Pressable accessibilityRole="link" onPress={onPress} testID={testID} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><Text style={[type.body, { color: color.red, fontFamily: font.semi }]}>{label}</Text></Pressable>
 );
 export { LinkText };
 
@@ -79,7 +79,7 @@ export function PathCard({ path }: { path: PathView }) {
       <Small>{path.note}</Small>
       {path.action ? <Button label={path.action.label} onPress={() => go(path.action!.href)} style={{ marginTop: space.md }} testID="owner-path-action" /> : null}
       {/* the website's stepped tracker (portal-ui/Milestones), drawn by its native port */}
-      <View style={{ marginTop: space.md }}><Milestones steps={path.steps} label="Your steps with CarmaCars" finish="Ready for your first car" testID="owner-path-ms" /></View>
+      <View style={{ marginTop: space.md }}><Milestones p={{ steps: path.steps, storageKey: 'owner-path', testId: 'owner-path-ms', label: 'Your steps with CarmaCars', finish: 'Ready for your first car' }} ctx={{ open: go, reload: () => undefined, path: '/owner' }} /></View>
     </Card>
   );
 }

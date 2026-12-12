@@ -74,6 +74,11 @@ values (test.id('doc:lic4f'), 'id_front', 'Licence front', 'identity', 'lic/4f.j
        (test.id('doc:lic4b'), 'id_back', 'Licence back', 'identity', 'lic/4b.jpg', 'image/jpeg', 'id_face_90d', test.id('booking:LIC-4'));
 insert into verification_uploads (booking_id, driver_id, kind, document_id)
 values (test.id('booking:LIC-4'), test.id('driver:lic_walt'), 'licence_front', test.id('doc:lic4f')), (test.id('booking:LIC-4'), test.id('driver:lic_walt'), 'licence_back', test.id('doc:lic4b'));
+-- REQ-1047 (6585): the read after a web upload runs once, only on the registered newest file of that side
+select test.eq('REQ-1047: due for the uploaded file, not for another path',
+  public.server_licence_check_due(test.id('booking:LIC-4'), test.id('driver:lic_walt'), 'licence_front', 'lic/4f.jpg')::text || '/'
+  || public.server_licence_check_due(test.id('booking:LIC-4'), test.id('driver:lic_walt'), 'licence_front', 'lic/other.jpg')::text, 'true/false');
+select test.ok('REQ-1047: the check is the server''s only', not has_function_privilege('authenticated', 'public.server_licence_check_due(uuid, uuid, text, text)', 'execute'));
 select app.door(test.id('lic_admin'), 'aal2', 'admin_do', 'licence_settings', '{"auto_approve": true}');
 select test.lic_read('LIC-4', 'lic_walt', '{"side": "licence_back", "source": "barcode", "quality": "ok", "last_name": "Walt", "full_name": "Lic Vera", "date_of_birth": "1990-05-05",
   "licence_number": "W1234-56789-00505", "licence_class": "G", "expires_on": "2033-05-05", "issuer": "ON"}'::jsonb);
@@ -82,6 +87,8 @@ select test.lic_read('LIC-4', 'lic_walt', '{"side": "licence_front", "source": "
 select test.eq('both sides read and every check passing: approved automatically, in the Admin''s name',
   (select count(*) || '/' || bool_and(reviewed_by = test.id('lic_admin'))::text from verification_uploads where booking_id = test.id('booking:LIC-4') and status = 'approved'), '2/true');
 select app.door(test.id('lic_admin'), 'aal2', 'admin_do', 'licence_settings', '{"auto_approve": false}');
+select test.eq('REQ-1047: once read, not due again (no second model call for the same upload)',
+  public.server_licence_check_due(test.id('booking:LIC-4'), test.id('driver:lic_walt'), 'licence_front', 'lic/4f.jpg'), false);
 
 -- ================================================================ the main driver's Ontario licence
 select test.lic_read('LIC-2', 'lic_quinn', '{"side": "licence_back", "source": "barcode", "quality": "ok", "last_name": "Quinn", "date_of_birth": "1990-05-05",

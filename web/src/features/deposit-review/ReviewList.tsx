@@ -15,7 +15,7 @@ export function ReviewList({ d: v, base, bookingBase }: { d: Data; base: string;
     [`${base}?view=sweep`, 'This sweep'], [`${base}?view=done`, 'Done (30 days)']];
   return (
     <>
-      <PageHead title="Deposit reviews" purpose={`Before a deposit is released: Fleet checks each return against its pickup, then Finance double-checks, checks the tolls and every ticket place. The sweep is ${sweepDays(v.sweep_days)}.`} />
+      <PageHead title="Deposit reviews" purpose={`Fleet checks each return, then Finance double-checks. The sweep is ${sweepDays(v.sweep_days)}.`} />
       <p className="gm-links"><GuideMeLink flow="return-deposit" label="Guide me through a deposit review" /></p>
       <Tabs items={views} current={`${base}?view=${v.view}`} label="Deposit reviews" />
       {v.view === 'sweep' ? (

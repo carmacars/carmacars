@@ -33,7 +33,7 @@ export function HistoryList({ d, sp, now, base = '/admin/visitors' }: { d: Histo
   const n = (x: number) => x.toLocaleString('en-US');
   return (
     <div className="vs-hist" data-testid="vh-list">
-      <details className="vs-about small muted"><summary>About these visits</summary><p className="vs-intro" data-testid="vh-intro">Visits by people who accepted analytics, known customers on their own booking pages and anyone who opened the chat, as the privacy policy allows. Staff are never recorded. Pages viewed are kept {d.keep.pages_days} days, the visit itself {d.keep.visits_days} days and the daily totals {d.keep.daily_days} days. What a visit led to is worked out 30 minutes after it ends.</p></details>
+      <details className="vs-about small muted"><summary>About these visits</summary><p className="vs-intro" data-testid="vh-intro">Visits by people who accepted analytics, known customers on their own booking pages and anyone who opened the chat, as the privacy policy allows. Staff are never recorded.</p></details>
 
       <GetForm className="vhf" action={base} role="search" aria-label="Filter the visits" data-testid="vh-filters">
         <input type="hidden" name="view" value="history" />

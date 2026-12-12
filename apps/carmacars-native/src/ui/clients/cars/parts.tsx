@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { usePortalAct, type ActResult } from '@/api/portal';
 import { color, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Button, Card, Chip, Notice, Wrap } from '@/ui/kit';
+import { Icon } from '@/ui/icons';
 
 // The parts the Cars area's counterparts share (REQ-842): the server call by name, a result line, a choice list in a
 // bottom sheet, radio chips, a card with its heading, the phone's photos made the website's JPEG, and Toronto time.
@@ -51,7 +52,7 @@ export function Select({ label, value, options, onChange, none, disabled, testID
       <Pressable testID={testID} disabled={disabled} accessibilityRole="button" accessibilityLabel={`${label}: ${shown}`} accessibilityState={{ disabled: !!disabled, expanded: open }}
         onPress={() => setOpen(true)} style={[s.select, disabled && { opacity: 0.45 }]}>
         <Text style={[type.body, { color: color.ink, flexShrink: 1 }]} numberOfLines={2}>{shown}</Text>
-        <Text style={[type.body, { color: color.muted }]} accessibilityElementsHidden>▾</Text>
+        <Icon name="down" size={18} tint={color.muted} />
       </Pressable>
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <Pressable style={s.back} onPress={() => setOpen(false)} accessibilityLabel="Close" accessibilityRole="button" />

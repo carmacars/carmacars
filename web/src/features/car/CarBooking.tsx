@@ -189,13 +189,12 @@ export function CarBooking(p: CarBookingProps) {
           <h3 className="d4">{W.estimate}</h3>
           {p.isSample && ready && <SampleMatch vehicleId={p.vehicleId} name={p.name} from={from} to={to} tf={tf} tt={tt}
             href={(slug) => `/book/${slug}?${new URLSearchParams({ from, to, tf, tt }).toString()}`} />}
-          <Estimate q={q} error={error} loading={loading} from={ready ? from : ''} to={ready ? to : ''} tf={tf} tt={tt} rates={p.rates} hst={p.tokens.hst} maxDays={p.maxDays} labels={p.tokens} problem={problem} />
+          <Estimate q={q} error={error} loading={loading} from={ready ? from : ''} to={ready ? to : ''} tf={tf} tt={tt} rates={p.rates} hst={p.tokens.hst} maxDays={p.maxDays} labels={p.tokens} problem={problem} onAddDays={(n) => setTo(addDays(to, n))} />
           {!instant && <RequestNotice testId="car-request-notice" />}
           <BookChoice idPrefix="car" value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={instantOk.canBookNow} cardsOn={instantOk.cardsOn} carOk={carInstantOk} />
           <Link className="btn btn--primary btn--lg btn--block" href={href} data-book data-testid="car-book-go"><span>{instant ? W.instant : W.request}</span></Link>
-          {instant
-            ? <p className="small muted booking__assure" data-testid="car-instant-assure"><b>{W.instantAssure(instantOk.cardsOn)[0]}</b>{W.instantAssure(instantOk.cardsOn)[1]}</p>
-            : <p className="small muted booking__assure"><b>{W.requestAssure(p.tokens.offerHours)[0]}</b>{W.requestAssure(p.tokens.offerHours)[1]}</p>}
+          {/* REQ-1000 (the owner, Dec 11: said three times on one screen): a request is explained once, by the notice above */}
+          {instant && <p className="small muted booking__assure" data-testid="car-instant-assure"><b>{W.instantAssure(instantOk.cardsOn)[0]}</b>{W.instantAssure(instantOk.cardsOn)[1]}</p>}
         </div>
       </div>
       {dialog}

@@ -6,7 +6,7 @@ def build():
         key='renter', title='Renter Portal Guide', short='Renter',
         promise='Find a car, book it and manage your trip, step by step.',
         cover_shot=S('renter/03-offer-phone', 0, 595, 390, 1350),
-        audience='renters', signin_url='carmacars.ca/sign-in', lands_on='Trips, your list of bookings')
+        audience='renters', signin_url='carmacars.ca/sign-in', lands_on='My bookings, your list of bookings')
 
     g.start_page(
         who='Anyone who rents a car from CarmaCars. You can send a request without an account. '
@@ -17,12 +17,12 @@ def build():
         first_steps=[
             f'Go to {U("carmacars.ca/create-account")}. Enter your Full name, Email and a Password of 8 characters or more.',
             f'Tick the box to agree to the terms, then press {B("Create account")}.',
-            f'Open the email "Confirm your CarmaCars account" and press its link within 24 hours. It confirms your email and opens Trips.',
+            f'Open the email "Confirm your CarmaCars account" and press its link within 24 hours. It confirms your email and opens My bookings.',
             f'Next time, sign in at {U("carmacars.ca/sign-in")} with your email and password. Link expired? Sign in and press {B("Send a new confirmation link")}.',
         ],
         shot=S('public/10-create-account-phone', 0, 595, 390, 1275, pins=[(2, 372, 1253)]),
         note='Sent a request before you had an account? Once your email is confirmed, those requests are added to your '
-             'account and Trips says "We found earlier requests made with your email".')
+             'account and My bookings says "We found earlier requests made with your email".')
 
     # ---------------------------------------------------------------- 1
     g.chapter('Find a car and send a request',
@@ -50,7 +50,7 @@ def build():
         f'Check Your estimate, then press {B("Request to book")}. The add-ons you chose come with you.',
     ], shot=S('public/03-car-page-desktop', 290, 1350, 1410, 2110,
               pins=[(1, 563, 1652), (2, 435, 1868), (3, 300, 1929), (4, 1388, 1730)]))
-    g.warn('A request is not a booking and does not hold the car. The price is an estimate and may go up or down. The car is booked only once you accept the salesperson's offer, sign and pay.')
+    g.warn('A request is not a booking and does not hold the car. The price is an estimate and may go up or down. The car is booked only once you accept the salesperson\'s offer, sign and pay.')
 
     g.task('Send your request', 'The request has five short steps. Your answers are saved as you go, so you can come back.')
     g.steps([
@@ -80,7 +80,7 @@ def build():
     g.steps([
         'Step 5, Check it and send: read every line. Use Edit beside a line to change it.',
         'Tick the box to confirm you are 18 or older and agree to the Terms of use and Privacy policy.',
-        f'Press {B("Send request (not a booking)")}. A request is not a booking: nothing is charged, no card is needed, and the car is not held.',
+        f'Press {B("Send request")}. A request is not a booking: nothing is charged, no card is needed, and the car is not held.',
     ], shot=S('public/07-book-4-review-desktop', 0, 1480, 760, 1900, pins=[(14, 700, 1530), (15, 30, 1700), (16, 560, 1846)]), fig_w=3.4)
     g.steps([
         'The confirmation shows your request number, for example CC-10021. Keep it for any question.',
@@ -92,7 +92,7 @@ def build():
         f'On the Request sent page, press {B("Upload your licence")} (or open your booking and press {B("Your licence")}).',
         'Take each photo with your phone, or choose it. Add the licence number and expiry date if we ask: it must be valid after your return.',
         'Rented with us before? A licence on file that is still valid is used again; nothing to upload.',
-        f'We read each photo at once. Blurry or cut off? A message asks you to take it again: do it straight away. The licence details we read are filled in for you: check them and press {B("These are right")}, or {B("Change them")}.',
+        f'The photo shows at once with a bar while it uploads (a few seconds on mobile data), and you can carry on. We read it in the background. Blurry or cut off? A message asks you to take it again: do it straight away. The licence details we read are filled in for you: check them and press {B("These are right")}, or {B("Change them")}.',
     ])
     g.tip('You need your licence on file to accept the offer.')
     g.task('The main driver needs an Ontario licence', 'The main driver of a booking holds an Ontario licence. Drivers with a licence from elsewhere can drive as extra drivers.')
@@ -145,7 +145,7 @@ def build():
               blurb='Read the confirmed price, then approve, ask for a change or decline.')
     g.task('Open your offer')
     g.steps([
-        f'We email you when the offer is ready. Sign in at {U("carmacars.ca/sign-in")} and open {B("Trips")}.',
+        f'We email you when the offer is ready. Sign in at {U("carmacars.ca/sign-in")} and open {B("My bookings")}.',
         f'Your next trip is at the top, with a photo of the car and its next step. Press {B("Review offer")}.',
     ], shot=S('renter/02-trips-offer-desktop', 0, 0, 1440, 760, pins=[(1, 65, 205), (2, 165, 532)]))
     g.task('Approve, ask for a change, or decline')
@@ -216,7 +216,7 @@ def build():
               blurb='Upload your licence and coverage, send driver links, and know what to bring.')
     g.task('Your booking page', 'Every booking opens with a large photo of your car, its name, the status and a clock: "Pickup in 2 days 4 h", or "Return by Sun 7 PM" while you have the car.')
     g.steps([
-        f'Open {B("Trips")}, then your booking. The status is on the photo, for example Confirmed, with your booking number.',
+        f'Open {B("My bookings")}, then your booking. The status is on the photo, for example Confirmed, with your booking number.',
         'Under the photo: when and where you pick up and return the car (tap a place to open it in Maps), the kilometres included, the fuel rule and the deposit.',
         f'Next step tells you the one thing still needed, with its button, for example {B("Upload documents")}. When nothing is needed it says you are all set, with {B("Add to calendar")}.',
         f'Manage your trip holds {B("Licence and coverage")}, {B("Extend")}, {B("Ask to change dates")}, {B("Message us")}, {B("Call us")}, {B("Add a driver")}, {B("Documents")} and {B("Cancel booking")}.',
@@ -316,7 +316,9 @@ def build():
     g.task('Messages, tolls and tickets')
     g.bullets([
         'On a rental of 2 days or more we check in after the first day: "How is the car?" If anything is off, reply to the email or text, or call us.',
-        'Write to us about a booking at the bottom of its page: type in Your message and press Send.',
+        f'Write to us in {B("Messages")} (in the menu): one conversation a booking. Type and press {B("Send")}; {B("File")} sends a photo or a PDF and {B("Voice")} a voice note. Our replies show here, with when we read yours. You can also write at the bottom of the booking page.',
+        f'A number beside {B("Messages")} is how many conversations have something new. If you texted or emailed us, we answer the same way.',
+        f'Do not want our texts? Turn off the Texts from CarmaCars switch at the top of {B("Messages")}, or reply STOP to any text.',
         'Tolls and tickets are yours to pay, including Highway 407 ETR. If one reaches us, we pay it and charge the amount '
         'plus our fee to your Card on File, and email you a copy of the notice.',
         f'Running late? Ask to extend before your return time, or call us at 289-312-5991.',
@@ -383,12 +385,14 @@ def build():
     g.tip('You can also choose in the booking request (How should we reach you?) and when you sign up with your phone number, where Text is chosen for you.')
 
     g.reference(
-        nav_rows=[('Trips', 'Your next trip with its photo and next step, then upcoming and past trips'),
+        nav_rows=[('Search cars', 'Every car, its price and its calendar'),
+                  ('My bookings', 'Your next trip with its photo and next step (sign, pay, upload, check in), then upcoming and past trips'),
+                  ('Messages', 'One conversation a booking with our team: photos, files and voice notes too'),
                   ('Documents', 'Agreements, receipts, statements, uploads'),
-                  ('Notifications', 'Notices and your email choices'),
-                  ('Profile', 'Contact details, drivers, Card on File')],
+                  ('Help', 'This guide'),
+                  ('Account (top right)', 'Profile, Notifications and Rewards')],
         top_tasks=[('Request a car', f'{B("Find a car")}, the car, then {B("Request to book")}'),
-                   ('Approve an offer', f'{P("Trips", "Review offer", "Approve and continue")}'),
+                   ('Approve an offer', f'{P("My bookings", "Review offer", "Approve and continue")}'),
                    ('Sign and pay', f'{B("All four")}, {B("Sign and continue to payment")}, then {B("Pay $...")}'),
                    ('Upload documents', f'{P("Your booking", "Licence and coverage")}'),
                    ('Extend or change dates', f'{B("Extend")} or {B("Ask to change dates")}'),

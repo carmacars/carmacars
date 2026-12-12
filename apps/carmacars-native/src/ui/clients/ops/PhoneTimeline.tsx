@@ -19,7 +19,7 @@ export const PhoneTimeline: ClientComp<{ t: PhoneTimelineData | null; inbox: str
         <Appear key={m.id}>
           <View style={{ gap: space.xs, paddingLeft: space.md, borderLeftWidth: 3, borderLeftColor: m.missed ? color.red : color.line }}>
             <Text style={type.small}><Bold>{m.kind === 'call' ? (m.missed ? 'Missed call' : m.direction === 'in' ? 'Call in' : 'Call out') : m.direction === 'in' ? 'Text in' : 'Text out'}</Bold>{' '}
-              {when(m.at)} · {m.number}{m.booking_number ? ` · ${m.booking_number}` : ''}{m.by ? ` · ${m.by}` : ''}</Text>
+              {when(m.at)} · {m.number}{m.booking_number ? ` · ${m.booking_number}` : ''}{m.direction === 'out' && m.by ? ` · ${m.kind === 'call' ? 'Called' : 'Sent'} by ${m.by}` : ''}</Text>
             {m.kind === 'text' ? <Text style={type.body}>{m.body}</Text> : <CallBodyView m={m} />}
           </View>
         </Appear>))}

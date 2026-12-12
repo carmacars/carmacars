@@ -4,6 +4,7 @@ import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
 import { Act } from '@/features/admin/Act';
 import { TollAttach } from '@/features/admin/TollEntry';
+import { TicketSteps, type TicketFlow } from '@/features/tolls/TicketSteps';
 import { $, Badge, BookingLink, Card, Kv, PageHead, t, d, label } from '@/features/admin/ui';
 
 export const dynamic = 'force-dynamic';
@@ -16,7 +17,7 @@ export default async function Toll({ params }: { params: Promise<{ id: string }>
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { read } = await page(`/admin/tolls/${id}`);
-  const n = await read<(R & { candidates: { candidates: Cand[]; decision: string; suggested: number | null; reason?: string } | null }) | null>('toll', { id });
+  const n = await read<(R & { candidates: { candidates: Cand[]; decision: string; suggested: number | null; reason?: string } | null; flow?: TicketFlow | null }) | null>('toll', { id, prefix: '/admin' });
   if (!n) notFound();
   const P = { id };
   const R = [`/admin/tolls/${id}`, '/admin/tolls'];
@@ -25,15 +26,15 @@ export default async function Toll({ params }: { params: Promise<{ id: string }>
   return (<>
     <PageHead kicker={<Link prefetch={false} className="link" href="/admin/tolls">Tolls and tickets</Link>} title={<>{label(n.kind)} {String(n.notice_number ?? '')} <Badge s={status} /></>}>
       <Act action="toll_rematch" payload={P} label="Match again" refresh={R} />
-      {n.matched_to === 'renter' && !!n.booking_id && !n.charged_at && <Act action="toll_charge" payload={{ ids: [id] }} label="Charge the renter" variant="primary" testId="toll-charge" confirm="Charge this notice and its administration fee on a later-charge statement. When the deposit is settled, it is taken from the deposit first; anything above the deposit is billed to the renter." refresh={R} />}
+      {n.matched_to === 'renter' && !!n.booking_id && !n.charged_at && (n.flow?.can_charge ?? true) && <Act action="toll_charge" payload={{ ids: [id] }} label="Charge the renter" variant="primary" testId="toll-charge" confirm="Charge this notice and its administration fee on a later-charge statement. When the deposit is settled, it is taken from the deposit first; anything above the deposit is billed to the renter." refresh={R} />}
       {n.matched_to === 'owner' && !n.owner_deduction_id ? ( <Act action="toll_bill_owner" payload={P} label="Bill to the owner" refresh={R} />) : null}
-      {n.matched_to === 'staff' && !n.paid_by_company_at && <Act action="toll_company_paid" payload={P} label="CarmaCars pays" fields={[{ name: 'reference', label: 'Payment reference', required: true }]} refresh={R} />}
-      <Act action="toll_authority_paid" payload={P} label="Paid the authority" fields={[{ name: 'reference', label: 'Reference', required: true }]} refresh={R} />
-      <Act action="toll_dispute" payload={P} label="Dispute" fields={[{ name: 'reason', label: 'Reason', required: true }]} refresh={R} />
+      {n.matched_to === 'staff' && !n.paid_by_company_at && (!n.flow?.stage || n.flow.can_pay) && <Act action="toll_company_paid" payload={P} label="CarmaCars pays" fields={[{ name: 'reference', label: 'Payment reference', required: true }]} refresh={R} />}
+      {(!n.flow?.stage || n.flow.can_pay) && <Act action="toll_authority_paid" payload={P} label="Paid the authority" fields={[{ name: 'reference', label: 'Reference', required: true }]} refresh={R} />}
       <Act action="toll_close" payload={P} label="Close" variant="danger" fields={[{ name: 'reason', label: 'Reason', required: true }]} refresh={R} />
     </PageHead>
     <div className="ad-cols ad-cols--main">
       <div className="stack">
+        <TicketSteps id={id} flow={n.flow} refresh={R} />
         <Card title="Candidates" testId="toll-candidates" aside={<span className="small">{n.candidates ? `${label(n.candidates.decision)}${n.candidates.reason ? `: ${n.candidates.reason}` : ''}` : 'no vehicle found'}</span>}>
           {cands.length ? <ol className="ad-list">{cands.map((c, i) => (
             <li key={i} data-testid="toll-candidate"><span><b>{label(c.kind)}</b> {c.booking_number ? <BookingLink n={c.booking_number} /> : null} {c.renter_first_name ?? c.staff_name ?? ''} <span className="muted small">{c.confidence} confidence{n.candidates?.suggested === i ? ', suggested' : ''}</span></span>

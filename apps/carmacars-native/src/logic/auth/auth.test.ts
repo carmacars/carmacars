@@ -40,7 +40,7 @@ const roles = (o: Partial<Roles> = {}): Roles => ({ admin: false, va: null, fiel
 test('Choose a portal: the portals as the site lists them, and the chosen one alone sets the tabs', () => {
   const r = roles({ admin: true, owner: true, renter: true });
   assert.deepEqual(portalsFor(r).map((p) => p.key), ['admin', 'owner']);
-  assert.deepEqual(tabsFor(r, 'owner'), ['owner', 'explore', 'more', 'profile']);
+  assert.deepEqual(tabsFor(r, 'owner'), ['owner', 'explore', 'inbox', 'more', 'profile']);
   assert.deepEqual(tabsFor(r, null), tabsFor(r));
   // a portal the account does not hold changes nothing
   assert.deepEqual(tabsFor(roles({ renter: true }), 'admin'), tabsFor(roles({ renter: true })));

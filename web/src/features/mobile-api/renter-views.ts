@@ -175,6 +175,9 @@ export interface ReviewView {
 }
 export interface RideshareView {
   number: string; open: boolean; shown: boolean; agreement_doc: string | null;
+  /** REQ-1024: each request's state: waiting for our team (the insurance slip and safety certificate) or ready with its files. */
+  requests: Array<{ id: string; labels: string; ready: boolean; files: Array<{ id: string; label: string; document_id: string }> }>;
+  waitNote: string;
   letters: Array<{ kind: 'coverage' | 'vehicle'; head: string[]; greeting: string; title: string; paragraphs: string[]; rows: Array<[string, string]>; signoff: string[] }>;
 }
 export interface WalkView { number: string; walk: import('../walkthrough/model.ts').Walk; facts: import('../walkthrough/model.ts').Facts; car: string; dates: string }

@@ -21,7 +21,7 @@ export default async function Guides() {
   const RUN_STATUS: Record<string, string> = { done: 'finished', failed: 'failed', started: 'running', skipped: 'skipped' };
   return (<>
     <PageHead kicker={<Link prefetch={false} className="link" href="/admin/settings">Settings</Link>} title="Guides" />
-    <p className="small muted">Each portal has a guide, opened from &quot;Guide&quot; at the top of the portal. Edit a guide&apos;s chapters here; readers see your changes once you publish. The PDF people download is the stored one; when the web guide is newer, the guide page says so and offers &quot;Print or save as PDF&quot;.</p>
+    <p className="small muted">Each portal has a guide. Edit its chapters here; readers see your changes once you publish.</p>
     <Table<G> testId="guides" rows={rows} rowKey={(r) => r.portal} cols={[
       { key: 'title', label: 'Guide', render: (r) => <Link prefetch={false} className="link" href={`/admin/settings/guides/${r.portal}`} data-testid={`guide-edit-${r.portal}`}>{r.title}</Link> },
       { key: 'version', label: 'Published', render: (r) => r.version ? <>Version {r.version}, {d(r.published_at)}{r.published_by_name ? ` by ${r.published_by_name}` : ''}</> : <Badge s="draft">Not published</Badge> },
@@ -31,13 +31,13 @@ export default async function Guides() {
       { key: 'readers', label: 'Readers', render: (r) => <>{r.readers}{r.version ? <span className="muted small"> ({r.readers_current} on version {r.version})</span> : null}</> },
       { key: 'view', label: 'Open', render: (r) => <Link prefetch={false} className="link" href={r.portal === 'admin' ? GUIDE_PATH.admin : `/admin/guide/${r.portal}`}>{GUIDE_NAME[r.portal]} guide</Link> }]} />
     <Card title="The guides keep up by themselves" testId="guide-upkeep">
-      <p className="small">After every update of the site that changes the portals, the guides are checked automatically: every screenshot is taken again and replaced where the screen changed, and the text of each section whose screen changed, or that names a button the portals no longer show, is rewritten from the portal&apos;s own labels and menu and published. Each such section says <b>Changed automatically on</b> and the date, here and in the guide&apos;s editor, with <b>Revert</b> to bring back the text it replaced. This includes sections you edited: the newest automatic text is published, and every earlier version stays in the section&apos;s history. There is nothing to review. A rewrite that does not pass the checks is asked again more strictly; if it still does not pass, the screenshots and button names are updated, the rest of the text stays, and the next run tries again. The PDFs of the guides that changed are then printed again.</p>
+      <p className="small">After each site update the guides are checked automatically and changed sections are rewritten and published. Each says <b>Changed automatically on</b> a date, with <b>Revert</b>.</p>
       {runs.length ? <ul className="small" data-testid="guide-upkeep-runs">{runs.map((r) => (
         <li key={r.run}>{d(r.started_at)}: {RUN_STATUS[r.status] ?? r.status}{r.sha ? ` (version ${r.sha.slice(0, 7)})` : ''}: {r.images} screenshot{r.images === 1 ? '' : 's'} replaced, {r.sections_rewritten} section{r.sections_rewritten === 1 ? '' : 's'} rewritten{r.sections_flagged ? `, ${r.sections_flagged} checked again next run` : ''}, {r.pdfs} PDF{r.pdfs === 1 ? '' : 's'} printed</li>))}</ul>
         : <p className="small muted">No automatic run yet. The first one starts after the next update of the site.</p>}
     </Card>
     <Card title="The PDF, printed from the published guide">
-      <p className="small">The polished PDF is printed from the published guide by the <b>guides-pdf</b> workflow (GitHub, Actions, guides-pdf, Run workflow), which stores it here with its date. Until then the October 2026 PDFs are offered. You can also store a PDF yourself: open the guide, use &quot;Print or save as PDF&quot;, then upload it on the guide&apos;s page here.</p>
+      <p className="small">The <b>guides-pdf</b> workflow prints the PDF from the published guide. You can also upload one on the guide&apos;s page.</p>
     </Card>
   </>);
 }

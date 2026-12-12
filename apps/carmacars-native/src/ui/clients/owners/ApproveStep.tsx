@@ -16,7 +16,9 @@ type Terms = { insurance_fee_cents: number; tracker_fee_cents: number; revenue_s
 interface PlanCar { vehicle_id: string; name: string; onboarding_status: string; mode: string; method: string | null; shareholder: boolean; options: Array<{ method: string; label: string; recommended: boolean }>;
   terms: Terms; pending_terms: Record<string, unknown> | null; invoices: Array<{ invoice_number: string; status: string; total_cents: number; kind: string }>; lease_tier?: 'regular' | 'troubled' | null; lease_cents?: number | null }
 interface Plan { id: string; application_number: string; status: string; trackers_available: boolean; today: string; entered_by_name: string | null; signing_method: string | null;
-  plan: Record<string, { terms?: Record<string, number>; invoices?: Array<Record<string, unknown>> }> | null; cars: PlanCar[]; fleet_supplier?: boolean }
+  plan: Record<string, { terms?: Record<string, number>; invoices?: Array<Record<string, unknown>> }> | null; cars: PlanCar[]; fleet_supplier?: boolean;
+  /** 6442: a salesperson brought the owner in; request is their pending commission request, if any */
+  recruit?: { staff_name: string; request: { asked: string } | null } }
 
 export type Action = 'send' | 'draft' | 'paid' | 'none' | 'deduct';
 export interface Inv { on: boolean; amount: string; hst: boolean; action: Action; method: string; on_date: string; reference: string; paid: string; title: string }
@@ -82,7 +84,7 @@ function FleetApprove({ plan, owner, ctx }: { plan: Plan; owner: string; ctx: { 
   };
   return (
     <View testID="approve-fleet" style={{ gap: space.sm }}>
-      <Small>Fleet supplier: each car goes on the lease at the tier the supplier chose. No fees and no invoice: he is paid the lease a month on the 10th, for the month before. He signs his agreements in the owner portal only.</Small>
+      <Small>Fleet supplier: each car goes on the lease at the tier the supplier chose. No fees and no invoice: he is paid the lease a month on the 10th, for the month before.</Small>
       <View testID="approve-fleet-cars">{cars.map((c) => <Pair key={c.vehicle_id} k={c.name} v={c.lease_tier ? `${c.lease_tier === 'troubled' ? 'Troubled' : 'Regular'}, ${dollarsText(c.lease_cents ?? 0).replace(/\.00$/, '')} a month` : 'No tier yet'} />)}</View>
       <WhenField label="Delivered on (the lease starts)" mode="date" value={on} onChange={setOn} testID="approve-fleet-delivered" />
       <Small>A tier chosen by mistake: correct it on the owner's Terms tab (Fleet lease) before you approve.</Small>
@@ -101,6 +103,21 @@ function StandardApprove({ p, ctx }: { p: { plan: Plan; owner: string; isTest: b
   const cars = plan.cars.filter((c) => c.onboarding_status === 'intake');
   const [st, setSt] = useState<Record<string, CarState>>(() => Object.fromEntries(cars.map((c) => [c.vehicle_id, initial(c, plan.today, plan.plan?.[c.vehicle_id])])));
   const [problem, setProblem] = useState<string | null>(null);
+  // 6442 (REQ-924): the salesperson's pending commission request is decided in the same approval
+  const [cm, setCm] = useState({ pick: '', kind: 'flat', amount: '', rate: '', base: 'company_share', months: '12', whole: false });
+  const pending = plan.recruit?.request ?? null;
+  const commission = (): Record<string, unknown> | string | undefined => {
+    if (!pending) return undefined;
+    if (cm.pick === 'asked') return { decision: 'approve' };
+    if (cm.pick === 'decline') return { decision: 'decline' };
+    if (cm.pick !== 'change') return `Decide ${plan.recruit?.staff_name ?? 'the salesperson'}'s commission: approve it as asked, change it or decline it.`;
+    if (cm.kind === 'flat') { const c = toCents(cm.amount); return Number.isFinite(c) && c >= 100 ? { decision: 'approve', kind: 'flat', amount_cents: c } : 'Enter the flat commission in dollars.'; }
+    const bps = Math.round(Number(cm.rate) * 100);
+    if (!Number.isFinite(bps) || bps < 1 || bps > 10000) return 'Enter the commission percent, for example 5.';
+    const months = Math.round(Number(cm.months));
+    if (!cm.whole && !(months >= 1 && months <= 120)) return 'Say for how many months the commission runs, or choose as long as the car is with us.';
+    return { decision: 'approve', kind: 'percent', rate_bps: bps, base: cm.base, ...(cm.whole ? { while_enrolled: true } : { months }) };
+  };
   const upd = (id: string, patch: Partial<CarState>) => setSt({ ...st, [id]: { ...st[id]!, ...patch } });
   const payment = (v: Inv) => ({ method: v.method, received_on: v.on_date, reference: v.reference || undefined, amount_cents: v.paid ? toCents(v.paid) : undefined, note: v.method === 'other' ? v.reference : undefined });
   const build = (): Array<Record<string, unknown>> | string => {
@@ -136,8 +153,10 @@ function StandardApprove({ p, ctx }: { p: { plan: Plan; owner: string; isTest: b
     setProblem(null);
     const cs = build();
     if (typeof cs === 'string') { setProblem(cs); return; }
+    const cmm = commission();
+    if (typeof cmm === 'string') { setProblem(cmm); return; }
     if (!(await ask(`Approve ${owner}? ${summary}. Invoices marked "Send now" are emailed${plan.entered_by_name ? '; the owner gets the set-up email' : '; the owner gets the approval email'}.`, '', 'Approve'))) return;
-    void a.fn('approveWithTerms', { applicationId: plan.id, cars: cs }, (r) => { if (r.ok) ctx.reload(); });
+    void a.fn('approveWithTerms', { applicationId: plan.id, cars: cs, ...(cmm ? { commission: cmm } : {}) }, (r) => { if (r.ok) ctx.reload(); });
   };
   if (!cars.length) return <Small>No car is waiting for its terms.</Small>;
   const shared = cars.filter((c) => !c.shareholder);
@@ -191,6 +210,22 @@ function StandardApprove({ p, ctx }: { p: { plan: Plan; owner: string; isTest: b
           </Sheet></Appear>
         );
       })}
+      {pending ? <Sheet testID="approve-commission">
+        <H3>{`Commission for ${plan.recruit?.staff_name}`}</H3>
+        <Small>{`Asked for: ${pending.asked}. Decide it here with the terms.`}</Small>
+        <Pick label="Decision" value={cm.pick} onChange={(v) => setCm({ ...cm, pick: v })} options={[['', 'Choose'], ['asked', 'Approve as asked'], ['change', 'Approve with other terms'], ['decline', 'Decline the commission']]} />
+        {cm.pick === 'change' ? <>
+          <Pick label="Kind" value={cm.kind} onChange={(v) => setCm({ ...cm, kind: v })} options={[['flat', 'A flat amount'], ['percent', 'A percent']]} />
+          {cm.kind === 'flat'
+            ? <Field label="Amount ($)" value={cm.amount} keyboardType="decimal-pad" onChangeText={(v) => setCm({ ...cm, amount: v })} />
+            : <>
+              <Field label="Percent (%)" value={cm.rate} keyboardType="decimal-pad" onChangeText={(v) => setCm({ ...cm, rate: v })} />
+              <Pick label="Of" value={cm.base} onChange={(v) => setCm({ ...cm, base: v })} options={[['company_share', "CarmaCars' share"], ['car_revenue', "The car's revenue"]]} />
+              <Field label="Months" value={cm.months} keyboardType="number-pad" onChangeText={(v) => setCm({ ...cm, months: v })} />
+              <Check label="As long as the car is with us" on={cm.whole} onChange={(v) => setCm({ ...cm, whole: v })} />
+            </>}
+        </> : null}
+      </Sheet> : null}
       {problem ? <View testID="approve-problem"><Notice tone="bad">{problem}</Notice></View> : null}
       <Problem res={a.res} />
       {a.res?.ok && a.res.data.note ? <Notice tone="ok">{a.res.data.note}</Notice> : null}

@@ -122,7 +122,7 @@ export const TollReader: ClientComp<{ base: '/admin' | '/staff' }> = ({ p, ctx: 
   return (
     <Appear><View testID="toll-reader">
       <Card style={{ marginBottom: 12 }}><H2>The notice or statement</H2>
-        <P>A PDF with text is read from its text with the issuer&apos;s reading profile. A scan or a photo is read by the vision model{ctx ? ` (${ctx.vision.used.toLocaleString('en-CA')} of ${ctx.vision.limit.toLocaleString('en-CA')} neurons used today)` : ''}. A CSV uses its column mapping. You check every line beside the file before anything is imported.</P>
+        <P>A PDF with text is read from its text with the issuer&apos;s reading profile. A scan or a photo is read by the vision model{ctx ? ` (${ctx.vision.used.toLocaleString('en-CA')} of ${ctx.vision.limit.toLocaleString('en-CA')} neurons used today)` : ''}. A CSV uses its column mapping.</P>
         <Button variant="outline" label="File (PDF, JPEG, PNG or CSV, under 15 MB)" disabled={busy} testID="toll-read-file" onPress={async () => {
           const f = await pickDoc(['application/pdf', 'image/jpeg', 'image/png', 'text/csv', 'text/comma-separated-values']);
           if (typeof f === 'string') setErr(f); else if (f) choose(f);

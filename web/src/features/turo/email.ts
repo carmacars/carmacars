@@ -125,6 +125,37 @@ export function parseMime(raw: string): Mime {
     messageId: (headers['message-id'] ?? '').replace(/[<>\s]/g, '').slice(0, 300), date: d && !Number.isNaN(d.getTime()) ? d : null, text, html: rawHtml };
 }
 
+/** REQ-977 (6463): the photos and PDFs attached to a message (base64 parts only, at most 10), for receipts sent in by email. */
+export interface MimeFile { type: string; name: string; bytes: Uint8Array }
+export function mimeFiles(raw: string): MimeFile[] {
+  const out: MimeFile[] = [];
+  const walk = (head: Record<string, string>, body: string, depth: number) => {
+    if (out.length >= 10 || depth > 5) return;
+    const ct = head['content-type'] ?? 'text/plain';
+    const type = lower(ct.split(';')[0]!.trim());
+    if (type.startsWith('multipart/')) {
+      const boundary = param(ct, 'boundary');
+      if (!boundary) return;
+      for (const chunk of body.split(new RegExp(`\\r?\\n?--${boundary.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:--)?[ \\t]*\\r?\\n?`))) {
+        if (!chunk.trim()) continue;
+        const [h, b] = splitHead(chunk);
+        walk(headersOf(h), b, depth + 1);
+      }
+      return;
+    }
+    if (type === 'message/rfc822') { const [h, b] = splitHead(body); walk(headersOf(h), b, depth + 1); return; }
+    if (!(type === 'image/jpeg' || type === 'image/png' || type === 'image/jpg' || type === 'application/pdf')) return;
+    if (lower(head['content-transfer-encoding'] ?? '') !== 'base64') return;
+    const bytes = b64(body);
+    if (!bytes.length) return;
+    const name = decodeWords(param(head['content-disposition'] ?? '', 'filename') || param(ct, 'name') || 'receipt').slice(0, 120);
+    out.push({ type: type === 'image/jpg' ? 'image/jpeg' : type, name, bytes });
+  };
+  const [h, b] = splitHead(raw.replace(/^\uFEFF/, ''));
+  walk(headersOf(h), b, 0);
+  return out;
+}
+
 export const addressOf = (v: string) => lower(/<([^>]+)>/.exec(v)?.[1] ?? v).trim();
 /** rent+caf_=trips=in.carmacars.ca@carmacars.ca (Gmail's forwarding envelope) is rent@carmacars.ca. */
 export const plainAddress = (v: string) => addressOf(v).replace(/\+[^@]*@/, '@');

@@ -5,12 +5,14 @@ export const SENT = {
   requestNumber: 'Your request number', enquiryNumber: 'Your enquiry number',
   title: (first: string) => `Request sent${first ? `, ${first}` : ''}.`,
   enquiryTitle: (first: string) => `Enquiry sent${first ? `, ${first}` : ''}.`,
-  lead: (t: SentTokens) => `This is a request, not a booking. Nothing has been charged, and the car is not booked yet. A person at ${t.brand} is checking it now.`,
+  lead: (t: SentTokens) => `A person at ${t.brand} is checking it now.`, // REQ-1000: the request notice below says it is not a booking, once
   enquiryMatch: 'The car you chose is an example of the cars we rent. We have a similar car for your dates; we’ll confirm it within 2 hours. Nothing is booked or charged.',
   enquiryLead: (t: SentTokens) => `The car you chose is an example of the cars we rent. A person at ${t.brand} is finding a similar real car for your dates. Nothing is booked or charged.`,
   instantNo: 'Sent as a request', instantNoBody: 'This car could not be booked instantly just now, so your booking came to us as a request. Nothing is charged: we reply with a pay link or an offer, by email and text.',
-  licence: 'Optional: upload your driver’s licence now', licenceLead: 'No payment is needed yet.',
-  licenceBody: ' You can send the request without it. If you send it now, we check it with your request and you can accept the offer at once: the front and back of your licence and a selfie holding it. It is needed before you can accept the offer. A licence already on file from an earlier rental counts while it is valid.',
+  /** REQ-985 (Abbas Dec 11): a request becomes a real offer when the profile is complete; a verified profile books instantly */
+  turnOffer: 'Turn your request into a real offer', turnOfferBody: ' Complete your profile and verify your ID. With a verified profile you can book a car instantly, and any offer we send you is ready to accept.',
+  licence: 'Optional: upload your driver’s licence now',
+  licenceBody: 'You can send the request without it. If you send it now, we check it with your request and you can accept the offer at once: the front and back of your licence and a selfie holding it. It is needed before you can accept the offer. A licence already on file from an earlier rental counts while it is valid.',
   licenceButton: 'Upload your licence', licenceNote: 'Not signed in on this device? Open the link in the email we just sent you: it signs you in and brings you here.',
   next: 'What happens next',
   replyLine: (t: SentTokens) => ` ${t.reply}, day or night.`,
@@ -30,6 +32,6 @@ export const SENT = {
   rows: { car: 'Car', pickup: 'Pickup', ret: 'Return', length: 'Length', total: 'Estimated total', deposit: (lead: string) => `Deposit, about ${lead} before pickup`, delivered: ', delivered',
     totalNote: ' with HST. An estimate that may go up or down. Not charged.' },
   change: 'Need to change something?', questions: 'Questions?',
-  emailWith: (what: 'request' | 'enquiry') => ` with your ${what} number`, orCall: ', or call ', notLocked: ' Nothing is locked in until you sign and pay.',
+  emailWith: (what: 'request' | 'enquiry') => ` with your ${what} number`, orCall: ', or call ',
   back: 'Back to the fleet', how: 'How it works'
 } as const;

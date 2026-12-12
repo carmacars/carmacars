@@ -128,6 +128,7 @@
   "chat.message": {"staff_va_cs": "staff_chat_message", "staff_va_sales": "sales_customer_message", "renter": "renter_chat_transcript"},
   "message.inbound_from_sales_customer": {"staff_va_sales": "sales_customer_message"},
   "email.auto_reply_answer": {"renter": "renter_auto_reply_email"},
+  "email.lead_reply": {"renter": "sales_lead_reply"},
   "account.created": {"renter": "renter_account_created"},
   "account.security": {"renter": "account_security_notice"},
   "account.password_reset": {"renter": "account_password_reset"},

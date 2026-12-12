@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { color, radius, space, type } from '@/theme';
+import { color, font, space, type } from '@/theme';
 import { Button } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { useFn } from './parts';
@@ -13,19 +13,27 @@ export const GuideBanner: ClientComp<{ portal: string; href: string; name: strin
   const [busy, setBusy] = useState(false);
   if (gone || ctx.path.split('?')[0] === href) return null;
   return (
-    <View style={s.banner} accessibilityRole="summary" accessibilityLabel="Guide" testID="guide-banner">
-      <Text style={s.text}>New here? Read the {name} guide.</Text>
-      <View style={s.row}>
-        <Button label="Open the guide" onPress={() => ctx.open(href)} />
-        <Button label="Not now" variant="ghost" busy={busy} testID="guide-banner-dismiss"
-          onPress={() => { setBusy(true); setGone(true); void fn('guideDismiss', { portal }).catch(() => undefined); }} />
-      </View>
-    </View>
+    <GuideBannerView name={name} busy={busy} onOpen={() => ctx.open(href)} onDismiss={() => { setBusy(true); setGone(true); void fn('guideDismiss', { portal }).catch(() => undefined); }} />
   );
 };
 
+/** The banner itself, one look for every portal (the renter's account frame uses it too). */
+export function GuideBannerView({ name, busy, onOpen, onDismiss }: { name: string; busy?: boolean; onOpen: () => void; onDismiss: () => void }) {
+  return (
+    <View style={s.banner} accessibilityRole="summary" accessibilityLabel="Guide" testID="guide-banner">
+      <Text style={s.text}>New here? Read the {name} guide.</Text>
+      <View style={s.row}>
+        <Button label="Open the guide" onPress={onOpen} style={s.btn} testID="guide-banner-open" />
+        <Button label="Not now" variant="ghost" busy={busy} testID="guide-banner-dismiss" style={s.btn} textStyle={{ color: color.white }} onPress={onDismiss} />
+      </View>
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
-  banner: { gap: space.sm, padding: space.md, marginBottom: space.md, borderRadius: radius.md, backgroundColor: color.field, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line },
-  text: { ...type.body, color: color.ink },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }
+  // the website's .gd-banner (guides.css): black, a 5 px red bar on the left, white words, small pill buttons
+  banner: { gap: space.sm, paddingVertical: space.md, paddingHorizontal: space.md, marginBottom: space.md, backgroundColor: color.black, borderLeftWidth: 5, borderLeftColor: color.red },
+  text: { ...type.body, fontFamily: font.semi, fontSize: 14, color: color.white },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' },
+  btn: { minHeight: 44, marginBottom: 0, paddingHorizontal: space.md }
 });

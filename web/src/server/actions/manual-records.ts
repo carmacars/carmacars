@@ -62,7 +62,9 @@ export async function recordManualPayment(form: FormData): Promise<R<{ invoice_s
     const booking = String(form.get('booking') ?? '') || null;
     const r = await door<{ invoice_status: string | null; balance_cents: number | null; repeat?: boolean }>(user.id, 'ops_do', 'manual_payment_record', {
       invoice, booking, method, reference: reference || null, received_on: receivedOn, amount_cents: amount, note: note || null, proof: proofRef,
-      purpose: String(form.get('purpose') ?? '') || null, settles_payment: String(form.get('settles_payment') ?? '') || null }, aal);
+      purpose: String(form.get('purpose') ?? '') || null, settles_payment: String(form.get('settles_payment') ?? '') || null,
+      // REQ-1011 (6397): Don't notify: the door marks the call silent, so no renter, owner or insurer email or text goes out
+      ...(form.get('silent') === 'on' ? { silent: true } : {}) }, aal);
     refresh(String(form.get('refresh') ?? '').split(',').concat(['/admin/owner-money', '/admin/owners', '/staff/money', '/admin/money']));
     return { ok: true, data: { invoice_status: r.invoice_status ?? null, balance_cents: r.balance_cents ?? null, repeat: !!r.repeat } };
   } catch (e) { return fail(e); }

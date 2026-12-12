@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Text, type StyleProp, type TextStyle } from 'react-native';
 import { useReducedMotion } from '@/ui/kit';
 import type { ClientComp } from '../types';
+import { textOut, useScope } from '@/ui/screen/css';
 
 // components/portal-ui/AnimatedNumber.tsx: a figure that counts up once, from 0 to the value in 300 ms (ease out,
 // power 4). The web starts it when the figure scrolls into view; the app starts it when it is drawn. With Reduce Motion,
@@ -46,5 +47,9 @@ export function Rolling({ value, format = 'int', testID, style }: { value: numbe
   return <Text testID={testID} style={[{ fontVariant: ['tabular-nums'] }, style]} accessibilityLabel={final}>{text ?? final}</Text>;
 }
 
-export const AnimatedNumber: ClientComp<{ value: number; format?: NumberFormat; testId?: string }> = ({ p }) =>
-  <Rolling value={Number(p.value) || 0} format={p.format} testID={p.testId} />;
+// the figure takes the size, weight and colour of the element it sits in (a stat tile's 24 pt value, Dec 12: it drew at
+// the body size because nothing passed the scope's text style on)
+export const AnimatedNumber: ClientComp<{ value: number; format?: NumberFormat; testId?: string }> = ({ p }) => {
+  const { text } = useScope();
+  return <Rolling value={Number(p.value) || 0} format={p.format} testID={p.testId} style={textOut(text)} />;
+};

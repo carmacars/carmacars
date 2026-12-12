@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { useApp } from '@/app-state';
 import { getFlag, setFlag } from '@/native';
 import { cleanCode, formatAsTyped, GATE_WHY, gateNumber, PASS_DAYS, type GateKind } from '@/logic/book/web';
 import { color, font, radius, space, type } from '@/theme';
+import { Icon } from '@/ui/icons';
 import { Sheet } from '@/ui/book/parts';
+import { BrandLoader } from '@/ui/loader';
 
 // The phone number box (migration 0280; web/src/features/phone-gate): the car page's "See full availability" opens it.
 // Signed in: no box (phoneGateStatus). Otherwise this phone keeps its own visitor id and, once a number was given, a
@@ -82,10 +84,10 @@ function GateSheet({ kind, rules, onDone, onClose }: { kind: GateKind; rules: Ga
     tried.current = n.phone;
     if (rules.verify) void sendCode(n.phone); else void save(n.phone);
   };
-  const mark = state === 'busy' ? <ActivityIndicator color={color.red} /> : state === 'ok' ? <Text style={[type.label, { color: color.ok }]}>Thanks</Text> : null;
+  const mark = state === 'busy' ? <BrandLoader size="sm" /> : state === 'ok' ? <Text style={[type.label, { color: color.ok }]}>Thanks</Text> : null;
   return (
     <Sheet open onClose={onClose} label={step === 'code' ? 'Check your texts' : 'What’s your number?'}>
-      <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} style={s.x} testID="phone-gate-close"><Text style={s.xT}>×</Text></Pressable>
+      <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10} style={s.x} testID="phone-gate-close"><Icon name="close" size={24} /></Pressable>
       <Text accessibilityRole="header" style={s.title}>{step === 'code' ? 'Check your texts 📱' : 'What’s your number? 😉'}</Text>
       <Text style={[type.body, { textAlign: 'center', marginBottom: space.lg }]}>
         {step === 'code' && sent ? <>We texted a code to <Text style={{ fontFamily: font.semi, color: color.ink }}>{sent.display}</Text>.</> : GATE_WHY[kind]}</Text>
@@ -112,7 +114,6 @@ function GateSheet({ kind, rules, onDone, onClose }: { kind: GateKind; rules: Ga
 
 const s = StyleSheet.create({
   x: { position: 'absolute', right: 0, top: -space.sm, width: 44, height: 44, alignItems: 'center', justifyContent: 'center', zIndex: 1 },
-  xT: { fontSize: 26, color: color.ink },
   title: { fontFamily: font.displayHeavy, fontSize: 24, lineHeight: 29, color: color.black, textAlign: 'center', marginTop: space.lg, marginBottom: space.sm },
   field: { flexDirection: 'row', alignItems: 'center', borderWidth: 2, borderColor: color.black, borderRadius: radius.md, paddingHorizontal: space.lg },
   input: { flex: 1, minHeight: 60, fontFamily: font.semi, fontSize: 24, color: color.black, letterSpacing: 0.5, fontVariant: ['tabular-nums'] },

@@ -8,6 +8,7 @@ import { hoursText } from '@/features/field-pay/model';
 import { cardTitle, clockText, isLate, jobsText, shiftText, type ShiftJobs } from '@/features/field-portal/model';
 import { SpendReceipt } from '@/features/field-portal/SpendReceipt';
 import Link from '@/components/Link';
+import { Tabs } from '@/features/admin/ui';
 import { ShiftWeek, type CalItem } from '@/features/field-portal/ShiftWeek';
 import { StandingShifts } from '@/features/field-portal/StandingShifts';
 import { AvailabilityGrid } from '@/features/field-portal/AvailabilityGrid';
@@ -38,9 +39,10 @@ const pastDay = (d: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC
 
 // My shifts (r35 part X; 0880, 0931): the shifts you hold with the work planned so far, the shifts free to claim (given up by
 // someone, first to claim takes it, and the open ones), swaps asked of you, and the past shifts with what you did on each.
-export default async function MyShifts({ searchParams }: { searchParams: Promise<{ view?: string; week?: string }> }) {
+export default async function MyShifts({ searchParams }: { searchParams: Promise<{ view?: string; week?: string; tab?: string }> }) {
   const q = await searchParams;
   const list = q.view === 'list';
+  const tab = q.tab === 'money' || q.tab === 'past' ? q.tab : 'shifts';
   const week = Math.min(2, Math.max(0, Number(q.week) || 0));
   const { user } = await requireStaff('field', '/staff/field/shifts');
   const [s, spends, owed] = await Promise.all([door<Shifts>(user.id, 'field_read', 'my_shifts'), door<Spend[]>(user.id, 'field_read', 'my_spends').catch(() => [] as Spend[]),
@@ -60,6 +62,8 @@ export default async function MyShifts({ searchParams }: { searchParams: Promise
     <>
       <header className="fp-hello"><h1>My shifts</h1><p>{s.mine.length} coming up</p></header>
       {s.locked && <p className="alert alert--warn" role="status"><span>Pass the academy (Training) to claim shifts.</span></p>}
+      <Tabs label="My shifts" current={`/staff/field/shifts?tab=${tab}`} items={[['/staff/field/shifts?tab=shifts', 'Shifts'], ['/staff/field/shifts?tab=money', 'Money'], ['/staff/field/shifts?tab=past', 'Past']]} />
+      {tab === 'shifts' && <>
       {s.claims && s.claims.length > 0 && <section className="fd-card" aria-label="Your shift claims" data-testid="shift-claims">
         <h2>Shift claims</h2>
         <ul className="fd-claims">{s.claims.map((c) => <li key={c.id} data-testid={`shift-claim-${c.status}`}>
@@ -119,6 +123,8 @@ export default async function MyShifts({ searchParams }: { searchParams: Promise
       <StandingShifts list={s.standing ?? []} locked={s.locked} />
       <details className="fp-shiftcard fp-more" style={{ marginTop: 'var(--s-3)' }} data-testid="shifts-availability" data-guide="shifts-availability"><summary>When you can work: {availabilityWords(s.availability?.slots)}</summary>
         <AvailabilityGrid value={s.availability ?? null} testId="shifts-availability-grid" /></details>
+      </>}
+      {tab === 'money' && <>
       <h2 className="fp-group-h" id="spending">Money you spent</h2>
       {spends.length ? <div className="fp-stack">{spends.slice(0, 15).map((x) => <section key={x.id} className="fp-shiftcard is-past" data-testid="spend">
         <p className="fp-card__time fp-card__time--sm">{money(x.amount_cents, { cents: true })}</p>
@@ -132,6 +138,8 @@ export default async function MyShifts({ searchParams }: { searchParams: Promise
           <p><b>{x.description}</b> {money(x.amount_cents, { cents: true })}</p>
           <p className="small" style={{ overflowWrap: 'anywhere' }}>{OWED_STATUS[x.status] ?? x.status}{x.decline_reason ? `: ${x.decline_reason}` : ''}.</p></section>)}
       </div> : <p className="small fp-stack">Nothing. When you pay with your own money, choose &quot;My own money (pay me back)&quot; and it shows here until it is paid back.</p>}
+      </>}
+      {tab === 'past' && <>
       <ShiftFeedCard userId={user.id} call="field_read" />
       <h2 className="fp-group-h">Past shifts</h2>
       {s.past.length ? <div className="fp-stack">{s.past.map((d) => <section key={d.day} className="fp-shiftcard is-past" data-testid="past-shift">
@@ -139,6 +147,7 @@ export default async function MyShifts({ searchParams }: { searchParams: Promise
         <div className="fp-facts"><div><b>{hoursText(d.minutes)}</b><span>hours</span></div><div><b>{d.jobs.length}</b><span>jobs</span></div><div><b>{d.photos}</b><span>photos</span></div><div><b>{money(d.spent_cents)}</b><span>spent</span></div></div>
         {d.jobs.length > 0 && <ul className="fp-plan">{d.jobs.map((j, i) => <li key={i}>{cardTitle({ type: 'job', kind: j.kind })}: {j.vehicle}{j.booking ? `, ${j.booking}` : ''}</li>)}</ul>}
       </section>)}</div> : <p className="small">Your past shifts of the last 30 days show here with what you did.</p>}
+      </>}
     </>
   );
 }

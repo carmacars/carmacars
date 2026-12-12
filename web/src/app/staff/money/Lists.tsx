@@ -30,7 +30,7 @@ export async function Payments({ ctx, status }: { ctx: Ctx; status?: string }) {
 export async function Refunds({ ctx, status }: { ctx: Ctx; status?: string }) {
   const { rows } = await ctx.list<R>('refunds', { eq: status ? { status } : {}, limit: 200 });
   return (<>
-    <PageHead title="Refunds" purpose="Every refund and where it is. Refunds waiting for a decision are decided on By day, within your limit; above it an Admin decides." />
+    <PageHead title="Refunds" purpose="Every refund and where it is." />
     <ListFilters id="staff-money-lists-status" base="/staff/money?tab=refunds" sp={{ tab: 'refunds', ...(status ? { status } : {}) }} chips={{ name: 'status', label: 'Status', value: status ?? '', options: [['', 'All'], ['pending_approval', 'Waiting for approval'], ['approved', 'Approved'], ['paid', 'Paid'], ['failed', 'Failed']] }} />
     <Table<R> testId="refunds" rows={rows} empty="No refunds." cols={[{ key: 'created_at', label: 'Requested', render: (r) => t(r.created_at) }, { key: 'booking_number', label: 'Booking', render: (r) => bk(r.booking_number) },
       { key: 'reason', label: 'Reason', render: (r) => friendly(REFUND_REASON, r.reason) }, { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) },

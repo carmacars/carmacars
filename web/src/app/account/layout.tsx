@@ -7,7 +7,7 @@ import '@/styles/ui-kit.css';
 import { redirect } from 'next/navigation';
 import { rpc } from '@/lib/db/repo';
 import { rolesOf } from '@/server/door';
-import { PortalNav } from '@/features/portal/PortalNav';
+import { PortalNav, RenterMore } from '@/features/portal/PortalNav';
 import { currentUser } from '@/server/portal/data';
 import { DataCheckModal } from '@/features/data-checks/DataCheckModal';
 import { dataChecks } from '@/server/data-checks';
@@ -27,12 +27,14 @@ import { liveTokens } from '@/server/live';
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
   if (!user) return <>{children}</>;
-  const [unread, v, roles, live] = await Promise.all([
+  const [unread, v, roles, live, messages] = await Promise.all([
     rpc('my_unread_count', {}, { role: 'authenticated', userId: user.id }).then(Number).catch(() => 0),
     viewAs(),
     rolesOf(user.id).catch(() => null),
     // r41: live updates (server/live.ts): the renter's own trips (status, payment, agreement) and alerts
-    liveTokens(user.id, ['me', 'renter'])
+    liveTokens(user.id, ['me', 'renter']),
+    // REQ-982: the conversations with a message the renter has not read (the Messages link's number)
+    rpc('server_msg_renter' as never, { p_user: user.id, p_call: 'unread', p: {} } as never, { role: 'service_role' }).then((r) => Number((r as { n?: number } | null)?.n) || 0).catch(() => 0)
   ]);
   // an Admin account has no renter portal (the owner, November 7): its renter profile and bookings stay on file
   if (roles?.admin && !v) redirect('/admin');
@@ -41,10 +43,10 @@ export default async function AccountLayout({ children }: { children: React.Reac
       <div className="wrap pt__top">
         <div className="pt__hello">
           <p className="small muted">{v ? 'Viewing as' : 'Signed in as'} <b data-testid="account-email">{user.email}</b></p>
-          <span className="gd-frame-links"><AccountMenu><WhatsNew portal="renter" userId={user.id} /><GuideMe portal="renter" /><SignOutOrExit /></AccountMenu></span>
+          <span className="gd-frame-links"><AccountMenu><RenterMore unread={unread || 0} /><WhatsNew portal="renter" userId={user.id} /><GuideMe portal="renter" /><SignOutOrExit /></AccountMenu></span>
         </div>
         <PortalSwitch current="account" />
-        <PortalNav unread={unread || 0} />
+        <PortalNav unread={unread || 0} messages={messages} />
         <GuideBanner portal="renter" userId={user.id} /><StuckHelp portal="renter" />
         <PushInvite portal="renter" home="/account" />
         <LocationSharer />

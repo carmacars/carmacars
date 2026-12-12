@@ -20,7 +20,7 @@ export default async function AdminAccidentCard({ params }: { params: Promise<{ 
   if (!d?.booking_id) notFound();
   const base = `/admin/bookings/${encodeURIComponent(n)}`;
   return (<>
-    <PageHead kicker={<><Link prefetch={false} className="link" href="/admin/bookings">Bookings</Link> · <Link prefetch={false} className="link" href={base}>{n}</Link></>} title="Accident card" purpose="The renter's card for this booking: the steps after an accident and the coverage this booking uses.">
+    <PageHead kicker={<><Link prefetch={false} className="link" href="/admin/bookings">Bookings</Link> · <Link prefetch={false} className="link" href={base}>{n}</Link></>} title="Accident card" purpose="The renter's accident card for this booking.">
       <PrintButton label="Print the card" testId="print-accident-card" />
     </PageHead>
     <div className="ac-print"><AccidentSheet d={d} site={siteUrl()} /></div>

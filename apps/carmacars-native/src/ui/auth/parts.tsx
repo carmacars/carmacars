@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type TextInputProps } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type TextInputProps, type TextStyle } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useApp, useAct } from '@/app-state';
 import { AUTH, CHANNEL_HINT, CHANNEL_LABEL, CHANNELS, type Channel } from '@/logic/auth/shared-auth';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Button, Field, Notice } from '@/ui/kit';
 import { BOT_CHECK_FAILED, useBotCheck } from '@/ui/shell';
+import { Icon } from '@/ui/icons';
 
 // The parts the sign-in and account screens share (REQ-844), drawn as the website's auth pages draw them at 375 px:
 // the Sign in / Create account tabs, the password field with Show, links inside a sentence, the terms box, the channel
@@ -15,6 +16,16 @@ import { BOT_CHECK_FAILED, useBotCheck } from '@/ui/shell';
 export function InlineLink({ label, to, onPress, testID }: { label: string; to?: string; onPress?: () => void; testID?: string }) {
   const { open } = useApp();
   return <Text testID={testID} accessibilityRole="link" onPress={onPress ?? (() => to && open(to))} style={s.link} suppressHighlighting>{label}</Text>;
+}
+
+/** REQ-1039: a link alone on its line ("Forgot your password?", "Back to sign in"): the whole 44 pt line is its tap area. */
+export function LinkLine({ label, to, onPress, testID, style }: { label: string; to?: string; onPress?: () => void; testID?: string; style?: StyleProp<TextStyle> }) {
+  const { open } = useApp();
+  return (
+    <Pressable testID={testID} accessibilityRole="link" onPress={onPress ?? (() => to && open(to))} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+      <Text style={[style, s.link]}>{label}</Text>
+    </Pressable>
+  );
 }
 
 /** Sign in | Create account: the site's tabs (a red bar under the current one). */
@@ -47,7 +58,7 @@ export function AgreeBox({ on, onChange, minAge, error }: { on: boolean; onChang
   return (
     <View style={{ marginBottom: space.md }}>
       <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => onChange(!on)} style={s.check} testID="agree">
-        <View style={[s.box, on && { backgroundColor: color.red, borderColor: color.red }, !!error && { borderColor: color.red }]}>{on ? <Text style={{ color: color.white, fontFamily: font.displayHeavy }}>✓</Text> : null}</View>
+        <View style={[s.box, on && { backgroundColor: color.red, borderColor: color.red }, !!error && { borderColor: color.red }]}>{on ? <Icon name="tick" size={16} tint={color.white} /> : null}</View>
         <Text style={[type.small, { flex: 1, color: color.body }]}>{AUTH.agree(minAge)} <InlineLink label={AUTH.terms} to="/terms" /> {AUTH.and} <InlineLink label={AUTH.privacy} to="/privacy" />.</Text>
       </Pressable>
       {error ? <Text accessibilityLiveRegion="polite" style={[type.small, { color: color.red }]}>{error}</Text> : null}

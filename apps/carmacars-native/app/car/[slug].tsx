@@ -13,8 +13,10 @@ import { CarCard } from '@/ui/book/CarCard';
 import { rememberCar } from '@/ui/book/lists';
 import { img } from '@/ui/book/img';
 import { PageBlocks } from '@/ui/page';
+import { onLoopDrag } from '@/ui/loopPaging';
 import { usePhoneGate } from '@/ui/book/Gate';
 import { AddonList, BookChoice, Calendar, Chevron, Choice, Estimate, Item, RequestNotice, Sheet, TimeSelect, Tween, type AddonPick } from '@/ui/book/parts';
+import { Icon } from '@/ui/icons';
 
 // /cars/[slug] in the app: the website's car page, section by section, in its words (the server sends them, filled).
 // Every price is the server's: the rates and fees from book.car, the estimate from book.quote (public.quote_booking).
@@ -57,6 +59,7 @@ export default function CarScreen() {
   const scroll = useRef<ScrollViewInstance>(null);
   const tops = useRef<Record<string, number>>({});
   const gallery = useRef<FlatList>(null);
+  const fullList = useRef<FlatList>(null);
   const width = Dimensions.get('window').width;
 
   const gate = usePhoneGate(page.data?.gate);
@@ -119,14 +122,14 @@ export default function CarScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: color.white }} edges={['left', 'right', 'bottom']} testID="car">
       <Stack.Screen options={{ title: w.name, headerRight: () => (
         <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <Pressable onPress={share} accessibilityRole="button" accessibilityLabel="Share" hitSlop={10} testID="car-share"><Text style={s.icon}>⇪</Text></Pressable>
+          <Pressable onPress={share} accessibilityRole="button" accessibilityLabel="Share" hitSlop={10} testID="car-share"><Icon name="share" tint={color.white} size={22} /></Pressable>
         </View>) }} />
       <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled" onScroll={onScroll} scrollEventThrottle={64}>
         {/* the gallery: swipe, a counter, thumbnails, a tap opens it full screen */}
         <View style={s.dark} onLayout={(e) => { tops.current.top = e.nativeEvent.layout.height; }}>
           {photos.length ? (
             <View>
-              <FlatList ref={gallery} data={photos} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(ph, i) => `${i}-${ph.url}`} onMomentumScrollEnd={onSwipe}
+              <FlatList ref={gallery} data={photos} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(ph, i) => `${i}-${ph.url}`} onMomentumScrollEnd={onSwipe} onScrollEndDrag={onLoopDrag(photos.length, show)}
                 accessibilityLabel={`${w.name} photos`}
                 renderItem={({ item, index }) => (
                   <Pressable onPress={() => setFull(index)} accessibilityRole="imagebutton" accessibilityLabel={`${index + 1} of ${photos.length}. ${item.alt}`}>
@@ -138,8 +141,8 @@ export default function CarScreen() {
             <View style={s.galUi}>
               <Text style={s.countT} accessibilityLiveRegion="polite"><Text style={{ fontFamily: font.semi, color: color.white, fontVariant: ['tabular-nums'] }}>{at + 1} / {photos.length}</Text>   {photos[at]?.label}{photos[at]?.generated ? ' (rendered)' : photos[at]?.real && rendered > 0 ? ' (real photo)' : ''}</Text>
               <View style={{ flexDirection: 'row', gap: space.sm }}>
-                <Pressable accessibilityRole="button" accessibilityLabel="Previous photo" disabled={at === 0} onPress={() => show(at - 1)} style={[s.galBtn, at === 0 && { opacity: 0.4 }]}><Text style={s.galBtnT}>‹</Text></Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel="Next photo" disabled={at >= photos.length - 1} onPress={() => show(at + 1)} style={[s.galBtn, at >= photos.length - 1 && { opacity: 0.4 }]}><Text style={s.galBtnT}>›</Text></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="Previous photo" disabled={at === 0} onPress={() => show(at - 1)} style={[s.galBtn, at === 0 && { opacity: 0.4 }]}><Icon name="prev" size={18} tint={color.ink} /></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="Next photo" disabled={at >= photos.length - 1} onPress={() => show(at + 1)} style={[s.galBtn, at >= photos.length - 1 && { opacity: 0.4 }]}><Icon name="next" size={18} tint={color.ink} /></Pressable>
               </View>
             </View>) : null}
 
@@ -211,7 +214,8 @@ export default function CarScreen() {
               {!instant ? <RequestNotice /> : null}
               <BookChoice value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={canBookNow} cardsOn={cardsOn} carOk={carOk} onRewards={() => open('/account/rewards')} />
               <View onLayout={(e) => { tops.current.cta = (tops.current.body ?? 0) + (tops.current.dates ?? 0) + e.nativeEvent.layout.y; }}><Button label={instant ? W.instant : W.request} onPress={book} testID="car-book-go" /></View>
-              <Text style={[type.small, { marginTop: space.sm }]}><Text style={{ fontFamily: font.semi, color: color.ink }}>{(instant ? W.instantAssure(cardsOn) : W.requestAssure(d.tokens.offerHours))[0]}</Text>{(instant ? W.instantAssure(cardsOn) : W.requestAssure(d.tokens.offerHours))[1]}</Text>
+              {/* REQ-1000: a request is explained once, by the notice above */}
+              {instant ? <Text style={[type.small, { marginTop: space.sm }]}><Text style={{ fontFamily: font.semi, color: color.ink }}>{W.instantAssure(cardsOn)[0]}</Text>{W.instantAssure(cardsOn)[1]}</Text> : null}
             </Section>
           ) : null}
 
@@ -299,9 +303,9 @@ export default function CarScreen() {
 
       <Modal visible={full !== null} animationType="fade" onRequestClose={() => setFull(null)} supportedOrientations={['portrait', 'landscape']}>
         <View style={{ flex: 1, backgroundColor: color.black, justifyContent: 'center' }}>
-          <FlatList data={photos} horizontal pagingEnabled initialScrollIndex={full ?? 0} getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })} keyExtractor={(ph, i) => `f${i}-${ph.url}`}
+          <FlatList ref={fullList} data={photos} horizontal pagingEnabled onScrollEndDrag={onLoopDrag(photos.length, (i) => fullList.current?.scrollToIndex({ index: i }))} initialScrollIndex={full ?? 0} getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })} keyExtractor={(ph, i) => `f${i}-${ph.url}`}
             showsHorizontalScrollIndicator={false} renderItem={({ item, index }) => <Image source={{ uri: img(item.url) }} style={{ width, height: '100%' }} contentFit="contain" accessibilityLabel={`${index + 1} of ${photos.length}. ${item.alt}`} />} />
-          <Pressable onPress={() => setFull(null)} accessibilityRole="button" accessibilityLabel="Close photos" hitSlop={12} style={s.close}><Text style={[s.icon, { color: color.white }]}>×</Text></Pressable>
+          <Pressable onPress={() => setFull(null)} accessibilityRole="button" accessibilityLabel="Close photos" hitSlop={12} style={s.close}><Icon name="close" tint={color.white} size={26} /></Pressable>
         </View>
       </Modal>
     </SafeAreaView>
@@ -334,7 +338,6 @@ const s = StyleSheet.create({
   thumb: { width: 64, height: 48, borderRadius: radius.sm, borderWidth: 2, borderColor: 'transparent' },
   keyspecs: { flexDirection: 'row', flexWrap: 'wrap', marginTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.muted },
   keyspec: { width: '50%', paddingVertical: space.sm },
-  icon: { fontSize: 24, color: color.ink, lineHeight: 28 },
   link: { color: color.red, textDecorationLine: 'underline', fontFamily: font.semi },
   linkOnDark: { color: color.white, textDecorationLine: 'underline', fontFamily: font.semi },
   row: { flexDirection: 'row', gap: space.md, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line },

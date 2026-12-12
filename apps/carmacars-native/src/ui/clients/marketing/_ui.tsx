@@ -124,6 +124,9 @@ export function Disclosure({ title, children, testID }: { title: string; childre
   );
 }
 export const Muted = ({ children }: { children: ReactNode }) => <Small style={{ marginBottom: space.sm }}>{children}</Small>;
+/** A button with a long label (the website wraps it) stays inside the screen: the label ends in an ellipsis, the full label is its accessibility label. */
+export const FIT = { maxWidth: '100%' as const, alignItems: 'stretch' as const };
+export const FIT_TEXT = { flexShrink: 1 };
 
 export const when = (s: string | null, o: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }) => (s ? new Date(s).toLocaleString('en-CA', { timeZone: 'America/Toronto', ...o }) : 'never');
 

@@ -12,5 +12,5 @@ export const metadata = pageMeta({ title: 'Check-in visits', path: '/staff/check
 export default async function StaffCheckins({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ user, aal }, sp] = await Promise.all([vaPage('/staff/check-ins', ['fleet', 'cs']), searchParams]);
   const q = await door<Queue>(user.id, 'ops_read', 'checkin_queue', {}, aal);
-  return (<><PageHead title="Check-in visits" purpose="Monthly visits of long rentals: condition, damage and maintenance due. A suggestion to the renter, never a fee." /><CheckinQueue q={q} base="/staff" show={sp.show} /></>);
+  return (<><PageHead title="Check-in visits" purpose="Monthly visits of long rentals. A suggestion to the renter, never a fee." /><CheckinQueue q={q} base="/staff" show={sp.show} /></>);
 }

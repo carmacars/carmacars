@@ -2,8 +2,10 @@ import { notFound } from 'next/navigation';
 import { door } from '@/server/door';
 import { InsuranceList, type InsBase, type InsList } from './InsuranceList';
 import { InsuranceRental, type InsRental } from './InsuranceRental';
-import { NewInsuranceRental, type InsDraft } from './NewInsuranceRental';
+import { NewInsuranceRental, type InsDraft, type InsF } from './NewInsuranceRental';
+import { torontoInputOf } from '@/lib/dates';
 import { DraftGone } from './DraftGone';
+import { CLAIM_STATUS } from './model';
 
 // The three pages of Insurance replacements (5120), shared by Admin and the staff portal (Finance, customer service): each
 // route checks its portal first, then reads through the staff door, which checks the person again.
@@ -11,7 +13,7 @@ type Who = { userId: string; aal?: 'aal1' | 'aal2' | null };
 const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v : undefined);
 
 export async function ListPage({ who, base, sp }: { who: Who; base: InsBase; sp: Record<string, string | string[] | undefined> }) {
-  const s = { q: one(sp.q), stage: one(sp.stage), aging: /^\d{1,3}$/.test(one(sp.aging) ?? '') ? one(sp.aging) : undefined, insurer: one(sp.insurer) };
+  const s = { q: one(sp.q), stage: one(sp.stage), aging: /^\d{1,3}$/.test(one(sp.aging) ?? '') ? one(sp.aging) : undefined, insurer: one(sp.insurer), claim_status: one(sp.claim_status) && Object.hasOwn(CLAIM_STATUS, one(sp.claim_status)!) ? one(sp.claim_status) : undefined };
   const data = await door<InsList>(who.userId, 'ops_read', 'insurer_rentals', s, who.aal);
   return <InsuranceList data={data} base={base} sp={s} />;
 }
@@ -31,16 +33,31 @@ export async function RentalPage({ who, base, number, added }: { who: Who; base:
 
 type Car = { id: string; name: string; plate: string | null; retired: boolean };
 type DraftGet = { id: string; data: InsDraft['data']; status: string; booking_number: string | null; closed_by: string | null; finished_at: string | null } | null;
-export async function NewPage({ who, base, draftId }: { who: Who; base: InsBase; draftId: string | undefined }) {
+/** REQ-994 (6464): what Add fills in from a request or an offer being switched to an insurance replacement */
+type SwitchSource = { booking_number: string; status: string; renter_name: string | null; renter_email: string | null; renter_phone: string | null;
+  vehicle_id: string | null; pickup_at: string; return_at: string; insurer_id: string | null; claim_number: string | null;
+  adjuster_name: string | null; adjuster_email: string | null; adjuster_phone: string | null };
+const seedOf = (s: SwitchSource): InsF => Object.fromEntries(Object.entries({
+  from_booking: s.booking_number, renter_name: s.renter_name, renter_email: s.renter_email, renter_phone: s.renter_phone,
+  car_mode: 'fleet', vehicle_id: s.vehicle_id, pickup_at: torontoInputOf(s.pickup_at), return_at: torontoInputOf(s.return_at),
+  insurer_id: s.insurer_id, claim_number: s.claim_number, adjuster_name: s.adjuster_name, adjuster_email: s.adjuster_email, adjuster_phone: s.adjuster_phone,
+}).filter(([, v]) => v)) as InsF;
+
+export async function NewPage({ who, base, draftId, from }: { who: Who; base: InsBase; draftId: string | undefined; from?: string }) {
   const uuid = draftId && /^[0-9a-f-]{36}$/i.test(draftId) ? draftId : null;
-  const [cars, list, draft] = await Promise.all([door<Car[]>(who.userId, 'ops_read', 'manual_rental_vehicles', {}, who.aal),
+  const number = !uuid && from && /^[A-Za-z]{2,4}-\d{3,8}$/.test(from) ? from : null;
+  const [cars, list, draft, src] = await Promise.all([door<Car[]>(who.userId, 'ops_read', 'manual_rental_vehicles', {}, who.aal),
     door<InsList & { insurers: Array<{ id: string; name: string }> }>(who.userId, 'ops_read', 'insurer_rentals', { limit: 1 }, who.aal),
-    uuid ? door<DraftGet>(who.userId, 'ops_read', 'draft_get', { id: uuid }, who.aal) : Promise.resolve(null)]);
+    uuid ? door<DraftGet>(who.userId, 'ops_read', 'draft_get', { id: uuid }, who.aal) : Promise.resolve(null),
+    // the booking being switched: refused (paid, closed, not found) shows why, and the form stays empty
+    number ? door<SwitchSource>(who.userId, 'ops_read', 'insurer_switch_source', { booking: number }, who.aal).then((x) => ({ ok: true as const, x }), (e: unknown) => ({ ok: false as const, message: e instanceof Error ? e.message : String(e) })) : Promise.resolve(null)]);
   const open = draft && draft.status === 'open' ? { id: draft.id, data: draft.data } : null;
+  const seed = src?.ok ? seedOf(src.x) : null;
   return (<>
-    <h1 className="d3">Add an insurance replacement</h1>
+    <h1 className="d3">{src?.ok ? `Switch ${src.x.booking_number} to an insurance replacement` : 'Add an insurance replacement'}</h1>
     <p className="small muted">Only the renter&apos;s name, the insurer and claim, and the dates are needed. Everything else can follow, and the invoice is made on the rental&apos;s page.</p>
+    {src && !src.ok ? <p className="alert alert--error" role="alert" data-testid="ins-switch-refused"><span>{src.message}</span></p> : null}
     {uuid && !open ? <DraftGone draft={draft} base={base} /> : null}
-    <NewInsuranceRental key={open?.id ?? 'new'} cars={cars} insurers={list.insurers} base={base} draft={open} />
+    <NewInsuranceRental key={open?.id ?? (seed ? `from-${number}` : 'new')} cars={cars} insurers={list.insurers} base={base} draft={open} seed={seed} />
   </>);
 }

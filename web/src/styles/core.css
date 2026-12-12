@@ -13,6 +13,8 @@ img { height: auto; }
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote, fieldset { margin: 0; padding: 0; }
 fieldset { border: 0; min-width: 0; }
 ul[class], ol[class], nav ul, nav ol { list-style: none; }
+/* a plain bullet list keeps its bullets inside its card (Dec 7: they hung outside the box) */
+.pt-card ul:not([class]), .pt-card ol:not([class]) { padding-left: 1.25em; }
 button, input, select, textarea { font: inherit; color: inherit; }
 /* a select with a long option never widens its row (375: the scene pickers of R48 overflowed by 11 to 34px) */
 select { max-width: 100%; }
@@ -434,6 +436,29 @@ dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env
 .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-go[aria-current="page"] { background: var(--black); color: var(--white); }
 .ad .ad__who .hd-go .al-bell__n, .ad .ad__who .gd-frame-links:has(.hd-go) .al-bell__n { top: 3px; right: auto; left: calc(50% + 3px); min-width: 1rem; height: 1rem; padding: 0 0.25rem; font-size: 0.625rem; line-height: 1rem; }
 @media (max-width: 22rem) { .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-act, .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn { font-size: 0.625rem; letter-spacing: -0.02em; } }
+/* REQ-984 (Dec 12, "There's just too many of them"): a phone keeps five buttons on the bar (the first two links, Messages,
+   Alerts, Menu); the other links and Create are in Menu (.hd-narrow, features/top-bar/TopLinks PhoneMore). The header's
+   search button goes too: the search field under the bar is the same search. A desktop (the rail) shows them all. */
+@media (max-width: 63.99rem) {
+  .ad .ad__who .hd-wide { display: none !important; }
+  .ad .ad__who .hd-more__panel .hd-narrow { display: contents; }
+  body:has(.ad__find) .site-search-btn { display: none; }
+}
+@media (min-width: 64rem) { .hd-narrow { display: none !important; } }
+/* a link in a menu that is opening its page: marked until the page is there (components/AccountMenu) */
+.hd-more__panel [data-going]::after { content: "Opening..."; margin-left: auto; font-size: var(--fs-2xs); font-weight: 600; color: var(--text-2); }
+.hd-more.is-going .hd-more__panel { cursor: progress; }
+/* Dec 12 (Abbas: "this menu is a mess"): the Menu in titled groups (components/MenuGroup); on a phone each group is a white
+   card of 48 px rows on the grouped grey, like a phone's settings list, with room at the end for the phone button */
+.hd-more__group { display: grid; gap: 2px; min-width: 0; }
+.hd-more__group + .hd-more__group, .hd-narrow + .hd-more__group { margin-top: var(--s-2); }
+.hd-more__head { margin: 0; padding: var(--s-2) var(--s-3) 2px; font-size: var(--fs-2xs); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2); }
+.hd-more:not(.is-open) .hd-more__head { display: none; }
+@media (max-width: 63.99rem) {
+  .ad .ad__who .hd-more.is-open .hd-more__panel { display: grid; gap: var(--s-3); padding: var(--s-2); margin-bottom: var(--s-9); background: #F2F2F7; border: 0; border-radius: 16px; }
+  .ad .ad__who .hd-more__panel .hd-more__group { gap: 0; margin: 0; background: var(--white); border-radius: 12px; overflow: hidden; }
+  .ad .ad__who .hd-more__panel .hd-more__group .hd-act { min-height: 48px; border-radius: 0; border-bottom: 1px solid var(--grey-100); margin-bottom: -1px; }
+}
 @media (min-width: 64rem) {
   .ad .ad__who .gd-frame-links:has(.hd-go) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-act, .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn { min-height: 48px; font-size: var(--fs-2xs); }
@@ -538,7 +563,7 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .car-card { position: relative; display: grid; grid-template-rows: auto 1fr; background: var(--white); color: var(--black); }
 .car-card__media { position: relative; border-radius: var(--ui-r-tile); overflow: hidden; }
 .car-card .plate { position: absolute; left: var(--s-3); bottom: var(--s-3); }
-.car-card__flag { position: absolute; right: var(--s-3); top: var(--s-3); }
+.car-card__flag { position: absolute; left: var(--s-3); top: var(--s-3); }
 /* a sample photo (0054): a small honest caption on the photo */
 /* r48 (3040): real studio covers in turn over a sample photo (Picture.tsx StudioTurn) */
 .car-card__studio { position: absolute; inset: 0; }
@@ -656,6 +681,8 @@ dialog.modal[open] { display: flex; flex-direction: column; animation: modal-in 
 .cookie__in { display: grid; gap: var(--s-4); }
 .cookie__text p { margin-top: var(--s-2); color: var(--grey-300); }
 .cookie .link { color: var(--white); }
+/* Dec 12: a page of an older build (components/NewVersion) */
+.new-version { position: fixed; z-index: 95; left: 50%; top: calc(env(safe-area-inset-top, 0px) + var(--s-2)); transform: translateX(-50%); display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4); background: var(--black); color: var(--white); border-radius: var(--ui-r-pill); box-shadow: var(--shadow-float); font-size: var(--fs-sm); white-space: nowrap; }
 .cookie__btns { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .cookie__btns .btn { flex: 1 1 auto; }
 .cookie__opt { padding: var(--s-3) 0; border-top: 1px solid var(--grey-200); align-items: start; }

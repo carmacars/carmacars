@@ -1,12 +1,12 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { color, radius, space, TOUCH, type } from '@/theme';
+import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { usePortalAct } from '@/api/portal';
 
 // The frame's header buttons (the website's hd-act buttons: Guide, Assistant, Report a bug): a small icon and its word,
 // drawn where the header puts them. Shared by GuideMe, AssistantLauncher and BugReportButton.
-export type Glyph = 'guide' | 'book' | 'chat' | 'bug';
+export type Glyph = 'guide' | 'book' | 'chat' | 'bug' | 'bell';
 export function Icon({ g, size = 18, tint = color.ink }: { g: Glyph; size?: number; tint?: string }) {
   const p = { fill: 'none', stroke: tint, strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
@@ -14,12 +14,36 @@ export function Icon({ g, size = 18, tint = color.ink }: { g: Glyph; size?: numb
       {g === 'guide' ? <><Circle cx={12} cy={12} r={8.5} /><Path d="M15.5 8.5l-2 5-5 2 2-5z" /></> : null}
       {g === 'book' ? <><Path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" /><Path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5z" /></> : null}
       {g === 'chat' ? <Path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5z" /> : null}
+      {g === 'bell' ? <><Path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" /><Path d="M10 20.5a2 2 0 0 0 4 0" /></> : null}
       {g === 'bug' ? <><Path d="M8 9a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0z" /><Path d="M12 9v9M4 13h4M16 13h4M5 7l3 2M19 7l-3 2M5 19l3-2M19 19l-3-2M10 5l-1-2M14 5l1-2" /></> : null}
     </Svg>
   );
 }
 
+/** In the app's own header bar (src/ui/screen/frame-strip.tsx) the frame's buttons are icons only, their word the accessible name. */
+/** Where the frame's buttons are drawn: 'head' = icons in the app's title bar (Create only), 'row' = rows of the More
+ *  tab (Assistant, Guide me, Report a bug, Alerts; Abbas Dec 12: no loose menu icons in an app), 'quiet' = on the page
+ *  with no button (what the part shows over the page: Guide me's coach and offer), false = an ordinary page part. */
+export type HeadMode = false | 'head' | 'row' | 'quiet';
+export const HeadCompact = createContext<HeadMode>(false);
+
 export function HeadButton({ g, label, onPress, on = false, disabled = false, hint, testID, expanded }: { g: Glyph; label: string; onPress: () => void; on?: boolean; disabled?: boolean; hint?: string; testID?: string; expanded?: boolean }) {
+  const compact = useContext(HeadCompact);
+  if (compact === 'quiet') return null;
+  if (compact === 'row') return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled, expanded }} disabled={disabled} onPress={onPress} testID={testID}
+      style={({ pressed }) => [s.row, pressed && { backgroundColor: color.field }, disabled && { opacity: 0.5 }]}>
+      <Icon g={g} size={22} />
+      <Text style={[type.body, { color: color.ink, fontFamily: font.text, fontSize: 17, flex: 1 }]} numberOfLines={1}>{label}</Text>
+      <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="#C4C4C7" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><Path d="M9 6l6 6-6 6" /></Svg>
+    </Pressable>
+  );
+  if (compact) return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled, expanded }} disabled={disabled} onPress={onPress} testID={testID} hitSlop={6}
+      style={({ pressed }) => [s.compact, pressed && { opacity: 0.6 }, disabled && { opacity: 0.5 }]}>
+      <Icon g={g} size={22} tint={color.white} />
+    </Pressable>
+  );
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} accessibilityState={{ disabled, expanded }} disabled={disabled} onPress={onPress} testID={testID} hitSlop={4}
       style={({ pressed }) => [s.head, on && s.on, pressed && { backgroundColor: color.field }, disabled && { opacity: 0.5 }]}>
@@ -58,6 +82,8 @@ export function HtmlText({ html }: { html: string }): ReactNode {
 }
 
 const s = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#C6C6C8' },
+  compact: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: TOUCH, paddingHorizontal: space.md, borderRadius: radius.pill, alignSelf: 'flex-start', flexShrink: 1 },
   dark: { minHeight: TOUCH, paddingHorizontal: space.lg, borderRadius: radius.pill, borderWidth: 1, borderColor: color.white, alignItems: 'center', justifyContent: 'center', flexGrow: 1 },
   on: { backgroundColor: color.track, borderBottomWidth: 2, borderBottomColor: color.red }

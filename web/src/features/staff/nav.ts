@@ -35,7 +35,7 @@ export const STAFF_GROUPS: NavGroup[] = [
   // REQ-682: the Growth operator (marketing, ads, SEO, leads, the salespeople, the town hall, the Admin weekly call, each car's numbers)
   { key: 'growth', label: 'Growth', links: [sec('growth', 'Growth')] },
   // r35 part X: the field portal's four tabs (Cars now and the map are links on Today)
-  { key: 'field', label: 'Field work', links: [{ href: '/staff/field', label: 'Today', also: ['/staff/field/now', '/staff/field/map', '/staff/field/help', '/staff/field/check-ins'] }, { href: '/staff/inbox', label: 'Inbox' }, { href: '/staff/field/shifts', label: 'My shifts' }, { href: '/staff/field/pay', label: 'My pay', also: ['/staff/field/hours'] }, { href: '/staff/field/training', label: 'Training', also: ['/staff/field/guide'] }] },
+  { key: 'field', label: 'Field work', links: [{ href: '/staff/field', label: 'Today', also: ['/staff/field/now', '/staff/field/map', '/staff/field/help', '/staff/field/check-ins'] }, { href: '/staff/messages', label: 'Messages' }, { href: '/staff/field/shifts', label: 'My shifts' }, { href: '/staff/field/pay', label: 'My pay', also: ['/staff/field/hours'] }, { href: '/staff/field/training', label: 'Training', also: ['/staff/field/guide'] }] },
   { key: 'bookings', label: 'Bookings', links: [sec('bookings', 'Bookings', 'b')] },
   { key: 'me', label: 'Me', links: [sec('me', 'Me')] }
 ];
@@ -97,7 +97,9 @@ export function staffNav(fns: readonly string[] | null | undefined, opts: { mana
       return [x ? { ...x, ...(l.key ? { key: l.key } : {}) } : null];
     }).filter((l): l is NavLink => !!l && !(office && FIELD_ALONE.has(l.href)) && !seen.has(l.href));
     for (const l of links) seen.add(l.href);
+    // 6405 (REQ-873): a manager has My team before Me; any other staff member has Add a salesperson in Me
     if (g.key === 'me' && opts.manager) out.push({ key: 'team', label: 'My team', links: [{ href: '/staff/team', label: 'My team' }] });
+    if (g.key === 'me' && !opts.manager) links.push({ href: '/staff/team', label: 'Add a salesperson' });
     // REQ-152: a role group left with one link (its other pages are another held role's) is that link, by its own name
     if (links.length) out.push(role && links.length === 1 ? { ...g, label: links[0]!.label, links } : { ...g, links });
   }

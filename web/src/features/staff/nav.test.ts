@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { heldFunctions, staffHome, staffHubs, staffNav, staffSections } from './nav.ts';
-import { STAFF_ACTIONS, placeOf } from '../admin/hubs.ts';
+import { ADMIN_HUBS, STAFF_HUBS, ADMIN_SECTIONS, STAFF_SECTIONS, STAFF_ACTIONS, placeOf, type HubTab } from '../admin/hubs.ts';
+import { existsSync, readdirSync } from 'node:fs';
 
 // the menu's own links (one tap), and every page one tap from a link (a section's or a group's other pages, r27)
 const hrefs = (fns: string[]) => staffNav(fns).flatMap((g) => g.links.map((l) => l.href));
@@ -18,13 +19,13 @@ test('Sales in person with field work: the Sales jobs and the field jobs in one 
   // the office pages cover adding a rental, the sales and the profile
   for (const p of ['/staff/field/rentals/new', '/staff/field/sales', '/staff/field/profile']) assert.ok(!reach(['sales', 'field']).includes(p), p);
   // no finance, fleet or customer service pages
-  for (const p of ['/staff/money', '/staff/fleet', '/staff/messages', '/staff/owner-forms']) assert.ok(!reach(['sales', 'field']).includes(p), p);
+  for (const p of ['/staff/money', '/staff/fleet', '/staff/owner-forms']) assert.ok(!reach(['sales', 'field']).includes(p), p);
 });
 
-test('field work only: their four tabs, the Inbox (REQ-698) and Me (my sales, referrals, profile, academy); adding a rental is a button on Sales (r35 part X)', () => {
+test('field work only: their four tabs, Messages (REQ-982) and Me (my sales, referrals, profile, academy); adding a rental is a button on Sales (r35 part X)', () => {
   assert.deepEqual(groups(['field']), ['Field work', 'Me']);
-  assert.equal(count(['field']), 6);
-  for (const p of ['/staff/field', '/staff/inbox', '/staff/field/shifts', '/staff/field/pay', '/staff/field/training']) assert.ok(hrefs(['field']).includes(p), p);
+  assert.equal(count(['field']), 7); // 6405: Add a salesperson is in Me; REQ-982: the Inbox is Messages
+  for (const p of ['/staff/field', '/staff/messages', '/staff/field/shifts', '/staff/field/pay', '/staff/field/training']) assert.ok(hrefs(['field']).includes(p), p);
   for (const p of ['/staff/field/sales', '/staff/field/referrals', '/staff/field/profile', '/staff/academy']) assert.ok(reach(['field']).includes(p), p);
   assert.deepEqual(actions(['field']).map((a) => `${a.on} ${a.href}`), ['/staff/field/sales /staff/field/rentals/new']);
   assert.ok(!reach(['field']).includes('/staff'));
@@ -67,11 +68,11 @@ test('the academy is one tap from the menu of every staff member (Release 21b): 
 // stay in each role's menu (Visitors for customer service and Sales, Marketing for Sales, the fleet map for Fleet, Owner
 // money and Deposits for Finance); actions are buttons on their page.
 const TOP: Record<string, string[]> = {
-  cs: ['/staff/requests', '/staff/visitors', '/staff/messages', '/staff/sales-leads', '/staff/owners', '/staff/listings', '/staff/check-ins'],
+  cs: ['/staff/requests', '/staff/visitors', '/staff/unanswered', '/staff/sales-leads', '/staff/owners', '/staff/listings', '/staff/check-ins'],
   fleet: ['/staff/fleet', '/staff/checks', '/staff/check-ins', '/staff/maintenance', '/staff/listings', '/staff/owners'],
   finance: ['/staff/money', '/staff/money?tab=deposits', '/staff/owner-money?tab=invoices', '/staff/tolls', '/staff/turo', '/staff/maintenance'],
   sales: ['/staff/requests', '/staff/visitors', '/staff/sales-leads', '/staff/owner-pipeline', '/staff/marketing'],
-  field: ['/staff/field', '/staff/inbox', '/staff/field/shifts', '/staff/field/pay', '/staff/field/training']
+  field: ['/staff/field', '/staff/messages', '/staff/field/shifts', '/staff/field/pay', '/staff/field/training']
 };
 
 test('each role: its group lists its pages in order, at most seven links, the rest one tap away as tabs', () => {
@@ -101,7 +102,8 @@ test('the menu link of a merged page is current only on its own tab (REQ-152: Mo
 
 test('a person sees only the pages of their functions in a section or a group', () => {
   assert.ok(!reach(['fleet']).includes('/staff/owner-forms'));
-  assert.ok(!reach(['sales']).includes('/staff/messages'));
+  // REQ-982: Messages is every staff role's (the database shows each only their own conversations)
+  for (const f of ['cs', 'sales', 'fleet', 'finance', 'growth', 'field']) assert.ok(reach([f]).includes('/staff/messages'), f);
   assert.ok(!reach(['cs']).includes('/staff/calendar-sync'));
   assert.ok(reach(['cs', 'fleet']).includes('/staff/calendar-sync'));
   assert.ok(!reach(['finance']).includes('/staff/listings'));
@@ -119,9 +121,8 @@ test('the rows on a page: the section, then the group\'s tabs; Finance\'s money 
   assert.equal(at(['finance'], '/staff/money', 'tab=countdowns').section?.current.label, 'Deposits');
   assert.equal(fin.hub?.tab.label, 'By day');
   assert.deepEqual(at(['finance'], '/staff/owner-money', 'tab=statements').hub?.tab.label, 'Statements');
-  const cs = at(['cs'], '/staff/messages');
-  assert.equal(cs.section?.label, 'Customer service');
-  assert.equal(cs.hub?.tab.label, 'Messages');
+  // REQ-982: Messages is a page of To do for every office role
+  assert.equal(at(['cs'], '/staff/messages').section?.label, 'To do');
   // a fleet person on Find a renter: the Bookings section
   const fl = at(['fleet'], '/staff/renters');
   assert.equal(fl.section?.label, 'Bookings');
@@ -146,4 +147,31 @@ test('R51 (5201): a manager has My team before Me; nobody else has it', async ()
 test('REQ-714: Fleet, customer service and Sales open Check-ins and check-outs from Bookings; Finance does not', () => {
   for (const fn of ['fleet', 'cs', 'sales']) assert.ok(reach([fn]).includes('/staff/handovers'), fn);
   assert.ok(!reach(['finance']).includes('/staff/handovers'));
+});
+
+// REQ-897 ("buttons under the menu don't work"): every address a menu, tab row, section row or page button points to must be a page
+// that exists. A dynamic segment ([id]) matches any value. Pure file check, no server.
+const APP = new URL('../../app/', import.meta.url).pathname;
+function resolves(path: string): boolean {
+  let dir = APP.replace(/\/$/, '');
+  for (const seg of path.split('/').filter(Boolean)) {
+    const direct = `${dir}/${seg}`;
+    if (existsSync(direct)) { dir = direct; continue; }
+    const dyn = readdirSync(dir).filter((d) => /^\[[a-z]+\]$/i.test(d)).map((d) => `${dir}/${d}`)[0];
+    if (dyn) { dir = dyn; continue; }
+    return false;
+  }
+  return ['page.tsx', 'page.ts', 'route.ts'].some((f) => existsSync(`${dir}/${f}`));
+}
+const tabs = (t: HubTab[] | undefined) => (t ?? []).map((x) => x.href.split('?')[0]!);
+
+test('every hub tab, section page and action of Admin and staff opens a page', () => {
+  const all = [
+    ...[...ADMIN_HUBS, ...STAFF_HUBS].flatMap((h) => [...tabs(h.tabs), ...tabs(h.actions)]),
+    ...[...ADMIN_SECTIONS, ...STAFF_SECTIONS].flatMap((s) => s.items.filter((i): i is HubTab => typeof i !== 'string').map((i) => i.href.split('?')[0]!)),
+    ...tabs(STAFF_ACTIONS),
+    ...['cs', 'fleet', 'finance', 'sales', 'growth', 'field'].flatMap((f) => staffNav([f], { manager: true }).flatMap((g) => g.links.map((l) => l.href.split('?')[0]!)))
+  ].filter(Boolean);
+  const dead = [...new Set(all)].filter((h) => !resolves(h));
+  assert.deepEqual(dead, [], `menu addresses with no page: ${dead.join(', ')}`);
 });

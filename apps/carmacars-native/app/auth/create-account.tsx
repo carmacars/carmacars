@@ -7,7 +7,7 @@ import { space, type } from '@/theme';
 import { Appear, Button, Field, H1, Notice, Screen } from '@/ui/kit';
 import { BOT_CHECK_FAILED, useBotCheck } from '@/ui/shell';
 import { useAfterSignIn } from '@/ui/auth/after';
-import { AgreeBox, AuthTabs, InlineLink, PasswordField, Sent } from '@/ui/auth/parts';
+import { AgreeBox, AuthTabs, InlineLink, LinkLine, PasswordField, Sent } from '@/ui/auth/parts';
 import { PhoneForm } from '@/ui/auth/phone-form';
 
 // /create-account, as the website (REQ-844): the tabs, then the name, email, password and the terms, or the phone
@@ -57,7 +57,7 @@ export default function CreateAccount() {
               <PasswordField label={AUTH.password} value={password} onChangeText={setPassword} error={fieldErrors.password} help={AUTH.passwordHint} autoComplete="new-password" textContentType="newPassword" testID="su-pass" />
               <AgreeBox on={agree} onChange={setAgree} minAge={minAge} error={fieldErrors.agree} />
               <Button label={busy === 'create' ? AUTH.creating : AUTH.create} onPress={() => void create()} busy={busy === 'create'} testID="su-submit" />
-              <Text style={type.small}><InlineLink label={AUTH.signUpPhone} onPress={() => { setMethod('phone'); setError(null); }} testID="use-phone" /></Text>
+              <LinkLine style={type.small} label={AUTH.signUpPhone} onPress={() => { setMethod('phone'); setError(null); }} testID="use-phone" />
             </View>
           )}
         <Text style={[type.small, { marginTop: space.lg }]}>{AUTH.noAccount} <InlineLink label={AUTH.noAccountLink} to="/cars" />.</Text>

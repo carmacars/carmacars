@@ -1,8 +1,9 @@
 import 'server-only';
 import { env } from '@/lib/env';
-import type { VisionModel } from './types';
+import type { VisionModel, VisionRequest, VisionResult } from './types';
 import type { Provider } from '../ai/chain';
 import { fakeVision, fallbackVision } from './fake';
+import { answerWithin } from '@/lib/answer-within';
 
 // REQ-836: every image read goes through the chain (src/integrations/ai/chain.ts) to the paid AI API's vision model
 // (AI_API_KEY). It waits in its lane (people first). Photo work never goes there (Gemini subscription). Without a key on
@@ -24,5 +25,13 @@ export async function visionModel(): Promise<VisionModel> {
   };
   const { chainVision } = await import('../ai/chain');
   return chainVision(links, chainDeps());
+}
+
+/** REQ-862 (Dec 11): a read that a person waits on (signing, ID checks, pickup) answers within this time or counts as
+ *  "timeout": the caller then hands it to staff and the person carries on. The call itself is not cut off (a cut paid
+ *  call still bills); its late answer is dropped. */
+export const PERSON_WAIT_MS = 12_000;
+export async function readForPerson(req: VisionRequest, models: string[], ms = PERSON_WAIT_MS): Promise<VisionResult> {
+  return answerWithin((await visionModel()).read(req, models), ms, () => ({ ok: false, reason: 'timeout', message: 'The check took too long: a person checks it', tried: models }));
 }
 export type * from './types';

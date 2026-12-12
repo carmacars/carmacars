@@ -5,7 +5,7 @@ import { get, send, type RouteTable } from '../route-def.ts';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SHA = /^[0-9a-f]{64}$/i;
 /** The documents a signing session covers (the website's EsignDoc); the database checks each one. */
-const esignDoc = obj({ kind: oneOf('packet', 'request', 'schedule_change', 'govform'), ref: str({ min: 1, max: 80 }), sha: str({ re: SHA, what: 'the document' }), title: str({ min: 1, max: 160 }) });
+const esignDoc = obj({ kind: oneOf('packet', 'request', 'schedule_change', 'govform', 'partner_booking'), ref: str({ min: 1, max: 80 }), sha: str({ re: SHA, what: 'the document' }), title: str({ min: 1, max: 160 }) });
 /** One step of the signer (the website's EsignStep). */
 const ownerEsignStep = obj({
   kind: oneOf('viewed', 'document_opened', 'initial', 'initial_clear', 'consent', 'geolocation', 'signature', 'full_name'),

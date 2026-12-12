@@ -47,18 +47,18 @@ export default async function Insurers({ searchParams }: { searchParams: Promise
   };
   const active = s.insurers.filter((i) => i.is_active);
   return (<>
-    <PageHead title="Insurer rates" kicker="Insurance replacements" purpose="What each insurer pays a day for a replacement car of each class. A booking billed to an insurer takes its rate from here.">
+    <PageHead title="Insurer rates" kicker="Insurance replacements" purpose="What each insurer pays a day for each class of car.">
       <Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/settings/insurers">Insurers&apos; contacts</Link>
     </PageHead>
     <Card title="Rate sheet" testId="ir-sheet" aside={<span className="small muted">today {d(s.today)}</span>}>
       <p className="small">A change is saved from a date and never overwrites the rate before it: open an insurer for its history. A car takes the rate of its pricing class, else of its other classes in the list&apos;s order.</p>
       <Table<Ins & Record<string, unknown>> testId="ir-grid" caption="Rates by insurer and class" rows={active as Array<Ins & Record<string, unknown>>}
-        empty="No insurer yet. Add one in Settings > Insurers (or from Add a rental, Insurance replacement)."
+        empty="No insurer yet. Add one in Settings > Insurers."
         cols={[{ key: 'name', label: 'Insurer', render: (i) => <Link prefetch={false} className="link" href={`/admin/insurers/${i.id}`} data-testid={`ir-open-${i.id}`}>{i.name}</Link> },
           ...s.classes.map((c) => ({ key: `c_${c.code}`, label: c.label, render: (i: Ins) => cell(i, c) }))]} />
     </Card>
     <Card title="Billed by insurer and class" testId="ir-billed">
-      <p className="small">Every booking billed to an insurer (confirmed, on rent, returned or closed): the days, the average daily rate, the rental, the charges (VLF, LDW and the others), HST and the insurer&apos;s total. Open an insurer for each car and each adjuster.</p>
+      <p className="small">Bookings billed to an insurer. Open an insurer for each car and adjuster.</p>
       <Table<Billed> rows={s.billed ?? []} rowKey={(b) => `${b.insurer_id}-${b.class_code}`} empty="Nothing billed to an insurer yet."
         cols={[{ key: 'insurer', label: 'Insurer', render: (b) => <Link prefetch={false} className="link" href={`/admin/insurers/${b.insurer_id}`}>{b.insurer}</Link> },
           { key: 'class_label', label: 'Class', render: (b) => b.class_label ?? b.class_code }, { key: 'bookings', label: 'Bookings', num: true }, { key: 'days', label: 'Days', num: true },

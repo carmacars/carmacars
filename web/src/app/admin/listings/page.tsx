@@ -35,7 +35,7 @@ export default async function Listings() {
           confirm="Make every failed or stuck photo again without the image service? Sizes are made here; a photo whose background cannot be replaced now goes on the site as taken, flagged to redo later." done="Queued. The photos are made again over the next minutes." />}
         <Act action="listing_start" label="Start a listing" variant="primary" fields={[{ name: 'plate', label: 'Plate', type: 'text' }, { name: 'vin', label: 'or VIN', type: 'vin' }, { name: 'colour', label: 'Colour', type: 'text' }, { name: 'odometer_km', label: 'Odometer (km)', type: 'number' }]} go="/admin/listings/{intake_id}" />
       </PageHead>
-      <Table<I> testId="listings" caption="Listing intakes" rows={rows} empty="No listings in progress. Press Start a listing to list a car: real photos are optional, sample photos are shown until they are added." cols={[
+      <Table<I> testId="listings" caption="Listing intakes" rows={rows} empty="No listings in progress." cols={[
         { key: 'vehicle_name', label: 'Vehicle', render: (r) => <Link prefetch={false} className="link" href={`/admin/listings/${r.id}`}><CarCell name={r.vehicle_name} photo={photos[String(r.vehicle_id)]} sub={r.plate} /></Link> },
         { key: 'plate', label: 'Plate' }, { key: 'state', label: 'State', render: (r) => <Badge s={r.state} /> },
         { key: 'photos', label: 'Photos', render: (r) => samples.has(r.vehicle_id) ? <span data-testid="listing-using-samples">{r.photos} <Badge s="needs_review">Using sample photos</Badge></span> : String(r.photos) }, { key: 'progress', label: 'Work done', render: (r) => <ProgressCell p={prog[r.id]} /> }, { key: 'listing_status', label: 'Listing', render: (r) => r.listing_status ? <Badge s={r.listing_status} /> : null },
@@ -47,7 +47,7 @@ export default async function Listings() {
       <Card title="Photo standard" testId="photo-standard-card"><PhotoStandard /></Card>
       <Card title="Showroom photos" testId="showroom-card"><ShowroomAll /></Card>
       <Card title={`Cars on sample photos (${need.cars.length})`} testId="photos-needed">
-        <p className="small">Each real car whose page still shows sample photos. Where a handover photographed the car (the check-in and check-out photos), use them: the studio editor puts the car on the CarmaCars backdrop and the listing waits for your review. The others need photos at their next handover.</p>
+        <p className="small">Real cars whose page still shows sample photos. Use handover photos where there are some.</p>
         <Table<NeedRow & Record<string, unknown>> rows={need.cars as Array<NeedRow & Record<string, unknown>>} rowKey={(r) => r.vehicle_id} empty="Every real car has its own photos."
           cols={[{ key: 'name', label: 'Car', render: (r) => <Link prefetch={false} className="link" href={`/admin/vehicles/${r.vehicle_id}`}>{r.name}{r.fleet_number ? ` (${r.fleet_number})` : ''}</Link> },
             { key: 'status', label: 'Status', render: (r) => <Badge s={r.status} /> },

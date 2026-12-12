@@ -81,7 +81,7 @@ export const RenterMerge: ClientComp<{ renterId: string; name: string; rows: Dup
   return (
     <Card testID="renter-merge">
       <Head title={`Possible duplicates of ${p.name} (${p.rows.length})`} />
-      <Hint>The same person entered twice? Merge the other record into this one: its bookings, licences, cards, payments, documents and messages move here, and any detail missing here is filled from it. The other record stays, blocked, with the merge in both histories.</Hint>
+      <Hint>The same person entered twice? Merge the other record into this one: its bookings, licences, cards, payments, documents and messages move here, and any detail missing here is filled from it.</Hint>
       {p.rows.map((r) => (
         <View key={r.id} testID="renter-duplicate" style={{ paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: color.line }}>
           <Text style={type.body}><B>{r.legal_name}</B> <Text style={type.small}>{[r.email, r.mobile, r.date_of_birth].filter(Boolean).join(' · ')} · {r.bookings} booking{r.bookings === 1 ? '' : 's'}</Text></Text>
@@ -229,7 +229,7 @@ export const CheckTools: ClientComp<{ rin: string | null | undefined; tollUrl: s
       </View>
       <Button label="Open the 407 ETR account" onPress={() => openOut(p.tollUrl)} testID="check-407" />
       <Button label="Upload a statement or screenshot" variant="outline" onPress={() => ctx.open(p.readHref)} testID="check-upload" />
-      <Hint>In the 407 account, download the statement (PDF or CSV) and upload it here. For a ticket, take a screenshot of what the city shows and upload it. The site reads it and matches each line to the booking that had the car.</Hint>
+      <Hint>In the 407 account, download the statement (PDF or CSV) and upload it here. For a ticket, take a screenshot of what the city shows and upload it.</Hint>
       {p.places.length > 0 ? <View testID="check-places" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
         {p.places.map((x) => <Button key={x.key} label={x.name} variant="outline" onPress={() => openOut(x.url)} testID={`check-place-${x.key}`} />)}
       </View> : null}

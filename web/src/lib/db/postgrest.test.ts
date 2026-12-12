@@ -126,7 +126,7 @@ test('REQ-561: staff calls choose the staff pool; public page reads stay on the 
   assert.equal(staffPool('my_notifications', 'authenticated', {}), true);
   assert.equal(staffPool('server_request_failures', 'service_role', { p_by: 'u' }), true);
   for (const fn of ['fleet', 'vehicle_tier_page', 'place_hub', 'seo_links']) assert.equal(staffPool(fn, 'anon', { p_slug: 'x' }), false);
-  for (const fn of ['vehicle_tier_sitemap', 'server_seo_snapshots', 'server_error_log']) assert.equal(staffPool(fn, 'service_role', { p: {} }), false);
+  for (const fn of ['vehicle_tier_sitemap', 'server_error_log']) assert.equal(staffPool(fn, 'service_role', { p: {} }), false);
   // REQ-247 (BR-463): an Admin's offer or any other write made as the service role goes to the staff pool too
   for (const fn of ['server_offer_send', 'server_booking_change', 'server_request_update', 'server_twilio_inbound']) assert.equal(staffPool(fn, 'service_role', { p: {} }), true, fn);
 });
@@ -149,6 +149,22 @@ test('REQ-561: the staff pool is PostgREST itself (no /rest/v1); a full pool (PG
   assert.equal(neverReached(new TypeError('fetch failed', { cause: Object.assign(new Error('x'), { code: 'ENOTFOUND' }) })), true);
   assert.equal(neverReached(reset), false);
   assert.equal(neverReached(new RpcError('x', 'PGRST003')), false);
+});
+
+// REQ-1059: a call that never reached the API, or a plan that failed before it ran (42P13 after a migration), is
+// tried again at run time; a connection that broke after sending is not (a write could run twice)
+test('a refused connection and a stale plan are tried again at run time; a reset is not', async () => {
+  const { didNotRun } = await import('./postgrest.ts');
+  const refused = new TypeError('fetch failed', { cause: Object.assign(new Error('x'), { code: 'ECONNREFUSED' }) });
+  const reset = new TypeError('fetch failed', { cause: Object.assign(new Error('x'), { code: 'ECONNRESET' }) });
+  assert.equal(didNotRun(refused), true);
+  assert.equal(didNotRun(reset), false);
+  assert.equal(didNotRun(new RpcError('return type mismatch in function declared to return program_settings', '42P13')), true);
+  assert.equal(didNotRun(new RpcError('terminating connection due to administrator command', '57P01')), true);
+  let calls = 0;
+  const flaky = (async () => { calls++; if (calls === 1) throw refused; return new Response('1', { status: 200 }); }) as unknown as typeof fetch;
+  assert.equal(await withBuildRetry(() => postgrestRpc(flaky, T, 'place_hub', {}, { role: 'anon' }), { building: false, sleep: async () => {} }), 1);
+  assert.equal(calls, 2);
 });
 
 // REQ-847: the public lane lets at most `size` calls reach the database; the rest wait their turn or give up as busy
@@ -182,4 +198,10 @@ test('a failed call gives its turn back', async () => {
   const lane = new Lane(1, 1_000);
   await assert.rejects(lane.run('fleet', async () => { throw new Error('boom'); }), /boom/);
   assert.equal(lane.inUse, 0);
+});
+
+test('REQ-1079: the website never asks for the SEO snapshot refresh (12 s, over the API limit; pg_cron does it)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../../server/seo-job.ts', import.meta.url), 'utf8');
+  assert.equal(/rpc\(\s*'server_seo_snapshots'/.test(src), false);
 });

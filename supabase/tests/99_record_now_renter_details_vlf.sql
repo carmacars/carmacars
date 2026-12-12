@@ -26,19 +26,18 @@ select test.throws('pickup now: Finance does not record a pickup',
   format($$select test.rn_do('rn_fin', 'handover_record_now', jsonb_build_object('booking', %L, 'kind', 'pickup', 'reason', 'Phone died'))$$, test.b('rnA')), 'check-in or check-out');
 select test.throws('pickup now: the reason is asked',
   format($$select test.rn_do('rn_admin', 'handover_record_now', jsonb_build_object('booking', %L, 'kind', 'pickup', 'reason', ''))$$, test.b('rnA')), 'Say why');
-select test.throws('pickup now: the deposit not taken stops Fleet',
-  format($$select test.rn_do('rn_fleet', 'handover_record_now', jsonb_build_object('booking', %L, 'kind', 'pickup', 'reason', 'Phone died at the lot'))$$, test.b('rnA')), 'deposit is not taken');
-select app.record_deposit_taken(test.b('rnA'), test.op_deposit_payment('rnA'), test.id('rn_fin'));
-select test.throws('pickup now: without the renter''s signature only an Admin, with a reason',
-  format($$select test.rn_do('rn_fleet', 'handover_record_now', jsonb_build_object('booking', %L, 'kind', 'pickup', 'reason', 'Phone died at the lot'))$$, test.b('rnA')), 'has not signed the check-in report');
 create temp table rn_p as select test.rn_do('rn_admin', 'handover_record_now', jsonb_build_object('booking', test.b('rnA'), 'kind', 'pickup',
-  'reason', 'Phone died at the lot', 'signature_override_reason', 'Renter signed on paper', 'odometer_km', 20000, 'at', now() - interval '10 minutes')) r;
+  'reason', 'Phone died at the lot', 'odometer_km', 20000, 'at', now() - interval '10 minutes')) r;
+select test.eq('pickup now: no deposit and no signature still records, and one Fleet To do lists both gaps (REQ-986)',
+  (select count(*) || ':' || (min(detail) like '%deposit is not taken%') || ':' || (min(detail) like '%has not signed the check-in report%') from tasks where booking_id = test.b('rnA') and task_type = 'pickup_gap' and status = 'open'),
+  '1:true:true');
+select app.record_deposit_taken(test.b('rnA'), test.op_deposit_payment('rnA'), test.id('rn_fin'));
 select test.eq('pickup now: on rent, the report waits for its details, one Fleet task, the history says why',
   (select status::text || ':' || odometer_out_km || ':' || (handed_over_at < now() - interval '9 minutes') from bookings where id = test.b('rnA'))
-  || '/' || (select details_pending::text || ':' || (completed_at is null) || ':' || (recorded_now ->> 'signature_override') from condition_reports where booking_id = test.b('rnA') and kind = 'pickup')
+  || '/' || (select details_pending::text || ':' || (completed_at is null) || ':' || coalesce(recorded_now ->> 'signature_override', 'none') from condition_reports where booking_id = test.b('rnA') and kind = 'pickup')
   || '/' || (select count(*) || ':' || min(queue) || ':' || min(title) from tasks where booking_id = test.b('rnA') and task_type = 'handover_details' and status = 'open')
-  || '/' || (select count(*) from booking_events where booking_id = test.b('rnA') and kind = 'recorded_now' and note like '%Renter signed on paper%'),
-  'on_rent:20000:true/true:true:Renter signed on paper/1:fleet:Add the photos and readings for ' || (select booking_number from bookings where id = test.b('rnA')) || '/1');
+  || '/' || (select count(*) from booking_events where booking_id = test.b('rnA') and kind = 'recorded_now' and note like '%Phone died at the lot%'),
+  'on_rent:20000:true/true:true:none/1:fleet:Add the photos and readings for ' || (select booking_number from bookings where id = test.b('rnA')) || '/1');
 select test.eq('pickup now: the task cannot be closed by hand while the details wait',
   (select app.task_completion_problem(id) from tasks where booking_id = test.b('rnA') and task_type = 'handover_details'), 'Add the photos and readings first: open the check-in or check-out from the booking');
 
@@ -52,6 +51,28 @@ select test.eq('details: the report is complete, the readings follow, the bookin
   (select r ->> 'booking_status' from rn_pd) || '/' || (select (not details_pending)::text || ':' || (completed_at is not null) from condition_reports where booking_id = test.b('rnA') and kind = 'pickup')
   || '/' || (select odometer_out_km from bookings where id = test.b('rnA'))
   || '/' || (select status from tasks where booking_id = test.b('rnA') and task_type = 'handover_details'), 'on_rent/true:true/20010/done');
+
+-- REQ-986: a deposit taken before the offer is approved records, and CS gets a To do
+select test.rq_new('rnO', 'rn_r', 'RNV', test.ho_local(interval '30 days'), test.ho_local(interval '32 days'));
+select app.record_offline_deposit(test.id('rn_admin'), test.b('rnO'), 'cash', (select deposit_cents from bookings where id = test.b('rnO')), null, app.today(), 'before approval');
+select test.eq('deposit before approval: recorded, one CS To do (REQ-986)',
+  (select (select status::text from bookings where id = test.b('rnO')) || ':' || (select count(*) from deposits where booking_id = test.b('rnO') and status = 'captured')
+     || ':' || (select count(*) || min(queue) from tasks where booking_id = test.b('rnO') and task_type = 'out_of_order' and status = 'open')), 'requested:1:1cs');
+
+create temp table rn_bf as select (app.booking_file_add(test.id('rn_r'), test.b('rnO'), jsonb_build_object('kind', 'receipt', 'amount_cents', 2500, 'storage_bucket', 'documents',
+  'storage_path', 'rn/receipt.jpg', 'mime_type', 'image/jpeg')) ->> 'id')::uuid as id;
+select app.booking_file_add(test.id('rn_admin'), test.b('rnO'), jsonb_build_object('kind', 'insurance_policy', 'storage_bucket', 'documents', 'storage_path', 'rn/policy.pdf', 'mime_type', 'application/pdf'));
+select test.eq('files: the renter and an Admin add; the Admin To do for a receipt with an amount',
+  (select count(*) from booking_files where booking_id = test.b('rnO')) || ':' || (select count(*) || min(queue) from tasks where booking_id = test.b('rnO') and task_type = 'renter_receipt' and status = 'open'), '2:1admin');
+select test.eq('files: the renter sees only their own, an Admin and a Fleet VA see all',
+  jsonb_array_length(app.booking_files_list(test.id('rn_r'), test.b('rnO'))) || ':' || jsonb_array_length(app.booking_files_list(test.id('rn_admin'), test.b('rnO')))
+  || ':' || jsonb_array_length(app.booking_files_list(test.id('rn_fleet'), test.b('rnO'))), '1:2:2');
+select test.throws('files: a stranger sees nothing',
+  format($$select app.booking_files_list(test.id('rn_q'), %L)$$, test.b('rnO')), 'Not permitted');
+select app.booking_file_open(test.id('rn_admin'), test.b('rnO'), 'upload', (select id from rn_bf));
+select test.eq('files: every view is logged', (select count(*) from booking_file_views where booking_id = test.b('rnO') and viewer_id = test.id('rn_admin'))::text, '1');
+select app.booking_file_delete(test.id('rn_r'), test.b('rnO'), (select id from rn_bf));
+select test.eq('files: the renter removes their own before the trip', (select count(*) from booking_files where booking_id = test.b('rnO') and deleted_at is null)::text, '1');
 
 -- ---------------------------------------------------------------- 2. the return now, late, then the deposit
 set session_replication_role = replica;

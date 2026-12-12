@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
 import { Act } from '@/features/admin/Act';
-import { Badge, Card, Kv, PageHead, Table, d, t } from '@/features/admin/ui';
+import { Badge, Card, Kv, PageHead, Table, Tabs, d, t } from '@/features/admin/ui';
 import { BASIS, CALL_OUTCOMES, CALL_SCRIPT, CONTACT_KINDS, LEAD_STATUS, LISTING_SITES, TEMPLATES, fillTemplate, recruitLink, withStop, type ConsentState } from '@/features/ads/recruit';
 
 export const dynamic = 'force-dynamic';
@@ -17,8 +17,10 @@ const word = (xs: Array<[string, string]>, k: unknown) => xs.find((x) => x[0] ==
 // Admin > Marketing > Owner recruitment > a lead (migration 0167): what may be sent and why, the call script and the call
 // log, the consent log (never edited: a change is a new line), the templates (sent only when the log allows that channel)
 // and every message sent.
-export default async function RecruitLead({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function RecruitLead({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
+  const tab = sp.tab === 'log' ? 'log' : 'lead';
+  const P = `/admin/marketing/recruit/${id}`;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { read } = await page(`/admin/marketing/recruit/${id}`);
   const r = await read<Data | null>('recruit_lead', { id }).catch(() => null);
@@ -39,6 +41,8 @@ export default async function RecruitLead({ params }: { params: Promise<{ id: st
       {!dnc && <Act action="recruit_do_not_contact" payload={{ lead: id }} label="Do not contact" variant="danger" testId="rc-dnc" refresh={refresh} done="Recorded: never contact them again."
         fields={[{ name: 'reason', label: 'Why (their words)', type: 'text' }]} />}
     </PageHead>
+    <Tabs label="Lead" current={`${P}?tab=${tab}`} items={[[`${P}?tab=lead`, 'Lead'], [`${P}?tab=log`, 'Consent, calls and messages']]} />
+    {tab === 'lead' && <>
     <div className="ad-cols ad-cols--2">
       <Card title="Lead" testId="rc-summary">
         <Kv rows={[['Who', word(CONTACT_KINDS, l.contact_kind)], ['Car', l.vehicle_text], ['Ad', l.listing_url ? <a className="link" href={l.listing_url} target="_blank" rel="noopener noreferrer nofollow">{word(LISTING_SITES, l.listing_site) || l.listing_url}</a> : null],
@@ -58,7 +62,7 @@ export default async function RecruitLead({ params }: { params: Promise<{ id: st
           { name: 'note', label: 'Their words (required for a yes: it is the proof of their consent)', type: 'textarea', placeholder: 'Yes, text me the details' }]} />
     </Card>}
     {!dnc && <Card title="Send a message" testId="rc-send">
-      <p className="small muted">The email adds CarmaCars&apos; name, mailing address{r.company.address ? ` (${r.company.address})` : ''} and the unsubscribe link; the text ends with &quot;Reply STOP to opt out.&quot; An unsubscribe or a STOP is written into the log at once. Texts wait for 8 am in quiet hours.</p>
+      <p className="small muted">An unsubscribe or a STOP is logged at once. Texts wait for 8 am in quiet hours.</p>
       <div className="stack">{TEMPLATES.map((tpl) => {
         const s = sendable(tpl.channel);
         const filled = fillTemplate(tpl, { ...vars, link: recruitLink(r.company.site_url, tpl.channel), referrer: (l.email_state.referrer_name ?? undefined) as string | undefined });
@@ -73,6 +77,8 @@ export default async function RecruitLead({ params }: { params: Promise<{ id: st
           </div>);
       })}</div>
     </Card>}
+    </>}
+    {tab === 'log' && <>
     <Card title="Consent log" testId="rc-consents" aside={<Act action="recruit_consent_add" payload={{ lead: id }} label="Record consent" testId="rc-add-consent" refresh={refresh} done="Recorded."
       fields={[{ name: 'basis', label: 'Kind', type: 'select', options: BASIS.filter((b) => b[0] !== 'do_not_contact').map((b) => [b[0], b[1]] as [string, string]), required: true, value: 'express' },
         { name: 'channel', label: 'For', type: 'select', options: [['any', 'Email and text'], ['email', 'Email only'], ['text', 'Text only']], required: true, value: 'any' },
@@ -95,5 +101,6 @@ export default async function RecruitLead({ params }: { params: Promise<{ id: st
         { key: 'subject', label: 'Subject' }, { key: 'body', label: 'Message', className: 'wrap' }, { key: 'basis', label: 'Consent', render: (x) => word(BASIS.map((b) => [b[0], b[1]] as [string, string]), x.basis) },
         { key: 'status', label: 'Status' }, { key: 'by', label: 'Sent by' }]} />
     </Card>
+    </>}
   </>);
 }

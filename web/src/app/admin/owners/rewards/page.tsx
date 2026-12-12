@@ -31,12 +31,12 @@ export default async function OwnerRewardsAdmin() {
   const done = a.requests.filter((x) => x.status !== 'requested');
   return (<>
     <PageHead kicker={<Link prefetch={false} className="link" href="/admin/owners">Owners</Link>} title="Owner rewards"
-      purpose="Kits to ship, upgrades to answer, credits, and every owner's rewards. Owners see theirs under Rewards in their portal." />
+      purpose="Kits to ship, upgrades to answer and credits." />
     <Tiles items={[{ k: 'Kits to ship', v: open.filter((x) => x.kind !== 'upgrade').length, warn: open.some((x) => x.kind !== 'upgrade') }, { k: 'Upgrades to answer', v: open.filter((x) => x.kind === 'upgrade').length, warn: open.some((x) => x.kind === 'upgrade') },
       { k: 'Cost this month', v: $(a.cost_month_cents) }, { k: 'Cost this year', v: $(a.cost_year_cents) }]} />
 
     <Card title="To do" testId="orw-todo" tone={open.length ? 'next' : undefined}>
-      <Table<R> rows={open as unknown as R[]} rowKey={(x) => String(x.id)} empty="Nothing to ship or answer. A kit an owner redeems or an upgrade they ask for shows here and on To do." cols={[
+      <Table<R> rows={open as unknown as R[]} rowKey={(x) => String(x.id)} empty="Nothing to ship or answer." cols={[
         { key: 'owner', label: 'Owner', className: 'wrap', render: (x) => <Link prefetch={false} className="link" href={`/admin/owners/${String(x.owner_id)}`}>{String(x.owner)}</Link> },
         { key: 'kind', label: 'What', render: (x) => KIND[String(x.kind)] ?? String(x.kind) },
         { key: 'detail', label: 'Details', className: 'wrap', render: (x) => (x.kind === 'upgrade' ? <>{String(x.car ?? '')}<br /><span className="small muted">{String(x.note ?? '')}</span></>
@@ -58,7 +58,7 @@ export default async function OwnerRewardsAdmin() {
         ['Refer an owner', `${$(s.refer_cents)} credit once the owner they referred has been active with us ${s.refer_live_words ?? referLiveWords(s.refer_live_days)} with a car live${s.refer_from ? `. For referrals from ${fmtDay(s.refer_from)} on; earlier referrals earn no credit` : ''}`],
         ['Merch kits', `${s.merch_months} months: merch kit. ${s.merch_premium_months} months: premium kit. Redeemed by the owner's button, never automatic`],
         ['Birthday', `${$(s.birthday_cents)} rental credit`], ['Also', 'Priority support and early access to new programs']]} />
-      <p className="small muted">A credit is a line on the owner&apos;s statement and an expense in the books (Owner rewards and credits, account 5310). The management fee and the statements are otherwise unchanged. Change any number under <Link prefetch={false} className="link" href="/admin/settings/program">Settings &gt; Program settings &gt; Owner rewards</Link>.</p>
+      <p className="small muted">A credit is a line on the owner&apos;s statement. Change the numbers under <Link prefetch={false} className="link" href="/admin/settings/program">Settings &gt; Program settings &gt; Owner rewards</Link>.</p>
     </Card>
 
     <Card title="Owners" testId="orw-owners">

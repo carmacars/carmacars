@@ -184,7 +184,7 @@ function Mapping({ code, t, d, history, path, reload }: { code: string; t: Tpl; 
 
 export const OfficialForms: ClientComp<{ d: FormsData; path?: string }> = ({ p: { d, path = '/admin/settings/forms' }, ctx }) => (
   <View testID="official-forms">
-    <Small style={{ marginBottom: space.md }}>Until a form's official PDF is uploaded, mapped and checked, owners get a data sheet with every value to copy onto the form. Upload the fillable PDF from ServiceOntario, choose what goes in each field, download a preview for one car, then use it for owners. Only the form's empty text boxes are filled; the PDF is otherwise kept exactly as published, and its checkboxes and signatures are done by hand, in ink.</Small>
+    <Small style={{ marginBottom: space.md }}>Until a form's official PDF is uploaded, mapped and checked, owners get a data sheet with every value to copy onto the form.</Small>
     {d.forms.map((f) => {
       const t = f.current; const official = !!t?.file_key;
       const inUse = !!t?.verified && official && f.official !== false;

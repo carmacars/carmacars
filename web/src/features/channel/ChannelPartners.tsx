@@ -30,7 +30,7 @@ export function ChannelPartners({ s }: { s: ChannelState }) {
   return (
     <div className="stack-lg" data-testid="channel-partners">
       {!s.enabled && <p className="alert alert--warn" role="status">The channel API is off (Settings &gt; Program, channel_api_enabled): every partner key is refused.</p>}
-      <p className="small muted">Partners see only public car details and public prices with their markup: never a renter, an owner, a plate, a VIN, a cost or another partner. A booking they send is an ordinary request: the renter verifies their licence before it is confirmed. What to send a partner: docs/channel-api.md.</p>
+      <p className="small muted">Partners see only public car details and public prices with their markup: never a renter, an owner, a plate, a VIN, a cost or another partner.</p>
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
       {key && <div className="alert alert--info" role="status" data-testid="channel-new-key"><span className="alert__title">The key for {key.partner}: copy it now, it is shown once</span><code className="pt-mono" style={{ wordBreak: 'break-all' }}>{key.key}</code></div>}
 

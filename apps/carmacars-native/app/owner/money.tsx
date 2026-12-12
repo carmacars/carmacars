@@ -3,7 +3,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { cash, day, dollars as dollarsOf, monthOf, monthShort, type MonthToDate, type OwnerMoney } from '@/logic/owner-money';
 import { color, font, space, type } from '@/theme';
 import { Appear, Badge, Busy, Card, Failed, H1, H2, Pair, Row, Screen, Small, Wrap } from '@/ui/kit';
-import { Bars, DocRow, useOwnerMoney, MoneyRow, More, Purpose, Stat, StatusBadge, Tabs, TimelineRow } from '@/ui/owner-money';
+import { Bars, CombineStep, DocRow, PayoutChoiceBlock, useOwnerMoney, MoneyRow, More, Purpose, Stat, StatusBadge, Tabs, TimelineRow } from '@/ui/owner-money';
 import { EXTRAS, FLEET_LEASE, INVOICES, MONEY, MTD, MTD_LINE, PAYOUT_STATUS, PAYOUTS, STATEMENTS } from '../../../../web/src/features/app-words/owner-money.ts';
 
 // Money (web app/owner/money/page.tsx): Statements (the month so far, then one statement a month), Payouts, Invoices. A
@@ -28,7 +28,7 @@ export default function MoneyScreen() {
       <H1>{MONEY.title}</H1>
       <Tabs tabs={tabs} current={tab} counts={{ invoices: due }} onChange={(k) => router.setParams({ tab: k })} />
       {d.home.fleet_lease && tab === 'statements' ? <FleetLeaseCard d={d} /> : null}
-      {tab === 'payouts' ? <PayoutsTab d={d} /> : tab === 'invoices' ? <InvoicesTab d={d} /> : <StatementsTab d={d} />}
+      {tab === 'payouts' ? <PayoutsTab d={d} /> : tab === 'invoices' ? <InvoicesTab d={d} reload={m.reload} /> : <StatementsTab d={d} />}
     </Screen>
   );
 }
@@ -178,25 +178,28 @@ function PayoutsTab({ d }: { d: OwnerMoney }) {
   );
 }
 
-function InvoicesTab({ d }: { d: OwnerMoney }) {
+function InvoicesTab({ d, reload }: { d: OwnerMoney; reload: () => void }) {
   const { home } = d;
   return (
     <Appear>
       <Purpose>{INVOICES.purpose}</Purpose>
       <More summary={INVOICES.howSummary}><Small>{INVOICES.how(home.auto_debit.terms.debit_day_text, home.auto_debit.terms.late_fee_rule)}</Small></More>
-      <InvoiceRows d={d} />
+      <InvoiceRows d={d} reload={reload} />
     </Appear>
   );
 }
 
 /** InvoiceRows (features/owner/Blocks.tsx): each invoice, its status and debit; Pay now on one that is due. */
-function InvoiceRows({ d }: { d: OwnerMoney }) {
+function InvoiceRows({ d, reload }: { d: OwnerMoney; reload: () => void }) {
   const router = useRouter();
   const items = d.home.invoices;
   if (!items.length) return <Small style={{ marginVertical: space.lg }}>{INVOICES.empty}</Small>;
   const open = (n: string) => router.push(`/owner/invoices/${encodeURIComponent(n)}` as never);
+  const can = d.home.combinable ?? 0;
   return (
     <View testID="invoice-rows" accessibilityLabel={INVOICES.listLabel}>
+      {d.home.payout_choice ? <PayoutChoiceBlock c={d.home.payout_choice} onDone={reload} /> : null}
+      {can >= 2 ? <CombineStep action="combine" label={INVOICES.combine(can)} how={INVOICES.combineHow} yes={INVOICES.combineYes} testID="owner-combine" onDone={open} /> : null}
       {items.map((i, k) => {
         const w = d.view.invoices[i.id];
         return (

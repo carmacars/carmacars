@@ -1,6 +1,6 @@
 'use client';
 import './agents.css';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Badge, Card, t } from '@/features/admin/ui';
 import { SOURCE_LABEL, STATUS_LABEL, STATUS_TONE, academyDone, agentSilent, canUndo, type AgentItem, type AgentOverview, type AgentRole } from './model';
@@ -9,7 +9,7 @@ import { SOURCE_LABEL, STATUS_LABEL, STATUS_TONE, academyDone, agentSilent, canU
 // Admin: every request with what the agent did (each connector call with the values before and after), retry, undo, and the setup of each agent.
 type Say = { kind: 'idle' | 'busy' | 'ok' | 'error'; text: string };
 
-async function post(body: Record<string, unknown>): Promise<{ ok: boolean; message?: string; number?: string }> {
+async function post(body: Record<string, unknown>): Promise<{ ok: boolean; message?: string; number?: string; lines?: string[] }> {
   const r = await fetch('/api/agents', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null);
   return (await r?.json().catch(() => null)) ?? { ok: false, message: 'The site did not answer. Try again.' };
 }
@@ -104,6 +104,64 @@ function Item({ it, admin, onDone }: { it: AgentItem; admin: boolean; onDone: ()
   );
 }
 
+
+/** REQ-1071: talk to one agent. Each exchange is one request: your words, then the agent's answer (its outcome). New answers appear by themselves. */
+function Chat({ role, items, onDone }: { role: AgentRole; items: AgentItem[]; onDone: () => void }) {
+  const [text, setText] = useState('');
+  const [say, setSay] = useState<Say>({ kind: 'idle', text: '' });
+  const mine = items.filter((it) => it.role === role.role && it.source === 'staff').slice(0, 6).reverse();
+  const waiting = mine.some((it) => it.status === 'queued' || it.status === 'running');
+  useEffect(() => { if (!waiting) return; const id = setInterval(onDone, 15_000); return () => clearInterval(id); }, [waiting, onDone]);
+  const send = async () => {
+    setSay({ kind: 'busy', text: 'Sending...' });
+    const r = await post({ action: 'ask', role: role.role, title: text.trim().slice(0, 200), detail: text.trim().length > 200 ? text.trim() : '' });
+    if (!r.ok) return setSay({ kind: 'error', text: r.message ?? 'Could not send.' });
+    setText(''); setSay({ kind: 'idle', text: '' }); onDone();
+  };
+  return (
+    <div className="ag-chat" data-testid="ag-chat">
+      <strong>Talk to this agent</strong>
+      {!role.enabled ? <p className="ag-note">This agent is off. Switch it on to talk to it.</p> : null}
+      <ul className="ag-chat__log" aria-live="polite">{mine.map((it) => (
+        <li key={it.id}>
+          <p className="ag-bubble ag-bubble--you">{it.title}</p>
+          <p className="ag-bubble ag-bubble--agent">{it.outcome ?? STATUS_LABEL[it.status]}</p>
+        </li>))}</ul>
+      <form className="ag-chat__form" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+        <label className="label" htmlFor={`ag-chat-${role.role}`}>Your message</label>
+        <textarea className="input" id={`ag-chat-${role.role}`} rows={2} maxLength={3000} value={text} disabled={!role.enabled} onChange={(e) => setText(e.target.value)} />
+        <div className="row"><button type="submit" className="btn btn--sm" disabled={!role.enabled || say.kind === 'busy' || text.trim().length < 3} title="Send to this agent">Send</button>
+          {say.text ? <span className={say.kind === 'error' ? 'ag-warn' : 'ag-note'} role="status">{say.text}</span> : null}</div>
+      </form>
+    </div>
+  );
+}
+
+/** REQ-856 (6341): makes every agent account and key in one step; the key lines are shown once, with one Copy button. */
+function SetupAll({ onDone }: { onDone: () => void }) {
+  const [say, setSay] = useState<Say>({ kind: 'idle', text: '' });
+  const [lines, setLines] = useState<string[]>([]);
+  const make = async () => {
+    setSay({ kind: 'busy', text: 'Making the accounts and keys...' });
+    const r = await post({ action: 'setup' });
+    if (!r.ok) return setSay({ kind: 'error', text: r.message ?? 'Could not set the agents up.' });
+    setLines(r.lines ?? []);
+    setSay({ kind: 'ok', text: 'Done. Copy the keys now: they are shown once.' });
+    onDone();
+  };
+  const copy = async () => { await navigator.clipboard.writeText(`${lines.join('\n')}\n`).catch(() => null); setLines([]); setSay({ kind: 'ok', text: 'Copied. The keys are no longer shown.' }); };
+  return (
+    <div className="ag-form" data-testid="ag-setup-all">
+      <p className="ag-note">Makes an account and a working key for every agent that has none (and a new key for the others; old agent keys stop working). Nobody signs in as an agent.</p>
+      <div className="row">
+        <button type="button" className="btn" disabled={say.kind === 'busy'} title="Make the agent accounts and keys" onClick={() => void make()}>Set up all agents</button>
+        {lines.length ? <button type="button" className="btn btn--ghost" title="Copy the keys, once" onClick={() => void copy()} data-testid="ag-copy-keys">Copy the keys</button> : null}
+        {say.text ? <span className={say.kind === 'error' ? 'ag-warn' : 'ag-note'} role="status">{say.text}</span> : null}
+      </div>
+    </div>
+  );
+}
+
 export function AgentsPanel({ data }: { data: AgentOverview }) {
   const router = useRouter();
   const refresh = () => router.refresh();
@@ -112,12 +170,14 @@ export function AgentsPanel({ data }: { data: AgentOverview }) {
       <Card title="Ask an agent"><Ask roles={data.roles} onDone={refresh} /></Card>
       {data.admin ? (
         <Card title="The agents" testId="ag-roles">
+          <SetupAll onDone={refresh} />
           <ul className="ag-roles">{data.roles.map((r) => (
             <li key={r.role} className="ag-role">
               <div className="ag-role__head"><strong>{r.label}</strong><Badge s={r.enabled ? 'approved' : 'cancelled'}>{r.enabled ? 'On' : 'Off'}</Badge></div>
               <div className="ag-counts"><span>{r.queued} waiting</span><span>{r.running} working</span><span>{r.done_7d} done this week</span><span>{r.handed_back_7d} handed back</span><span>{r.failed_7d} failed</span></div>
               {r.agent ? <div className="ag-note">Account: {r.agent}{r.last_seen ? `. Last call ${t(r.last_seen)}` : '. Has not called yet'}</div> : null}
               {agentSilent(r) ? <div className="ag-warn" data-testid="ag-silent">Work is waiting and this agent has not called for 15 minutes: check that the office PC is on and signed in.</div> : null}
+              <Chat role={r} items={data.items} onDone={refresh} />
               <Setup role={r} admins={data.admins} onDone={refresh} />
             </li>))}</ul>
         </Card>

@@ -28,7 +28,7 @@ export function ChauffeurRequests({ data, base, status }: { data: ChauffeurData;
             : <p className="small muted">No confirmed chauffeur bookings today.</p>}
         </Card>
         <Card title="How it works">
-          <p className="small">A request is a quote waiting: check the vehicle and the driver with the partner, then send the quote line below by email or phone and mark it Quoted. When the client agrees, take the payment by a payment link or at pickup and mark it Confirmed. The partner is owed its sheet rate less the commission; the payout goes on its monthly statement.</p>
+          <p className="small">A request is a quote waiting: check the vehicle and the driver with the partner, then send the quote line below by email or phone and mark it Quoted.</p>
         </Card>
       </div>
       <Card title={`Requests (${data.rows.length})`} testId="chauffeur-requests">

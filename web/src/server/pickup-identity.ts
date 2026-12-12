@@ -1,6 +1,6 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
-import { visionModel } from '@/integrations/vision';
+import { readForPerson } from '@/integrations/vision';
 import { storage } from '@/integrations/storage';
 import { LICENCE_PROMPT, LICENCE_SCHEMA, LICENCE_SYSTEM, fieldsFromModel, parseAamva, type LicenceFields } from '@/features/licence/aamva';
 import { decodeImage, readPdf417, shrink, smallJpegDataUrl, type Rgba } from '@/features/licence/barcode';
@@ -39,7 +39,7 @@ export async function readShown(front: Uint8Array | null, back: Uint8Array | nul
     const img = front ? decodeImage(front) : null;
     const use = img ? await models() : null;
     if (!img || !use) return null;
-    const r = await (await visionModel()).read({ purpose: 'licence_read', imageDataUrl: smallJpegDataUrl(img), system: LICENCE_SYSTEM, prompt: LICENCE_PROMPT, schema: LICENCE_SCHEMA, maxOutputTokens: 300 }, use);
+    const r = await readForPerson({ purpose: 'licence_read', imageDataUrl: smallJpegDataUrl(img), system: LICENCE_SYSTEM, prompt: LICENCE_PROMPT, schema: LICENCE_SCHEMA, maxOutputTokens: 300 }, use);
     if (!r.ok) return null;
     const m = fieldsFromModel(r.data);
     if (m.quality !== 'ok') return null;
@@ -69,7 +69,7 @@ export async function compareFace(by: string, booking: string, driver: string, n
     const a = file ? decodeImage(file) : null, b = decodeImage(now);
     const use = a && b ? await models() : null;
     if (!a || !b || !use) return null;
-    const r = await (await visionModel()).read({ purpose: 'licence_read', imageDataUrl: smallJpegDataUrl(sideBySide(a, b), 1296), system: FACE_SYSTEM, prompt: FACE_PROMPT, schema: FACE_SCHEMA, maxOutputTokens: 60 }, use);
+    const r = await readForPerson({ purpose: 'licence_read', imageDataUrl: smallJpegDataUrl(sideBySide(a, b), 1296), system: FACE_SYSTEM, prompt: FACE_PROMPT, schema: FACE_SCHEMA, maxOutputTokens: 60 }, use);
     return r.ok ? faceAnswer(r.data) : null;
   } catch (e) {
     console.error('pickup identity face', e instanceof Error ? e.name : 'error');

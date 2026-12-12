@@ -591,7 +591,7 @@ function magicOk(bytes: Uint8Array, ct: string): boolean {
   return false;
 }
 
-export async function confirmUpload(ticket: string, details: Record<string, string> | null): Promise<R<{ retake: string | null; primaryMoved: boolean } | null>> {
+export async function confirmUpload(ticket: string, details: Record<string, string> | null, later = false): Promise<R<{ retake: string | null; primaryMoved: boolean } | null>> {
   const t = await readToken<{ b: string; n: string; k: Kind; d: string | null; key: string; bucket: Bucket; ct: string; u: string }>('upload', ticket);
   if (!t) return fail('The upload link expired. Choose the file again.', 'expired');
   const user = await requireUser();
@@ -612,14 +612,34 @@ export async function confirmUpload(ticket: string, details: Record<string, stri
     if (clean.policy_expiry && !realDay(clean.policy_expiry)) { await s.remove(t.bucket, t.key); return fail('Enter the policy expiry as a date, for example 2027-03-31.'); }
     const r = (await rpc('renter_register_upload', { p_booking: t.b, p_by: user.id, p_kind: t.k, p_driver: t.d ?? undefined, p_storage_path: t.key, p_sha256: await sha256Hex(bytes), p_mime_type: t.ct, p_details: clean, p_storage_bucket: t.bucket }, SR)) as unknown as { ok: boolean; error?: string };
     if (!r.ok) { await s.remove(t.bucket, t.key); return fail('Too many uploads in the last hour. Try again later.', 'rate_limited'); }
-    // the licence read straight away (release 31): a photo that cannot be used is taken again now
-    const read = t.d && (t.k === 'licence_front' || t.k === 'licence_back') ? await readLicence({ booking_id: t.b, driver_id: t.d }, t.k, bytes) : null;
+    // the licence read straight away (release 31): a photo that cannot be used is taken again now. Mahad doc 2 edit 3: the
+    // web page passes later and calls checkUpload without waiting, so the renter is not kept on a spinner (the app still reads here)
+    const read = !later && t.d && (t.k === 'licence_front' || t.k === 'licence_back') ? await readLicence({ booking_id: t.b, driver_id: t.d }, t.k, bytes) : null;
     refresh(t.n);
     return { ok: true, data: read ? { retake: read.retake, primaryMoved: read.primaryMoved } : null };
   } catch (e) {
     await s.remove(t.bucket, t.key);
     return fail(dbMessage(e));
   }
+}
+
+/** Mahad doc 2 edit 3: the licence read (release 31) after the upload is saved. The page calls it without waiting and the
+ *  renter carries on; a photo it cannot use comes back as a retake message. Same ticket as the upload (5 minutes). */
+export async function checkUpload(ticket: string): Promise<R<{ retake: string | null; primaryMoved: boolean } | null>> {
+  const t = await readToken<{ b: string; n: string; k: Kind; d: string | null; key: string; bucket: Bucket; ct: string; u: string }>('upload', ticket);
+  if (!t) return { ok: true, data: null };
+  const user = await requireUser();
+  if (user.id !== t.u) return fail('Not permitted');
+  if (!t.d || (t.k !== 'licence_front' && t.k !== 'licence_back')) return { ok: true, data: null };
+  try {
+    // once per upload, and only the registered newest file of that side (not a file put to the link but never confirmed)
+    if (!(await rpc('server_licence_check_due', { p_booking: t.b, p_driver: t.d, p_side: t.k, p_path: t.key }, SR))) return { ok: true, data: null };
+    const bytes = await (await storage()).get(t.bucket, t.key);
+    if (!bytes || bytes.byteLength > MAX_BYTES || !magicOk(bytes, t.ct)) return { ok: true, data: null };
+    const read = await readLicence({ booking_id: t.b, driver_id: t.d }, t.k, bytes);
+    if (read.retake || read.primaryMoved) refresh(t.n);
+    return { ok: true, data: { retake: read.retake, primaryMoved: read.primaryMoved } };
+  } catch (e) { return fail(dbMessage(e)); }
 }
 
 // ---------------------------------------------------------------- coverage (the coverage proof migration)

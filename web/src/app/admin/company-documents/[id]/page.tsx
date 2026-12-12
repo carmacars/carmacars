@@ -8,6 +8,7 @@ import { CompanyDocUpload } from '@/features/admin/company-documents/CompanyDocU
 import { PdfLayoutEditor } from '@/features/admin/company-documents/PdfLayoutEditor';
 import { isPdfMode, PDF_LAYOUT_KEY } from '@/features/company-documents/pdf-layout';
 import { CompanyDocFields, CompanyDocFill, CompanyDocRetry, CompanyDocSign } from '@/features/admin/company-documents/CompanyDocSign';
+import { More } from '@/features/portal/Chrome';
 import { PartnerFields, type PartnerOption, type PartnerState } from '@/features/admin/company-documents/PartnerFields';
 import { bodyBlocks, fieldLabel, statusLabel, type CompanyDocAdmin, type CompanyDocPage, type CompanyDocs } from '@/features/company-documents/model';
 
@@ -79,7 +80,7 @@ export default async function AdminCompanyDocument({ params }: { params: Promise
     )}
     {partner && (
       <Card title="Fields to sign" testId="pa-card" aside={partner.agreement ? <Badge s={partner.agreement.active ? 'approved' : 'draft'}>{partner.agreement.active ? 'In use for bookings' : 'Not in use yet'}</Badge> : undefined}>
-        <p className="small muted">The renter signs this agreement with ours, in the same signing steps, on every booking it applies to. The site finds the places to sign, initial, date and fill; check each one, move or change it, then save.</p>
+        <p className="small muted">The renter signs this with our agreement, on every booking it applies to. Check each place the site found, then save.</p>
         {partner.has_file ? <PartnerFields document={d.id} version={partner.version_id} saved={partner.agreement} partners={partner.partners} />
           : <p className="small" data-testid="pa-no-file">Upload the partner&apos;s PDF below first. A Word file: save it as PDF in Word (File, Save as, PDF), then upload the PDF.</p>}
       </Card>
@@ -88,9 +89,9 @@ export default async function AdminCompanyDocument({ params }: { params: Promise
       <p className="small muted">{signable ? 'A change to the text, the signers or a signed document is a new version: the earlier ones are kept, and the signing starts again on the new one.' : 'The earlier versions are kept.'}</p>
       <CompanyDocUpload admins={admins} document={d.id} signable={signable} pdfSign={pdfMode} signers={(v.signers ?? []).map((x) => ({ user_id: x.user_id, role_label: x.role_label, ...(x.cosign ? { name: x.name } : {}) }))} testId="cdoc-version" />
     </Card>
-    <Card title={`Version history (${d.history.length})`} testId="cdoc-history">
+    <More summary={`Version history (${d.history.length})`} testId="cdoc-history-more"><Card title={`Version history (${d.history.length})`} testId="cdoc-history">
       <ul className="small">{d.history.map((h) => (
         <li key={h.id}>{h.has_file ? <a className="link" href={`/admin/company-documents/file/${h.id}`} target="_blank" rel="noreferrer">Version {h.version}</a> : <>Version {h.version}</>}, {h.file_kind === 'signable' ? `a text to sign, ${statusLabel(h.status).toLowerCase()}` : 'a PDF'}, {when(h.created_at)}{h.uploaded_by ? ` by ${h.uploaded_by}` : ''}{h.note ? `: ${h.note}` : ''}</li>))}</ul>
-    </Card>
+    </Card></More>
   </>);
 }

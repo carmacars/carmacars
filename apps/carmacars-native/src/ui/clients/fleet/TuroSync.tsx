@@ -9,6 +9,7 @@ import type { ClientComp } from '../types';
 import { Small, Disclose, Select } from './parts';
 import { torontoToUtc } from './web';
 import { ContactButtons } from './ContactButtons';
+import { CarPick } from '../common/car-pick';
 
 export interface TuroTrip { id: string; trip_id: string; starts_at: string; ends_at: string; guest_first_name: string | null; guest_name?: string | null; guest_phone?: string | null;
   guest_email?: string | null; source: 'email' | 'manual'; last_kind: string; blocked: boolean }
@@ -76,7 +77,7 @@ export function TripForm({ cars, carId, email, initial, onDone }: { cars?: Array
   const why = !vehicle ? 'Choose the car first' : !from.day ? 'Choose the start date first' : !to.day ? 'Enter who it goes to first' : null;
   return (
     <View testID="turo-trip-form">
-      {cars ? <Select label="Car" value={vehicle} onChange={setVehicle} placeholder="Choose the car" options={cars.map((c) => [c.id, c.name])} /> : null}
+      {cars ? <CarPick label="Car" value={vehicle} onChange={setVehicle} placeholder="Choose the car" options={cars.map((c) => [c.id, c.name])} /> : null}
       <Text style={type.label}>Trip start (Toronto time)</Text>
       <Row><WhenField label="Date" mode="date" value={from.day} onChange={(v) => setFrom((x) => ({ day: v, time: x.time || '10:00' }))} /><WhenField label="Time" mode="time" value={from.time} onChange={(v) => setFrom((x) => ({ ...x, time: v }))} /></Row>
       <Text style={type.label}>Trip end</Text>

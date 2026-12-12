@@ -1,6 +1,8 @@
 -- 30: vehicle supply types, partners, rentals added by hand, retiring and deleting cars, toll matching around
 -- placeholder bookings (migration 0046). Fixtures start with "sm".
 select test.suite('30 supply and manual rentals');
+-- REQ-1040: these files test the match and the charge themselves; the dispute-first rule has its own test in 99_r50h2_tolls_407
+update program_settings set toll_dispute_first = false;
 -- 0720 refuses new paper signatures; this file's fixtures signed on paper before it (a superuser session only)
 select set_config('app.paper_fixture', 'on', false);
 

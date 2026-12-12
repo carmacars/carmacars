@@ -47,7 +47,7 @@ function next(c: CarTermsRow) {
 export function OwnerTermsHistory({ car }: { car: CarTermsRow }) {
   return (
     <div className="stack ct" data-testid="owner-terms-history">
-      {flat(car) && <p className="small" data-testid="owner-terms-flat"><b>How you are paid:</b> {payLine(car)}. We pay you this amount every month, rented or not (part months by the day); there is no Revenue Share and no insurance or tracker fee for this car while it lasts, and the rentals stay with CarmaCars.</p>}
+      {flat(car) && <p /* density-allow: owner payment terms the owner must read */ className="small" data-testid="owner-terms-flat"><b>How you are paid:</b> {payLine(car)}. We pay you this amount every month, rented or not (part months by the day); there is no Revenue Share and no insurance or tracker fee for this car while it lasts, and the rentals stay with CarmaCars.</p>}
       <p className="small"><b>{flat(car) ? 'Your terms for revenue share:' : 'In force:'}</b> {m(car.current.insurance_fee_cents)} insurance and {m(car.current.tracker_fee_cents)} tracker a month, {pc(car.current.revenue_share_bps)} Revenue Share, since {sinceLine(car).replace(/^From/, 'from')}.</p>
       {car.awaiting && <p className="small">An updated Vehicle Schedule (from {fmtDay(car.awaiting.effective_from)}) is waiting for your signature. <a className="link" href={`/owner/sign/schedule/${car.awaiting.change_id}`}>Read and sign it</a></p>}
       {car.scheduled.map((p, i) => <p key={i} className="small" data-testid="owner-terms-coming"><b>From {fmtDay(p.from)}:</b> {m(p.insurance_fee_cents)} insurance, {m(p.tracker_fee_cents)} tracker, {pc(p.revenue_share_bps)} Revenue Share.</p>)}

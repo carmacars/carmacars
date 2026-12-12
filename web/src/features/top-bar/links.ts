@@ -50,3 +50,36 @@ export function topCurrent(links: TopLink[], path: string): TopLink | null {
   }
   return best;
 }
+
+// REQ-984 (Mahad doc 2 edit 36: "Create button for common tasks (offer, invoice, payment)"): the Create button of the
+// top bar, the common starts of each role in one place. Each opens the page where the task is done (the same pages as
+// the buttons on Bookings and Requests). `fns`: the staff functions it is for. REQ-976 to 978 (Mahad doc 2 edits 19, 25,
+// 20, 26): Record a payment opens Finance > Record a payment; New invoice, Log a receipt and New claim are here too.
+export interface CreateLink { href: string; label: string; fns?: string }
+export const ADMIN_CREATE: CreateLink[] = [
+  { href: '/admin/offers/new', label: 'Send an offer' },
+  { href: '/admin/invoices/new', label: 'New owner invoice' },
+  { href: '/admin/finance?tab=record', label: 'Record a payment' },
+  { href: '/admin/finance?tab=invoices', label: 'New invoice' },
+  { href: '/admin/expenses', label: 'Log a receipt' },
+  { href: '/admin/company-claims?claim=new', label: 'New claim' },
+  { href: '/admin/bookings/new', label: 'Add a rental' },
+  { href: '/admin/messages?new=1', label: 'New message' }
+];
+export const STAFF_CREATE: CreateLink[] = [
+  { href: '/staff/offers/new', label: 'Send an offer', fns: 'cs sales' },
+  { href: '/staff/quotes/new', label: 'New quote', fns: 'cs fleet finance sales' },
+  { href: '/staff/owner-money?tab=invoices', label: 'Owner invoices', fns: 'finance' },
+  { href: '/staff/finance?tab=record', label: 'Record a payment', fns: 'finance' },
+  { href: '/staff/finance?tab=invoices', label: 'New invoice', fns: 'finance' },
+  { href: '/staff/expenses', label: 'Log a receipt', fns: 'finance fleet' },
+  { href: '/staff/company-claims?claim=new', label: 'New claim', fns: 'finance fleet' },
+  { href: '/staff/bookings/new', label: 'Add a rental', fns: 'cs fleet finance sales' },
+  { href: '/staff/field/rentals/new', label: 'Add a rental', fns: 'field' },
+  { href: '/staff/messages?new=1', label: 'New message', fns: 'cs fleet finance sales growth field' }
+];
+/** A staff member's Create items: those of the functions held, one per label (office Add a rental before the field one). */
+export function staffCreate(held: readonly string[]): CreateLink[] {
+  const seen = new Set<string>();
+  return STAFF_CREATE.filter((l) => (!l.fns || l.fns.split(' ').some((f) => held.includes(f))) && !seen.has(l.label) && (seen.add(l.label), true));
+}

@@ -3,6 +3,7 @@ import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { caught } from '@/server/caught';
 import { fetchFeed, importPhotos, publicHttps } from '@/server/partner-crm';
+import { runNeedsLog } from '@/features/partner-site/run-log';
 import { importRow, planSite, siteCars, type FleetCar, type ShopifyProduct } from '@/features/partner-site/shopify';
 
 // Partner websites as a source of cars and photos (migration 5702, REQ-706). Once a day per partner with a site_kind: a Shopify
@@ -42,6 +43,8 @@ async function runSite(site: Site): Promise<{ added: number; copied: number; fai
     const fleet = (await rpc('server_partner_site_vehicles', { p_partner: site.id }, SR)) as unknown as FleetCar[];
     const plan = planSite(cars, fleet);
     ambiguous = plan.ambiguous.length;
+    // REQ-1059: a tie is a person's choice: one Admin To do per partner names the cars (closed by itself once none is left)
+    await rpc('server_partner_site_ambiguous' as never, { p_partner: site.id, p_titles: plan.ambiguous } as never, SR).catch(caught('/api/jobs/partner-crm', `partner site ${site.name}: the To do for cars that match two`, null));
     given = plan.matches;
     // a few cars a call: each car runs the whole add path, and all of them in one statement ran past the database's statement
     // timeout (Dec 6: "canceling statement due to statement timeout" every run, no car added). A chunk that fails keeps the earlier ones.
@@ -70,8 +73,8 @@ export async function runDuePartnerSites(): Promise<Array<{ name: string; ok: bo
     try {
       const r = await runSite(s);
       out.push({ name: s.name, ok: true, ...r });
-      // the result of every run is kept in the site's errors (Admin > site errors), so a site that adds nothing can be explained
-      caught('/api/jobs/partner-crm', `partner site ${s.name} ran: added ${r.added}, photos ${r.copied}, failed ${r.failed}, ambiguous ${r.ambiguous}, done ${r.done}`, null)(new Error('ok'));
+      // REQ-910, REQ-1059: only a run with failed photos goes to the site's errors (ambiguous cars are an Admin To do, above)
+      if (runNeedsLog(r)) caught('/api/jobs/partner-crm', `partner site ${s.name} ran: added ${r.added}, photos ${r.copied}, failed ${r.failed}, ambiguous ${r.ambiguous}, done ${r.done}`, null)(new Error('partial run'));
     } catch (e) {
       out.push({ name: s.name, ok: false, error: (e instanceof Error ? e.message : String(e)).slice(0, 300) });
       caught('/api/jobs/partner-crm', `partner site ${s.name} failed`, null)(e);

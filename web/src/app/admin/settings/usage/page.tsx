@@ -29,8 +29,7 @@ export default async function UsagePage() {
   return (
     <>
       <PageHead title="Usage" kicker={<Link prefetch={false} className="link" href="/admin/settings">Settings</Link>} />
-      <p className="small muted" style={{ maxWidth: '52rem' }} data-testid="usage-intro">What the plans include and what is used. When an allowance runs out, photo features pause with a short message until it resets, unless you allow paid usage up to an amount. Emails, the database and the company server&apos;s disk alert at 80% and when used up, with the estimated cost. The site&apos;s AI runs on the server&apos;s own model, so it has no allowance.
-        Alerts go to {u.alert_email} (once per service and period, never at night). Cloudflare figures: {u.cloudflare_at ? `last reported ${t(u.cloudflare_at)}` : 'not reported yet (the usage workflow sends them every hour)'}.</p>
+      <p className="small muted" style={{ maxWidth: '52rem' }} data-testid="usage-intro">What the plans include and what is used. Allowances alert at 80% and when used up. Alerts go to {u.alert_email}. Cloudflare figures: {u.cloudflare_at ? `last reported ${t(u.cloudflare_at)}` : 'not reported yet (the usage workflow sends them every hour)'}.</p>
       {/* REQ-367 (5813): the listing originals kept as 2000 px WebP, and the second shrink after 90 days */}
       {shrink && <Card title="Photo shrinking" testId="usage-photo-shrink" tone={shrink.old_blocked ? 'warn' : undefined}>
         <p className="small" data-testid="usage-photo-shrink-line">Listing photos&apos; original uploads are kept as WebP at most {shrink.max_px} px on the long side: <span className="tnum">{shrink.shrunk}</span> done, <span className="tnum">{shrink.waiting}</span> waiting (a few every 5 minutes). Storage warns at 70% of its allowance.</p>
@@ -43,7 +42,7 @@ export default async function UsagePage() {
       {u.cached_only && (
         <Card title="Cached pages" testId="usage-cached-only" tone={u.cached_only.on ? 'warn' : undefined}
           aside={<span className={`small${u.cached_only.on ? ' ad-late' : ''}`} data-testid="usage-cached-only-state">{u.cached_only.on ? 'On: cached pages only' : 'Off: pages are rendered as usual'}</span>}>
-          <p className="small muted" style={{ maxWidth: '52rem' }}>From {u.cached_only.line_pct}% of the month&apos;s Worker requests or CPU time allowance, the vehicle and SEO pages are served from the saved copy at the edge, with a long stale-while-revalidate and no database read. A page with no copy yet is built once. It switches back by itself when the share falls below {u.cached_only.line_pct}% or on the 1st of the month. The line is in Program settings (&quot;Usage: from this share&quot;).</p>
+          <p className="small muted" style={{ maxWidth: '52rem' }}>From {u.cached_only.line_pct}% of the month&apos;s Worker allowance, vehicle and SEO pages are served from the saved copy. It switches back by itself under {u.cached_only.line_pct}% or on the 1st.</p>
           <dl className="pt-dl ad-kv">
             <div><dt>Highest share this month</dt><dd data-testid="usage-cached-only-share">{u.cached_only.label ? `${shortLabel(u.cached_only.label)}: ${u.cached_only.used_text} of ${u.cached_only.included_text} (${share(u.cached_only.share_bps)})` : 'Nothing measured yet'}</dd></div>
             <div><dt>{u.cached_only.on ? 'On since' : 'Next reset'}</dt><dd>{u.cached_only.on && u.cached_only.since ? t(u.cached_only.since) : t(u.cached_only.resets_at)}</dd></div>

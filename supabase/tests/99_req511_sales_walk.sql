@@ -28,6 +28,7 @@ select app.register_verification_upload(test.s5b(), test.id('s5_sales'), 'licenc
 -- REQ-583 (5770): the first offer goes after one call that connects (or two calls to them)
 insert into phone_activity (thread_id, kind, direction, status, duration_seconds, sent_by, renter_id)
 select (app.phone_thread_for('+14165550511')).id, 'call', 'out', 'completed', 60, test.id('s5_sales'), test.id('renter:s5_r');
+select app.request_claim(test.id('s5_sales'), test.s5b());   -- 6400 (REQ-870): Sales claims the request first
 select test.eq('send: Sales send the offer', test.s5_try('va_do', 'send_offer', jsonb_build_object('booking', 'S5-1', 'sales_choice', 'for_carmacars')), 'ok');
 select test.eq('send: it is out', (select status::text || '/' || current_offer_version from bookings where id = test.s5b()), 'offered/1');
 select test.eq('edit: Sales edit the offer in place', test.s5_try('ops_do', 'offer_revise', jsonb_build_object('booking', test.s5b(), 'changes', '{}'::jsonb)), 'ok');

@@ -58,7 +58,7 @@ test('the line under a title, and the day headings in Toronto', () => {
 
 test('every staff page that shows a renter uses the one log, and the old cards are gone', () => {
   const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
-  for (const p of ['../../app/admin/renters/[id]/page.tsx', '../renters-page/RentersPage.tsx', '../booking-page/BookingPage.tsx']) {
+  for (const p of ['../../app/admin/renters/[id]/page.tsx', '../shared-pages/RentersPage.tsx', '../booking-page/BookingPage.tsx']) {
     const s = read(p);
     assert.match(s, /<ActivityLog /, p);
     assert.match(s, /'renter_activity'/, p);

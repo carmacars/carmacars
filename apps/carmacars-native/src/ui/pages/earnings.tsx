@@ -8,6 +8,7 @@ import { Choice, Sheet } from '@/ui/book/parts';
 import { CALC_WORDS as W, DAYS, OWN_COSTS, SHARE, afterOwnCosts, estimate, monthlyAt, occupancyDays, type CalcData } from '../../../../../web/src/features/owner/earnings.ts';
 import { applyHref } from '../../../../../web/src/features/owner/apply-schema.ts';
 import { MAKES, cleanVin, yearChoices } from '../../../../../web/src/features/vin/vin.ts';
+import { Icon } from '@/ui/icons';
 
 // List your car's earnings calculator (REQ-844 wave 3), as the website's (features/owner/EarningsCalculator.tsx): the car by
 // year, make and model (the models of that make and year from the site's list) or by its VIN (one look-up), the days and
@@ -65,7 +66,7 @@ function Select({ label, value, placeholder, options, onChange, disabled, testID
     <View style={{ marginBottom: space.md }}>
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${shown ?? placeholder}`} disabled={disabled} onPress={() => setOpen(true)} style={[s.select, disabled && { opacity: 0.5 }]}>
-        <Text style={[type.body, { color: shown ? color.ink : color.muted, flex: 1 }]}>{shown ?? placeholder}</Text><Text style={type.small}>▾</Text>
+        <Text style={[type.body, { color: shown ? color.ink : color.muted, flex: 1 }]}>{shown ?? placeholder}</Text><Icon name="down" size={18} tint={color.ink} />
       </Pressable>
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
         {options.map(([v, l]) => <Choice key={v} label={l} on={v === value} onPress={() => { onChange(v); setOpen(false); }} />)}

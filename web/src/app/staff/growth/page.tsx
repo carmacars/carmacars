@@ -11,7 +11,7 @@ export default async function Growth() {
   const { read } = await vaPage('/staff/growth', ['growth']);
   const g = await read<GrowthData>('growth_home');
   return (<>
-    <PageHead title="Growth" purpose="The last 30 days: where leads came from, the salespeople, each car's numbers, and the next town hall and Admin weekly call." />
+    <PageHead title="Growth" purpose="The last 30 days: leads, salespeople and each car." />
     <GrowthHome g={g} base="/staff" />
   </>);
 }

@@ -489,6 +489,33 @@ export function articleUserPrompt(a: { title: string; description: string; brief
 }
 
 // ---------------------------------------------------------------- the plain copy (no model)
+/** REQ-934 (Dec 12, Abbas: "move more of the ai work to plain code"): a whole car page written by code from the facts.
+ *  The SEO job publishes it when it passes the same checks as a model answer (carCopyProblems), and asks the model only
+ *  when it does not (for example an intro too close to another car's). */
+export function plainCarCopy(facts: Record<string, unknown>): CarCopy {
+  const car = (facts.car ?? {}) as Record<string, unknown>;
+  const name = [car.year, car.make, car.model].filter(Boolean).join(' ');
+  const model = String(car.model ?? 'car');
+  const b = String(car.body_style ?? '').toLowerCase();
+  const fixed = carFixed(facts);
+  const lead = [car.trim ? `The ${car.make ?? ''} ${model} ${car.trim}`.replace(/\s+/g, ' ') : `The ${car.make ?? ''} ${model}`.replace(/\s+/g, ' '),
+    typeof car.colour === 'string' && car.colour ? `in ${car.colour.toLowerCase()}` : ''].filter(Boolean).join(' ');
+  const intro = `${lead}. ${plainBlurb({ make: String(car.make ?? ''), model, seats: typeof car.seats === 'number' ? car.seats : null, body_style: String(car.body_style ?? ''), fuel: String(car.fuel ?? ''), drivetrain: String(car.drivetrain ?? '') })}`;
+  const good_for = /van|mpv/.test(b) ? ['Airport runs with luggage', 'Family trips', 'Group outings']
+    : /pick.?up|truck/.test(b) ? ['Moving day', 'Hardware and garden runs', 'Weekend projects']
+    : /convertible|cabriolet|roadster|coupe/.test(b) ? ['Summer drives', 'Special occasions', 'Weekend escapes']
+    : /suv|sport utility|crossover/.test(b) ? ['Family trips', 'Weekends out of the city', 'Winter driving']
+    : ['City driving', 'Commuting', 'Weekend trips'];
+  const faq = [
+    { question: `How many people fit in the ${model}?`, answer: typeof car.seats === 'number' ? `It has ${car.seats} seats.` : 'Ask us before you book and we will confirm.' },
+    { question: `Where do I pick up the ${model}?`, answer: 'At our location at no charge, or we deliver it to your address.' },
+    { question: 'Do I pay when I send a request?', answer: 'No. We confirm the car and the price first, and you pay only when you approve.' }
+  ];
+  const photos = Array.isArray(facts.photos) ? (facts.photos as unknown[]).filter((x): x is string => typeof x === 'string') : [];
+  const alt_texts = Object.fromEntries(photos.map((k) => [k, `${name}, ${k.replace(/_/g, ' ')} view`.slice(0, LIMITS.alt_chars)]));
+  return { ...fixed, intro, highlights: fillHighlights([], facts), good_for, faq, alt_texts };
+}
+
 /** The same plain copy the database writes (app.car_copy_template), for the listing pipeline's draft step, which no
  *  longer calls the model: the search job writes the real copy. */
 /** The plain blurb of a car with no written copy yet, in the samples' voice and from its body alone (the same words as

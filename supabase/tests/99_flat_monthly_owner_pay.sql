@@ -21,7 +21,7 @@ select test.throws('an amount is needed',
   format($$select test.fmpay('fm_admin', '{"vehicle_id": "%s", "arrangement": "flat_monthly", "monthly_cents": 0, "from": "2026-08-01", "reason": "Cohost"}')$$, test.fmv('FMA')), 'amount a month');
 select test.eq('review: the steps, nothing saved',
   (select (test.fmpay('fm_admin', jsonb_build_object('vehicle_id', test.fmv('FMA'), 'monthly_cents', 90000, 'from', '2026-08-01', 'reason', 'Cohost wants a flat amount', 'preview', true)) #>> '{steps,0}'))
-  || '/' || (select count(*) from vehicle_owner_arrangements),
+  || '/' || (select count(*) from vehicle_owner_arrangements where vehicle_id = test.fmv('FMA')),
   'From Aug 1, 2026 CarmaCars pays the owner $900.00 a month for this car, part months by the day, on the monthly owner statement./0');
 select test.lives('FMA: $900 a month from August 1',
   format($$select test.fmpay('fm_admin', '{"vehicle_id": "%s", "arrangement": "flat_monthly", "monthly_cents": 90000, "from": "2026-08-01", "reason": "Cohost wants a flat amount"}')$$, test.fmv('FMA')));

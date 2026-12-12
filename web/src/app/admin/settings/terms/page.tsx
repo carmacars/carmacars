@@ -26,9 +26,9 @@ export default async function UpdatedTerms({ searchParams }: { searchParams: Pro
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Toronto' });
   return (<>
     <PageHead kicker={<Link prefetch={false} className="link" href="/admin/settings">Settings</Link>} title="Updated terms"
-      purpose="Publish a new version; with Requires acceptance on, each person it binds accepts it before using their portal." />
+      purpose="Publish a new version of the terms." />
     <Card title="Publish a new version" testId="terms-publish">
-      <p className="small muted">Renters, owners, investors, staff and field whose account was opened before the version see a full-screen &quot;We&apos;ve updated our terms&quot; step with your summary and the new text, and press Accept. It is a click-through acceptance: no signed agreement is voided and no renter signs a past booking again. For the terms of use or the privacy policy, leave the text empty to use the site&apos;s current text; a text you paste also replaces the site&apos;s.</p>
+      <p className="small muted">Everyone it binds sees a full-screen step with your summary and presses Accept. Leave the text empty for the terms of use or privacy policy to use the site&apos;s current text.</p>
       <Act action="terms_publish" label="Publish a version" variant="primary" testId="terms-publish-open" refresh={['/admin/settings/terms']} done="Published."
         fields={[{ name: 'doc_key', label: 'Document', type: 'select', options: DOCS, required: true },
           { name: 'version', label: 'Version', value: today, required: true, hint: 'For example the date it takes effect.' },

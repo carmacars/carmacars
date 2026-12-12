@@ -117,6 +117,16 @@ begin
   perform test.ok('a failure opens a high To do', (select count(*) from tasks where task_type = 'agent_failed' and priority = 'high') = 1);
   perform test.eq('a finished item cannot finish twice', (public.server_agent_op(h, 'finish', jsonb_build_object('id', (select id from agent_escalations where status = 'failed'), 'result', 'done'), 'test') ->> 'status')::integer, 404);
 end $$;
+-- 6340 (REQ-856): the spend alert opens one Admin To do for each level and credit period
+do $$
+declare h text := encode(sha256('rq6150-secret-cs'::bytea), 'hex'); r jsonb;
+begin
+  r := public.server_agent_op(h, 'spend', '{"level":"pause","spent":181.5,"credit":200,"period":"2026-12-01"}', 'test');
+  perform test.ok('the pause alert opens a high Admin To do', (r ->> 'ok')::boolean and (select count(*) from tasks where task_type = 'agent_handback' and queue = 'admin' and title like 'Agents paused:%' and priority = 'high') = 1);
+  perform public.server_agent_op(h, 'spend', '{"level":"pause","spent":182,"credit":200,"period":"2026-12-01"}', 'test');
+  perform test.eq('the same level and period is one To do', (select count(*)::integer from tasks where task_type = 'agent_handback' and title like 'Agents paused:%'), 1);
+  perform test.eq('a bad level is refused', (public.server_agent_op(h, 'spend', '{"level":"x"}', 'test') ->> 'status')::integer, 400);
+end $$;
 select test.ok('a failed item can be retried by an Admin', public.server_agent_cancel(test.id('rq6150_admin'), (select id from agent_escalations where status = 'failed'), true) ->> 'ok' = 'true');
 select test.throws('staff may not retry', format($$ select public.server_agent_cancel(%L, %L, true) $$, test.id('rq6150_other'), (select id from agent_escalations where asked_by = test.id('rq6150_other'))), 'Only an Admin');
 
@@ -143,3 +153,215 @@ select test.eq('roles by words: anything else is customer service', app.agent_ro
 -- a role switched off queues nothing
 select public.server_agent_set_role(test.id('rq6150_admin'), 'finance', test.id('rq6150_agent_fin'), false);
 select test.eq('an off agent queues nothing', app.agent_enqueue('finance', 'staff', 'x', 'Something'), null::uuid);
+
+-- 6341 (REQ-856): Admin > Agents "Set up all agents": an account and a key for every role in one Admin step
+select test.mk_user('rq856_admin', 'admin');
+do $$
+declare r jsonb; h jsonb := '{}'::jsonb; x text; n integer;
+begin
+  foreach x in array array['cs', 'sales', 'fleet', 'finance', 'growth', 'admin'] loop
+    h := h || jsonb_build_object(x, jsonb_build_object('hash', encode(sha256(('rq856-' || x)::bytea), 'hex'), 'prefix', 'cc_live_rq856'));
+  end loop;
+  perform test.throws('a staff member cannot set the agents up', format($q$ select public.server_agent_setup_make(%L, %L::jsonb) $q$, test.id('rq6150_staff'), h), '');
+  r := public.server_agent_setup_make(test.id('rq856_admin'), h);
+  perform test.eq('all six roles are set up', jsonb_array_length(r -> 'roles'), 6);
+  perform test.eq('every role has an Admin account', (select count(*)::integer from agent_roles a where a.user_id is not null and app.user_is_admin(a.user_id)), 6);
+  perform test.eq('a new agent account has no sign-in address', (select count(*)::integer from users where email = 'agent-sales@agents.invalid'), 1);
+  perform test.eq('every agent has one working key', (select count(*)::integer from api_keys k join agent_roles a on a.user_id = k.user_id where k.revoked_at is null and k.name like 'office agent %' and k.scopes = array['admin:read', 'admin:write']), 6);
+  perform test.eq('the key works as the agent', public.server_agent_op(encode(sha256('rq856-sales'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'sales');
+  select count(*) into n from users;
+  perform public.server_agent_setup_make(test.id('rq856_admin'), jsonb_build_object('sales', jsonb_build_object('hash', encode(sha256('rq856-sales-2'::bytea), 'hex'), 'prefix', 'cc_live_rq856')));
+  perform test.eq('the old key stops working', (public.server_agent_op(encode(sha256('rq856-sales'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'status')::integer, 401);
+  perform test.eq('the new key works', public.server_agent_op(encode(sha256('rq856-sales-2'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'sales');
+  perform test.eq('a second press makes no new accounts', (select count(*)::integer from users), n);
+  -- 6343 (REQ-1071): the database holds an agent key to the agent limits
+  foreach x in array array['record_payment', 'cancel_booking', 'set_setting', 'set_staff_functions', 'end_staff_access', 'hire_applicant', 'send_owner_agreement_reminder', 'insurer_invoice_send', 'waive_deposit', 'void_payment', 'move_deposit', 'airwallex_payment_link', 'publish_car', 'change_owner_terms', 'set_car_rates'] loop
+    perform test.ok('the sales agent is refused ' || x, public.server_agent_guard(encode(sha256('rq856-sales-2'::bytea), 'hex'), x, false) is not null);
+    perform test.ok('the admin agent is refused ' || x, public.server_agent_guard(encode(sha256('rq856-admin'::bytea), 'hex'), x, false) is not null);
+  end loop;
+  perform test.ok('the sales agent may preview and confirm a booking update', public.server_agent_guard(encode(sha256('rq856-sales-2'::bytea), 'hex'), 'update_booking', true) is null);
+  perform test.ok('the finance agent may still prepare a refund', public.server_agent_guard(encode(sha256('rq856-finance'::bytea), 'hex'), 'request_refund', true) is null);
+  perform test.ok('the General Admin agent may preview a booking update', public.server_agent_guard(encode(sha256('rq856-admin'::bytea), 'hex'), 'update_booking', false) is null);
+  perform test.ok('the General Admin agent may not confirm one', public.server_agent_guard(encode(sha256('rq856-admin'::bytea), 'hex'), 'update_booking', true) is not null);
+  perform test.ok('the General Admin agent may not confirm complete_todo either', public.server_agent_guard(encode(sha256('rq856-admin'::bytea), 'hex'), 'complete_todo', true) is not null);
+  perform test.ok('a key that is not an agent is not held to it', public.server_agent_guard(encode(sha256('rq856-nobody'::bytea), 'hex'), 'set_setting', true) is null);
+end $$;
+-- 6405 (REQ-868, REQ-873): a team line carries the person's email and phone; only staff may add a salesperson, a manager or not
+select test.mk_user('mi6405_renter', 'renter');
+select test.mk_user('mi6405_staff', 'va', 'sales');
+update users set phone = '+14165550166' where id = test.id('mi6405_staff');
+select test.eq('team row: the email and phone are on the line', (app.team_row(test.id('mi6405_staff')) ->> 'phone'), '+14165550166');
+select test.throws('invite: a person who is not staff cannot add a salesperson', format($$select app.manager_invite_account(%L, jsonb_build_object('user_id', gen_random_uuid(), 'email', 'x@example.test', 'full_name', 'X'))$$, test.id('mi6405_renter')), 'Only a staff member who finished onboarding%');
+select app.manager_invite_account(test.id('mi6405_staff'), jsonb_build_object('user_id', test.id('mi6405_new'), 'email', 'mi6405_new@example.test', 'full_name', 'Mi New'));
+select test.eq('invite: a staff member who is not a manager adds a salesperson under themselves', (select manager_id from staff_profiles where user_id = test.id('mi6405_new')), test.id('mi6405_staff'));
+
+-- 6409 (REQ-880): a manager asks for a rate for their own team member; nothing changes until an Admin approves
+select test.mk_user('cr6409_admin', 'admin');
+select test.mk_user('cr6409_mgr', 'va', 'sales');
+select test.mk_user('cr6409_mem', 'va', 'sales');
+select test.mk_user('cr6409_other', 'va', 'sales');
+update staff_profiles set is_manager = true where user_id = test.id('cr6409_mgr');
+update staff_profiles set manager_id = test.id('cr6409_mgr') where user_id = test.id('cr6409_mem');
+select test.throws('commission request: not a manager', format($$select app.commission_request_make(%L, jsonb_build_object('member', %L, 'percent', 12, 'reason', 'x'))$$, test.id('cr6409_other'), test.id('cr6409_mem')), 'Only a manager%');
+select test.throws('commission request: not on their team', format($$select app.commission_request_make(%L, jsonb_build_object('member', %L, 'percent', 12, 'reason', 'x'))$$, test.id('cr6409_mgr'), test.id('cr6409_other')), 'That person is not on your team');
+select test.throws('commission request: not their own rate', format($$select app.commission_request_make(%L, jsonb_build_object('member', %L, 'percent', 12, 'reason', 'x'))$$, test.id('cr6409_mgr'), test.id('cr6409_mgr')), 'Choose a member%');
+select test.throws('commission request: above the Admin limit', format($$select app.commission_request_make(%L, jsonb_build_object('member', %L, 'percent', 60, 'reason', 'x'))$$, test.id('cr6409_mgr'), test.id('cr6409_mem')), 'The most you may ask for%');
+select app.commission_request_make(test.id('cr6409_mgr'), jsonb_build_object('member', test.id('cr6409_mem'), 'percent', 12, 'reason', 'Strong month'));
+select test.eq('commission request: pending and the rate has not changed', (select status || '/' || coalesce(sp.commission_bps::text, 'default') from commission_requests q join staff_profiles sp on sp.user_id = q.member_id where q.member_id = test.id('cr6409_mem')), 'pending/default');
+select test.ok('commission request: an Admin To do names it', exists (select 1 from tasks t where t.task_type = 'commission_request' and t.related_id = (select id from commission_requests where member_id = test.id('cr6409_mem'))));
+select test.throws('commission request: the manager cannot decide', format($$select app.commission_request_decide(%L, jsonb_build_object('id', (select id from commission_requests where member_id = %L), 'approve', true))$$, test.id('cr6409_mgr'), test.id('cr6409_mem')), '%');
+select app.commission_request_decide(test.id('cr6409_admin'), jsonb_build_object('id', (select id from commission_requests where member_id = test.id('cr6409_mem')), 'approve', true));
+select test.eq('commission request: approved, the rate is now the requested one', (select commission_bps from staff_profiles where user_id = test.id('cr6409_mem')), 1200);
+select test.eq('commission request: the manager reads it as approved', (select (x ->> 'status') from jsonb_array_elements(app.commission_requests_read(test.id('cr6409_mgr')) -> 'requests') x limit 1), 'approved');
+
+-- 6411 (REQ-882): a car not in the fleet, typed in by sales: offer-ready, never listed, not insured until an Admin confirms
+select test.mk_user('mc6411_sales', 'va', 'sales');
+select test.mk_user('mc6411_other', 'renter');
+select test.throws('manual car: only offer staff add it', format($$select app.manual_car_create(%L, jsonb_build_object('year', 2019, 'make', 'Kia', 'model', 'Rio', 'plate', 'ZZZ 111', 'source', 'Friend', 'daily_rate_cents', 5000))$$, test.id('mc6411_other')), 'An Admin, customer service or sales%');
+select test.throws('manual car: the plate and the daily price are needed', format($$select app.manual_car_create(%L, jsonb_build_object('year', 2019, 'make', 'Kia', 'model', 'Rio', 'source', 'Friend', 'daily_rate_cents', 5000))$$, test.id('mc6411_sales')), 'The car not in the fleet%');
+select test.throws('manual car: the source is needed', format($$select app.manual_car_create(%L, jsonb_build_object('year', 2019, 'make', 'Kia', 'model', 'Rio', 'plate', 'ZZZ 111', 'daily_rate_cents', 5000))$$, test.id('mc6411_sales')), 'Who owns the car%');
+select app.manual_car_create(test.id('mc6411_sales'), jsonb_build_object('year', 2019, 'make', 'Kia', 'model', 'Rio', 'plate', 'zzz 111', 'colour', 'Blue', 'source', 'Friend of Sam', 'daily_rate_cents', 5000));
+select test.ok('manual car: off our insurance and out of the fleet', exists (select 1 from vehicles where plate = 'ZZZ111' and outside_fleet and status = 'out_of_service' and retired_at is null and notes like 'Not on our insurance%'));
+select test.ok('manual car: the offer form lists it, flagged', exists (select 1 from jsonb_array_elements(app.staff_offer_form(test.id('mc6411_sales'), '{}'::jsonb) -> 'cars') c where (c ->> 'plate') = 'ZZZ111' and (c ->> 'outside_fleet')::boolean and (c ->> 'daily_rate_cents')::bigint = 5000));
+select test.ok('manual car: an Admin To do asks to confirm the insurance before pickup', exists (select 1 from tasks t where t.task_type = 'manual_car_coverage' and t.queue = 'admin' and t.vehicle_id = (select id from vehicles where plate = 'ZZZ111')));
+select app.manual_car_create(test.id('mc6411_sales'), jsonb_build_object('year', 2019, 'make', 'Kia', 'model', 'Rio', 'plate', 'ZZZ111', 'source', 'Friend of Sam', 'daily_rate_cents', 5000));
+select test.eq('manual car: the same plate twice is one car', (select count(*)::integer from vehicles where plate = 'ZZZ111'), 1);
+select test.ok('manual car: never on the public list', not exists (select 1 from vehicles where plate = 'ZZZ111' and status = 'available'));
+
+-- 6414 (REQ-993): Sales opens the renter profile of a person on their own requests and leads, but still cannot search renters
+select test.mk_user('pr6414_sales', 'va', 'sales');
+select test.mk_renter('pr6414_r');
+select test.ok('renter profile: Sales reads a renter in their window', (public.door(test.id('pr6414_sales'), null, 'va_read', 'renter', jsonb_build_object('id', test.id('renter:pr6414_r'))) ->> 'id') is not null);
+select test.throws('renter profile: Sales still has no search', format($$select public.door(%L, null, 'va_read', 'find_renter', jsonb_build_object('q', 'Pr6414'))$$, test.id('pr6414_sales')), 'Not permit%');
+select test.ok('renter profile: the requests list carries the renter id', not exists (select 1 from jsonb_array_elements(app.admin_requests(null, '{}'::jsonb)) x where (x ->> 'sample') is distinct from 'true' and x ->> 'renter_id' is null));
+
+-- 6548 (REQ-1027): the Admin connector works a lead: note, status (spam keeps the Sales lost count clean), handled, assign
+select test.mk_user('ul6548_admin', 'admin');
+select test.mk_user('ul6548_sales', 'va', 'sales');
+insert into leads (kind, name, phone, source, status, assigned_to) values ('contact', 'Ul6548 Junk', '+14165550177', 'web', 'new', null);
+select test.throws('update lead: only an Admin', format($$select app.lead_update(%L, jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'note', 'x'))$$, test.id('ul6548_sales')), '%');
+select test.throws('update lead: something to change is needed', format($$select app.lead_update(%L, jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk')))$$, test.id('ul6548_admin')), 'Give a note%');
+select test.throws('update lead: spam needs a reason', format($$select app.lead_update(%L, jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'status', 'spam'))$$, test.id('ul6548_admin')), 'Say why%');
+select public.door(test.id('ul6548_admin'), 'aal2', 'ops_do', 'lead_update', jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'note', 'Called, no answer'));
+select test.eq('update lead: the note is logged', (select count(*)::integer from lead_contacts where lead_id = (select id from leads where name = 'Ul6548 Junk') and channel = 'note' and note = 'Called, no answer'), 1);
+select app.lead_update(test.id('ul6548_admin'), jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'status', 'spam', 'reason', 'Google Alerts mail'));
+select test.ok('update lead: spam is closed, handled and has no sales outcome', exists (select 1 from leads where name = 'Ul6548 Junk' and status = 'spam' and handled_at is not null and closed_reason = 'Google Alerts mail' and sales_outcome is null));
+select app.lead_update(test.id('ul6548_admin'), jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'handled', false, 'assign_to', test.id('ul6548_sales')));
+select test.ok('update lead: opened again and given to the person', exists (select 1 from leads where name = 'Ul6548 Junk' and handled_at is null and assigned_to = test.id('ul6548_sales')));
+select test.ok('update lead: the connector names the action and the lead record', app.api_action('update_lead') ->> 'name' = 'lead_update' and (app.api_target('lead', jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'))) ->> 'status') = 'contacted');
+
+-- 6630 (REQ-1062): a text nobody answered becomes a Sales lead; codes, answered texts and live bookings do not
+insert into phone_threads (number, match_kind) values ('+14165550631', 'unknown'), ('+14165550632', 'unknown'), ('+14165550633', 'unknown');
+insert into phone_activity (thread_id, kind, direction, body, started_at, status)
+select t.id, 'text', 'in', v.b, now() - interval '2 hours', 'received' from phone_threads t join (values ('+14165550631', 'I want to rent a car from 23-27'), ('+14165550632', 'Your code is 482913'), ('+14165550633', 'Can I rent for the 24th?')) v(n, b) on v.n = t.number;
+insert into phone_activity (thread_id, kind, direction, body, started_at, status, sent_by)
+select t.id, 'text', 'out', 'Hi, calling you now', now() - interval '1 hour', 'delivered', test.id('ul6548_admin') from phone_threads t where t.number = '+14165550633';
+select app.sales_leads_sync(now());
+select test.ok('text lead: an unanswered text became a lead', exists (select 1 from leads where source = 'text_in' and phone = '+14165550631' and message like '%23-27%' and status = 'new'));
+select test.ok('text lead: the text now points to its lead', exists (select 1 from phone_activity a join phone_threads t on t.id = a.thread_id where t.number = '+14165550631' and a.lead_id is not null));
+select test.ok('text lead: a code text is not a lead', not exists (select 1 from leads where phone = '+14165550632'));
+select test.ok('text lead: a text staff answered is not a lead', not exists (select 1 from leads where phone = '+14165550633'));
+select app.sales_leads_sync(now());
+select test.eq('text lead: once only', (select count(*)::integer from leads where source = 'text_in' and phone = '+14165550631'), 1);
+select test.eq('text lead: the list names the source', (select app.sl_source(l) from leads l where l.source = 'text_in' and l.phone = '+14165550631'), 'Text nobody answered');
+
+-- REQ-1071 (6342): the lesson "Passing a quiz" matches the quiz rules (fix at once, 1 minute, 10 tries a day)
+select test.ok('academy lesson passing a quiz is current (6342)',
+  (select scenes::text like '%10 tries a day%' and scenes::text not like '%30 minutes%' and scenes::text not like '%3 tries a day%'
+   from academy_lessons where title = 'Passing a quiz' and section_id = (select id from academy_sections where slug = 'new-r35-team-rules')));
+-- REQ-1072 (Dec 12): our own number (any format, with an extension) and carmacars.ca emails pass; every other number and email is blocked
+update site_settings set phone = '+12893125991';
+select test.eq('contact guard: the main line with an extension in any format passes', (select count(*)::integer from unnest(array['Call 289-312-5991, press 9 then enter extension 105', 'Call (289) 312-5991 ext. 105', 'call 1-289-312-5991 x105', '+1 289 312 5991 ext 12', '289.312.5991', 'extension 1 0 5', 'sam.ahmed@CarmaCars.ca']) s where cardinality(app.contact_leaks(s)) > 0), 0);
+select test.eq('contact guard: any other number or email is blocked', (select count(*)::integer from unnest(array['My cell is 416-555-0199', 'text 4165550199', 'WhatsApp 289-312-5991 or 647 555 0123', 'write to sam@gmail.com', 'sam@carmacars.ca.evil.com']) s where cardinality(app.contact_leaks(s)) = 0), 0);
+
+-- 6649 (REQ-1062 fix): acknowledgements, owner numbers and conversations staff already had are not leads
+insert into owners (owner_type, legal_name, email, phone) values ('individual', 'Tl6649 Owner', 'tl6649@example.test', '+14165550645');
+insert into phone_threads (number, match_kind) values ('+14165550641', 'unknown'), ('+14165550642', 'unknown'), ('+14165550643', 'unknown'), ('+14165550645', 'unknown'), ('+14165550646', 'unknown');
+insert into phone_activity (thread_id, kind, direction, body, started_at, status)
+select t.id, 'text', 'in', v.b, now() - interval '2 hours', 'received' from phone_threads t join (values ('+14165550641', 'Yeah'), ('+14165550642', 'Including the ship please'), ('+14165550643', 'Is the grey one still free for Friday?'), ('+14165550645', 'Can you send the statement for November'), ('+14165550646', 'What does it cost for a week in an SUV?')) v(n, b) on v.n = t.number;
+insert into phone_activity (thread_id, kind, direction, body, started_at, status, sent_by)
+select t.id, 'text', 'out', 'Hi, yes it is', now() - interval '150 minutes', 'delivered', test.id('ul6548_admin') from phone_threads t where t.number = '+14165550642';
+select app.sales_leads_sync(now());
+select test.ok('text lead: a short acknowledgement is not a lead', not exists (select 1 from leads where phone = '+14165550641'));
+select test.ok('text lead: a conversation staff already had is not a lead', not exists (select 1 from leads where phone = '+14165550642'));
+select test.ok('text lead: an owner number is not a lead', not exists (select 1 from leads where phone = '+14165550645'));
+select test.ok('text lead: a cold question is a lead', exists (select 1 from leads where phone = '+14165550646' and source = 'text_in') and exists (select 1 from leads where phone = '+14165550643' and source = 'text_in'));
+
+-- 6674 (REQ-1087): a text lead is made once, from a new text only; one request is one alert; a group is named, never its people
+select test.mk_user('tl6674_s1', 'va', 'sales');
+select test.mk_user('tl6674_s2', 'va', 'sales');
+insert into phone_threads (number, match_kind) values ('+14165550661', 'unknown'), ('+14165550662', 'unknown'), ('+14165550663', 'unknown');
+insert into phone_activity (thread_id, kind, direction, body, started_at, status)
+select t.id, 'text', 'in', v.b, now() - v.ago, 'received' from phone_threads t join (values
+  ('+14165550661', 'Is the grey one still free for Friday', interval '2 hours'),
+  ('+14165550662', 'What is the price of a seven seater minivan', interval '23 hours'),
+  ('+14165550662', 'Yes I am trying to finalize the price today', interval '2 hours'),
+  ('+14165550663', 'Do you have any cheap cars for next week', interval '3 days')) v(n, b, ago) on v.n = t.number;
+-- a reply sent from the Quo app carries quo_user_id and no sent_by
+insert into phone_activity (thread_id, kind, direction, body, started_at, status, quo_user_id)
+select t.id, 'text', 'out', 'Yes, it is free, call me', now() - interval '1 hour', 'delivered', 'US-quo-6674' from phone_threads t where t.number = '+14165550661';
+select app.sales_leads_sync(now());
+select test.ok('6674: a reply sent from the Quo app counts as staff answering', not exists (select 1 from leads where phone = '+14165550661'));
+select test.eq('6674: one lead for a thread that texted twice (from the newest text)', (select count(*)::integer from leads where phone = '+14165550662' and source = 'text_in'), 1);
+select test.ok('6674: that lead takes every earlier text of the thread', not exists (select 1 from phone_activity a join phone_threads t on t.id = a.thread_id where t.number = '+14165550662' and a.direction = 'in' and a.lead_id is null));
+select test.ok('6674: a text older than a day is not swept up', not exists (select 1 from leads where phone = '+14165550663'));
+update leads set status = 'closed', handled_at = now() where phone = '+14165550662';
+select app.sales_leads_sync(now());
+select test.eq('6674: closing the lead never lets the same texts make another', (select count(*)::integer from leads where phone = '+14165550662'), 1);
+insert into phone_activity (thread_id, kind, direction, body, started_at, status)
+select t.id, 'text', 'in', 'Can you hold it for me until tomorrow evening', now() - interval '30 minutes', 'received' from phone_threads t where t.number = '+14165550662';
+select app.sales_leads_sync(now());
+select test.eq('6674: after the lead was closed, a new unanswered text makes a fresh lead', (select count(*)::integer from leads where phone = '+14165550662' and source = 'text_in'), 2);
+select test.ok('6674: the fresh lead comes from the new text', exists (select 1 from leads where phone = '+14165550662' and status = 'new' and message like '%hold it for me%'));
+insert into phone_activity (thread_id, kind, direction, body, started_at, status)
+select t.id, 'text', 'in', 'Hello are you there please answer me', now() - interval '20 minutes', 'received' from phone_threads t where t.number = '+14165550662';
+select app.sales_leads_sync(now());
+select test.eq('6674: one open lead per conversation at a time', (select count(*)::integer from leads where phone = '+14165550662' and source = 'text_in'), 2);
+select test.ok('6674: a text lead raises no alert of its own', not exists (select 1 from app_events e where e.code = 'staff_lead_new' and e.entity_id in (select id from leads where phone = '+14165550662')));
+select test.ok('6674: the duplicate request rule alert is off (staff_booking_request_new is the one alert)', position('staff_alert' in pg_get_functiondef('app.booking_requested_alert()'::regprocedure)) = 0);
+insert into notifications (user_id, code, title, dedupe_key) select test.id('tl6674_s1'), 'staff_lead_new', 'tl6674 lead', 'tl6674:a' union all select test.id('tl6674_s2'), 'staff_lead_new', 'tl6674 lead', 'tl6674:b';
+select test.eq('6674: the Not opened alert names the group, not its people', app.escalation_group_label('staff_lead_new', null::bigint, 'tl6674 lead', now()), 'All Sales');
+select test.ok('6674: the escalation code lists no names', position('array_to_string(v_names' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0 and position('did not open it in' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0);
+select test.ok('6674: a group lead alert already says "Sent to All Sales", so the Not opened alert never adds a name to it', position($$'Not opened. %2$s'$$ in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) > 0);
+-- 6658 (REQ-1078): the car index for the staff car pickers: staff only, each car with its owner, partner and fleet number
+select test.mk_owner('ci6658_owner');
+select test.mk_vehicle('ci6658_car', 'ci6658_owner');
+select test.mk_user('ci6658_renter', 'renter');
+select test.throws('car index: staff only', format($$select app.car_index(%L)$$, test.id('ci6658_renter')), 'Staff only');
+select test.ok('car index: a staff member reads the car with make, plate, fleet number and owner',
+  exists (select 1 from jsonb_array_elements(public.door(test.id('ul6548_sales'), 'aal2', 'ops_read', 'car_index', '{}'::jsonb)) c
+           where c ->> 'id' = test.id('vehicle:ci6658_car')::text and c ->> 'make' = 'Mercedes-Benz' and c ->> 'fleet' = 'F-ci6658_car' and c ->> 'whose' = 'Ci6658 Owner' and c ->> 'group' = 'owner'));
+select test.ok('6674: a group lead alert already says "Sent to All Sales", so the Not opened alert never adds a name to it', position($$'Not opened. %2$s'$$ in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) > 0);
+
+-- 6700 (REQ-1087 hotfix): the escalation job RUNS with the group wording (6674 had an invalid format specifier and failed every minute)
+select test.mk_user('ne6700_s1', 'va', 'sales');
+select test.mk_user('ne6700_s2', 'va', 'sales');
+insert into notifications (user_id, code, title, body, dedupe_key, created_at)
+select test.id(l), 'staff_lead_new', 'ne6700 lead', 'Someone: (416) •••-••00 Sent to All Sales.', 'ne6700:' || l, now() - interval '40 minutes' from unnest(array['ne6700_s1', 'ne6700_s2']) l;
+select app.job_staff_alerts(now());
+select test.ok('6700: the escalation job runs and says Not opened with the group wording, no names',
+  exists (select 1 from app_events e where e.payload ->> 'rule' = 'escalation' and e.payload ->> 'alert_title' = 'Not opened: ne6700 lead'
+            and e.payload ->> 'alert_body' like 'Not opened. Someone:%Sent to All Sales.' and e.payload ->> 'alert_body' not like '%Ne6700%'));
+-- 6701 (REQ-1087): a call that connected answers a waiting text; a lead alert shows the number masked
+insert into phone_threads (number, match_kind, last_at) values ('+14165550671', 'renter', now()), ('+14165550672', 'renter', now());
+insert into phone_activity (thread_id, kind, direction, body, started_at, status)
+select t.id, 'text', 'in', 'I get my deposit back right of course', now() - interval '1 hour', 'received' from phone_threads t where t.number in ('+14165550671', '+14165550672');
+insert into phone_activity (thread_id, kind, direction, started_at, status, missed)
+select t.id, 'call', 'out', now() - interval '30 minutes', 'completed', false from phone_threads t where t.number = '+14165550671';
+select test.ok('6701: a call out after the text clears waiting for an answer, a text alone does not',
+  not exists (select 1 from app.unanswered_rows(now()) u join phone_threads t on t.id = u.thread_id where t.number = '+14165550671')
+  and exists (select 1 from app.unanswered_rows(now()) u join phone_threads t on t.id = u.thread_id where t.number = '+14165550672'));
+insert into phone_activity (thread_id, kind, direction, started_at, status, missed)
+select t.id, 'call', 'in', now() - interval '20 minutes', 'completed', false from phone_threads t where t.number = '+14165550672';
+select test.ok('6701: a call that connected also clears it', not exists (select 1 from app.unanswered_rows(now()) u join phone_threads t on t.id = u.thread_id where t.number = '+14165550672'));
+insert into leads (kind, name, phone, source, status) values ('contact', 'Wh6674', '+14165550673', 'web', 'new');
+select test.ok('6701: a lead alert never shows the full number', (select app.lead_alert_who(l) from leads l where l.name = 'Wh6674') not like '%4165550673%' and (select app.lead_alert_who(l) from leads l where l.name = 'Wh6674') like 'Wh6674: (416) %73');
+
+-- 6698 (REQ-1103): Urgent is for a person waiting; a lead that only left a form is a normal alert, and Not opened is normal
+select test.mk_user('ur6698_sales', 'va', 'sales');
+insert into leads (kind, name, phone, source, status) values ('contact', 'Ur6698 Form', '+14165550698', 'web', 'new');
+select test.ok('6698: a contact-form lead raises a normal alert (lead_info), not an urgent new-lead alert',
+  exists (select 1 from app_events e where e.code = 'staff_alert_normal' and e.payload ->> 'rule' = 'lead_info' and e.entity_id = (select id from leads where name = 'Ur6698 Form'))
+  and not exists (select 1 from app_events e where e.code = 'staff_lead_new' and e.entity_id = (select id from leads where name = 'Ur6698 Form')));
+select test.ok('6698: that alert says the group, with no names', exists (select 1 from app_events e where e.code = 'staff_alert_normal' and e.payload ->> 'rule' = 'lead_info' and e.payload ->> 'alert_body' like '%Sent to All Sales.'));
+select test.ok('6698: the Not opened alerts are normal, not urgent', (select count(*)::integer from staff_alert_rules where rule in ('escalation', 'escalation_duty') and tier = 'normal') = 2);

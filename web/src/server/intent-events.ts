@@ -6,6 +6,7 @@ import { settleInvoiceIntent } from '@/server/owner/payment';
 import { settleDebitIntent } from '@/server/owner/debit';
 import { settlePayreq } from '@/server/paylink';
 import { settleGiftIntent } from '@/server/gift-cards';
+import { settleGeneralInvoiceIntent } from '@/server/general-invoice';
 import { isHoldLapse } from '@/server/money-steps';
 import { runMoneyAction } from '@/server/deposit-guard';
 
@@ -41,6 +42,15 @@ export async function settleIntentEvent(eventId: string, type: string, obj: { id
   } else if (obj.object === 'payment_intent' && obj.id && obj.metadata?.purpose === 'addon_unpaid') {
     // add-ons paid on the booking's add-on pay page (0079), when the browser did not finish
     if (type === 'payment_intent.succeeded') result = await settleAddonIntent(obj.id, null);
+  } else if (obj.object === 'payment_intent' && obj.id && obj.metadata?.purpose === 'general_invoice') {
+    // an invoice to anyone paid on /pay/invoice/<token> (REQ-978), when the browser did not finish
+    if (type === 'payment_intent.succeeded') result = await settleGeneralInvoiceIntent(obj.id);
+  } else if (obj.object === 'payment_intent' && obj.id && obj.metadata?.purpose === 'owner_card_setup') {
+    // REQ-928: the owner saved a card on Banking and the browser did not finish
+    if (type === 'payment_intent.succeeded') result = await (await import('@/server/owner/card')).settleOwnerCardSave(obj.id, null);
+  } else if (obj.object === 'payment_intent' && obj.id && obj.metadata?.purpose === 'owner_card_charge') {
+    // REQ-928: an Admin's charge of an owner invoice to the card on file (recorded once, the tap or this)
+    if (['payment_intent.succeeded', 'payment_intent.payment_failed', 'payment_intent.canceled'].includes(type)) result = await (await import('@/server/owner/card')).settleOwnerCardCharge(obj.id);
   } else if (obj.object === 'payment_intent' && obj.id && obj.metadata?.purpose === 'owner_invoice') {
     // an owner invoice paid by card, or (debit_attempt_id) by the automatic bank debit (REQ-792): the debit settles through its attempt
     if (['payment_intent.succeeded', 'payment_intent.processing', 'payment_intent.payment_failed', 'payment_intent.canceled'].includes(type) && obj.metadata?.debit_attempt_id) {

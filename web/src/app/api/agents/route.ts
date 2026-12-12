@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { realUser } from '@/server/portal/data';
 import { foreignOrigin } from '@/lib/security/same-origin';
-import { agentAsk, agentCancel, agentSetRole, agentUndo } from '@/server/agents';
+import { agentAsk, agentCancel, agentSetRole, agentSetup, agentUndo } from '@/server/agents';
+import { AGENT_ROLES } from '@/features/agents/model';
 
 // REQ-781 (6150): the Agents pages' actions (Admin and staff). The database decides who may do what: staff ask and cancel
 // their own requests; an Admin also sets up the agents, retries and undoes.
@@ -24,6 +25,7 @@ export async function POST(req: Request) {
       case 'set_role':
         await agentSetRole(user.id, str(b.role, 20), str(b.user, 40) || null, b.enabled === true, str(b.note, 2000) || null, Math.min(Math.max(Number(b.max) || 12, 1), 120));
         return NextResponse.json({ ok: true }, { headers: H });
+      case 'setup': { const r = await agentSetup(user.id, [...AGENT_ROLES]); return NextResponse.json({ ok: true, lines: r.lines }, { headers: H }); }
       default: return NextResponse.json({ ok: false, message: 'Unknown action.' }, { status: 400, headers: H });
     }
   } catch (e) {

@@ -3,7 +3,7 @@ import { useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAct } from '@/features/portal/useAct';
 import { money } from '@/lib/format';
-import { approveWithTerms, type ApproveCar } from '@/server/actions/owner-billing';
+import { approveWithTerms, type ApproveCar, type Commission } from '@/server/actions/owner-billing';
 import { SOURCE_LABEL, dollars, hstOf, pctOf, toCents } from './shared';
 import { DateInput } from '@/components/DateInput';
 
@@ -21,7 +21,9 @@ export interface PlanCar { vehicle_id: string; name: string; onboarding_status: 
 export interface Plan { id: string; application_number: string; status: string; trackers_available: boolean; today: string; entered_by_name: string | null; signing_method: string | null;
   plan: Record<string, { terms?: Record<string, number>; invoices?: Array<Record<string, unknown>> }> | null; cars: PlanCar[];
   /** 0710: the owner is on the fleet supplier route: no terms or invoices, each car on the lease at its tier */
-  fleet_supplier?: boolean }
+  fleet_supplier?: boolean;
+  /** 6442: a salesperson brought the owner in; request is their pending commission request, if any */
+  recruit?: { staff_name: string; request: { asked: string } | null } }
 
 export type Action = 'send' | 'draft' | 'paid' | 'none' | 'deduct';
 export interface Inv { on: boolean; amount: string; hst: boolean; action: Action; method: string; on_date: string; reference: string; paid: string; title: string }
@@ -102,7 +104,7 @@ function FleetApprove({ plan, owner }: { plan: Plan; owner: string }) {
   };
   return (
     <form className="stack" noValidate aria-label="Approve the fleet supplier's cars" data-testid="approve-fleet" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-      <p className="small">Fleet supplier: each car goes on the lease at the tier the supplier chose. No fees and no invoice: he is paid the lease a month on the 10th, for the month before. He signs his agreements in the owner portal only.</p>
+      <p className="small">Fleet supplier: each car goes on the lease at the tier the supplier chose. No fees and no invoice: he is paid the lease a month on the 10th, for the month before.</p>
       <ul className="ad-list" data-testid="approve-fleet-cars">{cars.map((c) => (
         <li key={c.vehicle_id}><span><b>{c.name}</b></span><span>{c.lease_tier ? `${c.lease_tier === 'troubled' ? 'Troubled' : 'Regular'}, ${money(c.lease_cents ?? 0)} a month` : 'No tier yet'}</span></li>))}</ul>
       <div className="field"><label className="label" htmlFor={`${uid}-on`}>Delivered on (the lease starts)</label>
@@ -122,6 +124,20 @@ function StandardApprove({ plan, owner, isTest, hstBps, insuranceHst = false }: 
   const cars = plan.cars.filter((c) => c.onboarding_status === 'intake');
   const [st, setSt] = useState<Record<string, CarState>>(() => Object.fromEntries(cars.map((c) => [c.vehicle_id, initial(c, plan.today, plan.plan?.[c.vehicle_id])])));
   const [problem, setProblem] = useState<string | null>(null);
+  const [cm, setCm] = useState<{ pick: '' | 'asked' | 'change' | 'decline'; kind: 'flat' | 'percent'; amount: string; rate: string; base: 'company_share' | 'car_revenue'; months: string; whole: boolean }>({ pick: '', kind: 'flat', amount: '', rate: '', base: 'company_share', months: '12', whole: false });
+  const pending = plan.recruit?.request ?? null;
+  const commission = (): Commission | string | undefined => {
+    if (!pending) return undefined;
+    if (cm.pick === 'asked') return { decision: 'approve' };
+    if (cm.pick === 'decline') return { decision: 'decline' };
+    if (cm.pick !== 'change') return `Decide ${plan.recruit?.staff_name ?? 'the salesperson'}'s commission: approve it as asked, change it or decline it.`;
+    if (cm.kind === 'flat') { const c = toCents(cm.amount); return Number.isFinite(c) && c >= 100 ? { decision: 'approve', kind: 'flat', amount_cents: c } : 'Enter the flat commission in dollars.'; }
+    const bps = Math.round(Number(cm.rate) * 100);
+    if (!Number.isFinite(bps) || bps < 1 || bps > 10000) return 'Enter the commission percent, for example 5.';
+    const months = Math.round(Number(cm.months));
+    if (!cm.whole && !(months >= 1 && months <= 120)) return 'Say for how many months the commission runs, or tick as long as the car is with us.';
+    return { decision: 'approve', kind: 'percent', rate_bps: bps, base: cm.base, ...(cm.whole ? { while_enrolled: true } : { months }) };
+  };
   const upd = (id: string, patch: Partial<CarState>) => setSt({ ...st, [id]: { ...st[id]!, ...patch } });
   const payment = (v: Inv) => ({ method: v.method, received_on: v.on_date, reference: v.reference || undefined, amount_cents: v.paid ? toCents(v.paid) : undefined, note: v.method === 'other' ? v.reference : undefined });
   const build = (): ApproveCar[] | string => {
@@ -157,8 +173,10 @@ function StandardApprove({ plan, owner, isTest, hstBps, insuranceHst = false }: 
     setProblem(null);
     const cs = build();
     if (typeof cs === 'string') { setProblem(cs); return; }
+    const cmm = commission();
+    if (typeof cmm === 'string') { setProblem(cmm); return; }
     if (!window.confirm(`Approve ${owner}? ${summary}. Invoices marked "Send now" are emailed${plan.entered_by_name ? '; the owner gets the set-up email' : '; the owner gets the approval email'}.`)) return;
-    a.run(() => approveWithTerms(plan.id, cs), (r) => { if (r.ok) router.refresh(); });
+    a.run(() => approveWithTerms(plan.id, cs, cmm), (r) => { if (r.ok) router.refresh(); });
   };
   if (!cars.length) return <p className="small">No car is waiting for its terms.</p>;
   return (
@@ -219,6 +237,23 @@ function StandardApprove({ plan, owner, isTest, hstBps, insuranceHst = false }: 
           </section>
         );
       })}
+      {pending && <fieldset className="stack pt-sheet" data-testid="approve-commission">
+        <legend className="label">Commission for {plan.recruit?.staff_name}</legend>
+        <p className="small muted">Asked for: {pending.asked}. Decide it here with the terms.</p>
+        {([['asked', 'Approve as asked'], ['change', 'Approve with other terms'], ['decline', 'Decline the commission']] as const).map(([v, t]) => (
+          <label key={v} className="check" htmlFor={`${uid}-cm-${v}`}><input type="radio" id={`${uid}-cm-${v}`} name={`${uid}-cm`} checked={cm.pick === v} onChange={() => setCm({ ...cm, pick: v })} data-testid={`approve-commission-${v}`} /><span>{t}</span></label>))}
+        {cm.pick === 'change' && <div className="field-row">
+          <div className="field"><label className="label" htmlFor={`${uid}-cm-kind`}>Kind</label><select className="select" id={`${uid}-cm-kind`} value={cm.kind} onChange={(e) => setCm({ ...cm, kind: e.target.value as 'flat' | 'percent' })}><option value="flat">A flat amount</option><option value="percent">A percent</option></select></div>
+          {cm.kind === 'flat'
+            ? <div className="field"><label className="label" htmlFor={`${uid}-cm-amt`}>Amount ($)</label><input className="input" id={`${uid}-cm-amt`} inputMode="decimal" value={cm.amount} onChange={(e) => setCm({ ...cm, amount: e.target.value })} /></div>
+            : <>
+              <div className="field"><label className="label" htmlFor={`${uid}-cm-rate`}>Percent (%)</label><input className="input" id={`${uid}-cm-rate`} inputMode="decimal" value={cm.rate} onChange={(e) => setCm({ ...cm, rate: e.target.value })} /></div>
+              <div className="field"><label className="label" htmlFor={`${uid}-cm-base`}>Of</label><select className="select" id={`${uid}-cm-base`} value={cm.base} onChange={(e) => setCm({ ...cm, base: e.target.value as 'company_share' | 'car_revenue' })}><option value="company_share">CarmaCars&apos; share</option><option value="car_revenue">The car&apos;s revenue</option></select></div>
+              <div className="field"><label className="label" htmlFor={`${uid}-cm-mo`}>Months</label><input className="input" id={`${uid}-cm-mo`} inputMode="numeric" value={cm.months} disabled={cm.whole} onChange={(e) => setCm({ ...cm, months: e.target.value })} /></div>
+              <label className="check" htmlFor={`${uid}-cm-wh`}><input type="checkbox" id={`${uid}-cm-wh`} checked={cm.whole} onChange={(e) => setCm({ ...cm, whole: e.target.checked })} /><span>As long as the car is with us</span></label>
+            </>}
+        </div>}
+      </fieldset>}
       {problem && <p className="alert alert--error" role="alert" data-testid="approve-problem"><span>{problem}</span></p>}
       {a.res && !a.res.ok && <p className="alert alert--error" role="alert"><span>{a.res.message}</span></p>}
       {a.res?.ok && a.res.data.note && <p className="alert alert--ok" role="status"><span>{a.res.data.note}</span></p>}

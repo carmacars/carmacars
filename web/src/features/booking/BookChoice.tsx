@@ -54,7 +54,7 @@ export function BookChoice({ value, onChange, canBookNow, cardsOn, carOk = true,
       <label className="option bkc__opt" data-testid={`${idPrefix}-how-request`}>
         <input type="radio" name={name} value="request" checked={value === 'request'} onChange={() => onChange('request')} />
         <span className="option__title">{W.request}</span>
-        <span className="option__body">{W.requestBody}</span>
+        {W.requestBody && <span className="option__body">{W.requestBody}</span>}
       </label>
       <label className={`option bkc__opt${why ? ' is-off' : ''}`} data-testid={`${idPrefix}-how-instant`}>
         <input type="radio" name={name} value="instant" checked={value === 'instant' && !why} disabled={!!why} onChange={() => onChange('instant')} aria-describedby={`${name}-i`} />

@@ -5,6 +5,9 @@ export const PHOTO_ACCEPT = 'image/*,.jpg,.jpeg,.png,.heic,.heif,.webp,applicati
 export const MAX_SOURCE_BYTES = 40 * 1024 * 1024;
 export const LONG_SIDE = 2000;
 export const TARGET_BYTES = 3 * 1024 * 1024;
+/** Mahad doc 2 edit 3: a licence or selfie photo is sent at about 900 KB at most (still 2000 px, every line readable), so it
+ *  uploads in a few seconds on mobile data. */
+export const ID_TARGET_BYTES = 900 * 1024;
 
 export type SourceKind = 'jpeg' | 'png' | 'webp' | 'heic' | 'gif' | 'pdf' | 'other';
 

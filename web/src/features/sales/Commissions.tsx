@@ -1,3 +1,4 @@
+import { More } from '@/features/portal/Chrome';
 import type { ReactNode } from 'react';
 import { InfoTip } from '@/components/InfoTip';
 import { $, Card, Table, Tiles, d } from '@/features/admin/ui';
@@ -93,10 +94,12 @@ export function Commissions({ c, own, compact, rowAction }: { c: StaffCommission
         { k: 'Earned', v: $(tot.earned), sub: 'pending, approved and paid, less reversals' },
         { k: 'Pending approval', v: $(tot.pending) },
         { k: 'Approved', v: $(tot.approved), sub: 'to be paid' },
-        { k: 'Paid', v: $(tot.paid) },
+        { k: 'Paid', v: $(tot.paid) }
+      ]} />
+      <More summary="More figures" testId="commission-more-figures"><Tiles items={[
         { k: 'Reversed', v: $(tot.reversed), warn: tot.reversed > 0 },
         { k: 'Not earned yet', v: $(tot.not_earned), sub: 'rentals ahead or not paid in full' }
-      ]} /></div>
+      ]} /></More></div>
       <Table<CommissionRow & Record<string, unknown>> testId="commission-rows" caption="Commissions" rows={c.rows as Array<CommissionRow & Record<string, unknown>>} rowKey={(r) => r.id}
         empty={own ? 'No commissions yet. Mark a rental "I sourced this client" when you found the renter.' : 'No commissions yet.'} cols={[
           { key: 'booking_number', label: 'Booking', className: 'wrap', render: (r) => <>{r.booking_number}{r.what ? <span className="ad-sub">{r.what}</span> : null}</> },

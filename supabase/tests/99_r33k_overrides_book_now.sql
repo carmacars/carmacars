@@ -25,8 +25,7 @@ create function test.rk_codes(p jsonb) returns text language sql immutable as $$
 -- ---------------------------------------------------------------- 1. the pickup: Fleet asks, an Admin approves
 select test.rq_new('rkA', 'rk_r', 'RKV', test.ho_local(interval '3 hours'), test.ho_local(interval '2 days 3 hours'));
 select test.op_confirm('rkA', 'rk_r');
-select test.throws('pickup: without the deposit Fleet is refused as before',
-  format($$select test.rk_do('rk_fleet', 'handover_record_now', jsonb_build_object('booking', %L, 'kind', 'pickup', 'reason', 'Phone died at the lot'))$$, test.b('rkA')), 'deposit is not taken');
+-- REQ-986: a pickup recorded now with the deposit open no longer refuses (a To do instead, see 99_record_now_renter_details_vlf)
 select test.ok('pickup: the booking page lists what blocks it (the deposit, the renter''s signature on the report)',
   test.rk_codes(test.rk_view('rk_fleet', 'rkA')) like '%deposit%report_signature%' and (test.rk_view('rk_fleet', 'rkA') ->> 'kind') = 'pickup'
   and not (test.rk_view('rk_fleet', 'rkA') ->> 'admin')::boolean, test.rk_view('rk_fleet', 'rkA')::text);

@@ -124,16 +124,20 @@ async function buildRetry(load: () => Promise<unknown>): Promise<unknown> {
 }
 
 const SHARED_READS = new Set<string>([
+  'search_available',
   'site_settings_public', 'site_facts', 'site_content', 'vehicle_classes', 'seo_links', 'seo_pages_public', 'seo_page', 'articles_public',
   'place_roots', 'place_terms_public', 'shop_services_public', 'hiring_roles_public',
   'sitemap_all', 'place_sitemap_files', 'vehicle_tiers', 'vehicle_tier_files_count', 'vehicle_sitemap_index',
   // REQ-847 (Dec 11): the fleet and the small reads every public page makes, the same for every visitor. The fleet was read
   // again for every render (15,557 of the database's 23,756 statements over 2 s in 96 h) and filled its cores.
-  'fleet', 'fleet_popular_ids', 'app_links', 'site_studio_covers', 'site_cutouts', 'stock_photos_generic', 'review_summary', 'public_reviews'
+  'fleet', 'fleet_popular_ids', 'app_links', 'site_studio_covers', 'site_cutouts', 'stock_photos_generic', 'review_summary', 'public_reviews',
+  // REQ-939 (Dec 12): the earnings calculator's numbers on /list-your-car, read on every render (first byte 1.2 s, LCP 10.8 s)
+  'owner_calc_data'
 ]);
 const SHARED_TTL_MS = 5 * 60_000;
 /** REQ-847: a car published, priced or taken off shows within a minute (the other shared reads: SHARED_TTL_MS) */
-const SHARED_TTL: Partial<Record<string, number>> = { fleet: 60_000 };
+// REQ-899: the cars free for a pair of dates, the same for every visitor: kept 60 s (search_available prices every car, 2.5 s on an idle database)
+const SHARED_TTL: Partial<Record<string, number>> = { fleet: 60_000, search_available: 60_000, owner_calc_data: 3600_000 };
 /** r50 hotfix 2 (Nov 25: hundreds of "site_settings_public gave up" and "vehicle_tiers gave up" after each restart of the
  *  website): a shared read is one call for every visitor, and with no copy yet in memory (a restart) every page waits on
  *  it. It gets longer than a page's own read (ANON_DEADLINE_MS) to come back while the database is busy, so one slow

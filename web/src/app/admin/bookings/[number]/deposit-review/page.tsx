@@ -22,7 +22,7 @@ export default async function AdminDepositReview({ params }: { params: Promise<{
   const base = `/admin/bookings/${encodeURIComponent(n)}`;
   return (<>
     <PageHead kicker={<><Link prefetch={false} className="link" href="/admin/deposit-reviews">Deposit reviews</Link> · <Link prefetch={false} className="link" href={base}>{n}</Link></>} title="Deposit review"
-      purpose="Fleet checks each item against the pickup, then Finance double-checks it and checks the tolls and every ticket place. Then bill what is owed or release the deposit." />
+      purpose="Fleet checks, then Finance checks. Then bill or release the deposit." />
     <ReviewPage d={v} report={r?.booking_id ? r : null} base={base} tollsHref="/admin/tolls" refresh={[`${base}/deposit-review`, base, '/admin/deposit-reviews']} />
   </>);
 }

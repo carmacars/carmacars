@@ -9,5 +9,5 @@ export const metadata = pageMeta({ title: 'Add old photos', path: '/staff/old-ph
 // R50 hotfix 2 (5185): Fleet and customer service add photos of earlier check-ins and check-outs, as field staff do.
 export default async function StaffOldPhotos({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ user, aal }, sp] = await Promise.all([vaPage('/staff/old-photos', ['fleet', 'cs']), searchParams]);
-  return (<><PageHead title="Add old photos" purpose="Check-in and check-out photos taken earlier, onto the past booking. They show on its photo report as added later." /><OldPhotos userId={user.id} aal={aal} base="/staff/old-photos" sp={sp} /></>);
+  return (<><PageHead title="Add old photos" purpose="Add earlier check-in and check-out photos to a past booking." /><OldPhotos userId={user.id} aal={aal} base="/staff/old-photos" sp={sp} /></>);
 }

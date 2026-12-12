@@ -3,9 +3,9 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAct } from '@/features/portal/useAct';
 import { requestRideshareDocs } from '@/server/actions/renter-extras';
-import { RIDESHARE_PLATFORMS, rideshareProblem, type RidesharePlatform } from './model';
+import { RIDESHARE_MADE_NOTE, RIDESHARE_PLATFORMS, RIDESHARE_WAIT_NOTE, rideshareProblem, type RidesharePlatform } from './model';
 
-// r35a (1303): the renter picks the platforms; the documents are made at once (the page below shows them) and our team is told.
+// r35a (1303): the renter picks the platforms; the letters are made at once; the insurance slip and safety certificate are made by our team (REQ-1024).
 export function RideshareForm({ number }: { number: string }) {
   const [picked, setPicked] = useState<RidesharePlatform[]>([]);
   const [other, setOther] = useState('');
@@ -25,8 +25,9 @@ export function RideshareForm({ number }: { number: string }) {
         </div></fieldset>
       {picked.includes('other') && <div className="field"><label className="label" htmlFor="rs-other">The other platform</label><input className="input" id="rs-other" maxLength={80} value={other} onChange={(e) => setOther(e.target.value)} data-testid="rideshare-other-name" /></div>}
       {(problem || (a.res && !a.res.ok)) && <p className="alert alert--warn" role="alert"><span>{problem ?? (a.res && !a.res.ok ? a.res.message : '')}</span></p>}
-      {a.res?.ok && <p className="alert alert--ok" role="status" data-testid="rideshare-made"><span>Your documents are ready below. Print them or save them as a PDF.</span></p>}
-      <p><button className="btn btn--primary btn--sm" type="submit" disabled={a.pending} data-testid="rideshare-make">{a.pending ? 'Making them' : 'Make my documents'}</button></p>
+      {a.res?.ok && <p className="alert alert--ok" role="status" data-testid="rideshare-made"><span>{RIDESHARE_MADE_NOTE}</span></p>}
+      <p className="small muted" data-testid="rideshare-wait">{RIDESHARE_WAIT_NOTE}</p>
+      <p><button className="btn btn--primary btn--sm" type="submit" disabled={a.pending} data-testid="rideshare-make">{a.pending ? 'Sending' : 'Request my documents'}</button></p>
     </form>
   );
 }

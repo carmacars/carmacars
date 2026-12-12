@@ -19,7 +19,7 @@ async function decode(file: Blob): Promise<CanvasImageSource & { width: number; 
   return Object.assign(img, { width: img.naturalWidth, height: img.naturalHeight });
 }
 
-function toJpeg(src: CanvasImageSource & { width: number; height: number }): Promise<Blob> {
+function toJpeg(src: CanvasImageSource & { width: number; height: number }, target = TARGET_BYTES): Promise<Blob> {
   const s = fitScale(src.width, src.height);
   const c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(src.width * s)); c.height = Math.max(1, Math.round(src.height * s));
@@ -29,7 +29,7 @@ function toJpeg(src: CanvasImageSource & { width: number; height: number }): Pro
   const at = (q: number) => new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error(UNREADABLE))), 'image/jpeg', q));
   return (async () => {
     let out = await at(QUALITIES[0]!);
-    for (const q of QUALITIES.slice(1)) { if (out.size <= TARGET_BYTES) break; out = await at(q); }
+    for (const q of QUALITIES.slice(1)) { if (out.size <= target) break; out = await at(q); }
     return out;
   })();
 }
@@ -44,7 +44,7 @@ function dataUrlBlob(url: string): Blob {
 }
 
 /** The standard JPEG of a picked file, or an Error whose message tells the person what to do. */
-export async function toStandardImage(file: File): Promise<Blob> {
+export async function toStandardImage(file: File, target = TARGET_BYTES): Promise<Blob> {
   const problem = sourceProblem(file);
   if (problem) throw new Error(problem);
   const kind = sourceKind(file);
@@ -53,9 +53,9 @@ export async function toStandardImage(file: File): Promise<Blob> {
       const { openPdf, pageJpeg } = await import('@/features/tolls/pdf');
       const doc = await openPdf(await file.arrayBuffer());
       const blob = dataUrlBlob(await pageJpeg(doc, 1, 2000));
-      return await toJpeg(await decode(blob));
+      return await toJpeg(await decode(blob), target);
     } catch { throw new Error('We could not read that PDF. Upload a photo instead.'); }
   }
-  try { return await toJpeg(await decode(file)); }
+  try { return await toJpeg(await decode(file), target); }
   catch { throw new Error(kind === 'heic' ? HEIC_UNREADABLE : UNREADABLE); }
 }

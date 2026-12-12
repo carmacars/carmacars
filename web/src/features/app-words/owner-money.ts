@@ -38,7 +38,7 @@ export const MTD = {
   heldBack: (n: number) => `${n === 1 ? 'One more rental' : `${n} more rentals`} finished this month will show with the approved statement, which includes them.`,
   underWay: 'Still under way',
   joins: 'These join the month once the car is back.',
-  unavailableBooking: 'Unavailable',
+  unavailableBooking: 'Booked',
   onRent: 'On rent',
   booked: 'Booked'
 };
@@ -77,6 +77,7 @@ export const PAYOUTS = {
   next: 'Next payout',
   nextOn: (day: string) => `On ${day}`,
   onStatement: 'Amount on your statement',
+  overdue: 'Due and being sent',
   every: 'Every payout',
   listLabel: 'Payouts',
   monthly: 'Monthly payout',
@@ -91,7 +92,20 @@ export const INVOICES = {
   empty: 'No invoices yet. Your upfront invoice appears here once your terms are set.',
   listLabel: 'Invoices',
   issued: (day: string) => `Issued ${day}`,
-  payNow: 'Pay now'
+  payNow: 'Pay now',
+  /** REQ-1023: the owner combines their open invoices into one */
+  combine: (n: number) => `Combine my ${n} open invoices into one`,
+  combineHow: 'You get one invoice with each open invoice as a line, to pay with one e-Transfer or deposit. Each invoice keeps its own amount, and a payment counts once.',
+  combineYes: 'Yes, combine them',
+  /** REQ-1056: how open invoices are settled against the payout */
+  choiceTitle: (n: number, amount: string) => `You owe ${amount} on ${n} invoice${n === 1 ? '' : 's'}`,
+  choiceDeduct: 'Take them off my payout',
+  choicePayFirst: 'I will pay them first, then get my full payout',
+  choiceNone: 'Pick one to get your payout.',
+  choiceNowDeduct: 'They come off your next payout.',
+  choiceNowPayFirst: 'Your payout waits until they are paid, then you get it in full.',
+  choiceSaved: 'Saved.',
+  cancel: 'Cancel'
 };
 
 // ---------------------------------------------------------------- one statement
@@ -100,6 +114,8 @@ export const STATEMENT = {
   back: 'Statements',
   kicker: (n: string, final: boolean) => `Statement ${n}${final ? ' · Final statement' : ''}`,
   lead: (payoutDay: string, debitDay: string) => `Payout date ${payoutDay}, for the revenue earned in this period. Fees are billed separately on the ${debitDay}.`,
+  // REQ-1061 (6690): a payout past its date goes out once the owner is ready, never on a date already gone
+  leadReady: 'Your payout is sent as soon as your profile, agreements, bank details and invoice option (Money > Invoices) are done.',
   feeWaived: 'The management fee is waived on this statement. The next statement takes it again.',
   pdf: 'Download PDF',
   noRentals: 'No rentals ended this month.',
@@ -107,7 +123,8 @@ export const STATEMENT = {
   ownerRevenue: 'Owner Revenue',
   revenueShare: 'Revenue Share',
   net: 'Net earnings',
-  deductions: 'Deductions',
+  // Abbas Dec 12: "I don't understand what the deductions thing is"
+  deductions: 'Taken off your payout: invoices, fees and costs we paid for your car',
   vehiclePayable: 'Vehicle payable',
   across: 'Across your vehicles',
   totals: 'Totals',
@@ -115,6 +132,7 @@ export const STATEMENT = {
   kickbacks: 'Referral Kickbacks and shares earned',
   hst: 'HST on payout',
   broughtForward: 'Balance brought forward',
+  stillOwed: 'Still owed on invoices',
   owing: 'Balance owing',
   payout: 'Payout',
   notCollected: '. Revenue counts when it is earned; we collect these bookings and nothing more is asked of you.',
@@ -142,7 +160,7 @@ export const STATEMENT = {
   feesHst: (v: string) => `Fees with HST ${v}`,
   lateFee: (v: string) => `Late Fee ${v}`
 };
-export const STATEMENT_LINE: Record<string, string> = { rental: 'Rental', turo_trip: 'Turo trip', withheld: 'Withheld (chargeback open)', fees_deducted: 'Unpaid Fees deducted', owner_cost: 'Owner cost deducted', refund_or_chargeback: 'Earlier refund or chargeback', arrears_moved: 'Arrears moved', kickback_earned: 'Referral Kickback earned', hst_on_payout: 'HST on payout', balance_brought_forward: 'Balance brought forward', credit: 'Credit', later_revenue: 'Credit', flat_payment: 'Flat monthly payment', referral_share: 'Referral share' };
+export const STATEMENT_LINE: Record<string, string> = { rental: 'Rental', turo_trip: 'Turo trip', withheld: 'Withheld (chargeback open)', fees_deducted: 'Unpaid Fees deducted', owner_cost: 'Owner cost deducted', refund_or_chargeback: 'Earlier refund or chargeback', arrears_moved: 'Arrears moved', kickback_earned: 'Referral Kickback earned', hst_on_payout: 'HST on payout', balance_brought_forward: 'Balance brought forward', credit: 'Credit', later_revenue: 'Credit', flat_payment: 'Flat monthly payment', referral_share: 'Referral share', invoice_owing: 'Still owed' };
 
 // ---------------------------------------------------------------- one invoice
 export const INVOICE = {
@@ -155,6 +173,13 @@ export const INVOICE = {
   voidTitle: 'Cancelled: nothing to pay',
   replacedBy: (n: string) => ` It is replaced by invoice ${n}.`,
   replaces: (n: string) => `This invoice replaces ${n}.`,
+  /** REQ-1023: a combined invoice and the invoices on it */
+  combinedCovers: 'Invoices on it',
+  combinedHst: 'Each invoice includes its own HST.',
+  split: 'Split back into separate invoices',
+  splitHow: 'Each invoice stands alone again. Anything paid stays paid.',
+  splitYes: 'Yes, split it',
+  onCombined: (n: string) => `This invoice is also a line of combined invoice ${n}. Pay either one: a payment counts once.`,
   pdf: 'Download PDF',
   partlyPaid: 'Partly paid',
   stillPayByCard: ' You can still pay it now by card; we then do not debit it.',
@@ -258,6 +283,14 @@ export const BANKING = {
   methodLine: (bank: string | null, last4: string | null, isDefault: boolean, pending: boolean) => `${bank ?? ''} ending ${last4 ?? ''}${isDefault ? ', default' : ''}${pending ? ', being confirmed' : ''}`.trim(),
   none: 'None yet.',
   payByCard: ' You can always pay an invoice by card from its page before its debit day.'
+};
+
+/** OwnerCardForm (REQ-928): the card on file for the fees, saved on Airwallex. */
+export const OWNER_CARD = {
+  add: 'Save a card for your fees',
+  replace: 'Replace the card',
+  lead: 'Nothing is charged now. We charge this card for an invoice, once, and email you each time. A new card replaces the one on file.',
+  save: 'Save the card'
 };
 
 /** PayoutForm: where we pay you (submitPayoutAccount checks the same numbers). */
@@ -440,3 +473,41 @@ export function statementLine(l: LineIn, c: (v?: number) => string, day: (iso: s
     : [l.description ?? ''];
   return { title: `${STATEMENT_LINE[l.line_type] ?? l.line_type}${ref ? ` · ${ref}` : ''}`, detail: detail.filter(Boolean) };
 }
+
+// ---------------------------------------------------------------- Every fee (REQ-973, 6570): a shareholder's statement, booking by booking
+export const FEE_BUCKETS: ReadonlyArray<readonly [string, string]> = [
+  ['rental', 'Rental'], ['extension', 'Extensions'], ['extra_km', 'Extra km'], ['protection', 'Protection Plan'], ['young_driver', 'Young driver'],
+  ['delivery', 'Delivery and pickup'], ['winter_tires', 'Winter tires'], ['extras', 'Extras'], ['late_return', 'Late return'], ['tolls_fines', 'Tolls and fines'],
+  ['fuel', 'Fuel'], ['cleaning', 'Cleaning'], ['damage', 'Damage'], ['other', 'Other']
+];
+export const FEES = {
+  title: 'Every fee, booking by booking',
+  lead: 'What each renter was charged for every fee, what was paid and from where, and how it splits. Open a booking for its fees and payments.',
+  pdfLead: 'What each renter was charged for every fee, what was paid and from where, and how it splits.',
+  csv: 'Download CSV',
+  pdf: 'Download PDF',
+  none: 'No bookings on this statement.',
+  booking: (n: string) => `Booking ${n}`,
+  underWay: 'Under way',
+  partial: (earned: number, days: number) => `${earned} of ${days} rental days on this statement`,
+  carTotals: 'Car totals',
+  allTotals: 'All cars',
+  fees: 'Fees charged',
+  payments: 'Payments',
+  noPayments: 'No payment recorded yet.',
+  refund: 'Refund',
+  ref: (r: string) => `ref. ${r}`,
+  fromDeposit: 'From the deposit',
+  charged: 'Charged before tax',
+  hst: 'HST',
+  total: 'Total charged',
+  paid: 'Paid',
+  owing: 'Still owing',
+  overpaid: 'Overpaid',
+  revenue: 'Owner Revenue',
+  keptBefore: 'Off before the owner share',
+  share: (pct: string) => `CarmaCars share${pct ? ` (${pct}%)` : ''}`,
+  ownerShare: 'Owner share',
+  onStatement: 'On this statement',
+  noSplit: 'Company car: no owner split'
+};

@@ -12,7 +12,7 @@ export function StaffOnboarding({ rows }: { rows: OnboardingRow[] }) {
   const bulk = markable(rows);
   return (
     <div className="stack" data-testid="staff-onboarding">
-      <p className="small">{held.length ? `${held.length} not fully onboarded: they open only Welcome and their onboarding until done.` : 'Everyone is onboarded.'} The order: the academy, the staff agreement, then the WhatsApp groups (Sales: the Sales group and the Team group; everyone else the Team group), confirmed by the person or marked here. Leads never go to someone not onboarded.</p>
+      <p className="small">{held.length ? `${held.length} not fully onboarded: they open only Welcome and their onboarding until done.` : 'Everyone is onboarded.'} The order: the academy, the staff agreement, then the WhatsApp groups (Sales: the Sales group and the Team group; everyone else the Team group), confirmed by the person or marked here.</p>
       {bulk.length > 0 && <div><Act ops action="staff_whatsapp_mark_all" label={`Mark joined: ${bulk.length} signed, not confirmed`} variant="primary" refresh={REFRESH} done="Marked."
         confirm={`Mark the WhatsApp groups joined for ${bulk.map((r) => r.name).join(', ')}?`} testId="onboarding-mark-all" /></div>}
       <ul className="mr-list">{rows.map((r) => (

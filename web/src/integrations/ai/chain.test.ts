@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { chainText, chainTranscriber, chainVision, providerOrder, type Served } from './chain.ts';
 import { createLane, priorityOf } from './queue.ts';
 import { apiModel } from '../../features/assistant/models.ts';
-import { apiConfFrom, apiText, apiTranscriber, apiVision } from './api.ts';
+import { apiChat, apiConfFrom, apiText, apiTranscriber, apiVision } from './api.ts';
 import type { GenerateResult, TextGenerator } from '../llm/types.ts';
 import type { VisionModel, VisionResult } from '../vision/types.ts';
 import type { Transcriber, TranscribeResult } from '../transcribe/types.ts';
@@ -118,6 +119,12 @@ test('API settings: Workers AI on the account by default, any OpenAI-compatible 
   assert.match(cf.visionModel, /^@cf\//);
   const kimi = apiConfFrom({ AI_API_KEY: 'k', AI_API_BASE: 'https://api.moonshot.ai/v1/', AI_TEXT_MODEL: 'kimi-k3' })!;
   assert.deepEqual([kimi.base, kimi.provider, kimi.textModel], ['https://api.moonshot.ai/v1', 'api', 'kimi-k3']);
+  // REQ-931: the site reads these through env() (src/lib/env.ts), whose schema drops any name it does not list. A missing name
+  // (CLOUDFLARE_ACCOUNT_ID until Dec 12) leaves the live site with no AI and no error: every name apiConfFrom reads must be there.
+  const read = [...new Set([...readFileSync(new URL('./api.ts', import.meta.url), 'utf8').matchAll(/\be\.([A-Z][A-Z0-9_]+)/g)].map((m) => m[1]!))];
+  const listed = readFileSync(new URL('../../lib/env.ts', import.meta.url), 'utf8');
+  assert.ok(read.includes('CLOUDFLARE_ACCOUNT_ID') && read.includes('AI_API_KEY'));
+  for (const k of read) assert.match(listed, new RegExp(`\\n\\s+${k}: z\\.`), `${k} is read by apiConfFrom but missing from the env schema`);
 });
 
 const conf = apiConfFrom({ AI_API_KEY: 'key1', CLOUDFLARE_ACCOUNT_ID: 'acct' })!;
@@ -145,6 +152,9 @@ test('API text: chat completions with the key and the schema, JSON read back; a 
   assert.equal(seen[0]!.url, 'https://api.cloudflare.com/client/v4/accounts/acct/ai/v1/chat/completions');
   assert.equal(seen[0]!.auth, 'Bearer key1');
   assert.equal((seen[0]!.body as { response_format: { type: string } }).response_format.type, 'json_schema');
+  // REQ-931: no reasoning on the text model (live it spent max_tokens on reasoning and answered nothing)
+  assert.equal((seen[0]!.body as { reasoning_effort?: string }).reasoning_effort, 'none');
+  assert.equal((seen[1]!.body as { reasoning_effort?: string }).reasoning_effort, 'none');
 });
 
 test('API: a bad key is unavailable at once; rate limited is asked again; down is unavailable, never a throw', async () => {
@@ -157,6 +167,18 @@ test('API: a bad key is unavailable at once; rate limited is asked again; down i
   assert.equal(n, 2);
   const down = await apiText(conf, 0, (async () => { throw new TypeError('fetch failed'); }) as typeof fetch).generate(chatReq);
   assert.ok(!down.ok && down.reason === 'unavailable');
+});
+
+test('REQ-807, REQ-1029: background API calls of one model and kind that time out 3 times in a row are not made again for a while', async () => {
+  let calls = 0;
+  const hang = (async (_u: string | URL, init?: RequestInit) => { calls++; return new Promise<Response>((_ok, no) => init?.signal?.addEventListener('abort', () => no(Object.assign(new Error('aborted'), { name: 'AbortError' })))); }) as typeof fetch;
+  const ask = (priority: 'background' | 'person') => apiChat(conf, 'slow-test-model', { system: 's', user: 'u', images: ['QUJD'], format: 'json', maxTokens: 5, temperature: 0, priority }, 5, hang);
+  for (let i = 0; i < 3; i++) assert.equal(((await ask('background')) as { reason: string }).reason, 'timeout');
+  const skipped = await ask('background');
+  assert.ok(!skipped.ok && skipped.reason === 'unavailable');
+  assert.equal(calls, 3, 'the fourth background call is not sent');
+  await ask('person');
+  assert.equal(calls, 4, 'a person is never skipped');
 });
 
 test('API vision: the image goes as an image_url data URL; API speech: Workers AI run endpoint with base64 audio', async () => {
@@ -177,5 +199,23 @@ test('API staff assistant: one step from the API', async () => {
   const m = apiModel(conf, { fetch: api(() => ({ json: { choices: [{ message: { content: '{"action":"reply","reply":"3 pickups today"}' } }] } })) });
   const r = await m.step('s', [{ role: 'user', text: 'today?' }], []);
   assert.ok(r.ok && r.step.action === 'reply');
+});
+
+test('REQ-931: a guide rewrite gets room for the whole chapter in its JSON answer', async () => {
+  const { rewriteMaxTokens } = await import('../../features/guides/upkeep.ts');
+  assert.equal(rewriteMaxTokens('short'), 4000);
+  assert.equal(rewriteMaxTokens('x'.repeat(24_000)), 9500);
+  assert.equal(rewriteMaxTokens('x'.repeat(90_000)), 16000);
+});
+
+test('REQ-934: guide buttons are renamed by code only when each has one clear new name, and the chapter then passes', async () => {
+  const { labelOnlyRewrite, labelsCodeSafe, rewriteProblems } = await import('../../features/guides/upkeep.ts');
+  const body = '## Send an offer\n\n1. Open the request.\n2. Press **Send offer**.\n';
+  const one = [{ label: 'Send offer', closest: ['Send the offer'] }];
+  assert.equal(labelsCodeSafe(one), true);
+  const out = labelOnlyRewrite(body, one);
+  assert.deepEqual(rewriteProblems(body, out.body_md, ['Send the offer']), []);
+  assert.equal(labelsCodeSafe([{ label: 'Send offer', closest: ['Send the offer', 'Send a quote'] }]), false);
+  assert.equal(labelsCodeSafe([]), false);
 });
 

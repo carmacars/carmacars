@@ -15,7 +15,7 @@ export function ReferralLinks({ data, ownerId }: { data: ReferralLinksData; owne
   const others = data.owners.filter((o) => o.id !== ownerId).map((o) => [o.id, o.name] as [string, string]);
   return (
     <Card title="Referral links" testId="referral-links">
-      <p className="small">An owner who referred another owner: a share of the revenue of the referred owner&apos;s cars on every statement (one line per car; it comes out of CarmaCars&apos; share, never the referred owner&apos;s payout), and a read-only view of those cars in the owner portal (no personal details). Set the referred owner&apos;s own fee on their Terms tab (for example 40% and $350 a month per car); the share here is usually the points above the standard 30%.</p>
+      <p className="small">An owner who referred another owner: a share of the revenue of the referred owner&apos;s cars on every statement, and a read-only view of those cars.</p>
       {data.links.length ? <ul className="ad-list" data-testid="referral-link-rows">{data.links.map((l) => (
         <li key={l.id}><span>{l.referrer_owner_id === ownerId ? <>Referred <b>{l.referred}</b></> : <>Referred by <b>{l.referrer}</b></>} · {(l.share_bps / 100).toFixed(l.share_bps % 100 ? 2 : 0)} points · {l.cars} car{l.cars === 1 ? '' : 's'} · {l.sees_cars ? 'sees the cars' : 'does not see the cars'} · from {d(l.effective_from)}{l.effective_to ? ` to ${d(l.effective_to)}` : ''} · paid {$(l.paid_cents)}</span>
           {!l.effective_to && <span className="row">

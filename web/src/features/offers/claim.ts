@@ -5,6 +5,8 @@ export interface ClaimInfo { by: string; name: string; since: string; until: str
 export interface ClaimState {
   booking: string; status: string; current_offer_version: number | null;
   claim: ClaimInfo | null; sales_opens_at: string | null; sales_waits: boolean; sales_text: string | null; admin: boolean; minutes: number;
+  /** 6400 (REQ-870): the first offer waits for a call that connects, or two calls */ call_needed?: boolean;
+  /** 6400 (REQ-869): this person may not text or email the renter before a call attempt */ text_blocked?: boolean;
 }
 
 export interface ClaimView {
@@ -19,7 +21,12 @@ export interface ClaimView {
   why: string | null;
   /** when the buttons come on by themselves (the Sales wait ends, or the other person's claim runs out), or null */
   opensAt: string | null;
+  /** 6400: the call that comes before the first offer, or null */
+  call: string | null;
 }
+
+export const CALL_FIRST_OFFER = 'Call the customer first: one call that connects, or two calls, then send the offer.';
+export const CALL_FIRST_TEXT = 'Call them first. An attempt counts, even if they do not answer. Then you can text or email.';
 
 const time = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(iso)).replace(/\s?([ap])\.?m\.?/i, ' $1m').toLowerCase();
 
@@ -36,6 +43,11 @@ export function claimFree(s: ClaimState | null, now: number = Date.now()): boole
 const OPEN = { locked: false, why: null, opensAt: null } as const;
 
 export function claimView(s: ClaimState | null, now: number = Date.now()): ClaimView {
+  const v = claimViewBase(s, now);
+  return { ...v, call: s && s.status === 'requested' && s.call_needed ? CALL_FIRST_OFFER : null };
+}
+
+function claimViewBase(s: ClaimState | null, now: number): Omit<ClaimView, 'call'> {
   if (!s || s.status !== 'requested') return { ...OPEN, note: null, canTakeOver: false, mine: false };
   if (s.sales_waits) {
     const at = s.sales_opens_at;

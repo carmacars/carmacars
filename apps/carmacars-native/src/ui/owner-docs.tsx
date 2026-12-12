@@ -139,7 +139,8 @@ export function SignSummary({ rows, title = PROGRESS.summaryTitle }: { rows: Sum
       {rows.map((r, n) => (
         <View key={`${r.label}-${n}`} style={{ paddingVertical: space.xs, borderTopWidth: n ? StyleSheet.hairlineWidth : 0, borderTopColor: color.line }}>
           <Text style={type.label}>{r.label}</Text>
-          <Text style={type.body}>{r.value || PROGRESS.notGiven}{r.fix ? <Text> <Text accessibilityRole="link" style={s.link} onPress={() => open(r.fix!)} testID="sign-fix">{PROGRESS.fix}</Text></Text> : null}</Text>
+          <Text style={type.body}>{r.value || PROGRESS.notGiven}</Text>
+          {r.fix ? <Text accessibilityRole="link" style={[s.link, { paddingVertical: 12, minHeight: 44, alignSelf: 'flex-start' }]} onPress={() => open(r.fix!)} testID="sign-fix">{PROGRESS.fix}</Text> : null}
         </View>
       ))}
     </Card>
@@ -189,7 +190,7 @@ export function Prepare({ targets, titles, onDone }: { targets: unknown[]; title
 }
 
 // ---------------------------------------------------------------- the signing steps (the site's EsignFlow, context "documents")
-export interface EsignDoc { kind: 'packet' | 'request' | 'schedule_change' | 'govform'; ref: string; sha: string; title: string }
+export interface EsignDoc { kind: 'packet' | 'request' | 'schedule_change' | 'govform' | 'partner_booking'; ref: string; sha: string; title: string }
 export interface Term { code: string; title: string; text: string }
 /** What a page's signing offers (the server builds it from the site's own lists). */
 export interface SignBox { docs: EsignDoc[]; role: 'owner' | 'partner'; signer: string; docsLabel: string; consent: string; button: string; terms: Term[]; consents: Record<string, string>;

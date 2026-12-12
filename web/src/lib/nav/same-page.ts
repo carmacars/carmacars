@@ -30,3 +30,21 @@ export function staysOnPage(href: Target, current: string | null | undefined): b
 export function scrollOption(to: string, current: string | null | undefined = typeof window === 'undefined' ? null : window.location.pathname): { scroll: boolean } {
   return { scroll: !staysOnPage(to, current) };
 }
+
+/** REQ-864 (BR-478): the id a link jumps to when it only adds a #hash to the page we are on (the same path and the same
+ * search, or no path and no search), else null. "Send the offer" on the review tab links to ?tab=review#rv-send: once the
+ * hash was in the address bar, a second click changed nothing and the button looked dead. */
+export function samePageHash(href: Target, loc: { pathname: string; search: string } | null | undefined): string | null {
+  if (!loc || typeof href !== 'string' || !href.includes('#')) return null;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('//')) return null;
+  const [rest = '', id = ''] = href.split('#');
+  if (!id) return null;
+  if (rest === '') return decodeURIComponent(id);
+  const [path = '', query = ''] = rest.split('?');
+  const norm = (p: string) => (p.length > 1 ? p.replace(/\/+$/, '') : p);
+  if (path !== '' && norm(path) !== norm(loc.pathname)) return null;
+  const want = new URLSearchParams(query); const have = new URLSearchParams(loc.search);
+  want.sort(); have.sort();
+  if (path === '' && query === '') return decodeURIComponent(id);
+  return want.toString() === have.toString() ? decodeURIComponent(id) : null;
+}

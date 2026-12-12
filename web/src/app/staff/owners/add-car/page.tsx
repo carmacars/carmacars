@@ -1,5 +1,5 @@
 import { pageMeta } from '@/features/seo/meta';
-import { AddOwnerCarPage } from '@/features/add-owner-car-page/AddOwnerCarPage';
+import { AddOwnerCarPage } from '@/features/shared-pages/AddOwnerCarPage';
 import { staffCtx } from '@/features/shared-pages/context';
 import { STAFF_ONLY } from '@/server/portal-access';
 

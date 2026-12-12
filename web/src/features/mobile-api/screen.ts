@@ -14,7 +14,7 @@ export interface ScreenDoc {
   path: string;
   /** The page's title (its metadata). */
   title: string;
-  /** 200 drawn; 307 see redirect; 404 no such page or not allowed; 413 too long. */
+  /** 200 drawn; 307 see redirect; 403 this account does not open it; 404 no such page or not allowed; 413 too long. */
   status: number;
   redirect?: string;
   /** The page inside its portal's frame; the page itself is the <cc-page> element. */
