@@ -12,7 +12,7 @@ The owner (Dec 12): "Make sure that all future statements are seamless and none 
 - 6625: Salah's and Aditya's October and November management fee is 20% instead of 30% (goodwill), as a credit on the
   next statement.
 
-- 6608: no owner payout is sent until the owner picks the invoice option (every owner, every month, checked again at the
+- 6690: no owner payout is sent until the owner picks the invoice option (every owner, every month, checked again at the
   moment of sending); the statement email has no amounts; the Admin feed names each owner who got their own statement.
 
 ## Guides
