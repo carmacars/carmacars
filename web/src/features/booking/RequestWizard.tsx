@@ -17,7 +17,7 @@ import { publicEnv } from '@/lib/public-env';
 import { browserRpc } from '@/lib/browser-rpc';
 import { toWizardCar, type BookingCarRow, type WizardCarShape } from './wizard-car';
 import { SampleMatch } from './SampleMatch';
-import { clock, longDate, MONTHS, torontoMinutesNow, torontoToday, validIso, validTime } from '@/lib/dates';
+import { addDays, clock, longDate, MONTHS, torontoMinutesNow, torontoToday, validIso, validTime } from '@/lib/dates';
 import { money } from '@/lib/format';
 import { photoUrl } from '@/lib/photo';
 import { BookChoice, setInstantHint, type BookHow } from '@/features/booking/BookChoice';
@@ -611,7 +611,7 @@ export function RequestWizard(p: WizardProps) {
               ) : option ? <div><b>{option.label.replace(/, from \$[\d,.]+ a day$/, '')}</b></div> : <p className="muted">{WIZ.chooseToSee}</p>}
             </div>
             {car && <Estimate q={q} error={qErr} loading={loading} from={haveDates ? d.from : ''} to={haveDates ? d.to : ''} tf={d.tf} tt={d.tt} hst={p.tokens.hst} maxDays={p.rules.maxDays}
-              rates={{ daily: car.daily, weekend: car.weekend, weekly: car.weekly, monthly: car.monthly, multi: car.multi ?? null }} labels={p.tokens} problem={problem} coverageChosen={d.coverage === '3' && !car.insuranceIncluded} />}
+              rates={{ daily: car.daily, weekend: car.weekend, weekly: car.weekly, monthly: car.monthly, multi: car.multi ?? null }} labels={p.tokens} problem={problem} coverageChosen={d.coverage === '3' && !car.insuranceIncluded} onAddDays={(n) => set('to', addDays(d.to, n))} />}
           </details>
         </aside>
       </div>

@@ -5,6 +5,7 @@ import { browserRpc } from '@/lib/browser-rpc';
 import { emitTrack } from '@/lib/track/emit';
 import { clock, shortDate, torontoInstant } from '@/lib/dates';
 import { money } from '@/lib/format';
+import { upsell, upsellText } from './upsell';
 
 // PriceBreakdown (docs/blueprint/00-overview.md section 6): shows exactly the lines
 // public.quote_booking returns. No arithmetic on money here; the labels only describe the lines.
@@ -57,9 +58,9 @@ export function Tween({ cents, className }: { cents: number; className?: string 
   return <b className={className} data-moving={shown !== cents || undefined}>{money(shown, { cents: true })}</b>;
 }
 
-export function Estimate({ q, error, loading, from, to, tf, tt, rates, hst, labels, problem, coverageChosen }: {
+export function Estimate({ q, error, loading, from, to, tf, tt, rates, hst, labels, problem, coverageChosen, maxDays, onAddDays }: {
   q: Quote | null; error: string; loading: boolean; from: string; to: string; tf: string; tt: string; hst: string; maxDays: number;
-  rates: { daily: number; weekend: number; weekly: number; monthly: number; multi?: number | null }; labels: LabelTokens; problem?: string; coverageChosen?: boolean;
+  rates: { daily: number; weekend: number; weekly: number; monthly: number; multi?: number | null }; labels: LabelTokens; problem?: string; coverageChosen?: boolean; onAddDays?: (n: number) => void;
 }) {
   if (!from || !to) {
     return (
@@ -92,6 +93,7 @@ export function Estimate({ q, error, loading, from, to, tf, tt, rates, hst, labe
             </tbody>
             <tfoot><tr><th scope="row">{W.total}<small>{W.totalNote}</small></th><td className="num"><Tween cents={q.total_cents} /></td></tr></tfoot>
           </table>
+          <Nudge q={q} rates={rates} maxDays={maxDays} onAddDays={onAddDays} />
           <dl className="estimate__after">
             <div><dt>{W.deposit}</dt><dd className="num">{money(q.deposit_cents)} <small>{q.deposit_method === 'card_hold' ? W.cardHold : W.refunded}</small></dd></div>
             <div><dt>{W.km}</dt><dd className="num">{q.km_allowance_total.toLocaleString('en-CA')} km <small>then {money(q.overage_cents_per_km, { cents: true })} per km</small></dd></div>
@@ -99,5 +101,18 @@ export function Estimate({ q, error, loading, from, to, tf, tt, rates, hst, labe
         </>
       )}
     </div>
+  );
+}
+
+/** REQ-UPSELL: "add N more days and the weekly rate applies", from the car's real rates and the quote's rental charge. */
+function Nudge({ q, rates, maxDays, onAddDays }: { q: Quote; rates: { weekly: number; monthly: number }; maxDays: number; onAddDays?: (n: number) => void }) {
+  const u = upsell({ days: q.billable_days, rentalCents: q.lines.find((l) => l.charge_type === 'rental_charge')?.amount_cents ?? 0, weekly: rates.weekly, monthly: rates.monthly, maxDays });
+  if (!u) return null;
+  const w = upsellText(u);
+  return (
+    <p className="estimate__nudge" data-testid="estimate-upsell" role="status">
+      <span>{w.text}</span>
+      {onAddDays && <button type="button" className="btn btn--ghost btn--sm" onClick={() => onAddDays(u.addDays)} data-testid="estimate-upsell-add">{w.button}</button>}
+    </p>
   );
 }
