@@ -9358,5 +9358,15 @@
   "done_when": "after the deploy app.ai_served has fewer than 3 photo_sort timeouts a day, and no photo_resort job is queued more than 5 times.",
   "reason": "",
   "test": "supabase/tests/99_r41_plates_auto.sql; web/src/integrations/ai/chain.test.ts"
+ },
+ {
+  "id": "REQ-1030",
+  "title": "Debit only where the platform switch allows it (payment account provider)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 6 2026 05:37 UTC",
+  "done_when": "with the owner bank debit switch off nothing is claimed or sent to the payment account provider; a renter debit card is refused unless the site setting or the booking override allows it; a test covers each.",
+  "reason": "",
+  "test": "supabase/tests/99_req792_owner_debit_airwallex.sql; supabase/tests/99_debit_deposit.sql"
  }
 ]
