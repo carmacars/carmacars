@@ -5,6 +5,7 @@
 
 import type { LateKey, LateReturn } from '../../handover/late-return.ts';
 import { choiceProblem } from '../../handover/late-return.ts';
+import { hasContact } from '../../contact-guard/contact-leaks.ts';
 
 /** The academy paths that have practice runs. The Admin path has none (Admins and the role agents are not held by them). */
 export const PRACTICE_PATHS = ['cs', 'sales_in_person', 'sales_remote', 'field', 'finance', 'fleet', 'growth'] as const;
@@ -77,8 +78,8 @@ export type Values = Record<string, string | boolean | string[] | undefined>;
 export type Mode = 'show' | 'own';
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9@.]/g, '').replace(/\.$/, '');
-/** An email address or a phone number (REQ-613: nobody sends one to a customer). */
-export const hasContact = (s: string) => /[^\s@]+@[^\s@]+\.[a-z]{2,}/i.test(s) || /(\d[\s().-]*){7,}/.test(s);
+/** A phone number or email address that is not ours (REQ-613, REQ-1072): our own number and carmacars.ca addresses are fine. */
+export { hasContact };
 
 /** Why a widget is not right yet (null: it is right, or it is only to read). */
 export function widgetProblem(w: Widget, v: Values): string | null {
@@ -92,7 +93,7 @@ export function widgetProblem(w: Widget, v: Values): string | null {
     case 'text': {
       const t = String(v[w.id] ?? '').trim();
       if (!t) return w.optional ? null : w.hint;
-      if (w.forbid === 'contact' && hasContact(t)) return 'Take out the phone number or the email address: nobody sends one to a customer. The text goes from the CarmaCars number.';
+      if (w.forbid === 'contact' && hasContact(t)) return 'Take out the phone number or the email address: only our own number and carmacars.ca addresses may go to a customer.';
       if (w.expect !== undefined && !norm(t).includes(norm(w.expect))) return w.hint;
       return null;
     }

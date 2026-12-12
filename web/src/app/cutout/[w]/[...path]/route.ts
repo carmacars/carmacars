@@ -1,17 +1,10 @@
 import { storage } from '@/integrations/storage';
 import { photoUrl } from '@/lib/photo';
 import { isCutoutKey, isCutoutWidth } from '@/lib/cutout-sizes';
+import { loadSharp } from '@/server/sharp';
 
 // REQ-939: one car cutout as WebP at a set width (lib/cutout-sizes.ts). The key names a content-hashed file, so the answer
 // never changes: cached a year by the browser and the edge. No sharp (a test box): the full file.
-type Sharp = typeof import('sharp').default;
-let sharpMod: Sharp | null | undefined;
-async function loadSharp(): Promise<Sharp | null> {
-  if (sharpMod !== undefined) return sharpMod;
-  try { const name = 'sharp'; sharpMod = ((await import(/* webpackIgnore: true */ name)) as { default: Sharp }).default; } catch { sharpMod = null; }
-  return sharpMod;
-}
-
 export async function GET(_req: Request, { params }: { params: Promise<{ w: string; path: string[] }> }) {
   const { w, path } = await params;
   const width = Number(w), key = path.join('/');

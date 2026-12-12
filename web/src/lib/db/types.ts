@@ -20897,6 +20897,7 @@ export type Database = {
           flat_payment_cents: number;
           period_starts_on: string | null;
           period_ends_on: string | null;
+          invoices_owing_cents: number;
           invoice_choice: string;
         };
         Insert: {
@@ -20933,6 +20934,7 @@ export type Database = {
           flat_payment_cents?: number;
           period_starts_on?: string | null;
           period_ends_on?: string | null;
+          invoices_owing_cents?: number;
           invoice_choice?: string;
         };
         Update: {
@@ -20969,6 +20971,7 @@ export type Database = {
           flat_payment_cents?: number;
           period_starts_on?: string | null;
           period_ends_on?: string | null;
+          invoices_owing_cents?: number;
           invoice_choice?: string;
         };
         Relationships: [];
@@ -42878,7 +42881,9 @@ export type Database = {
       server_partner_notify_prefs: { Args: { p_partner: string }; Returns: Json };
       server_partner_notify_prefs_save: { Args: { p_partner: string; p: Json }; Returns: Json };
       server_partner_open_failed: { Args: { p_booking: string; p_error: string }; Returns: string };
+      server_partner_photo_resized: { Args: { p: Json }; Returns: undefined };
       server_partner_photo_todo: { Args: { p: Json }; Returns: Json };
+      server_partner_photos_oversized: { Args: { p_limit?: number }; Returns: Json };
       server_partner_place: { Args: { p_slug: string }; Returns: Json };
       server_partner_place_count: { Args: never; Returns: number };
       server_partner_places: { Args: { p_page: number; p_size: number }; Returns: Json };
