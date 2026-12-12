@@ -7053,6 +7053,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      comms_reviewed: {
+        Row: {
+          kind: string;
+          item_id: string;
+          reason: string;
+          marked_by: string | null;
+          marked_at: string;
+        };
+        Insert: {
+          kind: string;
+          item_id: string;
+          reason: string;
+          marked_by?: string | null;
+          marked_at?: string;
+        };
+        Update: {
+          kind?: string;
+          item_id?: string;
+          reason?: string;
+          marked_by?: string | null;
+          marked_at?: string;
+        };
+        Relationships: [];
+      };
       company_claim_items: {
         Row: {
           id: string;
@@ -13961,6 +13985,63 @@ export type Database = {
           verified_at?: string | null;
           purge_after?: string | null;
           purged_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      inbound_emails: {
+        Row: {
+          id: string;
+          message_id: string;
+          from_address: string;
+          from_name: string | null;
+          to_address: string | null;
+          subject: string | null;
+          body: string | null;
+          received_at: string;
+          automated: boolean;
+          renter_id: string | null;
+          owner_id: string | null;
+          booking_id: string | null;
+          match_how: string | null;
+          linked_by: string | null;
+          linked_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          message_id: string;
+          from_address: string;
+          from_name?: string | null;
+          to_address?: string | null;
+          subject?: string | null;
+          body?: string | null;
+          received_at?: string;
+          automated?: boolean;
+          renter_id?: string | null;
+          owner_id?: string | null;
+          booking_id?: string | null;
+          match_how?: string | null;
+          linked_by?: string | null;
+          linked_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          message_id?: string;
+          from_address?: string;
+          from_name?: string | null;
+          to_address?: string | null;
+          subject?: string | null;
+          body?: string | null;
+          received_at?: string;
+          automated?: boolean;
+          renter_id?: string | null;
+          owner_id?: string | null;
+          booking_id?: string | null;
+          match_how?: string | null;
+          linked_by?: string | null;
+          linked_at?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -42027,8 +42108,8 @@ export type Database = {
       server_agent_cancel: { Args: { p_user: string; p_id: string; p_retry?: boolean }; Returns: Json };
       server_agent_op: { Args: { p_hash: string; p_op: string; p_args: Json; p_client?: string }; Returns: Json };
       server_agent_overview: { Args: { p_user: string }; Returns: Json };
-      server_agent_setup_make: { Args: { p_admin: string; p_hashes: Json }; Returns: Json };
       server_agent_set_role: { Args: { p_admin: string; p_role: string; p_user: string; p_enabled: boolean; p_note?: string; p_max?: number }; Returns: Json };
+      server_agent_setup_make: { Args: { p_admin: string; p_hashes: Json }; Returns: Json };
       server_agent_undo: { Args: { p_admin: string; p_id: string }; Returns: Json };
       server_agreement_auto_done: { Args: { p_booking: string; p_ok: boolean; p_error?: string; p_source?: string }; Returns: Json };
       server_agreement_companion: { Args: { p_booking: string }; Returns: Json };
