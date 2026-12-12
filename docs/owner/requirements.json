@@ -10134,10 +10134,10 @@
     "status": "in progress",
     "asked": "Dec 12 2026 09:23 UTC (about the 83 server errors in 24 hours on the Admin errors page)",
     "owner_quote": "\"It should be at 0\"",
-    "rule": "a deploy's migrations wait at most 5 s for a table lock and try again (scripts/deploy/supabase.sh), then end the database API's idle sessions so no page runs a plan made before the migration. At run time a call that never reached the API (connection refused while it restarts) or a plan that failed before it ran (42P13) is tried again; a broken connection after sending is not. One Admin connector key runs at most 3 calls at once; more are answered 429 (try again) instead of filling the pool. The Academy page shows \"Account locked\" for an account the townhall rule locked instead of a server error. The site_errors read that timed out (03:29 UTC, 34 errors) was fixed by REQ-910 (6599).",
+    "rule": "a deploy's migrations wait at most 5 s for a table lock and try again (scripts/deploy/supabase.sh), then end the database API's idle sessions so no page runs a plan made before the migration. At run time a call that never reached the API (connection refused while it restarts) or a plan that failed before it ran (42P13) is tried again; a broken connection after sending is not. One Admin connector key runs at most 3 calls at once; more are answered 429 (try again) instead of filling the pool. The Academy page shows \"Account locked\" for an account the townhall rule locked instead of a server error. The site_errors read that timed out (03:29 UTC, 34 errors) was fixed by REQ-910 (6599). The Admin connector's photo_standard fleet read (21.6 s for 164 cars, Bad Gateway) reads the kept listing row (6697).",
     "done_when": "the Admin errors page shows 0 server errors for the 24 hours after the train that carries this is live, including through that train's own deploy.",
-    "proof": "scripts/deploy/supabase.sh migrate and fresh_api_sessions; web/src/lib/db/postgrest.ts didNotRun; web/src/app/api/mcp/route.ts key lanes; web/src/features/academy/pages.tsx.",
-    "test": "web/src/lib/db/postgrest.test.ts"
+    "proof": "scripts/deploy/supabase.sh migrate and fresh_api_sessions; web/src/lib/db/postgrest.ts didNotRun; web/src/app/api/mcp/route.ts key lanes; web/src/features/academy/pages.tsx; supabase/migrations/6697_req1059_photo_standard_kept_row.sql.",
+    "test": "web/src/lib/db/postgrest.test.ts; supabase/tests/99_req288_no_blip_rollback.sql"
   },
   {
     "id": "REQ-1056",
