@@ -59,6 +59,7 @@ jobs:
           echo "::notice title=req-live-audit::live website build ${LIVE_SHA:-unknown}"
           status=0
           node scripts/req-live-audit.mjs --sql ${{ github.event_name != 'push' && '--report-db' || '' }} --verbose --out "$RUNNER_TEMP/req-live.json" ${{ inputs.ids && format('--ids {0}', inputs.ids) || '' }} > "$RUNNER_TEMP/req-live.txt" || status=$?
+          cat "$RUNNER_TEMP/req-live.txt"
           head -n 1 "$RUNNER_TEMP/req-live.txt" | sed 's/^/::notice title=req-live-audit::/'
           grep '^FAIL ' "$RUNNER_TEMP/req-live.txt" | head -n 9 | sed 's/^/::error title=regression::/' || true
           {
