@@ -131,7 +131,7 @@ for (const m of tokensTs.matchAll(/'((?:ui-)?r-[a-z0-9-]+)': (\d+)/g)) ok(parseI
   const x = /@keyframes car-drive-x \{[^@]*?18% \{ transform: translateX\(calc\(var\(--dir, 1\) \* ([0-9.]+)%\)\)[^@]*?100% \{ transform: translateX\(calc\(var\(--dir, 1\) \* -([0-9.]+)%\)\)/.exec(cc);
   const y = /@keyframes car-drive-y \{ 0% \{ transform: none; \} 18% \{ transform: translateY\(([0-9.]+)%\); \} 100% \{ transform: translateY\(-([0-9.]+)%\)/.exec(cc);
   const sq = /@keyframes car-drive-squat \{[^}]*\}\s*18% \{ transform: rotate\(calc\(var\(--dir, 1\) \* (-?[0-9.]+)deg\)\); \}\s*40% \{ transform: rotate\(calc\(var\(--dir, 1\) \* (-?[0-9.]+)deg\)\)[^}]*\}\s*100% \{ transform: rotate\(calc\(var\(--dir, 1\) \* (-?[0-9.]+)deg/.exec(cc);
-  const ms = /\.car-drive__car \{ animation: car-drive-x (\d+)ms/.exec(cc)?.[1];
+  const ms = /\.car-drive__car \{ animation: car-drive-x (?:var\(--drive-ms, )?(\d+)ms/.exec(cc)?.[1];
   ok(!!x && Number(x[1]) / 100 === n('back') && Number(x[2]) / 100 === n('out'), `car drive-off x is ${x?.slice(1)} % on the site, CAR_DRIVE back/out differ`);
   ok(!!y && Number(y[1]) / 100 === n('dip') && Number(y[2]) / 100 === n('lift'), `car drive-off y is ${y?.slice(1)} % on the site, CAR_DRIVE dip/lift differ`);
   ok(!!sq && D.includes(`squat: [${sq[1]}, ${sq[2]}, ${sq[3]}]`), `car drive-off squat is ${sq?.slice(1)} deg on the site, CAR_DRIVE squat differs`);
