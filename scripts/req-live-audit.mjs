@@ -125,11 +125,22 @@ if (has('--sql') && sqlChecks.length) {
   } catch (e) {
     // before migration 6511 is live: each check on its own (they are selects written in this repository)
     if (!/req_live_eval/.test(String(e?.stderr ?? e?.message ?? e))) console.error('::warning title=req-live-audit::the sql checks could not run: ' + String(e?.message ?? e).slice(0, 200))
-    else for (const c of sqlChecks) {
-      try {
-        const raw = JSON.parse(execFileSync('bash', [path.join(root, 'scripts/deploy/sb.sh'), 'sql', `select (${c.sql})::boolean as ok`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }))
-        out.push({ id: c.id, n: c.n, ok: raw[0]?.ok === true, detail: raw[0]?.ok === true ? null : 'returned ' + raw[0]?.ok })
-      } catch (e2) { out.push({ id: c.id, n: c.n, ok: false, detail: 'error: ' + String(e2?.stderr ?? e2?.message ?? e2).slice(0, 200) }) }
+    else {
+      // before migration 6511 is live: the checks in batches of one select each; a batch with an error is split in two
+      const sb = (q) => JSON.parse(execFileSync('bash', [path.join(root, 'scripts/deploy/sb.sh'), 'sql-file', q], { encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'] }))
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reqlive-'))
+      const run = (batch) => {
+        const q = path.join(dir, 'b.sql')
+        fs.writeFileSync(q, 'select jsonb_build_array(' + batch.map((c) => `(${c.sql})::boolean`).join(',\n') + ') as r')
+        try {
+          const r = sb(q)[0].r, arr = typeof r === 'string' ? JSON.parse(r) : r
+          batch.forEach((c, i) => out.push({ id: c.id, n: c.n, ok: arr[i] === true, detail: arr[i] === true ? null : 'returned ' + arr[i] }))
+        } catch (e2) {
+          if (batch.length === 1) out.push({ id: batch[0].id, n: batch[0].n, ok: false, detail: 'error: ' + String(e2?.stderr ?? e2?.message ?? e2).replace(/\s+/g, ' ').slice(0, 200) })
+          else { const h = batch.length >> 1; run(batch.slice(0, h)); run(batch.slice(h)) }
+        }
+      }
+      for (let i = 0; i < sqlChecks.length; i += 200) run(sqlChecks.slice(i, i + 200))
     }
   }
   for (const o of out) {
