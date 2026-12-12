@@ -113,13 +113,13 @@ update staff_payout_accounts set is_current = false where user_id = test.id('prx
 insert into staff_payout_accounts (user_id, method, account_holder, institution_no, transit_no, account_no, account_last4, is_current)
 values (test.id('prx_ann'), 'bank_transfer', 'Prx Ann', '003', '54321', 'v1.cccc.dddd', '5678', true);
 select test.eq('no cheque: the person has their own Upload a void cheque To do',
-  (select format('%s|%s', count(*), bool_and(t.assigned_to = test.id('prx_ann'))) from tasks t where t.dedupe_key = 'pay_cheque_needed:' || test.id('prx_ann') and t.status = 'open'), '1|true');
+  (select format('%s|%s', count(*), bool_and(t.assigned_to = test.id('prx_ann'))) from tasks t where t.dedupe_key = 'pay_cheque_needed:' || test.id('prx_ann') and t.status = 'open'), '1|t');
 insert into staff_pay_identity (user_id, cheque_path, updated_by) values (test.id('prx_ann'), 'staff-pay/' || test.id('prx_ann') || '/' || gen_random_uuid() || '.jpg', test.id('prx_ann'))
 on conflict (user_id) do update set cheque_path = excluded.cheque_path;
-select test.eq('the cheque closes it and the Admin verify To do says the cheque is in, nothing verified by itself',
+select test.eq('the cheque closes it and the Admin's Pay details to verify To do says the cheque is in, nothing verified by itself',
   (select format('%s|%s|%s', (select count(*) from tasks t where t.dedupe_key = 'pay_cheque_needed:' || test.id('prx_ann') and t.status = 'open'),
-     (select bool_or(t.detail like 'Their void cheque is in%') from tasks t where t.task_type = 'verify_staff_payout' and t.related_id = a.id and t.status = 'open'),
-     a.verified_at is null) from staff_payout_accounts a where a.user_id = test.id('prx_ann') and a.is_current), '0|true|true');
+     (select bool_or(t.detail like '%void cheque in: compare it%') from tasks t where t.task_type = 'verify_staff_payout' and t.status = 'open'),
+     a.verified_at is null) from staff_payout_accounts a where a.user_id = test.id('prx_ann') and a.is_current), '0|t|t');
 
 -- the settings back as the other suites expect them
 update program_settings set va_salary_defaults = '{}'::jsonb;

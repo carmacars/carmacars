@@ -2,7 +2,8 @@
 -- cheque the staff member uploads (0931). No staff member with a bank account had uploaded one, so nobody could be verified.
 --   1. Every active staff member (not test) whose current pay details are a Canadian bank account, not verified yet, and who has
 --      no void cheque on file gets their own To do: upload a void cheque (My pay for field staff, Profile for the office).
---   2. Once the cheque is in, that To do closes and the Admin To do verify_staff_payout says the cheque is there to compare.
+--   2. Once the cheque is in, that To do closes, and each line of the Admin's "Pay details to verify" To do (2897) says
+--      whether the void cheque is in.
 --   3. Finance and Admin see the pay details (and the cheque) of these people too, not only of field staff.
 -- A daily job keeps it current. Nothing is verified by itself: an Admin compares the cheque and presses Verify.
 set local check_function_bodies = off;
@@ -45,12 +46,6 @@ begin
     else
       update tasks set status = 'done', completed_at = now(), completion_note = 'Void cheque uploaded'
        where dedupe_key = 'pay_cheque_needed:' || r.user_id and status in ('open', 'in_progress', 'waiting');
-      perform app.raise_task(p_type => 'verify_staff_payout',
-        p_title => format('Verify new pay details: %s', (select coalesce(u.full_name, u.email) from users u where u.id = r.user_id)),
-        p_detail => 'Their void cheque is in: Money > Payroll > Spending and pay details, Show the cheque, check the bank, transit and last 4 digits match, then press Verify on their staff page.',
-        p_related_table => 'staff_payout_accounts', p_related_id => r.account_id, p_queue => 'admin', p_dedupe => 'verify_staff_payout:' || r.account_id);
-      update tasks set detail = 'Their void cheque is in: Money > Payroll > Spending and pay details, Show the cheque, check the bank, transit and last 4 digits match, then press Verify on their staff page.'
-       where dedupe_key = 'verify_staff_payout:' || r.account_id and status in ('open', 'in_progress', 'waiting');
     end if;
     n := n + 1;
   end loop;
@@ -71,10 +66,25 @@ begin
   return null;
 end $$;
 revoke all on function app.pay_cheque_after() from public, anon, authenticated;
+grant execute on function app.pay_cheque_after() to service_role;
 drop trigger if exists pay_cheque_after on staff_pay_identity;
 create trigger pay_cheque_after after insert or update of cheque_path on staff_pay_identity for each row execute function app.pay_cheque_after();
 drop trigger if exists pay_cheque_after on staff_payout_accounts;
 create trigger pay_cheque_after after insert or update of is_current, verified_at on staff_payout_accounts for each row execute function app.pay_cheque_after();
+
+-- the Admin's "Pay details to verify" To do (2897): each line says whether the void cheque is in to compare
+create function pg_temp.patch_fn(p_fn regprocedure, p_old text, p_new text) returns void
+language plpgsql as $$
+declare d text := pg_get_functiondef(p_fn);
+begin
+  if position(p_old in d) = 0 then raise exception '6683: the text to change was not found in %', p_fn; end if;
+  execute replace(d, p_old, p_new);
+end $$;
+select pg_temp.patch_fn('app.staff_admin_digests_refresh()'::regprocedure,
+  $o$to_char(pa.created_at at time zone 'America/Toronto', 'Mon DD'),$o$,
+  $n$to_char(pa.created_at at time zone 'America/Toronto', 'Mon DD') || case when pa.method <> 'bank_transfer' then '' when exists (select 1 from staff_pay_identity sx where sx.user_id = pa.user_id and sx.cheque_path is not null) then ', void cheque in: compare it' else ', no void cheque yet' end,$n$);
+drop trigger if exists staff_pay_identity_digests on staff_pay_identity;
+create trigger staff_pay_identity_digests after insert or update of cheque_path on staff_pay_identity for each statement execute function app.staff_admin_digests_touch();
 
 -- Finance and Admin: field staff and everyone whose bank account waits for the cheque (0931 listed field staff only)
 create or replace function app.pay_identity_list(p_by uuid) returns jsonb
