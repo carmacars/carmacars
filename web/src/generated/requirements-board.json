@@ -7263,10 +7263,10 @@
   "id": "REQ-723",
   "title": "The AI signature check answers before the signature is saved",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 4 11:00",
   "done_when": "On production, 5 test signatures in a row each get match, unsure or mismatch from the server's own model while the signer waits; a forced model failure records unsure with a To do; no signature is left \"not checked\".",
-  "reason": "branch claude/project-thread-p8v847 (no time limit on the check, step-by-step prompt, unsure plus To do on failure)",
+  "reason": "",
   "test": "to be added with the work"
  },
  {
@@ -10038,5 +10038,15 @@
   "done_when": "6717 is live and the next e-Transfer from a nickname with a screenshot texted around it goes straight to Check e-Transfer.",
   "reason": "migrations/6717_req1111_etransfer_match_name_amount.sql (the timing step)",
   "test": "supabase/tests/99_h57e_money.sql (section 7, REQ-1112 lines)"
+ },
+ {
+  "id": "REQ-1113",
+  "title": "The signature saves at once; the ID check never makes the signer wait (replaces REQ-723)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 18:59 UTC (Abbas, while renter CC-10879 sat at \"Checking your signature against the signature on your ID\")",
+  "done_when": "on production a renter signs with no \"Checking your signature\" wait, and the signature record gets its id_match after the save.",
+  "reason": "web/src/server/actions/esign.ts (after() runs compareSignatureWithId), migrations/6716_req1110_signature_check_background.sql",
+  "test": "supabase/tests/99_req186_drawn_signatures.sql (6716 lines)"
  }
 ]

@@ -83,7 +83,7 @@ begin
              where x.status in ('pending_payment', 'confirmed', 'on_rent') and x.booking_type <> 'owner'
                and o.rent + o.dep >= r.amount_cents
                and pa.kind = 'text' and pa.direction = 'in'
-               and pa.started_at between coalesce(r.sent_at, r.received_at) - interval '30 minutes' and coalesce(r.sent_at, r.received_at) + interval '30 minutes'
+               and pa.started_at between coalesce(r.sent_at, r.created_at) - interval '30 minutes' and coalesce(r.sent_at, r.created_at) + interval '30 minutes'
                and (jsonb_array_length(coalesce(pa.media, '[]'::jsonb)) > 0 or pa.body ~* 'e.?transfer|sent|paid|deposit|interac')
              group by x.id, o.rent, o.dep) c;
     if v_n = 1 then
