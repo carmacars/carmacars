@@ -16169,5 +16169,18 @@
     "live_checks": [
       "code web/src/features/lens/WatchLive.tsx has \"lens_watch\""
     ]
+  },
+  {
+    "id": "REQ-1109",
+    "title": "Sales can call from a booking request; phones stored as E.164; move 647-447-1474 off Ariyan Davani (Dec 12 2026)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 17:54 UTC",
+    "owner_quote": "\"Remove 6474471474 from Ariyan davani and instead make that my phone number, Abbas Al-Mashita. Car owner\" (and, from the Sales group: Call on a request page shows \"Open the record again and press Call or Text there\")",
+    "rule": "owned by Make calls and texts reliable. A phone is stored as E.164 on save; the Call and Text buttons find the number even when a stray plus sits before the bracket; an unverified account phone never makes comms match a renter.",
+    "done_when": "Sales press Call and Text on a request and the call starts; every stored phone is E.164; 647-447-1474 is on the owner record and not on Ariyan Davani's account or driver row.",
+    "proof": "supabase/migrations/6720_req1109_unmask_plus_before_bracket.sql",
+    "test": "supabase/tests/99_req715_calls_failing.sql",
+    "live_checks": []
   }
 ]

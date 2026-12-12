@@ -13,3 +13,8 @@ update staff_profiles set functions = '{sales,cs}' where user_id = test.id('cf_s
 select test.eq('sent-by line of a sales person', app.sent_by_line(test.id('cf_sales')), 'Cf Sales, Sales & Customer Service');
 select test.eq('sent-by line of an Admin', app.sent_by_line(test.id('cf_staff')), 'Cf Staff, Admin');
 select test.eq('sent-by line of nobody', app.sent_by_line(gen_random_uuid()), null::text);
+-- REQ-770 (6720): a masked number that kept a stray plus before the bracket still finds its number
+select test.mk_user('cf_sales2', 'va', 'sales');
+insert into phone_masks (user_id, number, display) values (test.id('cf_sales2'), '+16475550134', '(647) ' || repeat(chr(8226), 3) || '-' || repeat(chr(8226), 2) || '34');
+select test.eq('a stray plus before the bracket still finds the number',
+  app.phone_unmask_for(test.id('cf_sales2'), jsonb_build_object('masked', '+(647) ' || repeat(chr(8226), 3) || '-' || repeat(chr(8226), 2) || '34')), '+16475550134');
