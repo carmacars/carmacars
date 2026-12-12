@@ -7642,6 +7642,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-849 Which-car quiz in the fleet filters (Dec 9 2026)
 - Status: built
+- Proof: Dec 12: the phone app has the quiz too: apps/carmacars-native/app/(tabs)/cars.tsx (fleet-quiz-open, fleet-quiz-go) on the same quiz.ts rule. Live check after deploy.
 - Proof: web/src/features/fleet/quiz.ts, FleetQuiz.tsx, FleetBrowser.tsx (quiz button at the top of the filters panel, qz address parameter, quiz chip)
 - Test: web/src/features/fleet/quiz.test.ts
 - Asked: Dec 9 2026 18:14 UTC, with the reel https://www.instagram.com/reel/DgtjJVJRN9l/ ; a second reel on Dec 10 16:48 UTC (https://www.instagram.com/reel/DgwYVowRIIm/) came with no words
@@ -8136,7 +8137,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: app and home-screen icons use the red icon.
 
 ## REQ-897 Buttons under the menu do not work (Dec 7 2026)
-- Status: not started
+- Status: in progress
+- Proof: Dec 12: web/src/features/staff/nav-pages.test.ts proves every menu, tab, section and page-button address of Admin and staff opens a page (none dead). A dead button is therefore a click or script failure, not a missing page; needs the exact button from Abbas or a browser run.
 - Asked: Dec 7 2026 19:24 UTC
 - Owner: "And buttons under menu don’t work"
 - Rule: owned by Group 3 portal and site bugs.
@@ -8304,7 +8306,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Built: 6441 (email to a lead inbox becomes a lead; /api/inbound/ask) on branch claude/project-thread-0mdomj, not deployed yet.
 
 ## REQ-918 Kevin cannot sign in with the right email (Dec 7 2026)
-- Status: not started
+- Status: in progress
+- Proof: Dec 12: Kevin T sign-in is a live.com address, his pay e-Transfer address is hotmail (masked in the connector). change_signin_email needs the full address; not in connector output.
 - Asked: Dec 7 2026 22:43 UTC
 - Owner: "Kevin gave the right email, and he's still not getting the right email and not able to sign in. Something's wrong, fix it ASAP."
 - Rule: owned by Group 4 (this thread).
@@ -8416,6 +8419,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-933 Portal calls show only your own calls (Admin sees all) (Dec 7 2026)
 - Status: in progress
+- Proof: Dec 12: not changed. The caller pop-up (app.caller_live, 2995_r48_site_calls.sql) and phone_inbox show calls by lane (Admin all, Fleet lane, customer service the rest), by REQ-698 design. Own-calls-only needs a call-to-staff rule (extension reached) and a tested migration.
 - Asked: Dec 7 2026 16:20 UTC
 - Owner: "I also want to confirm that the calls that show up when you're signed into a portal are only showing up for the calls that you personally are on. So as admin, I see all of the calls that I'm taking on QUO and I'm making outbound, but a regular staff member would only see the calls that they are making themselves and they're getting to their extension, right?"
 - Rule: owned by Make calls and texts reliable.

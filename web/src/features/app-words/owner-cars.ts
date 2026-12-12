@@ -51,7 +51,7 @@ export const HOME = {
   leasePayment: 'Next lease payment', afterCheck: 'After our check', noFees: 'No fees: no invoices or debits', commission: 'CarmaCars commission',
   feesDue: 'Fees due now', nextDebit: (m: string, d: string) => `Next debit ${m} on ${d}`, nextBilling: (d: string) => `Next billing ${d}`,
   carsNow: 'Your cars right now', more: (n: number) => `+${n} more`, plateToCome: 'Plate to come',
-  comingUp: 'Coming up', allBookings: 'All bookings', noneComing: 'No bookings coming up yet.', unavailable: 'Unavailable', onRentNow: 'On rent now', confirmed: 'Confirmed',
+  comingUp: 'Coming up', allBookings: 'All bookings', noneComing: 'No bookings coming up yet.', unavailable: 'Booked', onRentNow: 'On rent now', confirmed: 'Confirmed',
   invoicesPaid: 'Invoices being paid', allInvoices: 'All invoices', yourCars: (n: number) => `Your cars (${n})`, addVehicle: 'Add a vehicle', allCars: (n: number) => `All ${n} cars`
 };
 export const ATTENTION = {
