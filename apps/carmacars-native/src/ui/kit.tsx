@@ -312,9 +312,24 @@ export function Failed({ message, onRetry }: { message: string; onRetry: () => v
   return <View style={{ padding: space.lg }}><Notice tone="bad">{message}</Notice><Button label="Try again" variant="outline" onPress={onRetry} /></View>;
 }
 
+/** A step list's head: a thin red bar of how much is done and "2 of 6 done" (Dec 12: "2/6" beside "Step 3 of 6: X" under a
+ *  title that already named the step said it three times, with two numbers). One part for every stepped tracker. */
+export function StepBar({ done, total, finish = 'All done', testID }: { done: number; total: number; finish?: string; testID?: string }) {
+  const complete = total > 0 && done >= total;
+  const words = complete ? finish : `${done} of ${total} done`;
+  return (
+    <View style={{ marginBottom: space.md }} testID={testID} accessible accessibilityLabel={words}>
+      <View style={s.stepBar}><View style={[s.stepFill, { width: `${total ? Math.min(100, (done / total) * 100) : 0}%` }]} /></View>
+      <Text style={[type.small, { marginTop: space.xs }]}>{words}</Text>
+    </View>
+  );
+}
+
 // color-mix(in srgb, --red-700 75%, black), as the website's ledge
 const LEDGE = '#7A090F';
 const s = StyleSheet.create({
+  stepBar: { height: 6, borderRadius: 3, backgroundColor: color.track, overflow: 'hidden' },
+  stepFill: { height: 6, borderRadius: 3, backgroundColor: color.red },
   hero: { borderRadius: 16, backgroundColor: color.black, padding: space.lg, marginBottom: space.md, overflow: 'hidden' },
   ledge: { shadowColor: LEDGE, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 1, shadowRadius: 0 },
   ledgeDown: { shadowColor: LEDGE, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 1, shadowRadius: 0 },

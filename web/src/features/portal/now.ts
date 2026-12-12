@@ -67,7 +67,7 @@ export function renterNow(b: BookingSummary, step: NextStep, opts: { pickupPlace
     kicker = `Booked · ${b.booking_number}`;
   } else if (step.urgent && ['confirmed', 'on_rent'].includes(b.status)) {
     // sign, pay or upload first; the time still shows
-    detail = `${step.note} ${b.status === 'on_rent' ? `Return ${whenWords(b.return_at, now)}.` : `Pickup ${whenWords(b.pickup_at, now)}.`}`;
+    detail = sentence(`${step.note} ${b.status === 'on_rent' ? `Return ${whenWords(b.return_at, now)}` : `Pickup ${whenWords(b.pickup_at, now)}`}`);
   } else if (!['requested', 'offered', 'pending_payment'].includes(b.status)) {
     kicker = b.booking_number;
   }
@@ -79,3 +79,6 @@ export function renterNow(b: BookingSummary, step: NextStep, opts: { pickupPlace
   actions.push({ key: 'message', label: 'Message us', href: `${path}#messages`, testId: 'now-message' });
   return { kicker, headline, detail, urgent: !!step.urgent || balance > 0, actions };
 }
+
+/** One full stop at the end, never two (a time ends "a.m.": Dec 12 the trip panel read "10:00 a.m.."). */
+export const sentence = (t: string) => (t.endsWith('.') ? t : `${t}.`);
