@@ -8560,3 +8560,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/car/CarBooking.tsx and booking-copy.ts (request option body and the line under the button removed); web/src/features/booking/RequestWizard.tsx and wizard-copy.ts (top line, side notice, last-step box, after-send line removed; button reads Send request); web/src/app/book/sent/[number]/page.tsx and sent-copy.ts; apps/carmacars-native/app/car/[slug].tsx and src/ui/book/Wizard.tsx (same cuts); emails/src/emails/renter_request_received.mjs (says it once in the hero); renter guide button name.
 - Test: not a code rule: wording, no test by REQ-789
 - Done when: the car page, the request form, the sent page, the app and the email each say "not a booking" once.
+
+### REQ-1024 Rideshare documents are staff-made: 2 to 12 hours, staff To do, upload, email when ready
+- Status: done
+- Asked: Dec 12 2026 00:40 UTC
+- Owner: "how can it be instant when some of the stuff needs to be manually made like insurance slip and safety certificate" (about renters requesting rideshare documents for Uber or Lyft, who must be told it takes 2 to 12 hours).
+- Rule: the agreement copy, the coverage letter and the vehicle letter stay instant. The insurance slip (pink slip) and the safety certificate are made by hand: the request tells the renter 2 to 12 hours, raises a Fleet To do (due in 12 hours) and the staff alert, staff upload each file on the booking's Rideshare documents page and press Mark ready, which closes the To do and emails the renter (renter_rideshare_docs_ready). The renter downloads the files from the booking page or the app. Website and app. No phone number or email address goes to the renter (REQ-613).
+- Proof: supabase/migrations/6545_req1024_rideshare_staff_made.sql and 6546_req1024_rideshare_ready_email.sql; web/src/features/rideshare/model.ts (the one wording), RideshareForm.tsx, RideshareStaffForm.tsx, RidesharePage.tsx; web/src/app/account/bookings/[number]/rideshare/page.tsx; web/src/server/actions/ops-uploads.ts; web/src/server/mobile/renter-pages.ts; apps/carmacars-native/app/trip/[number]/rideshare.tsx; emails/src/emails/renter_rideshare_docs_ready.mjs.
+- Test: supabase/tests/99_r35a_request_offers.sql
+- Done when: a renter's request on web and app says 2 to 12 hours; staff see a To do and an alert, upload the files and mark it ready; the renter gets the email and downloads both files.

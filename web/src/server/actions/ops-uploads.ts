@@ -13,7 +13,7 @@ import { fail, me } from './common';
 type R<T = unknown> = ActionResult<T>;
 const MAX = 15_000_000;
 type Stored = { path: string; mime: string; sha256: string };
-async function store(file: unknown, folder: 'expenses' | 'permits', owner?: string): Promise<Stored> {
+async function store(file: unknown, folder: 'expenses' | 'permits' | 'rideshare', owner?: string): Promise<Stored> {
   if (!(file instanceof Blob) || file.size === 0) throw new Error('Choose a photo or a PDF.');
   if (file.size > MAX) throw new Error('Each file must be under 15 MB.');
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -67,4 +67,29 @@ export async function filePermit(form: FormData): Promise<R<{ upload: string; st
     for (const p of ['/admin/ownership-documents', '/staff/ownership-documents']) revalidatePath(p);
     return { ok: true, data };
   } catch (e) { if (stored) await unstore([stored.path]); return fail(e); }
+}
+
+/** REQ-1024: one file for a rideshare documents request: the insurance slip, the safety certificate or another document (form: file, request, kind, booking). */
+export async function uploadRideshareFile(form: FormData): Promise<R<{ document_id: string; kind: string }>> {
+  let stored: Stored | null = null;
+  try {
+    const { user, aal } = await me();
+    const file = form.get('file');
+    stored = await store(file, 'rideshare');
+    const data = await door<{ document_id: string; kind: string }>(user.id, 'ops_do', 'rideshare_docs_file', {
+      request: String(form.get('request') ?? ''), kind: String(form.get('kind') ?? ''), path: stored.path, mime: stored.mime, sha256: stored.sha256,
+      file_name: file instanceof File ? file.name.slice(0, 200) : null }, aal);
+    for (const p of ['/admin/bookings', '/staff/bookings']) revalidatePath(`${p}/${String(form.get('booking') ?? '')}/rideshare`);
+    return { ok: true, data };
+  } catch (e) { if (stored) await unstore([stored.path]); return fail(e); }
+}
+
+/** REQ-1024: the request's files are uploaded: it is ready, its To do closes and the renter is emailed. */
+export async function markRideshareReady(request: string, booking: string): Promise<R<null>> {
+  try {
+    const { user, aal } = await me();
+    await door(user.id, 'ops_do', 'rideshare_docs_ready', { request }, aal);
+    for (const p of ['/admin/bookings', '/staff/bookings']) revalidatePath(`${p}/${booking}/rideshare`);
+    return { ok: true, data: null };
+  } catch (e) { return fail(e); }
 }
