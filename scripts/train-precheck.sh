@@ -22,6 +22,7 @@ step "guides accuracy" node scripts/check-guides-accuracy.mjs
 step "migrations" node scripts/check-migrations.mjs
 step "duplicates" node scripts/check-duplicates.mjs
 step "security definer search_path ends with pg_temp (REQ-1075)" node scripts/check-definer-search-path.mjs
+step "scheduled workflows run on our own server (REQ-1078)" node scripts/check-scheduled-runner.mjs
 step "web lint (eslint, design and density rules)" bash -c 'cd web && npm run lint'
 step "web unit tests (emails build, then every *.test.ts)" bash -c 'cd web && npm run test:unit'
 before=$(git diff | sha1sum)
