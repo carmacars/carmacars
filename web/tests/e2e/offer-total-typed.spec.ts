@@ -79,7 +79,7 @@ test('a total typed on the offer form: an impossible one says why at once, a rea
   await page.waitForURL((u) => u.pathname.startsWith('/admin'), { timeout: 60_000 });
   await page.goto(`/admin/bookings/${r.booking_number}`, { waitUntil: 'networkidle' });
   // REQ-819: a request starts with the change section folded
-  const openChange = async () => { const d = page.getByTestId('review-change'); if (!(await d.evaluate((e) => (e as HTMLDetailsElement).open))) await d.locator('summary').click(); };
+  const openChange = async () => { const d = page.getByTestId('review-change'); if (!(await d.evaluate((e) => (e as HTMLDetailsElement).open))) await d.locator('> summary').click(); };
   await openChange();
 
   // the other lines: the Protection Plan (coverage option 3) and any fees; the total typed in step 1 is a dollar below them
