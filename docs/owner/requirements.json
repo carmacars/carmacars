@@ -10243,8 +10243,8 @@
     "asked": "Dec 12 2026 10:43 UTC (Abbas, edited to add the car's reference number)",
     "owner_quote": "\"Make sure every single place that references a list of all cars on any of the staff portals at all, including the admin portal, has a list that can be searched easily and filtered by owner / partner and a search that works for your make or model.\" Added: the search also matches the car's reference number (the car or fleet ID).",
     "rule": "one shared picker (web features/car-picker, app common/car-pick) is used by every staff car list and form picker in Admin, Sales, Customer service, Fleet, Finance and Field, on the website and in the app. It searches make, model, year, trim, plate, car code (CC-xxxx), fleet number and the owner or partner name, any word order and with or without dashes. A \"whose car\" choice filters to Company cars, one partner (01 Motors, Sauga City and others) or one owner. The Admin Vehicles list has the same owner or partner filter. The chosen car always stays in the list. Owner, renter and public pages are not changed.",
-    "done_when": "the 6649 train is live and every staff car list and picker shows the search box and the whose filter on the website and in the app.",
-    "proof": "supabase/migrations/6649_req1078_car_index.sql (app.car_index, door read car_index), web/src/app/api/staff/car-index/route.ts, web/src/features/car-picker/ (model.ts, CarPicker.tsx), apps/carmacars-native/src/ui/clients/common/car-pick.tsx, docs/changes/2026-12-12-req1078-car-search.md",
+    "done_when": "the 6658 train is live and every staff car list and picker shows the search box and the whose filter on the website and in the app.",
+    "proof": "supabase/migrations/6658_req1078_car_index.sql (app.car_index, door read car_index), web/src/app/api/staff/car-index/route.ts, web/src/features/car-picker/ (model.ts, CarPicker.tsx), apps/carmacars-native/src/ui/clients/common/car-pick.tsx, docs/changes/2026-12-12-req1078-car-search.md",
     "test": "web/src/features/partner/supply.test.ts (search and whose filter), supabase/tests/99_req556_manager_invite_door.sql (car index)"
   }
 ]
