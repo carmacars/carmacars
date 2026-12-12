@@ -10,12 +10,16 @@ import { overrideView, requestLine, type OverrideRead } from './override';
 // is one-shot and scoped to this booking, this action and the checks listed (app.override_skips).
 const now = () => new Date().toISOString();
 
+// REQ-1011 (6397): a back-entry the renter or owner must not hear about (the door marks the call silent)
+const SILENT: Field = { name: 'silent', label: "Don't notify the renter or owner", type: 'bool', hint: 'No email, text or notice goes to them for this. Staff are still told.' };
+
 function handoverFields(kind: 'pickup' | 'return'): Field[] {
   return [
     { name: 'at', label: kind === 'pickup' ? 'Actual pickup time' : 'Actual return time', type: 'datetime', value: now(), required: true, hint: 'Now, or earlier. Late return charges follow this time.' },
     { name: 'odometer_km', label: 'Odometer (km), if known', type: 'number', min: 0 },
     { name: 'fuel_pct', label: 'Fuel or charge (%), if known', type: 'number', min: 0, max: 100 },
-    { name: 'reason', label: 'Why the trip must go ahead', type: 'text', required: true, wide: true, hint: 'Recorded on the booking and in the audit log. The photos and readings can be added later.' }
+    { name: 'reason', label: 'Why the trip must go ahead', type: 'text', required: true, wide: true, hint: 'Recorded on the booking and in the audit log. The photos and readings can be added later.' },
+    SILENT,
   ];
 }
 
@@ -29,6 +33,7 @@ function pastFields(pickupAt: string, returnAt: string, admin = false): Field[] 
     { name: 'fuel_out_pct', label: 'Fuel at pickup (%), if known', type: 'number', min: 0, max: 100 },
     { name: 'fuel_in_pct', label: 'Fuel at return (%), if known', type: 'number', min: 0, max: 100 },
     { name: 'reason', label: 'Why it is recorded now', type: 'text', required: true, wide: true, hint: 'For example: the trip happened and was never recorded. The photos can be added later.' },
+    SILENT,
     // 1063: as on the pickup forms
     ...(admin ? [{ name: 'deposit_waiver_reason', label: 'Admin: deposit not taken, waive it because', type: 'text' as const, wide: true, hint: 'Only when the deposit is not taken. An Admin only.' }] : [])
   ];

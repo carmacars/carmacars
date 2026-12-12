@@ -7,12 +7,12 @@ export const STAGE_LABEL: Record<Stage, string> = {
   upcoming: 'Upcoming', on_rent: 'On rent', returned: 'Returned', invoiced: 'Invoiced', negotiating: 'Negotiating',
   approved: 'Approved', paid: 'Paid', written_off: 'Written off'
 };
-/** 5560 (REQ-605): the claim status staff set on an insurance rental, one at a time. */
-export const CLAIM_STATUS = { email_sent: 'Email sent', payment_issued: 'Payment issued', negotiating: 'Still negotiating' } as const;
+/** 5560 (REQ-605), 6360 (REQ-859): the one status list staff set on an insurance rental, one at a time. Cheque mailed replaced Payment issued. */
+export const CLAIM_STATUS = { call_back: 'Call back needed', email_sent: 'Email sent', negotiating: 'Still negotiating with insurer', cheque_mailed: 'Cheque mailed', paid: 'Paid' } as const;
 export type ClaimStatus = keyof typeof CLAIM_STATUS;
-/** The status, the day it was set and its note, as one line ("Payment issued, Dec 4: cheque mailed"); "Not set" when none. */
+/** The status, the day it was set and its note, as one line ("Call back needed, Dec 4: ask about the cheque"); "Not set" when none. */
 export function claimStatusLine(st: string | null | undefined, at: string | null | undefined, note: string | null | undefined): string {
-  if (!st || !(st in CLAIM_STATUS)) return 'Not set';
+  if (!st || !Object.hasOwn(CLAIM_STATUS, st)) return 'Not set';
   const day = at ? new Date(at).toLocaleDateString('en-CA', { timeZone: 'America/Toronto', month: 'short', day: 'numeric' }) : '';
   return `${CLAIM_STATUS[st as ClaimStatus]}${day ? `, ${day}` : ''}${note ? `: ${note}` : ''}`;
 }

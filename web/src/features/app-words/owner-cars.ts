@@ -2,11 +2,20 @@
 // copy, so a change shows in both). No imports.
 
 // ---------------------------------------------------------------- the owner portal's menu (features/owner/menu.ts)
-export interface MenuEntry { href: string; label: string; icon: string; exact?: boolean; also?: string[]; count?: 'unread' }
+export interface MenuEntry { href: string; label: string; icon: string; exact?: boolean; also?: string[]; count?: 'unread' | 'messages'; partner?: true }
+// REQ-984 (Mahad doc 2 edit 36): "Owners and partners short menu (Cars, Bookings, Earnings, Statements, Messages)".
+// Earnings is the home (what you earned this month and the next payout); Statements is the money page (statements,
+// payouts, invoices); Documents, Rewards and Account moved into the account menu at the top (OWNER_MORE_LINKS).
 export const OWNER_MENU_LINKS: MenuEntry[] = [
-  { href: '/owner', label: 'Home', icon: 'home', exact: true },
-  { href: '/owner/vehicles', label: 'Cars', icon: 'car', also: ['/owner/bookings'] },
-  { href: '/owner/money', label: 'Money', icon: 'card', also: ['/owner/statements', '/owner/payouts', '/owner/invoices'] },
+  { href: '/owner/vehicles', label: 'Cars', icon: 'car' },
+  { href: '/owner/vehicles?tab=bookings', label: 'Bookings', icon: 'doc', also: ['/owner/bookings'] },
+  { href: '/owner', label: 'Earnings', icon: 'chart', exact: true },
+  { href: '/owner/money', label: 'Statements', icon: 'card', also: ['/owner/statements', '/owner/payouts', '/owner/invoices'] },
+  { href: '/owner/messages', label: 'Messages', icon: 'chat', count: 'messages' }
+];
+export const OWNER_MORE_LINKS: MenuEntry[] = [
+  // REQ-989 (6433): a partner rental company's desk: cars and prices, availability, rules and insurance, agreements (partners only)
+  { href: '/owner/partner', label: 'Partner desk', icon: 'chart', partner: true, also: ['/owner/partner/add'] },
   { href: '/owner/documents', label: 'Documents', icon: 'doc', also: ['/owner/sign', '/owner/review', '/owner/partner-agreement'] },
   // r48 (3262): the owner's rewards (not for a partner rental company: OwnerNav leaves it out)
   { href: '/owner/rewards', label: 'Rewards', icon: 'star' },
@@ -17,9 +26,11 @@ export const MONEY_TAB_LABELS = { statements: 'Statements', payouts: 'Payouts', 
 export const ACCOUNT_TAB_LABELS = { profile: 'Profile', banking: 'Banking', notifications: 'Notifications' } as const;
 /** The app's menu on the owner tab: each menu link of the site and the pages under it (the site's tabs and sub-pages). */
 export const OWNER_APP_MENU: Array<{ label: string; href: string; items: Array<{ label: string; href: string }> }> = [
+  { label: 'Messages', href: '/owner/messages', items: [] },
   { label: 'Cars', href: '/owner/vehicles', items: [{ label: CARS_TAB_LABELS.cars, href: '/owner/vehicles' }, { label: CARS_TAB_LABELS.bookings, href: '/owner/bookings' }, { label: 'Add cars', href: '/owner/vehicles/add' }] },
   { label: 'Money', href: '/owner/money', items: [{ label: MONEY_TAB_LABELS.statements, href: '/owner/statements' }, { label: MONEY_TAB_LABELS.payouts, href: '/owner/payouts' }, { label: MONEY_TAB_LABELS.invoices, href: '/owner/invoices' }] },
   { label: 'Documents', href: '/owner/documents', items: [{ label: 'Sign', href: '/owner/sign' }, { label: 'Review your details', href: '/owner/review' }, { label: 'Partner agreement', href: '/owner/partner-agreement' }] },
+  { label: 'Partner desk', href: '/owner/partner', items: [{ label: 'Cars and prices', href: '/owner/partner' }, { label: 'Add cars', href: '/owner/partner/add' }] },
   { label: 'Rewards', href: '/owner/rewards', items: [] },
   { label: 'Account', href: '/owner/account', items: [{ label: ACCOUNT_TAB_LABELS.profile, href: '/owner/profile' }, { label: ACCOUNT_TAB_LABELS.banking, href: '/owner/banking' }, { label: ACCOUNT_TAB_LABELS.notifications, href: '/owner/notifications' }] },
   { label: 'Guide', href: '/owner/guide', items: [] }
@@ -40,7 +51,8 @@ export const HOME = {
   leasePayment: 'Next lease payment', afterCheck: 'After our check', noFees: 'No fees: no invoices or debits', commission: 'CarmaCars commission',
   feesDue: 'Fees due now', nextDebit: (m: string, d: string) => `Next debit ${m} on ${d}`, nextBilling: (d: string) => `Next billing ${d}`,
   carsNow: 'Your cars right now', more: (n: number) => `+${n} more`, plateToCome: 'Plate to come',
-  comingUp: 'Coming up', allBookings: 'All bookings', noneComing: 'No bookings coming up yet.', unavailable: 'Unavailable', onRentNow: 'On rent now', confirmed: 'Confirmed',
+  plateTile: (n: number) => (n === 1 ? 'Add the plate of 1 booked car' : `Add the plates of ${n} booked cars`), plateTileNote: 'A car with a booking needs its plate on file before it is handed over. As on the ownership permit.', plateTileCta: 'Add the plate',
+  comingUp: 'Coming up', allBookings: 'All bookings', noneComing: 'No bookings coming up yet.', unavailable: 'Booked', onRentNow: 'On rent now', confirmed: 'Confirmed',
   invoicesPaid: 'Invoices being paid', allInvoices: 'All invoices', yourCars: (n: number) => `Your cars (${n})`, addVehicle: 'Add a vehicle', allCars: (n: number) => `All ${n} cars`
 };
 export const ATTENTION = {

@@ -3,6 +3,8 @@
 -- basis (0046) keeps the facts it had. No fixtures of its own.
 select test.suite('73 partner rate agreement');
 
+-- REQ-997 (6434) moved 01 Motors to the purchase basis; the partner-rate agreement facts are tested on it put back on that basis
+update partners set payout_basis = 'partner_rate' where business_name = '01 Motors';
 create temp table pa_f as select app.partner_agreement_facts(p.owner_id) f from partners p where p.business_name = '01 Motors';
 select test.eq('01 Motors: the partner_rate basis, a 10% discount and a 20% kickback (0361)',
   (select format('%s %s %s', f ->> 'payout_basis', f ->> 'discount_bps', f ->> 'commission_bps') from pa_f), 'partner_rate 1000 2000');

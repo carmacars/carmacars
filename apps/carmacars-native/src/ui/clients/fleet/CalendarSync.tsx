@@ -105,7 +105,7 @@ function CarCard({ car, minutes, turo, bookingBase, act, ctx }: { car: CarRow; m
         : <Small>No calendar link. For Getaround, Google Calendar or another platform with a calendar (iCal) link: paste it here and its trips block the car every {minutes} minutes.</Small>}
       <Disclose title="Add a calendar link" open={car.feeds.length === 0}><AddFeed car={car} act={act} onDone={done} /></Disclose>
       <H3 style={{ marginTop: space.md }}>This car&apos;s CarmaCars calendar</H3>
-      <Small>Paste the link for each platform into that platform&apos;s calendar import. It shows only &quot;Booked&quot; times, nothing about renters. Turo cannot import a calendar: see &quot;Block on Turo&quot; above.</Small>
+      <Small>Paste the link for each platform into that platform&apos;s calendar import. It shows only &quot;Booked&quot; times, nothing about renters.</Small>
       <Copy url={`${base}?for=getaround`} label="For Getaround" testID={`export-getaround-${car.id}`} />
       <Copy url={`${base}?for=google`} label="For Google Calendar" testID={`export-google-${car.id}`} />
       <Copy url={`${base}?for=other`} label="For any other platform" testID={`export-other-${car.id}`} />

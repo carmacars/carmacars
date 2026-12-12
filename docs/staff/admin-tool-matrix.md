@@ -12,6 +12,7 @@ Roles: CS is Customer service. Decisions come from the staff pages that exist to
 | insurers | no: insurer billing is Finance work | no: not Fleet work | yes /staff/insurance-replacements | no: not Sales work | no: not field work |
 | company | no: company money is Admin and Finance | yes /staff/expenses | yes /staff/finance | yes /staff/my-sales | no: pay is shown on the person's own pages |
 | problems | no: damage and claims are decided by Admin | yes /staff/checks | no: claims are decided by Admin | no: not Sales work | no: the job's damage photos go to Fleet |
+| /admin/messages | yes /staff/messages | yes /staff/messages | yes /staff/messages | yes /staff/messages | yes /staff/messages |
 | logs | no: logs of changes and data access are Admin only | no: Admin only | no: Admin only | no: Admin only | no: Admin only |
 | renters | yes /staff/renters | yes /staff/renters | yes /staff/renters | no: Sales works leads and quotes, not renter records | no: a job shows the renter's name and mobile |
 | leads | yes /staff/sales-leads | no: not Fleet work | no: not Finance work | yes /staff/sales-leads | no: not field work |

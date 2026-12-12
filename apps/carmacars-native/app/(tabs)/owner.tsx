@@ -5,9 +5,11 @@ import { useAct, useApp, useLoad } from '@/app-state';
 import { money } from '@/logic/format';
 import { openSite } from '@/native';
 import { color, space, type } from '@/theme';
-import { Appear, Busy, Button, Card, Empty, Failed, H1, H2, Notice, Row, Screen, Small, Wrap } from '@/ui/kit';
+import { Busy, Button, Card, Empty, Failed, H2, Notice, PortalHero, Row, Screen, Small, Wrap } from '@/ui/kit';
+import { Stat } from '@/ui/investor';
 import { VisitorPulse } from '@/ui/investor';
 import { AppTaskCard, as, CarCardView, ChecklistCard, ComingList, FleetLeaseCard, ForecastCard, HOME, InvoiceRows, Kicker, LinkText, MonthsChart, OWNER_APP_MENU, PathCard, Photo, PillBadge, StagesCard, useGo, type OwnerHomePage } from '@/ui/owner-cars';
+import { Icon } from '@/ui/icons';
 
 // The owner portal's home (/owner, web app/owner/page.tsx): the next step, the month, the cars right now, what is coming,
 // the months, the forecast and the cars; and the portal's menu, each page of it a screen of the app.
@@ -23,15 +25,13 @@ export default function OwnerHome() {
   if (!o.data) return <><Stack.Screen options={{ title: HOME.kicker }} /><Failed message={o.error ?? 'Your owner portal could not be loaded.'} onRetry={o.reload} /></>;
   const h = o.data;
   const partner = !!h.partner;
-  const menu = OWNER_APP_MENU.filter((m) => !(partner && m.href === '/owner/rewards')).map((m) => ({ ...m, items: m.items.filter((i) => (partner ? i.href !== '/owner/vehicles/add' : i.href !== '/owner/partner-agreement')) }));
+  const menu = OWNER_APP_MENU.filter((m) => (partner ? m.href !== '/owner/rewards' : m.href !== '/owner/partner')).map((m) => ({ ...m, items: m.items.filter((i) => (partner ? i.href !== '/owner/vehicles/add' : i.href !== '/owner/partner-agreement')) }));
   return (
-    <Screen onRefresh={o.reload} refreshing={o.refreshing} testID="owner">
+    <Screen onRefresh={o.reload} refreshing={o.refreshing} testID="owner" grouped>
       <Stack.Screen options={{ title: HOME.kicker }} />
-      <Appear>
-        <Kicker>{h.kicker}</Kicker>
-        <H1>{h.hello}</H1>
-        {h.lead ? <Text style={type.lead}>{h.lead}</Text> : null}
-      </Appear>
+      {/* REQ-1039: the owner's greeting and figures on the shared black hero, as the investor's */}
+      <PortalHero testID="owner-hero" kicker={h.kicker} title={h.hello} lead={h.lead}
+        stats={!h.noCars && h.stats.length ? <Wrap>{h.stats.map((x) => <Stat key={x.testId} ink label={x.label} value={x.value} sub={x.sub} testID={x.testId} />)}</Wrap> : undefined} />
       {q.signed ? <Notice tone="ok" title={HOME.signed[0]}>{HOME.signed[1]}</Notice> : null}
       {q.account ? <Notice tone="ok" title={HOME.account[0]}>{HOME.account[1]}</Notice> : null}
       {q.applied ? <Notice tone="ok" title={HOME.applied[0]}>{HOME.applied[1]}</Notice> : null}
@@ -54,16 +54,6 @@ export default function OwnerHome() {
               {h.next.review ? <Button label={HOME.review} variant="outline" onPress={() => go('/owner/review')} testID="owner-review-link" /> : null}
             </Card>
           ) : null}
-
-          <Wrap style={{ marginTop: space.md }}>
-            {h.stats.map((s) => (
-              <Card key={s.testId} testID={s.testId} style={{ flexBasis: '47%', flexGrow: 1, marginBottom: 0 }}>
-                <Small>{s.label}</Small>
-                <Text style={type.h2}>{s.value}</Text>
-                {s.sub ? <Small>{s.sub}</Small> : null}
-              </Card>
-            ))}
-          </Wrap>
 
           <H2>{HOME.carsNow}</H2>
           {h.hero.map((v) => (
@@ -129,7 +119,7 @@ export default function OwnerHome() {
       <View testID="owner-menu">
         {menu.map((m) => (
           <Card key={m.href} onPress={() => go(m.href)} label={m.label} testID={`owner-menu-${m.href.split('/').pop()}`}>
-            <Row style={{ justifyContent: 'space-between' }}><Text style={type.h3}>{m.label}</Text><Text style={[type.h3, { color: color.quiet }]}>›</Text></Row>
+            <Row style={{ justifyContent: 'space-between' }}><Text style={type.h3}>{m.label}</Text><Icon name="next" size={18} tint={color.quiet} /></Row>
             {m.items.length ? <Wrap style={{ marginTop: space.sm }}>{m.items.map((i) => <LinkText key={i.href} label={i.label} onPress={() => go(i.href)} testID={`owner-menu-item-${i.href.split('/').pop()}`} />)}</Wrap> : null}
           </Card>
         ))}

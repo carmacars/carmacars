@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { AppState, Pressable, Share, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { color, font, radius, space, type } from '@/theme';
-import { Appear, Button, Card, Field, Notice } from '@/ui/kit';
+import { Appear, Button, Card, Field, Notice, StepBar } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { when } from '@/logic/format';
 import type { ClientComp } from '../types';
@@ -154,14 +154,14 @@ export const BookingVersions: ClientComp<{ x: Data }> = ({ p, ctx }) => {
       <Head title="Versions of this booking" aside={<Small>{x.versions.length} versions</Small>} />
       {!x.may_restore && x.refusal ? <Hint>{x.refusal}</Hint> : null}
       {[...x.versions].reverse().map((v) => <VersionRow key={v.no} v={v} booking={x.booking_number} may={x.may_restore} reload={ctx.reload} />)}
-      {x.may_restore ? <Hint>Restore puts the dates, the car, the rental charge and the fees back as they were in that version, after a preview. It is one more change in the history; payments are not touched, and any difference is a balance or a credit.</Hint> : null}
+      {x.may_restore ? <Hint>Restore puts the dates, the car, the rental charge and the fees back as they were in that version, after a preview.</Hint> : null}
     </Card>
   );
 };
 
 // ---------------------------------------------------------------- RequestClaim, ClaimBanner, ClaimGate
 const POLL_MS = 30_000;
-interface ClaimCtx { state: ClaimState | null; takeOver: () => void; pending: boolean; problem: string | null }
+interface ClaimCtx { state: ClaimState | null; takeOver: () => void; claimNow: () => void; release: () => void; pending: boolean; problem: string | null }
 const C = createContext<ClaimCtx | null>(null);
 
 export const RequestClaim: ClientComp<{ booking: string; status: string; answering: boolean; va?: string | null }> = ({ p, kids, ctx }) => {
@@ -210,17 +210,21 @@ export const RequestClaim: ClientComp<{ booking: string; status: string; answeri
     return false;
   };
   const takeOver = () => run(async () => { await call('request_claim', { mode: 'takeover' }); ctx.reload(); });
-  return <C.Provider value={{ state, takeOver, pending, problem }}><View onStartShouldSetResponderCapture={mark}>{kids}</View></C.Provider>;
+  const claimNow = () => run(async () => { await call('request_claim', { mode: 'claim' }); ctx.reload(); });
+  const release = () => run(async () => { const r = await act('ops', 'request_release', { booking, ...extra }); if (!r.ok) setProblem(r.message); await call('request_state'); ctx.reload(); });
+  return <C.Provider value={{ state, takeOver, claimNow, release, pending, problem }}><View onStartShouldSetResponderCapture={mark}>{kids}</View></C.Provider>;
 };
 
 export const ClaimBanner: ClientComp = () => {
   const c = useContext(C);
   if (!c) return null;
   const v = claimView(c.state);
-  if (!v.note && !c.problem) return null;
+  const open = c.state?.status === 'requested' && !c.state.sales_waits && !v.locked;
+  if (!v.note && !v.call && !c.problem && !open) return null;
   return (
-    <Appear><View testID="request-claim"><Notice tone={v.locked ? 'warn' : 'ok'}>{v.note ?? c.problem ?? ''}</Notice>
-      {v.canTakeOver ? <Button label={c.pending ? 'Taking over' : 'Take over'} variant="outline" busy={c.pending} onPress={c.takeOver} testID="request-takeover" /> : null}</View></Appear>
+    <Appear><View testID="request-claim"><Notice tone={v.locked ? 'warn' : 'ok'}>{[v.note ?? c.problem, v.call].filter(Boolean).join(' ')}</Notice>
+      {v.canTakeOver ? <Button label={c.pending ? 'Taking over' : 'Take over'} variant="outline" busy={c.pending} onPress={c.takeOver} testID="request-takeover" /> : null}
+      {open ? (v.mine ? <Button label="Release" variant="outline" busy={c.pending} onPress={c.release} testID="request-release" /> : <Button label="Claim" busy={c.pending} onPress={c.claimNow} testID="request-claim-go" />) : null}</View></Appear>
   );
 };
 
@@ -248,7 +252,6 @@ export const Milestones: ClientComp<{ steps: Milestone[]; storageKey: string; te
   const { steps, storageKey, testId = 'milestones', label, finish = 'All done', finishNote } = p;
   const done = steps.filter((s) => s.state === 'done').length;
   const cur = steps.find((s) => s.state === 'now');
-  const text = cur ? `Step ${steps.indexOf(cur) + 1} of ${steps.length}: ${cur.label}` : done === steps.length ? finish : `${done} of ${steps.length} done`;
   const complete = steps.length > 0 && done === steps.length;
   const [open, setOpen] = useState<string | null>(cur?.key ?? null);
   const [fresh, setFresh] = useState<string[]>([]);
@@ -267,10 +270,7 @@ export const Milestones: ClientComp<{ steps: Milestone[]; storageKey: string; te
   );
   return (
     <View testID={testId}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm, marginBottom: space.sm }}>
-        <Text accessibilityElementsHidden style={[type.h2]}>{done}<Text style={type.small}>/{steps.length}</Text></Text>
-        <Text style={[type.body, { color: color.ink, flexShrink: 1 }]}>{text}</Text>
-      </View>
+      <StepBar done={done} total={steps.length} finish={finish} />
       <View accessibilityRole="list" accessibilityLabel={label}>
         {steps.map((s, i) => {
           const isOpen = open === s.key;

@@ -129,6 +129,14 @@ export const trackerWaitlistSchema = z.object({
 });
 
 // REQ-825 (6190): a rental company applying to be a partner (/partners/rental-companies/apply).
+// REQ-989 (6433): registering a partner with its one-use invite link
+export const partnerInviteSchema = z.object({
+  business_name: z.string().trim().max(200).optional().default(''),
+  contact_name: z.string().trim().min(2, 'Enter your name.').max(100),
+  email,
+  phone
+});
+
 export const rentalPartnerSignupSchema = z.object({
   company: z.string().trim().min(2, 'Enter your company name.').max(200),
   contact_name: z.string().trim().min(2, 'Enter the name of a person we can write to.').max(100),

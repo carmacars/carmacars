@@ -1,7 +1,7 @@
 // R51 (5201, REQ-131): a manager's team (ops_read my_team, team_member). Pure: the words of each fact. No imports.
 export interface TeamPay { pay_lines_cents: number; commission_cents: number; held: boolean }
 export interface TeamRow { id: string; name: string; status: string; functions: string[]; last_seen_at: string | null; minutes_7d: number;
-  academy: { core_passed: number; core_total: number; passed: number; total: number }; pay: TeamPay; jobs_open: number; jobs_done_7d: number }
+  academy: { core_passed: number; core_total: number; passed: number; total: number }; pay: TeamPay; jobs_open: number; jobs_done_7d: number; /** 6405 (REQ-868) */ email?: string | null; phone?: string | null }
 export interface TeamMember extends TeamRow {
   scorecard: unknown | null;
   jobs: Array<{ id: string; kind: string; status: string; at: string; done_at: string | null; booking: string | null; car: string | null }>;

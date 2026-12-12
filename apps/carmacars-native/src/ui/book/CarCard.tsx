@@ -10,13 +10,16 @@ import { color, font, radius, shadow, space, type } from '@/theme';
 import { Appear, useReducedMotion } from '@/ui/kit';
 import { useCarList } from './lists';
 import { img } from './img';
+import { onLoopDrag } from '@/ui/loopPaging';
+import { CAR_DRIVE as D } from '@/shared';
 
 // The website's car card (components/CarCard.tsx, R50 and REQ-823) drawn natively: a 3:2 photo that swipes through the
 // car's studio photos with dots under it, the name and price in the display face, the spec line, Save, and the badges.
 // A tap sinks the card, then the car drives off its photo toward where it faces as the car page opens (the website's
-// drive-off, 620 ms, the page opening 140 ms in). With Reduce Motion on, the card simply opens.
+// drive-off, 620 ms; Dec 11: the page opens once the car has driven out, never before, as the owner saw the page jump in
+// while the car was still there). With Reduce Motion on, the card simply opens.
 const W = FLEET.card;
-const DRIVE_MS = 620; const DRIVE_NAV_MS = 140; const DRIVE_RESET_MS = 1600;
+const DRIVE_MS = D.ms; const DRIVE_NAV_MS = DRIVE_MS + 80; const DRIVE_RESET_MS = 1600;
 const photoCache = new Map<string, Promise<Array<{ url: string; alt: string }>>>();
 
 export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row = false, testID }: {
@@ -31,9 +34,11 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
   const [width, setWidth] = useState(0);
   const [slides, setSlides] = useState<Array<{ url: string; alt: string }>>(c.cover ? [{ url: c.cover.url, alt: c.cover.alt }] : []);
   const [at, setAt] = useState(0);
+  const strip = useRef<FlatList>(null);
   const scale = useRef(new Animated.Value(1)).current;
   const drive = useRef(new Animated.Value(0)).current;
   const busy = useRef(false);
+  const [dir, setDir] = useState(1);
   const n = c.photos;
   // the card's other photos load once it is about to be swiped (as the website fills its slides on intent)
   const more = () => {
@@ -46,8 +51,16 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
     if (reduce || !c.cover || c.cover.sample || c.cover.placeholder) { onOpen(); return; }
     busy.current = true;
     const dir = c.cover.facing === 'right' ? 1 : -1;
-    Animated.timing(drive, { toValue: dir, duration: DRIVE_MS, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start();
-    setTimeout(onOpen, DRIVE_NAV_MS);
+    // the car page opens when the drive-off has finished (DRIVE_NAV_MS is the fallback if the end never reports)
+    let opened = false;
+    const go = () => { if (opened) return; opened = true; onOpen(); };
+    // the site's keyframes (tokens CAR_DRIVE): the roll back to 18% on cubic-bezier(0.3, 0, 0.4, 1), then away on (0.6, 0, 0.9, 0.5)
+    setDir(dir);
+    Animated.sequence([
+      Animated.timing(drive, { toValue: D.at, duration: DRIVE_MS * D.at, easing: Easing.bezier(0.3, 0, 0.4, 1), useNativeDriver: true }),
+      Animated.timing(drive, { toValue: 1, duration: DRIVE_MS * (1 - D.at), easing: Easing.bezier(0.6, 0, 0.9, 0.5), useNativeDriver: true })
+    ]).start(go);
+    setTimeout(go, DRIVE_NAV_MS);
     setTimeout(() => { drive.setValue(0); busy.current = false; }, DRIVE_RESET_MS);
   };
   const sink = (v: number) => { if (!reduce) Animated.spring(scale, { toValue: v, speed: 40, bounciness: 0, useNativeDriver: true }).start(); };
@@ -56,19 +69,23 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
   // the phone list hides the fourth spec, as the website's does
   const specs = row ? specList.slice(0, 3) : specList;
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
-  const tx = drive.interpolate({ inputRange: [-1, 0, 1], outputRange: [-(width || 400) * 1.3, 0, (width || 400) * 1.3] });
+  // dir 1: the car faces right and drives right (the site's --dir is the other sign)
+  const w = width || 400; const h = w * (row ? 3 / 4 : 2 / 3);
+  const tx = drive.interpolate({ inputRange: [0, D.at, 1], outputRange: [0, -dir * D.back * w, dir * D.out * w] });
+  const ty = drive.interpolate({ inputRange: [0, D.at, 1], outputRange: [0, D.dip * h, -D.lift * h] });
+  const rot = drive.interpolate({ inputRange: [0, D.at, 0.4, 1], outputRange: ['0deg', `${-dir * D.squat[0]}deg`, `${-dir * D.squat[1]}deg`, `${-dir * D.squat[2]}deg`] });
 
   return (
     <Appear delay={Math.min(index, 6) * 40}>
       <Animated.View style={[row ? s.row : s.card, booked && { opacity: 0.6 }, { transform: [{ scale }] }]} testID={testID ?? `car-${c.slug}`}>
         <View style={row ? s.rowMedia : s.media} onLayout={onLayout}>
           {width > 0 && slides.length ? (
-            <FlatList data={slides} horizontal pagingEnabled showsHorizontalScrollIndicator={false} keyExtractor={(p, i) => `${i}-${p.url}`}
+            <FlatList ref={strip} data={slides} horizontal pagingEnabled getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })} onScrollEndDrag={onLoopDrag(slides.length, (i) => { strip.current?.scrollToIndex({ index: i }); setAt(i); })} showsHorizontalScrollIndicator={false} keyExtractor={(p, i) => `${i}-${p.url}`}
               onScrollBeginDrag={more} onMomentumScrollEnd={(e) => setAt(Math.round(e.nativeEvent.contentOffset.x / width))} scrollEnabled={n > 1}
               accessibilityLabel={n > 1 ? `Photos of the ${name}: ${n}. Swipe to see the next one.` : undefined}
               renderItem={({ item, index: i }) => (
                 <Pressable onPress={open} onPressIn={() => sink(0.985)} onPressOut={() => sink(1)} accessibilityRole="link" accessibilityLabel={`${name}, ${price ?? money(c.daily_rate_cents)} ${unit ?? W.aDay}`}>
-                  <Animated.View style={{ width, aspectRatio: row ? 4 / 3 : 3 / 2, transform: i === 0 ? [{ translateX: tx }] : [] }}>
+                  <Animated.View style={{ width, aspectRatio: row ? 4 / 3 : 3 / 2, transform: i === 0 ? [{ translateX: tx }, { translateY: ty }, { rotate: rot }] : [] }}>
                     <Image source={{ uri: img(item.url) }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
                   </Animated.View>
                 </Pressable>
@@ -76,7 +93,7 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
           ) : <View style={{ aspectRatio: row ? 4 / 3 : 3 / 2, backgroundColor: color.field }} />}
           {width > 0 && c.studio?.length ? <StudioTurn photos={c.studio} width={width} ratio={row ? 3 / 4 : 2 / 3} reduce={reduce} /> : null}
           {n > 1 ? <View style={s.dots} pointerEvents="none">{Array.from({ length: n }, (_, i) => <View key={i} style={[s.dot, i === at && s.dotOn]} />)}</View> : null}
-          {c.cover?.sample && !c.cover.placeholder ? <Text style={s.caption}>{W.repPhoto}</Text> : null}
+          {c.cover?.sample && !c.cover.placeholder ? <Text numberOfLines={1} style={s.caption}>{W.repPhoto}</Text> : null}
           {c.cover?.placeholder ? <Text style={s.caption}>{W.soon}</Text> : null}
           {c.is_sample ? <Text style={[s.flag, { left: space.sm }]}>{W.example}</Text> : null}
           {booked ? <Text style={[s.flag, { right: space.sm, backgroundColor: color.ink }]}>{W.booked}</Text> : c.hot ? <Text style={[s.flag, { right: space.sm, backgroundColor: color.red }]}>{W.hot}</Text> : null}
@@ -84,7 +101,7 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
         <View style={row ? { flex: 1 } : undefined}>
         <Pressable onPress={open} onPressIn={() => sink(0.985)} onPressOut={() => sink(1)} accessibilityRole="link" accessibilityLabel={name} style={row ? { gap: 3 } : { padding: space.lg, paddingBottom: space.sm }}>
           <Text style={[type.h3, row && { fontSize: 19, lineHeight: 22 }]} numberOfLines={2}>{c.make} <Text style={{ fontFamily: font.displaySemi }}>{c.model}</Text></Text>
-          <Text style={[type.small, { marginTop: 2 }]}>{[c.year, c.trim].filter(Boolean).join(' ')}{c.car_code ? W.code(c.car_code) : ''}</Text>
+          <Text style={[type.small, { marginTop: 2 }]}>{[[c.year, c.trim].filter(Boolean).join(' '), c.car_code ? W.code(c.car_code).replace(/^ · /, '') : ''].filter(Boolean).join(' · ')}</Text>
           {c.insurance_included ? <Text style={[type.small, { color: color.ok, fontFamily: font.semi, marginTop: space.xs }]}>{W.perk(c.no_credit_card)}</Text> : null}
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.xs, marginTop: space.sm, flexWrap: 'wrap' }}>
             <Text style={[type.h2, { fontVariant: ['tabular-nums'] }, row && { fontSize: 20, lineHeight: 24 }]}>{price ?? money(c.daily_rate_cents)}</Text>
@@ -149,7 +166,8 @@ const s = StyleSheet.create({
   dots: { position: 'absolute', bottom: space.sm, alignSelf: 'center', flexDirection: 'row', gap: 5 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: color.white, opacity: 0.55 },
   dotOn: { opacity: 1, width: 14 },
-  caption: { position: 'absolute', bottom: space.sm, left: space.sm, ...type.small, color: color.white, backgroundColor: color.ink, paddingHorizontal: space.sm, borderRadius: radius.pill, overflow: 'hidden' },
+  // a small tag in the corner, as the site's (Dec 12: at body size it covered half the photo)
+  caption: { position: 'absolute', bottom: space.xs, left: space.xs, maxWidth: '90%', fontFamily: font.semi, fontSize: 11, lineHeight: 14, color: color.white, backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.badge, overflow: 'hidden' },
   flag: { position: 'absolute', top: space.sm, ...type.label, color: color.white, backgroundColor: color.black, paddingHorizontal: space.sm, paddingVertical: 3, borderRadius: radius.pill, overflow: 'hidden' },
   save: { flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start', minHeight: 44, marginLeft: space.lg, marginBottom: space.sm, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line }
 });

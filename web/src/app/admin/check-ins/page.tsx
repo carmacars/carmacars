@@ -12,5 +12,5 @@ export const metadata = pageMeta({ title: 'Check-in visits', path: '/admin/check
 export default async function AdminCheckins({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ user }, sp] = await Promise.all([page('/admin/check-ins'), searchParams]);
   const q = await door<Queue>(user.id, 'ops_read', 'checkin_queue');
-  return (<><PageHead title="Check-in visits" kicker="Cars" purpose="Monthly visits of long rentals: condition, damage and maintenance due. A suggestion to the renter, never a fee." /><CheckinQueue q={q} base="/admin" show={sp.show} /></>);
+  return (<><PageHead title="Check-in visits" kicker="Cars" purpose="Monthly visits of long rentals. A suggestion, never a fee." /><CheckinQueue q={q} base="/admin" show={sp.show} /></>);
 }

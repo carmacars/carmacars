@@ -3,7 +3,7 @@
 // old one ends, and once more when the server says it has ended), tells "no connection" apart from a refusal, and never
 // throws: every call resolves to { ok: true, data } or { ok: false, code, message }.
 // No React, no native modules: fetch and the session store are handed in, so the unit test runs it in Node.
-import { API_PREFIX, APP_HEADER, ROUTES, routePath, type ApiFail, type ApiResult, type BodyOf, type MobileSession, type ResponseOf, type RouteDef, type RouteId } from '../shared.ts';
+import { API_PREFIX, APP_HEADER, ROUTES, VIEW_AS_HEADER, routePath, type ApiFail, type ApiResult, type BodyOf, type MobileSession, type ResponseOf, type RouteDef, type RouteId } from '../shared.ts';
 
 export interface SessionStore { get(): Promise<MobileSession | null>; set(s: MobileSession | null): Promise<void> }
 export interface ClientDeps {
@@ -18,6 +18,11 @@ export interface ClientDeps {
   onReachable?: (reachable: boolean) => void;
   now?: () => number;
   timeoutMs?: number;
+  /** REQ-1003: an Admin's preview. 'public': every call as nobody signed in (the session stays kept for Back to Admin);
+   *  { as }: the signed view-as of a demo account, sent with each call. */
+  preview?: () => 'public' | { as: string } | null;
+  /** The preview ended on the server (30 minutes, or the Admin signed out elsewhere): the app goes back to the Admin. */
+  onPreviewEnded?: () => void;
 }
 export type CallOptions<I extends RouteId> = { params?: Record<string, string>; query?: Record<string, string | number | undefined | null>; signal?: AbortSignal }
   & (BodyOf<I> extends undefined ? { body?: undefined } : { body: BodyOf<I> });
@@ -42,6 +47,8 @@ export function createClient(d: ClientDeps) {
     if (q.length) url += '?' + q.map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`).join('&');
     const headers: Record<string, string> = { accept: 'application/json', [APP_HEADER]: `${d.appVersion} ${d.platform}` };
     if (token) headers.authorization = `Bearer ${token}`;
+    const pv = d.preview?.();
+    if (token && pv && pv !== 'public') headers[VIEW_AS_HEADER] = pv.as;
     let body: string | FormData | undefined;
     if (o.form) body = o.form;
     else if (def.method !== 'GET' && def.body) { headers['content-type'] = 'application/json'; body = JSON.stringify(o.body ?? {}); }
@@ -55,7 +62,10 @@ export function createClient(d: ClientDeps) {
       d.onReachable?.(true);
       let j: unknown;
       try { j = await res.json(); } catch { return res.status === 502 || res.status === 503 || res.status === 504 ? { ...SLOW, code: 'busy' } : BROKEN; }
-      if (j && typeof j === 'object' && typeof (j as { ok?: unknown }).ok === 'boolean') return j as ApiResult<unknown>;
+      if (j && typeof j === 'object' && typeof (j as { ok?: unknown }).ok === 'boolean') {
+        if ((j as { code?: unknown }).code === 'preview_ended') d.onPreviewEnded?.();
+        return j as ApiResult<unknown>;
+      }
       return BROKEN;
     } catch {
       if (timedOut) { d.onReachable?.(true); return SLOW; }
@@ -84,6 +94,11 @@ export function createClient(d: ClientDeps) {
 
   async function run<I extends RouteId>(id: I, o: { params?: Record<string, string>; query?: Record<string, string | number | undefined | null>; body?: unknown; form?: () => FormData; signal?: AbortSignal }): Promise<Result<I>> {
     const def = ROUTES[id] as RouteDef<unknown>;
+    // signed out preview: the kept session is not used (and never refreshed) until Back to Admin
+    if (d.preview?.() === 'public') {
+      if (def.auth === 'user') return { ok: false, code: 'auth', message: 'Sign in first.' };
+      return (await send(id, { ...o, form: o.form?.() }, null)) as Result<I>;
+    }
     let s = await d.session.get();
     if (def.auth === 'user' && !s) return { ok: false, code: 'auth', message: 'Sign in first.' };
     if (s && s.expires_at - now() / 1000 < REFRESH_AHEAD_S && id !== 'auth.refresh') {

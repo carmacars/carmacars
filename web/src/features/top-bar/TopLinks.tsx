@@ -21,14 +21,30 @@ const ICON: Record<TopIcon, React.ReactNode> = {
   pay: <><circle cx="12" cy="12" r="8.5" /><path d="M14.8 9.2c-.5-.9-1.6-1.4-2.8-1.4-1.6 0-2.8.8-2.8 2s1.2 1.7 2.8 2.1 2.8.9 2.8 2.1-1.2 2-2.8 2c-1.3 0-2.4-.5-2.9-1.5M12 6v1.8M12 16.2V18" /></>
 };
 
+/** REQ-984 (Dec 12, "There's just too many of them"): on a phone the bar keeps the first two links, Messages, Alerts and Menu;
+ *  the other links and Create move into Menu (PhoneMore). */
+export const PHONE_KEEP = 2;
+
+/** The links and Create items a phone finds in Menu instead of the bar (hidden from 64rem, where the rail shows them). */
+export function PhoneMore({ links, create = [] }: { links: TopLink[]; create?: { href: string; label: string }[] }) {
+  const rest = links.slice(PHONE_KEEP);
+  if (!rest.length && !create.length) return null;
+  return (
+    <div className="hd-narrow" data-testid="phone-more">
+      {rest.map((l) => <Link prefetch={false} key={l.href} href={l.href} className="btn btn--quiet btn--sm hd-act" data-testid={`more-${l.icon}`}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{ICON[l.icon]}</svg><span className="hd-lbl">{l.label}</span></Link>)}
+      {create.map((l) => <Link prefetch={false} key={l.href} href={l.href} className="btn btn--quiet btn--sm hd-act" data-testid={`more-create-${l.label.toLowerCase().replace(/\W+/g, '-')}`}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14" /></svg><span className="hd-lbl">{l.label}</span></Link>)}
+    </div>
+  );
+}
+
 export function TopLinks({ links, counts = {} }: { links: TopLink[]; counts?: Record<string, number> }) {
   const path = usePathname() ?? '';
   const here = topCurrent(links, path);
-  return links.map((l) => {
+  return links.map((l, i) => {
     const n = l.count ? counts[l.count] ?? 0 : 0;
     const name = n > 0 ? `${l.label}, ${n}` : l.label;
     return (
-      <Link prefetch={false} key={l.href} href={l.href} className="btn btn--quiet btn--sm hd-act hd-go" aria-label={name} title={name} aria-current={here === l ? 'page' : undefined} data-testid={`top-${l.icon}`}>
+      <Link prefetch={false} key={l.href} href={l.href} className={`btn btn--quiet btn--sm hd-act hd-go${i >= PHONE_KEEP ? ' hd-wide' : ''}`} aria-label={name} title={name} aria-current={here === l ? 'page' : undefined} data-testid={`top-${l.icon}`}>
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{ICON[l.icon]}</svg>
         <span className="hd-lbl" aria-hidden="true">{l.label}</span>
         {n > 0 && <span className="al-bell__n" aria-hidden="true">{n > 99 ? '99+' : n}</span>}

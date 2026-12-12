@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Image, Linking, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp, useLoad } from '@/app-state';
-import { ALL_AREAS, BROWSE, COMPANY, FIND_A_CAR, FOOTER_BLURB, FOOTER_LEGAL_LINES, GROUP_LABEL, HUB_HEADINGS, INVESTOR_LINK, LEGAL_LINKS, MENU_CONTACT, NAV, RENT_HEAD, RENT_TAIL,
-  TALK_TO_US, navFill, rankItems, type FootLink, type SearchItem, type SiteShell } from '@/shared';
+import { FOOTER_LEGAL_LINES, GROUP_LABEL, INVESTOR_LINK, LEGAL_LINKS, TALK_TO_US, navFill, rankItems, type FootLink, type SearchItem, type SiteShell } from '@/shared';
 import { color, font, radius, shadow, space, TOUCH, type } from '@/theme';
+import { Icon } from '@/ui/icons';
 
 // REQ-844: the website's header (logo, search, Find a car, menu), its menu panel, its footer and its chat button, drawn
 // natively. The link lists are the site's own (web/src/features/site-pages/nav.ts); the facts come from /site.
@@ -19,70 +19,34 @@ export function useSite() {
 /** The black site header of every public screen. back: show a back arrow (a screen pushed on top of a tab). */
 export function SiteHeader({ back = false }: { back?: boolean }) {
   const insets = useSafeAreaInsets();
-  const { open, me } = useApp();
-  const [menu, setMenu] = useState(false);
+  const { me } = useApp();
   const [search, setSearch] = useState(false);
   return (
     <View style={[s.header, { paddingTop: insets.top }]} testID="site-header">
       <View style={s.headerRow}>
         {back && router.canGoBack() ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} hitSlop={8} style={s.icon} testID="site-back">
-            <Text style={s.iconText}>‹</Text>
+            <Icon name="back" tint={color.white} />
           </Pressable>
         ) : null}
         <Pressable accessibilityRole="link" accessibilityLabel="CarmaCars home" onPress={() => router.navigate('/')} style={{ flex: 1 }} testID="site-logo">
           <Image source={LOGO} style={s.logo} resizeMode="contain" />
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Search" onPress={() => setSearch(true)} hitSlop={8} style={s.icon} testID="site-search">
-          <Text style={s.iconText}>⌕</Text>
+          <Icon name="search" tint={color.white} />
         </Pressable>
-        {!me ? (
-          <Pressable accessibilityRole="link" onPress={() => open(FIND_A_CAR.href)} style={s.find} testID="site-find">
-            <Text style={s.findText}>{FIND_A_CAR.label}</Text>
+        {/* chat sits in the bar, never as a floating bubble over the page (Dec 12: loose floating icons covered cards) */}
+        <Pressable accessibilityRole="button" accessibilityLabel="Chat with us" onPress={() => router.push('/chat')} hitSlop={8} style={s.icon} testID="chat-button">
+          <Icon name="mail" tint={color.white} />
+        </Pressable>
+        {me ? null : (
+          <Pressable accessibilityRole="link" accessibilityLabel="Sign in" onPress={() => router.push('/sign-in' as never)} hitSlop={8} style={s.icon} testID="site-account">
+            <Icon name="user" tint={color.white} />
           </Pressable>
-        ) : null}
-        <Pressable accessibilityRole="button" accessibilityLabel="Menu" accessibilityState={{ expanded: menu }} onPress={() => setMenu(true)} hitSlop={8} style={s.icon} testID="site-menu">
-          <Text style={s.iconText}>≡</Text>
-        </Pressable>
+        )}
       </View>
-      <SiteMenu visible={menu} onClose={() => setMenu(false)} />
       <SiteSearch visible={search} onClose={() => setSearch(false)} />
     </View>
-  );
-}
-
-/** The menu panel: the site's NAV with the line under each, Contact, then the account and Find a car buttons. */
-export function SiteMenu({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const insets = useSafeAreaInsets();
-  const { open, me } = useApp();
-  const go = (href: string) => { onClose(); open(href); };
-  return (
-    <Modal visible={visible} animationType="fade" onRequestClose={onClose} transparent={false}>
-      <View style={[s.menu, { paddingTop: insets.top, paddingBottom: insets.bottom + space.lg }]} testID="site-menu-panel">
-        <View style={s.headerRow}>
-          <Image source={LOGO} style={[s.logo, { flex: 1 }]} resizeMode="contain" />
-          <Pressable accessibilityRole="button" accessibilityLabel="Close the menu" onPress={onClose} hitSlop={8} style={s.icon} testID="site-menu-close">
-            <Text style={s.iconText}>✕</Text>
-          </Pressable>
-        </View>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.lg }}>
-          {[...NAV, MENU_CONTACT].map(([h, l, sub]) => (
-            <Pressable key={h} accessibilityRole="link" onPress={() => go(h)} style={s.menuLink} testID={`menu-${h.slice(1)}`}>
-              <Text style={s.menuLabel}>{l}</Text>
-              <Text style={s.menuSub}>{sub}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-        <View style={{ flexDirection: 'row', gap: space.sm, paddingHorizontal: space.lg }}>
-          <Pressable accessibilityRole="link" onPress={() => { onClose(); if (me) router.navigate('/profile'); else router.push('/sign-in'); }} style={[s.btn, s.btnLight]} testID="menu-account">
-            <Text style={[s.btnText, { color: color.black }]}>{me ? 'Account' : 'Sign in'}</Text>
-          </Pressable>
-          <Pressable accessibilityRole="link" onPress={() => go(FIND_A_CAR.href)} style={[s.btn, s.btnRed]} testID="menu-find">
-            <Text style={s.btnText}>{FIND_A_CAR.label}</Text>
-          </Pressable>
-        </View>
-      </View>
-    </Modal>
   );
 }
 
@@ -99,7 +63,8 @@ function SiteSearch({ visible, onClose }: { visible: boolean; onClose: () => voi
       .then((j: { items?: SearchItem[] }) => (Array.isArray(j.items) ? j.items : [])).catch(() => { indexLoad = null; return []; });
     void indexLoad.then(setItems);
   }, [visible, config]);
-  const hits = useMemo(() => (q.trim() ? rankItems(items, q, 30) : []), [items, q]);
+  // the app's search finds cars, the app's pages, help and guides; the site's place pages (SEO) stay on the website
+  const hits = useMemo(() => (q.trim() ? rankItems(items.filter((i) => i.g !== 'places' && i.g !== 'portals'), q, 30) : []), [items, q]);
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View style={[s.searchBox, { paddingTop: insets.top + space.sm }]} testID="site-search-panel">
@@ -169,13 +134,6 @@ export function SiteFooter() {
           <Pressable accessibilityRole="link" onPress={() => open(f.accident.href)} style={[s.btn, s.btnGhost]}><Text style={s.btnText}>{f.accident.link}</Text></Pressable>
         </View>
       </View>
-      {f.tagline ? <Text style={[type.h3, { color: color.white, fontFamily: font.display }]}>{f.tagline}</Text> : null}
-      <Text style={[s.footMuted, { marginTop: space.sm }]}>{navFill(FOOTER_BLURB, v)}</Text>
-      <Pressable accessibilityRole="link" onPress={() => open(FIND_A_CAR.href)} style={[s.btn, s.btnRed, { alignSelf: 'flex-start', marginTop: space.md }]}>
-        <Text style={s.btnText}>{FIND_A_CAR.label}</Text>
-      </Pressable>
-      <FootList h="Rent" links={RENT_HEAD} v={v} more={[...f.uses, ...RENT_TAIL.map((l) => ({ name: l.label, path: l.href }))]} />
-      {f.places.length ? <FootList h="Locations" links={[]} v={v} more={[...f.places, { name: ALL_AREAS.label, path: ALL_AREAS.href }]} /> : null}
       <View style={s.footCol}>
         <Text style={s.footH} accessibilityRole="header">{TALK_TO_US.heading}</Text>
         {f.phone ? <><Text accessibilityRole="link" onPress={() => ext(`tel:${f.phone}`)} style={s.footLink}>{f.phone_display}</Text><Text style={s.footMuted}>{TALK_TO_US.phoneNote}</Text></> : null}
@@ -184,10 +142,7 @@ export function SiteFooter() {
         <Text style={s.footMuted}>{f.hours}</Text>
         {f.address ? <Text style={s.footMuted} testID="footer-address">{f.address}</Text> : null}
       </View>
-      <FootList h={f.brand} links={COMPANY.filter(on)} v={v} more={f.socials.map((x) => ({ name: x.label, path: x.url }))} />
       <FootList h="Legal" links={LEGAL_LINKS} v={v} />
-      <FootList h="Browse" links={BROWSE} v={v} />
-      {HUB_HEADINGS.map(([h, k]) => (f.hubs[k].length ? <FootList key={h} h={h} links={[]} v={v} more={f.hubs[k]} /> : null))}
       <View style={[s.footCol, { gap: 4 }]}>
         {FOOTER_LEGAL_LINES.map((t) => <Text key={t} style={s.footMuted}>{navFill(t, v)}</Text>)}
         <Text accessibilityRole="link" onPress={() => open(INVESTOR_LINK.href)} style={s.footLink}>{INVESTOR_LINK.label}</Text>
@@ -198,14 +153,6 @@ export function SiteFooter() {
 }
 
 /** The chat button in the corner of the public screens: opens the live chat (app/chat.tsx). */
-export function ChatButton() {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Chat with us" onPress={() => router.push('/chat')} style={[s.chat, { bottom: space.lg }]} testID="chat-button">
-      <Text style={{ color: color.white, fontSize: 22, lineHeight: 26 }} accessibilityElementsHidden importantForAccessibility="no">✉</Text>
-    </Pressable>
-  );
-}
-
 export type { SiteShell };
 const s = StyleSheet.create({
   header: { backgroundColor: color.black },
@@ -236,5 +183,4 @@ const s = StyleSheet.create({
   footH: { color: color.white, fontFamily: font.display, fontSize: 18 },
   footLink: { color: '#DDDDDD', fontFamily: font.text, fontSize: 15, paddingVertical: 4 },
   footMuted: { color: '#AAAAAA', fontFamily: font.text, fontSize: 14, lineHeight: 20 },
-  chat: { position: 'absolute', right: space.lg, width: 56, height: 56, borderRadius: 28, backgroundColor: color.red, alignItems: 'center', justifyContent: 'center', ...shadow }
 });

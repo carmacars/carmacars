@@ -78,7 +78,8 @@ export default function Sent() {
           <Appear>
             <View style={s.licence} testID="sent-licence">
               <Text accessibilityRole="header" style={type.h2}>{SENT.licence}</Text>
-              <Text style={type.body}><Text style={s.b}>{SENT.licenceLead}</Text>{SENT.licenceBody}</Text>
+              <Text style={type.body} testID="sent-turn-offer"><Text style={s.b}>{SENT.turnOffer}.</Text>{SENT.turnOfferBody}</Text>
+              <Text style={type.body}>{SENT.licenceBody}</Text>
               <Button label={SENT.licenceButton} onPress={() => router.push(`/trip/${encodeURIComponent(number)}/verify` as never)} testID="sent-licence-link" />
               <Text style={type.small}>{SENT.licenceNote}</Text>
             </View>
@@ -99,7 +100,7 @@ export default function Sent() {
             </View>
           ) : <Notice title={SENT.withUs}>{SENT.withUsBody}</Notice>}
           <Text accessibilityRole="header" style={[type.h2, { marginTop: space.lg }]}>{SENT.change}</Text>
-          {contact('request', SENT.notLocked)}
+          {contact('request')}
           <View style={{ gap: space.sm, marginTop: space.md }}>
             <Button label={SENT.back} variant="outline" onPress={() => router.replace('/cars' as never)} />
             <Button label={SENT.how} variant="ghost" onPress={() => router.push('/info/how-it-works' as never)} />

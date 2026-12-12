@@ -29,11 +29,12 @@ const contactLeak = (t) => /[^\s@]+@[^\s@]+/.test(t) || /(?:\d[\s().-]*){7,}/.te
 
 const o = { key, base };
 // Quo history of one number on our line: GET /v1/messages?phoneNumberId&participants&createdAfter. Throws when Quo does not answer.
-async function recentWith(phoneNumberId, to) {
+async function recentWith(phoneNumberId, to, tries = 0) {
   const since = new Date(Date.now() - 48 * 3600e3).toISOString();
   const q = new URLSearchParams({ phoneNumberId, createdAfter: since, maxResults: '10' });
   q.append('participants', to);
   const r = await fetch(`${base.replace(/\/$/, '')}/v1/messages?${q}`, { headers: { authorization: key, accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
+  if (r.status === 429 && tries < 4) { await new Promise((ok) => setTimeout(ok, 1500 * (tries + 1))); return recentWith(phoneNumberId, to, tries + 1); }
   if (!r.ok) throw new Error(`Quo ${r.status}`);
   return ((await r.json())?.data ?? []).length;
 }
@@ -54,6 +55,7 @@ for (const m of list) {
     : !content ? 'empty text' : content.length > 320 ? 'over 320 characters' : contactLeak(content) ? 'contains an email address or phone number (REQ-613)' : null;
   if (why) { skipped++; console.log(`SKIP ${to ? tail(to) : '?'} ${m?.booking ?? ''}: ${why}`); continue; }
   seen.add(to);
+  await new Promise((ok) => setTimeout(ok, 400)); // Quo answers 429 to a fast run of history reads
   try { if (await recentWith(line.id, to)) { skipped++; console.log(`SKIP ${tail(to)} ${m.booking ?? ''}: texted in the last 48 hours`); continue; } }
   catch (e) { skipped++; console.log(`SKIP ${tail(to)} ${m.booking ?? ''}: Quo history could not be read (${e.message})`); continue; }
   if (!send) { console.log(`DRY ${tail(to)} ${m.booking ?? ''}: ${content}`); continue; }

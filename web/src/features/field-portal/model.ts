@@ -54,10 +54,11 @@ export function jobsText(j: ShiftJobs | null | undefined): string {
 export interface OpenMust { key: string; label: string }
 
 /** The tabs of the field portal: at most four, and Sales for a person who opted in to sales. */
-export interface Tab { href: string; label: string; icon: 'today' | 'shifts' | 'pay' | 'training' | 'sales' }
+export interface Tab { href: string; label: string; icon: 'today' | 'camera' | 'shifts' | 'pay' | 'training' | 'sales' }
 export function fieldTabs(opts: { salesOptIn?: boolean }): Tab[] {
   const t: Tab[] = [
     { href: '/staff/field', label: 'Today', icon: 'today' },
+    { href: '/staff/field/camera', label: 'Camera', icon: 'camera' },
     { href: '/staff/field/shifts', label: 'My shifts', icon: 'shifts' },
     { href: '/staff/field/pay', label: 'My pay', icon: 'pay' },
     { href: '/staff/field/training', label: 'Training', icon: 'training' }
@@ -67,6 +68,7 @@ export function fieldTabs(opts: { salesOptIn?: boolean }): Tab[] {
 }
 /** The tab a path belongs to (a job card is Today's; the old addresses redirect). */
 export function activeTab(path: string): Tab['icon'] {
+  if (/^\/staff\/field\/(camera|photos)/.test(path)) return 'camera';
   if (/^\/staff\/field\/shifts/.test(path)) return 'shifts';
   if (/^\/staff\/field\/(pay|hours)/.test(path)) return 'pay';
   if (/^\/staff\/field\/(training|guide)/.test(path)) return 'training';

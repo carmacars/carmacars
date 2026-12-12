@@ -26,6 +26,7 @@ test('the lists: trips by the return that comes first, upcoming by pickup, past 
   const s = sortBookings(list, NOW);
   assert.deepEqual([s.trip.map((x) => x.booking_id), s.upcoming.map((x) => x.booking_id), s.past.map((x) => x.booking_id)], [['d', 'c'], ['b', 'g', 'a'], ['f', 'e']]);
   assert.deepEqual(sortBookings(list, NOW, 'car2').upcoming.map((x) => x.booking_id), ['g']);
+  assert.equal(sortBookings([...list, b('z', 1, 3, { owner_view: 'unavailable', rental_charge_cents: null })], NOW).upcoming.some((x) => x.booking_id === 'z'), false, 'REQ-972: an unavailable (insurance replacement) booking is not in the owner lists');
   assert.equal(firstBucket(s), 'trip');
   assert.equal(firstBucket(sortBookings(list, NOW, 'car2')), 'upcoming');
   assert.equal(firstBucket(sortBookings([], NOW)), 'past');
@@ -34,14 +35,14 @@ test('the lists: trips by the return that comes first, upcoming by pickup, past 
   assert.equal(bookingsHref({}), '/owner/vehicles?tab=bookings');
 });
 
-test('money follows what the owner may see: the amount, "with your statement", nothing for Unavailable, no charge for their own', () => {
+test('money follows what the owner may see: the amount, "with your statement", nothing for a hidden booking, no charge for their own', () => {
   assert.deepEqual(bookingMoney(b('1', 1, 4)), { kind: 'amount', cents: 30000, label: 'Rental charge', note: 'Before tax; your share is on your statement' });
   const held = bookingMoney(b('2', 1, 4, { owner_view: 'booked', rental_charge_cents: null }));
   assert.deepEqual([held.kind, held.cents, held.label], ['statement', null, 'Booked']);
   // the database leaves the amount out: it is never shown, whatever the view says
   assert.equal(bookingMoney(b('3', 1, 4, { owner_view: 'full', rental_charge_cents: null })).kind, 'statement');
   const hidden = bookingMoney(b('4', 1, 4, { owner_view: 'unavailable', rental_charge_cents: 99999 }));
-  assert.deepEqual([hidden.kind, hidden.cents, hidden.label], ['none', null, 'Unavailable']);
+  assert.deepEqual([hidden.kind, hidden.cents, hidden.label], ['none', null, 'Booked']);
   assert.equal(bookingMoney(b('5', 1, 4, { booking_type: 'owner', rental_charge_cents: 0 })).kind, 'own');
 });
 
@@ -52,10 +53,10 @@ test('totals add up only the amounts shown; hidden bookings count nowhere, held 
   assert.equal(nights(b('x', 0, 0.2)), 1);
 });
 
-test('status in the owner\'s words; a booking not shown to them only says Unavailable', () => {
+test('status in the owner\'s words; a booking not shown to them only says Booked', () => {
   assert.deepEqual(statusOf(b('1', -1, 2, { status: 'on_rent' })), { label: 'On rent now', tone: 'live' });
   assert.deepEqual(statusOf(b('2', 1, 2, { status: 'closed' })), { label: 'Completed', tone: 'ready' });
-  assert.deepEqual(statusOf(b('3', 1, 2, { status: 'on_rent', owner_view: 'unavailable' })), { label: 'Unavailable', tone: 'muted' });
+  assert.deepEqual(statusOf(b('3', 1, 2, { status: 'on_rent', owner_view: 'unavailable' })), { label: 'Booked', tone: 'muted' });
   assert.equal(statusOf(b('4', 1, 2, { status: 'pending_payment' })).label, 'Booked, payment due');
 });
 
@@ -72,7 +73,7 @@ test('the timeline: a row a car, a bar a booking by percent of the six weeks, cu
   assert.deepEqual([r1!.bars[0]!.left, r1!.bars[0]!.clippedStart], [0, true]);
   assert.equal(r1!.bars[3]!.clippedEnd, true);
   for (const x of r1!.bars) assert.ok(x.left >= 0 && x.left + x.width <= 100.01, `${x.id} inside`);
-  assert.match(r1!.bars[2]!.title, /^Unavailable: /);
+  assert.match(r1!.bars[2]!.title, /^Booked: /);
   assert.deepEqual(r2!.bars.map((x) => x.kind), ['own']);
   assert.deepEqual(r3!.bars, [], 'a free car keeps its row');
   assert.ok(tl.today !== null && tl.today > 5 && tl.today < 7, `today at ${tl.today}%`);

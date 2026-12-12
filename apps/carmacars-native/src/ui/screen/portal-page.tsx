@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
@@ -24,6 +24,7 @@ export function PortalPage({ path, pull, tab = false, onPath }: { path: string; 
   setSite(config?.site_url);
   const doc = useLoad(`screen:${path}`, () => api.call('screen', { query: { path } }));
   const base = path.split('?')[0]!;
+  const jump = useRef<((id: string) => boolean) | null>(null);
   const ctx = useMemo<ScreenCtx>(() => ({
     path,
     reload: doc.reload,
@@ -32,7 +33,9 @@ export function PortalPage({ path, pull, tab = false, onPath }: { path: string; 
       const full = sitePath(href.startsWith('?') ? `${base}${href}` : href);
       if (!full) return;
       // the same page with another query (a filter, a tab, a search): in place, as the site does
-      if (PORTAL.test(full) && full.split('?')[0] === base) { const to = full.split('#')[0]!; if (onPath) onPath(to); else router.setParams({ path: to }); }
+      if (PORTAL.test(full) && full.split('?')[0] === base) { const [to = full, hash] = full.split('#');
+        // REQ-864 (BR-478): a #id on the page shown ("Send the offer" on the review tab) scrolls to that part
+        if (hash && (to === path || to === base) && jump.current?.(decodeURIComponent(hash))) return; if (onPath) onPath(to); else router.setParams({ path: to }); }
       else open(full);
     }
   }), [path, base, doc.reload, open, router, config?.site_url, onPath]);
@@ -55,7 +58,7 @@ export function PortalPage({ path, pull, tab = false, onPath }: { path: string; 
   const actions: PullAction[] = (pull?.actions ?? []).map((a) => ({ key: a.key, label: a.label, glyph: a.glyph, onPress: () => ctx.open(a.to) }));
   return (
     <OverlayHost>
-    <PullActions onRefresh={doc.reload} refreshing={doc.refreshing} search={search} actions={actions} testID={`screen-${base}`} padded={false}>
+    <PullActions onRefresh={doc.reload} refreshing={doc.refreshing} search={search} actions={actions} testID={`screen-${base}`} padded={false} jump={jump}>
       {tab ? null : <Stack.Screen options={{ title: d.title }} />}
       <FrameStrip menu={d.menu} ctx={ctx} />
       {d.status === 404 ? <View style={{ padding: space.lg }}><Empty title="This page is not available" body="It may have moved, or your account does not open it." /></View> : <ScreenNodes nodes={d.nodes} ctx={ctx} page />}

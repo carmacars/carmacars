@@ -1,4 +1,5 @@
 'use client';
+import { SentBy } from '@/features/sent-by/SentBy';
 import { SkeletonLines } from '@/components/Skeleton';
 import '../live/live.css';
 import './phone.css';
@@ -123,12 +124,12 @@ function PhoneThread({ id, portal, fn, onChange }: { id: string; portal: 'admin'
         <div className="lc-log" ref={log} role="log" aria-live="polite" aria-label="Calls and texts" tabIndex={0}>
           {t.items.map((m) => m.kind === 'call' ? (
             <div key={m.id} className={`ph-call${m.missed ? ' ph-call--missed' : ''}`} data-testid="phone-call">
-              <p className="small"><b>{m.missed ? 'Missed call' : m.direction === 'in' ? 'Call in' : 'Call out'}</b> <span className="muted">{dayClock(m.at)}</span></p>
+              <p className="small"><b>{m.missed ? 'Missed call' : m.direction === 'in' ? 'Call in' : 'Call out'}</b> <span className="muted">{dayClock(m.at)}</span>{m.direction === 'out' && <> · <SentBy kind="call" by={m.by} /></>}</p>
               <CallBody m={m} />
             </div>
           ) : (
             <div key={m.id} className={`lc-msg lc-msg--${m.direction === 'out' ? 'staff' : 'visitor'}`} data-direction={m.direction}>
-              <span className="lc-msg__who">{m.direction === 'in' ? c.who : (m.by ?? (m.sms_kind && m.sms_kind !== 'staff' ? SMS_WORDS[m.sms_kind] ?? 'Automatic text' : 'CarmaCars'))} <span className="muted">{clock(m.at)}</span>
+              <span className="lc-msg__who">{m.direction === 'in' ? c.who : (m.by ? <SentBy kind="message" by={m.by} /> : (m.sms_kind && m.sms_kind !== 'staff' ? SMS_WORDS[m.sms_kind] ?? 'Automatic text' : 'CarmaCars'))} <span className="muted">{clock(m.at)}</span>
                 {m.direction === 'out' && m.status && m.status !== 'sent' && <span className={`muted${m.status === 'failed' || m.status === 'undelivered' ? ' lc-late' : ''}`}> · {m.status}</span>}</span>
               <p>{m.body}</p>
               {m.media?.length > 0 && <span className="small">{m.media.map((x, i) => <a key={i} className="link" href={x.url} target="_blank" rel="noreferrer noopener">Picture {i + 1}</a>)}</span>}

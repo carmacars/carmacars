@@ -12,7 +12,9 @@ type Car = { id: string; name: string; plate: string | null; retired: boolean };
 type Insurer = { id: string; name: string };
 /** The short form's fields, all text as typed: saved as the draft (rental_drafts, data.form = 'insurer'). */
 export type InsF = Partial<Record<'renter_name' | 'renter_phone' | 'renter_email' | 'insurer_id' | 'insurer_name' | 'claim_number' | 'adjuster_name' | 'adjuster_email' | 'adjuster_phone'
-  | 'pickup_at' | 'return_at' | 'car_mode' | 'vehicle_id' | 'car_year' | 'car_make' | 'car_model' | 'car_plate' | 'daily_rate' | 'total' | 'rate_typed' | 'authorized_days' | 'pays' | 'bypass' | 'notes', string>>;
+  | 'pickup_at' | 'return_at' | 'car_mode' | 'vehicle_id' | 'car_year' | 'car_make' | 'car_model' | 'car_plate' | 'daily_rate' | 'total' | 'rate_typed' | 'authorized_days' | 'pays' | 'bypass' | 'notes'
+  /** REQ-994: the request or offer this rental replaces (it closes on Add, the renter told nothing about it) */
+  | 'from_booking', string>>;
 export interface InsDraft { id: string; data: { form?: string; f?: InsF } }
 
 const money = (s: string | undefined) => { const n = Number(String(s ?? '').replace(/[$,\s]/g, '')); return s && Number.isFinite(n) ? Math.round(n * 100) : undefined; };
@@ -34,9 +36,10 @@ function fillOther(typed: string, days: number, want: 'rate' | 'total'): string 
 // Insurance replacements, Add (5120): only the renter's name, the insurer and claim, and the dates are needed. The car is
 // one of the fleet or typed in. Paste text reads an adjuster's email or a claim notice into the fields, for the person to
 // check first. Saved as a draft as it is typed (it never vanishes: Unfinished rentals, and a discarded draft can be restored).
-export function NewInsuranceRental({ cars, insurers, base, draft }: { cars: Car[]; insurers: Insurer[]; base: '/admin' | '/staff'; draft: InsDraft | null }) {
+// REQ-994: seed fills it from a request or an offer being switched (from_booking), which closes when the rental is added.
+export function NewInsuranceRental({ cars, insurers, base, draft, seed = null }: { cars: Car[]; insurers: Insurer[]; base: '/admin' | '/staff'; draft: InsDraft | null; seed?: InsF | null }) {
   const router = useRouter();
-  const [f, setF] = useState<InsF>(() => ({ car_mode: 'fleet', pays: 'insurer', ...(draft?.data.f ?? {}) }));
+  const [f, setF] = useState<InsF>(() => ({ car_mode: 'fleet', pays: 'insurer', ...(seed ?? {}), ...(draft?.data.f ?? {}) }));
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const [text, setText] = useState('');
@@ -113,7 +116,7 @@ export function NewInsuranceRental({ cars, insurers, base, draft }: { cars: Car[
       pickup_at: from, return_at: to,
       ...(outside ? { car: { year: Number(f.car_year), make: f.car_make, model: f.car_model, plate: f.car_plate || undefined } } : { vehicle_id: f.vehicle_id }),
       ...(f.rate_typed === 'total' ? { total_cents: money(f.total) } : { daily_rate_cents: money(f.daily_rate) }), authorized_days: f.authorized_days ? Number(f.authorized_days) : undefined, pays: f.pays, bypass, notes: f.notes || undefined,
-      ...(idRef.current ? { draft_id: idRef.current } : {}) });
+      ...(f.from_booking ? { from_booking: f.from_booking } : {}), ...(idRef.current ? { draft_id: idRef.current } : {}) });
     if (!r.ok) { setErr(r.message); return; }
     router.push(`${base}/insurance-replacements/${encodeURIComponent(r.data.booking_number)}?added=1`);
   });
@@ -134,6 +137,7 @@ export function NewInsuranceRental({ cars, insurers, base, draft }: { cars: Car[
 
   return (
     <div className="stack" data-testid="ins-form">
+      {f.from_booking && <p className="alert alert--warn" role="note" data-testid="ins-switch-note"><span>Switching {f.from_booking}: the renter, car and dates come from it. When you add the rental, {f.from_booking} closes and the renter gets nothing about it; they get the new rental&apos;s agreement to sign. Nothing goes to the insurer.</span></p>}
       <section className="pt-card stack" aria-labelledby="ins-paste-h">
         <h2 className="d4" id="ins-paste-h">Paste text</h2>
         <div className="ins-paste">
@@ -204,7 +208,7 @@ export function NewInsuranceRental({ cars, insurers, base, draft }: { cars: Car[
 
       {err && <p className="alert alert--error" role="alert" data-testid="ins-error"><span>{err}</span></p>}
       <div className="ins-actions">
-        <button className="btn btn--primary" type="button" onClick={submit} disabled={pending} data-testid="ins-submit">Add the rental</button>
+        <button className="btn btn--primary" type="button" onClick={submit} disabled={pending} data-testid="ins-submit">{f.from_booking ? 'Switch and add the rental' : 'Add the rental'}</button>
         <button className="btn btn--ghost btn--sm" type="button" onClick={() => start(async () => { await save(); })} disabled={pending} data-testid="ins-save-draft">Save draft</button>
         {draftId && <button className="btn btn--quiet btn--sm" type="button" onClick={discard} disabled={pending} data-testid="ins-discard">Discard</button>}
         <span className="small muted" role="status" aria-live="polite" data-testid="ins-draft-status">{savedAt ? `Saved as a draft at ${new Date(savedAt).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })}.` : 'Saved as a draft as you type.'}</span>

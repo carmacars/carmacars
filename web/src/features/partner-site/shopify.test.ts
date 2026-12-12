@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { colourOf, importRow, isHotelListing, planSite, type SiteCar } from './shopify.ts';
+import { runNeedsLog } from './run-log.ts';
 
 // REQ-706: a partner's store against the cars on file. Hotel listings are never new cars; a colour in brackets is its own car.
 const car = (title: string, photos = 2): SiteCar => ({ title, handle: title, make: null, model: null, trim: null, year: null, class: 'luxury', body: null, base_cents: 30000, photos: Array.from({ length: photos }, (_, i) => `https://x/${title}${i}.jpg`), collections: [] });
@@ -47,4 +48,11 @@ test('a title that joins or splits letters and digits names the same car', () =>
   const plan = planSite([car('BMW X4M40'), car('Mercedes-Benz GLB 35 AMG'), car('Mercedes GLE 53 AMG')], fleet);
   assert.equal(plan.create.length, 0);
   assert.deepEqual(plan.matches.map((m) => m.vehicle_id).sort(), ['a', 'b', 'c']);
+});
+
+test('REQ-910: a clean partner site run is not an error; a run with failures or ambiguous cars is', () => {
+  assert.equal(runNeedsLog({ added: 3, copied: 5, failed: 0, ambiguous: 0, done: true }), false);
+  assert.equal(runNeedsLog({ added: 0, copied: 0, failed: 0, ambiguous: 0, done: true }), false);
+  assert.equal(runNeedsLog({ added: 0, copied: 2, failed: 1, ambiguous: 0, done: false }), true);
+  assert.equal(runNeedsLog({ added: 1, copied: 0, failed: 0, ambiguous: 2, done: true }), true);
 });

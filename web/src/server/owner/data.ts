@@ -8,6 +8,7 @@ import type { OwnerBooking, OwnerDoc, OwnerForm, OwnerHome, OwnerInvoice, OwnerM
 import type { Photo } from '@/lib/types';
 import { getFleet } from '@/lib/site';
 import { liveStatus, monthStats, type Live, type MonthStat } from '@/features/owner/insights';
+import type { FeeBreakdown } from '@/features/owner-fees/model';
 import { HISTORY_PAGE, historyOffset, type HistoryQuery, type RentalHistory } from '@/features/owner/history';
 
 // Reads for the owner portal (migration 0029). The portal functions take the signed-in user's id and
@@ -62,6 +63,17 @@ export async function ownerStatement(u: SessionUser, key: string): Promise<Owner
   const s = (await rpc('owner_portal_statement', { p_by: u.id, p_statement: id }, SR)) as unknown as OwnerStatement | null;
   if (!s) notFound();
   return s;
+}
+
+/** REQ-973 (6570): every fee of an approved statement, per car and booking. Null for an owner who is not a shareholder (regular owners
+ *  keep the 1830 privacy rule; the database refuses them). */
+export async function ownerFeeBreakdown(u: SessionUser, statementId: string): Promise<FeeBreakdown | null> {
+  try {
+    return (await rpc('owner_portal_fee_breakdown', { p_by: u.id, p_statement: statementId }, SR)) as unknown as FeeBreakdown;
+  } catch (e) {
+    if (e instanceof DbError && (e.code === '42501' || e.code === 'P0002')) return null;
+    throw e;
+  }
 }
 
 export async function ownerBookings(u: SessionUser, from?: string, to?: string): Promise<OwnerBooking[]> {

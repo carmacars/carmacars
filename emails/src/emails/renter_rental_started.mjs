@@ -22,7 +22,7 @@ export default {
     facts(
       ['Odometer at pickup', '{{odometer_out}}'],
       ['Fuel or charge at pickup', '{{fuel_out}}'],
-      ['Deposit', '{{deposit_amount}} {{deposit_method}} on the card ending {{card_last4}}'],
+      ['Deposit', '{{deposit_line}}'],
       ['Return place', '{{return_place}}'],
     ),
     button('View the condition report', '@booking_condition_report'),
@@ -34,5 +34,5 @@ export default {
       'Only drivers named on the agreement may drive.',
     ),
   ],
-  sample: { odometer_out: '18,240 km', fuel_out: 'Full', deposit_method: 'held' },
+  sample: { odometer_out: '18,240 km', fuel_out: 'Full', deposit_line: '$500.00 held on the card ending 4242' },
 };

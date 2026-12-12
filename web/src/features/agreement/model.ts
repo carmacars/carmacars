@@ -7,6 +7,7 @@ import { whenTo } from '../../lib/clock.ts';
 import { AGREEMENT_CLOSING, AGREEMENT_PARTS, AGREEMENT_TEMPLATE_VERSION } from './source.generated.ts';
 import { carName, depositText, fuelLabel, km, paidText, stageLines, sum, unreturnedText, type AgreementExtra, type VersionHeader } from './extra.ts';
 import { shortWording, wordedPart, wordingNotice, type Wording } from './wording.ts';
+import { partyLines, ruleLines } from '../partner-portal/rules.ts';
 
 export type Block =
   | { t: 'title'; text: string }
@@ -232,6 +233,9 @@ export function agreementBlocks(f: AgreementFacts, o: BuildOptions): Block[] {
     // an insurance replacement rental: who pays, the claim, the insured's policy and vehicle
     ...(o.insurer ? [['Billed to', `${or(o.insurer.name, '')}  Claim: ${or(o.insurer.claim_number)}  Adjuster: ${or(o.insurer.adjuster_name)}${o.insurer.adjuster_phone ? `, ${phone(o.insurer.adjuster_phone)}` : ''}${o.insurer.authorized_days ? `  Authorized: ${o.insurer.authorized_days} days${o.insurer.authorized_daily_rate_cents ? ` at ${money(o.insurer.authorized_daily_rate_cents)} a day` : ''}` : ''}${x?.insurer_policy ? `  Insured's policy: ${or(x.insurer_policy.policy_number)}${x.insurer_policy.province ? ` (${x.insurer_policy.province})` : ''}${x.insurer_policy.expiry ? `, expires ${day(x.insurer_policy.expiry)}` : ''}  Insured vehicle: ${or(x.insurer_policy.insured_vehicle)}` : ''}`]] : []),
     ['Deductible', money(deductible)],
+    // REQ-989 (6433): a partner's car: who owns it, who the renter contracts with, whose policy applies, and the partner's own rules
+    ...partyLines(x?.parties).map(([k, v]) => [k, v]),
+    ...(ruleLines(x?.partner_rules).length ? [["Car owner's rules", ruleLines(x?.partner_rules).map(([k, v]) => `${k}: ${v}`).join('  ')]] : []),
     // add-ons (0066): named in the summary; each is a charge line below
     ...(() => { const ad = f.lines.filter((l) => ['addon', 'baby_seat', 'winter_tire'].includes(l.charge_type) && l.stage === 'booking').map((l) => l.description);
       return ad.length ? [['Add-ons', ad.join('; ')]] : []; })(),

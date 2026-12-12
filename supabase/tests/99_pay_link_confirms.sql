@@ -90,3 +90,42 @@ insert into test.plc select 'q3', jsonb_build_object('id', test.plc_link('b2', '
 select test.plc_pay((test.plcv('q3') ->> 'id')::uuid);
 select test.eq('the rest paid by a second link: confirmed', (test.plcb('b2')).status::text, 'confirmed');
 select test.eq('confirmed once', (select count(*) from booking_events where booking_id = (test.plcb('b2')).id and kind = 'confirmed'), 1::bigint);
+
+-- ================================================================ 6392 (REQ-996): confirmed with nothing paid (an Admin override) sends no "paid $0.00"
+create function test.plc_car(p text, p_plate text, p_vin text) returns void language sql as $$
+  insert into test.plc select p, app.vehicle_add(test.id('plc_admin'), jsonb_build_object('supply_type', 'company', 'vin', p_vin, 'plate', p_plate, 'year', 2024,
+    'make', 'Kia', 'model', 'K5', 'rates', jsonb_build_object('daily', 10000, 'weekend', 10000, 'weekly', 70000, 'monthly', 300000, 'deposit', 30000))) $$;
+create function test.plc_paid_notices(p text) returns text language sql stable security definer as $$
+  select coalesce(string_agg(code || '=' || n, ',' order by code), 'none') from (select code, count(*) n from public.app_events where entity_id = (test.plcb(p)).id
+    and code in ('renter_booking_confirmed', 'staff_offer_approved_paid') group by code) x $$;
+select test.plc_car('car3', 'PLC003', '1XFCXMM0000009903');
+select test.plc_car('car4', 'PLC004', '1XFCXMM0000009904');
+-- confirmed by an Admin's override of the payment check, nothing paid yet
+insert into test.plc select 'b3', test.plc_offer('car3', 'pia.three@example.test', '(289) 555-0823', interval '12 days');
+select test.plc_ready('b3');
+do $$
+declare v uuid;
+begin
+  insert into booking_overrides (booking_id, action, checks, reason, status, requested_by)
+  values ((test.plcb('b3')).id, 'book_now', array['payment'], 'Renter pays cash at the lot', 'applying', test.id('plc_admin')) returning id into v;
+  perform set_config('app.booking_override', v::text, true);
+  perform set_config('app.confirm_offline', (test.plcb('b3')).id::text, true);
+  update bookings set status = 'confirmed' where id = (test.plcb('b3')).id;
+end $$;
+select test.eq('confirmed with nothing paid: no "paid $0.00" to the renter or staff', (test.plcb('b3')).status::text || ' ' || test.plc_paid_notices('b3'), 'confirmed none');
+select test.eq('the owner still hears of the booking', (select count(*) from app_events where entity_id = (test.plcb('b3')).id and code = 'owner_new_booking'), 1::bigint);
+insert into test.plc select 'q4', jsonb_build_object('id', test.plc_link('b3', 'balance'));
+select test.plc_pay((test.plcv('q4') ->> 'id')::uuid);
+select test.eq('the first payment sends the paid notices, once each', test.plc_paid_notices('b3'), 'renter_booking_confirmed=1,staff_offer_approved_paid=1');
+select test.ok('they print the money paid', app.booking_paid_cents((test.plcb('b3')).id) > 0);
+-- CC-10856: an Admin records the pickup by override, the payment is entered after
+insert into test.plc select 'b4', test.plc_offer('car4', 'pia.four@example.test', '(289) 555-0824', interval '15 days');
+select test.plc_ready('b4');
+select test.ok('an Admin records the pickup by override before any payment', app.door(test.id('plc_admin'), 'aal2', 'ops_do', 'handover_override',
+  jsonb_build_object('booking', (test.plcb('b4')).booking_number, 'kind', 'pickup', 'reason', 'Renter at the lot, pays cash after')) is not null);
+select test.eq('the car is out with no paid notice', (test.plcb('b4')).status::text || ' ' || test.plc_paid_notices('b4'), 'on_rent none');
+insert into test.plc select 'q5', jsonb_build_object('id', test.plc_link('b4', 'balance'));
+select test.plc_pay((test.plcv('q5') ->> 'id')::uuid);
+select test.eq('paid after pickup: no late "confirmed" message', test.plc_paid_notices('b4'), 'none');
+select test.eq('the rental-started email says the deposit was not taken, never "charged on the card ending ----"',
+  (select app.ntf_payload_base('renter_rental_started', e, '{}'::jsonb) ->> 'deposit_line' from app_events e where e.code = 'renter_rental_started' and e.entity_id = (test.plcb('b4')).id), 'Not taken');

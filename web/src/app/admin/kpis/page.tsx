@@ -21,7 +21,7 @@ export default async function AdminKpis({ searchParams }: { searchParams: Promis
   const b = await door<Board>(user.id, 'admin_read', 'kpi_board', { week: sp.week ?? null, function: sp.fn ?? null });
   const q = (x: Record<string, string | null | undefined>) => `/admin/kpis?${new URLSearchParams(Object.entries({ week: sp.week, fn: sp.fn, ...x }).filter(([, v]) => v) as Array<[string, string]>)}`;
   return (<>
-    <PageHead title="KPIs" kicker={`Week of ${d(b.week)}`} purpose={`Each role's KPIs against the targets in Program settings (kpi_*): rates must reach ${b.settings.rate_target_pct}%, on time is within ${b.settings.grace_minutes} minutes.`} />
+    <PageHead title="KPIs" kicker={`Week of ${d(b.week)}`} purpose={`Rates must reach ${b.settings.rate_target_pct}%; on time is within ${b.settings.grace_minutes} minutes.`} />
     <p className="small" data-testid="kpi-nav"><Link prefetch={false} className="link" href={q({ week: b.prev })}>Earlier week</Link>{b.next ? <>{' · '}<Link prefetch={false} className="link" href={q({ week: b.next })}>Later week</Link></> : null}
       {' · '}{FNS.map(([k, l], i) => <span key={k}>{i ? ' · ' : ''}{(sp.fn ?? '') === k ? <b>{l}</b> : <Link prefetch={false} className="link" href={q({ fn: k || null })}>{l}</Link>}</span>)}</p>
     {b.people.map((p) => (

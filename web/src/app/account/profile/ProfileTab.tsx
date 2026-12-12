@@ -37,7 +37,7 @@ export async function ProfileTab({ user }: { user: SessionUser }) {
           {r ? <ProfileForm initial={{ mobile: r.mobile ?? p.user?.phone ?? '', address_line1: r.address_line1 ?? '', address_line2: r.address_line2 ?? '', city: r.city ?? '', province: r.province ?? '', postal_code: r.postal_code ?? '', country: r.country ?? 'Canada' }} />
             : <p className="muted">Your contact details are saved with your first booking request.</p>}
         </section>
-        {r && <section className="pt-card" aria-labelledby="pt-second" data-testid="profile-secondary-contact"><h2 className="d4" id="pt-second">Secondary contact <span className="small muted">(optional)</span></h2>
+        {r && <section className="pt-card" aria-labelledby="pt-second" data-testid="profile-secondary-contact"><h2 className="d4" id="pt-second">Emergency contact <span className="small muted">(optional)</span></h2>
           <p className="small muted">Someone we may call if we cannot reach you during a rental.</p>
           <SecondaryContactForm initial={sc ?? null} /></section>}
         {r && bd && <section className="pt-card" aria-labelledby="pt-bday" data-testid="profile-birthday"><h2 className="d4" id="pt-bday">Birthday <span className="small muted">(optional)</span></h2>

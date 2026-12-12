@@ -23,18 +23,20 @@ export const viewOf = (b: Pick<OwnerBooking, 'owner_view' | 'rental_charge_cents
 /** The amount cell of a booking: the owner's own booking, a hidden one ("Booked"), one not shown ("Unavailable"), or the money. */
 export function amountText(b: Pick<OwnerBooking, 'owner_view' | 'rental_charge_cents' | 'booking_type'>, fmt: (cents: number) => string): string {
   const v = viewOf(b);
-  if (v === 'unavailable') return 'Unavailable';
+  if (v === 'unavailable') return 'Booked';
   if (b.booking_type === 'owner') return 'Your booking';
   if (v === 'booked' || b.rental_charge_cents === null) return 'Booked';
   return fmt(b.rental_charge_cents);
 }
 
 export type LiveKey = 'on_rent' | 'available' | 'service' | 'onboarding' | 'leaving' | 'off' | 'unavailable';
-export interface Live { key: LiveKey; label: string; tone: 'live' | 'ready' | 'service' | 'accent' | 'muted' }
+export interface Live { key: LiveKey; label: string; tone: 'live' | 'ready' | 'service' | 'accent' | 'muted'; /** Rentable now but its Vehicle Schedule is not signed yet (REQ edit 12): shown as "Schedule pending". */ schedulePending?: boolean }
 
 /** A car's status right now, in the owner's words: on rent, available or in service (and the states around them). */
-export function liveStatus(v: OwnerVehicle, bookings: OwnerBooking[], now = new Date()): Live {
-  if (v.onboarding_status && v.onboarding_status !== 'enrolled' || v.status === 'onboarding') return { key: 'onboarding', label: 'Onboarding', tone: 'accent' };
+function liveBase(v: OwnerVehicle, bookings: OwnerBooking[], now: Date): Live {
+  // a car that is listed or out is live whatever its onboarding step says (Mahad's Jetta was hidden from earnings while its terms awaited approval)
+  const rentable = ['available', 'ready_to_list', 'on_rent', 'cleaning', 'out_of_service'].includes(v.status);
+  if (v.status === 'onboarding' || (v.onboarding_status && v.onboarding_status !== 'enrolled' && !rentable)) return { key: 'onboarding', label: 'Onboarding', tone: 'accent' };
   const t = now.getTime();
   // a booking not shown to the owner that covers now: the car is unavailable (nothing more is said)
   const blockedNow = bookings.some((b) => b.vehicle_id === v.vehicle_id && viewOf(b) === 'unavailable' && !['cancelled', 'no_show', 'returned', 'closed'].includes(b.status)
@@ -49,6 +51,11 @@ export function liveStatus(v: OwnerVehicle, bookings: OwnerBooking[], now = new 
   if (v.status === 'cleaning' || v.status === 'out_of_service') return { key: 'service', label: 'In service', tone: 'service' };
   if (v.status === 'exit_notice') return { key: 'leaving', label: 'Exit notice', tone: 'accent' };
   return { key: 'off', label: v.status === 'exited' ? 'Left the program' : v.status === 'total_loss' ? 'Total loss' : v.status.replace(/_/g, ' '), tone: 'muted' };
+}
+
+export function liveStatus(v: OwnerVehicle, bookings: OwnerBooking[], now = new Date()): Live {
+  const l = liveBase(v, bookings, now);
+  return l.key !== 'onboarding' && v.onboarding_status && v.onboarding_status !== 'enrolled' ? { ...l, schedulePending: true } : l;
 }
 
 export interface MonthCar { vehicle_id: string; name: string; bookings: number; days: number; rental_cents: number; fees_cents: number }
@@ -110,9 +117,12 @@ export function monthStats(home: Pick<OwnerHome, 'vehicles' | 'invoices' | 'stat
 }
 
 /** The next payout: the approved statement not paid yet (its amount and date), else the next payout date alone. */
-export function nextPayout(home: Pick<OwnerHome, 'statements' | 'next_payout_date'>, today = torontoDay(new Date())): { date: string; cents: number | null; statement_id: string | null } {
-  const due = home.statements.filter((s) => s.status === 'approved' && s.payout_date >= today).sort((a, b) => a.payout_date.localeCompare(b.payout_date))[0];
-  return due ? { date: due.payout_date, cents: due.payout_cents, statement_id: due.id } : { date: home.next_payout_date, cents: null, statement_id: null };
+export function nextPayout(home: Pick<OwnerHome, 'statements' | 'next_payout_date'>, today = torontoDay(new Date())): { date: string; cents: number | null; statement_id: string | null; overdue?: boolean } {
+  // an approved statement is one not paid yet: its date can have passed (the Dec 10 payout showed as Jan 10 on Salah's screen)
+  const open = home.statements.filter((s) => s.status === 'approved').sort((a, b) => a.payout_date.localeCompare(b.payout_date));
+  const late = open.find((s) => s.payout_date < today);
+  const due = late ?? open[0];
+  return due ? { date: due.payout_date, cents: due.payout_cents, statement_id: due.id, ...(late ? { overdue: true } : {}) } : { date: home.next_payout_date, cents: null, statement_id: null };
 }
 
 /** The bookings still to come or under way, soonest first. */

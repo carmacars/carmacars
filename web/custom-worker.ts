@@ -244,6 +244,15 @@ const worker = {
     const base = typeof env.NEXT_PUBLIC_APP_URL === 'string' ? env.NEXT_PUBLIC_APP_URL : 'https://carmacars.ca';
     const raw = await new Response(message.raw).text();
     const auth = `Bearer ${await workerToken(secret)}`;
+    // REQ-977 (6463): receipt photos from staff, as in routeInbound (src/lib/platform/inbound-email.ts)
+    if (/^receipts@/i.test(message.to)) {
+      const rr: Response = await handler.fetch(new Request(`${base.replace(/\/$/, '')}/api/inbound/receipts`, {
+        method: 'POST', body: raw, headers: { authorization: auth, 'content-type': 'message/rfc822', 'x-envelope-from': message.from, 'x-envelope-to': message.to }
+      }), env, ctx);
+      if (rr.status === 413) { message.setReject('Message too large'); return; }
+      if (!rr.ok) throw new Error(`inbound email: the app answered ${rr.status}`);
+      return;
+    }
     if (!/^trips@/i.test(message.to)) {
       const a: Response = await handler.fetch(new Request(`${base.replace(/\/$/, '')}/api/inbound/ask`, {
         method: 'POST', body: raw, headers: { authorization: auth, 'content-type': 'message/rfc822', 'x-envelope-from': message.from, 'x-envelope-to': message.to }

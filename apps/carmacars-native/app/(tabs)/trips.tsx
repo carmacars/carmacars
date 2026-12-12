@@ -32,7 +32,7 @@ export default function Trips() {
   const pastList = <View style={{ gap: space.sm }}>{h.past.map((t) => <PastCard key={t.number} t={t} />)}</View>;
 
   return (
-    <Screen onRefresh={home.reload} refreshing={home.refreshing} testID="trips">
+    <Screen onRefresh={home.reload} refreshing={home.refreshing} testID="trips" grouped>
       {home.error ? <Notice tone="warn">{home.error}</Notice> : null}
       <RenterTop />
       {l ? (
@@ -42,14 +42,14 @@ export default function Trips() {
             {l.drivers > 0 ? `You are named as a driver on ${l.drivers === 1 ? 'a booking' : `${l.drivers} bookings`}; see below. ` : ''}</P>
           {n > 3 ? <Text accessibilityRole="button" accessibilityState={{ expanded: numbersOpen }} onPress={() => setNumbersOpen(!numbersOpen)} style={[type.small, { color: color.red, textDecorationLine: 'underline' }]} testID="linked-numbers">Show the numbers</Text> : null}
           {n > 3 && numbersOpen ? <Appear><Small>{l.bookings.join(', ')}</Small></Appear> : null}
-          <Button label="Got it" variant="ghost" busy={!!seen.busy} testID="linked-seen"
+          <Button label="Got it" variant="text" size="sm" busy={!!seen.busy} testID="linked-seen"
             onPress={() => void seen.act('seen', () => api.call('renter.linkedSeen')).then((r) => { if (r.ok) home.reload(); })} />
         </Notice></Appear>
       ) : null}
-      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <View style={{ flex: 1 }}><H1>Your trips</H1>{!h.empty ? <Small>Your next trip first, with what to do next. Then your other trips.</Small> : null}</View>
-        {!h.empty ? <Button label="Book a car" variant="ghost" onPress={() => router.push('/cars' as never)} testID="book-a-car" /> : null}
-      </Row>
+      {/* REQ-998: the title bar names the screen; the page keeps one small action */}
+      {!h.empty ? <Row style={{ justifyContent: 'flex-end', marginBottom: space.sm }}>
+        <Button label="Book a car" variant="outline" size="sm" flat onPress={() => router.push('/cars' as never)} testID="book-a-car" />
+      </Row> : null}
 
       {h.empty ? (
         <Empty title="No trips yet" body="Pick a car and dates and send a request. Nothing is charged until you approve an offer." action={<Button label="Find a car" onPress={() => router.push('/cars' as never)} testID="trips-empty" />} />

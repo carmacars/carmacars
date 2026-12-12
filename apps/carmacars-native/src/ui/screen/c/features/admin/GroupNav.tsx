@@ -4,6 +4,7 @@ import { currentLink, type NavGroup } from '../../../../../shared.ts';
 import { color, font, space, type } from '@/theme';
 import { registerClient } from '../../../registry';
 import { useScreen } from '../../../render';
+import { Icon } from '@/ui/icons';
 
 // The portal's menu (web/src/features/admin/GroupNav.tsx): the role's groups with plain names, the current group and the
 // role's own groups open, the page shown highlighted, counts beside the links. In the app it is the More screen.
@@ -15,7 +16,7 @@ function LinkRow({ label, href, on, n }: { label: string; href: string; on: bool
       style={({ pressed }) => [s.row, pressed && { backgroundColor: color.field }]}>
       <Text style={[type.body, { flex: 1, color: on ? color.red : color.ink, fontFamily: on ? font.semi : font.medium }]}>{label}</Text>
       <Count n={n} />
-      <Text style={s.chev} accessibilityElementsHidden>›</Text>
+      <Icon name="next" size={18} tint={color.ink} />
     </Pressable>
   );
 }

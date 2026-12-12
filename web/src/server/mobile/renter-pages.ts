@@ -1,5 +1,6 @@
 import 'server-only';
 import { rpc } from '@/lib/db/repo';
+import { depositOwnLine } from '@/features/money/deposit-own-line';
 import { money } from '@/lib/format';
 import { torontoParts } from '@/lib/dates';
 import { getFacts, getSettings } from '@/lib/site';
@@ -23,7 +24,7 @@ import type { ConditionSide, HandoverReportData } from '@/features/handover/type
 import { dayWords, nextLine, slotsByDay, timeWords } from '@/features/checkins/model';
 import { cardOn, type RenterEtransfer } from '@/features/money/card-pay';
 import { depositChoiceText, type DepositState } from '@/features/money/deposit-state';
-import { carWords, type LetterKind, type RideshareFacts } from '@/features/rideshare/model';
+import { carWords, RIDESHARE_WAIT_NOTE, type LetterKind, type RideshareFacts } from '@/features/rideshare/model';
 import type { Facts, Walk } from '@/features/walkthrough/model';
 import type { TipOptions } from '@/features/money/tips';
 import type { MyBooking } from '@/features/portal/types';
@@ -166,9 +167,10 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
   const et = cardOff || etAll?.request ? etAll : null;
   const due = c$(s.due_cents || b.renter_due_at_booking_cents);
   const choice = depositChoiceText(depState, c$);
-  const depositLine = cardOff
+  // REQ-1043: a deposit taken, waived, or set to e-Transfer or cash says so, never "held on your card"
+  const depositLine = (await depositOwnLine(b.id)) ?? (cardOff
     ? `The refundable deposit of ${money(et?.deposit_cents || depState?.offline_cents || b.deposit_cents)} is paid by e-Transfer (or in cash at pickup) and given back the same way after the trip.`
-    : `The refundable deposit of ${money(b.deposit_cents)} is held on your card on the day of pickup${debitDeposit ? ` (${money(debitDeposit)} on a debit or prepaid card)` : ''}.` + (choice ? ` ${choice}` : '');
+    : `The refundable deposit of ${money(b.deposit_cents)} is held on your card on the day of pickup${debitDeposit ? ` (${money(debitDeposit)} on a debit or prepaid card)` : ''}.` + (choice ? ` ${choice}` : ''));
   const payOffline = !!offline && offline.rental_pay_method !== 'card' && b.status === 'pending_payment' && !live;
   const o = payOffline && offline ? offline : null;
   const l = renterMissing(lic);
@@ -269,7 +271,7 @@ export async function reviewView(user: SessionUser, b: MyBooking): Promise<Revie
 const day = (iso: string | null | undefined) => (iso ? when(iso.length === 10 ? `${iso}T12:00:00Z` : iso, false) : '');
 export async function rideshareView(user: SessionUser, b: MyBooking): Promise<RideshareView> {
   const f = (await rpc('server_rideshare_docs', { p_by: user.id, p_booking: b.id }, SR).catch(() => null)) as unknown as RideshareFacts | null;
-  if (!f || (!f.open && f.requests.length === 0)) return { number: b.booking_number, open: false, shown: false, agreement_doc: null, letters: [] };
+  if (!f || (!f.open && f.requests.length === 0)) return { number: b.booking_number, open: false, shown: false, agreement_doc: null, requests: [], waitNote: RIDESHARE_WAIT_NOTE, letters: [] };
   const platforms = f.requests[0] ? f.requests[0].labels.join(', ') : '';
   const co = f.company.legal_name ?? '';
   const car = carWords(f.car);
@@ -288,7 +290,8 @@ export async function rideshareView(user: SessionUser, b: MyBooking): Promise<Ri
       `Coverage for damage to the vehicle during this rental: ${f.coverage_card?.short ?? 'as set out in the rental agreement'}${f.coverage?.kind === 'own_policy' && f.coverage.insurer_name ? ` (${f.coverage.insurer_name}${f.coverage.policy_expiry ? `, valid to ${day(f.coverage.policy_expiry)}` : ''})` : ''}${f.coverage?.kind === 'plan' && f.coverage.plan_provider ? ` (${f.coverage.plan_provider})` : ''}. ${f.coverage_card?.proof_words ?? ''}.`,
       `This letter confirms the rental and its coverage for the platform's records. The rental agreement ${f.booking_number} sets out the terms.`],
     rows: f.fleet_policy ? [['Fleet automobile policy', `${f.fleet_policy.insurer_name}, policy ${f.fleet_policy.policy_number}`], ['Named insured', co], ['In force', `${day(f.fleet_policy.effective_on)} to ${day(f.fleet_policy.expires_on)}`]] : [] };
-  return { number: b.booking_number, open: f.open, shown: true, agreement_doc: f.agreement_document_id, letters: f.requests.length ? [letter('coverage'), letter('vehicle')] : [] };
+  return { number: b.booking_number, open: f.open, shown: true, agreement_doc: f.agreement_document_id, waitNote: RIDESHARE_WAIT_NOTE,
+    requests: f.requests.map((r) => ({ id: r.id, labels: r.labels.join(', '), ready: r.status === 'ready', files: r.files.map((x) => ({ id: x.id, label: x.label, document_id: x.document_id })) })), letters: f.requests.length ? [letter('coverage'), letter('vehicle')] : [] };
 }
 
 export async function walkView(user: SessionUser, b: MyBooking): Promise<WalkView | null> {

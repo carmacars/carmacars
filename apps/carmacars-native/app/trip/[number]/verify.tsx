@@ -4,8 +4,9 @@ import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { forgetLoaded, useApp, useLoad } from '@/app-state';
 import { API_URL, fileBlob, photoProblem, takePhoto, type Shot } from '@/native';
+import { ID_TARGET_BYTES, putWithProgress } from '@/shared';
 import { loadTrip, type TripData } from '@/trip-data';
-import { radius, space, type } from '@/theme';
+import { color, radius, space, type } from '@/theme';
 import { Appear, Badge, Busy, Button, Card, Failed, Field, H2, Notice, P, Row, Screen, Small } from '@/ui/kit';
 import { whenTo } from '@/logic/renter/shared';
 import { StepHead } from '@/ui/renter/parts';
@@ -15,8 +16,8 @@ import { Coverage, LicenceConfirm, Readiness } from '@/ui/renter/verify';
 import { useView } from '@/ui/renter/load';
 
 // The driver's licence (front and back) and a selfie, taken with the camera. Each photo goes straight to the site's
-// private storage with a one-time upload link, then the site checks the file and reads the licence; a photo it cannot
-// use is asked for again on the spot, with the reason.
+// private storage with a one-time upload link and a progress bar, is saved, then read in the background; a photo the
+// read cannot use is asked for again with the reason.
 type Kind = 'licence_front' | 'licence_back' | 'selfie';
 const STEPS: Array<{ kind: Kind; title: string; help: string; front?: boolean }> = [
   { kind: 'licence_front', title: 'Licence, front', help: 'Lay the licence on a dark surface. All four corners visible, no glare.' },
@@ -33,6 +34,7 @@ export default function Verify() {
   const [error, setError] = useState<string | null>(null);
   const [retake, setRetake] = useState<Record<string, string | undefined>>({});
   const [taken, setTaken] = useState<Record<string, Shot | undefined>>({});
+  const [sent, setSent] = useState<Record<string, number | undefined>>({});
   const [lic, setLic] = useState({ licence_number: '', licence_class: 'G', licence_issuer: 'ON', licence_expiry: '' });
   const [licSaved, setLicSaved] = useState(false);
   const [change, setChange] = useState(false);
@@ -47,25 +49,34 @@ export default function Verify() {
   const drivers = b.drivers.filter((d) => !early || d.role === 'renter');
   const stateOf = (k: Kind, id: string) => b.uploads.filter((u) => u.kind === k && u.status !== 'replaced' && u.driver_id === id).at(-1) ?? null;
 
+  // REQ-1047 (Mahad doc 2 edit 3, "Make the driver's licence upload faster"): the photo is made about 900 KB on the phone,
+  // shown at once, sent with a progress bar, saved, and only then read in the background; a photo the read cannot use
+  // comes back as "take it again" while the renter carries on (the website's UploadCard does the same)
   const capture = async (k: Kind, driverId: string, o: { front?: boolean; library?: boolean }) => {
     setError(null);
-    const shot = await takePhoto(o);
+    const key = `${driverId}:${k}`;
+    const shot = await takePhoto({ ...o, target: ID_TARGET_BYTES });
     if (!shot.ok) { setError(photoProblem(shot)); return; }
-    setBusy(`${driverId}:${k}`);
+    setTaken((t) => ({ ...t, [key]: shot.shot }));
+    setRetake((r) => ({ ...r, [key]: undefined }));
+    setBusy(key); setSent((x) => ({ ...x, [key]: 0 }));
     try {
       const blob = await fileBlob(shot.shot.uri);
       const slot = await api.call('trip.upload', { params: { number }, body: { kind: k, driverId, contentType: 'image/jpeg', size: blob.size } });
       if (!slot.ok) { setError(slot.message); return; }
       const url = slot.data.url.startsWith('/') ? `${API_URL}${slot.data.url}` : slot.data.url;
-      const put = await fetch(url, { method: 'PUT', headers: { ...slot.data.headers, 'content-type': 'image/jpeg' }, body: blob });
-      if (!put.ok) { setError('The photo did not upload. Check your connection and try again.'); return; }
-      const done = await api.call('upload.confirm', { body: { ticket: slot.data.ticket, details: undefined } });
+      const put = await putWithProgress(url, blob, { ...slot.data.headers, 'content-type': 'image/jpeg' }, (pct) => setSent((x) => ({ ...x, [key]: pct })));
+      if (!put) { setError('The photo did not upload. Check your connection and try again.'); return; }
+      const done = await api.call('upload.confirm', { body: { ticket: slot.data.ticket, details: undefined, later: true } });
       if (!done.ok) { setError(done.message); return; }
-      const again = (done.data as { retake?: string | null } | null)?.retake ?? null;
-      setRetake((r) => ({ ...r, [`${driverId}:${k}`]: again ?? undefined }));
-      setTaken((t) => ({ ...t, [`${driverId}:${k}`]: shot.shot }));
       forgetLoaded('trips'); forgetLoaded('renter.'); trip.reload(); v.reload();
-    } catch { setError('The photo did not upload. Check your connection and try again.'); } finally { setBusy(null); }
+      // the licence read, not waited on
+      if (k !== 'selfie') void api.call('upload.check', { body: { ticket: slot.data.ticket } }).then((r) => {
+        const again = r.ok ? (r.data as { retake?: string | null; primaryMoved?: boolean } | null) : null;
+        if (again?.retake) setRetake((x) => ({ ...x, [key]: again.retake ?? undefined }));
+        if (again?.retake || again?.primaryMoved) { forgetLoaded('renter.'); v.reload(); trip.reload(); }
+      });
+    } catch { setError('The photo did not upload. Check your connection and try again.'); } finally { setBusy(null); setSent((x) => ({ ...x, [key]: undefined })); }
   };
   const saveLicence = async () => {
     setBusy('licence'); setError(null);
@@ -114,6 +125,11 @@ export default function Verify() {
                 </Row>
                 {retake[key] ? <Notice tone="warn">{retake[key]}</Notice> : u?.status === 'rejected' && u.reject_reason ? <Notice tone="warn">{u.reject_reason}</Notice> : null}
                 {taken[key] ? <Appear><Image source={{ uri: taken[key]!.uri }} style={{ width: '100%', aspectRatio: 16 / 10, borderRadius: radius.sm, marginTop: space.sm }} contentFit="cover" accessibilityLabel={`Your photo: ${s.title}`} /></Appear> : null}
+                {sent[key] !== undefined ? (
+                  <View testID={`sending-${s.kind}`} accessibilityRole="progressbar" accessibilityLabel="Sending the photo" accessibilityValue={{ min: 0, max: 100, now: sent[key] }} style={{ marginTop: space.sm }}>
+                    <View style={{ height: 6, borderRadius: radius.pill, backgroundColor: color.track, overflow: 'hidden' }}><View style={{ width: `${sent[key]}%`, height: 6, backgroundColor: color.red }} /></View>
+                    <Small style={{ marginTop: space.xs }}>{sent[key]! >= 100 ? 'Sent. Saving' : `Sending ${sent[key]}%`}</Small>
+                  </View>) : null}
                 <View style={{ marginTop: space.md }}>
                   <Button label={need ? 'Open the camera' : 'Take it again'} variant={need ? 'primary' : 'outline'} onPress={() => void capture(s.kind, d.driver_id, { front: s.front })} busy={busy === key} testID={`camera-${s.kind}`} />
                   {s.kind !== 'selfie' ? <Button label="Choose a photo instead" variant="ghost" onPress={() => void capture(s.kind, d.driver_id, { library: true })} /> : null}

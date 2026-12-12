@@ -26,7 +26,7 @@ export default async function StaffOwnerMoney({ searchParams }: { searchParams: 
     const status = ST.some(([k]) => k === sp.status) ? sp.status ?? '' : '';
     const { rows } = await list<R>('owner_statements', { eq: status ? { status } : {}, order: 'statement_month', limit: 300 });
     return (<>
-      <PageHead title="Owner statements" purpose="What each owner earned each month. Drafts wait for an Admin's approval; add notes from the statement task." />
+      <PageHead title="Owner statements" purpose="What each owner earned each month. Drafts wait for an Admin." />
       <Tiles items={[{ k: 'Drafts', v: String(rows.filter((r) => r.status === 'draft').length), href: '/staff/owner-money?tab=statements&status=draft' },
         { k: 'Approved', v: String(rows.filter((r) => r.status === 'approved').length), href: '/staff/owner-money?tab=statements&status=approved' },
         { k: 'Paid', v: String(rows.filter((r) => r.status === 'paid').length), href: '/staff/owner-money?tab=statements&status=paid' }]} />

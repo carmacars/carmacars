@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { ChatButton, SiteFooter } from '@/ui/site';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useApp, useLoad } from '@/app-state';
 import { COLOR, type Available } from '@/shared';
@@ -12,6 +11,7 @@ import { Appear, Busy, Button, Check, Chip, Failed, Notice, Wrap } from '@/ui/ki
 import { CarCard } from '@/ui/book/CarCard';
 import { Chevron, Choice, DateRange, Sheet, TimeSelect } from '@/ui/book/parts';
 import { useCarList } from '@/ui/book/lists';
+import { useLayout } from '@/ui/layout';
 
 // Cars (/cars): the fleet with the website's dates, sorts and filters (features/fleet: the same filter rule and words),
 // the car cards with their swipe and drive-off, and with dates the free cars at the price for the whole trip.
@@ -22,6 +22,7 @@ export default function Cars() {
   const router = useRouter();
   const p = useLocalSearchParams<{ from?: string; to?: string; tf?: string; tt?: string; mode?: string }>();
   const fleet = useLoad('book.fleet', () => api.call('book.fleet'));
+  const lay = useLayout();
   const saved = useCarList('saved');
   const today = torontoDay();
   const [dates, setDates] = useState({ from: p.from && p.from >= today ? p.from : '', to: p.from && p.from >= today ? p.to ?? '' : '' });
@@ -38,7 +39,7 @@ export default function Cars() {
   const [max, setMax] = useState<number | null>(null);
   const [sort, setSort] = useState('featured');
   const [showBooked, setShowBooked] = useState(false);
-  const [sheet, setSheet] = useState<'' | 'sort' | 'filters' | 'make' | 'model' | 'quiz'>('');
+  const [sheet, setSheet] = useState<'' | 'dates' | 'sort' | 'filters' | 'make' | 'model' | 'quiz'>('');
   // the which-car quiz (REQ-849): its answers limit the cars and, on the Trending sort, put the best match first
   const [quiz, setQuiz] = useState<Quiz | null>(null);
   const [draft, setDraft] = useState<Quiz>(QUIZ_EMPTY);
@@ -78,6 +79,7 @@ export default function Cars() {
   };
   const loading = hasDates && avail.loading;
   const failed = hasDates && !avail.loading && !avail.data && !!avail.error;
+  const when = hasDates ? `${shortDate(dates.from)}, ${tf}  to  ${shortDate(dates.to)}, ${tt}` : W.addDates;
   const heading = W.heading(hasDates, free, hasDates ? shortDate(dates.from) : '', hasDates ? shortDate(dates.to) : '', shown.length < cars.length);
   const openCar = (slug: string) => router.push({ pathname: '/car/[slug]', params: hasDates ? { slug, from: dates.from, to: dates.to, tf, tt, ...(p.mode === 'delivery' ? { deliver: '1', collect: '1' } : {}) } : { slug } } as never);
 
@@ -88,25 +90,25 @@ export default function Cars() {
   const head = (
     <View>
       <View style={s.head}>
-        <Appear><Text accessibilityRole="header" style={[type.d1, { color: color.white }]}>{W.h1(d.city)}</Text>
-          <Text style={[type.lead, { color: color.quiet, marginTop: space.sm }]}>{W.lead}</Text></Appear>
+        <Appear><Text accessibilityRole="header" style={[type.d1, { color: color.white }]}>{W.h1(d.city)}</Text></Appear>
       </View>
+      {/* Dec 12 ("This looks rough"): the cars come first. The trip's dates and times fold into one row that opens a
+          sheet; sort and filters are two pills under it (six boxes used to take most of the screen before any car). */}
       <View style={s.bar}>
-        <DateRange small from={dates.from} to={dates.to} min={today} maxDays={d.maxDays} onChange={setDates} testID="fleet-dates" />
-        <View style={s.barRow}><TimeSelect small label={W.pickupTime} value={tf} onChange={setTf} /><TimeSelect small label={W.returnTime} value={tt} onChange={setTt} /></View>
-        <View style={[s.barRow, { alignItems: 'flex-end' }]}>
-          <View style={{ flex: 1 }}>
-            <Text style={[type.label, { marginBottom: 6 }]}>{W.sortBy}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={`${W.sortBy}: ${SORTS.find(([v]) => v === sort)?.[1]}`} onPress={() => setSheet('sort')} style={s.select}>
-              <Text style={[type.body, { color: color.black, flexShrink: 1 }]} numberOfLines={1}>{SORTS.find(([v]) => v === sort)?.[1]}</Text><Chevron /></Pressable>
-          </View>
-          <Pressable accessibilityRole="button" onPress={() => setSheet('filters')} style={({ pressed }) => [s.filtersBtn, pressed && { transform: [{ scale: 0.97 }] }]} testID="filters">
+        <Pressable accessibilityRole="button" accessibilityLabel={`${W.when}: ${when}`} onPress={() => setSheet('dates')} style={({ pressed }) => [s.when, pressed && { backgroundColor: color.track }]} testID="fleet-dates-open">
+          <View style={{ flex: 1 }}><Text style={type.label}>{W.when}</Text><Text style={[type.body, { color: hasDates ? color.ink : color.muted }]} numberOfLines={1}>{when}</Text></View>
+          <Chevron />
+        </Pressable>
+        <View style={[s.barRow, { marginTop: space.sm }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${W.sortBy}: ${SORTS.find(([v]) => v === sort)?.[1]}`} onPress={() => setSheet('sort')} style={({ pressed }) => [s.pill, pressed && { transform: [{ scale: 0.97 }] }]}>
+            <Text style={[type.label, { color: color.ink }]} numberOfLines={1}>{SORTS.find(([v]) => v === sort)?.[1]}</Text><Chevron /></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => setSheet('filters')} style={({ pressed }) => [s.pill, pressed && { transform: [{ scale: 0.97 }] }]} testID="filters">
             <View style={s.filterIcon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><View style={[s.fl, { width: 14 }]} /><View style={[s.fl, { width: 8 }]} /><View style={[s.fl, { width: 3 }]} /></View>
-            <Text style={[type.button, { color: color.black }]}>{W.filters}{chips.length ? <Text style={{ fontFamily: font.display }}>{` (${chips.length})`}</Text> : null}</Text></Pressable>
+            <Text style={[type.label, { color: color.ink }]}>{W.filters}{chips.length ? ` (${chips.length})` : ''}</Text></Pressable>
         </View>
       </View>
       <View style={{ paddingHorizontal: space.lg }}>
-        <Text accessibilityLiveRegion="polite" style={[type.h2, { marginTop: space.xl, paddingBottom: space.lg, borderBottomWidth: 1.5, borderBottomColor: color.black }]}>{heading}</Text>
+        <Text accessibilityLiveRegion="polite" style={[type.h3, { marginTop: space.lg, paddingBottom: space.sm }]}>{heading}</Text>
         {chips.length ? <Wrap style={{ marginVertical: space.sm }}>{chips.map(([k, l]) => <Chip key={k} label={`${l} ×`} on={false} onPress={() => removeChip(k)} />)}{chips.length > 1 ? <Chip label={W.clearAll} on={false} onPress={clearAll} /> : null}</Wrap> : null}
         {saved.list.length ? <Button label={`Saved (${saved.list.length})`} variant="outline" onPress={() => router.push('/saved' as never)} /> : null}
         {failed ? <Notice tone="warn" title={W.noLive}>{W.noLiveBody}</Notice> : null}
@@ -125,12 +127,12 @@ export default function Cars() {
         <Text style={[type.lead, { color: color.quiet, marginBottom: space.md }]}>{W.bandLead}</Text>
         <Button label={W.askUs} variant="outline" style={{ backgroundColor: color.white, borderColor: color.white }} onPress={() => router.push('/info/contact' as never)} />
       </View>
-      <SiteFooter />
     </View>
   );
   return (
     <View style={{ flex: 1, backgroundColor: color.white }} testID="explore">
-      <FlatList data={shown} keyExtractor={(r) => r.c.slug} ListHeaderComponent={head} ListFooterComponent={<>{foot}<SiteFooter /></>} onRefresh={fleet.reload} refreshing={fleet.refreshing}
+      <FlatList key={`cols-${lay.cols}`} numColumns={lay.cols} columnWrapperStyle={lay.cols > 1 ? { gap: lay.split ? Math.max(space.lg, lay.split.gap) : space.lg, paddingHorizontal: lay.gutter } : undefined}
+        data={shown} keyExtractor={(r) => r.c.slug} ListHeaderComponent={head} ListFooterComponent={foot} onRefresh={fleet.reload} refreshing={fleet.refreshing}
         contentContainerStyle={{ paddingBottom: space.xxl }}
         ListEmptyComponent={loading ? undefined : (
           <View style={s.empty}>
@@ -141,11 +143,16 @@ export default function Cars() {
             {hasDates ? <Button label={W.askUs} variant="ghost" onPress={() => router.push('/info/contact' as never)} /> : null}
           </View>)}
         renderItem={({ item, index }) => (
-          <View style={{ paddingHorizontal: space.lg }}>
-            <CarCard row c={item.c} index={index} booked={item.busy} onOpen={() => openCar(item.c.slug)}
+          <View style={lay.cols > 1 ? { flex: 1 / lay.cols, marginBottom: space.lg } : { paddingHorizontal: space.lg }}>
+            <CarCard row={lay.cols === 1} c={item.c} index={index} booked={item.busy} onOpen={() => openCar(item.c.slug)}
               price={item.a ? money(item.a.rental_charge_cents) : undefined} unit={item.a ? W.card.days(item.a.billable_days) : undefined} />
           </View>)} />
 
+      <Sheet open={sheet === 'dates'} onClose={() => setSheet('')} title={W.when}
+        footer={<Button label={W.done} onPress={() => setSheet('')} style={{ marginTop: space.md }} testID="fleet-dates-done" />}>
+        <DateRange small from={dates.from} to={dates.to} min={today} maxDays={d.maxDays} onChange={setDates} testID="fleet-dates" />
+        <View style={s.barRow}><TimeSelect small label={W.pickupTime} value={tf} onChange={setTf} /><TimeSelect small label={W.returnTime} value={tt} onChange={setTt} /></View>
+      </Sheet>
       <Sheet open={sheet === 'sort'} onClose={() => setSheet('')} title={W.sortBy}>
         {SORTS.map(([v, l]) => <Choice key={v} label={l} on={sort === v} onPress={() => { setSort(v); setSheet(''); }} />)}
       </Sheet>
@@ -191,21 +198,21 @@ export default function Cars() {
         <Choice label={W.anyModel} on={!model} onPress={() => { setModel(''); setSheet('filters'); }} />
         {models.map(([m, n]) => <Choice key={m} label={`${m} (${n})`} on={model === m} onPress={() => { setModel(m); setSheet('filters'); }} />)}
       </Sheet>
-      <ChatButton />
+      
     </View>
   );
 }
 
 const GREY500 = COLOR['grey-500'];
 const s = StyleSheet.create({
-  head: { backgroundColor: color.black, padding: space.lg, paddingTop: space.xl, paddingBottom: space.xl },
+  head: { backgroundColor: color.black, padding: space.lg, paddingTop: space.lg, paddingBottom: space.lg },
+  when: { minHeight: 56, borderRadius: radius.md, backgroundColor: color.field, paddingHorizontal: space.md, paddingVertical: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  pill: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.black, backgroundColor: color.white },
   bar: { paddingHorizontal: space.lg, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: color.line, backgroundColor: color.white },
   barRow: { flexDirection: 'row', gap: space.md, marginTop: space.md },
   select: { minHeight: 46, borderRadius: radius.sm, borderWidth: 1.5, borderColor: GREY500, backgroundColor: color.white, paddingHorizontal: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
-  filtersBtn: { flex: 1, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.black, backgroundColor: color.white },
   filterIcon: { width: 14, gap: 3, alignItems: 'center' },
   fl: { height: 2, backgroundColor: color.black },
-  pill: { minHeight: 44, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, paddingHorizontal: space.md, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white },
   legend: { ...type.h3, marginTop: space.lg, marginBottom: space.sm },
   link: { color: color.red, fontFamily: font.semi, textDecorationLine: 'underline' },
   empty: { padding: space.xl, gap: space.sm, borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.line, borderRadius: radius.md, margin: space.lg },

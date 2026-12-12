@@ -24,6 +24,7 @@ import { viewAs } from '@/server/view-as';
 import { companionOf, openCompanionQuietly } from '@/server/portal/blindspot';
 import { openPartnersQuietly, partnersMissing, partnersOf } from '@/server/portal/partner-agreements';
 import { rpc } from '@/lib/db/repo';
+import { depositOwnLine } from '@/features/money/deposit-own-line';
 import { PUSH_BACK } from '@/server/portal/payment';
 import { accountGate, GATE_MESSAGE } from '@/server/sign-in-settings';
 import { renterDetails, renterSignStop } from '@/server/portal/renter-details';
@@ -124,10 +125,12 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
   const live = !!b.link_due;
   const payOffline = !!offline && offline.rental_pay_method !== 'card' && b.status === 'pending_payment' && !live;
   const due = money(s.due_cents || b.renter_due_at_booking_cents, { cents: true });
-  const depositLine = cardOff
+  // REQ-1043: a deposit taken, waived, or set to e-Transfer or cash says so, never "held on your card"
+  const ownDeposit = await depositOwnLine(b.id);
+  const depositLine = ownDeposit ?? (cardOff
     ? `The refundable deposit of ${money(et?.deposit_cents || depState?.offline_cents || b.deposit_cents)} is paid by e-Transfer (or in cash at pickup) and given back the same way after the trip.`
     : `The refundable deposit of ${money(b.deposit_cents)} is held on your card on the day of pickup${debitDeposit ? ` (${money(debitDeposit)} on a debit or prepaid card)` : ''}.`
-    + (depositChoiceText(depState, (c) => money(c, { cents: true })) ? ` ${depositChoiceText(depState, (c) => money(c, { cents: true }))}` : '');
+    + (depositChoiceText(depState, (c) => money(c, { cents: true })) ? ` ${depositChoiceText(depState, (c) => money(c, { cents: true }))}` : ''));
   const details = (country: string) => ({ address_line1: r?.address_line1 ?? '', address_line2: r?.address_line2 ?? '', city: r?.city ?? '', province: r?.province ?? country, postal_code: r?.postal_code ?? '', country: r?.country ?? (country ? 'Canada' : ''), licence_number: me?.licence_number ?? '', licence_class: me?.licence_class ?? 'G', licence_issuer: me?.licence_issuer ?? 'ON', licence_expiry: me?.licence_expiry ?? '' });
 
   return (
@@ -229,7 +232,7 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
                       : offline.rental_pay_method === 'insurer' ? <p>Your insurer is billed for this rental: nothing to pay now. We confirm your booking shortly.</p>
                       : offline.rental_pay_method === 'platform_payout' ? <p>This rental is paid on the platform you booked through: nothing to pay here. We confirm your booking shortly.</p>
                       : <p>Pay <b>{money(offline.open_cents, { cents: true })}</b> as agreed with our team ({offline.rental_pay_method.replace(/_/g, ' ')}). We confirm your booking when it is received.</p>}
-                    <p className="small">{offline.deposit_pay_method === 'card' ? depositLine : offline.deposit_pay_method === 'none' ? 'No deposit on this booking.' : `The refundable deposit of ${money(depState?.offline_cents ?? b.deposit_cents)} is paid ${offline.deposit_pay_method === 'cash' ? 'in cash' : 'by e-Transfer'} and given back the same way${depState && depState.offline_cents !== depState.card_cents ? ` (${depState.set_by_staff ? 'set for this booking' : `${Number(depState.multiplier)}x the ${money(depState.card_cents)} card deposit`})` : ''}.`}</p>
+                    <p className="small">{ownDeposit ? ownDeposit : offline.deposit_pay_method === 'card' ? depositLine : offline.deposit_pay_method === 'none' ? 'No deposit on this booking.' : `The refundable deposit of ${money(depState?.offline_cents ?? b.deposit_cents)} is paid ${offline.deposit_pay_method === 'cash' ? 'in cash' : 'by e-Transfer'} and given back the same way${depState && depState.offline_cents !== depState.card_cents ? ` (${depState.set_by_staff ? 'set for this booking' : `${Number(depState.multiplier)}x the ${money(depState.card_cents)} card deposit`})` : ''}.`}</p>
                   </section>
                 ) : (
                   <section className="pt-card" aria-labelledby="pt-pay"><h3 className="d4" id="pt-pay">Card</h3>
@@ -242,7 +245,7 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
                   </section>)}
                 <aside className="pt-split__aside pt-first">
                   <section className="pt-card" aria-labelledby="pt-sum"><h3 className="d4" id="pt-sum">What you pay now</h3>
-                    <PriceBreakdown lines={b.lines.filter((l) => l.stage === 'booking')} hst={b.hst_at_booking_cents} total={b.renter_due_at_booking_cents} insurer={b.insurer_pays_cents || undefined} deposit={b.deposit_cents} />
+                    <PriceBreakdown lines={b.lines.filter((l) => l.stage === 'booking')} hst={b.hst_at_booking_cents} total={b.renter_due_at_booking_cents} insurer={b.insurer_pays_cents || undefined} deposit={b.deposit_cents} depositNote={ownDeposit ?? undefined} />
                     {gift && gift.applied_cents > 0 && (
                       <dl className="pt-dl pt-dl--money" data-testid="sum-gift">
                         <div><dt>Gift cards</dt><dd>−{money(gift.applied_cents, { cents: true })}</dd></div>

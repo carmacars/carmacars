@@ -18,7 +18,7 @@ export const Cosigners: ClientComp<{ ownerId: string; ownerName: string; rows: C
   const [why, setWhy] = useState('');
   return (
     <View testID="owner-cosigners" style={{ gap: space.sm }}>
-      <Small>{p.ownerName} signs in the owner portal. Each other Owner named in the Title Schedule (a co-owner, or the person beside an Owner Corporation) signs with their own link, sent by email when the documents open. The agreements take effect when the last Owner signs.</Small>
+      <Small>{p.ownerName} signs in the owner portal. Each other Owner named in the Title Schedule (a co-owner, or the person beside an Owner Corporation) signs with their own link, sent by email when the documents open.</Small>
       {p.rows.length ? p.rows.map((r) => (
         <View key={r.id} testID="cosigner-row" style={{ gap: space.xs }}>
           <Text style={type.small}>{r.name} ({r.email}): {r.status === 'signed' ? `signed ${fmtWhen(r.signed_at)}` : r.link_sent_at ? `link sent ${fmtWhen(r.link_sent_at)}${r.link_sent_count > 1 ? `, ${r.link_sent_count} times` : ''}` : 'link not sent yet (sent when the documents open)'}</Text>

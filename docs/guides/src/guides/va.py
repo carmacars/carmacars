@@ -1,5 +1,5 @@
 from lib import Guide, S, B, P, U
-from guides import train2, train3
+from guides import messages, outage1, train2, train3
 
 
 def build():
@@ -101,20 +101,21 @@ def build():
         f'Finance prepares the payroll under {P("Hours", "Payroll")}: start it once the period has ended, add any bonus or deduction with its reason, then {B("Send for approval")}. An Admin approves it and records the payments; nothing is paid by itself.',
     ])
 
-    g.task('The weekly townhall', 'Every Wednesday at 1:00 pm Toronto, 30 minutes, cameras on. The call link is at the top of your menu on every page.')
+    g.task('The weekly townhall', 'Every Wednesday evening at 6:30 pm Toronto, 30 minutes, cameras on. The call link is at the top of your menu on every page.')
     g.steps([
         f'Press {B("Join now")} (from 15 minutes before), then {B("Confirm I am in the call")} on the Townhall page. Or press {B("Check in")}. Either counts you as there.',
         f'Something wild happened this week? {B("Tell yours")} under Craziest story of the week: an Admin picks one for the deck.',
         'Each week\'s recording is listed on the Townhall page.',
     ])
-    g.tip('Two townhalls missed in a row lock your account until an Admin restores it. A townhall that did not happen (nobody attended, or an Admin cancelled it) counts nobody absent, and a cancelled one sends no reminders.', 'Watch out')
+    g.tip('Three townhalls missed in a row lock your account until an Admin restores it. A townhall that did not happen (nobody attended, or an Admin cancelled it) counts nobody absent, and a cancelled one sends no reminders.', 'Watch out')
+    g.tip(f'Invited to a meeting? {B("Your meeting")} shows on your portal home with {B("Join")} from 15 minutes before; every reminder opens the meeting under Meetings in your own portal. Not on a meeting? Ask the office to add you.')
 
     # ---------------------------------------------------------------- 2
     g.chapter('Customer service',
               'You answer requests with offers, quote callers, reply to renters, look renters up, and review owner '
               'forms. You are often the renter\'s first person.',
-              blurb='Requests and offers, new quotes, renter messages, find a renter, owner forms, late returns.')
-    g.para('Your rail: Queue, Today, Requests, New quote, Renter messages, Find a renter, Calendar, Listings, Similar cars, '
+              blurb='Requests and offers, new quotes, Messages, find a renter, owner forms, late returns.')
+    g.para('Your rail: Queue, Today, Requests, New quote, Messages, Find a renter, Calendar, Listings, Similar cars, '
            'Owners and enquiries, Owner forms and Scorecard.')
     g.task('Answer a request')
     g.steps([
@@ -162,6 +163,7 @@ def build():
         'How the rental and the deposit are paid (card online, e-Transfer, cash, platform payout, the insurer; deposit by card hold, cash or e-Transfer), who found this client, the message, how long it is open (48 hours at most) and Email, Text or both.',
         f'Check the offer as the renter will see it on the right, then press {B("Send the offer")}.',
     ])
+    g.tip(f'The customer\'s insurer is paying instead: {B("More actions")} > {B("Switch to insurance replacement")} opens Insurance replacements > Add with the renter, car and dates filled in. Choose the insurer and type the claim, then press {B("Switch and add the rental")}. The old request or offer closes and the renter gets nothing about it; they get the new rental\'s agreement to sign. Not for a booking with a payment taken.', label='Insurer paying')
     g.tip(f'An offer that is out is changed in place: {B("More actions")} > {B("Edit the offer")}, change it, then {B("Send the update")} or {B("Save without sending")}. No need to withdraw it first.')
 
     g.task('New quote for a caller')
@@ -174,7 +176,7 @@ def build():
 
     g.task('Edit a booking, a fee or the renter', 'A booking that is confirmed, on trip or returned is edited directly; the renter\'s details are corrected from the booking.')
     g.steps([
-        f'Overview, open the folded {B("Edit the booking")} section: the return (extend or shorten), the car, the rental charge, each fee, the kilometres and the note. Tick {B("Email the renter what changed")}, or leave it off for a silent correction.',
+        f'Press {B("Edit")} at the top of the booking (or {B("Extend")} for a new return only): the return (extend or shorten), the car, the rental charge, each fee, the kilometres and the note. Press {B("Show the effect")}: the dates, rental, total and deposit before and after show, nothing saved yet. Tick {B("Email the renter what changed")}, or leave it off for a silent correction, then {B("Save the changes")}. {B("Deposit")} at the top opens the deposit on the Money tab.',
         f'Money tab, Fees, {B("Change or add a fee")}: a fee forgotten (the young driver fee shows its price for the dates) or a charge of its own.',
         f'What is open shows at once: {B("Email a pay link")} or {B("Text a pay link")} for exactly that amount, or record cash or an e-Transfer ({B("Record a payment")}, For: the rental and fees).',
         f'{B("Edit renter")}: a wrong email, phone, name, licence or address. A new email is their sign-in at once.',
@@ -186,9 +188,9 @@ def build():
         f'Type why and press {B("Restore version")} with its number: the dates, the car, the rental charge and the fees go back exactly. Payments are not touched; a difference is a balance or a credit. Customer service and Sales can do it while Program settings let staff change bookings.',
     ])
 
-    g.task('Renter messages and Find a renter')
+    g.task('Messages and Find a renter')
     g.steps([
-        f'{B("Renter messages")} lists the latest messages with their booking. Open the booking to reply, then press {B("Send")}.',
+        f'{B("Messages")} lists every conversation with the newest first. Open one, type the reply and press {B("Send")} (see the Messages chapter).',
         f'{B("Find a renter")}: search by name, email, phone or booking number.',
         f'To open a renter\'s private details, press {B("Open with a reason")}. The reason is kept in the access log.',
     ], shot=S('va-cs/06-messages-desktop', 0, 60, 1440, 320, pins=[(1, 470, 186)]))
@@ -332,6 +334,8 @@ def build():
     g.para('The invoice is marked paid or partly paid, the automatic debit stops for that amount and the owner gets a receipt. '
            'Above your single limit the payment needs an Admin. Recorded something wrong? Ask an Admin to void it; you cannot void a payment.')
     g.para('Each month\'s payments recorded by hand are listed under Reconciliation, with the totals by method, to check against the bank.')
+    g.para(f'Any payment, any time: {B("Create")} in the top bar, then {B("Record a payment")}. Split it across bookings or leave the booking empty; it then waits under {B("Unmatched payments")} on Finance until you press {B("Match")}. Finance also writes invoices to anyone ({B("New invoice")}), keeps Our claims, sees Expenses by month and marks the monthly sync done.')
+    g.para(f'Vendor invoices we paid are sorted to their car and owner by themselves; the ones with no single car or no amount wait under {B("Vendor invoices to sort")} on Expenses (Finance and Fleet): press {B("File")} and pick the car. The owner is charged on a draft owner invoice with the markup and never sees the vendor\'s invoice. Send one from your phone: WhatsApp the photo to the CarmaCars number with the total and the plate in the caption, for example "214.50 hst 24.68 DJXR901 brakes".')
     g.task('Cards, holds and deposits given back', 'On the booking\'s Money tab.')
     g.steps([
         f'{B("Charge the saved card")}: a later charge (extra kilometres, fuel, damage, a late return) with the reason on the renter\'s receipt, or the deposit of a rental over 7 days.',
@@ -628,8 +632,12 @@ def build():
         f'{B("Suggest a reply")} writes a draft into the box. Read it and change it: it is never sent until you press Send text.',
     ])
     g.task('Unknown callers', f'Press {B("Unknown callers")}. Type the name if they told you and press {B("Create lead")}, or find the renter and press {B("Link to")} their name.')
+    g.task('Unmatched calls, texts and emails', f'Open {P("Renters", "Unmatched")}: calls and texts from numbers nobody knows, and emails to rent@ from addresses on no renter or owner, '
+           f'from the last 30 days. Someone paying for a friend is the usual case. Press {B("Tie to a booking")} and type the booking number: its calls and texts, or the email, '
+           f'show on that booking and its renter. {B("Tie to a renter")} takes their email or phone. Spam, suppliers and wrong numbers: {B("Not a customer")} with the reason.')
     g.para('Quo\'s contacts follow the site: everyone on the site with a phone number is a contact in Quo under the same name, added or updated within about five minutes. '
            'Change a name or number on the site, not in Quo: the site\'s version is sent again.')
+    g.para('Which calls you see: the call pop-up shows only your own calls, the ones you place from the site and the ones you answer, including a call to your extension. A call another person is on, or one nobody has answered, does not show on your screen. An Admin sees every call.')
     g.task('Missed calls', 'A missed call gives you the task "Missed call from ..." when you have Live chat or Texts and calls open; otherwise it waits in the customer service queue. Call back with the Call button, or text, then mark the task done. Quo itself texts the caller back, so do not send the same message again.')
     g.tip('A number that texted STOP gets no texts from us, booking texts included, until they text START. Prices go in a quote, never in a text from memory.')
     g.task('Email, text or both', 'Each renter and owner chooses how we reach them. Their page in Admin shows it under How we reach them; ask an Admin, or change it there if you can open the page. '
@@ -766,11 +774,14 @@ def build():
 
     train2.va(g)
     train3.va(g)
+    outage1.va(g)
+    messages.staff(g)
     g.reference(
         nav_rows=[('To do', 'Next up, your lanes with their timers, then every open task'),
                   ('Today at a glance', 'Pickups, returns, what is due'),
                   ('Working as', 'Switch function (above the menu)'),
-                  ('Customer service', 'Requests, New quote, Renter messages, Owner forms'),
+                  ('Messages', 'Every conversation that is yours, and your team chats'),
+                  ('Customer service', 'Requests, New quote, Unanswered, Owner forms'),
                   ('Finance', 'Payments, Tolls and tickets, Reconciliation, Turo trips'),
                   ('Fleet', 'Field jobs, Field hours, Daily checks, Photo reviews, Listings, Similar cars'),
                   ('Sales', 'Requests and offers, New quote, Add a rental, Owner leads'),

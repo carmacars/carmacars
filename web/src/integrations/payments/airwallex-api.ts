@@ -107,6 +107,8 @@ export interface AirwallexApi {
   findCustomer(merchantCustomerId: string): Promise<{ id: string } | null>;
   createIntent(r: Json): Promise<AwxIntent>;
   intent(id: string): Promise<AwxIntent>;
+  /** REQ-996: the attempts of one payment (a payment-link payment can carry its card only here) */
+  attempts(intentId: string): Promise<{ items: AwxAttempt[] }>;
   intents(q: { from_created_at?: string; to_created_at?: string; status?: string; merchant_order_id?: string; page_num?: number; page_size?: number }): Promise<AwxList<AwxIntent>>;
   confirm(id: string, r: Json): Promise<AwxIntent>;
   capture(id: string, r: { request_id: string; amount?: number }): Promise<AwxIntent>;
@@ -186,6 +188,7 @@ export function airwallexApi(c: AirwallexCredentials, f: typeof fetch = fetch, n
     createIntent: (r) => call('POST', '/api/v1/pa/payment_intents/create', r),
     intent: (id) => call('GET', `/api/v1/pa/payment_intents/${encodeURIComponent(id)}`),
     intents: async (q) => list<AwxIntent>(await call('GET', '/api/v1/pa/payment_intents', undefined, q)),
+    attempts: async (intentId) => list<AwxAttempt>(await call('GET', '/api/v1/pa/payment_attempts', undefined, { payment_intent_id: intentId, page_size: 20 })),
     confirm: (id, r) => call('POST', `/api/v1/pa/payment_intents/${encodeURIComponent(id)}/confirm`, r),
     capture: (id, r) => call('POST', `/api/v1/pa/payment_intents/${encodeURIComponent(id)}/capture`, r),
     cancel: (id, r) => call('POST', `/api/v1/pa/payment_intents/${encodeURIComponent(id)}/cancel`, r),

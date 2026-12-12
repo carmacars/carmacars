@@ -8,6 +8,7 @@ import { openSite } from '@/native';
 import { BLENDED, INVESTOR_NAV, INVESTOR_NAV_LABEL, compact, cents, day, figure, growth, headline, monthWords, NO_ACCESS, SEARCH, TRACTION, trendBars, tractionBars, change, WHATS_NEW, type DeckSearch, type DeckTraction } from '@/logic/investor';
 import { color, font, motion, radius, shadow, space, type } from '@/theme';
 import { Appear, Busy, Button, Card, Empty, Failed, Notice, Row, Screen, Small, useReducedMotion, Wrap } from '@/ui/kit';
+import { Icon } from '@/ui/icons';
 
 // The investor portal's screen parts (REQ-844): the website's portal-ui pieces (hero, stat cards with the number roll,
 // action tiles, timeline, line chart, progress ring, document rows) drawn natively, and the panels every investor screen
@@ -52,7 +53,7 @@ export function InvestorMenu({ deck }: { deck: boolean }) {
       {shown.map((l) => (
         <Pressable key={l.href} accessibilityRole="link" onPress={() => router.push(l.href as never)} style={({ pressed }) => [s.menu, pressed && { backgroundColor: color.field }]} testID={`investor-menu-${l.href.split('/').pop()}`}>
           <Text style={[type.body, { color: color.ink, fontFamily: font.semi, flex: 1 }]}>{l.label}</Text>
-          <Text style={{ color: color.red, fontSize: 20 }} accessibilityElementsHidden>›</Text>
+          <Icon name="next" size={20} tint={color.red} />
         </Pressable>
       ))}
     </Panel>
@@ -91,28 +92,17 @@ export function Stat({ label, value, sub, ink, big, testID }: { label: string; v
   const fg = ink ? color.white : color.ink;
   const vs = [type.h2, { color: fg }, big && type.d1, big && { color: fg }];
   return (
-    <View style={[s.stat, ink && { backgroundColor: color.ink, borderColor: color.body }]}>
-      <Text style={[type.label, { color: ink ? color.quiet : color.muted }]}>{label}</Text>
-      {typeof value === 'number' ? <NumberRoll value={value} format={(n) => cents(n)} style={vs} testID={testID} /> : <Text style={vs} testID={testID}>{value}</Text>}
-      {sub ? <Text style={[type.small, { color: ink ? color.quiet : color.muted }]}>{sub}</Text> : null}
+    <View style={[s.stat, ink && { backgroundColor: 'rgba(255,255,255,0.10)', borderWidth: 0 }]}>
+      {/* the figure on one line, shrunk to fit; label and note at most two lines */}
+      <Text numberOfLines={2} style={[type.label, { color: ink ? color.quiet : color.muted }]}>{label}</Text>
+      {typeof value === 'number' ? <NumberRoll value={value} format={(n) => cents(n)} style={vs} testID={testID} /> : <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={vs} testID={testID}>{value}</Text>}
+      {sub ? <Text numberOfLines={2} style={[type.small, { color: ink ? color.quiet : color.muted }]}>{sub}</Text> : null}
     </View>
   );
 }
 
-/** The portal hero (portal-ui PortalHero): the dark panel with the kicker, the name, the lead, the figures and the chart. */
-export function Hero({ kicker, title, lead, stats, media, testID }: { kicker: string; title: string; lead: string; stats?: ReactNode; media?: ReactNode; testID?: string }) {
-  return (
-    <Appear style={s.hero}>
-      <View testID={testID}>
-        <Text style={type.eyebrow}>{kicker}</Text>
-        <Text accessibilityRole="header" style={[type.d1, { color: color.white, marginTop: space.xs }]} testID="investor-name">{title}</Text>
-        <Text style={[type.body, { color: color.quiet, marginTop: space.sm }]}>{lead}</Text>
-        {stats ? <View style={{ gap: space.sm, marginTop: space.lg }}>{stats}</View> : null}
-        {media ? <View style={{ marginTop: space.lg }}>{media}</View> : null}
-      </View>
-    </Appear>
-  );
-}
+/** The portal hero: one shared panel (kit PortalHero), also the owner's home. */
+export { PortalHero as Hero } from '@/ui/kit';
 
 export interface Tile { key: string; title: string; note?: string; cta: string; onPress: () => void; urgent?: boolean; testID?: string }
 /** What needs the investor first (portal-ui ActionTiles): nothing when nothing does. */
@@ -211,7 +201,7 @@ export function DocRow({ badge, title, meta, amount, onPress, busy, testID }: { 
           {meta ? <Small>{meta}</Small> : null}
         </View>
         {amount ? <Text style={[type.body, { color: color.ink, fontFamily: font.semi, fontVariant: ['tabular-nums'] }]}>{amount}</Text> : null}
-        {busy ? <Small>…</Small> : onPress ? <Text style={{ color: color.red, fontSize: 20 }} accessibilityElementsHidden>›</Text> : null}
+        {busy ? <Small>…</Small> : onPress ? <Icon name="next" size={20} tint={color.red} /> : null}
       </Row>
     </Card>
   );
@@ -436,7 +426,6 @@ export function VisitorPulse() {
 
 const s = StyleSheet.create({
   stat: { flexGrow: 1, flexBasis: '45%', borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, padding: space.md, gap: 2, backgroundColor: color.white },
-  hero: { borderRadius: radius.lg, backgroundColor: color.black, padding: space.lg, marginBottom: space.md, ...shadow },
   panel: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, ...shadow },
   info: { width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: color.quiet, alignItems: 'center', justifyContent: 'center' },
   tab: { minHeight: 40, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1.5, borderColor: color.line, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white },

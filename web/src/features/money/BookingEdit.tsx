@@ -3,7 +3,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { money } from '@/lib/format';
 import { when } from '@/features/agreement/model';
-import { offersDo } from '@/server/actions/offers';
+import { offersDo, offersRead } from '@/server/actions/offers';
 import { cents } from '@/features/offers/model';
 import type { Fees } from './BookingFees';
 import { BalanceActions } from './BalanceActions';
@@ -29,9 +29,16 @@ const local = (iso: string) => torontoInputOf(iso);
 const at = (v: string) => new Date(instantOfTorontoInput(v) ?? v);
 const fmt = (c: number | null | undefined) => money(Number(c ?? 0), { cents: true });
 
-export function BookingEdit({ x, fees }: { x: EditForm; fees: Fees | null }) {
+/** Mahad doc 2 edit 33: what the edit would do, from the rolled-back run (booking_edit_preview, 6585) */
+interface Shape { pickup_at: string; return_at: string; billable_days: number; rental_charge_cents: number; deposit_cents: number; total_cents: number }
+interface Preview { preview: true; before: Shape; after: Shape; result: { changed?: boolean; note?: string; open_cents?: number } }
+
+export function BookingEdit({ x, fees, start = null }: { x: EditForm; fees: Fees | null; start?: 'edit' | 'extend' | null }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!start && !x.refusal);
+  // Extend shows only the new return; Show every field opens the whole form
+  const [extendOnly, setExtendOnly] = useState(start === 'extend');
+  const [pv, setPv] = useState<{ key: string; p: Preview } | null>(null);
   const [f, setF] = useState({ pickup_at: local(x.now.pickup_at), return_at: local(x.now.return_at), vehicle_id: x.now.vehicle_id, rental: '', km: String(x.now.km_allowance_per_day), deposit: '', notes: x.now.notes ?? '', reason: '', pickup_place: x.now.pickup_place ?? '', return_place: x.now.return_place ?? '' });
   const [lines, setLines] = useState<Record<string, string>>({});
   const [tell, setTell] = useState(false);
@@ -48,8 +55,9 @@ export function BookingEdit({ x, fees }: { x: EditForm; fees: Fees | null }) {
   const shortNotice = fees?.lines.find((l) => l.key === 'lead_time' && l.amount_cents > 0) ?? null;
   const extending = at(f.return_at).getTime() > new Date(x.now.return_at).getTime();
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
-  const save = () => run(async () => {
-    setMsg(null);
+  const build = () => {
+    // a half-typed date is no date: said, never thrown while the form draws
+    if (Number.isNaN(at(f.pickup_at).getTime()) || Number.isNaN(at(f.return_at).getTime())) return { error: 'Enter the pickup and the return as a date and a time.' };
     const changes: Record<string, unknown> = {};
     if (f.pickup_at !== local(x.now.pickup_at)) changes.pickup_at = at(f.pickup_at).toISOString();
     if (f.return_at !== local(x.now.return_at)) changes.return_at = at(f.return_at).toISOString();
@@ -61,12 +69,30 @@ export function BookingEdit({ x, fees }: { x: EditForm; fees: Fees | null }) {
     if (f.pickup_place !== (x.now.pickup_place ?? '')) changes.pickup_place = f.pickup_place;
     if (f.return_place !== (x.now.return_place ?? '')) changes.return_place = f.return_place;
     const fl = Object.fromEntries(Object.entries(lines).filter(([, v]) => cents(v) !== null).map(([k, v]) => [k, cents(v)]));
-    if (waive && shortNotice && extending && waiveReason.trim().length < 3) { setMsg({ ok: false, text: 'Type why the short-notice upcharge is waived, or switch it off.' }); return; }
-    if (!Object.keys(changes).length && !Object.keys(fl).length) { setMsg({ ok: false, text: 'Nothing changed yet: change a date, the car, a price or a fee.' }); return; }
-    const r = await offersDo<{ changed: boolean; note: string; total_before_cents: number; total_cents: number; open_cents: number }>('booking_staff_edit',
-      { booking: x.booking_number, changes, lines: fl, reason: f.reason.trim() || undefined, tell_renter: tell,
-        ...(waive && shortNotice && extending ? { waive_short_notice: true, short_notice_waive_reason: waiveReason.trim() } : {}) });
+    if (waive && shortNotice && extending && waiveReason.trim().length < 3) return { error: 'Type why the short-notice upcharge is waived, or switch it off.' };
+    if (!Object.keys(changes).length && !Object.keys(fl).length) return { error: 'Nothing changed yet: change a date, the car, a price or a fee.' };
+    const p = { booking: x.booking_number, changes, lines: fl, reason: f.reason.trim() || undefined,
+      ...(waive && shortNotice && extending ? { waive_short_notice: true, short_notice_waive_reason: waiveReason.trim() } : {}) };
+    return { p, key: JSON.stringify(p) };
+  };
+  const built = open ? build() : null;
+  const fresh = !!(pv && built && 'key' in built && pv.key === built.key);
+  // first press: the effect before and after (nothing saved); second press, on the same values: saved
+  const check = () => run(async () => {
+    setMsg(null);
+    const c = build();
+    if ('error' in c) { setMsg({ ok: false, text: c.error! }); return; }
+    const r = await offersRead<Preview>('booking_edit_preview', c.p);
+    if (!r.ok) { setPv(null); setMsg({ ok: false, text: r.message }); return; }
+    setPv({ key: c.key, p: r.data });
+  });
+  const save = () => run(async () => {
+    setMsg(null);
+    const c = build();
+    if ('error' in c) { setMsg({ ok: false, text: c.error! }); return; }
+    const r = await offersDo<{ changed: boolean; note: string; total_before_cents: number; total_cents: number; open_cents: number }>('booking_staff_edit', { ...c.p, tell_renter: tell });
     if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
+    setPv(null);
     setMsg({ ok: true, text: `Saved. Total ${fmt(r.data.total_before_cents)} to ${fmt(r.data.total_cents)}.${r.data.open_cents > 0 ? ` ${fmt(r.data.open_cents)} to collect (Money tab).` : ''}${tell ? ' The renter has an email with what changed.' : ''}` });
     setOpen(false); setLines({}); setF((s) => ({ ...s, rental: '', deposit: '', reason: '' })); router.refresh();
   });
@@ -75,17 +101,17 @@ export function BookingEdit({ x, fees }: { x: EditForm; fees: Fees | null }) {
       <TypedInput className="input" id={`be-${k}`} type={o.type ?? 'text'} inputMode={o.inputMode} value={f[k]} onChange={set(k)} data-testid={`be-${k}`} />{o.hint && <p className="hint">{o.hint}</p>}</div>);
   return (
     <section className="pt-card ad-card stack" aria-labelledby="be-h" data-testid="booking-edit">
-      <div className="pt-card__head"><h2 className="d4" id="be-h">Edit the booking</h2>
+      <div className="pt-card__head"><h2 className="d4" id="be-h">{extendOnly ? 'Extend the booking' : 'Edit the booking'}</h2>
         {!x.refusal && !open && <button className="btn btn--primary btn--sm" type="button" onClick={() => setOpen(true)} data-testid="be-open">Edit</button>}</div>
       {x.refusal ? <p className="small muted">{x.refusal}.</p> : !open && <p className="small muted">Dates (extend or shorten), car, rental charge, fees, kilometres{x.admin ? ', deposit' : ''} and the note, even on trip{x.admin ? ' or closed' : ''}. Each edit is recorded.</p>}
       {open && <div className="stack">
         <div className="ad-fields">
-          {text('pickup_at', 'Pickup', { type: 'datetime-local' })}
+          {!extendOnly && text('pickup_at', 'Pickup', { type: 'datetime-local' })}
           {text('return_at', 'Return', { type: 'datetime-local', hint: `Now ${x.now.billable_days} days. A new length keeps the rate of the booked period, and each per-trip fee (like the Protection Plan) scales with it.` })}
           {shortNotice && extending && <ShortNoticeWaiver idPrefix="be" on={waive} reason={waiveReason} onChange={(on, r) => { setWaive(on); setWaiveReason(r); }}
             amount={{ amount_cents: shortNotice.amount_cents, description: shortNotice.label }} fmt={(c) => fmt(c)} />}
           {sameRate && <p className="alert alert--info small" role="status" data-testid="be-same-rate"><span>Same rate as the booked period: about {sameRate.days} days, rental about {fmt(sameRate.cents)} ({fmt(Math.round(x.now.rental_charge_cents / Math.max(1, x.now.billable_days)))} a day). Per-trip fees scale the same way. Type a rental charge to set another price.</span></p>}
-          <div className="field ad-field ad-field--wide"><label className="label" htmlFor="be-vehicle_id">Car</label>
+          {!extendOnly && <><div className="field ad-field ad-field--wide"><label className="label" htmlFor="be-vehicle_id">Car</label>
             <select className="select" id="be-vehicle_id" value={f.vehicle_id} onChange={set('vehicle_id')} data-testid="be-vehicle_id">
               {x.cars.map((c) => <option key={c.id} value={c.id}>{c.name}{c.car_code ? `, ${c.car_code}` : ''}{c.plate ? `, ${c.plate}` : ''}</option>)}</select>
             {f.vehicle_id !== x.now.vehicle_id && x.status === 'on_rent' && <p className="hint">A swap during the trip: the car it leaves goes to Out of service until Fleet checks it.</p>}</div>
@@ -98,13 +124,23 @@ export function BookingEdit({ x, fees }: { x: EditForm; fees: Fees | null }) {
             <div key={l.key} className="field ad-field"><label className="label" htmlFor={`be-fee-${l.key}`}>{l.label} ($ for the trip, now {fmt(l.amount_cents)})<Info text={lineHelp(l.key.startsWith('addon:') ? 'addon' : l.key)} /></label>
               <input className="input" id={`be-fee-${l.key}`} inputMode="decimal" value={lines[l.key] ?? ''} onChange={(e) => setLines((s) => ({ ...s, [l.key]: e.target.value }))} data-testid={`be-fee-${l.key}`} /></div>))}
           <div className="field ad-field ad-field--wide"><label className="label" htmlFor="be-notes">Note on the booking</label>
-            <textarea className="input ad-textarea" id="be-notes" value={f.notes} onChange={set('notes')} data-testid="be-notes" /></div>
+            <textarea className="input ad-textarea" id="be-notes" value={f.notes} onChange={set('notes')} data-testid="be-notes" /></div></>}
           {text('reason', 'Why (kept with the edit, optional)')}
         </div>
         <label className="check" htmlFor="be-tell"><input id="be-tell" type="checkbox" role="switch" className="switch" checked={tell} onChange={(e) => setTell(e.target.checked)} data-testid="be-tell" /> <span>Email the renter what changed (leave it off for a silent correction)</span></label>
         <p className="small muted">To have the renter accept and sign before the change applies, use Propose a change on the Changes tab instead.</p>
-        <div className="row"><button className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={save} data-testid="be-save">{pending ? 'Saving' : 'Save the changes'}</button>
-          <button className="btn btn--quiet btn--sm" type="button" onClick={() => setOpen(false)}>Cancel</button></div>
+        {pv && fresh && <div className="alert alert--info" role="status" data-testid="be-preview"><span>
+          <b>Before and after, not saved yet.</b>{' '}
+          {pv.p.before.return_at !== pv.p.after.return_at || pv.p.before.pickup_at !== pv.p.after.pickup_at ? `Dates: ${when(pv.p.before.pickup_at)} to ${when(pv.p.before.return_at)} becomes ${when(pv.p.after.pickup_at)} to ${when(pv.p.after.return_at)} (${pv.p.before.billable_days} to ${pv.p.after.billable_days} days). ` : ''}
+          Rental {fmt(pv.p.before.rental_charge_cents)} to {fmt(pv.p.after.rental_charge_cents)}. Total with fees and tax {fmt(pv.p.before.total_cents)} to {fmt(pv.p.after.total_cents)} ({pv.p.after.total_cents >= pv.p.before.total_cents ? '+' : '-'}{fmt(Math.abs(pv.p.after.total_cents - pv.p.before.total_cents))}).
+          {pv.p.before.deposit_cents !== pv.p.after.deposit_cents ? ` Deposit ${fmt(pv.p.before.deposit_cents)} to ${fmt(pv.p.after.deposit_cents)}.` : ` Deposit stays ${fmt(pv.p.after.deposit_cents)}.`}
+          {(pv.p.result.open_cents ?? 0) > 0 ? ` ${fmt(pv.p.result.open_cents)} would be left to collect: after saving, send the payment link here.` : ''}
+          {pv.p.result.changed === false && pv.p.result.note ? ` ${pv.p.result.note}` : ''}</span></div>}
+        <div className="row">{fresh
+          ? <button key="save" className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={save} data-testid="be-save">{pending ? 'Saving' : 'Save the changes'}</button>
+          : <button key="check" className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={check} data-testid="be-check">{pending ? 'Working it out' : 'Show the effect'}</button>}
+          {extendOnly && <button className="btn btn--ghost btn--sm" type="button" onClick={() => setExtendOnly(false)} data-testid="be-all-fields">Show every field</button>}
+          <button className="btn btn--quiet btn--sm" type="button" onClick={() => { setOpen(false); setPv(null); }}>Cancel</button></div>
       </div>}
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'} data-testid="be-msg"><span>{msg.text}</span></p>}
       {msg?.ok && fees?.parts && <BalanceActions booking={x.booking_number} open={fees.parts.balance} rental={fees.parts.rental} fees={fees.parts.fees} card={fees.card} reach={fees.renter_reach} why={f.reason || 'the changes to your booking'} />}

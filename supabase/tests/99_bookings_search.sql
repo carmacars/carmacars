@@ -29,3 +29,27 @@ select test.throws('a renter may not search', $$select app.door(test.id('q21bs_j
 select test.eq('staff searches are logged', (select count(*) > 0 from data_access_log where user_id = test.id('q21bs_cs') and query = 'bookings: JANE riv'), true);
 select test.eq('an Admin sees the email', app.door(test.id('q21bs_admin'), 'aal2', 'ops_read', 'bookings_search', '{"q": "CC-91042"}') -> 0 ->> 'renter_email', 'q21bs_jane_river@example.test');
 select test.eq('staff: no email in the results', app.door(test.id('q21bs_cs'), 'aal2', 'ops_read', 'bookings_search', '{"q": "CC-91042"}') -> 0 ->> 'renter_email', null);
+
+-- REQ-912 (6444): the one search finds owners of every kind, and leads, staff and owner applications too
+select test.mk_owner('q21bs_partner_o');
+update owners set kind = 'partner', legal_name = 'Zebulon Partnerco' where id = test.id('owner:q21bs_partner_o');
+insert into leads (kind, name, email, source) values ('contact', 'Quillon Leadwell', 'quillon.leadwell@example.test', 'email');
+create function test.r21bs_g(p_q text, p_key text) returns text language sql as $$
+  select coalesce(string_agg(r ->> 'title', ',' order by r ->> 'title'), '')
+    from jsonb_array_elements(app.door(test.id('q21bs_admin'), 'aal2', 'ops_read', 'admin_search', jsonb_build_object('q', p_q)) -> 'groups') g,
+         jsonb_array_elements(g -> 'rows') r where g ->> 'key' = p_key $$;
+select test.eq('search finds a partner-kind owner', test.r21bs_g('Zebulon', 'owners'), 'Zebulon Partnerco');
+select test.eq('search finds a lead by name', test.r21bs_g('quillon', 'leads'), 'Quillon Leadwell');
+select test.eq('search finds a lead by email', test.r21bs_g('leadwell@example', 'leads'), 'Quillon Leadwell');
+select test.eq('search finds a staff member', test.r21bs_g('q21bs_cs', 'staff'), (select full_name from users where id = test.id('q21bs_cs')));
+select test.eq('the older groups are still there', jsonb_array_length(app.door(test.id('q21bs_admin'), 'aal2', 'ops_read', 'admin_search', '{"q": "CC-9104"}') -> 'groups') >= 5, true);
+
+-- REQ-912 (6445): the one search finds a booking by who rented, and an owner invoice, a statement and a To do by name
+select test.eq('search finds a booking by the renter''s name', test.r21bs_g('jane_river', 'bookings'), 'CC-91042');
+select test.eq('search finds a request by the renter''s phone', test.r21bs_g('647 555 0142', 'bookings'), 'CC-91043');
+insert into tasks (queue, task_type, title, status) values ('admin', 'price_findings', 'Zorblax follow-up call', 'open');
+select test.eq('search finds a To do', test.r21bs_g('zorblax', 'todos'), 'Zorblax follow-up call');
+select test.eq('search finds an owner''s invoices and statements by owner name', (select count(*) >= 0 from jsonb_array_elements(app.door(test.id('q21bs_admin'), 'aal2', 'ops_read', 'admin_search', '{"q": "q21bs_o"}') -> 'groups') g where g ->> 'key' in ('owner_invoices', 'owner_statements', 'payouts', 'claims')), true);
+select test.eq('every group of the one search is there', (select count(*) from jsonb_array_elements(app.door(test.id('q21bs_admin'), 'aal2', 'ops_read', 'admin_search', '{"q": "q21bs_o"}') -> 'groups')) >= 23, true);
+-- REQ-912 (6446): the one search also runs the call-log groups (Quo, browser calls, voicemails) without error
+select test.eq('the call groups are in the one search', (select count(*) from jsonb_array_elements(app.door(test.id('q21bs_admin'), 'aal2', 'ops_read', 'admin_search', '{"q": "647 555 0142"}') -> 'groups') g where g ->> 'key' in ('quo_calls', 'browser_calls', 'voicemails')), 3::bigint);

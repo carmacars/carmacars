@@ -21,7 +21,7 @@ export default {
     ),
     when('is_update', p('This replaces the invite you had: your calendar moves the townhall by itself once you open it.')),
     button('Open the townhall', '{{call_url}}'),
-    small('Every staff member is expected, cameras on. Joining through the portal counts your attendance; two townhalls missed in a row lock your account until an Admin restores it.'),
+    small('Every staff member is expected, cameras on. Joining through the portal counts your attendance; three townhalls missed in a row lock your account until an Admin restores it.'),
   ],
   sample: { invite_subject: 'Weekly townhall: your calendar invite', invite_title: 'Your townhall invite', townhall_when: 'Every Wednesday at 1:00 pm Toronto time',
     townhall_minutes: '45', is_update: false, call_url: 'https://carmacars.ca/staff/townhall/live' },

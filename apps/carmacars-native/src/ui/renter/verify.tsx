@@ -66,7 +66,7 @@ function useProof(number: string) {
       const url = slot.data.url.startsWith('/') ? `${API_URL}${slot.data.url}` : slot.data.url;
       const put = await fetch(url, { method: 'PUT', headers: { ...slot.data.headers, 'content-type': 'image/jpeg' }, body: blob });
       if (!put.ok) { setErr('The photo did not upload. Check your connection and try again.'); return false; }
-      const done = await api.call('upload.confirm', { body: { ticket: slot.data.ticket, details } });
+      const done = await api.call('upload.confirm', { body: { ticket: slot.data.ticket, details, later: undefined } });
       if (!done.ok) { setErr(done.message); return false; }
       forgetTrip();
       return true;

@@ -1,6 +1,7 @@
 import Link from '@/components/Link';
 import { pageMeta } from '@/features/seo/meta';
 import { PageHeader } from '@/features/portal/Chrome';
+import { Tabs } from '@/features/admin/ui';
 import { requireOwner } from '@/server/owner/data';
 import { rpc } from '@/lib/db/repo';
 import { CopyLink } from '@/features/portal/CopyLink';
@@ -17,7 +18,9 @@ export const metadata = pageMeta({ title: 'Rewards', path: '/owner/rewards', noi
 // the fleet discount while the owner's car is out and a free upgrade to ask for, the friends and family code with its
 // link and QR and what it earned, the credit for referring an owner, the merch kits (a button, never automatic), the
 // birthday credit, priority support and early access, and every reward so far.
-export default async function OwnerRewardsPage() {
+export default async function OwnerRewardsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const sp = await searchParams;
+  const tab = sp.tab === 'share' || sp.tab === 'kits' || sp.tab === 'history' ? sp.tab : 'discount';
   const { user } = await requireOwner('/owner/rewards');
   const r = (await rpc('owner_portal_rewards' as never, { p_by: user.id } as never, { role: 'service_role' }).catch(() => null)) as unknown as OwnerRewards | null;
   if (!r) {
@@ -32,9 +35,9 @@ export default async function OwnerRewardsPage() {
   return (
     <>
       <PageHeader title={REWARDS.title} purpose={headline(r)} testId="or-head" />
-      {/* r50 hotfix 2 (5151): the games inside Rewards, for CarmaCars Rewards points */}
-      <RewardsGame userId={user.id} portal="owner" />
+      <Tabs label="Rewards" current={`/owner/rewards?tab=${tab}`} items={[['/owner/rewards?tab=discount', 'Discounts'], ['/owner/rewards?tab=share', 'Share'], ['/owner/rewards?tab=kits', 'Kits and perks'], ['/owner/rewards?tab=history', 'History']]} />
       <div className="rw-grid" data-testid="owner-rewards">
+        {tab === 'discount' && <>
         <section className="pt-card stack rw-card" aria-labelledby="or-fleet" data-testid="or-fleet">
           <p className="pu-eyebrow">{REWARDS.fleetEyebrow}</p>
           <h2 className="d3" id="or-fleet">{REWARDS.fleetTitle(pct(fleet.bps))}</h2>
@@ -53,6 +56,8 @@ export default async function OwnerRewardsPage() {
           </div>
         </section>
 
+        </>}
+        {tab === 'share' && <>
         <section className="pt-card stack rw-card" aria-labelledby="or-ff" data-testid="or-friends">
           <p className="pu-eyebrow">{REWARDS.ffEyebrow}</p>
           <h2 className="d3" id="or-ff">{REWARDS.ffTitle(pct(fr.bps))}</h2>
@@ -69,6 +74,20 @@ export default async function OwnerRewardsPage() {
             <li key={x.booking_number} className="rw-list__row"><span className="rw-list__main"><b>{x.booking_number}</b><small>{fmtDay(x.at)}{x.kickback_cents ? REWARDS.youEarn(dollars(x.kickback_cents)) : REWARDS.shareLater}</small></span></li>))}</ul>}
         </section>
 
+        <section className="pt-card stack rw-card" aria-labelledby="or-ref" data-testid="or-refer">
+          <p className="pu-eyebrow">{REWARDS.referEyebrow}</p>
+          <h2 className="d3" id="or-ref">{REWARDS.referTitle(dollars(ro.cents))}</h2>
+          <p className="small">{REWARDS.referBody(ro.live_words ?? referLiveWords(ro.live_days), dollars(ro.cents), ro.from ? fmtDay(ro.from) : null)}</p>
+          <div className="rw-code"><span className="rw-code__label">{REWARDS.link}</span><code className="rw-code__value rw-code__value--link" data-testid="or-refer-link">{ro.link.replace(/^https?:\/\//, '')}</code><CopyLink url={ro.link} label={REWARDS.copyLink} /></div>
+          {ro.referred.length > 0 ? <ul className="rw-list" aria-label={REWARDS.referred}>{ro.referred.map((x, i) => (
+            <li key={i} className="rw-list__row"><span className="rw-list__main"><b>{x.name}</b><small>{referLine(x, ro.live_words ?? referLiveWords(ro.live_days), ro.from)}</small></span></li>))}</ul>
+            : <p className="small muted">{REWARDS.nobody}</p>}
+        </section>
+
+        </>}
+        {tab === 'kits' && <>
+        {/* r50 hotfix 2 (5151): the games inside Rewards, for CarmaCars Rewards points */}
+        <div className="rw-grid__wide"><RewardsGame userId={user.id} portal="owner" /></div>
         <section className="pt-card stack rw-card" aria-labelledby="or-ms" data-testid="or-milestones">
           <p className="pu-eyebrow">{REWARDS.msEyebrow}</p>
           <h2 className="d3" id="or-ms">{REWARDS.months(months)}</h2>
@@ -89,16 +108,6 @@ export default async function OwnerRewardsPage() {
           </ul>
         </section>
 
-        <section className="pt-card stack rw-card" aria-labelledby="or-ref" data-testid="or-refer">
-          <p className="pu-eyebrow">{REWARDS.referEyebrow}</p>
-          <h2 className="d3" id="or-ref">{REWARDS.referTitle(dollars(ro.cents))}</h2>
-          <p className="small">{REWARDS.referBody(ro.live_words ?? referLiveWords(ro.live_days), dollars(ro.cents), ro.from ? fmtDay(ro.from) : null)}</p>
-          <div className="rw-code"><span className="rw-code__label">{REWARDS.link}</span><code className="rw-code__value rw-code__value--link" data-testid="or-refer-link">{ro.link.replace(/^https?:\/\//, '')}</code><CopyLink url={ro.link} label={REWARDS.copyLink} /></div>
-          {ro.referred.length > 0 ? <ul className="rw-list" aria-label={REWARDS.referred}>{ro.referred.map((x, i) => (
-            <li key={i} className="rw-list__row"><span className="rw-list__main"><b>{x.name}</b><small>{referLine(x, ro.live_words ?? referLiveWords(ro.live_days), ro.from)}</small></span></li>))}</ul>
-            : <p className="small muted">{REWARDS.nobody}</p>}
-        </section>
-
         <section className="pt-card stack rw-card" aria-labelledby="or-perks" data-testid="or-perks">
           <p className="pu-eyebrow">{REWARDS.perksEyebrow}</p>
           <h2 className="d3" id="or-perks">{REWARDS.perksTitle}</h2>
@@ -106,6 +115,8 @@ export default async function OwnerRewardsPage() {
           <ul className="pt-steps" aria-label={REWARDS.perks}>{(r.perks ?? []).map((k) => <li key={k.name} className="is-done"><span><b>{k.name}</b><small>{k.detail}</small></span></li>)}</ul>
         </section>
 
+        </>}
+        {tab === 'history' && <>
         <section className="pt-card stack rw-card rw-grid__wide" aria-labelledby="or-hist" data-testid="or-history">
           <h2 className="d4" id="or-hist">{REWARDS.historyTitle}</h2>
           {(r.history ?? []).length > 0 ? <ul className="rw-list">{r.history!.map((x, i) => (
@@ -113,6 +124,7 @@ export default async function OwnerRewardsPage() {
             : <div className="pt-empty"><p className="d4">{REWARDS.nothingTitle}</p><p className="muted">{REWARDS.nothingBody}</p></div>}
           {r.rules && <details className="rw-more"><summary>{REWARDS.rules}</summary><ul className="rw-rules">{r.rules.map((x) => <li key={x}>{x}</li>)}</ul></details>}
         </section>
+        </>}
       </div>
     </>
   );

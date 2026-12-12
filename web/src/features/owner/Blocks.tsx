@@ -54,6 +54,7 @@ export function VehicleCard({ v, compact = false, trackers = true, photo, live, 
         <div className="ow-car__head">
           <h3 className="ow-car__name"><Link href={`/owner/vehicles/${v.vehicle_id}`} className="pu-car__link">{v.name}</Link></h3>
           {live?.key === 'onboarding' && <span className="badge badge--outline">{status}</span>}
+          {live?.schedulePending && <span className="badge badge--outline" data-testid="schedule-pending">Schedule pending</span>}
         </div>
         <p className="small muted">{[v.plate, MODE_LABEL[v.management_mode] ?? v.management_mode, v.insurance_fee_cents !== null ? (trackers ? `${money(v.insurance_fee_cents)} insurance, ${money(v.tracker_fee_cents)} tracker a month` : `${money(v.insurance_fee_cents)} insurance a month`) : null, v.revenue_share_bps !== null && v.management_mode !== 'self_managed' ? `${pct(v.revenue_share_bps)} Revenue Share` : null].filter(Boolean).join(' · ')}</p>
         {enrolled && month && (
@@ -100,9 +101,9 @@ export function InvoiceRows({ items, empty = 'No invoices yet.' }: { items: Owne
 }
 
 const EXPENSE: Record<string, string> = { cleaning: 'Cleaning', repair: 'Repair', fuel: 'Fuel', platform_fee: 'Platform fee', other: 'Other' };
-const bookingStatus = (b: OwnerBooking) => (viewOf(b) === 'unavailable' ? 'Unavailable' : b.status === 'on_rent' ? 'On rent now' : b.status.replace(/_/g, ' '));
+const bookingStatus = (b: OwnerBooking) => (viewOf(b) === 'unavailable' ? 'Booked' : b.status === 'on_rent' ? 'On rent now' : b.status.replace(/_/g, ' '));
 /** A booking's title for the owner: its number (none for a booking not shown to the owner). */
-export const bookingTitle = (b: OwnerBooking, withCar = true) => (viewOf(b) === 'unavailable' ? `${withCar ? `${b.vehicle_name} · ` : ''}Unavailable`
+export const bookingTitle = (b: OwnerBooking, withCar = true) => (viewOf(b) === 'unavailable' ? `${withCar ? `${b.vehicle_name} · ` : ''}Booked`
   : [b.booking_number, withCar ? b.vehicle_name : null].filter(Boolean).join(' · ') + (b.booking_type === 'owner' && !withCar ? ' · Your booking' : ''));
 
 /**

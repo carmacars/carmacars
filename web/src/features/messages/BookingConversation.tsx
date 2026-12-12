@@ -1,3 +1,4 @@
+import { SentBy } from '@/features/sent-by/SentBy';
 import { Badge, Card, t } from '@/features/admin/ui';
 import { EmailRenter } from './EmailRenter';
 import { emailKind, type Conversation, type Recipient } from './email-choices';
@@ -34,7 +35,7 @@ export function BookingConversation({ c, refresh, initialTo = 'renter', composeO
         {c.messages.length ? (
           <ol className="ad-timeline" data-testid="messages">{c.messages.map((m) => (
             <li key={m.id}><time>{t(m.at)}</time>
-              <span><b>{m.direction === 'inbound' ? m.by : `${m.by}${m.adjuster ? ' to the adjuster' : ''}`}</b>{m.from?.startsWith('Blind Spot') ? <span className="ad-sub">as Blind Spot Car Rental</span> : null}
+              <span><b>{m.direction === 'inbound' ? m.by : `${(m.by ?? '').split(', ')[0]}${m.adjuster ? ' to the adjuster' : ''}`}</b>{m.direction !== 'inbound' && <> <SentBy kind="message" by={m.by} /></>}{m.from?.startsWith('Blind Spot') ? <span className="ad-sub">as Blind Spot Car Rental</span> : null}
                 {m.subject ? <> <b>{m.subject}</b></> : null} <span className="wrap">{m.body ?? ''}</span></span></li>))}</ol>
         ) : <p className="small muted">No messages on this booking yet.</p>}
       </Card>

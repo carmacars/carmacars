@@ -11,16 +11,16 @@ export default {
   trigger: 'A booking row is created with status requested (booking event requested; the renter submitted the request form).',
   timing: 'Immediate',
   subject: 'We have your request for the {{vehicle_name}}',
-  preheader: 'This is a request, not a booking. A salesperson will send you an offer.',
+  preheader: 'This is a request, not a booking. Complete your profile to turn it into a real offer.',
   ref: 'Request {{booking_number}}',
   body: [
-    hero('Request received', 'We have your request, {{first_name}}', 'This is a request, not a booking. A person on our team is checking the car and your dates now. Nothing is booked and no card has been taken.'),
+    hero('Request received', 'We have your request, {{first_name}}', 'This is a request, not a booking: no card has been taken. A person on our team is checking the car and your dates now.'),
     vehicle(),
     trip(),
     facts(
       ['Pickup place', '{{pickup_place}}'],
       ['Return place', '{{return_place}}'],
-      ['Estimate', '{{estimate_amount}} with HST. This is an estimate, not the final price. It may go up or down in our offer.'],
+      ['Estimate', '{{estimate_amount}} with HST. This is an estimate.'],
     ),
     h('What happens next'),
     steps(
@@ -29,6 +29,7 @@ export default {
       ['You accept the offer, sign and pay', 'Only then is the car booked. Until then it is not held, and another renter can book it first. A security deposit hold is taken later, on the day of pickup.'],
     ),
     button('View my request', '@booking_request'),
+    notice('info', 'Turn your request into a real offer', 'Complete your profile and verify your ID: [complete your profile](@booking_verify). With a verified profile you can book a car instantly, and any offer we send you is ready to accept.'),
     when('licence_missing', [
       notice('alert', 'Upload your driver\'s licence', 'We need the front and back of your licence and a selfie holding it before you can accept the offer. It takes a minute: [upload your licence](@booking_verify).'),
     ]),

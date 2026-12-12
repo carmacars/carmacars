@@ -47,18 +47,24 @@ export default function Rideshare() {
       <Text accessibilityRole="header" style={type.h1}>Rideshare and delivery documents</Text>
       {!f.shown ? <P style={{ color: color.muted }}>These documents are made for a booked trip, from the offer you accepted until the return.</P> : <>
         <Section>
+          <Small>{f.waitNote}</Small>
           <Small>Driving for a rideshare or delivery platform with this car? Pick the platforms and we make the documents they usually ask for: a copy of your rental agreement, a proof of insurance and coverage letter, and a vehicle registration letter. Check each platform’s own vehicle rules too.</Small>
           {f.open ? <View testID="rideshare-form" style={{ marginTop: space.md }}>
             <Text style={[type.label, { marginBottom: space.xs }]}>Which platforms?</Text>
             <Wrap style={{ marginBottom: space.md }}>{RIDESHARE_PLATFORMS.map(([k, l]) => <Chip key={k} label={l} on={picked.includes(k)} onPress={() => toggle(k)} testID={`rideshare-${k}`} />)}</Wrap>
             {picked.includes('other') ? <Field label="The other platform" maxLength={80} value={other} onChangeText={setOther} testID="rideshare-other-name" /> : null}
             {problem || a.error ? <Notice tone="warn">{problem ?? a.error}</Notice> : null}
-            {made ? <Appear><Notice tone="ok">Your documents are ready below. Save them as a PDF from the site, or show them on your phone.</Notice></Appear> : null}
+            {made ? <Appear><Notice tone="ok">Your request is in. The letters are below. The insurance slip and the safety certificate take 2 to 12 hours: we email you when they are ready.</Notice></Appear> : null}
             <Button label={a.busy ? 'Making them' : 'Make my documents'} busy={!!a.busy} onPress={make} testID="rideshare-make" />
           </View> : null}
         </Section>
         {f.letters.length > 0 ? <>
           <Section title="Your documents" testID="rideshare-docs">
+            {f.requests.map((r) => <View key={r.id} testID="rideshare-request" style={{ marginBottom: space.md }}>
+              <Text style={[type.body, { fontFamily: font.semi }]}>{r.labels}</Text>
+              {r.ready ? r.files.map((x) => <Button key={x.id} variant="ghost" label={x.label} testID="rideshare-file" onPress={() => go(`/account/documents/${x.document_id}`)} />)
+                : <Notice tone="warn">Our team is making the insurance slip and the safety certificate. {f.waitNote}</Notice>}
+            </View>)}
             {f.agreement_doc ? <Button variant="ghost" label="Rental agreement (copy)" testID="rideshare-agreement" onPress={() => go(`/account/documents/${f.agreement_doc}`)} />
               : <P>Rental agreement: ready once you sign it</P>}
             <P>Proof of insurance and coverage letter (below)</P>

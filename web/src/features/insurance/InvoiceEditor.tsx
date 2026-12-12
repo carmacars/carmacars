@@ -95,7 +95,7 @@ export function InvoiceEditor({ booking, working, current, hstBps, status, sentV
   return (
     <div className="stack" data-testid="inv-editor">
       {differs && <p className="alert alert--warn" role="status" data-testid="inv-differs"><span className="alert__title">This invoice differs from the booking</span>
-        <span>The invoice says {money(wkTotal)}; the booking&apos;s days, rate and fees now come to {money(fbTotal)}. Lines typed by hand (not on the booking) also make a difference.{' '}
+        <span>The invoice says {money(wkTotal)}; the booking&apos;s days, rate and fees now come to {money(fbTotal)}.{' '}
           <button className="btn btn--ghost btn--sm" type="button" onClick={fromTheBooking} disabled={pending} data-testid="inv-differs-use">Use the booking&apos;s figures</button></span></p>}
       <div className="ins-lines" role="group" aria-label="Lines">
         {rows.map((r, i) => (

@@ -124,7 +124,7 @@ jobs:
           git fetch --no-tags --filter=blob:none --unshallow origin 2>/dev/null || true
           git fetch --no-tags --filter=blob:none origin main release/train2 release/train3
           # a train is measured against what is already live: train 3 against train 2 (shipped Dec 6), the rest against main
-          base=origin/main; [ "$GITHUB_REF_NAME" = release/train3 ] && base=origin/release/train2; [ "$GITHUB_REF_NAME" = release/train4a ] && base=origin/release/train3; [ "$GITHUB_REF_NAME" = release/train4b ] && base=origin/release/train4a; [ "$GITHUB_REF_NAME" = release/train4c ] && base=origin/release/train4b; [ "$GITHUB_REF_NAME" = release/train4d ] && base=origin/release/train4c; [ "$GITHUB_REF_NAME" = release/train4e ] && base=origin/release/train4d; [ "$GITHUB_REF_NAME" = release/train4f ] && base=origin/release/train4e; [ "$GITHUB_REF_NAME" = release/train4g ] && base=origin/release/train4f; [ "$GITHUB_REF_NAME" = release/train4h ] && base=origin/release/train4g; [ "$GITHUB_REF_NAME" = release/train4i ] && base=origin/release/train4h; [ "$GITHUB_REF_NAME" = release/train4j ] && base=origin/release/train4i; [ "$GITHUB_REF_NAME" = release/train4k ] && base=origin/release/train4j; [ "$GITHUB_REF_NAME" = release/train4l ] && base=origin/release/train4k; [ "$GITHUB_REF_NAME" = release/train4m ] && base=origin/release/train4l; [ "$GITHUB_REF_NAME" = release/train4n ] && base=origin/release/train4m
+          base=origin/main; if [ -f .github/train-base ] && [ "${GITHUB_REF_NAME#release/train}" != "$GITHUB_REF_NAME" ]; then base=$(head -n1 .github/train-base | tr -d " \r"); fi  # REQ-857: one file names the train base, so a merge cannot drop it
           node scripts/check-date-safe.mjs --base "$base"
       - name: A release train stays small (REQ-783; scripts/check-train-size.mjs)
         if: ${{ startsWith(github.ref_name, 'release/') && github.ref_name != 'release/train2' && github.ref_name != 'release/train3' }}
@@ -132,7 +132,7 @@ jobs:
         run: |
           git fetch --no-tags --filter=blob:none --unshallow origin 2>/dev/null || true
           git fetch --no-tags --filter=blob:none origin main release/train2 release/train3
-          base=origin/main; [ "$GITHUB_REF_NAME" = release/train3 ] && base=origin/release/train2; [ "$GITHUB_REF_NAME" = release/train4a ] && base=origin/release/train3; [ "$GITHUB_REF_NAME" = release/train4b ] && base=origin/release/train4a; [ "$GITHUB_REF_NAME" = release/train4c ] && base=origin/release/train4b; [ "$GITHUB_REF_NAME" = release/train4d ] && base=origin/release/train4c; [ "$GITHUB_REF_NAME" = release/train4e ] && base=origin/release/train4d; [ "$GITHUB_REF_NAME" = release/train4f ] && base=origin/release/train4e; [ "$GITHUB_REF_NAME" = release/train4g ] && base=origin/release/train4f; [ "$GITHUB_REF_NAME" = release/train4h ] && base=origin/release/train4g; [ "$GITHUB_REF_NAME" = release/train4i ] && base=origin/release/train4h; [ "$GITHUB_REF_NAME" = release/train4j ] && base=origin/release/train4i; [ "$GITHUB_REF_NAME" = release/train4k ] && base=origin/release/train4j; [ "$GITHUB_REF_NAME" = release/train4l ] && base=origin/release/train4k; [ "$GITHUB_REF_NAME" = release/train4m ] && base=origin/release/train4l; [ "$GITHUB_REF_NAME" = release/train4n ] && base=origin/release/train4m
+          base=origin/main; if [ -f .github/train-base ] && [ "${GITHUB_REF_NAME#release/train}" != "$GITHUB_REF_NAME" ]; then base=$(head -n1 .github/train-base | tr -d " \r"); fi  # REQ-857: one file names the train base, so a merge cannot drop it
           node scripts/check-train-size.mjs --base "$base"
       - name: Each change record names the guide chapters it changed (or "No guide change" and why)
         working-directory: .
@@ -995,8 +995,12 @@ jobs:
       # r39 (2400): the site checks itself (web/scripts/verify-live.mjs --selfqa, no browser, under three minutes): a 5xx or Error 1101
       # on a key public page or the sign-in page fails the deploy; listing photo and SEO problems are warnings, saved for the Admins
       # with the staff alert site_selfqa (server_site_selfqa, with the database's own findings)
-      - name: Self-check of the live site (fails on a 5xx or Error 1101; warnings to the Admins)
+      # REQ-857 (Abbas Dec 11 "Deploy failed just now"): this runs against the OLD site, before deploy-vps ships the new build, so
+      # a cold cache or a slow page there is not a bad release. It still saves its findings and alerts the Admins, but it no
+      # longer fails the deploy step. The check that gates the release runs after the website deploy (deploy-vps.yml).
+      - name: Self-check of the live site (before the website deploy, warns the Admins and does not fail)
         if: inputs.environment == 'production'
+        continue-on-error: true
         working-directory: web
         timeout-minutes: 4
         env:

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Photo } from '@/lib/types';
 import { photoUrl, photoSrcSet } from '@/lib/photo';
 import { carFitOf } from '@/lib/car-fit';
+import { loopOnSwipe, wrapIndex } from '@/lib/carousel-loop';
 
 // REQ-144: a render at the sample car's size and facing; the zoom then keeps to the centre (its origin would move the fit)
 const fitStyle = (g: Photo) => { const f = carFitOf(g); return f ? { transform: f.css, transformOrigin: '50% 50%' } : undefined; };
@@ -62,7 +63,11 @@ export function Gallery({ name, photos, gate }: { name: string; photos: Photo[];
       if (gated.current.locked(i)) { gated.current.open(i); return; }
       setCur(i);
     }); } };
-    t.addEventListener('scroll', on, { passive: true }); return () => t.removeEventListener('scroll', on);
+    t.addEventListener('scroll', on, { passive: true });
+    // REQ-979: a swipe at the last photo goes round to the first (and the first to the last)
+    const off = loopOnSwipe(t, () => photos.length, (i) => gated.current.locked(i) ? gated.current.open(i) : scrollTo(i));
+    return () => { t.removeEventListener('scroll', on); off(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [free]);
   // 2026-11-06: a mouse over the photo zooms it a little toward the pointer (motion.css, fine pointers only); this only
   // moves the zoom's origin, once a frame
@@ -77,7 +82,7 @@ export function Gallery({ name, photos, gate }: { name: string; photos: Photo[];
       img.style.setProperty('--zy', `${Math.round(((y - r.top) / r.height) * 100)}%`);
     });
   };
-  const go = (i: number) => { if (gated.current.locked(i)) gated.current.open(i); else scrollTo(i); };
+  const go = (i: number) => { const j = wrapIndex(i, photos.length); if (gated.current.locked(j)) gated.current.open(j); else scrollTo(j); };
   if (!photos.length) return <div className="gallery"><div className="skeleton sk-img" /></div>;
   // r48 AN (3150): the studio renders come first, the car's own photos after them: said above the gallery, with a way
   // straight to the real photos (never hidden)
@@ -108,8 +113,8 @@ export function Gallery({ name, photos, gate }: { name: string; photos: Photo[];
       <div className="gallery__ui">
         <span className="gallery__count"><b className="num">{cur + 1} / {photos.length}</b> <span>{photos[cur]?.label}{photos[cur]?.generated ? ' (rendered)' : photos[cur]?.real && rendered > 0 ? ' (real photo)' : ''}</span></span>
         <span className="row">
-          <button type="button" className="icon-btn" aria-label="Previous photo" disabled={cur === 0} onClick={() => go(cur - 1)} title={((cur === 0)) ? 'This is the first photo' : undefined}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2" /></svg></button>
-          <button type="button" className="icon-btn" aria-label="Next photo" disabled={cur === photos.length - 1} onClick={() => go(cur + 1)} title={((cur === photos.length - 1)) ? 'This is the last photo' : undefined}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" /></svg></button>
+          <button type="button" className="icon-btn" aria-label="Previous photo" onClick={() => go(cur - 1)} title={cur === 0 ? 'Goes to the last photo' : undefined}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2" /></svg></button>
+          <button type="button" className="icon-btn" aria-label="Next photo" onClick={() => go(cur + 1)} title={cur === photos.length - 1 ? 'Goes back to the first photo' : undefined}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" /></svg></button>
         </span>
       </div>
       <ul className="gallery__thumbs" aria-label="Choose a photo">

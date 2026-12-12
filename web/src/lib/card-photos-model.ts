@@ -1,12 +1,16 @@
+import { wrapIndex } from './carousel-loop.ts';
 // The car card's photo and drive-off rules (release 50, 5030; src/lib/card-photos.ts). Pure, unit tested.
 
 /** How long the mouse rests on a card before its photo list is read (a pass across the page reads nothing). */
 export const INTENT_MS = 60;
 /** The drive-off (car-card.css car-drive-*). */
 export const DRIVE_MS = 620;
-/** A click or tap starts the car page this long after the drive-off starts (the wind-up and the launch are seen; the
- *  owner's limit is about 250 ms). */
-export const DRIVE_NAV_MS = 140;
+/** The car page opens when the drive-off's animation ends (card-photos.ts, animationend); this is the fallback when the event
+ *  never comes. Dec 11: it opened at 540 ms and the owner saw the page jump before the car had driven out; now all 620 ms
+ *  play first, with the car page fetched ahead meanwhile. */
+export const DRIVE_NAV_MS = DRIVE_MS + 80;
+/** A click on a car whose drive-off pictures are still decoding waits this long for them before the page simply opens. */
+export const READY_WAIT_MS = 450;
 /** REQ-144: after the drive-off, the link has this long to open the car page before the page goes there itself. */
 export const OPEN_FALLBACK_MS = 1500;
 /** Still on the page this long after a drive-off (the navigation was refused or slow): the car comes back. */
@@ -24,11 +28,11 @@ export function snapIndex(scrollLeft: number, width: number, n: number): number 
   return Math.max(0, Math.min(n - 1, Math.round(scrollLeft / width)));
 }
 
-/** The next photo for an arrow key: no wrap (as the swipe, which stops at the ends). */
+/** The next photo for an arrow key, round the ends (REQ-979: after the last comes the first). */
 export function stepIndex(at: number, key: string, n: number): number | null {
   if (n <= 1) return null;
-  if (key === 'ArrowRight') return at < n - 1 ? at + 1 : null;
-  if (key === 'ArrowLeft') return at > 0 ? at - 1 : null;
+  if (key === 'ArrowRight') return wrapIndex(at + 1, n);
+  if (key === 'ArrowLeft') return wrapIndex(at - 1, n);
   return null;
 }
 

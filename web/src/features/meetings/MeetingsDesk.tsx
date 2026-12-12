@@ -13,12 +13,12 @@ import { SlotPicker } from './SlotPicker';
 // Cancel, and the person's weekly hours. One screen for Admins (/admin/meetings) and staff (/staff/meetings).
 type Msg = { ok: boolean; text: string } | null;
 
-function BookForm({ v, lead, onDone }: { v: MeetingsPage; lead: { id: string; name: string } | null; onDone: (m: Msg) => void }) {
+function BookForm({ v, lead, withId, onDone }: { v: MeetingsPage; lead: { id: string; name: string } | null; /** 6405 (REQ-875): a person to start the booking with (from My team) */ withId?: string | null; onDone: (m: Msg) => void }) {
   const [pending, start] = useTransition();
   const [title, setTitle] = useState('');
   const [mode, setMode] = useState<'video' | 'phone'>('video');
   const [minutes, setMinutes] = useState(v.minutes);
-  const [people, setPeople] = useState<string[]>([]);
+  const [people, setPeople] = useState<string[]>(() => (withId && v.people.some((p) => p.user_id === withId) ? [withId] : []));
   const [find, setFind] = useState('');
   const [slots, setSlots] = useState<string[] | null>(null);
   const [at, setAt] = useState('');
@@ -171,7 +171,7 @@ function HoursForm({ v, onDone }: { v: MeetingsPage; onDone: (m: Msg) => void })
   );
 }
 
-export function MeetingsDesk({ v, portal, lead }: { v: MeetingsPage; portal: '/admin' | '/staff'; lead: { id: string; name: string } | null }) {
+export function MeetingsDesk({ v, portal, lead, withId = null }: { v: MeetingsPage; portal: '/admin' | '/staff'; lead: { id: string; name: string } | null; withId?: string | null }) {
   const router = useRouter();
   const [msg, setMsg] = useState<Msg>(null);
   const done = (m: Msg) => { setMsg(m); router.refresh(); };
@@ -184,7 +184,7 @@ export function MeetingsDesk({ v, portal, lead }: { v: MeetingsPage; portal: '/a
         {v.upcoming.length ? <ul className="stack" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 0 }}>{v.upcoming.map((m) => <MeetingRow key={m.id} m={m} me={v.me} portal={portal} onDone={done} />)}</ul>
           : <p className="small">No meetings booked. Book one below.</p>}
       </Card>
-      <BookForm v={v} lead={lead} onDone={done} />
+      <BookForm v={v} lead={lead} withId={withId} onDone={done} />
       <HoursForm v={v} onDone={done} />
       {v.past.length > 0 && (
         <Card title="Last 30 days" testId="meetings-past">

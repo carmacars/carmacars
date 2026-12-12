@@ -5,6 +5,7 @@ import { usePortalAct, type ActResult } from '@/api/portal';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Button, Notice } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
+import { Icon } from '@/ui/icons';
 
 // REQ-842 slice 2: the parts the money counterparts share: the server calls, a busy flag, the website's alert line, a card
 // with its head, radios, a select, a switch, a date box, a dialog as a sheet and a "details" disclosure.
@@ -113,7 +114,7 @@ export function Pick({ label, options, value, onChange, placeholder = 'Choose', 
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${shown}`} accessibilityState={{ disabled: !!disabled, expanded: open }} disabled={disabled}
         onPress={() => setOpen(true)} style={[st.select, !!error && { borderColor: color.red }, disabled && { opacity: 0.45 }]}>
         <Text style={[type.body, { flex: 1, color: value || options.some(([v]) => v === value) ? color.ink : color.muted }]} numberOfLines={2}>{shown}</Text>
-        <Text style={[type.body, { color: color.muted }]}>▾</Text>
+        <Icon name="down" size={18} tint={color.muted} />
       </Pressable>
       {error ? <Text style={[type.small, { color: color.red, marginTop: space.xs }]}>{error}</Text> : null}
       <Sheet open={open} onClose={() => setOpen(false)} title={label}>
@@ -121,7 +122,7 @@ export function Pick({ label, options, value, onChange, placeholder = 'Choose', 
           <Pressable key={v} accessibilityRole="radio" accessibilityState={{ checked: v === value }} accessibilityLabel={l} onPress={() => { onChange(v); setOpen(false); }}
             style={[st.option, v === value && { backgroundColor: color.field }]}>
             <Text style={[type.body, { color: color.ink, flex: 1 }, v === value && { fontFamily: font.semi }]}>{l}</Text>
-            {v === value ? <Text style={{ color: color.red, fontFamily: font.semi }}>✓</Text> : null}
+            {v === value ? <Icon name="tick" size={16} tint={color.red} /> : null}
           </Pressable>
         ))}
       </Sheet>
@@ -162,7 +163,7 @@ export function Sheet({ open, onClose, title, children, testID }: { open: boolea
       <SafeAreaView style={{ flex: 1, backgroundColor: color.white }} edges={['top', 'bottom', 'left', 'right']} testID={testID}>
         <View style={st.sheetHead}>
           <Text accessibilityRole="header" style={[type.h3, { flex: 1 }]}>{title}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} hitSlop={8} style={st.close}><Text style={[type.h3, { color: color.muted }]}>✕</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} hitSlop={8} style={st.close}><Icon name="close" size={18} tint={color.muted} /></Pressable>
         </View>
         <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
       </SafeAreaView>

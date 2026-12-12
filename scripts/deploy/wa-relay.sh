@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# REQ-1042: the server posts release updates to the "CarmaCars Team" WhatsApp group (infra/vps/wa-relay), run by the deploy-vps
+# job and by .github/workflows/wa-relay.yml. Nothing here needs the owner's laptop or Chrome.
+#   wa-relay.sh install           the poster's files to the server, its image built, the container started (idempotent)
+#   wa-relay.sh announce          the updates not yet posted (docs/changes "## For staff", dated WA_ANNOUNCE_SINCE or later,
+#                                 default 2026-12-12) put in the poster's outbox; a failure here never fails a deploy
+#   wa-relay.sh pair <phone>      link the CarmaCars Business number: prints an 8-letter code to type in WhatsApp Business >
+#                                 Linked devices > Link with phone number (waits up to 10 minutes)
+#   wa-relay.sh status            what the poster is doing, and how many posts wait, were sent, failed
+#   wa-relay.sh post <text>       one post now (a test line)
+# Environment: VPS_SSH_KEY (as web-vps.sh). The number is typed when pairing; it is not kept in the repository.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$HERE/../.." && pwd)"
+say() { echo "[wa-relay] $*"; }
+warn() { if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::warning title=wa-relay::$*"; else echo "WARNING: $*"; fi; }
+die() { if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::error title=wa-relay::$*"; else echo "ERROR: $*"; fi; exit 1; }
+# shellcheck source=vps.sh
+. "$HERE/vps.sh"
+SRC="$ROOT/infra/vps/wa-relay"
+ST=/var/lib/carmacars-wa
+APP=/opt/carmacars/wa-relay
+
+install_relay() {
+  local t="/tmp/carmacars-wa-install"
+  vps_ssh "rm -rf $t && install -d -m 700 $t"
+  vps_scp "$SRC/Dockerfile" "$SRC/docker-compose.yml" "$SRC/package.json" "$SRC/relay.mjs" "$t/"
+  vps_ssh "sudo bash -s" <<REMOTE
+set -euo pipefail
+install -d -m 755 $APP
+install -d -m 700 -o 1000 -g 1000 $ST $ST/outbox $ST/sent $ST/failed $ST/auth
+changed=0
+for f in Dockerfile docker-compose.yml package.json relay.mjs; do
+  cmp -s $t/\$f $APP/\$f || { install -m 644 $t/\$f $APP/\$f; changed=1; }
+done
+# REQ-890: the token the poster sends to the site with staff photos, derived on the server from the site's own LINK_SIGNING_KEY
+# (web/src/server/job-auth.ts waRelayToken); without the key the poster still posts updates but reads nothing
+key="\$( set +x; . /opt/carmacars/web/web.env 2>/dev/null; printf %s "\${LINK_SIGNING_KEY:-}" )"
+{ echo "WA_SITE_URL=https://carmacars.ca"
+  [ -z "\$key" ] || echo "WA_RELAY_TOKEN=\$(printf %s carmacars-wa-relay-v1 | openssl dgst -sha256 -hmac "\$key" | awk '{print \$NF}')"
+} > $t/relay.env
+[ -n "\$key" ] || echo "[wa-relay] the site's LINK_SIGNING_KEY is not on the server yet: the poster will not read staff photos"
+cmp -s $t/relay.env $APP/relay.env || { install -m 600 $t/relay.env $APP/relay.env; changed=1; }
+rm -rf $t
+cd $APP
+if [ "\$changed" = 1 ] || ! docker ps --format '{{.Names}}' | grep -qx carmacars-wa-relay; then
+  docker compose up -d --build 2>&1 | tail -5
+  echo "[wa-relay] poster started"
+else
+  echo "[wa-relay] poster already running the same files"
+fi
+REMOTE
+}
+
+announce() {
+  local since="${WA_ANNOUNCE_SINCE:-2026-12-12}" done_ids out n=0 stage
+  done_ids="$(vps_ssh "sudo sh -c 'cd $ST 2>/dev/null && ls outbox sent failed 2>/dev/null'" | sed -n 's/^\(u[0-9]\{8\}\)\.json$/\1/p' | tr '\n' ' ')" || { warn "the server's outbox could not be read: no update was posted this time"; return 0; }
+  stage="$(mktemp -d)"
+  ANNOUNCE_DONE="$done_ids" ANNOUNCE_SINCE="$since" ANNOUNCE_OUT="$stage" node --input-type=module -e "
+    import { readFileSync, writeFileSync } from 'node:fs';
+    import { owed } from '$SRC/compose.mjs';
+    const data = JSON.parse(readFileSync('$ROOT/web/src/generated/whats-new.json', 'utf8'));
+    const todo = owed(data, process.env.ANNOUNCE_SINCE, process.env.ANNOUNCE_DONE.split(/\s+/).filter(Boolean));
+    for (const m of todo) writeFileSync(process.env.ANNOUNCE_OUT + '/' + m.id + '.json', JSON.stringify(m) + '\n');
+    console.log(todo.length);
+  " > "$stage/count"
+  n="$(cat "$stage/count")"; rm -f "$stage/count"
+  if [ "$n" = 0 ]; then say "nothing new to post (since $since)"; rm -rf "$stage"; return 0; fi
+  local t="/tmp/carmacars-wa-outbox"
+  vps_ssh "rm -rf $t && install -d -m 700 $t" && vps_scp "$stage"/*.json "$t/" \
+    && vps_ssh "sudo sh -c 'install -m 600 -o 1000 -g 1000 $t/*.json $ST/outbox/ && rm -rf $t'" \
+    || { warn "the updates could not be handed to the poster: run wa-relay.yml (announce) again"; rm -rf "$stage"; return 0; }
+  rm -rf "$stage"
+  say "$n update(s) handed to the poster: $(echo "$done_ids" | wc -w) were already there"
+}
+
+status() {
+  local out
+  out="$(vps_ssh "sudo sh -c 'if [ ! -d $ST ]; then echo not installed; exit 0; fi; cat $ST/status.json 2>/dev/null; for d in outbox sent failed; do echo \"\$d: \$(ls $ST/\$d 2>/dev/null | wc -l)\"; done; docker ps --format \"container: {{.Names}} {{.Status}}\" | grep wa-relay || echo container: not running'")"
+  sed 's/"code":"[^"]*"/"code":"(hidden)"/' <<<"$out"
+}
+
+pair() {
+  local phone="${1//[^0-9]/}"
+  [[ "$phone" =~ ^[0-9]{10,15}$ ]] || die "pair needs the CarmaCars WhatsApp number with its country code, digits only (for example 1XXXXXXXXXX)"
+  install_relay
+  vps_ssh "sudo sh -c 'printf %s $phone > $ST/pair-phone && chown 1000:1000 $ST/pair-phone && rm -f $ST/status.json && docker restart carmacars-wa-relay > /dev/null'"
+  say "In WhatsApp Business on the CarmaCars phone: Settings > Linked devices > Link a device > Link with phone number instead, then type the code below."
+  local i last="" st code state
+  for i in $(seq 1 120); do
+    sleep 5
+    st="$(vps_ssh "sudo cat $ST/status.json 2>/dev/null || true")"
+    state="$(jq -r '.state // empty' <<<"$st" 2>/dev/null || true)"; code="$(jq -r '.code // empty' <<<"$st" 2>/dev/null || true)"
+    if [ "$state" = connected ]; then say "linked: the poster is connected and found the group"; return 0; fi
+    if [ "$state" = group_missing ]; then die "linked, but the number is in no group named exactly \"${WA_GROUP_NAME:-CarmaCars Team}\""; fi
+    if [ -n "$code" ] && [ "$code" != "$last" ]; then last="$code"; echo "::notice title=wa-relay pairing code::$code"; say "pairing code: $code"; fi
+  done
+  die "not linked after 10 minutes: run the pair action again"
+}
+
+post() {
+  local text="${1:-}" id; [ -n "$text" ] || die "post needs the text"
+  id="t$(date -u +%Y%m%d%H%M%S)"
+  local f; f="$(mktemp)"; node -e "console.log(JSON.stringify({id:process.argv[1],text:process.argv[2]}))" "$id" "$text" > "$f"
+  vps_scp "$f" "/tmp/$id.json"; rm -f "$f"
+  vps_ssh "sudo sh -c 'install -m 600 -o 1000 -g 1000 /tmp/$id.json $ST/outbox/$id.json && rm -f /tmp/$id.json'"
+  say "queued $id; the poster sends it within a minute (status shows sent: +1)"
+}
+
+cmd="${1:-}"; shift || true
+case "$cmd" in
+  install) install_relay ;;
+  announce) install_relay; announce ;;
+  pair) pair "${1:-}" ;;
+  status) status ;;
+  post) post "${1:-}" ;;
+  *) die "usage: wa-relay.sh install | announce | pair <phone> | status | post <text>" ;;
+esac

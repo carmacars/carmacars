@@ -4,6 +4,7 @@ import { pageMeta } from '@/features/seo/meta';
 import { money, pct } from '@/lib/format';
 import { when } from '@/features/agreement/model';
 import { Back, Dl } from '@/features/portal/Blocks';
+import { Tabs } from '@/features/admin/ui';
 import { CarPhoto, day, InvoiceRows, OwnerBookingRow } from '@/features/owner/Blocks';
 import { BuyoutForm, ExitNoticeForm, OwnerPlateForm, type ExitTerms } from '@/features/owner/OwnerForms';
 import { buyoutStatus, type BuyoutRow } from '@/features/owner/buyout';
@@ -40,8 +41,8 @@ export const metadata = pageMeta({ title: 'Vehicle', path: '/owner/vehicles', no
 
 const EXIT_ALLOWED = ['ready_to_list', 'available', 'on_rent', 'cleaning', 'out_of_service'];
 
-export default async function OwnerVehicle({ params }: { params: Promise<{ id: string }> }) {
-  const [{ user, home }, { id }] = await Promise.all([requireOwner('/owner/vehicles'), params]);
+export default async function OwnerVehicle({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
+  const [{ user, home }, { id }, sp] = await Promise.all([requireOwner('/owner/vehicles'), params, searchParams]);
   const v = home.vehicles.find((x) => x.vehicle_id === id);
   if (!v) notFound();
   const view = await ownerView(user, home, { months: 12 });
@@ -82,6 +83,8 @@ export default async function OwnerVehicle({ params }: { params: Promise<{ id: s
   const limits = fleetCar ? null : ((await rpc('server_owner_price_limits', { p_by: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as PriceLimitsData | null);
   const carLimits = limits?.cars.find((c) => c.vehicle_id === id) ?? null;
   const terms = fleetCar ? null : ((await rpc('server_owner_car_terms', { p_by: user.id }, { role: 'service_role' }).catch(() => null)) as unknown as CarTermsData | null)?.cars.find((c) => c.vehicle_id === id) ?? null;
+  const P = `/owner/vehicles/${id}`;
+  const tab = sp.tab === 'bookings' || sp.tab === 'terms' || (sp.tab === 'location' && loc) ? sp.tab : 'car';
   return (
     <>
       <Back href="/owner/vehicles">Cars</Back>
@@ -92,8 +95,9 @@ export default async function OwnerVehicle({ params }: { params: Promise<{ id: s
           <p><span className="badge badge--outline">{v.onboarding_status && v.onboarding_status !== 'enrolled' ? ONBOARDING_STATUS[v.onboarding_status] : v.status.replace(/_/g, ' ')}</span></p>
         </div>
       </header>
-      <div className="pt-split">
-        <div className="stack-lg">
+      <Tabs label="This car" current={`${P}?tab=${tab}`} items={[[`${P}?tab=car`, 'Car'], [`${P}?tab=bookings`, 'Bookings'], ...(loc ? [[`${P}?tab=location`, 'Location'] as [string, string]] : []), [`${P}?tab=terms`, 'Terms and leaving']]} />
+      <div className="stack-lg">
+        {tab === 'car' && <>
           {/* REQ-141 (5212): the plate, once the car is registered; needed before it is listed or handed over */}
           {plateMissing(v.plate) && !['exited', 'total_loss', 'declined'].includes(v.status) && (
             <section className="pt-card stack" id="plate" aria-labelledby="ow-plate-h" data-testid="owner-plate-step"><h2 className="d4" id="ow-plate-h">Add the plate</h2>
@@ -130,12 +134,12 @@ export default async function OwnerVehicle({ params }: { params: Promise<{ id: s
           {enrolled && <OwnerMonths months={view.months} only={id} testId="vehicle-months" />}
           {soon.length > 0 && <section className="pu-panel" aria-labelledby="ow-soon" data-testid="vehicle-coming-up"><h2 className="pu-title" id="ow-soon">Coming up</h2>
             <Timeline label={`Bookings coming up for the ${v.name}`}>{soon.map((b) => (
-              <TimelineItem key={b.booking_id} date={b.pickup_at} dateLabel={when(b.pickup_at, false)} state={b.status === 'on_rent' ? 'now' : 'future'} title={b.booking_type === 'owner' ? 'Your booking' : b.booking_number ?? 'Unavailable'}
-                amount={b.booking_type === 'owner' ? undefined : amountText(b, (c) => money(c))} meta={<><span>{viewOf(b) === 'unavailable' ? 'Unavailable' : b.status === 'on_rent' ? 'On rent now' : 'Confirmed'}</span><span>{when(b.pickup_at)} to {when(b.return_at)}</span></>} />))}
+              <TimelineItem key={b.booking_id} date={b.pickup_at} dateLabel={when(b.pickup_at, false)} state={b.status === 'on_rent' ? 'now' : 'future'} title={b.booking_type === 'owner' ? 'Your booking' : b.booking_number ?? 'Booked'}
+                amount={b.booking_type === 'owner' ? undefined : amountText(b, (c) => money(c))} meta={<><span>{viewOf(b) === 'unavailable' ? 'Booked' : b.status === 'on_rent' ? 'On rent now' : 'Confirmed'}</span><span>{when(b.pickup_at)} to {when(b.return_at)}</span></>} />))}
             </Timeline></section>}
+        </>}
+        {tab === 'bookings' && <>
           <OwnerHandoffs vehicleId={id} userId={user.id} owner />
-          {loc && <section className="pt-card" aria-labelledby="ow-loc" data-testid="vehicle-location"><h2 className="d4" id="ow-loc">Where your car is</h2><OwnerCarLocation d={loc} at={locAt} /></section>}
-          {loc?.tracker && <section className="pt-card" aria-labelledby="ow-trk" data-testid="vehicle-tracker-alerts"><h2 className="d4" id="ow-trk">Tracker alerts</h2><OwnerTrackerEvents d={trackerEvents} /></section>}
           <section className="pt-card" aria-labelledby="ow-bk"><h2 className="d4" id="ow-bk">Bookings</h2>
             {bookings.length ? <ul className="ow-rows">{bookings.map((b) => <OwnerBookingRow key={b.booking_id} b={b} withCar={false} />)}</ul>
               : <p className="muted small">No bookings yet.</p>}
@@ -143,8 +147,12 @@ export default async function OwnerVehicle({ params }: { params: Promise<{ id: s
           </section>
           {service && <ServiceHistory h={service} />}
           {!home.fleet_supplier && <section className="pt-card" aria-labelledby="ow-inv"><h2 className="d4" id="ow-inv">Invoices</h2><InvoiceRows items={home.invoices.filter((i) => i.vehicle_id === id)} /></section>}
-        </div>
-        <aside className="pt-split__aside stack-lg">
+        </>}
+        {tab === 'location' && <>
+          {loc && <section className="pt-card" aria-labelledby="ow-loc" data-testid="vehicle-location"><h2 className="d4" id="ow-loc">Where your car is</h2><OwnerCarLocation d={loc} at={locAt} /></section>}
+          {loc?.tracker && <section className="pt-card" aria-labelledby="ow-trk" data-testid="vehicle-tracker-alerts"><h2 className="d4" id="ow-trk">Tracker alerts</h2><OwnerTrackerEvents d={trackerEvents} /></section>}
+        </>}
+        {tab === 'terms' && <>
           {fleetCar ? <section className="pt-card" aria-labelledby="ow-terms" data-testid="vehicle-fleet-lease"><h2 className="d4" id="ow-terms">Fleet lease</h2>
             <Dl rows={[['Tier', fleetCar.tier === 'troubled' ? 'Troubled' : 'Regular'], ['Lease a month', fleetCar.monthly_cents !== null ? money(fleetCar.monthly_cents) : ''],
               ['On the lease since', fleetCar.delivered_on ? day(fleetCar.delivered_on) : 'When we approve the car'], ['Next payment', fleetCar.next_payment_on ? day(fleetCar.next_payment_on) : 'After approval']]} />
@@ -167,7 +175,7 @@ export default async function OwnerVehicle({ params }: { params: Promise<{ id: s
               : <p className="small muted">{v.status === 'onboarding' ? 'This vehicle is still being onboarded. To stop, call or message us and we withdraw it.' : 'Notice cannot be given on this vehicle now.'}</p>}
             {!exit && !buyout && (() => { const last = leaving?.buyouts.find((b) => b.status === 'declined'); return last ? <p className="small muted">Your buyout request of {day(last.offered_on)} was declined{last.decision_note ? `: ${last.decision_note}` : ''}.</p> : null; })()}
           </section>
-        </aside>
+        </>}
       </div>
     </>
   );

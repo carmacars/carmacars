@@ -1,38 +1,18 @@
-import { Text, View } from 'react-native';
-import { useApp, useLoad } from '@/app-state';
-import { ago } from '@/logic/format';
-import { space, type } from '@/theme';
-import { Badge, Busy, Card, Empty, Failed, Row, Screen, Small } from '@/ui/kit';
+import { useApp } from '@/app-state';
+import { Screen } from '@/ui/kit';
+import { Messenger } from '@/ui/clients/msg/Messenger';
 
-// REQ-777: the staff inbox (REQ-698, migration 5692): every message, text, live chat and lead that is this person's to
-// answer, newest first. The database filters the rows by role; a row opens its own page of the site's staff portal
-// (field staff have no office pages, so their rows are read only).
-interface Row_ { key: string; source: string; channel: string; who: string; preview: string; at: string; href: string; ref: string | null; state: string | null }
-interface Inbox { scope: 'all' | 'sales' | 'field'; rows: Row_[] }
-const CHANNEL: Record<string, string> = { email: 'Email', sms: 'Text', whatsapp: 'WhatsApp', portal: 'Portal', chat: 'Live chat', form: 'Form', messenger: 'Messenger', instagram: 'Instagram' };
-
-export default function InboxTab() {
-  const { api, open } = useApp();
-  const list = useLoad<Inbox>('staff.inbox', () => api.call('staff.inbox') as Promise<{ ok: true; data: Inbox } | { ok: false; code: string; message: string }>);
-  if (list.loading) return <Busy label="Loading your inbox" />;
-  if (!list.data) return <Failed message={list.error ?? 'The inbox could not be loaded.'} onRetry={list.reload} />;
-  const { scope, rows } = list.data;
+// REQ-982 (Mahad doc 2 edit 30): the Messages tab. Staff and Admins: every conversation that is theirs (it replaced the
+// Inbox of REQ-698); an owner: their conversation with CarmaCars; a renter: one conversation a booking. The same screen
+// as the website's Messages page (src/ui/clients/msg/Messenger.tsx).
+export default function MessagesTab() {
+  const { me, open } = useApp();
+  const r = me?.roles;
+  const side = r && (r.admin || r.va || r.field) ? 'staff' : r?.owner ? 'owner' : 'renter';
+  const base = r?.admin ? '/admin' : side === 'staff' ? '/staff' : side === 'owner' ? '/owner' : '/account';
   return (
-    <Screen onRefresh={list.reload} refreshing={list.refreshing} testID="inbox">
-      <Small style={{ marginBottom: space.md }}>{rows.length} in your inbox, the last 30 days, newest first.</Small>
-      {!rows.length ? <Empty title="Nothing waiting" body="New messages, texts, chats and leads appear here as they come in." /> : null}
-      {rows.map((r) => (
-        <Card key={r.key} onPress={scope === 'field' ? undefined : () => open(r.href)} label={`${r.who}: ${r.preview}`} testID={`inbox-${r.key}`}>
-          <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <View style={{ flex: 1 }}>
-              <Text style={type.h3}>{r.who}</Text>
-              <Small>{[CHANNEL[r.channel] ?? r.channel, r.ref, ago(r.at)].filter(Boolean).join(' · ')}</Small>
-            </View>
-            {r.state ? <Badge label={r.state.replace(/_/g, ' ')} /> : null}
-          </Row>
-          <Text style={[type.body, { marginTop: space.xs }]} numberOfLines={3}>{r.preview}</Text>
-        </Card>
-      ))}
+    <Screen testID="messages">
+      <Messenger p={{ side, base, field: !!r && !r.admin && !r.va && !!r.field }} ctx={{ open, reload: () => undefined, path: `${base}/messages` }} />
     </Screen>
   );
 }

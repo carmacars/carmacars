@@ -13,6 +13,8 @@ img { height: auto; }
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote, fieldset { margin: 0; padding: 0; }
 fieldset { border: 0; min-width: 0; }
 ul[class], ol[class], nav ul, nav ol { list-style: none; }
+/* a plain bullet list keeps its bullets inside its card (Dec 7: they hung outside the box) */
+.pt-card ul:not([class]), .pt-card ol:not([class]) { padding-left: 1.25em; }
 button, input, select, textarea { font: inherit; color: inherit; }
 /* a select with a long option never widens its row (375: the scene pickers of R48 overflowed by 11 to 34px) */
 select { max-width: 100%; }
@@ -434,6 +436,18 @@ dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env
 .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-go[aria-current="page"] { background: var(--black); color: var(--white); }
 .ad .ad__who .hd-go .al-bell__n, .ad .ad__who .gd-frame-links:has(.hd-go) .al-bell__n { top: 3px; right: auto; left: calc(50% + 3px); min-width: 1rem; height: 1rem; padding: 0 0.25rem; font-size: 0.625rem; line-height: 1rem; }
 @media (max-width: 22rem) { .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-act, .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn { font-size: 0.625rem; letter-spacing: -0.02em; } }
+/* REQ-984 (Dec 12, "There's just too many of them"): a phone keeps five buttons on the bar (the first two links, Messages,
+   Alerts, Menu); the other links and Create are in Menu (.hd-narrow, features/top-bar/TopLinks PhoneMore). The header's
+   search button goes too: the search field under the bar is the same search. A desktop (the rail) shows them all. */
+@media (max-width: 63.99rem) {
+  .ad .ad__who .hd-wide { display: none !important; }
+  .ad .ad__who .hd-more__panel .hd-narrow { display: contents; }
+  body:has(.ad__find) .site-search-btn { display: none; }
+}
+@media (min-width: 64rem) { .hd-narrow { display: none !important; } }
+/* a link in a menu that is opening its page: marked until the page is there (components/AccountMenu) */
+.hd-more__panel [data-going]::after { content: "Opening..."; margin-left: auto; font-size: var(--fs-2xs); font-weight: 600; color: var(--text-2); }
+.hd-more.is-going .hd-more__panel { cursor: progress; }
 @media (min-width: 64rem) {
   .ad .ad__who .gd-frame-links:has(.hd-go) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-act, .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn { min-height: 48px; font-size: var(--fs-2xs); }

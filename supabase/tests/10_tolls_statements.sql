@@ -8,6 +8,8 @@
 -- part B uses Owner "tz_olga" and three others in June 2026, so the company statement for June
 -- holds only what this file creates.
 select test.suite('10 tolls statements');
+-- REQ-1040: these files test the match and the charge themselves; the dispute-first rule has its own test in 99_r50h2_tolls_407
+update program_settings set toll_dispute_first = false;
 
 -- ------------------------------------------------------------------ fixture
 create or replace function test.at(p_local text) returns timestamptz
@@ -291,7 +293,7 @@ select app.mark_toll_company_paid((test.tz_t('staff')).id, test.id('tz_fin'), 'B
 select test.eq('O staff: CarmaCars pays, noted against the staff member',
   (select status || '/' || (staff_user_id = test.id('tz_driver')) || '/' || payment_reference from toll_tickets where notice_number = 'N-staff'), 'company_paid/true/BANK-9');
 select app.dispute_toll_ticket((test.tz_t('near')).id, test.id('tz_fin'), 'Renter shows a receipt for the trip');
-select test.eq('O dispute', (test.tz_t('near')).status || '/' || (test.tz_t('near')).dispute_reason, 'disputed/Renter shows a receipt for the trip');
+select test.eq('O dispute', (test.tz_t('near')).status || '/' || (test.tz_t('near')).dispute_stage || '/' || (test.tz_t('near')).dispute_reason, 'disputed/filed/Renter shows a receipt for the trip');
 select test.throws('O only an Admin names a renter to the authority', format('select app.name_renter_to_authority(%L, %L)', (test.tz_t('near')).id, test.id('tz_fin')), 'Only an Admin');
 select app.name_renter_to_authority((test.tz_t('near')).id, test.id('tz_admin'));
 select test.eq('O named to the authority, with the event', (test.tz_t('near')).status || '/' ||
@@ -465,10 +467,11 @@ select test.eq('S approved: the Owner now sees the breakdown',
 -- a later mileage charge on J1 after it was paid out becomes an Owner credit on the next statement (the statement of the month it is billed in)
 select test.mk_line('J1', 'mileage_overage', 3500);
 select app.build_owner_statement(test.id('owner:tz_olga'), app.month_start(app.today()));
-select test.eq('S Owner Revenue billed after the payout becomes an Owner credit (65% of $35 = $22.75) on the next statement',
+-- REQ-1025 (6483): the approved $1,027.50 not yet paid out is brought forward onto the next statement, so its payout is both
+select test.eq('S Owner Revenue billed after the payout becomes an Owner credit (65% of $35 = $22.75) on the next statement, with the unpaid $1,027.50 brought forward',
   (select string_agg(kind || ':' || amount_cents || ':' || status, ' ') from owner_credits where booking_id = test.id('booking:J1'))
   || '/' || (select credits_cents || ':' || payout_cents from owner_statements where owner_id = test.id('owner:tz_olga') and statement_month = app.month_start(app.today())),
-  'later_rental_revenue:2275:open/2275:2275');
+  'later_rental_revenue:2275:open/2275:105025');
 -- the October draft is withdrawn so the June correction below can take the mileage itself
 delete from owner_statement_lines where owner_statement_id = (select id from owner_statements where owner_id = test.id('owner:tz_olga') and statement_month = app.month_start(app.today()));
 delete from owner_statement_vehicles where owner_statement_id = (select id from owner_statements where owner_id = test.id('owner:tz_olga') and statement_month = app.month_start(app.today()));

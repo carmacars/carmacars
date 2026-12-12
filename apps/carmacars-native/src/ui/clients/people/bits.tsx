@@ -27,12 +27,12 @@ export function Disclosure({ title, children, open: start = false, testID }: { t
   );
 }
 
-/** A website select as chips: one is on. */
+/** A website select as chips: one is on. A long choice wraps inside its chip instead of running off the screen. */
 export function Choice<T extends string | number>({ label, value, options, onChange, testID }: { label?: string; value: T; options: Array<{ v: T; l: string }>; onChange: (v: T) => void; testID?: string }) {
   return (
     <View style={{ marginBottom: space.md }} testID={testID}>
       {label ? <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text> : null}
-      <Wrap>{options.map((o) => <Chip key={String(o.v)} label={o.l} on={o.v === value} onPress={() => onChange(o.v)} testID={testID ? `${testID}-${String(o.v)}` : undefined} />)}</Wrap>
+      <Wrap>{options.map((o) => <View key={String(o.v)} style={{ maxWidth: '100%' }}><Chip label={o.l} on={o.v === value} onPress={() => onChange(o.v)} testID={testID ? `${testID}-${String(o.v)}` : undefined} /></View>)}</Wrap>
     </View>
   );
 }

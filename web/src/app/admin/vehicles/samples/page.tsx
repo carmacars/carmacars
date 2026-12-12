@@ -19,7 +19,7 @@ export default async function SampleCars() {
     <>
       <PageHead kicker={<Link prefetch={false} className="link" href="/admin/vehicles">Vehicles</Link>} title="Sample cars" />
       <Card title={`On the site: ${state.public}`} testId="sample-cars-state">
-        <p className="small muted">Show puts the 20 example cars back on the site (recreated with their photos and rates if they were deleted). Hide takes them all off in one click; an enquiry or an old request never stops it. A request on a sample car is an enquiry for customer service: suggest a similar real car{state.open_enquiries ? ` (${state.open_enquiries} waiting)` : ''}.</p>
+        <p className="small muted">Show puts the 20 example cars back on the site. Hide takes them all off. A request on one is an enquiry for customer service{state.open_enquiries ? ` (${state.open_enquiries} waiting)` : ''}.</p>
         <SampleCarsToggle publicCount={state.public} />
       </Card>
       <Card title={`${rows.length} sample car${rows.length === 1 ? '' : 's'}`} testId="sample-cars">

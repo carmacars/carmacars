@@ -1,5 +1,6 @@
 import { pageMeta } from '@/features/seo/meta';
 import { page } from '@/server/admin/api';
+import { staffToStaffPage } from '@/features/meetings/staff-redirect';
 import { PageHead } from '@/features/admin/ui';
 import { MeetingPage } from '@/features/meetings/MeetingPage';
 
@@ -8,6 +9,8 @@ export const metadata = pageMeta({ title: 'Meeting', path: '/admin/meetings', no
 
 // REQ-787 (6040): one meeting and its call.
 export default async function AdminMeeting({ params }: { params: Promise<{ id: string }> }) {
-  const [{ id }, { user }] = await Promise.all([params, page('/admin/meetings')]);
+  const { id } = await params;
+  await staffToStaffPage(`/admin/meetings/${id}`, `/staff/meetings/${encodeURIComponent(id)}`);
+  const { user } = await page('/admin/meetings');
   return (<><PageHead title="Meeting" /><MeetingPage userId={user.id} id={id} portal="/admin" /></>);
 }

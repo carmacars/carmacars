@@ -1,42 +1,9 @@
-// Native drawing of the website's Milestones tracker (components/portal-ui/Milestones.tsx) and PickupCountdown
-// (features/portal/PickupCountdown.tsx), as the demo portals use them.
+// Native drawing of the website's PickupCountdown (features/portal/PickupCountdown.tsx), as the demo portals use it.
+// The steps tracker is the shared Milestones counterpart (../booking/changes.tsx).
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import { color, font, space, type } from '@/theme';
-import { Appear, Row } from '@/ui/kit';
-
-export interface Step { key: string; label: string; state: 'done' | 'now' | 'later'; hint?: string | null; yours?: boolean }
-
-export function Steps({ steps, label, finish, testID }: { steps: Step[]; label: string; finish: string; testID: string }) {
-  const done = steps.filter((s) => s.state === 'done').length;
-  const cur = steps.find((s) => s.state === 'now');
-  const text = cur ? `Step ${steps.indexOf(cur) + 1} of ${steps.length}: ${cur.label}` : done === steps.length ? finish : `${done} of ${steps.length} done`;
-  const [open, setOpen] = useState<string | null>(cur?.key ?? null);
-  return (
-    <View testID={testID} accessibilityLabel={label}>
-      <Row style={{ marginBottom: space.sm }}><Text style={[type.h3, { color: color.ink }]}>{done}<Text style={type.small}>/{steps.length}</Text></Text><Text style={[type.body, { flex: 1 }]}>{text}</Text></Row>
-      {steps.map((s, i) => {
-        const isOpen = open === s.key;
-        return (
-          <View key={s.key} testID={`${testID}-${s.key}`} accessibilityState={{ selected: s.state === 'now' }} style={{ flexDirection: 'row', gap: space.md }}>
-            <View style={{ alignItems: 'center' }}>
-              <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: s.state === 'done' ? color.black : color.white, borderWidth: 2, borderColor: s.state === 'now' ? color.red : s.state === 'done' ? color.black : color.line }}>
-                <Text style={{ fontFamily: font.semi, fontSize: 12, color: s.state === 'done' ? color.white : s.state === 'now' ? color.red : color.quiet }}>{s.state === 'done' ? '✓' : String(i + 1)}</Text>
-              </View>
-              {i < steps.length - 1 ? <View style={{ width: 2, flex: 1, minHeight: 12, backgroundColor: s.state === 'done' ? color.black : color.line }} /> : null}
-            </View>
-            <View style={{ flex: 1, paddingBottom: space.md }}>
-              <Pressable accessibilityRole="button" accessibilityState={{ expanded: isOpen }} accessibilityLabel={`${s.label}, ${s.state === 'later' ? 'later' : s.state}`} disabled={!s.hint} onPress={() => setOpen(isOpen ? null : s.key)} style={{ minHeight: 28, justifyContent: 'center' }}>
-                <Text style={[type.body, { color: s.state === 'later' ? color.muted : color.ink, fontFamily: s.state === 'now' ? font.semi : font.text }]}>{s.label}{s.state === 'now' ? <Text style={[type.small, { color: color.red }]}>{s.yours ? '  Your turn' : '  Our turn'}</Text> : null}</Text>
-              </Pressable>
-              {isOpen && s.hint ? <Appear><Text style={type.small}>{s.hint}</Text></Appear> : null}
-            </View>
-          </View>
-        );
-      })}
-    </View>
-  );
-}
+import { Text, View } from 'react-native';
+import { color, space, type } from '@/theme';
+import { Row } from '@/ui/kit';
 
 const two = (n: number) => String(n).padStart(2, '0');
 export function Countdown({ until, place, testID }: { until: string; place?: string | null; testID: string }) {

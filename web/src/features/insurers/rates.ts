@@ -60,11 +60,13 @@ export interface BillingRow {
 const SOURCE: Record<string, string> = { sheet: 'Rate sheet', override: 'Typed, with a reason', booking: 'Typed (no sheet)', none: 'No daily rate' };
 export const rateSource = (s: string) => SOURCE[s] ?? s;
 
-function cell(v: unknown): string {
+/** One CSV cell: quoted when needed; text that a spreadsheet would run as a formula starts with ' (a plain number stays a number). */
+export function cell(v: unknown): string {
   const t = v === null || v === undefined ? '' : String(v);
+  if (/^-?\d+(\.\d+)?$/.test(t)) return t;
   return /[",\n\r]/.test(t) || /^[=+\-@]/.test(t) ? `"${(/^[=+\-@]/.test(t) ? `'${t}` : t).replace(/"/g, '""')}"` : t;
 }
-const dollars = (c: number | null | undefined) => (c == null ? '' : (c / 100).toFixed(2));
+export const dollars = (c: number | null | undefined) => (c == null ? '' : (c / 100).toFixed(2));
 
 /** The billing history of one insurer as CSV: one line per booking, amounts in dollars, dates as Toronto days. */
 export function billingCsv(insurer: string, rows: BillingRow[]): string {

@@ -15,3 +15,10 @@
 .ag-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ag-log { margin: 0; padding-left: 1.25rem; font-size: 0.875rem; overflow-wrap: anywhere; }
 .ag-note { color: var(--grey-600); font-size: 0.875rem; }
+
+.ag-chat { display: grid; gap: var(--space-2, 8px); margin-block: var(--space-3, 12px); min-width: 0; }
+.ag-chat__log { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2, 8px); }
+.ag-bubble { margin: 0; padding: 8px 12px; border-radius: 12px; max-width: 90%; overflow-wrap: anywhere; }
+.ag-bubble--you { justify-self: end; background: var(--surface-2, #eef); }
+.ag-bubble--agent { justify-self: start; background: var(--surface-3, #f3f3f3); }
+.ag-chat__form { display: grid; gap: var(--space-2, 8px); }

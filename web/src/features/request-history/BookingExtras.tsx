@@ -13,7 +13,7 @@ export interface InstantState { profile_complete?: boolean; eligible: boolean; r
 
 export function SecondaryContactCard({ c, booking }: { c: SecondaryContact | null; booking: string }) {
   return (
-    <Card title="Secondary contact" testId="secondary-contact">
+    <Card title="Emergency contact" testId="secondary-contact">
       {!c ? <p className="small muted">None given. The renter can add one in their profile or on this booking.</p> : (
         <div className="stack" style={{ gap: 'var(--s-2)' }}>
           <p><b>{c.name}</b> <span className="small muted">({c.relationship})</span></p>

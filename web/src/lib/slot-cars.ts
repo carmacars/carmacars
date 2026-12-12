@@ -18,7 +18,7 @@ export interface SceneCar { path: string; width: number; height: number; mirror:
 export interface SceneFrame { width: number; height: number; plate: string; boxes: SlotCarBox[] }
 /** One section: the wide frame (48rem and up) and the tall frame, and for each position the cars it shows (in turn when
  *  more than one: the hero). */
-export interface SlotScene { slot: string; wide: SceneFrame; tall: SceneFrame; cars: SceneCar[][] }
+export interface SlotScene { slot: string; /** -1: the nose points left (the cars drive off to the left), 1: right */ dir: -1 | 1; wide: SceneFrame; tall: SceneFrame; cars: SceneCar[][] }
 
 /** REQ-144 (5270), the owner (Nov 28): "The cutout photos should be going on the angles of the sample photos on the home
  *  pages." The angle of the sample car in every section, the hero and the sample cards (features/car/studio.ts carShot and
@@ -53,7 +53,7 @@ export function fitAngle(pool: readonly SiteCutout[], box: SlotCarBox, frame: { 
 
 /** The scene of one section, or null when the section keeps its photo. `rotate`: the one position shows every car in turn
  *  (the hero); otherwise each position shows one car, the sections starting at different cars. */
-export function slotScene(slot: string, p: SlotPhoto | null, cutouts: readonly SiteCutout[], { rotate = false }: { rotate?: boolean } = {}): SlotScene | null {
+export function slotScene(slot: string, p: SlotPhoto | null, cutouts: readonly SiteCutout[], { rotate = false, offset = 0 }: { rotate?: boolean; offset?: number } = {}): SlotScene | null {
   const place = SLOT_CARS[slot];
   if (!place || !p || !isStandIn(slot, p)) return null;
   const pool = fitAngle(cutouts.filter((c) => c.path && c.width > 0 && c.height > 0), place.wide[0]!, p.wide);
@@ -62,11 +62,14 @@ export function slotScene(slot: string, p: SlotPhoto | null, cutouts: readonly S
   const car = (c: SiteCutout): SceneCar => ({ path: c.path, width: c.width, height: c.height, mirror: c.facing !== place.facing, alt: c.alt ?? '' });
   const n = place.wide.length;
   const k = [...slot].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7) % pool.length;
+  // rotate: every position shows the cars in turn; `offset` starts the reel at another car (the 10th is offset 9), so two
+  // sections never show the same car together, and each further position starts one car on
+  const turn = (i: number) => { const s = (offset + i) % pool.length; return [...pool.slice(s), ...pool.slice(0, s)].slice(0, HERO_MAX).map(car); };
   const cars = rotate
-    ? [pool.slice(0, HERO_MAX).map(car)]
+    ? Array.from({ length: n }, (_, i) => turn(i))
     : Array.from({ length: n }, (_, i) => [car(pool[(k + i) % pool.length]!)]);
   return {
-    slot, cars,
+    slot, cars, dir: place.facing === 'left' ? -1 : 1,
     wide: { width: p.wide.width, height: p.wide.height, plate: `/site-plates/${b}-wide-plate.svg`, boxes: place.wide },
     tall: { width: p.tall.width, height: p.tall.height, plate: `/site-plates/${b}-tall-plate.svg`, boxes: place.tall }
   };

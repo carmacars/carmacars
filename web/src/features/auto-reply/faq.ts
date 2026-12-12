@@ -55,7 +55,9 @@ export function robotEmail(h: Record<string, string>, from: string, ownDomains: 
   if (/^(bulk|list|junk|auto_reply)$/i.test((h.precedence ?? '').trim())) return true;
   if (h['list-id'] || h['list-unsubscribe'] || h['x-autoreply'] || h['x-autorespond'] || h['x-auto-response-suppress']) return true;
   const a = from.toLowerCase();
-  if (/(^|[<\s])(no-?reply|do-?not-?reply|mailer-daemon|postmaster|bounce[s]?|notifications?)@/.test(a)) return true;
+  if (/(^|[<\s])(no-?reply|do-?not-?reply|mailer-daemon|postmaster|bounce[s]?|notifications?|workspace-noreply)@/.test(a)) return true;
+  // system senders by domain: Google (Workspace alerts come from *.bounces.google.com)
+  if (/@([a-z0-9-]+\.)*(google\.com|googlemail\.com)>?\s*$/.test(a.trim())) return true;
   return ownDomains.some((d) => new RegExp(`@([a-z0-9-]+\\.)*${d.replace(/\./g, '\\.')}>?$`).test(a.trim()));
 }
 
@@ -74,7 +76,9 @@ export function replyMime(o: { from: string; to: string; subject: string; text: 
 
 /** REQ-835: the FAQ entry that answers a question, chosen in plain code (no model). An entry answers it only when it clearly
  *  leads: at least half of the question's meaningful words are in the entry, it scores at least 3, and the next entry
- *  scores at least 2 less. Anything else is "not sure" and goes to staff. The answer is the entry's own text. */
+ *  scores at least 2 less. Anything else is "not sure" and goes to staff. The answer is the entry's own text.
+ *  REQ-044: those rules ARE the confidence bar, so a pick that passes them is 1. (It used to return the word cover, 0.5 to 1;
+ *  Program settings auto_reply_min_confidence_bps is 90%, so almost every pick was handed to staff and no text or social reply went out.) */
 export function pickAnswer(question: string, faq: FaqEntry[], channel: Channel): ModelAnswer {
   const q = new Set(words(question));
   const none: ModelAnswer = { faq: [], answer: '', confident: false, confidence: 0 };
@@ -91,5 +95,5 @@ export function pickAnswer(question: string, faq: FaqEntry[], channel: Channel):
   const max = (channel === 'sms' ? 320 : 1200) - lab.before.length - lab.after.length;
   let a = tidy(top.e.a);
   if (a.length > max) a = `${a.slice(0, max - 1).replace(/\s+\S*$/, '')}…`;
-  return { faq: [top.e.key], answer: `${lab.before}${a}${lab.after}`, confident: true, confidence: Math.min(1, top.cover) };
+  return { faq: [top.e.key], answer: `${lab.before}${a}${lab.after}`, confident: true, confidence: 1 };
 }

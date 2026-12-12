@@ -318,7 +318,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
     return (
       <Appear><View testID="offer-sent">
         <H2>{sent.book_now?.status === 'approved' ? `Booking ${sent.booking_number} booked` : `Offer ${sent.booking_number} sent`}</H2>
-        {sent.book_now?.status === 'approved' ? <View testID="oc-booked-now"><Notice tone="ok">Booked without the renter&apos;s approval: the car is held and the booking waits for payment. The renter gets one link to sign and pay; or open the booking to have them sign and pay on this device (Sign now on this device, Take the card).</Notice></View> : null}
+        {sent.book_now?.status === 'approved' ? <View testID="oc-booked-now"><Notice tone="ok">Booked without the renter&apos;s approval: the car is held and the booking waits for payment. The renter gets one link to sign and pay.</Notice></View> : null}
         {sent.book_now?.status === 'requested' ? <View testID="oc-book-now-asked"><Notice tone="warn">Book it now is waiting for an Admin: once they approve, the booking waits for payment and the renter gets the Sign and pay link. Until then the offer is out as usual.</Notice></View> : null}
         <P2>{sent.notified ? `The renter has the link${ch.email ? ' by email' : ''}${ch.email && ch.text ? ' and' : ''}${ch.text ? ' by text' : ''}.` : 'Not sent to the renter: tell them yourself, or press Send again later from the booking.'}
           {` Total ${usd(sent.total_cents)}, open until ${when(sent.expires_at)}. The car is reserved once they approve, sign${f.rental_pay === 'card' ? ' and pay' : ' and you record the payment'}.`}</P2>

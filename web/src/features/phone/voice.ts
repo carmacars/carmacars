@@ -39,7 +39,9 @@ export interface VoiceState { phase: VoicePhase; who?: string; number?: string; 
   /** REQ-763: the call is in another tab of this browser (the tab that rings); this tab shows it and its buttons work it there */
   remote?: boolean;
   /** REQ-638: the call screen is shrunk to a bar */
-  min?: boolean }
+  min?: boolean;
+  /** REQ-715: an outgoing call dropped on the phone service's socket: one tap calls the same person again */
+  redial?: boolean }
 
 // REQ-763 (Dec 4): 50 or more staff tabs open at once. Only one tab of a browser holds the phone that rings (the lead,
 // lib/tabs/lead.ts): one Twilio registration and one presence beat per browser instead of one per tab, so a ring is one
@@ -139,7 +141,7 @@ function watch(c: TwilioCall, who: string, number?: string, out?: boolean) {
     return mine;
   };
   c.on('disconnect', end); c.on('cancel', end); c.on('reject', end);
-  c.on('error', (e: unknown) => { if (end()) set({ phase: 'problem', message: problemText(e), ring: ringing }); });
+  c.on('error', (e: unknown) => { if (end()) set({ phase: 'problem', message: problemText(e), ring: ringing, redial: !!out && !!lastCall && SOCKET_CODES.has((e as { code?: number } | null)?.code ?? 0) }); });
   c.on('mute', (m: unknown) => { if (!state.held) set({ ...state, muted: !!m }); });
 }
 
@@ -300,9 +302,14 @@ function ringer(): void {
 if (typeof document !== 'undefined') document.addEventListener?.('visibilitychange', () => ringer());
 
 /** A call to a person, placed in the browser with the CarmaCars number as caller ID. */
-export async function placeCall(o: { number: string; booking?: string | null; name?: string | null; lead?: string | null; renter?: string | null }): Promise<void> {
+type CallArgs = { number: string; booking?: string | null; name?: string | null; lead?: string | null; renter?: string | null };
+let lastCall: CallArgs | null = null;
+/** REQ-715: the same call again, after an outgoing call dropped on the phone service's socket */
+export function redial(): void { if (lastCall) void placeCall(lastCall); }
+export async function placeCall(o: CallArgs): Promise<void> {
   // one call at a time: a second tap while one starts, rings or is on does nothing
   if (current || incoming || state.phase === 'starting' || state.phase === 'calling' || state.phase === 'in_call' || onScreen.remote) return;
+  lastCall = o;
   const my = ++attempt;
   // on a phone the call starts as a bar, so the Call helper under it shows (REQ-563, REQ-638)
   minimized = typeof matchMedia === 'function' && matchMedia('(max-width: 47.99rem)').matches;

@@ -1,4 +1,3 @@
-import Link from '@/components/Link';
 import { Act, type Field } from '@/features/admin/Act';
 import { Badge, Card, Table, d } from '@/features/admin/ui';
 
@@ -36,7 +35,7 @@ export function PromoCalendar({ d: data, refresh }: { d: PromoData; refresh: str
     <Card title="Promo calendar" testId="promo-calendar" tone={waiting ? 'warn' : undefined}
       aside={data.can_edit ? <Act action="promo_calendar_save" label="Add a sale" variant="primary" testId="promo-add-sale" refresh={refresh} done="Added. Now fill in its dates and amounts."
         fields={[{ name: 'name', label: 'Sale name', required: true, placeholder: 'Spring sale' }]} /> : undefined}>
-      <p className="small muted">Every holiday, GTA event and sale gets a promo: a code anyone can use, a reward in every renter account, a social post to approve, an email to every contact who did not unsubscribe, and a page under <Link prefetch={false} className="link" href="/deals">/deals</Link>. A holiday or event promo goes {data.lead_days ?? 'the reward notice'} days before it starts (Settings, Rewards); a sale goes on its start date. Nothing goes until the discount, the reward and the end date are filled in.</p>
+      <p className="small muted">A holiday or event promo goes {data.lead_days ?? 'the reward notice'} days before it starts; a sale goes on its start date. Nothing goes until the discount, the reward and the end date are filled in.</p>
       {waiting > 0 && <p className="alert alert--warn" role="note" data-testid="promo-waiting"><span>{waiting} {waiting === 1 ? 'promo needs' : 'promos need'} your settings before {waiting === 1 ? 'it' : 'they'} can go.</span></p>}
       <Table<PromoRow> testId="promo-list" rows={data.rows} rowKey={(r) => r.id} sort={false} empty="No promos yet. Holidays and events are added by themselves."
         cols={[

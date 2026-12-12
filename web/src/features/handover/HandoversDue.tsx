@@ -24,6 +24,7 @@ export async function HandoversDue({ userId, aal, base, show }: { userId: string
       <nav className="row" aria-label="Show" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
         {chips.map(([k, label, c]) => <Link key={k} prefetch={false} className={`btn btn--sm ${k === kind ? 'btn--primary' : 'btn--ghost'}`} href={k === 'all' ? `${base}/handovers` : `${base}/handovers?show=${k}`}
           aria-current={k === kind ? 'page' : undefined} data-testid={`due-chip-${k}`}>{label} ({c})</Link>)}
+        <Link prefetch={false} className="btn btn--sm btn--ghost" href={`${base}/handovers/bulk`} data-testid="due-bulk">Upload many photos</Link>
       </nav>
       {groups.length ? groups.map(([g, list]) => (
         <Card key={g} title={`${g === 'Late' || g === 'Today' || g === 'Tomorrow' ? g : shortDate(g)} (${list.length})`} tone={g === 'Late' ? 'warn' : undefined} testId={`due-group-${g}`}>

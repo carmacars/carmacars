@@ -6,6 +6,7 @@ import { useApp } from '@/app-state';
 import { getFlag, setFlag } from '@/native';
 import { aiWriting, CHAT, chatStatus, contactAsk, type ChatConv, type ChatMsg } from '@/shared';
 import { color, font, radius, space, TOUCH, type } from '@/theme';
+import { Icon } from '@/ui/icons';
 import { Button, Check, Field, Small } from '@/ui/kit';
 
 // REQ-844: the website's live chat (features/live/ChatWidget.tsx) as an app screen: the same /api/chat actions, the same
@@ -97,7 +98,7 @@ export default function ChatScreen() {
         {offer ? (
           <View style={s.offer}>
             <Text style={{ flex: 1, fontFamily: font.medium }} onPress={() => setOpened(true)}>{CHAT.offer}</Text>
-            <Pressable accessibilityLabel="Dismiss" onPress={() => setSkipped(conv!.token)} hitSlop={8}><Text>✕</Text></Pressable>
+            <Pressable accessibilityLabel="Dismiss" onPress={() => setSkipped(conv!.token)} hitSlop={8}><Icon name="close" size={20} /></Pressable>
           </View>
         ) : null}
         {ask && conv ? <ContactForm token={conv.token} post={post} onDone={() => setConv({ ...conv, has_contact: true })} onSkip={must ? undefined : () => setOpened(false)} /> : null}

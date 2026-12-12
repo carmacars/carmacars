@@ -53,6 +53,12 @@ Each rule says how it is enforced. "Test" means it fails CI; "review" means noth
 | Commits are one change each, with a message that says what and why; no unrelated refactor inside a fix. | Review |
 | APP+WEB (REQ-844, Dec 7): a change to a page or a portal screen changes the native app (apps/carmacars-native) in the same branch, and the words live once (web/src/features/site-pages/copy.ts or the mobile API) for both. The app never opens the website for a screen it should have. | docs/apps/parity.md, review |
 
+## What's new (REQ-1042)
+
+| Rule | Enforced by |
+| --- | --- |
+| A change note (docs/changes) for anything a person sees ends with `## For staff`, `## For admins`, `## For owners`, `## For renters`, `## For investors` or `## For partners`: `- ` lines in plain words, no long dashes, no customer details. Those lines are the What's new pop-up (one release a day) and the post to the Team WhatsApp group after the deploy. A note without them adds nothing to either. Run `node web/scripts/whats-new.mjs` and commit web/src/generated/whats-new.json. | Review; `node web/scripts/whats-new.mjs --check` in the build |
+
 ## Tests
 
 | Rule | Enforced by |
@@ -63,6 +69,17 @@ Each rule says how it is enforced. "Test" means it fails CI; "review" means noth
 | A test is skipped only for a project it does not apply to (a mouse test on the phone width), never because it fails. | Review |
 | A flaky test is fixed at its root cause, not retried or slowed down. CI retries once, and a test that passed only on its retry is reported as flaky and treated as a failure to fix. Wait for a condition (`expect.poll`, an element's state, animations finished), never for a fixed time. | Review |
 | Test data uses `example.test` addresses and made-up names; no real person, key, policy or account number. The repository is public. | Review |
+
+## Removed pages (REQ-858)
+
+Abbas, Dec 11 2026: "Make sure that's done every single time from now on."
+
+| Rule | Enforced by |
+| --- | --- |
+| A removed, merged or cut public page never just answers 404 or 410: it answers one permanent redirect (301, or 308 from a Next page) to its closest live page (the same page family one level up: the term at the country or province, the model page of a vehicle). 410 stays only when no relevant live page exists. | Test: `web/src/lib/edge/scraper-guard.test.ts` (REQ-858) |
+| One hop only: a redirect target is never itself a removed or redirected page. | Test: `web/src/lib/edge/scraper-guard.test.ts` (REQ-858) |
+| No sitemap lists a redirected or removed address. | Live check after each deploy: `web/scripts/verify-live.mjs` (`sitemap_page_moved`) |
+| The same rule holds on every Almash brand (`@almash/kit` rules). | Review |
 
 ## Worker size
 

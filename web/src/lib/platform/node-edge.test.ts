@@ -117,3 +117,36 @@ test('REQ-667: only a Google or Bing crawler whose reverse name resolves back to
   assert.equal(x, y);
   assert.equal(calls, before + 3, 'two requests at once share one lookup');
 });
+
+// REQ-834 (zero server errors through a deploy, Dec 12): the server's entry opens its port only once the app answers (the
+// old one answered 502 "Starting" meanwhile), and on SIGTERM finishes the requests in flight before it stops
+test('vps-server: no port before the app answers; a request in flight finishes after SIGTERM, new ones are refused', { timeout: 30_000 }, async () => {
+  const { spawn } = await import('node:child_process');
+  const net = await import('node:net');
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'vps-drain-'));
+  await fs.writeFile(path.join(dir, 'server.js'), `const http = require('http');
+setTimeout(() => http.createServer((q, r) => setTimeout(() => { r.writeHead(200); r.end('ok'); }, q.url.startsWith('/slow') ? 1500 : 5))
+  .listen(Number(process.env.PORT), '127.0.0.1'), 1500);`);
+  const port = 20_000 + Math.floor(Math.random() * 20_000);
+  const child = spawn(process.execPath, ['--no-warnings', path.resolve(import.meta.dirname, '../../../scripts/vps-server.mjs')],
+    { env: { ...process.env, PORT: String(port), INNER_PORT: String(port + 1), NEXT_STANDALONE_DIR: dir, KEPT_COPIES: '0', CRON_ENABLED: '0' }, stdio: 'ignore' });
+  const open = () => new Promise<boolean>((ok) => { const s = net.connect(port, '127.0.0.1'); s.once('connect', () => { s.destroy(); ok(true); }); s.once('error', () => ok(false)); });
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  try {
+    await sleep(500);
+    assert.equal(await open(), false, 'no port while the app starts');
+    let up = false;
+    for (let i = 0; i < 60 && !up; i++) { await sleep(250); up = await open(); }
+    assert.ok(up, 'the port opens once the app answers');
+    const inFlight = fetch(`http://127.0.0.1:${port}/slow`, { headers: { host: 'localhost' } });
+    await sleep(300);
+    const exited = new Promise((r) => child.once('exit', r));
+    child.kill('SIGTERM');
+    const r = await inFlight;
+    assert.equal(r.status, 200);
+    assert.equal(await r.text(), 'ok');
+    await sleep(200);
+    assert.equal(await open(), false, 'no new connection while it stops');
+    await exited;
+  } finally { child.kill('SIGKILL'); await fs.rm(dir, { recursive: true, force: true }); }
+});

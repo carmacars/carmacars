@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { Badge, Button, Card, Field, H3, Notice, Pair, Row, Small, Check } from '@/ui/kit';
 import { Pick, Status, useCall, type Say } from './_ui';
 import type { ClientComp } from '../types';
+import { ChangeEmail } from './ChangeEmail';
 
 interface State { email: string | null; email_verified: boolean; phone: string | null; phone_verified: boolean; phone_on_file: string | null; preferred: 'email' | 'phone'; us_allowed: boolean; enabled: boolean }
 // the website's phone helpers (features/auth/phone.ts)
@@ -20,35 +21,6 @@ function formatPhone(input: string | null | undefined): string {
   return m ? `(${m[1]}) ${m[2]}-${m[3]}` : n;
 }
 const cleanCode = (input: string | null | undefined): string | null => { const d = String(input ?? '').replace(/[\s-]/g, ''); return /^\d{6}$/.test(d) ? d : null; };
-
-function ChangeEmail({ current, path, reload }: { current: string; path: string; reload: () => void }) {
-  const { busy, fn } = useCall();
-  const [open, setOpen] = useState(false);
-  const [email, setEmail] = useState('');
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const back = /[?&]email=([a-z]+)/.exec(path)?.[1];
-  const send = async () => {
-    setMsg(null);
-    const r = await fn<{ email: string }>('settings.changeAccountEmail', { email });
-    if (!r.ok) { setMsg({ ok: false, text: r.fieldErrors?.email ?? r.message }); return; }
-    setOpen(false); setEmail('');
-    setMsg({ ok: true, text: `We emailed ${r.data.email} a link to confirm it, and told ${current}. You keep signing in with ${current} until the link is opened.` });
-    reload();
-  };
-  return (
-    <View testID="change-email">
-      {back === 'changed' ? <Notice tone="ok">Your email is changed. Sign in with the new address from now on.</Notice> : null}
-      {back === 'waiting' ? <Notice tone="ok">One link is confirmed. Open the link sent to the other address too, and the change is made.</Notice> : null}
-      {msg?.ok ? <Notice tone="ok">{msg.text}</Notice> : null}
-      {!open ? <Button label="Change my email" variant="outline" onPress={() => { setOpen(true); setMsg(null); }} testID="change-email-open" />
-        : <View>
-          <Field label="New email" help="We send a link to confirm it to this address and tell your current one. Nothing changes until the link is opened." error={msg && !msg.ok ? msg.text : undefined} keyboardType="email-address" autoCapitalize="none" value={email} onChangeText={setEmail} testID="change-email-input" />
-          <Row><Button label={busy ? 'Sending' : 'Send the link'} busy={busy} disabled={!email.trim()} onPress={() => void send()} testID="change-email-send" /><Button label="Cancel" variant="outline" onPress={() => { setOpen(false); setMsg(null); }} /></Row>
-          {!email.trim() ? <Small>Enter the email address first</Small> : null}
-        </View>}
-    </View>
-  );
-}
 
 export const SignInSettings: ClientComp<{ state: State }> = ({ p, ctx }) => {
   const { state } = p;
@@ -117,7 +89,7 @@ export const SignInSettings: ClientComp<{ state: State }> = ({ p, ctx }) => {
         <View style={{ flex: 1 }}><Pair k="Phone" v={state.phone_verified && state.phone ? formatPhone(state.phone) : state.phone_on_file ? `${formatPhone(state.phone_on_file)} (contact number, not verified)` : 'Not added'} /></View>
         {state.phone_verified && state.phone ? <Badge label="Verified" tone="ok" /> : null}
       </View>
-      {state.email ? <ChangeEmail current={state.email} path={ctx.path} reload={ctx.reload} /> : null}
+      {state.email ? <ChangeEmail p={{ current: state.email }} ctx={ctx} /> : null}
       <Status s={top} />
 
       {state.enabled && !adding ? <Button label={state.phone_verified ? 'Change my phone number' : 'Add and verify my phone number'} variant="outline" onPress={() => { setAdding(true); setMsg(null); }} testID="phone-add" /> : null}

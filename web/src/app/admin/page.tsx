@@ -65,7 +65,7 @@ export default async function AdminToDo() {
   return (
     <>
       <UsageBanner userId={user.id} />
-      {d.crawler_guard && <p className="small muted ug-note" data-testid="crawler-guard-note">AI training crawlers are on the core pages only until {new Date(`${d.crawler_guard.until}T12:00:00Z`).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', timeZone: 'UTC' })}: this month&apos;s Worker CPU cost above the allowance is projected at about US${Number(d.crawler_guard.projected_usd ?? 0).toFixed(2)}, past the US${Number(d.crawler_guard.line_usd).toFixed(2)} of Program settings. Google, Bing and the AI search crawlers still read every page.</p>}
+      {d.crawler_guard && <p className="small muted ug-note" data-testid="crawler-guard-note">AI training crawlers are limited to core pages until {new Date(`${d.crawler_guard.until}T12:00:00Z`).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', timeZone: 'UTC' })}: projected Worker CPU cost is US${Number(d.crawler_guard.projected_usd ?? 0).toFixed(2)}, past the US${Number(d.crawler_guard.line_usd).toFixed(2)} limit.</p>}
       <TodayBoard name={greetName(gate)} tiles={boardTiles(dash, d, siteProblems)}
         lead={needSentence(need)}
         actions={<><Link prefetch={false} className="btn btn--primary btn--sm" href="/admin/bookings" data-testid="today-cars-now">Cars out now</Link><Link prefetch={false} className="btn btn--ghost btn--sm" href="/admin/overview">Overview</Link><Link prefetch={false} className="btn btn--primary btn--sm" href="/admin/bookings/new">Add a rental</Link></>} />
@@ -164,8 +164,7 @@ function SiteHealth({ h }: { h: Health }) {
           <span className={c.status === 'failing' ? 'small ad-late' : 'small'} data-testid={`check-${c.key}-words`}>{words(c.status)}</span>
           <span className="ad-sub">{c.detail ?? ''}{c.checked_at ? ` · ${t(c.checked_at)}` : ''}{c.day.checks ? ` · ${c.day.failed} of ${c.day.checks} checks failed in 24 hours` : ''}</span>
         </li>))}</ul>
-      {r && <p className="small muted" data-testid="site-health-rules">Emails only for a real outage: a page down {r.page_minutes} minutes, emails failing {r.email_minutes} minutes, card payments failing {r.stripe_minutes} minutes, or the backup failing.
-        At most {r.max_emails} a day ({r.emailed_today} today), none from {hourWords(r.quiet_from)} to {hourWords(r.quiet_until)} unless the site is down over {r.quiet_outage_minutes} minutes. Short problems go in the morning digest.</p>}
+      {r && <p className="small muted" data-testid="site-health-rules">Outage emails: page down {r.page_minutes} min, emails {r.email_minutes} min, cards {r.stripe_minutes} min, or backup failing. Max {r.max_emails} a day ({r.emailed_today} today), none {hourWords(r.quiet_from)} to {hourWords(r.quiet_until)}.</p>}
       {h.sms && <SmsVolume s={h.sms} />}
       {h.recent.length > 0 && <details className="todo__clear"><summary className="small muted">{h.recent.length} resolved in the last 7 days</summary>
         <ul className="small muted">{h.recent.map((r, i) => <li key={i}>{r.label}: {r.detail} ({t(r.opened_at)} to {t(r.resolved_at)})</li>)}</ul></details>}

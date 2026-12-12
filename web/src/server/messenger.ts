@@ -1,0 +1,81 @@
+import 'server-only';
+import { rpc } from '@/lib/db/repo';
+import type { Json } from '@/lib/db/types';
+import { currentUser } from '@/server/portal/data';
+import { door, rolesOf, sessionAal } from '@/server/door';
+import { staffDoor, staffReply } from '@/server/phone';
+import { viewAs } from '@/server/view-as';
+import type { Side } from '@/features/messenger/model';
+
+// Messages (REQ-982, REQ-983; migration 6490): every read and action of the Messages screen, for the website's
+// /api/messages and the app's mobile actions (server/mobile). The database checks who may open a conversation
+// (app.msg_can); a reply by text goes through the phone line's own path (server/phone staffReply), a live chat reply
+// through the live chat's (door chat_reply), so every rule of those stays.
+
+const SR = { role: 'service_role' as const };
+const FN: Record<Side, string> = { staff: 'server_msg', renter: 'server_msg_renter', owner: 'server_msg_owner' };
+const STAFF_READS = new Set(['list', 'thread', 'unread', 'quick_replies', 'people', 'reply_target']);
+const STAFF_ACTS = new Set(['read', 'pin', 'mute', 'typing', 'note', 'assign', 'post', 'portal_reply', 'direct', 'group_create', 'quick_reply_save', 'reply']);
+const CUSTOMER_READS = new Set(['list', 'thread', 'unread']);
+const CUSTOMER_ACTS = new Set(['send', 'typing', 'stop_texts']);
+
+export interface Who { id: string; side: Side; admin: boolean; va: boolean; field: boolean; aal: 'aal1' | 'aal2' | null; viewing: boolean }
+
+/** The signed-in person on a side, or null when they are not that kind of person. */
+export async function msgWho(side: Side): Promise<Who | null> {
+  const user = await currentUser();
+  if (!user) return null;
+  const roles = await rolesOf(user.id);
+  const ok = side === 'staff' ? roles.admin || !!roles.va || roles.field : side === 'owner' ? roles.owner : true;
+  if (!ok) return null;
+  return { id: user.id, side, admin: roles.admin, va: !!roles.va, field: roles.field, aal: await sessionAal(), viewing: !!(await viewAs()) };
+}
+
+const call = (w: Who, name: string, p: Record<string, unknown>) => rpc(FN[w.side] as never, { p_user: w.id, p_call: name, p: p as unknown as Json } as never, SR) as unknown as Promise<Record<string, unknown>>;
+
+export async function msgRead(w: Who, what: string, p: Record<string, unknown>): Promise<unknown> {
+  if (!(w.side === 'staff' ? STAFF_READS : CUSTOMER_READS).has(what)) throw new Error('Unknown read');
+  return call(w, what, p);
+}
+
+/** An action. Viewing as someone is read only (the Admin's own Messages is theirs). */
+export async function msgDo(w: Who, action: string, p: Record<string, unknown>): Promise<unknown> {
+  if (!(w.side === 'staff' ? STAFF_ACTS : CUSTOMER_ACTS).has(action)) throw new Error('Unknown action');
+  if (w.viewing && action !== 'typing') throw new Error('Viewing as someone else: nothing is sent or changed from this view.');
+  if (w.side !== 'staff' || action !== 'reply') return call(w, action, p);
+  // a reply: the way the screen chose (the person's last channel, replyBy in features/messenger/model)
+  const key = String(p.key ?? '');
+  const body = String(p.body ?? '').trim();
+  const by = String(p.by ?? '');
+  if (by === 'portal') return call(w, 'portal_reply', p);
+  if (by === 'post') return call(w, 'post', p);
+  if (by === 'chat') {
+    // the live chat's own reply (take over, typing, the visitor's view): checked by the database for this person
+    await call(w, 'read', { key });
+    const r = await door(w.id, w.admin ? 'admin_do' : 'va_do', 'chat_reply', { id: key.slice(2), body }, w.aal);
+    await call(w, 'replied', { key });
+    return r;
+  }
+  if (by === 'sms') {
+    if (w.field && !w.admin && !w.va) throw new Error('Field staff reply in the portal.');
+    if (!body) throw new Error('Write the message first');
+    const t = (await call(w, 'reply_target', { key })) as { thread: string | null; opted_out: boolean };
+    if (t.opted_out) throw new Error('This renter stopped our texts: reply in the portal.');
+    if (!t.thread) throw new Error('No texts with this person yet: reply in the portal.');
+    const r = await staffReply(staffDoor(w.id, w.admin, w.aal), t.thread, body);
+    if (!r.ok) throw new Error(r.error ?? 'The text was not sent');
+    await call(w, 'replied', { key });
+    return { ok: true };
+  }
+  throw new Error('Choose how to reply');
+}
+
+/** A file's place in storage, after the same check as its conversation. */
+export async function msgFile(w: Who, key: string, id: string): Promise<{ path: string; name: string; type: string } | null> {
+  return ((await call(w, 'file_get', { key, id })) as unknown as { path: string; name: string; type: string } | null) ?? null;
+}
+export async function msgFileAdd(w: Who, p: { key: string; path: string; name: string; type: string; bytes: number; kind: string }): Promise<string> {
+  if (w.viewing) throw new Error('Viewing as someone else: nothing is sent from this view.');
+  const r = (await call(w, 'file_add', p)) as { id: string };
+  return r.id;
+}

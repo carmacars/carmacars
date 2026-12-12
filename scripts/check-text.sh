@@ -44,4 +44,15 @@ node scripts/check-server-props.mjs
 node scripts/check-requirements.mjs
 # the Admin progress board lists every requirement of that file (REQ-530)
 node web/scripts/requirements-board.mjs --check
+# the old lot address never comes back (REQ-319, 5041 moved it to 1940 Eglinton Ave E): screens, emails, guides, apps and
+# every migration after 5041. The Turo sample email keeps the address Turo printed then.
+OLD_ADDR="$(git ls-files -z -- web/src emails apps docs/guides supabase/migrations \
+  | xargs -0 grep -l -I -i -E '1570 Midland' -- 2>/dev/null \
+  | grep -v -E '^web/src/features/turo/samples/' \
+  | awk -F/ '$1 != "supabase" || ($3+0) > 5041' || true)"
+if [ -n "$OLD_ADDR" ]; then
+  echo "$OLD_ADDR"
+  echo "TEXT CHECK FAILED: the old Midland Ave address is back (REQ-319); use the site settings address"
+  exit 1
+fi
 echo "TEXT CHECK PASSED"

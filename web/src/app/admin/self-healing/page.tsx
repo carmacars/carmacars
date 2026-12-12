@@ -16,7 +16,7 @@ export default async function SelfHealing() {
   const s = await door<HealStatus>(user.id, 'admin_read', 'heal_status', { limit: 80 });
   return (<>
     <PageHead title="Self-healing" kicker="Site health"
-      purpose="The site finds its own problems, matches each one to the fix library, runs the fix and checks it worked. What it cannot fix safely comes here once, with a To do and a bug report." />
+      purpose="Problems the site found and fixed, and what it could not." />
     <SelfHealView s={s} />
   </>);
 }

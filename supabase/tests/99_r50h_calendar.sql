@@ -60,6 +60,22 @@ select test.ok('a cancelled townhall is left out',
     in app.shift_feed_ics((select token from shift_feeds where user_id = test.id('r5hc_admin') and scope = 'all' and revoked_at is null))) = 0);
 delete from townhall_cancellations where reason = 'r5hc holiday';
 
+-- ================================================================ 6406 (REQ-876): three calendars, none mixed
+select test.ok('shifts calendar: no townhall, no interview',
+  (select app.shift_feed_cal(token, 'shifts') from shift_feeds where user_id = test.id('r5hc_admin') and scope = 'all' and revoked_at is null) not like '%UID:townhall-%'
+  and (select app.shift_feed_cal(token, null) from shift_feeds where user_id = test.id('r5hc_admin') and scope = 'all' and revoked_at is null) not like '%UID:interview-%');
+select test.ok('calls calendar: townhalls and the interview, no shift',
+  (select app.shift_feed_cal(token, 'calls') from shift_feeds where user_id = test.id('r5hc_admin') and scope = 'all' and revoked_at is null) like '%UID:townhall-%'
+  and (select app.shift_feed_cal(token, 'calls') from shift_feeds where user_id = test.id('r5hc_admin') and scope = 'all' and revoked_at is null) like '%UID:interview-%'
+  and (select app.shift_feed_cal(token, 'calls') from shift_feeds where user_id = test.id('r5hc_admin') and scope = 'all' and revoked_at is null) like '%END:VCALENDAR%');
+insert into tasks (queue, task_type, title, status, due_at, assigned_to) values ('admin', 'r5hc', 'R5hc to do', 'open', now() + interval '2 days', test.id('r5hc_admin'));
+select test.ok('tasks calendar: the to do, no townhall',
+  (select app.shift_feed_cal(token, 'tasks') from shift_feeds where user_id = test.id('r5hc_admin') and scope = 'all' and revoked_at is null) like '%SUMMARY:To do: R5hc to do%'
+  and (select app.shift_feed_cal(token, 'tasks') from shift_feeds where user_id = test.id('r5hc_admin') and scope = 'all' and revoked_at is null) not like '%UID:townhall-%');
+select test.ok('an unknown calendar gives nothing',
+  (select app.shift_feed_cal(token, 'cars') from shift_feeds where user_id = test.id('r5hc_admin') and scope = 'all' and revoked_at is null) is null);
+delete from tasks where task_type = 'r5hc';
+
 -- ================================================================ cleanup
 delete from calendar_invites where application_id in (select id from job_applications where email = 'cand@r5hc.example.test');
 delete from job_applications where email = 'cand@r5hc.example.test';

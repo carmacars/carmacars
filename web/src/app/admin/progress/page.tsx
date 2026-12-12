@@ -19,7 +19,7 @@ export default async function Progress({ searchParams }: { searchParams: Promise
   const rows = filter(all, { status: sp.status, area: sp.area, q: sp.q, noReason: sp.reason === 'missing' });
   const base = '/admin/progress';
   return (<>
-    <PageHead title="Progress board" kicker="Site health" purpose="Every requirement the owner has asked for, with its status. A requirement that is not done shows why." />
+    <PageHead title="Progress board" kicker="Site health" purpose="Every requirement and its status." />
     <Tiles items={[
       { k: 'Done', v: `${c.done} of ${c.total}`, sub: `${c.pct}%`, href: `${base}?status=done` },
       { k: 'In progress', v: String(c['in progress']), href: `${base}?status=in+progress`, warn: c['in progress'] > 0 },

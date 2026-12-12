@@ -78,6 +78,7 @@ select test.eq('the customer was made once; customer service is never "sourced" 
   (select count(*) || '/' || (select sales_sourced from test.ofb('o1')) from renters where lower(email) = 'nora.offer@example.test'), '1/false');
 
 -- the same person again, by mobile only: found, not made twice
+select test.sales_called(test.id('of_sales'), (test.ofb('o1')).renter_id);  -- 6400 (REQ-870): a second offer to a known person follows a call
 insert into test.of select 'o2', app.door(test.id('of_sales'), 'aal2', 'ops_do', 'offer_create',
   test.ofreq('car2', interval '10 days', interval '12 days', '{"renter": {"full_name": "N. Offer", "email": "", "mobile": "289 555 0817"}, "notify": false}'));
 select test.eq('found by mobile: the same customer', (test.ofb('o2')).renter_id, (test.ofb('o1')).renter_id);

@@ -35,6 +35,7 @@
    {
     "area": "Owners",
     "items": [
+     "Rental companies we work with have their own portal: their cars, price requests, blocked days, cover papers and an agreement per booking",
      "When owners book their own car, its charges are taken by their automatic bank debit or paid from one invoice link, never charged twice",
      "Owners sign their agreement with CarmaCars before any car is handed over, guided step by step in their portal",
      "A car is approved, delivered or rented only once its owner has signed for it",
@@ -45,6 +46,9 @@
    {
     "area": "Staff tools",
     "items": [
+     "Emails sent to the company's inboxes become leads in Sales and the owner pipeline, and a salesperson can answer one with Quick reply",
+     "Approving an owner's application also settles what the salesperson who brought the owner in earns",
+     "Search finds owners of every kind, leads, staff, investors and applications",
      "Answering a booking request is three short steps with the offer already filled in, switching a renter's protection shows the options side by side with their prices, and each booking's overview is one summary with the rest folded",
      "The Admin to do list is grouped by area with an urgency filter and counts, so the most urgent work is first and nothing needs long scrolling",
      "Every portal uses one design kit: the same colours, corners, cards and type in Admin, every staff role, field, owner, renter and investor pages",

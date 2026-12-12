@@ -4,13 +4,14 @@ import { money } from '@/lib/format';
 import { Back } from '@/features/portal/Blocks';
 import { day, monthOf } from '@/features/owner/Blocks';
 import { OwnerPayForm } from '@/features/owner/OwnerPayForm';
-import { debitLine, invoiceStatus, invoiceTitle, PAY_METHOD_LABEL } from '@/features/owner/types';
+import { debitLine, invoiceStatus, invoiceTitle, PAY_METHOD_LABEL, type CombinedLine } from '@/features/owner/types';
 import { ownerInvoice, requireOwner } from '@/server/owner/data';
 import { getFacts } from '@/lib/site';
 import { cardPayments } from '@/server/card-provider';
 import { cardOn } from '@/features/money/card-pay';
 import { PayOffline } from '@/features/money/PayOffline';
 import { INVOICE } from '@/features/app-words/owner-money';
+import { SplitMyInvoice } from '@/features/owner/CombineInvoices';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Invoice', path: '/owner/invoices', noindex: true, description: 'An owner invoice and how to pay it.' });
@@ -29,6 +30,8 @@ export default async function OwnerInvoicePage({ params, searchParams }: { param
   const failed = i.payments.find((x) => x.status === 'failed');
   const reversed = new Set((i.manual ?? []).filter((m) => m.voided_at && m.payment_id).map((m) => m.payment_id!));
   const debit = i.status !== 'paid' ? debitLine(i.debit, day, (c) => money(c, { cents: true })) : null;
+  // REQ-1023: a combined invoice lists invoices, is paid by e-Transfer or deposit, and has no HST of its own
+  const combined = i.kind === 'combined';
   return (
     <>
       <Back href="/owner/money?tab=invoices">{INVOICE.back}</Back>
@@ -38,6 +41,7 @@ export default async function OwnerInvoicePage({ params, searchParams }: { param
         <p className="muted">{i.vehicle_name}{i.plate ? INVOICE.plate(i.plate) : ''}{INVOICE.issued(day(i.issued_at ?? i.billing_date))}{i.due_on && !['paid', 'void'].includes(i.status) ? INVOICE.due(day(i.due_on)) : ''}</p>
         {i.status === 'void' && <p className="alert alert--warn" role="status" data-testid="invoice-void"><span className="alert__title">{INVOICE.voidTitle}</span><span>{i.void_reason}{i.replaced_by ? INVOICE.replacedBy(i.replaced_by) : ''}</span></p>}
         {i.replaces && <p className="small muted">{INVOICE.replaces(i.replaces)}</p>}
+        {i.combined_into && <p className="pt-note" data-testid="invoice-combined-into"><Link prefetch={false} className="link" href={`/owner/invoices/${i.combined_into}`}>{INVOICE.onCombined(i.combined_into)}</Link></p>}
         <p><a className="link small" href={`/files/owner_invoice/${i.id}`} target="_blank" rel="noreferrer" data-testid="invoice-pdf">{INVOICE.pdf}</a></p>
         <p><span className={`badge ${s.badge}`} data-testid="invoice-status" data-guide="invoice-status">{i.partly_paid ? INVOICE.partlyPaid : s.label}</span></p>
         {debit && <p className="pt-note" data-testid="invoice-debit">{debit}.{i.debit?.attempt?.status === 'scheduled' ? INVOICE.stillPayByCard : ''}</p>}
@@ -57,7 +61,7 @@ export default async function OwnerInvoicePage({ params, searchParams }: { param
               <h2 className="d3" id="ow-pending">{INVOICE.processingTitle}</h2>
               <p>{INVOICE.processing(money(pending.amount_cents, { cents: true }), pending.card_last4)}</p>
             </section>
-          ) : i.payable && !cardOn(card) ? (
+          ) : i.payable && (!cardOn(card) || combined) ? (
             <PayOffline card={card ? { ...card, e_transfer_email: billing || card.e_transfer_email } : card} reference={i.invoice_number} amount={money(i.balance_cents, { cents: true })} testId="invoice-pay-offline" />
           ) : i.payable ? (
             <section className="pt-card" aria-labelledby="ow-pay">
@@ -68,10 +72,20 @@ export default async function OwnerInvoicePage({ params, searchParams }: { param
           ) : (
             <section className="pt-card"><h2 className="d4">{INVOICE.nothingTitle}</h2><p>{INVOICE.nothing(s.label.toLowerCase())}</p></section>
           )}
-          {cardOn(card) && <PayOffline card={card ? { ...card, e_transfer_email: billing || card.e_transfer_email } : card} reference={i.invoice_number} amount={money(i.balance_cents || i.total_cents, { cents: true })} title={INVOICE.offlineInstead} testId="invoice-pay-other" />}
+          {combined && i.can_split && <SplitMyInvoice number={i.invoice_number} />}
+          {cardOn(card) && !combined && <PayOffline card={card ? { ...card, e_transfer_email: billing || card.e_transfer_email } : card} reference={i.invoice_number} amount={money(i.balance_cents || i.total_cents, { cents: true })} title={INVOICE.offlineInstead} testId="invoice-pay-other" />}
         </div>
         <aside className="pt-split__aside pt-first">
-          <section className="pt-card" aria-labelledby="ow-lines"><h2 className="d4" id="ow-lines">{INVOICE.covers}</h2>
+          <section className="pt-card" aria-labelledby="ow-lines"><h2 className="d4" id="ow-lines">{combined ? INVOICE.combinedCovers : INVOICE.covers}</h2>
+            {combined ? (
+            <dl className="pt-dl pt-dl--money" data-testid="invoice-lines">
+              {(i.lines as unknown as CombinedLine[]).map((l) => <div key={l.invoice_number}><dt><Link prefetch={false} className="link" href={`/owner/invoices/${l.invoice_number}`}>{l.invoice_number}</Link>: {l.what}{l.vehicle_name ? <span className="small muted"> · {l.vehicle_name}</span> : null}</dt><dd>{money(l.total_cents, { cents: true })}</dd></div>)}
+              <div><dt><b>{INVOICE.total}</b></dt><dd className="pt-total" data-testid="invoice-total">{money(i.total_cents, { cents: true })}</dd></div>
+              {i.paid_cents + i.deducted_cents > 0 && i.status !== 'paid' && <div><dt>{INVOICE.paidSoFar}</dt><dd>{money(-(i.paid_cents + i.deducted_cents), { cents: true })}</dd></div>}
+              {i.status !== 'paid' && <div><dt><b>{INVOICE.balance}</b></dt><dd className="pt-total">{money(i.balance_cents, { cents: true })}</dd></div>}
+            </dl>
+            ) : null}
+            {combined ? <p className="small muted">{INVOICE.combinedHst}</p> : (
             <dl className="pt-dl pt-dl--money" data-testid="invoice-lines">
               {i.lines.filter((l) => l.kind !== 'late_fee').map((l, k) => <div key={k}><dt>{l.description ?? l.kind.replace(/_/g, ' ')}{l.quantity && Number(l.quantity) !== 1 ? ` (${Number(l.quantity)} x ${money(l.unit_amount_cents ?? 0, { cents: true })})` : ''}{l.hst === false ? INVOICE.noHst : ''}{l.note ? <span className="small muted"> · {l.note}</span> : null}</dt><dd>{money(l.amount_cents, { cents: true })}</dd></div>)}
               <div><dt>{INVOICE.hst(i.company_hst_number)}</dt><dd>{LINE_HST(i.hst_cents) || money(0, { cents: true })}</dd></div>
@@ -79,7 +93,7 @@ export default async function OwnerInvoicePage({ params, searchParams }: { param
               <div><dt><b>{INVOICE.total}</b></dt><dd className="pt-total" data-testid="invoice-total">{money(i.total_cents, { cents: true })}</dd></div>
               {i.paid_cents > 0 && i.status !== 'paid' && <div><dt>{INVOICE.paidSoFar}</dt><dd>{money(-i.paid_cents, { cents: true })}</dd></div>}
               {i.status !== 'paid' && <div><dt><b>{INVOICE.balance}</b></dt><dd className="pt-total">{money(i.balance_cents, { cents: true })}</dd></div>}
-            </dl>
+            </dl>)}
             {i.notes && <p className="small" data-testid="invoice-notes">{i.notes}</p>}
             {i.kind === 'monthly' && i.days_billed && i.days_in_month && i.days_billed < i.days_in_month && <p className="small muted">{INVOICE.prorated(i.days_billed, i.days_in_month)}</p>}
             <p className="small muted">{i.kind === 'upfront' && !home.trackers_available ? INVOICE.trackerLater : ''}{INVOICE.dueMonthly(home.auto_debit.terms.late_fee_rule)}</p>

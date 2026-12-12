@@ -117,6 +117,16 @@ begin
   perform test.ok('a failure opens a high To do', (select count(*) from tasks where task_type = 'agent_failed' and priority = 'high') = 1);
   perform test.eq('a finished item cannot finish twice', (public.server_agent_op(h, 'finish', jsonb_build_object('id', (select id from agent_escalations where status = 'failed'), 'result', 'done'), 'test') ->> 'status')::integer, 404);
 end $$;
+-- 6340 (REQ-856): the spend alert opens one Admin To do for each level and credit period
+do $$
+declare h text := encode(sha256('rq6150-secret-cs'::bytea), 'hex'); r jsonb;
+begin
+  r := public.server_agent_op(h, 'spend', '{"level":"pause","spent":181.5,"credit":200,"period":"2026-12-01"}', 'test');
+  perform test.ok('the pause alert opens a high Admin To do', (r ->> 'ok')::boolean and (select count(*) from tasks where task_type = 'agent_handback' and queue = 'admin' and title like 'Agents paused:%' and priority = 'high') = 1);
+  perform public.server_agent_op(h, 'spend', '{"level":"pause","spent":182,"credit":200,"period":"2026-12-01"}', 'test');
+  perform test.eq('the same level and period is one To do', (select count(*)::integer from tasks where task_type = 'agent_handback' and title like 'Agents paused:%'), 1);
+  perform test.eq('a bad level is refused', (public.server_agent_op(h, 'spend', '{"level":"x"}', 'test') ->> 'status')::integer, 400);
+end $$;
 select test.ok('a failed item can be retried by an Admin', public.server_agent_cancel(test.id('rq6150_admin'), (select id from agent_escalations where status = 'failed'), true) ->> 'ok' = 'true');
 select test.throws('staff may not retry', format($$ select public.server_agent_cancel(%L, %L, true) $$, test.id('rq6150_other'), (select id from agent_escalations where asked_by = test.id('rq6150_other'))), 'Only an Admin');
 
@@ -143,3 +153,108 @@ select test.eq('roles by words: anything else is customer service', app.agent_ro
 -- a role switched off queues nothing
 select public.server_agent_set_role(test.id('rq6150_admin'), 'finance', test.id('rq6150_agent_fin'), false);
 select test.eq('an off agent queues nothing', app.agent_enqueue('finance', 'staff', 'x', 'Something'), null::uuid);
+
+-- 6341 (REQ-856): Admin > Agents "Set up all agents": an account and a key for every role in one Admin step
+select test.mk_user('rq856_admin', 'admin');
+do $$
+declare r jsonb; h jsonb := '{}'::jsonb; x text; n integer;
+begin
+  foreach x in array array['cs', 'sales', 'fleet', 'finance', 'growth', 'admin'] loop
+    h := h || jsonb_build_object(x, jsonb_build_object('hash', encode(sha256(('rq856-' || x)::bytea), 'hex'), 'prefix', 'cc_live_rq856'));
+  end loop;
+  perform test.throws('a staff member cannot set the agents up', format($q$ select public.server_agent_setup_make(%L, %L::jsonb) $q$, test.id('rq6150_staff'), h), '');
+  r := public.server_agent_setup_make(test.id('rq856_admin'), h);
+  perform test.eq('all six roles are set up', jsonb_array_length(r -> 'roles'), 6);
+  perform test.eq('every role has an Admin account', (select count(*)::integer from agent_roles a where a.user_id is not null and app.user_is_admin(a.user_id)), 6);
+  perform test.eq('a new agent account has no sign-in address', (select count(*)::integer from users where email = 'agent-sales@agents.invalid'), 1);
+  perform test.eq('every agent has one working key', (select count(*)::integer from api_keys k join agent_roles a on a.user_id = k.user_id where k.revoked_at is null and k.name like 'office agent %' and k.scopes = array['admin:read', 'admin:write']), 6);
+  perform test.eq('the key works as the agent', public.server_agent_op(encode(sha256('rq856-sales'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'sales');
+  select count(*) into n from users;
+  perform public.server_agent_setup_make(test.id('rq856_admin'), jsonb_build_object('sales', jsonb_build_object('hash', encode(sha256('rq856-sales-2'::bytea), 'hex'), 'prefix', 'cc_live_rq856')));
+  perform test.eq('the old key stops working', (public.server_agent_op(encode(sha256('rq856-sales'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'status')::integer, 401);
+  perform test.eq('the new key works', public.server_agent_op(encode(sha256('rq856-sales-2'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'sales');
+  perform test.eq('a second press makes no new accounts', (select count(*)::integer from users), n);
+end $$;
+-- 6405 (REQ-868, REQ-873): a team line carries the person's email and phone; only staff may add a salesperson, a manager or not
+select test.mk_user('mi6405_renter', 'renter');
+select test.mk_user('mi6405_staff', 'va', 'sales');
+update users set phone = '+14165550166' where id = test.id('mi6405_staff');
+select test.eq('team row: the email and phone are on the line', (app.team_row(test.id('mi6405_staff')) ->> 'phone'), '+14165550166');
+select test.throws('invite: a person who is not staff cannot add a salesperson', format($$select app.manager_invite_account(%L, jsonb_build_object('user_id', gen_random_uuid(), 'email', 'x@example.test', 'full_name', 'X'))$$, test.id('mi6405_renter')), 'Only a staff member who finished onboarding%');
+select app.manager_invite_account(test.id('mi6405_staff'), jsonb_build_object('user_id', test.id('mi6405_new'), 'email', 'mi6405_new@example.test', 'full_name', 'Mi New'));
+select test.eq('invite: a staff member who is not a manager adds a salesperson under themselves', (select manager_id from staff_profiles where user_id = test.id('mi6405_new')), test.id('mi6405_staff'));
+
+-- 6409 (REQ-880): a manager asks for a rate for their own team member; nothing changes until an Admin approves
+select test.mk_user('cr6409_admin', 'admin');
+select test.mk_user('cr6409_mgr', 'va', 'sales');
+select test.mk_user('cr6409_mem', 'va', 'sales');
+select test.mk_user('cr6409_other', 'va', 'sales');
+update staff_profiles set is_manager = true where user_id = test.id('cr6409_mgr');
+update staff_profiles set manager_id = test.id('cr6409_mgr') where user_id = test.id('cr6409_mem');
+select test.throws('commission request: not a manager', format($$select app.commission_request_make(%L, jsonb_build_object('member', %L, 'percent', 12, 'reason', 'x'))$$, test.id('cr6409_other'), test.id('cr6409_mem')), 'Only a manager%');
+select test.throws('commission request: not on their team', format($$select app.commission_request_make(%L, jsonb_build_object('member', %L, 'percent', 12, 'reason', 'x'))$$, test.id('cr6409_mgr'), test.id('cr6409_other')), 'That person is not on your team');
+select test.throws('commission request: not their own rate', format($$select app.commission_request_make(%L, jsonb_build_object('member', %L, 'percent', 12, 'reason', 'x'))$$, test.id('cr6409_mgr'), test.id('cr6409_mgr')), 'Choose a member%');
+select test.throws('commission request: above the Admin limit', format($$select app.commission_request_make(%L, jsonb_build_object('member', %L, 'percent', 60, 'reason', 'x'))$$, test.id('cr6409_mgr'), test.id('cr6409_mem')), 'The most you may ask for%');
+select app.commission_request_make(test.id('cr6409_mgr'), jsonb_build_object('member', test.id('cr6409_mem'), 'percent', 12, 'reason', 'Strong month'));
+select test.eq('commission request: pending and the rate has not changed', (select status || '/' || coalesce(sp.commission_bps::text, 'default') from commission_requests q join staff_profiles sp on sp.user_id = q.member_id where q.member_id = test.id('cr6409_mem')), 'pending/default');
+select test.ok('commission request: an Admin To do names it', exists (select 1 from tasks t where t.task_type = 'commission_request' and t.related_id = (select id from commission_requests where member_id = test.id('cr6409_mem'))));
+select test.throws('commission request: the manager cannot decide', format($$select app.commission_request_decide(%L, jsonb_build_object('id', (select id from commission_requests where member_id = %L), 'approve', true))$$, test.id('cr6409_mgr'), test.id('cr6409_mem')), '%');
+select app.commission_request_decide(test.id('cr6409_admin'), jsonb_build_object('id', (select id from commission_requests where member_id = test.id('cr6409_mem')), 'approve', true));
+select test.eq('commission request: approved, the rate is now the requested one', (select commission_bps from staff_profiles where user_id = test.id('cr6409_mem')), 1200);
+select test.eq('commission request: the manager reads it as approved', (select (x ->> 'status') from jsonb_array_elements(app.commission_requests_read(test.id('cr6409_mgr')) -> 'requests') x limit 1), 'approved');
+
+-- 6411 (REQ-882): a car not in the fleet, typed in by sales: offer-ready, never listed, not insured until an Admin confirms
+select test.mk_user('mc6411_sales', 'va', 'sales');
+select test.mk_user('mc6411_other', 'renter');
+select test.throws('manual car: only offer staff add it', format($$select app.manual_car_create(%L, jsonb_build_object('year', 2019, 'make', 'Kia', 'model', 'Rio', 'plate', 'ZZZ 111', 'source', 'Friend', 'daily_rate_cents', 5000))$$, test.id('mc6411_other')), 'An Admin, customer service or sales%');
+select test.throws('manual car: the plate and the daily price are needed', format($$select app.manual_car_create(%L, jsonb_build_object('year', 2019, 'make', 'Kia', 'model', 'Rio', 'source', 'Friend', 'daily_rate_cents', 5000))$$, test.id('mc6411_sales')), 'The car not in the fleet%');
+select test.throws('manual car: the source is needed', format($$select app.manual_car_create(%L, jsonb_build_object('year', 2019, 'make', 'Kia', 'model', 'Rio', 'plate', 'ZZZ 111', 'daily_rate_cents', 5000))$$, test.id('mc6411_sales')), 'Who owns the car%');
+select app.manual_car_create(test.id('mc6411_sales'), jsonb_build_object('year', 2019, 'make', 'Kia', 'model', 'Rio', 'plate', 'zzz 111', 'colour', 'Blue', 'source', 'Friend of Sam', 'daily_rate_cents', 5000));
+select test.ok('manual car: off our insurance and out of the fleet', exists (select 1 from vehicles where plate = 'ZZZ111' and outside_fleet and status = 'out_of_service' and retired_at is null and notes like 'Not on our insurance%'));
+select test.ok('manual car: the offer form lists it, flagged', exists (select 1 from jsonb_array_elements(app.staff_offer_form(test.id('mc6411_sales'), '{}'::jsonb) -> 'cars') c where (c ->> 'plate') = 'ZZZ111' and (c ->> 'outside_fleet')::boolean and (c ->> 'daily_rate_cents')::bigint = 5000));
+select test.ok('manual car: an Admin To do asks to confirm the insurance before pickup', exists (select 1 from tasks t where t.task_type = 'manual_car_coverage' and t.queue = 'admin' and t.vehicle_id = (select id from vehicles where plate = 'ZZZ111')));
+select app.manual_car_create(test.id('mc6411_sales'), jsonb_build_object('year', 2019, 'make', 'Kia', 'model', 'Rio', 'plate', 'ZZZ111', 'source', 'Friend of Sam', 'daily_rate_cents', 5000));
+select test.eq('manual car: the same plate twice is one car', (select count(*)::integer from vehicles where plate = 'ZZZ111'), 1);
+select test.ok('manual car: never on the public list', not exists (select 1 from vehicles where plate = 'ZZZ111' and status = 'available'));
+
+-- 6414 (REQ-993): Sales opens the renter profile of a person on their own requests and leads, but still cannot search renters
+select test.mk_user('pr6414_sales', 'va', 'sales');
+select test.mk_renter('pr6414_r');
+select test.ok('renter profile: Sales reads a renter in their window', (public.door(test.id('pr6414_sales'), null, 'va_read', 'renter', jsonb_build_object('id', test.id('renter:pr6414_r'))) ->> 'id') is not null);
+select test.throws('renter profile: Sales still has no search', format($$select public.door(%L, null, 'va_read', 'find_renter', jsonb_build_object('q', 'Pr6414'))$$, test.id('pr6414_sales')), 'Not permit%');
+select test.ok('renter profile: the requests list carries the renter id', not exists (select 1 from jsonb_array_elements(app.admin_requests(null, '{}'::jsonb)) x where (x ->> 'sample') is distinct from 'true' and x ->> 'renter_id' is null));
+
+-- 6548 (REQ-1027): the Admin connector works a lead: note, status (spam keeps the Sales lost count clean), handled, assign
+select test.mk_user('ul6548_admin', 'admin');
+select test.mk_user('ul6548_sales', 'va', 'sales');
+insert into leads (kind, name, phone, source, status, assigned_to) values ('contact', 'Ul6548 Junk', '+14165550177', 'web', 'new', null);
+select test.throws('update lead: only an Admin', format($$select app.lead_update(%L, jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'note', 'x'))$$, test.id('ul6548_sales')), '%');
+select test.throws('update lead: something to change is needed', format($$select app.lead_update(%L, jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk')))$$, test.id('ul6548_admin')), 'Give a note%');
+select test.throws('update lead: spam needs a reason', format($$select app.lead_update(%L, jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'status', 'spam'))$$, test.id('ul6548_admin')), 'Say why%');
+select public.door(test.id('ul6548_admin'), 'aal2', 'ops_do', 'lead_update', jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'note', 'Called, no answer'));
+select test.eq('update lead: the note is logged', (select count(*)::integer from lead_contacts where lead_id = (select id from leads where name = 'Ul6548 Junk') and channel = 'note' and note = 'Called, no answer'), 1);
+select app.lead_update(test.id('ul6548_admin'), jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'status', 'spam', 'reason', 'Google Alerts mail'));
+select test.ok('update lead: spam is closed, handled and has no sales outcome', exists (select 1 from leads where name = 'Ul6548 Junk' and status = 'spam' and handled_at is not null and closed_reason = 'Google Alerts mail' and sales_outcome is null));
+select app.lead_update(test.id('ul6548_admin'), jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'handled', false, 'assign_to', test.id('ul6548_sales')));
+select test.ok('update lead: opened again and given to the person', exists (select 1 from leads where name = 'Ul6548 Junk' and handled_at is null and assigned_to = test.id('ul6548_sales')));
+select test.ok('update lead: the connector names the action and the lead record', app.api_action('update_lead') ->> 'name' = 'lead_update' and (app.api_target('lead', jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'))) ->> 'status') = 'contacted');
+
+-- 6630 (REQ-1062): a text nobody answered becomes a Sales lead; codes, answered texts and live bookings do not
+insert into phone_threads (number, match_kind) values ('+14165550631', 'unknown'), ('+14165550632', 'unknown'), ('+14165550633', 'unknown');
+insert into phone_activity (thread_id, kind, direction, body, started_at, status)
+select t.id, 'text', 'in', v.b, now() - interval '2 hours', 'received' from phone_threads t join (values ('+14165550631', 'I want to rent a car from 23-27'), ('+14165550632', 'Your code is 482913'), ('+14165550633', 'Can I rent for the 24th?')) v(n, b) on v.n = t.number;
+insert into phone_activity (thread_id, kind, direction, body, started_at, status, sent_by)
+select t.id, 'text', 'out', 'Hi, calling you now', now() - interval '1 hour', 'delivered', test.id('ul6548_admin') from phone_threads t where t.number = '+14165550633';
+select app.sales_leads_sync(now());
+select test.ok('text lead: an unanswered text became a lead', exists (select 1 from leads where source = 'text_in' and phone = '+14165550631' and message like '%23-27%' and status = 'new'));
+select test.ok('text lead: the text now points to its lead', exists (select 1 from phone_activity a join phone_threads t on t.id = a.thread_id where t.number = '+14165550631' and a.lead_id is not null));
+select test.ok('text lead: a code text is not a lead', not exists (select 1 from leads where phone = '+14165550632'));
+select test.ok('text lead: a text staff answered is not a lead', not exists (select 1 from leads where phone = '+14165550633'));
+select app.sales_leads_sync(now());
+select test.eq('text lead: once only', (select count(*)::integer from leads where source = 'text_in' and phone = '+14165550631'), 1);
+select test.eq('text lead: the list names the source', (select app.sl_source(l) from leads l where l.source = 'text_in' and l.phone = '+14165550631'), 'Text nobody answered');
+
+-- REQ-1071 (6342): the lesson "Passing a quiz" matches the quiz rules (fix at once, 1 minute, 10 tries a day)
+select test.ok('academy lesson passing a quiz is current (6342)',
+  (select scenes::text like '%10 tries a day%' and scenes::text not like '%30 minutes%' and scenes::text not like '%3 tries a day%'
+   from academy_lessons where title = 'Passing a quiz' and section_id = (select id from academy_sections where slug = 'new-r35-team-rules')));

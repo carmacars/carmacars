@@ -113,6 +113,11 @@ const VIN = /^[A-HJ-NPR-Z0-9]{17}$/;
 export const cleanVin = (v: string) => v.toUpperCase().replace(/[\s-]/g, '');
 const POSTAL = /^[A-Z]\d[A-Z] ?\d[A-Z]\d$/i;
 
+/** REQ-921 (Dec 9): an Apple "Hide My Email" address forwards only mail from senders the person approved, so our sign-up and
+ *  password emails never reach the owner and the account cannot be finished. Asked for their real address instead. */
+export const isAppleRelay = (email: string) => /@privaterelay\.appleid\.com$/i.test(email.trim());
+export const APPLE_RELAY_WORDS = 'Apple\'s Hide My Email address cannot receive our emails. Use your real email address (it can still be your iCloud one, name@icloud.com).';
+
 export function ownerErrors(o: ApplyOwner): Record<string, string> {
   const e: Record<string, string> = {};
   if (!o.owner_type) e.owner_type = 'Choose an individual or a corporation.';
@@ -129,6 +134,7 @@ export function ownerErrors(o: ApplyOwner): Record<string, string> {
   if (!o.city.trim()) e.city = 'Enter the city.';
   if (!POSTAL.test(o.postal_code.trim())) e.postal_code = 'A postal code looks like M5V 1A1.';
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.email.trim())) e.email = 'Enter your email address.';
+  else if (isAppleRelay(o.email)) e.email = APPLE_RELAY_WORDS;
   if (o.phone.replace(/\D/g, '').length < 10) e.phone = 'Enter your phone number, for example 647-555-0142.';
   if (o.hst_number.trim() && !/^\d{9}RT\d{4}$/i.test(o.hst_number.replace(/\s/g, ''))) e.hst_number = 'An HST number looks like 123456789RT0001.';
   if (o.owner_type === 'individual') {

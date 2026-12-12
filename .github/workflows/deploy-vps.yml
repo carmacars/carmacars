@@ -278,6 +278,20 @@ jobs:
       - name: Inbound email rules (to the forwarder, or back to the website Worker)
         if: env.WEB_EMAIL != 'keep' && inputs.action != 'rollback-image'
         run: $RUN "Email rules" scripts/deploy/web-vps.sh email "$WEB_EMAIL"
+      # REQ-857: the self-check of the live site now runs here, against the NEW build (ci.yml's copy runs before it ships and only warns)
+      - name: Self-check of the live site after the deploy (fails on a 5xx or Error 1101)
+        if: inputs.action == 'deploy'
+        working-directory: web
+        timeout-minutes: 6
+        env:
+          BASE_URL: https://carmacars.ca
+        run: node scripts/verify-live.mjs --selfqa --out "$RUNNER_TEMP/selfqa"
+      # REQ-1042: the site is live: the poster on the server is brought up to date and told the new updates, which it posts to the
+      # Team WhatsApp group. A failure here only warns (the deploy stays green); wa-relay.yml announce runs it again.
+      - name: Post the release update to the Team WhatsApp group
+        if: inputs.action == 'deploy' && success()
+        continue-on-error: true
+        run: scripts/deploy/wa-relay.sh announce
       - name: Remove the settings file
         if: always()
         run: rm -f "$RUNNER_TEMP/web.env" "$RUNNER_TEMP/web-image.tgz" web/.env.production

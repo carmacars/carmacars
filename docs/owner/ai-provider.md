@@ -22,9 +22,9 @@ the rest retries of CPU timeouts. After the plain-code switch (REQ-835) what sta
 guide rewrites: at most about 200 calls a day, likely 30 to 60. About US$0.001 a text call. The free 10,000 neurons a day (about US$0.11)
 covers roughly the first 100 calls. Expected: US$0 to about US$4 a month above the US$5 plan.
 
-## Spend guard (migration 6254)
-Each API call records its cost in app.ai_served.usd (tokens x price). app.ai_spend sums the Toronto calendar month: at US$20 one
-Admin To do, at US$40 an urgent To do and background AI skips the API until next month. A person's call (chat, live checks, the staff
+## Spend guard (migration 6254; lines US$5 and US$6 since 6380, REQ-861)
+Each API call records its cost in app.ai_served.usd (tokens x price). app.ai_spend sums the Toronto calendar month: at US$5 one
+Admin To do, at US$6 an urgent To do and background AI skips the API until next month. A person's call (chat, live checks, the staff
 assistant) is never stopped. The staff assistant's calls are not recorded in app.ai_served (they do not go through the chain).
 
 ## Settings (no lock-in)
@@ -36,3 +36,29 @@ A provider other than Workers AI records as provider `none` in app.ai_served unt
 
 Sources (Dec 6 and 7 2026): developers.cloudflare.com/workers-ai/platform/pricing, developers.cloudflare.com/workers-ai/models,
 platform.kimi.ai/docs/pricing/chat, kimi.com/en/help/kimi-code/membership-guide, quotum.app/guides/kimi-coding-plan.
+
+## AI receptionist against Quo's Sona (REQ-177, Dec 12 2026)
+REQ-177 is a later task: the owner picks an option before anything is built. This is the cost comparison it asks for.
+
+Sona (Quo's AI answering, an add-on to a Quo plan that starts at US$15 a user a month) is priced per call, never per minute. Quo's pricing page (quo.com/blog/virtual-receptionist-cost, read Dec 12) lists:
+
+| Sona tier | A month | Calls included | Extra call |
+|---|---|---|---|
+| Free | $0 | 10 | $1.00 |
+| 2 | $25 | 40 | $0.75 |
+| 3 | $49 | 100 | $0.65 |
+| 4 | $99 | 250 | $0.55 |
+| 5 | $199 | 600 | $0.45 |
+
+A call under 15 seconds does not count; overage can be switched off so a call past the allowance goes to a backup number. Effective cost: $0.62 a call at tier 2, $0.49 at tier 3, $0.40 at tier 4, $0.33 at tier 5, when the allowance is used in full.
+
+Own build: a Twilio number the Quo line forwards to, answered by Twilio ConversationRelay (US$0.07 a minute, Twilio's Canada voice page, read Dec 11) plus inbound minutes ($0.0085 a minute) plus our own text model (a fraction of a cent a call). A 3 minute call is about US$0.23. No monthly fee, no call cap. It needs the build (voice agent, hand-off to staff routing, booking lookups) and the Quo option that forwards to the Twilio number, as staff extensions already do (docs/runbooks, REQ-543 to 548).
+
+| Calls a month | Sona (cheapest tier that fits) | Own build |
+|---|---|---|
+| 10 | $0 | about $2 |
+| 40 | $25 | about $9 |
+| 100 | $49 | about $23 |
+| 250 | $99 | about $58 |
+
+Recommendation: stay on Sona's free 10 calls until the real count of calls the receptionist would take is known (Quo's call log gives it). Under about 100 calls a month the saving is under US$30, which does not pay for the build. Past about 250 a month the own build is about 40% cheaper per call and keeps the transcripts on our server. Nothing is built until Abbas picks.

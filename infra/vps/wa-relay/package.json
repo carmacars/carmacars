@@ -1,0 +1,10 @@
+{
+  "name": "carmacars-wa-relay",
+  "private": true,
+  "type": "module",
+  "description": "REQ-1042: posts release updates to the CarmaCars Team WhatsApp group from the server (a linked device on the CarmaCars number)",
+  "dependencies": {
+    "@whiskeysockets/baileys": "7.2.1",
+    "pino": "9.14.0"
+  }
+}

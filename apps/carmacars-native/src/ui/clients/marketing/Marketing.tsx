@@ -46,7 +46,7 @@ export const SceneReferences: ClientComp = () => {
   };
   return (
     <View testID="scene-refs" style={{ gap: space.md }}>
-      <P>The scenes staff choose from for marketing photos (Marketplace and social). Their words are in <Text style={type.label}>Marketing scenes</Text> below. A scene can be made in a real place: choose a photo of it, and the image model puts the car in that same place.</P>
+      <P>The scenes staff choose from for marketing photos (Marketplace and social). Their words are in <Text style={type.label}>Marketing scenes</Text> below.</P>
       {d.scenes.map((s) => (
         <Appear key={s.code}><Card testID={`scene-${s.code}`}>
           <Text style={type.h3}>{s.label}</Text>

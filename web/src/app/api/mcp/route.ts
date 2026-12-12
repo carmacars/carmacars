@@ -1,6 +1,7 @@
 import { rpc } from '@/lib/db/repo';
+import { Lane, RpcError } from '@/lib/db/postgrest';
 import { siteUrl } from '@/lib/site';
-import { MAX_CLAIM_FILE_BYTES, TOOLS, bearer, claimFileKind, normalizeToolArgs, sha256Hex } from '@/features/api-access/tools';
+import { MAX_CLAIM_FILE_BYTES, MAX_VENDOR_FILE_BYTES, TOOLS, bearer, claimFileKind, normalizeToolArgs, sha256Hex } from '@/features/api-access/tools';
 import { oneStepHire } from '@/server/hire';
 import { bookNowAgreement } from '@/server/book-now';
 import { storage } from '@/integrations/storage';
@@ -53,10 +54,25 @@ export async function GET() {
   return new Response(null, { status: 405, headers: { allow: 'POST' } });
 }
 
+// REQ-1059 (Dec 12): one key runs at most KEY_CALLS messages at once; the rest wait their turn (up to 30 s), then get a
+// 429 to try again. On Dec 12 at 03:29 UTC one key sent dozens of calls at once: 38 ended in statement timeouts or a full
+// pool, and staff pages that share the staff pool failed with them.
+const KEY_CALLS = 3;
+const keyLanes = new Map<string, Lane>();
 export async function POST(req: Request) {
   const secret = bearer(req.headers.get('authorization'));
   if (!secret) return unauthorized('Sign in to CarmaCars to connect, or send an API key as a Bearer token.');
   const hash = await sha256Hex(secret);
+  let lane = keyLanes.get(hash);
+  if (!lane) { lane = new Lane(KEY_CALLS, 30_000); keyLanes.set(hash, lane); }
+  try { return await lane.run('connector', () => handle(req, hash)); } catch (e) {
+    if (e instanceof RpcError && e.code === '57014' && /connector gave up/.test(e.message)) {
+      return json(fail(null, -32002, `Too many calls at once from this key (at most ${KEY_CALLS}): wait for the answers, then try again`), 429, { 'retry-after': '5' });
+    }
+    throw e;
+  }
+}
+async function handle(req: Request, hash: string): Promise<Response> {
   const client = (req.headers.get('user-agent') ?? '').slice(0, 64);
   let msg: Rpc;
   try { msg = (await req.json()) as Rpc; } catch { return json(fail(null, -32700, 'Parse error'), 400); }
@@ -103,6 +119,8 @@ export async function POST(req: Request) {
       if (run?.run === 'photo') r = await photo(hash, msg.params?.arguments as Record<string, unknown>, run.params as Record<string, unknown>, client);
       // a confirmed claim photo or estimate file (1873): the same, for a claim's incident
       if (run?.run === 'claim_file') r = await claimFile(hash, name, msg.params?.arguments as Record<string, unknown>, run.params as Record<string, unknown>, client);
+      // REQ-1018 (6520): a confirmed vendor invoice's file, stored here (never on a car or an owner), then sorted to its car and owner
+      if (run?.run === 'vendor_invoice') r = await vendorFile(hash, msg.params?.arguments as Record<string, unknown>, run.params as Record<string, unknown>, client);
       // r50 (5060): a company document's PDF (stored here, then recorded), or a text to sign rendered and sent to its signers
       if (run?.run === 'company_doc') r = await companyDoc(hash, msg.params?.arguments as Record<string, unknown>, run.params as Record<string, unknown>, client);
       if (run?.run === 'company_doc_send' && run.actor) r = await companyDocSend(run.actor, run.params as Record<string, unknown>);
@@ -110,7 +128,9 @@ export async function POST(req: Request) {
       // (staff-style requests wait for an Admin: bookNowAgreement does nothing until the booking is approved)
       if (r.ok && BOOK_NOW_TOOLS.includes(name)) {
         const done = r.result as { done?: boolean; result?: unknown } | undefined;
-        if (done?.done) await bookNowAgreement(done.result);
+        // REQ-860 (6370), REQ-1011 (6397): a silent call contacts nobody (no agreement email, no Sign and pay link)
+        const silent = (msg.params?.arguments as { silent?: unknown } | undefined)?.silent === true;
+        if (done?.done && !silent) await bookNowAgreement(done.result);
       }
       // REQ-741 (5730): Airwallex, read here with the server's key after the database checked the key, the scope and the preview
       if (r.ok && typeof run?.run === 'string' && run.run.startsWith('airwallex_')) r = await airwallexTool(r.result as Record<string, unknown>);
@@ -124,6 +144,11 @@ export async function POST(req: Request) {
       if (r.ok && name === 'set_setting' && (r.result as { done?: boolean } | undefined)?.done) { const { revalidatePath } = await import('next/cache'); revalidatePath('/', 'layout'); }
       // r50 hotfix2 (5245, REQ-149): a renter's new email reaches the sign-in too, as the renter edit screen does
       if (r.ok && name === 'update_renter') r = await renterSignIn(r);
+      // REQ-863 (6372): a confirmed change_signin_email: the sign-in service takes the address and the set-password link goes there
+      if (r.ok && name === 'change_signin_email') {
+        const d = r.result as { done?: boolean; result?: { user_id?: string | null; email?: string | null } } | undefined;
+        if (d?.done) { const { applySignInEmail } = await import('@/server/signin-email'); r = { ...r, result: { ...d, signin: await applySignInEmail(d.result) } }; }
+      }
       // a bug report's pictures (2340): private files, given as links that expire in ten minutes
       if (r.ok && name === 'bug_report_get') r = { ...r, result: await signedShots(r.result) };
       // r50 (3870): files (a recording, ID images, a signed agreement, photos) as links signed for ten minutes
@@ -168,6 +193,26 @@ async function claimFile(hash: string, tool: string, args: Record<string, unknow
     const out = await rpc('server_api_claim_file_record' as never, { p_hash: hash, p_preview: String(args?.preview_id ?? ''), p_path: path, p_mime: kind.mime, p_sha: await sha256Hex(b64), p_client: client } as never, SR);
     return { ok: true, result: out };
   } catch (e) { return { ok: false, status: 400, error: e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'The file was not stored' }; }
+}
+
+async function vendorFile(hash: string, args: Record<string, unknown> | undefined, p: Record<string, unknown>, client: string): Promise<{ ok: boolean; status?: number; result?: unknown; error?: string }> {
+  const b64 = typeof args?.file_base64 === 'string' ? args.file_base64 : '';
+  if (!b64 || (await sha256Hex(b64)) !== p.file_sha256) return { ok: false, status: 400, error: 'The file differs from the preview: preview again' };
+  let bytes: Uint8Array;
+  try { bytes = Uint8Array.from(atob(b64.replace(/^data:[a-z]+\/[a-z]+;base64,/, '')), (c) => c.charCodeAt(0)); } catch { return { ok: false, status: 400, error: 'file_base64 is not base64' }; }
+  const kind = claimFileKind(bytes);
+  if (!kind) return { ok: false, status: 400, error: 'That file is not a PDF, JPEG or PNG' };
+  if (bytes.length > MAX_VENDOR_FILE_BYTES) return { ok: false, status: 400, error: 'The file must be under 8 MB' };
+  const path = `vendor-invoices/${new Date().getUTCFullYear()}/${crypto.randomUUID()}.${kind.ext}`;
+  const st = await storage();
+  try {
+    await st.put('documents', path, bytes, kind.mime);
+    const out = await rpc('server_api_vendor_invoice_record' as never, { p_hash: hash, p_preview: String(args?.preview_id ?? ''), p_path: path, p_mime: kind.mime, p_sha: await bytesSha(bytes), p_client: client } as never, SR);
+    return { ok: true, result: out };
+  } catch (e) {
+    await st.remove('documents', path).catch(() => undefined);
+    return { ok: false, status: 400, error: e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'The file was not stored' };
+  }
 }
 
 async function companyDoc(hash: string, args: Record<string, unknown> | undefined, p: Record<string, unknown>, client: string): Promise<{ ok: boolean; status?: number; result?: unknown; error?: string }> {
@@ -358,17 +403,32 @@ async function airwallexTool(res: Record<string, unknown>): Promise<{ ok: boolea
     if (!found) return run === 'airwallex_record_preview' ? { ok: true, result: { ...rest, can_confirm: false, warning: 'Airwallex has no such payment' } } : { ok: false, status: 400, error: 'Airwallex has no such payment' };
     const i = found.intent;
     const tiedTo = i.metadata.booking_id ?? null;
+    // REQ-1057 (6620): cad_amount_cents is the Admin's CAD amount for a payment taken in another currency; as "deposit" records
+    // an untied payment as the deposit whatever is open (after the return too, or a part of the deposit)
+    const cad = typeof p.cad_amount_cents === 'number' ? p.cad_amount_cents : null;
+    const asDeposit = p.as === 'deposit';
+    const amount = notCad(i) && cad ? cad : i.amountCents;
     // only a payment Airwallex shows succeeded: recording a hold could capture it, and this tool never moves money
     const refuse = i.status === 'requires_capture' ? 'This is a hold waiting to be captured, not a payment: settle it from the booking (Settle the deposit), never from here'
       : i.status !== 'succeeded' ? `Airwallex shows this payment ${i.status}: nothing is recorded`
       : tiedTo && tiedTo !== bookingId ? `This Airwallex payment belongs to booking ${i.metadata.booking_number ?? tiedTo}, not ${String(p.booking_number)}`
-      : notCad(i) ? notCadWhy(i) : null;
-    const base = { ...rest, airwallex_status: i.status, amount_cents: i.amountCents, card: i.card ? `${i.card.brand} ${i.card.last4}` : null, payment_link: found.raw.payment_link_id ?? null };
+      : notCad(i) && !cad ? `${notCadWhy(i)} An Admin can give cad_amount_cents, the CAD amount to record.`
+      : !notCad(i) && cad ? 'cad_amount_cents is only for a payment taken in another currency'
+      : (cad || asDeposit) && i.metadata.purpose ? 'This payment was started by the site for this booking: it is recorded as the webhook would, without as or cad_amount_cents'
+      : null;
+    const paid = notCad(i) ? { paid_currency: String(i.currency).toUpperCase(), paid_amount_cents: i.amountCents } : {};
+    const base = { ...rest, airwallex_status: i.status, amount_cents: i.amountCents, ...(notCad(i) ? { currency: String(i.currency).toUpperCase(), record_cad_cents: cad } : {}),
+      card: i.card ? `${i.card.brand} ${i.card.last4}` : null, payment_link: found.raw.payment_link_id ?? null };
+    const created = typeof found.raw.created_at === 'string' ? new Date(found.raw.created_at) : null;
+    const receivedOn = created && !Number.isNaN(created.getTime()) ? created.toLocaleDateString('en-CA', { timeZone: 'America/Toronto' }) : null;
+    const deposit = { booking: String(p.booking_number), amount_cents: amount, reference: i.id, card_last4: i.card?.last4 ?? null, card_brand: i.card?.brand ?? null, received_on: receivedOn,
+      note: `Card deposit taken in Airwallex, linked by the connector${notCad(i) ? ` (paid ${(i.amountCents / 100).toFixed(2)} ${String(i.currency).toUpperCase()}, recorded as ${(amount / 100).toFixed(2)} CAD by Admin decision)` : ''}`, ...paid };
     if (run === 'airwallex_record_preview') {
       if (refuse) return { ok: true, result: { ...base, can_confirm: false, warning: refuse } };
       if (i.metadata.purpose) return { ok: true, result: { ...base, can_confirm: true, started_by_site: true } };
-      const plan = (await rpc('server_stripe_untied_plan' as never, { p_booking: bookingId, p_amount: i.amountCents, p_currency: 'cad', p_intent: i.id, p_charge: null } as never, SR)) as unknown as PlanAnswer;
-      return { ok: true, result: { ...base, untied: true, plan, can_confirm: plan.ok, ...(plan.ok ? { will_do: untiedWillDo(`Airwallex ${i.id}`, i.amountCents, String(p.booking_number), plan) } : { warning: `Untied payment (no booking at Airwallex): ${plan.reason}` }) } };
+      if (asDeposit) return { ok: true, result: { ...base, untied: true, can_confirm: true, will_do: `Record ${(amount / 100).toFixed(2)} CAD on ${String(p.booking_number)} as the deposit, charged to ${base.card ?? 'the card'}${receivedOn ? ` on ${receivedOn}` : ''}. A deposit already taken on the booking is refused. Nothing is charged, captured or refunded.` } };
+      const plan = (await rpc('server_stripe_untied_plan' as never, { p_booking: bookingId, p_amount: amount, p_currency: 'cad', p_intent: i.id, p_charge: null } as never, SR)) as unknown as PlanAnswer;
+      return { ok: true, result: { ...base, untied: true, plan, can_confirm: plan.ok, ...(plan.ok ? { will_do: untiedWillDo(`Airwallex ${i.id}`, amount, String(p.booking_number), plan) } : { warning: `Untied payment (no booking at Airwallex): ${plan.reason}` }) } };
     }
     if (refuse) return { ok: false, status: 400, error: refuse };
     if (i.metadata.purpose) {
@@ -376,7 +436,12 @@ async function airwallexTool(res: Record<string, unknown>): Promise<{ ok: boolea
       const out = await settleIntentEvent(`connector:${i.id}`, type, { id: i.id, object: 'payment_intent', metadata: i.metadata });
       return { ok: true, result: { done: true, booking_number: p.booking_number, recorded: i.id, settled: out, charged: false, captured: false } };
     }
-    const out = (await rpc('server_stripe_link_untied' as never, { p_by: String(res.actor), p_booking: bookingId, p_verified: verifiedOf(i) } as never, SR)) as unknown as Record<string, unknown>;
+    if (asDeposit) {
+      const out = (await rpc('server_airwallex_record_deposit' as never, { p_by: String(res.actor), p: deposit } as never, SR)) as unknown as Record<string, unknown>;
+      return { ok: true, result: { done: true, booking_number: p.booking_number, recorded: i.id, untied: true, as: 'deposit', deposit_cents: out.amount_cents, charged: false, captured: false, refunded: false } };
+    }
+    const out = (await rpc('server_stripe_link_untied' as never, { p_by: String(res.actor), p_booking: bookingId,
+      p_verified: { ...verifiedOf(i), same_card: p.same_card === true, ...(notCad(i) ? { currency: 'cad', amount_cents: amount, ...paid } : {}) } } as never, SR)) as unknown as Record<string, unknown>;
     return { ok: true, result: { done: true, booking_number: p.booking_number, recorded: i.id, untied: true, as: out.as, rental_cents: out.rental_cents, deposit_cents: out.deposit_cents, charged: false, captured: false, refunded: false } };
   } catch (e) {
     return { ok: false, status: 502, error: `Airwallex: ${e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '').slice(0, 200) : 'unknown error'}` };

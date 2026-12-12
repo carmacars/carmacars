@@ -12,6 +12,6 @@ export const metadata = pageMeta({ title: 'Field hours', path: '/staff/field-hou
 export default async function FieldHours({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ user, aal }, sp] = await Promise.all([vaPage('/staff/field-hours', ['fleet']), searchParams]);
   const data = await door<PayData>(user.id, 'ops_read', 'field_pay', sp.date ? { date: sp.date } : {}, aal);
-  return (<><PageHead title="Field hours" kicker={data.period.label} purpose="Who is clocked in, and the hours of the two-week pay period. Fix a forgotten clock-out or enter hours: say why, and it is written in the log." />
+  return (<><PageHead title="Field hours" kicker={data.period.label} purpose="Who is clocked in, and the hours of the pay period." />
     <HoursBoard data={data} base="/staff/field-hours" /></>);
 }

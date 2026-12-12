@@ -1,4 +1,6 @@
 'use client';
+import { useTorontoNow } from '@/lib/use-toronto-now';
+import { instantOfTorontoInput } from '@/lib/dates';
 import { useCallback, useEffect, useState, useTransition } from 'react';
 import { staffDo, staffRead } from '@/server/actions/staff-tools';
 import { photoUrl } from '@/lib/photo';
@@ -20,7 +22,6 @@ type Data = { meta: { connected: boolean; instagram: boolean; last_error: string
 const CH: Record<Channel, string> = { facebook_page: 'Facebook Page', instagram: 'Instagram', tiktok: 'TikTok' };
 const ST: Record<Post['status'], string> = { queued: 'Scheduled', due: 'Due: post it now', posting: 'Being posted', posted: 'Posted', failed: 'Failed', cancelled: 'Cancelled' };
 const when = (s: string) => new Date(s).toLocaleString('en-CA', { timeZone: 'America/Toronto', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-const localNow = () => { const d = new Date(Date.now() + 60 * 60 * 1000); d.setMinutes(0, 0, 0); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 const TIKTOK_STEPS = ['Download the video below to your phone.', 'Open TikTok, tap +, choose the video from your camera roll.', 'Paste the caption (copy it below) and add 3 to 5 hashtags.',
   'Post it, open the post, tap Share > Copy link.', 'Press "Posted by hand" here and paste the link.'];
 
@@ -29,15 +30,16 @@ export function SocialQueue({ admin = false }: { admin?: boolean }) {
   const [tick, setTick] = useState(0);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
-  const [form, setForm] = useState({ channel: 'instagram' as Channel, at: localNow(), draft: '', caption: '', video: '', usePhoto: true });
+  const nextHour = useTorontoNow({ hoursAhead: 1 });
+  const [form, setForm] = useState({ channel: 'instagram' as Channel, at: '', draft: '', caption: '', video: '', usePhoto: true });
   const load = useCallback(() => setTick((n) => n + 1), []);
   useEffect(() => { let on = true; void staffRead<Data>('social_queue').then((r) => { if (on && r.ok) setD(r.data); }, () => { /* r50 hotfix 2: a failed call (a deploy, the network) keeps the list as it was, never an uncaught error (#441) */ }); return () => { on = false; }; }, [tick]);
   if (!d) return null;
   const draft = d.drafts.find((x) => x.id === form.draft) ?? null;
   const add = () => start(async () => {
-    const r = await staffDo('social_queue_add', { channel: form.channel, scheduled_at: new Date(form.at).toISOString(), draft: form.draft || undefined, caption: form.caption || undefined,
+    const r = await staffDo('social_queue_add', { channel: form.channel, scheduled_at: instantOfTorontoInput(form.at || nextHour), draft: form.draft || undefined, caption: form.caption || undefined,
       video: form.video || undefined, photo: !form.video && form.usePhoto && draft?.photo ? draft.photo : undefined });
-    setMsg(r.ok ? { ok: true, text: `Scheduled for ${when(new Date(form.at).toISOString())}.` } : { ok: false, text: r.message });
+    setMsg(r.ok ? { ok: true, text: `Scheduled for ${when(instantOfTorontoInput(form.at || nextHour) ?? '')}.` } : { ok: false, text: r.message });
     if (r.ok) { setForm((f) => ({ ...f, caption: '', draft: '', video: '' })); load(); }
   });
   const act = (id: string, action: 'cancel' | 'posted' | 'retry') => {
@@ -69,14 +71,14 @@ export function SocialQueue({ admin = false }: { admin?: boolean }) {
       <h2 className="d4" id="sq-h">Scheduled posts</h2>
       {d.meta.connected
         ? <p className="small" data-testid="sq-meta-on">Meta is connected: Facebook{d.meta.instagram ? ' and Instagram' : ''} posts go out by themselves at their time. TikTok is always posted by hand (its posting API needs TikTok&apos;s app review).</p>
-        : <p className="alert small" data-testid="sq-connect-meta"><span><b>Connect Meta</b> to post Facebook and Instagram by themselves: {admin ? <Link prefetch={false} className="link" href="/admin/settings/meta-publishing">Settings &gt; Meta publishing</Link> : 'ask an Admin (Settings > Meta publishing)'} (the Page id, the Instagram business account id and a Page token). Until then this is a queue: each post is due at its time to copy, download and post by hand. TikTok is always by hand.</span></p>}
+        : <p className="alert small" data-testid="sq-connect-meta"><span><b>Connect Meta</b> to post Facebook and Instagram by themselves: {admin ? <Link prefetch={false} className="link" href="/admin/settings/meta-publishing">Settings &gt; Meta publishing</Link> : 'ask an Admin (Settings > Meta publishing)'} Until then each post is due at its time to post by hand.</span></p>}
       {d.meta.last_error && d.meta.connected && <p className="small muted">Meta&apos;s last refusal: {d.meta.last_error}</p>}
       <fieldset className="stack" disabled={pending} data-testid="sq-form" data-guide="sq-form">
         <legend className="small"><b>Schedule a post</b></legend>
         <div className="row" style={{ gap: '0.75rem', flexWrap: 'wrap' }}>
           <label className="small">Where <select className="select" value={form.channel} onChange={(e) => setForm({ ...form, channel: e.target.value as Channel })} data-testid="sq-channel">
             {(Object.keys(CH) as Channel[]).map((c) => <option key={c} value={c}>{CH[c]}</option>)}</select></label>
-          <label className="small">When <DateInput className="input" type="datetime-local" value={form.at} onChange={(e) => setForm({ ...form, at: e.target.value })} data-testid="sq-when" /></label>
+          <label className="small">When <DateInput className="input" type="datetime-local" value={form.at || nextHour} onChange={(e) => setForm({ ...form, at: e.target.value })} data-testid="sq-when" /></label>
           <label className="small">Caption from a draft <select className="select" value={form.draft} onChange={(e) => setForm({ ...form, draft: e.target.value })} data-testid="sq-draft">
             <option value="">None (write it below)</option>{d.drafts.map((x) => <option key={x.id} value={x.id}>{x.day} · {x.kind.replace(/_/g, ' ')}{x.car ? ` · ${x.car}` : ''}</option>)}</select></label>
           <label className="small">Video <select className="select" value={form.video} onChange={(e) => setForm({ ...form, video: e.target.value })} data-testid="sq-video">

@@ -21,7 +21,7 @@ export default async function ShiftClaims({ searchParams }: { searchParams: Prom
   const refresh = ['/admin/shift-claims'];
   return (<>
     <PageHead kicker={<Link prefetch={false} className="link" href="/admin/fleet">Field jobs</Link>} title="Shift claims"
-      purpose="Salespeople who work field shifts claim them here first. Approve to give them the shift, or deny with the reason." />
+      purpose="Approve a field shift claim, or deny it with a reason." />
     <ListFilters id="admin-shift-claims" base="/admin/shift-claims" sp={sp} chips={{ name: 'status', label: 'Status', value: status === 'pending' ? '' : status,
       options: [['', `Waiting (${x.pending})`], ['approved', 'Approved'], ['denied', 'Denied'], ['lapsed', 'Not decided in time'], ['all', 'All']] }} />
     <Card title={status === 'pending' ? 'Waiting for you' : 'Claims'} testId="shift-claims">

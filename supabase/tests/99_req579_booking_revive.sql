@@ -84,7 +84,7 @@ select test.eq('pickup passed: revived without new dates; waiting for payment wi
   'approved/pending_payment/0');
 
 -- ---------------------------------------------------------------- 4. the car is taken: refused, nothing moves
-select test.r579_expired('r579C', 'riley.c@example.test', interval '40 days', '(289) 555-0813');
+select test.r579_expired('r579C', 'riley.c@example.test', interval '90 days', '(289) 555-0813');
 select test.r579_do('r579_admin', 'offer_create', jsonb_build_object('vehicle_id', test.b('r579car'),
   'pickup_at', (select pickup_at from bookings where id = test.b('r579C')) + interval '1 day', 'return_at', (select return_at from bookings where id = test.b('r579C')) + interval '1 day',
   'renter', jsonb_build_object('full_name', 'Robin Other', 'email', 'robin.other@example.test', 'mobile', '(289) 555-0814', 'date_of_birth', '1991-02-03'),
@@ -103,3 +103,71 @@ select test.eq('a refused payment leaves the booking expired', test.st('r579D'),
 -- ---------------------------------------------------------------- 6. the connector tool
 select test.eq('the connector tool revive_booking is the door action', app.api_action('revive_booking') ->> 'name', 'booking_revive');
 
+
+-- ---------------------------------------------------------------- REQ-860 (6370): revive in silence
+select test.r579_expired('r860A', 'riley.silent@example.test', interval '30 days', '(289) 555-0860');
+update bookings set pickup_at = now() - interval '9 days', return_at = now() - interval '6 days' where id = test.b('r860A');
+create temp table rv860 as select test.r579_do('r579_admin', 'booking_revive', jsonb_build_object('booking', (select booking_number from bookings where id = test.b('r860A')),
+  'reason', 'Paid and returned; revived in silence', 'silent', true, 'signature_override_reason', 'Renter already had the car')) r;
+select test.eq('silent revive: the booking is marked do not email and silent comes back', (select do_not_email::text from bookings where id = test.b('r860A')) || '/' || (select r ->> 'silent' from rv860), 'true/true');
+select test.eq('silent revive: the history says the signature is overridden',
+  (select count(*) from booking_events where booking_id = test.b('r860A') and note like '%Revived in silence%signature is overridden%'), 1::bigint);
+select test.eq('silent revive: no renter notice queued',
+  (select count(*) from notification_outbox where booking_id = test.b('r860A') and status in ('queued', 'delayed', 'sent')), 0::bigint);
+select test.eq('silent revive: no agreement made by the auto job', app.booking_needs_agreement((select b from bookings b where id = test.b('r860A')))::text, 'false');
+
+-- ---------------------------------------------------------------- REQ-860 follow-up (6371): correct a handover time, open a claim
+select test.r579_expired('r860B', 'riley.close@example.test', interval '130 days', '(289) 555-0861');
+create temp table rv860b as select test.r579_do('r579_admin', 'booking_revive', jsonb_build_object('booking', (select booking_number from bookings where id = test.b('r860B')),
+  'reason', 'close out', 'silent', true, 'payments', jsonb_build_array(jsonb_build_object('covers', 'both', 'method', 'e_transfer', 'amount_cents',
+    (select app.booking_part_open(id, 'rental') + app.booking_part_open(id, 'fees') from bookings where id = test.b('r860B')), 'reference', 'RV-ET-860')))) r;
+select test.r579_do('r579_admin', 'handover_override', jsonb_build_object('booking', test.b('r860B'), 'kind', 'past_trip',
+  'pickup_at', now() - interval '9 days', 'return_at', now() - interval '6 days', 'signature_override_reason', 'test close out', 'reason', 'Closing out a rental that already happened')) ;
+select test.throws('customer service does not correct a time',
+  format($$select test.r579_do('r579_cs', 'handover_time_correct', jsonb_build_object('booking', %L, 'which', 'in', 'at', now() - interval '5 days', 'reason', 'wrong time'))$$, test.b('r860B')), 'Only an Admin');
+select test.throws('a correction needs a reason',
+  format($$select test.r579_do('r579_admin', 'handover_time_correct', jsonb_build_object('booking', %L, 'which', 'in', 'at', now() - interval '5 days', 'reason', 'x'))$$, test.b('r860B')), 'Say why');
+select test.r579_do('r579_admin', 'handover_time_correct', jsonb_build_object('booking', test.b('r860B'), 'which', 'in', 'at', now() - interval '5 days', 'reason', 'Renter returned a day later'));
+select test.eq('the return time is corrected and logged',
+  ((select checked_in_at from bookings where id = test.b('r860B')) between now() - interval '5 days 1 hour' and now() - interval '4 days 23 hours')::text
+  || '/' || (select count(*) from booking_events where booking_id = test.b('r860B') and kind = 'handover_time_corrected')::text, 'true/1');
+select test.throws('claim: customer service does not open one',
+  format($$select test.r579_do('r579_cs', 'booking_claim_create', jsonb_build_object('booking', %L, 'description', 'Scratch', 'damage_cost_cents', 50000))$$, test.b('r860B')), 'An Admin opens');
+create temp table rv860c as select test.r579_do('r579_admin', 'booking_claim_create', jsonb_build_object('booking', test.b('r860B'), 'description', 'Scratched rear bumper found at return',
+  'damage_cost_cents', 50000, 'payments', jsonb_build_array(jsonb_build_object('amount_cents', 20000, 'method', 'e-Transfer', 'reference', 'RV-DMG-1')))) r;
+select test.eq('claim: opened on the booking with the payment in its ledger',
+  (select r ->> 'received_cents' from rv860c) || '/' || (select count(*) from claims where booking_id = test.b('r860B'))::text
+  || '/' || (select coalesce(sum(amount_cents), 0) from claim_ledger_entries where claim_id = (select (r ->> 'claim_id')::uuid from rv860c) and kind = 'renter_at_cost')::text, '20000/1/20000');
+
+-- REQ-863 (migration 6372): the sign-in email change (folded in here, test budget)
+-- Fixtures start with "r863". Fictional people only.
+select test.mk_user('r863_admin', 'admin');
+select test.mk_user('r863_cs', 'va', 'cs');
+select test.mk_user('r863_u', 'renter');
+select test.mk_user('r863_other', 'renter');
+create function test.r863_do(p_user text, p jsonb) returns jsonb language sql as $$
+  select public.door(test.id(p_user), 'aal2', 'ops_do', 'account_email_change', p) $$;
+
+select test.throws('customer service does not change a sign-in email',
+  format($$select test.r863_do('r863_cs', jsonb_build_object('user', %L, 'email', 'new.r863@example.test', 'reason', 'owner asked'))$$, test.id('r863_u')), 'An Admin changes');
+select test.throws('a reason is needed',
+  format($$select test.r863_do('r863_admin', jsonb_build_object('user', %L, 'email', 'new.r863@example.test', 'reason', 'x'))$$, test.id('r863_u')), 'reason');
+select test.throws('a bad address is refused',
+  format($$select test.r863_do('r863_admin', jsonb_build_object('user', %L, 'email', 'nope', 'reason', 'owner asked'))$$, test.id('r863_u')), 'email address');
+
+create temp table r863 as select test.r863_do('r863_admin', jsonb_build_object('user', test.id('r863_u'), 'email', 'New.R863@Example.test', 'reason', 'owner asked for a new address')) r;
+select test.eq('the same user takes the new address, in lower case', (select email from users where id = test.id('r863_u')) || '/' || (select r ->> 'user_id' from r863), 'new.r863@example.test/' || test.id('r863_u')::text);
+select test.eq('run again: nothing changes, the user comes back for the sign-in',
+  (test.r863_do('r863_admin', jsonb_build_object('user', test.id('r863_u'), 'email', 'new.r863@example.test', 'reason', 'owner asked for a new address')) ->> 'changed') || '/'
+  || (select r ->> 'old_email' is not null from r863)::text, 'false/true');
+
+-- the owner already signed in on the new address (an empty second account): the owner record moves to it
+select test.mk_user('r863_o', 'renter');
+select test.mk_user('r863_empty', 'renter');
+insert into owners (user_id, owner_type, legal_name, email) select test.id('r863_o'), 'individual', 'Salah Test', u.email from users u where u.id = test.id('r863_o');
+create temp table r863b as select test.r863_do('r863_admin', jsonb_build_object('owner', (select id::text from owners where user_id = test.id('r863_o')),
+  'email', (select email from users where id = test.id('r863_empty')), 'reason', 'owner already signed in on the new address')) r;
+select test.eq('relink: the owner record now belongs to the account on the new address',
+  ((select user_id from owners where legal_name = 'Salah Test') = test.id('r863_empty'))::text || '/' || (select r ->> 'relinked' from r863b), 'true/true');
+select test.throws('an account that holds data is not taken over',
+  format($$select test.r863_do('r863_admin', jsonb_build_object('user', %L, 'email', (select email from users where id = test.id('r863_empty')), 'reason', 'owner asked'))$$, test.id('r863_other')), 'holds data');

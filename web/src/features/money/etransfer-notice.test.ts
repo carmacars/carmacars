@@ -38,3 +38,9 @@ test('the sender is checked only by the first Authentication-Results header, add
   assert.equal(senderChecked('Authentication-Results: evil.example.test; dkim=pass header.i=@payments.interac.ca\n\nbody'), false);
   assert.equal(senderChecked('From: x@example.test\n\nAuthentication-Results: mx.google.com; dkim=pass header.i=@payments.interac.ca'), false);
 });
+
+test('REQ-999: the "automatically deposited" notice gives the sender as typed, lower case too', () => {
+  const body = 'Hi 18122211 CANADA INC.,\n\nFunds Deposited!\n\n$1,000.00\n\nTransfer Details\n\nDate:\n\nDec 12, 2026\n\nReference Number:\n\nC1AP9h2kAY3e\n\nSent From:\n\nparth\n\nAmount:\n\n$1,000.00 (CAD)\n';
+  const n = parseEtransferNotice("Interac e-Transfer: You've received $1,000.00 from parth and it has been automatically deposited.", body);
+  assert.deepEqual(n, { amount_cents: 100000, sender_name: 'parth', memo: null, bank_reference: 'C1AP9h2kAY3e' });
+});

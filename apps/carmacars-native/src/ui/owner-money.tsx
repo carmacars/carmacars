@@ -4,7 +4,7 @@ import { color, font, motion, radius, space, type } from '@/theme';
 import { Appear, Badge, Button, Check, Chip, Field, Notice, Pair, Row, Small, Wrap, useReducedMotion } from '@/ui/kit';
 import { useAct, useApp, useLoad } from '@/app-state';
 import { cash, day, type OwnerMoney } from '@/logic/owner-money';
-import { BANKING, DEBIT_FORM, PAY_OFFLINE, PAYOUT_FORM } from '../../../../web/src/features/app-words/owner-money.ts';
+import { BANKING, DEBIT_FORM, INVOICES, PAY_OFFLINE, PAYOUT_FORM } from '../../../../web/src/features/app-words/owner-money.ts';
 
 // The owner money screens' parts, as the site's portal kit draws them (components/portal-ui: tabs, stat cards with the number
 // roll, the bar chart, document rows, the timeline, the money rows, "More" disclosures; features/money/PayOffline). REQ-844.
@@ -13,6 +13,55 @@ import { BANKING, DEBIT_FORM, PAY_OFFLINE, PAYOUT_FORM } from '../../../../web/s
 export function useOwnerMoney() {
   const { api } = useApp();
   return useLoad<OwnerMoney>('owner.money', () => api.call('owner.money') as Promise<{ ok: true; data: OwnerMoney } | { ok: false; code: string; message: string }>);
+}
+
+/** REQ-1023 (6541, features/owner/CombineInvoices.tsx): combine the owner's open invoices into one, or split one they
+ *  combined. Two presses: the first says what happens, the second does it; then the combined invoice (or the list) opens. */
+export function CombineStep({ action, id, label, how, yes, onDone, testID }: { action: 'combine' | 'split'; id?: string; label: string; how: string; yes: string; onDone: (number: string) => void; testID: string }) {
+  const { api } = useApp();
+  const a = useAct();
+  const [open, setOpen] = useState(false);
+  const go = async () => {
+    const r = await a.act('combine', () => api.call('owner.invoiceCombine', { body: { action, id } }));
+    if (r.ok) { setOpen(false); onDone((r.data as { invoice_number: string }).invoice_number); }
+  };
+  return (
+    <View testID={testID} style={{ marginVertical: space.sm }}>
+      {!open ? <Button label={label} variant="outline" onPress={() => setOpen(true)} testID={`${testID}-open`} /> : (
+        <View>
+          <Small>{how}</Small>
+          <Row style={{ marginTop: space.sm }}>
+            <Button label={yes} busy={a.busy === 'combine'} onPress={() => void go()} testID={`${testID}-yes`} />
+            <Button label={INVOICES.cancel} variant="ghost" onPress={() => { setOpen(false); a.setError(null); }} />
+          </Row>
+        </View>
+      )}
+      {a.error ? <Notice tone="bad">{a.error}</Notice> : null}
+    </View>
+  );
+}
+
+/** 6613 (features/owner/PayoutChoice.tsx): open invoices come off the payout, or the owner pays them first and gets it in full. */
+export function PayoutChoiceBlock({ c, onDone }: { c: { choice: 'deduct' | 'pay_first'; open_count: number; open_cents: number }; onDone: () => void }) {
+  const { api } = useApp();
+  const a = useAct();
+  if (c.open_count < 1) return null;
+  const pick = async (choice: 'deduct' | 'pay_first') => {
+    if (choice === c.choice || a.busy) return;
+    const r = await a.act('choice', () => api.call('owner.payoutChoice', { body: { choice } }));
+    if (r.ok) onDone();
+  };
+  return (
+    <View testID="payout-choice" style={{ marginVertical: space.sm }} accessibilityRole="radiogroup">
+      <Text style={[type.h3, { marginBottom: space.sm }]}>{INVOICES.choiceTitle(c.open_count, cash(c.open_cents))}</Text>
+      {(['deduct', 'pay_first'] as const).map((k) => (
+        <Button key={k} label={k === 'deduct' ? INVOICES.choiceDeduct : INVOICES.choicePayFirst} variant={c.choice === k ? 'primary' : 'outline'} size="sm"
+          busy={a.busy === 'choice' && c.choice !== k} onPress={() => void pick(k)} testID={`payout-choice-${k}`} style={{ marginBottom: space.xs }} />
+      ))}
+      <Small>{c.choice === 'pay_first' ? INVOICES.choiceNowPayFirst : INVOICES.choiceNowDeduct}</Small>
+      {a.error ? <Notice tone="bad">{a.error}</Notice> : null}
+    </View>
+  );
 }
 
 /** The tabs of a merged page (PortalTabs): chips, the chosen one black, with a count when there is one. */

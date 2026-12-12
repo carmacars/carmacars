@@ -77,13 +77,15 @@ export function BugReportButton({ portal, mineHref }: { portal: 'admin' | 'staff
     // the pop-ups open now go with the report (their title and test id); the picture shows them as they are
     popup.current = describeOverlays(dlg.current);
     setBusy('capture');
-    const shot = await capturePage();
+    // REQ-950: the report always opens. The page picture is taken for at most 3 seconds: on a heavy phone page (the field
+    // portal on iPhone Safari) it could hang or throw, and the form never showed ("Report a bug shows nothing")
+    const shot = await Promise.race([capturePage().catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 3000))]).catch(() => null);
     setBusy(null);
     setCanScreen(!!navigator.mediaDevices && 'getDisplayMedia' in navigator.mediaDevices);
     pics.forEach((p) => URL.revokeObjectURL(p.url));
     setPics([]);
     if (shot) add(shot, true);
-    dlg.current?.showModal();
+    if (dlg.current && !dlg.current.open) dlg.current.showModal();
   }
 
   const closeForm = () => { if (dict.state === 'listening') dict.stop(); dlg.current?.close(); };

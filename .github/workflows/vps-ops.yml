@@ -38,6 +38,9 @@ name: vps-ops
 #                        and the new batch file (artifact ai-rewrite) are in the run; nothing is published until seo-import reads the batch
 #   db-explain           read only: EXPLAIN (analyze) of the /rent-vs-own page calls (rent_vs_own_page with and without a city, rent_vs_own_inputs,
 #                        vehicle_specs_for) with the plan of every statement inside them over 20 ms, the table sizes they read, and the mean time per call. Plans and counts only.
+#   ai-check             read only (REQ-931/934): is the site's AI working? app.ai_served per day, provider and reason (7 days),
+#                        which AI settings the website container has (set or not, never a value of a key), the AI lines of its
+#                        log (masked), and one tiny test call (a few tokens) to the text model from inside the container.
 # Every action ends with a ::notice summary (readable in the run's annotations without the logs).
 on:
   workflow_dispatch:
@@ -45,7 +48,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD
@@ -255,7 +258,7 @@ jobs:
           echo "== host"; nproc; uptime; free -m | head -2
           docker stats --no-stream --format '{{.Name}} cpu {{.CPUPerc}} mem {{.MemUsage}}' | sort
           echo "== settings"
-          P "select name, setting from pg_settings where name in ('max_connections','statement_timeout','shared_buffers','work_mem','idle_in_transaction_session_timeout')"
+          P "select name, setting from pg_settings where name in ('jit','max_connections','statement_timeout','shared_buffers','work_mem','idle_in_transaction_session_timeout')"
           P "select rolname, rolconfig from pg_roles where rolname in ('anon','authenticated','service_role','authenticator')"
           docker inspect supabase-rest --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^PGRST_DB_(POOL|POOL_ACQUISITION_TIMEOUT|POOL_MAX_LIFETIME|POOL_MAX_IDLETIME)=' || true
           echo "== connections now (by user, app, state)"
@@ -283,6 +286,32 @@ jobs:
           grep -oE '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}' /tmp/slow.txt | sort | uniq -c | tail -n 96
           echo "== Postgres errors by kind (96 h)"
           for k in 'statement timeout' 'acquiring connection' 'too many clients' 'remaining connection slots' 'deadlock detected' 'out of memory' 'could not serialize'; do printf '%6s %s\n' "$(docker logs --since 96h supabase-db 2>&1 | grep -cF "$k" || true)" "$k"; done
+          echo "== last 18 h: PostgREST 5xx by function"
+          docker logs --since 18h supabase-rest 2>&1 | grep -E '" 50[0-9] ' | grep -oE 'rpc/[a-z0-9_]+' | sort | uniq -c | sort -rn | head -n 20
+          echo "== last 18 h: PostgREST 5xx per hour and function"
+          docker logs --since 18h supabase-rest 2>&1 | grep -E '" 50[0-9] ' | sed -nE 's#.*[0-9]{2}/[A-Za-z]{3}/[0-9]{4}:([0-9]{2}).*(rpc/[a-z0-9_]+).*#\1 \2#p' | sort | uniq -c | sort -k2,2 -k1,1rn | head -n 60
+          echo "== last 18 h: statement timeouts by hour and function (log line after the error)"
+          docker logs -t --since 18h supabase-db 2>&1 | grep -A1 -F 'statement timeout' | sed -nE 's/^([0-9-]+T[0-9]{2}).*statement timeout.*/H \1/p; s/.*STATEMENT:.*("public"\."?[a-z0-9_]+|app\.[a-z0-9_]+\().*/F \1/p' | awk '/^H/{h=$2; next} /^F/{print h, $2}' | sort | uniq -c | sort -rn | head -n 40
+          echo "== last 18 h: timed-out door calls by call and name"
+          docker logs --since 18h supabase-db 2>&1 | grep -A3 -F 'statement timeout' | grep -oE '\\?"p_call\\?": ?\\?"[a-z_]+\\?", ?\\?"p_name\\?": ?\\?"[a-z_]*' | tr -d '\\"' | sed -E 's/p_call: ?//; s/, ?p_name: ?/ /' | sort | uniq -c | sort -rn | head -n 30
+          echo "== last 18 h: slow door calls (over 2 s) by hour, call and name"
+          docker logs -t --since 18h supabase-db 2>&1 | grep -A2 -E 'duration: [0-9]{4,}.*"public"\."?door' | sed -nE 's/^([0-9-]+T[0-9]{2}).*duration.*/H \1/p; s/.*p_call\\?": ?\\?"([a-z_]+)\\?", ?\\?"p_name\\?": ?\\?"([a-z_]*).*/F \1:\2/p' | awk '/^H/{h=$2; next} /^F/{print h, $2}' | sort | uniq -c | sort -k2,3 | tail -n 80
+          echo "== last 18 h: Postgres log lines around a schema cache reload or DDL"
+          docker logs --since 18h supabase-rest 2>&1 | grep -iE 'schema cache|listener|reload' | cut -c1-160 | tail -n 20
+          docker logs --since 18h supabase-db 2>&1 | grep -E 'FATAL|PANIC|terminating|checkpoints are occurring|database system' | cut -c1-160 | tail -n 20
+          echo "== now: database time per function over 120 s (pg_stat_statements difference)"
+          P "create temp table s0 as select userid, queryid, calls, total_exec_time from pg_stat_statements; select pg_sleep(120); with d as (select coalesce(substring(p.query from '\"public\"\.\"?([a-z0-9_]+)'), substring(p.query from 'app\.([a-z0-9_]+)\('), left(regexp_replace(p.query, '\s+', ' ', 'g'), 50)) as fn, r.rolname, p.calls - coalesce(s.calls, 0) as calls, p.total_exec_time - coalesce(s.total_exec_time, 0) as ms from pg_stat_statements p join pg_roles r on r.oid = p.userid left join s0 s on s.userid = p.userid and s.queryid = p.queryid) select fn, rolname, sum(calls)::bigint as calls, round((sum(ms)/1000)::numeric, 1) as db_s, round((sum(ms)/nullif(sum(calls),0))::numeric) as mean_ms from d group by 1,2 having sum(ms) > 500 order by db_s desc limit 30"
+          echo "== now: every busy backend (cron workers included)"
+          P "select backend_type, usename, coalesce(substring(query from '\"public\"\.\"?([a-z0-9_]+)'), substring(query from 'app\.([a-z0-9_]+)\('), left(regexp_replace(query, '\s+', ' ', 'g'), 40)) as fn, state, wait_event_type, count(*), max(now() - query_start) from pg_stat_activity where state <> 'idle' group by 1,2,3,4,5 order by 6 desc"
+          echo "== pg_cron jobs, last 6 h: runs, failures, average and longest (s), schedule"
+          P "select j.jobname, j.schedule, count(*) as runs, count(*) filter (where d.status <> 'succeeded') as failed, round(avg(extract(epoch from d.end_time - d.start_time))::numeric, 1) as avg_s, round(max(extract(epoch from d.end_time - d.start_time))::numeric, 1) as max_s, round(sum(extract(epoch from d.end_time - d.start_time))::numeric) as total_s from cron.job_run_details d join cron.job j on j.jobid = d.jobid where d.start_time > now() - interval '6 hours' group by 1,2 order by total_s desc nulls last limit 30"
+          echo "== Messages (REQ-982): conversations listed per kind and the list's cost for one Admin and one Sales member"
+          P "select r.kind, count(*), count(*) filter (where r.unread > 0) from app.msg_list_rows((select u.id from users u where u.status = 'active' and app.user_is_admin(u.id) order by u.created_at limit 1)) r group by 1 order by 1"
+          P "explain (analyze, timing off, summary on) select count(*) from app.msg_list_rows((select u.id from users u where u.status = 'active' and app.user_is_admin(u.id) order by u.created_at limit 1))" | grep -E 'Execution Time'
+          P "explain (analyze, timing off, summary on) select count(*) from app.msg_list_rows((select u.id from users u where u.status = 'active' and app.inbox_scope(u.id) = 'sales' order by u.created_at limit 1))" | grep -E 'Execution Time'
+          P "select count(*) as messages_30d from messages where occurred_at > now() - interval '30 days'"
+          P "select count(*) as phone_30d from phone_activity where started_at > now() - interval '30 days'"
+          P "select count(*) as open_leads_30d from leads where created_at > now() - interval '30 days' and status not in ('closed', 'converted', 'spam') and merged_into is null"
           echo "== AI calls by feature and provider (96 h; app.ai_served)"
           P "select purpose, provider, ok, coalesce(reason,'') as reason, count(*) as n, round(avg(ms)) as avg_ms, max(at)::text as last from app.ai_served where at > now() - interval '96 hours' group by 1,2,3,4 order by n desc limit 30"
           echo "== paid AI spend this month (REQ-836; app.ai_spend)"
@@ -311,6 +340,78 @@ jobs:
               print(t, {f'{k[1]}:{k[2]}': v for k, v in per.items() if k[0] == t})
           PY
           REMOTE
+
+  prepaid-check:
+    # REQ-981 (Abbas approved the read-only check Dec 12): why a car's monthly invoice has no "Prepaid first month" credit.
+    # One read only transaction; invoice numbers, statuses, kinds and amounts only.
+    if: inputs.action == 'prepaid-check'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepaid months (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 120; }
+          echo "== req981 audit rows"
+          P "select action, count(*), max(at)::text from audit_log where action like 'req981%' group by 1"
+          echo "== monthly invoices with no prepaid credit, draft or issued (number, owner id start, vehicle set, status, total)"
+          P "select m.invoice_number, left(m.owner_id::text, 8), m.vehicle_id is not null, m.status, m.total_cents, m.period_month::text from owner_invoices m where m.kind = 'monthly' and m.status in ('draft','issued') and not exists (select 1 from owner_invoice_lines x where x.owner_invoice_id = m.id and x.kind = 'prepaid_credit') order by 1"
+          echo "== every upfront invoice (number, owner, vehicle set, status, total, line kinds)"
+          P "select u.invoice_number, left(u.owner_id::text, 8), left(u.vehicle_id::text, 8), u.status, u.total_cents, (select string_agg(l.kind || ' ' || l.amount_cents, ', ') from owner_invoice_lines l where l.owner_invoice_id = u.id) from owner_invoices u where u.kind = 'upfront' order by 1"
+          echo "== every prepaid row (vehicle, kind, amount, applied, refunded, source invoice/status)"
+          P "select left(p.vehicle_id::text, 8), p.kind, p.amount_cents, p.applied_cents, p.refunded_cents, coalesce(s.invoice_number || '/' || s.status, 'none') from vehicle_prepaids p left join owner_invoices s on s.id = p.source_invoice_id order by 1, 2"
+          echo "== custom lines on live upfront and custom invoices (number, kind, status, line kind, amount, description start)"
+          P "select i.invoice_number, i.kind, i.status, l.sort_order, l.kind, l.amount_cents, left(l.description, 60) from owner_invoices i join owner_invoice_lines l on l.owner_invoice_id = i.id where i.kind in ('upfront','custom') and i.status not in ('void','draft') and l.kind = 'custom' order by 1, 4"
+          echo "== every owner car: owner, vehicle, status, enrollment, shareholder car, management mode, monthly invoices (month:number/status/total)"
+          P "select coalesce(o.first_name, o.legal_name, o.corporation_name), left(v.id::text, 8), v.status, v.enrollment_date::text, v.is_shareholder_owned, v.management_mode, (select string_agg(to_char(i.period_month, 'YYYY-MM') || ':' || i.invoice_number || '/' || i.status || '/' || i.total_cents, ' ' order by i.period_month) from owner_invoices i where i.vehicle_id = v.id and i.kind = 'monthly' and i.status <> 'void' and i.period_month >= date '2026-10-01') from vehicles v join owners o on o.id = v.owner_id where not coalesce(o.is_test, false) and coalesce(o.first_name, o.legal_name, o.corporation_name, '') !~* '^(01 Motors|CarmaCars company)' order by 1, 2"
+          echo "== Karan's invoices (owner 6484ba68): number, kind, vehicle, status, total, line kinds"
+          P "select i.invoice_number, i.kind, left(i.vehicle_id::text, 8), i.status, i.total_cents, (select string_agg(l.kind || ' ' || l.amount_cents, ', ') from owner_invoice_lines l where l.owner_invoice_id = i.id) from owner_invoices i where i.owner_id::text like '6484ba68%' order by 1"
+          REMOTE
+
+  ai-check:
+    # REQ-931/934: why the AI features fail. Counts, setting names and one test call; no key, row or person is printed.
+    if: inputs.action == 'ai-check'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: AI calls, settings and a test call (read only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE' | tee /tmp/ai.txt
+          set -uo pipefail
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 80; }
+          echo "== web container"; docker ps --filter name=carmacars-web --format '{{.Names}} {{.Image}} {{.Status}}'
+          echo "== AI settings in the website container (set or not; model names only)"
+          for k in AI_API_KEY CLOUDFLARE_ACCOUNT_ID AI_API_BASE LLM_PROVIDER PHOTO_PROVIDER LOCAL_OCR_URL; do printf '%s: %s\n' "$k" "$(docker exec carmacars-web sh -c "[ -n \"\${$k:-}\" ] && echo set || echo NOT SET")"; done
+          for k in AI_TEXT_MODEL AI_VISION_MODEL AI_STT_MODEL AI_API_CONCURRENCY; do printf '%s: %s\n' "$k" "$(docker exec carmacars-web printenv $k 2>/dev/null || echo default)"; done
+          echo "== app.ai_served per day, purpose, provider, ok, reason (7 days)"
+          P "select at::date::text as day, purpose, provider, ok, coalesce(reason,'') as reason, count(*) as n, round(avg(ms)) as avg_ms from app.ai_served where at > now() - interval '7 days' group by 1,2,3,4,5 order by 1 desc, 6 desc limit 80"
+          echo "== last AI call recorded"; P "select max(at)::text, count(*) filter (where at > now() - interval '24 hours') as last_24h from app.ai_served"
+          echo "== record function grants"; P "select has_function_privilege('service_role', 'public.server_ai_served(jsonb)', 'execute'), has_function_privilege('service_role', 'public.server_ai_spend()', 'execute')"
+          echo "== spend this month"; P "select coalesce(round(sum(usd), 4), 0) from app.ai_served where usd is not null and at >= date_trunc('month', now())"
+          echo "== AI lines in the website log (48 h, masked, top 25)"
+          docker logs --since 48h carmacars-web 2>&1 | grep -iE 'AI API|Workers AI|ai/v1|server_ai|llm|vision|transcri|ai_spend|breaker' \
+            | sed -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+/<email>/g; s/[0-9a-f]{8}-[0-9a-f-]{27,}/<id>/g; s/[0-9]{3,}/<n>/g' | cut -c1-180 | sort | uniq -c | sort -rn | head -n 25
+          echo "== test call from the website container (3 tokens to the text model)"
+          docker exec -i carmacars-web node - <<'JS'
+          const key = process.env.AI_API_KEY, acct = process.env.CLOUDFLARE_ACCOUNT_ID;
+          const base = (process.env.AI_API_BASE || (acct ? `https://api.cloudflare.com/client/v4/accounts/${acct}/ai/v1` : '')).replace(/\/$/, '');
+          const model = process.env.AI_TEXT_MODEL || '@cf/deepseek-ai/deepseek-v4.1-flash-1017';
+          if (!key || !base) { console.log('test call: SKIPPED, key or base missing'); process.exit(0); }
+          const t0 = Date.now();
+          try {
+            const r = await fetch(base + '/chat/completions', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+              body: JSON.stringify({ model, max_tokens: 5, reasoning_effort: 'none', messages: [{ role: 'user', content: 'Say OK' }] }), signal: AbortSignal.timeout(60000) });
+            const b = await r.text();
+            console.log(`test call: HTTP ${r.status} in ${Date.now() - t0} ms; model ${model}; body ${b.replace(/\s+/g, ' ').slice(0, 300)}`);
+          } catch (e) { console.log(`test call: FAILED in ${Date.now() - t0} ms: ${String(e?.cause?.code || e?.message || e).slice(0, 200)}`); }
+          JS
+          REMOTE
+          echo "::notice title=ai-check::$(grep -m1 '^test call' /tmp/ai.txt); AI_API_KEY $(grep -m1 '^AI_API_KEY' /tmp/ai.txt | cut -d' ' -f2-); last call $(sed -n '/== last AI call/{n;p}' /tmp/ai.txt)"
 
   crawl-report:
     if: inputs.action == 'crawl-report'

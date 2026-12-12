@@ -17,7 +17,7 @@ export default async function StaffIncidentCards() {
   const data = await door<CardData>(user.id, 'ops_read', 'incident_cards', { vehicle_id: '00000000-0000-0000-0000-000000000000' }, undefined);
   return (
     <>
-      <PageHead title="Incident cards" kicker={<Link prefetch={false} className="link" href="/staff/cars">Cars</Link>} purpose="One card for every car: print on Letter paper (two cards a page, cut at the crop marks), as many copies as you need, then laminate and put one in each car. Its QR code opens the renter's digital incident card.">
+      <PageHead title="Incident cards" kicker={<Link prefetch={false} className="link" href="/staff/cars">Cars</Link>} purpose="One card per car: print, laminate, put one in each car.">
         <PrintButton label="Print the cards" testId="print-cards" />
       </PageHead>
       {!data.policy && <p className="small" role="status">The fleet insurance policy is not set yet: an Admin adds it on the Admin incident cards page. The cards print without the slip until then.</p>}

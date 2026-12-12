@@ -9,5 +9,5 @@ export const metadata = pageMeta({ title: 'Admin call', path: '/admin/admin-call
 // r50 hotfix 2 (5150): the weekly Admin call, built from the live data before each call.
 export default async function AdminCallPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ user }, sp] = await Promise.all([page('/admin/admin-call'), searchParams]);
-  return (<><PageHead title="Admin call" purpose="The weekly call of the Admins: the week's deck, with Approve and Deny on every decision to take." /><AdminCallDeck userId={user.id} week={sp.week} /></>);
+  return (<><PageHead title="Admin call" purpose="The week's deck. Approve or deny each decision." /><AdminCallDeck userId={user.id} week={sp.week} /></>);
 }

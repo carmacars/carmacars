@@ -69,7 +69,8 @@ export const makePage = cache(async (make: string): Promise<MakePage | null> => 
 export const modelPage = cache(async (make: string, model: string): Promise<ModelPage> => {
   if (!ok(make, model)) notFound();
   const p = (await rpc('vehicle_model_page', { p_make: make, p_model: model })) as unknown as (ModelPage & { redirect?: string }) | null;
-  if (!p) notFound();
+  // REQ-864 (BR-465): a model we no longer have a page for (an old link, /cars/chevrolet/express) goes to its make in one 301
+  if (!p) { if (await makePage(make)) permanentRedirect(`/cars/${make}`); notFound(); }
   if (p.redirect) permanentRedirect(p.redirect);
   return steered(p);
 });

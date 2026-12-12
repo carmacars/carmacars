@@ -102,5 +102,5 @@ export function townhallCard(v: TownhallLinkRead | null | undefined, now: number
 
 /** 5263 (REQ-156): one person on the Admin's attendance list, as the call filled it. */
 export function attendWords(p: { present: boolean; minutes?: number; corrected?: boolean; locked: boolean }, fromCall: boolean): string {
-  return `${p.present ? 'there' : 'not there'}${fromCall ? `, ${p.minutes ?? 0} min` : ''}${p.corrected ? ' (corrected)' : ''}${p.locked ? ' (locked: two missed)' : ''}`;
+  return `${p.present ? 'there' : 'not there'}${fromCall ? `, ${p.minutes ?? 0} min` : ''}${p.corrected ? ' (corrected)' : ''}${p.locked ? ' (locked: three missed)' : ''}`;
 }

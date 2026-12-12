@@ -11,8 +11,8 @@ import { LeadPage } from './LeadPage';
 import { SalesDashboard, SalesTeam } from './SalesDashboard';
 import { listQuery, type CallTeam, type Dashboard, type LeadContext, type LeadDetail, type LeadList as Data, type LeadType } from './model';
 
-// Find a renter is open to an Admin and to CS, Finance and Fleet (app/staff/renters): Sales gets no link there
-const canOpenRenter = (ctx: PageCtx) => ctx.viewer.role === 'admin' || (ctx.viewer.role === 'staff' && ['cs', 'finance', 'fleet'].includes(ctx.viewer.fn));
+// REQ-993: the renter profile is open to an Admin and to every staff role that sells or serves (app/staff/renters), inside the same window rule
+const canOpenRenter = (ctx: PageCtx) => ctx.viewer.role === 'admin' || (ctx.viewer.role === 'staff' && ['cs', 'finance', 'fleet', 'sales'].includes(ctx.viewer.fn));
 
 /** Requests that did not go through (2670): refused or failed requests to book of the last 14 days that no later request
  *  closed, with the reason each person saw. Each one also has a Sales To-do. */
@@ -42,7 +42,7 @@ export async function SalesLeadsPage({ ctx, sp, base, listBase, type, title, pur
   if (admin && sp.tab === 'team') {
     const [d, calls] = await Promise.all([ctx.read<Dashboard>('sales_dashboard', { period: sp.period }),
       ctx.read<{ team: CallTeam | null }>('my_call_minutes').then((c) => c.team ?? []).catch(() => undefined)]);
-    return <><PageHead title="Sales team" purpose="Each person's leads claimed, won, close rate (won out of claimed), contacted, time to first contact and claims that ran out, best first, with the call minutes of the month." /><SalesTeam d={d} base={`${base}?tab=team`} sp={sp} calls={calls} /></>;
+    return <><PageHead title="Sales team" purpose="Each person's leads claimed and won, best first." /><SalesTeam d={d} base={`${base}?tab=team`} sp={sp} calls={calls} /></>;
   }
   const [d, dash, failures] = await Promise.all([ctx.read<Data>('sales_leads', listQuery(sp, type)), admin || type ? Promise.resolve(null) : ctx.read<Dashboard>('sales_dashboard').catch(() => null),
     // 2670: the Admin's count of requests to book that did not go through, with the reasons

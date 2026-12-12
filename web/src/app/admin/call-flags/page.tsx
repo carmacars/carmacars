@@ -23,10 +23,10 @@ export default async function CallFlags({ searchParams }: { searchParams: Promis
   const refresh = ['/admin/call-flags'];
   return (<>
     <PageHead kicker={<Link prefetch={false} className="link" href="/admin/sales-leads?tab=team">Sales team</Link>} title="Call flags"
-      purpose="Salespeople's calls with a phone number or risky words, with the line from the transcript, and the texts with a phone number they tried to send (not sent)." />
+      purpose="Calls and texts with a phone number or risky words." />
     <Tiles items={[{ k: 'To review', v: x.open, warn: x.open > 0 }, { k: 'Texts blocked', v: x.rows.filter((r) => r.blocked).length }]} />
     <Card title="Flags" testId="call-flags" aside={<Link prefetch={false} className="link small" href={sp.all === '1' ? '/admin/call-flags' : '/admin/call-flags?all=1'}>{sp.all === '1' ? 'Recent only' : 'Show all'}</Link>}>
-      <Table<R> rows={x.rows as unknown as R[]} rowKey={(r) => String(r.id)} empty="Nothing flagged. A salesperson's call with a phone number or risky words shows here with the line." cols={[
+      <Table<R> rows={x.rows as unknown as R[]} rowKey={(r) => String(r.id)} empty="Nothing flagged." cols={[
         { key: 'at', label: 'When', render: (r) => d(r.at) }, { key: 'staff', label: 'Salesperson' },
         { key: 'category', label: 'Why', className: 'wrap', render: (r) => <><Badge s={r.reviewed_at ? 'closed' : 'pending'}>{CATEGORY[String(r.category)] ?? String(r.category)}</Badge>{r.source === 'text' ? <span className="small muted"> text, not sent</span> : null}</> },
         { key: 'line', label: 'The line', className: 'wrap', render: (r) => <><q>{String(r.line)}</q>{r.speaker === 'unknown' ? <><br /><span className="small muted">The transcript does not say who spoke.</span></> : null}</> },

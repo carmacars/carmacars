@@ -41,7 +41,7 @@ export const ShowroomPlates: ClientComp = () => {
   return (
     <View testID="r48-plates" style={{ gap: space.md }}>
       {data.scenes?.length ? <Pick label="Scene" value={cur} testID="r48-plate-scene" options={data.scenes.map((x) => [x.code, `${x.label}${x.code === data.fleet_scene ? ' (every car)' : ''}`] as [string, string])} onChange={setScene} /> : null}
-      <Small>The room every generated outside view of a car stands in. Gemini made these once and a second check confirmed each looks like a real photo. A real photo of a showroom works best: upload one (an empty floor in the middle, no people, cars, signs or logos, landscape). New views use it; press <Text style={type.label}>Redo every car</Text> on Listings, Photo standard to make the whole fleet again with it. Inside views use no background.</Small>
+      <Small>The room every generated outside view of a car stands in. Gemini made these once and a second check confirmed each looks like a real photo.</Small>
       {(['front', 'side', 'rear'] as const).map((f) => { const p = plates.find((x) => x.family === f); return (
         <Appear key={f}><View testID={`r48-plate-${f}`} style={{ gap: space.xs }}>
           {p ? <Image source={{ uri: url(p.path) }} accessibilityLabel={`Background plate: ${FAMILY_LABEL[f].toLowerCase()}`} style={{ width: 180, height: 120 }} contentFit="cover" />

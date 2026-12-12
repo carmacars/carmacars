@@ -24,7 +24,9 @@ export interface Sorted { trip: OwnerBooking[]; upcoming: OwnerBooking[]; past: 
 /** The three lists: trips by the return that comes first, upcoming by the pickup that comes first, past newest first. */
 export function sortBookings(list: OwnerBooking[], now: number, car?: string | null): Sorted {
   const out: Sorted = { trip: [], upcoming: [], past: [] };
-  for (const b of list) if (!car || b.vehicle_id === car) out[bucketOf(b, now)].push(b);
+  // REQ-972 (Mahad doc 2 edit 10): a booking that is not part of the owner's revenue (an insurance replacement) is never a row in the owner's
+  // lists or counts; the calendar (timeline) still shows it as a neutral Unavailable block.
+  for (const b of list) if ((!car || b.vehicle_id === car) && viewOf(b) !== 'unavailable') out[bucketOf(b, now)].push(b);
   out.trip.sort((a, b) => a.return_at.localeCompare(b.return_at));
   out.upcoming.sort((a, b) => a.pickup_at.localeCompare(b.pickup_at));
   out.past.sort((a, b) => b.return_at.localeCompare(a.return_at));
@@ -48,7 +50,7 @@ export interface BookingMoney { kind: MoneyKind; cents: number | null; label: st
  *  the dates are not part of the owner's revenue; the owner's own booking: no charge. */
 export function bookingMoney(b: Pick<OwnerBooking, 'owner_view' | 'rental_charge_cents' | 'booking_type' | 'status' | 'on_statement_cents' | 'on_statement_days' | 'rental_days'>): BookingMoney {
   const v = viewOf(b);
-  if (v === 'unavailable') return { kind: 'none', cents: null, label: 'Unavailable', note: 'Not part of your revenue' };
+  if (v === 'unavailable') return { kind: 'none', cents: null, label: 'Booked', note: 'Not part of your revenue' };
   if (b.booking_type === 'owner') return { kind: 'own', cents: null, label: 'Your booking', note: 'Your own use: no charge' };
   if (v === 'booked' || b.rental_charge_cents === null) return { kind: 'statement', cents: null, label: 'Booked', note: 'The amount comes with your approved statement' };
   if (['cancelled', 'no_show', 'declined', 'expired'].includes(b.status)) return { kind: 'amount', cents: b.rental_charge_cents, label: 'Rental charge', note: 'Before tax; cancelled, so your statement says what you keep' };
@@ -80,7 +82,7 @@ const STATUS: Record<string, string> = { on_rent: 'On rent now', confirmed: 'Con
 export type Tone = 'live' | 'ready' | 'muted' | 'accent';
 /** The status in the owner's words and its pill. */
 export function statusOf(b: Pick<OwnerBooking, 'status' | 'owner_view' | 'rental_charge_cents' | 'presumed_out'>): { label: string; tone: Tone } {
-  if (viewOf(b) === 'unavailable') return { label: 'Unavailable', tone: 'muted' };
+  if (viewOf(b) === 'unavailable') return { label: 'Booked', tone: 'muted' };
   if (b.presumed_out) return { label: 'Pickup not recorded, car presumed out', tone: 'live' };
   const label = STATUS[b.status] ?? b.status.replace(/_/g, ' ');
   return { label, tone: b.status === 'on_rent' ? 'live' : ['confirmed', 'returned', 'closed'].includes(b.status) ? 'ready' : ['cancelled', 'no_show', 'declined', 'expired'].includes(b.status) ? 'muted' : 'accent' };
@@ -109,7 +111,7 @@ export function timeline(list: OwnerBooking[], cars: Array<{ vehicle_id: string;
       const v = viewOf(b);
       return { id: b.booking_id, left, width: Math.max(1.2, Math.round((right - left) * 100) / 100), clippedStart: s < from, clippedEnd: e > end,
         kind: v === 'unavailable' ? 'unavailable' : b.booking_type === 'owner' ? 'own' : bucketOf(b, now),
-        title: `${v === 'unavailable' ? 'Unavailable' : b.booking_number ?? 'Booking'}: ${dayLabel(s)} to ${dayLabel(e)}` };
+        title: `${v === 'unavailable' ? 'Booked' : b.booking_number ?? 'Booking'}: ${dayLabel(s)} to ${dayLabel(e)}` };
     }) }));
   const weeks = Array.from({ length: Math.ceil(days / 7) }, (_, i) => ({ left: pct(from + i * 7 * DAY), label: dayLabel(from + i * 7 * DAY) }));
   return { from, days, today: now >= from && now < end ? pct(now) : null, weeks, rows };

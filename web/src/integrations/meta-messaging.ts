@@ -92,3 +92,36 @@ export async function sendMetaReply(o: { channel: MetaChannel; to: string; text:
   const d = (await r.json().catch(() => ({}))) as { error?: { message?: string } };
   return { ok: false, error: `Meta ${r.status}: ${d.error?.message ?? ''}`.slice(0, 200) };
 }
+
+/** REQ-1018 (6520): photos and PDFs sent on WhatsApp (an image or a document, with its caption), for the vendor invoice bot. */
+export interface IncomingMedia { sender: string; to: string | null; id: string | null; mediaId: string; mime: string | null; caption: string }
+export function incomingMedia(body: unknown): IncomingMedia[] {
+  const b = obj(body), out: IncomingMedia[] = [];
+  if (str(b.object) !== 'whatsapp_business_account') return out;
+  for (const e of arr(b.entry).map(obj)) {
+    for (const c of arr(e.changes).map(obj)) {
+      const v = obj(c.value);
+      const to = str(obj(v.metadata).phone_number_id);
+      for (const m of arr(v.messages).map(obj)) {
+        if (m.type !== 'image' && m.type !== 'document') continue;
+        const media = obj(m[m.type as string]);
+        const mediaId = str(media.id), sender = str(m.from);
+        if (mediaId && sender) out.push({ sender, to, id: str(m.id), mediaId, mime: str(media.mime_type), caption: (str(media.caption) ?? '').slice(0, 1000) });
+      }
+    }
+  }
+  return out;
+}
+
+/** The bytes of a WhatsApp photo or document: its address from the Graph API, then the file, both with the WhatsApp token. */
+export async function fetchWhatsAppMedia(o: { mediaId: string; version: string; token: string; max: number }, f: typeof fetch = fetch): Promise<Uint8Array | null> {
+  const auth = { authorization: `Bearer ${o.token}` };
+  const meta = await f(`${GRAPH}/${o.version}/${encodeURIComponent(o.mediaId)}`, { headers: auth, signal: AbortSignal.timeout(15_000) }).catch(() => null);
+  if (!meta?.ok) return null;
+  const j = (await meta.json().catch(() => ({}))) as { url?: string; file_size?: number };
+  if (!j.url || !/^https:\/\/[a-z0-9.-]+\.(fbsbx|facebook|whatsapp)\.(com|net)\//i.test(j.url) || (j.file_size ?? 0) > o.max) return null;
+  const file = await f(j.url, { headers: auth, signal: AbortSignal.timeout(30_000) }).catch(() => null);
+  if (!file?.ok) return null;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  return bytes.length <= o.max ? bytes : null;
+}

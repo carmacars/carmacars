@@ -193,9 +193,8 @@ export function CarBooking(p: CarBookingProps) {
           {!instant && <RequestNotice testId="car-request-notice" />}
           <BookChoice idPrefix="car" value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={instantOk.canBookNow} cardsOn={instantOk.cardsOn} carOk={carInstantOk} />
           <Link className="btn btn--primary btn--lg btn--block" href={href} data-book data-testid="car-book-go"><span>{instant ? W.instant : W.request}</span></Link>
-          {instant
-            ? <p className="small muted booking__assure" data-testid="car-instant-assure"><b>{W.instantAssure(instantOk.cardsOn)[0]}</b>{W.instantAssure(instantOk.cardsOn)[1]}</p>
-            : <p className="small muted booking__assure"><b>{W.requestAssure(p.tokens.offerHours)[0]}</b>{W.requestAssure(p.tokens.offerHours)[1]}</p>}
+          {/* REQ-1000 (the owner, Dec 11: said three times on one screen): a request is explained once, by the notice above */}
+          {instant && <p className="small muted booking__assure" data-testid="car-instant-assure"><b>{W.instantAssure(instantOk.cardsOn)[0]}</b>{W.instantAssure(instantOk.cardsOn)[1]}</p>}
         </div>
       </div>
       {dialog}

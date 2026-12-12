@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useId, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 
 // R50 hotfix (docs/changes/2026-11-25-r50-hotfix.md): the portal's top bar keeps only the essentials (the portal name, the
 // bell, this menu and the main menu). Everything else that was on the bar (Profile, Academy, the assistant, What's new, the
@@ -15,13 +16,29 @@ import { useEffect, useId, useRef, useState } from 'react';
 const ITEMS = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const dialogOpen = () => !!document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]');
 
-export function AccountMenu({ children, label = 'Account' }: { children: React.ReactNode; label?: string }) {
+// REQ-984: the same menu is the top bar's Create button (icon plus, its own test id).
+// REQ-984 (Dec 12, "when I click create and click one of the buttons don't work. It just closes the menu"): a tap on a link to
+// another page closed the menu at once, and the page (an Admin page takes a few seconds) arrived later, so the tap looked dead.
+// Now the menu stays open with the item marked "Opening" until the new page is there (the address changes), then closes.
+export function AccountMenu({ children, label = 'Account', icon = 'user', testId = 'account-menu', className = '' }: { children: React.ReactNode; label?: string; icon?: 'user' | 'plus'; testId?: string; className?: string }) {
   const [open, setOpen] = useState(false);
+  const [going, setGoing] = useState<string | null>(null);
+  const path = usePathname();
+  const [seen, setSeen] = useState(path);
+  if (seen !== path) { setSeen(path); setOpen(false); setGoing(null); }
   const box = useRef<HTMLDivElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const id = useId();
   const close = (focusButton: boolean) => { setOpen(false); if (focusButton) btn.current?.focus(); };
+
+  useEffect(() => { box.current?.querySelectorAll('[data-going]').forEach((e) => e.removeAttribute('data-going')); }, [path]);
+
+  useEffect(() => {
+    if (!going) return;
+    const t = window.setTimeout(() => { setGoing(null); setOpen(false); }, 15000);
+    return () => window.clearTimeout(t);
+  }, [going]);
 
   useEffect(() => {
     if (!open) return;
@@ -34,19 +51,29 @@ export function AccountMenu({ children, label = 'Account' }: { children: React.R
   }, [open]);
 
   return (
-    <div ref={box} className={`hd-more${open ? ' is-open' : ''}`} data-testid="account-menu"
+    <div ref={box} className={`hd-more${open ? ' is-open' : ''}${going ? ' is-going' : ''}${className ? ` ${className}` : ''}`} data-testid={testId} aria-busy={going ? true : undefined}
       onBlur={(e) => { if (open && e.relatedTarget && !box.current?.contains(e.relatedTarget as Node)) setOpen(false); }}>
       <button ref={btn} type="button" className="btn btn--quiet btn--sm hd-act hd-more__btn" aria-haspopup="true" aria-expanded={open} aria-controls={id} title={label}
-        onClick={() => setOpen((v) => !v)} data-testid="account-menu-button">
-        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 20c.6-3.6 3.2-5.5 7-5.5s6.4 1.9 7 5.5" /></svg>
+        onClick={() => setOpen((v) => !v)} data-testid={`${testId}-button`}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{icon === 'plus' ? <path d="M12 5v14M5 12h14" /> : <><circle cx="12" cy="8" r="3.5" /><path d="M5 20c.6-3.6 3.2-5.5 7-5.5s6.4 1.9 7 5.5" /></>}</svg>
         <span className="hd-lbl">{label}</span>
       </button>
       {/* an item's own click runs first (a dialog it opens is modal: the button behind it cannot take focus); then the menu closes */}
-      <div ref={panel} id={id} className="hd-more__panel" data-testid="account-menu-panel"
+      <div ref={panel} id={id} className="hd-more__panel" data-testid={`${testId}-panel`}
         onClick={(e) => {
           const t = e.target as Element;
           // an item that opens its own list inside the panel (Guide me) keeps the menu open: a closed panel is 0 by 0 and clips it
           if (t.closest('button[aria-haspopup="true"][aria-expanded]')) return;
+          const a = t.closest('a[href]');
+          if (a && !t.closest('dialog') && !(e.metaKey || e.ctrlKey || e.shiftKey)) {
+            const to = new URL((a as HTMLAnchorElement).href, window.location.href);
+            if (to.origin === window.location.origin && to.pathname !== window.location.pathname) {
+              // another page: stay open, marked, until it arrives (the address change above closes the menu)
+              a.setAttribute('data-going', 'true');
+              setGoing(to.pathname);
+              return;
+            }
+          }
           if (t.closest('a, button') && !t.closest('dialog')) close(!dialogOpen());
         }}>
         {children}

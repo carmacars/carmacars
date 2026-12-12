@@ -8,7 +8,7 @@ import { color, font, radius, shadow, space, type } from '@/theme';
 import { Appear, Button, Card, Notice, Row, Wrap } from '@/ui/kit';
 import { PagesB } from '@/ui/pagesb/blocks';
 import { NOT_FOUND } from '../../../../web/src/features/site-pages/copy.ts';
-import { ChatButton, SiteFooter } from '@/ui/site';
+import { Columns, useLayout } from '@/ui/layout';
 
 // A public page of the site, drawn natively from its blocks (REQ-844; the blocks come from the mobile API's content
 // route, web/src/server/mobile/content.ts, with the website's own words). One renderer for every page: a new page is new
@@ -36,14 +36,16 @@ export function PageHead({ doc }: { doc: PageDoc }) {
   const crumbs = doc.blocks[0]?.t === 'crumbs' ? doc.blocks[0] : null;
   return (
     <View style={[s.head, dark && { backgroundColor: color.black }]}>
-      {doc.hero ? <Image source={{ uri: doc.hero.url }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} accessibilityIgnoresInvertColors /> : null}
-      {doc.hero ? <View style={[StyleSheet.absoluteFill, s.scrim]} /> : null}
       <Appear>
         {crumbs ? <Crumbs items={crumbs.items} dark={dark} /> : null}
         {doc.eyebrow ? <Text style={[type.eyebrow, !dark && { color: color.red }]}>{doc.eyebrow}</Text> : null}
         <Text accessibilityRole="header" style={[type.d1, { marginTop: space.xs }, dark && { color: color.white }]}>{doc.h1}</Text>
         {doc.lead ? <Text style={[type.lead, { marginTop: space.md }, dark && { color: color.line }]}>{doc.lead}</Text> : null}
       </Appear>
+      {/* the hero picture stands whole under the words, as on the site's phone layout (Dec 12: behind the words the car
+          was cut off and the words sat on it) */}
+      {doc.hero ? <Image source={{ uri: doc.hero.url }} accessibilityLabel={doc.hero.alt ?? undefined} contentFit="cover" contentPosition="bottom" transition={200} accessibilityIgnoresInvertColors
+        style={{ width: '100%', aspectRatio: 16 / 10, marginTop: space.md, borderRadius: radius.lg }} /> : null}
     </View>
   );
 }
@@ -69,9 +71,8 @@ export function PageScreen({ doc, slots = {}, onRefresh, refreshing = false, tes
           refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={color.red} colors={[color.red]} /> : undefined}>
           <PageHead doc={doc} />
           <View onLayout={(e) => { base.current = e.nativeEvent.layout.y; }}><PageBlocks doc={doc} slots={slots} /></View>
-          <SiteFooter />
         </ScrollView>
-        {bar ? <Sticky b={bar} /> : <ChatButton />}
+        {bar ? <Sticky b={bar} /> : null}
       </SafeAreaView>
     </PageCtx.Provider>
   );
@@ -96,8 +97,13 @@ export function PageMissing() {
 }
 
 export function PageBlocks({ doc, slots = {} }: { doc: PageDoc; slots?: Slots }) {
-  return <View style={{ paddingBottom: space.xxl }}>{doc.blocks.map((b, i) => <Block key={i} b={b} slots={slots} />)}</View>;
+  // REQ-853: on an iPad or a spanned dual screen the blocks sit in the website's page frame (centred, --maxw, --gutter)
+  const l = useLayout();
+  const frame = l.tablet ? { width: '100%' as const, maxWidth: l.frame, alignSelf: 'center' as const, paddingHorizontal: Math.max(0, l.gutter - space.lg) } : null;
+  return <View style={[{ paddingBottom: space.xxl }, frame]}>{doc.blocks.map((b, i) => <Block key={i} b={b} slots={slots} />)}</View>;
 }
+/** The website's reading width for running text (core.css .measure: 42em), on screens wider than it. */
+const MEASURE = { maxWidth: 42 * 16 + 2 * space.lg } as const;
 
 const pad = { paddingHorizontal: space.lg } as const;
 
@@ -222,16 +228,16 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
   const go = useOpen();
   const { anchor, scrollTo, query } = useContext(PageCtx);
   switch (b.t) {
-    case 'h': return <Text accessibilityRole="header" style={[b.level === 3 ? type.h3 : type.h2, pad, { marginTop: b.level === 3 ? space.lg : space.xl, marginBottom: space.sm }]}>{b.text}</Text>;
-    case 'p': return <RichText text={b.text} style={[b.tone === 'lead' ? type.lead : b.tone === 'small' || b.tone === 'muted' ? type.small : type.body, pad, { marginBottom: space.sm }]} />;
+    case 'h': return <Text accessibilityRole="header" style={[b.level === 3 ? type.h3 : type.h2, pad, MEASURE, { marginTop: b.level === 3 ? space.lg : space.xl, marginBottom: space.sm }]}>{b.text}</Text>;
+    case 'p': return <RichText text={b.text} style={[b.tone === 'lead' ? type.lead : b.tone === 'small' || b.tone === 'muted' ? type.small : type.body, pad, MEASURE, { marginBottom: space.sm }]} />;
     case 'list': return (
-      <View style={[pad, { marginBottom: space.md }]}>
+      <View style={[pad, MEASURE, { marginBottom: space.md }]}>
         {b.title ? <Text style={[type.label, { marginBottom: space.xs }]}>{b.title}</Text> : null}
         {b.items.map((x, i) => <Row key={i} style={{ alignItems: 'flex-start', marginBottom: space.xs }}><Text style={{ color: b.dots ? color.ink : color.red, fontFamily: font.semi, width: 18 }} accessibilityElementsHidden>{b.ordered ? `${i + 1}` : b.dots ? '•' : '✓'}</Text><Text style={[type.body, { flex: 1 }]}>{x}</Text></Row>)}
       </View>);
     case 'facts': return <Facts rows={b.rows} dark={b.dark} title={b.title} />;
     case 'steps': return (
-      <View style={[pad, { marginTop: space.sm }]}>
+      <Columns style={[pad, { marginTop: space.sm }]} gap={0}>
         {b.items.map((st, i) => (
           <Appear key={i} delay={Math.min(i, 5) * 50} style={s.step}>
             <View style={s.stepN}><Text style={{ color: color.white, fontFamily: font.displayHeavy, fontSize: 16 }}>{i + 1}</Text></View>
@@ -243,14 +249,14 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
             </View>
           </Appear>
         ))}
-      </View>);
+      </Columns>);
     case 'faq': {
       const items = b.items.filter(hit(query.trim()));
       if (!items.length) return null;
       return <View style={{ marginTop: space.lg }}>{b.title ? <Text accessibilityRole="header" style={[type.h2, pad, { marginBottom: space.sm }]}>{b.title}</Text> : null}<Faq items={items} /></View>;
     }
     case 'table': return <Table head={b.head} rows={b.rows} caption={b.caption} />;
-    case 'options': return <View style={pad}>{b.items.map((o, i) => <Card key={i}><Text style={[type.eyebrow, { color: color.red }]}>{`Option ${i + 1}`}</Text><Text style={[type.h3, { marginTop: 2 }]}>{o.title}</Text><Text style={[type.small, { marginTop: space.xs }]}>{o.body}</Text></Card>)}</View>;
+    case 'options': return <Columns style={pad} gap={0}>{b.items.map((o, i) => <Card key={i}><Text style={[type.eyebrow, { color: color.red }]}>{`Option ${i + 1}`}</Text><Text style={[type.h3, { marginTop: 2 }]}>{o.title}</Text><Text style={[type.small, { marginTop: space.xs }]}>{o.body}</Text></Card>)}</Columns>;
     case 'links': return (
       <View style={[pad, { marginTop: space.sm, marginBottom: space.sm }]}>
         {b.title ? <Text accessibilityRole="header" style={[type.h2, { marginBottom: space.sm, marginTop: space.md }]}>{b.title}</Text> : null}
@@ -278,16 +284,16 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
       </View>);
     case 'alert': return <View style={pad}><Notice tone={b.tone} title={b.title}><RichText text={b.body} style={[type.body, { color: b.tone === 'bad' ? color.red : b.tone === 'ok' ? color.ok : color.warn }]} /></Notice></View>;
     case 'contact': return (
-      <View style={[pad, { marginTop: space.md }]}>
+      <Columns style={[pad, { marginTop: space.md }]} gap={0}>
         {b.items.map((c, i) => (
           <Card key={i} onPress={() => go(c.href)} label={`${c.label}: ${c.value}`}>
             <Text style={type.label}>{c.label}</Text><Text style={[type.h3, { color: c.kind === 'roadside' ? color.red : color.ink }]}>{c.value}</Text>
           </Card>
         ))}
-      </View>);
+      </Columns>);
     case 'reviews': return (
       <View style={pad}>
-        {b.items.length ? b.items.map((r, i) => (
+        {b.items.length ? <Columns gap={0}>{b.items.map((r, i) => (
           <Card key={i}>
             <Stars n={r.rating} />
             {r.title ? <Text style={[type.h3, { marginTop: space.xs }]}>{r.title}</Text> : null}
@@ -295,7 +301,7 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
             <Text style={[type.small, { marginTop: space.sm }]}><Text style={{ fontFamily: font.semi, color: color.ink }}>{r.by}</Text>{r.meta ? `  ${r.meta}` : ''}</Text>
             {r.reply ? <Text style={[type.small, { marginTop: space.xs }]}>{r.reply}</Text> : null}
           </Card>
-        )) : <EmptyBox title={b.emptyTitle} body={b.empty} />}
+        ))}</Columns> : <EmptyBox title={b.emptyTitle} body={b.empty} />}
         {b.google ? (
           <View style={{ marginTop: space.lg }}>
             <Text style={[type.label, { marginBottom: space.sm }]}>{b.google.source}</Text>
@@ -369,7 +375,6 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.white },
   head: { paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: space.xl, backgroundColor: color.white, overflow: 'hidden' },
-  scrim: { backgroundColor: 'rgba(0,0,0,0.55)' },
   link: { color: color.red, textDecorationLine: 'underline', textDecorationColor: color.red },
   goLink: { minHeight: 44, justifyContent: 'center' },
   plainLink: { minHeight: 40, justifyContent: 'center' },

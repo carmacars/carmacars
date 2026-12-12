@@ -40,7 +40,7 @@ export function GiftCardsAdmin({ data, base, history, sp }: { data: GiftAdminDat
   ];
   return (
     <>
-      <PageHead title="Gift cards" purpose="Gift cards and gifted rentals sold online, and vouchers given. A card sold for money never expires; its balance is a liability until it pays for a rental.">
+      <PageHead title="Gift cards" purpose="Gift cards and gifted rentals sold online, and vouchers given.">
         {data.can_issue && <Act action="gift_card_issue" label="Issue a voucher" variant="primary" fields={ISSUE} refresh={refresh} done="Voucher issued." testId="gift-issue" />}
       </PageHead>
       <div className="gc-stats" data-testid="gift-stats">
@@ -58,7 +58,7 @@ export function GiftCardsAdmin({ data, base, history, sp }: { data: GiftAdminDat
               { key: 'by_name', label: 'By' }, { key: 'reason', label: 'Note', className: 'wrap' }]} />
           <p><Link prefetch={false} className="link" href={base}>Close</Link></p>
         </section>)}
-      <Table<R> testId="gift-cards" rows={data.rows as R[]} empty="No gift cards yet. A card sold on /gift-cards, or a voucher you issue, shows here."
+      <Table<R> testId="gift-cards" rows={data.rows as R[]} empty="No gift cards yet."
         cols={[{ key: 'created_at', label: 'Made', render: (r) => t(r.paid_at ?? r.created_at) },
           { key: 'code_last4', label: 'Card', render: (r) => <Link prefetch={false} className="link" href={`${base}${base.includes('?') ? '&' : '?'}card=${r.id}`} data-testid="gift-open" data-guide="gift-open">{r.kind_label} {r.code_last4}</Link> },
           { key: 'recipient_name', label: 'For', className: 'wrap', render: (r) => <>{r.recipient_name}{r.recipient_email ? <><br /><span className="small muted">{r.recipient_email}</span></> : null}</> },

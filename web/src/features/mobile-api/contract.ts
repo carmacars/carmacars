@@ -12,8 +12,12 @@ export type { ScreenDoc, SNode } from './screen.ts';
 import { OWNER_CARS } from './routes/owner-cars.ts';
 import { OWNER_MONEY } from './routes/owner-money.ts';
 import { OWNER_DOCS } from './routes/owner-docs.ts';
+import { PARTNER } from './routes/partner.ts';
 import { OWNER_ACCOUNT } from './routes/owner-account.ts';
 import { INVESTOR } from './routes/investor.ts';
+import { PREVIEW, type PreviewResponses } from './routes/preview.ts';
+export { PREVIEW_KEYS, VIEW_AS_HEADER, type PreviewStart } from './routes/preview.ts';
+import { MESSAGES } from './routes/messages.ts';
 
 export const API_PREFIX = '/api/m/v1';
 /** Sent by the app with every call ("<app version> <ios|android>"), so the server can tell an app too old to work. */
@@ -115,8 +119,6 @@ export const ROUTES = {
     cadence: opt(oneOf('instant', 'daily', 'weekly')), all_off: opt(bool) })),
   // r48 (3261, 3262): the staff member's My rewards and the owner's Rewards, as the portals show them
   'staff.rewards': get('/staff/rewards'),
-  // REQ-777: the staff inbox (REQ-698), the rows the database filtered for this person's role
-  'staff.inbox': get('/staff/inbox'),
   'owner.rewards': get('/owner/rewards'),
   // r48 (3350): Location on the live map, the same door as the site's /api/me/location: whether this person's location is
   // taken now and why; report a position (the app's own, source app), the switch, or the staff electronic monitoring policy
@@ -140,7 +142,9 @@ export const ROUTES = {
   'trip.payStart': bare('POST', '/trips/:number/payment'),
   'trip.payFinish': send('POST', '/trips/:number/payment/finish', obj({ intentId: str({ min: 3, max: 200 }) })),
   'trip.upload': send('POST', '/trips/:number/uploads', obj({ kind: oneOf(...UPLOAD_KINDS), driverId: opt(uuid('the driver')), contentType: oneOf('image/jpeg', 'image/png', 'application/pdf'), size: num({ int: true, min: 1, max: 20_000_000 }) })),
-  'upload.confirm': send('POST', '/uploads/confirm', obj({ ticket: str({ min: 10, max: 4000, trim: false }), details: opt(bag({ maxBytes: 4000 })) })),
+  // REQ-1047: `later` saves the upload without the licence read; the app then asks upload.check without waiting on it
+  'upload.confirm': send('POST', '/uploads/confirm', obj({ ticket: str({ min: 10, max: 4000, trim: false }), details: opt(bag({ maxBytes: 4000 })), later: opt(bool) })),
+  'upload.check': send('POST', '/uploads/check', obj({ ticket: str({ min: 10, max: 4000, trim: false }) })),
   'trip.licence': send('POST', '/trips/:number/licence', obj({ licence_number: str({ min: 3, max: 40, what: 'The licence number' }), licence_class: str({ min: 1, max: 20 }), licence_issuer: str({ min: 2, max: 100 }), licence_expiry: str({ re: DAY, what: 'The expiry date' }) })),
   'trip.checkinPhoto': photo('/trips/:number/checkin/photos'),
   'trip.checkin': send('POST', '/trips/:number/checkin', obj({ at: opt(str({ max: 40 })), odometer_km: opt(str({ max: 12 })), fuel_pct: opt(str({ max: 6 })), note: opt(str({ max: 2000 })),
@@ -194,8 +198,11 @@ export const ROUTES = {
   ...OWNER_CARS,
   ...OWNER_MONEY,
   ...OWNER_DOCS,
+  ...PARTNER,
+  ...MESSAGES,
   ...OWNER_ACCOUNT,
-  ...INVESTOR
+  ...INVESTOR,
+  ...PREVIEW
 } as const satisfies Record<string, RouteDef<never> | RouteDef<unknown>>;
 
 export type RouteId = keyof typeof ROUTES;
@@ -256,6 +263,8 @@ export interface AppConfig {
   min_app_version: string;
   /** REQ-845: the car that drives in on pull to refresh: a real car's side cutout (the site's drive-off art), null when none is made yet */
   mover?: { url: string; width: number; height: number; facing: 'left' | 'right' } | null;
+  /** REQ-1002: every car that can drive in (up to 12 side cutouts of the fleet); the app shows the next one on each pull */
+  movers?: Array<{ url: string; width: number; height: number; facing: 'left' | 'right' }>;
   rules: { min_age: number; max_days: number; notice_minutes: number; licence_classes: string[] };
   airports: Array<{ code: string; name: string }>;
   /** REQ-844: live updates of portal pages through the website's Realtime socket (both values are public, as in every
@@ -374,14 +383,14 @@ export type PageBlock =
 export interface PageDoc { page: string; title: string; eyebrow?: string; h1: string; lead?: string; hero?: Photo | null; dark?: boolean; blocks: PageBlock[]; updated?: string | null }
 
 /** What each route answers with; a route not listed answers with whatever its server action returns. */
-export interface Responses extends PagesResponses, BookResponses, RenterResponses, AccountResponses, AuthResponses, ScreenResponses {
+export interface Responses extends PagesResponses, BookResponses, RenterResponses, AccountResponses, AuthResponses, ScreenResponses, PreviewResponses {
   config: AppConfig; cars: Fleet; 'cars.available': Available[]; car: CarPage; content: PageDoc; 'content.deal': PageDoc; 'contact.send': { leadId: string };
   'auth.signIn': MobileSession; 'auth.refresh': MobileSession; 'auth.phoneStart': { phone: string; display: string }; 'auth.phoneVerify': MobileSession & { needs_name?: boolean };
   'auth.passkeyOptions': PasskeyOptions; 'auth.passkeyVerify': MobileSession; 'auth.twoStep': MobileSession;
   me: Me; 'me.passkeys': PasskeyRow[]; 'me.passkeyOptions': PasskeyOptions; 'me.passkeyAdd': PasskeyRow[]; 'me.passkeyRemove': PasskeyRow[];
   'me.location': MyLocation; 'me.locationAct': MyLocation & { stored?: boolean };
   'me.deletionAsk': Deletion; 'me.deletionWithdraw': Deletion; 'me.pushOn': PushState; 'me.pushOff': PushState; 'me.pushTopics': PushState; 'me.pushTest': { queued: number };
-  'trip.wallet': { url: string }; 'me.rewardsWallet': { url: string }; 'owner.wallet': { url: string }; 'staff.inbox': { scope: 'all' | 'sales' | 'field'; rows: Array<{ key: string; source: string; channel: string; who: string; preview: string; at: string; href: string; ref: string | null; state: string | null }> }; 'trip.payStart': StartedPayment; 'trip.upload': UploadSlot; 'trip.agreement': AgreementView; 'trip.esign': EsignView;
+  'trip.wallet': { url: string }; 'me.rewardsWallet': { url: string }; 'owner.wallet': { url: string }; 'trip.payStart': StartedPayment; 'trip.upload': UploadSlot; 'trip.agreement': AgreementView; 'trip.esign': EsignView;
   'trip.checkinPhoto': { bucket: string; path: string }; 'trip.returnPhoto': { bucket: string; path: string }; 'trip.checkin': { status: string; reason?: string }; 'trip.return': { status: string }; 'field.photo': { key: string; problems?: string[] };
 }
 export type ResponseOf<I extends RouteId> = I extends keyof Responses ? Responses[I] : unknown;

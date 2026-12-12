@@ -6,6 +6,8 @@ import { openSite } from '@/native';
 import { space, type } from '@/theme';
 import { Appear, Busy, Button, Card, Failed, H1, Line, Notice, Pair, Screen, Small } from '@/ui/kit';
 import { Dl, MoneyRow } from '@/ui/owner-money';
+import { FeeBreakdownCard } from '@/ui/owner-fees';
+import type { FeeBreakdown } from '../../../../../web/src/features/owner-fees/model.ts';
 import { STATEMENT, statementLine } from '../../../../../web/src/features/app-words/owner-money.ts';
 
 // One monthly statement as stored (web app/owner/statements/[id]/page.tsx): owner totals, then each vehicle with every line and
@@ -20,6 +22,7 @@ interface StatementPage {
   not_collected?: { line: string | null; bookings: Array<{ booking_id: string; booking_number: string; vehicle_id: string; cents: number; reason_label: string }> };
   fee_waived?: { at: string } | null;
   forecast?: { text?: string | null } | null;
+  fees?: FeeBreakdown | null;
   view: { period: string; partial: string | null; debit_day_text: string; modes: Record<string, string> };
 }
 const c = (v?: number) => (v === undefined || v === null ? '' : cash(v));
@@ -35,6 +38,9 @@ export default function StatementScreen() {
   const s = r.data;
   const st = s.statement;
   const download = () => void pdf.act('pdf', () => api.call('owner.fileLink', { body: { kind: 'owner_statement', id: st.id } })).then((x) => { if (x.ok) void openSite((x.data as { url: string }).url); });
+  // REQ-973 (6570): the fee breakdown's PDF and CSV, through the same five-minute link as the statement PDF
+  const feeFile = (csv: boolean) => void pdf.act(csv ? 'fees-csv' : 'fees-pdf', () => api.call('owner.fileLink', { body: { kind: 'owner_fee_breakdown', id: st.id } }))
+    .then((x) => { if (x.ok) void openSite(`${(x.data as { url: string }).url}${csv ? '&format=csv' : ''}`); });
   return (
     <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="statement">
       <Stack.Screen options={{ title: STATEMENT.title }} />
@@ -69,6 +75,7 @@ export default function StatementScreen() {
           </Appear>
         );
       })}
+      {s.fees ? <FeeBreakdownCard data={s.fees} busy={pdf.busy} onPdf={() => feeFile(false)} onCsv={() => feeFile(true)} /> : null}
       {s.owner_lines.length ? <Card><Text style={[type.h3, { marginBottom: space.sm }]}>{STATEMENT.across}</Text><Lines lines={s.owner_lines} /></Card> : null}
       <Appear delay={60}>
         <Card>

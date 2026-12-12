@@ -2,7 +2,7 @@
 import { useId, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { setShiftFeed } from '@/server/actions/shift-feed';
-import { appleAddUrl, feedUrl, googleAddUrl, outlookAddUrl, type FeedScope } from './links';
+import { appleAddUrl, CALS, calUrl, feedUrl, googleAddUrl, outlookAddUrl, type FeedScope } from './links';
 
 // r50 (5050): one feed's controls: make the link, copy it, add it to a calendar in one click, regenerate it (the old
 // address stops working) or turn it off. A press that changes the link asks once more before it goes.
@@ -13,10 +13,10 @@ export function ShiftFeedControls({ scope, url, site }: { scope: FeedScope; url:
   const router = useRouter();
   const id = useId().replace(/:/g, '');
   const [pending, start] = useTransition();
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
   const [ask, setAsk] = useState<'regenerate' | 'revoke' | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [made, setMade] = useState(false);
+  const [, setMade] = useState(false);
   const run = (action: 'create' | 'regenerate' | 'revoke') => start(async () => {
     setErr(null);
     const r = await setShiftFeed(scope, action);
@@ -54,17 +54,27 @@ export function ShiftFeedControls({ scope, url, site }: { scope: FeedScope; url:
     <div className="stack">
       <label className="small" htmlFor={`sf-${id}`}>Your private calendar link (keep it to yourself: anyone with it sees the shifts)</label>
       <input className="input" id={`sf-${id}`} readOnly value={url} onFocus={(e) => e.currentTarget.select()} data-testid={`shift-feed-url-${scope}`} />
-      <div className="row" style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
-        <a className="btn btn--primary btn--sm" href={googleAddUrl(url)} target="_blank" rel="noopener noreferrer" data-testid={`shift-feed-connect-${scope}`}>Connect Google Calendar</a>
-        <details className="sf-add" open={made || undefined} data-testid={`shift-feed-add-${scope}`}>
-          <summary className="btn btn--ghost btn--sm">Apple, Outlook or Google</summary>
-          <div className="row" style={{ marginTop: 'var(--s-2)', flexWrap: 'wrap' }}>
-            <a className="btn btn--ghost btn--sm" href={googleAddUrl(url)} target="_blank" rel="noopener noreferrer" data-testid={`shift-feed-google-${scope}`}>Google Calendar</a>
-            <a className="btn btn--ghost btn--sm" href={appleAddUrl(url)} data-testid={`shift-feed-apple-${scope}`}>Apple Calendar</a>
-            <a className="btn btn--ghost btn--sm" href={outlookAddUrl(url)} target="_blank" rel="noopener noreferrer" data-testid={`shift-feed-outlook-${scope}`}>Outlook</a>
+      {CALS.map((c) => {
+        const u = calUrl(url, c.cal);
+        const t = c.cal === 'shifts' ? '' : `-${c.cal}`;
+        return (
+          <div key={c.cal} className="stack" data-testid={`shift-feed-cal-${scope}-${c.cal}`}>
+            <p className="small"><strong>{c.name}</strong>: {c.what}</p>
+            <div className="row" style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
+              <a className="btn btn--primary btn--sm" href={googleAddUrl(u)} target="_blank" rel="noopener noreferrer" data-testid={`shift-feed-connect${t}-${scope}`}>Add {c.name.toLowerCase()} to Google Calendar</a>
+              <details className="sf-add" data-testid={`shift-feed-add${t}-${scope}`}>
+                <summary className="btn btn--ghost btn--sm">Apple or Outlook</summary>
+                <div className="row" style={{ marginTop: 'var(--s-2)', flexWrap: 'wrap' }}>
+                  <a className="btn btn--ghost btn--sm" href={appleAddUrl(u)} data-testid={`shift-feed-apple${t}-${scope}`}>Apple Calendar</a>
+                  <a className="btn btn--ghost btn--sm" href={outlookAddUrl(u, `CarmaCars ${c.name.toLowerCase()}`)} target="_blank" rel="noopener noreferrer" data-testid={`shift-feed-outlook${t}-${scope}`}>Outlook</a>
+                </div>
+              </details>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => { void navigator.clipboard?.writeText(u).then(() => { setCopied(c.cal); setTimeout(() => setCopied(null), 1500); }).catch(() => setCopied(null)); }} data-testid={`shift-feed-copy${t}-${scope}`}>{copied === c.cal ? 'Copied' : 'Copy link'}</button>
+            </div>
           </div>
-        </details>
-        <button type="button" className="btn btn--ghost btn--sm" onClick={() => { void navigator.clipboard?.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => setCopied(false)); }} data-testid={`shift-feed-copy-${scope}`}>{copied ? 'Copied' : 'Copy link'}</button>
+        );
+      })}
+      <div className="row" style={{ flexWrap: 'wrap', alignItems: 'flex-start' }}>
         <button type="button" className="btn btn--quiet btn--sm" disabled={pending} aria-busy={pending && ask === 'regenerate' ? true : undefined} onClick={() => (ask === 'regenerate' ? run('regenerate') : setAsk('regenerate'))} data-testid={`shift-feed-regenerate-${scope}`}>{ask === 'regenerate' ? 'Yes, make a new link' : 'Regenerate link'}</button>
         <button type="button" className="btn btn--quiet btn--sm" disabled={pending} aria-busy={pending && ask === 'revoke' ? true : undefined} onClick={() => (ask === 'revoke' ? run('revoke') : setAsk('revoke'))} data-testid={`shift-feed-revoke-${scope}`}>{ask === 'revoke' ? 'Yes, turn it off' : 'Turn off'}</button>
       </div>

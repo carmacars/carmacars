@@ -13,11 +13,12 @@ import { GiftBox } from '@/ui/renter/gift';
 import { useState } from 'react';
 import { money } from '@/logic/format';
 import type { GiftState } from '@/logic/renter/shared';
+import { payByCard as cardSheet } from '@/ui/card-pay';
 
 // Sign and pay (the site's /account/bookings/[number]/checkout): what is left, the steps, 1. Sign (the signed card, or
 // the signing screen), then 2. Pay: locked until signed, the e-Transfer box when card payments are off, the agreed
-// offline way, or the card. The card goes into the payment provider's own form on the site's pay page (Airwallex,
-// REQ-741); the card never touches the app. Then the tip.
+// offline way, or the card. The card goes into Airwallex's own native card sheet (src/ui/card-pay.ts, REQ-741/844): the card
+// number never touches the app's code or our server. Then the tip.
 export default function Pay() {
   const { number } = useLocalSearchParams<{ number: string }>();
   const { api, config } = useApp();
@@ -26,6 +27,7 @@ export default function Pay() {
   const v = useView('renter.checkout', number);
   const { busy, error, act } = useAct();
   const [gift, setGift] = useState<GiftState | null>(null);
+  const [cardMsg, setCardMsg] = useState<string | null>(null);
   if (v.loading) return <Busy label="Opening sign and pay" />;
   if (!v.data) return <Failed message={v.error ?? 'This page could not be loaded.'} onRetry={v.reload} />;
   const c = v.data;
@@ -34,10 +36,24 @@ export default function Pay() {
   const c$ = (x: number) => { const m = money(x); return !m || /\.\d\d$/.test(m) ? m : `${m}.00`; };
   const again = () => { forgetTrip(); v.reload(); };
   const many = c.steps.length > 1;
-  // the card: the server starts the payment (its own checks: signed, licence, email), then the site's pay page takes the card
+  // the card: the server starts the payment (its own checks: signed, licence, email), Airwallex's sheet takes the card, then the
+  // server reads the payment again from Airwallex and confirms the booking (trip.payFinish, the site's finalizePayment)
   const payByCard = async () => {
+    setCardMsg(null);
     const r = await act('card', () => api.call('trip.payStart', { params: { number } }));
-    if (r.ok) { await openSite(`/account/bookings/${number}/checkout#pay`, config?.site_url); again(); }
+    if (!r.ok) return;
+    const s = r.data as { provider: string; intentId: string; clientSecret: string; amountCents: number; coverageNetwork: { label: string } | null };
+    if (s.provider !== 'airwallex') { await openSite(`/account/bookings/${number}/checkout#pay`, config?.site_url); again(); return; }
+    const done = await cardSheet(s.clientSecret, s.amountCents);
+    if (done.kind === 'cancelled') return;
+    if (done.kind === 'site') { await openSite(`/account/bookings/${number}/checkout#pay`, config?.site_url); again(); return; }
+    if (done.kind === 'error') { setCardMsg(done.message); again(); return; }
+    if (done.kind === 'processing') { setCardMsg('Your payment is processing. We will email you when it clears.'); again(); return; }
+    const f = await act('card', () => api.call('trip.payFinish', { params: { number }, body: { intentId: done.intentId } }));
+    const d = f.ok ? (f.data as { ok: boolean; status?: string; message?: string }) : null;
+    if (d?.ok) { router.replace(`/trip/${number}?paid=1` as never); return; }
+    setCardMsg(d?.message ?? (f.ok ? 'Your payment is processing. We will email you when it clears.' : f.message));
+    again();
   };
 
   return (
@@ -105,6 +121,7 @@ export default function Pay() {
               {g ? <GiftBox number={number} state={g} depositCents={c.deposit_cents} onChange={setGift} onPaid={() => router.replace(`/trip/${number}?paid=1` as never)} /> : null}
               {!covered ? (<>
                 <Button label={`Pay ${g && g.applied_cents > 0 ? c$(g.card_due_cents) : c.due}`} busy={busy === 'card'} onPress={() => void payByCard()} testID="pay-now" />
+                {cardMsg ? <Notice tone="bad">{cardMsg}</Notice> : null}
                 <Small>Card details go straight to our payment provider. CarmaCars never sees your full card number.</Small>
                 <Small style={{ marginTop: space.sm }}>{c.deposit_line}</Small>
               </>) : null}

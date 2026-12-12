@@ -50,7 +50,7 @@ export const TollEntry: ClientComp = ({ ctx }) => {
       <WhenField label="When it happened" mode="date" value={v.day} onChange={set('day')} error={errs.occurred_at} testID="toll-log-day" />
       <WhenField label="Time" mode="time" value={v.time} onChange={set('time')} testID="toll-log-time" />
       <Switch label="Time not stated (date only)" on={v.time_unknown} onChange={(x) => setV((s) => ({ ...s, time_unknown: x }))} />
-      {text('amount', 'Amount')}{text('place', 'Place')}
+      {text('amount', 'Amount ($)')}{text('place', 'Place')}
       <WhenField label="Due date" mode="date" value={v.due_on} onChange={set('due_on')} testID="toll-log-due_on" />
       <WhenField label="Received" mode="date" value={v.received_on} onChange={set('received_on')} testID="toll-log-received_on" />
       {text('note', 'Note', { multiline: true })}

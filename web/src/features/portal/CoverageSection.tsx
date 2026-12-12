@@ -52,7 +52,7 @@ export function CoverageSection({ number, c, cards = [], need }: { number: strin
 
       {c.option === 1 && !c.confirmed && (
         <div className="stack">
-          <p className="small">Send two pages of your own auto policy: the pink slip (your liability insurance card) and the OPCF 27 endorsement page, each a PDF or a photo. The policy must still be active after your return on {fmtDay(c.return_date)}. Our team checks them before pickup.</p>
+          <p /* density-allow: form hint for an upload */ className="small">Send two pages of your own auto policy: the pink slip (your liability insurance card) and the OPCF 27 endorsement page, each a PDF or a photo. The policy must still be active after your return on {fmtDay(c.return_date)}. Our team checks them before pickup.</p>
           <div className="field"><label className="label" htmlFor="pt-cov-insurer_name">Insurer</label>
             <InsurerSelect id="pt-cov-insurer_name" value={d.insurer_name ?? ''} onChange={(v) => setD((x) => ({ ...x, insurer_name: v }))} required testId="coverage-insurer" /></div>
           <div className="field-row">{field('policy_number', 'Policy number', { maxLength: 60 })}{field('policy_expiry', 'Policy expiry', { type: 'date', min: exp.min, max: exp.max })}</div>

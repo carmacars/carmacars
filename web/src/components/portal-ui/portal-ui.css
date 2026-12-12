@@ -53,6 +53,7 @@
 .pu-stat { display: grid; gap: 0.35rem; align-content: start; min-width: 0; }
 .pu-stat__label { font-size: var(--fs-xs); color: var(--text-2); font-weight: 500; }
 .pu-stat__value { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.5rem, 1.2rem + 1.1vw, 2.125rem); line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+.pu-stat__value, .pu-stat__sub, .pu-stat__label { min-width: 0; overflow-wrap: anywhere; } /* a long date or amount wraps inside its card, never past it (Salah's 375 px Payouts screenshot, Dec 11) */
 .pu-stat__sub { font-size: var(--fs-xs); color: var(--text-2); }
 .pu-stat__delta { display: inline-flex; align-items: center; gap: 0.25rem; font-size: var(--fs-xs); font-weight: 600; }
 .pu-stat__delta[data-dir="up"] { color: var(--pu-ok); }

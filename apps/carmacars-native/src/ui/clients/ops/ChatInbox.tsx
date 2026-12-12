@@ -130,7 +130,7 @@ function ChatThread({ id, portal, open, onChange }: { id: string; portal: 'admin
           <Text key={m.id} style={[type.small, { textAlign: 'center' }]}>{m.meta?.staff_only ? <Bold>Staff note: </Bold> : null}{m.body}</Text>
         ) : (
           <View key={m.id} accessibilityLabel={m.sender} style={{ alignSelf: m.sender === 'visitor' ? 'flex-start' : 'flex-end', maxWidth: '90%', backgroundColor: m.sender === 'visitor' ? color.field : m.sender === 'ai' ? color.track : color.redSoft, borderRadius: 12, padding: space.md, gap: 2 }}>
-            <Text style={type.small}>{m.sender === 'visitor' ? c.who : m.sender === 'ai' ? 'Assistant' : m.staff_name ?? m.name} {clock(m.at)}</Text>
+            <Text style={type.small}>{m.sender === 'visitor' ? c.who : m.sender === 'ai' ? 'Assistant' : m.staff_name ? `Sent by ${m.staff_name}` : m.name} {clock(m.at)}</Text>
             <Text style={type.body}>{m.body}</Text>
             {m.sender === 'ai' && Array.isArray((m.meta as { refused?: string[] })?.refused) ? <Small>A reply was replaced by the rules: {((m.meta as { refused: string[] }).refused).join(', ')}</Small> : null}
           </View>))}

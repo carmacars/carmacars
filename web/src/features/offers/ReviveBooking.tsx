@@ -11,6 +11,8 @@ export function ReviveBooking({ booking, refresh, testId = 'revive-booking' }: {
     { name: 'method', label: 'Paid by', type: 'select', value: 'e_transfer', options: [['e_transfer', 'e-Transfer'], ['cash', 'Cash'], ['card_terminal', 'Card terminal'], ['bank_transfer', 'Bank transfer'], ['cheque', 'Cheque'], ['other', 'Other']] },
     { name: 'received_on', label: 'Received on', type: 'date' },
     { name: 'reference', label: 'Reference', type: 'text' },
+    { name: 'silent', label: 'Revive in silence (REQ-860)', type: 'bool', hint: 'The renter is not emailed or texted and gets no Sign and pay link; the signature is overridden by you. Use when they already paid, signed or had the car. Then record the trip or handover.' },
+    { name: 'signature_override_reason', label: 'Silent only: why the signature is overridden', type: 'text', placeholder: 'Renter already had the car' },
     { name: 'overlap_reason', label: 'Car taken by another booking? Why both had it (Admin override)', type: 'text', hint: 'Only when the car is taken for these dates and both bookings really had it: the overlap is allowed, kept and shown on both bookings. Empty: a taken car refuses the revive.' },
   ];
   return <Act ops action="booking_revive" payload={{ booking }} label="Revive" title="Revive this booking (same number)" fields={fields} refresh={refresh}

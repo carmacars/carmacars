@@ -31,6 +31,7 @@ test('only the listed routes work without a session: the public catalogue, the p
   // per number, network address and day, as for the website's box), the sign-up and password pages (the bot check guards the sign-up
   // and the reset; an email link's token is the key), and the personal links of an email or text (a candidate's, a
   // signer's, a reviewer's, a gift card's, a meeting's: the link's own token is the key, exactly as on the site)
+  // link.partnerInvite*: a partner rental company's invite link (REQ-989): its 64-character token is the key, registering passes the bot check
   // link.partner*: a referral partner's own page has no sign-in; the id and key in its link are the key, checked by loadPortal as on the site
   assert.deepEqual(open, [
     'apply.calc', 'apply.landing', 'apply.methods', 'apply.models', 'apply.start', 'apply.submit', 'apply.vin', 'auth.confirmAgain', 'auth.link',
@@ -40,7 +41,7 @@ test('only the listed routes work without a session: the public catalogue, the p
     'careers.book', 'careers.booking', 'careers.call', 'careers.cancel', 'careers.confirm', 'careers.interview', 'careers.interviewRenew',
     'careers.salesOffer', 'careers.salesYes', 'cars', 'cars.available', 'config', 'contact.send', 'content', 'content.deal', 'content.path',
     'investor.file', 'link.driver', 'link.driverLicence', 'link.driverPhoto', 'link.driverSign', 'link.esign', 'link.giftCard', 'link.meet',
-    'link.meetAct', 'link.owner', 'link.ownerSign', 'link.partner', 'link.partnerBank', 'link.partnerNotify', 'link.pay', 'link.returned',
+    'link.meetAct', 'link.owner', 'link.ownerSign', 'link.partner', 'link.partnerBank', 'link.partnerInvite', 'link.partnerInviteClaim', 'link.partnerNotify', 'link.pay', 'link.returned',
     'link.returnedPhoto', 'link.returnedSend', 'link.review', 'link.reviewAct', 'link.unsubscribe', 'link.unsubscribeDo', 'link.version',
     'link.versionSign', 'pages.ownerApply', 'pages.vinLookup', 'pages.vinModels', 'pagesb.form', 'pagesb.giftPrice', 'site', 'verify.sha',
     'vin.read']);
@@ -98,6 +99,13 @@ test('request shapes: the cleaned fields, unknown fields dropped, the first wron
   assert.equal(parse(upload, { kind: 'selfie', contentType: 'image/jpeg', size: 400_000 }).ok, true);
   assert.equal(parse(upload, { kind: 'passport', contentType: 'image/jpeg', size: 1 }).ok, false);
   assert.equal(parse(upload, { kind: 'selfie', contentType: 'image/svg+xml', size: 1 }).ok, false);
+  // REQ-1047: the app saves the licence photo with later (no read on the request), then asks upload.check for the read
+  const confirm = parse(def('upload.confirm').body!, { ticket: 'x'.repeat(20), later: true });
+  assert.equal(confirm.ok && (confirm.data as { later?: boolean }).later, true);
+  assert.equal(parse(def('upload.confirm').body!, { ticket: 'x'.repeat(20), later: 'yes' }).ok, false);
+  assert.equal(def('upload.check').method, 'POST');
+  assert.equal(def('upload.check').auth, 'user');
+  assert.equal(parse(def('upload.check').body!, {}).ok, false);
   assert.equal(parse(def('auth.passkeyVerify').body!, { challenge_id: 'nope', credential: {} }).ok, false);
 });
 

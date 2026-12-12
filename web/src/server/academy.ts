@@ -12,6 +12,8 @@ export async function academyUser(next: string, admin = false) {
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(next)}`);
   const roles = await rolesOf(user.id);
   if (admin ? !roles.admin : !(roles.va || roles.field)) redirect(admin ? '/admin/no-access' : roles.admin ? '/admin/academy/learn' : '/staff/no-access');
+  // a locked account (days away, or two townhalls missed) sees the sign-in notice with the restore steps; the database refuses every call for it
+  if (roles.inactive_locked) redirect('/sign-in?locked=inactivity');
   const aal = await sessionAal();
   if (roles.two_step_required && aal !== 'aal2') redirect(`/two-step?next=${encodeURIComponent(next)}`);
   return { user, roles, aal };

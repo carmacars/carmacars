@@ -1,6 +1,7 @@
 import Link from '@/components/Link';
 import { SEO_WORDS as W } from '@/features/site-pages/seo-copy';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
+import { rootOfCode } from '@/lib/edge/scraper-guard';
 import { AnswerBlock } from '@/components/AnswerBlock';
 import { CarCard } from '@/components/CarCard';
 import { Crumbs } from '@/components/Crumbs';
@@ -48,7 +49,13 @@ async function load(slug: string) {
   const p = raw ? withCopy(raw) : null;
   if (p) return { p, hub: null };
   const hub = await getHub('rental', 'car-rental', slug);
-  if (!hub) notFound();
+  if (!hub) {
+    // REQ-858: a deleted place outside Ontario (its slug ends with its region code) moves to its country or province page
+    const root = /-([a-z]{2,3})(?:-\d+)?$/.exec(slug)?.[1];
+    const to = root && root !== 'on' ? rootOfCode(root) : null;
+    if (to) permanentRedirect(`/car-rental/${to}`);
+    notFound();
+  }
   return { p: null, hub };
 }
 export async function generateMetadata({ params }: Params) {

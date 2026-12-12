@@ -6,6 +6,7 @@ import { pageMeta } from '@/features/seo/meta';
 import { door, requireStaff } from '@/server/door';
 import { TeamGroupCard } from '@/features/staff-clock/TeamGroupCard';
 import { TownhallCard } from '@/features/townhall/TownhallCard';
+import { MeetingsCard } from '@/features/meetings/MeetingsCard';
 import { MyRewardsCard } from '@/features/staff-rewards/MyRewards';
 import { FieldButton } from '@/features/field/FieldButton';
 import { Plate } from '@/features/field/Plate';
@@ -25,7 +26,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Today', path: '/staff/field', noindex: true, description: 'Your shift and your work list for the day.' });
 
 const dateText = (d: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(`${d}T12:00:00Z`));
-const TODO_HREF: Record<string, string> = { field_receipt_missing: '/staff/field/shifts#spending', field_pay_details: '/staff/field/pay#pay-details', first_day: '/staff/welcome' };
+const TODO_HREF: Record<string, string> = { field_receipt_missing: '/staff/field/shifts?tab=money#spending', field_pay_details: '/staff/field/pay#pay-details', first_day: '/staff/welcome' };
 const tomorrowIso = () => { const d = new Date(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date()) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
 
 // Today (r35 part X; 06-field.md section 2): the shift and Clock in at the top, then one ordered list of the day's work built from
@@ -64,6 +65,8 @@ export default async function FieldToday({ searchParams }: { searchParams: Promi
       {!tomorrow && <MissingHandovers userId={user.id} mode="field" base="/staff" />}
       {/* 2590: the weekly townhall, from the day before until it ends */}
       <TownhallCard userId={user.id} />
+      {/* Mahad doc 2 edit 8: the meetings this person is invited to, Join from 15 minutes before */}
+      <MeetingsCard userId={user.id} />
       {/* r48 (3261): the staff member's discount and free rental days */}
       {!tomorrow && <MyRewardsCard userId={user.id} href="/staff/field/rewards" />}
       <nav className="fd-days" aria-label="Day">
@@ -114,6 +117,7 @@ export default async function FieldToday({ searchParams }: { searchParams: Promi
       </section>}
       <p className="small fp-links"><Link prefetch={false} className="link" href="/staff/field/now">Cars now</Link> · <Link prefetch={false} className="link" href="/staff/field/map">Map of your cars</Link> · <Link prefetch={false} className="link" href="/staff/field/check-ins" data-testid="field-checkins-link">Check-in visits</Link> · <Link prefetch={false} className="link" href="/staff/field/old-photos" data-testid="field-old-photos-link">Add old photos</Link>
         {tk.phone ? <> · <a className="link" href={tel(tk.phone)}>Call CarmaCars, {tk.phone}</a></> : null}</p>
+      {!tomorrow && <p className="gm-links"><Link prefetch={false} className="link" href="/staff/field/photos" data-testid="field-bulk-photos">Upload many photos from the camera roll</Link></p>}
       {!tomorrow && <AddButton cars={cars} bookings={bookings} reportCars={report.vehicles} preps={preps} startOpen={sp.add === 'problem' ? 'problem' : sp.add === 'money' ? 'money' : null} />}
     </>
   );

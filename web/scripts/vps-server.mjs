@@ -39,7 +39,7 @@ import { refreshSession } from '../src/lib/auth/edge-refresh.ts';
 import { emailLinkCookie } from '../src/lib/track/shared.ts';
 import { SCHEMA_HEADER, SCHEMA_MARKER } from '../src/lib/schema-marker.ts';
 import { EDGE_HEADER, ORIGIN_WAIT_MS, SITEMAP_BROWSER_CC, STALE_HEADER, hasSession, isProbe, keptCopyFresh, keptSitemap, sitemapCopyFresh, staleKey, staleWorthy } from '../src/lib/edge/page-cache.ts';
-import { checkPage, deletedPlace, fromEngine, longTail, marketOf, marketStored, offMarketPlace, oldModelYear, oldYearGone, outOfMarket, placeRegionBit, scraperGuard, tooMany, vehiclePageYear } from '../src/lib/edge/scraper-guard.ts';
+import { checkPage, deletedPlace, fromEngine, listedPlaceNames, liveTermKeys, longTail, marketOf, marketStored, movedTo, offMarketPlace, oldModelYear, oldYearGone, outOfMarket, placeRegionBit, removedPageTarget, scraperGuard, unlistedSitemap, tooMany, vehiclePageYear } from '../src/lib/edge/scraper-guard.ts';
 import { RATE_LIMITED_BOT, keptToScope, shield, shieldResponse } from '../src/lib/edge/bot-shield.ts';
 import { hostAction } from '../src/lib/edge/canonical-host.ts';
 import { PATH_HEADER, portalPathHeader, portalSignIn } from '../src/lib/edge/portal-gate.ts';
@@ -47,7 +47,7 @@ import { jobsToRun, pushWaiting } from '../src/lib/edge/cron-gate.ts';
 import { kickNow, notifyKick, tickPlan } from '../src/lib/edge/notify-kick.ts';
 import { cronEnabled, jobsForTick } from '../src/lib/platform/cron-plan.ts';
 import { LISTEN_CHANNEL, createKicker, createListener, listenUrl } from '../src/lib/platform/db-listen.ts';
-import { INBOUND_PATH, MAX_INBOUND_BYTES, SIGNATURE_HEADER, inboundSecret, routeInbound, verifyInbound } from '../src/lib/platform/inbound-email.ts';
+import { INBOUND_PATH, MAX_INBOUND_BYTES, MAX_RECEIPT_BYTES, SIGNATURE_HEADER, STREAM_HEADER, inboundSecret, isReceiptsAddress, routeInbound, verifyInbound, verifyInboundStream } from '../src/lib/platform/inbound-email.ts';
 import { RenderGate, WindowLimiter, crawlerVerifier, geoCookie, geoFromHeaders, keptCopies } from '../src/lib/platform/node-edge.ts';
 import { replyMime } from '../src/features/auto-reply/faq.ts';
 import { CrawlWatch, Rewarm, crawlEngine, safePath } from '../src/lib/platform/crawl-watch.ts';
@@ -83,7 +83,17 @@ async function waitReady() {
 }
 
 // ------------------------------------------------------------------ what the tick learns (the Worker keeps these in KV or D1)
-const flags = { searchCore: false, cpuGuard: false, placeMarket: 0, vpageMinYear: 0 };
+const flags = { searchCore: false, cpuGuard: false, placeMarket: 0, marketKnown: false, vpageMinYear: 0, liveTerms: null, placeNames: null };
+// REQ-858: the live place terms (the stored place sitemap list, one small read per full tick), so a removed place page
+// moves to the same term's country or province page; until it is read, removed pages keep their 410
+async function readLiveTerms() {
+  const url = env.NEXT_PUBLIC_SUPABASE_URL, key = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return;
+  try {
+    const r = await fetch(`${String(url).replace(/\/$/, '')}/rest/v1/rpc/sitemap_read`, { method: 'POST', headers: { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ p_name: 'place_sitemap_files' }), signal: AbortSignal.timeout(5000) });
+    if (r.ok) { const j = await r.json(); const t = liveTermKeys(j), n = listedPlaceNames(j); if (t) flags.liveTerms = t; if (n) flags.placeNames = n; }
+  } catch { /* keep the last list */ }
+}
 
 const secHeaders = () => Object.fromEntries(Object.entries(securityHeaders()).map(([k, v]) => [k.toLowerCase(), v]));
 const supabaseOrigin = () => { try { const o = new URL(String(env.NEXT_PUBLIC_SUPABASE_URL)).origin; return o.endsWith('.supabase.co') ? [] : [o]; } catch { return []; } };
@@ -125,11 +135,18 @@ async function inbound(req, res, head) {
   const json = (status, o) => { res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...secHeaders() }); res.end(JSON.stringify(o)); };
   if (!jobToken) { req.resume(); return json(503, { ok: false }); }
   // the forwarder refuses a message above 1 MB; as text sent on, it can be up to three times that in bytes
-  const chunks = []; let size = 0;
-  for await (const c of req) { size += c.length; if (size > MAX_INBOUND_BYTES * 3 + 4096) { json(413, { ok: false }); req.destroy(); return; } chunks.push(c); }
-  const raw = Buffer.concat(chunks).toString('utf8');
   const from = head('x-envelope-from') ?? '', to = head('x-envelope-to') ?? '';
-  if (!(await verifyInbound(await inboundKey, head(SIGNATURE_HEADER), from, to, raw, Math.floor(Date.now() / 1000)))) return json(403, { ok: false });
+  // REQ-977 (6463): receipts@ arrives streamed (up to 25 MB, the size signed instead of the body)
+  const streamed = head(STREAM_HEADER) === '1' && isReceiptsAddress(to);
+  const cap = streamed ? MAX_RECEIPT_BYTES : MAX_INBOUND_BYTES * 3 + 4096;
+  const chunks = []; let size = 0;
+  for await (const c of req) { size += c.length; if (size > cap) { json(413, { ok: false }); req.destroy(); return; } chunks.push(c); }
+  const body = Buffer.concat(chunks);
+  const raw = body.toString('utf8');
+  const nowS = Math.floor(Date.now() / 1000);
+  const ok = streamed ? await verifyInboundStream(await inboundKey, head(SIGNATURE_HEADER), from, to, body.length, nowS)
+    : await verifyInbound(await inboundKey, head(SIGNATURE_HEADER), from, to, raw, nowS);
+  if (!ok) return json(403, { ok: false });
   const post = async (pathname, m) => {
     const r = await fetch(`http://127.0.0.1:${INNER}${pathname}`, { method: 'POST', body: m.raw, signal: AbortSignal.timeout(120_000),
       headers: { authorization: `Bearer ${jobToken}`, 'content-type': 'message/rfc822', 'x-envelope-from': m.from, 'x-envelope-to': m.to,
@@ -255,9 +272,10 @@ async function tick() {
   const plan = tickPlan(Date.now());
   if (!plan.full) { await kickNow(env, (p) => runJob(p)).catch(() => undefined); return; }
   const due = await jobsToRun(env);
+  void readLiveTerms();
   if (due.checked) {
     flags.cpuGuard = !!due.cpu_guard; flags.searchCore = !!due.search_core;
-    if (due.place_market !== undefined) flags.placeMarket = marketStored(due.place_market);
+    if (due.place_market !== undefined) { flags.placeMarket = marketStored(due.place_market); flags.marketKnown = true; }
     if (due.vpage_min_year !== undefined) flags.vpageMinYear = due.vpage_min_year;
   }
   const pushDue = await pushWaiting(env).catch(() => false);
@@ -290,7 +308,7 @@ async function startListen() {
 function startCron() {
   if (!cronEnabled(env)) { log('cron: off (CRON_ENABLED is not 1): the job routes are not asked for from here'); return; }
   if (!jobToken) { log('cron: off (no LINK_SIGNING_KEY)'); return; }
-  const next = () => setTimeout(() => { tick().catch(() => undefined); next(); }, 60_000 - (Date.now() % 60_000) + 250).unref();
+  const next = () => setTimeout(() => { if (draining) return; tick().catch(() => undefined); next(); }, 60_000 - (Date.now() % 60_000) + 250).unref();
   next();
   log('cron: on (every minute; the jobs on every fifth)');
   startListen().catch(() => undefined);
@@ -324,8 +342,18 @@ async function handle(req, res) {
   const altHost = hostWhat.kind === 'noindex';
   const ua = head('user-agent');
   if (method === 'GET' || method === 'HEAD') {
-    if (placeRegionBit(pathname) !== null && (deletedPlace(pathname) || offMarketPlace(pathname, marketOf(flags.placeMarket)))) return sendWeb(res, outOfMarket(secHeaders()));
-    if (vehiclePageYear(pathname) !== null && oldModelYear(pathname, flags.vpageMinYear)) return sendWeb(res, oldYearGone(secHeaders()));
+    // REQ-858: a removed page moves (301, one hop) to its closest live page; 410 only when it has none
+    // REQ-1014: until the first tick has read the market (a restart or a deploy, or a busy database), the regions that are on are
+    // unknown: a place of another region is answered by the app, never 410 from the Ontario-only default (the sitemap lists
+    // the regions that are on, so the post-deploy live check found listed pages answering 410)
+    const removed = placeRegionBit(pathname) !== null && (deletedPlace(pathname) || (flags.marketKnown && offMarketPlace(pathname, marketOf(flags.placeMarket))));
+    const oldYear = !removed && vehiclePageYear(pathname) !== null && oldModelYear(pathname, flags.vpageMinYear);
+    if (removed || oldYear) {
+      req.resume();
+      const to = removedPageTarget(pathname, flags.liveTerms, marketOf(flags.placeMarket));
+      if (to) return sendWeb(res, movedTo(to, secHeaders()));
+      return sendWeb(res, removed ? outOfMarket(secHeaders()) : oldYearGone(secHeaders()));
+    }
   }
   const core = await keptToScope(ua, pathname, async () => flags.searchCore, async () => flags.cpuGuard);
   const sh = shield(method, url.toString(), ua, core);
@@ -346,6 +374,13 @@ async function handle(req, res) {
     return sendWeb(res, checkPage(secHeaders()));
   }
   // REQ-561: a sitemap file kept by this process within SITEMAP_TTL_S answers from the copy, with no database call
+  // REQ-851, BR-488: a sitemap file the index no longer lists answers 404 at once, never a turn at the gate
+  if ((method === 'GET' || method === 'HEAD') && unlistedSitemap(pathname, flags.placeNames)) {
+    req.resume();
+    res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=86400', ...secHeaders() });
+    res.end(method === 'HEAD' ? undefined : 'Not found');
+    return;
+  }
   const smKey = sitemaps && (method === 'GET' || method === 'HEAD') && keptSitemap(pathname) ? `${host}${pathname}` : null;
   if (smKey) {
     const c = await sitemaps.get(smKey);
@@ -519,9 +554,36 @@ function watchCrawler(req, res) {
   });
 }
 
+// REQ-834 (zero server errors through a deploy, Dec 12): the port opens only once the app answers, so Caddy never sends a
+// request to a site still starting (it is refused at once and goes to the other container, or waits for this one); on
+// SIGTERM the port closes, every request already in flight finishes (up to DRAIN_MS) and only then the app stops. Before,
+// the app was stopped at the signal and requests in flight ended as 502s (about 3 for crawlers on every deploy).
+const DRAIN_MS = Number(process.env.DRAIN_MS || 25_000);
+let draining = false;
+const inFlight = new Set();
 const server = http.createServer((req, res) => {
+  if (draining) res.setHeader('connection', 'close');
+  inFlight.add(res);
+  res.on('close', () => { inFlight.delete(res); if (draining) server.closeIdleConnections(); });
   watchCrawler(req, res);
   handle(req, res).catch(() => { if (!res.headersSent) res.writeHead(500, secHeaders()); res.end(); });
 });
-server.listen(PORT, () => { waitReady().then(startCron); });
-for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { listener?.stop().catch(() => undefined); app.removeAllListeners('exit'); app.kill('SIGTERM'); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 10_000).unref(); });
+waitReady().then(() => { if (!draining) server.listen(PORT, startCron); });
+function drain(sig) {
+  if (draining) return;
+  draining = true;
+  log(`${sig}: no new requests; the ones in flight finish first (at most ${DRAIN_MS / 1000} s)`);
+  listener?.stop().catch(() => undefined);
+  // a response not yet started closes its connection when done, so Caddy never reuses a socket that is about to close
+  for (const res of inFlight) if (!res.headersSent) res.setHeader('connection', 'close');
+  let stopped = false;
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    app.removeAllListeners('exit'); app.on('exit', () => process.exit(0)); app.kill('SIGTERM'); setTimeout(() => process.exit(0), 3_000).unref();
+  };
+  if (server.listening) server.close(stop); else stop();
+  server.closeIdleConnections();
+  setTimeout(stop, DRAIN_MS).unref();
+}
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => drain(sig));

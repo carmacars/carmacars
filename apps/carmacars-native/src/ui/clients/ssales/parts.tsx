@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, St
 import { color, radius, space, TOUCH, type } from '@/theme';
 import { Appear, Notice, useReducedMotion } from '@/ui/kit';
 import { usePortalAct, type ActResult } from '@/api/portal';
+import { Icon } from '@/ui/icons';
 
 // Parts shared by this area's counterparts: the web's select as a sheet of options, a radio line, a dialog,
 // the hint beside a greyed-out button (web WhyDisabled), the ok or error line, and the office action (vaAct).
@@ -47,7 +48,7 @@ export function Pick<V extends string>({ label, value, options, onChange, placeh
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${shown}`} accessibilityHint="Opens the choices" onPress={() => setOpen(true)}
         style={[s.pick, !!error && { borderColor: color.red }]}>
         <Text style={[type.body, { flex: 1, color: options.some(([v]) => v === value) ? color.ink : color.muted }]} numberOfLines={2}>{shown}</Text>
-        <Text style={[type.body, { color: color.muted }]} accessibilityElementsHidden importantForAccessibility="no">▾</Text>
+        <Icon name="down" size={18} tint={color.muted} />
       </Pressable>
       {error ? <Text accessibilityLiveRegion="polite" style={[type.small, { color: color.red, marginTop: space.xs }]}>{error}</Text> : null}
       <Sheet open={open} title={label} close={() => setOpen(false)}>

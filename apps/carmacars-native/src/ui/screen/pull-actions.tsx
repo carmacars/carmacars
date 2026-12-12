@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type LayoutChangeEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
@@ -8,6 +8,11 @@ import * as Haptics from 'expo-haptics';
 import { PULL, pullDistance, stageOf, trayIndex, turnOf, type Stage } from '@/logic/pull';
 import { color, font, motion, radius, shadow, space, TOUCH, type } from '@/theme';
 import { useReducedMotion } from '@/ui/kit';
+import { AnchorCtx, type Anchors } from './anchors';
+import { BAND, carWidth, nextCar, type PullCar } from '@/shared';
+
+// REQ-1002: the car of the last pull, so the next pull shows the next car of the fleet (on every list of the app)
+let lastCar = -1;
 
 // REQ-845 (Abbas, Dec 7: "1 gesture, 10 different responses") and the r50 branded pull to refresh, one shared component
 // for every list of the app (build once, REQ-791): To do, Bookings, Leads, Chats, Cars, My bookings. Each list passes its
@@ -18,25 +23,50 @@ import { useReducedMotion } from '@/ui/kit';
 // Nothing happens when the list is scrolled away from the top. With Reduce Motion the mark and the tray appear without
 // travel. Branded (spec, Dec 7: "nicer and more appealing pull down to refresh"): a real car's side cutout (the art of the
 // car cards' drive-off) drives in from the left with the pull, idles while the list loads, then drives off to the right;
-// with Reduce Motion, or before any cutout is made, the website's red ring instead. VoiceOver and TalkBack get every action as a named action of the list (no gesture needed).
+// with Reduce Motion, or before any cutout is made, the website's red ring instead. REQ-1002 (Dec 12): the whole page slides
+// down and a red band with a road opens above it; the car drives on that road, never over the page, and every pull shows
+// the next car of the fleet (web/src/features/pull-refresh/cars.ts, the same rules as the website). VoiceOver and TalkBack get every action as a named action of the list (no gesture needed).
 export interface PullAction { key: string; label: string; glyph: string; onPress: () => void }
 export interface PullSearch { value: string; onChange: (v: string) => void; placeholder?: string; onSubmit?: () => void }
 
+const BAND_MAX = PULL.max + 160;
 const haptic = (k: 'tick' | 'go' | 'tray') => {
   if (Platform.OS === 'web') return;
   if (k === 'tick') void Haptics.selectionAsync().catch(() => undefined);
   else void Haptics.impactAsync(k === 'go' ? Haptics.ImpactFeedbackStyle.Light : Haptics.ImpactFeedbackStyle.Medium).catch(() => undefined);
 };
 
-export function PullActions({ children, onRefresh, refreshing = false, search, actions = [], footer, header, padded = true, testID }: {
+export function PullActions({ children, onRefresh, refreshing: loading = false, search, actions = [], footer, header, padded = true, testID, jump }: {
   children: ReactNode; onRefresh?: () => void; refreshing?: boolean; search?: PullSearch; actions?: PullAction[]; footer?: ReactNode;
   /** stays above the list and does not move with the pull (a page head with its tabs) */ header?: ReactNode; padded?: boolean; testID?: string;
+  /** REQ-864: set to a function that scrolls to a part of the page (#id); it returns false when the page has no such part */
+  jump?: MutableRefObject<((id: string) => boolean) | null>;
 }) {
   const reduce = useReducedMotion();
-  const mover = useApp().config?.mover ?? null;
+  // only a refresh the person pulled for shows the car or the mark (Dec 12: a page reloading after an action or a live
+  // update drove the car across the page "on its own")
+  const pulled = useRef(false);
+  if (!loading && pulled.current === true) pulled.current = false;
+  const refreshing = loading && pulled.current;
+  const pullRefresh = () => { pulled.current = true; onRefresh?.(); };
+  const config = useApp().config;
+  const fleet = useMemo<PullCar[]>(() => config?.movers?.length ? config.movers : config?.mover ? [config.mover] : [], [config?.movers, config?.mover]);
+  const [carAt, setCarAt] = useState(() => (lastCar >= 0 && lastCar < fleet.length ? lastCar : nextCar(fleet.length, -1)));
+  const mover = fleet[carAt] ?? fleet[0] ?? null;
   const drive = !reduce && !!mover;
-  // one cutout, loaded before the first pull
-  useEffect(() => { if (mover?.url) void Image.prefetch(mover.url).catch(() => undefined); }, [mover?.url]);
+  const nextPull = () => { if (fleet.length > 1) { lastCar = nextCar(fleet.length, carAt); setCarAt(lastCar); } };
+  const scroller = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const content = useRef<React.ComponentRef<typeof View>>(null);
+  const parts = useRef(new Map<string, React.ComponentRef<typeof View>>());
+  const anchors = useMemo<Anchors>(() => ({ set(id, v) { if (v) parts.current.set(id, v); else parts.current.delete(id); } }), []);
+  if (jump) jump.current = (id: string) => {
+    const v = parts.current.get(id);
+    if (!v || !content.current) return false;
+    v.measureLayout(content.current, (_x: number, y: number) => scroller.current?.scrollTo({ y: Math.max(0, y - space.md), animated: !reduce }), () => {});
+    return true;
+  };
+  // every cutout, loaded before the first pull
+  useEffect(() => { if (fleet.length) void Image.prefetch(fleet.map((c) => c.url)).catch(() => undefined); }, [fleet]);
   const [dist, setDist] = useState(0);
   const [held, setHeld] = useState(false);
   const [hover, setHover] = useState(-1);
@@ -59,6 +89,7 @@ export function PullActions({ children, onRefresh, refreshing = false, search, a
   }, [refreshing, reduce, spin]);
   // the car: idles (a small bob) while loading, then drives off to the right and the list settles
   const bob = useRef(new Animated.Value(0)).current;
+  const road = useRef(new Animated.Value(0)).current;
   const off = useRef(new Animated.Value(0)).current;
   const [leaving, setLeaving] = useState(false);
   const was = useRef(refreshing);
@@ -69,16 +100,26 @@ export function PullActions({ children, onRefresh, refreshing = false, search, a
       const loop = Animated.loop(Animated.sequence([
         Animated.timing(bob, { toValue: 1, duration: 180, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
         Animated.timing(bob, { toValue: 0, duration: 180, easing: Easing.inOut(Easing.quad), useNativeDriver: true })]));
-      loop.start();
+      const roll = Animated.loop(Animated.timing(road, { toValue: 1, duration: 420, easing: Easing.linear, useNativeDriver: true }));
+      loop.start(); roll.start();
       was.current = true;
-      return () => loop.stop();
+      return () => { loop.stop(); roll.stop(); road.setValue(0); };
     }
     if (was.current) {
       was.current = false;
       setLeaving(true);
       Animated.timing(off, { toValue: 1, duration: 290, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => { setLeaving(false); off.setValue(0); });
     }
-  }, [refreshing, drive, bob, off]);
+  }, [refreshing, drive, bob, off, road]);
+  // the page moves down with the pull and, while the car idles and drives off, keeps a band free above it: the car
+  // plays in that band, never over the page (Dec 12)
+  const shift = useRef(new Animated.Value(0)).current;
+  const band = reduce ? 0 : refreshing || leaving ? (drive ? BAND.busy : PULL.rest) : 0;
+  const pullShift = reduce ? 0 : dist;
+  useEffect(() => {
+    if (dist > 0) { shift.setValue(pullShift); return; }
+    Animated.timing(shift, { toValue: band, duration: reduce ? 0 : motion.fast, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [dist, pullShift, band, reduce, shift]);
   useEffect(() => {
     Animated.timing(tray, { toValue: held ? 1 : 0, duration: reduce ? 0 : motion.fast, useNativeDriver: true }).start();
   }, [held, reduce, tray]);
@@ -94,7 +135,7 @@ export function PullActions({ children, onRefresh, refreshing = false, search, a
     const { stage, hover: h } = st.current;
     reset();
     if (stage === 'tray') { const a = actions[h]; if (a) { haptic('go'); a.onPress(); } return; }
-    if (stage === 'refresh' && onRefresh) { haptic('go'); onRefresh(); return; }
+    if (stage === 'refresh' && onRefresh) { haptic('go'); pullRefresh(); return; }
     if (stage === 'search' && search) setSearchOpen(true);
   };
   const pan = useRef(PanResponder.create({
@@ -102,6 +143,7 @@ export function PullActions({ children, onRefresh, refreshing = false, search, a
     onPanResponderMove: (e, g) => {
       const d = pullDistance(g.dy);
       const prev = st.current;
+      if (prev.dist === 0 && d > 0) nextPullRef.current();
       const opts = { hasSearch: !!searchRef.current, hasTray: hasTrayRef.current, held: prev.held };
       if (d >= PULL.trigger && prev.dist < PULL.trigger) haptic('tick');
       if (hasTrayRef.current && d >= PULL.tray && !holdTimer.current && !prev.held) {
@@ -125,6 +167,7 @@ export function PullActions({ children, onRefresh, refreshing = false, search, a
   const widthRef = useRef(width); widthRef.current = width;
   const releaseRef = useRef(release); releaseRef.current = release;
   const resetRef = useRef(reset); resetRef.current = reset;
+  const nextPullRef = useRef(nextPull); nextPullRef.current = nextPull;
 
   const shown = refreshing ? PULL.rest : dist;
   const ready = dist >= PULL.trigger;
@@ -135,14 +178,14 @@ export function PullActions({ children, onRefresh, refreshing = false, search, a
   return (
     <SafeAreaView style={s.screen} edges={['left', 'right', 'bottom']} testID={testID} onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}>
       {header}
-      <View style={{ flex: 1 }} {...pan.panHandlers}
+      <View style={{ flex: 1, overflow: 'hidden' }} {...pan.panHandlers}
         accessibilityActions={a11y}
         onAccessibilityAction={(e) => {
           const n = e.nativeEvent.actionName;
-          if (n === 'refresh') onRefresh?.(); else if (n === 'search') setSearchOpen(true);
+          if (n === 'refresh') pullRefresh(); else if (n === 'search') setSearchOpen(true);
           else actions.find((a) => `a:${a.key}` === n)?.onPress();
         }}>
-        <ScrollView contentContainerStyle={[padded && s.pad, { flexGrow: 1 }]} keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never"
+        <ScrollView ref={scroller} contentContainerStyle={[padded && s.pad, { flexGrow: 1 }]} keyboardShouldPersistTaps="handled" bounces={false} overScrollMode="never"
           scrollEventThrottle={16} onScroll={(e) => { top.current = e.nativeEvent.contentOffset.y <= 0; }} testID={testID ? `${testID}-list` : undefined}>
           {search && searchOpen ? (
             <View style={s.searchRow}>
@@ -153,31 +196,42 @@ export function PullActions({ children, onRefresh, refreshing = false, search, a
               </Pressable>
             </View>
           ) : null}
-          <View style={dist > 0 && !reduce ? { transform: [{ translateY: Math.round(dist * 0.35) }] } : undefined}>{children}</View>
+          <Animated.View ref={content} collapsable={false} style={{ transform: [{ translateY: shift }] }}><AnchorCtx.Provider value={anchors}>{children}</AnchorCtx.Provider></Animated.View>
         </ScrollView>
 
-        {drive && mover && width > 0 ? (() => {
-          const h = 34; const w = Math.round((mover.width / Math.max(1, mover.height)) * h);
-          const centre = (width - w) / 2;
-          const shownCar = refreshing || leaving ? 1 : Math.min(1, dist / PULL.trigger);
-          const x = -w + (centre + w) * shownCar;
-          return (
-            <Animated.View pointerEvents="none" testID="ptr-car" style={[s.car, { width: w, height: h, opacity: shownCar > 0 || leaving ? 1 : 0, top: Math.min(Math.max(shown, PULL.rest), PULL.trigger + 8) - h - 4,
-              transform: [{ translateX: leaving ? off.interpolate({ inputRange: [0, 1], outputRange: [centre, width + 8] }) : x },
-                { translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -1.5] }) }, { scaleX: mover.facing === 'left' ? -1 : 1 }] }]}>
-              <Image source={{ uri: mover.url }} style={{ width: w, height: h }} contentFit="contain" accessibilityIgnoresInvertColors />
-            </Animated.View>
-          );
-        })() : null}
+        {/* REQ-1002: the red band the page slides down from; the road and the car ride at its bottom edge */}
+        {!reduce ? (
+          <Animated.View pointerEvents="none" testID="ptr-band" style={[s.band, { transform: [{ translateY: shift.interpolate({ inputRange: [0, 1], outputRange: [-BAND_MAX, 1 - BAND_MAX] }) }] }]}>
+            {label ? <Text style={s.bandHint} accessibilityLiveRegion="polite">{label}</Text> : null}
+            <View style={s.roadWrap}>
+              <Animated.View style={[s.road, { transform: [{ translateX: road.interpolate({ inputRange: [0, 1], outputRange: [0, -(BAND.dash + BAND.gap)] }) }] }]}>
+                {Array.from({ length: Math.ceil((width || 400) / (BAND.dash + BAND.gap)) + 2 }, (_, i) => <View key={i} style={s.dash} />)}
+              </Animated.View>
+            </View>
+            {drive && mover && width > 0 ? (() => {
+              const h = BAND.car; const w = carWidth(mover, h);
+              const centre = (width - w) / 2;
+              const shownCar = refreshing || leaving ? 1 : Math.min(1, dist / PULL.trigger);
+              const x = -w + (centre + w) * shownCar;
+              return (
+                <Animated.View testID="ptr-car" style={[s.car, { width: w, height: h,
+                  transform: [{ translateX: leaving ? off.interpolate({ inputRange: [0, 1], outputRange: [centre, width + 8] }) : x },
+                    { translateY: bob.interpolate({ inputRange: [0, 1], outputRange: [0, -1.5] }) }, { scaleX: mover.facing === 'left' ? -1 : 1 }] }]}>
+                  <Image source={{ uri: mover.url }} style={{ width: w, height: h }} contentFit="contain" accessibilityIgnoresInvertColors />
+                </Animated.View>
+              );
+            })() : null}
+          </Animated.View>
+        ) : null}
 
-        {/* the mark: a white round button-sized ring that comes down and turns red as the pull is ready, then spins */}
-        <View pointerEvents="none" style={[s.markWrap, { opacity: shown > 0 && !drive ? 1 : 0, transform: [{ translateY: reduce ? (shown > 0 ? PULL.rest - PULL.size : -PULL.size) : Math.round(Math.min(shown, PULL.trigger + 8) - PULL.size) }] }]} testID="ptr">
+        {/* the mark (Reduce Motion, or no car made yet): a white round ring that turns red as the pull is ready, then spins */}
+        <View pointerEvents="none" style={[s.markWrap, { opacity: shown > 0 && !drive ? 1 : 0, transform: [{ translateY: reduce ? (shown > 0 ? PULL.rest - PULL.size : -PULL.size) : Math.round(((refreshing ? PULL.rest : Math.min(dist, PULL.max)) - PULL.size) / 2) }] }]} testID="ptr">
           <View style={[s.mark, shadow]}>
             <Animated.View style={[s.dot, (ready || refreshing) && !refreshing ? { borderColor: color.red, borderRightColor: 'transparent' } : null,
               { transform: [{ rotate: refreshing ? spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) : `${turnOf(dist)}deg` }] }]} />
           </View>
         </View>
-        {label ? <Text pointerEvents="none" style={[s.hint, s.hintAt, { top: Math.min(shown, PULL.trigger + 8) + 2, opacity: shown > 0 ? 1 : 0 }]} accessibilityLiveRegion="polite">{label}</Text> : null}
+        {label && reduce ? <Text pointerEvents="none" style={[s.hint, s.hintAt, { top: Math.min(shown, PULL.trigger + 8) + 2, opacity: shown > 0 ? 1 : 0 }]} accessibilityLiveRegion="polite">{label}</Text> : null}
 
         {/* the tray of the list's actions: pulled past the second line and held */}
         {hasTray ? (
@@ -206,7 +260,12 @@ const s = StyleSheet.create({
   dot: { width: 20, height: 20, borderRadius: 10, borderWidth: 2.5, borderColor: color.line, borderTopColor: color.red },
   hint: { marginTop: space.xs, fontFamily: font.semi, fontSize: 12, color: color.muted },
   hintAt: { position: 'absolute', left: 0, right: 0, textAlign: 'center', zIndex: 5 },
-  car: { position: 'absolute', left: 0, zIndex: 5 },
+  band: { position: 'absolute', top: 0, left: 0, right: 0, height: BAND_MAX, backgroundColor: color.red, zIndex: 4, overflow: 'hidden' },
+  bandHint: { position: 'absolute', left: 0, right: 0, bottom: BAND.road + BAND.car + 8, textAlign: 'center', fontFamily: font.semi, fontSize: 12, color: 'rgba(255,255,255,0.85)' },
+  roadWrap: { position: 'absolute', left: 0, right: 0, bottom: 10, height: 2, overflow: 'hidden', opacity: 0.55 },
+  road: { flexDirection: 'row', gap: BAND.gap },
+  dash: { width: BAND.dash, height: 2, backgroundColor: color.white },
+  car: { position: 'absolute', left: 0, bottom: BAND.road },
   tray: { position: 'absolute', top: PULL.size + space.xl, left: space.lg, right: space.lg, flexDirection: 'row', gap: space.sm, zIndex: 6,
     backgroundColor: color.white, borderRadius: radius.lg, padding: space.sm, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, ...shadow },
   trayItem: { flex: 1, minHeight: TOUCH + 16, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 4 },

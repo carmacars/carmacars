@@ -9,7 +9,7 @@ import { placeOf, type Hub, type Section } from './hubs';
 // scrolls sideways with the current one in view. Nothing shows on a page outside them or on a detail page.
 const seen = (el: HTMLAnchorElement | null) => { el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); };
 
-function Bar({ hubs, sections, counts }: { hubs: Hub[]; sections: Section[]; counts: Record<string, number> }) {
+function Bar({ hubs, sections, counts, meHref }: { hubs: Hub[]; sections: Section[]; counts: Record<string, number>; meHref?: string }) {
   const path = usePathname() ?? '';
   const sp = useSearchParams();
   const { section, hub } = placeOf(sections, hubs, path, sp?.toString() ?? '');
@@ -20,7 +20,10 @@ function Bar({ hubs, sections, counts }: { hubs: Hub[]; sections: Section[]; cou
     <div className="hub-rows" data-testid="hub-rows">
       {section && (
         <nav className="hub hub--section" aria-label={section.label} data-testid="section-bar">
-          <span className="hub__name" aria-hidden="true">{section.label}</span>
+          {/* REQ-905: the Me header opens the person's Profile (where the birthday is); it is not one of the section's items */}
+          {meHref && section.label === 'Me'
+            ? <Link prefetch={false} scroll={false} className="hub__name" href={meHref} title="Your profile" data-testid="me-header">{section.label}: your profile</Link>
+            : <span className="hub__name" aria-hidden="true">{section.label}</span>}
           <div className="hub__tabs">
             {section.items.map((i) => (
               <Link prefetch={false} scroll={false} key={i.key} href={i.href} aria-current={i === section.current ? (tabs ? 'true' : 'page') : undefined} ref={i === section.current ? seen : undefined}>
@@ -46,6 +49,6 @@ function Bar({ hubs, sections, counts }: { hubs: Hub[]; sections: Section[]; cou
   );
 }
 
-export function HubBar({ hubs, sections = [], counts = {} }: { hubs: Hub[]; sections?: Section[]; counts?: Record<string, number> }) {
-  return <Suspense fallback={null}><Bar hubs={hubs} sections={sections} counts={counts} /></Suspense>;
+export function HubBar({ hubs, sections = [], counts = {}, meHref }: { hubs: Hub[]; sections?: Section[]; counts?: Record<string, number>; meHref?: string }) {
+  return <Suspense fallback={null}><Bar hubs={hubs} sections={sections} counts={counts} meHref={meHref} /></Suspense>;
 }

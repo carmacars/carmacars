@@ -359,7 +359,7 @@ export function LiveMap({ initial, tv, at, embedded = false, portal = 'admin' }:
       {!err && partNote && <p className="lm-err lm-err--part" role="status" data-testid="lm-failed">{partNote}</p>}
       {!embedded && <LeadTable pins={pins.filter((p) => !hidden.has(stageOf(p.type)))} now={now} cap={view && view.pins.length >= view.cap ? view.cap : null}
         onLocate={(id) => { boxRef.current?.scrollIntoView({ behavior: scrollMotion(), block: 'center' }); engine.current?.focus(id); }} />}
-      <p className="lm-foot">Score: the points of the signals added up, at most 100 (60 or more is hot). Places are approximate: the visit&apos;s network (about 1 km), else the centre of the renter&apos;s home city or the visit&apos;s city; nothing is looked up. Refreshes every 30 seconds. Basemap: Natural Earth; boundaries: Statistics Canada via geoBoundaries (ODbL); the GTA&apos;s highways, arterial roads and ridges drawn by CarmaCars.</p>
+      <p className="lm-foot">Score: the points of the signals added up, at most 100 (60 or more is hot).</p>
     </div>
   );
 }
@@ -553,8 +553,7 @@ function LeadTable({ pins, now, cap, onLocate }: { pins: Pin[]; now: number; cap
                       <p className="lm-quiet">{p.car ? `${CAR_HOW[p.car.how] ?? 'Last viewed'}: ${p.car.name}${p.car.daily_cents ? `, ${money(p.car.daily_cents)}/day` : ''}. ` : ''}{p.precision ? PRECISION_WORDS[p.precision] : 'No location'}.</p>
                       <p className="lm-more__acts">
                         {href && <Link prefetch={false} href={href}>{p.booking_number ? `Open ${p.booking_number}` : href.startsWith('/admin/owners') ? 'Open the owner' : 'Open the renter'}</Link>}
-                        {p.lat !== null && p.lng !== null && inArea(p.lng, p.lat) && <button type="button" className="lm-link" onClick={() => onLocate(p.id)}>Show on the map</button>}
-                      </p>
+                        {p.lat !== null && p.lng !== null && inArea(p.lng, p.lat) && <button type="button" className="lm-link" onClick={() => onLocate(p.id)}>Show on the map</button>}</p>
                     </div>
                   </td></tr>
                 )}

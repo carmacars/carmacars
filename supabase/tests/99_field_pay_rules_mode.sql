@@ -35,7 +35,7 @@ select test.mk_renter('fp_ren');
 select test.eq('settings: CA$18.00 an hour, overtime off, vacation pay off, a 16 hour shift at most',
   (select format('%s %s %s %s', field_default_hourly_cents, field_overtime_on, field_vacation_pay_bps, field_shift_max_hours) from program_settings order by effective_from desc limit 1), '1800 f 0 16');
 select test.ok('settings: the anchor is a Sunday before today (the most recent one when the migration ran)',
-  (select field_pay_anchor is not null and field_pay_anchor <= current_date and extract(dow from field_pay_anchor) = 0 from program_settings order by effective_from desc limit 1));
+  (select field_pay_anchor is not null and field_pay_anchor <= current_date and extract(dow from field_pay_anchor) = 0 from program_settings order by effective_from desc limit 1)); -- date-safe: the pay anchor is a Sunday on or before the settings date, not a due date
 select test.eq('period: two weeks from the anchor; the day before the anchor is the end of the one before',
   (select (a.period_start = anchor) || '/' || (a.period_end = anchor + 13) || '/' || (b.period_start = anchor - 14) || '/' || (b.period_end = anchor - 1) || '/' || (c.period_start = anchor + 14)
      from (select (app.settings()).field_pay_anchor as anchor) x, app.fp_period(x.anchor) a, app.fp_period(x.anchor - 1) b, app.fp_period(x.anchor + 14) c), 'true/true/true/true/true');
@@ -181,7 +181,7 @@ select test.fp_do('fp_admin', 'field_pay_line_paid', jsonb_build_object('line_id
 select test.throws('a run with a payment cannot be withdrawn', format($$select test.fp_do('fp_admin', 'field_pay_run_void', %L)$$, jsonb_build_object('run_id', test.fpv('run') ->> 'run_id', 'reason', 'x')), 'payment recorded');
 select test.fp_do('fp_admin', 'field_pay_line_paid', jsonb_build_object('line_id', (select id from field_pay_lines where staff_id = test.id('fp_cy') and run_id = (test.fpv('run') ->> 'run_id')::uuid), 'method', 'bank_transfer', 'reference', 'BANK-FP-9'));
 select test.eq('the run is paid when every line is', (select status from field_pay_runs where id = (test.fpv('run') ->> 'run_id')::uuid), 'paid');
-select test.eq('payment: audit entries for the run, its approval and each payment', (select count(*) from audit_log where action in ('field_pay_run_start', 'field_pay_run_approve', 'field_pay_line_paid') and entity_id in (select id::text from field_pay_runs union select id::text from field_pay_lines)), 7::bigint);
+select test.eq('payment: audit entries for the run, its approval and each payment', (select count(*) from audit_log where action in ('field_pay_run_start', 'field_pay_run_approve', 'field_pay_line_paid') and entity_id in (select id::text from field_pay_runs where id = (test.fpv('run') ->> 'run_id')::uuid union select id::text from field_pay_lines where run_id = (test.fpv('run') ->> 'run_id')::uuid)), 5::bigint);
 -- the email
 select test.eq('email: one pay statement email for each payment, to the person', (select count(*) from app_events where code = 'staff_pay_statement' and entity_id in (select id from field_pay_lines where run_id = (test.fpv('run') ->> 'run_id')::uuid)), 3::bigint);
 select test.eq('email: the figures; the recipient is the staff member',

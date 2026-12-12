@@ -19,7 +19,7 @@ export default async function PostedAds({ searchParams }: { searchParams: Promis
   const r = await read<{ rows: Row[]; counts: { live: number; needs_update: number; removed: number } }>('ads_postings', { status });
   const refresh = ['/admin/marketing/ads', '/admin/marketing/listings'];
   return (<>
-    <PageHead kicker="Sales and marketing" title="Posted ads" purpose={`${r.counts.live} live, ${r.counts.needs_update} to update. A change of 3% or more in a car's rates, of its deposit, kilometres or delivery fee, or the car leaving the site, marks its ads and opens a task.`} />
+    <PageHead kicker="Sales and marketing" title="Posted ads" purpose={`${r.counts.live} live, ${r.counts.needs_update} to update.`} />
     <ListFilters id="admin-marketing-ads-status" base="/admin/marketing/ads" sp={sp} chips={{ name: 'status', label: 'Status', value: status, options: [['', `Live (${r.counts.live})`], ['needs_update', `To update (${r.counts.needs_update})`], ['removed', `Taken down (${r.counts.removed})`], ['all', 'All']] }} />
     <Table<Row> testId="ads-postings" rows={r.rows} rowKey={(x) => x.id} empty="No ad recorded yet. Write one under Listings and mark it posted." cols={[
       { key: 'car', label: 'Car', render: (x) => <Link prefetch={false} className="link" href={`/admin/marketing/listings?car=${x.vehicle_id}&channel=${x.channel}`}>{x.car}{x.car_code ? ` (${x.car_code})` : ''}</Link> },

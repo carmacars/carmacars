@@ -8,7 +8,10 @@ import { moneyOf } from '@/logic/renter/shared';
 const money = (c: number | null | undefined) => moneyOf(c ?? 0, { cents: true });
 import { span, type ClockView, type DocRow, type Hero, type MoneyPart, type NextActionView, type Price, type QuickTile, type StatusView, type TodoView, type TrackView } from '@/logic/renter/shared';
 import { color, font, radius, space, type } from '@/theme';
-import { Appear, Badge, Button, Card, Pair, Row, Small } from '@/ui/kit';
+import { Appear, Badge, Button, Card, Glow, Pair, Row, Small, StepBar } from '@/ui/kit';
+
+/** Words on the black panel: a soft grey, and a light red that reads on black (the brand red is too dark there). */
+const SOFT = '#B8B8BD', LATE = '#FF6B70';
 
 // The renter's booking pages, drawn as the site draws them (REQ-844): the trip hero, the Do this next band, the stepped
 // tracker with its to-do list, the action tiles, the money card, the price lines and the live countdowns. The words come
@@ -137,16 +140,24 @@ export function NextPanel({ a, extra, testID = 'next-step' }: { a: NextActionVie
   const rest = a.actions.slice(a.in_view);
   const d = a.deadline;
   return (
+    // REQ-998 (Dec 12 02:00Z, Abbas: "gradients and black are ok in some places"): the trip's one black panel with the
+    // red corner glow; white words, white outline buttons (they were black on black before), the red button stays red
     <Appear><View style={s.now} testID={testID}>
-      <Text style={type.eyebrow}>{a.kicker}</Text>
+      <Glow id={`glow-${testID}`} />
+      <Text style={[type.eyebrow, { color: LATE }]}>{a.kicker}</Text>
       <Text accessibilityRole="header" style={[type.h2, { color: color.white, marginTop: space.xs }]}>{a.headline}</Text>
-      {a.detail ? <Text style={[type.body, { color: color.line, marginTop: space.xs }]}>{a.detail}</Text> : null}
-      {d ? <Row style={{ marginTop: space.sm }}><Text style={[type.label, { color: d.late || d.soon ? color.redOnInk : color.line }]}>{d.late ? `${d.label} overdue by` : `${d.label} in`}</Text>
-        <LiveCount c={{ until: d.at, before: '', after: '{t}', initial: '' }} style={{ color: d.late || d.soon ? color.redOnInk : color.white, fontFamily: font.semi }} /></Row> : null}
+      {a.detail ? <Text style={[type.body, { color: SOFT, marginTop: space.xs }]}>{a.detail}</Text> : null}
+      {d ? <Row style={{ marginTop: space.sm }}><Text style={[type.label, { color: d.late || d.soon ? LATE : SOFT }]}>{d.late ? `${d.label} overdue by` : `${d.label} in`}</Text>
+        <LiveCount c={{ until: d.at, before: '', after: '{t}', initial: '' }} style={{ color: d.late || d.soon ? LATE : color.white, fontFamily: font.semi }} /></Row> : null}
+      {/* one red button full width; the others small, side by side under it (one primary per area, Dec 12) */}
       <View style={{ marginTop: space.md }}>
-        {shown.map((x) => <Button key={x.key} label={x.label} variant={x.primary ? 'primary' : 'outline'} onPress={() => go(x.href)} style={!x.primary ? { borderColor: color.white } : undefined} testID={x.primary ? `${testID}-cta` : undefined} />)}
-        {rest.length || extra ? <Button label={more ? 'Less' : 'More'} variant="ghost" onPress={() => setMore(!more)} testID={`${testID}-more`} /> : null}
-        {more ? <Appear>{rest.map((x) => <Button key={x.key} label={x.label} variant="ghost" onPress={() => go(x.href)} />)}{extra}</Appear> : null}
+        {shown.filter((x) => x.primary).map((x) => <Button key={x.key} label={x.label} onPress={() => go(x.href)} testID={`${testID}-cta`} />)}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' }}>
+          {shown.filter((x) => !x.primary).map((x) => <Button key={x.key} label={x.label} variant="outline" size="sm" flat onPress={() => go(x.href)}
+            style={{ borderColor: 'rgba(255,255,255,0.7)', marginBottom: 0 }} textStyle={{ color: color.white }} />)}
+          {rest.length || extra ? <Button label={more ? 'Less' : 'More'} variant="ghost" size="sm" flat onPress={() => setMore(!more)} testID={`${testID}-more`} style={{ marginBottom: 0 }} textStyle={{ color: color.white }} /> : null}
+        </View>
+        {more ? <Appear>{rest.map((x) => <Button key={x.key} label={x.label} variant="text" onPress={() => go(x.href)} textStyle={{ color: color.white }} />)}{extra}</Appear> : null}
       </View>
     </View></Appear>
   );
@@ -188,10 +199,7 @@ export function Tracker({ t, children }: { t: TrackView; children?: ReactNode })
   const complete = t.stages.length > 0 && done === t.stages.length;
   return (
     <Section title={t.summary} testID="trip-progress">
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm, marginBottom: space.sm }} testID="step-tracker">
-        <Text accessibilityElementsHidden importantForAccessibility="no" style={[type.h2, { color: color.ink }]}>{done}<Text style={[type.body, { color: color.muted }]}>/{t.stages.length}</Text></Text>
-        <Text style={[type.small, { flex: 1, color: color.body }]}>{t.summary}</Text>
-      </View>
+      <StepBar done={done} total={t.stages.length} testID="step-tracker" />
       <View accessibilityRole="list" accessibilityLabel="Steps for this booking">
         {t.stages.map((x, i) => {
           const open = openKey === x.key;
@@ -320,7 +328,7 @@ const s = StyleSheet.create({
   thumb: { width: 72, height: 54, borderRadius: radius.md, backgroundColor: color.field },
   timer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: color.field, marginBottom: space.md },
   cd: { flex: 1, alignItems: 'center', paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: color.ink },
-  now: { backgroundColor: color.black, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md },
+  now: { backgroundColor: color.black, borderRadius: 16, overflow: 'hidden', padding: space.lg, marginBottom: space.md },
   step: { flexDirection: 'row', gap: space.md, minHeight: 48 },
   dot: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: color.line, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white },
   rail: { width: 2, flex: 1, minHeight: 12 },

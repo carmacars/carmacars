@@ -4,7 +4,7 @@ import { env } from '@/lib/env';
 import { photoUrl } from '@/lib/photo';
 import { getClasses, getFacts, getFleet, getSettings } from '@/lib/site';
 import { torontoInstant } from '@/lib/dates';
-import type { ApiResult, AppConfig, BodyOf, Me, ResponseOf, Roles, RouteId } from '@/features/mobile-api/contract';
+import type { ApiResult, BodyOf, Me, ResponseOf, Roles, RouteId } from '@/features/mobile-api/contract';
 import { door, rolesOf } from '@/server/door';
 import { requestCountry, requestMeta } from '@/server/request';
 import { deviceLabel } from '@/features/push/topics';
@@ -23,8 +23,11 @@ import { SCREEN_HANDLERS } from './handlers-screen';
 import { OWNER_CARS_H } from './areas/owner-cars';
 import { OWNER_MONEY_H } from './areas/owner-money';
 import { OWNER_DOCS_H } from './areas/owner-docs';
+import { PARTNER_H } from './areas/partner';
+import { MESSAGES_H } from './areas/messages';
 import { OWNER_ACCOUNT_H } from './areas/owner-account';
 import { INVESTOR_H } from './areas/investor';
+import { PREVIEW_H } from './areas/preview';
 import { passkeyAdd, passkeyList, passkeyOptions, passkeyRemove, passkeySignIn, relyingParty } from './passkeys';
 
 // The handlers of the mobile API (release 48; the table is src/features/mobile-api/contract.ts). Each one is a thin call
@@ -91,12 +94,6 @@ async function formOf(req: Request, extra: Record<string, string>): Promise<Requ
   return new Request(req.url, { method: 'POST', body: form, headers });
 }
 
-/** REQ-845: one real car's side cutout for the app's pull to refresh (the same art as the car cards' drive-off). */
-async function moverOf(): Promise<AppConfig['mover']> {
-  const c = (await (await import('@/lib/site')).getCutouts().catch(() => [])).find((x) => !x.shot || x.shot === 'left');
-  return c ? { url: photoUrl(c.path), width: c.width, height: c.height, facing: c.facing } : null;
-}
-
 export const HANDLERS: Handlers = {
   // ---------------------------------------------------------------- anyone
   config: async () => {
@@ -112,7 +109,7 @@ export const HANDLERS: Handlers = {
       passkeys: { rp_id: relyingParty().id }, push: nativePushConfig() !== null, wallet: (await import('@/server/wallet')).walletReady(),
       turnstile: e.TURNSTILE_PROVIDER === 'off' ? 'off' as const : e.TURNSTILE_PROVIDER === 'fake' ? 'fake' as const : 'cloudflare' as const,
       min_app_version: '1.0.0',
-      mover: await moverOf(),
+      ...await (await import('@/lib/site')).getMovers().then((movers) => ({ mover: movers[0] ?? null, movers })),
       rules: { min_age: f.min_renter_age, max_days: f.max_rental_days, notice_minutes: f.booking_min_notice_minutes, licence_classes: [...f.accepted_licence_classes].sort() },
       airports: f.airports.map((a) => ({ code: a.code, name: a.name })),
       realtime: await (async () => { const { publicEnv } = await import('@/lib/public-env');
@@ -281,13 +278,6 @@ export const HANDLERS: Handlers = {
     const { portal, ...change } = body;
     return (await import('@/server/actions/notify-prefs')).saveMyNotifyPref(portal ?? 'renter', change as never);
   },
-  'staff.inbox': async (c) => {
-    const u = me(c);
-    const { roles, twoStep } = await rolesAndGate(u.id, u.aal);
-    if (twoStep) throw new DbError('Two-step sign-in is required.', 'two_step');
-    if (!roles.va && !roles.field && !roles.admin) throw new DbError('Only staff may open the inbox.', '42501');
-    return ok(await rpc('server_inbox', { p_user: u.id }, SR));
-  },
   // REQ-842: a portal page's button (src/server/mobile/portal)
   'portal.act': async ({ body }) => (await import('./portal')).portalAct(body.kind, body.action, body.p ?? {}, body.key ?? null, body.extra),
   'portal.upload': async ({ req }) => (await import('./portal/upload')).portalUpload(req),
@@ -355,7 +345,8 @@ export const HANDLERS: Handlers = {
   'trip.payStart': async ({ params }) => (await import('@/server/actions/portal')).startPayment(params.number!),
   'trip.payFinish': async ({ params, body }) => (await import('@/server/actions/portal')).finalizePayment(params.number!, body.intentId),
   'trip.upload': async ({ params, body }) => (await import('@/server/actions/portal')).createUpload(params.number!, body.kind, body.driverId ?? null, body.contentType, body.size),
-  'upload.confirm': async ({ body }) => (await import('@/server/actions/portal')).confirmUpload(body.ticket, (body.details ?? null) as Record<string, string> | null),
+  'upload.confirm': async ({ body }) => (await import('@/server/actions/portal')).confirmUpload(body.ticket, (body.details ?? null) as Record<string, string> | null, body.later === true),
+  'upload.check': async ({ body }) => (await import('@/server/actions/portal')).checkUpload(body.ticket),
   'trip.licence': async ({ params, body }) => (await import('@/server/actions/portal')).saveLicence(params.number!, body),
   'trip.checkinPhoto': async (c) => {
     const u = me(c);
@@ -495,6 +486,9 @@ export const HANDLERS: Handlers = {
   ...OWNER_CARS_H,
   ...OWNER_MONEY_H,
   ...OWNER_DOCS_H,
+  ...PARTNER_H,
+  ...MESSAGES_H,
   ...OWNER_ACCOUNT_H,
-  ...INVESTOR_H
+  ...INVESTOR_H,
+  ...PREVIEW_H
 };

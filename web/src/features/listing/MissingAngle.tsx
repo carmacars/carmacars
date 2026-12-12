@@ -30,7 +30,7 @@ export function MissingAngles({ vehicle }: { vehicle: string }) {
   return (
     <section className="stack" data-testid="missing-angles" aria-labelledby={`ma-${vehicle}`}>
       <h3 className="d4" id={`ma-${vehicle}`}>Make the missing angle</h3>
-      <p className="small muted">An AI view of an angle never photographed, made from this car&apos;s photos. You approve it before it shows; it shows after the real photos as &ldquo;AI view&rdquo;, never as the cover, and is never used for damage or condition records. A real photo always replaces it.</p>
+      <p className="small muted">An AI view of an angle never photographed, made from this car&apos;s photos.</p>
       {!d.ai_on && <p className="small" data-testid="missing-angles-off">The image model is off (Program settings &gt; Listings &gt; Showroom image model). It only uses the free daily allowance.</p>}
       {d.ai_on && d.sources === 0 && <p className="small">Approve at least one photo of the car first.</p>}
       {todo.length === 0 && d.made.length === 0 ? <p className="small">Every required angle has a photo.</p> : null}
@@ -48,8 +48,7 @@ export function MissingAngles({ vehicle }: { vehicle: string }) {
             {m.status === 'made' && !m.taken && <button className="btn btn--primary btn--sm" type="button" disabled={pending} data-testid={`angle-approve-${m.shot}`}
               onClick={() => act('listing_angle_decide', { id: m.id, action: 'approve' }, `${m.label}: approved, on the site after the real photos.`)}>Approve</button>}
             {m.status !== 'queued' && <button className="btn btn--ghost btn--sm" type="button" disabled={pending} data-testid={`angle-reject-${m.shot}`}
-              onClick={() => act('listing_angle_decide', { id: m.id, action: 'reject' }, `${m.label}: rejected. You can make it again.`)}>{m.status === 'approved' ? 'Take it off' : 'Reject'}</button>}
-          </p>
+              onClick={() => act('listing_angle_decide', { id: m.id, action: 'reject' }, `${m.label}: rejected. You can make it again.`)}>{m.status === 'approved' ? 'Take it off' : 'Reject'}</button>}</p>
         </li>))}</ul>}
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
     </section>

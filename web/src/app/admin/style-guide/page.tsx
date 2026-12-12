@@ -18,7 +18,7 @@ export default async function StyleGuide({ searchParams }: { searchParams: Promi
   const ready = readinessLines({ status: 'confirmed', dueCents: 54000, paidCents: 54000, insurerBilled: false, readiness: { all_drivers_verified: true, coverage_confirmed: false, deposit_ok: true, agreement_completed: false }, addons: { total: 2, ticked: 1 } });
   return (
     <div className="stack" data-testid="style-guide">
-      <PageHeader title="Style guide" lead="Every shared component, as the portals draw it. The rules are in docs/style-guide.md; the sheet is styles/ui-kit.css."
+      <PageHeader title="Style guide" lead="Shared components. Rules: docs/style-guide.md."
         actions={<><button type="button" className="btn btn--ghost btn--sm">Secondary</button><button type="button" className="btn btn--primary btn--sm">Primary</button></>}
         tabs={<SegTabs label="Sample tabs" current={tab} items={[{ href: '/admin/style-guide', label: 'First tab', count: 3 }, { href: '/admin/style-guide?tab=b', label: 'Second tab' }]} />} />
       <Card title="Buttons">

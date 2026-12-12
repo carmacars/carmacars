@@ -1,0 +1,98 @@
+import type { CssRule } from './css.gen';
+
+// REQ-998 (Abbas, Dec 12: "still a very ugly design and layout"): the app's own look over the website's CSS, one rule
+// per page pattern, so every portal page reads as a native iOS app and not a ported web page. These rules come after
+// the site's (css.ts) and win. Targets from the design critique: grouped grey background (#F2F2F7) with white 12 pt
+// cards, no title in the page that repeats the title bar, calm stat tiles (24 pt numbers, red only when urgent), small
+// grey section counts. Words and flows stay the site's; only the look changes.
+const BG = '#F2F2F7', INK = '#000000', GREY = '#6E6E73', QUIET = '#8E8E93', RED = '#D0111B', WHITE = '#FFFFFF';
+const none = { display: 'none' };
+const card = { backgroundColor: WHITE, borderRadius: 12, borderWidth: 0, paddingTop: 16, paddingRight: 16, paddingBottom: 16, paddingLeft: 16, marginBottom: 16 };
+const zero = { paddingTop: 0, paddingRight: 0, paddingBottom: 0, paddingLeft: 0 };
+/** Hints the renderer draws (render.tsx): the red corner glow of a black panel, and the brand's red gradient panel. */
+export const GLOW = 'app:glow', RED_PANEL = 'app:red';
+const SOFT = '#B8B8BD';
+const dark = { backgroundColor: INK, borderRadius: 16, borderWidth: 0, overflow: 'hidden', paddingTop: 20, paddingRight: 16, paddingBottom: 16, paddingLeft: 16, marginBottom: 16, $gradient: GLOW };
+const glass = { backgroundColor: 'rgba(255,255,255,0.10)', borderRadius: 12, borderWidth: 0, paddingTop: 10, paddingRight: 12, paddingBottom: 10, paddingLeft: 12, rowGap: 2, columnGap: 2 };
+
+/** The rules for a window this wide (css.ts): a phone gets two stat tiles a row, an iPad four. */
+export const appSkin = (w: number): CssRule[] => [
+  // the grouped background of every portal page
+  [['.ad'], { backgroundColor: BG }, {}],
+  [['.ad__main'], { backgroundColor: BG }, {}],
+  // the title bar already names the page: the page's own title and its purpose line go
+  [['.ad-today__title'], none, {}], [['.ad-today__lead'], none, {}],
+  [['.bk-head__title'], none, {}], [['.bk-head__lead'], none, {}],
+  [['.ad-head', 'h1'], none, {}], [['.ad-head__purpose'], none, {}],
+  // the To do hero: no black slab or glow; the date line and the actions only
+  [['.ad-today'], { ...zero, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, marginBottom: 8, $gradient: '' }, { color: INK }],
+  [['.ad-today__day'], { marginBottom: 8 }, { color: GREY, fontSize: 15, fontFamily: 'inter-500' }],
+  [['.ad-today__actions'], { $flex: true, flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, columnGap: 8, marginTop: 4, marginBottom: 8 }, {}],
+  // stat tiles: two calm white tiles a row
+  [['.ad-board'], { ...zero, $grid: true, $cols: w >= 768 ? 4 : 2, $tracks: null, rowGap: 8, columnGap: 8, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, overflow: 'visible', marginTop: 8 }, {}],
+  [['.ad-board', 'li'], { backgroundColor: 'transparent' }, {}],
+  [['.ad-board__tile'], { backgroundColor: WHITE, borderRadius: 12, borderWidth: 0, paddingTop: 12, paddingRight: 12, paddingBottom: 12, paddingLeft: 12, rowGap: 2, columnGap: 2, minHeight: 0 }, { color: INK }],
+  [['.ad-board__icon'], none, {}],
+  [['.ad-board__top'], { $flex: true, flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start', marginBottom: 2 }, { textAlign: 'left' }],
+  [['.ad-board__label'], {}, { color: GREY, fontSize: 13, fontFamily: 'inter-500' }],
+  [['.ad-board__count'], {}, { color: INK, fontSize: 24, fontFamily: 'inter-display-700', $lh: 1.15 }],
+  [['.ad-board__note'], {}, { color: GREY, fontSize: 13 }],
+  [['.ad-board__tile.is-zero', '.ad-board__count'], {}, { color: QUIET }],
+  [['.ad-board__tile.is-urgent', '.ad-board__count'], {}, { color: RED }],
+  [['.ad-board__tile.is-urgent', '.ad-board__note'], {}, { color: RED }],
+  // a search field sends on the keyboard's Search key: no separate Search button beside it
+  [['.ad-search', '.btn'], none, {}],
+  [['.bk-head__top'], { justifyContent: 'flex-start' }, {}],
+  // cards and sections: white, rounded, no borders
+  [['.pt-card'], card, {}], [['.ad-card'], card, {}],
+  [['.pt-card__head'], { marginBottom: 8 }, {}],
+  [['.d4'], {}, { fontSize: 20, fontFamily: 'inter-display-700', color: INK }],
+  [['.ad-needs__count'], { backgroundColor: 'transparent', borderWidth: 0 }, { color: GREY, fontSize: 15 }],
+  // a To do line's urgency: a small grey word over the title, red when it is now (no black badge on every line)
+  [['.gd-when'], { backgroundColor: 'transparent', borderWidth: 0, paddingTop: 0, paddingRight: 0, paddingBottom: 0, paddingLeft: 0, marginBottom: 2 }, { color: GREY, fontSize: 12, fontFamily: 'inter-600', textTransform: 'uppercase', letterSpacing: 0.5 }],
+  [['.gd-item--p1', '.gd-when'], {}, { color: RED }],
+  [['.pt-kicker'], {}, { color: GREY, fontSize: 13, textTransform: 'none', letterSpacing: 0 }],
+  // REQ-998, Dec 12 (Abbas: "make sure every single type of portal is fixed up ... Most important ones are renter and
+  // sales staff"): the portal hero every staff, owner and investor home shares (components/portal-ui): no black slab and
+  // no title that repeats the title bar; the date line, the stats as calm white tiles, the actions as a row
+  // Dec 12 02:00Z (Abbas: "Don't make everything a grey and white background, that makes it look unfinished, gradients
+  // and black are ok in some places"): the hero is a black panel with the red corner glow, white words, its stats as
+  // glass tiles; the rows below it stay white on grey
+  [['.pu-hero'], { ...dark, $grid: true, rowGap: 12, columnGap: 12 }, { color: WHITE }],
+  [['.pu-hero__kicker'], { marginBottom: 2 }, { color: SOFT, fontSize: 13, fontFamily: 'inter-600', textTransform: 'none', letterSpacing: 0 }],
+  [['.pu-hero__title'], none, {}],
+  [['.pu-hero__lead'], {}, { color: SOFT, fontSize: 15 }],
+  [['.pu-hero__stats'], { ...zero, $grid: true, $cols: w >= 768 ? 4 : 3, $tracks: null, rowGap: 8, columnGap: 8, borderWidth: 0, backgroundColor: 'transparent' }, {}],
+  [['.pu-stat'], glass, { color: WHITE }],
+  [['.pu-hero', '.pu-stat__label'], {}, { color: SOFT, fontSize: 12, fontFamily: 'inter-500', textTransform: 'none', letterSpacing: 0 }],
+  [['.pu-hero', '.pu-stat__value'], {}, { color: WHITE, fontSize: 24, fontFamily: 'inter-display-700', $lh: 1.15 }],
+  [['.pu-hero', '.pu-stat__sub'], {}, { color: SOFT, fontSize: 12 }],
+  [['.pu-hero__actions'], { $flex: true, flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, columnGap: 8 }, {}],
+  [['.pu-hero__media'], { ...zero, backgroundColor: 'transparent', borderWidth: 0 }, { color: WHITE }],
+  [['.va-hero-ring'], { ...glass, columnGap: 16, rowGap: 8, alignItems: 'center' }, { color: WHITE }],
+  [['.va-hero-ring__text'], {}, { color: WHITE }],
+  [['.pu-hero', '.pu-ring__label', 'small'], {}, { color: SOFT }],
+  [['.va-hero-ring__more'], {}, { color: WHITE, textDecorationLine: 'underline' }],
+  // "Next up": the one red panel of the page (brand gradient), white words, white actions (place.ts useOnDark)
+  [['.va-next'], { ...card, $grid: false, $tracks: null, $cols: 0, backgroundColor: RED, $flex: true, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 12, overflow: 'hidden', $gradient: RED_PANEL }, { color: WHITE }],
+  [['.va-next__icon'], { backgroundColor: WHITE, $grid: false, $flex: true, alignItems: 'center', justifyContent: 'center' }, { color: RED }],
+  [['.va-next--clear', '.va-next__icon'], { backgroundColor: WHITE }, { color: RED }],
+  [['.va-next__body'], { flexShrink: 1, flexGrow: 1, flexBasis: 0 }, {}],
+  [['.va-next__actions'], { flexBasis: '100%' }, {}],
+  [['.va-next--clear', '.va-next__kicker'], {}, { color: 'rgba(255,255,255,0.8)' }],
+  [['.va-next__flag'], {}, { color: WHITE }],
+  [['.va-next__kicker'], {}, { color: 'rgba(255,255,255,0.8)', fontSize: 13, fontFamily: 'inter-600', textTransform: 'none', letterSpacing: 0 }],
+  [['.va-next__title'], {}, { color: WHITE, fontSize: 17, fontFamily: 'inter-600' }],
+  [['.va-next__meta'], {}, { color: 'rgba(255,255,255,0.8)', fontSize: 13 }],
+  // a staff home's sections and its lanes: a grey heading, then two white tiles a row (four on an iPad)
+  [['.va-section'], { ...zero, backgroundColor: 'transparent', borderWidth: 0, marginBottom: 16 }, {}],
+  [['.va-section__title'], {}, { color: INK, fontSize: 20, fontFamily: 'inter-display-700' }],
+  [['.va-section__note'], { marginBottom: 8 }, { color: GREY, fontSize: 13 }],
+  [['.va-lanes'], { ...zero, $grid: true, $cols: w >= 768 ? 4 : 2, $tracks: null, rowGap: 8, columnGap: 8, backgroundColor: 'transparent', borderWidth: 0 }, {}],
+  [['.va-lane'], { backgroundColor: WHITE, borderRadius: 12, borderWidth: 0, paddingTop: 12, paddingRight: 12, paddingBottom: 12, paddingLeft: 12, minHeight: 0 }, { color: INK }],
+  [['.va-lane__top'], {}, { color: INK, fontSize: 24, fontFamily: 'inter-display-700', $lh: 1.15 }],
+  [['.va-lane--h0', '.va-lane__top'], {}, { color: QUIET }],
+  [['.va-lane__label'], {}, { color: INK, fontSize: 15, fontFamily: 'inter-600' }],
+  [['.va-lane__verb'], {}, { color: GREY, fontSize: 13 }],
+  [['.va-lane__foot'], {}, { color: GREY, fontSize: 12 }],
+];

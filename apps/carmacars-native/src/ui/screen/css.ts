@@ -1,9 +1,11 @@
 import { createContext, useContext } from 'react';
 import type { TextStyle, ViewStyle } from 'react-native';
-import { CSS_RULES, ROOT_VARS, type CssRule } from './css.gen';
+import { CSS_WIDTHS, cssRulesAt, ROOT_VARS, type CssRule } from './css.gen';
+import { appSkin } from './app-skin';
 
 // REQ-844: the website's CSS (css.gen.ts, made by scripts/css-native.mjs) matched to a drawn element by its tag, its
-// classes and its ancestors, as the browser does at 375 px. The box part styles the element's View; the text part is
+// classes and its ancestors, as the browser does at the window's width (REQ-853: the widest of CSS_WIDTHS that fits, so an
+// iPad or a spanned dual screen gets the website's wider layouts, not a stretched phone). The box part styles the element's View; the text part is
 // inherited by the text inside it, as CSS color, font and alignment are.
 
 export type Comp = { tag: string; cls: string[] };
@@ -17,16 +19,34 @@ const parse = (sel: string): Part => {
   return { tag: m?.[1]?.toLowerCase() ?? null, cls: m?.[2] ? m[2].slice(1).split('.') : [] };
 };
 // rules indexed by the last part's first class, or by its tag when it has none; kept in the file's order (specificity, then source)
-const INDEX = new Map<string, Array<Rule & { i: number }>>();
-(CSS_RULES as CssRule[]).forEach(([sel, v, t], i) => {
-  const parts = sel.map(parse);
-  const last = parts[parts.length - 1];
-  if (!last) return;
-  const key = last.cls[0] ? `.${last.cls[0]}` : `<${last.tag}`;
-  const list = INDEX.get(key) ?? [];
-  list.push({ parts, v, t, i });
-  INDEX.set(key, list);
-});
+type Index = Map<string, Array<Rule & { i: number }>>;
+const INDEXES = new Map<number, Index>();
+function indexAt(w: (typeof CSS_WIDTHS)[number]): Index {
+  const hit = INDEXES.get(w);
+  if (hit) return hit;
+  const index: Index = new Map();
+  // the app's own look (app-skin.ts) after the site's rules, so it wins
+  ([...(cssRulesAt(w) as CssRule[]), ...appSkin(w)]).forEach(([sel, v, t], i) => {
+    const parts = sel.map(parse);
+    const last = parts[parts.length - 1];
+    if (!last) return;
+    const key = last.cls[0] ? `.${last.cls[0]}` : `<${last.tag}`;
+    const list = index.get(key) ?? [];
+    list.push({ parts, v, t, i });
+    index.set(key, list);
+  });
+  INDEXES.set(w, index);
+  return index;
+}
+/** The rule set for a window this wide: the widest of CSS_WIDTHS that fits (a 1024 px iPad on its side takes 1024). */
+export const cssWidthFor = (width: number): (typeof CSS_WIDTHS)[number] => [...CSS_WIDTHS].reverse().find((w) => w <= width) ?? 375;
+let active: (typeof CSS_WIDTHS)[number] = 375;
+let INDEX: Index = indexAt(375);
+/** The renderer sets the window's width before it draws (render.tsx); later matches use that width's rules. */
+export function setCssWidth(width: number) {
+  const w = cssWidthFor(width);
+  if (w !== active) { active = w; INDEX = indexAt(w); }
+}
 
 const fits = (p: Part, c: Comp) => (!p.tag || p.tag === c.tag) && p.cls.every((x) => c.cls.includes(x));
 /** The ancestor parts in order, each found further up than the one after it (descendant and child combinators alike). */
@@ -41,11 +61,12 @@ function upward(parts: Part[], chain: Comp[]): boolean {
 }
 
 const cache = new WeakMap<Comp[], Map<string, Match>>();
+// matches are kept per width: the same element can look different on a phone and an iPad
 const EMPTY: Comp[] = [];
 export function matchCss(tag: string, cls: string[], chain: Comp[] = EMPTY): Match {
   const memo = cache.get(chain) ?? new Map<string, Match>();
   cache.set(chain, memo);
-  const k = `${tag}|${cls.join(' ')}`;
+  const k = `${active}|${tag}|${cls.join(' ')}`;
   const hit = memo.get(k);
   if (hit) return hit;
   const me: Comp = { tag, cls };
@@ -110,7 +131,15 @@ export function rawStyles(raw: Record<string, string>, vars: Record<string, stri
 /** Text: a line height given as a factor becomes points at the size in force. */
 export function textOut(...parts: Array<TextStyle | undefined>): TextStyle {
   const o: Record<string, unknown> = {};
-  for (const p of parts) if (p) Object.assign(o, p);
+  for (const p of parts) {
+    if (!p) continue;
+    const q = p as Record<string, unknown>;
+    // CSS passes a plain line-height down as a factor: a child that sets only its size keeps the parent's factor, not its
+    // points (a 14 px label under a 16 px, 1.6 body got 25.6 px lines, the tall To do tiles)
+    const ratio = typeof o.lineHeight === 'number' && typeof o.fontSize === 'number' && o.$lh === undefined ? (o.lineHeight as number) / (o.fontSize as number) : undefined;
+    Object.assign(o, q);
+    if (ratio && typeof q.fontSize === 'number' && q.lineHeight === undefined && q.$lh === undefined) o.lineHeight = Math.round((q.fontSize as number) * ratio);
+  }
   if (typeof o.$lh === 'number') { const fs = typeof o.fontSize === 'number' ? o.fontSize : 16; o.lineHeight = Math.round(fs * (o.$lh as number)); delete o.$lh; }
   else if (typeof o.fontSize === 'number' && typeof o.lineHeight === 'number' && o.lineHeight < o.fontSize) o.lineHeight = Math.round(o.fontSize * 1.25);
   return o as TextStyle;
@@ -119,6 +148,6 @@ export function textOut(...parts: Array<TextStyle | undefined>): TextStyle {
 export const headingInherit = (t: TextStyle): TextStyle => { const { fontSize: _a, lineHeight: _b, fontFamily: _c, ...rest } = t as TextStyle & { $lh?: number }; delete (rest as { $lh?: number }).$lh; return rest; };
 
 /** The drawing scope: the ancestors of the element being drawn, the text style they pass down, and whether it sits in a row. */
-export type Scope = { chain: Comp[]; text: TextStyle; parentText: TextStyle; row: boolean; container?: boolean; even?: boolean; vars?: Record<string, string> };
+export type Scope = { chain: Comp[]; text: TextStyle; parentText: TextStyle; row: boolean; container?: boolean; even?: boolean; vars?: Record<string, string>; cell?: boolean };
 export const ScopeCtx = createContext<Scope>({ chain: EMPTY, text: {}, parentText: {}, row: false });
 export const useScope = () => useContext(ScopeCtx);

@@ -76,6 +76,7 @@ export default async function PartnerCrm({ params }: { params: Promise<{ id: str
             {save('Advanced', 'crm-advanced', [{ name: 'api_version', label: 'API version header', type: 'select', required: true, value: l.api_version, options: [['2021-07-28', '2021-07-28 (default)'], ['v3', 'v3'], ['2021-04-15', '2021-04-15']], hint: 'Custom objects try the other version by themselves when one is refused.' }])}
           </div>
           <details className="small"><summary>What {name} gives us</summary>
+            {/* density-allow: the exact scopes a partner sets, closed by default */}
             <p>In their GoHighLevel sub-account: Settings &gt; Private Integrations &gt; Create new Integration, named &quot;CarmaCars&quot;, with the scopes: View Locations; View and Edit Objects (schema and records); View and Edit Custom Fields; View and Edit Products and Product Prices; View Opportunities; and, for leads, Edit Opportunities and View and Edit Contacts. They copy the token (shown once) and send it with the location ID from their address bar, by phone or in person, never by plain email. Tokens should be renewed every 90 days.</p>
           </details>
         </Card>
@@ -115,7 +116,7 @@ export default async function PartnerCrm({ params }: { params: Promise<{ id: str
             { name: 'inbound_publish', label: 'A car not here yet goes on the site at once (otherwise it waits for you)', type: 'bool', value: l.inbound_publish },
             { name: 'inbound_photos', label: 'Copy their photos to a car with none of its own', type: 'bool', value: l.inbound_photos },
             { name: 'inbound_blocks', label: 'Their booked dates block our calendar', type: 'bool', value: l.inbound_blocks }])}>
-          <p className="small muted">Their rates become the car&apos;s listed rates; our base rate is their rate less the partner discount, then our own pricing rules, and CarmaCars receives its kickback of their listed rental, as on the partner record. {d.partner_cars} of their cars are here now.{l.last_inbound_at ? ` Last read ${t(l.last_inbound_at)}.` : ''}</p>
+          <p className="small muted">Their rates become the car&apos;s listed rates, less the partner discount, then our own pricing rules. {d.partner_cars} of their cars are here now.{l.last_inbound_at ? ` Last read ${t(l.last_inbound_at)}.` : ''}</p>
           <Table rows={d.inbound} rowKey={(x) => String(x.id)} empty={l.inbound_enabled ? 'Nothing read yet. Name their object or feed, then Run sync now.' : 'Off.'} testId="crm-inbound-items" cols={[
             { key: 'name', label: 'Their car', render: (x) => <>{String(x.name ?? x.remote_id)}<span className="ad-sub">{String(x.remote_kind).replace('_', ' ')}{Number(x.photos) ? `, ${String(x.photos)} photos` : ''}</span></> },
             { key: 'base_cents', label: 'A day', num: true, render: (x) => (x.base_cents ? $(Number(x.base_cents)) : '') },

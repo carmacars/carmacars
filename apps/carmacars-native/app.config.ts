@@ -36,7 +36,8 @@ const config: ExpoConfig = {
   owner: undefined,
   scheme: 'carmacars',
   version,
-  orientation: 'portrait',
+  // REQ-855: iPad, landscape, split view and foldables; layouts adapt (src/ui/layout.tsx)
+  orientation: 'default',
   userInterfaceStyle: 'light',
   icon: './assets/icon.png',
   backgroundColor: '#ffffff',
@@ -44,7 +45,7 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: APP_ID,
     buildNumber: String(build),
-    supportsTablet: false,
+    supportsTablet: true,
     appleTeamId: process.env.APP_APPLE_TEAM_ID || undefined,
     googleServicesFile: iosFirebase,
     // links to the site open the app; passwords and passkeys saved for the site work in the app
@@ -87,7 +88,7 @@ const config: ExpoConfig = {
     package: APP_ID,
     versionCode: build,
     googleServicesFile: androidFirebase,
-    adaptiveIcon: { foregroundImage: './assets/icon-foreground.png', backgroundImage: './assets/icon-background.png', backgroundColor: '#000000' },
+    adaptiveIcon: { foregroundImage: './assets/icon-foreground.png', backgroundImage: './assets/icon-background.png', backgroundColor: '#E30613' },
     // r48 (3350): the live map; background location only for staff on shift or on a job, with the foreground-service notice
     permissions: ['CAMERA', 'ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_BACKGROUND_LOCATION', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_LOCATION',
       'POST_NOTIFICATIONS', 'USE_BIOMETRIC', 'USE_FINGERPRINT', 'VIBRATE',
@@ -100,6 +101,8 @@ const config: ExpoConfig = {
     }]
   },
   plugins: [
+    // first in the list, so its changes run last and see what every other plugin added (with-carmacars.js)
+    './plugins/with-carmacars.js',
     'expo-router',
     ['expo-splash-screen', { image: './assets/splash-mark.png', imageWidth: 220, resizeMode: 'contain', backgroundColor: '#0a0a0a' }],
     'expo-secure-store',
@@ -124,7 +127,6 @@ const config: ExpoConfig = {
     'expo-video',
     // REQ-844: staff phone lines and the voice self check (Twilio, as the site's browser phone), calls answered through CallKit
     ['@twilio/voice-react-native-sdk', { microphoneUsageDescription: MIC, apsEnvironment: 'production' }],
-    './plugins/with-carmacars.js'
   ],
   experiments: { typedRoutes: false },
   extra: {

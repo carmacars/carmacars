@@ -49,7 +49,7 @@ export function VinList({ ownerId, viewer, refresh, done, fleet = false }: { own
   return (
     <section className="pt-card stack" aria-labelledby={`${id}-h`} data-testid="vin-list">
       <h2 className="d4" id={`${id}-h`}>Add cars from a list of VINs</h2>
-      <p className="small muted">Paste the VINs (one a line, or separated by commas), or upload a CSV or text file. Up to {VIN_LIST_MAX} at a time. We read the year, make and model from each VIN; a typo, a car already with us or one listed twice is shown and not added.{fleet ? ' Give each car its tier (it is set once and does not change) and its plate. Each car goes on Schedule A of the lease; a car not yet registered to the corporation is added one at a time.' : ''}</p>
+      <p /* density-allow: form hint for an input */ className="small muted">Paste the VINs (one a line, or separated by commas), or upload a CSV or text file. Up to {VIN_LIST_MAX} at a time. We read the year, make and model from each VIN; a typo, a car already with us or one listed twice is shown and not added.{fleet ? ' Give each car its tier (it is set once and does not change) and its plate. Each car goes on Schedule A of the lease; a car not yet registered to the corporation is added one at a time.' : ''}</p>
       <div className="field"><label className="label" htmlFor={`${id}-t`}>VINs</label>
         <textarea className="input ob-textarea" id={`${id}-t`} value={text} onChange={(e) => { setText(e.target.value); setRows(null); setMade(null); }} placeholder={'1HGCM82633A004352\n2T1BURHE0JC000000'} data-testid="vin-list-text" /></div>
       {/* REQ-194: scan a VIN with the camera or read one from a photo: it is added as a new line */}

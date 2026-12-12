@@ -40,7 +40,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Text check, migrations, date-safe tests, notification map
+      - name: Text check, migrations, date-safe tests, a test with every change, notification map
         run: |
           git fetch --no-tags origin "${{ inputs.base }}"
           scripts/check-text.sh
@@ -48,6 +48,7 @@ jobs:
           node scripts/check-test-budget.mjs
           node scripts/check-notification-map.mjs
           node scripts/check-date-safe.mjs --base "origin/${{ inputs.base }}"
+          node scripts/check-change-has-test.mjs --base "origin/${{ inputs.base }}"
       - name: Which tests this change touches
         id: plan
         run: |

@@ -19,7 +19,7 @@ export function ApplicationDecision({ id, status, items, owner, isTest, approve,
   if (status === 'declined') return <p className="small">Declined. Nothing else to do.</p>;
   return (
     <div className="stack">
-      <p className="small muted">Approve when the checks are done: you confirm each car&apos;s terms and choose its first invoices (send now, save as a draft, or record as already paid). Then {owner}&apos;s account becomes active, the documents open for one signature in the owner portal, and the owner is emailed{isTest ? ' (a test owner: the staff emails stay with the test accounts)' : ''}.</p>
+      <p className="small muted">Approve when the checks are done: you confirm each car&apos;s terms and choose its first invoices (send now, save as a draft, or record as already paid).{isTest ? ' A test owner: the staff emails stay with the test accounts.' : ''}</p>
       <div className="row" style={{ flexWrap: 'wrap', gap: 'var(--s-2)' }}>
         <button type="button" className="btn btn--primary" disabled={a.pending} data-testid="app-approve" data-guide="app-approve" aria-expanded={mode === 'approve'}
           onClick={() => { if (approve) setMode(mode === 'approve' ? '' : 'approve'); else if (window.confirm(`Approve ${owner}? No invoice is made.`)) a.run(() => applicationApprove(id), done); }}>{a.pending ? 'Working' : 'Approve'}</button>

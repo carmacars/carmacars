@@ -18,6 +18,7 @@ function fakeAirwallex(now: () => number) {
   const calls: Array<{ method: string; path: string; body: Record<string, unknown> | null; auth: string | null }> = [];
   const intents = new Map<string, AwxIntent>();
   const byRequest = new Map<string, unknown>();
+  const attempts = new Map<string, unknown[]>();
   let logins = 0;
   let n = 0;
   const json = (status: number, b: unknown) => new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } });
@@ -37,6 +38,7 @@ function fakeAirwallex(now: () => number) {
     let out: unknown;
     const m = u.pathname.match(/^\/api\/v1\/pa\/payment_intents\/([^/]+)(?:\/(\w+))?$/);
     if (u.pathname === '/api/v1/pa/customers' && method === 'GET') out = { items: [], has_more: false };
+    else if (u.pathname === '/api/v1/pa/payment_attempts' && method === 'GET') out = { items: attempts.get(u.searchParams.get('payment_intent_id') ?? '') ?? [], has_more: false };
     else if (u.pathname === '/api/v1/pa/customers/create') out = { id: `cus_${++n}` };
     else if (u.pathname === '/api/v1/pa/payment_intents/create') {
       const i: AwxIntent = { id: `int_test${++n}abcdef`, status: 'REQUIRES_PAYMENT_METHOD', amount: Number(body!.amount), currency: String(body!.currency), client_secret: `sec${n}.a.b`,
@@ -75,7 +77,7 @@ function fakeAirwallex(now: () => number) {
     if (rid) byRequest.set(rid, out);
     return json(200, out);
   }) as typeof fetch;
-  return { f, calls, intents, logins: () => logins };
+  return { f, calls, intents, attempts, logins: () => logins };
 }
 
 function setup() {
@@ -188,6 +190,16 @@ test('release a hold, refund a payment (never more than was paid), ids of the ol
   assert.deepEqual([r.status, r.amountCents], ['pending', 4000]);
   await assert.rejects(a.retrieveIntent('pi_123'), /old card processor/);
   await assert.rejects(a.createCardSetup({ customerId: 'c', description: 'x', metadata: {}, idempotencyKey: 'k' }), /not available with Airwallex/);
+});
+
+test('REQ-996: a payment-link payment with no card on the payment reads it from its attempts', async () => {
+  const { a, fake } = setup();
+  fake.intents.set('int_link1abcdef', { id: 'int_link1abcdef', status: 'SUCCEEDED', amount: 500, currency: 'CAD', payment_link_id: 'pl_9' });
+  fake.attempts.set('int_link1abcdef', [{ id: 'att_f', status: 'FAILED', payment_method: { card: { brand: 'visa', last4: '1111' } } },
+    { id: 'att_ok', status: 'SETTLED', payment_method: { card: { brand: 'mastercard', last4: '0864', card_type: 'credit' } } }]);
+  assert.equal((await a.retrieveIntent('int_link1abcdef')).card?.last4, '0864');
+  fake.intents.set('int_link2abcdef', { id: 'int_link2abcdef', status: 'SUCCEEDED', amount: 500, currency: 'CAD' });
+  assert.equal((await a.retrieveIntent('int_link2abcdef')).card, null);
 });
 
 test('statuses and cards in Stripe\'s words', () => {

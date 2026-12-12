@@ -29,11 +29,12 @@ update program_settings set booking_licence_before_payment = false, opcf27_befor
 -- a pickup 5 days away, staff typed a 3-day offer: kept as typed, and the hold lasts as long as the offer
 select pg_temp.req('HX-1', 'HXV1', date_trunc('hour', now()) + interval '5 days', 2);
 update payments set status = 'cancelled' where booking_id in (select id from bookings where booking_number like 'HX-%');
-select app.send_offer(test.id('booking:HX-1'), test.id('hx_cs'), null, date_trunc('minute', now()) + interval '3 days');
-select test.eq('typed expiry: kept as typed', (pg_temp.bk('HX-1')).offer_expires_at, date_trunc('minute', now()) + interval '3 days');
+create temp table hx_exp as select date_trunc('minute', now()) + interval '3 days' as t;  -- one value for all three checks (a minute boundary between statements flaked)
+select app.send_offer(test.id('booking:HX-1'), test.id('hx_cs'), null, (select t from hx_exp));
+select test.eq('typed expiry: kept as typed', (pg_temp.bk('HX-1')).offer_expires_at, (select t from hx_exp));
 select app.approve_offer(test.id('booking:HX-1'), 1, test.id('hx_ren'));
 select test.eq('hold: until the offer''s own expiry, not 2 hours after accepting',
-  app.unpaid_hold_until(pg_temp.bk('HX-1')), date_trunc('minute', now()) + interval '3 days');
+  app.unpaid_hold_until(pg_temp.bk('HX-1')), (select t from hx_exp));
 update bookings set offer_approved_at = now() - interval '3 hours' where booking_number = 'HX-1';
 select test.eq('hold: 3 hours after accepting, still held', app.unpaid_hold_over(pg_temp.bk('HX-1')), false);
 select test.ok('hold: the car stays off the site',

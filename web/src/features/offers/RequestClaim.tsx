@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { opsAct } from '@/server/actions/ops';
-import { claimFree, claimView, type ClaimState } from './claim';
+import { claimFree, claimView, CALL_FIRST_TEXT, type ClaimState } from './claim';
 
 // "I'm answering this" (migration 0177). The provider holds who is answering the request on this page: opening the request
 // to answer it (the Review and offer tab) takes it, the claim renews every minute while the person works (typing, clicking),
@@ -15,7 +15,7 @@ import { claimFree, claimView, type ClaimState } from './claim';
 const POLL_MS = 30_000;
 // the end-to-end tests keep one screen stale on purpose (a later poll would bring it up to date)
 const pollMs = () => { try { return Number((window as unknown as { __ccClaimPollMs?: number }).__ccClaimPollMs) || POLL_MS; } catch { return POLL_MS; } };
-interface Ctx { state: ClaimState | null; takeOver: () => void; pending: boolean; problem: string | null }
+interface Ctx { state: ClaimState | null; takeOver: () => void; /** 6400 (REQ-871): the visible Claim and Release buttons */ claimNow: () => void; release: () => void; pending: boolean; problem: string | null }
 const C = createContext<Ctx | null>(null);
 
 export function RequestClaim({ booking, status, answering, va, children }: {
@@ -94,7 +94,9 @@ export function RequestClaim({ booking, status, answering, va, children }: {
   }, [opensAt, status, call]);
 
   const takeOver = () => start(async () => { await call('request_claim', { mode: 'takeover' }); router.refresh(); });
-  return <C.Provider value={{ state, takeOver, pending, problem }}>{children}</C.Provider>;
+  const claimNow = () => start(async () => { await call('request_claim', { mode: 'claim' }); router.refresh(); });
+  const release = () => start(async () => { const r = await opsAct('request_release', { booking, ...extra }); if (!r.ok) setProblem(r.message); await call('request_state'); router.refresh(); });
+  return <C.Provider value={{ state, takeOver, claimNow, release, pending, problem }}>{children}</C.Provider>;
 }
 
 /** The line above the request: who is answering it, when it opens to Sales, and Take over for an Admin. */
@@ -102,10 +104,13 @@ export function ClaimBanner() {
   const c = useContext(C);
   if (!c) return null;
   const v = claimView(c.state);
-  if (!v.note && !c.problem) return null;
+  const open = c.state?.status === 'requested' && !c.state.sales_waits && !v.locked;
+  if (!v.note && !v.call && !c.problem && !open) return null;
   return (
     <div className={`alert ${v.locked ? 'alert--warn' : 'alert--ok'}`} role="status" data-testid="request-claim">
-      <span>{v.note ?? c.problem}{v.canTakeOver && <> <button type="button" className="btn btn--sm btn--ghost" disabled={c.pending} onClick={c.takeOver} data-testid="request-takeover">{c.pending ? 'Taking over' : 'Take over'}</button></>}</span>
+      <span>{v.note ?? c.problem}{v.call && <> {v.call}</>}{v.canTakeOver && <> <button type="button" className="btn btn--sm btn--ghost" disabled={c.pending} onClick={c.takeOver} data-testid="request-takeover">{c.pending ? 'Taking over' : 'Take over'}</button></>}
+        {open && (v.mine ? <> <button type="button" className="btn btn--sm btn--ghost" disabled={c.pending} onClick={c.release} data-testid="request-release">Release</button></>
+          : <> <button type="button" className="btn btn--sm btn--primary" disabled={c.pending} onClick={c.claimNow} data-testid="request-claim-go">Claim</button></>)}</span>
     </div>
   );
 }
@@ -126,4 +131,13 @@ export function ClaimGate({ children, testId, explain = false }: { children: Rea
       <div className={locked ? 'rc-gate rc-gate--locked' : 'rc-gate'} inert={locked} data-testid={testId} data-locked={locked ? 'true' : 'false'}>{children}</div>
     </>
   );
+}
+
+/** 6400 (REQ-869): the renter's email address as a link: off until the person has tried to call (the database refuses a message too) */
+export function RequestMail({ email, testId }: { email: string; testId?: string }) {
+  const c = useContext(C);
+  const off = Boolean(c?.state?.text_blocked);
+  return off
+    ? <span className="muted" data-testid={testId} title={CALL_FIRST_TEXT}>{email} <span className="small">(call first)</span></span>
+    : <a className="link" href={`mailto:${email}`} data-testid={testId}>{email}</a>;
 }

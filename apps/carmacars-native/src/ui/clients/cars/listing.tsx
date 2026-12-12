@@ -15,6 +15,7 @@ import { SocialPictures } from '../marketing/SocialPictures';
 import { isExtra } from '@/shared';
 import type { ClientComp, ClientCtx } from '../types';
 import { Line, Msg, Section, Select, pickPhotos, useCall, usePhotoUrls, useRun, wire, type Picked, type Res } from './parts';
+import { Icon } from '@/ui/icons';
 
 // Listings (REQ-842): the native counterparts of web/src/features/listing/* and admin/ListingReview.tsx. Same words, same
 // steps, same server calls (cars.* in fns-cars.ts run the website's own actions and routes).
@@ -180,7 +181,7 @@ function ShowroomCar({ vehicle, studio, ctx }: { vehicle: string; studio: number
     <View testID="showroom-car">
       <Line muted>{studio} outside photo{studio === 1 ? ' is' : 's are'} on the black studio.</Line>
       <Confirm label="Apply showroom to this car" yes="Yes, apply" disabled={pending || !studio} testID="showroom-apply"
-        ask="Put this car's outside photos in the dark CarmaCars showroom (the model's name behind the car on the cover)? The versions before are kept: each photo has Back to the original."
+        ask="Put this car's outside photos in the dark CarmaCars showroom? The versions before are kept."
         onYes={() => run(async () => {
           const r = await fn<{ queued: number }>('staffDo', { action: 'photo_showroom', p: { action: 'apply', vehicle } });
           setRes(r.ok ? { ok: true, text: r.data.queued ? madeAgain(r.data.queued) : 'Every outside photo is already in the showroom.' } : { ok: false, text: r.message });
@@ -225,7 +226,7 @@ function GeminiAll({ ctx }: { ctx: ClientCtx }) {
   return (
     <>
       <Confirm label="Redo every car with Gemini" yes="Yes, every car" disabled={pending} testID="gemini-all"
-        ask="Make every car's outside photos again to the current photo standard with Gemini (today's allowance now, the rest by themselves over the next days)? The versions before are kept."
+        ask="Make every car's outside photos again to the current photo standard? The versions before are kept."
         onYes={() => run(async () => {
           const r = await fn<{ queued: number; resorting: number; sharpened: number; waiting: number }>('staffDo', { action: 'photo_showroom', p: { action: 'gemini', all: true } });
           setRes(r.ok ? { ok: true, text: `${geminiDone(r.data.queued, r.data.resorting)}${r.data.sharpened ? ` ${r.data.sharpened} blurred inside photo${r.data.sharpened === 1 ? ' is' : 's are'} made again sharp.` : ''}${r.data.waiting > 0 ? ` ${r.data.waiting} more follow by themselves within Gemini's daily allowance.` : ''}` } : { ok: false, text: r.message });
@@ -241,7 +242,7 @@ export const ShowroomAll: ClientComp = ({ ctx }) => {
   const { pending, run } = useRun();
   return (
     <View testID="showroom-all">
-      <Line>New outside photos go in the dark CarmaCars showroom by themselves. Photos made before on the black studio move with one press: every angle of a car in the same room, the model&apos;s name behind the car on the cover. Each photo keeps its version before (Back to the original on the listing).</Line>
+      <Line>New outside photos go in the dark CarmaCars showroom by themselves.</Line>
       <Confirm label="Apply showroom to every car" yes="Yes, every car" disabled={pending} testID="showroom-all-apply"
         ask="Make every car's outside photos again in the showroom? A photo whose car moves is off the site until its plate is checked again."
         onYes={() => run(async () => {
@@ -327,7 +328,7 @@ export const PhotoStandard: ClientComp = () => {
   });
   return (
     <View testID="photo-standard">
-      <Line>Every car gets the nine standard views in the order of the sample photos (front three-quarter, the cover, then side profile, rear three-quarter, front, rear, dashboard, front seats, rear seats, trunk), then every real outside photo cut out on the same room, then its inside and detail photos (up to 30 photos a car). Gemini makes each car alone on a flat key colour from the car&apos;s listing photos (its check-in and check-out photos when it has none); the site cuts the car out and puts it on the same dealership background with the CarmaCars sign and the car&apos;s name, at the same size and place for every car. The site checks the cut-out first, then Gemini checks the car, the view and the plates against the real photos. A view refused three times is flagged with the reasons. A car with no passed view shows its photos as before. {f.r48_auto ? 'Runs by itself every 5 minutes, the cover of every car first.' : 'The automatic run is off in Program settings.'}</Line>
+      <Line>Every car gets nine standard views, then its real outside photos on the same room, then inside and detail photos (up to 30 a car). Gemini makes each view and the site checks it. {f.r48_auto ? 'Runs by itself every 5 minutes, the cover of every car first.' : 'The automatic run is off in Program settings.'}</Line>
       {f.r48_cost?.paused_at ? <Notice tone="bad">{`Paused by the cost guard: ${f.r48_cost.why}. It starts again 24 hours after the pause, or when an Admin clears the pause in Program settings.`}</Notice> : null}
       {f.r48_cost ? <Line>{costLine(f.r48_cost)}</Line> : null}
       {f.r48_fleet ? <Line bold>{progressLine(f.r48_fleet)}</Line> : null}
@@ -647,7 +648,7 @@ export const ListingCapture: ClientComp<{ initial: Capture; refresh?: string[] }
       {similar > 0 ? <Notice tone="warn">This car looks like another car on file. Staff check it before it is published; keep going.</Notice> : null}
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: guide }} onPress={() => setGuide(!guide)} style={s.summary}>
         <Text style={type.small}><Text style={{ fontFamily: font.semi, color: color.ink }}>Shot guide</Text> (optional): take each angle with the camera</Text>
-        <Text style={[type.body, { transform: [{ rotate: guide ? '180deg' : '0deg' }] }]}>▾</Text>
+        <Icon name="down" size={18} tint={color.ink} />
       </Pressable>
       {guide ? c.shots.map((x) => {
         const has = x.photos.length > 0;

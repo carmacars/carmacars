@@ -4,6 +4,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAct, useApp } from '@/app-state';
 import { money, torontoDay } from '@/logic/format';
 import { openSite } from '@/native';
+import { screenHref } from '@/logic/links';
 import { space, type } from '@/theme';
 import { Busy, Button, Card, Check, Chip, Field, H2, Notice, Pair, Row, Screen, Small, Wrap } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
@@ -87,6 +88,7 @@ export default function OfferScreen() {
       {renter ? (
         <Card><Text style={type.h3}>{renter.legal_name}</Text><Small>{[renter.email, renter.mobile].filter(Boolean).join(' · ')}</Small>
           {renter.is_blocked ? <Notice tone="bad">This renter is blocked.</Notice> : null}
+          <Button label="Renter profile: all past activity" variant="ghost" onPress={() => router.push(screenHref(`/staff/renters?id=${encodeURIComponent(renter.id)}`) as never)} testID="renter-profile" />
           <Button label="Someone else" variant="ghost" onPress={() => { setRenter(null); setPriced(null); }} /></Card>
       ) : (<>
         <Field label="Find a renter (name, email or phone)" value={q} onChangeText={setQ} autoCorrect={false} />

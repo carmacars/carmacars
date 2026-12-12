@@ -21,7 +21,7 @@ export const AutoReplies: ClientComp<{ limit?: number }> = ({ p }) => {
   const t = d.today;
   return (
     <Appear><View testID="auto-replies" style={{ gap: 8 }}>
-      <Small>{`Today: ${t.sent ?? 0} answered, ${t.queued ?? 0} held for the quiet hours, ${t.handoff ?? 0} for a person, ${t.skipped ?? 0} not answered (off, the daily cap, or the free AI allowance used). Answers come only from the FAQ (Settings > Site content); a question it does not cover is left for staff.`}</Small>
+      <Small>{`Today: ${t.sent ?? 0} answered, ${t.queued ?? 0} held for the quiet hours, ${t.handoff ?? 0} for a person, ${t.skipped ?? 0} not answered (off, the daily cap, or the free AI allowance used).`}</Small>
       {d.rows.length ? d.rows.map((r) => (
         <View key={r.id} accessibilityLabel="Recent automatic answers">
           <Text style={type.small}><Text style={{ color: color.ink }}>{CH[r.channel] ?? r.channel}</Text>{` · ${when(r.at)} · ${ST[r.status]}${r.reason && r.status !== 'sent' ? ` (${r.reason})` : ''}`}</Text>

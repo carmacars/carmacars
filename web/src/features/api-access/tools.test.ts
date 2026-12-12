@@ -49,7 +49,20 @@ const SQL = readFileSync(new URL('../../../../supabase/migrations/0732_connector
   // REQ-579 (5531): revive_booking
   + readFileSync(new URL('../../../../supabase/migrations/5531_req579_booking_revive.sql', import.meta.url), 'utf8')
   // REQ-800 (5732): allow_booking_overlap
-  + readFileSync(new URL('../../../../supabase/migrations/5732_req800_overlap_override.sql', import.meta.url), 'utf8');
+  + readFileSync(new URL('../../../../supabase/migrations/5732_req800_overlap_override.sql', import.meta.url), 'utf8')
+  // REQ-860 (6371): correct_handover_time, create_claim
+  + readFileSync(new URL('../../../../supabase/migrations/6371_req860_time_fix_claim_create.sql', import.meta.url), 'utf8')
+  // REQ-863 (6372): change_signin_email
+  + readFileSync(new URL('../../../../supabase/migrations/6372_req863_owner_signin_email.sql', import.meta.url), 'utf8')
+  // REQ-1027 (6548): update_lead
+  + readFileSync(new URL('../../../../supabase/migrations/6548_req1027_update_lead_connector.sql', import.meta.url), 'utf8')
+  // REQ-1052 (6601): photo_resort
+  + readFileSync(new URL('../../../../supabase/migrations/6601_req1052_photo_resort_connector.sql', import.meta.url), 'utf8')
+  // REQ-1023 (6541, 6613): the combined-invoice tools and set_owner_payout_choice
+  + readFileSync(new URL('../../../../supabase/migrations/6541_req1023_combined_invoice_connector.sql', import.meta.url), 'utf8')
+  + readFileSync(new URL('../../../../supabase/migrations/6613_req1056_owner_payout_invoice_choice.sql', import.meta.url), 'utf8')
+  // REQ-1043 (6575): void_payment, move_deposit, apply_credit
+  + readFileSync(new URL('../../../../supabase/migrations/6575_req1043_back_entry_blockers.sql', import.meta.url), 'utf8');
 
 test('every Admin write is two-step: confirm and preview_id in its input, and the database knows it', () => {
   const inDb = [...SQL.matchAll(/when '([a-z_]+)'\s+then '\{"call"/g)].map((m) => m[1]).sort();
@@ -337,10 +350,10 @@ test('r50: list_company_documents reads (admin:read); company_document_upload an
   const up = byName.company_document_upload!;
   assert.ok(!up.readOnly && up.scope === 'admin:write');
   assert.deepEqual(Object.keys((up.inputSchema as { properties: Record<string, unknown> }).properties).sort(),
-    ['body_md', 'confirm', 'fields', 'kind', 'notes', 'pdf_base64', 'preview_id', 'signers', 'title']);
+    ['body_md', 'confirm', 'fields', 'kind', 'notes', 'pdf_base64', 'preview_id', 'signers', 'silent', 'title']);
   assert.deepEqual((up.inputSchema as { required: string[] }).required, ['title', 'kind']);
   const f = byName.company_document_fields!;
-  assert.deepEqual(Object.keys((f.inputSchema as { properties: Record<string, unknown> }).properties).sort(), ['confirm', 'document', 'fields', 'preview_id']);
+  assert.deepEqual(Object.keys((f.inputSchema as { properties: Record<string, unknown> }).properties).sort(), ['confirm', 'document', 'fields', 'preview_id', 'silent']);
   for (const t of COMPANY_DOC_TOOLS) assert.ok(TOOLS.includes(t), t.name);
   assert.ok(!toolsFor(['admin:read']).includes(up), 'a read-only key cannot upload');
   assert.ok(!toolsFor(['bookings:read', 'owners:read', 'requests:read']).some((t) => COMPANY_DOC_TOOLS.includes(t)), 'only Admin keys see them');
