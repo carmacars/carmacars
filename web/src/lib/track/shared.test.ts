@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cleanBeacon, cleanBeat, isBeat, within } from './shared.ts';
+import { cleanLens, createRage, lensSkip, maskText, sanitizeCopy } from '../../features/lens/model.ts';
 
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148';
 const base = { sid: '6f1c2a5e-1111-4a2b-8c3d-1234567890ab', vid: '6f1c2a5e-2222-4a2b-8c3d-1234567890ab', consent: 'analytics' };
@@ -51,4 +52,31 @@ test('r50 hotfix 2: the app shell\'s beacon carries app "1" (monthly active user
   const sid = '11111111-1111-4111-8111-111111111111', vid = '22222222-2222-4222-8222-222222222222';
   assert.equal(cleanBeacon({ sid, vid, app: '1', events: [] }, null)!.app, '1');
   for (const v of [true, 1, 'yes', undefined]) assert.equal(cleanBeacon({ sid, vid, app: v, events: [] }, null)!.app, undefined, String(v));
+});
+
+test('REQ-1096 Lens never records personal pages and masks personal text', () => {
+  assert.equal(lensSkip('/admin/bookings'), true);
+  assert.equal(lensSkip('/fr/account/payments'), true);
+  assert.equal(lensSkip('/sign/abc'), true);
+  assert.equal(lensSkip('/cars/toyota-corolla'), false);
+  assert.equal(lensSkip('/'), false);
+  const m = maskText('Write a@b.com or call 416-555-0199, card 4111 1111 1111 1111');
+  assert.ok(!/a@b\.com|555|4111/.test(m));
+});
+
+test('REQ-1096 Lens rage click is three fast clicks close together', () => {
+  const r = createRage();
+  assert.equal(r.hit(10, 10, 0), false);
+  assert.equal(r.hit(12, 11, 300), false);
+  assert.equal(r.hit(11, 12, 600), true);
+  const far = createRage();
+  far.hit(0, 0, 0); far.hit(300, 0, 100);
+  assert.equal(far.hit(600, 0, 200), false);
+});
+
+test('REQ-1096 Lens copy is a picture: no script, no event attributes, and a bad batch is refused', () => {
+  const out = sanitizeCopy('<p onclick="x()">Hi</p><script>alert(1)</script><a href="javascript:alert(1)">go</a><iframe src="//e"></iframe>');
+  assert.ok(!/<script|onclick|javascript:|<iframe/i.test(out));
+  assert.equal(cleanLens({ sid: 'nope' }), null);
+  assert.equal(cleanLens(null), null);
 });

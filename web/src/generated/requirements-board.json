@@ -9866,7 +9866,7 @@
   "status": "in progress",
   "asked": "Dec 12 2026 14:10 UTC (Abbas)",
   "done_when": "after the deploy the Visitors map at 375 and 1440 shows a person on rent on their car, and the three chips hide and show their layer.",
-  "reason": "migrations/6673_req1086_live_map_cap_order.sql (no 500-pin cap, time windows, last visit position for people on rent; found on the live Visitors page Dec 12: the cap was full of 386,067 anonymous game plays and 474 pins had no place); web/src/features/live-map/model.t...",
+  "reason": "migrations/6673_req1086_live_map_window.sql (no 500-pin cap, time windows, last visit position for people on rent; found on the live Visitors page Dec 12: the cap was full of 386,067 anonymous game plays and 474 pins had no place); web/src/features/live-map/model.ts (...",
   "test": "web/src/features/live-map/tracker-pin.test.ts"
  },
  {

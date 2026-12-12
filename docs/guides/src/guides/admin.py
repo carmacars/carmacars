@@ -1154,6 +1154,11 @@ def build():
         f'Press {B("Pages")} for every page and event of the visit with each signal\'s points, or {B("Start a chat")} to write your own message. They see it in a bubble and reply from it.',
         'Below: hot visitors today (and whether someone acted), the signals of the last 24 hours, and the most viewed cars of the week with prices shown and the car most compared with each. The page refreshes by itself every 15 seconds.',
     ])
+    g.task('Watch a visitor\'s page and see where people click', 'For visitors who accepted analytics only. Public pages only; nothing a visitor types is ever shown.')
+    g.steps([
+        f'On a live visitor, press {B("Watch page")}. A picture of the page they are on opens, with their cursor and scroll, and refreshes every 2 seconds for up to 10 minutes. Press {B("Stop watching")} to close it. Each watch is logged.',
+        f'Open {P("Today", "Visitors")} then {B("Lens")}. Overview shows where visitors come from (including AI assistants), the pages with rage clicks and dead clicks. {B("Recordings")} replays a visit. {B("Heat maps")} shows clicks and how far people scroll on a page.',
+    ])
     g.task('Name a visitor', 'When you learn who a visitor is (they called, or told you in the chat), give them a name. Only staff see it.')
     g.steps([
         f'On their line, press {B("Name")}. Type the name and, if you have them, their phone, email and a note. Press {B("Save the name")}.',

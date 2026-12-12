@@ -16266,6 +16266,180 @@ export type Database = {
         };
         Relationships: [];
       };
+      lens_clicks: {
+        Row: {
+          id: number;
+          view_id: number;
+          path: string;
+          device: string;
+          kind: string;
+          x: number;
+          y: number;
+          sel: string;
+          at: string;
+        };
+        Insert: {
+          id?: number;
+          view_id: number;
+          path: string;
+          device: string;
+          kind: string;
+          x: number;
+          y: number;
+          sel?: string;
+          at?: string;
+        };
+        Update: {
+          id?: number;
+          view_id?: number;
+          path?: string;
+          device?: string;
+          kind?: string;
+          x?: number;
+          y?: number;
+          sel?: string;
+          at?: string;
+        };
+        Relationships: [];
+      };
+      lens_frame: {
+        Row: {
+          session_id: string;
+          seq: number;
+          html_seq: number;
+          html: string | null;
+          pos: Json;
+          at: string;
+        };
+        Insert: {
+          session_id: string;
+          seq?: number;
+          html_seq?: number;
+          html?: string | null;
+          pos?: Json;
+          at?: string;
+        };
+        Update: {
+          session_id?: string;
+          seq?: number;
+          html_seq?: number;
+          html?: string | null;
+          pos?: Json;
+          at?: string;
+        };
+        Relationships: [];
+      };
+      lens_recordings: {
+        Row: {
+          view_id: number;
+          session_id: string;
+          path: string;
+          device: string;
+          vw: number | null;
+          vh: number | null;
+          doc_h: number | null;
+          html: string;
+          track: Json;
+          at: string;
+        };
+        Insert: {
+          view_id: number;
+          session_id: string;
+          path: string;
+          device: string;
+          vw?: number | null;
+          vh?: number | null;
+          doc_h?: number | null;
+          html: string;
+          track?: Json;
+          at?: string;
+        };
+        Update: {
+          view_id?: number;
+          session_id?: string;
+          path?: string;
+          device?: string;
+          vw?: number | null;
+          vh?: number | null;
+          doc_h?: number | null;
+          html?: string;
+          track?: Json;
+          at?: string;
+        };
+        Relationships: [];
+      };
+      lens_views: {
+        Row: {
+          id: number;
+          session_id: string;
+          view_key: string;
+          path: string;
+          device: string;
+          vw: number | null;
+          vh: number | null;
+          doc_h: number | null;
+          max_depth: number;
+          active_ms: number;
+          clicks: number;
+          rage: number;
+          dead: number;
+          at: string;
+        };
+        Insert: {
+          id?: number;
+          session_id: string;
+          view_key: string;
+          path: string;
+          device: string;
+          vw?: number | null;
+          vh?: number | null;
+          doc_h?: number | null;
+          max_depth?: number;
+          active_ms?: number;
+          clicks?: number;
+          rage?: number;
+          dead?: number;
+          at?: string;
+        };
+        Update: {
+          id?: number;
+          session_id?: string;
+          view_key?: string;
+          path?: string;
+          device?: string;
+          vw?: number | null;
+          vh?: number | null;
+          doc_h?: number | null;
+          max_depth?: number;
+          active_ms?: number;
+          clicks?: number;
+          rage?: number;
+          dead?: number;
+          at?: string;
+        };
+        Relationships: [];
+      };
+      lens_watch: {
+        Row: {
+          session_id: string;
+          by_user: string | null;
+          started_at: string;
+          until: string;
+        };
+        Insert: {
+          session_id: string;
+          by_user?: string | null;
+          started_at?: string;
+          until: string;
+        };
+        Update: {
+          session_id?: string;
+          by_user?: string | null;
+          started_at?: string;
+          until?: string;
+        };
+        Relationships: [];
+      };
       licence_reads: {
         Row: {
           id: string;
@@ -25714,6 +25888,10 @@ export type Database = {
           money_sync_day: number;
           owner_rebill_markup_bps: number;
           toll_dispute_first: boolean;
+          lens_enabled: boolean;
+          lens_sample_percent: number;
+          lens_keep_days: number;
+          lens_live_enabled: boolean;
         };
         Insert: {
           id?: string;
@@ -26777,6 +26955,10 @@ export type Database = {
           money_sync_day?: number;
           owner_rebill_markup_bps?: number;
           toll_dispute_first?: boolean;
+          lens_enabled?: boolean;
+          lens_sample_percent?: number;
+          lens_keep_days?: number;
+          lens_live_enabled?: boolean;
         };
         Update: {
           id?: string;
@@ -27840,6 +28022,10 @@ export type Database = {
           money_sync_day?: number;
           owner_rebill_markup_bps?: number;
           toll_dispute_first?: boolean;
+          lens_enabled?: boolean;
+          lens_sample_percent?: number;
+          lens_keep_days?: number;
+          lens_live_enabled?: boolean;
         };
         Relationships: [];
       };
@@ -42619,6 +42805,8 @@ export type Database = {
       server_jobs_due: { Args: never; Returns: Json };
       server_lead_call_done: { Args: { p: Json }; Returns: undefined };
       server_lead_calls_due: { Args: { p_limit?: number }; Returns: Json };
+      server_lens_ingest: { Args: { p: Json }; Returns: Json };
+      server_lens_state: { Args: never; Returns: Json };
       server_licence_check_due: { Args: { p_booking: string; p_driver: string; p_side: string; p_path: string }; Returns: boolean };
       server_licence_read_gate: { Args: never; Returns: Json };
       server_licence_read_record: { Args: { p: Json }; Returns: Json };

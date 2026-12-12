@@ -147,3 +147,21 @@ select test.eq('a saved post can be read', blog_post('a-test-note') ->> 'title',
 select blog_post_save(jsonb_build_object('slug', 'a-test-note', 'title', 'A test note, edited text here', 'description', 'A description that is long enough to pass the length check of the table.',
   'body_md', repeat('Some plain words for the body. ', 40), 'topic_id', 't', 'persona_id', 'p', 'status', 'draft', 'source', 'seed'));
 select test.eq('saving again edits the same post and keeps the first publish date', (select count(*) from blog_posts where slug = 'a-test-note' and published_at is not null and status = 'draft'), 1::bigint);
+
+-- REQ-1096 / REQ-1097 (migration 6678): Lens tables and functions are for the server only; only consented visits are recorded; watching is staff only
+select test.ok('lens: no table is open to anon or signed-in users', not exists (
+  select 1 from unnest(array['lens_views','lens_clicks','lens_recordings','lens_watch','lens_frame']) t
+   where has_table_privilege('anon', 'public.' || t, 'select') or has_table_privilege('authenticated', 'public.' || t, 'select')));
+select test.ok('lens: row level security is on for all five', (select bool_and(relrowsecurity) from pg_class where oid = any (array['lens_views','lens_clicks','lens_recordings','lens_watch','lens_frame']::regclass[])));
+select test.ok('lens: anon cannot run the server functions', not has_function_privilege('anon', 'server_lens_ingest(jsonb)', 'execute') and not has_function_privilege('anon', 'server_lens_state()', 'execute'));
+select test.ok('lens: the server can', has_function_privilege('service_role', 'server_lens_ingest(jsonb)', 'execute') and has_function_privilege('service_role', 'server_lens_state()', 'execute'));
+do $$ declare s uuid := gen_random_uuid(); n integer; begin
+  insert into visitor_sessions (id, visitor_id, consent, started_at, last_seen_at) values (s, gen_random_uuid(), 'essential', now(), now());
+  perform server_lens_ingest(jsonb_build_object('sid', s, 'vid', gen_random_uuid(), 'pv', gen_random_uuid(), 'path', '/', 'dev', 'desktop', 'start', true));
+  select count(*) into n from lens_views where session_id = s;
+  perform test.eq('lens: a visit without analytics consent records nothing', n, 0);
+  begin
+    perform app.lens_staff_do(gen_random_uuid(), 'lens_watch', jsonb_build_object('session', s));
+    perform test.ok('lens: a stranger cannot watch', false);
+  exception when others then perform test.ok('lens: a stranger cannot watch', true); end;
+end $$;

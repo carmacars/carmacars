@@ -15996,5 +15996,35 @@
     "proof": "scripts/check-guides-published.mjs, .github/workflows/ci.yml, supabase/migrations/6647_req1069_guides_sweep.sql, docs/changes/2026-12-12-req1069-guides-sweep.md",
     "test": "GAP (the check itself is the guard; run it against a train base)",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1096",
+    "title": "Lens: see where visitors click, scroll and get stuck, built on our own site",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 15:05 UTC (Abbas, Instagram reel Dg0mQw8ucw0)",
+    "owner_quote": "\"set this up for me by building it natively and not using whatever repo this person is advertising.\"",
+    "rule": "visitors who accepted analytics get recordings, click and scroll heat maps, rage and dead click flags, and an AI traffic channel line in Visitors > Lens (website and app). Public pages only, never what is typed, page copy masked in the browser and again on the server, no third-party service. A share of visits is recorded (setting), kept 30 days.",
+    "done_when": "6678 is live, Admin > Visitors > Lens shows recordings and a heat map on the website and in the app, and a recording never shows typed text.",
+    "proof": "supabase/migrations/6678_req1096_lens.sql, web/src/features/lens/, web/src/app/api/lens/route.ts, web/src/app/api/staff/lens/route.ts, apps/carmacars-native/src/ui/clients/ops/Lens.tsx",
+    "test": "web/src/lib/track/shared.test.ts (lens model), supabase/tests/99_r35sec_security.sql (lens tables)",
+    "live_checks": [
+      "code web/src/features/lens/capture.ts has \"startLens\""
+    ]
+  },
+  {
+    "id": "REQ-1097",
+    "title": "Watch the page a live visitor is on, right now",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 15:05 UTC (Abbas, Instagram reel Dg0mQw8ucw0)",
+    "owner_quote": "\"if it's possible, to have a screenshot of what page live visitors are actually looking at live, that would be nice.\"",
+    "rule": "on a live visitor with analytics consent, staff (Admin, Customer service, Sales) press Watch page and see a masked picture of the page, refreshed every 2 seconds for up to 10 minutes, with the visitor's cursor and scroll. Each watch is logged in the audit log.",
+    "done_when": "6678 is live and Watch page on a live visitor shows their page on the website and in the app.",
+    "proof": "supabase/migrations/6678_req1096_lens.sql (lens_watch, lens_frame), web/src/features/lens/WatchLive.tsx, web/src/features/live/LiveVisitors.tsx",
+    "test": "supabase/tests/99_r35sec_security.sql (watch is staff only and audited)",
+    "live_checks": [
+      "code web/src/features/lens/WatchLive.tsx has \"lens_watch\""
+    ]
   }
 ]
