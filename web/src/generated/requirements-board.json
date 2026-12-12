@@ -9140,13 +9140,13 @@
   "test": "supabase/tests/99_r48_offer_holds.sql"
  },
  {
-  "id": "REQ-1014",
+  "id": "REQ-1021",
   "title": "Every past ask is proven live, and stays live",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 00:21 UTC",
   "done_when": "every REQ has a live check, the audit runs daily on production, its failures show as Admin To dos, and CI refuses a REQ marked done whose live check fails.",
-  "reason": "scripts/req-live-audit.mjs; scripts/check-requirements.mjs (Live check kinds, done needs one, \"## REQ-\" items read too); .github/workflows/req-live-audit.yml; .github/workflows/ci.yml (fast: newly done REQs); migrations/6511_req_live_audit.sql (task rule, app.req_live...",
+  "reason": "scripts/req-live-audit.mjs; scripts/check-requirements.mjs (Live check kinds, done needs one, \"## REQ-\" items read too); .github/workflows/req-live-audit.yml; .github/workflows/ci.yml (fast: newly done REQs); migrations/6530_req1021_live_audit.sql (task rule, app.req_...",
   "test": "supabase/tests/09_operations.sql"
  }
 ]

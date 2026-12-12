@@ -1,4 +1,4 @@
--- 6511 (REQ-1014, Abbas Dec 12 00:21Z: "when im telling u these issues, i want u to solve it at its root and make sure it
+-- 6530 (REQ-1021, Abbas Dec 12 00:21Z: "when im telling u these issues, i want u to solve it at its root and make sure it
 -- doesnt happen again ... what if there r other things ive mentioned in the past that u havent done"): the live audit of
 -- the owner's requirements. Every REQ in docs/owner/requirements.md carries "Live check:" lines; the req-live-audit
 -- workflow (scripts/req-live-audit.mjs) runs them against carmacars.ca and this database every day and after each
@@ -10,7 +10,7 @@
 
 insert into task_rules (task_type, queue, title, priority, due_kind, due_amount, description) values
   ('req_live_regression', 'admin', 'An owner requirement does not work on the live site', 'high', 'business_days', 1,
-   'The daily live audit (REQ-1014) ran the live check of a requirement marked done in docs/owner/requirements.md and it failed. Fix it, or change the requirement''s status back. The To do closes itself when the check passes again.')
+   'The daily live audit (REQ-1021) ran the live check of a requirement marked done in docs/owner/requirements.md and it failed. Fix it, or change the requirement''s status back. The To do closes itself when the check passes again.')
 on conflict (task_type) do nothing;
 
 -- p_checks: [{"id": "REQ-123", "n": 1, "sql": "select ..."}]. Each query must return one boolean (true = live).
