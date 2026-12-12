@@ -1,6 +1,7 @@
 import 'server-only';
 import type { PortalFn } from './fns';
 import { GET as liveGet, POST as livePost } from '@/app/api/staff/live/route';
+import { GET as lensGet, POST as lensPost } from '@/app/api/staff/lens/route';
 import { GET as mapGet } from '@/app/api/staff/live-map/route';
 import { GET as phoneGet, POST as phonePost } from '@/app/api/staff/phone/route';
 import { POST as agentsPost } from '@/app/api/agents/route';
@@ -41,6 +42,9 @@ const withPhotos = async (res: Response) => {
 export const FNS: Record<string, PortalFn> = {
   'ops.liveRead': async (p) => withPhotos(await liveGet(new Request(url('/api/staff/live', p)))),
   'ops.liveDo': async (p) => answer(await livePost(post('/api/staff/live', p))),
+  // REQ-1096/1097: Lens (recordings, heat maps, the overview) and Watch page, the website's own route
+  'ops.lensRead': async (p) => answer(await lensGet(new Request(url('/api/staff/lens', p)))),
+  'ops.lensDo': async (p) => answer(await lensPost(post('/api/staff/lens', p))),
   'ops.liveMap': async (p) => withPhotos(await mapGet(new Request(url('/api/staff/live-map', p)))),
   'ops.livePeople': async () => answer(await peopleGet()),
   // a call or voicemail recording the app plays: the website's recording route decides who may hear it and answers with a

@@ -2,10 +2,10 @@
 // (live chat, with Texts and calls under it) and History, for Admin (/admin/visitors) and staff (/staff/visitors). The old
 // Live chat and Live visitors addresses redirect here with their query kept. No imports, so the unit tests run it as it is.
 
-export type VisitorsView = 'live' | 'chat' | 'history' | 'funnel';
+export type VisitorsView = 'live' | 'chat' | 'history' | 'funnel' | 'lens';
 export type VisitorsPortal = 'admin' | 'staff';
-export const VIEWS: readonly VisitorsView[] = ['live', 'chat', 'history', 'funnel'];
-const LABEL: Record<VisitorsView, string> = { live: 'Live now', chat: 'Chat', history: 'History', funnel: 'Funnel' };
+export const VIEWS: readonly VisitorsView[] = ['live', 'chat', 'history', 'funnel', 'lens'];
+const LABEL: Record<VisitorsView, string> = { live: 'Live now', chat: 'Chat', history: 'History', funnel: 'Funnel', lens: 'Lens' };
 
 export const visitorsBase = (portal: VisitorsPortal) => (portal === 'admin' ? '/admin/visitors' : '/staff/visitors');
 

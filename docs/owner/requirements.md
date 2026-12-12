@@ -11619,3 +11619,22 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on a live booking's Money tab the winter tire fee appears once, inside the fees area, and the money summary comes first.
 - Live check: page /admin has "Admin"
 - Done when: 6653 is live and Admin > Preview as opens the Sales, Customer service, Finance, Fleet and Field staff portals without the sign-in page or Welcome, the renter preview shows a request with the licence upload, and the staff homes show the sample meeting.
+### REQ-1096 Lens: see where visitors click, scroll and get stuck, built on our own site
+- Status: in progress
+- Asked: Dec 12 2026 15:05 UTC (Abbas, Instagram reel Dg0mQw8ucw0)
+- Owner: "set this up for me by building it natively and not using whatever repo this person is advertising."
+- Rule: visitors who accepted analytics get recordings, click and scroll heat maps, rage and dead click flags, and an AI traffic channel line in Visitors > Lens (website and app). Public pages only, never what is typed, page copy masked in the browser and again on the server, no third-party service. A share of visits is recorded (setting), kept 30 days.
+- Proof: supabase/migrations/6678_req1096_lens.sql, web/src/features/lens/, web/src/app/api/lens/route.ts, web/src/app/api/staff/lens/route.ts, apps/carmacars-native/src/ui/clients/ops/Lens.tsx
+- Test: web/src/lib/track/shared.test.ts (lens model), supabase/tests/99_r35sec_security.sql (lens tables)
+- Live check: code web/src/features/lens/capture.ts has "startLens"
+- Done when: 6678 is live, Admin > Visitors > Lens shows recordings and a heat map on the website and in the app, and a recording never shows typed text.
+
+### REQ-1097 Watch the page a live visitor is on, right now
+- Status: in progress
+- Asked: Dec 12 2026 15:05 UTC (Abbas, Instagram reel Dg0mQw8ucw0)
+- Owner: "if it's possible, to have a screenshot of what page live visitors are actually looking at live, that would be nice."
+- Rule: on a live visitor with analytics consent, staff (Admin, Customer service, Sales) press Watch page and see a masked picture of the page, refreshed every 2 seconds for up to 10 minutes, with the visitor's cursor and scroll. Each watch is logged in the audit log.
+- Proof: supabase/migrations/6678_req1096_lens.sql (lens_watch, lens_frame), web/src/features/lens/WatchLive.tsx, web/src/features/live/LiveVisitors.tsx
+- Test: supabase/tests/99_r35sec_security.sql (watch is staff only and audited)
+- Live check: code web/src/features/lens/WatchLive.tsx has "lens_watch"
+- Done when: 6678 is live and Watch page on a live visitor shows their page on the website and in the app.

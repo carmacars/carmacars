@@ -393,6 +393,8 @@ select test.eq('A every table that holds money, pricing or status is audited',
                             'drive_import_folders', 'drive_import_files',
                             -- REQ-453 (6639): a daily counter of filter uses (names only), no money, pricing or status; written by the server only
                             'filter_use_counts',
+                            -- Lens (6678, REQ-1096): recorded clicks, page copies and live frames of visitors who accepted analytics; no money, pricing or status
+                            'lens_views', 'lens_clicks', 'lens_recordings', 'lens_watch', 'lens_frame',
                             -- gap batch Dec 4: the WhatsApp call ids already answered (5804, one row per call, a retry guard),
                             -- the evidence log of the close-as-returned job (5831; the booking status it changes is audited),
                             -- and the wallet pass state and devices (5845; no money, pricing or status of a booking)

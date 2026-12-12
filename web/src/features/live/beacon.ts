@@ -29,7 +29,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const readCookie = (n: string) => document.cookie.split('; ').find((c) => c.startsWith(n + '='))?.split('=').slice(1).join('=');
 const writeCookie = (n: string, v: string) => { document.cookie = `${n}=${v}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`; };
-function analyticsOn(): boolean {
+export function analyticsOn(): boolean {
   try { return Boolean((JSON.parse(decodeURIComponent(readCookie(CHOICE) ?? '')) as { analytics?: boolean }).analytics); } catch { return false; }
 }
 export function visitorId(): string {

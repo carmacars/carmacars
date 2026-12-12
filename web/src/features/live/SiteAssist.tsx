@@ -19,6 +19,8 @@ export function SiteAssist() {
       if (done) return;
       done = true;
       void import('./beacon').then((m) => m.startBeacon());
+      // Lens (REQ-1096): clicks, rage and dead clicks, scroll depth and a masked copy of public pages, with analytics consent only
+      void import('@/features/lens/capture').then((m) => m.startLens());
       void import('./ChatWidget').then((m) => setWidget(() => m.ChatWidget));
       // discount games (0069): the small watcher only; the game loads when a rule fires
       void import('@/features/games/GameGate').then((m) => setGate(() => m.GameGate));
