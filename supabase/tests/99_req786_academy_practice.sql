@@ -87,3 +87,5 @@ insert into academy_practice_runs (code, title, paths, sort) values ('zzlater', 
 select test.eq('finished staff do not need a run added later', app.academy_practice_left(test.id('rp786_done')), 0);
 select test.eq('a person who has done nothing does', app.academy_practice_left(test.id('rp786_new')) > 0, true);
 delete from academy_practice_runs where code = 'zzlater';
+-- REQ-1075: leave no staff member mid-academy behind (another file's nudge run counts everyone who is in the academy step)
+update staff_profiles set onboarding_exempt = true where user_id in (select test.id(n) from unnest(array['rp786_cs','rp786_fin','rp786_field','rp786_done','rp786_new']) n);
