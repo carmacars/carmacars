@@ -8699,8 +8699,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/tests/lint/design-rules.mjs
 - Done when: the video is watched signed in and any extra point is listed.
 
-### REQ-1001 ServiceOntario form pages give the official form, never a data sheet
-
 ### REQ-1012 ServiceOntario form pages give the official form, never a data sheet
 - Status: done
 - Asked: Dec 12 2026 00:02 UTC

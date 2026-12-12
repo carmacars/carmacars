@@ -4,7 +4,7 @@ import { env } from '@/lib/env';
 import { photoUrl } from '@/lib/photo';
 import { getClasses, getFacts, getFleet, getSettings } from '@/lib/site';
 import { torontoInstant } from '@/lib/dates';
-import type { ApiResult, AppConfig, BodyOf, Me, ResponseOf, Roles, RouteId } from '@/features/mobile-api/contract';
+import type { ApiResult, BodyOf, Me, ResponseOf, Roles, RouteId } from '@/features/mobile-api/contract';
 import { door, rolesOf } from '@/server/door';
 import { requestCountry, requestMeta } from '@/server/request';
 import { deviceLabel } from '@/features/push/topics';
