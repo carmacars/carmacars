@@ -308,3 +308,13 @@ insert into notifications (user_id, code, title, dedupe_key) select test.id('tl6
 select test.eq('6674: the Not opened alert names the group, not its people', app.escalation_group_label('staff_lead_new', null::bigint, 'tl6674 lead', now()), 'All Sales');
 select test.ok('6674: the escalation code lists no names', position('array_to_string(v_names' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0 and position('did not open it in' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0);
 select test.ok('6674: a group lead alert already says "Sent to All Sales", so the Not opened alert never adds a name to it', position($$'Not opened. %.0s%s'$$ in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) > 0);
+
+-- 6700 (REQ-1087 hotfix): the escalation job RUNS with the group wording (6674 had an invalid format specifier and failed every minute)
+select test.mk_user('ne6700_s1', 'va', 'sales');
+select test.mk_user('ne6700_s2', 'va', 'sales');
+insert into notifications (user_id, code, title, body, dedupe_key, created_at)
+select test.id(l), 'staff_lead_new', 'ne6700 lead', 'Someone: (416) •••-••00 Sent to All Sales.', 'ne6700:' || l, now() - interval '40 minutes' from unnest(array['ne6700_s1', 'ne6700_s2']) l;
+select app.job_staff_alerts(now());
+select test.ok('6700: the escalation job runs and says Not opened with the group wording, no names',
+  exists (select 1 from app_events e where e.payload ->> 'rule' = 'escalation' and e.payload ->> 'alert_title' = 'Not opened: ne6700 lead'
+            and e.payload ->> 'alert_body' like 'Not opened. Someone:%Sent to All Sales.' and e.payload ->> 'alert_body' not like '%Ne6700%'));
