@@ -24,6 +24,7 @@ on:
 
 permissions:
   contents: read
+  actions: read   # scripts/live-sha.sh: which commit the live website runs
 
 concurrency:
   group: req-live-audit
@@ -44,11 +45,18 @@ jobs:
       BASE_URL: https://carmacars.ca
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # "code" checks read files from the commit the live website runs
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - name: Live checks of every requirement
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          export LIVE_SHA="$(bash scripts/live-sha.sh)"
+          git fetch --no-tags origin "$LIVE_SHA" 2>/dev/null || true
+          echo "::notice title=req-live-audit::live website build ${LIVE_SHA:-unknown}"
           status=0
           node scripts/req-live-audit.mjs --sql ${{ github.event_name != 'push' && '--report-db' || '' }} --verbose --out "$RUNNER_TEMP/req-live.json" ${{ inputs.ids && format('--ids {0}', inputs.ids) || '' }} > "$RUNNER_TEMP/req-live.txt" || status=$?
           head -n 1 "$RUNNER_TEMP/req-live.txt" | sed 's/^/::notice title=req-live-audit::/'

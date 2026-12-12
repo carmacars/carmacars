@@ -7,6 +7,7 @@
 //                                                         exit 1 when one of them fails (done means it works live)
 // Options: --sql (run the sql checks through scripts/deploy/sb.sh; without it they are "skipped", which fails the gate),
 // --report-db (send the results to app.req_live_audit_report: one Admin To do per failing done REQ), --out FILE (JSON).
+// LIVE_SHA (scripts/live-sha.sh) is the commit the live website runs; "code" checks read their file from it.
 // BASE_URL defaults to https://carmacars.ca. Page text is the HTML with tags, scripts and styles removed, entities
 // decoded and spaces collapsed; matching ignores case. "{car}" in a path is the first car linked from /cars.
 import fs from 'node:fs'
@@ -19,6 +20,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const BASE = (process.env.BASE_URL ?? 'https://carmacars.ca').replace(/\/$/, '')
 const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null }
 const has = (k) => process.argv.includes(k)
+const LIVE_SHA = process.env.LIVE_SHA || null
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 CarmaCarsLiveAudit/1.0'
 
 const all = JSON.parse(fs.readFileSync(path.join(root, 'docs/owner/requirements.json'), 'utf8'))
@@ -79,12 +81,19 @@ async function runCheck(line) {
     const ok = r.status === Number(m[2]) && (!loc || r.location.replace(BASE, '') === loc)
     return { ok, detail: ok ? null : `${p} answered ${r.status || r.error}${r.location ? ' to ' + r.location : ''}` }
   }
+  if ((m = line.match(/^code (\S+) has "(.+)"$/))) {
+    if (!LIVE_SHA) return { ok: false, detail: 'skipped (LIVE_SHA unknown: scripts/live-sha.sh)' }
+    let src
+    try { src = execFileSync('git', ['show', `${LIVE_SHA}:${m[1]}`], { cwd: root, encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'ignore'] }) } catch { return { ok: false, detail: `not in the live build ${LIVE_SHA.slice(0, 9)}` } }
+    return src.includes(m[2]) ? { ok: true, detail: null } : { ok: false, detail: `text not in the live build ${LIVE_SHA.slice(0, 9)}` }
+  }
   if ((m = line.match(/^(ci|doc) (\S+)( has "(.+)")?$/))) {
     const f = path.join(root, m[2])
     if (!fs.existsSync(f)) return { ok: false, detail: 'file not found' }
     if (m[4] && !fs.readFileSync(f, 'utf8').includes(m[4])) return { ok: false, detail: 'the file no longer says it' }
     return { ok: true, detail: null }
   }
+  if (/^superseded /.test(line)) return { ok: true, detail: null }
   if (/^owner /.test(line)) return { ok: false, owner: true, detail: 'waits on the owner' }
   if (/^sql /is.test(line)) return { sql: line.slice(4) }
   return { ok: false, detail: 'unknown kind' }

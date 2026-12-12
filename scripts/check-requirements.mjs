@@ -45,8 +45,11 @@ if (items.length === 0) stop('no items found')
 //   page PATH has "TEXT" | page PATH lacks "TEXT" | page PATH count N "TEXT" | page PATH status CODE
 //   sql SELECT ...         one boolean, true when live (run read only against production)
 //   ci FILE                a check script CI runs on every train (it must be named in a workflow or check-text.sh)
-//   doc FILE has "TEXT"    a standing working rule, in force while the instructions file says it
+//   code FILE has "TEXT"   a screen behind sign-in: the text is in that file of the build the live website runs
+//                          (scripts/live-sha.sh: the newest deploy-vps run that reached the server)
+//   doc FILE has "TEXT"    a standing working rule, in force while the instructions file says it (not a code file)
 //   owner REASON           waits on the owner's own step; never allowed on a done item
+//   superseded REASON      replaced by a later REQ (named as REQ-###, which must exist) or dropped by the owner (say when)
 const ciText = ['scripts/check-text.sh', ...fs.readdirSync(path.join(root, '.github/workflows')).map((f) => '.github/workflows/' + f)]
   .map((f) => fs.readFileSync(path.join(root, f), 'utf8')).join('\n')
 export function liveError(line, status) {
@@ -59,13 +62,24 @@ export function liveError(line, status) {
     if (!fs.existsSync(path.join(root, m[1]))) return `ci file not found: ${m[1]}`
     return ciText.includes(path.basename(m[1])) ? null : `ci file is not run by CI: ${m[1]}`
   }
-  if ((m = line.match(/^doc (\S+) has "(.+)"$/))) {
-    if (!fs.existsSync(path.join(root, m[1]))) return `doc file not found: ${m[1]}`
+  if ((m = line.match(/^(doc|code) (\S+) has "(.+)"$/))) {
+    const [, kind, file, text] = m
+    if (kind === 'doc' && /^(web|apps|emails|supabase|prototype)\//.test(file)) return 'a code file: use "code", which reads the live build'
+    m = [null, file, text]
+    if (!fs.existsSync(path.join(root, m[1]))) return status === 'done' ? `file not found: ${m[1]}` : null
+    if (status !== 'done') return null
     return fs.readFileSync(path.join(root, m[1]), 'utf8').includes(m[2]) ? null : `${m[1]} no longer says "${m[2]}"`
   }
+  if ((m = line.match(/^superseded (.+)$/))) {
+    const ids = m[1].match(/REQ-\d{3,}/g) ?? []
+    if (!ids.length && !/\bowner\b.*\b(dropped|cancel|removed|withdrew)/i.test(m[1])) return 'name the REQ that replaced it, or say the owner dropped it'
+    const missing = ids.filter((x) => !allIds.has(x))
+    return missing.length ? `superseded by unknown ${missing.join(', ')}` : null
+  }
   if (/^owner \S/.test(line)) return status === 'done' ? 'a done item cannot wait on the owner' : null
-  return 'unknown kind (page, sql, ci, doc or owner)'
+  return 'unknown kind (page, sql, ci, code, doc, owner or superseded)'
 }
+const allIds = new Set(items.map((x) => x.id))
 const seen = new Set()
 let gaps = 0
 for (const it of items) {

@@ -1033,10 +1033,10 @@
   "id": "REQ-164",
   "title": "Retire the old hosting worker setup and its paid plan",
   "area": "10. Staff portals and academy",
-  "status": "done",
+  "status": "in progress",
   "asked": "Nov 28 14:01; deletions and the cancel approved Nov 28 16:15: \"Yes retire it\"",
   "done_when": "an inventory shows every hosting piece with keep/move/delete; the live site and its emails, photos, AI and forms work with the main Worker gone; CI no longer deploys it; the Workers Paid plan is cancelled; the next hosting bill has no Workers overage.",
-  "reason": "",
+  "reason": "Workers Paid cancelled (active until Dec 21, 2026, then Free); Worker carmacars-prod and its KV deleted Nov 28; ci.yml builds no Worker for the VPS; inventory docs/changes/2026-11-28-hosting-retire.md. The old cf-errors.mjs script was removed with the Worker.",
   "test": "web/src/lib/platform/cloudflare-retire.test.ts; web/src/lib/platform/runtime.test.ts"
  },
  {
@@ -7453,10 +7453,10 @@
   "id": "REQ-780",
   "title": "Apple Wallet for Rewards and for owners' earnings, and home-screen widgets",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 5 04:54 UTC (Dec 4 11:54 PM Toronto)",
   "done_when": "the Rewards and owner passes open from the app on an iPhone once the Wallet certificate exists, the owner pass refreshes after each statement change, and the three widgets show live data.",
-  "reason": "",
+  "reason": "Rewards stamp card from the app (me.rewardsWallet, /api/wallet/rewards/[token]); owner earnings pass (owner.wallet, /api/wallet/owner/[token], ownerPassJson in web/src/features/wallet/pkpass.ts). Widgets and live updating of the owner pass are not built.",
   "test": "web/src/features/wallet/owner-pass.test.ts"
  },
  {
