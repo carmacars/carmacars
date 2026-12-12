@@ -20897,6 +20897,7 @@ export type Database = {
           flat_payment_cents: number;
           period_starts_on: string | null;
           period_ends_on: string | null;
+          invoices_owing_cents: number;
           invoice_choice: string;
         };
         Insert: {
@@ -20933,6 +20934,7 @@ export type Database = {
           flat_payment_cents?: number;
           period_starts_on?: string | null;
           period_ends_on?: string | null;
+          invoices_owing_cents?: number;
           invoice_choice?: string;
         };
         Update: {
@@ -20969,6 +20971,7 @@ export type Database = {
           flat_payment_cents?: number;
           period_starts_on?: string | null;
           period_ends_on?: string | null;
+          invoices_owing_cents?: number;
           invoice_choice?: string;
         };
         Relationships: [];
