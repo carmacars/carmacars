@@ -7796,8 +7796,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Plan: https://claude.ai/artifact/Dy9nYbSmVCz6RGhRXRqv1w (causes: the Nov 13-16 own cut, "Busy" 503 to Googlebot Nov 25-Dec 5, robots core scope Dec 1-7, database overload from Dec 10, and about 450,000 sitemap files against 4,000 to 10,000 Google crawls a day).
 - Rule: every page stays live, linked and open to crawlers (5B rule kept). The sitemaps list the focused set first: priority, site, place and partner files and the renting tree's level files; the place and colour files and the for-sale and search term trees leave the sitemap index and their files answer 404. Brave has no sitemaps: its crawler follows our Googlebot rules; home pages are submitted at search.brave.com/submit-url.
 - Proof: web/src/features/seo/sitemap.ts (focused shape), web/src/lib/edge/scraper-guard.ts (SITEMAP_FOCUS, unlistedSitemap: unlisted vehicle and place sitemap files answer 404 in vps-server before the sitemap gate, BR-488). Brave submit Dec 11: carmacars.ca, ajar.rent, boook.ca, cleanguys.ca, zillions.ink, almash.ca (each "Success").
+- Built Dec 12 (migration 6580, branch claude/project-thread-5dacty): the indexed share by page family, daily (`app.gsc_family_shares`, Admin > Settings > Search "Indexed share by page family", the connector tool search_console_issues "families" and "sitemap_place_ring"); rings for the place pages (`program_settings.sitemap_place_ring`, 500 places a term, the biggest by population first, countries and provinces always; `place_sitemap` reads `app.sitemap_ring_place`); the daily job `app.sitemap_ring_tick` grows the ring by `sitemap_place_ring_step` once a week when at least 100 known place addresses were inspected in 7 days and at least half are indexed, up to `sitemap_place_ring_max`; place pages list the places inside the ring first in their nearby and child links. The demand work (Business Profile, listings, backlinks) is in the growth agent's weekly search job (office-agent/briefs/growth.md). The car, vehicle and guide families already list every file, so only the place family has a ring.
 - Done when: live, /sitemap.xml is the only sitemap index in robots.txt, a tier sitemap file answers 404 at once, crawlers see 0 server errors for 7 days, and the gsc coverage sample shows the indexed share by kind rising week over week.
-- Test: web/src/lib/edge/scraper-guard.test.ts (REQ-851)
+- Test: web/src/lib/edge/scraper-guard.test.ts (REQ-851); supabase/tests/99_req851_sitemap_rings.sql
 
 ### REQ-858 Removed pages move to their closest live page (Dec 11 2026)
 - Status: in progress
@@ -8391,6 +8392,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 7 2026 14:14 UTC
 - Owner: "My index pages fell from 225 to 116, which is ridiculous because we were over 3 million a few weeks ago. I need you to fix this ASAP."
 - Rule: owned by Grow indexed pages on Google and Brave.
+- Dec 12: five causes recorded (docs/changes/2026-12-04-req667-indexing.md, REQ-851 plan: own cut Nov 13-16, Busy 503 Nov 25-Dec 5, robots core scope Dec 1-7, database overload from Dec 10, 450,000 sitemap files against 4,000 to 10,000 crawls a day); the first four are fixed live, the fifth by the focused sitemaps (REQ-851) and the place ring (6580).
 - Done when: indexed pages recover and the cause is recorded in carmacars-seo-indexing.
 
 ## REQ-930 Redo every submitted sitemap and fix all site issues (Dec 7 2026)
@@ -8398,6 +8400,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 7 2026 14:15 UTC
 - Owner: "Might be a good idea to redo all of the sitemaps that have been submitted and fix all website issues."
 - Rule: owned by Grow indexed pages on Google and Brave.
+- Dec 12: the sitemaps are rebuilt by REQ-851 and 6580 (one index, ring-sized place files). Resubmit after the deploy that carries 6580: run the gsc workflow with submit=true (it deletes the old child sitemaps Search Console holds and submits the new ones).
 - Done when: every sitemap is rebuilt and resubmitted and Search Console shows no site errors.
 
 ## REQ-931 Find why AI still fails and why Google and Bing struggle to reach pages (Dec 7 2026)
