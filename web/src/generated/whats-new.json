@@ -530,6 +530,7 @@
      "A Whose car choice filters the list to company cars, one partner or one owner",
      "You get one alert for a new request, not two.",
      "An alert nobody opened says which group it went to (\"Sent to All Sales\"), not every name.",
+     "Staff alerts are made again (they were not for a short time after the last release).",
      "Customer service and Sales see Watch page on a live visitor who accepted analytics",
      "Messages is one inbox: chats with renters and owners on the left, the chat on the right, an unread count, and a reminder after 15 minutes without an answer",
      "Team chats (Everyone, Customer service, Sales, Fleet, Finance, Field) and direct chats with a colleague are in Messages too",
