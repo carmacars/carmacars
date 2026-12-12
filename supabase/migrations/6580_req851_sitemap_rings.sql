@@ -40,7 +40,7 @@ create table if not exists app.sitemap_ring_place (place_id integer primary key)
 revoke all on app.sitemap_ring_place from public, anon, authenticated;
 grant select on app.sitemap_ring_place to service_role;
 create or replace function app.sitemap_ring_refresh() returns integer
-language plpgsql security definer set search_path = public, app as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare n integer;
 begin
   delete from app.sitemap_ring_place;
@@ -52,7 +52,7 @@ begin
 end $$;
 revoke all on function app.sitemap_ring_refresh() from public, anon, authenticated;
 grant execute on function app.sitemap_ring_refresh() to service_role;
-create or replace function app.sitemap_ring_trg() returns trigger language plpgsql security definer set search_path = public, app as $$
+create or replace function app.sitemap_ring_trg() returns trigger language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin perform app.sitemap_ring_refresh(); return null; end $$;
 drop trigger if exists program_settings_sitemap_ring on program_settings;
 create trigger program_settings_sitemap_ring after update of sitemap_place_ring on program_settings for each statement execute function app.sitemap_ring_trg();
@@ -68,7 +68,7 @@ select pg_temp.patch_fn('public.place_sitemap(text, text, integer)'::regprocedur
 
 -- ================================================================ A. the share by family
 create or replace function app.gsc_family_shares(p_days integer default 7) returns jsonb
-language sql stable security definer set search_path = public, app as $$
+language sql stable security definer set search_path = public, app, pg_temp as $$
   select coalesce(jsonb_object_agg(x.k, jsonb_build_object('indexed', x.i, 'crawled', x.c, 'discovered', x.d, 'unknown', x.u, 'other', x.o,
            'inspected', x.i + x.c + x.d + x.u + x.o, 'known', x.i + x.c + x.d + x.o,
            'indexed_of_known', case when x.i + x.c + x.d + x.o > 0 then round(x.i::numeric / (x.i + x.c + x.d + x.o), 4) end,
@@ -86,7 +86,7 @@ grant execute on function app.gsc_family_shares(integer) to service_role;
 
 -- the last 4 weeks, one row a week and family, for Admin > Settings > Search
 create or replace function app.gsc_family_weeks(p_admin uuid) returns jsonb
-language plpgsql stable security definer set search_path = public, app as $$
+language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 begin
   perform app.assert_admin(p_admin);
   return coalesce((select jsonb_agg(jsonb_build_object('week', w.week, 'kind', w.k, 'indexed', w.i, 'known', w.i + w.c + w.d + w.o, 'inspected', w.i + w.c + w.d + w.u + w.o,
@@ -99,7 +99,7 @@ begin
            where l.at > now() - interval '28 days' and jsonb_typeof(e.value) = 'object' group by 1, 2) w), '[]'::jsonb);
 end $$;
 create or replace function public.server_gsc_family_weeks(p_admin uuid) returns jsonb
-language sql stable security definer set search_path = public, app as $$ select app.gsc_family_weeks(p_admin) $$;
+language sql stable security definer set search_path = public, app, pg_temp as $$ select app.gsc_family_weeks(p_admin) $$;
 revoke all on function app.gsc_family_weeks(uuid), public.server_gsc_family_weeks(uuid) from public, anon, authenticated;
 grant execute on function app.gsc_family_weeks(uuid), public.server_gsc_family_weeks(uuid) to service_role;
 
@@ -121,7 +121,7 @@ select pg_temp.patch_fn('app.search_console_issues(uuid, jsonb)'::regprocedure,
 
 -- ================================================================ C. the ring job
 create or replace function app.sitemap_ring_tick(p_now timestamptz default now()) returns jsonb
-language plpgsql security definer set search_path = public, app as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   s record;
   f jsonb := app.gsc_family_shares(7) -> 'place';
