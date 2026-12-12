@@ -94,7 +94,7 @@ create unique index if not exists field_pay_lines_run_staff_currency on field_pa
 
 -- ================================================================ 2. the month
 create or replace function app.fp_period(p_on date) returns table (period_start date, period_end date)
-language sql stable security definer set search_path = public, app as $$
+language sql stable security definer set search_path = public, app, pg_temp as $$
   select date_trunc('month', p_on)::date, (date_trunc('month', p_on) + interval '1 month' - interval '1 day')::date
 $$;
 
@@ -119,7 +119,7 @@ $$;
 
 -- overtime by seven-day weeks counted from the period's first day (a month ends with a short week)
 create or replace function app.fp_figures(p_staff uuid, p_start date, p_end date) returns jsonb
-language plpgsql stable security definer set search_path = public, app as $$
+language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare
   s program_settings := app.settings();
   v_rate integer := app.fp_rate(p_staff);
@@ -149,7 +149,7 @@ end $$;
 -- the salary of a period: a calendar month pays the monthly amount by the days employed in it; an old two-week period
 -- keeps monthly x 12 / 26
 create or replace function app.pay_salary_period(p_staff uuid, p_start date, p_end date) returns jsonb
-language sql stable security definer set search_path = public, app as $$
+language sql stable security definer set search_path = public, app, pg_temp as $$
   with sp as (select x.*, app.pay_salary_monthly(x.user_id) m from staff_profiles x where x.user_id = p_staff and x.staff_type = 'va'),
        d as (select sp.m, greatest(0, (least(p_end, coalesce(sp.ended_on, p_end)) - greatest(p_start, coalesce(sp.started_on, p_start)) + 1)) days
                from sp where sp.m is not null and (sp.is_active or sp.ended_on >= p_start)),
@@ -206,7 +206,7 @@ end $$;
 
 -- the run: field staff, salaried office staff, anyone with approved commissions or reimbursements, adjustments
 create or replace function app.fp_run_refresh(p_run uuid) returns integer
-language plpgsql security definer set search_path = public, app as $$
+language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
   r field_pay_runs;
   s program_settings := app.settings();
