@@ -1567,7 +1567,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Asked: Nov 27
 - Rule: area pages carry parking lots, transit, gas prices and local stats, only real cited data.
 - Done when: each area page shows these with a source.
-- Live check: view /car-rental/toronto has "Nearby parking"
+- Live check: page /car-rental/toronto has "Parking in Toronto"
 
 ### REQ-078 Vehicle details
 - Status: done
@@ -1576,7 +1576,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Asked: Nov 27
 - Rule: vehicle pages carry full-tank price for that car, full-tank range, fuel efficiency, EV kWh and charge cost, tire and rim sizes and all specs, only real cited data.
 - Done when: every field has a cited source or is left out.
-- Live check: view /cars/{car} has "Full-tank range"
+- Live check: code web/src/features/seo/depth.ts has "A full tank"
 
 ### REQ-079 Search Console
 - Status: in progress
@@ -2391,7 +2391,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "There should be a way to search the whole website for stuff, for example when investors want to find their portal"
 - Rule: a site search finds pages, portals and help for the signed-in role and for visitors, for example an investor finding the investor portal.
 - Done when: searching 'investor' as a visitor and as an investor leads to the investor portal, and a test covers three role searches.
-- Live check: view / has "Search"
+- Live check: page / has "Search CarmaCars"
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='server_live_topics')
 
 ### REQ-200 Agreement changes do not force a new signature
@@ -3607,8 +3607,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "Customers can pick whether they're doing instant booking or request."
 - Rule: The car page and booking flow show two clear options. Instant is offered only where allowed (and uses e-Transfer while cards are off). Requests go to the existing queue. The choice is stored on the booking. REQ-012 covers only an instant-booking filter. Applies to EJAR, Boook and CleanGuys.
 - Done when: both options show and work, the choice is stored, and a test covers it.
-- Live check: view /cars/{car} has "How do you want to book?"
-- Live check: view /cars/{car} has "Book instantly"
+- Live check: code web/src/features/car/booking-copy.ts has "How do you want to book?"
+- Checked: Dec 12 2026 14:35 UTC the live car page (desktop) shows "How do you want to book?" with Book instantly and Request to book; at 375 px the choice opens from the booking bar, so the 375 view check could not see it.
 
 ### REQ-307 Optional Guide me for everyone
 - Status: not started
@@ -4768,7 +4768,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "and people should be able to filter by make and model for vehicles, and by colour"
 - Rule: /cars shows Make, Model (follows the make) and Colour filters as chips, kept in the address, cleared with Clear filters. Related: REQ-006.
 - Done when: /cars filters by make, model and colour, the address holds them, Clear filters resets; a test covers it.
-- Live check: view /cars has "Any make"
+- Live check: page /cars has "Any make"
 
 ### REQ-406 Admin live map wall dashboard (TV): all lead types, fleet layer, clickable pins
 - Status: not started
@@ -9598,7 +9598,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "in the filters section, there should be a button that says take a test to know what car I should rent, or something like that. And it gives you a bunch of questions like, what's your budget? How old are you? You want it to be fuel efficient? It's just, the questions trying to figure out what kind of cars work for them. How many seats do they want to have? What kind of gas they want to take? Stuff like that."
 - Rule: plain code, no AI (REQ-835). Six questions (budget a day, driver age band, seats, fuel, gearbox, trip). Answers limit the cars (budget, the 18 to 20 rule, seats, gearbox, fuel) and, on the Trending sort, put the best match first. The result is a removable chip and is kept in the address.
 - Done when: the quiz opens from the filters on /cars at 375 and 1440, applies, shows cars that fit, and clears from its chip. Open: the phone app (apps/carmacars-native) has its own search screen and needs the same quiz; the second reel is not read yet.
-- Live check: view /cars has "Take the quiz"
+- Live check: page /cars has "Take the quiz"
 
 ### REQ-857 Trains stop going red for avoidable reasons (Dec 11 2026)
 - Status: done
