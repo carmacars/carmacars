@@ -12,3 +12,6 @@ Migration 6639 (REQ-453 filter use counts only). Live audit Dec 12 found these m
 
 ## REQ-453 tab merge (Dec 12)
 Admin > Settings: the Portals group (Portals and view as, Demo portals, Agents) is now three tabs of Site health. Settings has four items instead of five. Addresses are unchanged. The staff portal had no such group. Filter use counts are not built.
+
+## Guides
+No guide change: no screen a guide describes moved, except Admin Settings, where the Portals tabs now sit under Site health.
