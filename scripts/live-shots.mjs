@@ -39,9 +39,11 @@ for (const p of paths) {
           .filter((e) => getComputedStyle(e).position !== 'fixed').slice(0, 3)
           .map((e) => e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.split(/\s+/)[0] : ''))
         // REQ-1001 (Google spam: long location lists): how many links on the page go to a place page
-        const places = [...document.querySelectorAll('a[href]')].filter((a) => /^\/(car-rental|places|airport-car-rental|delivery)\/[^?#]*[a-z]/.test(a.getAttribute('href') ?? '')).length
-        return { over: Math.max(0, document.documentElement.scrollWidth - vw), wide, places }
+        const pl = [...document.querySelectorAll('a[href]')].filter((a) => /^\/(car-rental|places|airport-car-rental|delivery)\/[^?#]*[a-z]/.test(a.getAttribute('href') ?? ''))
+          .map((a) => `${a.closest('footer') ? 'footer' : a.closest('header,nav') ? 'nav' : 'body'}\t${a.getAttribute('href')}\t${(a.textContent ?? '').trim().slice(0, 60)}`)
+        return { over: Math.max(0, document.documentElement.scrollWidth - vw), wide, places: pl.length, pl }
       })
+      if (width === 375) fs.writeFileSync(path.join(out, `${slug}-links.txt`), o.pl.join('\n') + '\n')
       await page.screenshot({ path: path.join(out, `${slug}-${width}.png`), fullPage: true })
       if (status !== 200 || o.over > 0) bad++
       console.log(`SHOT ${p} ${width} status=${status} overflow=${o.over} placeLinks=${o.places}${o.wide.length && o.over ? ' wide=' + o.wide.join(',') : ''} file=${slug}-${width}.png`)
