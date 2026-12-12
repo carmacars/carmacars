@@ -66,6 +66,10 @@ select test.throws('an approved amount cannot change', format($s$update payouts 
 select test.throws('Record paid by hand is refused while Airwallex sends it', format($s$select test.apo_do('payout_paid', jsonb_build_object('id', %L, 'reference', 'HAND1'))$s$, (test.apo_p('staff')).id), '%do not pay it by hand%');
 
 -- 3. the job: due, claim, send, paid
+-- 6608 (owner Dec 12 14:06 UTC): no owner payout goes out before the owner picked the invoice option, whoever approved it
+select test.ok('owner with no invoice option picked: not due to send', not ((public.server_payouts_due() -> 'send') ? (test.apo_p('owner')).id::text));
+select test.eq('...and the claim refuses it', (public.server_payout_claim((test.apo_p('owner')).id) ->> 'reason'), 'The owner has not picked the invoice option');
+update owners set payout_invoice_choice_at = now() where id = test.id('owner:apo_owner');
 select test.ok('due to send: staff and owner, not the held partner', (select (x -> 'send') ? (test.apo_p('staff')).id::text and (x -> 'send') ? (test.apo_p('owner')).id::text and not (x -> 'send') ? (test.apo_p('partner')).id::text
   from (select public.server_payouts_due() x) q));
 select test.eq('the jobs plan has payouts', (app.server_jobs_due() ->> 'payouts'), 'true');
