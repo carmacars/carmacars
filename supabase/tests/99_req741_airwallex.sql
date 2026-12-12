@@ -51,10 +51,14 @@ select test.eq('XA-2 paid, labelled Airwallex', app.booking_part_open(test.id('b
   (select x.processor from payment_processor_details x where x.processor_payment_id = 'int_xapay0002' limit 1), '0/airwallex');
 select test.throws('a wrong id shape is still refused', $$select app.link_stripe_payment(test.id('xa_admin'), jsonb_build_object('booking', 'XA-3', 'as', 'rental',
   'verified', test.xa_v('xapay0003', 22600) || '{"intent_id": "xyz_1234567"}'))$$, 'no payment for this id');
+-- REQ-1085 (6666): a payment first raised as "on no booking" closes its To do once it is recorded
+select public.server_airwallex_untied('{"intent_id": "int_xapay0003", "amount_cents": 22600}'::jsonb);
 select test.lives('Record card payment takes an Airwallex id', $$select app.record_card_payment(test.id('xa_admin'), jsonb_build_object('booking', 'XA-3', 'covers', 'both',
   'amount_cents', 22600, 'last4', '4242', 'brand', 'visa', 'source', 'dashboard', 'stripe_id', 'int_xapay0003', 'verified', test.xa_v('xapay0003', 22600)))$$);
 select test.throws('and refuses it twice', $$select app.record_card_payment(test.id('xa_admin'), jsonb_build_object('booking', 'XA-3', 'covers', 'deposit',
   'amount_cents', 100000, 'last4', '4242', 'brand', 'visa', 'source', 'dashboard', 'stripe_id', 'int_xapay0003', 'verified', test.xa_v('xapay0003', 100000)))$$, 'already');
+select test.eq('REQ-1085: its "on no booking" To do closed by itself once recorded',
+  (select t.status::text from tasks t where t.dedupe_key = 'airwallex_untied:int_xapay0003'), 'done');
 
 -- ================================================================ 4. a payment no booking knows (REQ-580)
 select test.ok('a To do for Finance', (public.server_airwallex_untied('{"intent_id": "int_xaloose01", "amount_cents": 41298, "card": "Apple Pay visa 1234"}'::jsonb) ->> 'task') is not null);

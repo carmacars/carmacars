@@ -9157,3 +9157,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6665_req1084_deposit_takes_tolls_first.sql (app.deposit_known_tolls, app.settle_deposit wrapper, deposit_blockers, deposit_guard_facts, job_deposits_due, connector prepare_money_action)
 - Test: supabase/tests/99_r50h2_tolls_407.sql (REQ-1084 lines: only the open ticket counts with its fee and HST, held while disputed; it no longer blocks the whole deposit; the suggested hold-back)
 - Done when: 6665 is live and settling a deposit with a known toll releases the deposit minus the toll, its admin fee and HST (CC-10139: $500 minus $61.02 minus $16.95).
+
+### REQ-1085 An alert opens its page, and a paid Airwallex payment leaves the Unmatched count (Dec 12 2026)
+- Status: in progress
+- Asked: Dec 12 2026 14:08 UTC (Abbas)
+- Owner: "Sync November 2026 company account transactions to the site. 13 payments are not matched to a booking yet ... I click this alert and it doesn't go anywhere, and I'm not really too sure which payments are not matched to that booking yet because I thought we went over this thoroughly."
+- Rule: every Admin and staff page is a page an alert may open (app.alert_routes, generated from web/src/app; a test fails when a new page is missing), so the money sync alert opens Finance > Unmatched. Its To do has Open Unmatched. An "Airwallex payment is on no booking" To do closes by itself once that payment is recorded on a booking, so the Unmatched count holds only payments really not on a booking.
+- Proof: supabase/migrations/6666_req1085_alert_pages_untied_close.sql, web/scripts/alert-routes.mjs, web/src/features/admin/todo/registry.tsx (money_sync)
+- Test: web/src/features/alerts/types.test.ts (every page in app.alert_routes); supabase/tests/99_req741_airwallex.sql (REQ-1085 line: the To do closes once recorded)
+- Done when: 6666 is live, the money sync alert opens Finance > Unmatched, and Unmatched shows 0 Airwallex payments that are already on a booking.
