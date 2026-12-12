@@ -1,5 +1,6 @@
 import 'server-only';
 import type { PageBlock, PageDoc, PageId, PageLink, Photo, Rich } from '@/features/mobile-api/contract';
+import { isCutoutKey } from '@/lib/cutout-sizes';
 import { block, deliveryFrom, faqItems, fill, getBlocks, getCutouts, getFacts, getFleet, getSettings, getTokens, listItems, photoUrl, siteUrl, slotPhoto, type Tokens } from '@/lib/site';
 import { appScene, slotScene, type SiteCutout } from '@/lib/slot-cars';
 import type { CarRow, FaqItem, SlotPhoto } from '@/lib/types';
@@ -22,7 +23,10 @@ type Opt = { title: string; body: string };
 /** A section photo with the fleet's cutouts on its plate, as the site's SlotCars (REQ-1039, Dec 12: the app showed the sample car). */
 const scened = (slot: string, p: SlotPhoto | null, cutouts: readonly SiteCutout[], o: { rotate?: boolean; offset?: number; parade?: boolean }): Photo | null => {
   const base = photo(p); if (!base) return null;
-  const sc = appScene(slotScene(slot, p, cutouts, o), photoUrl);
+  // REQ-1039: a phone draws a car about 300 pt wide, so each cutout comes as the 960 px WebP (REQ-939 cutout route), not
+  // the full PNG (up to 830 KiB): the parade loads every car with a cutout
+  const car = (path: string) => (isCutoutKey(path) ? `${siteUrl()}/cutout/960/${path}` : photoUrl(path));
+  const sc = appScene(slotScene(slot, p, cutouts, o), car);
   return sc ? { ...base, scene: { ...sc, plate: siteUrl() + sc.plate } } : base;
 };
 const photo = (p: SlotPhoto | null): Photo | null => (p ? { url: photoUrl(p.tall?.path ?? p.wide.path), alt: p.alt, width: p.tall?.width ?? p.wide.width, height: p.tall?.height ?? p.wide.height } : null);
