@@ -46,6 +46,8 @@ export default async function AdminInvoice({ params, searchParams }: { params: P
     return <MasterInvoice m={m} today={today} />;
   }
   const facts = await door<{ hst_bps: number; insurance_fee_hst?: boolean }>(user.id, 'ops_read', 'owner_add_car_facts', {});
+  // REQ-928 (6998): the owner's card on file (Airwallex), when cards are on: charge the balance once
+  const card = await door<{ brand: string | null; last4: string | null; under_way: boolean } | null>(user.id, 'ops_read', 'owner_card_of_invoice', { id: i.id }).catch(() => null);
   const paths = [`/admin/owners/${i.owner_id}`, '/admin/owner-money'];
   return (
     <>
@@ -100,6 +102,10 @@ export default async function AdminInvoice({ params, searchParams }: { params: P
             <p className="small" data-testid="invoice-collect-by-now">{(i as unknown as Record<string, unknown>).collect_by === 'payout'
               ? `Deducted from the owner's monthly payouts until paid (never debited). Deducted so far: ${money(Number((i as unknown as Record<string, unknown>).deducted_cents ?? 0), { cents: true })}; left: ${money(i.balance_cents, { cents: true })}.`
               : 'Bank debit on the 15th.'}</p>
+            {card && i.balance_cents > 0 && ['issued', 'failed', 'in_arrears'].includes(i.status) && i.kind !== 'credit_note' && (i as unknown as Record<string, unknown>).collect_by !== 'payout'
+              && <Act ops action="owner_card_charge" payload={{ invoice: i.id }} label={`${card.under_way ? 'Check the card charge' : 'Charge the card on file'} (${card.brand ?? 'card'} ending ${card.last4 ?? ''})`}
+                variant="primary" refresh={[`/admin/invoices/${i.invoice_number}`, ...paths]} testId="invoice-charge-card"
+                confirm={`${money(i.balance_cents, { cents: true })} is charged to the owner's card on file now, once. The owner is emailed the receipt.`} done="Done: the result is on this invoice." />}
             {!['paid', 'deducted', 'void'].includes(i.status) && i.kind !== 'credit_note' && <Act action="owner_invoice_collect_by" payload={{ id: i.id }} label="Change how it's paid" variant="quiet" refresh={paths} testId="invoice-collect-by-change"
               done="Saved." submitLabel="Save" fields={[{ name: 'collect_by', label: 'How it is paid', type: 'select', required: true, value: String((i as unknown as Record<string, unknown>).collect_by ?? 'bank_debit'),
                 options: [['bank_debit', 'Bank debit on the 15th'], ['payout', 'Deduct from payouts']] }]} />}

@@ -8379,10 +8379,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: identified from screenshot.
 
 ## REQ-928 Owners can be charged on a card on file (Dec 7 2026)
-- Status: in progress
-- Asked: Dec 7 2026 14:05 UTC
+- Status: built
+- Asked: Dec 7 2026 14:05 UTC; Dec 12 2026 (coordinator, Abbas's ask): "Cards are off and Airwallex cards are pending, so build owner card on file through Airwallex (save the card through a consent, then charge the owner's invoices) behind the Airwallex provider switch."
 - Owner: "Owners should be able to get charged by a card on file as well."
-- Rule: owned by Charge owners for own bookings.
+- Rule: owned by Charge owners for own bookings. The owner saves a card on Account > Banking (a zero-dollar Airwallex payment that saves a merchant-initiated consent; one card on file, a new one replaces it). An own-booking invoice goes to the Airwallex bank debit first, else to the card: the database raises the Admin To do owner_card_charge and charges nothing itself. The Admin taps Charge the card (To do or invoice page); the database gives the attempt one Airwallex key, so a second press or the webhook finds the same payment. A decline sends the owner the pay link. Cards off (Program settings card switch): no card is picked and the charge is refused. A card of the closed Stripe account is never charged.
+- Proof: migrations 6998 (owner_card, owner_card_save, owner_card_todo, owner_card_charge_begin/finish, owner_use_bill patch, door), 6999 (guides); web/src/server/owner/card.ts, features/owner/OwnerCardForm.tsx, server/actions/ops.ts (owner_card_charge), server/intent-events.ts, features/admin/todo/registry.tsx, app/admin/invoices/[number]/page.tsx.
+- Test: supabase/tests/99_r48rw_owner_money.sql section G.
 - Done when: an owner with a saved card is charged for own-booking charges by Admin To do, one charge only.
 
 ## REQ-929 Fix the drop in indexed pages (225 to 116) (Dec 7 2026)
