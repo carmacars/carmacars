@@ -8743,3 +8743,24 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6511_req1015_job_failed_once_per_job.sql (app.job_fail, app.ntf_job_runs_after); supabase/tests/05_jobs.sql.
 - Test: supabase/tests/05_jobs.sql (not run: no database in this session)
 - Done when: a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.
+
+### REQ-1032 The car drive-off moves only the cut-out and takes under a second (Dec 7 2026)
+- Status: in progress
+- Asked: Dec 7 2026 07:21 UTC; Dec 12 2026 00:27 UTC (the drive-off on refresh done cleaner)
+- Owner: "the carmacars animation for the car moving should be that only the cut out moves and it drives off and the animation needs to be quick ... less than a second"
+- Rule: on the website car cards and in the app, only the car cut-out (the matte over the empty studio) drives off, never the card; one timing constant, DRIVE_MS = 450 ms (web/src/lib/card-photos-model.ts, set on the card as --drive-ms, re-exported to the app by apps/carmacars-native/src/shared.ts). The page still opens on the drive's animationend (REQ-995). Reduced motion: no drive-off. A car with no matte yet keeps the whole-photo drive (REQ-823). The pull-to-refresh car leaves in PULL.leaveMs (300 ms) and speeds up as it goes, on the site and in the app. Related: REQ-003, REQ-317, REQ-823, REQ-995.
+- Proof: web/src/lib/card-photos-model.ts, web/src/styles/car-card.css, web/src/lib/card-photos.ts, apps/carmacars-native/src/ui/book/CarCard.tsx (CutDrive, Skia mask; not run on a device here), web/src/features/pull-refresh/*, apps/carmacars-native/src/ui/screen/pull-actions.tsx, web/src/server/mobile/handlers-book.ts (cover.matte)
+- Test: GAP (animation timing is not a mandatory test)
+- Done when: on /cars at 375 px a tap drives only the car out in under a second and the car page then opens; the app does the same; pull to refresh sends the car off smoothly.
+- Live check: code web/src/lib/card-photos-model.ts has "DRIVE_MS = 450"
+- Live check: code web/src/styles/car-card.css has "var(--drive-ms, 450ms)"
+
+### REQ-1033 Check-in and check-out suggestions are a plain list (Dec 11 2026)
+- Status: in progress
+- Asked: Dec 11 2026 19:18 UTC
+- Owner: the suggestions "shouldn't be a check boxes ... just a list of suggestions" (check-in = PICKUP, check-out = RETURN)
+- Rule: the suggested angles of a check-in or check-out (web PhotoPicker, the app's pickup and vehicle photo pickers) are a plain list: nothing to tick, nothing that blocks sending. A photo may still be tagged with an angle. Guides (field, admin) say so.
+- Proof: web/src/features/handover/PhotoPicker.tsx, web/src/features/handover/angles.ts (anglesDone removed), apps/carmacars-native/src/ui/renter/pickup.tsx, apps/carmacars-native/src/ui/clients/cars/vehicle.tsx, docs/guides/content/field.json, docs/guides/content/admin.json
+- Test: web/src/features/handover/angles.test.ts (the fifteen angles); no checkbox test remains
+- Done when: the check-in and check-out photo step shows the suggested angles as a list with no checkboxes.
+- Live check: code web/src/features/handover/PhotoPicker.tsx has "ho-angles small"
