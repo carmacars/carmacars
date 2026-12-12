@@ -1,8 +1,10 @@
 -- 6674 (REQ-1087, Dec 12): after 4y went live the text-lead job (6649) made 5 more junk leads and Abbas saw repeated alerts.
 -- Causes: closing a lead let EARLIER texts of the same thread become new leads; a reply sent natively from Quo (quo_user_id, no
--- sent_by) did not count as staff answering; the job looked back 7 days. Now: the job looks back 1 day only; a human reply from
--- Quo counts; a thread or number with any lead in 14 days (open or closed) makes no new one; a follow-up in a running
--- conversation (an earlier real text in 14 days) makes none; a lead takes every earlier text of its thread.
+-- sent_by) did not count as staff answering; the job looked back 7 days. Now (Abbas Dec 12: a conversation makes a new lead
+-- whenever a newer customer text goes unanswered): one OPEN lead per conversation at a time; a lead takes every text of its
+-- thread up to then, so a text that already had its lead never makes another; after that lead is closed a NEW unanswered text
+-- makes a fresh lead, from the newest text; the job looks back 1 day only; a human reply from Quo counts; a staff text or
+-- call in the hour before, or any after, means staff are in the conversation.
 -- Alerts: a text lead makes no individual alert (it is in the Leads list, like a missed call); one new request makes ONE alert:
 -- the booking_requested alert of 5102 duplicated staff_booking_request_new (customer service, fleet, finance; Sales after the wait).
 -- Recipients: the "Not opened" alert listed every person it went to, and "Passed to you" named the one who did not open it. 6413
@@ -48,11 +50,8 @@ begin
        and not exists (select 1 from phone_activity o where o.thread_id = a.thread_id and o.started_at > a.started_at
                           and ((o.kind = 'text' and o.direction = 'out' and (o.sent_by is not null or o.quo_user_id is not null)) or (o.kind = 'call' and o.direction = 'out')
                                or (o.kind = 'call' and o.direction = 'in' and not coalesce(o.missed, false))))
-       and not exists (select 1 from phone_activity o where o.thread_id = a.thread_id and o.started_at between a.started_at - interval '14 days' and a.started_at
+       and not exists (select 1 from phone_activity o where o.thread_id = a.thread_id and o.started_at between a.started_at - interval '1 hour' and a.started_at
                           and ((o.kind = 'text' and o.direction = 'out' and (o.sent_by is not null or o.quo_user_id is not null)) or (o.kind = 'call' and o.direction = 'out')))
-       and not exists (select 1 from phone_activity o where o.thread_id = a.thread_id and o.lead_id is not null and o.started_at > p_now - interval '14 days')
-       and not exists (select 1 from phone_activity o where o.thread_id = a.thread_id and o.kind = 'text' and o.direction = 'in'
-                          and o.started_at between a.started_at - interval '14 days' and a.started_at - interval '30 minutes' and length(btrim(coalesce(o.body, ''))) >= 15)
        and not exists (select 1 from bookings b join renters rn on rn.id = b.renter_id
                         where (b.renter_id = t.renter_id or app.phone_e164(rn.mobile) = app.phone_e164(t.number))
                           and (b.status::text in ('requested', 'offered', 'offer_sent', 'approved', 'confirmed', 'on_rent')
@@ -60,7 +59,7 @@ begin
        and not exists (select 1 from owners o where app.phone_e164(o.phone) = app.phone_e164(t.number))
        and not exists (select 1 from partners p where app.phone_e164(p.phone) = app.phone_e164(t.number))
        and not exists (select 1 from users u where app.phone_e164(u.phone) = app.phone_e164(t.number) and exists (select 1 from user_roles ur where ur.user_id = u.id and ur.role in ('va', 'field', 'admin')))
-       and not exists (select 1 from leads x where app.phone_e164(x.phone) = app.phone_e164(t.number) and x.created_at > p_now - interval '14 days')
+       and not exists (select 1 from leads x where app.phone_e164(x.phone) = app.phone_e164(t.number) and x.handled_at is null and x.status in ('new', 'contacted', 'qualified'))
      order by a.thread_id, a.started_at desc limit 200
   loop
     insert into leads (kind, name, phone, message, payload, source, status)
@@ -111,6 +110,9 @@ grant execute on function app.escalation_group_label(text, bigint, text, timesta
 select pg_temp.patch_fn('app.job_staff_alerts(timestamptz)'::regprocedure,
   $o$else array_to_string(v_names[1:cardinality(v_names) - 1], ', ') || ' and ' || v_names[cardinality(v_names)] end,$o$,
   $n$else app.escalation_group_label(r.code, r.event_id, r.title, r.created_at) end,$n$);
+select pg_temp.patch_fn('app.job_staff_alerts(timestamptz)'::regprocedure,
+  $o$'Sent to %s and not opened. %s',$o$,
+  $n$case when coalesce(r.body, '') like '%Sent to All %' then 'Not opened. %.0s%s' else 'Sent to %s and not opened. %s' end,$n$);
 select pg_temp.patch_fn('app.job_staff_alerts(timestamptz)'::regprocedure,
   $o$'%s did not open it in %s minutes. %s', r.full_name, s.alert_escalate_minutes,$o$,
   $n$'Not opened in %s minutes. %s', s.alert_escalate_minutes,$n$);
