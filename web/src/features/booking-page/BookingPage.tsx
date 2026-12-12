@@ -48,6 +48,7 @@ import { BookingSummary } from '@/features/admin/BookingSummary';
 import { ReviewPanel } from '@/features/reviews/ReviewPanel';
 import { AgreementPanel } from '@/features/agreements/AgreementPanel';
 import { OwnerDeductionsPanel, OwnerVisibilityPanel } from '@/features/admin/OwnerControls';
+import { BookingPartnerCard } from '@/features/partner-portal/BookingPartnerCard';
 import { MarketingSource, type MarketingData } from '@/features/ads/MarketingSource';
 import { ClaimBanner, ClaimGate, RequestClaim, RequestMail } from '@/features/offers/RequestClaim';
 import { BookingConversation } from '@/features/messages/BookingConversation';
@@ -336,6 +337,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         {can.offer && (can.editOfferPending || b.status === 'offered') && ['offered', 'pending_payment'].includes(b.status) && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=review`} data-testid="edit-offer">Edit the offer</Link>}
         {can.extras && ['confirmed', 'on_rent'].includes(b.status) && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=changes`} data-testid="edit-booking">Change the booking</Link>}
         {can.offer && ['offered', 'pending_payment'].includes(b.status) && <Act action="withdraw_offer" payload={{ ...P, expected_version: b.current_offer_version }} label="Withdraw the offer" confirm="The renter's offer is withdrawn and they are told. To change it instead, press Edit the offer." fields={[{ name: 'note', label: 'Note to the renter', type: 'text' }]} refresh={refresh} />}
+        {/* REQ-994 (6464): a request or an unpaid offer becomes an insurance replacement: Add opens filled in from this booking */}
+        {can.insurerClaim && notOwner && ARRANGING.includes(b.status) && !(payments ?? []).some((r) => r.kind === 'charge' && r.status === 'succeeded') && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${portal}/insurance-replacements/new?from=${encodeURIComponent(b.booking_number)}`} data-testid="switch-insurer">Switch to insurance replacement</Link>}
         {can.resendOffer && b.status === 'offered' && <Act action="resend_offer" payload={{ ...P, expected_version: b.current_offer_version }} label="Send again, later expiry" testId="resend-offer" fields={[{ name: 'expires_at', label: 'Open until', type: 'datetime', required: true }, { name: 'message', label: 'Message', type: 'textarea' },
           // staff choose once who found the client (0058), when the booking has no choice yet
           ...(can.admin || (b as R).sales_choice ? [] : [{ name: 'sales_choice', label: 'Who found this client?', type: 'select' as const, required: true, options: [['sourced', 'I sourced this client'], ['for_carmacars', 'Entered for CarmaCars']] as Array<[string, string]> }])]} refresh={refresh} />}
@@ -482,6 +485,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       {/* conflicting dates on this car (0284), once the booking is past the request */}
       {can.admin && on('overview') && b.competing.length > 0 && <Card title="Also on this car for these dates" testId="date-conflicts-card"><DateConflicts items={b.competing} self={{ placeholder: !!b.placeholder?.on }} /></Card>}
       {on('overview') && editForm && <More summary={versions?.versions.length ? `Edit the booking, or restore one of its ${versions.versions.length} versions` : 'Edit the booking'} testId="booking-edit-fold"><div className="stack"><BookingEdit x={editForm} fees={fees} />{versions && <BookingVersions x={versions} />}</div></More>}
+      {/* REQ-989, REQ-997: a partner's car: the parties, its rules, what we pay the partner and the profit */}
+      {(on('overview') || on('money')) && <BookingPartnerCard userId={user.id} aal={aal} va={fn} booking={b.booking_number} refresh={[base]} showMoney={can.admin || fn === 'finance'} />}
       {(on('overview') || on('money')) && insurerCard?.billed_to_insurer && <BookingInsurer x={insurerCard} />}
       {adjusters && <InsurerClaimEdit compact={!['insurer', 'split'].includes(b.bill_to)} insurers={ins.rows} adjusters={adjusters} x={{
         booking: b.booking_number, bill_to: b.bill_to, insurer_id: b.insurer_id, claim_number: b.insurer_claim_number, adjuster_name: b.insurer_adjuster_name,

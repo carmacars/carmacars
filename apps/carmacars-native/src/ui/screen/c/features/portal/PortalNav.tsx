@@ -18,4 +18,4 @@ function More({ links, unread }: { links: Array<{ href: string; label: string; c
   );
 }
 registerClient('features/portal/PortalNav.tsx#RenterMore', ({ p }) => <More links={RENTER_MORE} unread={Number(p.unread) || 0} />);
-registerClient('features/owner/OwnerNav.tsx#OwnerMore', ({ p }) => <More links={p.partner ? OWNER_MORE.filter((l) => l.href !== '/owner/rewards') : OWNER_MORE} unread={Number(p.unread) || 0} />);
+registerClient('features/owner/OwnerNav.tsx#OwnerMore', ({ p }) => <More links={OWNER_MORE.filter((l) => (p.partner ? l.href !== '/owner/rewards' : !(l as { partner?: true }).partner))} unread={Number(p.unread) || 0} />);

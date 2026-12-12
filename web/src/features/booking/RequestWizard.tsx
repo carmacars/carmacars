@@ -1,4 +1,5 @@
 'use client';
+import { WorkSteps } from '@/portable/motion/react';
 import { ReferrerPicker } from './ReferrerPicker';
 import { InfoTip } from '@/components/InfoTip';
 import { scrollOption } from '@/lib/nav/same-page';
@@ -590,6 +591,7 @@ export function RequestWizard(p: WizardProps) {
             <Turnstile action="booking_request" />
             <BookChoice idPrefix="rq" value={instant ? 'instant' : 'request'} onChange={setHow} canBookNow={!!account?.canBookNow} cardsOn={account?.cardsOn !== false} carOk={!car?.isSample} />
             <div className="req__nav"><button type="button" className="btn btn--ghost" onClick={() => show(4)}>{WIZ.back}</button><button type="submit" data-guide="book-submit" className="btn btn--primary btn--lg" disabled={sending} data-testid={instant ? 'rq-book-now' : 'rq-send'}>{sending ? WIZ.sending : instant ? WIZ.bookInstantly : WIZ.send}</button></div>
+          <WorkSteps on={sending} steps={['Checking the dates', 'Pricing your trip', 'Sending it to our team']} />
             {/* REQ-1000: a request is explained once, by the notice at the top */}
             {instant && <p className="small muted">{WIZ.afterInstant(account?.cardsOn === false)}</p>}
           </section>

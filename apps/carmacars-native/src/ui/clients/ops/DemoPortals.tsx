@@ -6,7 +6,8 @@ import { color, font, space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { DEMO_BOOKING as B, DEMO_STATEMENT as S, OWNER_STAGES, RENTER_STAGES, ownerTrack, renterTrack } from './_web';
 import { money } from './_kit';
-import { Countdown, Steps, type Step } from './_steps';
+import { Countdown } from './_steps';
+import { Milestones } from '../booking/changes';
 
 // r50 hotfix 2: the demo renter and owner portals for staff. Made-up data in the portals' own pieces, one stage at a time.
 // Every button here only says what it would do: nothing is read from or written to the database, nothing is sent.
@@ -25,7 +26,7 @@ function Stages({ list, at, set, testID }: { list: Array<{ key: string; label: s
 
 const Eyebrow = ({ children }: { children: string }) => <Text style={type.eyebrow}>{children}</Text>;
 
-export const DemoRenter: ClientComp = () => {
+export const DemoRenter: ClientComp = ({ ctx }) => {
   const [at, setAt] = useState(3);
   const [said, setSaid] = useState<string | null>(null);
   // the demo's clock: the moment the screen opened (a fixed pickup to count down to)
@@ -51,7 +52,7 @@ export const DemoRenter: ClientComp = () => {
         {said ? <Appear><View testID="demo-said"><Notice>{said}</Notice></View></Appear> : null}
       </Card>
       {['confirmed', 'pickup'].includes(st.key) ? <Countdown key={st.key} until={pickupAt} place={B.place} testID="demo-countdown" /> : null}
-      <Card><Steps key={st.key} steps={renterTrack(at) as Step[]} label={`Steps for booking ${B.number}`} finish="Trip complete" testID="demo-renter-steps" /></Card>
+      <Card><Milestones key={st.key} p={{ steps: renterTrack(at), storageKey: `demo-renter-${st.key}`, testId: 'demo-renter-steps', label: `Steps for booking ${B.number}`, finish: 'Trip complete' }} ctx={ctx} /></Card>
       <Card>
         <H3>Money</H3>
         <Pair k={`Rental, ${B.days} days`} v={money(B.rentalCents)} />
@@ -69,7 +70,7 @@ export const DemoRenter: ClientComp = () => {
   );
 };
 
-export const DemoOwner: ClientComp = () => {
+export const DemoOwner: ClientComp = ({ ctx }) => {
   const [at, setAt] = useState(3);
   const [said, setSaid] = useState<string | null>(null);
   const stages = [...OWNER_STAGES.map((s) => ({ key: s.key, label: s.label })), { key: 'earning', label: 'Earning' }];
@@ -96,7 +97,7 @@ export const DemoOwner: ClientComp = () => {
         )}
         {said ? <Appear><View testID="demo-said"><Notice>{said}</Notice></View></Appear> : null}
       </Card>
-      <Card><Steps key={at} steps={ownerTrack(at) as Step[]} label="Onboarding steps of the 2023 Tesla Model 3" finish="Listed and earning" testID="demo-owner-steps" /></Card>
+      <Card><Milestones key={at} p={{ steps: ownerTrack(at), storageKey: `demo-owner-${at}`, testId: 'demo-owner-steps', label: 'Onboarding steps of the 2023 Tesla Model 3', finish: 'Listed and earning' }} ctx={ctx} /></Card>
       {!cur ? (
         <Card testID="demo-owner-statement">
           <H3>{S.month} statement</H3>

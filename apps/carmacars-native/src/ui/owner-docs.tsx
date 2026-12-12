@@ -189,7 +189,7 @@ export function Prepare({ targets, titles, onDone }: { targets: unknown[]; title
 }
 
 // ---------------------------------------------------------------- the signing steps (the site's EsignFlow, context "documents")
-export interface EsignDoc { kind: 'packet' | 'request' | 'schedule_change' | 'govform'; ref: string; sha: string; title: string }
+export interface EsignDoc { kind: 'packet' | 'request' | 'schedule_change' | 'govform' | 'partner_booking'; ref: string; sha: string; title: string }
 export interface Term { code: string; title: string; text: string }
 /** What a page's signing offers (the server builds it from the site's own lists). */
 export interface SignBox { docs: EsignDoc[]; role: 'owner' | 'partner'; signer: string; docsLabel: string; consent: string; button: string; terms: Term[]; consents: Record<string, string>;

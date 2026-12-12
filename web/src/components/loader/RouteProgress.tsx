@@ -14,6 +14,7 @@ import { PageSkeleton, shapeFor, type Shape } from './skeletons';
 
 const SKELETON_AFTER_MS = 140;
 const GIVE_UP_MS = 15_000;
+const START_P = 0.4;
 // the part of each frame that holds the page (admin and staff, owner and renter, everything else)
 const SLOTS = ['.ad__main', '.pt__body', '#main'];
 
@@ -59,9 +60,10 @@ export function RouteProgress() {
       clearTimers();
       at = location.href;
       setOn(true);
-      setProgress(0.12);
+      // REQ-1003 (goal gradient, reel DgafL-tR4Ql): the bar starts well on its way, so the wait feels short
+      setProgress(START_P);
       // the bar creeps on while the page is on its way, never quite to the end
-      let p = 0.12;
+      let p = START_P;
       const creep = () => { p = Math.min(0.9, p + (0.9 - p) * 0.18); setProgress(p); timers.current.push(window.setTimeout(creep, 400)); };
       timers.current.push(window.setTimeout(creep, 200));
       if (url && (url.pathname !== location.pathname)) {

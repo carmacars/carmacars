@@ -13154,6 +13154,32 @@
     ]
   },
   {
+    "id": "REQ-997",
+    "title": "Partners we rent cars from (01 Motors, Sauga City): what we pay is a cost per booking, not a share (Dec 11 2026)",
+    "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+    "status": "in progress",
+    "asked": "Dec 11 2026",
+    "owner_quote": "\"For O1 Motors, we seem to have a different structure than what I previously thought, and same thing with Saga City Rentals. They are giving us their rates, and we're manually requesting the rates from them, and then we're renting it out at a higher price. So you have to change it up so that they're not getting paid per booking or whatever. Instead, we have to manually write down how much we are renting it out from them, and then you have to calculate the profits and add what we pay them as an expense.\"",
+    "rule": "A partner on the purchase basis gets no share, statement or payout. Staff write what we pay the partner on each booking; it is a company expense (a change voids the old one). Profit = what the renter is charged for the rental minus that cost, per booking and by month (Admin and Finance only). Every confirmed booking without a cost raises a To do.",
+    "done_when": "01 Motors and Sauga City are on the purchase basis, their draft statements are voided without any message to them, each of their confirmed bookings since Oct 1 has a cost To do, and writing a cost shows the expense and the profit on the booking and in the monthly report.",
+    "proof": "supabase/migrations/6434_req997_partner_purchase.sql (payout basis purchase, bookings.partner_cost_*, app.partner_cost_set writes one company expense per booking in category partner_rental_cost and account 5020, app.booking_partner_money, app.partner_profit_report, compute_booking_split and build_owner_statement wrappers, To do partner_cost_missing, 01 Motors and Sauga City moved with their draft statements voided and nothing sent), web/src/features/partner-portal/BookingPartnerCard.tsx (Write the partner cost on the booking), web/src/features/partners-section/Partners.tsx (Profit on partner cars we re-rent, by month)",
+    "test": "supabase/tests/99_r50h2_partner_agreements.sql (REQ-997 section)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-989",
+    "title": "Partner portals: invite links, own cars and prices, availability, rules, insurance and agreements (Mahad doc 2 edit 31, Dec 11 2026)",
+    "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+    "status": "in progress",
+    "asked": "Dec 7 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 31); Abbas Dec 11: \"implement the stuff in Mahad's artifact\"",
+    "owner_quote": "\"Partner portals (01 Motors, Blind Spot Car Rental, others). Partner as account type; extend existing owner portal with a Partner type. Invite link (Admin makes it, register in a minute, one use, can expire). Minimal listing (plate or VIN, year, make, model, photos, daily price; staff fill the rest; spreadsheet upload). Prices: partner sets price per car, goes to Admin as request; Admin approves, denies or adds upcharge; renter sees only final price. Bookings: partner sees own cars' bookings, dates, status, not renter documents or other partners' cars. Availability: partner can block dates. Agreements: partner can sign their side. Requirements per partner/car shown on renter page only when applicable. Insurance: partner policy per partner/car, warn before expiry; booking shows whose policy applies; show owner of car and contracting party on every booking, agreement and invoice; keep partner cars out of investor/public numbers.\" (Mahad Hussain, edit 31, shortened)",
+    "rule": "A partner is an owner account of kind partner with a Partner desk. Invite links work once and expire (hash stored, never the link). A partner's price is a request; Admin approves (with an upcharge the partner never sees) or denies. Partner rules apply at booking and show only for its cars. Statements per car stay with edit 18.",
+    "done_when": "an Admin makes an invite link, a partner registers with it, adds a car and asks a price, Admin approves it with an upcharge and the renter sees one final price; the partner blocks days, sends a policy (warned before it ends) and signs its side of a booking agreement; the renter's booking, agreement and receipt show the car owner, the contracting party and whose policy applies.",
+    "proof": "supabase/migrations/6433_req989_partner_portal.sql (partner_invites, partner_price_requests, partner_requirements, partner_policies, vehicles.partner_upcharge_cents, partner signing through the shared e-sign session, app.booking_parties, partner cars out of investor and company numbers), 6435_req989_guides_partner_desk.sql (guides and academy), web/src/app/owner/partner (Partner desk), web/src/app/partner-invite/[token], web/src/features/partners-section/PartnerPortalCards.tsx (Admin), web/src/features/partner-portal (rules and parties words, forms, CSV), parties on the renter booking page, agreement, receipt and renter statement; partner rules on the car page; app screens apps/carmacars-native/app/owner/partner*.tsx and app/partner-invite/[token].tsx",
+    "test": "supabase/tests/99_r50h2_partner_agreements.sql (REQ-989 section)",
+    "live_checks": []
+  },
+  {
     "id": "REQ-981",
     "title": "The first and last month is charged once per car; then the monthly Insurance Fee (Dec 11 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
@@ -13291,7 +13317,7 @@
     "owner_quote": "\"Make sure all payments are recorded accurately. I just got a notification that a customer paid $0\"",
     "rule": "a booking confirmed with an amount due and nothing paid (an Admin override, cash taken at the lot) sends no \"Confirmed and paid\" or \"your payment went through, Paid: $0.00\". The renter and staff get the paid notices when the first payment is recorded; if the car is already out, the renter gets the payment receipt instead. The rental-started email states the deposit as it really is, never \"charged on the card ending ----\" when no card deposit was taken. The payments themselves were right (CC-10856: $184.02 and $1,326.21 cash).",
     "done_when": "the 6392 train is live, a recorded override confirm shows no $0 paid alert, and the recent payments sweep finds no wrong amount.",
-    "proof": "supabase/migrations/6392_req996_no_paid_notice_without_payment.sql (app.booking_paid_cents, app.ntf_paid_notices, ntf_bookings_status_after holds renter_booking_confirmed and staff_offer_approved_paid until money is paid, payments_confirm_notice sends them on the first payment or a receipt when the car is already out); the rental-started email's Deposit line is deposit_line (waived, not taken, cash, e-Transfer, held or charged on a named card), emails/src/emails/renter_rental_started.mjs; supabase/migrations/6393_req996_airwallex_link_payments.sql and web/src/integrations/payments/airwallex.ts (an Airwallex payment-link payment is recorded on its booking: its card is read from the payment attempts, the no-card message names Airwallex, and airwallex_record_paid takes same_card for a rental whose coverage is the renter's credit card; CC-10850 and CC-10843)",
+    "proof": "supabase/migrations/6392_req996_no_paid_notice_without_payment.sql (app.booking_paid_cents, app.ntf_paid_notices, ntf_bookings_status_after holds renter_booking_confirmed and staff_offer_approved_paid until money is paid, payments_confirm_notice sends them on the first payment or a receipt when the car is already out); the rental-started email's Deposit line is deposit_line (waived, not taken, cash, e-Transfer, held or charged on a named card), emails/src/emails/renter_rental_started.mjs; supabase/migrations/6393_req996_airwallex_link_payments.sql and web/src/integrations/payments/airwallex.ts (an Airwallex payment-link payment is recorded on its booking: its card is read from the payment attempts, the no-card message names Airwallex, and airwallex_record_paid takes same_card for a rental whose coverage is the renter's credit card; CC-10850 and CC-10843); supabase/migrations/6395_req996_cc10139_duplicate_refund.sql (CC-10139's $115.83 refund recorded twice, once by the site and once from Stripe's webhook: the duplicate payment is removed and its Finance task closed, owner approved Dec 11)",
     "test": "supabase/tests/99_pay_link_confirms.sql (6392 section: override confirm with nothing paid, pickup override then payment); web/src/integrations/payments/airwallex.test.ts (a link payment's card read from its attempts)",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.booking_paid_cents')",
@@ -13299,6 +13325,32 @@
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6392')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6393')"
     ]
+  },
+  {
+    "id": "REQ-1011",
+    "title": "Silent back-entries contact no renter, owner or insurer (Dec 11 2026)",
+    "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+    "status": "in progress",
+    "asked": "Dec 11 2026 23:47 UTC (coordinator, from the owner's report of CC-10842 and Karan's emails at 21:56 and 21:57 UTC)",
+    "owner_quote": "\"Silent writes still email people. With do_not_email and silent set, record_payment, record_past_trip, override_handover and revive still sent renter receipts, 'Confirmed' and 'Rental started' emails, and owner 'Trip complete' emails.\"",
+    "rule": "when the booking is do_not_email or the call says silent, no renter, owner or insurer email, text or in-app notice goes out; staff are still told. Every Admin back-entry action and every connector write takes silent, and Admin screens have a \"Don't notify\" box.",
+    "done_when": "the 6397 train is live and a silent record_payment on a live booking sends nothing to the renter or owner (outbox checked).",
+    "proof": "supabase/migrations/6397_req1011_silent_back_entries.sql (app_events_silent marks every event written in a silent call; app.event_silent is that mark or the booking's do_not_email; notification_recipients keeps only staff audiences for such an event; phone_outbox_put drops every non-staff text for a silent call or a do_not_email booking; app.door and app.api_call take `silent` on every ops, va and admin write and every connector write); web/src/features/manual/ManualRecords.tsx and web/src/server/actions/manual-records.ts (Record payment \"Don't notify the renter or owner\"); web/src/features/handover/HandoverOverride.tsx (override and past trip \"Don't notify\"); web/src/features/api-access/tools.ts (silent on every write tool); web/src/app/api/mcp/route.ts and web/src/server/actions/ops.ts (a silent call sends no agreement or Sign and pay link); guides admin (Record payment)",
+    "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1011 section: silent and do_not_email events reach staff only, no renter or owner outbox row or notice, no automatic text, staff text still sent, silent door write still runs)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-999",
+    "title": "Every call, text and email tied to its booking (Dec 11 2026)",
+    "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+    "status": "in progress",
+    "asked": "Dec 11 2026 21:54 UTC",
+    "owner_quote": "\"Please make sure to finish linking every single card payment to a booking, and also make sure all the transfers are connected to bookings, and all of the QUO messages and calls, and possibly emails as well, are connected to bookings, and everything is recorded properly.\"",
+    "rule": "every Quo call and text and every email to the company inboxes is on a booking or a person. What the site cannot tie by itself (a payer who is not the renter, an address on no renter) is on Renters > Unmatched until staff tie it to a booking or a renter, or mark it not a customer with the reason. Card payments and e-Transfers are tied through REQ-996 (Airwallex link payments) and etransfer_receipts (bank notices from rent@ now reach it through the inbox forwarding).",
+    "done_when": "the 6394 train is live, an email to rent@ shows on its booking's comms, the Unmatched list opens for an Admin and for customer service, and the 30-day backfill has run in rent@'s Apps Script.",
+    "proof": "supabase/migrations/6394_req999_comms_to_bookings.sql (inbound_emails: every email to the inboxes kept, card and ID numbers taken out, tied by a CC number in it or the sender's email; comms_reviewed; app.comms_link ties a phone conversation or an email to a booking, renter or owner, moves one call or text, or marks it not a customer; app.comms_unmatched; comms_list shows the emails received; connector list_unmatched_comms and link_comms); web/src/app/api/inbound/store/route.ts and web/src/lib/platform/inbound-email.ts (every email not for trips@ is kept first; a bank e-Transfer notice goes to etransfer_receipts and is not a lead); web/src/features/comms-match/UnmatchedComms.tsx (Renters > Unmatched for the Admin and for customer service); scripts/turo-gmail.gs backfillEmails (the last 30 days of rent@); supabase/migrations/6396_req999_academy_unmatched.sql and the guides (va, admin Texts and calls)",
+    "test": "supabase/tests/99_req814_automated_senders.sql (REQ-999 section: tied by booking number and by sender, kept once, card numbers removed, unmatched list, staff only, tie a number, move a text, tie an email, not a customer needs a reason, comms_list); web/src/lib/platform/inbound-email.test.ts (store first, e-Transfer notice stops there, store down is a 502)",
+    "live_checks": []
   },
   {
     "id": "REQ-864",
@@ -14568,6 +14620,76 @@
     ]
   },
   {
+    "id": "REQ-976",
+    "title": "Record payments on the fly, split them and match the unmatched (Dec 11 2026)",
+    "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+    "status": "in progress",
+    "asked": "Dec 7 2026 (Mahad's doc \"Agreements, Deposits and Licence Upload\", edit 19), numbered Dec 11 2026",
+    "owner_quote": "Mahad, edit 19: \"Record payments on the fly. Record payment button on every booking and main Admin menu: amount, date, method (e-transfer, cash, card, Airwallex, other), who received, note or receipt photo; attaches to a booking. Works before paid (prepayment/deposit), after the fact (late payment, payment on expired offer), cash bookings with no online payment; one payment split across bookings and several payments on one booking; list of unmatched payments (bank or Airwallex money not tied to a booking) with two-click match; warn on overpayment/duplicate but do not block; audit trail.\"",
+    "rule": "Finance, customer service and Admins record any payment received (e-Transfer, cash, cheque, bank transfer, other) with the date, who received it, who paid, a note and a receipt photo or PDF. It can be split across bookings or left without a booking; then it waits in Finance > Unmatched payments, where Match puts it on a booking (suggestions by amount and name). Overpay and a likely duplicate show a warning with Record anyway. Money for a cancelled, declined or expired booking stays unmatched and raises an Admin To do to revive the booking. Card and Airwallex money records itself through the processor; one taken outside the site is linked from Unmatched. Only an Admin voids. Every step is in the audit log.",
+    "done_when": "the finance test records a split payment, warns on overpay and duplicate, keeps a closed booking's money unmatched with a To do, matches an unmatched payment, and the browser test records a cash payment from Finance > Record a payment. Open: forwarding a receipt by email or text needs an inbound mail and MMS pipeline that does not exist yet.",
+    "proof": "supabase/migrations/6460_req976_record_payment_anywhere.sql (money_received, money_received_parts, money_in_record/match/set_aside/unmatched, warnings for overpay, duplicates and closed bookings, task payment_closed_booking), web/src/features/finance/QuickPayment.tsx, web/src/features/finance/Unmatched.tsx, web/src/features/finance/FinancePage.tsx (tabs Record a payment and Unmatched), web/src/server/actions/money-edits.ts, web/src/server/upload-store.ts, web/src/features/money/BookingMoney.tsx (Record a payment on every booking), web/src/features/top-bar/NewMenu.tsx (New > Record a payment)",
+    "test": "supabase/tests/99_r49fin_finance.sql (x49m block), web/tests/e2e/finance-invoices-record.spec.ts",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-977",
+    "title": "Receipts sorted by category with reimbursements, and the monthly sync reminder (Dec 11 2026)",
+    "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+    "status": "in progress",
+    "asked": "Dec 7 2026 (Mahad's doc, edits 20 and 27), numbered Dec 11 2026",
+    "owner_quote": "Mahad, edit 20: \"Receipts auto-uploaded and categorized. Staff/team upload receipt photo (or forward by email/text); site reads vendor, date, amount, tax, suggests category (fuel, car wash, repairs and parts, tires, towing, parking, tolls and fines, supplies, delivery, other); records who spent the money (staff or owner), how paid (own money, company card, cash), whether to reimburse; tie to car/booking/claim but not required (edit 22); Admin monthly list by person, category, car with reimbursements owing per person; staff can correct auto-read fields, keep original photo; receipts show in car's Earnings view (edit 18) as costs.\" Mahad, edit 27: \"Monthly sync reminder. Set day each month (setting in Admin, e.g. the 1st): create Admin To do and send notification and email to Mahad and Abbas \\\"Sync the month's company account transactions to the site.\\\" Counter of unmatched payments and link to unmatched list (edit 19); mark done when sync finished; warn on dashboard if a month was missed.\"",
+    "rule": "a receipt records who spent it, how it was paid and whether to pay it back; own money creates the reimbursement at once (owed when Finance or an Admin logs it). It may name a car, a booking or a company claim. Admin, Finance and Fleet correct what was read; the first read and the photo are kept; a paid-back receipt is not changed. Expenses > Month lists the month by person, category, car and how it was paid, with what is owed to each person. On the day set in Admin > Settings > Program (Money sync day, 1 to 28), the site raises one Admin To do for the month before, with the unmatched count, and emails and notifies the Admins; Finance or an Admin marks it synced; a month not marked shows as missed on the Finance overview.",
+    "done_when": "a photo emailed to receipts@in.carmacars.ca from a staff member's own address waits under Expenses > Receipts sent in and Log it reads it like a taken photo; the finance test logs own-money receipts (pending, owed for someone else, nothing for the company card), corrects one and moves the reimbursement and claim line, lists the month, raises the sync once on its day, shows a missed month and closes it. The receipts@ rule in Cloudflare Email Routing is live (Dec 11). Open: the text and WhatsApp intake calls takeReceiptPhotos (check-out thread). Receipts@ mail up to 25 MB is streamed by the forwarder (size signed, body unread). Car Earnings (edit 18) belongs to the owner portal thread: the data is expense_entries.vehicle_id and company_claim_items.",
+    "proof": "supabase/migrations/6462_req977_receipts_and_month_sync.sql (categories towing, supplies, delivery and groups; expense_entries spent_by, paid_how, reimburse, booking, claim, original read; expense_log creates the reimbursement for own money; app.expense_fix; app.expense_month; program_settings.money_sync_day, money_syncs, money_sync_tick cron, money_sync_done, money_sync_state, email admin_money_sync_due), emails/src/emails/admin_money_sync_due.mjs, web/src/features/expenses/ExpenseCapture.tsx, ExpenseEntries.tsx (Correct), ExpenseMonth.tsx, web/src/features/expenses/receipt-read.ts, web/src/features/finance/MoneySync.tsx; 6463_req977_receipt_inbox.sql (receipts sent in: receipt_inbox, server_receipt_inbox_add, receipt_inbox_list/done), web/src/app/api/inbound/receipts/route.ts, web/src/server/receipt-inbox.ts (takeReceiptPhotos, shared by the text and WhatsApp intake), web/src/lib/platform/inbound-email.ts (receipts@ branch), web/src/features/expenses/ReceiptInbox.tsx",
+    "test": "supabase/tests/99_r49fin_finance.sql (x49m receipts, receipts sent in and money sync), supabase/tests/07_notifications.sql, web/src/features/expenses/receipt-read.test.ts, web/src/lib/platform/inbound-email.test.ts, web/src/features/turo/email.test.ts",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-978",
+    "title": "Invoices to anyone, a company claims section and full Airwallex pay links (Dec 11 2026)",
+    "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+    "status": "in progress",
+    "asked": "Dec 7 2026 (Mahad's doc, edits 25, 26 and 28), numbered Dec 11 2026",
+    "owner_quote": "Mahad, edit 25: \"Generic invoices. Create invoice button always one click away (top bar/main menu) and on any booking, car, owner or claim; no booking needed. Fields: who for, line items (description, quantity, price, tax), due date, notes, optional link to booking/car/claim. Send by email, share link or PDF, take payment online via Airwallex link (edit 28); record payment, mark paid, void, shows in money views. Invoices name only 18122211 Canada Inc., CarmaCars logo and brand colours; company name, tax details, prices from Admin settings.\" Mahad, edit 26: \"Claims section. Admin section for claims CarmaCars handles (repairs, damage), company/admin only, not shown to renters or owners. Each claim: car, date, type, description, status, handler, estimates, photos, invoices, receipts and costs, notes. Optionally tie to rental/booking, renter or owner, not required (company-only repair needs no rental). Track what we paid, expect to recover, recovered (from renter, insurer or owner). Costs show in car Earnings (edit 18).\" Mahad, edit 28: \"Airwallex fully integrated. Send payment link from any booking, offer or invoice in one click with amount, purpose (rental, deposit, extension, fee) and renter filled in; send by text and email from the site; payments record themselves on the booking when they arrive, never unlinked; show status of every link (sent, opened, paid, expired, failed), cancel or resend; handle deposits properly incl. 7-day hold limit (edit 5) with re-authorization or charge-later option for long bookings; refunds and payout side from the site, ready for approval in Admin, each tied to its booking; import payouts and account activity monthly and match to bookings (edit 27); keys and secrets out of code (repo is public).\"",
+    "rule": "Finance and Admins write an invoice to anyone (Create > New invoice in the top bar, Finance > Invoices, or from a booking, car, owner or claim) with lines, HST, a due date, notes and optional links. Sending numbers it INV-, emails a pay page link, and the PDF names only 18122211 Canada Inc. with the CarmaCars brand. The pay page takes a card through Airwallex when cards are on; the payment records itself once, in Canadian dollars only, never above the balance. Staff record a payment, mark it paid or void it. Our claims (Admin, Finance and Fleet only) hold the car, type, status, handler, estimates, photos, invoices, receipts, costs and notes, and total what we paid, expect back and recovered by party. Every pay link on a booking shows Sent, Opened, Paid, Expired, Cancelled or Failed with Cancel and Resend. Refunds and payouts stay Admin To dos. Keys stay in secrets.",
+    "done_when": "the finance test saves and sends an invoice to anyone, finds it by its link, refuses US dollars, records the card payment once and totals the claim it recovers. Open: the 7-day hold (edit 5) is the owner's decision; car Earnings (edit 18) belongs to the owner portal thread.",
+    "proof": "supabase/migrations/6461_req978_invoices_claims_pay_links.sql (company_claims, company_claim_items, partner_invoices kind general with to_* fields and INV- numbers, invoice_save, invoice_send, customer_invoice email, server_invoice_by_token, server_invoice_card_paid, booking_money pay request opened, completed and expired), emails/src/emails/customer_invoice.mjs, web/src/features/finance/GeneralInvoices.tsx, InvoiceBuilder.tsx, InvoicePayForm.tsx, web/src/app/pay/invoice/[token]/page.tsx, web/src/server/general-invoice.ts, web/src/server/intent-events.ts, web/src/features/money/CardPayForm.tsx, web/src/features/company-claims/*, web/src/app/admin/company-claims/page.tsx, web/src/app/staff/company-claims/page.tsx, web/src/features/money/PayLinks.tsx, web/src/features/documents/pdf.ts",
+    "test": "supabase/tests/99_r49fin_finance.sql (x49m invoices and claims)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-994",
+    "title": "Switch a regular request or offer into an insurance replacement (Dec 11 2026)",
+    "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+    "status": "done",
+    "asked": "Dec 11 2026",
+    "owner_quote": "\"Make sure there is a way to switch a regular request and offer into an insurance replacement.\"",
+    "rule": "A request, an offer or an unpaid offer waiting for payment has \"Switch to insurance replacement\" for Admins, Finance and customer service, on the website and the app. It opens Insurance replacements > Add with the renter, car and dates of the booking filled in (and any claim already on it); the person picks the insurer and types the claim and the billing. On Add the old booking closes (declined, history says switched to an insurance replacement and names the new rental) and the renter is told nothing about it; the new rental is made as Add always makes it, so the renter gets its agreement to sign and nothing goes to the insurer. A booking with a payment taken is refused until the payment is moved or refunded. The connector takes from_booking on insurer_rental_create.",
+    "done_when": "the insurance test switches a request and an offer, the old booking is declined with no renter notice, the new rental has the renter, car and dates billed to the insurer, and a paid booking is refused.",
+    "proof": "supabase/migrations/6464_req994_switch_to_insurer.sql (app.insurer_switch_booking, app.insurer_switch_source, app.insurer_rental_create with from_booking, door insurer_switch_source, booking event switched_to_insurer), web/src/features/booking-page/BookingPage.tsx (Switch to insurance replacement), web/src/features/insurance/pages.tsx and NewInsuranceRental.tsx (Add filled in from the booking), apps/carmacars-native/src/ui/clients/claims/NewInsuranceRental.tsx, web/src/features/api-access/tools.ts (from_booking)",
+    "test": "supabase/tests/99_r50i_insurance_replacements.sql",
+    "live_checks": [
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'insurer_switch_booking')"
+    ]
+  },
+  {
+    "id": "REQ-1009",
+    "title": "Never email CAA again; record an insurer's payment on an invoice never sent (Dec 11 2026)",
+    "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+    "status": "done",
+    "asked": "Dec 11 2026",
+    "owner_quote": "\"CAA has paid us for all 4.\" \"Do not email CAA again.\" Dec 11 23:43Z, after the CAA adjuster's auto-reply to our INS-5007 payment receipt: \"These emails for every insurance company can never happen again.\"",
+    "rule": "No insurer is ever emailed a payment receipt (insurer_payment_received is never emitted and is suppressed if queued). No email reaches any insurer or adjuster unless a person pressed Send in that transaction (invoice or estimate with email on, the one-click invoice email, Email the adjuster); the bounce fallback and any other automatic path are suppressed. An insurer set to never be emailed (Settings, Insurers) gets no email by any path: its invoice is sent another way, Email the adjuster is refused. CAA is set this way. An insurer that paid a draft invoice is recorded with Paid without the invoice: the draft becomes the invoice, marked as sent another way, with no email.",
+    "done_when": "the insurance test refuses every email to a never-email insurer, suppresses a receipt, an automatic insurer email and mail to an adjuster nobody pressed Send for, records a payment on a draft with no email, and still queues an invoice a person sent.",
+    "proof": "supabase/migrations/6465_req1009_insurer_never_email.sql (insurers.never_email, CAA set; notification_outbox trigger outbox_insurer_never_email suppresses any email to the insurer or its addresses; insurer_invoice_send, send_insurer_invoice_email and booking_email_send to the adjuster refuse; record_insurer_payment sends the receipt only with insurer_money send_receipt; insurer_money settle_draft), web/src/features/insurance/InsuranceRental.tsx, web/src/app/admin/settings/[section]/page.tsx, web/src/features/api-access/tools.ts",
+    "test": "supabase/tests/99_r50i_insurance_replacements.sql",
+    "live_checks": [
+      "sql select exists (select 1 from information_schema.columns where table_name = 'insurers' and column_name = 'never_email')",
+      "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6465')"
+    ]
+  },
+  {
     "id": "REQ-985",
     "title": "Tell people a request becomes a real offer when the profile is complete (Dec 11 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
@@ -14772,10 +14894,115 @@
     "owner_quote": "\"the request being not a real booking is still visible at 3 places here, which I've mentioned before. So please fix that ASAP and make sure that every single thing I've also mentioned to you previously has also been fixed.\"",
     "rule": "each screen says a request is not a booking once, in the one request notice (features/booking/RequestNotice.tsx, app parts.tsx). No second line under the button, in the option body, the summary sheet, the last step box or the button label. Website, app, sent page and the request-received email.",
     "done_when": "the car page, the request form, the sent page, the app and the email each say \"not a booking\" once.",
-    "proof": "web/src/features/car/CarBooking.tsx and booking-copy.ts (request option body and the line under the button removed); web/src/features/booking/RequestWizard.tsx and wizard-copy.ts (top line, side notice, last-step box, after-send line removed; button reads Send request); web/src/app/book/sent/[number]/page.tsx and sent-copy.ts; apps/carmacars-native/app/car/[slug].tsx and src/ui/book/Wizard.tsx (same cuts); emails/src/emails/renter_request_received.mjs (says it once in the hero); renter guide button name.",
+    "proof": "also from REQ-840 (branch 921fvb, folded in): portal request page hides the status line under the notice, portal status note and email estimate line shortened, sent page licence box drops \"No payment is needed yet\". web/src/features/car/CarBooking.tsx and booking-copy.ts (request option body and the line under the button removed); web/src/features/booking/RequestWizard.tsx and wizard-copy.ts (top line, side notice, last-step box, after-send line removed; button reads Send request); web/src/app/book/sent/[number]/page.tsx and sent-copy.ts; apps/carmacars-native/app/car/[slug].tsx and src/ui/book/Wizard.tsx (same cuts); emails/src/emails/renter_request_received.mjs (says it once in the hero); renter guide button name.",
     "test": "not a code rule: wording, no test by REQ-789",
     "live_checks": [
       "view /cars/{car} most 1 \"not a booking\""
+    ]
+  },
+  {
+    "id": "REQ-1001",
+    "title": "Google spam policy: no list of cities in the footer (Dec 11 2026)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 11 2026 22:23 UTC, with the reel https://www.instagram.com/reel/Dgzu389hyHO/ (dylanolivagrows: Google's spam policy names \"blocks of text that list cities and regions that a web page is trying to rank for\" as keyword stuffing)",
+    "owner_quote": "\"Implement everything from this reel and make sure that you've also looked at every single other link I've sent for TikToks and reels so you can implement those things as well.\"",
+    "rule": "no page lists cities or regions it wants to rank for in a block. The footer's Locations column and its Cities row are gone; the footer keeps the Browse links (Car rental in Toronto, the GTA, All rental areas, Every place we cover). A car page no longer lists ten \"make model rental in city\" chips; it has one link, Where we deliver. Place pages stay reachable from /car-rental, /places and the sitemaps. Open for the owner: the place pages themselves must each carry real local content (reviews, jobs, specifics), not a swapped city name; REQ-828 caps the grid, a content check per page is the next step.",
+    "done_when": "on the live site no footer and no car page has a city list, at 375 and 1440, and Search Console shows no new spam or crawl-depth drop for place pages in two weeks.",
+    "proof": "web/src/components/Footer.tsx, web/src/features/site-pages/nav.ts (HUB_HEADINGS, ALL_AREAS removed), web/src/app/cars/[slug]/page.tsx",
+    "test": "not a code rule: layout and links, no test by REQ-789",
+    "live_checks": [
+      "code web/src/components/Footer.tsx has \"REQ-1001\""
+    ]
+  },
+  {
+    "id": "REQ-1002",
+    "title": "Pull down on web touch lists: action tray and branded car refresh (Dec 11 2026)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 7 2026 (REQ-845); Dec 11 2026 22:23 UTC \"make sure that you've also looked at every single other link I've sent\"",
+    "owner_quote": "\"But it also shows nicer and more appealing pull down to refresh\" (Dec 7); the reel is https://www.instagram.com/p/DgRqoGtk8qH/",
+    "rule": "closes the web half of REQ-845. One model (web/src/features/pull-refresh/model.ts) and one list table (lists.ts: To do, Bookings, Cars) now serve the website and the app; the app re-exports them. On a touch phone, those lists take the pull in a browser too: a short pull on a list with a search focuses the search, past the line it refreshes, pulled further and held it shows the action tray and a release over one opens it. The refresh is a real car cutout (api/pull-mover, same art as the drive-off) that drives in with the pull, parks while loading and drives off to the right; reduced motion or no cutout shows the red ring. Other pages keep the phone browser's own pull to refresh. Leads, Chats and the renter My bookings have no entry in lists.ts yet (the app has none either); add them there once their routes are named.",
+    "done_when": "on a phone, at 375 px, /admin, /admin/bookings and /admin/vehicles refresh with the car, show the tray when held, and nothing overflows.",
+    "proof": "web/src/features/pull-refresh/ (model.ts, lists.ts, PullToRefresh.tsx, pull-refresh.css), web/src/app/api/pull-mover/route.ts, web/src/lib/site.ts getMover, apps/carmacars-native/src/logic/pull.ts and app/(tabs)/todo, bookings, fleet",
+    "test": "not a code rule: gesture and motion, no test by REQ-789; typecheck and design-rules lint pass",
+    "live_checks": [
+      "code web/src/features/pull-refresh/PullToRefresh.tsx has \"PullToRefresh\""
+    ]
+  },
+  {
+    "id": "REQ-1003",
+    "title": "The 19 UX terms from the reel (Dec 11 2026)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 1 2026 reel https://www.instagram.com/reel/DgafL-tR4Ql/ (bendoescareer), sent by Abbas Dec 9 2026 16:21 UTC as a bare link; Dec 11 22:23 UTC \"make sure that you've also looked at every single other link I've sent for TikToks and reels so you can implement those things as well.\"",
+    "owner_quote": "\"Implement everything from this reel\" (Dec 11), applied to every link he sent.",
+    "rule": "checked all 19 against the code. Already in place: scroll snap (design.css, car-card.css), fling to close a sheet (interact.ts, dy 30 and speed 0.6), sticky headers (49 rules), common region and proximity (cards, design kit), signifiers and recognition (open lists, chips), aesthetic-usability (design kit), Jakob (standard header, account menu), Tesler (profile fill, profile-fill.ts), poka-yoke (confirm dialogs on money and delete), spinner delay (RouteProgress shows the skeleton after 140 ms so a fast page never flickers). Added now: goal gradient (the route bar starts at 40% instead of 12%, RouteProgress.tsx) and Postel's law (a 10-digit phone left in any tel field becomes (416) 555-0100, interact.ts; data-mo-noformat opts out). Also added (coordinator decision Dec 11 22:43: build all four): object constancy (table rows that change place slide there, interact.ts), spatial slide (any [data-step] section slides in from the right going forward, from the left going back: the request wizard), labor illusion (WorkSteps in portable/motion/react.tsx shows what is being done after 0.9 s: request send, pickup ID check), hover delay (icon-only buttons and [data-mo-tip] show a tip, first after 500 ms, the next at once, mouse only).",
+    "done_when": "on the live site at 375 px and 1440 the bar starts at 40%, a typed phone number is set out on leaving the field, a sorted table's rows slide, the request steps slide, the send and ID check say what they are doing, and icon buttons show a hover tip.",
+    "proof": "web/src/components/loader/RouteProgress.tsx, web/src/portable/motion/interact.ts, react.tsx (WorkSteps), feedback.css (.mo-tip, .mo-work), features/booking/RequestWizard.tsx, features/pickup-identity/PickupIdentityStep.tsx",
+    "test": "not a code rule: motion and input polish, no test by REQ-789; typecheck and lint pass",
+    "live_checks": [
+      "code web/src/components/loader/RouteProgress.tsx has \"REQ-1003\""
+    ]
+  },
+  {
+    "id": "REQ-1004",
+    "title": "Google spam update: freeze and judge (Dec 11 2026)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 8 2026 17:25 UTC, reel https://www.instagram.com/reel/DgsU07RTlRj/ (seojesusofficial) sent as a bare link",
+    "owner_quote": "link only; Dec 11 \"implement those things\".",
+    "rule": "the reel says a Google spam update is rolling out: write down where the site stands, change nothing that affects ranking while it rolls out, judge when Google says it is finished. Conflict: REQ-1001 (footer city lists) changes ranking-relevant markup. Far-away place pages (Mexico, Puerto Rico, Guam, US towns) are already gone: verified live Dec 11, /body-shop/auto-body-shop/gibraltar-mi answers a redirect to /body-shop (REQ-680, REQ-858), so the Search Console impressions are old data that will drain. Record the Search Console baseline (clicks, impressions, indexed pages, top 20 queries) before REQ-1001 and the next SEO release go live, then judge both after Google marks the update finished on its status page.",
+    "done_when": "a baseline is saved in docs/seo and the footer change ships in train 4t (owner decision Dec 11: removing the spam pattern is the safer side), with the 28-day comparison after Google marks the update finished.",
+    "proof": "docs/seo/baseline-2026-12-11-spam-update.md (baseline saved Dec 11; the judging after the update ends is open)",
+    "test": "GAP",
+    "live_checks": [
+      "doc docs/seo/baseline-2026-12-11-spam-update.md has \"baseline\""
+    ]
+  },
+  {
+    "id": "REQ-1005",
+    "title": "Cloudflare Search for Agents toggle (Dec 11 2026)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "done",
+    "asked": "Nov 29 2026 TikTok https://vt.tiktok.com/ZSsPh53uf (Build in Public: \"Tip for AEO/GEO: register your product in the brand new AI Search by Cloudflare\", an off/on toggle that advertises a search endpoint for AI agents in the page metadata), listed in REQ-599, never reviewed until now.",
+    "owner_quote": "\"implement those things as well\" (Dec 11).",
+    "rule": "checked in the CarmaCars Cloudflare account on Dec 11: carmacars.ca > Agent Readiness > Overview > \"Share site and page insights\" (\"Help search and AI services find your pages\") is already ON, so nothing for Abbas to click. Open question: whether this is the same feature the TikTok calls Search for Agents; the dashboard shows no separate toggle by that name. Markdown for Agents needs the Pro plan (off, a paid upgrade, not taken). Portals and /admin stay noindex and disallowed.",
+    "done_when": "the toggle is on (it is) and nothing private is public (portals are noindex).",
+    "proof": "Cloudflare dashboard, carmacars.ca Agent Readiness overview, Dec 11 (toggle on)",
+    "test": "GAP",
+    "live_checks": [
+      "page / status 200"
+    ]
+  },
+  {
+    "id": "REQ-1006",
+    "title": "Roast-my-app reel: spacing scale and fewer font sizes (Dec 11 2026)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 8 2026 09:18 UTC, reel https://www.instagram.com/reel/DgpL5ybN_6f/ (gadirlabs), with the words \"Implement this\"",
+    "owner_quote": "\"Implement this\"",
+    "rule": "the video itself (a roast of followers' apps) cannot be played without an Instagram login, so only the caption and comments were read. The one design rule in them (top comment: a consistent 4/8 pt spacing scale and fewer font sizes, fix the rhythm before colour) is already the design kit's rule: spacing tokens --s-N and font tokens --fs-*, enforced by tests/lint/design-rules.mjs. Nothing to build. If Abbas wants the video's specific points, the CarmaCars Chrome needs his Instagram sign-in.",
+    "done_when": "the video is watched signed in and any extra point is listed.",
+    "proof": "web/tests/lint/design-rules.mjs, docs/style-guide.md",
+    "test": "web/tests/lint/design-rules.mjs",
+    "live_checks": [
+      "code web/tests/lint/design-rules.mjs has \"font\""
+    ]
+  },
+  {
+    "id": "REQ-1012",
+    "title": "ServiceOntario form pages give the official form, never a data sheet",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 12 2026 00:02 UTC",
+    "owner_quote": "\"all service ontario form pages should be the actual downloadable and printable service ontario forms rather than data sheets\"",
+    "rule": "every ServiceOntario form (SR-LV-006, SR-LV-012, ON00453, 013-0169, 013-1155) is the publisher's PDF filled from the records, downloadable and printable. Once a form is in use as the official PDF, its page shows no data sheet link.",
+    "done_when": "every owner's ServiceOntario form page offers the official form to download and print, and no data sheet.",
+    "proof": "an earlier version made before the switch opens the current version (GovFormPage.tsx redirect), so no page shows a data sheet. Dec 12 00:10 UTC the four forms still on \"Mapping to check\" were previewed filled for a real car and checked in Admin > Settings > Forms (owner's card tap): all five forms show \"Official PDF in use\", 51 owner forms with the official PDF, 0 with the data sheet. web/src/features/onboarding/GovFormPage.tsx hides the data sheet link when the official form is in use.",
+    "test": "not a code rule: data switch in Admin and one hidden link, no test by REQ-789",
+    "live_checks": [
+      "code web/src/features/onboarding/GovFormPage.tsx has \"redirect\""
     ]
   },
   {
@@ -14808,6 +15035,75 @@
     "live_checks": [
       "sql select exists (select 1 from task_rules where task_type = 'req_live_regression')",
       "ci scripts/req-live-audit.mjs"
+    ]
+  },
+  {
+    "id": "REQ-1017",
+    "title": "Rotate home page cars and lead with edited photos (Dec 12 2026)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 00:10 UTC",
+    "owner_quote": "asked in the thread \"Rotate home page cars and lead with edited photos\" (his words are in that thread)",
+    "rule": "the home page owner band is a drive-through carousel, the delivery band starts at the 10th car, and the All cars list shows cars with studio (edited) photos first",
+    "done_when": "the home page rotates its cars and the cars with edited photos lead on the home page and in All cars, checked live at 375 px.",
+    "proof": "web/src/lib/slot-cars.ts, web/src/components/SlotCars.tsx, web/src/features/fleet/fleet-filter.ts, web/src/app/page.tsx",
+    "test": "slot-cars and fleet unit tests",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1014",
+    "title": "A page in the sitemap never answers 410 after a restart",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 00:22 UTC (deploy thread live check: listed pages /body-shop/brake-repair/united-states, a province page and other term pages answered 410)",
+    "owner_quote": "Abbas (Dec 11 rule, REQ-858): a removed page gets one 301 to its closest live page, 410 only when nothing relevant exists; a redirected or removed page is in no sitemap.",
+    "rule": "the website server answers 410 for a place of a region that is off only after its first tick has read the regions that are on. Before that (a restart, a deploy, a busy database) it passes the page to the app, so the live check does not see the Ontario-only default as a removal. The sitemap and the edge then read the same regions.",
+    "done_when": "right after a deploy and after the first tick, no address in a sitemap answers 3xx, 404 or 410.",
+    "proof": "web/scripts/vps-server.mjs (flags.marketKnown). Not proven live: if a listed page still answers 410 after the first tick, the database lists a page of a region that is off and place_sitemap must drop it.",
+    "test": "GAP (restart-window behaviour of vps-server.mjs, no unit harness); live check scripts/verify-live.mjs sitemap_page_moved stays strict.",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1015",
+    "title": "A failing scheduled job makes one To do and one email, not one per run",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 00:25 UTC",
+    "owner_quote": "\"still many automatic tasks failing\"",
+    "rule": "while a job keeps failing, Admins see one open To do for that job and one \"Automatic task failed\" email; a job still failing 6 hours later reminds again. The failure itself is fixed at its cause (REQ-1013).",
+    "done_when": "a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.",
+    "proof": "supabase/migrations/6511_req1015_job_failed_once_per_job.sql (app.job_fail, app.ntf_job_runs_after); supabase/tests/05_jobs.sql.",
+    "test": "supabase/tests/05_jobs.sql (not run: no database in this session)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1028",
+    "title": "Stripe and Helcim leftovers are gone from the database (finishes REQ-689)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "done",
+    "asked": "Nov 30 and Dec 1 (REQ-689); found still live by the Dec 12 2026 live audit",
+    "owner_quote": "\"We're not taking card anymore, right? / there's still a bunch of irrelevant remnants all over the portals from services we no longer use. / Remove helcim and stripe. Stripe closed our account and helcim rejected us. Airwallex is pending verification\" (REQ-689), found still live by the Dec 12 live audit",
+    "rule": "no table, column, function, site check or setting of Stripe or Helcim is left: helcim_intents, helcim_calls, stripe_unlinked, stripe_unlinked_checks, program_settings.stripe_moto_enabled and uptime_stripe_alert_minutes, the Helcim store calls and hold plan, the nightly unlinked Stripe list (its job and Money door), the \"Card payment updates from Stripe\" site check. Past payments stay readable (payments and payment_processor_details are untouched; no statement or invoice read the dropped tables). Link a payment (Airwallex) stays.",
+    "done_when": "the live database has none of the tables, columns or the stripe site check, and Link a payment still records an Airwallex payment.",
+    "proof": "supabase/migrations/6549_req1028_stripe_helcim_leftovers.sql (patched from the live definitions: processor_details_after, api_call_pre3730, door_pre1106, server_jobs_due_pre1202, link_stripe_payment, server_stripe_link_untied, uptime_internal_pre3410, uptime_notify, site_health_pre0096, booking_money_pre0203); web/src/lib/db/types.ts, features/admin/fields.ts, app/admin/settings/[section]/page.tsx, app/admin/page.tsx (site health rules), features/money/BookingMoney.tsx and the native BookingMoney (no phone-order line); admin guide site health step; supabase/tests/99_r50_helcim.sql removed, 99_r35l_stripe_link.sql keeps linking.",
+    "test": "supabase/tests/99_req741_airwallex.sql",
+    "live_checks": [
+      "sql select to_regclass('public.helcim_intents') is null and to_regclass('public.helcim_calls') is null and to_regclass('public.stripe_unlinked') is null and to_regclass('public.stripe_unlinked_checks') is null and not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name in ('stripe_moto_enabled', 'uptime_stripe_alert_minutes')) and not exists (select 1 from uptime_checks where key = 'stripe')"
+    ]
+  },
+  {
+    "id": "REQ-1029",
+    "title": "Photo sorting stops asking the AI again and again (REQ-807)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 12 2026 (daily live audit: app.ai_served shows 20+ photo_sort calls a day failing on a timeout)",
+    "owner_quote": "\"Fast, secure, no broken builds.\" (definition of done; REQ-807 \"The server's own AI does not burn the CPU on calls that keep timing out\"), found still live by the Dec 12 live audit",
+    "rule": "a photo filed as \"Other detail\" was sorted again every hour for ever when the AI gave no answer (photo_resort \"deferred\", 2780). Photo work is not on the AI API (Abbas Dec 7, docs/owner/services.md), so the site asks no AI for photo sorting or marks and files the photo by plain code; a deferred sort waits 1, 2, 4, 8 hours and gives up at the 5th; background API calls of one model and kind that time out 3 times in a row are skipped with the REQ-807 backoff (the API never passed the key, so the backoff never ran).",
+    "done_when": "after the deploy app.ai_served has fewer than 3 photo_sort timeouts a day, and no photo_resort job is queued more than 5 times.",
+    "proof": "supabase/migrations/6550_req1029_photo_resort_gives_up.sql (app.worker_listing_result_pre2840); web/src/server/listing-worker.ts (photoAi: findMarks null, sortPhoto \"unsure\"), web/src/server/listing-sort.ts (no gate or call), web/src/integrations/ai/api.ts (apiChat passes the lane key model|image or model|text).",
+    "test": "supabase/tests/99_r41_plates_auto.sql; web/src/integrations/ai/chain.test.ts",
+    "live_checks": [
+      "sql select count(*) < 3 from app.ai_served where purpose = 'photo_sort' and not ok and reason like '%timeout%' and at > now() - interval '1 day'"
     ]
   }
 ]

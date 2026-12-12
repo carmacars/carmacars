@@ -35,7 +35,7 @@ export function nextStep(b: BookingSummary | MyBooking, now = Date.now()): NextS
     case 'requested': {
       const q = full?.info_requests.find((x) => x.status === 'open');
       if (q) return { title: 'Answer our question', note: 'We need a little more information before we can send your offer.', href: `${path()}#questions`, cta: 'Answer now', urgent: true };
-      return { title: 'Offer on its way', note: 'We are checking the car and dates. Your offer arrives by email and here.', href: path(), cta: 'View request' };
+      return { title: 'Offer on its way', note: 'Your offer arrives by email and here.', href: path(), cta: 'View request' };
     }
     case 'offered': return { title: 'Approve your offer', note: b.offer_expires_at ? `Offer open until ${when(b.offer_expires_at)}.` : 'Review the price and terms.', href: path('offer'), cta: 'Review offer', urgent: true };
     case 'pending_payment': return signPayStep(b, path) ?? { title: 'Booked', note: STATUS.pending_payment.blurb, href: path(), cta: 'View booking' };

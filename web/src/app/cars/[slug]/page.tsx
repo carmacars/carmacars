@@ -1,4 +1,5 @@
 import Link from '@/components/Link';
+import { ruleLines, type PartnerRules } from '@/features/partner-portal/rules';
 import { cardPhotoCap } from '@/features/phone-gate/rules';
 import { ShareButton } from '@/features/app-shell/ShareButton';
 import { notFound, permanentRedirect } from 'next/navigation';
@@ -112,6 +113,8 @@ export default async function CarPage({ params }: Params) {
     rpc('handover_places', { p_vehicle: c.vehicle_id }) as unknown as Promise<{ owner_location: boolean; area: string | null } | null>,
     perDayFees(c.vehicle_id), getSeoLinks()
   ]);
+  // REQ-989 (6433): a partner's car shows its owner's rules for renters (only the rules that apply; null for every other car)
+  const partner = (await rpc('server_car_partner_facts', { p_vehicle: c.vehicle_id }, { role: 'service_role' }).catch(() => null)) as unknown as { rules: PartnerRules | null } | null;
   // release 28 (B7): the priority place pages, linked from every car (the cached hub list of 0533: no read of its own)
   const hubs = await getHubLinks();
   const F = (x: string) => fill(x, t);
@@ -263,6 +266,7 @@ export default async function CarPage({ params }: Params) {
             <h2 className="d2" id="h-need">What you need</h2>
             <table className="spec"><tbody>
               {CC.need(c, F, { ydA, ydB, addPerDay }).map(([k, v, id]) => <tr key={k}><th scope="row">{k}</th><td data-testid={id}>{v}</td></tr>)}
+              {ruleLines(partner?.rules).map(([k, v]) => <tr key={`p-${k}`}><th scope="row">{k}</th><td data-testid="car-partner-rule">{v}</td></tr>)}
             </tbody></table>
             <p><Link className="link link--go" href="/requirements">{CC.NEED_LINK} <Icon name="arrow" /></Link></p>
           </section>
@@ -311,7 +315,7 @@ export default async function CarPage({ params }: Params) {
 
       <section className="section on-grey" aria-labelledby="h-sim">
         <div className="wrap">
-          {hubs.places.length > 0 && <nav className="car-landing" aria-label="Delivered to"><p className="small muted">Delivered to</p><ul className="chips">{hubs.places.slice(0, 10).map((p) => <li key={p.path}><Link prefetch={false} className="chip" href={p.path}>{c.make} {c.model} rental in {p.name}</Link></li>)}</ul></nav>}
+          <p className="small muted"><Link prefetch={false} href="/car-rental">Where we deliver</Link></p>
           {landing.length > 0 && <nav className="car-landing" aria-label="Rent in your area or your way"><ul className="chips">{landing.map((l) => <li key={l.slug}><Link prefetch={false} className="chip" href={l.path}>{l.kind === 'location' ? `Car rental in ${l.name}` : `${l.name} in ${s.city}`}</Link></li>)}</ul></nav>}
           <div className="section-head"><h2 className="d2" id="h-sim">{CC.similarTitle(c)}</h2><Link className="link link--go" href={c.model_hub_path}>More {c.make} {c.model} <Icon name="arrow" /></Link> <Link className="link link--go" href="/cars">See every car <Icon name="arrow" /></Link></div>
           <ul className="fleet-grid fleet-grid--3">{similar.map((x) => <li key={x.slug}><CarCard c={x} labels={labels} photosMax={cardPhotoCap(f.phone_gate)} /></li>)}</ul>

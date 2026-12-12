@@ -62,7 +62,7 @@ const FIELD: Record<string, Spec> = {
 const OWNER: Record<string, Spec> = {
   '': ['home-and-your-vehicles'], account: ['notices-profile-and-leaving'], banking: ['fees-payments-and-payouts'], bookings: ['bookings-and-your-own-use'], documents: ['documents-and-forms'],
   guide: 'guide', invoices: ['fees-payments-and-payouts'], money: ['fees-payments-and-payouts'], 'not-an-owner': ['apply-and-get-your-car-listed'], notifications: ['notices-profile-and-leaving'],
-  'partner-agreement': 'signing', payouts: ['fees-payments-and-payouts'], profile: ['notices-profile-and-leaving'], review: ['apply-and-get-your-car-listed'], sign: 'signing',
+  'partner-agreement': 'signing', partner: ['for-partner-rental-companies'], payouts: ['fees-payments-and-payouts'], profile: ['notices-profile-and-leaving'], review: ['apply-and-get-your-car-listed'], sign: 'signing',
   statements: ['fees-payments-and-payouts'], vehicles: ['home-and-your-vehicles']
 };
 const RENTER: Record<string, Spec> = {
@@ -80,7 +80,7 @@ const INVESTOR: Record<string, Spec> = {
 // ---------------------------------------------------------------- outside the portals: never
 // the search pages of release 36: language versions (/<lang>/...), airports, events and rent-vs-own; release 48: the tracker pages and the services page; REQ-669: the deal pages
 const PUBLIC = ['', '[lang]', 'about', 'airport-car-rental', 'body-shop', 'book', 'buy', 'call', 'cancellation-policy', 'car-rental', 'careers', 'cars', 'chauffeur', 'choose-portal', 'contact', 'create-account',
-  'credit-card-rental-coverage', 'deals', 'delivery', 'detailing', 'events', 'faq', 'gift-cards', 'guides', 'how-it-works', 'investors', 'link-expired', 'list-your-car', 'makes', 'meet', 'my-request', 'partners', 'compare', 'saved',
+  'credit-card-rental-coverage', 'deals', 'delivery', 'detailing', 'events', 'faq', 'gift-cards', 'guides', 'how-it-works', 'investors', 'link-expired', 'partner-invite', 'list-your-car', 'makes', 'meet', 'my-request', 'partners', 'compare', 'saved',
   'place-data', 'places', 'accident-help', 'turo-problems', 'privacy', 'read-only', 'rent', 'requirements', 'rent-vs-own', 'rental-software', 'reset-password', 'returned', 'review', 'services', 'sign-in', 'staff-restore', 't', 'terms', 'trackers', 'two-step', 'unsubscribe', 'update-password', 'verify'];
 
 type Row = { key: string[]; row: HelpRow & { tabs?: Record<string, HelpEntry> } };

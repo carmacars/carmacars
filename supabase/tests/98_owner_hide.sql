@@ -95,9 +95,8 @@ select test.eq('month to date: nothing kept, the hidden split untouched',
 select test.throws('never: refused on a booking with owner revenue', $$select test.ohvis('oh_admin', jsonb_build_object('booking', 'OH-1', 'visibility', 'never'))$$, 'no owner revenue');
 select app.ntf_emit('owner_new_booking', 'booking', test.ohb('OH-4'), 'oh-test', jsonb_build_object('booking_id', test.ohb('OH-4'), 'owner_id', test.id('owner:oh_o')));
 select test.lives('never: an insurance placeholder at no charge', $$select test.ohvis('oh_admin', jsonb_build_object('booking', 'OH-4', 'visibility', 'never', 'reason', 'Insurance placeholder'))$$);
-select test.eq('never: the owner sees only that the car is unavailable (no number, no amount, no renter)',
-  (test.ohrow('OH-4') ->> 'owner_view') || '/' || coalesce(test.ohrow('OH-4') ->> 'booking_number', 'none') || '/' || coalesce(test.ohrow('OH-4') ->> 'rental_charge_cents', 'none') || '/' || (test.ohrow('OH-4') ->> 'return_at' is not null),
-  'unavailable/none/none/true');
+-- REQ-1010: a booking hidden from the owner is not in the owner's list at all (it was shown as Unavailable)
+select test.ok('never: the hidden booking is not in the owner list', test.ohrow('OH-4') is null);
 select test.eq('never: the owner booking notice waiting is not sent',
   (select process_note from app_events where code = 'owner_new_booking' and entity_id = test.ohb('OH-4')), 'not shown to the owner (0156)');
 select app.ntf_emit('owner_booking_changed', 'booking', test.ohb('OH-4'), 'oh-test2', jsonb_build_object('booking_id', test.ohb('OH-4'), 'owner_id', test.id('owner:oh_o')));
@@ -168,7 +167,7 @@ select app.approve_owner_statement((select id from test.ohst), test.id('oh_admin
 select test.eq('approved: the hidden booking is revealed, logged as the statement''s',
   (select owner_visibility from bookings where id = test.ohb('OH-2')) || '/' || (test.ohrow('OH-2') ->> 'owner_view') || '/' || (test.ohrow('OH-2') ->> 'rental_charge_cents') || '/' ||
   (select how from booking_owner_visibility_log where booking_id = test.ohb('OH-2') order by id desc limit 1), 'shown/full/20000/statement');
-select test.eq('approved: the not-shown booking (no owner revenue) stays as it is', test.ohrow('OH-4') ->> 'owner_view', 'unavailable');
+select test.ok('approved: the not-shown booking (no owner revenue) stays out of the owner list', test.ohrow('OH-4') is null);
 select test.throws('approved: a booking on an approved statement cannot be hidden again', $$select test.ohvis('oh_admin', jsonb_build_object('booking', 'OH-2', 'visibility', 'until_statement'))$$, 'already sees it');
 select test.throws('approved: no deduction added after it is paid out',
   format($$select app.door(%L, 'aal2', 'ops_do', 'booking_owner_expense_add', '{"booking": "OH-1", "category": "repair", "amount_cents": 100, "reason": "Late find"}')$$, test.id('oh_admin')), 'approved owner statement');

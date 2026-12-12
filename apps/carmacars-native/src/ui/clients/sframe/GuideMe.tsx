@@ -8,6 +8,7 @@ import { guideListeners, guideListenersChanged } from '../common/misc';
 import { Sheet } from '../common/parts';
 import { DarkButton, HeadButton, Icon, useFn } from './parts';
 import { FLOWS, baseOf, currentStep, flowById, flowsFor, guideBack, onPage, pageFirst, progress, routeMatches, startFor, startRun, type Flow, type GuidePortal, type Run, type Step } from './web';
+import { Icon as LineIcon } from '@/ui/icons';
 
 // features/guide-me/GuideMe.tsx: the walkthrough coach. The website rings the element of each step and moves on by itself
 // when the page says the step is done. The app cannot point at a part of a drawn page or read its fields, so it shows the
@@ -178,7 +179,7 @@ function Coach({ view, step, base, path, onAct, onExit, onOpen, portal }: { view
       <View style={s.top}>
         <Text style={[type.small, { color: color.white, fontFamily: font.semi, flex: 1, flexShrink: 1 }]} numberOfLines={2}>{view.flow.title}</Text>
         <Text style={[type.small, { color: color.white }]} testID="guide-me-progress">Step {pg.at} of {pg.of}</Text>
-        <Pressable onPress={onExit} accessibilityRole="button" accessibilityLabel="Exit the guide" hitSlop={8} style={s.x} testID="guide-me-exit"><Text style={[type.h3, { color: color.white }]}>×</Text></Pressable>
+        <Pressable onPress={onExit} accessibilityRole="button" accessibilityLabel="Exit the guide" hitSlop={8} style={s.x} testID="guide-me-exit"><LineIcon name="close" size={18} tint={color.white} /></Pressable>
       </View>
       <View style={s.bar}><Animated.View style={[s.fill, { width: w.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} /></View>
       <Text style={[type.body, { color: color.white }]} accessibilityLiveRegion="polite" testID="guide-me-text">{step.text}</Text>
