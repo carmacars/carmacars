@@ -1,4 +1,4 @@
--- 6580_req893_cayenne_company_car.sql
+-- 6602_req893_cayenne_company_car.sql
 -- REQ-893 (Abbas, Dec 7 2026): "Porsche cayenne 2018 should be a company car not one of Mahad's car".
 -- One-off data fix. vehicle_set_supply refuses this car (signed schedule, open booking), so it is done here:
 --   1. its owner schedule is withdrawn (kept in the history);
@@ -16,16 +16,16 @@ declare
 begin
   select * into v from vehicles where id = v_id for update;
   if v.id is null or v.supply_type = 'company' then
-    raise notice '6580: nothing to do';
+    raise notice '6602: nothing to do';
     return;
   end if;
   select count(*) into v_inv from owner_invoices i where i.vehicle_id = v_id and i.status <> 'void';
   if v_inv > 0 then
-    raise exception '6580: the car has % owner invoices: void them first', v_inv;
+    raise exception '6602: the car has % owner invoices: void them first', v_inv;
   end if;
   if exists (select 1 from booking_splits s join owner_statements st on st.id = s.owner_statement_id
               where s.vehicle_id = v_id and st.status not in ('draft', 'void')) then
-    raise exception '6580: a booking on this car is on an approved statement';
+    raise exception '6602: a booking on this car is on an approved statement';
   end if;
 
   update vehicle_schedules set withdrawn_at = now() where vehicle_id = v_id and withdrawn_at is null;
@@ -51,5 +51,5 @@ begin
   values ('vehicle_set_supply', 'vehicles', v_id::text,
           jsonb_build_object('supply_type', v.supply_type, 'owner_id', v.owner_id, 'is_shareholder_owned', v.is_shareholder_owned),
           jsonb_build_object('supply_type', 'company', 'schedules_withdrawn', v_scheds, 'req', 'REQ-893'));
-  raise notice '6580: company car, % schedule(s) withdrawn', v_scheds;
+  raise notice '6602: company car, % schedule(s) withdrawn', v_scheds;
 end $$;

@@ -8151,7 +8151,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-893 Porsche Cayenne 2018 is a company car (Dec 7 2026)
 - Status: done
-- Proof: migration 6580 makes the car a company car (supply_type company), withdraws its signed owner schedule, moves its bookings to the company and makes their splits afresh, with no notice. Abbas Dec 12 03:46 UTC: "Porsche got moved to company car no?" Checked on a restored database: the owner's draft statement loses the car's rentals, the splits pay the owner $0.
+- Proof: migration 6602 makes the car a company car (supply_type company), withdraws its signed owner schedule, moves its bookings to the company and makes their splits afresh, with no notice. Abbas Dec 12 03:46 UTC: "Porsche got moved to company car no?" Checked on a restored database: the owner's draft statement loses the car's rentals, the splits pay the owner $0.
 - Test: GAP (one-off data fix for one production car)
 - Asked: Dec 7 2026 23:43 UTC
 - Owner: "Porsche cayenne 2018 should be a company car not one of Mahad’s car"
