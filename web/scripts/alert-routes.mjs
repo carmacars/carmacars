@@ -1,4 +1,4 @@
-// REQ-1085: the pages an alert may open (app.alert_routes): every page under web/src/app/admin and web/src/app/staff as a
+// REQ-1088: the pages an alert may open (app.alert_routes): every page under web/src/app/admin and web/src/app/staff as a
 // pattern. `node web/scripts/alert-routes.mjs` prints them for a migration that redefines app.alert_routes;
 // web/src/features/alerts/types.test.ts fails when a page is missing from the newest definition.
 import { readdirSync, existsSync } from 'node:fs';

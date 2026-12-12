@@ -1,4 +1,4 @@
--- 6666 (REQ-1085): an alert opens its page, and a paid Airwallex payment leaves the Unmatched count.
+-- 6666 (REQ-1088): an alert opens its page, and a paid Airwallex payment leaves the Unmatched count.
 -- The owner (Dec 12): "Sync November 2026 company account transactions to the site. 13 payments are not matched to a booking
 -- yet ... I click this alert and it doesn't go anywhere, and I'm not really too sure which payments are not matched".
 --   * app.alert_routes (2960) is the list of pages an alert may open. It was never updated after Nov 14, so an alert to any of

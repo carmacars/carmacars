@@ -1,4 +1,4 @@
-# REQ-1085: an alert opens its page; a recorded Airwallex payment leaves Unmatched (Dec 12)
+# REQ-1088: an alert opens its page; a recorded Airwallex payment leaves Unmatched (Dec 12)
 
 Migration 6666. The November money sync alert went to the home page, and its count of 13 were all payments already on their bookings.
 
@@ -8,7 +8,7 @@ Migration 6666. The November money sync alert went to the home page, and its cou
 - The money sync To do has Open Unmatched.
 
 ## Tests
-web/src/features/alerts/types.test.ts; supabase/tests/99_req741_airwallex.sql (REQ-1085 line).
+web/src/features/alerts/types.test.ts; supabase/tests/99_req741_airwallex.sql (REQ-1088 line).
 
 ## For staff
 - Alerts: an alert opens its own page again (Finance, Check-ins, Insurance replacements, Meetings and every newer page)

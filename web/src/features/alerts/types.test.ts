@@ -35,7 +35,7 @@ test('the Call button takes a phone number only', () => {
   assert.equal(callNumber(undefined), null);
 });
 
-// REQ-1085 (6666): an alert to a page missing from app.alert_routes falls back to the home page (Dec 12: the November money
+// REQ-1088 (6666): an alert to a page missing from app.alert_routes falls back to the home page (Dec 12: the November money
 // sync alert went nowhere because /admin/finance was added after the list was written). Every Admin and staff page is in it.
 test('every Admin and staff page is a page an alert may open (app.alert_routes)', async () => {
   const { readdirSync, readFileSync } = await import('node:fs');
