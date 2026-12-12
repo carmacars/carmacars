@@ -11538,3 +11538,4 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sales_leads_sync' and p.prosrc like '%text_in%')
+- Done when: 6647 is live, the two chapters read as in the repo, and the next train's CI runs the new check green.
