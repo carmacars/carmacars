@@ -11620,3 +11620,4 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r35sec_security.sql (watch is staff only and audited)
 - Live check: code web/src/features/lens/WatchLive.tsx has "lens_watch"
 - Done when: 6678 is live and Watch page on a live visitor shows their page on the website and in the app.
+- Added Dec 12 16:09 UTC (Abbas): "The rendered photos should be first as they are now". The site self-check (app.selfqa_db_findings, 6692) flags a stand-in only for a car with a real exterior original that is approved and plate checked; an interior-only or pending upload is not a finding. Test: supabase/tests/99_req808_cover_name.sql
