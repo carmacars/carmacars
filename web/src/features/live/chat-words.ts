@@ -5,7 +5,7 @@ import { aiWriting, NO_REPLY_NOTICE } from './ai-writing.ts';
 export { aiWriting, NO_REPLY_NOTICE };
 export const CHAT = {
   title: 'Chat with CarmaCars', hello: 'Hi! Ask about a car, your dates, prices or how booking works.', placeholder: 'Write a message',
-  person: 'Talk to a person', end: 'End chat', fresh: 'Start a new chat', send: 'Send',
+  person: 'Talk to a person', askFirst: 'Type your question and I will answer at once. If I cannot, a person picks it up.', end: 'End chat', fresh: 'Start a new chat', send: 'Send',
   offer: 'Want a reply by email or text if you leave?', contactLead: 'Leave an email or phone number and we can reply even after you close this chat.',
   transcript: 'Email me a copy of this chat', sendDetails: 'Send my details', notNow: 'Not now', needContact: 'Give an email or a phone number.',
   limited: 'Too many chats from this browser. Try again later or call us.', unavailable: 'The chat is not available right now. Call or email us.',
@@ -33,3 +33,6 @@ export function contactAsk(conv: ChatConv | null, msgs: ChatMsg[], skipped: stri
   const ask = must || (canOffer && opened);
   return { ask, offer: canOffer && !ask, must };
 }
+
+/** REQ-1095: has the visitor asked anything yet? "Talk to a person" before that stays with the assistant (api/chat person). */
+export const hasVisitorMessage = (msgs: Array<{ sender: string }>): boolean => msgs.some((m) => m.sender === 'visitor' || m.sender === 'renter');

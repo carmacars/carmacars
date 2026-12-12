@@ -9937,7 +9937,7 @@
   "asked": "Dec 12 09:32",
   "done_when": "6647 is live, the two chapters read as in the repo, and the next train's CI runs the new check green.",
   "reason": "",
-  "test": "web/src/features/chat/rules.test.ts"
+  "test": "web/src/features/chat/rules.test.ts; supabase/tests/99_req613_contact_guard.sql"
  },
  {
   "id": "REQ-1093",
