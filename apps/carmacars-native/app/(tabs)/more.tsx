@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useApp } from '@/app-state';
-import { ADMIN_GROUPS, ADMIN_HUBS, ADMIN_SECTIONS, sectionItems } from '@/shared';
+import { useState } from 'react';
+import { ADMIN_GROUPS, ADMIN_HUBS, ADMIN_SECTIONS, DEMOS, sectionItems } from '@/shared';
 import { color, font, space, type } from '@/theme';
 import { Screen } from '@/ui/kit';
 import { PortalMenu } from '@/ui/screen/menu';
@@ -43,8 +44,34 @@ function Group({ title, items, open, testPrefix }: { title: string; items: Array
   );
 }
 
+/** REQ-1003: the Admin's quick switcher: a demo account of each portal, read only, or the app signed out. */
+function PreviewGroup() {
+  const { startPreview } = useApp();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  return (
+    <View style={s.group}>
+      <Text accessibilityRole="header" style={s.groupH}>Preview as</Text>
+      <View style={s.box}>
+        {DEMOS.map((d, i) => (
+          <Pressable key={d.key} accessibilityRole="button" accessibilityHint={d.hint} disabled={!!busy}
+            onPress={async () => { setErr(null); setBusy(d.key); const e = await startPreview(d.key); setBusy(null); if (e) setErr(e); }}
+            style={({ pressed }) => [s.row, i > 0 && s.sep, pressed && { backgroundColor: color.field }]} testID={`preview-${d.key}`}>
+            <View style={{ flex: 1, paddingVertical: 8 }}>
+              <Text style={s.rowT} numberOfLines={1}>{d.label}</Text>
+              <Text style={s.rowH} numberOfLines={1}>{busy === d.key ? 'Opening...' : d.hint}</Text>
+            </View>
+            <Icon name="next" size={18} tint={QUIET} />
+          </Pressable>
+        ))}
+      </View>
+      {err ? <Text style={s.err} accessibilityRole="alert">{err}</Text> : null}
+    </View>
+  );
+}
+
 export default function More() {
-  const { open, me } = useApp();
+  const { open, me, preview } = useApp();
   const router = useRouter();
   const admin = !!me?.roles.admin;
   // REQ-844 slice 3: staff get the staff portal's own menu (the website's rail), above the public pages
@@ -55,6 +82,7 @@ export default function More() {
     <Screen padded={false} testID="more">
       <View style={[{ padding: space.lg }, work && { backgroundColor: GROUPED }]}>
       {staff ? <PortalMenu home={me?.roles.va ? '/staff' : '/staff/field'} /> : null}
+      {admin && !preview ? <PreviewGroup /> : null}
       {admin ? adminGroups().map(([title, items]) => <Group key={title} title={title} items={items} open={open} testPrefix="more-" />) : null}
       {/* the portal's tools (the website's header buttons): the assistant, Guide me, Report a bug, Alerts */}
       {work ? <FrameTools title={(nodes) => <View style={s.group}><Text accessibilityRole="header" style={s.groupH}>Help</Text><View style={[s.box, s.boxPad]}>{nodes}</View></View>} /> : null}
@@ -78,5 +106,7 @@ const s = StyleSheet.create({
   boxPad: { paddingHorizontal: space.md },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: space.md, gap: space.sm },
   sep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#C6C6C8' },
-  rowT: { fontFamily: font.text, fontSize: 17, color: color.ink, flex: 1 }
+  rowT: { fontFamily: font.text, fontSize: 17, color: color.ink, flex: 1 },
+  rowH: { fontFamily: font.text, fontSize: 13, color: '#6E6E73', marginTop: 1 },
+  err: { fontFamily: font.text, fontSize: 13, color: color.red, marginTop: 6, marginLeft: space.md }
 });
