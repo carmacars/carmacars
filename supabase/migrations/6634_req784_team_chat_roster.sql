@@ -1,4 +1,4 @@
--- 6631 (REQ-784, extends REQ-510 5673). The Team WhatsApp group and the staff portal must match both ways.
+-- 6634 (REQ-784, extends REQ-510 5673). The Team WhatsApp group and the staff portal must match both ways.
 --   5673 already ends the access of staff who are not in the group (one follow-up, then End access). This adds the other
 --   direction and one place to see both: an Admin pastes the group's member numbers (Group info in WhatsApp) and gets
 --     1. numbers in the group that belong to no active staff account (to remove from the group by hand),
@@ -43,7 +43,7 @@ end $$;
 revoke all on function app.staff_team_roster(uuid, jsonb) from public, anon, authenticated;
 grant execute on function app.staff_team_roster(uuid, jsonb) to service_role;
 
-alter function app.door(uuid, text, text, text, jsonb) rename to door_pre6631;
+alter function app.door(uuid, text, text, text, jsonb) rename to door_pre6634;
 create function app.door(p_user uuid, p_aal text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
@@ -51,15 +51,15 @@ begin
     perform app.door_begin(p_user, p_aal);
     return app.staff_team_roster(p_user, coalesce(p, '{}'::jsonb));
   end if;
-  return app.door_pre6631(p_user, p_aal, p_call, p_name, p);
+  return app.door_pre6634(p_user, p_aal, p_call, p_name, p);
 end $$;
 do $$
 declare g text;
 begin
   execute 'revoke all on function app.door(uuid, text, text, text, jsonb) from public, anon, authenticated';
   foreach g in array array['anon', 'authenticated', 'service_role'] loop
-    if has_function_privilege(g, 'app.door_pre6631(uuid, text, text, text, jsonb)'::regprocedure, 'execute') then execute format('grant execute on function app.door(uuid, text, text, text, jsonb) to %I', g); end if;
+    if has_function_privilege(g, 'app.door_pre6634(uuid, text, text, text, jsonb)'::regprocedure, 'execute') then execute format('grant execute on function app.door(uuid, text, text, text, jsonb) to %I', g); end if;
   end loop;
 end $$;
-revoke all on function app.door_pre6631(uuid, text, text, text, jsonb) from public, anon, authenticated;
-grant execute on function app.door_pre6631(uuid, text, text, text, jsonb) to service_role;
+revoke all on function app.door_pre6634(uuid, text, text, text, jsonb) from public, anon, authenticated;
+grant execute on function app.door_pre6634(uuid, text, text, text, jsonb) to service_role;

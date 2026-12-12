@@ -642,7 +642,7 @@ export default async function Section({ params, searchParams }: { params: Promis
         <button className="btn btn--ghost btn--sm" type="submit">Show</button>{(tq || tall) && <Link prefetch={false} className="link small" href="/admin/settings/staff">Clear</Link>}
       </GetForm>
 
-      {/* REQ-784 (6631): the Team WhatsApp group checked against the portal, both ways; nothing is removed by this check */}
+      {/* REQ-784 (6634): the Team WhatsApp group checked against the portal, both ways; nothing is removed by this check */}
       <details className="ad-more" data-testid="team-roster" open={Boolean(tsp.roster)}>
         <summary>Check the Team chat members</summary>
         <GetForm className="stack" action="/admin/settings/staff" aria-label="Team chat roster">
