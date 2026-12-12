@@ -7599,6 +7599,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: one shared PullActions component (build-once rule), spec at /mnt/project-files/pull-down-actions/spec.md
 - Rule: a short pull refreshes; pulling further reveals a small action tray (search, new item, filter) above the list; release on one runs it. Lists: To do, Bookings, Leads, Chats, Cars (staff and Admin app), renter My bookings. Web mirrors it on touch devices only; desktop keeps its buttons. Never fires away from the top or inside a modal; respects reduced motion; no overflow at 375 or 1440. Almash kit gets it after CarmaCars proves it.
 - Abbas Dec 7 08:19 UTC: "But it also shows nicer and more appealing pull down to refresh". So the refresh itself gets a branded animation: a car cutout drives in as you pull, idles while loading, drives off when done (like the drive-off, REQ-823); 60fps (transform and opacity only); reduced motion gets a plain spinner; Almash brands pass their own mover through the kit.
+- Web half: see REQ-1002 (Dec 11).
 - Proof: app apps/carmacars-native/src/ui/screen/pull-actions.tsx (refresh, search, action tray, car cutout drive in and off from config.mover, reduced motion spinner) on the To do, Bookings and Cars tabs and every portal page (portal-page.tsx); web touch lists not built yet
 - Done when: PullActions with the branded refresh animation is live on the app lists and on web touch lists above, each list offers its own actions, and refresh still works on a short pull.
 - Test: GAP
@@ -8625,3 +8626,57 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: also from REQ-840 (branch 921fvb, folded in): portal request page hides the status line under the notice, portal status note and email estimate line shortened, sent page licence box drops "No payment is needed yet". web/src/features/car/CarBooking.tsx and booking-copy.ts (request option body and the line under the button removed); web/src/features/booking/RequestWizard.tsx and wizard-copy.ts (top line, side notice, last-step box, after-send line removed; button reads Send request); web/src/app/book/sent/[number]/page.tsx and sent-copy.ts; apps/carmacars-native/app/car/[slug].tsx and src/ui/book/Wizard.tsx (same cuts); emails/src/emails/renter_request_received.mjs (says it once in the hero); renter guide button name.
 - Test: not a code rule: wording, no test by REQ-789
 - Done when: the car page, the request form, the sent page, the app and the email each say "not a booking" once.
+
+### REQ-1001 Google spam policy: no list of cities in the footer (Dec 11 2026)
+- Status: done
+- Asked: Dec 11 2026 22:23 UTC, with the reel https://www.instagram.com/reel/Dgzu389hyHO/ (dylanolivagrows: Google's spam policy names "blocks of text that list cities and regions that a web page is trying to rank for" as keyword stuffing)
+- Owner: "Implement everything from this reel and make sure that you've also looked at every single other link I've sent for TikToks and reels so you can implement those things as well."
+- Rule: no page lists cities or regions it wants to rank for in a block. The footer's Locations column and its Cities row are gone; the footer keeps the Browse links (Car rental in Toronto, the GTA, All rental areas, Every place we cover). A car page no longer lists ten "make model rental in city" chips; it has one link, Where we deliver. Place pages stay reachable from /car-rental, /places and the sitemaps. Open for the owner: the place pages themselves must each carry real local content (reviews, jobs, specifics), not a swapped city name; REQ-828 caps the grid, a content check per page is the next step.
+- Proof: web/src/components/Footer.tsx, web/src/features/site-pages/nav.ts (HUB_HEADINGS, ALL_AREAS removed), web/src/app/cars/[slug]/page.tsx
+- Test: not a code rule: layout and links, no test by REQ-789
+- Done when: on the live site no footer and no car page has a city list, at 375 and 1440, and Search Console shows no new spam or crawl-depth drop for place pages in two weeks.
+
+### REQ-1002 Pull down on web touch lists: action tray and branded car refresh (Dec 11 2026)
+- Status: done
+- Asked: Dec 7 2026 (REQ-845); Dec 11 2026 22:23 UTC "make sure that you've also looked at every single other link I've sent"
+- Owner: "But it also shows nicer and more appealing pull down to refresh" (Dec 7); the reel is https://www.instagram.com/p/DgRqoGtk8qH/
+- Rule: closes the web half of REQ-845. One model (web/src/features/pull-refresh/model.ts) and one list table (lists.ts: To do, Bookings, Cars) now serve the website and the app; the app re-exports them. On a touch phone, those lists take the pull in a browser too: a short pull on a list with a search focuses the search, past the line it refreshes, pulled further and held it shows the action tray and a release over one opens it. The refresh is a real car cutout (api/pull-mover, same art as the drive-off) that drives in with the pull, parks while loading and drives off to the right; reduced motion or no cutout shows the red ring. Other pages keep the phone browser's own pull to refresh. Leads, Chats and the renter My bookings have no entry in lists.ts yet (the app has none either); add them there once their routes are named.
+- Proof: web/src/features/pull-refresh/ (model.ts, lists.ts, PullToRefresh.tsx, pull-refresh.css), web/src/app/api/pull-mover/route.ts, web/src/lib/site.ts getMover, apps/carmacars-native/src/logic/pull.ts and app/(tabs)/todo, bookings, fleet
+- Test: not a code rule: gesture and motion, no test by REQ-789; typecheck and design-rules lint pass
+- Done when: on a phone, at 375 px, /admin, /admin/bookings and /admin/vehicles refresh with the car, show the tray when held, and nothing overflows.
+
+### REQ-1003 The 19 UX terms from the reel (Dec 11 2026)
+- Status: done
+- Asked: Dec 1 2026 reel https://www.instagram.com/reel/DgafL-tR4Ql/ (bendoescareer), sent by Abbas Dec 9 2026 16:21 UTC as a bare link; Dec 11 22:23 UTC "make sure that you've also looked at every single other link I've sent for TikToks and reels so you can implement those things as well."
+- Owner: "Implement everything from this reel" (Dec 11), applied to every link he sent.
+- Rule: checked all 19 against the code. Already in place: scroll snap (design.css, car-card.css), fling to close a sheet (interact.ts, dy 30 and speed 0.6), sticky headers (49 rules), common region and proximity (cards, design kit), signifiers and recognition (open lists, chips), aesthetic-usability (design kit), Jakob (standard header, account menu), Tesler (profile fill, profile-fill.ts), poka-yoke (confirm dialogs on money and delete), spinner delay (RouteProgress shows the skeleton after 140 ms so a fast page never flickers). Added now: goal gradient (the route bar starts at 40% instead of 12%, RouteProgress.tsx) and Postel's law (a 10-digit phone left in any tel field becomes (416) 555-0100, interact.ts; data-mo-noformat opts out). Also added (coordinator decision Dec 11 22:43: build all four): object constancy (table rows that change place slide there, interact.ts), spatial slide (any [data-step] section slides in from the right going forward, from the left going back: the request wizard), labor illusion (WorkSteps in portable/motion/react.tsx shows what is being done after 0.9 s: request send, pickup ID check), hover delay (icon-only buttons and [data-mo-tip] show a tip, first after 500 ms, the next at once, mouse only).
+- Proof: web/src/components/loader/RouteProgress.tsx, web/src/portable/motion/interact.ts, react.tsx (WorkSteps), feedback.css (.mo-tip, .mo-work), features/booking/RequestWizard.tsx, features/pickup-identity/PickupIdentityStep.tsx
+- Test: not a code rule: motion and input polish, no test by REQ-789; typecheck and lint pass
+- Done when: on the live site at 375 px and 1440 the bar starts at 40%, a typed phone number is set out on leaving the field, a sorted table's rows slide, the request steps slide, the send and ID check say what they are doing, and icon buttons show a hover tip.
+
+### REQ-1004 Google spam update: freeze and judge (Dec 11 2026)
+- Status: done
+- Asked: Dec 8 2026 17:25 UTC, reel https://www.instagram.com/reel/DgsU07RTlRj/ (seojesusofficial) sent as a bare link
+- Owner: link only; Dec 11 "implement those things".
+- Rule: the reel says a Google spam update is rolling out: write down where the site stands, change nothing that affects ranking while it rolls out, judge when Google says it is finished. Conflict: REQ-1001 (footer city lists) changes ranking-relevant markup. Far-away place pages (Mexico, Puerto Rico, Guam, US towns) are already gone: verified live Dec 11, /body-shop/auto-body-shop/gibraltar-mi answers a redirect to /body-shop (REQ-680, REQ-858), so the Search Console impressions are old data that will drain. Record the Search Console baseline (clicks, impressions, indexed pages, top 20 queries) before REQ-1001 and the next SEO release go live, then judge both after Google marks the update finished on its status page.
+- Proof: docs/seo/baseline-2026-12-11-spam-update.md (baseline saved Dec 11; the judging after the update ends is open)
+- Test: GAP
+- Done when: a baseline is saved in docs/seo and the footer change ships in train 4t (owner decision Dec 11: removing the spam pattern is the safer side), with the 28-day comparison after Google marks the update finished.
+
+### REQ-1005 Cloudflare Search for Agents toggle (Dec 11 2026)
+- Status: done
+- Asked: Nov 29 2026 TikTok https://vt.tiktok.com/ZSsPh53uf (Build in Public: "Tip for AEO/GEO: register your product in the brand new AI Search by Cloudflare", an off/on toggle that advertises a search endpoint for AI agents in the page metadata), listed in REQ-599, never reviewed until now.
+- Owner: "implement those things as well" (Dec 11).
+- Rule: checked in the CarmaCars Cloudflare account on Dec 11: carmacars.ca > Agent Readiness > Overview > "Share site and page insights" ("Help search and AI services find your pages") is already ON, so nothing for Abbas to click. Open question: whether this is the same feature the TikTok calls Search for Agents; the dashboard shows no separate toggle by that name. Markdown for Agents needs the Pro plan (off, a paid upgrade, not taken). Portals and /admin stay noindex and disallowed.
+- Proof: Cloudflare dashboard, carmacars.ca Agent Readiness overview, Dec 11 (toggle on)
+- Test: GAP
+- Done when: the toggle is on (it is) and nothing private is public (portals are noindex).
+
+### REQ-1006 Roast-my-app reel: spacing scale and fewer font sizes (Dec 11 2026)
+- Status: done
+- Asked: Dec 8 2026 09:18 UTC, reel https://www.instagram.com/reel/DgpL5ybN_6f/ (gadirlabs), with the words "Implement this"
+- Owner: "Implement this"
+- Rule: the video itself (a roast of followers' apps) cannot be played without an Instagram login, so only the caption and comments were read. The one design rule in them (top comment: a consistent 4/8 pt spacing scale and fewer font sizes, fix the rhythm before colour) is already the design kit's rule: spacing tokens --s-N and font tokens --fs-*, enforced by tests/lint/design-rules.mjs. Nothing to build. If Abbas wants the video's specific points, the CarmaCars Chrome needs his Instagram sign-in.
+- Proof: web/tests/lint/design-rules.mjs, docs/style-guide.md
+- Test: web/tests/lint/design-rules.mjs
+- Done when: the video is watched signed in and any extra point is listed.

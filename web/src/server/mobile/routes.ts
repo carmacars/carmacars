@@ -92,12 +92,6 @@ async function formOf(req: Request, extra: Record<string, string>): Promise<Requ
   return new Request(req.url, { method: 'POST', body: form, headers });
 }
 
-/** REQ-845: one real car's side cutout for the app's pull to refresh (the same art as the car cards' drive-off). */
-async function moverOf(): Promise<AppConfig['mover']> {
-  const c = (await (await import('@/lib/site')).getCutouts().catch(() => [])).find((x) => !x.shot || x.shot === 'left');
-  return c ? { url: photoUrl(c.path), width: c.width, height: c.height, facing: c.facing } : null;
-}
-
 export const HANDLERS: Handlers = {
   // ---------------------------------------------------------------- anyone
   config: async () => {
@@ -113,7 +107,7 @@ export const HANDLERS: Handlers = {
       passkeys: { rp_id: relyingParty().id }, push: nativePushConfig() !== null, wallet: (await import('@/server/wallet')).walletReady(),
       turnstile: e.TURNSTILE_PROVIDER === 'off' ? 'off' as const : e.TURNSTILE_PROVIDER === 'fake' ? 'fake' as const : 'cloudflare' as const,
       min_app_version: '1.0.0',
-      mover: await moverOf(),
+      mover: await (await import('@/lib/site')).getMover(),
       rules: { min_age: f.min_renter_age, max_days: f.max_rental_days, notice_minutes: f.booking_min_notice_minutes, licence_classes: [...f.accepted_licence_classes].sort() },
       airports: f.airports.map((a) => ({ code: a.code, name: a.name })),
       realtime: await (async () => { const { publicEnv } = await import('@/lib/public-env');
