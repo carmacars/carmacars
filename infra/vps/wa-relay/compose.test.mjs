@@ -8,7 +8,7 @@ test('a release with staff words becomes one short post', () => {
   const m = messageFor('u20261212', rel('2026-12-12', ['One', 'Two']));
   assert.equal(m.id, 'u20261212');
   assert.match(m.text, /^CarmaCars update, December 12\n\n• One\n• Two\n\nOpen What's new/);
-  assert.ok(!/[–—]/.test(m.text));
+  assert.ok(!/[\u2013\u2014]/.test(m.text));
 });
 test('a release with nothing for staff is not posted', () => {
   assert.equal(messageFor('u20261212', rel('2026-12-12', null)), null);
