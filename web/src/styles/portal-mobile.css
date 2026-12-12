@@ -24,6 +24,8 @@
   html .pu-hero { border-radius: 16px; background: radial-gradient(90% 120% at 100% 0%, rgb(208 17 27 / 0.28), transparent 60%), var(--black); }
   html .pu-hero .pu-stat { background: rgb(255 255 255 / 0.1); border: 0; border-radius: 12px; padding: var(--s-2) var(--s-3); }
   html .pu-hero__stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
+  /* REQ-1109: a split hero (My sales) has half the width: two figures a row, its labels stood one word a line */
+  html .pu-hero--split .pu-hero__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html .va-hero-ring { background: rgb(255 255 255 / 0.1); border: 0; border-radius: 12px; }
 
   /* "Next up": the page's one red panel, white words and white actions */

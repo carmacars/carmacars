@@ -7,6 +7,7 @@
 //   truncated   words shortened with "..." (a label or figure that does not fit its place)
 //   small       a button or link under 32 pt high (a finger needs 44)
 //   overlap     two controls on top of each other
+//   unreadable  words nearly the colour of what is behind them (contrast under 1.6, REQ-1109)
 // Runs on the app's web export beside a local site, as scripts/tap-test.mjs:
 //   node scripts/layout-check.mjs --app http://localhost:4600 --who sample.renter@example.test --password <local> \
 //        --paths tabs --deep 30 --out /tmp/layout
@@ -81,6 +82,18 @@ const inspect = () => page.evaluate(() => {
     if (t && (r.right > vw + 1 || r.left < -1) && !sideways(e)) found.push({ kind: 'offscreen', what: t.slice(0, 50), px: Math.round(Math.max(r.right - vw, -r.left)) });
     if (t) {
       const cs = getComputedStyle(e);
+      // REQ-1109 (Dec 12: "Overview" white on the app's white hero): words in the colour of what is behind them
+      const rgb = (v) => { const m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/.exec(v); return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null; };
+      const lum = (c) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+      // what is painted behind the words: the first opaque box under their middle (a title bar's colour is often a sibling)
+      let bg = null; let stack = document.elementsFromPoint(Math.min(Math.max(r.left + r.width / 2, 1), vw - 1), r.top + r.height / 2);
+      stack = stack.slice(Math.max(0, stack.findIndex((b) => b === e || e.contains(b))));
+      // see-through boxes (a dark label on a photo) are laid over the first opaque one
+      const veil = [];
+      for (const x of stack) { if (bg) break; const xs = getComputedStyle(x); const c = rgb(xs.backgroundColor); if (xs.backgroundImage !== 'none') break; if (c && c[3] > 0.9) bg = c; else if (c && c[3] >= 0.3) veil.push(c); }
+      if (bg) for (const v of veil.reverse()) bg = [0, 1, 2].map((i) => v[i] * v[3] + bg[i] * (1 - v[3]));
+      const fg = rgb(cs.color);
+      if (fg && bg && fg[3] > 0.5) { const a = lum(fg), b = lum(bg); const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); if (ratio < 1.6) found.push({ kind: 'unreadable', what: `${t.slice(0, 50)} (contrast ${ratio.toFixed(2)})` }); }
       if ((cs.webkitLineClamp && cs.webkitLineClamp !== 'none') || cs.textOverflow === 'ellipsis') { if (e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 2) found.push({ kind: 'truncated', what: t.slice(0, 50) }); }
       else for (let x = e.parentElement, i = 0; x && i < 6; x = x.parentElement, i++) {
         const o = getComputedStyle(x); if (o.overflowX === 'auto' || o.overflowY === 'auto' || o.overflowX === 'scroll' || o.overflowY === 'scroll') break;
