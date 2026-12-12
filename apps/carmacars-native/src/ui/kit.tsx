@@ -6,7 +6,7 @@ import * as Haptics from 'expo-haptics';
 import { btn, color, font, motion, radius, shadow, space, TOUCH, type } from '@/theme';
 import { useLayout } from '@/ui/layout';
 import { MARK_SVG, PAGE_ENTER } from '@/shared';
-import { BrandLoader, Shimmer } from '@/ui/loader';
+import { BrandLoader, Shimmer, useCountBusy } from '@/ui/loader';
 
 // The app's own controls, in the website's design kit (docs/style-guide.md: pill buttons, 16 px cards with a hairline and
 // a soft shadow, bordered chips black when chosen, status badges as words; REQ-844). Every control is at least 48 high,
@@ -286,6 +286,7 @@ export const Badge = ({ label, tone = 'dark' }: { label: string; tone?: 'dark' |
 export function Busy({ label = 'Loading', rows = 3, shape = 'lines' }: { label?: string; rows?: number; shape?: 'lines' | 'cards' }) {
   // REQ-1039: the site's page skeleton (components/loader/skeletons.tsx): the pulsing mark beside the title's shimmer,
   // then shimmering cards or lines (loader.tsx, the same numbers as the site)
+  useCountBusy();
   return (
     <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityState={{ busy: true }} style={{ padding: space.lg, gap: space.lg }} testID="busy">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>

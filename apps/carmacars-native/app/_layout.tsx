@@ -18,6 +18,7 @@ import '@/location';
 // outside (universal links and app links to carmacars.ca, carmacars://) are turned into screens by app/+native-intent.tsx;
 // a tapped alert is opened by the push listener (src/push).
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+const hideSplash = () => { void SplashScreen.hideAsync().catch(() => undefined); };
 
 // the website's faces (web/src/fonts, as TrueType for the phone)
 const FONT_FILES = {
@@ -34,7 +35,6 @@ function Shell() {
   useEffect(() => {
     if (!ready || started.current) return;
     started.current = true;
-    void SplashScreen.hideAsync().catch(() => undefined);
     // staff open on their work, owners on their cars; a link that opened the app wins (app/+native-intent.tsx took it there)
     void Linking.getInitialURL().then((url) => {
       if (url && !/^carmacars:\/\/\/?$/.test(url) && !url.startsWith('exp')) return;
@@ -57,7 +57,8 @@ function Shell() {
       <OfflineBanner />
       <PreviewBar />
       <LockScreen />
-      {ready ? <LaunchScreen /> : null}
+      {/* one loader from the phone's splash to the first screen's content; the splash goes once this is painted */}
+      <LaunchScreen ready={ready} onShown={hideSplash} />
     </>
   );
 }
