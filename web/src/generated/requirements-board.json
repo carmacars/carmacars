@@ -9368,5 +9368,15 @@
   "done_when": "with the owner bank debit switch off nothing is claimed or sent to the payment account provider; a renter debit card is refused unless the site setting or the booking override allows it; a test covers each.",
   "reason": "",
   "test": "supabase/tests/99_req792_owner_debit_airwallex.sql; supabase/tests/99_debit_deposit.sql"
+ },
+ {
+  "id": "REQ-1031",
+  "title": "The app is named just CarmaCars and builds with Apple's newest SDK",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 7 2026 08:00 UTC and 08:04 UTC",
+  "done_when": "the next TestFlight build shows \"CarmaCars\" under the icon and in the store, the build log prints an iOS SDK of 26 or newer, and the store subtitle reads \"Car rental across Ontario\".",
+  "reason": "apps/carmacars-native/app.config.ts (name, CFBundleDisplayName), apps/carmacars/store/ios/en-CA/name.txt, subtitle.txt, apps/carmacars/store/android/en-CA/title.txt, .github/workflows/apps-native.yml (Newest Xcode on the runner), apps/carmacars-native/scripts/check-app.mjs",
+  "test": "apps/carmacars-native/scripts/check-app.mjs (npm run check)"
  }
 ]

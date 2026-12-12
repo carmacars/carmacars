@@ -10802,3 +10802,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select position('owner_debit_enabled' in pg_get_functiondef('app.owner_debit_claim(timestamptz,integer)'::regprocedure)) > 0
 - Live check: sql select position('card_types_accepted' in pg_get_functiondef('app.booking_card_ok(uuid,jsonb)'::regprocedure)) > 0
 - Live check: code web/src/features/admin/fields.ts has "Owner bank debit on Airwallex"
+### REQ-1031 The app is named just CarmaCars and builds with Apple's newest SDK
+- Status: in progress
+- Asked: Dec 7 2026 08:00 UTC and 08:04 UTC
+- Owner: "Apple also told u to build with the new sdk though"; "Why's it called CarmaCars car rental instead of just CarmaCars"
+- Rule: the app name (home screen, App Store name, Play title) is exactly "CarmaCars"; "car rental" is only in the App Store subtitle. The iOS build runs on the xcode-27 runner, selects the newest installed Xcode and fails if the iPhone SDK is older than 26 (Apple ITMS-90725, uploads since Apr 28 2026 need the iOS 26 SDK or newer).
+- Proof: apps/carmacars-native/app.config.ts (name, CFBundleDisplayName), apps/carmacars/store/ios/en-CA/name.txt, subtitle.txt, apps/carmacars/store/android/en-CA/title.txt, .github/workflows/apps-native.yml (Newest Xcode on the runner), apps/carmacars-native/scripts/check-app.mjs
+- Test: apps/carmacars-native/scripts/check-app.mjs (npm run check)
+- Done when: the next TestFlight build shows "CarmaCars" under the icon and in the store, the build log prints an iOS SDK of 26 or newer, and the store subtitle reads "Car rental across Ontario".
+- Live check: code apps/carmacars/store/ios/en-CA/subtitle.txt has "Car rental"
+- Live check: code apps/carmacars-native/app.config.ts has "CFBundleDisplayName: 'CarmaCars'"
+- Live check: code .github/workflows/apps-native.yml has "show-sdk-version"
