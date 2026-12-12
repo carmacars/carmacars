@@ -62,6 +62,8 @@ export async function receiptInboxPhoto(id: string): Promise<R<{ data_url: strin
     const bytes = await (await storage()).get('documents', row.photo_path);
     if (!bytes) return { ok: false, code: 'not_found', message: 'The photo could not be found.' };
     return { ok: true, data: { data_url: `data:${row.mime};base64,${Buffer.from(bytes).toString('base64')}`, name: row.photo_path.split('/').pop() ?? 'receipt.jpg' } };
+  } catch (e) { return fail(e); }
+}
 
 /** REQ-1024: one file for a rideshare documents request: the insurance slip, the safety certificate or another document (form: file, request, kind, booking). */
 export async function uploadRideshareFile(form: FormData): Promise<R<{ document_id: string; kind: string }>> {
