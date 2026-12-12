@@ -11290,6 +11290,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: scripts/deploy/supabase.sh migrate and fresh_api_sessions; web/src/lib/db/postgrest.ts didNotRun; web/src/app/api/mcp/route.ts key lanes; web/src/features/academy/pages.tsx; supabase/migrations/6697_req1059_photo_standard_kept_row.sql.
 - Test: web/src/lib/db/postgrest.test.ts; supabase/tests/99_req288_no_blip_rollback.sql
 - Done when: the Admin errors page shows 0 server errors for the 24 hours after the train that carries this is live, including through that train's own deploy.
+- Scheduled jobs (Dec 12, after "Scheduled job failed" at 16:11 UTC: 6674's format string '%.0s' stopped app.job_staff_alerts every minute): every pg_cron job of the migrations runs once on the test database (scripts/test.sh, scripts/cron-jobs.mjs --sql), and CI rejects a format() string PostgreSQL does not accept (scripts/cron-jobs.mjs --check, with --self-test).
 
 ### REQ-1056 Owners choose: invoices off the payout, or pay them first and get the full payout
 - Status: in progress

@@ -171,6 +171,9 @@ jobs:
       - name: Security definer functions end their search_path with pg_temp (REQ-1075; was a red run only the database suite found)
         working-directory: .
         run: node scripts/check-definer-search-path.mjs --self-test && node scripts/check-definer-search-path.mjs
+      - name: Every format() string is one PostgreSQL accepts (REQ-1059; 6674's '%.0s' stopped the staff alerts job every minute)
+        working-directory: .
+        run: node scripts/cron-jobs.mjs --self-test && node scripts/cron-jobs.mjs --check
       - name: Scheduled workflows run on our server (REQ-1099)
         working-directory: .
         run: node scripts/check-scheduled-runner.mjs
