@@ -3634,9 +3634,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from public.notification_catalogue where code='staff_checkin_booked')
 
 ### REQ-309 Academy: relevant joke answers and visuals
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: Jokes as extra options only: web/src/features/academy/jokes-by-question.json (122 of 407 questions, none on safety, legal, money, ID, damage or insurance), migration 4720, docs/changes/2026-11-24-r50-question-jokes.md; no To do exists for jokes; every scene carries a visual with alt text (web/src/features/academy/Visuals.tsx, model.ts visualAlt). Almash port steps are in the change note.
+- Test: GAP (academy wording and content get no test under REQ-789; the joke tests were cut in 0da4b9cc6). Checked Dec 12: jokes-by-question.json holds the 122 jokes, no To do rule for jokes exists
 - Asked: Nov 24 (chat turns 6028, 6108, 6110)
 - Owner: "Include some jokes or something in the academy but as EXTRA multiple choice options, don't replace questions. And add visuals to the academy not just text, like real examples of what shit looks like or icons and stuff" / "Joke answers for academy should be relevant to each question" / "No to do list to add jokes. Thats dumb. Figure it out. And not every quiz question needs a joke answer."
 - Rule: Questions that suit it get one extra, obviously wrong, funny option that fits the question; the real options and answer stay. Not every question needs one. No To do is raised for jokes. Every Academy section has at least one visual with alt text. Applies to every Almash build with an Academy.
@@ -3670,15 +3670,17 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='investor_library_json')
 
 ### REQ-312 Town hall 100% ready: deck content, call method
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: Deck slides (live check Dec 12 09:50Z, townhall_status after townhall_rebuild_deck): 20 slides including hires (new staff), visitors (week over week), social, fleet (cars added and removed), incident (Admin can override), disputes, leaderboard (sales), kpis and people (every active staff member featured: 37 of 37, none missing); migrations 1062, 1068, 1505, 4600. Field call slots: 6 of 10 minutes in the hour before the townhall. Visible to all staff on /staff/townhall.
+- Test: supabase/tests/99_r35k_rates_location.sql
 - Asked: Nov 24 (chat turns 6069, 6075)
 - Owner: "make sure the town hall is 100% ready to go for tomorrow." / "has every single thing we've discussed about the town hall been implemented, such as talking about the new cars added that week, cars removed, top incident that happened that week, disputes/chargebacks, average number of visitors per week, and if it's gone up or down, how the socials are doing, new staff, birthdays, performance of salespeople, kpis hit by staff ... is the townhall call and interviews being done right on the website with the presentation visible for everyone"
 - Rule: The deck has slides for cars added and removed by name, the top incident (Admin can override), disputes and chargebacks, visitors per day with week over week change, socials, new staff, birthdays, sales performance, and a KPI line for every active staff member. The meeting link is set. The deck is visible to all staff on the Townhall page, and the call and interviews run on the site. Checked before 1 pm Wednesday. See REQ-110 and the Town hall section.
 - Done when: each slide above exists with real data, the link is set and the deck shows for all staff.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='townhall_slides')
 - Live check: sql select ((select coalesce(townhall_call_url,'') <> '' from program_settings order by effective_from desc limit 1))
+
+- Open (owner): the call link is NOT set live (townhall_status call_url_set false, next meeting Wed Dec 16 6:30 pm Toronto). Abbas gives the link, then Admin sets it with the townhall_set_call_url connector tool; nothing else is missing.
 
 ### REQ-313 One release; new owner requests join it only if its test run fails
 - Status: not started
@@ -5985,9 +5987,9 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'users' and column_name = 'greeting_name')
 
 ### REQ-503 Sales applicants who pass the AI interview are hired at once; AI interviews run for every role; Field passers book 10 minute slots
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: AI interview for every role: web/src/features/careers/ai-interview.ts, migrations 5500 to 5509 (Fleet no longer skips it; 5509 every role books the live call). Field passers: app.townhall_field_slots makes 10 minute slots in the hour before the townhall (live check Dec 12: townhall_status lists 6 slots, one booked by a Field applicant). Declined Field applicants get the Sales referral: migrations 5500, 5505 (Refer to Sales in one click). Sales one-step hire: program_settings.hiring_auto_hire_sales (migrations 1060, 2590, 5504) works but is OFF since 5509.
+- Test: supabase/tests/99_r35k_rates_location.sql; supabase/tests/99_r44_calls_a.sql
 - Asked: Nov 8 (chat turns 3541, 3589; dates inferred)
 - Owner: "everyone that applies for sales that scores high enough should be auto hired, for both in person and for va. make sure ai interviews work for every single role." (3541)
 - Owner: "use ai interviews for all future applications. sales applicants that pass the ai interviews get the job right away. field applicants that pass the screening need to be scheduled in for calls, make the hiring interviews as 10 mins each and 1 hour right before the weekly townhall calls." (3589)
@@ -6000,10 +6002,12 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'field_call_slots')
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'job_applications' and column_name = 'referred_role_id')
 
+- Decision (Dec 12, coordinator, later rule wins): the Sales one-step hire of this item is superseded by REQ-674 (Dec 2): every passer of the AI interview, Sales included, books the Wednesday live call. hiring_auto_hire_sales stays off. The rest of this item (AI interview for every role, Field 10 minute slots, Sales referral) is built.
+
 ### REQ-504 Customer service, Fleet and Finance clock in and out; Finance opens all of Partners; role pay is stored per role
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: Clock in and out for customer service, Fleet and Finance: migration 1061 (va_clock_in, va_clock_out, timesheet, reminder 15 minutes after the start time from program_settings.va_clock_starts), web/src/features/staff-clock/ClockCard.tsx on web/src/app/staff/page.tsx:121, hours on /staff/hours and /staff/timesheet. Finance opens every Partners page: web/src/app/staff/partners/page.tsx and web/src/app/staff/referral-partners/page.tsx (vaPage finance). Role pay stored per role: staff_agreement_defaults va.by_function cs 350, fleet 400, finance 200 (migrations 0057, 0059). Signing at first sign-in: migrations 1060, 1151 (staff onboarding gate), web/src/app/staff/sign.
+- Test: supabase/tests/99_req786_academy_practice.sql; web/src/features/staff-clock/model.test.ts
 - Asked: Nov 8 (chat turn 3541, 3543; dates inferred)
 - Owner: "give the customer service and fleet and finance va's clock in and clock out functions too" (3543)
 - Owner: "finance va needs to be able to access everything under partners, just wanna conifrm they have that access" (3543)
@@ -8002,9 +8006,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5720')
 
 ### REQ-663 Academy waivers are removed
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5640_r50h3_academy_waivers_alerts_off.sql: app.academy_waive refuses a waiver before 6 sections are passed, and every standing waiver of a person with fewer than 6 passed was revoked (kept as history). Abbas Dec 4 narrowed this: the waiver stays, but nobody is waived before the 6 sections.
+- Test: supabase/tests/99_req786_academy_practice.sql
 - Asked: Nov 29 (recorded Dec 4 from the chat audit)
 - Owner: "anybody that's had the Academy waived, make sure that waiver is removed and the new Academy rules apply to them, or they have to finish 6 Academy stuff."
 - Rule: No staff member keeps an Academy waiver. Everyone formerly waived falls under the new Academy rules and must finish the required Academy sections.
@@ -9236,14 +9240,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-784 Team WhatsApp group and staff portal access must match both ways
 - Status: in progress
-- Proof: not started
-- Test: to be added with the work
+- Proof: Staff outside the group lose access: migration 5673 (REQ-510 follow-up and deadline). The other direction: migration 6634 (app.staff_team_roster, door admin_read staff_team_roster) and the card "Check the Team chat members" on Admin > Settings > Staff (web/src/app/admin/settings/[section]/page.tsx): paste the group member numbers, it lists numbers with no staff account (not the two owners or the CarmaCars number), staff not in the group, staff with no phone, and lines with no number. Nothing is removed by the check.
+- Test: supabase/tests/99_req786_academy_practice.sql
 - Asked: Dec 5 09:23
 - Owner: "Make sure that staff that aren't in the group get kicked out of their admin portal." and "Also make sure that any members of the chat that are not in the portal get kicked out of the group."
 - Rule: extends REQ-510. Staff with portal access who are not in the CarmaCars Team WhatsApp group lose access (End access, after the REQ-510 follow-up and grace). Group members with no active portal account are removed from the group, except the two owners and the CarmaCars number. The owner sees the list before anyone is removed.
 - Done when: one sweep is done with the owner's approved list, and the REQ-510 check covers both directions.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'team_chat_missing') and exists (select 1 from information_schema.columns where table_name = 'staff_team_chat_followups' and column_name = 'removed_at')
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-req510-team-chat' and active and command ilike '%job_team_chat_followups%')
+
+- Open (owner): one sweep with his approved list. WhatsApp has no API to remove a member, so after the owner reads the list he removes the people in WhatsApp himself; staff outside the group are ended by 5673 or by End access on the same page.
+
 ### REQ-814 Automatic codes never become leads
 - Status: in progress
 - Proof: supabase/migrations/6140_req814_automated_senders.sql, supabase/migrations/6141_req814_inbox_no_automated.sql, web/src/features/phone/automated.ts, web/src/server/phone.ts

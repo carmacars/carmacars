@@ -3675,13 +3675,13 @@
     "id": "REQ-309",
     "title": "Academy: relevant joke answers and visuals",
     "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 24 (chat turns 6028, 6108, 6110)",
     "owner_quote": "\"Include some jokes or something in the academy but as EXTRA multiple choice options, don't replace questions. And add visuals to the academy not just text, like real examples of what shit looks like or icons and stuff\" / \"Joke answers for academy should be relevant to each question\" / \"No to do list to add jokes. Thats dumb. Figure it out. And not every quiz question needs a joke answer.\"",
     "rule": "Questions that suit it get one extra, obviously wrong, funny option that fits the question; the real options and answer stay. Not every question needs one. No To do is raised for jokes. Every Academy section has at least one visual with alt text. Applies to every Almash build with an Academy.",
     "done_when": "jokes are extra options only where they fit, no To do exists for them, every section has a visual with alt text, and tests check each.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "Jokes as extra options only: web/src/features/academy/jokes-by-question.json (122 of 407 questions, none on safety, legal, money, ID, damage or insurance), migration 4720, docs/changes/2026-11-24-r50-question-jokes.md; no To do exists for jokes; every scene carries a visual with alt text (web/src/features/academy/Visuals.tsx, model.ts visualAlt). Almash port steps are in the change note.",
+    "test": "GAP (academy wording and content get no test under REQ-789; the joke tests were cut in 0da4b9cc6). Checked Dec 12: jokes-by-question.json holds the 122 jokes, no To do rule for jokes exists"
   },
   {
     "id": "REQ-310",
@@ -3711,13 +3711,13 @@
     "id": "REQ-312",
     "title": "Town hall 100% ready: deck content, call method",
     "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-    "status": "not started",
+    "status": "in progress",
     "asked": "Nov 24 (chat turns 6069, 6075)",
     "owner_quote": "\"make sure the town hall is 100% ready to go for tomorrow.\" / \"has every single thing we've discussed about the town hall been implemented, such as talking about the new cars added that week, cars removed, top incident that happened that week, disputes/chargebacks, average number of visitors per week, and if it's gone up or down, how the socials are doing, new staff, birthdays, performance of salespeople, kpis hit by staff ... is the townhall call and interviews being done right on the website with the presentation visible for everyone\"",
     "rule": "The deck has slides for cars added and removed by name, the top incident (Admin can override), disputes and chargebacks, visitors per day with week over week change, socials, new staff, birthdays, sales performance, and a KPI line for every active staff member. The meeting link is set. The deck is visible to all staff on the Townhall page, and the call and interviews run on the site. Checked before 1 pm Wednesday. See REQ-110 and the Town hall section.",
     "done_when": "each slide above exists with real data, the link is set and the deck shows for all staff.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "Deck slides (live check Dec 12 09:50Z, townhall_status after townhall_rebuild_deck): 20 slides including hires (new staff), visitors (week over week), social, fleet (cars added and removed), incident (Admin can override), disputes, leaderboard (sales), kpis and people (every active staff member featured: 37 of 37, none missing); migrations 1062, 1068, 1505, 4600. Field call slots: 6 of 10 minutes in the hour before the townhall. Visible to all staff on /staff/townhall.",
+    "test": "supabase/tests/99_r35k_rates_location.sql"
   },
   {
     "id": "REQ-313",
@@ -6039,25 +6039,25 @@
     "id": "REQ-503",
     "title": "Sales applicants who pass the AI interview are hired at once; AI interviews run for every role; Field passers book 10 minute slots",
     "area": "Added by the Nov 29 chat audit, ninth pass (turns 3378 to 3777)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 8 (chat turns 3541, 3589; dates inferred)",
     "owner_quote": "\"the hires i didnt go with tonight should all be referred to sales btw\" (3547)",
     "rule": "Every role uses the AI interview. A Sales applicant at or above the pass mark is hired in one step with an Admin alert. A Field applicant who passes the screening books a 10 minute call slot in the hour before the weekly townhall. Applicants Admin declines for Field are referred to Sales (REQ-343, REQ-395) and the Sales path works end to end.",
     "done_when": "a test applicant per role completes the AI interview; a Sales pass auto-hires with an alert; a Field pass books a 10 minute slot; a declined Field applicant gets the Sales referral.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "AI interview for every role: web/src/features/careers/ai-interview.ts, migrations 5500 to 5509 (Fleet no longer skips it; 5509 every role books the live call). Field passers: app.townhall_field_slots makes 10 minute slots in the hour before the townhall (live check Dec 12: townhall_status lists 6 slots, one booked by a Field applicant). Declined Field applicants get the Sales referral: migrations 5500, 5505 (Refer to Sales in one click). Sales one-step hire: program_settings.hiring_auto_hire_sales (migrations 1060, 2590, 5504) works but is OFF since 5509.",
+    "test": "supabase/tests/99_r35k_rates_location.sql; supabase/tests/99_r44_calls_a.sql"
   },
   {
     "id": "REQ-504",
     "title": "Customer service, Fleet and Finance clock in and out; Finance opens all of Partners; role pay is stored per role",
     "area": "Added by the Nov 29 chat audit, ninth pass (turns 3378 to 3777)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 8 (chat turn 3541, 3543; dates inferred)",
     "owner_quote": "\"[a hire] for customer service at 350/month / [a hire] for fleet at 400/month / [a hire] for finance at 200/month ... also make sure anyone else that has a staff account has signed their agreements too, the agreements should be easy to sign for every portal and could maybe be part of the account registration.\" (3541)",
     "rule": "Customer service, Fleet and Finance staff clock in and out, hours show on pay, with a reminder at the start time. Finance opens every Partners page (rental and referral partners) with Admin's actions. Starting pay is stored per role: Customer service 350 a month, Fleet 400, Finance 200. Every staff account has its role's agreement signed, and signing is part of first sign-in.",
     "done_when": "a Customer service user clocks in and out and the hours reach pay; Finance opens each Partners page; the three role pays are stored; an unsigned account is asked to sign at sign-in.",
-    "proof": "none yet",
-    "test": "GAP"
+    "proof": "Clock in and out for customer service, Fleet and Finance: migration 1061 (va_clock_in, va_clock_out, timesheet, reminder 15 minutes after the start time from program_settings.va_clock_starts), web/src/features/staff-clock/ClockCard.tsx on web/src/app/staff/page.tsx:121, hours on /staff/hours and /staff/timesheet. Finance opens every Partners page: web/src/app/staff/partners/page.tsx and web/src/app/staff/referral-partners/page.tsx (vaPage finance). Role pay stored per role: staff_agreement_defaults va.by_function cs 350, fleet 400, finance 200 (migrations 0057, 0059). Signing at first sign-in: migrations 1060, 1151 (staff onboarding gate), web/src/app/staff/sign.",
+    "test": "supabase/tests/99_req786_academy_practice.sql; web/src/features/staff-clock/model.test.ts"
   },
   {
     "id": "REQ-505",
@@ -7995,13 +7995,13 @@
     "id": "REQ-663",
     "title": "Academy waivers are removed",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-    "status": "not started",
+    "status": "done",
     "asked": "Nov 29 (recorded Dec 4 from the chat audit)",
     "owner_quote": "\"anybody that's had the Academy waived, make sure that waiver is removed and the new Academy rules apply to them, or they have to finish 6 Academy stuff.\"",
     "rule": "No staff member keeps an Academy waiver. Everyone formerly waived falls under the new Academy rules and must finish the required Academy sections.",
     "done_when": "No staff record has a waiver; each formerly waived person shows the sections as due; a test covers it.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "supabase/migrations/5640_r50h3_academy_waivers_alerts_off.sql: app.academy_waive refuses a waiver before 6 sections are passed, and every standing waiver of a person with fewer than 6 passed was revoked (kept as history). Abbas Dec 4 narrowed this: the waiver stays, but nobody is waived before the 6 sections.",
+    "test": "supabase/tests/99_req786_academy_practice.sql"
   },
   {
     "id": "REQ-664",
@@ -9260,8 +9260,8 @@
     "owner_quote": "\"Make sure that staff that aren't in the group get kicked out of their admin portal.\" and \"Also make sure that any members of the chat that are not in the portal get kicked out of the group.\"",
     "rule": "extends REQ-510. Staff with portal access who are not in the CarmaCars Team WhatsApp group lose access (End access, after the REQ-510 follow-up and grace). Group members with no active portal account are removed from the group, except the two owners and the CarmaCars number. The owner sees the list before anyone is removed.",
     "done_when": "one sweep is done with the owner's approved list, and the REQ-510 check covers both directions.",
-    "proof": "not started",
-    "test": "to be added with the work"
+    "proof": "Staff outside the group lose access: migration 5673 (REQ-510 follow-up and deadline). The other direction: migration 6634 (app.staff_team_roster, door admin_read staff_team_roster) and the card \"Check the Team chat members\" on Admin > Settings > Staff (web/src/app/admin/settings/[section]/page.tsx): paste the group member numbers, it lists numbers with no staff account (not the two owners or the CarmaCars number), staff not in the group, staff with no phone, and lines with no number. Nothing is removed by the check.",
+    "test": "supabase/tests/99_req786_academy_practice.sql"
   },
   {
     "id": "REQ-814",

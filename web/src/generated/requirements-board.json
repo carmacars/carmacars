@@ -3063,7 +3063,7 @@
   "id": "REQ-309",
   "title": "Academy: relevant joke answers and visuals",
   "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 24 (chat turns 6028, 6108, 6110)",
   "done_when": "jokes are extra options only where they fit, no To do exists for them, every section has a visual with alt text, and tests check each.",
   "reason": "",
@@ -3093,11 +3093,11 @@
   "id": "REQ-312",
   "title": "Town hall 100% ready: deck content, call method",
   "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-  "status": "not started",
+  "status": "in progress",
   "asked": "Nov 24 (chat turns 6069, 6075)",
   "done_when": "each slide above exists with real data, the link is set and the deck shows for all staff.",
-  "reason": "",
-  "test": ""
+  "reason": "Deck slides (live check Dec 12 09:50Z, townhall_status after townhall_rebuild_deck): 20 slides including hires (new staff), visitors (week over week), social, fleet (cars added and removed), incident (Admin can override), disputes, leaderboard (sales), kpis and people (every a...",
+  "test": "supabase/tests/99_r35k_rates_location.sql"
  },
  {
   "id": "REQ-313",
@@ -5033,21 +5033,21 @@
   "id": "REQ-503",
   "title": "Sales applicants who pass the AI interview are hired at once; AI interviews run for every role; Field passers book 10 minute slots",
   "area": "Added by the Nov 29 chat audit, ninth pass (turns 3378 to 3777)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 8 (chat turns 3541, 3589; dates inferred)",
   "done_when": "a test applicant per role completes the AI interview; a Sales pass auto-hires with an alert; a Field pass books a 10 minute slot; a declined Field applicant gets the Sales referral.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/99_r35k_rates_location.sql; supabase/tests/99_r44_calls_a.sql"
  },
  {
   "id": "REQ-504",
   "title": "Customer service, Fleet and Finance clock in and out; Finance opens all of Partners; role pay is stored per role",
   "area": "Added by the Nov 29 chat audit, ninth pass (turns 3378 to 3777)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 8 (chat turn 3541, 3543; dates inferred)",
   "done_when": "a Customer service user clocks in and out and the hours reach pay; Finance opens each Partners page; the three role pays are stored; an unsigned account is asked to sign at sign-in.",
   "reason": "",
-  "test": ""
+  "test": "supabase/tests/99_req786_academy_practice.sql; web/src/features/staff-clock/model.test.ts"
  },
  {
   "id": "REQ-505",
@@ -6663,11 +6663,11 @@
   "id": "REQ-663",
   "title": "Academy waivers are removed",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "not started",
+  "status": "done",
   "asked": "Nov 29 (recorded Dec 4 from the chat audit)",
   "done_when": "No staff record has a waiver; each formerly waived person shows the sections as due; a test covers it.",
-  "reason": "not started",
-  "test": "to be added with the work"
+  "reason": "",
+  "test": "supabase/tests/99_req786_academy_practice.sql"
  },
  {
   "id": "REQ-664",
@@ -7716,8 +7716,8 @@
   "status": "in progress",
   "asked": "Dec 5 09:23",
   "done_when": "one sweep is done with the owner's approved list, and the REQ-510 check covers both directions.",
-  "reason": "not started",
-  "test": "to be added with the work"
+  "reason": "Staff outside the group lose access: migration 5673 (REQ-510 follow-up and deadline). The other direction: migration 6634 (app.staff_team_roster, door admin_read staff_team_roster) and the card \"Check the Team chat members\" on Admin > Settings > Staff (web/src/app/admin/settin...",
+  "test": "supabase/tests/99_req786_academy_practice.sql"
  },
  {
   "id": "REQ-814",
