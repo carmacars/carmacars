@@ -8057,7 +8057,7 @@
   "asked": "Dec 12 2026 02:36 UTC (coordinator)",
   "done_when": "on carmacars.ca at 1440 wide, /admin/owners/<id>, /admin/owners, /admin/settings/staff, /admin/investors, /admin/portals and a partner page show every View as button at full opacity, and pressing it opens that portal.",
   "reason": "",
-  "test": ""
+  "test": "none (layout): a reveal animation and sticky position are layout, not a mandatory test (REQ-789); checked live on /admin/owners/<id> Dec 12."
  },
  {
   "id": "REQ-1043",
@@ -8348,6 +8348,16 @@
   "done_when": "on the live site at 375 px, an Admin combines an owner's open invoices with one click, the master shows one line per invoice with the right total, one payment on it settles them all, voiding it restores them, and the owner sees the issued master on the web and in the app; and an owner combines their own open invoices and splits them again on the web and in the app.",
   "reason": "migrations/6541_req1023_combined_invoice_connector.sql (connector tools, app.owner_invoice_combine_mine, public.server_owner_invoice_combine, combinable, can_split); web/src/features/owner/CombineInvoices.tsx; owner.invoiceCombine in the app API; apps/carmacars-native...",
   "test": "supabase/tests/99_r48rw_owner_money.sql section J"
+ },
+ {
+  "id": "REQ-1057",
+  "title": "Connector closes every payment back-entry: void website rows with no money, deposits after return or by card, voided intents relinked, dated extensions",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 06:16 UTC (coordinator for \"Finish payment fixes with new tools\"; Abbas 06:2x: \"Merge whatever and do whatever u need to\")",
+  "done_when": "live, CC-10036 returns; CC-10481, CC-10580 and CC-10600's phantom card rows are voided; CC-10132's deposit after return and CC-10023 and CC-10048's card deposits are recorded; Drew's $600 is linked to CC-10837; Omaree's US$1,000 is on CC-10833 as CA$1,000; Shaniya's $70 Oct 21 extension is on CC-10874 and paid.",
+  "reason": "migrations/6620_req1057_payment_closures.sql; web/src/features/api-access/tools.ts (void_payment, record_payment, change_booking_fees, airwallex_record_paid); web/src/app/api/mcp/route.ts (airwallexTool).",
+  "test": "supabase/tests/99_req814_automated_senders.sql (REQ-1057 section)"
  },
  {
   "id": "REQ-1056",
