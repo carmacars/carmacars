@@ -8,6 +8,7 @@ import { when } from '@/logic/format';
 import type { ClientComp } from '../types';
 import { B, Head, Hint, Said, Select, Small, Toggle, at, cents$, instantOf, localParts, useCall, useRun, type Msg } from './parts';
 import { balanceWords, claimFree, claimView, versionLabel, type BookingVersion, type BookingVersions as Data, type ClaimState, type RestorePreview } from './rules';
+import { CarPick } from '../common/car-pick';
 
 // The native counterparts of the booking page's change parts: ProposeChange and DriverLinks (web: features/admin/
 // BookingChanges.tsx), BookingVersions (features/request-history/BookingVersions.tsx), RequestClaim, ClaimBanner and
@@ -59,7 +60,7 @@ export const ProposeChange: ClientComp<{ booking: string; number: string; pickup
     <View testID="propose-change" accessibilityLabel={`Propose a change to booking ${p.number}`}>
       <View style={{ flexDirection: 'row', gap: space.sm }}><WhenField label="New pickup" mode="date" value={pd} onChange={clear(setPd)} /><WhenField label="Time" mode="time" value={pt} onChange={clear(setPt)} /></View>
       <View style={{ flexDirection: 'row', gap: space.sm }}><WhenField label="New return" mode="date" value={rd} onChange={clear(setRd)} /><WhenField label="Time" mode="time" value={rt} onChange={clear(setRt)} /></View>
-      <Select label="Car" value={car} onChange={clear(setCar)} options={[...(!cars.some((c) => c.id === p.vehicleId) ? [[p.vehicleId, 'The booking\'s car'] as [string, string]] : []),
+      <CarPick label="Car" value={car} onChange={clear(setCar)} options={[...(!cars.some((c) => c.id === p.vehicleId) ? [[p.vehicleId, 'The booking\'s car'] as [string, string]] : []),
         ...cars.map((c) => [c.id, `${c.name}${c.plate ? ` (${c.plate})` : ''}${c.id === p.vehicleId ? ', current' : ''}`] as [string, string])]} />
       <Field label="New rental charge ($, before tax)" keyboardType="decimal-pad" placeholder={(p.rentalCents / 100).toFixed(2)} value={price} onChangeText={clear(setPrice)}
         help="Leave empty: a later return costs the booking's own price a day, fees and coverage included; other changes are priced at its rates." />

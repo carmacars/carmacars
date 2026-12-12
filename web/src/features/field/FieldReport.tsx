@@ -6,6 +6,7 @@ import { fieldAct } from '@/server/actions/field';
 import { preparePhoto, uploads } from './queue';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 // The field report (06-field.md section 9): a car of today's jobs, what happened, details, photos (up to 10;
 // required for damage), and for a collision whether anyone is hurt (yes: "Call 911 now" above everything).
 const WHAT: Array<[string, string]> = [['new_damage', 'New damage found'], ['warning_light', 'Warning light'], ['collision', 'Collision while I was driving'],
@@ -42,7 +43,7 @@ export function FieldReport({ vehicles }: { vehicles: Array<{ id: string; name: 
       if (r.ok) router.refresh();
     }); }}>
       {what === 'collision' && hurt && <p className="fd-911" role="alert">Call 911 now. Then call CarmaCars.</p>}
-      <label className="field"><span className="label">Car</span><select className="select" value={vehicle} onChange={(e) => setVehicle(e.target.value)}>{vehicles.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}</select></label>
+      <CarPicker value={vehicle} onChange={setVehicle} placeholder="Choose the car" cars={vehicles.map((v) => ({ id: v.id, label: v.name }))} />
       <fieldset className="fd-form"><legend className="label">What happened</legend>
         <div className="fd-pick fd-pick--stack">{WHAT.map(([k, l]) => <button key={k} type="button" className={`btn ${what === k ? 'btn--primary' : 'btn--ghost'}`} aria-pressed={what === k} onClick={() => setWhat(k)} data-testid={`what-${k}`}>{l}</button>)}</div></fieldset>
       {what === 'collision' && <fieldset className="fd-form"><legend className="label">Is anyone hurt?</legend>
