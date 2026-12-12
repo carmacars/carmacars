@@ -31,7 +31,8 @@ import { renterDetails, renterSignStop } from '@/server/portal/renter-details';
 import { depositChoiceText, type DepositState } from '@/features/money/deposit-state';
 import { TipPicker } from '@/features/portal/TipPicker';
 import { EtransferPay } from '@/features/money/EtransferPay';
-import { EtransferChoose } from '@/features/money/EtransferChoose';
+import { PayChoice } from '@/features/money/PayChoice';
+import type { PayChoiceState } from '@/features/money/pay-choice';
 import { cardOn, type RenterEtransfer } from '@/features/money/card-pay';
 import { cardPayments } from '@/server/card-provider';
 import { licenceState, renterMissing } from '@/features/portal/LicenceNotice';
@@ -87,8 +88,10 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
   // number as the message) once per amount; the booking waits for it
   if (cardOff && paying && !va) await rpc('server_renter_etransfer_request', { p_booking: b.id, p_user: user.id }, SR).catch(() => null);
   const etAll = s.pay_after ? ((await rpc('server_renter_etransfer_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as RenterEtransfer | null) : null;
-  // card payments on: the e-Transfer box once the renter chose it (an open request), else the card form with the choice
-  const et = cardOff || etAll?.request ? etAll : null;
+  // REQ-1107: the renter's choice of credit card, debit card or e-Transfer; the box below follows it
+  const choice = paying && !va ? ((await rpc('server_renter_pay_choice', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as PayChoiceState | null) : null;
+  // card payments on: the e-Transfer box once the renter chose it (or staff set e-Transfer), else the card form
+  const et = cardOff || etAll?.request || choice?.choice === 'e_transfer' ? etAll : null;
   const [bundle, photos, rd, gate, debitOk, debitDeposit, offline, depState, tips] = await Promise.all([
     signing ? loadBundle(b.id, user.id) : Promise.resolve(null), myTripPhotos(user), renterDetails(b, user.id),
     paying ? accountGate(user.id, 'pay') : Promise.resolve(null),
@@ -106,8 +109,6 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
   const detailsMissing = rd.missing;
   // 5921: staff or an Admin let this renter sign without the blanks (a reason on the booking): the form stays, the signature is not stopped
   const signStop = detailsMissing.length > 0 && !va ? await renterSignStop(b, user.id) : detailsMissing;
-  // 0750: a deposit charged (not held) on a debit or prepaid card carries the card processing fee, non-refundable
-  const debitFee = debitDeposit ? Number((await rpc('server_debit_deposit_fee', { p_amount: debitDeposit }, SR).catch(() => 0)) ?? 0) : 0;
   s = signPayOf(b);
   const { notices } = payBoxPlan({ detailsMissing: detailsMissing.length, gate });
   const words = signPayWords(s);
@@ -220,6 +221,8 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
               <div className="pt-card pt-card--next" role="alert" data-testid="pay-pushed-back"><h3 className="d4">Nothing to pay</h3><p>{PUSH_BACK}</p></div>
             ) : (
               <div className="pt-split">
+                <div className="stack">
+                {choice?.may_choose && <PayChoice number={b.booking_number} state={choice} />}
                 {et ? (
                   <div className="stack" data-testid="pay-card-off">
                     <EtransferPay s={et} />
@@ -240,9 +243,9 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
                     {notices.includes('details') && <CompleteDetails number={b.booking_number} missing={detailsMissing} known={rd.known} then="pay" />}
                     {notices.includes('email') && <ReceiptEmail path={bookingPath(b.booking_number, 'checkout')} />}
                     {notices.includes('unconfirmed') && <p className="alert alert--error" role="alert" data-testid="pay-unconfirmed"><span>{GATE_MESSAGE} <Link prefetch={false} className="link" href="/account/profile">Profile</Link></span></p>}
-                    <div data-testid="pay-box"><GiftPay number={b.booking_number} state={gift} depositCents={b.deposit_cents} coverageOption={b.coverage_option} debitOk={debitOk} />
-                      {!va && b.status === 'pending_payment' && (etAll?.rental_cents ?? 0) > 0 && <EtransferChoose number={b.booking_number} />}</div>
+                    <div data-testid="pay-box"><GiftPay number={b.booking_number} state={gift} depositCents={b.deposit_cents} coverageOption={b.coverage_option} debitOk={debitOk} /></div>
                   </section>)}
+                </div>
                 <aside className="pt-split__aside pt-first">
                   <section className="pt-card" aria-labelledby="pt-sum"><h3 className="d4" id="pt-sum">What you pay now</h3>
                     <PriceBreakdown lines={b.lines.filter((l) => l.stage === 'booking')} hst={b.hst_at_booking_cents} total={b.renter_due_at_booking_cents} insurer={b.insurer_pays_cents || undefined} deposit={b.deposit_cents} depositNote={ownDeposit ?? undefined} />
@@ -251,7 +254,6 @@ export default async function SignAndPayPage({ params, searchParams }: { params:
                         <div><dt>Gift cards</dt><dd>−{money(gift.applied_cents, { cents: true })}</dd></div>
                         <div><dt><b>By card now</b></dt><dd className="pt-total">{money(gift.card_due_cents, { cents: true })}</dd></div>
                       </dl>)}
-                    {debitDeposit && debitOk && debitFee > 0 ? <p className="small" data-testid="debit-deposit-fee">On a debit or prepaid card the deposit may be charged instead of held: then a non-refundable card processing fee for a debit deposit of {money(debitFee, { cents: true })} is added to it. The deposit itself is refunded after the return.</p> : null}
                   </section>
                 </aside>
               </div>

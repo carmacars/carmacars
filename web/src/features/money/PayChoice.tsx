@@ -1,0 +1,42 @@
+'use client';
+import { useId, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { money } from '@/lib/format';
+import { renterChoosePay } from '@/server/actions/etransfer-renter';
+import { debitFeeLine, payOptions, type PayChoiceState, type PayMethod } from './pay-choice';
+
+// REQ-1107 (6715): How you pay, on Sign and pay: credit card, debit card or e-Transfer, chosen by the renter. The box below
+// follows the choice (the card form, or the e-Transfer details with the screenshot upload). The app shows the same choice.
+const fmt = (c: number) => money(c, { cents: true });
+
+export function PayChoice({ number, state }: { number: string; state: PayChoiceState }) {
+  const router = useRouter();
+  const id = useId();
+  const [s, setS] = useState(state);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [pending, run] = useTransition();
+  const pick = (m: PayMethod) => {
+    if (m === s.choice && s.chosen) return;
+    run(async () => {
+      setMsg(null);
+      const r = await renterChoosePay(number, m);
+      if (!r.ok) { setMsg(r.message); return; }
+      setS(r.data);
+      router.refresh();
+    });
+  };
+  const fee = debitFeeLine(s, fmt);
+  return (
+    <fieldset className="stack" data-testid="pay-choice" aria-busy={pending} disabled={pending || !s.may_choose}>
+      <legend className="label">How you pay</legend>
+      {payOptions(s, fmt).map((o) => (
+        <label key={o.method} className="radio" htmlFor={`${id}-${o.method}`}>
+          <input type="radio" id={`${id}-${o.method}`} name={`${id}-m`} checked={s.choice === o.method} disabled={!!o.off} onChange={() => pick(o.method)} data-testid={`pay-choice-${o.method}`} />
+          <span><b>{o.label}</b><br /><span className="small muted">{o.off ?? o.note}</span></span>
+        </label>))}
+      {!s.may_choose && s.why && <p className="small muted" data-testid="pay-choice-why">{s.why}</p>}
+      {fee && <p className="small" data-testid="pay-choice-fee">{fee}</p>}
+      {msg && <p className="alert alert--error" role="alert"><span>{msg}</span></p>}
+    </fieldset>
+  );
+}
