@@ -523,6 +523,11 @@ jobs:
            order by p.vehicle_id, p.created_at;
           rollback;
           SQL
+          echo "== React #418 reports, 72 h (page, time, browser, stack start; no person)"
+          Q <<'SQL'
+          select split_part(path, '?', 1) page, created_at, left(ua, 140) ua, left(regexp_replace(coalesce(stack, ''), '\s+', ' ', 'g'), 700) stack
+            from client_errors where message ~ 'error #(418|419|423|425)' and created_at > now() - interval '72 hours' order by created_at desc limit 12;
+          SQL
           echo "== the server's lines for photo_standard_read over 200 ms"
           docker logs --since 5m supabase-db 2>&1 | grep -A40 -E 'duration: [0-9]{3,}' | grep -vE 'password|secret' | head -n 300
           REMOTE
