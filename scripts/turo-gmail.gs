@@ -50,7 +50,7 @@ function backfillEmails() {
       threads.forEach(function (thread) {
         thread.getMessages().forEach(function (msg) {
           const res = UrlFetchApp.fetch(STORE, {
-            method: 'post', contentType: 'message/rfc822', payload: msg.getRawContent(), muteHttpExceptions: true,
+            method: 'post', contentType: 'message/rfc822', payload: raw_(msg), muteHttpExceptions: true,
             headers: { Authorization: 'Bearer ' + TOKEN, 'x-envelope-from': MAILBOX, 'x-envelope-to': MAILBOX }
           });
           if (res.getResponseCode() !== 200) console.warn('CarmaCars answered ' + res.getResponseCode() + ' for ' + msg.getSubject());
@@ -70,6 +70,12 @@ function backfillEmails() {
   console.log('Backfill done: the last 90 days are on the site.');
 }
 
+// Starts the 90 days again from the first day (the site keeps each email once, so a second pass only adds what was missed).
+function backfillFromStart() {
+  PropertiesService.getScriptProperties().deleteProperty('backfill_day');
+  backfillEmails();
+}
+
 function sync_(query, endpoint, fromRe, key) {
   endpoint = endpoint || ENDPOINT;
   fromRe = fromRe || /turo\.com/i;
@@ -84,7 +90,7 @@ function sync_(query, endpoint, fromRe, key) {
       const id = msg.getId();
       if (done[id] || !fromRe.test(msg.getFrom())) return;
       const res = UrlFetchApp.fetch(endpoint, {
-        method: 'post', contentType: 'message/rfc822', payload: msg.getRawContent(), muteHttpExceptions: true,
+        method: 'post', contentType: 'message/rfc822', payload: raw_(msg), muteHttpExceptions: true,
         headers: { Authorization: 'Bearer ' + TOKEN, 'x-envelope-from': MAILBOX, 'x-envelope-to': MAILBOX }
       });
       if (res.getResponseCode() === 200) { done[id] = true; seen.push(id); }
@@ -92,4 +98,15 @@ function sync_(query, endpoint, fromRe, key) {
     });
   });
   props.setProperty(key, JSON.stringify(seen.slice(-2000)));
+}
+
+// The site takes up to 3 MB. A bigger email (attachments) goes as its headers and text alone, so it is still kept (Dec 12:
+// the backfill got 413 for emails with photos and PDFs).
+function raw_(msg) {
+  const raw = msg.getRawContent();
+  if (raw.length < 2900000) return raw;
+  const h = function (k, v) { return v ? k + ': ' + String(v).replace(/[\r\n]+/g, ' ') + '\r\n' : ''; };
+  return h('From', msg.getFrom()) + h('To', msg.getTo()) + h('Subject', msg.getSubject()) + h('Date', msg.getDate().toUTCString()) +
+    h('Message-ID', msg.getHeader('Message-ID')) + 'MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n' +
+    msg.getPlainBody().slice(0, 20000) + '\r\n(Attachments left out: the email was over 3 MB.)\r\n';
 }
