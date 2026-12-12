@@ -584,6 +584,13 @@ insert into owner_invoice_lines (owner_invoice_id, kind, description, amount_cen
 select i.id, 'custom', 'Plate fee', 6608, false, 0 from owner_invoices i where i.vehicle_id = test.id('vehicle:ZRCH');
 update owner_invoices set status = 'issued' where vehicle_id = test.id('vehicle:ZRCH');
 select test.ok('M an open invoice and no option picked holds the payout', 'invoice_choice' = any (app.owner_payout_blockers(test.id('owner:zrm_ch'))));
+select app.owner_payout_notice('owner_payout_choice_needed', test.id('owner:zrm_ch'), 'owner_statement', test.id('zrm_ch_st'));
+select app.owner_payout_notice('owner_payout_choice_needed', test.id('owner:zrm_ch'), 'owner_statement', test.id('zrm_ch_st'));
+select app.owner_payout_notice('owner_payout_waiting_invoices', test.id('owner:zrm_ch'), 'payout', test.id('zrm_ch_po'), jsonb_build_object('invoice_numbers', 'INV-1'));
+select test.eq('M a pay-first owner is told once which invoices the payout waits for',
+  (select count(*)::text || '/' || max(payload ->> 'invoice_numbers') from notification_outbox where code = 'owner_payout_waiting_invoices' and entity_id = test.id('zrm_ch_po')), '1/INV-1');
+select test.eq('M the owner is asked once, by email, to pick an option (no amount in it)',
+  (select count(*)::text || '/' || bool_and(not (payload ? 'payout_amount'))::text from notification_outbox where code = 'owner_payout_choice_needed' and entity_id = test.id('zrm_ch_st')), '1/true');
 select app.owner_payout_choice_set(app.system_admin(), test.id('owner:zrm_ch'), 'deduct');
 select test.ok('M pressing the option already shown records the choice', not ('invoice_choice' = any (app.owner_payout_blockers(test.id('owner:zrm_ch')))));
 -- M the self-check names a lease payment owed with no statement of the month
