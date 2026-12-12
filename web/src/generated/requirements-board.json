@@ -8068,5 +8068,15 @@
   "done_when": "the car page, the request form, the sent page, the app and the email each say \"not a booking\" once.",
   "reason": "",
   "test": "not a code rule: wording, no test by REQ-789"
+ },
+ {
+  "id": "REQ-1024",
+  "title": "Rideshare documents are staff-made: 2 to 12 hours, staff To do, upload, email when ready",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 00:40 UTC",
+  "done_when": "a renter's request on web and app says 2 to 12 hours; staff see a To do and an alert, upload the files and mark it ready; the renter gets the email and downloads both files.",
+  "reason": "",
+  "test": "supabase/tests/99_r35a_request_offers.sql"
  }
 ]
