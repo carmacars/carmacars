@@ -11244,6 +11244,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48rw_owner_money.sql section J
 - Done when: on the live site at 375 px, an Admin combines an owner's open invoices with one click, the master shows one line per invoice with the right total, one payment on it settles them all, voiding it restores them, and the owner sees the issued master on the web and in the app; and an owner combines their own open invoices and splits them again on the web and in the app.
 
+### REQ-1102 The new-car email goes out only for a ready car: live, terms signed, studio photos made, with its picture
+- Status: done
+- Asked: Dec 12 2026 15:08 UTC (coordinator, with a screenshot of "New in the fleet: the 2023 Tesla Model Y" sent to him at 10:05 Toronto, "Hi Test")
+- Owner: "Who has this car? I'm confused." Then: "It should probably be only once the car is not only live, but it has the cutouts completely done."
+- Rule: a new-car email (the weekly list, or a one-car email still being sent) names a car only while it is on the site (published, bookable), its owner terms are signed (or it is a company or shareholder car) and its studio photos are made (a live side render, no view still waiting). Each car in the weekly email shows its picture. A car is announced once (one new-cars email per car, one email per address per campaign). No marketing email goes to a test account's address (already true: marketing_can_email, 2520). Cars from owner applications stay out of it (REQ-926).
+- Cause: the Tesla's listing went live on Dec 4 while it was onboarding (terms VS-1034 unsigned, no studio photos). The old one-email-per-car campaign (2520, replaced by the weekly email on Dec 6) started that day and kept sending in daily portions: 282 of 319 subscribers by Dec 12. The owner's address is a subscriber under the name Test.
+- Proof: supabase/migrations/6695_req1102_new_car_email_ready.sql (app.marketing_car_ready, app.marketing_car_photo, the weekly list, the send step); emails/src/emails/marketing_new_vehicles.mjs (picture per car).
+- Test: supabase/tests/99_req814_automated_senders.sql
+- Done when: live, the Tesla campaign's remaining addresses show skipped on Admin > Email campaigns, and the next weekly email lists only ready cars, each with its picture.
+
 ### REQ-1073 Admin pages read as visible to tools and screen readers (reveal animation never sits on the revamp scope)
 - Status: done
 - Asked: Dec 12 2026 10:39 UTC (coordinator: on /admin/portals the browser automation saw only the intro line and every control as hidden, as with the hidden View as button)
