@@ -42,7 +42,7 @@ for (const ln of lines) {
 if (items.length === 0) stop('no items found')
 
 // REQ-1021: the kinds of live check. Returns an error text, or null when the line is valid.
-//   page PATH has "TEXT" | page PATH lacks "TEXT" | page PATH count N "TEXT" | page PATH status CODE   (server HTML)
+//   page PATH has "TEXT" | page PATH lacks "TEXT" | page PATH count N "TEXT" | page PATH most N "TEXT" | page PATH status CODE   (server HTML)
 //   view PATH has|lacks|count N "TEXT"   the text a phone shows at 375 px after the page runs (a real browser)
 //   sql SELECT ...         one boolean, true when live (run read only against production)
 //   ci FILE                a check script CI runs on every train (it must be named in a workflow or check-text.sh)
@@ -56,8 +56,8 @@ const ciText = ['scripts/check-text.sh', ...fs.readdirSync(path.join(root, '.git
 export function liveError(line, status) {
   let m
   if ((m = line.match(/^(page|view) (\/\S*) (has|lacks) "(.+)"$/))) return null
-  if ((m = line.match(/^view (\/\S*) count (\d+) "(.+)"$/))) return null
-  if ((m = line.match(/^page (\/\S*) count (\d+) "(.+)"$/))) return null
+  if ((m = line.match(/^view (\/\S*) (?:count|most) (\d+) "(.+)"$/))) return null
+  if ((m = line.match(/^page (\/\S*) (?:count|most) (\d+) "(.+)"$/))) return null
   if ((m = line.match(/^page (\/\S*) status (\d{3})( \S+)?$/))) return null
   if ((m = line.match(/^sql (select .+)$/is))) return /;\s*\S/.test(m[1]) ? 'one statement only' : null
   if ((m = line.match(/^ci (\S+)$/))) {

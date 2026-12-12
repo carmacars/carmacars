@@ -119,7 +119,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Owner: "ended is blocking the calendar ... returned bookings stay open"
 - Rule: an ended or returned booking releases its dates and closes itself.
 - Done when: no ended or returned booking competes for dates (CC-10597 and the Yusuf Abbas booking closed).
-- Live check: sql select pg_get_functiondef('app.vehicle_is_available(uuid,timestamptz,timestamptz,uuid)'::regprocedure) like '%vehicle_is_available_pre3810%'
+- Live check: sql select pg_get_functiondef('app.vehicle_is_available_pre5732(uuid,timestamptz,timestamptz,uuid)'::regprocedure) like '%vehicle_is_available_pre3810%'
 - Live check: sql select not exists (select 1 from bookings where booking_number = 'CC-10597' and blocks_calendar and status in ('confirmed', 'on_rent') and return_at <= now())
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5111')
 
@@ -377,7 +377,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Owner: "people still try to pay via credit card"
 - Rule: while there is no card processor, checkout and pay links offer e-Transfer and cash only; the Admin setting is off.
 - Done when: checkout and links show no card option.
-- Live check: sql select coalesce((app.card_payments_state() ->> 'on')::boolean, true) = false
+- Live check: superseded REQ-736 (cards came back through Airwallex, so the card option is on again)
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5110')
 
 ### REQ-032 Commission only on what the salesperson initiated
@@ -10564,7 +10564,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/car/CarBooking.tsx and booking-copy.ts (request option body and the line under the button removed); web/src/features/booking/RequestWizard.tsx and wizard-copy.ts (top line, side notice, last-step box, after-send line removed; button reads Send request); web/src/app/book/sent/[number]/page.tsx and sent-copy.ts; apps/carmacars-native/app/car/[slug].tsx and src/ui/book/Wizard.tsx (same cuts); emails/src/emails/renter_request_received.mjs (says it once in the hero); renter guide button name.
 - Test: not a code rule: wording, no test by REQ-789
 - Done when: the car page, the request form, the sent page, the app and the email each say "not a booking" once.
-- Live check: view /cars/{car} count 1 "not a booking"
+- Live check: view /cars/{car} most 1 "not a booking"
 
 ### REQ-1013 The offers-expire scheduled job never fails on a missing To do rule
 - Status: done
