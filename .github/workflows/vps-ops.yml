@@ -36,6 +36,8 @@ name: vps-ops
 #   ai-rewrite           REQ-675: the SEO write-ups' reused sentences reworded by the site's AI API (REQ-836, scripts/seo/ai-text-rewrite.mjs,
 #                        secret AI_API_KEY; about US$0.0003 a sentence). The report before and after
 #                        and the new batch file (artifact ai-rewrite) are in the run; nothing is published until seo-import reads the batch
+#   photo-check          read only (REQ-1059): the connector's photo_standard read timed per size with the plan of every
+#                        statement inside it over 200 ms, and the photos and kept listing row of the cars a site check names.
 #   db-explain           read only: EXPLAIN (analyze) of the /rent-vs-own page calls (rent_vs_own_page with and without a city, rent_vs_own_inputs,
 #                        vehicle_specs_for) with the plan of every statement inside them over 20 ms, the table sizes they read, and the mean time per call. Plans and counts only.
 #   ai-check             read only (REQ-931/934): is the site's AI working? app.ai_served per day, provider and reason (7 days),
@@ -48,7 +50,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, photo-check, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD
@@ -471,6 +473,55 @@ jobs:
           tot = sum(c['hits'] for c in day.values()); e = sum(c['5xx'] for c in day.values())
           print(f'::notice title=crawl-report::verified Googlebot {tot} requests, {e} 5xx ({round(100 * e / max(tot, 1), 2)}%), {sum(c["over5s"] for c in day.values())} over 5 s, from {fmt(first)} to {fmt(last)} UTC')
           PY
+          REMOTE
+
+  photo-check:
+    if: inputs.action == 'photo-check'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: photo_standard timing and the listed cars' photos (read only; statuses and counts, no plates)
+        continue-on-error: true
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          Q() { docker exec -i supabase-db psql -U supabase_admin -d postgres -X 2>&1 | head -n 500; }
+          Q <<'SQL'
+          \timing on
+          begin read only;
+          set local statement_timeout = '120s';
+          select count(*) as cars from vehicles;
+          select count(*) as photos from vehicle_photos;
+          create temp table a as select r.user_id from user_roles r join users u on u.id = r.user_id where r.role = 'admin' and u.status = 'active' order by r.user_id limit 1;
+          select length(app.photo_standard_read((select user_id from a), '{"limit":10}')::text) as bytes_10;
+          select length(app.photo_standard_read((select user_id from a), '{"limit":50}')::text) as bytes_50;
+          select length(app.photo_standard_read((select user_id from a), '{"limit":200}')::text) as bytes_200;
+          load 'auto_explain';
+          set local auto_explain.log_min_duration = 200;
+          set local auto_explain.log_nested_statements = on;
+          set local auto_explain.log_analyze = on;
+          set local client_min_messages = log;
+          select length(app.photo_standard_read((select user_id from a), '{"limit":200}')::text) as bytes_200_explained;
+          rollback;
+          SQL
+          echo "== the listed cars"
+          Q <<'SQL'
+          begin read only;
+          select c.vehicle_id, c.row ->> 'slug' slug, c.refreshed_at, c.valid_until,
+                 (select string_agg(k || '=' || left(c.row ->> k, 90), ' | ') from jsonb_object_keys(c.row) k where k ~* 'photo|cover|image|studio|sample') cached,
+                 (select string_agg(k || '=' || left(app.public_listing_row_live(c.vehicle_id) ->> k, 90), ' | ') from jsonb_object_keys(c.row) k where k ~* 'photo|cover|image|studio|sample') live
+            from app.listing_row_cache c
+           where c.row ->> 'slug' like '2024-volkswagen-jetta-comfortline-sport%' or c.row ->> 'slug' like 'bmw-4-series-m4%';
+          select p.vehicle_id, p.id, p.status, p.plate_status, p.created_at, (to_jsonb(p) - 'plate_boxes') - 'exif' as row
+            from vehicle_photos p
+           where p.vehicle_id in (select vehicle_id from app.listing_row_cache where row ->> 'slug' like '2024-volkswagen-jetta-comfortline-sport%' or row ->> 'slug' like 'bmw-4-series-m4%')
+           order by p.vehicle_id, p.created_at;
+          rollback;
+          SQL
+          echo "== the server's lines for photo_standard_read over 200 ms"
+          docker logs --since 5m supabase-db 2>&1 | grep -A40 -E 'duration: [0-9]{3,}' | grep -vE 'password|secret' | head -n 300
           REMOTE
 
   db-explain:
