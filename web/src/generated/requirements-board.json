@@ -8660,6 +8660,16 @@
   "test": "supabase/tests/99_r46b_canada_todo_test_accounts.sql"
  },
  {
+  "id": "REQ-1086",
+  "title": "The live map shows everyone in a booking, everyone on the website and every active lead",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 14:10 UTC (Abbas)",
+  "done_when": "after the deploy the Visitors map at 375 and 1440 shows a person on rent on their car, and the three chips hide and show their layer.",
+  "reason": "web/src/features/live-map/model.ts (toView tracker placement, STAGES), engine.ts and canvas.ts (marker looks); docs/changes/2026-12-12-req1086-map-three-layers.md",
+  "test": "web/src/features/live-map/tracker-pin.test.ts"
+ },
+ {
   "id": "REQ-1078",
   "title": "Every staff car list and car picker is searchable and filters by owner and partner",
   "area": "REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)",
