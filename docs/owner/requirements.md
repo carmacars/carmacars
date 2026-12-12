@@ -8560,3 +8560,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/car/CarBooking.tsx and booking-copy.ts (request option body and the line under the button removed); web/src/features/booking/RequestWizard.tsx and wizard-copy.ts (top line, side notice, last-step box, after-send line removed; button reads Send request); web/src/app/book/sent/[number]/page.tsx and sent-copy.ts; apps/carmacars-native/app/car/[slug].tsx and src/ui/book/Wizard.tsx (same cuts); emails/src/emails/renter_request_received.mjs (says it once in the hero); renter guide button name.
 - Test: not a code rule: wording, no test by REQ-789
 - Done when: the car page, the request form, the sent page, the app and the email each say "not a booking" once.
+
+### REQ-1013 The offers-expire scheduled job never fails on a missing To do rule
+- Status: done
+- Asked: Dec 12 2026 00:08 UTC
+- Owner: "seeing a bunch of site self check errors and other errors, fix those asap"
+- Rule: every task type the database raises has a row in task_rules. offer_pickup_passed (raised by app.expire_offers since 6408) had none, so every offers-expire run failed and opened an urgent Admin To do and a Scheduled jobs self-check alert.
+- Proof: supabase/migrations/6510_req1013_offer_pickup_passed_rule.sql (adds the rule, queue cs); supabase/tests/99_r48_offer_holds.sql (6510 line).
+- Test: supabase/tests/99_r48_offer_holds.sql
+- Done when: the offers-expire job runs ok on the live site, the Scheduled jobs check is ok, and the two failed-job To dos are closed.
