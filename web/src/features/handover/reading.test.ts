@@ -101,7 +101,7 @@ test('catch-up: GPS read from a TIFF block (N and W)', () => {
 test('catch-up: flags, Check words, the button and Add all', () => {
   const o: Option = { booking_id: 'b1', booking_number: 'CC-1', kind: 'pickup', at: '', car: null, plate: null, renter: null, minutes_off: 5, needs_record: true,
     flags: { checkin_not_recorded: true, due_back_days: 2, other_open: 1, insurer: true, deposit: 'failed' }, report: { photos: 0, readings_missing: true, tagged_to: null } };
-  assert.deepEqual(flagPills(o).map((f) => f.text), ['Check-in not recorded', 'Due back 2d ago', '1 other open on this car', 'Insurance replacement', 'Deposit failed', 'Readings missing']);
+  assert.equal(flagPills(o).map((f) => f.text).join(' | '), 'Check-in not recorded | Due back 2d ago | 1 other open on this car | Insurance replacement | Deposit failed | Readings missing');
   assert.equal(actionWords(o, 3), 'Record the check-in and add 3 photos');
   assert.equal(actionWords({ ...o, needs_record: false }, 1), 'Add 1 photo to CC-1');
   assert.equal(checkWords('weak_time'), 'Time from the file date, not the camera');

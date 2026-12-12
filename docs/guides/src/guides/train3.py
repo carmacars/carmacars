@@ -104,7 +104,7 @@ def _photos(g, who):
         where = f'Open the tab {B("Check-ins and check-outs")} and press {B("Upload many photos")}. It opens {B("Add old photos")} on {B("A pile of photos")}.'
     g.steps([
         where,
-        f'Press {B("Choose all the photos")} and pick every photo. Photos taken close together, at the same place, are one session. Each session shows the booking it most likely belongs to, with its flags: check-in not recorded, due back, other open bookings on the car, insurance replacement and the deposit.',
+        f'Press {B("Choose all the photos")} and pick every photo. Photos taken close together, at the same place, are one session. Each session shows the booking it most likely belongs to, with its flags: due back, other open bookings on the car, insurance replacement, the deposit and whether a check-in is on file.',
         f'A session marked {B("Check")} is not certain (another booking is close in time, the time came from the file date, or it is far from the booking): pick the right one under {B("Not this one?")} or tick {B("I checked: this is the right booking")}.',
         f'Type the odometer and pick the fuel, or press {B("Read from photos")} to read them from the last photos (the dashboard). What you type wins.',
         f'Press the session\'s red button. When the check-in or check-out was never recorded it is recorded first, at the session\'s time. If a check stops it, say why and press {B("Override and record")} (staff: {B("Ask an Admin to override")}).',
