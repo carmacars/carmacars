@@ -8068,7 +8068,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: the pickup records with ID entered by staff.
 
 ## REQ-888 Jamal sees all check-outs, not 4 (Dec 7 2026)
-- Status: not started
+- Status: built
+- Proof: supabase/migrations/6415_outage_checkout_field_photos.sql: app.handovers_due lists every car on rent as a check-out (on train4u, not live until it deploys)
 - Asked: Dec 7 2026 23:08 UTC
 - Owner: "Why does Jamal only see 4 of the checkouts? He should see all of them."
 - Rule: owned by Group 2 check-out and photos.
@@ -8429,6 +8430,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-935 Visitor map is the old version and fails to load (Dec 7 2026)
 - Status: in progress
+- Proof: Dec 12: /live-map answered 404; web/next.config.ts now sends it to /admin/visitors. The map data and tiles are owned by the visitor map thread.
 - Asked: Dec 7 2026 21:24 UTC
 - Owner: "The visitor map, it still seems like it's the old version of it. I swear you did an update, and for some reason it only shows the C on the map. It doesn't even show the 3 on site anywhere on there, or the cars that are rented. But it also says couldn't load the visitors and leads, trying again in 30 seconds, so maybe that's why. But regardless, you were supposed to refresh this view."
 - Rule: owned by Rebuild the visitor map.
