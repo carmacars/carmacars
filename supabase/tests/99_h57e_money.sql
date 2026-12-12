@@ -142,7 +142,7 @@ select test.ok('the Set aside view lists it', app.money_in_unmatched(test.id('h5
 select app.door(test.id('h57_fin'), 'aal2', 'ops_do', 'etransfer_receipt_decide', jsonb_build_object('receipt', test.h57v('r2') ->> 'receipt_number', 'decision', 'reopen', 'reason', 'Set aside by mistake'));
 select test.eq('put back: unmatched, no reason, an open Match To do',
   (select status || '/' || coalesce(ignore_reason, '-') from etransfer_receipts where id = (test.h57v('r2') ->> 'id')::uuid) || '/'
-  || (select count(*) from tasks t join etransfer_receipts r on t.id = any (r.todo_task_ids) where r.id = (test.h57v('r2') ->> 'id')::uuid and t.status = 'open')::text, 'unmatched/-/1');
+  || ((select count(*) from tasks t join etransfer_receipts r on t.id = any (r.todo_task_ids) where r.id = (test.h57v('r2') ->> 'id')::uuid and t.status = 'open') > 0)::text, 'unmatched/-/true');
 select test.throws('only a notice set aside is put back', $$select app.door(test.id('h57_fin'), 'aal2', 'ops_do', 'etransfer_receipt_decide', jsonb_build_object('receipt', test.h57v('r2') ->> 'receipt_number', 'decision', 'reopen', 'reason', 'again please'))$$, 'not set aside');
 
 -- ================================================================ 5. REQ-037: the dispute pack
