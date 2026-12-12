@@ -559,6 +559,9 @@
      "Your payout is now sent automatically once your profile is complete, your agreement is signed and your bank account is added.",
      "Insurance replacements no longer show in your bookings lists; the calendar shows a plain Unavailable block",
      "Your portal has Messages, and the menu is shorter: Cars, Bookings, Earnings, Statements, Messages"
+    ],
+    "investors": [
+     "The platform deck now shows the Messages inbox, booking files, owner invoice choices and the partner rental company portal."
     ]
    }
   }

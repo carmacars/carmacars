@@ -11,3 +11,9 @@ Migration 6647 (guides). Abbas, Dec 12: "make sure that every single thing is up
 
 ## For admins
 - The Owners and onboarding chapter of the Admin guide and During your trip in the renter guide read as the latest text.
+
+## Investor deck
+`web/src/features/deck/features.ts`: four features added from trains 4s to 4z (Photos and files on every booking, Combine invoices and choose how to settle them, One Messages inbox, A portal for partner rental companies). Words only; no Almash plans or other businesses.
+
+## For investors
+- The platform deck now shows the Messages inbox, booking files, owner invoice choices and the partner rental company portal.
