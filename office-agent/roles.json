@@ -42,12 +42,13 @@
   },
   "finance": {
     "title": "Finance",
-    "browser": false,
+    "browser": true,
     "write": [
       "prepare_money_action",
       "request_refund",
       "add_expense",
       "match_toll",
+      "dispute_ticket",
       "etransfer_receipt_match",
       "complete_todo",
       "update_claim"

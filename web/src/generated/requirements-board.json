@@ -8248,5 +8248,15 @@
   "done_when": "a job that fails every 5 minutes leaves one open To do and at most one email per 6 hours.",
   "reason": "migrations/6511_req1015_job_failed_once_per_job.sql (app.job_fail, app.ntf_job_runs_after); tests/05_jobs.sql.",
   "test": "supabase/tests/05_jobs.sql (not run: no database in this session)"
+ },
+ {
+  "id": "REQ-1040",
+  "title": "Dispute every parking, toll and traffic ticket before paying it",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 01:29 UTC (Abbas)",
+  "done_when": "a new ticket cannot be paid or charged until its dispute is filed and lost, the notice page shows every link, the Finance agent's brief and the academy, guides and investor deck say so, and it is live.",
+  "reason": "migrations/6560_req1040_ticket_dispute_first.sql; web/src/features/tolls/TicketSteps.tsx; web/src/app/admin/tolls/[id]/page.tsx; web/src/app/staff/tolls/[id]/page.tsx; web/src/features/api-access/tools.ts (dispute_ticket); office-agent/briefs/finance.md.",
+  "test": "supabase/tests/99_r50h2_tolls_407.sql (dispute first section)"
  }
 ]
