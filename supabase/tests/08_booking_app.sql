@@ -942,9 +942,23 @@ select test.ba_new('p1', 'ned.nash@example.test', 'BA3', test.soon('70 days'), t
 select test.ba_offer('p1'); select test.ba_open('p1'); select test.ba_sign('p1');
 select test.eq('N a booking on which the renter owes an amount is confirmed by its payment only',
   (select (v ->> 'reason') || '/' || (v ->> 'expected_cents') from app.confirm_unpaid_booking(test.ba('p1'), test.id('ba_cs')) v), 'payment_required/63280');
-select test.eq('P a debit card is refused for the payment as well',
-  (select (v ->> 'reason') || '/' || (v ->> 'action') from app.record_booking_payment(test.ba('p1'), '{"payment_id": "pi_p1_debit", "method_id": "pm_p1_debit"}', 63280, 1,
-            '{"brand": "visa", "last4": "1111", "is_credit": false}') v), 'card_not_credit/void_authorization');
+-- REQ-1115 (CC-10865): a debit card the bank authorized is taken (never released); the booking takes debit from then on.
+-- Tried and rolled back, so the credit card payment below is the one recorded.
+create function pg_temp.ba_debit_try() returns text language plpgsql as $$
+declare v text;
+begin
+  begin
+    v := (select (r ->> 'ok') from app.record_booking_payment(test.ba('p1'), '{"payment_id": "pi_p1_debit", "method_id": "pm_p1_debit"}', 63280, 1,
+            '{"brand": "visa", "last4": "1111", "is_credit": false, "funding": "debit"}') r)
+      || '/' || test.ba_st('p1') || '/' || (select (debit_allowed_at is not null)::text from bookings where id = test.ba('p1'));
+    raise exception 'ba_try:%', v;
+  exception when raise_exception then
+    get stacked diagnostics v = message_text;
+    return replace(v, 'ba_try:', '');
+  end;
+end $$;
+select test.eq('P a debit card the bank authorized is taken: confirmed, debit allowed on the booking', pg_temp.ba_debit_try(), 'true/confirmed/true');
+select test.eq('P the try was rolled back', test.ba_st('p1') || '/' || (select (debit_allowed_at is null)::text from bookings where id = test.ba('p1')), 'pending_payment/true');
 select test.ba_pay('p1');
 select app.booking_payment_capture_failed(test.ba('p1'), '{"payment_id": "pi_p1"}', 'card_declined on capture');
 select test.eq('P if the capture fails after confirmation the payment is marked failed and an Admin gets an urgent task',
