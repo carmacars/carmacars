@@ -11583,3 +11583,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6691_req1098_photo_file_meta.sql, supabase/migrations/6692_req1098_photo_meta_backfill.sql, web/src/features/photos-meta/, web/src/integrations/storage/with-meta.ts, web/src/server/photo-meta.ts, docs/changes/2026-12-12-req1098-photo-metadata.md
 - Test: web/src/features/drive-import/image-size.test.ts (embed, idempotent, no two files of one car match), supabase/tests/99_r48_plates_present.sql (photo_file_meta, due and mark)
 - Done when: 6692 is live and a stored photo and a cutout of one car each show different XMP and EXIF, and photo_meta_done fills until every stored file is marked.
+
+### REQ-1089 One editor once per page: Winter tire fee showed twice on the booking Money tab
+- Status: in progress
+- Asked: Dec 12 2026 14:23 and 14:24 UTC (Abbas, live mobile Admin booking, Money tab)
+- Owner: "The winter tire fee doesn't belong here. This should be under the fees section and under a menu or something, along with all the other fees. This is a really weird layout."; "it seems to actually also exist under the fees section. So it's there twice. You should never allow that to happen anywhere on the site. You have to be extremely careful of doing shit like that."
+- Rule: the Winter tire fee editor shows once, as a folded row in the Money tab's fees area, never above the money summary. No editor or form shows twice on one page: noOverflow (web/tests/e2e/helpers.ts) now fails a page that repeats an id or a form box's data-testid.
+- Proof: web/src/features/booking-page/BookingPage.tsx, web/tests/e2e/helpers.ts, supabase/migrations/6675_req1089_winter_fee_guides.sql, docs/changes/2026-12-12-req1089-one-editor-once.md
+- Test: web/tests/e2e/helpers.ts noDuplicateEditors (runs in every spec that checks overflow)
+- Open: the other per-fee editors (coverage, delivery, young driver, extra driver, mileage) in one Fees section; the app's Money tab; a crawl of every portal page for repeats (the Renter licence card and Renter documents share one data-testid and may both show).
+- Done when: on a live booking's Money tab the winter tire fee appears once, inside the fees area, and the money summary comes first.
+- Live check: page /admin has "Admin"
