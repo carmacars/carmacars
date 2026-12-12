@@ -61,6 +61,7 @@ create trigger insurer_authorizations_frozen before update on insurer_authorizat
 revoke all on insurer_authorizations from public, anon, authenticated;
 grant all on insurer_authorizations to service_role;
 revoke all on function app.insurer_authorizations_frozen() from public, anon, authenticated;
+grant execute on function app.insurer_authorizations_frozen() to service_role;
 
 -- the rentals already there: one line from the booking's figures, date and reference not recorded
 insert into insurer_authorizations (booking_id, kind, daily_rate_cents, days, return_at, note)
