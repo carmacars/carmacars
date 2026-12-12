@@ -500,9 +500,20 @@
    "seq": 0,
    "summary": "What went live on December 12, 2026.",
    "sections": {
+    "renters": [
+     "The home page hero says \"Book with an extra\", and the extra under it changes as you scroll",
+     "Searching Luup or RideAlike finds the Turo alternatives page",
+     "A simple question by text, email, Messenger, Instagram or WhatsApp gets an automatic answer from our FAQ again, and a person follows up when it cannot.",
+     "The Contact page has a link to save CarmaCars.ca to your phone contacts, so our texts show the logo and name.",
+     "Messages in your account works like a chat app: your conversation with us in one place, with a reminder if we are slow",
+     "Add photos and files to your booking: insurance slip, receipts, tickets and damage photos",
+     "The menu is shorter: Search cars, My bookings, Messages, Documents, Help"
+    ],
     "staff": [
+     "No change for staff",
      "Booking pages open faster: the free cars for \"Change the car\" load when you open it.",
      "Messages, the live chat inbox and the live map open faster, and they no longer say \"The system was busy\" when many tabs are open.",
+     "Unmatched: Not a customer on one email clears every email from that sender, now and later",
      "Messages is one inbox: chats with renters and owners on the left, the chat on the right, an unread count, and a reminder after 15 minutes without an answer",
      "Team chats (Everyone, Customer service, Sales, Fleet, Finance, Field) and direct chats with a colleague are in Messages too",
      "The menu is shorter, and search at the top of the menu finds a booking by number, name or plate",
@@ -513,14 +524,12 @@
      "Book a meeting with a colleague or an owner lead: video or phone, free times only, an invite by email",
      "Fleet can do a check-in or check-out for a field person"
     ],
-    "owners": [
-     "You can combine your open invoices into one on Money, Invoices, and split them again.",
-     "When you owe invoices and a payout is coming, choose: take them off your payout, or pay them first and get your full payout.",
-     "Insurance replacements no longer show in your bookings lists; the calendar shows a plain Unavailable block",
-     "Your portal has Messages, and the menu is shorter: Cars, Bookings, Earnings, Statements, Messages"
-    ],
     "admins": [
+     "Admin > Settings > Program > AI auto-replies shows each automatic answer sent and each question handed to staff.",
      "An owner's Invoices tab shows their payout choice. Deduct from the payout instead releases a payout waiting on the owner.",
+     "Unmatched: Not a customer on one email clears every email from that sender, now and later",
+     "An e-Transfer that waits more than 3 days with no booking now raises an Overdue e-Transfer To do for the Admins, once",
+     "When the sender's name and the amount owed point to one booking, the e-Transfer is matched to it by itself and waits for Finance's one tap",
      "Record a payment from Finance for any method but card, with who paid and a receipt; unmatched payments wait in Finance for you to match",
      "Receipts can be sent in by email, text or WhatsApp from a staff address or number; money paid from a person's own pocket creates the reimbursement at once",
      "Cars to buy ranks the cars we hold by demand, with advice: Buy more, Hold, Do not buy",
@@ -528,10 +537,11 @@
      "Invoices to anyone, and Our claims with what is paid, expected and recovered",
      "Every pay request shows Sent, Opened, Paid, Expired, Cancelled or Failed, with Resend by text or email"
     ],
-    "renters": [
-     "Messages in your account works like a chat app: your conversation with us in one place, with a reminder if we are slow",
-     "Add photos and files to your booking: insurance slip, receipts, tickets and damage photos",
-     "The menu is shorter: Search cars, My bookings, Messages, Documents, Help"
+    "owners": [
+     "You can combine your open invoices into one on Money, Invoices, and split them again.",
+     "When you owe invoices and a payout is coming, choose: take them off your payout, or pay them first and get your full payout.",
+     "Insurance replacements no longer show in your bookings lists; the calendar shows a plain Unavailable block",
+     "Your portal has Messages, and the menu is shorter: Cars, Bookings, Earnings, Statements, Messages"
     ]
    }
   }

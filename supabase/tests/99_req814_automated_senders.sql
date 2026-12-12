@@ -66,6 +66,9 @@ select test.ok('a tied number leaves the list', not (app.comms_unmatched(test.id
 select app.inbound_email_store('{"message_id":"<c999-5@x>","from":"spam.c999@example.test","subject":"SEO offer"}');
 select app.comms_link(test.id('c999_admin'), jsonb_build_object('kind', 'email', 'id', (select id from inbound_emails where message_id = '<c999-5@x>'), 'dismiss', true, 'reason', 'Marketing'));
 select test.ok('not a customer leaves the list', not (app.comms_unmatched(test.id('c999_admin'), '{}') -> 'emails' @> '[{"from":"spam.c999@example.test"}]'));
+-- REQ-1058 (6614): one mark covers the sender, later mail included
+select app.inbound_email_store('{"message_id":"<c999-6@x>","from":"SPAM.c999@example.test","subject":"SEO offer, again"}');
+select test.ok('a later email from a sender marked not a customer stays off the list', not (app.comms_unmatched(test.id('c999_admin'), '{}') -> 'emails' @> '[{"from":"SPAM.c999@example.test"}]'));
 select test.ok('the booking''s comms show the emails received', app.comms_list('{"booking":"CC-99902","kinds":["email"]}') -> 'items' @> '[{"from":"stranger.c999@example.test"}]');
 
 -- REQ-1011 (6397): a silent call or a do_not_email booking emails and texts no renter or owner; staff still hear.
@@ -223,3 +226,55 @@ select test.ok('recording the same e-Transfer confirms the renter''s screenshot 
   from etransfer_reports where booking_id = test.id('booking:CC-99916')));
 select test.eq('the deposit line says e-Transfer, not a card hold', public.server_deposit_line(test.id('booking:CC-99916')), '$1,000.00 paid by e-Transfer');
 select test.ok('a card deposit not yet taken keeps the card wording', public.server_deposit_line(test.id('booking:CC-99915')) is null);
+-- REQ-1057 (6620): payment closures. A split left with a markup off the partner rate (CC-10036 return)
+select test.mk_booking('CC-99917', 'c999_pcar', 'c999_mo', '2026-10-02 10:00', '2026-10-06 10:00', 'on_rent', 40000);
+select app.compute_booking_split(test.id('booking:CC-99917'));
+update booking_splits set partner_rate_basis = false, partner_markup_cents = 5000, owner_revenue_cents = rental_charge_cents + mileage_overage_cents + shareholder_extra_cents
+  - kickback_cents - 5000 - owner_expense_cents where booking_id = test.id('booking:CC-99917');
+select app.compute_booking_split(test.id('booking:CC-99917'));
+select test.ok('a split off the partner rate with an old markup recomputes with no markup (the return no longer fails)', (select partner_markup_cents = 0
+  and owner_revenue_cents = rental_charge_cents + mileage_overage_cents + shareholder_extra_cents - kickback_cents - owner_expense_cents from booking_splits where booking_id = test.id('booking:CC-99917')));
+-- a website card row with no money behind it (CC-10600: a row Stripe never had); voided, the deposit is open again, the intent can be linked again
+select test.mk_booking('CC-99918', 'c999_car', 'c999_mo', '2027-01-05 10:00', '2027-01-07 10:00', 'confirmed', 20000);
+insert into payments (id, booking_id, renter_id, purpose, kind, method, amount_cents, status, card_last4, processed_at, provider)
+  select test.id('pay:c999_ghost'), b.id, b.renter_id, 'deposit', 'charge', 'card', 37516, 'succeeded', '4309', timestamptz '2026-11-20 12:00-05', 'stripe' from bookings b where b.booking_number = 'CC-99918';
+insert into payment_processor_details (payment_id, processor, processor_payment_id) values (test.id('pay:c999_ghost'), 'stripe', 'pi_c999ghost');
+insert into deposits (booking_id, amount_cents, method, status, hold_payment_id, taken_at, captured_cents)
+  values (test.id('booking:CC-99918'), 37516, 'charged', 'captured', test.id('pay:c999_ghost'), timestamptz '2026-11-20 12:00-05', 37516);
+select test.throws('a website payment is not voided without no_money', $s$select app.door(test.id('c999_admin'), 'aal2', 'admin_do', 'payment_void_any',
+  jsonb_build_object('booking', 'CC-99918', 'payment_id', test.id('pay:c999_ghost'), 'reason', 'Not at Stripe'))$s$, 'no_money');
+select test.ok('the intent counts as recorded before the void', app.stripe_known('pi_c999ghost', null));
+select test.eq('no_money voids it', app.door(test.id('c999_admin'), 'aal2', 'admin_do', 'payment_void_any', jsonb_build_object('booking', 'CC-99918',
+  'payment_id', test.id('pay:c999_ghost'), 'no_money', true, 'reason', 'Stripe never had this payment')) ->> 'deposit_open_again', 'true');
+select test.ok('the payment is cancelled and the deposit is pending again', (select p.status = 'cancelled' and d.status = 'pending' and d.hold_payment_id is null
+  from payments p, deposits d where p.id = test.id('pay:c999_ghost') and d.booking_id = test.id('booking:CC-99918')));
+select test.ok('a voided intent is no longer "already recorded"', not app.stripe_known('pi_c999ghost', null));
+-- a card deposit charged outside the site (CC-10023), and an e-Transfer deposit after the return (CC-10132)
+select test.eq('a card deposit is recorded by hand as a charged deposit', app.record_booking_payment(test.id('c999_admin'), '{"booking":"CC-99918","covers":"deposit",
+  "method":"card","amount_cents":75000,"reference":"pi_c999dash","card_last4":"4242","received_on":"2026-10-27"}') ->> 'taken_cents', '75000');
+select test.ok('it is captured, by card, with the Stripe id', (select d.status = 'captured' and d.method = 'charged' and x.processor = 'stripe' and x.processor_payment_id = 'pi_c999dash'
+  from deposits d join payment_processor_details x on x.payment_id = d.hold_payment_id where d.booking_id = test.id('booking:CC-99918')));
+select test.throws('the same card payment is not recorded twice', $s$select app.deposit_card_record(test.id('c999_admin'), '{"booking":"CC-99918","amount_cents":75000,"reference":"pi_c999dash"}')$s$, 'already');
+select test.mk_booking('CC-99919', 'c999_car', 'c999_mo', '2026-10-12 10:00', '2026-10-16 10:00', 'returned', 40000);
+select test.eq('an Admin records a deposit received after the return', app.record_booking_payment(test.id('c999_admin'), '{"booking":"CC-99919","covers":"deposit",
+  "method":"e_transfer","amount_cents":30576,"reference":"C999RET19","received_on":"2026-10-20"}') ->> 'ok', 'true');
+-- an extension agreed after the trip on a closed booking, dated, paid outside the site (CC-10874)
+select test.mk_booking('CC-99920', 'c999_car', 'c999_mo', '2026-10-18 10:00', '2026-10-20 10:00', 'closed', 20000);
+create temp table c1057 as select app.booking_fees_change_pre6170(test.id('c999_admin'), '{"booking":"CC-99920","bill":false,"reason":"Extension agreed by text",
+  "lines":[{"op":"add","fee":"extension","amount_cents":7000,"on":"2026-10-21"}]}') r;
+select test.eq('the extension is added and not billed', (select r ->> 'billed' from c1057), 'not billed: paid outside the site');
+select test.ok('the line carries the day of the extension', (select (li.created_at at time zone 'America/Toronto')::date = date '2026-10-21' from booking_line_items li
+  where li.id = (select (r -> 'added' -> 0 ->> 'line_item_id')::uuid from c1057)));
+select test.throws('a charge is not dated in the future', $s$select app.booking_fees_change_pre6170(test.id('c999_admin'), '{"booking":"CC-99920","bill":false,
+  "lines":[{"op":"add","fee":"other","amount_cents":100,"on":"2999-01-01","note":"Car wash after the trip"}]}')$s$, 'future');
+-- an Airwallex payment in US dollars recorded as the deposit after the return, at the CAD amount an Admin decided (CC-10833)
+select test.mk_booking('CC-99931', 'c999_car', 'c999_mo', '2026-10-22 10:00', '2026-10-24 10:00', 'returned', 20000);
+select test.eq('the connector records it as the deposit', public.server_airwallex_record_deposit(test.id('c999_admin'), '{"booking":"CC-99931","amount_cents":100000,
+  "reference":"int_c999usd1","card_last4":"1111","received_on":"2026-10-22","paid_currency":"USD","paid_amount_cents":100000,"note":"Paid in USD, recorded as CAD"}') ->> 'taken_cents', '100000');
+select test.ok('verified, with the currency it was paid in', (select m.stripe_verified and x.processor = 'airwallex' and x.raw ->> 'paid_currency' = 'USD'
+  from manual_payments m join payment_processor_details x on x.payment_id = m.payment_id where m.booking_id = test.id('booking:CC-99931')));
+
+
+-- REQ-044 (6637): the auto-reply gate does not wait on an AI allowance (the answer is plain code)
+select test.ok('REQ-044 the gate no longer asks the AI allowance', pg_get_functiondef('public.server_auto_reply_gate(jsonb)'::regprocedure) not like '%ai_allow(''faq_reply''%');
+select test.ok('REQ-044 an email question is allowed through the gate', coalesce((public.server_auto_reply_gate('{"channel":"email","sender":"asker@example.test"}'::jsonb) ->> 'allowed')::boolean, false));
