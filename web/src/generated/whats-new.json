@@ -521,6 +521,7 @@
     ],
     "admins": [
      "An owner's Invoices tab shows their payout choice. Deduct from the payout instead releases a payout waiting on the owner.",
+     "Settings > Staff has \"Check the Team chat members\": paste the WhatsApp group's numbers to see who is in the group without a staff account, and who has access but is not in the group",
      "Record a payment from Finance for any method but card, with who paid and a receipt; unmatched payments wait in Finance for you to match",
      "Receipts can be sent in by email, text or WhatsApp from a staff address or number; money paid from a person's own pocket creates the reimbursement at once",
      "Cars to buy ranks the cars we hold by demand, with advice: Buy more, Hold, Do not buy",
