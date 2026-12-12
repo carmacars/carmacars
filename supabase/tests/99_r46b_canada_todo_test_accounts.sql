@@ -27,3 +27,10 @@ update tasks set status = 'done' where task_type = 'staff_agreement_canada' and 
 select app.raise_task(p_type => 'staff_agreement_canada', p_queue => 'admin', p_title => 'Send 2 staff in Canada a new agreement', p_dedupe => 'staff_agreement_canada:cta');
 select pg_temp.send('cta_real', 'Canada', 'CAD', 'Interac e-Transfer or direct deposit', true);
 select test.ok('the To do closes when only a test account is left', not exists (select 1 from tasks where task_type = 'staff_agreement_canada' and status = 'open'));
+
+-- REQ-1074 (6653): a test account (the Preview as demo staff) is never suspended; a real one still is
+update staff_profiles set inactive_locked_at = now(), lock_reason = 'inactivity' where user_id in (test.id('cta_real'), test.id('cta_test'));
+select test.ok('the test account is never locked for inactivity', (select inactive_locked_at is null and lock_reason is null from staff_profiles where user_id = test.id('cta_test')));
+select test.ok('a real staff member is still locked', (select inactive_locked_at is not null from staff_profiles where user_id = test.id('cta_real')));
+update staff_profiles set inactive_locked_at = now(), lock_reason = 'townhall' where user_id = test.id('cta_test');
+select test.ok('nor for missed townhalls', (select inactive_locked_at is null from staff_profiles where user_id = test.id('cta_test')));

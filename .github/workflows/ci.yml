@@ -143,6 +143,9 @@ jobs:
       - name: Applied migrations are never edited (names, numbers, history; docs/engineering-rules.md)
         working-directory: .
         run: node scripts/check-migrations.mjs
+      - name: Security definer functions end their search_path with pg_temp (REQ-1075; was a red run only the database suite found)
+        working-directory: .
+        run: node scripts/check-definer-search-path.mjs --self-test && node scripts/check-definer-search-path.mjs
       - name: The test suite stays inside its budget (REQ-789; docs/testing.md)
         working-directory: .
         run: node scripts/check-test-budget.mjs
@@ -303,11 +306,49 @@ jobs:
           retention-days: 1
           path: ${{ runner.temp }}/db-results
 
+  # REQ-1075 (Dec 12): 43 suite runs in a week failed on a 99_ file that needed, or was broken by, another 99_ file (test.sh says a 99_
+  # file never does). The slices run the files in one order; this runs the same files the other way round, on the same base
+  # database. A file that passes in both orders is independent of the files around it. Trains only (deploy or full).
+  db-order:
+    name: db reverse order ${{ matrix.slice }}/6
+    needs: db-base
+    if: ${{ !cancelled() && needs.db-base.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.checks && (inputs.deploy || inputs.full) }}
+    runs-on: ${{ (github.event_name != 'pull_request' && vars.CI_RUNNER) || 'ubuntu-24.04' }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        slice: [1, 2, 3, 4, 5, 6]   # slices
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the emails (emails/src is the source; the built templates and catalogue are not committed)
+        working-directory: .
+        run: node emails/build.mjs > /dev/null
+      - name: PostgreSQL 16 (preinstalled on the runner image; installed only if missing)
+        run: |
+          if [ ! -x /usr/lib/postgresql/16/bin/initdb ]; then sudo apt-get update -q && sudo apt-get install -y -q postgresql-16 postgresql-client-16; fi
+          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@v4
+        with:
+          name: db-base
+          path: ${{ runner.temp }}/db-base
+      - name: This slice of the release tests in reverse order, on the base database
+        env:
+          CARMACARS_TEST_PHASE: release
+          CARMACARS_TEST_ORDER: reverse
+          CARMACARS_TEST_DUMP: ${{ runner.temp }}/db-base/base.dump
+          CARMACARS_TEST_TIMINGS: ${{ runner.temp }}/db-base/timings.json
+          CARMACARS_TEST_SLICE: ${{ matrix.slice }}/6   # slices
+        # a file that fails here is a hidden dependency on another 99_ file; the ones known today are in supabase/tests/order-leaks.txt
+        run: |
+          set +e; scripts/test.sh > "$RUNNER_TEMP/reverse.log" 2>&1; tail -n 5 "$RUNNER_TEMP/reverse.log"
+          node scripts/check-order-leaks.mjs "$RUNNER_TEMP/reverse.log"
+
   # The database suite passed: the base job and every slice succeeded and together they ran every test file once.
   # deploy needs this job.
   db-suite:
     name: Database suite (every migration, every test)
-    needs: [db-base, db]
+    needs: [db-base, db, db-order]
     if: ${{ !cancelled() && needs.db-base.result != 'skipped' }}
     runs-on: ${{ (github.event_name != 'pull_request' && vars.CI_RUNNER) || 'ubuntu-24.04' }}
     timeout-minutes: 5
@@ -325,7 +366,7 @@ jobs:
           set +e; .github/ci-run.sh "Database" scripts/test-merge.sh "$RUNNER_TEMP"/db-results/db-results-* | tee /tmp/db.log; s=${PIPESTATUS[0]}
           echo "::notice title=database::$(grep -E '^TOTAL' /tmp/db.log | sed -E 's/ +/ /g')"
           echo "database: base ${{ needs.db-base.result }}, slices ${{ needs.db.result }}"
-          [ "${{ needs.db-base.result }}" = success ] && [ "${{ needs.db.result }}" = success ] || { echo "::error title=database suite failed::base ${{ needs.db-base.result }}, slices ${{ needs.db.result }}; see their annotations"; exit 1; }
+          [ "${{ needs.db-base.result }}" = success ] && [ "${{ needs.db.result }}" = success ] && [ "${{ needs.db-order.result }}" != failure ] || { echo "::error title=database suite failed::base ${{ needs.db-base.result }}, slices ${{ needs.db.result }}; see their annotations"; exit 1; }
           exit $s
       - name: The timings of this run, for the next one's split
         if: ${{ !cancelled() }}
@@ -368,8 +409,14 @@ jobs:
         working-directory: .
         run: node emails/build.mjs > /dev/null
       - uses: ./.github/actions/full-stack
+        id: stack
         with:
           save-caches: ${{ matrix.project == 'phone-375' && matrix.shard == 1 }}
+      # REQ-1075 (Dec 12, train 4w: the build went 1.9 MiB over its size budget and every e2e job showed three more red steps, the
+      # emails and SEO checks that need the running site). When the stack did not come up, say so once and skip what needs it.
+      - name: The stack did not come up (build, migrations or server), so nothing below can run
+        if: ${{ !cancelled() && steps.stack.outcome == 'failure' }}
+        run: echo "::error title=stack::the site did not build or start in this job; the end to end, emails and SEO steps were skipped, not failed (read the full-stack step above)"
       - name: End to end, accessibility
         env:
           BASE_URL: http://localhost:3000
@@ -385,12 +432,12 @@ jobs:
           retention-days: 1
           path: web/blob-report
       - name: Emails with database values
-        if: ${{ !cancelled() && inputs.e2e_grep == '' }}
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' && inputs.e2e_grep == '' }}
         run: |
           set +e; ../.github/ci-run.sh "Emails" node tests/lint/emails-db.mjs --no-shots > /tmp/emails.log; s=$?
           tail -n 40 /tmp/emails.log; echo "::notice title=emails::$(grep -E '^emails' /tmp/emails.log | paste -sd ';' -)"; exit $s
       - name: No SEO page runs off the side of the screen (REQ-827; every page shape, 375 and 1440, with a long word added)
-        if: ${{ !cancelled() && inputs.e2e_grep == '' && matrix.project == 'phone-375' && matrix.shard == 1 }}
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' && inputs.e2e_grep == '' && matrix.project == 'phone-375' && matrix.shard == 1 }}
         env:
           BASE_URL: http://localhost:3000
         run: ../.github/ci-run.sh "SEO overflow" node tests/lint/seo-overflow.mjs --per-shape 2
