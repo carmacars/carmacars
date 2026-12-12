@@ -447,3 +447,33 @@ test('view as matches the person\'s own sign-in: a Sales assistant and a custome
   }
   await sql.end();
 });
+
+// REQ-984 (Dec 12, "There's just too many of them ... when I click create and click one of the buttons don't work"): a phone
+// shows five buttons on the bar and the rest (Insurance, Visitors, every Create item) in Menu; each Create item opens its
+// page, on a phone from Menu and on a desktop from Create.
+test('top bar: five buttons on a phone, every Create item opens its page', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const sql = db();
+  const phone = test.info().project.name.startsWith('phone');
+  const admin = await mkPerson(sql, 'Tb Admin', ['admin']);
+  const page = await newPage(browser, phone);
+  await signIn(page, admin.email);
+  await page.goto('/admin/sales-leads', { waitUntil: 'networkidle' });
+  const bar = page.locator('.ad__who .gd-frame-links > :is(.hd-act, .hd-more):visible');
+  if (phone) expect(await bar.count()).toBeLessThanOrEqual(5);
+  const menu = phone ? 'account-menu' : 'create-menu';
+  const sel = phone ? '[data-testid=phone-more] a[data-testid^=more-create-]' : '[data-testid=create-menu-panel] a';
+  const hrefs = await page.locator(sel).evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''));
+  expect(hrefs.length).toBeGreaterThanOrEqual(4);
+  for (const href of hrefs) {
+    await page.goto('/admin/sales-leads', { waitUntil: 'networkidle' });
+    await page.getByTestId(`${menu}-button`).first().click();
+    await page.locator(`${sel}[href="${href}"]`).click();
+    const want = new URL(href, 'http://x').pathname;
+    // Record a payment opens the money page (its address moves on), every other item its own address
+    await page.waitForURL((u) => u.pathname !== '/admin/sales-leads' && (u.pathname === want || want === '/admin/payments'), { timeout: 45_000 });
+    await expect(page.getByTestId(`${menu}-panel`).first()).toBeHidden();
+  }
+  await page.context().close();
+  await sql.end();
+});

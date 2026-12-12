@@ -8562,7 +8562,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-983 Staff group chats and direct chats in the portal (Mahad doc 2 edit 30)
 - Status: in progress
-- Proof: branch claude/project-thread-mgvkqe (not live): migration 6490 (team groups from staff roles, direct chats, app.msg_in_group); same Messages screen
+- Proof: branch claude/project-thread-mgvkqe (live in train 4s): migration 6490 (team groups from staff roles, direct chats, app.msg_in_group; 6493 lists a team chat before its first post); same Messages screen
 - Test: supabase/tests/99_r48_site_calls.sql (section REQ-982: team group membership, direct chat, colleague unread, third person refused)
 - Asked: Dec 7 (Mahad's doc, edit 30); Abbas Dec 11: "implement the stuff in Mahad's artifact"
 - Owner: "Group chats (field team, sales team) and direct staff chats; unread badges on menu, push notifications, mute and pin."
@@ -8571,7 +8571,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-984 Simpler navigation in every portal (Mahad doc 2 edit 36)
 - Status: in progress
-- Proof: branch claude/project-thread-mgvkqe (not live): features/portal/menu.ts (renter), features/app-words/owner-cars.ts (owner), features/top-bar/CreateMenu.tsx and messenger/MessagesButton.tsx (staff and Admin top bar), /staff/search with public.server_staff_search (6490); app src/logic/roles.ts tabs; guides 6491, academy 6492
+- Proof: branch claude/project-thread-mgvkqe (not live): features/portal/menu.ts (renter), features/app-words/owner-cars.ts (owner), features/top-bar/CreateMenu.tsx and messenger/MessagesButton.tsx (staff and Admin top bar), /staff/search with public.server_staff_search (6490); app src/logic/roles.ts tabs; guides 6491, academy 6492; Dec 12 hotfix ("There's just too many of them", Create items "just closes the menu"): phone top bar keeps 5 buttons (TopLinks PHONE_KEEP, PhoneMore puts the rest and every Create item in Menu), a menu link stays open marked "Opening..." until its page arrives (AccountMenu), header search hidden where the portal search field is; e2e signin.spec "top bar: five buttons on a phone, every Create item opens its page"
 - Test: supabase/tests/99_r48_site_calls.sql (staff search by role); web/src/features/staff/nav.test.ts; real renters and staff asked: GAP (a step for the team)
 - Asked: Dec 7 (Mahad's doc, edit 36); Abbas Dec 11: "implement the stuff in Mahad's artifact"
 - Owner: "Easy navigation for everyone: Renters short menu (Search cars, My bookings, Messages, Documents, Help), clear next step per booking (sign, pay, upload, check in), fewer clicks to a trip; Staff menu matches job (sales, field, admin, accounting), global search (booking number, name, plate) always at top, Create button for common tasks (offer, invoice, payment); Owners and partners short menu (Cars, Bookings, Earnings, Statements, Messages); reduce number of pages (merge before adding); test on phone first (large tap targets, readable, no sideways scroll); ask a few real renters and staff to find five common things and fix what is slow."
