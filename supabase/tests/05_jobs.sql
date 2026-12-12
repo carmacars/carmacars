@@ -24,6 +24,10 @@ select test.eq('J a failed run records the error and raises one urgent admin tas
 select test.ok('J a failed run may be claimed again', app.job_claim('test-job', 'k2') is not null);
 select test.eq('J under the same row, running again with the error cleared',
   (select count(*) || '/' || min(status) || '/' || coalesce(min(error), 'no error') from job_runs where job_name = 'test-job' and run_key = 'k2'), '1/running/no error');
+select app.job_claim('test-job', 'k3');
+select app.job_fail((select id from job_runs where job_name = 'test-job' and run_key = 'k3'), 'it broke on another run');
+select test.eq('J 6511: a second failed run of the same job adds no second open To do',
+  (select count(*) from tasks t join job_runs j on j.id = t.related_id where j.job_name = 'test-job' and t.task_type = 'job_failed' and t.status = 'open'), 1::bigint);
 
 -- ------------------------------------------------------------------ fleet-recount: Monday from 08:00
 delete from tasks where task_type = 'fleet_minimum';
