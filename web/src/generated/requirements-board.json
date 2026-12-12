@@ -8106,7 +8106,7 @@
   "status": "in progress",
   "asked": "Dec 7 (Mahad's doc, edit 30); Abbas Dec 11: \"implement the stuff in Mahad's artifact\"",
   "done_when": "a field staff member and a salesperson each see their team group and All staff, post in it, start a direct chat with a colleague, and the colleague gets the alert and an unread badge on the Messages menu link.",
-  "reason": "branch claude/project-thread-mgvkqe (not live): migration 6490 (team groups from staff roles, direct chats, app.msg_in_group); same Messages screen",
+  "reason": "branch claude/project-thread-mgvkqe (live in train 4s): migration 6490 (team groups from staff roles, direct chats, app.msg_in_group; 6493 lists a team chat before its first post); same Messages screen",
   "test": "supabase/tests/99_r48_site_calls.sql (section REQ-982: team group membership, direct chat, colleague unread, third person refused)"
  },
  {
