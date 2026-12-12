@@ -308,7 +308,6 @@ insert into notifications (user_id, code, title, dedupe_key) select test.id('tl6
 select test.eq('6674: the Not opened alert names the group, not its people', app.escalation_group_label('staff_lead_new', null::bigint, 'tl6674 lead', now()), 'All Sales');
 select test.ok('6674: the escalation code lists no names', position('array_to_string(v_names' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0 and position('did not open it in' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0);
 select test.ok('6674: a group lead alert already says "Sent to All Sales", so the Not opened alert never adds a name to it', position($$'Not opened. %.0s%s'$$ in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) > 0);
-<<<<<<< HEAD
 -- 6658 (REQ-1078): the car index for the staff car pickers: staff only, each car with its owner, partner and fleet number
 select test.mk_owner('ci6658_owner');
 select test.mk_vehicle('ci6658_car', 'ci6658_owner');
@@ -317,7 +316,6 @@ select test.throws('car index: staff only', format($$select app.car_index(%L)$$,
 select test.ok('car index: a staff member reads the car with make, plate, fleet number and owner',
   exists (select 1 from jsonb_array_elements(public.door(test.id('ul6548_sales'), 'aal2', 'ops_read', 'car_index', '{}'::jsonb)) c
            where c ->> 'id' = test.id('vehicle:ci6658_car')::text and c ->> 'make' = 'Mercedes-Benz' and c ->> 'fleet' = 'F-ci6658_car' and c ->> 'whose' = 'Ci6658 Owner' and c ->> 'group' = 'owner'));
-=======
 
 -- 6700 (REQ-1087 hotfix): the escalation job RUNS with the group wording (6674 had an invalid format specifier and failed every minute)
 select test.mk_user('ne6700_s1', 'va', 'sales');
@@ -328,4 +326,3 @@ select app.job_staff_alerts(now());
 select test.ok('6700: the escalation job runs and says Not opened with the group wording, no names',
   exists (select 1 from app_events e where e.payload ->> 'rule' = 'escalation' and e.payload ->> 'alert_title' = 'Not opened: ne6700 lead'
             and e.payload ->> 'alert_body' like 'Not opened. Someone:%Sent to All Sales.' and e.payload ->> 'alert_body' not like '%Ne6700%'));
->>>>>>> c47c0c539 (REQ-1087: fix invalid format specifier in the Not opened alert so the staff alerts job runs (6700))
