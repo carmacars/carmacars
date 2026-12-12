@@ -405,7 +405,7 @@ jobs:
           const t0 = Date.now();
           try {
             const r = await fetch(base + '/chat/completions', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-              body: JSON.stringify({ model, max_tokens: 5, messages: [{ role: 'user', content: 'Say OK' }] }), signal: AbortSignal.timeout(60000) });
+              body: JSON.stringify({ model, max_tokens: 5, reasoning_effort: 'none', messages: [{ role: 'user', content: 'Say OK' }] }), signal: AbortSignal.timeout(60000) });
             const b = await r.text();
             console.log(`test call: HTTP ${r.status} in ${Date.now() - t0} ms; model ${model}; body ${b.replace(/\s+/g, ' ').slice(0, 300)}`);
           } catch (e) { console.log(`test call: FAILED in ${Date.now() - t0} ms: ${String(e?.cause?.code || e?.message || e).slice(0, 200)}`); }

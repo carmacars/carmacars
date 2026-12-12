@@ -152,6 +152,9 @@ test('API text: chat completions with the key and the schema, JSON read back; a 
   assert.equal(seen[0]!.url, 'https://api.cloudflare.com/client/v4/accounts/acct/ai/v1/chat/completions');
   assert.equal(seen[0]!.auth, 'Bearer key1');
   assert.equal((seen[0]!.body as { response_format: { type: string } }).response_format.type, 'json_schema');
+  // REQ-931: no reasoning on the text model (live it spent max_tokens on reasoning and answered nothing)
+  assert.equal((seen[0]!.body as { reasoning_effort?: string }).reasoning_effort, 'none');
+  assert.equal((seen[1]!.body as { reasoning_effort?: string }).reasoning_effort, 'none');
 });
 
 test('API: a bad key is unavailable at once; rate limited is asked again; down is unavailable, never a throw', async () => {
