@@ -60,5 +60,30 @@ begin
   end loop;
 end $$;
 
-revoke all on function app.job_statements_draft(timestamptz), app.job_statements_cutoff(timestamptz) from public, anon, authenticated;
-grant execute on function app.job_statements_draft(timestamptz), app.job_statements_cutoff(timestamptz) to service_role;
+-- one time: Bassam Warda (Dec 12: "He literally has an account"). He has a login and an owner lead but no owner record, so Admin
+-- never listed him. An owner record is made from the login that matches his email or phone, active, and the lead is linked.
+-- No email is sent. His car (2020 Audi Q7) is added in Admin once its VIN is read from his permit.
+create function app.req1026_make_owner(p_email text, p_phone text, p_first text, p_last text) returns uuid
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+declare
+  v_user uuid;
+  v_owner uuid;
+begin
+  select u.id into v_user from users u
+   where lower(u.email) = lower(p_email) or right(regexp_replace(coalesce(u.phone, ''), '\D', '', 'g'), 10) = right(regexp_replace(p_phone, '\D', '', 'g'), 10)
+   order by (lower(u.email) = lower(p_email)) desc, u.created_at limit 1;
+  select o.id into v_owner from owners o where (v_user is not null and o.user_id = v_user) or lower(o.email) = lower(p_email) limit 1;
+  if v_owner is null then
+    insert into owners (user_id, owner_type, legal_name, first_name, last_name, email, phone, status)
+    values (v_user, 'individual', p_first || ' ' || p_last, p_first, p_last, p_email, p_phone, 'active')
+    returning id into v_owner;
+  else
+    update owners set status = 'active', user_id = coalesce(user_id, v_user) where id = v_owner and status = 'lead';
+  end if;
+  update leads set owner_id = v_owner where kind = 'owner_program' and lower(email) = lower(p_email) and owner_id is null;
+  return v_owner;
+end $$;
+select app.req1026_make_owner('basam.warda26@gmail.com', '+16478326221', 'Bassam', 'Warda');
+
+revoke all on function app.req1026_make_owner(text, text, text, text), app.job_statements_draft(timestamptz), app.job_statements_cutoff(timestamptz) from public, anon, authenticated;
+grant execute on function app.req1026_make_owner(text, text, text, text), app.job_statements_draft(timestamptz), app.job_statements_cutoff(timestamptz) to service_role;
