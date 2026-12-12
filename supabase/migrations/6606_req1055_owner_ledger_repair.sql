@@ -21,6 +21,7 @@
 --     max's three upfront invoices (INV-1129 to 1131, $759 each recorded) get the same rule: KV Enterprise's $2,100 of
 --     Oct 15 paid them, $700 each (first and last month at $350, any other line removed).
 --  6. MD's INV-1218 billed first and last month at $350; his signed schedule says $300: the two lines become $300.
+--  7. Celeste's INV-1052 ($600 first and last month) was paid from AVNTS's $1,000 of Oct 16: recorded silently.
 -- SCHEMA_MARKER 6606. No applied migration is edited.
 
 -- ================================================================ 1. the voided one-day leftovers keep their prepaid credit used
@@ -187,6 +188,30 @@ begin
   values (null, 'owner_invoice_corrected', 'owner_invoices', i.id::text, jsonb_build_object('invoice', 'INV-1218', 'total_cents', 116267),
           jsonb_build_object('total_cents', (select total_cents from owner_invoices where id = i.id),
                              'reason', 'REQ-1055 first and last month at the signed $300', 'migration', '6606'));
+end $$;
+
+-- ================================================================ 7. Celeste's first and last month paid by AVNTS
+-- AVNTS AUTO GROUP's $1,000 e-Transfer of Oct 16: $600 paid Celeste's INV-1052 (its lines say "Paid by AVNTS"); the other
+-- $400 was miscellaneous, not owner money (the owner, Dec 12). Recorded silently, no receipt.
+do $$
+declare
+  i owner_invoices;
+  v_by uuid;
+begin
+  select * into i from owner_invoices where invoice_number = 'INV-1052';
+  if i.id is null or i.status not in ('issued', 'failed', 'in_arrears', 'partially_deducted') or i.balance_cents <> 60000 then
+    raise notice '6606: INV-1052 not open at $600 (%), payment not recorded', coalesce(i.status, 'missing');
+    return;
+  end if;
+  select r.user_id into v_by from user_roles r join users u on u.id = r.user_id
+   where r.role = 'admin' and u.status = 'active' order by u.created_at limit 1;
+  if v_by is null then raise notice '6606: no active Admin, payment not recorded'; return; end if;
+  perform set_config('app.silent', 'on', true);
+  raise notice '6606: INV-1052 %', app.record_manual_payment(v_by, jsonb_build_object(
+    'invoice', i.id, 'method', 'e_transfer', 'amount_cents', 60000, 'received_on', '2026-10-16',
+    'reference', 'C1A7Jyq69QR9', 'receipt', false,
+    'note', 'REQ-1055: $600 of the $1,000 e-Transfer from AVNTS AUTO GROUP (owner confirmed Dec 12; the other $400 is unrelated)'));
+  perform set_config('app.silent', '', true);
 end $$;
 
 do $$ begin raise notice '6606: %', app.job_statements_refresh(); end $$;
