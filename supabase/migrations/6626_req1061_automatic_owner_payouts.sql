@@ -10,7 +10,10 @@
 --      statement earned (revenue share, credits and payouts brought forward), and an owner invoice owed but not on it.
 --   2. app.owner_payout_blockers(owner): what the owner still has to do before money can be sent: profile (the fields the
 --      agreements need), agreement (a document waiting for the owner's signature, or no signed enrollment agreement), bank
---      (no verified Canadian bank account).
+--      (no verified Canadian bank account), invoice_choice (open invoices and the owner has not picked deduct or pay first;
+--      owner Dec 12 10:22 UTC: "They need to select the option for invoice stuff first"). Pressing the option already
+--      shown records the choice (owner_payout_choice_set wrapper). A draft of such an owner waits too, so it is not
+--      approved with the default before the owner chooses.
 --   3. app.job_statements_finalize(now), every 10 minutes, 5 minutes after each statements refresh (cron):
 --      a. a draft whose payout date has come, with no problems, is approved by itself (app.system_admin(), the existing
 --         approve_owner_statement: deductions, credits and payouts brought forward are settled there). A draft with a
@@ -103,10 +106,37 @@ language sql stable security definer set search_path = public, app, pg_temp as $
     case when not exists (select 1 from owner_payout_accounts a
                            where a.owner_id = p_owner and a.is_current and a.verified_at is not null and a.method = 'bank_transfer'
                              and a.institution_no ~ '^\d{3}$' and a.transit_no ~ '^\d{5}$' and a.account_no is not null)
-         then 'bank' end], null)
+         then 'bank' end,
+    -- the owner has invoices to settle and has not picked how (owner Dec 12 10:22 UTC: "you can't do the payout until the
+    -- option is done"); the default 'deduct' is not a choice until the owner (or an Admin for them) presses it
+    case when (select o.payout_invoice_choice_at is null from owners o where o.id = p_owner)
+              and exists (select 1 from app.owner_open_for_payout(p_owner))
+         then 'invoice_choice' end], null)
 $$;
 revoke all on function app.owner_payout_blockers(uuid) from public, anon, authenticated;
 grant execute on function app.owner_payout_blockers(uuid) to service_role;
+
+-- grants follow the function a wrapper replaces
+create function pg_temp.copy_grants(p_new regprocedure, p_old regprocedure) returns void
+language plpgsql as $$
+declare g text;
+begin
+  execute format('revoke all on function %s from public, anon, authenticated', p_new);
+  foreach g in array array['anon', 'authenticated', 'service_role'] loop
+    if has_function_privilege(g, p_old, 'execute') then execute format('grant execute on function %s to %I', p_new, g); end if;
+  end loop;
+end $$;
+
+-- pressing the option already shown (deduct is the default) records the choice too
+alter function app.owner_payout_choice_set(uuid, uuid, text) rename to owner_payout_choice_set_pre6626;
+create function app.owner_payout_choice_set(p_by uuid, p_owner uuid, p_choice text) returns jsonb
+language plpgsql security definer set search_path = public, app, pg_temp as $$
+begin
+  update owners set payout_invoice_choice_at = now(), payout_invoice_choice_by = p_by
+   where id = p_owner and payout_invoice_choice = p_choice and payout_invoice_choice_at is null;
+  return app.owner_payout_choice_set_pre6626(p_by, p_owner, p_choice);
+end $$;
+select pg_temp.copy_grants('app.owner_payout_choice_set(uuid, uuid, text)'::regprocedure, 'app.owner_payout_choice_set_pre6626(uuid, uuid, text)'::regprocedure);
 
 -- ================================================================ 3. finalize: approve clean statements, release payouts
 create function app.job_statements_finalize(p_now timestamptz default now()) returns jsonb
@@ -130,6 +160,8 @@ begin
   for s in select st.id, st.statement_number, st.owner_id from owner_statements st
             where st.status = 'draft' and st.statement_number not like 'MTD-%' and st.payout_date <= v_today
             order by st.statement_month, st.statement_number loop
+    -- the owner has not picked the invoice option yet: the draft waits (its build follows the choice), nothing is asked twice
+    if 'invoice_choice' = any (app.owner_payout_blockers(s.owner_id)) then n_waiting := n_waiting + 1; continue; end if;
     v_problems := app.owner_statement_problems(s.id);
     if jsonb_array_length(v_problems) > 0 then
       perform app.raise_task(p_type => 'owner_statement_problem',
@@ -207,6 +239,14 @@ begin
     if jsonb_array_length(v_problems) > 0 then
       v_lines := v_lines || (s.statement_number || ': ' || (select string_agg(x ->> 'label', '; ') from jsonb_array_elements(v_problems) x));
     end if;
+  end loop;
+  -- a lease or flat monthly payment owed (owner Dec 12 10:24 UTC: Andrew's lease "gets prorated by the number of days")
+  -- with no statement of the month to pay it
+  for s in select distinct o.id, coalesce(nullif(btrim(coalesce(o.first_name, '') || ' ' || coalesce(o.last_name, '')), ''), o.corporation_name, 'Owner') as who
+             from owner_credits c join owners o on o.id = c.owner_id
+            where c.kind = 'flat_monthly' and c.status = 'open' and c.incurred_on <= app.statement_period_end(v_month)
+              and not exists (select 1 from owner_statements x where x.owner_id = o.id and x.statement_month = v_month and x.status <> 'void') loop
+    v_lines := v_lines || (s.who || ': a lease or flat monthly payment is owed and there is no statement for ' || to_char(v_month, 'FMMonth YYYY'));
   end loop;
   if cardinality(v_lines) > 0 then
     perform app.raise_task(p_type => 'owner_statement_selfcheck',

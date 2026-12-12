@@ -575,3 +575,24 @@ select test.ok('M a rental left off the statement is a problem',
 select app.job_statements_finalize((date '2026-12-11' + time '10:00') at time zone 'America/Toronto');
 select test.eq('M a statement with a problem stays a draft', (select status from owner_statements where id = (select id from zrm_st2)), 'draft');
 select test.ok('M and the Admins get a To do', exists (select 1 from tasks where dedupe_key = 'owner_statement_problem:' || (select id from zrm_st2)));
+-- M an owner with an open invoice gets no payout until they pick the invoice option (owner Dec 12 10:22 UTC)
+select test.mk_owner('zrm_ch');
+select test.mk_vehicle('ZRCH', 'zrm_ch', 'managed', 30000, 0, 3000, date '2026-11-01');
+insert into owner_invoices (owner_id, vehicle_id, kind, billing_date, status)
+values (test.id('owner:zrm_ch'), test.id('vehicle:ZRCH'), 'upfront', date '2026-11-01', 'draft');
+insert into owner_invoice_lines (owner_invoice_id, kind, description, amount_cents, hst_applies, hst_cents)
+select i.id, 'custom', 'Plate fee', 6608, false, 0 from owner_invoices i where i.vehicle_id = test.id('vehicle:ZRCH');
+update owner_invoices set status = 'issued' where vehicle_id = test.id('vehicle:ZRCH');
+select test.ok('M an open invoice and no option picked holds the payout', 'invoice_choice' = any (app.owner_payout_blockers(test.id('owner:zrm_ch'))));
+select app.owner_payout_choice_set(app.system_admin(), test.id('owner:zrm_ch'), 'deduct');
+select test.ok('M pressing the option already shown records the choice', not ('invoice_choice' = any (app.owner_payout_blockers(test.id('owner:zrm_ch')))));
+-- M the self-check names a lease payment owed with no statement of the month
+set session_replication_role = replica;
+insert into vehicle_owner_arrangements (id, vehicle_id, owner_id, kind, monthly_cents, starts_on)
+values (test.id('zrm_arr'), test.id('vehicle:ZRCH'), test.id('owner:zrm_ch'), 'flat_monthly', 58000, date '2026-12-01');
+insert into owner_credits (owner_id, vehicle_id, kind, description, amount_cents, incurred_on, status, flat_arrangement_id, flat_month)
+values (test.id('owner:zrm_ch'), test.id('vehicle:ZRCH'), 'flat_monthly', 'Lease payment, December 2026', 58000, date '2026-12-01', 'open', test.id('zrm_arr'), date '2026-12-01');
+set session_replication_role = default;
+select app.job_statements_selfcheck((date '2027-01-08' + time '10:00') at time zone 'America/Toronto');
+select test.ok('M the self-check lists a lease payment with no statement',
+  exists (select 1 from tasks where dedupe_key = 'owner_statement_selfcheck:2026-12' and detail like '%lease or flat monthly payment is owed%'));

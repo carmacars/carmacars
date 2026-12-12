@@ -7,7 +7,8 @@ The owner (Dec 12): "Make sure that all future statements are seamless and none 
   A clean one is approved by itself; one with a problem stays a draft with a Finance To do. An owner payout on an approved
   statement is approved and sent by Airwallex as soon as the owner's profile is complete, the agreement is signed and the
   bank account is verified; owners who pay invoices first wait until they are paid. Owner payouts no longer wait for the
-  Sunday call. On the 8th a self-check raises one To do with every problem of the month.
+  Sunday call. An owner with open invoices gets no payout until they pick an option on Money > Invoices (take them off
+  the payout, or pay them first); pay first means the invoices are paid before the payout goes. On the 8th a self-check raises one To do with every problem of the month, including a lease payment owed with no statement.
 - 6625: Salah's and Aditya's October and November management fee is 20% instead of 30% (goodwill), as a credit on the
   next statement.
 
@@ -19,4 +20,5 @@ The owner (Dec 12): "Make sure that all future statements are seamless and none 
 - Owner payouts are sent automatically once the owner's profile, agreement and bank account are done.
 
 ## For owners
+- If you have open invoices, pick how to settle them on Money > Invoices: your payout is sent once you pick.
 - Your payout is now sent automatically once your profile is complete, your agreement is signed and your bank account is added.

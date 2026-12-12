@@ -101,6 +101,7 @@ export const INVOICES = {
   choiceTitle: (n: number, amount: string) => `You owe ${amount} on ${n} invoice${n === 1 ? '' : 's'}`,
   choiceDeduct: 'Take them off my payout',
   choicePayFirst: 'I will pay them first, then get my full payout',
+  choiceNone: 'Pick one to get your payout.',
   choiceNowDeduct: 'They come off your next payout.',
   choiceNowPayFirst: 'Your payout waits until they are paid, then you get it in full.',
   choiceSaved: 'Saved.',
