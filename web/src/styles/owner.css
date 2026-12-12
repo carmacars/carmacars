@@ -295,3 +295,8 @@
 .ow-forecast__car > summary > * { min-width: 0; overflow-wrap: anywhere; }
 /* the months table: the car's name keeps room for a few words beside large amounts */
 .ow-months__car { min-width: 8rem; overflow-wrap: break-word; }
+/* REQ-973 (6570): the fee breakdown's bookings open in place */
+.ow-rows > li > details { grid-column: 1 / -1; min-width: 0; }
+.ow-fee-sum { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.2rem var(--s-3); align-items: center; cursor: pointer; list-style: none; }
+.ow-fee-sum::-webkit-details-marker { display: none; }
+.ow-fee-sum .ow-meta { grid-column: 1 / -1; font-size: var(--fs-xs); color: var(--text-2); display: flex; flex-wrap: wrap; gap: 0.2rem var(--s-3); }
