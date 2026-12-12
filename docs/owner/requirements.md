@@ -8985,3 +8985,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6595_req1051_comms_auto_link.sql (app.phone_match by users.phone, app.comms_booking_at, app.job_comms_relink every 15 minutes and once at migration, app.comms_unmatched filters and id); web/src/features/api-access/tools.ts (list_unmatched_comms id)
 - Test: supabase/tests/99_req814_automated_senders.sql (REQ-1051 section: number heard before the renter existed, sign-in phone, Quo contact name, text and later text on their bookings, adjuster call, later renter's email, staff link kept, toll-free and code-only numbers off the list, one conversation read)
 - Done when: the 6595 train is live, the job's first run is logged, and the Unmatched list holds only real unknown customers, each then tied or marked not a customer.
+
+### REQ-1062 A text nobody answers becomes a Sales lead
+- Status: done
+- Asked: Dec 12 2026 09:40 UTC (coordinator: a past renter's Dec 9 text "I want to rent a car from 23-27" got no lead and no call-back, and the first reply came three days later)
+- Owner: "find out why the auto-reply went out 3 days late and that no lead was created from his text, and fix that cause in your lead-handling work."
+- Rule: app.sales_leads_sync makes a lead (source text_in, shown as "Text nobody answered") from an inbound text no staff member has answered for 15 minutes, from a number with no live booking, no staff or owner record and no open lead, never a code or machine sender (REQ-814) or an opted-out number. One lead per thread.
+- Proof: supabase/migrations/6630_req1062_unanswered_text_becomes_lead.sql
+- Test: supabase/tests/99_req556_manager_invite_door.sql
+- Done when: a text from a number with no live booking that stays unanswered 15 minutes appears in Sales leads and is routed like any lead.

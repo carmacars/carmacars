@@ -238,3 +238,18 @@ select test.ok('update lead: spam is closed, handled and has no sales outcome', 
 select app.lead_update(test.id('ul6548_admin'), jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'handled', false, 'assign_to', test.id('ul6548_sales')));
 select test.ok('update lead: opened again and given to the person', exists (select 1 from leads where name = 'Ul6548 Junk' and handled_at is null and assigned_to = test.id('ul6548_sales')));
 select test.ok('update lead: the connector names the action and the lead record', app.api_action('update_lead') ->> 'name' = 'lead_update' and (app.api_target('lead', jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'))) ->> 'status') = 'contacted');
+
+-- 6630 (REQ-1062): a text nobody answered becomes a Sales lead; codes, answered texts and live bookings do not
+insert into phone_threads (number, match_kind) values ('+14165550631', 'unknown'), ('+14165550632', 'unknown'), ('+14165550633', 'unknown');
+insert into phone_activity (thread_id, kind, direction, body, started_at, status)
+select t.id, 'text', 'in', v.b, now() - interval '2 hours', 'received' from phone_threads t join (values ('+14165550631', 'I want to rent a car from 23-27'), ('+14165550632', 'Your code is 482913'), ('+14165550633', 'Can I rent for the 24th?')) v(n, b) on v.n = t.number;
+insert into phone_activity (thread_id, kind, direction, body, started_at, status, sent_by)
+select t.id, 'text', 'out', 'Hi, calling you now', now() - interval '1 hour', 'delivered', test.id('ul6548_admin') from phone_threads t where t.number = '+14165550633';
+select app.sales_leads_sync(now());
+select test.ok('text lead: an unanswered text became a lead', exists (select 1 from leads where source = 'text_in' and phone = '+14165550631' and message like '%23-27%' and status = 'new'));
+select test.ok('text lead: the text now points to its lead', exists (select 1 from phone_activity a join phone_threads t on t.id = a.thread_id where t.number = '+14165550631' and a.lead_id is not null));
+select test.ok('text lead: a code text is not a lead', not exists (select 1 from leads where phone = '+14165550632'));
+select test.ok('text lead: a text staff answered is not a lead', not exists (select 1 from leads where phone = '+14165550633'));
+select app.sales_leads_sync(now());
+select test.eq('text lead: once only', (select count(*)::integer from leads where source = 'text_in' and phone = '+14165550631'), 1);
+select test.eq('text lead: the list names the source', (select app.sl_source(l) from leads l where l.source = 'text_in' and l.phone = '+14165550631'), 'Text nobody answered');

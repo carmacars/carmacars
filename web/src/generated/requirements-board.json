@@ -8478,5 +8478,15 @@
   "done_when": "after a deploy, the popup opens once for each portal that has new lines, and the Team group gets one short post by itself with the laptop off; the missed updates of Dec 6 to 12 are posted once after the one-time link.",
   "reason": "web/scripts/whats-new.mjs, web/src/lib/whats-new.ts, docs/changes/2026-12-12-whats-new-catchup.md, infra/vps/wa-relay/, scripts/deploy/wa-relay.sh, .github/workflows/wa-relay.yml, deploy-vps.yml (last step)",
   "test": "infra/vps/wa-relay/compose.test.mjs (the post text and which updates are owed)"
+ },
+ {
+  "id": "REQ-1062",
+  "title": "A text nobody answers becomes a Sales lead",
+  "area": "REQ-1051 Calls, texts and emails tie themselves to their booking, going forward and back (Dec 12 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 09:40 UTC (coordinator: a past renter's Dec 9 text \"I want to rent a car from 23-27\" got no lead and no call-back, and the first reply came three days later)",
+  "done_when": "a text from a number with no live booking that stays unanswered 15 minutes appears in Sales leads and is routed like any lead.",
+  "reason": "",
+  "test": "supabase/tests/99_req556_manager_invite_door.sql"
  }
 ]
