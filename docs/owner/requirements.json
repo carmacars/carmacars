@@ -10342,5 +10342,65 @@
     "done_when": "6653 is live and Admin > Preview as opens the Sales, Customer service, Finance, Fleet and Field staff portals without the sign-in page.",
     "proof": "supabase/migrations/6653_req1074_preview_demo_never_locked.sql (trigger staff_profiles_test_never_locked), docs/changes/2026-12-12-req1074-preview-demo-never-locked.md",
     "test": "supabase/tests/99_r46b_canada_todo_test_accounts.sql"
+  },
+  {
+    "id": "REQ-1081",
+    "title": "An alert someone has seen leaves the main list; every alert stays under All alerts",
+    "area": "REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 13:57 UTC",
+    "owner_quote": "\"Alerts don’t make sense to just keep growing, if they are just viewed then it should mark it as seen and it goes to an all alerts tab or something\"",
+    "rule": "an alert on screen for a moment is marked seen (REQ-900). The Alerts page opens on Unread only; every alert, seen or not, is under the All alerts tab. Same on the app.",
+    "done_when": "the Alerts page shows only unseen alerts and All alerts holds the rest, on web and in the app.",
+    "proof": "web/src/features/alerts/types.ts (filterOf defaults to unread, chips Unread, All alerts, Urgent), AlertsFeed.tsx, apps/carmacars-native/src/ui/clients/settings/AlertsFeed.tsx",
+    "test": "web/src/features/alerts/types.test.ts"
+  },
+  {
+    "id": "REQ-1082",
+    "title": "To do's of finished bookings close by themselves",
+    "area": "REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 13:57 UTC",
+    "owner_quote": "\"If any old bookings require id check or something then obviously skip that…\"",
+    "rule": "the hourly sweep closes booking To do's (ID check, signature, request follow-ups, schedule, paper scan) once the booking is over, with the reason. Money To do's are never touched.",
+    "done_when": "after the deploy the sweep's first run closes the backlog of finished-booking To do's.",
+    "proof": "supabase/migrations/6662_req1082_todo_auto_close.sql",
+    "test": "supabase/tests/99_offer_claims.sql (6662 block)"
+  },
+  {
+    "id": "REQ-1083",
+    "title": "A callback To do closes when the customer is called or texted back",
+    "area": "REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 13:57 UTC",
+    "owner_quote": "\"A task relating to a callback or a message back of some sort should automatically be marked as handled if the customer is called back or messaged.\"",
+    "rule": "a missed call, renter message or chat contact closes once staff called or texted that customer afterwards (not the automatic missed-call text) or replied in the chat.",
+    "done_when": "after the deploy the backlog of handled callbacks closes.",
+    "proof": "supabase/migrations/6662_req1082_todo_auto_close.sql",
+    "test": "supabase/tests/99_offer_claims.sql (6662 block)"
+  },
+  {
+    "id": "REQ-1091",
+    "title": "Every To do type closes by itself, and a type without a rule cannot be added",
+    "area": "REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 14:08 UTC",
+    "owner_quote": "\"This should be automatic though. I shouldn't have to tell you about this every now and then.\"",
+    "rule": "every task_rules row has auto_close: expires (closed by the sweep after a time; chat requests 24 hours, 30 days when no shorter time) or person (money, dispute, document, live rental, with a reason). A new row without it fails the migration and CI.",
+    "done_when": "no open To do type lacks a rule and an insert without one fails.",
+    "proof": "supabase/migrations/6676_req1091_todo_auto_close_guard.sql",
+    "test": "supabase/tests/99_offer_claims.sql (6676 block)"
+  },
+  {
+    "id": "REQ-1092",
+    "title": "Every existing car is marked insurer-confirmed",
+    "area": "REQ-1064 A set-aside e-Transfer notice can be corrected or put back (Dec 12 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 14:30 UTC",
+    "owner_quote": "\"Every car has been confirmed with insurer at this stage btw\"",
+    "rule": "cars with no onboarding in progress are on the fleet policy (\"Confirmed by Abbas Dec 12\") and the insurance To do's close; new cars follow the normal step. Cars with an onboarding record are marked by staff (their enrollment emails the owner).",
+    "done_when": "no car without onboarding shows insurance not confirmed.",
+    "proof": "supabase/migrations/6677_req1092_cars_insurer_confirmed.sql",
+    "test": "none (one-off data change; the confirm action is tested in 99_guided_actions)"
   }
 ]
