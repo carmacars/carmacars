@@ -93,7 +93,9 @@ begin
   select * into li from booking_line_items l where l.booking_id = b.id and l.charge_type = 'card_processing_fee' and l.stage = 'booking' and l.voided_at is null
    order by l.created_at limit 1;
   if b.status <> 'pending_payment' or app.booking_any_paid(b.id) then return coalesce(li.amount_cents, 0); end if;
-  v_want := b.renter_pay_choice = 'debit' and coalesce(b.rental_pay_method, 'card') = 'card' and b.coverage_option is distinct from 2 and b.booking_type <> 'owner';
+  -- only when the deposit itself goes on the debit card (staff may have put it on e-Transfer or cash: then no fee)
+  v_want := b.renter_pay_choice = 'debit' and coalesce(b.rental_pay_method, 'card') = 'card' and coalesce(b.deposit_pay_method, 'card') = 'card'
+            and b.coverage_option is distinct from 2 and b.booking_type <> 'owner';
   -- the fee is on the debit deposit (2x), charged with the rental
   v_base := case when coalesce(b.deposit_cents, 0) > 0 then app.debit_deposit_cents(b) else 0 end;
   if v_want then v_fee := app.debit_card_fee(v_base); end if;
@@ -103,8 +105,10 @@ begin
      where id = li.id;
     perform app.booking_totals_shift(b.id, -li.amount_cents, -li.hst_cents, li.charge_type);
     -- any other open one (never expected): gone too, so there is never a second
-    update booking_line_items set voided_at = now(), voided_by = p_by, void_reason = 'One debit card fee a booking'
-     where booking_id = b.id and charge_type = 'card_processing_fee' and stage = 'booking' and voided_at is null and id <> li.id;
+    for li in update booking_line_items set voided_at = now(), voided_by = p_by, void_reason = 'One debit card fee a booking'
+     where booking_id = b.id and charge_type = 'card_processing_fee' and stage = 'booking' and voided_at is null returning * loop
+      perform app.booking_totals_shift(b.id, -li.amount_cents, -li.hst_cents, li.charge_type);
+    end loop;
     li := null;
   end if;
   if v_want and v_fee > 0 and li.id is null then
@@ -145,7 +149,9 @@ begin
                 when v_open is not null then format('Your e-Transfer (%s) is already with our team', v_open)
                 when app.booking_any_paid(b.id) then 'A payment is already recorded: call us to change how you pay' end;
   v_base := case when coalesce(b.deposit_cents, 0) > 0 then app.debit_deposit_cents(b) else 0 end;
-  v_fee := case when li.id is not null then li.amount_cents else app.debit_card_fee(v_base) end;
+  -- a debit choice puts the deposit on the card unless staff set it to e-Transfer or cash: then debit adds no fee
+  v_fee := case when li.id is not null then li.amount_cents
+                when coalesce(b.deposit_pay_method, 'card') = 'card' or b.pay_choice_moved_deposit then app.debit_card_fee(v_base) else 0 end;
   return jsonb_build_object(
     'choice', coalesce(b.renter_pay_choice, case when b.rental_pay_method = 'e_transfer' then 'e_transfer' when v_card then 'credit' else 'e_transfer' end),
     'chosen', b.renter_pay_choice is not null,
@@ -240,16 +246,20 @@ declare
   b bookings;
   v_funding text := lower(coalesce(p_card ->> 'funding', ''));
   v_fee bigint;
+  v_renter boolean;
 begin
   select * into b from bookings where id = p_booking;
+  v_renter := p_by is null or exists (select 1 from renters r where r.id = b.renter_id and r.user_id = p_by);
   if b.id is not null and b.status = 'pending_payment' and b.booking_type <> 'owner' then
-    if v_funding in ('debit', 'prepaid') and b.renter_pay_choice is distinct from 'debit' then
-      v_fee := case when coalesce(b.deposit_cents, 0) > 0 then app.debit_card_fee(app.debit_deposit_cents(b)) else 0 end;
+    -- the renter's own payment only (a payment staff record is not refused), and only while the renter can still choose
+    if v_renter and v_funding in ('debit', 'prepaid') and b.renter_pay_choice is distinct from 'debit'
+       and coalesce(b.rental_pay_method, 'card') = 'card' and not app.booking_any_paid(b.id) then
+      v_fee := case when coalesce(b.deposit_cents, 0) > 0 and coalesce(b.deposit_pay_method, 'card') = 'card' then app.debit_card_fee(app.debit_deposit_cents(b)) else 0 end;
       return app.refuse_confirmation(p_booking, 'payment', 'card_choice_debit',
         format('This is a %s card. Choose Debit card above (the deposit is %s and its processing fee of %s plus HST is added to the rental), or pay with a credit card. Nothing was charged.',
                v_funding, app.fmt_money(app.debit_deposit_cents(b)), app.fmt_money(v_fee)), jsonb_build_object('funding', v_funding));
     end if;
-    if v_funding = 'credit' and b.renter_pay_choice = 'debit' then
+    if v_renter and v_funding = 'credit' and b.renter_pay_choice = 'debit' then
       return app.refuse_confirmation(p_booking, 'payment', 'card_choice_credit',
         'This is a credit card. Choose Credit card above (no card processing fee), then pay again. Nothing was charged.', jsonb_build_object('funding', v_funding));
     end if;

@@ -237,6 +237,12 @@ select test.ri_choose('p1', 'credit');
 select test.eq('credit: the fee voided, the total back', test.ri_fee('p1') || '/' || ((test.rib('p1')).renter_due_at_booking_cents = (test.riv('p1due') #>> '{}')::bigint)::text, '-/true');
 select test.eq('a debit card under Credit is refused (the fee was not added)', test.ri_pay('p1', 'debit') ->> 'reason', 'card_choice_debit');
 select test.eq('nothing was recorded by the refusals', (test.rib('p1')).status::text, 'pending_payment');
+-- a deposit staff put on e-Transfer is not on the debit card: debit adds no fee then
+update bookings set deposit_pay_method = 'e_transfer' where id = (test.rib('p1')).id;
+select test.ri_choose('p1', 'debit');
+select test.eq('debit with the deposit on e-Transfer: no fee line, none shown', test.ri_fee('p1') || '/' || (test.ri_choice('p1') ->> 'debit_fee_cents'), '-/0');
+select test.ri_choose('p1', 'credit');
+update bookings set deposit_pay_method = 'card' where id = (test.rib('p1')).id;
 -- e-Transfer: the rental and the 2x deposit, the request, the bank email matched, Finance confirms
 select test.ri_choose('p1', 'e_transfer');
 select test.eq('e-Transfer: the rental and the deposit by e-Transfer', (test.rib('p1')).rental_pay_method || '/' || (test.rib('p1')).deposit_pay_method, 'e_transfer/e_transfer');
