@@ -11664,3 +11664,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req186_drawn_signatures.sql (6716 lines)
 - Done when: on production a renter signs with no "Checking your signature" wait, and the signature record gets its id_match after the save.
 - Live check: code web/src/server/actions/esign.ts has "after(async"
+
+### REQ-1114 A card payment the bank authorized is never released because of its card type
+- Status: in progress
+- Asked: Dec 12 2026 19:23 UTC (Abbas sent the Airwallex timeline of CC-10865: "Amount authorized ... Payment cancelled. Reason: Released by CarmaCars")
+- Owner: "Maybe this will help u" (the screenshot), after "(647) 960-7402 is facing a payment issue. Fix it and respond to him until it's worked out"
+- Rule: a renter's debit or prepaid card that the bank authorized is taken, on the pay page, the webhook and staff pay links: the booking takes debit from then on (the 2x debit deposit, REQ-1107) and the renter's choice becomes debit (with the debit deposit fee added to the rental as still owed). A credit card paid on a Debit choice is taken too: the choice becomes credit and Finance gets a To do to give back the debit fee it paid. Only card coverage (option 2) still needs a credit card.
+- Proof: supabase/migrations/6719_req1114_authorized_card_never_released.sql; supabase/migrations/6715_req1107_renter_pay_choice.sql (section 6)
+- Test: supabase/tests/08_booking_app.sql (REQ-1114 lines); supabase/tests/99_r33i_sign_pay.sql (section 5, ri_try)
+- Done when: 6719 is live and the next renter who pays with a debit card is confirmed with no "Released by CarmaCars" in Airwallex.
+- Live check: sql select exists (select 1 from pg_proc where proname = 'record_booking_payment_pre6719')
