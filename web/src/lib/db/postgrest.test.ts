@@ -160,6 +160,7 @@ test('a refused connection and a stale plan are tried again at run time; a reset
   assert.equal(didNotRun(refused), true);
   assert.equal(didNotRun(reset), false);
   assert.equal(didNotRun(new RpcError('return type mismatch in function declared to return program_settings', '42P13')), true);
+  assert.equal(didNotRun(new RpcError('terminating connection due to administrator command', '57P01')), true);
   let calls = 0;
   const flaky = (async () => { calls++; if (calls === 1) throw refused; return new Response('1', { status: 200 }); }) as unknown as typeof fetch;
   assert.equal(await withBuildRetry(() => postgrestRpc(flaky, T, 'place_hub', {}, { role: 'anon' }), { building: false, sleep: async () => {} }), 1);
