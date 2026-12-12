@@ -9103,3 +9103,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: supabase/migrations/6630_req1062_unanswered_text_becomes_lead.sql
 - Test: supabase/tests/99_req556_manager_invite_door.sql
 - Done when: a text from a number with no live booking that stays unanswered 15 minutes appears in Sales leads and is routed like any lead.
+
+### REQ-1067 A toll inside a real rental goes to that renter; connector tie_toll
+- Status: in progress
+- Asked: Dec 12 2026 10:29 UTC
+- Owner: "Bill the renter" (decision card: 17 tolls on three cars before the owner's start date).
+- Rule: a toll inside a real rental matches that renter even when the owner start date is later; connector tie_toll ties a toll to a chosen booking that had the car then (preview then confirm, reason required); the notice then waits for its dispute (REQ-1040).
+- Proof: supabase/migrations/6644_req1067_toll_tie.sql; web/src/features/api-access/tools.ts (tie_toll)
+- Test: supabase/tests/99_offer_claims.sql (6644 block)
+- Done when: after the deploy the 19 tolls are tied to CC-10012, CC-10004 and CC-10022 and wait for their disputes.
