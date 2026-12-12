@@ -37,9 +37,14 @@ export function Appear({ children, delay = 0, style }: { children: ReactNode; de
 
 /** The screen's scroll position control: a child jumps to a y it measured with onLayout (a web page's #anchor). */
 const ScrollCtx = createContext<{ scrollTo: (y: number) => void } | null>(null);
+/** REQ-998: a signed-in portal screen (Trips, Account, an owner's or investor's tab) is an iOS grouped list: a grey
+ *  background with white, borderless 12 pt cards. Screen grouped sets it; Card and Notice read it. */
+export const GROUPED_BG = '#F2F2F7';
+const GroupedCtx = createContext(false);
+export const useGrouped = () => useContext(GroupedCtx);
 export const useScrollTo = () => useContext(ScrollCtx)?.scrollTo ?? ((_y: number) => undefined);
 
-export function Screen({ children, onRefresh, refreshing = false, footer, padded = true, testID }: { children: ReactNode; onRefresh?: () => void; refreshing?: boolean; footer?: ReactNode; padded?: boolean; testID?: string }) {
+export function Screen({ children, onRefresh, refreshing = false, footer, padded = true, testID, grouped = false }: { children: ReactNode; onRefresh?: () => void; refreshing?: boolean; footer?: ReactNode; padded?: boolean; testID?: string; grouped?: boolean }) {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const jump = useRef({ scrollTo: (y: number) => scroll.current?.scrollTo({ y: Math.max(0, y), animated: true }) }).current;
   // REQ-853: on an iPad or a spanned dual screen a padded screen sits in the website's page frame (centred, --maxw wide,
@@ -47,13 +52,15 @@ export function Screen({ children, onRefresh, refreshing = false, footer, padded
   const l = useLayout();
   const frame: ViewStyle | false = padded && l.tablet && { width: '100%', maxWidth: l.frame, alignSelf: 'center', paddingHorizontal: l.gutter };
   return (
-    <SafeAreaView style={s.screen} edges={['left', 'right', 'bottom']} testID={testID}>
+    <GroupedCtx.Provider value={grouped}>
+    <SafeAreaView style={[s.screen, grouped && { backgroundColor: GROUPED_BG }]} edges={['left', 'right', 'bottom']} testID={testID}>
       <ScrollView ref={scroll} contentContainerStyle={[padded && (l.tablet ? { paddingVertical: space.lg, paddingBottom: space.xxl } : s.pad), { flexGrow: 1 }]} keyboardShouldPersistTaps="handled" contentInsetAdjustmentBehavior="automatic"
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={color.red} colors={[color.red]} /> : undefined}>
         <ScrollCtx.Provider value={jump}>{frame ? <View style={frame}>{children}</View> : children}</ScrollCtx.Provider>
       </ScrollView>
       {footer ? <View style={[s.footer, frame ? { alignItems: 'center' } : null]}>{frame ? <View style={{ width: '100%', maxWidth: 720 }}>{footer}</View> : footer}</View> : null}
     </SafeAreaView>
+    </GroupedCtx.Provider>
   );
 }
 
@@ -133,13 +140,14 @@ export function Field({ label, error, help, ...input }: { label: string; error?:
 }
 
 export function Card({ children, onPress, style, label, testID }: { children: ReactNode; onPress?: () => void; style?: StyleProp<ViewStyle>; label?: string; testID?: string }) {
-  if (!onPress) return <View style={[s.card, style]} testID={testID}>{children}</View>;
-  return <CardPress testID={testID} label={label} onPress={onPress} style={style}>{children}</CardPress>;
+  const grouped = useGrouped();
+  if (!onPress) return <View style={[s.card, grouped && s.cardGrouped, style]} testID={testID}>{children}</View>;
+  return <CardPress testID={testID} label={label} onPress={onPress} style={[grouped && s.cardGrouped, style]}>{children}</CardPress>;
 }
 function CardPress({ children, onPress, style, label, testID }: { children: ReactNode; onPress: () => void; style?: StyleProp<ViewStyle>; label?: string; testID?: string }) {
   const press = usePress(0.985);
   return <AnimatedPressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} onPressIn={press.onPressIn} onPressOut={press.onPressOut}
-    style={[s.card, press.pressed && { backgroundColor: color.field }, style, { transform: press.transform }]}>{children}</AnimatedPressable>;
+    style={[s.card, style, press.pressed && { backgroundColor: color.field }, { transform: press.transform }]}>{children}</AnimatedPressable>;
 }
 
 /** The red glow in the corner of the website's dark hero panels (admin-ui.css .ad-today::before, the renter's Now panel):
@@ -166,9 +174,10 @@ export function Glow({ id = 'glow' }: { id?: string }) {
  *  black outline. Colour is never the only signal: the mark and the words say it too. */
 export function Notice({ tone = 'info', children, title, testID }: { tone?: 'info' | 'ok' | 'warn' | 'bad'; children?: ReactNode; title?: string; testID?: string }) {
   const bad = tone === 'bad';
+  const grouped = useGrouped();
   return (
     <View testID={testID} accessibilityRole={bad ? 'alert' : undefined} accessibilityLiveRegion={bad ? 'assertive' : 'polite'}
-      style={[s.notice, bad && { borderLeftColor: color.red, backgroundColor: color.redSoft }, tone === 'warn' && s.noticeWarn]}>
+      style={[s.notice, bad && { borderLeftColor: color.red, backgroundColor: color.redSoft }, tone === 'warn' && s.noticeWarn, grouped && s.noticeGrouped, grouped && bad && { backgroundColor: color.redSoft }]}>
       <View style={[s.mark, bad && { backgroundColor: color.red }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {tone === 'ok' ? <Svg width={14} height={14} viewBox="0 0 16 16"><SvgPath d="M3.5 8.5l3 3 6-7" fill="none" stroke={color.white} strokeWidth={2} /></Svg>
           : <Text style={s.markText}>{tone === 'info' ? 'i' : '!'}</Text>}
@@ -267,6 +276,8 @@ const s = StyleSheet.create({
   button: { minHeight: TOUCH + 4, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.lg, marginBottom: space.sm },
   input: { minHeight: TOUCH + 2, borderRadius: radius.sm, fontFamily: font.text, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md, fontSize: 16, color: color.ink },
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: color.line, backgroundColor: color.white, padding: space.lg, marginBottom: space.md, ...shadow },
+  cardGrouped: { borderWidth: 0, borderRadius: 12, shadowOpacity: 0, elevation: 0 },
+  noticeGrouped: { borderLeftWidth: 0, borderWidth: 0, borderRadius: 12, backgroundColor: color.white },
   notice: { flexDirection: 'row', gap: 13.6, padding: space.md, marginBottom: space.md, borderLeftWidth: 4, borderLeftColor: color.black, backgroundColor: color.track },
   noticeWarn: { backgroundColor: color.white, borderWidth: 1.5, borderColor: color.black, borderLeftWidth: 4 },
   mark: { width: 22, height: 22, borderRadius: 11, backgroundColor: color.black, alignItems: 'center', justifyContent: 'center', marginTop: 1 },

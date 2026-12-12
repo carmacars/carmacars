@@ -312,7 +312,7 @@ function Chips({ n }: { n: SNode }) {
   );
 }
 
-const ACTION_ROWS = ['ad-head__actions', 'bk-head__acts', 'ad-today__actions'];
+const ACTION_ROWS = ['ad-head__actions', 'bk-head__acts', 'ad-today__actions', 'pu-hero__actions'];
 const SORTED_BODY = 'features/admin/SortTable.tsx#SortedBody';
 /** Rows of a table as cards: the first cell is the card's title, every other cell is its column's label and value. */
 function TableCards({ n }: { n: SNode }) {

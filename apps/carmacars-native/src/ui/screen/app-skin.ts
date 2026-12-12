@@ -47,4 +47,36 @@ export const appSkin = (w: number): CssRule[] => [
   [['.gd-when'], { backgroundColor: 'transparent', borderWidth: 0, paddingTop: 0, paddingRight: 0, paddingBottom: 0, paddingLeft: 0, marginBottom: 2 }, { color: GREY, fontSize: 12, fontFamily: 'inter-600', textTransform: 'uppercase', letterSpacing: 0.5 }],
   [['.gd-item--p1', '.gd-when'], {}, { color: RED }],
   [['.pt-kicker'], {}, { color: GREY, fontSize: 13, textTransform: 'none', letterSpacing: 0 }],
+  // REQ-998, Dec 12 (Abbas: "make sure every single type of portal is fixed up ... Most important ones are renter and
+  // sales staff"): the portal hero every staff, owner and investor home shares (components/portal-ui): no black slab and
+  // no title that repeats the title bar; the date line, the stats as calm white tiles, the actions as a row
+  [['.pu-hero'], { ...zero, backgroundColor: 'transparent', borderRadius: 0, borderWidth: 0, marginBottom: 12, $gradient: '' }, { color: INK }],
+  [['.pu-hero__kicker'], { marginBottom: 4 }, { color: GREY, fontSize: 13, fontFamily: 'inter-500', textTransform: 'none', letterSpacing: 0 }],
+  [['.pu-hero__title'], none, {}],
+  [['.pu-hero__lead'], { marginBottom: 8 }, { color: GREY, fontSize: 15 }],
+  [['.pu-hero__stats'], { ...zero, $grid: true, $cols: w >= 768 ? 4 : 3, $tracks: null, rowGap: 8, columnGap: 8, marginTop: 4, marginBottom: 8, borderWidth: 0, backgroundColor: 'transparent' }, {}],
+  [['.pu-stat'], { backgroundColor: WHITE, borderRadius: 12, borderWidth: 0, paddingTop: 10, paddingRight: 12, paddingBottom: 10, paddingLeft: 12, rowGap: 2, columnGap: 2 }, { color: INK }],
+  [['.pu-stat__label'], {}, { color: GREY, fontSize: 13, fontFamily: 'inter-500', textTransform: 'none', letterSpacing: 0 }],
+  [['.pu-stat__value'], {}, { color: INK, fontSize: 24, fontFamily: 'inter-display-700', $lh: 1.15 }],
+  [['.pu-stat__sub'], {}, { color: GREY, fontSize: 12 }],
+  [['.pu-hero__actions'], { $flex: true, flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, columnGap: 8, marginTop: 4, marginBottom: 8 }, {}],
+  [['.pu-hero__media'], { ...card, marginTop: 4 }, { color: INK }],
+  [['.va-hero-ring__text'], {}, { color: INK }],
+  [['.va-hero-ring__more'], {}, { color: RED, textDecorationLine: 'none' }],
+  // "Next up": one white card, its line in black
+  [['.va-next'], { ...card, $flex: true, flexDirection: 'row', alignItems: 'center', columnGap: 12 }, { color: INK }],
+  [['.va-next__kicker'], {}, { color: GREY, fontSize: 13, fontFamily: 'inter-600', textTransform: 'none', letterSpacing: 0 }],
+  [['.va-next__title'], {}, { color: INK, fontSize: 17, fontFamily: 'inter-600' }],
+  [['.va-next__meta'], {}, { color: GREY, fontSize: 13 }],
+  // a staff home's sections and its lanes: a grey heading, then two white tiles a row (four on an iPad)
+  [['.va-section'], { ...zero, backgroundColor: 'transparent', borderWidth: 0, marginBottom: 16 }, {}],
+  [['.va-section__title'], {}, { color: INK, fontSize: 20, fontFamily: 'inter-display-700' }],
+  [['.va-section__note'], { marginBottom: 8 }, { color: GREY, fontSize: 13 }],
+  [['.va-lanes'], { ...zero, $grid: true, $cols: w >= 768 ? 4 : 2, $tracks: null, rowGap: 8, columnGap: 8, backgroundColor: 'transparent', borderWidth: 0 }, {}],
+  [['.va-lane'], { backgroundColor: WHITE, borderRadius: 12, borderWidth: 0, paddingTop: 12, paddingRight: 12, paddingBottom: 12, paddingLeft: 12, minHeight: 0 }, { color: INK }],
+  [['.va-lane__top'], {}, { color: INK, fontSize: 24, fontFamily: 'inter-display-700', $lh: 1.15 }],
+  [['.va-lane--h0', '.va-lane__top'], {}, { color: QUIET }],
+  [['.va-lane__label'], {}, { color: INK, fontSize: 15, fontFamily: 'inter-600' }],
+  [['.va-lane__verb'], {}, { color: GREY, fontSize: 13 }],
+  [['.va-lane__foot'], {}, { color: GREY, fontSize: 12 }],
 ];

@@ -9624,6 +9624,30 @@
     "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-858)"
   },
   {
+    "id": "REQ-1050",
+    "title": "Admin quick switcher into demo portals and the signed-out view (Dec 12 2026)",
+    "area": "REQ-1037 Receipts show how the payment was actually made (Dec 12 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 01:17 UTC",
+    "owner_quote": "\"enable a quick switcher and a dummy checker for looking at the dummy portals for the other types of portals like owners and renters, and also make sure that we can switch into a not signed in account so we can see what it looks like publicly very easily as well.\"",
+    "rule": "Admins only. Demo accounts only (the live verification's test accounts and the seed's sample owner), never a real person. Read only: any write while previewing is refused. One tap in, one tap back.",
+    "done_when": "an Admin can open each portal type's demo and the signed-out view from the app and the website in one tap and come back in one tap.",
+    "proof": "web/src/features/view-as/demo.ts (the demo accounts per portal, shared with the app), web/src/server/view-as-demo.ts (looks up the demo account and starts \"view as\" through app.view_as_start with the audit log), web/src/app/api/view-as/demo/route.ts and web/src/features/view-as/PreviewAs.tsx (Admin Menu > Preview as on the website), web/src/app/api/m/v1/[...path]/route.ts, web/src/server/mobile/context.ts and web/src/server/view-as.ts (the app sends the signed view-as as X-CC-View-As; the door checks the same Admin and answers reads only), web/src/server/mobile/areas/preview.ts (route admin.preview), apps/carmacars-native app/(tabs)/more.tsx (More > Preview as), src/app-state.tsx and src/api/client.ts (preview as a demo account, or the app signed out with the Admin session kept), src/ui/shell.tsx (PreviewBar: Back to Admin)",
+    "test": "GAP (the door's read-only rule reuses view-as; checked locally: Sales preview, its tabs, Back to Admin)"
+  },
+  {
+    "id": "REQ-1051",
+    "title": "Every portal looks native, every button works, pull to refresh reveals a red backdrop with a new car each pull (Dec 12 2026)",
+    "area": "REQ-1037 Receipts show how the payment was actually made (Dec 12 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 01:17 and 01:18 UTC",
+    "owner_quote": "\"make sure every single type of portal is fixed up, not just the admin one. Most important ones are renter and sales staff.\" \"Make sure every single button is functional and all the animations are working properly ... when you scroll down to refresh, the entire page should go down, kind of like revealing like a hidden backdrop ... make that like a red background or something cool like that. And also make sure that the car is changed each time you scroll down to release.\"",
+    "rule": null,
+    "done_when": "renter, Sales, CS, Finance, Fleet, field, owner, investor and partner screens follow the app look, a tap test presses every button on every screen without an error, and the pull shows the red band with a different car each time on the app and the website.",
+    "proof": "apps/carmacars-native src/ui/screen/pull-actions.tsx and web/src/features/pull-refresh/PullToRefresh.tsx with cars.ts (the page slides down over a red band with a road; the car drives on it, never over the page; the next fleet cutout each pull; web/src/lib/site.ts getMovers, /api/pull-mover movers), src/ui/screen/app-skin.ts (portal hero, stats, lanes and Next up as grouped native tiles for every staff, owner and investor home), src/ui/kit.tsx (Screen grouped, borderless cards), src/ui/list.tsx (one grouped list for Account and settings), app/(tabs)/profile.tsx and trips.tsx (renter Account and Trips), src/ui/renter/parts.tsx (Do this next as a white card: its buttons were black on black), src/ui/screen/frame-strip.tsx (a staff menu's links drew as empty buttons over every staff page)",
+    "test": "GAP (layout); the automated tap test of every button is being built"
+  },
+  {
     "id": "REQ-861",
     "title": "AI spend alert at US$5 a month (Dec 11 2026)",
     "area": "REQ-864 Fix every open staff bug report (Dec 11 2026)",

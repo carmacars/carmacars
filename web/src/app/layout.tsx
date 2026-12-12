@@ -119,7 +119,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <SiteAssist />
         <AppShellMount />
         <LaunchScreen />
-        {/* r50: drag down from the top to refresh, in the app and the home-screen site (browsers have their own) */}
+        {/* r50, REQ-1002: drag down from the top to refresh on every touch screen: the page slides down over a red band and a car drives across */}
         <PullToRefresh />
         <ClientErrorListener />
         <FormGuard />

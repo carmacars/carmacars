@@ -8,7 +8,7 @@ import { moneyOf } from '@/logic/renter/shared';
 const money = (c: number | null | undefined) => moneyOf(c ?? 0, { cents: true });
 import { span, type ClockView, type DocRow, type Hero, type MoneyPart, type NextActionView, type Price, type QuickTile, type StatusView, type TodoView, type TrackView } from '@/logic/renter/shared';
 import { color, font, radius, space, type } from '@/theme';
-import { Appear, Badge, Button, Card, Glow, Pair, Row, Small } from '@/ui/kit';
+import { Appear, Badge, Button, Card, Pair, Row, Small } from '@/ui/kit';
 
 // The renter's booking pages, drawn as the site draws them (REQ-844): the trip hero, the Do this next band, the stepped
 // tracker with its to-do list, the action tiles, the money card, the price lines and the live countdowns. The words come
@@ -137,17 +137,17 @@ export function NextPanel({ a, extra, testID = 'next-step' }: { a: NextActionVie
   const rest = a.actions.slice(a.in_view);
   const d = a.deadline;
   return (
+    // REQ-998 (Dec 12): a white card with a red edge, not a black slab (its outline buttons were black on black)
     <Appear><View style={s.now} testID={testID}>
-      <Glow id={`glow-${testID}`} />
-      <Text style={type.eyebrow}>{a.kicker}</Text>
-      <Text accessibilityRole="header" style={[type.h2, { color: color.white, marginTop: space.xs }]}>{a.headline}</Text>
-      {a.detail ? <Text style={[type.body, { color: color.line, marginTop: space.xs }]}>{a.detail}</Text> : null}
-      {d ? <Row style={{ marginTop: space.sm }}><Text style={[type.label, { color: d.late || d.soon ? color.redOnInk : color.line }]}>{d.late ? `${d.label} overdue by` : `${d.label} in`}</Text>
-        <LiveCount c={{ until: d.at, before: '', after: '{t}', initial: '' }} style={{ color: d.late || d.soon ? color.redOnInk : color.white, fontFamily: font.semi }} /></Row> : null}
+      <Text style={[type.eyebrow, { color: color.red }]}>{a.kicker}</Text>
+      <Text accessibilityRole="header" style={[type.h2, { color: color.ink, marginTop: space.xs }]}>{a.headline}</Text>
+      {a.detail ? <Text style={[type.body, { color: color.body, marginTop: space.xs }]}>{a.detail}</Text> : null}
+      {d ? <Row style={{ marginTop: space.sm }}><Text style={[type.label, { color: d.late || d.soon ? color.red : color.muted }]}>{d.late ? `${d.label} overdue by` : `${d.label} in`}</Text>
+        <LiveCount c={{ until: d.at, before: '', after: '{t}', initial: '' }} style={{ color: d.late || d.soon ? color.red : color.ink, fontFamily: font.semi }} /></Row> : null}
       <View style={{ marginTop: space.md }}>
-        {shown.map((x) => <Button key={x.key} label={x.label} variant={x.primary ? 'primary' : 'outline'} onPress={() => go(x.href)} style={!x.primary ? { borderColor: color.white } : undefined} testID={x.primary ? `${testID}-cta` : undefined} />)}
-        {rest.length || extra ? <Button label={more ? 'Less' : 'More'} variant="ghost" onPress={() => setMore(!more)} testID={`${testID}-more`} /> : null}
-        {more ? <Appear>{rest.map((x) => <Button key={x.key} label={x.label} variant="ghost" onPress={() => go(x.href)} />)}{extra}</Appear> : null}
+        {shown.map((x) => <Button key={x.key} label={x.label} variant={x.primary ? 'primary' : 'outline'} flat={!x.primary} onPress={() => go(x.href)} testID={x.primary ? `${testID}-cta` : undefined} />)}
+        {rest.length || extra ? <Button label={more ? 'Less' : 'More'} variant="text" onPress={() => setMore(!more)} testID={`${testID}-more`} /> : null}
+        {more ? <Appear>{rest.map((x) => <Button key={x.key} label={x.label} variant="text" onPress={() => go(x.href)} />)}{extra}</Appear> : null}
       </View>
     </View></Appear>
   );
@@ -191,7 +191,7 @@ export function Tracker({ t, children }: { t: TrackView; children?: ReactNode })
     <Section title={t.summary} testID="trip-progress">
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm, marginBottom: space.sm }} testID="step-tracker">
         <Text accessibilityElementsHidden importantForAccessibility="no" style={[type.h2, { color: color.ink }]}>{done}<Text style={[type.body, { color: color.muted }]}>/{t.stages.length}</Text></Text>
-        <Text style={[type.small, { flex: 1, color: color.body }]}>{t.summary}</Text>
+        <Text style={[type.small, { flex: 1, color: color.body }]}>{complete ? 'All done' : `Now: ${t.stages.find((x) => x.state === 'now')?.label ?? t.summary}`}</Text>
       </View>
       <View accessibilityRole="list" accessibilityLabel="Steps for this booking">
         {t.stages.map((x, i) => {
@@ -321,7 +321,7 @@ const s = StyleSheet.create({
   thumb: { width: 72, height: 54, borderRadius: radius.md, backgroundColor: color.field },
   timer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: color.field, marginBottom: space.md },
   cd: { flex: 1, alignItems: 'center', paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: color.ink },
-  now: { backgroundColor: color.black, borderRadius: radius.lg, padding: space.lg, marginBottom: space.md },
+  now: { backgroundColor: color.white, borderRadius: 12, borderLeftWidth: 4, borderLeftColor: color.red, padding: space.lg, marginBottom: space.md },
   step: { flexDirection: 'row', gap: space.md, minHeight: 48 },
   dot: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: color.line, alignItems: 'center', justifyContent: 'center', backgroundColor: color.white },
   rail: { width: 2, flex: 1, minHeight: 12 },

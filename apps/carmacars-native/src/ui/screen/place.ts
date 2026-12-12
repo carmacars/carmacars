@@ -5,8 +5,8 @@ import { useScope } from './css';
 // - 'head': a page's own actions (its head row): small flat buttons, the primary one filled;
 // - 'card': inside a card or a list row: a red text action, never a filled button (a To do screen had ten red pills);
 // - 'page': elsewhere, the kit's flat button (the 3D ledge stays for the app's own screens).
-const HEAD_ROWS = ['ad-head__actions', 'bk-head__acts', 'ad-today__actions', 'pt-card__head'];
-const CARD_ROWS = ['pt-card', 'ad-card', 'lt-list', 'ad-list', 'gd-item', 'ad-row'];
+const HEAD_ROWS = ['ad-head__actions', 'bk-head__acts', 'ad-today__actions', 'pt-card__head', 'pu-hero__actions'];
+const CARD_ROWS = ['pt-card', 'ad-card', 'lt-list', 'ad-list', 'gd-item', 'ad-row', 'va-next'];
 export type ButtonPlace = 'head' | 'card' | 'page' | null;
 /** null outside a drawn portal page (the app's own screens keep their buttons as they are). */
 export function useButtonPlace(): ButtonPlace {
