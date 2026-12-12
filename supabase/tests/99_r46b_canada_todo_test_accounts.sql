@@ -38,6 +38,8 @@ select test.ok('nor for missed townhalls', (select inactive_locked_at is null fr
 -- REQ-1074 (6654): the Preview as demo accounts carry sample data that no real list shows
 select set_config('app.settings_gen', 'r46b-1074', false);
 update program_settings set staff_agreement_gate = true;
+-- another file may have made the demo addresses already: this file's fixtures take them over
+update users set email = 'cta-moved-' || id || '@example.test' where lower(email) in ('verify-va-cs@carmacars.ca', 'verify-signin@carmacars.ca');
 update users set email = 'verify-va-cs@carmacars.ca' where id = test.id('cta_test');
 select test.ok('a demo staff account is not held by the agreement gate', not app.agreement_locked(test.id('cta_test')));
 select test.ok('a real one without an agreement still is', app.agreement_locked(test.id('cta_real')) or app.staff_agreement_signed(test.id('cta_real')));
