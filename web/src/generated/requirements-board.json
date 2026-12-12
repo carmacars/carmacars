@@ -8040,14 +8040,24 @@
   "test": "web/src/lib/edge/scraper-guard.test.ts (REQ-858)"
  },
  {
+  "id": "REQ-1079",
+  "title": "The landing pages' snapshot job stops failing (Dec 12 2026)",
+  "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 12:47 UTC (coordinator: \"fix the failing server_seo_snapshots job (12 failures an hour) at its cause\")",
+  "done_when": "after the deploy, site_errors shows no server_seo_snapshots error for 24 hours and the pg_cron job keeps succeeding.",
+  "reason": "web/src/server/seo-job.ts; web/src/lib/db/postgrest.ts",
+  "test": "web/src/lib/db/postgrest.test.ts (server_seo_snapshots is not a public service call)"
+ },
+ {
   "id": "REQ-1053",
   "title": "Staff reads never fail as \"busy\" because of the Messages list (Dec 12 2026)",
   "area": "REQ-996 Payments recorded accurately, never \"paid $0.00\" (Dec 11 2026)",
   "status": "in progress",
   "asked": "Dec 12 2026 03:24 UTC (live audit item 3, REQ-123/561/940/941 follow-up)",
-  "done_when": "after the deploy, db-load shows the Messages list under 1 s for an Admin and for a Sales member, server_msg is not among the top database users, and site_errors shows no \"system was busy\" or \"database is busy\" for 24 hours.",
+  "done_when": "after the deploy, db-load shows the date search under 1.5 s and the Messages list under 1 s for an Admin and for a Sales member, server_msg is not among the top database users, and site_errors shows no \"system was busy\" or \"database is busy\" for 24 hours.",
   "reason": "migrations/6603_req1053_messages_list_speed.sql; 6612_req1053_car_change_options_lazy.sql (booking pages read the \"Change the car\" cars only when the form opens, web/src/features/booking-page/CarChange.tsx); .github/workflows/vps-ops.yml (db-load: last 18 hours by hou...",
-  "test": "supabase/tests/99_req805_person_reads.sql (REQ-1053 section); supabase/tests/99_req293_car_swap_price.sql (without the cars)"
+  "test": "supabase/tests/99_req805_person_reads.sql (REQ-1053 section); supabase/tests/99_req293_car_swap_price.sql (without the cars); supabase/tests/99_lead_time_partner_pricing.sql (a blocked car after the search); supabase/tests/99_holiday_uplift_admin.sql (uplift kept, change seen)"
  },
  {
   "id": "REQ-1061",
