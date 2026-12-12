@@ -19,7 +19,7 @@ export type ReportRow = { code: string; subject: string; enabled: boolean; timin
 export const MARKETING_EMAIL_KEYS = ['marketing_everyone_enabled', 'marketing_weekly_enabled', 'marketing_weekly_dow', 'marketing_weekly_hour', 'marketing_weekly_cars',
   'marketing_new_vehicle_enabled', 'marketing_auto_volume', 'marketing_transactional_reserve', 'notify_marketing_daily_max'];
 
-const SOURCE: Array<[string, string]> = [['renter', 'Renters'], ['account', 'Accounts'], ['lead', 'Leads'], ['unfinished_form', 'Forms left unfinished']];
+const SOURCE: Array<[string, string]> = [['renter', 'Renters'], ['account', 'Accounts'], ['lead', 'Leads'], ['unfinished_form', 'Forms left unfinished'], ['inquiry', 'Asked us in the last 6 months']];
 const n = (v: number) => v.toLocaleString('en-CA');
 
 export function MarketingEmailsView({ d }: { d: MarketingEmailsData }) {
@@ -33,7 +33,7 @@ export function MarketingEmailsView({ d }: { d: MarketingEmailsData }) {
         <div className="ad-tile"><span className="ad-tile__k">Unsubscribed</span><b className="ad-tile__v" data-testid="mkt-unsubscribed">{n(d.unsubscribed)}</b><span className="ad-tile__s">{n(d.unsubscribed_30d)} in the last 30 days; {n(d.bounced)} bounced or complained</span></div>
       </div>
       <p className="small">Today marketing may send up to <b className="num" data-testid="mkt-daily-max">{n(d.daily_max)}</b> emails of the day&apos;s free capacity of {n(d.day_cap)}, between {d.hours} (Toronto time). Booking, payment and sign-in emails always go first; what does not fit waits for the next day.</p>
-      <p className="small muted">Where the addresses came from: {SOURCE.map(([k, l]) => `${l} ${n(d.by_source[k] ?? 0)}`).join(', ')}. An address counts once. Consent basis: given on carmacars.ca.</p>
+      <p className="small muted">Where the addresses came from: {SOURCE.map(([k, l]) => `${l} ${n(d.by_source[k] ?? 0)}`).join(', ')}. An address counts once. Consent basis: given on carmacars.ca, or an inquiry in the last 6 months.</p>
     </Card>
     <Card title="Campaigns" testId="mkt-campaigns">
       <Table<Campaign> rows={d.campaigns} rowKey={(c) => c.id} empty="No campaign yet." cols={[

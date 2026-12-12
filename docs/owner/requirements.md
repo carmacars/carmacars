@@ -8944,6 +8944,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r48rw_owner_money.sql section J
 - Done when: on the live site at 375 px, an Admin combines an owner's open invoices with one click, the master shows one line per invoice with the right total, one payment on it settles them all, voiding it restores them, and the owner sees the issued master on the web and in the app; and an owner combines their own open invoices and splits them again on the web and in the app.
 
+### REQ-1105 Marketing audience: everyone who asked us in the last 6 months, with every opt-out kept
+- Status: done
+- Asked: Dec 12 2026 16:54 UTC (coordinator relayed)
+- Owner: "How are there only 319 emails to send to? There should be way more."
+- Rule: the marketing audience adds, as CASL implied consent from an inquiry (6 months): renter leads staff typed in or took by phone or import, and people who emailed us from a personal mailbox. Never an automated or role inbox, staff, owners, investors, partners, insurers, adjusters or job applicants. Such an address leaves by itself 6 months after the inquiry. Renters and addresses given on the site stay as before (2520). Unsubscribes, bounces and complaints are never emailed.
+- Cause: live count Dec 12 (vps-ops email-reach): 897 distinct addresses held; 375 in the audience and emailable, 31 unsubscribed or bounced, 86 staff, owners or investors; of the 427 left out, 214 job applicants, 179 company, vendor or automated inboxes, 6 insurers, 34 personal addresses (mostly emails to rent@ and staff-typed leads). Most other customers come by phone or Turo with no email held (143 phone-only leads, 257 unmatched callers).
+- Proof: supabase/migrations/6702_req1105_audience_inquiries.sql (app.marketing_audience_refresh, app.marketing_inquiry_ok); .github/workflows/vps-ops.yml email-reach (counts only).
+- Test: supabase/tests/99_r37_no_credit_for_support.sql
+- Done when: live, Admin > Email campaigns shows "Asked us in the last 6 months" among the sources and the audience grows by about 30 to 40 addresses, with no unsubscribed address added.
+
 ### REQ-1073 Admin pages read as visible to tools and screen readers (reveal animation never sits on the revamp scope)
 - Status: done
 - Asked: Dec 12 2026 10:39 UTC (coordinator: on /admin/portals the browser automation saw only the intro line and every control as hidden, as with the hidden View as button)

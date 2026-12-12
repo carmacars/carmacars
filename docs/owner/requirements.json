@@ -10092,6 +10092,18 @@
     "test": "supabase/tests/99_r48rw_owner_money.sql section J"
   },
   {
+    "id": "REQ-1105",
+    "title": "Marketing audience: everyone who asked us in the last 6 months, with every opt-out kept",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 12 2026 16:54 UTC (coordinator relayed)",
+    "owner_quote": "\"How are there only 319 emails to send to? There should be way more.\"",
+    "rule": "the marketing audience adds, as CASL implied consent from an inquiry (6 months): renter leads staff typed in or took by phone or import, and people who emailed us from a personal mailbox. Never an automated or role inbox, staff, owners, investors, partners, insurers, adjusters or job applicants. Such an address leaves by itself 6 months after the inquiry. Renters and addresses given on the site stay as before (2520). Unsubscribes, bounces and complaints are never emailed.",
+    "done_when": "live, Admin > Email campaigns shows \"Asked us in the last 6 months\" among the sources and the audience grows by about 30 to 40 addresses, with no unsubscribed address added.",
+    "proof": "supabase/migrations/6702_req1105_audience_inquiries.sql (app.marketing_audience_refresh, app.marketing_inquiry_ok); .github/workflows/vps-ops.yml email-reach (counts only).",
+    "test": "supabase/tests/99_r37_no_credit_for_support.sql"
+  },
+  {
     "id": "REQ-1073",
     "title": "Admin pages read as visible to tools and screen readers (reveal animation never sits on the revamp scope)",
     "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",

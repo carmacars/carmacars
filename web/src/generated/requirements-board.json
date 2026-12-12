@@ -8410,6 +8410,16 @@
   "test": "supabase/tests/99_r48rw_owner_money.sql section J"
  },
  {
+  "id": "REQ-1105",
+  "title": "Marketing audience: everyone who asked us in the last 6 months, with every opt-out kept",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 16:54 UTC (coordinator relayed)",
+  "done_when": "live, Admin > Email campaigns shows \"Asked us in the last 6 months\" among the sources and the audience grows by about 30 to 40 addresses, with no unsubscribed address added.",
+  "reason": "",
+  "test": "supabase/tests/99_r37_no_credit_for_support.sql"
+ },
+ {
   "id": "REQ-1073",
   "title": "Admin pages read as visible to tools and screen readers (reveal animation never sits on the revamp scope)",
   "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",

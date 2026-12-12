@@ -41,6 +41,8 @@ name: vps-ops
 #   ai-check             read only (REQ-931/934): is the site's AI working? app.ai_served per day, provider and reason (7 days),
 #                        which AI settings the website container has (set or not, never a value of a key), the AI lines of its
 #                        log (masked), and one tiny test call (a few tokens) to the text model from inside the container.
+#   email-reach          read only (REQ-1105): counts of the distinct customer email addresses we hold, per source, how many
+#                        are in the marketing audience and why the rest are not. Counts only, never an address.
 # Every action ends with a ::notice summary (readable in the run's annotations without the logs).
 on:
   workflow_dispatch:
@@ -48,7 +50,7 @@ on:
       action:
         description: Which action
         type: choice
-        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check]
+        options: [backup-report, apply-retention, apply-storage-backup, copy-backups-bucket, pause-check, db-load, db-explain, crawl-report, load-test, map-tiles, map-tiles-status, reboot, ai-rewrite, prepaid-check, ai-check, email-reach]
         default: backup-report
       confirm:
         description: reboot - type REBOOT; load-test - type LOAD
@@ -242,6 +244,86 @@ jobs:
           docker run --rm "${envs[@]}" "$IMAGE" size sc:current --include '**/backups/**' < /dev/null
           REMOTE
 
+  email-reach:
+    if: inputs.action == 'email-reach'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Email addresses we hold vs the marketing audience (read only, counts only)
+        run: |
+          source scripts/deploy/vps.sh
+          vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE'
+          set -uo pipefail
+          P() { docker exec -i supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' 2>&1 | head -n 150; }
+          P <<'SQL'
+          create temp view reach_src as
+          select 'renter' src, lower(btrim(coalesce(nullif(r.email,''), u.email))) email, greatest(r.created_at, r.updated_at) at from renters r left join users u on u.id = r.user_id
+          union all select 'account', lower(btrim(email)), coalesce(last_sign_in_at, created_at) from users
+          union all select 'lead:' || coalesce(l.source,'web') || case when l.kind = 'turo_guest' then ':turo_guest' else '' end, lower(btrim(l.email)), l.created_at from leads l
+          union all select 'unfinished_form:' || form, lower(btrim(email)), first_at from contact_captures
+          union all select 'chat', lower(btrim(email)), created_at from chat_conversations
+          union all select 'visitor', lower(btrim(known_email)), null::timestamptz from visitor_sessions
+          union all select 'visitor_name', lower(btrim(email)), null from visitor_names
+          union all select 'quo_contact', lower(btrim(email)), created_at from quo_contacts
+          union all select 'driver', lower(btrim(email)), created_at from drivers
+          union all select 'game', lower(btrim(email)), created_at from game_claims
+          union all select 'chauffeur', lower(btrim(email)), created_at from chauffeur_requests
+          union all select 'etransfer_email', lower(btrim(e_transfer_email)), created_at from etransfer_requests
+          union all select 'agreement_signer', lower(btrim(signer_email)), created_at from rental_agreement_signers
+          union all select 'inbound_email', lower(btrim(from_address)), received_at from inbound_emails
+          union all select 'message_in', lower(btrim(from_address)), occurred_at from messages where channel = 'email' and direction = 'inbound'
+          union all select 'message_out', lower(btrim(to_address)), occurred_at from messages where channel = 'email' and direction = 'outbound';
+          create temp table reach as
+          select src, email, at from reach_src where email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' and not app.email_is_test(email)
+            and email !~ '@(carmacars\.ca|almash\.ca|blindspotcarrental\.ca)$';
+          create temp table people_staff as select distinct lower(u.email) email from users u join user_roles ur on ur.user_id = u.id where ur.role::text in ('admin','va','field','owner')
+            union select lower(email) from owners where email is not null union select lower(u.email) from investors i join users u on u.id = i.user_id;
+          \echo == totals
+          select 'distinct addresses held (customers and others)', count(distinct email) from reach;
+          select 'of them staff, owners or investors', count(distinct r.email) from reach r join people_staff s using (email);
+          select 'marketing_contacts rows', count(*) from marketing_contacts;
+          select 'audience (may be emailed)', count(*) from marketing_contacts m where app.marketing_can_email(m.email);
+          select 'held, not staff/owner, NOT in marketing_contacts', count(distinct r.email) from reach r where not exists (select 1 from marketing_contacts m where m.email = r.email) and not exists (select 1 from people_staff s where s.email = r.email);
+          select 'same, last seen within 2 years', count(distinct r.email) from reach r where r.at > now() - interval '2 years' and not exists (select 1 from marketing_contacts m where m.email = r.email) and not exists (select 1 from people_staff s where s.email = r.email);
+          \echo == per source: distinct, not in contacts (not staff/owner)
+          select src, count(distinct email), count(distinct email) filter (where not exists (select 1 from marketing_contacts m where m.email = r.email) and not exists (select 1 from people_staff s where s.email = r.email)) from reach r group by 1 order by 3 desc, 2 desc;
+          \echo == contacts not emailable, by reason
+          select case when app.email_suppressed(m.email, true) then coalesce((select string_agg(distinct x.reason, ',') from email_suppressions x where lower(x.email) = m.email), 'suppressed')
+                      when not app.marketing_can_email(m.email) then 'no consent (account unsubscribed or everyone switch off)' else 'ok' end, count(*)
+            from marketing_contacts m group by 1 order by 2 desc;
+          \echo == customers who booked or asked: bookings and requests by age
+          select 'renters with a booking', count(distinct b.renter_id), count(distinct b.renter_id) filter (where b.created_at > now() - interval '2 years') from bookings b;
+          select 'settings', marketing_everyone_enabled from app.settings();
+          \echo == the addresses not in the audience (not staff/owner): who they are
+          create temp table gap as select r.email, array_agg(distinct r.src order by r.src) srcs, max(r.at) last_at from reach r
+            where not exists (select 1 from marketing_contacts m where m.email = r.email) and not exists (select 1 from people_staff s where s.email = r.email) group by 1;
+          select case
+                   when g.email ~ '(no-?reply|notification|mailer-daemon|postmaster|bounce|donotreply|alerts?@|news(letter)?@|info@|support@|billing@|invoice|receipts?@|team@|hello@)' then 'automated or company inbox'
+                   when exists (select 1 from insurers i where lower(i.billing_email) = g.email) or exists (select 1 from insurer_adjusters a where lower(a.email) = g.email) then 'insurer or adjuster'
+                   when exists (select 1 from partner_signups p where lower(p.email) = g.email) or exists (select 1 from partners p where lower(p.email) = g.email) or exists (select 1 from referral_partners p where lower(p.email) = g.email) then 'partner'
+                   when exists (select 1 from job_applications j where lower(j.email) = g.email) then 'job applicant'
+                   when g.email !~ '@(gmail|googlemail|hotmail|outlook|live|yahoo|icloud|me|mac|msn|aol|rogers|bell|sympatico|shaw|telus|protonmail|proton|ymail|cogeco)\.' then 'company domain (vendor, insurer staff, business)'
+                   else 'personal address' end as kind,
+                 count(*), count(*) filter (where g.last_at > now() - interval '6 months') as last_6_months
+            from gap g group by 1 order by 2 desc;
+          \echo == personal addresses by where we hold them
+          select array_to_string(srcs, '+'), count(*) from gap g where g.email ~ '@(gmail|googlemail|hotmail|outlook|live|yahoo|icloud|me|mac|msn|aol|rogers|bell|sympatico|shaw|telus|protonmail|proton|ymail|cogeco)\.'
+             and not exists (select 1 from job_applications j where lower(j.email) = g.email) group by 1 order by 2 desc limit 20;
+          \echo == quo contacts not in the audience, by source_kind and role
+          select coalesce(q.source_kind,'-'), coalesce(q.role,'-'), count(*) from quo_contacts q join gap g on g.email = lower(btrim(q.email)) group by 1,2 order by 3 desc limit 20;
+          \echo == people we can reach only by phone (no email held)
+          select 'phone threads by match', match_kind, count(*), count(*) filter (where created_at > now() - interval '6 months') from phone_threads group by 2 order by 3 desc;
+          select 'leads with a phone and no email', count(*), count(*) filter (where created_at > now() - interval '6 months') from leads where nullif(btrim(email),'') is null and nullif(btrim(phone),'') is not null;
+          select 'renters with no email', count(*) from renters where nullif(btrim(email),'') is null;
+          select 'Turo guests (leads)', count(*), count(*) filter (where nullif(btrim(email),'') is not null) from leads where kind = 'turo_guest';
+          select 'inbound emails stored, first and count', min(received_at)::date, count(*) from inbound_emails;
+          \echo == inbound email senders not in the audience, by how they matched
+          select coalesce(e.match_how,'unmatched'), count(distinct lower(e.from_address)) from inbound_emails e join gap g on g.email = lower(btrim(e.from_address)) group by 1 order by 2 desc;
+          SQL
+          REMOTE
+          echo "::notice title=email-reach::counts in the log (read only)"
+
   db-load:
     if: inputs.action == 'db-load'
     runs-on: ubuntu-24.04
@@ -383,7 +465,7 @@ jobs:
           source scripts/deploy/vps.sh
           vps_ssh 'sudo bash -s' < /dev/null <<'REMOTE' | tee /tmp/ai.txt
           set -uo pipefail
-          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 80; }
+          P() { docker exec supabase-db psql -U supabase_admin -d postgres -XAt -F ' | ' -c "begin transaction read only; set local statement_timeout = '30s'; $1; rollback;" 2>&1 | head -n 150; }
           echo "== web container"; docker ps --filter name=carmacars-web --format '{{.Names}} {{.Image}} {{.Status}}'
           echo "== AI settings in the website container (set or not; model names only)"
           for k in AI_API_KEY CLOUDFLARE_ACCOUNT_ID AI_API_BASE LLM_PROVIDER PHOTO_PROVIDER LOCAL_OCR_URL; do printf '%s: %s\n' "$k" "$(docker exec carmacars-web sh -c "[ -n \"\${$k:-}\" ] && echo set || echo NOT SET")"; done
