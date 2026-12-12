@@ -402,7 +402,8 @@ select test.mk_line('ZCE-1', 'coverage_sold', 5000);
 select test.mk_line('ZCE-1', 'delivery', 4000);
 select test.mk_booking('ZCE-INS', 'ZCEA', 'zrm_r', '2026-11-10 10:00', '2026-11-12 10:00', 'returned', 20000);
 insert into insurers (id, name) values (test.id('insurer:zce'), 'ZCE Insurer');
-update bookings set bill_to = 'insurer', insurer_id = test.id('insurer:zce'), blocks_calendar = false where id = test.id('booking:ZCE-INS');
+update bookings set bill_to = 'insurer', insurer_id = test.id('insurer:zce'), blocks_calendar = false,
+       blocks_calendar_changed_by = test.id('zrm_admin'), blocks_calendar_reason = 'Insurer rental, dates not final' where id = test.id('booking:ZCE-INS');
 select test.mk_booking('ZCE-SH', 'ZCEB', 'zrm_r', '2026-11-03 10:00', '2026-11-04 10:00', 'returned', 15000);
 select test.mk_line('ZCE-SH', 'coverage_sold', 2500);
 update bookings set owner_id = v.owner_id from vehicles v where v.id = bookings.vehicle_id and bookings.booking_number like 'ZCE-%';
