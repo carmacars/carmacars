@@ -1,6 +1,7 @@
 'use client';
 import Link from '@/components/Link';
 import { usePathname } from 'next/navigation';
+import { MenuGroup } from '@/components/MenuGroup';
 import { topCurrent, type TopIcon, type TopLink } from './links';
 
 // REQ-143: the most used pages as their own buttons on the top bar, before Alerts and Account (the same .hd-act button:
@@ -31,8 +32,8 @@ export function PhoneMore({ links, create = [] }: { links: TopLink[]; create?: {
   if (!rest.length && !create.length) return null;
   return (
     <div className="hd-narrow" data-testid="phone-more">
-      {rest.map((l) => <Link prefetch={false} key={l.href} href={l.href} className="btn btn--quiet btn--sm hd-act" data-testid={`more-${l.icon}`}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{ICON[l.icon]}</svg><span className="hd-lbl">{l.label}</span></Link>)}
-      {create.map((l) => <Link prefetch={false} key={l.href} href={l.href} className="btn btn--quiet btn--sm hd-act" data-testid={`more-create-${l.label.toLowerCase().replace(/\W+/g, '-')}`}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14" /></svg><span className="hd-lbl">{l.label}</span></Link>)}
+      <MenuGroup title="Go to">{rest.map((l) => <Link prefetch={false} key={l.href} href={l.href} className="btn btn--quiet btn--sm hd-act" data-testid={`more-${l.icon}`}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{ICON[l.icon]}</svg><span className="hd-lbl">{l.label}</span></Link>)}</MenuGroup>
+      <MenuGroup title="Create">{create.map((l) => <Link prefetch={false} key={l.href} href={l.href} className="btn btn--quiet btn--sm hd-act" data-testid={`more-create-${l.label.toLowerCase().replace(/\W+/g, '-')}`}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14" /></svg><span className="hd-lbl">{l.label}</span></Link>)}</MenuGroup>
     </div>
   );
 }

@@ -9,6 +9,16 @@
   html .pt-card, html .ad-card, html .va-lane, html .ad-board__tile { background: var(--white); border: 0; border-radius: 12px; box-shadow: none; }
   html .ad-board { gap: var(--s-2); background: transparent; border: 0; }
   html .ad-board__count, html .va-lane__top { font-size: 1.5rem; }
+  /* Dec 12 (Abbas: "Why does this look like this"): the To do tiles are white here, so their words are dark (a count that
+     was white on the black board vanished), the red bar is clipped to the card's corners, and a tile never grows past its cell */
+  html .ad-board > li { min-width: 0; }
+  html .ad-board__tile { min-width: 0; height: 100%; overflow: hidden; color: var(--text); }
+  html .ad-board__tile:hover { background: var(--white); }
+  html .ad-board__label, html .ad-board__note { color: var(--text-2); }
+  html .ad-board__icon { background: var(--grey-100); color: var(--text-2); }
+  html .ad-board__tile.is-zero .ad-board__count { color: var(--grey-400); }
+  html .ad-board__tile.is-urgent .ad-board__count, html .ad-board__tile.is-urgent .ad-board__note { color: var(--red-600); }
+  html .ad-board__tile.is-urgent .ad-board__icon { background: var(--red-50); color: var(--red-600); }
 
   /* the portal hero: black with the red corner glow, its figures as glass tiles */
   html .pu-hero { border-radius: 16px; background: radial-gradient(90% 120% at 100% 0%, rgb(208 17 27 / 0.28), transparent 60%), var(--black); }
