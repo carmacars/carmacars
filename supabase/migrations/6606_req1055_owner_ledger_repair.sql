@@ -20,6 +20,7 @@
 --     and the two prepaid months become $300 each (the 0873 correction pattern), so it stays paid at $600.
 --     max's three upfront invoices (INV-1129 to 1131, $759 each recorded) get the same rule: KV Enterprise's $2,100 of
 --     Oct 15 paid them, $700 each (first and last month at $350, any other line removed).
+--  6. MD's INV-1218 billed first and last month at $350; his signed schedule says $300: the two lines become $300.
 -- SCHEMA_MARKER 6606. No applied migration is edited.
 
 -- ================================================================ 1. the voided one-day leftovers keep their prepaid credit used
@@ -163,6 +164,29 @@ begin
   perform pg_temp.req1055_upfront_to('INV-1130', 35000, 75900, 'first and last month $700, paid by the $2,100 e-Transfer of Oct 15');
   perform pg_temp.req1055_upfront_to('INV-1131', 35000, 75900, 'first and last month $700, paid by the $2,100 e-Transfer of Oct 15');
   perform set_config('app.silent', '', true);
+end $$;
+
+-- ================================================================ 6. MD's Tucson: first and last month at his signed $300
+-- INV-1218 (Dec 12) billed the first and last month at $350 each; his signed schedule VS-1020 says $300 a month. Nothing is
+-- paid or deducted on it, so the two lines become $300 (total $1,062.67). Silent, audited.
+do $$
+declare
+  i owner_invoices;
+begin
+  select * into i from owner_invoices where invoice_number = 'INV-1218';
+  if i.id is null or i.total_cents <> 116267 or i.paid_cents <> 0 or i.deducted_cents <> 0 or i.status not in ('draft', 'issued') then
+    raise notice '6606: INV-1218 is not the unpaid $1,162.67 invoice, left as it is';
+    return;
+  end if;
+  perform set_config('app.owner_line_correction', 'on', true);
+  update owner_invoice_lines set amount_cents = 30000
+   where owner_invoice_id = i.id and amount_cents = 35000
+     and (description ilike 'first month''s insurance fee%' or description ilike 'last month''s insurance fee%');
+  perform set_config('app.owner_line_correction', '', true);
+  insert into audit_log (actor_user_id, action, entity_table, entity_id, before, after)
+  values (null, 'owner_invoice_corrected', 'owner_invoices', i.id::text, jsonb_build_object('invoice', 'INV-1218', 'total_cents', 116267),
+          jsonb_build_object('total_cents', (select total_cents from owner_invoices where id = i.id),
+                             'reason', 'REQ-1055 first and last month at the signed $300', 'migration', '6606'));
 end $$;
 
 do $$ begin raise notice '6606: %', app.job_statements_refresh(); end $$;
