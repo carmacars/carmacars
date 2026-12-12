@@ -34,7 +34,7 @@ export default async function FieldPay({ searchParams }: { searchParams: Promise
   if (tab === 'spending') { const [f, o] = await Promise.all([fieldFinance(user.id), reimbursementsOwed(user.id)]); return (<><PageHead title="Field spending and pay details" kicker={data.period.label} />{tabs}<SpendingPanel rows={f.spends} /><ReimbursementsPanel owedCents={o.owedCents} people={o.people} /><PayIdentityPanel rows={f.ids} /></>); }
   if (tab === 'hours') return (<><PageHead title="Field hours" kicker={data.period.label} />{tabs}<HoursBoard data={data} base={base} extra="tab=hours&" /></>);
   if (tab === 'rates') return (<><PageHead title="Hourly rates" kicker={`The default is ${$(s.default_rate_cents)} an hour`} />{tabs}
-    <p className="small muted">Each field staff member is paid the default rate unless they have their own. The rate of a pay run is the rate when the run was started. The default, the overtime rule and vacation pay are in <Link prefetch={false} className="link" href="/admin/settings/program">Program settings</Link>. {overtimeWords(s.overtime_on, s.overtime_weekly_hours, s.overtime_bps)}</p>
+    <p className="small muted">Each person is paid the default rate unless they have their own. Rates and overtime are in <Link prefetch={false} className="link" href="/admin/settings/program">Program settings</Link>. {overtimeWords(s.overtime_on, s.overtime_weekly_hours, s.overtime_bps)}</p>
     <Table<Record<string, unknown>> testId="rates" rows={data.staff as unknown as Array<Record<string, unknown>>} empty="No field staff." cols={[
       { key: 'name', label: 'Staff member' }, { key: 'rate_cents', label: 'Hourly rate', num: true, render: (r) => $(r.rate_cents) },
       { key: 'own_rate', label: 'Own rate', render: (r) => (r.own_rate ? 'Yes' : 'Default') },
@@ -43,7 +43,7 @@ export default async function FieldPay({ searchParams }: { searchParams: Promise
   // r35 part C (1503): the run tab is the payroll of everyone, salaried office staff and field staff
   return (<>
     <PageHead title="Payroll" kicker={`${data.period.label}${data.period.ended ? ' (ended)' : ' (in progress)'}`} />{tabs}
-    <p className="small muted" data-testid="pay-note">Monthly, ready on the {s.pay_day_text ?? '10th'} for the month before: the office staff&apos;s monthly salary, the field staff&apos;s hours times their rate, the commissions and reimbursements approved by the time it is worked out. {overtimeWords(s.overtime_on, s.overtime_weekly_hours, s.overtime_bps)}{s.vacation_pay_bps > 0 ? ` Vacation pay of ${s.vacation_pay_bps / 100}% is added to field pay.` : ''} On the pay day you get a To do to approve it (Finance can also prepare it earlier). Approving sends each line to a verified Canadian bank account through Airwallex; the rest goes on one To do to pay by hand and record here. No income tax, CPP or EI is worked out here: that is for your accountant.</p>
+    <p className="small muted" data-testid="pay-note">Monthly, ready on the {s.pay_day_text ?? '10th'} for the month before. Finance checks it; you approve it. {overtimeWords(s.overtime_on, s.overtime_weekly_hours, s.overtime_bps)}{s.vacation_pay_bps > 0 ? ` Vacation pay of ${s.vacation_pay_bps / 100}% is added to field pay.` : ''} No income tax, CPP or EI is worked out here.</p>
     <Payroll userId={user.id} base={base} date={sp.date} />
     {/* r50 (3720): own-money expenses owed back, paid with the payroll */}
     <ReimbursementsPanel {...await reimbursementsOwed(user.id)} />

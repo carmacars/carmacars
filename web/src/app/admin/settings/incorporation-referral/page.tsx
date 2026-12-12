@@ -22,7 +22,7 @@ export default async function IncorporationReferral() {
   const refresh = ['/admin/settings/incorporation-referral'];
   return (<>
     <PageHead kicker={<Link prefetch={false} className="link" href="/admin/settings">Settings</Link>} title="Incorporation referral"
-      purpose="Owners who need a corporation for the lease route are sent to an online incorporation provider. Off until you paste your affiliate link." />
+      purpose="Owners are sent to an incorporation provider. Off until you add your link." />
     <Card title="The provider and the link" testId="ir-settings" aside={s.usable ? <Badge s="published">On</Badge> : <Badge s="draft">{s.enabled ? 'Not live yet' : 'Off'}</Badge>}>
       <Kv rows={[['Provider', s.provider_name], ['Affiliate link', s.link_template ?? 'Not set'], ['Commission', s.commission_note], ['Shown to owners', s.usable ? 'Yes: Incorporate now' : 'No: owners are asked to upload their corporate documents']]} />
       {!s.link_template && <p className="small">Sign up for the affiliate program first (your click): <a className="link" href={s.signup_url} target="_blank" rel="noopener noreferrer" data-testid="ir-signup">{s.signup_url}</a>. Then paste the tracking link it gives you here.</p>}
@@ -34,7 +34,7 @@ export default async function IncorporationReferral() {
     </Card>
     <Tiles items={[{ k: 'Owners referred', v: a.totals.referred }, { k: 'Incorporated', v: a.totals.incorporated }, { k: 'Commission received', v: $(a.totals.received_cents) }, { k: 'Waiting on Incorporate now', v: a.totals.waiting, sub: 'cars in that step' }]} />
     <Card title="Who was referred" testId="ir-referrals">
-      <p className="small muted">One row an owner: the code sent with the link, when they first and last opened it, and the car. Mark Incorporated when you see it in the provider&apos;s report, then Commission received when it is paid.</p>
+      <p className="small muted">One row an owner. Mark Incorporated when you see it in the provider&apos;s report, then Commission received when it is paid.</p>
       <Table<R> rows={a.referrals} rowKey={(x) => String(x.id)} empty="Nobody referred yet." cols={[{ key: 'owner', label: 'Owner', render: (x) => <Link prefetch={false} className="link" href={`/admin/owners/${String(x.owner_id)}`}>{String(x.owner)}</Link> },
         { key: 'car', label: 'Car' }, { key: 'ref_code', label: 'Code' }, { key: 'first_clicked_at', label: 'First opened', render: (x) => t(x.first_clicked_at) }, { key: 'clicks', label: 'Opens', num: true },
         { key: 'status', label: 'Status', render: (x) => <Badge s={x.status === 'commission_received' ? 'published' : x.status === 'void' ? 'closed' : 'draft'}>{STATUS[String(x.status)] ?? String(x.status)}</Badge> },

@@ -1,6 +1,6 @@
 import { rpc } from '@/lib/db/repo';
 import { siteUrl } from '@/lib/site';
-import { MAX_CLAIM_FILE_BYTES, TOOLS, bearer, claimFileKind, normalizeToolArgs, sha256Hex } from '@/features/api-access/tools';
+import { MAX_CLAIM_FILE_BYTES, MAX_VENDOR_FILE_BYTES, TOOLS, bearer, claimFileKind, normalizeToolArgs, sha256Hex } from '@/features/api-access/tools';
 import { oneStepHire } from '@/server/hire';
 import { bookNowAgreement } from '@/server/book-now';
 import { storage } from '@/integrations/storage';
@@ -103,6 +103,8 @@ export async function POST(req: Request) {
       if (run?.run === 'photo') r = await photo(hash, msg.params?.arguments as Record<string, unknown>, run.params as Record<string, unknown>, client);
       // a confirmed claim photo or estimate file (1873): the same, for a claim's incident
       if (run?.run === 'claim_file') r = await claimFile(hash, name, msg.params?.arguments as Record<string, unknown>, run.params as Record<string, unknown>, client);
+      // REQ-1018 (6520): a confirmed vendor invoice's file, stored here (never on a car or an owner), then sorted to its car and owner
+      if (run?.run === 'vendor_invoice') r = await vendorFile(hash, msg.params?.arguments as Record<string, unknown>, run.params as Record<string, unknown>, client);
       // r50 (5060): a company document's PDF (stored here, then recorded), or a text to sign rendered and sent to its signers
       if (run?.run === 'company_doc') r = await companyDoc(hash, msg.params?.arguments as Record<string, unknown>, run.params as Record<string, unknown>, client);
       if (run?.run === 'company_doc_send' && run.actor) r = await companyDocSend(run.actor, run.params as Record<string, unknown>);
@@ -110,8 +112,8 @@ export async function POST(req: Request) {
       // (staff-style requests wait for an Admin: bookNowAgreement does nothing until the booking is approved)
       if (r.ok && BOOK_NOW_TOOLS.includes(name)) {
         const done = r.result as { done?: boolean; result?: unknown } | undefined;
-        // REQ-860 (6370): revive_booking with silent true contacts nobody
-        const silent = name === 'revive_booking' && (msg.params?.arguments as { silent?: unknown } | undefined)?.silent === true;
+        // REQ-860 (6370), REQ-1011 (6397): a silent call contacts nobody (no agreement email, no Sign and pay link)
+        const silent = (msg.params?.arguments as { silent?: unknown } | undefined)?.silent === true;
         if (done?.done && !silent) await bookNowAgreement(done.result);
       }
       // REQ-741 (5730): Airwallex, read here with the server's key after the database checked the key, the scope and the preview
@@ -175,6 +177,26 @@ async function claimFile(hash: string, tool: string, args: Record<string, unknow
     const out = await rpc('server_api_claim_file_record' as never, { p_hash: hash, p_preview: String(args?.preview_id ?? ''), p_path: path, p_mime: kind.mime, p_sha: await sha256Hex(b64), p_client: client } as never, SR);
     return { ok: true, result: out };
   } catch (e) { return { ok: false, status: 400, error: e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'The file was not stored' }; }
+}
+
+async function vendorFile(hash: string, args: Record<string, unknown> | undefined, p: Record<string, unknown>, client: string): Promise<{ ok: boolean; status?: number; result?: unknown; error?: string }> {
+  const b64 = typeof args?.file_base64 === 'string' ? args.file_base64 : '';
+  if (!b64 || (await sha256Hex(b64)) !== p.file_sha256) return { ok: false, status: 400, error: 'The file differs from the preview: preview again' };
+  let bytes: Uint8Array;
+  try { bytes = Uint8Array.from(atob(b64.replace(/^data:[a-z]+\/[a-z]+;base64,/, '')), (c) => c.charCodeAt(0)); } catch { return { ok: false, status: 400, error: 'file_base64 is not base64' }; }
+  const kind = claimFileKind(bytes);
+  if (!kind) return { ok: false, status: 400, error: 'That file is not a PDF, JPEG or PNG' };
+  if (bytes.length > MAX_VENDOR_FILE_BYTES) return { ok: false, status: 400, error: 'The file must be under 8 MB' };
+  const path = `vendor-invoices/${new Date().getUTCFullYear()}/${crypto.randomUUID()}.${kind.ext}`;
+  const st = await storage();
+  try {
+    await st.put('documents', path, bytes, kind.mime);
+    const out = await rpc('server_api_vendor_invoice_record' as never, { p_hash: hash, p_preview: String(args?.preview_id ?? ''), p_path: path, p_mime: kind.mime, p_sha: await bytesSha(bytes), p_client: client } as never, SR);
+    return { ok: true, result: out };
+  } catch (e) {
+    await st.remove('documents', path).catch(() => undefined);
+    return { ok: false, status: 400, error: e instanceof Error ? e.message.replace(/^.*?ERROR:\s*/, '') : 'The file was not stored' };
+  }
 }
 
 async function companyDoc(hash: string, args: Record<string, unknown> | undefined, p: Record<string, unknown>, client: string): Promise<{ ok: boolean; status?: number; result?: unknown; error?: string }> {

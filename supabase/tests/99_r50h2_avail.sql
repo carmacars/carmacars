@@ -149,3 +149,21 @@ select test.eq('an Admin sets it available',
   app.door(test.id('av_admin'), 'aal2', 'admin_do', 'vehicle_status_set', jsonb_build_object('vehicle_id', test.id('vehicle:AVD'), 'status', 'available', 'reason', 'Cleaned on Nov 26')) ->> 'status', 'available');
 select test.eq('...logged with the reason', (select after ->> 'reason' from audit_log where action = 'vehicle_status_set' and entity_id = test.id('vehicle:AVD')::text order by at desc, id desc limit 1), 'Cleaned on Nov 26');
 select test.eq('the connector maps set_car_status to it', app.api_action('set_car_status') ->> 'name', 'vehicle_status_set');
+
+-- ================================================================ 8. set_car_plate (6563, REQ-1041): the connector reaches 5212's vehicle_plate_set
+select test.eq('the connector maps set_car_plate to vehicle_plate_set', app.api_action('set_car_plate') ->> 'name', 'vehicle_plate_set');
+select test.eq('...and an Admin sets the plate through it',
+  app.door(test.id('av_admin'), 'aal2', 'admin_do', 'vehicle_plate_set', jsonb_build_object('vehicle_id', test.id('vehicle:AVD'), 'plate', 'ab cd 12')) ->> 'plate', 'ABCD12');
+
+-- ================================================================ 9. a booked partner car needs its plate (6564, REQ-1041)
+select test.mk_vehicle('AVPC', 'av_own');
+select test.mk_owner('av_partner');
+insert into partners (owner_id, business_name, status) values (test.id('owner:av_partner'), 'Zzav Partner', 'active');
+update vehicles set supply_type = 'partner', partner_id = (select id from partners where owner_id = test.id('owner:av_partner')), plate = null where id = test.id('vehicle:AVPC');
+select test.eq('a partner car with no booking needs no plate', app.plate_needed((select v from vehicles v where v.id = test.id('vehicle:AVPC'))), false);
+select test.mk_booking('AV-PC1', 'AVPC', 'av_r', pg_temp.t(interval '10 days'), pg_temp.t(interval '12 days'), 'confirmed');
+select test.eq('once booked it needs one', app.plate_needed((select v from vehicles v where v.id = test.id('vehicle:AVPC'))), true);
+select test.eq('...and Admin gets the To do', (select count(*)::int from tasks where task_type = 'plate_needed' and vehicle_id = test.id('vehicle:AVPC') and queue = 'admin' and status = 'open'), 1);
+select test.ok('...and the pickup lists the plate', app.handover_blockers(test.id('av_admin'), test.id('booking:AV-PC1'), 'pickup') @> '[{"code": "plate"}]');
+select test.eq('an Admin sets it', app.door(test.id('av_admin'), 'aal2', 'admin_do', 'vehicle_plate_set', jsonb_build_object('vehicle_id', test.id('vehicle:AVPC'), 'plate', 'PQRS12')) ->> 'plate', 'PQRS12');
+select test.eq('...and the To do closes', (select count(*)::int from tasks where task_type = 'plate_needed' and vehicle_id = test.id('vehicle:AVPC') and status = 'open'), 0);

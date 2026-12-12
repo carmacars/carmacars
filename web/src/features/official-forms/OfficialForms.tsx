@@ -133,7 +133,7 @@ function FieldsPanel({ startOpen, children }: { startOpen: boolean; children: Re
 export function OfficialForms({ d, path = '/admin/settings/forms' }: { d: FormsData; /** the page to refresh (Admin settings, or the staff page for fleet) */ path?: string }) {
   return (
     <div className="stack" data-testid="official-forms">
-      <p className="small muted">Until a form&apos;s official PDF is uploaded, mapped and checked, owners get a data sheet with every value to copy onto the form. Upload the fillable PDF from ServiceOntario, choose what goes in each field, download a preview for one car, then use it for owners. Only the form&apos;s empty text boxes are filled; the PDF is otherwise kept exactly as published, and its checkboxes and signatures are done by hand, in ink.</p>
+      <p className="small muted">Until a form&apos;s official PDF is uploaded, mapped and checked, owners get a data sheet with every value to copy onto the form.</p>
       {d.forms.map((f) => {
         const t = f.current; const official = !!t?.file_key;
         return (

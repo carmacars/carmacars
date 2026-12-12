@@ -1,3 +1,4 @@
+import { Icon } from '@/ui/icons';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -64,7 +65,7 @@ function Tick({ label, on, set, testID }: { label: string; on: boolean; set: (v:
   return (
     <Pressable testID={testID} accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={() => set(!on)}
       style={{ minHeight: TOUCH + 8, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, borderWidth: 1.5, borderColor: on ? color.ok : color.line, backgroundColor: on ? color.okSoft : color.white, marginBottom: space.sm }}>
-      <View style={{ width: 28, height: 28, borderRadius: 8, borderWidth: 2, borderColor: on ? color.ok : color.muted, backgroundColor: on ? color.ok : color.white, alignItems: 'center', justifyContent: 'center' }}>{on ? <Text style={{ color: color.white, fontFamily: font.displayHeavy }}>✓</Text> : null}</View>
+      <View style={{ width: 28, height: 28, borderRadius: 8, borderWidth: 2, borderColor: on ? color.ok : color.muted, backgroundColor: on ? color.ok : color.white, alignItems: 'center', justifyContent: 'center' }}>{on ? <Icon name="tick" size={16} tint={color.white} /> : null}</View>
       <Text style={[type.body, { flex: 1, color: color.ink }]}>{label}</Text>
     </Pressable>
   );
@@ -403,7 +404,7 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
       {shown.map((x) => (
         <View key={x.id} testID={`part-${x.id}`} style={{ marginBottom: space.lg, paddingBottom: space.md, borderBottomWidth: 1, borderBottomColor: color.line }}>
           {!x.optional ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.sm }} accessible accessibilityRole="header" accessibilityLabel={`${x.title}: ${x.ok ? 'done' : 'to do'}`}>
-            <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: x.ok ? color.ok : color.line, backgroundColor: x.ok ? color.ok : color.white, alignItems: 'center', justifyContent: 'center' }}>{x.ok ? <Text style={{ color: color.white, fontSize: 12 }}>✓</Text> : null}</View>
+            <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: x.ok ? color.ok : color.line, backgroundColor: x.ok ? color.ok : color.white, alignItems: 'center', justifyContent: 'center' }}>{x.ok ? <Icon name="tick" size={14} tint={color.white} /> : null}</View>
             <Text style={[type.h3, { flex: 1 }]}>{x.title}</Text></View> : null}
           {x.body}
         </View>))}

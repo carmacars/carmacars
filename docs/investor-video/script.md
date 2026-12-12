@@ -96,7 +96,7 @@ Investors have their own portal: the account month by month, the payment schedul
 
 ## For our team (group)
 
-One staff portal for every function: queues with live timers, offers and rentals added fast, tolls matched to the renter, and handovers guided on a phone. Card payments at the car, insurer billing, and a training academy for every role.
+One staff portal for every function: queues with live timers, offers and rentals added fast, tickets disputed first and then charged, and handovers guided on a phone. Card payments at the car, insurer billing, and a training academy for every role.
 
 ## Admin and automation (group)
 

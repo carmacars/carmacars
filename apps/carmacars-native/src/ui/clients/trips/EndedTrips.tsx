@@ -50,7 +50,7 @@ export const EndedTrips: ClientComp<P> = ({ p, ctx }) => {
     <View testID="ended-trips">
       <Card>
         <H2 style={{ marginTop: 0 }}>Trips ended and not closed ({open.length})</H2>
-        <Small>A trip never checked out or in is closed at its booked times (or the time it came back). The renter gets no email for a back-dated close. Deposits are never released by themselves: an Admin presses Release below.</Small>
+        <Small>A trip never checked out or in is closed at its booked times (or the time it came back). The renter gets no email for a back-dated close.</Small>
         {open.length > 0 ? <View style={{ marginTop: space.md }}>
           <Pick label="Mark them" value={mark} onChange={(v) => setMark(v as typeof mark)} testID="ended-mark"
             options={[['on_time', 'Returned on time'], ['late', 'Returned late, at'], ...(canNoShow ? [['no_show', 'No-show (never picked up)'] as [string, string]] : [])]} />

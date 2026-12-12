@@ -1,4 +1,4 @@
--- 99: payroll (1503, monthly since 6503 REQ-1008). Salaried office staff are paid their monthly salary (by the days employed),
+-- 99: payroll (1503, monthly since 6630 REQ-1008). Salaried office staff are paid their monthly salary (by the days employed),
 -- field staff keep their hours and rate; on the 10th the run of the month before is built with an Admin To do; approving sends
 -- verified bank accounts through Airwallex and lists the rest to pay by hand; nothing is paid twice; Finance prepares the run (start, adjust, send for approval), only an Admin approves and records
 -- the payments (one by one or all at once); nothing is paid by itself; each person reads their own pay stubs.

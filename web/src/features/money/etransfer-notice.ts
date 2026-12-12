@@ -26,7 +26,10 @@ export function parseEtransferNotice(subject: string, body: string): EtransferNo
   if (!amt) return null;
   const amount_cents = Number(amt[1]!.replace(/,/g, '')) * 100 + Number(amt[2] ?? '0');
   if (!(amount_cents > 0) || amount_cents > 10_000_000) return null;
-  const sender = /(?:^|[\s:,.])([A-Z][A-Za-z'.-]*(?:\s+[A-Z][A-Za-z'.-]*){0,4})\s+(?:has\s+)?sent\s+you/.exec(flat)?.[1]
+  // "Sent From: parth" and "received $X from parth and it has been": the name as the sender typed it, any case.
+  const sender = /\bSent From:\s*(.{1,80}?)\s+(?:Amount|Message|Memo|Reference)\b/i.exec(flat)?.[1]
+    ?? /received \$[0-9,.]+(?: \(?CAD\)?)? from (.{1,80}?) and it has been/i.exec(flat)?.[1]
+    ?? /(?:^|[\s:,.])([A-Z][A-Za-z'.-]*(?:\s+[A-Z][A-Za-z'.-]*){0,4})\s+(?:has\s+)?sent\s+you/.exec(flat)?.[1]
     ?? /from\s+([A-Z][A-Za-z'.-]*(?:\s+[A-Z][A-Za-z'.-]*){0,4})(?=\s|[.,]|$)/.exec(flat)?.[1];
   const memo = /(?:^|\n)\s*(?:Message|Memo)\s*(?:from [^:\n]{1,60})?:\s*([^\n]{1,400})/i.exec(all)?.[1] ?? /\bMessage:\s*(.{1,200}?)(?:\s+(?:Reference|Ref)\b|$)/i.exec(flat)?.[1];
   const ref = /\b(?:Reference|Ref)(?:\s*(?:Number|No\.?|#))?\s*:?\s*([A-Z0-9]{6,40})\b/i.exec(flat)?.[1];

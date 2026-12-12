@@ -17,7 +17,9 @@ const WRITE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 export const SIGNED_SENDER_PREFIXES = [
   '/api/webhooks/', '/api/inbound/', '/api/tracker/ingest', '/api/jobs/', '/api/oauth/', '/api/mcp', '/api/email/send', '/api/unsubscribe',
   // REQ-351 (5845): Apple's PassKit web service, from the phone with the pass's own token
-  '/api/wallet/'
+  '/api/wallet/',
+  // REQ-890: the WhatsApp poster on the server, with its own bearer token
+  '/api/whatsapp-relay/'
 ] as const;
 
 const bare = (host: string) => host.toLowerCase().replace(/^www\./, '');

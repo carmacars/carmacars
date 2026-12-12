@@ -80,7 +80,7 @@ export const PermitBulk: ClientComp<{ waiting: Waiting[]; filed: Filed[]; cars: 
     <View testID="permit-bulk">
       <Card style={{ marginBottom: space.md }}>
         <H2>Upload ownership documents</H2>
-        <Small>Choose as many permit photos or PDFs as you have. Each is read for its VIN and plate and filed on the car with that VIN; the owner sees it in their portal. One whose VIN matches no car waits below: confirm the car its plate suggests, or pick the car.</Small>
+        <Small>Choose as many permit photos or PDFs as you have. Each is read for its VIN and plate and filed on the car with that VIN; the owner sees it in their portal.</Small>
         <Button label={busy ? 'Working' : 'Choose the files'} busy={busy} onPress={() => void run()} testID="permit-pick-label" />
         {rows.length > 0 ? <View testID="permit-rows">{rows.map((r) => <Text key={r.key} style={[type.small, { marginBottom: space.xs }]}><Text style={{ fontWeight: '700' }}>{r.name}</Text> {r.text}</Text>)}</View> : null}
       </Card>

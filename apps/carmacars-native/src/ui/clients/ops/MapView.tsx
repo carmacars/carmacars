@@ -1,7 +1,7 @@
 // Mirrors web/src/features/live-map/engine.ts (MapEngine): the Live map drawn with MapLibre. The website's own style: the
 // same dark land, regions, OpenStreetMap streets, highways and labels, the same dot colours, clusters, fleet cars and people.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Text, View } from 'react-native';
+import { Animated, Easing, Platform, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop, Circle as SvgCircle } from 'react-native-svg';
 import { Camera, GeoJSONSource, Layer, Map, ViewAnnotation, type CameraRef, type GeoJSONSourceRef, type MapRef } from '@maplibre/maplibre-react-native';
@@ -261,7 +261,17 @@ function Ripples({ burst, reduce }: { burst: { at: number; pts: Pt[] } | null; r
 type Box = Parameters<typeof separate>[0][number];
 const line = (a: Pt, b: Pt, properties: Record<string, unknown> = {}) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [a, b] }, properties });
 
-export function NativeMap({ site, dots, cars, people, focus, tv, hq = null, orders = [], trail = null, zone = null, globe = false, selCar = null, onSelect, onSelectCar }: {
+/** MapLibre has no web build (its map is a native view): the web preview of the app (expo export, the tap test) shows a
+ *  dark frame with the dot count instead of crashing the page; a phone always draws the real map. */
+export function NativeMap(p: Parameters<typeof MapOnPhone>[0]) {
+  if (Platform.OS === 'web') return (
+    <View testID="map-web-stand-in" style={{ height: 240, borderRadius: 12, backgroundColor: '#0A0B0E', alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ color: '#B8B8BD', fontFamily: font.medium, fontSize: 13 }}>{`Map: ${p.dots.length} dots, ${p.cars.length} cars, ${p.people.length} people`}</Text>
+    </View>
+  );
+  return <MapOnPhone {...p} />;
+}
+function MapOnPhone({ site, dots, cars, people, focus, tv, hq = null, orders = [], trail = null, zone = null, globe = false, selCar = null, onSelect, onSelectCar }: {
   site: string; dots: DotSpec[]; cars: CarSpec[]; people: PersonSpec[]; focus: { id: string; lng: number; lat: number } | null; tv: boolean;
   /** Home base: the marker, and where the arcs start. `orders`: an arc from home base to each (the pulse page). */
   hq?: { lat: number; lng: number } | null; orders?: Pt[];
