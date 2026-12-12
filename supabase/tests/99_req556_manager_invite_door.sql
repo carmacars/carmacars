@@ -223,3 +223,18 @@ select test.mk_renter('pr6414_r');
 select test.ok('renter profile: Sales reads a renter in their window', (public.door(test.id('pr6414_sales'), null, 'va_read', 'renter', jsonb_build_object('id', test.id('renter:pr6414_r'))) ->> 'id') is not null);
 select test.throws('renter profile: Sales still has no search', format($$select public.door(%L, null, 'va_read', 'find_renter', jsonb_build_object('q', 'Pr6414'))$$, test.id('pr6414_sales')), 'Not permit%');
 select test.ok('renter profile: the requests list carries the renter id', not exists (select 1 from jsonb_array_elements(app.admin_requests(null, '{}'::jsonb)) x where (x ->> 'sample') is distinct from 'true' and x ->> 'renter_id' is null));
+
+-- 6548 (REQ-1027): the Admin connector works a lead: note, status (spam keeps the Sales lost count clean), handled, assign
+select test.mk_user('ul6548_admin', 'admin');
+select test.mk_user('ul6548_sales', 'va', 'sales');
+insert into leads (kind, name, phone, source, status, assigned_to) values ('contact', 'Ul6548 Junk', '+14165550177', 'web', 'new', null);
+select test.throws('update lead: only an Admin', format($$select app.lead_update(%L, jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'note', 'x'))$$, test.id('ul6548_sales')), '%');
+select test.throws('update lead: something to change is needed', format($$select app.lead_update(%L, jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk')))$$, test.id('ul6548_admin')), 'Give a note%');
+select test.throws('update lead: spam needs a reason', format($$select app.lead_update(%L, jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'status', 'spam'))$$, test.id('ul6548_admin')), 'Say why%');
+select public.door(test.id('ul6548_admin'), 'aal2', 'ops_do', 'lead_update', jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'note', 'Called, no answer'));
+select test.eq('update lead: the note is logged', (select count(*)::integer from lead_contacts where lead_id = (select id from leads where name = 'Ul6548 Junk') and channel = 'note' and note = 'Called, no answer'), 1);
+select app.lead_update(test.id('ul6548_admin'), jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'status', 'spam', 'reason', 'Google Alerts mail'));
+select test.ok('update lead: spam is closed, handled and has no sales outcome', exists (select 1 from leads where name = 'Ul6548 Junk' and status = 'spam' and handled_at is not null and closed_reason = 'Google Alerts mail' and sales_outcome is null));
+select app.lead_update(test.id('ul6548_admin'), jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'), 'handled', false, 'assign_to', test.id('ul6548_sales')));
+select test.ok('update lead: opened again and given to the person', exists (select 1 from leads where name = 'Ul6548 Junk' and handled_at is null and assigned_to = test.id('ul6548_sales')));
+select test.ok('update lead: the connector names the action and the lead record', app.api_action('update_lead') ->> 'name' = 'lead_update' and (app.api_target('lead', jsonb_build_object('lead_id', (select id from leads where name = 'Ul6548 Junk'))) ->> 'status') = 'contacted');

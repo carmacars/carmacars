@@ -156,6 +156,8 @@ select test.throws('a renter cannot call the staff Messages', format($$select pu
 
 -- staff chats: the team group is its members', a direct chat is the two people's
 select test.eq('customer service is in the customer service team chat', app.msg_in_group(test.id('m981_cs'), (select id from msg_groups where kind = 'team' and team = 'cs')), true);
+select test.ok('6493: the team chat is in the list before anyone posts in it',
+  exists (select 1 from jsonb_array_elements(public.server_msg(test.id('m981_sales'), 'list', '{}'::jsonb) -> 'rows') x where x ->> 'convo' = 'g:' || (select id from msg_groups where kind = 'team' and team = 'sales')));
 select test.throws('field staff cannot read the customer service team chat',
   format($$select public.server_msg(%L, 'thread', jsonb_build_object('key', %L))$$, test.id('m981_field'), 'g:' || (select id from msg_groups where kind = 'team' and team = 'cs')), 'not yours');
 select test.lives('a direct chat with a colleague, and a post in it',

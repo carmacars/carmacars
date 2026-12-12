@@ -125,6 +125,10 @@ export const ADMIN_TOOLS: Tool[] = [
   // REQ-863 (6372)
   write('change_signin_email', 'Change an account\'s sign-in email', 'An Admin moves one account\'s sign-in email to a new address: the SAME sign-in user and the same data (owner, renter or staff), nothing re-created. Name the account with owner (the owner id or its current email) or user (the sign-in id), give the new email and the reason. The contact records follow, and a set-password link is sent to the new address. Refused when another account already signs in with that address. Safe to run again if the sign-in service failed the first time.', ['email', 'reason'],
     { owner: str('The owner id or the owner\'s current email'), user: id('The sign-in user id'), email: str('The new sign-in email'), reason: str('Why (5 characters or more)') }),
+  // REQ-1027 (6548)
+  write('update_lead', 'Work a lead', 'An Admin works one lead (from list_leads, lead_id): note logs a note on it; status sets contacted, qualified, closed or spam (closed and spam need reason, end any claim and mark it handled; the Sales won/lost numbers are not touched); handled true marks it handled and false opens it again; assign_to (a Sales or customer service user id) gives it to that person. Give at least one. Nothing is sent to the lead.', ['lead_id'],
+    { lead_id: id('The lead (list_leads gives lead_id)'), note: str('A note to log on the lead (up to 1000 characters)'), status: { type: 'string', enum: ['contacted', 'qualified', 'closed', 'spam'] },
+      reason: str('Why it is closed or spam (needed with those two)'), handled: { type: 'boolean', description: 'true: nothing more to do. false: open it again.' }, assign_to: id('A Sales or customer service person') }),
   write('allow_booking_overlap', 'Allow two bookings on one car', 'An Admin allows this booking to overlap another live booking on the same car at the same time (REQ-800: the bookings really overlapped). Needs the reason, kept and shown on both bookings with the Admin and the time, and logged in both histories. Every other booking still sees the car as taken. on false takes the override off (refused while the overlap still stands). Admins only.', ['booking'],
     { ...booking, reason: str('Why both bookings had the car at the same time (5 characters or more)'), on: { type: 'boolean', description: 'false takes the override off' } }),
   write('revise_offer', 'Revise an offer', 'Send a revised offer for a booking already offered. vehicle_id moves the offer to another car as the car box of Admin > Edit the offer does (the car must be free for the dates and open for bookings; a refusal names the booking or block in the way): it is priced again and sent as one new version; notify false sends nothing to the renter.', ['booking'],
@@ -638,3 +642,27 @@ export const DEPOSIT_WAIVE_TOOLS: Tool[] = [
     ['booking', 'approve'], { ...booking, approve: { type: 'boolean' }, reason: str('Decline: why (5 characters or more); approve: an optional note') })
 ];
 TOOLS.push(...DEPOSIT_WAIVE_TOOLS);
+
+// REQ-1018 (6520): vendor invoices CarmaCars paid, sorted to the car and its owner. A program owner is charged on our own DRAFT
+// owner invoice with the markup (Program setting, 15% by default; government fees, tolls and fines and a shareholder's car at
+// cost). Owners never see the vendor's invoice; nothing is sent to an owner.
+export const MAX_VENDOR_FILE_BYTES = 8 * 1024 * 1024;
+export const VENDOR_TOOLS: Tool[] = [
+  write('submit_vendor_invoice', 'Send in a vendor invoice we paid', 'A vendor invoice or receipt CarmaCars paid (a shop, parts, tires, towing, ServiceOntario, ...): the file plus the amount. It is matched to the car by vin, plate (on the invoice date) or car (make, model, year, colour, written as on the invoice), logged as a company expense on the car, and, for a program owner\'s car, charged to the owner on the car\'s DRAFT "Car costs" owner invoice: the amount before HST plus the markup, HST on it. The owner line says description and the date, never the vendor. Partner cars (01 Motors, Sauga City) and company cars get no owner charge. When no single car matches, it waits in Expenses > Vendor invoices to sort (list_vendor_invoices) with the likely cars. The same file or the same vendor and invoice number twice is refused. expense_id instead of a file sorts an expense already logged (add_expense, list_expenses) to its owner the same way. Nothing is emailed; an Admin issues the draft invoice when ready.',
+    ['amount_cents'], { file_base64: str('The invoice, base64 (PDF, JPEG or PNG, under 8 MB)'), amount_cents: cents('The amount before HST, in cents, as on the invoice'), hst_cents: cents('The HST on the invoice, in cents (0 if none)'),
+      vendor: str('Who was paid (kept for us only)'), invoice_number: str('The vendor\'s invoice or receipt number'), invoice_on: date('The invoice date'),
+      description: str('What was done, in words the owner reads on our invoice (for example "Front brake pads and rotors"); the vendor\'s name is taken out'),
+      category: str('An expense category code (maint_brakes, maint_tires, maint_oil, maint_service, maint_registration, field_towing, field_parts, ...); other by default'),
+      plate: str('The plate on the invoice'), vin: str('The VIN on the invoice (all 17 characters, or the end of it)'), car: str('The car as written (for example "2021 Tucson grey")'), vehicle_id: id('The car, when you know it'),
+      charge_owner: { type: 'boolean', description: 'false: CarmaCars keeps the cost, no owner charge. Default: a program owner\'s car is charged' },
+      markup_pct: { type: 'number', minimum: 0, maximum: 100, description: 'The markup for this one, in percent; leave out for the setting (15% by default, government fees at cost)' },
+      expense_id: id('An expense already logged, instead of a file and amount') }),
+  read('list_vendor_invoices', 'Vendor invoices', 'Vendor invoices sent in: status review (no single car found, or the amount missing: the likely cars are listed), filed (with the car, the owner, the markup, our charge and the draft owner invoice), discarded, or all. Newest first.',
+    { status: { type: 'string', enum: ['review', 'filed', 'discarded', 'all'], description: 'review by default' }, limit: { type: 'integer', minimum: 1, maximum: 200 } }),
+  write('sort_vendor_invoice', 'Sort a vendor invoice', 'File a vendor invoice on its car (vehicle_id or plate), with the amounts, the category, the markup or no owner charge; or set it aside (discard with the reason). A filed one moves to the other car while the owner\'s invoice is still a draft (refused once issued: void it first).',
+    ['id'], { id: id('The vendor invoice (list_vendor_invoices)'), vehicle_id: id('The car'), plate: str('Or the car\'s plate'), amount_cents: cents('The amount before HST'), hst_cents: cents('The HST'),
+      category: str('An expense category code'), description: str('What was done (the owner reads it)'), invoice_on: date('The invoice date'),
+      charge_owner: { type: 'boolean', description: 'false: no owner charge' }, markup_pct: { type: 'number', minimum: 0, maximum: 100, description: 'The markup in percent' },
+      discard: { type: 'boolean', description: 'Set it aside (not a cost of ours, sent twice)' }, reason: str('Why it is set aside') }, true)
+];
+TOOLS.push(...VENDOR_TOOLS);

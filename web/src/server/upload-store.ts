@@ -7,7 +7,7 @@ import { imageSniff } from '@/lib/file-sniff';
 // builds (<folder>/<year>/<uploader>/<uuid>.<ext>); the database then files it and refuses a key that is not the caller's own.
 const MAX = 15_000_000;
 export type UploadStored = { path: string; mime: string; sha256: string };
-export type UploadFolder = 'expenses' | 'permits' | 'payments' | 'claims';
+export type UploadFolder = 'expenses' | 'permits' | 'payments' | 'claims' | 'rideshare';
 
 export async function storeUpload(file: unknown, folder: UploadFolder, owner?: string): Promise<UploadStored> {
   if (!(file instanceof Blob) || file.size === 0) throw new Error('Choose a photo or a PDF.');
