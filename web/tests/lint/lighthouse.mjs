@@ -27,6 +27,9 @@ try {
       lcpMs: Math.round(a['largest-contentful-paint'].numericValue), tbtMs: Math.round(a['total-blocking-time'].numericValue),
       clsValue: Number((a['cumulative-layout-shift'].numericValue ?? 0).toFixed(3)), ttfbMs: Math.round(a['server-response-time']?.numericValue ?? 0),
       lcpElement: (a['largest-contentful-paint-element']?.details?.items?.flatMap((x) => x.items ?? [x]).find((x) => x.node)?.node?.selector ?? '').slice(0, 120),
+      // the heaviest images to fix (address, bytes that could be saved) and the scripts that block the main thread longest
+      images: (a['image-delivery-insight']?.details?.items ?? []).slice(0, 8).map((x) => `${Math.round((x.wastedBytes ?? 0) / 1024)} KiB ${String(x.url ?? x.node?.snippet ?? '').slice(0, 160)}`),
+      scripts: (a['bootup-time']?.details?.items ?? []).slice(0, 5).map((x) => `${Math.round(x.total)} ms ${String(x.url).slice(-90)}`),
       lcp: a['largest-contentful-paint'].displayValue, cls: a['cumulative-layout-shift'].displayValue, tbt: a['total-blocking-time'].displayValue, fcp: a['first-contentful-paint'].displayValue,
       failed: Object.values(a).filter((x) => x.score !== null && x.score < 0.9 && x.scoreDisplayMode !== 'informative' && x.scoreDisplayMode !== 'manual' && x.scoreDisplayMode !== 'notApplicable').map((x) => `${x.id} ${x.displayValue ?? ''}`.trim()).slice(0, 12)
     };

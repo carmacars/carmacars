@@ -51,6 +51,8 @@ jobs:
       - name: Report and judge
         run: |
           jq -r 'to_entries[] | "::notice title=pagespeed \(.key)::performance \(.value.performance); LCP \(.value.lcp) (\(.value.lcpElement)); TBT \(.value.tbt); CLS \(.value.cls); server \(.value.ttfbMs) ms; to fix: \(.value.failed | join(", "))"' reports/lighthouse.json
+          jq -r 'to_entries[] | "::notice title=pagespeed images \(.key)::\(.value.images | join(" | "))"' reports/lighthouse.json
+          jq -r 'to_entries[] | "::notice title=pagespeed scripts \(.key)::\(.value.scripts | join(" | "))"' reports/lighthouse.json
           bad=$(jq -r 'to_entries[] | select(.value.performance < 90 or .value.lcpMs > 2500 or .value.tbtMs > 200 or .value.clsValue > 0.1) | .key' reports/lighthouse.json)
           if [ -n "$bad" ]; then echo "::error title=pagespeed::below Google's good lines on mobile: $(echo $bad | tr ' ' ',')"; exit 1; fi
       - uses: actions/upload-artifact@v4
