@@ -8421,7 +8421,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-933 Portal calls show only your own calls (Admin sees all) (Dec 7 2026)
 - Status: built
-- Proof: supabase/migrations/6549_req933_own_calls_only.sql (provisional number, deploy thread may renumber): app.caller_live shows a non-Admin only the incoming calls they answered plus the calls they place; tests 99_r48_site_calls.sql and 99_r34n_caller_popup.sql updated and green on a fresh local database. Not changed: the Texts and calls inbox (phone_inbox), which stays a shared lane by REQ-698.
+- Proof: supabase/migrations/6598_req933_own_calls_only.sql: app.caller_live shows a non-Admin only the incoming calls they answered plus the calls they place; tests 99_r48_site_calls.sql and 99_r34n_caller_popup.sql updated and green on a fresh local database. Not changed: the Texts and calls inbox (phone_inbox), which stays a shared lane by REQ-698.
 - Asked: Dec 7 2026 16:20 UTC
 - Owner: "I also want to confirm that the calls that show up when you're signed into a portal are only showing up for the calls that you personally are on. So as admin, I see all of the calls that I'm taking on QUO and I'm making outbound, but a regular staff member would only see the calls that they are making themselves and they're getting to their extension, right?"
 - Rule: owned by Make calls and texts reliable.
