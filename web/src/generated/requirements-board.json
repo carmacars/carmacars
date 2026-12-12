@@ -9878,5 +9878,15 @@
   "done_when": "6647 is live, the three chapters read as in the repo, and the next train's CI runs the new check green.",
   "reason": "scripts/check-guides-published.mjs, .github/workflows/ci.yml, migrations/6647_req1069_guides_sweep.sql, docs/changes/2026-12-12-req1069-guides-sweep.md",
   "test": ""
+ },
+ {
+  "id": "REQ-1093",
+  "title": "Real \"Updated\" dates and no exaggerated claims (search engine rater guidelines, Dec 10 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 14:36 UTC (Abbas sent instagram.com/p/DgzRMrCE0bY, a carousel on the search engine's rater guidelines update of Dec 10: 189 pages, up from 182)",
+  "done_when": "the train is live, the home page \"Updated\" day is not today unless a fact changed today, and the claims check passes in CI.",
+  "reason": "",
+  "test": "web/src/features/seo/no-fleet-size.test.ts (REQ-1093 lines)"
  }
 ]
