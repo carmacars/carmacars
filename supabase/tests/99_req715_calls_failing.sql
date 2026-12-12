@@ -7,3 +7,9 @@ update outbound_calls set status = 'failed', ended_at = now() where staff_user_i
 select test.eq('one failure raises nothing', (select count(*) from tasks where task_type = 'calls_failing'), 0::bigint);
 update outbound_calls set status = 'failed', ended_at = now() where staff_user_id = test.id('cf_staff') and status = 'starting';
 select test.eq('two in a row raise one Admin To do', (select count(*) from tasks where task_type = 'calls_failing' and queue = 'admin'), 1::bigint);
+-- REQ-980 (6476, 6477): "Sent by" carries the name and the position
+select test.mk_user('cf_sales', 'va', 'sales');
+update staff_profiles set functions = '{sales,cs}' where user_id = test.id('cf_sales');
+select test.eq('sent-by line of a sales person', app.sent_by_line(test.id('cf_sales')), 'Cf Sales, Sales & Customer Service');
+select test.eq('sent-by line of an Admin', app.sent_by_line(test.id('cf_staff')), 'Cf Staff, Admin');
+select test.eq('sent-by line of nobody', app.sent_by_line(gen_random_uuid()), null::text);
