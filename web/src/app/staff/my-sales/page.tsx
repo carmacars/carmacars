@@ -45,9 +45,9 @@ export default async function MySales({ searchParams }: { searchParams: Promise<
         lead={(tier ? `${m.days} of ${m.target_days} rental days this month. You earn ${pctBps(m.rate_bps)} now${m.next ? `: ${m.next.to_go} more days and every rental this month earns ${pctBps(m.next.bps)}.` : ', the top tier.'}`
           : `You earn ${pctBps(m.rate_bps)} of the rental charge of each rental you source.`) + (m.mode === 'remote' && m.min_touches ? ` Remote: ${m.touches ?? 0} of ${m.min_touches} touches this month.` : '')}
         stats={<>
-          <StatCard label="Earned" value={tot.earned} format="cents" testId="ms-earned" sub="pending, approved and paid" />
-          <StatCard label="Approved, to be paid" value={tot.approved} format="cents" testId="ms-approved" />
-          {now && <StatCard label={`Booked revenue this ${period}`} value={now.revenue_cents} format="cents" testId="ms-revenue" sub={`${now.confirmed} bookings confirmed`} />}
+          <StatCard label="Earned" value={tot.earned} format="cents" testId="ms-earned" sub="any status" />
+          <StatCard label="To be paid" value={tot.approved} format="cents" testId="ms-approved" />
+          {now && <StatCard label={`Booked this ${period}`} value={now.revenue_cents} format="cents" testId="ms-revenue" sub={`${now.confirmed} confirmed`} />}
         </>}
         actions={<><Link prefetch={false} className="btn btn--sm btn--primary" href="/staff/quotes/new">New quote</Link><Link prefetch={false} className="btn btn--sm btn--ghost" href="/staff/bookings/new">Add a rental</Link></>}
         media={tier ? (

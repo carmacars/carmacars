@@ -11497,14 +11497,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: GAP (the check itself is the guard; run it against a train base)
 - Done when: 6647 is live, the three chapters read as in the repo, and the next train's CI runs the new check green.
 
-### REQ-1109 The app's To do page shows its tiles and buttons, and every page and click works on the app and the website (Dec 12 2026)
+### REQ-1116 The app's To do page shows its tiles and buttons, and every page and click works on the app and the website (Dec 12 2026)
 - Status: in progress
 - Asked: Dec 12 2026 19:24 UTC (Abbas, with a screenshot of the app's To do page: two blank white cards and an invisible Overview button)
 - Owner: "Wtf is happening here. Do a thorough review of all pages and clicks on the app and website"
 - Cause: a website rule of Dec 12 14:19 UTC (portal-mobile.css: To do tiles fill their cell's height, height 100%) reached the app's drawing layer; Yoga resolves a percentage height against the scroll view, so each tile was thousands of points tall and drew blank. The site's white-on-black Overview button (admin-ui.css .ad-today .btn--ghost) kept white words on the app's light hero.
 - Rule: the app draws a percentage height or min-height only inside a parent of fixed height or on a part placed absolutely, as CSS does; a site rule for words on a dark panel is undone where the app skin makes that panel light.
-- Proof: apps/carmacars-native/src/ui/screen/render.tsx (Block drops loose percentage heights), css.ts (Scope.fixedH), app-skin.ts (.ad-today .btn--ghost dark words)
-- Test: none (layout): the web export cannot show Yoga sizes; checked with yoga-layout (a 100% tile in a stretched grid row came out 8,550 pt tall, auto after the change) and layout-check on Admin To do at 393 px
+- Proof: apps/carmacars-native/src/ui/screen/render.tsx (Block drops loose percentage heights), css.ts (Scope.fixedH), app-skin.ts (.ad-today .btn--ghost dark words); review fixes found by squish-audit (every role, 375 and 1440) and layout-check (every app screen, 393): pages.css .keyspecs two columns on a phone, seo-viz.css long stat full row, admin.css danger button through --btn tokens and long purpose lines wrap, FinanceOverview 'None', my-sales short tile labels, va.css sales funnel 3 a row, guide.css table cells 7.5rem, owner.css narrow bucket tabs, bookings-now.css field frame free cars and Out now cards, app.css staff townhall line padding; tools: layout-check.mjs and squish-audit.mjs report unreadable words (contrast under 1.6), squish-audit also http-error, crash-panel and page-error
+- Test: none (layout): the web export cannot show Yoga sizes; checked with yoga-layout (a 100% tile in a stretched grid row came out 8,550 pt tall, auto after the change) and layout-check on Admin To do at 393 px; review: layout-check 869 app screens over 9 roles 0 problems, squish-audit 1,506 page views over 9 roles (left: sideways chip rows, map attribution, active pill false readings)
 - Done when: an app build with this change shows the To do tiles with their numbers and a readable Overview button on an iPhone, and a review of every page at 375 and 1440 on the website and at 393 in the app finds nothing broken.
 
 ### REQ-1122 The app uses the phone's own features for every role, on iPhone and Android
