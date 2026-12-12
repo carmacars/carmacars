@@ -9390,6 +9390,16 @@
   "test": "supabase/tests/99_r35c_payroll.sql section 5 (the run approves itself, an unverified bank account gets an approved Airwallex payout)"
  },
  {
+  "id": "REQ-1098",
+  "title": "Staff who left but are still owed money can sign in to My pay only (Dec 12 2026)",
+  "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 19:02 UTC",
+  "done_when": "Rushaan signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and loses even that once his final pay is paid.",
+  "reason": "migrations/6684_req1098_payee_portal.sql (app.staff_payee_owed, app.staff_payee_only, app.staff_payee_summary, door ops_read payee_summary and ops_do payee_pay_details_save, my_roles payee_only); web/src/app/staff/my-pay/page.tsx, web/src/server/portals.ts landingFor,...",
+  "test": "supabase/tests/99_r35c_payroll.sql section 6 (payee only while owed, other reads refused, closes when nothing is owed); web/src/features/staff/pay-details.test.ts (payeeState)"
+ },
+ {
   "id": "REQ-1001",
   "title": "Search engine spam policy: no list of cities in the footer (Dec 11 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",

@@ -15273,6 +15273,18 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1098",
+    "title": "Staff who left but are still owed money can sign in to My pay only (Dec 12 2026)",
+    "area": "REQ-991 Reviews on our own site: Verified rental (Mahad edit 37, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 19:02 UTC",
+    "owner_quote": "\"Rushaan needs access so he can get paid out. Make resigned staff with money owed a restricted portal so they can get paid\" and \"His access needs to be restricted tho\"",
+    "rule": "a staff member whose access ended (resigned or ended by an Admin) and who is still owed money (an unpaid pay line, an earned commission, an unpaid reimbursement or own-money spend, or a last day after the last approved pay run) can sign in, and only My pay opens (/staff/my-pay): their pay details, their pay statements and where each payment is. They hold no staff role, so no booking, customer or staff page opens. It closes by itself once nothing is owed.",
+    "done_when": "Rushaan signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and loses even that once his final pay is paid.",
+    "proof": "supabase/migrations/6684_req1098_payee_portal.sql (app.staff_payee_owed, app.staff_payee_only, app.staff_payee_summary, door ops_read payee_summary and ops_do payee_pay_details_save, my_roles payee_only); web/src/app/staff/my-pay/page.tsx, web/src/server/portals.ts landingFor, web/src/app/staff/no-access/page.tsx, web/src/server/actions/staff-pay.ts.",
+    "test": "supabase/tests/99_r35c_payroll.sql section 6 (payee only while owed, other reads refused, closes when nothing is owed); web/src/features/staff/pay-details.test.ts (payeeState)"
+  },
+  {
     "id": "REQ-1001",
     "title": "Google spam policy: no list of cities in the footer (Dec 11 2026)",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
