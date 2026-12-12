@@ -1,14 +1,14 @@
-# Owner statements complete by themselves, and the owner ledger repair (REQ-1053, REQ-1054; migrations 6603, 6604)
+# Owner statements complete by themselves, and the owner ledger repair (REQ-1054, REQ-1055; migrations 6605, 6606)
 
 The owner (Dec 12): "make sure that it is automatically done, where every single statement includes the last month's
 unpaid balance if it hasn't been paid out, and it includes the insurance if the insurance was never paid to us".
 
-- 6603: a car that starts renting before its approval gets its fee terms from its schedule, so its Insurance Fee is billed.
+- 6605: a car that starts renting before its approval gets its fee terms from its schedule, so its Insurance Fee is billed.
   After every build, unpaid invoices are taken from what is left of the payout (a payout brought forward included); what
   is left is a "Still owed" line and the "Still owed on invoices" total, taken from the next statement. Every draft is
   rebuilt every 10 minutes by `app.job_statements_refresh` (a build that changes nothing is rolled back), so the Rebuild
   button is no longer needed.
-- 6604: the six one-day leftover November invoices stay voided without giving back the prepaid month; Salah's Yukon
+- 6606: the six one-day leftover November invoices stay voided without giving back the prepaid month; Salah's Yukon
   December is billed in full; the $1,400 cash Mahad kept for CC-10004 comes off his balance (new deduction kind
   owner_kept_cash).
 

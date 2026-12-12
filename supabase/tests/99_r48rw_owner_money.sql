@@ -489,7 +489,7 @@ update program_settings set card_payments = true where id = (app.settings()).id;
 update program_settings set fee_evidence_gate = true where id = (app.settings()).id;
 
 
--- ================================================================ L. every statement is complete by itself (REQ-1053, 6603)
+-- ================================================================ L. every statement is complete by itself (REQ-1054, 6605)
 -- a car rented before its approval gets its fee terms from its schedule, so its Insurance Fee is billed
 select test.mk_owner('zrl_a');
 select test.mk_vehicle('ZRLA', 'zrl_a', 'managed', 30000, 0, 3000, date '2026-11-01');

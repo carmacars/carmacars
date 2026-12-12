@@ -1,4 +1,4 @@
--- 6603 (REQ-1053): every owner statement is complete on its own, with no hand steps.
+-- 6605 (REQ-1054): every owner statement is complete on its own, with no hand steps.
 -- The owner (Dec 12 04:23 UTC): "make sure that it is automatically done, where every single statement includes the last
 -- month's unpaid balance if it hasn't been paid out, and it includes the insurance if the insurance was never paid to us,
 -- and make sure all that stuff is automatically tracked."
@@ -23,7 +23,7 @@
 --  3. app.job_statements_refresh, every 10 minutes: every draft statement is rebuilt; a build that changes nothing is
 --     rolled back (no audit rows, no churn). An owner with an unpaid statement or an owed invoice and no statement for the
 --     open month (the newest month with drafts) gets one.
--- SCHEMA_MARKER 6603. No applied migration is edited.
+-- SCHEMA_MARKER 6605. No applied migration is edited.
 
 create function pg_temp.copy_grants(p_new regprocedure, p_old regprocedure) returns void
 language plpgsql as $$
@@ -41,7 +41,7 @@ alter table owner_statement_lines add constraint owner_statement_lines_line_type
   'rental', 'turo_trip', 'withheld', 'fees_deducted', 'owner_cost', 'refund_or_chargeback', 'arrears_moved', 'kickback_earned',
   'hst_on_payout', 'balance_brought_forward', 'later_revenue', 'flat_payment', 'referral_share', 'invoice_owing'));
 alter table owner_statements add column if not exists invoices_owing_cents bigint not null default 0 check (invoices_owing_cents >= 0);
-comment on column owner_statements.invoices_owing_cents is 'Unpaid owner invoices this statement could not cover (6603): shown as Still owed, taken from the next statement.';
+comment on column owner_statements.invoices_owing_cents is 'Unpaid owner invoices this statement could not cover (6605): shown as Still owed, taken from the next statement.';
 
 -- the statement PDF shows it in its totals
 do $$
@@ -49,7 +49,7 @@ declare
   d text := pg_get_functiondef('app.pdf_facts_0032(text, text, uuid)'::regprocedure);
   v_old text := '''balance_brought_forward_cents'', st.balance_brought_forward_cents, ''payout_cents'', st.payout_cents,';
 begin
-  if position(v_old in d) = 0 then raise exception '6603: the PDF totals were not found'; end if;
+  if position(v_old in d) = 0 then raise exception '6605: the PDF totals were not found'; end if;
   execute replace(d, v_old, v_old || ' ''invoices_owing_cents'', st.invoices_owing_cents,');
 end $$;
 
@@ -121,11 +121,11 @@ begin
           v_inv := v_inv + 1;
         end if;
       exception when others then
-        raise notice '6603: no invoice for car % month %: %', r.id, m, sqlerrm;
+        raise notice '6605: no invoice for car % month %: %', r.id, m, sqlerrm;
       end;
     end loop;
   end loop;
-  raise notice '6603: fee terms opened for % cars, % monthly invoices issued quietly', v_cars, v_inv;
+  raise notice '6605: fee terms opened for % cars, % monthly invoices issued quietly', v_cars, v_inv;
 end $$;
 
 -- ================================================================ 2. unpaid invoices: taken from the payout, the rest shown
@@ -186,11 +186,11 @@ end $$;
 revoke all on function app.owner_statement_take_owed(uuid) from public, anon, authenticated;
 grant execute on function app.owner_statement_take_owed(uuid) to service_role;
 
-alter function app.build_owner_statement(uuid, date, uuid) rename to build_owner_statement_pre6603;
+alter function app.build_owner_statement(uuid, date, uuid) rename to build_owner_statement_pre6605;
 create function app.build_owner_statement(p_owner uuid, p_month date, p_by uuid default null) returns uuid
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
-  v_id uuid := app.build_owner_statement_pre6603(p_owner, p_month, p_by);
+  v_id uuid := app.build_owner_statement_pre6605(p_owner, p_month, p_by);
 begin
   if v_id is not null then
     update owner_statements set invoices_owing_cents = 0 where id = v_id and status = 'draft';
@@ -198,7 +198,7 @@ begin
   end if;
   return v_id;
 end $$;
-select pg_temp.copy_grants('app.build_owner_statement(uuid, date, uuid)'::regprocedure, 'app.build_owner_statement_pre6603(uuid, date, uuid)'::regprocedure);
+select pg_temp.copy_grants('app.build_owner_statement(uuid, date, uuid)'::regprocedure, 'app.build_owner_statement_pre6605(uuid, date, uuid)'::regprocedure);
 
 -- ================================================================ 3. drafts refresh on their own
 -- What a statement says: its totals, vehicles and lines without row ids and build stamps.
@@ -236,11 +236,11 @@ begin
       v_before := app.owner_statement_fingerprint(s.id);
       perform app.build_owner_statement(s.owner_id, s.statement_month, null);
       if app.owner_statement_fingerprint(s.id) = v_before then
-        raise exception '6603_unchanged';   -- rolls the build back: nothing written
+        raise exception '6605_unchanged';   -- rolls the build back: nothing written
       end if;
       v_changed := v_changed + 1;
     exception when others then
-      if sqlerrm = '6603_unchanged' then v_same := v_same + 1;
+      if sqlerrm = '6605_unchanged' then v_same := v_same + 1;
       else v_err := v_err || jsonb_build_object(coalesce(s.statement_number, s.id::text), sqlerrm);
       end if;
     end;
@@ -267,15 +267,15 @@ begin
       -- kept only when it made a statement with something on it; otherwise rolled back, so it is not tried as new each run
       if not exists (select 1 from owner_statements x where x.owner_id = o.owner_id and x.statement_month = o.statement_month
                        and x.status = 'draft' and exists (select 1 from owner_statement_lines l where l.owner_statement_id = x.id)) then
-        raise exception '6603_nothing';
+        raise exception '6605_nothing';
       end if;
       v_new := v_new + 1;
     exception when others then
-      if sqlerrm <> '6603_nothing' then v_err := v_err || jsonb_build_object(o.owner_id::text, sqlerrm); end if;
+      if sqlerrm <> '6605_nothing' then v_err := v_err || jsonb_build_object(o.owner_id::text, sqlerrm); end if;
     end;
   end loop;
 
-  if v_err <> '{}'::jsonb then raise warning '6603 statements refresh: %', v_err; end if;
+  if v_err <> '{}'::jsonb then raise warning '6605 statements refresh: %', v_err; end if;
   return jsonb_build_object('changed', v_changed, 'unchanged', v_same, 'built', v_new, 'errors', v_err);
 end $$;
 revoke all on function app.job_statements_refresh(timestamptz) from public, anon, authenticated;
@@ -297,4 +297,4 @@ begin
 end $$;
 
 -- every draft now, so the open month is right the moment this is live
-do $$ begin raise notice '6603: %', app.job_statements_refresh(); end $$;
+do $$ begin raise notice '6605: %', app.job_statements_refresh(); end $$;
