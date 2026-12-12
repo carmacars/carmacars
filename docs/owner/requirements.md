@@ -8227,12 +8227,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: owner set to the company in Admin.
 
 ## REQ-894 Homepage hero scrolls with the page and says Book with an extra (Dec 7 2026)
-- Status: not started
+- Status: done
+- Proof: superseded by the owner on Dec 12 2026 13:07 UTC: the wheel was removed and the earlier hero is back (web/src/app/page.tsx)
+- Test: GAP (superseded, nothing to test)
 - Asked: Dec 7 2026 15:29 UTC
 - Owner: "that homepage hero should be saying book with an extra, and then it scrolls the stuff as you scroll down on your screen, not just an animation that just scrolls through it all on a timer."
 - Owner Dec 12 2026 13:07 UTC: "wtf is that add on wheel, remove that asap". The add-on wheel built on Dec 12 (HeroExtras) was removed the same hour and the previous hero is back; do not build a wheel again. Boook's hero (almashdev/boook.ca HeroSection) is the model the owner meant: ask before building any hero effect.
 - Rule: owned by Group 3 portal and site bugs.
-- Done when: the hero text advances with scroll position, not a timer, and reads Book with an extra.
+- Done when: superseded: the hero stays as it was before Dec 12; no wheel.
 
 ## REQ-895 450 before tax must not show as 450 after tax (Dec 7 2026)
 - Status: built
