@@ -109,6 +109,7 @@ export const HANDLERS: Handlers = {
       passkeys: { rp_id: relyingParty().id }, push: nativePushConfig() !== null, wallet: (await import('@/server/wallet')).walletReady(),
       turnstile: e.TURNSTILE_PROVIDER === 'off' ? 'off' as const : e.TURNSTILE_PROVIDER === 'fake' ? 'fake' as const : 'cloudflare' as const,
       min_app_version: '1.0.0',
+      card_wallets: { apple: e.APPLE_PAY_MERCHANT_ID?.trim() || null, google: e.GOOGLE_PAY_IN_APP === 'on' },
       ...await (await import('@/lib/site')).getMovers().then((movers) => ({ mover: movers[0] ?? null, movers })),
       rules: { min_age: f.min_renter_age, max_days: f.max_rental_days, notice_minutes: f.booking_min_notice_minutes, licence_classes: [...f.accepted_licence_classes].sort() },
       airports: f.airports.map((a) => ({ code: a.code, name: a.name })),
@@ -386,6 +387,17 @@ export const HANDLERS: Handlers = {
     const t = await signToken('wallet-trip', { n: b.booking_number, u: u.id, e: u.email }, 300);
     return ok({ url: `${env().NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}/api/wallet/trip/${t}` });
   },
+  // REQ-1122: the same pass on Android: recorded (so the wallet job updates it after a change), then Google's save page
+  'trip.googleWallet': async (c) => {
+    const w = await import('@/server/wallet');
+    if (!w.googleWalletReady()) return fail('not_ready', 'Google Wallet is not available yet.', 404);
+    const u = me(c);
+    const b = await (await import('@/server/portal/data')).findBooking({ id: u.id, email: u.email }, c.params.number!);
+    if (!b || !['confirmed', 'on_rent'].includes(b.status)) return fail('not_found', 'Booking not found.', 404);
+    await rpc('server_booking_wallet_issue', { p_booking: b.id, p_platform: 'google' }, SR);
+    const p = await w.passFactsOf(b.id);
+    return p ? ok({ url: await w.googleSaveUrl(p.facts) }) : fail('not_found', 'Booking not found.', 404);
+  },
   'me.rewardsWallet': async (c) => {
     const { walletReady } = await import('@/server/wallet');
     const { loyaltyFacts } = await import('@/server/wallet-card');
@@ -459,6 +471,7 @@ export const HANDLERS: Handlers = {
   'sales.offer': async ({ body }) => (await import('@/server/actions/offers')).offersDo(body.action, body.p),
 
   // ---------------------------------------------------------------- owner (src/server/owner/data.ts)
+  glance: async (c) => (await import('./glance')).glanceFor(me(c)),
   'owner.home': async (c) => {
     const u = me(c);
     const d = await import('@/server/owner/data');

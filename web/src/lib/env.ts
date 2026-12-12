@@ -137,6 +137,12 @@ const schema = z.object({
   /** Google Wallet stamp card (queue 240): the issuer ID of the Google Wallet console, and a service account (its email and
    *  its RSA private key, PKCS#8 PEM) that is a user of that issuer. All three set: "Add to Google Wallet" shows on the
    *  loyalty card and the card updates when a trip is stamped; any missing: hidden. */
+  /** REQ-1122: Apple Pay and Google Pay in the app's Airwallex card sheet. APPLE_PAY_MERCHANT_ID: the Apple Pay merchant ID
+   *  (merchant.ca.carmacars, registered in the Apple Developer account, its processing certificate uploaded to Airwallex);
+   *  the app build carries the same ID (APP_APPLE_PAY_MERCHANT). GOOGLE_PAY_IN_APP=on once Google approved the app for
+   *  Google Pay with Airwallex as the gateway. Unset: the sheet offers the card only. */
+  APPLE_PAY_MERCHANT_ID: z.string().optional(),
+  GOOGLE_PAY_IN_APP: z.enum(['on', 'off']).optional(),
   GOOGLE_WALLET_ISSUER_ID: z.string().optional(),
   GOOGLE_WALLET_SA_EMAIL: z.string().optional(),
   GOOGLE_WALLET_SA_KEY: z.string().optional(),

@@ -1,0 +1,62 @@
+// REQ-1123 (Abbas Dec 12 20:51Z: "make sure all iphone features are being tapped into", "And widgets and what not r being
+// used"): what the app's home and lock screen widgets and the trip's Live Activity show, worded once on the server and read
+// by the app (apps/carmacars-native src/widgets). One card per kind of account the person has, most pressing first:
+// Admin (what needs you), staff (today's check-ins and check-outs), renter (the trip and its clock), owner (earned this
+// month). A widget sits on a lock screen, so a card never names a person, a phone number or an address: a booking number,
+// a car and a time only. No imports: the app reads this file as it is.
+
+export type GlanceWho = 'admin' | 'staff' | 'renter' | 'owner';
+export interface GlanceCard {
+  who: GlanceWho;
+  /** "To do", "Today", "Your trip", "Your cars" */ title: string;
+  /** the one figure or name: "7", "3", "Honda Civic", "$1,240" */ big: string;
+  /** what the figure is: "need you", "check-ins and check-outs", "Pickup in", "earned this month" */ small: string;
+  /** at most three short lines */ lines: string[];
+  /** where a tap opens: a path of the site (the app opens its own screen for it) */ path: string;
+  /** an instant the card counts down to (the trip's pickup or return), else null */ until: string | null;
+}
+export interface GlanceTrip { number: string; car: string; label: string; until: string; path: string }
+export interface GlanceView { at: string; cards: GlanceCard[]; /** a trip whose pickup or return is within a day: the Live Activity */ trip: GlanceTrip | null }
+
+export interface GlanceInput {
+  now: string;
+  roles: { admin: boolean; staff: boolean; owner: boolean; renter: boolean };
+  need: number | null;
+  handovers: Array<{ booking_number: string; kind: 'pickup' | 'return'; at: string; vehicle: string; late: boolean }> | null;
+  trip: { number: string; car: string; label: string; until: string } | null;
+  earned: { cents: number | null; final: boolean } | null;
+}
+
+type Row = NonNullable<GlanceInput['handovers']>[number];
+const LIVE_WINDOW_MS = 24 * 3600_000;
+const clock = (iso: string) => new Date(iso).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Toronto' });
+const dollars = (cents: number) => `$${Math.round(cents / 100).toLocaleString('en-CA')}`;
+
+/** The cards and the Live Activity's trip, in the order a widget shows them (the first card is the small widget's). */
+export function glanceView(g: GlanceInput): GlanceView {
+  const cards: GlanceCard[] = [];
+  const rows = (g.handovers ?? []).slice().sort((a, b) => a.at.localeCompare(b.at));
+  const line = (r: Row) =>
+    `${clock(r.at)} ${r.kind === 'pickup' ? 'Check-in' : r.late ? 'Check-out, late' : 'Check-out'} ${r.booking_number} ${r.vehicle}`.trim();
+  if (g.roles.admin && g.need !== null) {
+    cards.push({ who: 'admin', title: 'To do', big: String(g.need), small: g.need === 1 ? 'needs you' : 'need you',
+      lines: rows.length ? [`${rows.length} check-in${rows.length === 1 ? '' : 's'} and check-outs today`] : ['No check-ins or check-outs today'], path: '/admin', until: null });
+  }
+  if ((g.roles.staff || g.roles.admin) && g.handovers) {
+    const late = rows.filter((r) => r.late).length;
+    cards.push({ who: 'staff', title: 'Today', big: String(rows.length), small: rows.length === 1 ? 'check-in or check-out' : 'check-ins and check-outs',
+      lines: rows.length ? rows.slice(0, 3).map(line) : ['Nothing due today'], path: g.roles.admin ? '/admin' : '/staff/today',
+      until: rows.find((r) => r.at >= g.now)?.at ?? null });
+    if (late) cards[cards.length - 1]!.lines.unshift(`${late} late`);
+    cards[cards.length - 1]!.lines = cards[cards.length - 1]!.lines.slice(0, 3);
+  }
+  if (g.roles.renter && g.trip) {
+    cards.push({ who: 'renter', title: 'Your trip', big: g.trip.car, small: g.trip.label, lines: [g.trip.number], path: `/account/bookings/${encodeURIComponent(g.trip.number)}`, until: g.trip.until });
+  }
+  if (g.roles.owner && g.earned && g.earned.cents !== null) {
+    cards.push({ who: 'owner', title: 'Your cars', big: dollars(g.earned.cents), small: g.earned.final ? 'paid out this month' : 'earned this month so far', lines: [], path: '/owner', until: null });
+  }
+  const t = g.trip;
+  const soon = t && Math.abs(Date.parse(t.until) - Date.parse(g.now)) <= LIVE_WINDOW_MS && Date.parse(t.until) >= Date.parse(g.now);
+  return { at: g.now, cards, trip: soon ? { ...t, path: `/account/bookings/${encodeURIComponent(t.number)}` } : null };
+}

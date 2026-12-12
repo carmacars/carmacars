@@ -157,6 +157,8 @@ export const ROUTES = {
   'trip.extendPay': bare('POST', '/trips/:number/extension/:id/pay'),
   // REQ-777: a short-lived link that opens the booking's Apple Wallet pass on the phone; fails when Wallet is not set up
   'trip.wallet': bare('POST', '/trips/:number/wallet'),
+  // REQ-1122: Android's "Add to Google Wallet" (the site's /account/bookings/:number/google-wallet)
+  'trip.googleWallet': bare('POST', '/trips/:number/google-wallet'),
   // REQ-780: the Rewards stamp card and the owner's earnings pass, as five minute links
   'me.rewardsWallet': bare('POST', '/me/rewards-wallet'),
   'owner.wallet': bare('POST', '/owner/wallet'),
@@ -185,6 +187,8 @@ export const ROUTES = {
   // REQ-844: a portal button that sends a file (a form: action, p as JSON, the files; src/server/mobile/portal/upload.ts)
   'portal.upload': photo('/portal/upload'),
   // ---- owner
+  // REQ-1123: the home and lock screen widgets and the trip's Live Activity (server/mobile/glance.ts)
+  glance: get('/glance'),
   'owner.home': get('/owner'),
   'owner.bookings': get('/owner/bookings'),
   'owner.statement': get('/owner/statements/:id'),
@@ -259,6 +263,8 @@ export interface AppConfig {
   payments: 'airwallex' | 'fake' | 'off';
   phone_sign_in: { enabled: boolean; us_allowed: boolean; code_length: number };
   passkeys: { rp_id: string }; push: boolean; wallet: boolean; turnstile: 'cloudflare' | 'fake' | 'off';
+  /** REQ-1122: Apple Pay (its merchant ID) and Google Pay in the app's card sheet, once each is set up; else card only */
+  card_wallets?: { apple: string | null; google: boolean };
   /** The oldest app build that still works with this server; an older app shows "Update the app". */
   min_app_version: string;
   /** REQ-845: the car that drives in on pull to refresh: a real car's side cutout (the site's drive-off art), null when none is made yet */
@@ -390,13 +396,13 @@ export interface PageDoc { page: string; title: string; /** the home hero's logo
 
 /** What each route answers with; a route not listed answers with whatever its server action returns. */
 export interface Responses extends PagesResponses, BookResponses, RenterResponses, AccountResponses, AuthResponses, ScreenResponses, PreviewResponses {
-  config: AppConfig; cars: Fleet; 'cars.available': Available[]; car: CarPage; content: PageDoc; 'content.deal': PageDoc; 'contact.send': { leadId: string };
+  config: AppConfig; cars: Fleet; glance: import('../glance/model.ts').GlanceView; 'cars.available': Available[]; car: CarPage; content: PageDoc; 'content.deal': PageDoc; 'contact.send': { leadId: string };
   'auth.signIn': MobileSession; 'auth.refresh': MobileSession; 'auth.phoneStart': { phone: string; display: string }; 'auth.phoneVerify': MobileSession & { needs_name?: boolean };
   'auth.passkeyOptions': PasskeyOptions; 'auth.passkeyVerify': MobileSession; 'auth.twoStep': MobileSession;
   me: Me; 'me.passkeys': PasskeyRow[]; 'me.passkeyOptions': PasskeyOptions; 'me.passkeyAdd': PasskeyRow[]; 'me.passkeyRemove': PasskeyRow[];
   'me.location': MyLocation; 'me.locationAct': MyLocation & { stored?: boolean };
   'me.deletionAsk': Deletion; 'me.deletionWithdraw': Deletion; 'me.pushOn': PushState; 'me.pushOff': PushState; 'me.pushTopics': PushState; 'me.pushTest': { queued: number };
-  'trip.wallet': { url: string }; 'me.rewardsWallet': { url: string }; 'owner.wallet': { url: string }; 'trip.payStart': StartedPayment; 'trip.upload': UploadSlot; 'trip.agreement': AgreementView; 'trip.esign': EsignView;
+  'trip.wallet': { url: string }; 'trip.googleWallet': { url: string }; 'me.rewardsWallet': { url: string }; 'owner.wallet': { url: string }; 'trip.payStart': StartedPayment; 'trip.upload': UploadSlot; 'trip.agreement': AgreementView; 'trip.esign': EsignView;
   'trip.checkinPhoto': { bucket: string; path: string }; 'trip.returnPhoto': { bucket: string; path: string }; 'trip.checkin': { status: string; reason?: string }; 'trip.return': { status: string }; 'field.photo': { key: string; problems?: string[] };
 }
 export type ResponseOf<I extends RouteId> = I extends keyof Responses ? Responses[I] : unknown;

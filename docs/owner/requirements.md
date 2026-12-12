@@ -11506,3 +11506,21 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: apps/carmacars-native/src/ui/screen/render.tsx (Block drops loose percentage heights), css.ts (Scope.fixedH), app-skin.ts (.ad-today .btn--ghost dark words)
 - Test: none (layout): the web export cannot show Yoga sizes; checked with yoga-layout (a 100% tile in a stretched grid row came out 8,550 pt tall, auto after the change) and layout-check on Admin To do at 393 px
 - Done when: an app build with this change shows the To do tiles with their numbers and a readable Overview button on an iPhone, and a review of every page at 375 and 1440 on the website and at 393 in the app finds nothing broken.
+
+### REQ-1122 The app uses the phone's own features for every role, on iPhone and Android
+- Status: in progress
+- Asked: Dec 12 2026 20:51 UTC (Abbas, via the coordinator)
+- Owner: "And also make sure all iphone features are being tapped into"
+- Rule: where the phone has a native way to do a job, the app uses it instead of a web stand-in: the phone's own calendar sheet for a trip or meeting (iOS and Android), Home Screen quick actions per role (long press on the icon), alert buttons (Open, Remind me in an hour), Google Wallet for a trip on Android next to Apple Wallet on iPhone, Apple Pay and Google Pay in the Airwallex card sheet once the merchant setup exists. Already in use: Face ID and passkeys, push, haptics, camera, ID and VIN scan, photo and document pick, location, share sheet, call and maps links, one-time code autofill, universal links, print, iPad and foldable layouts. Text follows the phone's text size (no fixed font scaling anywhere).
+- Proof: apps/carmacars-native/src/native-calendar.ts, src/ui/shortcuts.ts, src/push/index.ts (category cc), app/trip/[number]/index.tsx (Add to Google Wallet), src/logic/card-session.ts and src/ui/card-pay.ts (wallets), app.config.ts (expo-calendar, expo-quick-actions, Apple Pay entitlement when APP_APPLE_PAY_MERCHANT is set), web/src/server/mobile/routes.ts (trip.googleWallet, config card_wallets), web/src/lib/push/fcm.ts (aps.category), docs/changes/2026-12-12-req1122-phone-features.md
+- Test: apps/carmacars-native/src/logic/card-session.test.ts (wallets only when set), web/src/lib/push/fcm.test.ts (alert category)
+- Done when: a store build with these parts is on TestFlight and Play internal testing, and Apple Pay and Google Pay turn on after the owner's merchant steps.
+
+### REQ-1123 Home Screen and Lock Screen widgets, a Live Activity and the Dynamic Island for every role
+- Status: in progress
+- Asked: Dec 12 2026 20:51 UTC (Abbas, via the coordinator)
+- Owner: "And widgets and what not r being used"
+- Rule: one shared glance model (web/src/features/glance/model.ts) feeds an iPhone and Android widget: Admin sees what needs them on To do, staff see today's check-ins and check-outs, renters see their trip and its countdown, owners see this month's earnings. A renter's pickup or return within a day shows as a Live Activity on the Lock Screen and in the Dynamic Island with a live countdown. Cards never show a person's name, a phone number or an address, because they show on the Lock Screen.
+- Proof: web/src/features/glance/model.ts, web/src/server/mobile/glance.ts, contract.ts (glance), apps/carmacars-native/src/widgets/ (glance.ios.tsx, glance.android.tsx, trip.ios.tsx, sync.ts), app.config.ts (expo-widgets)
+- Test: web/src/features/mobile-api/contract.test.ts (no person on a card, Live Activity only within a day)
+- Done when: the widget and the Live Activity show on an iPhone from a TestFlight build and the widget on an Android phone, with the web glance route live.

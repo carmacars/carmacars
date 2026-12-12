@@ -50,6 +50,10 @@ const config: ExpoConfig = {
     googleServicesFile: iosFirebase,
     // links to the site open the app; passwords and passkeys saved for the site work in the app
     associatedDomains: [`applinks:${SITE}`, `applinks:www.${SITE}`, `webcredentials:${SITE}`],
+    // REQ-1122: Apple Pay in the card sheet only once the merchant ID exists (Apple account + Airwallex certificate)
+    ...(process.env.APP_APPLE_PAY_MERCHANT
+      ? { entitlements: { 'com.apple.developer.in-app-payments': [process.env.APP_APPLE_PAY_MERCHANT] } }
+      : {}),
     infoPlist: {
       CFBundleDevelopmentRegion: 'en_CA',
       // REQ-1031: the name under the icon is just CarmaCars; "car rental" is only in the App Store subtitle
@@ -129,6 +133,15 @@ const config: ExpoConfig = {
     'expo-video',
     // REQ-844: staff phone lines and the voice self check (Twilio, as the site's browser phone), calls answered through CallKit
     ['@twilio/voice-react-native-sdk', { microphoneUsageDescription: MIC, apsEnvironment: 'production' }],
+    // REQ-1123: the home and lock screen widget (src/widgets/glance.*.tsx) on iPhone and Android, and the trip's Live
+    // Activity in the Dynamic Island (src/widgets/trip.ios.tsx, registered at runtime, so not listed here)
+    ['expo-widgets', { enableAndroid: true, widgets: [{ name: 'Glance', displayName: 'CarmaCars', description: 'Your day: what needs you, check-ins and check-outs, your trip or your earnings.',
+      ios: { supportedFamilies: ['systemSmall', 'systemMedium', 'accessoryCircular', 'accessoryRectangular', 'accessoryInline'] },
+      android: { minWidth: 110, minHeight: 110, targetCellWidth: 2, targetCellHeight: 2, resizeMode: 'both' } }] }],
+    // REQ-1122: Add to calendar straight into the phone's calendar (the system's own event sheet)
+    ['expo-calendar', { writeOnlyAccess: true, calendarPermission: 'CarmaCars adds your pickup, return or meeting to your calendar when you ask it to.', writeOnlyCalendarPermission: 'CarmaCars adds your pickup, return or meeting to your calendar when you ask it to.', remindersPermission: false }],
+    // REQ-1122: the app icon's long-press shortcuts (src/ui/shortcuts.ts)
+    'expo-quick-actions',
   ],
   experiments: { typedRoutes: false },
   extra: {

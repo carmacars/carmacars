@@ -11,6 +11,8 @@ import { useFonts } from 'expo-font';
 import { LockScreen, OfflineBanner, PreviewBar } from '@/ui/shell';
 import { LaunchScreen } from '@/ui/loader';
 import { SiteHeader } from '@/ui/site';
+import { useWidgetSync } from '@/widgets/sync';
+import { useShortcuts } from '@/ui/shortcuts';
 // defines the live map's background location task before anything else runs (expo-task-manager needs it at the start)
 import '@/location';
 
@@ -32,6 +34,8 @@ function Shell() {
   const ready = appReady && fontsReady;
   const router = useRouter();
   const started = useRef(false);
+  useWidgetSync();
+  useShortcuts();
   useEffect(() => {
     if (!ready || started.current) return;
     started.current = true;
