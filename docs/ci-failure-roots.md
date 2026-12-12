@@ -20,3 +20,6 @@ REQ-1075. 66 red `ci` runs and about 60 red runs of other workflows in 7 days. T
 - Detect database test order leaks before the train: run the database suite in CI order on every branch that touches `supabase/tests`.
 - Build the site once per run and hand the build to the e2e jobs; today a build failure turns 12 jobs red.
 - `/cars` TBT over 200 ms and the partner photos already stored large (bucket `vehicle-public/partners`).
+
+## Added in the second pass (Dec 12 11:30Z)
+- e2e cascade: a stack that fails to build or start now fails each e2e job once (the full-stack step) and says so; the e2e, emails and SEO steps are skipped instead of failing three more times (`steps.stack.outcome` in ci.yml).

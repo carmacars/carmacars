@@ -371,8 +371,14 @@ jobs:
         working-directory: .
         run: node emails/build.mjs > /dev/null
       - uses: ./.github/actions/full-stack
+        id: stack
         with:
           save-caches: ${{ matrix.project == 'phone-375' && matrix.shard == 1 }}
+      # REQ-1075 (Dec 12, train 4w: the build went 1.9 MiB over its size budget and every e2e job showed three more red steps, the
+      # emails and SEO checks that need the running site). When the stack did not come up, say so once and skip what needs it.
+      - name: The stack did not come up (build, migrations or server), so nothing below can run
+        if: ${{ !cancelled() && steps.stack.outcome == 'failure' }}
+        run: echo "::error title=stack::the site did not build or start in this job; the end to end, emails and SEO steps were skipped, not failed (read the full-stack step above)"
       - name: End to end, accessibility
         env:
           BASE_URL: http://localhost:3000
@@ -388,12 +394,12 @@ jobs:
           retention-days: 1
           path: web/blob-report
       - name: Emails with database values
-        if: ${{ !cancelled() && inputs.e2e_grep == '' }}
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' && inputs.e2e_grep == '' }}
         run: |
           set +e; ../.github/ci-run.sh "Emails" node tests/lint/emails-db.mjs --no-shots > /tmp/emails.log; s=$?
           tail -n 40 /tmp/emails.log; echo "::notice title=emails::$(grep -E '^emails' /tmp/emails.log | paste -sd ';' -)"; exit $s
       - name: No SEO page runs off the side of the screen (REQ-827; every page shape, 375 and 1440, with a long word added)
-        if: ${{ !cancelled() && inputs.e2e_grep == '' && matrix.project == 'phone-375' && matrix.shard == 1 }}
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' && inputs.e2e_grep == '' && matrix.project == 'phone-375' && matrix.shard == 1 }}
         env:
           BASE_URL: http://localhost:3000
         run: ../.github/ci-run.sh "SEO overflow" node tests/lint/seo-overflow.mjs --per-shape 2
