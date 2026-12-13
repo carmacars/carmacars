@@ -12,6 +12,9 @@ The owner (Dec 13): "it keeps refreshing and showing a white error page that say
 - Pull to refresh works on every phone page with the car animation, not only pages with a car list; it loads only the
   car cutouts it shows.
 
+## Guides
+No guide change: no guide names pull to refresh or card photo sizes, and no button or path changed.
+
 ## For renters
 - The car list opens and scrolls on an iPhone without reloading or showing an error page.
 - Pull down on any page on a phone to refresh it, with the car animation.
