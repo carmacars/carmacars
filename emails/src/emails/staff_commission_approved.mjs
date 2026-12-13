@@ -8,13 +8,13 @@ export default {
   category: 'transactional',
   from: FROM.hello,
   digest: false,
-  trigger: 'An Admin approves one or more of a staff member\'s commissions (Admin > Money > Staff commissions). One email to that staff member, at their own address, for each approval. A Sales commission is approved after its month ends. Nothing is paid yet: the payment is recorded separately.',
+  trigger: 'An Admin approves one or more of a staff member\'s commissions (Admin > Money > Staff commissions). One email to that staff member, at their own address, for each approval. A Sales commission is approved after its month ends. Nothing is paid yet: it is paid with the monthly payroll on the 10th (REQ-1008). Never sent to an Admin or company account (6685).',
   timing: 'Immediate',
   subject: 'Commission approved: {{commission_total}}',
   preheader: '{{commission_count}} commission(s) approved. You will hear from us again when it is paid.',
   ref: 'Commissions',
   body: [
-    hero('Commission approved', 'Your commission is approved', 'Hi {{first_name}}. An Admin approved the commissions below. They are paid by hand, on your pay statement or by transfer, and we will email you when that is done.'),
+    hero('Commission approved', 'Your commission is approved', 'Hi {{first_name}}. An Admin approved the commissions below. They are paid with your monthly pay on the 10th, by bank transfer to the account in your profile, and we email you when it is sent.'),
     figure('Approved', '{{commission_total}}', '{{commission_count}} commission(s)'),
     table({
       each: 'commissions',

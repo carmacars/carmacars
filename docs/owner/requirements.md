@@ -11051,7 +11051,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: a staff member whose access ended (resigned or ended by an Admin) and who is still owed money (an unpaid pay line, an earned commission, an unpaid reimbursement or own-money spend, or a last day after the last approved pay run) can sign in, and only My pay opens (/staff/my-pay): their pay details, their pay statements and where each payment is. They hold no staff role, so no booking, customer or staff page opens. It closes by itself once nothing is owed.
 - Proof: supabase/migrations/6684_req1098_payee_portal.sql (app.staff_payee_owed, app.staff_payee_only, app.staff_payee_summary, door ops_read payee_summary and ops_do payee_pay_details_save, my_roles payee_only); web/src/app/staff/my-pay/page.tsx, web/src/server/portals.ts landingFor, web/src/app/staff/no-access/page.tsx, web/src/server/actions/staff-pay.ts.
 - Test: supabase/tests/99_r35c_payroll.sql section 6 (payee only while owed, other reads refused, closes when nothing is owed); web/src/features/staff/pay-details.test.ts (payeeState)
+- Also (6685, Dec 13): someone whose access ended is never held by the academy pay hold (they can never finish it), and a VA with the Field function is paid the field hours they clocked (Rushaan's 8 h 53 min were left out of November).
 - Done when: Rushaan signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and loses even that once his final pay is paid.
+
+### REQ-1130 No salary without a signed staff agreement and clocked time (Dec 13 2026)
+- Status: in progress
+- Asked: Dec 13 2026 02:02 UTC, on the 5 overseas VAs on the November 2026 payroll
+- Owner: "None of those people are owed any money, they didn't work…" and "Make sure that never happens again"
+- Rule: a monthly salary accrues only for a person who signed their staff agreement (an onboarding-exempt person counts from their start), counted from the day they signed or started, whichever is later, and only in a pay period with clocked time. Salary lines of an approved run that this rule gives nothing are removed (logged), and a pay-by-hand To do with nothing left to pay is closed.
+- Proof: supabase/migrations/6685_req1114_req1130_staff_pay.sql (app.staff_agreement_signed_on, app.pay_salary_period patched, the November lines removed once)
+- Test: supabase/tests/99_r35c_payroll.sql section 7 (no salary without a signed agreement, none without clocked time)
+- Done when: the live November 2026 run has no line for the 5 VAs who never worked, the "Pay 5 overseas staff" To do is closed, and a new hire who has not signed or clocked in gets no salary line in the next run.
 
 ### REQ-1001 Google spam policy: no list of cities in the footer (Dec 11 2026)
 - Status: in progress
