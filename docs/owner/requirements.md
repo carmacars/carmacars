@@ -3487,7 +3487,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-296 Date picker opens above every dialog; staff offers can start now
 - Status: in progress
-- Proof: Calendar in the dialog's top layer: web/src/components/DateInput.tsx:131-133. Staff and Admin offers take a pickup from now: 3420. Branch lszb3a-w07: the offer and quote forms (web and app) no longer say "At least 2 hours from now" (features/offers/pickup-passed.ts PICKUP_FROM_NOW)
+- Proof: Calendar in the dialog's top layer: web/src/components/DateInput.tsx:131-133. Staff and Admin offers take a pickup from now: 3420. Branch lszb3a-w07: the offer and quote forms (web and app) no longer say "At least 2 hours from now" (features/offers/pickup-passed.ts PICKUP_FROM_NOW); the customer service guide too (migration 7060)
 - Test: GAP
 - Asked: Nov 23 (chat turn 5896)
 - Owner: "I can't reopen it because the calendar shows up behind the pop-up for the reopen offer. So that has to be fixed ASAP. Also, just manually reopen the offer for me, please."
