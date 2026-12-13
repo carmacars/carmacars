@@ -535,6 +535,17 @@ jobs:
             join cron.job_run_details d on d.start_time <= t.at and coalesce(d.end_time, now()) >= t.at - interval '6 seconds'
             join cron.job j on j.jobid = d.jobid order by t.at, secs desc;
           SQL
+          echo "== one heal run, rolled back: time per function inside it"
+          Q <<'SQL'
+          begin;
+          set local track_functions = 'all';
+          select clock_timestamp() t0 \gset
+          select app.job_heal();
+          select round(extract(epoch from clock_timestamp() - :'t0'::timestamptz)::numeric, 2) total_s;
+          select schemaname || '.' || funcname fn, calls, round(total_time::numeric) total_ms, round(self_time::numeric) self_ms
+            from pg_stat_xact_user_functions order by total_time desc limit 25;
+          rollback;
+          SQL
           echo "== heal job length, 48 h, by minute of the hour mod 5"
           Q <<'SQL'
           select extract(minute from d.start_time)::int % 5 m5, count(*) runs, round(avg(extract(epoch from d.end_time - d.start_time))::numeric, 2) avg_s,
