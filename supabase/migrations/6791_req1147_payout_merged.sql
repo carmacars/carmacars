@@ -1,4 +1,4 @@
--- 6790 (REQ-1146, owner Dec 13 2026 21:17 UTC): "you shouldn't cancel the October owner payout. You should just make
+-- 6791 (REQ-1147, owner Dec 13 2026 21:17 UTC): "you shouldn't cancel the October owner payout. You should just make
 -- something there say that it's been pushed into the November one, or it's been merged into the November one."
 -- Before: approving a statement that brings an unpaid earlier statement forward (6483) cancelled the earlier payout. The
 -- next payout run (6060 app.payout_run_build, run again by every payroll approval, 6680) saw an approved statement with
@@ -13,7 +13,7 @@
 --     statement is reissued (before, a payout dated after the payout date kept it off the rebuilt statement).
 --  6. Owner home: each payout carries merged_into ("November"), each statement merged_into; the cancelled copies a
 --     merge replaced are not shown. Backfill: every live payout of a carried statement becomes merged.
--- SCHEMA_MARKER 6790. No applied migration is edited.
+-- SCHEMA_MARKER 6791. No applied migration is edited.
 set local check_function_bodies = off;
 
 create function pg_temp.copy_grants(p_new regprocedure, p_old regprocedure) returns void
@@ -32,7 +32,7 @@ alter table payouts add constraint payouts_status_check
   check (status in ('draft', 'pending_approval', 'approved', 'sent', 'paid', 'failed', 'cancelled', 'merged'));
 alter table payouts add column if not exists merged_into_statement_id uuid references owner_statements (id);
 comment on column payouts.merged_into_statement_id is
-  'REQ-1146 (6790): status merged = this payout is paid inside the payout of that later statement, which brought it forward.';
+  'REQ-1147 (6791): status merged = this payout is paid inside the payout of that later statement, which brought it forward.';
 
 -- ================================================================ 2. who carries a statement
 create function app.payout_carrier(p_statement uuid) returns uuid
@@ -82,11 +82,11 @@ create trigger payouts_merged before insert or update on payouts for each row ex
 -- (6060 index: status not in ('cancelled', 'failed'); unchanged)
 
 -- ================================================================ 4. approving merges, not cancels
-alter function app.approve_owner_statement(uuid, uuid) rename to approve_owner_statement_pre6790;
+alter function app.approve_owner_statement(uuid, uuid) rename to approve_owner_statement_pre6791;
 create function app.approve_owner_statement(p_statement uuid, p_admin uuid) returns uuid
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare
-  v_payout uuid := app.approve_owner_statement_pre6790(p_statement, p_admin);
+  v_payout uuid := app.approve_owner_statement_pre6791(p_statement, p_admin);
   v_number text := (select statement_number from owner_statements where id = p_statement);
   r record;
 begin
@@ -105,7 +105,7 @@ begin
   end loop;
   return v_payout;
 end $$;
-select pg_temp.copy_grants('app.approve_owner_statement(uuid, uuid)'::regprocedure, 'app.approve_owner_statement_pre6790(uuid, uuid)'::regprocedure);
+select pg_temp.copy_grants('app.approve_owner_statement(uuid, uuid)'::regprocedure, 'app.approve_owner_statement_pre6791(uuid, uuid)'::regprocedure);
 
 -- ================================================================ 5. a merged payout comes forward again on a reissue
 create or replace function app.owner_unpaid_statements(p_owner uuid, p_month date)
@@ -129,11 +129,11 @@ language sql stable security definer set search_path = public, app, pg_temp as $
 $$;
 
 -- ================================================================ 6. the owner sees it merged
-alter function app.owner_portal_home(uuid) rename to owner_portal_home_pre6790;
+alter function app.owner_portal_home(uuid) rename to owner_portal_home_pre6791;
 create function app.owner_portal_home(p_by uuid) returns jsonb
 language plpgsql stable security definer set search_path = public, app, pg_temp as $$
 declare
-  v jsonb := app.owner_portal_home_pre6790(p_by);
+  v jsonb := app.owner_portal_home_pre6791(p_by);
   v_owner uuid;
 begin
   if v is null or not (v ? 'payouts') then return v; end if;
@@ -150,7 +150,7 @@ begin
                      order by i), '[]'::jsonb)
                      from jsonb_array_elements(coalesce(v -> 'statements', '[]'::jsonb)) with ordinality as e(x, i)));
 end $$;
-select pg_temp.copy_grants('app.owner_portal_home(uuid)'::regprocedure, 'app.owner_portal_home_pre6790(uuid)'::regprocedure);
+select pg_temp.copy_grants('app.owner_portal_home(uuid)'::regprocedure, 'app.owner_portal_home_pre6791(uuid)'::regprocedure);
 
 -- ================================================================ backfill
 -- a live payout (not sent to Airwallex) of a carried statement: merged
@@ -167,5 +167,5 @@ update payouts p set status = 'merged', merged_into_statement_id = app.payout_ca
                    and not exists (select 1 from payouts q where q.owner_statement_id = c.owner_statement_id and q.status not in ('cancelled', 'failed'))
                  order by c.owner_statement_id, c.updated_at desc, c.created_at desc);
 insert into audit_log (action, entity_table, entity_id, after)
-select 'payout_merged', 'payouts', p.id::text, jsonb_build_object('status', 'merged', 'merged_into_statement_id', p.merged_into_statement_id, 'by', '6790 backfill')
+select 'payout_merged', 'payouts', p.id::text, jsonb_build_object('status', 'merged', 'merged_into_statement_id', p.merged_into_statement_id, 'by', '6791 backfill')
   from payouts p where p.status = 'merged';

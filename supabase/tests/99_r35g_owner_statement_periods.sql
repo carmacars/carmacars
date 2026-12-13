@@ -98,7 +98,7 @@ select test.eq('unpaid October is brought forward onto November',
     where s.statement_month = date '2026-11-01' and l.brought_forward_statement_id is not null),
   (select payout_cents from osp_st where statement_month = date '2026-10-01')::numeric);
 select app.approve_owner_statement((select id from osp_st where statement_month = date '2026-11-01'), test.id('osp_admin'));
--- 6790 (REQ-1146): not cancelled, merged into the November payout
+-- 6791 (REQ-1147): not cancelled, merged into the November payout
 select test.eq('approved November: the October payout is merged into the November payout',
   (select status || '/' || failure_reason || '/' || (merged_into_statement_id = (select id from osp_st where statement_month = date '2026-11-01'))
      from payouts where owner_statement_id = (select id from osp_st where statement_month = date '2026-10-01')),
