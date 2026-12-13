@@ -86,14 +86,14 @@ select app.build_owner_statement(test.id('owner:mr_kar'), date '2034-02-01');
 select test.eq('the referrer earns 10% of the revenue base of the referred owner''s cars',
   (select sum(amount_cents) from owner_statement_lines l join owner_statements s on s.id = l.owner_statement_id
     where s.owner_id = test.id('owner:mr_kar') and s.statement_month = date '2034-02-01' and s.status = 'draft' and l.line_type = 'referral_share'),
-  (select round(sum(owner_revenue_cents) * 0.1)::bigint from booking_splits where owner_id = test.id('owner:mr_max') and payout_month <= date '2034-02-01'));
+  (select round(sum(owner_revenue_cents) * 0.1)::bigint from booking_splits where owner_id = test.id('owner:mr_max') and status <> 'reversed' and counts_on <= app.statement_period_end(date '2034-02-01')));
 -- 6747 (REQ-1136): a rental still under way at the cutoff pays the referrer on its days so far, the rest when it ends
-select test.mk_booking('MR-4', 'MR1', 'mr_r2', '2034-03-05 10:00', '2034-03-15 10:00', 'on_rent', 100000);
-select app.compute_booking_split(test.id('booking:MR-4'));
+select test.mk_booking('MR-8', 'MR1', 'mr_r2', '2034-03-05 10:00', '2034-03-15 10:00', 'on_rent', 100000);
+select app.compute_booking_split(test.id('booking:MR-8'));
 select app.build_owner_statement(test.id('owner:mr_kar'), date '2034-02-01');
 select test.eq('a rental under way pays the referrer 10% of its revenue for the 3 of 10 days through the cutoff',
-  (select amount_cents from owner_referral_shares where booking_id = test.id('booking:MR-4')),
-  (select round(round(owner_revenue_cents * 3 / 10.0) * 0.1)::bigint from booking_splits where booking_id = test.id('booking:MR-4')));
+  (select amount_cents from owner_referral_shares where booking_id = test.id('booking:MR-8')),
+  (select round(round(owner_revenue_cents * 3 / 10.0) * 0.1)::bigint from booking_splits where booking_id = test.id('booking:MR-8')));
 select test.eq('the referrer sees the referred owner''s cars (get_owner)',
   (select (l ->> 'sees_cars')::boolean from jsonb_array_elements(app.api_owner_row(test.id('owner:mr_kar')) -> 'referral_links') l), true);
 
