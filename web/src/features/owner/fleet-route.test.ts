@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { blankOwner, blankVehicle, fleetVehiclePayload, isFleet, ownerErrors, vehicleErrors, type ApplyVehicle } from './apply-schema.ts';
+import { APPLE_RELAY_NOTE, isAppleRelay } from '../app-words/owner-apply.ts';
 import { fillPdf, readFields, sampleForm } from '../official-forms/fill.ts';
 
 // The fleet supplier route (migration 0710): what the application asks, what it sends, and the forms filled for a car.
@@ -56,4 +57,11 @@ test('an Apple relay address is refused with words, an iCloud address is not', (
   const o = { ...blankOwner(), email: 'abc123@privaterelay.appleid.com' };
   assert.match(ownerErrors(o).email ?? '', /Hide My Email/);
   assert.equal(ownerErrors({ ...o, email: 'name@icloud.com' }).email, undefined);
+});
+
+// REQ-1142: renter forms keep a relay address but warn; the notice and the matcher are shared with owner apply.
+test('the renter notice names Hide My Email and the matcher ignores other addresses', () => {
+  assert.match(APPLE_RELAY_NOTE, /Hide My Email/);
+  assert.equal(isAppleRelay(' abc@privaterelay.appleid.com '), true);
+  assert.equal(isAppleRelay('a@icloud.com'), false);
 });
