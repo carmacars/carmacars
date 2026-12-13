@@ -31,7 +31,7 @@ export type PrefChange =
   | { all_off: boolean }
   | { app_instead: boolean };
 
-/** REQ-1132: the one switch for phone alerts in place of texts and emails (only where the CarmaCars app is on a phone). */
+/** REQ-1133: the one switch for phone alerts in place of texts and emails (only where the CarmaCars app is on a phone). */
 export const APP_INSTEAD = {
   label: 'App alerts instead of texts and emails',
   hint: 'When a kind has its app alert on, we skip its text and email. Codes, agreements, receipts and charges still come by email.',

@@ -11526,7 +11526,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/mobile-api/contract.test.ts (no person on a card, Live Activity only within a day)
 - Done when: the widget and the Live Activity show on an iPhone from a TestFlight build and the widget on an Android phone, with the web glance route live.
 
-### REQ-1131 Rewards and each role's most important places are bottom tabs in the app
+### REQ-1132 Rewards and each role's most important places are bottom tabs in the app
 - Status: in progress
 - Asked: Dec 13 2026 02:27 UTC (Abbas, via the coordinator)
 - Owner: "The rewards shit should be tab on the bottom on the app and whatever else is important to have"
@@ -11554,11 +11554,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on a TestFlight build, each of the 9 roles sees its website portal's tabs and menu, the Fleet map, Field map, Visitors map and pulse card show streets, and docs/apps/parity.md has no "todo" row.
 - Live check: code apps/carmacars-native/src/ui/clients/cars/tracking.tsx has "NativeMap"
 
-### REQ-1132 Every customer and staff notice has an app alert, and app alerts can replace texts and emails
+### REQ-1133 Every customer and staff notice has an app alert, and app alerts can replace texts and emails
 - Status: in progress
 - Asked: Dec 13 2026 (Abbas, via the alerts thread)
 - Owner: "all mapped push notifications are setup? And push notifs replace text / email if they select that in the app"
 - Rule: every catalogue notice for a customer or staff member has an app alert topic, except sign-in codes and links, password resets, digests and summaries, and marketing. The Notifications page (website and app) has one switch, "App alerts instead of texts and emails". With it on and the app signed in on a phone, every optional kind whose app alert is on skips its text and email. Kinds marked Always on (codes, agreements, receipts, charges) still come by email. Turning any email or text on ends the switch. App alerts reach phones only once the Firebase keys are set (owner step).
-- Proof: supabase/migrations/6770_req1132_app_alerts_instead.sql (notify_app_covers, notify_pref_outbox, notify_pref_text, push topics), web/src/features/notifications/prefs.ts (APP_INSTEAD), web/src/features/notifications/NotificationPrefs.tsx, apps/carmacars-native/src/ui/clients/settings/NotificationPrefs.tsx
-- Test: supabase/tests/99_r50h2_texts_recover.sql (REQ-1132 block), web/src/features/notifications/prefs.test.ts (REQ-1132)
+- Proof: supabase/migrations/6745_req1133_app_alerts_instead.sql (notify_app_covers, notify_pref_outbox, notify_pref_text, push topics), web/src/features/notifications/prefs.ts (APP_INSTEAD), web/src/features/notifications/NotificationPrefs.tsx, apps/carmacars-native/src/ui/clients/settings/NotificationPrefs.tsx
+- Test: supabase/tests/99_r50h2_texts_recover.sql (REQ-1133 block), web/src/features/notifications/prefs.test.ts (REQ-1133)
 - Done when: on the live site a signed-in app user turns the switch on and an optional notice with its app alert on is suppressed for email and skipped for text, while a sign-in link still emails.

@@ -16022,7 +16022,7 @@
     "live_checks": []
   },
   {
-    "id": "REQ-1131",
+    "id": "REQ-1132",
     "title": "Rewards and each role's most important places are bottom tabs in the app",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
     "status": "in progress",
@@ -16063,7 +16063,7 @@
     ]
   },
   {
-    "id": "REQ-1132",
+    "id": "REQ-1133",
     "title": "Every customer and staff notice has an app alert, and app alerts can replace texts and emails",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
     "status": "in progress",
@@ -16071,8 +16071,8 @@
     "owner_quote": "\"all mapped push notifications are setup? And push notifs replace text / email if they select that in the app\"",
     "rule": "every catalogue notice for a customer or staff member has an app alert topic, except sign-in codes and links, password resets, digests and summaries, and marketing. The Notifications page (website and app) has one switch, \"App alerts instead of texts and emails\". With it on and the app signed in on a phone, every optional kind whose app alert is on skips its text and email. Kinds marked Always on (codes, agreements, receipts, charges) still come by email. Turning any email or text on ends the switch. App alerts reach phones only once the Firebase keys are set (owner step).",
     "done_when": "on the live site a signed-in app user turns the switch on and an optional notice with its app alert on is suppressed for email and skipped for text, while a sign-in link still emails.",
-    "proof": "supabase/migrations/6770_req1132_app_alerts_instead.sql (notify_app_covers, notify_pref_outbox, notify_pref_text, push topics), web/src/features/notifications/prefs.ts (APP_INSTEAD), web/src/features/notifications/NotificationPrefs.tsx, apps/carmacars-native/src/ui/clients/settings/NotificationPrefs.tsx",
-    "test": "supabase/tests/99_r50h2_texts_recover.sql (REQ-1132 block), web/src/features/notifications/prefs.test.ts (REQ-1132)",
+    "proof": "supabase/migrations/6745_req1133_app_alerts_instead.sql (notify_app_covers, notify_pref_outbox, notify_pref_text, push topics), web/src/features/notifications/prefs.ts (APP_INSTEAD), web/src/features/notifications/NotificationPrefs.tsx, apps/carmacars-native/src/ui/clients/settings/NotificationPrefs.tsx",
+    "test": "supabase/tests/99_r50h2_texts_recover.sql (REQ-1133 block), web/src/features/notifications/prefs.test.ts (REQ-1133)",
     "live_checks": []
   }
 ]

@@ -1,4 +1,4 @@
--- REQ-1132 (Abbas Dec 13 2026, via the alerts thread): "all mapped push notifications are setup? And push notifs
+-- REQ-1133 (Abbas Dec 13 2026, via the alerts thread): "all mapped push notifications are setup? And push notifs
 -- replace text / email if they select that in the app".
 -- 1. One switch per person, "App alerts instead of texts and emails" (notify_profiles.app_instead). With it on, a notice
 --    whose type has its phone alert on, whose catalogue entry has a push topic, and that the person's phone app takes
@@ -11,13 +11,13 @@ create function pg_temp.patch_fn(p_sig regprocedure, p_old text, p_new text) ret
 language plpgsql as $$
 declare d text := pg_get_functiondef(p_sig);
 begin
-  if position(p_old in d) = 0 then raise exception '6770: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
+  if position(p_old in d) = 0 then raise exception '6745: the text to change was not found in %: %', p_sig, left(p_old, 160); end if;
   execute replace(d, p_old, p_new);
 end $$;
 
 -- ================================================================ 1. the switch
 alter table notify_profiles add column if not exists app_instead boolean not null default false;
-comment on column notify_profiles.app_instead is 'REQ-1132 (6770): App alerts instead of texts and emails. On: an optional notice the phone app alerts (type push on, a catalogue push topic, a store app that takes the topic) is not emailed or texted.';
+comment on column notify_profiles.app_instead is 'REQ-1133 (6745): App alerts instead of texts and emails. On: an optional notice the phone app alerts (type push on, a catalogue push topic, a store app that takes the topic) is not emailed or texted.';
 
 -- does the person's phone app carry this notice, so its email and text can stay unsent?
 create function app.notify_app_covers(p_user uuid, p_code text) returns boolean
@@ -36,7 +36,7 @@ select pg_temp.patch_fn('app.notify_pref_outbox()'::regprocedure,
   $o$  if f.locked then return new; end if;
   -- the text$o$,
   $n$  if f.locked then return new; end if;
-  -- REQ-1132: App alerts instead of texts and emails
+  -- REQ-1133: App alerts instead of texts and emails
   if f.push and f.cadence = 'instant' and app.notify_app_covers(v_user, new.code) then
     new.sms_planned := false;
     if new.status in ('queued', 'delayed') then

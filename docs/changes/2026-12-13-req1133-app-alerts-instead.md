@@ -1,4 +1,4 @@
-# App alerts can replace texts and emails (REQ-1132)
+# App alerts can replace texts and emails (REQ-1133)
 
 Every notice a customer or staff member gets now has an app alert, except sign-in codes and links, password resets, summaries and marketing. The Notifications page has a new switch, App alerts instead of texts and emails. With it on and the app signed in on a phone, optional notices come only as app alerts. Receipts, agreements and charges still come by email.
 

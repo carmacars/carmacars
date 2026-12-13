@@ -68,7 +68,7 @@ test('the booking note shows only while a booking switch is on', () => {
   assert.equal(bookingNote({ ...t, locked: true, email: true }), null);
 });
 
-test('REQ-1132: app alerts instead of texts and emails needs the app and ends when an email or text is turned on', () => {
+test('REQ-1133: app alerts instead of texts and emails needs the app and ends when an email or text is turned on', () => {
   assert.equal(appInsteadShown(state()), false);
   const withApp = state({ channels: { push: { on: true, devices: 1, app: 1 }, email: { on: true, address: 'maya@example.test' }, text: { on: true, why_not: null, chosen: 'both', paused: false } } });
   assert.equal(appInsteadShown(withApp), true);

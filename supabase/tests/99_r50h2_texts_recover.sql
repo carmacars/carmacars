@@ -131,7 +131,7 @@ select app.push_unsubscribe(test.zrh2_uid(), jsonb_build_object('endpoint', 'htt
 select test.zrh2_push('one', true);
 select test.ok('alerts: signing out and in again on the same phone turns them back on by itself (5103)', test.zrh2_push_on('one'));
 delete from push_subscriptions where endpoint like 'https://push.example.test/zrh2-%';
--- ================================================================ REQ-1132 (6770): App alerts instead of texts and emails
+-- ================================================================ REQ-1133 (6745): App alerts instead of texts and emails
 -- a renter with the store app on a phone switches it on: a notice the app alerts is not emailed; a locked one is; a notice
 -- with no push topic is; without the app nothing changes
 select test.mk_renter('zrh2_appy');
