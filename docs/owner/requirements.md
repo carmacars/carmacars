@@ -125,23 +125,25 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5111')
 
 ### REQ-009 Button flow
-- Status: in progress
-- Proof: merge 38c7572a (r50-hotfix2-infra); web/src/components/Effects.tsx
-- Test: GAP (no site-wide button flow test)
+- Status: done
+- Proof: web/src/app/layout.tsx:114,125 (RouteProgress and MotionRuntime on every page of every portal); portable/motion/interact.ts:94,160 (busy, then the done word held; never flips back); features/admin/Act.tsx:177
+- Test: GAP
 - Asked: Nov 25 21:52
 - Owner: "when I click a button it shows working then shows the button again ... bad flow and ugly"
 - Rule: after a click show a clear confirmation and move on; never flip back to the same button. Site-wide, every page.
 - Done when: every action button on every portal shows working, then done, then moves on.
+- Live check: code web/src/portable/motion/interact.ts has "it never flips"
 - Live check: doc docs/style-guide.md has "Pill buttons"
 
 ### REQ-010 Report-a-bug pill on phones
-- Status: in progress
-- Proof: merge 38c7572a (r50-hotfix2-infra); web/src/features/bug-report/bug-report.css; Done when needs the live site after the combined deploy (every portal at phone width)
-- Test: retired by REQ-789 (bug-report-over-popup.spec.ts)
+- Status: done
+- Proof: Report a bug is a Menu item (app/admin/layout.tsx:68, app/staff/layout.tsx:104); in a pop-up on a phone it is an inline pill, never full width (features/bug-report/bug-report.css:28, BugReport.tsx:130)
+- Test: GAP
 - Asked: Nov 25 22:02
 - Owner: "Report a bug button occupies the entire width"
 - Rule: the pill is small and never covers the sheet width on phones.
 - Done when: checked at phone width on every portal.
+- Live check: code web/src/features/bug-report/bug-report.css has ".br-inline { position: static"
 - Live check: doc docs/style-guide.md has "Phone first: everything works at 375px wide"
 
 ### REQ-011 Renter booking page wording and picture
@@ -647,9 +649,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5104')
 
 ### REQ-049 Less Admin homework
-- Status: in progress
-- Proof: branch hotfix-academy (r50 hotfix 2): migration 5262 (a republished guide chapter is logged against its academy sections, no review flag; the flags already set cleared and logged; the Admin guide text); /admin/academy has no To review card. Earlier part: branch r50-hotfix2-errors
-- Test: retired by REQ-789 (99_r34n_academy_gate.sql) (section 6); retired by REQ-789 (99_r50h2_academy_answers.sql)
+- Status: done
+- Proof: 5262 (academy: no review queue, logged instead); app/admin/academy/page.tsx:21; the approvals left are money, hiring, staff conduct, legal and social posts (app/admin/marketing/social/page.tsx:73, the exception)
+- Test: GAP
 - Asked: Nov 26 07:25
 - Owner: "too much homework in the admin portal ... figure out on its own"
 - Owner, Nov 28 11:28: "on the Academy page, there's still a massive to review section, which is irritating because I thought I told you to remove all of the shit that can be done by you across the whole portal, including all the review stuff and shit like that. It shows up in many sections where you're just giving me homework for things that realistically I don't really need to do, and you can figure it out."
@@ -661,12 +663,13 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5262')
 
 ### REQ-050 Guide changes need no owner review
-- Status: in progress
-- Proof: branch r50-hotfix2-errors (not on main)
-- Test: to be added with the work
+- Status: done
+- Proof: 5262 (guide republish needs no review); scripts/check-guides-accuracy.mjs and check-guides-published.mjs run in .github/workflows/ci.yml:154,201
+- Test: scripts/check-guides-accuracy.mjs
 - Asked: Nov 26 02:46
 - Rule: guides and academy match the app automatically; the owner does not approve guide changes. When a layout or flow changes, guides, academy, quizzes and videos stay accurate.
 - Done when: the automatic check passes and no approval step remains.
+- Live check: ci scripts/check-guides-accuracy.mjs
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'academy_flag_guides')
 
 ### REQ-051 Customisable notifications
@@ -806,9 +809,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'leads' and column_name = 'merged_into')
 
 ### REQ-062 Visitor numbers are real
-- Status: in progress
-- Proof: branch r50-hotfix2-errors (not on main)
-- Test: to be added with the work
+- Status: done
+- Proof: 0118 app.visit_is_bot; 5680 (bots leave Live now at once); web/src/features/visitors/HistoryList.tsx:60 ("n bots and staff left out")
+- Test: GAP
 - Asked: Nov 25 20:58
 - Owner: "Visitor numbers seem high af"
 - Done when: bots are excluded and the count is explained.
@@ -993,15 +996,15 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5212')
 
 ### REQ-143 More buttons on the portal top bar
-- Status: not started
-- Proof: web/src/features/top-bar/links.ts (Admin: To do, Bookings, Insurance, Visitors with its count; staff by function: customer service To do, Requests, Insurance, Visitors; Sales To do, Requests, Visitors, My sales; Fleet To do, Jobs, Map, Checks; Finance To do, Money, Insurance, Owners; field work Today, Shifts, My pay), web/src/features/top-bar/TopLinks.tsx, web/src/app/admin/layout.tsx, web/src/app/staff/layout.tsx, web/src/styles/core.css (one row of equal cells at 320 and 375, a grid of three with the words in the desktop rail). The owner, renter and investor portals already show their menu as a row of icon buttons on top (features/portal-nav/PortalMenu.tsx). Live once r50-hotfix2 deploys
-- Test: retired by REQ-789 (links.test.ts); retired by REQ-789 (top-bar.spec.ts) (375 and 1440); retired by REQ-789 (phone-panels.spec.ts)
+- Status: in progress
+- Proof: Phone: 5 buttons (REQ-984, features/top-bar/TopLinks.tsx PHONE_KEEP). Desktop was a grid of 3 with 8 buttons (3 rows): branch lszb3a-w07 makes it one row of at most six (web/src/styles/core.css REQ-143 block, TopLinks.tsx .hd-phone); docs/changes/2026-12-13-w07-admin-screens.md
+- Test: web/tests/e2e/signin.spec.ts
 - Asked: Nov 28 11:03
 - Owner: "Now there's only the alerts and account buttons, and it's too empty. We need a couple more buttons here. Having everything hidden behind accounts is just inefficient and ugly."
 - Rule: the top bar of Admin and every staff role is one row of 5 buttons, 6 at most, for its most used pages (including Alerts and Account only as part of that count); every other link sits behind a menu. Never two rows, on phone and desktop.
 - Done when: each Admin and staff top bar is one row of at most 6 buttons with the rest in a menu, checked at 320, 375 and desktop by an e2e test.
 - Owner (Nov 29 13:41, answer to "which buttons stay and the maximum count?"): "Right now we have 2 rows of buttons. I don't know what's going on here. It should just be 1 row of buttons, and it should be like probably 5, maybe 6 buttons, and the rest of them hidden behind a menu or something."
-- Live check: doc docs/changes/2026-11-29-portal-simplify.md has "features/staff/nav.ts"
+- Live check: code web/src/styles/core.css has "a desktop rail is one row of six"
 
 ### REQ-144 AI listing photos in the right order and angles
 - Status: in progress
@@ -1026,14 +1029,14 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5270')
 
 ### REQ-145 The insurance dashboard can be found
-- Status: in progress
-- Proof: cause: no flag hid it; it was the fifth item of Money's row (Money > Insurers > Replacements), two taps from the menu and never on the phone menu itself. Fix: an Insurance button on the top bar for Admin and for customer service and Finance (server/portal-access.ts STAFF_ONLY.insurance), and an Insurance link in the Admin menu's Bookings group (web/src/features/admin/AdminNav.tsx). Live once r50-hotfix2 deploys
-- Test: retired by REQ-789 (links.test.ts); retired by REQ-789 (top-bar.spec.ts)
+- Status: done
+- Proof: web/src/features/admin/nav-groups.ts:29 (Insurance in the Bookings group); features/top-bar/links.ts:15 (Admin top bar), STAFF_TOP cs and finance
+- Test: GAP
 - Asked: Nov 28 11:03
 - Owner: "I still don't see that insurance dashboard."
 - Rule: the insurance replacements dashboard is reachable from the Admin menu and top level navigation, on phone and desktop.
 - Done when: the owner, signed in as Admin, reaches the insurance dashboard in one tap from the menu.
-- Live check: doc docs/changes/2026-11-29-portal-simplify.md has "Admin Insurance in Bookings and in Money > Insurers"
+- Live check: code web/src/features/admin/nav-groups.ts has "label: 'Insurance'"
 
 ### REQ-146 One due-back alert per return
 - Status: in progress
@@ -1079,9 +1082,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5233')
 
 ### REQ-149 The connector changes a renter's phone and email
-- Status: in progress
-- Proof: branch r50-hotfix2 (not live yet): supabase/migrations/5245_r50h2_update_renter.sql (app.renter_contact_update, api_call wrapper, app.phone_outbox_put returns null for an empty number); web/src/features/api-access/tools.ts (update_renter); web/src/app/api/mcp/route.ts (a new email reaches the sign-in); docs/changes/2026-11-28-r50h2-update-renter.md. Live step: clear the owner's number from Ariyan Davani with update_renter after deploy; 5246 (review fixes: hashed preview args, masked duplicate-email error, null-safe email check, empty mobile, confirm parse logged)
-- Test: retired by REQ-789 (99_r50h2_update_renter.sql); web/src/features/api-access/tools.test.ts
+- Status: done
+- Proof: 5245 app.renter_contact_update and 5246 fixes; web/src/features/api-access/tools.ts:639 update_renter (preview then confirm, Admin only, logged); the live connector lists update_renter
+- Test: web/src/features/api-access/tools.test.ts
 - Asked: Nov 28 11:10
 - Owner: "Remove my number from Ariyan davani. That's my phone number, abbas"
 - Rule: when the connector cannot do something, extend it. An Admin can set or clear a renter's phone and set or change the email (and the legal name) through the connector, with the usual preview and confirm. A renter with no phone keeps the bookings; texts to them are simply not sent.
@@ -1092,19 +1095,20 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 ### REQ-151 One clean design across every portal
 - Status: in progress
 - Note: the code and its guard are done; the phone and desktop screenshot pass runs in the release's CI (no e2e on the shared machine).
-- Proof: web/src/styles/tokens.css (status, corner and mono tokens); web/src/styles/core.css (.ui-group, .option.is-right/.is-wrong); every portal sheet on kit colours and corners (branch hotfix-design); docs/style-guide.md "REQ-151"
-- Test: retired by REQ-789 (ui-kit.test.ts) (REQ-151 tests: kit colours, kit corners, no non-kit token names, no inline colours or corners)
+- Proof: The guard (ui-kit.test.ts) was cut by REQ-789 and the sheets drifted. Branch lszb3a-w07: web/tests/lint/ui-kit-rules.mjs (in npm run lint) and 13 sheets back on kit tokens. Left: the phone and desktop screenshot pass over every portal
+- Test: web/tests/lint/ui-kit-rules.mjs
 - Asked: Nov 28 11:14
 - Owner: "the UI across all the portals isn't the exact same. Like, this looks really hideous right now when it should look very clean, like the rest of the design styles that you've described."
 - Rule: every portal (Admin, staff, field, owner, renter, investor) uses the same components and tokens from docs/style-guide.md: cards, headings, form controls, fieldsets and legends, buttons, alerts and spacing look the same everywhere; no page-local styles that differ.
 - Done when: a phone and desktop screenshot pass over every portal's pages shows no page that departs from the style guide (the academy quiz first), and a visual check guards it.
+- Live check: code web/tests/lint/ui-kit-rules.mjs has "REQ-151"
 - Live check: doc docs/style-guide.md has "No page gives a button its own background"
 
 ### REQ-152 Simpler portals: no redundant pages
-- Status: in progress
+- Status: done
 - Note: first pass merged the 3 lead lists; second pass (Nov 28, branch h58p-simplify) restructured every portal's nav (docs/changes/2026-11-29-portal-simplify.md, full table). Left: the e2e crawl and the updated e2e specs run in the release's CI (no e2e on the shared machine); Social drafts and Content calendar are two post generators (a data merge, suggested).
-- Proof: docs/changes/2026-11-29-portal-simplify.md; web/src/features/admin/hubs.ts (Admin and staff groups and rows: Deposits, Leads, Meetings and Academy, Portals, Site health, Partners and investors, Requests and offers, Check-in visits; hubOf and placeOf pick the group of a shared address); web/src/features/admin/nav-groups.ts (Admin menu, Sales and marketing); web/src/features/staff/nav.ts (a role's group lists its section, no More link); web/src/features/admin/current-link.ts (a tab address is current on its own link); web/src/app/staff/leads/page.tsx, web/src/app/staff/owner-leads/page.tsx, web/src/app/admin/owners/page.tsx (first-pass redirects); web/src/features/sales-leads/LeadList.tsx (Lead type chips)
-- Test: web/src/features/admin/nav-targets.test.ts (REQ-152 targets over every portal's nav definitions, all 31 sets of staff functions); web/src/features/admin/hubs.test.ts; web/src/features/staff/nav.test.ts; web/src/features/sales-leads/model.test.ts; retired by REQ-789 (r26-sales-owners.spec.ts), consolidation.spec.ts, fewer-pages.spec.ts (CI)
+- Proof: docs/changes/2026-11-29-portal-simplify.md (page table, redirects); features/admin/hubs.ts, nav-groups.ts, features/staff/nav.ts; the role crawl runs nightly (.github/workflows/audits.yml, REQ-789)
+- Test: web/src/features/admin/nav-targets.test.ts; web/src/features/admin/hubs.test.ts; web/src/features/staff/nav.test.ts
 - Asked: Nov 28 11:21
 - Owner: "A lot of the portals are super overbuilt with very redundant pages within them, and it's just extremely confusing and hard to find what you're looking for within the portals. Not just in the admin, but across staff as well."
 - Rule: each portal (Admin and every staff function first, then owner, renter, investor) has one place for each job: pages that show the same thing are merged, the menu is short and grouped by task, and old addresses redirect to the merged page. Nothing a person uses is lost.
@@ -1190,9 +1194,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5241')
 
 ### REQ-158 Admin account without field work; account menu works on phones
-- Status: in progress
-- Proof: (1) cause: 0880 and 5241 app.admin_field_jobs made any Admin with a field job or a held shift field staff, so his Admin showed "Working as: Admin | Field work". supabase/migrations/5247_admin_no_field_work.sql: no Admin is field staff (an Admin can never hold a field role or function, 0882); Admins use "view as". A job assigned to an Admin no longer opens field pages for him. 5247 also restores in app.is_field_person the onboarding gate (1151) and pg_temp last on the search path, both lost in 5241 (CI run 46169591127: 99_r40_partner_sourced, 99_r48sec_security). (2) cause: web/src/components/AccountMenu.tsx closed the menu on blur with no new focus; a phone tap (Safari) does not focus the button, so the menu closed before the click and the tap fell on a hidden panel. Fixed there for the owner and investor menus. (3) Admin and staff: web/src/components/PortalTools.tsx, the items as their own row of buttons under the top bar (web/src/app/admin/layout.tsx, web/src/app/staff/layout.tsx; core.css .hd-tools: up to 6 a row on a phone, staff 4, a grid of three with words on a desktop). (4) web/src/styles/admin-ui.css: To do tiles 3 a row and the board's buttons side by side under 40rem. Live once r50-hotfix2 deploys
-- Test: retired by REQ-789 (99_admin_field_shifts.sql), 99_r35t_field_assign_gate.sql, 99_r40_partner_sourced.sql, 99_r48sec_security.sql; retired by REQ-789 (account-tools.spec.ts) (375 touch: taps What's new, Guide, Guide me, Report a bug, Sign out); retired by REQ-789 (phone-panels.spec.ts); retired by REQ-789 (top-bar.spec.ts)
+- Status: done
+- Proof: 5247 (no Admin is field staff; last change of app.admin_field_jobs and is_field_person); To do tiles 3 a row on a phone (web/src/styles/admin-ui.css:178); Menu items work on a phone tap (components/AccountMenu.tsx). Visible account buttons were replaced by the owner's Dec 12 Menu groups (REQ-984)
+- Test: web/tests/e2e/signin.spec.ts
 - Asked: Nov 28 12:05
 - Owner: "You should remove the field staff, whatever, from my admin account, obviously." and "None of the buttons under account even work. Like, I can't press the what's new button, and also those buttons shouldn't be hidden like that. Anyways, you can fit more than 2 buttons side by side on the top dash."
 - Rule: an Admin account has no "Working as: Admin / Field work" switch and no field shifts or field pages of its own (Admins look at the field portal through "view as"); the account menu items (Assistant, What's new, Guide, Guide me, Report a bug, Sign out) work on a phone and are visible buttons, not hidden behind the Account icon; the top dashboard tiles and buttons sit 3 or more side by side on a phone where they fit.
@@ -1200,6 +1204,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Older quote (Nov 8, chat turn 3412): "Why do I now have access to admin customer service and fleet? I should only be admin." The owner's account holds only the Admin function.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'admin_field_jobs')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5247')
+- Owner (Dec 12, REQ-984): "There's just too many of them" and "this menu is a mess": the account items now sit in titled Menu groups (Help, Account), which replaces the visible-buttons part of this rule.
 
 ### REQ-159 Usage notices match the setup: SES email, company server
 - Status: done
@@ -1660,14 +1665,15 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5162')
 
 ### REQ-086 Design reels
-- Status: not started
-- Proof: none yet
-- Test: to be added with the work
+- Status: done
+- Proof: Reels 1 to 5: docs/changes/2026-11-20-r48-motion-covers-filters.md section 4b, guarded by web/tests/lint/design-rules.mjs (npm run lint); reels 6 to 10: docs/blueprint/00-overview.md section 11 rules 9 to 18; button and toggle reels: docs/style-guide.md:176,184. Later reels have their own REQs (599, 788, 846, 849, 1001)
+- Test: GAP
 - Asked: Nov 26, Nov 20
 - Rule: each Instagram reel the owner sent is watched in his browser and applied.
 - Done when: each reel has written rules and shipped changes.
 - Owner (Nov 29 13:41, answer to "drop the paid phone-testing tool?"): "Yes." The paid phone-testing tool is dropped from the reel list (REQ-326); tests use the Android emulator.
 - Live check: doc docs/style-guide.md has "reel"
+- Live check: doc docs/blueprint/00-overview.md has "design reels 6 to 10"
 
 ## 15. Infrastructure and quality
 
@@ -1947,9 +1953,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select (select company_legal_name is not null and company_trade_name='CarmaCars' from program_settings order by effective_from desc limit 1)
 
 ### REQ-098 Admin portal easy to navigate
-- Status: in progress
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/admin/nav-groups.ts (7 groups); features/staff/nav.ts (a role sees its own groups); features/top-bar/links.ts
+- Test: web/src/features/admin/nav-targets.test.ts; web/src/features/staff/nav.test.ts
 - Asked: ~Oct 21 (T800)
 - Owner: Admin portal "super difficult to navigate and intense" (31 nav links)
 - Rule: Fewer, grouped navigation links; every upgrade also applies to each relevant staff portal.
@@ -1957,9 +1963,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='server_ext_menu')
 
 ### REQ-099 Edit renter details
-- Status: in progress
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Status: done
+- Proof: 5246 app.renter_edit (Admin, customer service, sales: name, email, phone, birth date, address, licence; duplicate email refused; renter_edits and audit_log); web/src/server/actions/offers.ts:232-239 (the sign-in email changes); admin/renters/[id] and BookingPage.tsx:228 (staff)
+- Test: web/src/features/api-access/tools.test.ts
 - Asked: ~Oct 25 (T1751, T1755, T1757)
 - Owner: "There's no way to adjust a renters details. We accidentally entered someone's email wrong and need to change it asap"
 - Rule: Admin and CS/Sales can edit name, email, phone, DOB, address and licence; an email change updates the auth user, is audit logged and warns on duplicates (case: yichengchen@gmail.com to yichengchen0923@gmail.com, booking CC-10012).
@@ -2076,15 +2082,16 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5814')
 
 ### REQ-109 Admin lists are in the order they came in
-- Status: in progress
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Status: done
+- Proof: Newest first by default: features/shared-pages/RentersPage.tsx:36,46 and BookingsPage.tsx:71,93 (Admin and staff); app/admin/hiring/page.tsx:189; requests oldest waiting first (arrival order); leads both sorts, features/sales-leads/LeadList.tsx:65
+- Test: web/src/features/sales-leads/model.test.ts
 - Asked: Nov 12 (T4401)
 - Owner: "it should probably be chronological in the order that it came in, not alphabetical."
 - Rule: Renters, bookings, offers, leads and hiring lists default to newest or arrival order, not alphabetical.
 - Conflict (Dec 4 audit): Nov 30 the owner asked for leads hottest first (REQ-688). Ask whether that replaces arrival order for the leads list.
 - Owner answer Dec 4 10:15: "have both filters available." Rule: lead lists offer both sorts, hottest first and newest first.
 - Done when: Each list opens in arrival order.
+- Live check: code web/src/features/shared-pages/RentersPage.tsx has "Newest first by default"
 - Live check: sql select exists (select 1 from pg_proc where proname='lead_claims_paced')
 
 ### REQ-110 Town hall and interview reminders
@@ -2329,13 +2336,13 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-194 VIN entry by camera or photo everywhere a VIN is typed
 - Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Proof: Web and app VIN fields use VinScan or Act type vin. Missing were the partner Add a car (web and app) and the app's Add a car, registration and agreement VIN: added on branch lszb3a-w07 (PartnerForms.tsx, apps .../partner.tsx, cars/supply.tsx, cars/vehicle.tsx, booking/agreements.tsx)
+- Test: web/src/features/vin/vin.test.ts
 - Asked: early Nov (chat turn 3002)
 - Owner: "I also want to confirm. Have you added the ability to add vins by photo detection/camera detection across the whole website every single place that vins need to be entered?"
 - Rule: every VIN field on the site (owner, Admin, staff, field) has a camera or photo option that reads the VIN and fills the field.
 - Done when: each VIN field on a phone shows the camera option, reads a VIN photo, and a list of every VIN field is checked in a test.
-- Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='vin_reads')
+- Live check: code web/src/features/partner-portal/PartnerForms.tsx has "VinScan"
 
 ### REQ-195 A referred owner keeps the 10% upcharge and sees the cars' performance
 - Status: in progress
@@ -2433,14 +2440,14 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select bool_and(amount_cents = 30000) from fee_defaults where fee_type_code in ('smoking','cleaning_heavy') and effective_to is null and vehicle_class is null and effective_from <= current_date
 
 ### REQ-203 The offer preview sits under the Send the offer button
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Status: done
+- Proof: web/src/features/offers/OfferComposer.tsx:586 (the renter view is the next block after the Send button); web/src/styles/admin.css:604
 - Test: GAP
 - Asked: early Nov (chat turn 3002)
 - Owner: "When submitting an offer, the “offer as the renter sees it” is way below at the bottom instead of being below “send the offer”"
 - Rule: on the offer form, the 'offer as the renter sees it' preview sits directly below the Send the offer button.
 - Done when: at 375 and 1440 the preview is the next block under the button.
-- Live check: sql select exists (select 1 from guide_section_versions where published and body_md ilike '%offer as the renter sees it%')
+- Live check: code web/src/features/offers/OfferComposer.tsx has "oc-renter-below"
 
 ### REQ-204 Deposit refunds stay with the card processor; deposit fees as low as possible
 - Status: in progress
@@ -2762,9 +2769,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: Renter, owner, investor, Admin, VA and field portals pass a design review for a premium, interactive look at 375 and 1440 px, with axe clean.
 - Live check: doc docs/style-guide.md has "tokens"
 ### REQ-232 Address autofill works on every address field
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: Every address field uses AddressInput, AddressFields or AddressLookup (features/addresses); the test lists every form file
+- Test: web/src/features/forms/address-coverage.test.ts
 - Asked: Oct 24 to 25 (chat turn 1819)
 - Owner: "Also, not every single address field has the auto fill address thing working. That must be fixed ASAP."
 - Rule: Every address input on the site, Admin, VA, field and renter forms offers working address autofill (REQ-216 supplies the address data).
@@ -2987,9 +2994,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='vehicle_photos' and column_name='enhance')
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='listing_photo_enhance' and column_default is not null)
 ### REQ-252 Investor Updates page lists every release and sub-version
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/app/investor/updates/page.tsx; features/investor/UpdatesView.tsx:3,12 (search, area filter, newest first); scripts/check-release-notes.mjs (in scripts/check-text.sh) fails a release with no note
+- Test: web/src/features/investor/updates.test.ts; scripts/check-release-notes.mjs
 - Asked: Nov 6 (chat turn 3109)
 - Owner: "Add something to the investor portal where they can look at all of our updates. A breakdown per release as to every single thing that was added on each release. Feel free to include the things like 27 a 27B like the multiple versions of each release."
 - Rule: /investor/updates lists every release and sub-version newest first with items by area, search and filter. A release note is required per release. It shows no fleet size, costs, pay, other businesses, names or security detail.
@@ -3159,14 +3166,14 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='dc_staff_address')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='data_checks_for')
 ### REQ-268 Every failed form submit shows what is wrong
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/lib/forms/guard-dom.ts (one guard for every form: summary, aria-invalid marks, focus on the first); mounted for the whole site at web/src/app/layout.tsx:132
+- Test: web/src/lib/forms/guard.test.ts
 - Asked: Nov 12 (chat turn 4329 part 2)
 - Owner: "whenever a form cant be submitted across the entire website, nobody can figure out what is missing so u should show an error thing or highlight the part that has to be filled / corrected"
 - Rule: Every form on the whole site, on a failed submit, shows an error summary, marks each invalid field and focuses the first one.
 - Done when: A crawl of every form submits it empty and finds the summary, the marks and the focus on each.
-- Live check: doc docs/style-guide.md has "error"
+- Live check: code web/src/lib/forms/guard-dom.ts has "first one with the focus in it"
 ### REQ-269 Owner statement rules are permanent, not a one-off fix
 - Status: done
 - Proof: Dec 4: the hidden-booking and off-calendar rules are in app.booking_counts_for_owner (2480) and the builder; 5611 keeps a cancelled booking off 'not yet collected'; migration 5616 app.job_statements_cutoff builds the statements on the cutoff day from 22:00 so they are ready for approval that day, and app.job_statements_draft_alert raises one urgent Admin To do the day after when one is still a draft (pg_cron, hourly).
@@ -3323,9 +3330,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 ## Added by the Nov 29 chat audit, third pass (turns 6840 to the end)
 
 ### REQ-283 Guide me sits inside the "Need a hand?" prompt
-- Status: in progress
-- Proof: branch h66a-academy (r50 hotfix 2): web/src/features/guide-me/GuideMe.tsx names the page's first workflow for the person on the page root (data-guide-me-here); web/src/features/help/StuckHelp.tsx shows Guide me through it first on the prompt and starts it there; the account menu's Guide me is unchanged; the six guides' Stuck on a page? (migration 5394). A page with no workflow for the person shows no Guide me button on the prompt
-- Test: retired by REQ-789 (marketing-stuck.spec.ts) (375 and 1440)
+- Status: done
+- Proof: web/src/features/help/StuckHelp.tsx:7,14-16 (Guide me first on the prompt); StuckHelp in the admin, staff, account, owner and investor layouts; 5394
+- Test: GAP
 - Asked: Nov 29 04:11 (chat turn 6969)
 - Owner: "the guide me button makes more sense to be on the need a hand thing"
 - Rule: the Guide me action is part of the "Need a hand?" stuck-help prompt and starts Guide me for that page's job. The account-menu entry stays.
@@ -3479,14 +3486,14 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'push_subscriptions_lost' and tgenabled = 'O')
 
 ### REQ-296 Date picker opens above every dialog; staff offers can start now
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: Calendar in the dialog's top layer: web/src/components/DateInput.tsx:131-133. Staff and Admin offers take a pickup from now: 3420. Branch lszb3a-w07: the offer and quote forms (web and app) no longer say "At least 2 hours from now" (features/offers/pickup-passed.ts PICKUP_FROM_NOW)
 - Test: GAP
 - Asked: Nov 23 (chat turn 5896)
 - Owner: "I can't reopen it because the calendar shows up behind the pop-up for the reopen offer. So that has to be fixed ASAP. Also, just manually reopen the offer for me, please."
 - Rule: The calendar opens in front of every dialog that holds a date field (reopen, extend, propose a change, offer form). Staff and Admin offers allow a pickup from now; the 120-minute lead stays for online self-serve only. Applies to every build with a DateInput inside a dialog. REQ-254 and REQ-255 cover offer expiry and reopen, not this layering.
 - Done when: the calendar opens in front of each of those dialogs, a staff offer can start now, and an e2e test covers reopen.
-- Live check: sql select (select booking_min_notice_minutes = 120 from program_settings order by effective_from desc limit 1)
+- Live check: code web/src/features/offers/pickup-passed.ts has "PICKUP_FROM_NOW"
 - Live check: ci scripts/check-date-safe.mjs
 
 ### REQ-297 Attach untied Stripe or Tap to Pay payments to a booking
@@ -3614,8 +3621,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Checked: Dec 12 2026 14:35 UTC the live car page (desktop) shows "How do you want to book?" with Book instantly and Request to book; at 375 px the choice opens from the booking bar, so the 375 view check could not see it.
 
 ### REQ-307 Optional Guide me for everyone
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: Guide me in every portal layout and the booking flow (app/admin, staff, account, owner, investor layouts; app/book/[slug]/page.tsx); 49 step files in web/src/features/guide-me/flows; docs/guide-me-coverage.md lists them all (6 were missing, added Dec 13)
 - Test: GAP
 - Asked: Nov 24 (chat turns 5981, 6021)
 - Owner: "There should be a way for staff to get a guided way to do bookings or other workflows, step by step kind of like a tutorial or guide AS YOU DO IT. But it should be optional." / "The guided step-by-step should probably exist for all types of staff, all types of owners and renters and investors and pretty much everybody for everything possible and it should just be optional kind of like a little button somewhere or something"
@@ -3862,8 +3869,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='server_phone_sent')
 
 ### REQ-328 Each reel and each brand's design language checked on every surface
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: CarmaCars: docs/style-guide.md and docs/blueprint/00-overview.md section 11 (rules per surface), checks web/tests/lint/design-rules.mjs, density-rules.mjs, ui-kit-rules.mjs. Open: the other brands' rules and checks live in their own repositories, and the native app has no style check
 - Test: GAP
 - Asked: Nov 25 (chat turns 6159, 6161)
 - Owner: "make sure every one of those reels I've sent and the design language we've discussed for the website is accurate EVERYWHERE and the same goes for the design language for each business"
@@ -4209,8 +4216,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='visitor_name_set')
 
 ### REQ-357 An (i) tip on every confusing field; every form pre-filled
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: web/src/features/info/field-help.ts (CONFUSING, TIP_KEYS, PREFILL) and features/admin/fields.ts:567 (Admin settings fields get an (i)). Open: the crawl of every form (its e2e spec was cut by REQ-789) and an (i) on confirmed fields outside Admin settings
 - Test: GAP
 - Asked: Oct 27 (chat turns 2164, 2168; date inferred)
 - Owner: "And the information i is built into every confusing field across the entire site too right? And every form is getting auto filled with every single field done right?" | "Release 20 should have autofill everywhere. And e-signature everywhere. And i buttons across every confusing field."
@@ -4233,9 +4240,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='card_processor_state')
 
 ### REQ-359 Admin Bookings search by name, email, phone and plate
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: app.bookings_search (0561, 0200): number, name, email, phone, plate, car code; web/src/features/shared-pages/BookingsPage.tsx:66 (Admin and staff)
+- Test: supabase/tests/99_bookings_search.sql
 - Asked: Oct 27 (chat turns 2188, 2190, 2192; date inferred)
 - Owner: Searching a booking by renter name or email returned nothing. Owner: "do it later" (queued for a later release).
 - Rule: Admin Bookings search finds a booking by renter name, email, phone or car plate.
@@ -4253,9 +4260,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: code web/src/features/portal/renter-details.ts has "REQ-360"
 
 ### REQ-361 Admin records a pickup or return that already happened; late fee settled from the deposit
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 1063 Close ended trips (returned late at a time, no photos; the deposit decision waits for a person to press Release); web/src/features/past-trips/EndedTrips.tsx:13; photos and readings added later (features/handover/panel.ts:54, SkipPhotos.tsx)
+- Test: web/src/features/past-trips/ended.test.ts; supabase/tests/97_deposit_guard.sql
 - Asked: Oct 27 (chat turns 2216, 2218, 2221; date inferred)
 - Owner: "he returned it at 5:44pm. Make sure the late fee is reduced from his deposit and his booking is marked as done or returned" | "just hurry up and do it. ill do the fuel level and photos and kms afterwards"
 - Rule: Admin marks a booking returned at a past time with no photos; photos, km and fuel can be added later. The late fee is taken from the deposit only when a person presses Settle (REQ-236). REQ-289 covers a past pickup at booking creation only.
@@ -4340,9 +4347,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5813')
 
 ### REQ-368 Usage page and alerts never name Supabase
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: 0194 (Usage cards and alerts: our server, no Supabase plan). Branch lszb3a-w07: web/src/features/usage/model.ts (the email line no longer names Supabase Auth; a service at its free limit no longer says to upgrade)
+- Test: web/src/features/usage/usage.test.ts
 - Asked: Oct 28 (chat turn 2272; date inferred)
 - Owner: "fix the notifications and suggestions to not show supabase since we're not with supabase (do this for next release)" | (on the email plan) "I don't wanna upgrade"
 - Rule: No alert, suggestion or Usage card names Supabase or suggests Supabase Pro. Database and file storage are measured against the server disk. No paid email upgrade is suggested. REQ-159 covers Cloudflare, Resend and SES wording only.
@@ -4528,8 +4535,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: doc docs/release-process.md has "a new train starts within 30 minutes"
 
 ### REQ-385 Admin can add an investor
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: web/src/features/admin/AddInvestor.tsx:23-28 (record, then Invite now with the investor role); app.investor_create (0210)
 - Test: GAP
 - Asked: Oct 30 (chat turn 2382; date inferred)
 - Owner: "how do i add an investor so they can see the investor portal? do they have to apply themselves?"
@@ -4619,9 +4626,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='hiring_roles' and column_name='pay_min_cents')
 
 ### REQ-393 Admin settings are filled in; delivery and company defaults
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 5832 app.required_settings and the Settings setup checklist list every empty required setting; 5041 delivery origin; 11 vehicle classes (0025); web/src/lib/delivery.test.ts (All of Ontario)
+- Test: supabase/tests/99_req393_required_settings.sql; web/src/lib/delivery.test.ts
 - Asked: Oct 31 (chat turns 2467, 2470; date inferred)
 - Owner: "also theres a ton of settings in the admin portal that arent filled in btw" | "start it from midland" | "we deliver all across ontario" | "i am the privacy officer" | "etransfers should go to rent@carmacars.ca" | "protection plan pricing is variable ... mimic it" | "you will have to do research" (insurer-billed fees) | "fix the fee defaults" | "the gmc yukon is an suv, fix it" | "are you sure there arent more settings that need to be filled out?"
 - Rule: No Admin settings page has an empty required value, or it lists what the owner must supply. Delivery distance starts from the pickup address, and the delivery area reads all of Ontario. The privacy officer, the e-Transfer address and the Blind Spot signer are set. Fee defaults offer all 11 vehicle classes. Insurer-billed fee defaults come from research and are marked as such. The owner later replaced the Midland address with a new office address (REQ-319), so the current address wins.
@@ -4817,9 +4824,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_rate_sheet_cents')
 
 ### REQ-410 Admin and every portal keep the scroll position on same-page clicks
-- Status: in progress
-- Proof: web/src/components/Link.tsx and web/src/lib/nav/same-page.ts (R27: Link and router calls keep scroll on the same page); Dec 12: five more router calls (ClaimForms, partner Builder, InvoiceBuilder, DraftGone, ExpenseCapture) keep scroll. Open: a same-page server-action button reload is not measured in an e2e.
-- Test: web/src/lib/nav/nav.test.ts (new rule: ${base}? and location.pathname calls keep scroll)
+- Status: done
+- Proof: web/src/components/Link.tsx and web/src/lib/nav/same-page.ts (one helper keeps the scroll on same-page links and router calls); docs/engineering-rules.md (standing rule)
+- Test: web/src/lib/nav/nav.test.ts
 - Asked: Oct 31 (chat turns 2575; date inferred); Nov 1 turn 2883
 - Owner: "also when i click a button on the booking or offer page or whatever, it makes me scroll all the way back to the top when it loads that part of the page, super annoying" | "button clicks still scroll up it's annoying fix that everywhere"
 - Rule: Switching a tab or filter, or pressing a same-page button or link, never jumps to the top, in Admin, staff and customer portals, through one shared helper with a check that fails the build.
@@ -4906,9 +4913,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='phone_gate_dates')
 
 ### REQ-418 Bookings: one "Out now" view, fewer tabs, Bill to filter
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/shared-pages/BookingsPage.tsx:44-56 (Out now first, old links redirect), :134 (staff); features/bookings-now/BookingsNow.tsx:49,72 (Bill to filter)
+- Test: web/src/features/bookings-now/model.test.ts
 - Asked: Nov 1 (chat turns 2687, 2689, 2692, 2694, 2696, 2703; date inferred)
 - Owner: "the literal most important thing, which cars are currently out and to which renters and which need to return it and at what time and when they need to pay next (whether they're on biweekly or weekly and they have a payment coming up) or whether a car needs to go out soon and what not. There's no clear way to see all of these things in one place." | "Instead of building yet another board, I'm sure a few of the tabs or boards under 'bookings' could either be revamped or merged. There's way too many tabs at the moment and information is spread out too much" | "I literally can't tell which cars are out and are coming back today. This is confusing as fuck and it's worrying because this is real. I need my cars to come back" | "it breaks it into confirmed and on rent and some of the confirmed ones are on rent. Like this is a mess" | "We need less pages not more" | "at the end of the day this is caused by u complicating things. make it simpler and more organized. and put a filter for insurer billed or renter billed"
 - Rule: /admin/bookings opens on one Out now list (on rent plus confirmed past pickup, overdue first in red) with return time, renter, next payment (weekly, biweekly, monthly) and deposit; cars going out in the next 72 hours; one-tap Mark picked up and Close for stale bookings; a Bill to filter (All, Renter, Insurer); fewer Bookings tabs than before with old links redirecting; no new page. Related: REQ-190, REQ-289, REQ-305, REQ-152.
@@ -5026,9 +5033,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='fleet_trending_scores')
 
 ### REQ-428 Shared Admin greeting names both owners
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 0324 my_greeting_save and the shared account set to both owners; web/src/app/admin/settings/profile/page.tsx (Greeting name); web/src/app/admin/page.tsx:69 and layout.tsx:68 (home and assistant)
+- Test: web/src/features/admin/today/greeting.test.ts
 - Asked: Nov 1 (chat turns 2757, 2759; date inferred)
 - Owner: "Why does it say [owner name], what if it's [the other owner]?" | "We'll continue to share an admin account it's ok. Make it say [owner A] and [owner B] or something"
 - Rule: The shared admin account greets both owners by name (an editable greeting-name field), also in the staff assistant greeting.

@@ -719,7 +719,9 @@
      "The listings and marketing kit car picker has search and the whose-car filter in the app.",
      "A booking paid in full shows every line paid, however the money came in",
      "The Admin connector shows what is still owed on a booking, the same figure as the Money tab, and cancels a pay link by its booking",
-     "There is no academy waiver any more: everyone finishes the required sections."
+     "There is no academy waiver any more: everyone finishes the required sections.",
+     "On a computer the top bar is one row: To do, Bookings, Messages, Create, Alerts and Menu. Insurance and Visitors are in Menu under Go to.",
+     "Settings > Usage no longer suggests a paid upgrade."
     ],
     "staff": [
      "The Field map in the app is a real street map.",
@@ -729,6 +731,8 @@
      "Every staff notice can now reach the app as an alert, and the same switch can replace its texts and emails.",
      "Return reminders and late-return notices now reach renters by text too, so fewer \"where is the car\" calls.",
      "Fleet: one To do lists every live car that is missing its odometer or next oil change.",
+     "On a computer the top bar is one row of your most used pages, Messages, Create, Alerts and Menu; the rest are in Menu under Go to.",
+     "Offers and quotes take a pickup from now on: the form no longer asks for 2 hours' notice.",
      "Handover photo catch-up: add missing check-in and check-out photos to a past booking (Admin, staff, field and the app).",
      "You are paid monthly by bank transfer on the 10th. Add your bank account in your profile.",
      "If you have left, you keep a pay-only portal to see your pay and update your bank account.",
@@ -747,6 +751,9 @@
     "owners": [
      "Notifications has a new switch: App alerts instead of texts and emails. Receipts, agreements and charges still come by email.",
      "If you have open invoices, you are asked once to pick how to settle them. Your bank account is used for the next payout as soon as you save it."
+    ],
+    "partners": [
+     "Add a car: scan the VIN with the camera or take a photo of it, on the website and in the app."
     ]
    }
   }
