@@ -470,6 +470,14 @@ export const COMMS_LINK_TOOLS: Tool[] = [
 ];
 TOOLS.push(...COMMS_LINK_TOOLS);
 
+// REQ-523 (7042): answer a text from the connector. One text from the company's Quo number to one number, as the Admin's own
+// reply (the phone inbox's checks and the contact guard); previewed, then confirmed; the phone job sends it through Quo.
+export const TEXT_TOOLS: Tool[] = [
+  write('send_text', 'Send a text', 'Send one text from the company number (Quo) to one phone number, as your own reply: read the conversation first (list_comms, list_unmatched_comms). Never put a phone number or email address other than our own in it. A number that opted out, phones turned off or a text over 1,600 characters is refused. Optional booking (CC-...) ties it to that booking. In the audit log.',
+    ['to', 'body'], { to: str('The phone number, for example 416-555-0100'), body: str('The text, at most 1,600 characters'), booking: str('A booking number, for example CC-10482') })
+];
+TOOLS.push(...TEXT_TOOLS);
+
 // Release 50 (4500): the weekly townhall. townhall_status reads it (the next meeting in Toronto time, the call link, this
 // week's deck, the active staff on the deck and those missing from it, the reminders, the field-call slots of the hour before);
 // the two writes are previewed, then confirmed. The database (app.api_call) decides and logs each call in api_calls.

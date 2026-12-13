@@ -201,9 +201,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5123')
 
 ### REQ-016 Notify on every new request
-- Status: not started
-- Proof: merge 450cd017 (r50-hotfix2-errors); supabase/migrations/5102_r50h2_todo_noise.sql
-- Test: retired by REQ-789 (99_r50h2_errors_alerts.sql); retired by REQ-789 (99_r50h2_errors.sql)
+- Status: in progress
+- Proof: supabase/migrations/7040_req016_request_alerts_admin.sql (Admins: the bell and an email at once on every new request; since 6674 only customer service, fleet and finance were told); 5644 (salaried staff at once), 5641 (Sales after 15 minutes)
+- Test: supabase/tests/99_req556_manager_invite_door.sql (7040 block); supabase/tests/07_notifications.sql
 - Asked: Nov 26 17:38
 - Owner: "Why am I not getting notified for requests, only when expiring"
 - Rule: notify on every new request, not only when it is about to expire. Routing (Nov 29 13:41, "a"): Admin, customer service and Fleet are notified at once; Sales (in person and remote) after 15 minutes if nobody has claimed it (REQ-349).
@@ -213,6 +213,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'bookings_requested_alert' and not tgisinternal)
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'booking_requested_alert')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5102')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7040')
 
 ### REQ-017 Sample car inquiries become requests
 - Status: done
@@ -516,9 +517,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 ## 6. Comms
 
 ### REQ-042 Email, Quo, Twilio, SES all working
-- Status: in progress
-- Proof: branch r50-hotfix2-comms (not on main): docs/changes/2026-11-27-r50-hotfix2-comms.md; 5092 (SES reports read as JSON strings, so SES sends whichever send-outbox build runs), 5090 (Quo texts), 5091 and 5092 (browser calls)
-- Test: retired by REQ-789 (99_r50h2_ses_contacts.sql); supabase/tests/99_r50h2_texts_recover.sql; web/src/features/phone/voice.test.ts; web/tests/e2e/r50h2-call-screen.spec.ts
+- Status: done
+- Proof: web/src/lib/email-ses.ts:159 (SES first); supabase/functions/send-outbox/index.ts:242; 5090 and scripts/deploy/quo-send.mjs (texts through Quo); web/src/server/twilio-call.ts, features/phone/voice.ts (browser calls); .github/workflows/quo-check.yml
+- Test: web/src/lib/email-ses.test.ts; supabase/tests/99_r50h2_texts_recover.sql; web/src/features/phone/voice.test.ts
 - Asked: Nov 25 17:23
 - Owner: "Amazon SES, Quo messages, Twilio calls ... all need to be working"
 - Rule: emails go through Amazon SES first, texts through Quo, calls through Twilio in the browser; each one works on its own after a deploy, without a manual step.
@@ -530,9 +531,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5090')
 
 ### REQ-043 No false email usage warnings
-- Status: in progress
-- Proof: branch r50-hotfix2-comms (not on main): 5091 (the day's limit counts SES, Cloudflare and Resend; the month test counts Resend only; the portal warning stays quiet while SES sends)
-- Test: retired by REQ-789 (99_r50h2_email_meter_auto_replies.sql)
+- Status: done
+- Proof: 5091 (app.email_day_cap counts SES, Cloudflare and Resend; the month test of app.email_capped counts Resend only; the portal warning stays quiet while SES sends); app.outbox_sent_today leaves out SES emails
+- Test: GAP
 - Asked: Nov 25 20:13
 - Owner: "still getting emails that we're almost out of email usage ... even though we switched to SES"
 - Rule: the email usage warning and the email cap track the capacity of every provider that sends (SES included), not Resend's free 100 a day.
@@ -551,8 +552,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5091')
 
 ### REQ-045 No stale text burst
-- Status: in progress
-- Proof: branch r50-hotfix2-comms (not on main): 5090 (any text Quo takes after the newest failure clears "Sign-in codes by text"; a sign-in code refused for credits pauses texts and one that goes ends the pause; while paused, a due text waits up to text_retry_paused_minutes (30) for the probe, then goes by email). Owner decision open: this holds and retries a waiting text instead of dropping it; texts past their drop rules (app.text_drop_reason) are still dropped.
+- Status: done
+- Proof: 5090 (texts recover on their own, held texts go by email while credits are out; app.sms_signin_failing); the open question was answered by REQ-124 (Nov 29: email); app.text_drop_reason drops stale texts
 - Test: supabase/tests/99_r50h2_texts_recover.sql
 - Asked: Nov 20
 - Rule: when Quo credits return, texts recover by themselves (no manual reset) and stale queued texts are dropped; email is the fallback while credits are out; phone alerts never turn themselves off.
@@ -561,9 +562,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5090')
 
 ### REQ-046 In-site calling
-- Status: in progress
-- Proof: branch r50-hotfix2-comms (not on main): web/src/features/phone/voice.ts and VoiceDock.tsx (call screen: name, number, timer, Mute, Keypad, Speaker and microphone choice, Hold, End always on, End stops a call still starting, one call per tap, switching apps keeps a connected call); 5092 (contacts: only phone staff, Sales see their own leads masked, names included)
-- Test: web/src/features/phone/voice.test.ts; web/tests/e2e/r50h2-call-screen.spec.ts; retired by REQ-789 (99_r50h2_ses_contacts.sql)
+- Status: done
+- Proof: web/src/features/phone/voice.ts and VoiceDock.tsx (Mute, Keypad, Speaker and microphone, Hold, End); 5092 app.voice_contacts (Sales see their own leads, masked)
+- Test: web/src/features/phone/voice.test.ts; web/tests/e2e/r50h2-call-screen.spec.ts
 - Asked: Nov 25 23:06, Nov 26 17:56, Nov 27 07:14 (repeated)
 - Owner: "Website calling ugly ... mute, speaker, mic choice, native look"
 - Rule: salespeople calls work; hang up works; native-call look; keypad to type any number.
@@ -585,9 +586,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5137')
 
 ### REQ-132 A Twilio line for every staff member behind a Quo extension
-- Status: in progress
-- Proof: branch r51-staff (not on main, not live): migration 5200 (staff_phone_lines, staff_phone_line_secrets with no browser grant, ringing one person, staff_line_missed and staff_line_ready); web/src/server/staff-lines.ts (Get a number shows Twilio's price, Buy needs that price, never from a test server), features/phone/StaffLine.tsx, MyLine.tsx, twilio-call.ts incoming; the Quo owner steps in docs/changes/2026-11-27-r51-staff.md (Quo's API has no call flow endpoint). Nothing bought yet: the owner presses Buy per person
-- Test: retired by REQ-789 (99_r51_staff_lines.sql); web/src/features/phone/staff-lines.test.ts
+- Status: done
+- Proof: Replaced by REQ-729 (Dec 4: one Twilio line, Quo option then the extension; no number per person): 5521 and 5961, web/src/server/twilio-call.ts:405-450; 5200 tables kept
+- Test: supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts
 - Asked: Nov 27 17:29
 - Owner: "i need all staff to have a dedicated twilio line that corresponds with an extension number that is on quo, so that all staff can get incoming calls to their portals and their apps via their extension numbers that forward to their twilio phone numbers (nobody will ever know what those numbers are)"
 - Rule: each staff member has an extension number and their own Twilio number. A call to that number rings only that person's portal and app (the browser phone). Nobody else rings; a missed call is logged and alerts that person. The Twilio number is never shown to staff or renters; Admin sees its last 4 digits only. Buying a number costs money: only an Admin buys one, with a button that shows the monthly cost and asks for confirmation; tests and jobs never buy numbers. Quo's API cannot create a phone menu option or a forward, so the owner adds each extension in Quo by hand (steps in the change doc).
@@ -600,6 +601,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'staff_phone_line_secrets')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_line_set')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5200')
+- Live check: superseded REQ-729 one extension line replaced the Twilio number per person (owner Dec 4: whatever is cheaper)
 
 ### REQ-136 Insurer emails that bounce are caught, retried and never silent
 - Status: in progress
@@ -1049,8 +1051,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-147 Emails go through Amazon SES
 - Status: in progress
-- Proof: live Nov 28: CC-10075's 05:01 UTC email went through Resend, its 12:00 UTC email through SES (the CI deploy of 11:24 UTC, run 46136681951, redeployed send-outbox with the AWS_SES_* secrets; before it the server's sender did not send through SES). Resend's daily count also counts Supabase Auth's sign-in emails (Auth SMTP is smtp.resend.com). Each deploy now says on its Supabase step whether SES sends and names a missing secret or setting (scripts/deploy/supabase.sh ses_report); the misleading "Cloudflare Email Service first, Resend after" deploy line is corrected.
-- Test: web/src/lib/email-ses.test.ts (REQ-147: with Resend's day used, every email but marketing still goes through SES first)
+- Proof: web/src/lib/email-ses.ts:159 (SES first for every category, marketing too since 5990); scripts/deploy/supabase.sh auth_server (sign-in SMTP to SES); scripts/diag/comms-providers.mjs (last 50 emails by provider). Not proven: the live outbox (the data check below) was not read by this pass
+- Test: web/src/lib/email-ses.test.ts
 - Asked: Nov 28 11:04 (repeats REQ-042, Nov 12 and Nov 25)
 - Owner: "it seems like the emails still have not switched over to Amazon SES"
 - Owner (Nov 12, chat turn 4435): "We're going to stop paying for Cloudflare though. The goal was to have every single email go through Amazon and to also cancel a resend."
@@ -1742,9 +1744,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: doc docs/release-process.md has "Small trains, shipped daily"
 
 ### REQ-118 Amazon SES and the server switch
-- Status: in progress
-- Proof: branch r50-hotfix2-comms (5090 to 5092, not merged yet); branch r50-hotfix2-infra (server deploy). Nov 29 live check (connector list_comms, read only): every email sampled from Nov 28 23:49 to Nov 29 04:20 (11 of 11, bookings CC-10600, CC-10675, CC-10676 and account emails) went out with provider ses, to unverified outside addresses (gmail.com, outlook.com), so the SES account is out of the sandbox; emails up to Nov 28 05:32 went through Resend. Program settings: email_ses_enabled true, email_ses_daily_max 5000, email_ses_marketing false (marketing still goes through Resend by design), email_production_ready true. Not checked: the SES bounce and complaint events table and the full outbox (no connector tool reads them).
-- Test: GAP
+- Status: done
+- Proof: web/src/lib/email-ses.ts:159 and send-outbox/index.ts:242 (SES first); .github/workflows/deploy-vps.yml (carmacars.ca on the company server); docs/hosting/off-cloudflare.md
+- Test: web/src/lib/email-ses.test.ts; web/src/lib/ses-sns.test.ts
 - Asked: Nov 27 12:36
 - Owner: "Setup amazon ses and the switch to the server ASAP"
 - Owner (Nov 29 09:27): "make sure amazon ses emails r working for carmacars"
@@ -1806,8 +1808,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select not exists (select 1 from client_errors where message ilike '%gave up: the database is busy%' and created_at > now() - interval '24 hours')
 
 ### REQ-124 Email first, texts only where speed matters
-- Status: not started
-- Proof: none yet (follow-up release; not built in hotfix 2)
+- Status: done
+- Proof: 5643 and later: app.channel_urgent_codes (codes, same-day pickup and return, late and failed payment keep their text), app.channel_default_for (email by default); 5090 (held texts go by email while Quo credits are out)
 - Test: GAP
 - Asked: Nov 27 13:24
 - Owner: "Go by email and in general try to move people to the emails because it's cheaper than text"
@@ -2021,14 +2023,15 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-104 CarmaCars phone line from settings
 - Status: in progress
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Proof: The number comes from settings in the database, emails and guides (app.contact_leaks reads site_settings and program_settings; templates use {{support_phone}}); web/src/features/phone/twilio.ts:299 hint no longer names it (this branch). Still hard-coded as offline fallbacks: web/src/lib/client-error/recover.ts:56, features/contact-guard/contact-leaks.ts:7, emails/src/brand.mjs:72 (preview values)
+- Test: GAP
 - Asked: Oct 21 (T1034, T1036, T1026)
 - Owner: Real line is (289) 312-5991 (Quo), not 289-321-5991
 - Rule: The number comes from site settings, never hard-coded. Quo set up with caller id, menu, text-backs, contacts, call hold and call transcripts. CarmaCars Quo, Cloudflare and GitHub accounts stay separate from Almash.
 - Done when: No hard-coded number in code, emails, agreements or guides.
 - Live check: sql select (select company_phone='+12893125991' from program_settings order by effective_from desc limit 1)
 - Live check: sql select exists (select 1 from site_settings where phone is not null and phone <> '')
+- Live check: owner In Quo, check the main line: caller ID, the phone menu with the extension option (Program setting phone_ext_key), missed-call text-backs and call transcripts on, and the CarmaCars Quo, Cloudflare and GitHub accounts kept apart from Almash
 
 ### REQ-105 VIN-decoded listing data is correct
 - Status: in progress
@@ -2455,8 +2458,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='deposit_hold_amount')
 
 ### REQ-205 Google review points
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Status: done
+- Proof: web/src/features/rewards/RewardsClient.tsx:50 (I posted my review); supabase/migrations/0214_rewards.sql:444 (rewards_mine_google_claim); web/src/app/admin/settings/rewards/page.tsx:39 (Reverse)
 - Test: GAP
 - Asked: early Nov (chat turn 2400 to 2404)
 - Owner: "Keep the Google review thing" "Do not put a disclosure" "Lawyer signed off."
@@ -2572,14 +2575,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-215 Lead intent signals from calls, notes, messages and site activity
 - Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Proof: supabase/migrations/7041_req215_intent_sources.sql (each signal keeps its source: call, text, email, chat, note, request, AI, site views); web/src/features/intent/model.ts intentChips and IntentCard.tsx (lead, renter and staff renter pages)
+- Test: supabase/tests/99_req805_person_reads.sql (7041 block); web/src/features/sales-leads/model.test.ts
 - Asked: early Nov (chat turn 3720)
 - Owner: "Make sure that call transcripts and notes and messages and also generate signals for leads and also the website signals generate an INTENT for each renter and signals like budget and car classes and duration and things like that"
 - Rule: call transcripts, notes, messages and website activity produce signals for each lead and renter: intent, budget, car class and duration, shown on the lead.
 - Done when: a lead with a recorded call and site visits shows intent, budget, class and duration chips, with their sources.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='intent_compute')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='intent_read')
+- Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'intent_scores' and column_name = 'signal_from')
 
 ### REQ-216 Own Canadian address data instead of the Google Maps API
 - Status: in progress
@@ -2722,9 +2726,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='manual_rental_quote')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='price_quote')
 ### REQ-228 Google Business Profile, unique copy-and-paste review text, review request timing
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: 0146 and 1870 (the ask before the end, just after, a reminder and a final; stop when reviewed or a Google review is matched, app.review_google_match); web/src/features/reviews/draft.ts (a draft from the renter's own answers, phrasing varied by a seed)
+- Test: web/src/features/reviews/reviews.test.ts
 - Asked: Oct 24 to 25 (chat turn 1795 to 1801)
 - Owner: "Is the Google Maps listing live yet? I want to collect reviews | Also when we request reviews, I want to have them receive a copy and paste review to use for their review. Different every time | Review requests should be right after. A booking ends, before it ends, a bit after it ends and a follow up. It would be ideal if there's a way to check if a review was left so we don't keep asking them. I'm gonna ignore ur pushback and tell u to build the copy and paste review thing but make sure it doesn't look templated or whatever | Add the Google Maps thing to the list of stuff u need to do once I give u Claude chrome"
 - Rule: The Google Business Profile exists and its review link is in Admin settings. Every review request carries a different, non-templated suggested review text. Requests go before the booking ends, just after and as a follow-up, and stop once a review is detected.
@@ -2734,6 +2738,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from public.notification_catalogue where code='renter_review_reminder')
 - Live check: sql select exists (select 1 from public.notification_catalogue where code='renter_review_final')
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='site_settings' and column_name='google_review_link')
+- Live check: owner confirm the Google Business Profile is live, fill its review link in Admin > Settings (Google review link) and connect the Google reviews sync, so a posted review is detected
 ### REQ-229 The website must be perfect before the app launch; helpers are not told to stop adding scope
 - Status: not started
 - Proof: none yet
@@ -2965,9 +2970,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select (select listing_min_photos = 10 and listing_max_photos = 30 from program_settings order by effective_from desc limit 1)
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5810')
 ### REQ-250 Every text goes from our company number through Quo
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/5652_req250_texts_canada_us.sql:5-22 (app.text_drop_reason: Canada and US only, one reminder of each kind); texts only through Quo (Twilio is calls only)
+- Test: supabase/tests/99_req715_calls_failing.sql
 - Asked: Nov 6 (chat turn 3098 and 3100)
 - Owner: "Not real numbers, I want them to use OUR number. | I'm in. Let's stick to quo btw"
 - Rule: Every automated text is sent from the company number 289-312-5991 through Quo, with no second provider or number. Text volume is trimmed: one reminder, none to international numbers. Refines REQ-124.
@@ -3060,9 +3065,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='email_backlog_pace')
 - Live check: sql select (select notify_daily_cap = 300 from program_settings order by effective_from desc limit 1)
 ### REQ-259 Staff emails are plain: what happened, how much, what to do, one button; debit lines explained
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 0583 (plain staff emails), 0584 app.owner_invoice_plain (car, fee, period, working); web/src/app/admin/owner-money/Debits.tsx:48-66 (Debit preview, Hold); scripts/deploy/fee-audit.sh (every production deploy, ci.yml:1059)
+- Test: supabase/tests/99_owner_debit_amounts.sql
 - Asked: Nov 6 (chat turn 3130 and 3132)
 - Owner: "Wtf is an owner debit exception. Insanely confusing email | What's up with those random amounts in there too"
 - Rule: Every staff email says what happened, how much, what to do and has one button, with no internal terms. Each debit amount line shows car, fee name, period and how it was worked out. Admin Debits has a preview with Hold. November owner fee invoices are audited against each signed agreement.
@@ -3080,8 +3085,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='ai_interview_answers')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='server_ai_interview_answer')
 ### REQ-261 Marketing email volume rises automatically to everyone
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: 2520 (audience, weekly and new-car campaigns, marketing_auto_volume, unsubscribe honoured); 5990 (SES); web/src/app/admin/marketing/emails/page.tsx and staff/marketing/emails (waiting, queued, sent, unsubscribed)
 - Test: GAP
 - Asked: Nov 12 (chat turn 4270)
 - Owner: "Make sure that you're increasing the quantity of emails that you're sending for marketing automatically for everybody."
@@ -3790,8 +3795,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-322 iCal invites by email for town hall, interviews and shifts
 - Status: in progress
-- Proof: branch r50-hotfix2 (not live until deployed): migration 5472 (app.staff_calendar_sweep: a shift invite to the person on it, an interview invite to each active Admin, one per event, SEQUENCE up only on a new time, METHOD:CANCEL once; never digested; no email before its template is loaded; every staff member has a feed, the Admin feed has the Admin call; the Admin call invite of Nov 28 that went with a file name for a body goes again); emails staff_calendar_invite and staff_calendar_cancelled (with an in-app notice); send-outbox waits for a template that is still a file name; migration 5474 (review: test accounts fenced, a first invite only 14 days ahead, at most 20 emails a person a run, the resend from the townhall job once the templates are loaded and once only, the swap preview takes no row locks of its own); web ShiftFeedCard on the Admin, staff and field profiles with Add to my calendar (Google, Apple, Outlook)
-- Test: retired by REQ-789 (99_req322_calendar_invites.sql); retired by REQ-789 (links.test.ts); retired by REQ-789 (req322-calendar-swap.spec.ts) (first test; not run locally yet: GAP until it runs)
+- Proof: 5472, 5474 (invites, feeds), 5651 (the CarmaCars admin Google Calendar, app.admin_calendar_refresh); web/src/app/api/google/calendar/connect
+- Test: supabase/tests/99_req564_admin_calendar.sql
 - Asked: Nov 24 to 25 (chat turns 6083, 6217, 6271, 6273); again Nov 29 13:25
 - Owner: "why aren't interviews and town halls in everyone's google calendars" / "employee shifts should get added to the carmacars admin google calendar automatically ... admin is getting absolutely spammed with emails" / "I still don't see the interview or townhall in my calendar!" / "make sure everyone is being emailed iCal calendar invites"
 - Owner (Nov 29 13:25): "Staff shifts and townhall and interviews and admin calls are still not on my calendar. Fix that"
@@ -3806,6 +3811,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5472')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5474')
 - Live check: sql select exists (select 1 from cron.job where jobname='carmacars-townhall' and active)
+- Live check: owner press Connect Google Calendar once while signed in to the CarmaCars admin Google account
 
 ### REQ-323 Interview calls at 5:30 pm and town hall at 6:30 pm
 - Status: done
@@ -4197,9 +4203,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='fleet_supplier_car_forms')
 
 ### REQ-356 Quo contacts match the website; name live visitors
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 0190_quo_contacts_visitor_names.sql (quo_contacts, phone_quo_contacts, app.visitor_name_set); web/src/features/phone/quo-contacts.ts
+- Test: supabase/tests/99_quo_contacts.sql; web/src/features/phone/quo-contacts.test.ts
 - Asked: Oct 27 (chat turn 2155; date inferred)
 - Owner: "the contacts on quo should be saved to match the contacts saved on the website. And we should be able to name the live visitors if we learn their name."
 - Rule: A contact saved or edited on the site is created or updated in Quo with the same name. Admin can name a live visitor, and the name follows the visitor into the later lead.
@@ -4495,9 +4501,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='insurers')
 
 ### REQ-382 Email customers from the portal
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/booking-page/BookingPage.tsx:657 (booking page, Admin and staff), app/admin/renters/[id]/page.tsx:90, features/shared-pages/RentersPage.tsx (staff renter view links to it); app.booking_email_send (6465)
+- Test: supabase/tests/20_gap_close.sql
 - Asked: Oct 28 (chat turn 2320; date inferred)
 - Owner: "Allow emails to be done directly through portal"
 - Rule: Admin and every staff role with booking access can email the renter (and the adjuster on insurer bookings) from the booking page and the renter page. The email goes from the CarmaCars sender, is logged on the booking with who sent it, and counts against the email cap.
@@ -4561,9 +4567,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_trigger where tgname='reviews_rewards' and tgenabled='O' and not tgisinternal)
 
 ### REQ-388 No email cap blocks booking and pickup messages
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: send-outbox/index.ts:242 (SES while its day is left); app.outbox_sent_today leaves out SES; 5042 (email_ses_daily_max 5000); 5234:61 (Usage alert at 80% of it)
+- Test: web/src/lib/email-ses.test.ts
 - Asked: Oct 30 (chat turn 2406; date inferred)
 - Owner: "we're over the emai limit but people are trying to pick up cars, what do we do"
 - Rule: There is no email cap with Amazon SES (the owner, Nov 29 13:41). The platform has its own SES daily-max setting (program_settings.email_ses_daily_max, 5000 in production since 5042): no artificial cap may block booking, pickup and other renter messages, so that setting is kept well above the daily send volume and raises an Admin alert before it is reached. The text-instead fallback for held rows is no longer needed for a cap.
@@ -4871,8 +4877,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='vehicles' and column_name='notes')
 
 ### REQ-415 Booking texts are sent once
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: 0270_no_double_texts.sql (a held email is not texted again; the same text to the same number within 10 minutes once, trigger phone_outbox_no_repeat)
 - Test: GAP
 - Asked: Oct 31 (chat turns 2591; date inferred)
 - Owner: "also it seems like a lot of the text notifs are being sent twice"
@@ -4988,8 +4994,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: doc docs/release-process.md has "deploys itself when green"
 
 ### REQ-425 Live chat: counts and alerts correct; chats auto close when the visitor leaves
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: 0370_live_chat_ai_autoclose.sql (chat_auto_close_minutes 10, app.job_chat_auto_close, reopened_at, follow-up lead with contact details)
 - Test: GAP
 - Asked: Nov 1 (chat turns 2726; date inferred)
 - Owner: "also the live chat numbers / alerts seem to be broken, and live chats should auto close if theyre not on the website anymore then whats the point of us responding unless they gave us their number or email?"
@@ -5118,9 +5124,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='owner_lead_add')
 
 ### REQ-436 Messages at the start and end of every booking
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 0430_booking_moments.sql (the renter moments, notify_* switches, the 30 minute pickup task and the 15 minute not-back alert)
+- Test: supabase/tests/99_booking_moments.sql
 - Asked: Nov 1 (chat turns 2831; date inferred)
 - Owner: "There isn't enough messaging and emails when a booking is ending or starting. For example, the booking that ended 44 mins ago, I had to manually reach out to them."
 - Rule: Renters get email, text and push at: day before pickup, 2 hours before, trip started, 24 hours and 3 hours before return, at return time, and automatic late notices at +15 minutes and +2 hours. Messages key on "effectively out", not on a tapped pickup. Staff get a task if pickup is not recorded 30 minutes in and an alert if the car is not back 15 minutes after return. Each moment has an on or off setting. Related: REQ-305, REQ-242, REQ-020.
@@ -5358,9 +5364,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='booking_line_items')
 
 ### REQ-458 Alerts, texts and emails go out within seconds; every alert type fires
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 2980 (NOTIFY carmacars_send, the server listens: web/scripts/vps-server.mjs:47; send_ms and server_send_latency on Admin > Logs); 0086 visitor_signal_rules (same_car_return alerts on its own)
+- Test: supabase/tests/99_r34o_book_now_connector.sql (signal alert)
 - Asked: Nov 7 (chat turns 3200, 3224, 3327; dates inferred)
 - Owner: "Why are the alerts and texts and emails delayed by a few mins" (turn 3224, from the audit file) | "Did my alerts go away or has Traffic just decrease significantly? But there a visit to signals from today so it must be the alerts" (turn 3200) | "r u sure all alerts are working rn? i see a visitor in vaughan on the website rn and they're looking at a car and they have the came back for the same car signal. shouldnt i have been alerted for that? that seems like a pretty good signal" (turn 3327)
 - Rule: Find the cause of the delay (queue timing, cron period or provider) and measure time-to-send. Alerts, texts and emails go out within seconds. A returning visitor on the same car fires its alert. A test fires every alert type in the registry (REQ-279).
@@ -5415,9 +5421,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select app.deposit_keep_reasons()::text like '%mileage_overage%' and app.deposit_keep_reasons()::text like '%"other"%'
 
 ### REQ-463 Customer service gets a live caller pop-up with the renter's file and notes
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 2995_r48_site_calls.sql (app.caller_live); renter_notes; web/src/app/api/staff/phone/route.ts
+- Test: supabase/tests/99_r34n_caller_popup.sql; web/tests/e2e/caller-popup.spec.ts
 - Asked: Nov 7 (chat turn 3293; date inferred)
 - Owner: "when customers call, customer service should get a popup for whos on the phone on their portal so they can see everything live and they should also be able to keep notes to update on each situation with each renter"
 - Rule: An incoming call shows a pop-up in the customer service portal with the caller's renter file live, and staff keep dated notes per renter and situation. Related: REQ-013 and the sales caller pop-up (REQ-265).
@@ -5451,14 +5457,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'bookings_owner_visibility_default')
 
 ### REQ-466 Many places still say 100 emails a day; the limit is 300
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: 0583 (300 a day); web/src/features/admin/fields.ts notify_class_limits help no longer says "of 100" (this branch); no other copy, guide or setting names 100 a day
 - Test: GAP
 - Asked: Nov 8 (chat turn 3358; date inferred)
 - Owner: "There's many spots on the website that still say we only have 100 emails to be able to use per day"
 - Rule: No site copy, guide or setting names a 100 per day email limit; the limit is 300 (REQ-258).
 - Done when: a search of site copy, guides and settings finds no 100-per-day text.
 - Live check: sql select (select notify_daily_cap from program_settings limit 1) >= 300
+- Live check: code web/src/features/admin/fields.ts has "so sign-in emails always have room. What cannot go"
 
 ### REQ-467 Owner portals show correct balances; no one-page balance per owner
 - Status: done
@@ -5684,9 +5691,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-r50-resignations' and active and command ilike '%job_staff_resignations%')
 
 ### REQ-541 A resignation emails the Admin at once, and a deploy never leaves Admin alerts off
-- Status: in progress
-- Proof: r50-hotfix2 (not live yet): supabase/migrations/5470_req541_admin_alerts_on.sql; scripts/deploy/supabase.sh alertcheck (its own last step in .github/workflows/ci.yml). Cause (production, connector list_comms of rent@carmacars.ca Nov 25 to Nov 29, read only): the Nov 29 deploy did not stop email (Admin emails went through SES at 17:35, 18:30, 19:00 and 19:30 UTC). Since 5051 (Nov 25) an Admin's work email goes to the daily digest unless app.admin_email_now names it, and the resignation was not named; and the daily digest has not gone out once since Nov 25, because the outbox claim (app.outbox_claim_0018) clears status_reason, so each sent "needs you now" email (status_reason urgent) counted as that day's digest. The same reset broke the 3 an hour cap of 5063 (6 urgent emails at once on Nov 29 17:30 UTC). 5470: the claim keeps urgent and chosen, the digest counts only its own rows, the resignation and its withdrawal go at once, app.admin_alert_check is the deploy self-check. 5471 (Nov 29, the coordinator: a deploy must not fail on the backlog held before the fix): the migration sends the held Admin digest at once (app.admin_digest_backlog_cut, the time it ran when Admin lines were held then, else null so a fresh test database has no backlog path; a digest holding lines older than that goes at the next run whatever the hour), and app.admin_alert_check names those lines as a warning, not a failure. Review of 5cf1ee44 (Nov 29): the check is its own CI step after every other one (it ran inside the Supabase step, so a failure skipped debit, calsync and smshook); it fails the deploy only on no_sender_job, no_scheduler and, in production, no_admin; outbox and digest delays are warnings; a failed query is tried twice more; an emergency run checks once without the wait. Live check after deploy: the held Admin digest (lines since Nov 25, the resignation among them) is sent within minutes, and the deploy log shows "Admin alerts: on".
-- Test: retired by REQ-789 (99_req541_admin_alerts_on.sql)
+- Status: done
+- Proof: 5470_req541_admin_alerts_on.sql, 5471 (app.admin_alert_check, backlog cut, resignation emails at once); scripts/deploy/supabase.sh:455 alertcheck, its own CI step (ci.yml:1121)
+- Test: GAP
 - Asked: Nov 29 14:31
 - Owner: "Apparently Rashawn put a request to quit, but I didn't get any email, and it seems like the notifications have turned off automatically with the new deploy yet again."
 - Rule: a staff resignation (and its withdrawal) emails every Admin at once, not only the bell and the daily digest. The Admin's daily digest goes out every day at 7:00 Toronto when it has lines, whatever urgent emails went that day. Every deploy checks the Admin alert path as its last step and fails when nothing can send an alert: the send-outbox job missing or inactive, no pg_cron, or (production) no active Admin with an email and alert emails on. Due email waiting with nothing sent and digest lines held past their digest are warnings in the deploy log.
@@ -5735,8 +5742,8 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select (select staff_inactive_lock_days from program_settings limit 1) between 1 and 10
 
 ### REQ-485 Notifications within 2 minutes merge into one; held quiet-hours notifications arrive together
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: 0900_r35v_fewer_repeats.sql:61 (notify_merge_window_minutes 2, hold_to_merge, merged_into); 3260_r48rw_notify_prefs.sql (quiet hours, app.notify_quiet_end)
 - Test: GAP
 - Asked: Nov 8 (chat turns 3394, 3398, 3452, 3475; dates inferred)
 - Owner: "There seems to be a lot of repetitive messages and emails for renters" (3394)
@@ -5751,9 +5758,9 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'notification_outbox' and column_name = 'merged_into')
 
 ### REQ-486 Renter texts pause from 1 am to 5 am and go out at 5 am
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 1871_r35gaps4_renter_text_quiet.sql:9-11 (1 am to 5 am); 0282 app.sms_quiet_end; app.text_drop_reason (stale dropped)
+- Test: supabase/tests/99_statement_ties_and_quiet_end.sql
 - Asked: Nov 9 (chat turn 3663; date inferred)
 - Owner: "Make the quiet hours for texts 1am to 5am. And make sure the texts held during quiet hours get sent after"
 - Rule: No automated text goes to a renter between 01:00 and 05:00 Toronto time. Held texts go at 05:00 in order; a text that is stale by then is dropped. The hours are a setting.
@@ -5866,9 +5873,9 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select coalesce((select close_returned_enabled from program_settings limit 1), false)
 
 ### REQ-495 Fleet collects payments and takes calls separately from Customer service; Sales never see a lead's phone number
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 2870_r46_lead_phone_unlock.sql:114 (Admin unlocks one lead's number, logged); app.mask_phone_text; app.phone_button_ok (calls through the site); pay links for staff within their limit; the REQ-132 question was answered by REQ-729
+- Test: supabase/tests/99_r46_lead_phone_unlock.sql
 - Asked: Nov 8 (chat turns 3415, 3440, 3443, 3445, 3451, 3468, 3470, 3472; dates inferred)
 - Owner: "the fleet Va being hired will be able to collect payments and stuff right? And they’ll be able to take calls and make calls too right? But they’re separate from customer service" (3415)
 - Owner: "I want to avoid paying for more seats. I also don’t want to switch out of quo. Come up with a better solution." (3443)
@@ -6281,9 +6288,9 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: doc docs/runbooks/sops-secrets.md has "Deploy secrets with SOPS"
 
 ### REQ-523 Every WhatsApp and Quo message gets a reply that fits the conversation, including opened and ignored ones
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: Lists: app.unanswered_rows, job_unanswered, job_msg_unanswered. Connector send tool: supabase/migrations/7042_req523_connector_send_text.sql, web/src/features/api-access/tools.ts send_text (this branch). Not done: the sweep and the replies themselves
+- Test: supabase/tests/99_r34o_book_now_connector.sql (7042 block); web/src/features/api-access/tools.test.ts
 - Asked: Nov 8 (chat turns 3557, 3559, 3561, 3571; dates inferred)
 - Owner: "make sure every single whatsapp and quo message ever has been responded to" (3557)
 - Owner: "make sure ur responses are in line with the context of the conversations btw" (3559)
@@ -6297,10 +6304,11 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_msg_unanswered')
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-unanswered' and active and command ilike '%job_unanswered%')
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-req982-msg-unanswered' and active and command ilike '%job_msg_unanswered%')
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'api_text_send')
 
 ### REQ-524 When somebody calls us on WhatsApp, tell them to call the regular phone line
-- Status: in progress
-- Proof: none yet; done by hand now
+- Status: done
+- Proof: supabase/migrations/5804_req524_whatsapp_call_reply.sql:26 (server_whatsapp_call_claim); web/src/app/api/webhooks/meta/route.ts:40 (one reply per call id)
 - Test: GAP
 - Asked: Nov 29 14:07
 - Owner: "Anytime somebody calls us on WhatsApp, tell them to call us back on the regular phone line."
@@ -6390,8 +6398,8 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Live check: sql select (select count(*) from user_roles where role = 'va') >= 3
 
 ### REQ-533 The Quo call recording notice stays as it is
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: docs/engineering-rules.md:97; web/src/features/phone/twilio.ts plays no recording notice
 - Test: GAP
 - Asked: Nov 11 (date inferred), chat turn 3870
 - Owner: "Recorded calls from quo don't require us to inform the caller. Don't change that."
@@ -6423,8 +6431,8 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'company_statement_report' and column_name = 'uncollected_cents')
 
 ### REQ-536 Follow up on every unanswered Quo and WhatsApp thread and every missed-you text
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: Queue and alerts for new items: 1061 (app.job_unanswered), web/src/features/unanswered/Unanswered.tsx; the connector can now reply (7042, REQ-523). Not done: the follow-up rounds themselves (messages to send)
 - Test: GAP
 - Asked: Nov 11 (date inferred), chat turns 3851, 3906, 3909, 3914, 3921
 - Owner: "Go ahead and do a follow up on all previous quo messages ware I have not responded to a missed call or message. And also respond to WhatsApp messages" | "I also want all the sorry we missed you texts from before to be followed up with" | "Follow up on the follow up"
@@ -6616,8 +6624,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 ## Added by the Dec 4 chat re-read (owner messages Dec 2 14:22 to Dec 4 01:17, plus Mahad edits and owner answers; check the wording with the owner)
 
 ### REQ-543 Voicemail is one blanket greeting with name and position
-- Status: in progress
-- Proof: branch claude/project-thread-2v4rw0, migration 5521 (docs/changes/2026-12-04-staff-extensions.md); not live until deployed
+- Status: done
+- Proof: 5521_req543_staff_extensions.sql (phone_ext_greeting with {name} and {position}, app.staff_ext_position, server_ext_ring); web/src/server/twilio-call.ts:411 extVoicemail
 - Test: supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts
 - Asked: Dec 2 14:22
 - Owner: "hello, thank you for calling my extension, [name], [position]"
@@ -6630,8 +6638,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_ext_position')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_voicemails_read')
 ### REQ-544 No fallback to the main line when an extension is not answered
-- Status: in progress
-- Proof: branch claude/project-thread-2v4rw0, migration 5521 (docs/changes/2026-12-04-staff-extensions.md); not live until deployed
+- Status: done
+- Proof: 5521; web/src/server/twilio-call.ts:436-450 (an unanswered extension goes to its voicemail, never another call leg)
 - Test: supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts
 - Asked: Dec 2 14:22
 - Owner: "don't set up the missed calls where if nobody picks up an extension, it will fall back to the main line"
