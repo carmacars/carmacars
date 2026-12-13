@@ -129,6 +129,12 @@ update notification_catalogue c set push_topic = t.topic
     ('renter_rewards_free_day', 'alerts'), ('renter_rewards_free_day_ending', 'alerts'), ('renter_rewards_expiring', 'alerts'),
     ('renter_rewards_expiring_7d', 'alerts'), ('staff_data_health', 'alerts'), ('staff_email_cap_reached', 'alerts'),
     ('staff_email_cap_warning', 'alerts'), ('staff_email_failed', 'alerts'), ('staff_fleet_count_warning', 'alerts'),
-    ('staff_site_recovered', 'alerts'), ('staff_usage_alert', 'alerts'), ('staff_calendar_feed_failing', 'alerts')
+    ('staff_site_recovered', 'alerts'), ('staff_usage_alert', 'alerts'), ('staff_calendar_feed_failing', 'alerts'),
+    -- partners, payouts, invoices and replies
+    ('admin_money_sync_due', 'alerts'), ('customer_invoice', 'payments'), ('owner_payout_choice_needed', 'payments'),
+    ('owner_payout_waiting_invoices', 'payments'), ('partner_agreement_to_sign', 'documents'), ('partner_car_added', 'alerts'),
+    ('partner_car_reviewed', 'alerts'), ('partner_insurance_expiring', 'documents'), ('partner_policy_sent', 'documents'),
+    ('partner_price_decided', 'requests'), ('partner_price_request', 'requests'), ('renter_rideshare_docs_ready', 'documents'),
+    ('sales_lead_reply', 'messages')
   ) as t(code, topic)
  where c.code = t.code and c.push_topic is null;

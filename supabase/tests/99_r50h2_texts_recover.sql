@@ -157,10 +157,10 @@ delete from push_subscriptions where endpoint = 'fcm:zrh2-appy-token-0123456789'
 select test.eq('no app on a phone: the email goes even with the switch on', test.zrh2_mail('renter_rewards_points'), 'queued');
 select test.eq('turning one email back on ends "instead"',
   (public.server_notify_prefs_save((select uid from zrh2_appy), '{"type": "rewards", "channel": "email", "on": true}'::jsonb) -> 'profile' ->> 'app_instead'), 'false');
-select test.eq('every renter and staff notice a person acts on has a push topic (codes, summaries, marketing, insurer and applicant mail aside)',
+select test.eq('every renter and staff notice a person acts on has a push topic (codes, confirm and invite links, summaries, marketing, insurer and applicant mail aside)',
   (select count(*) from notification_catalogue where in_catalogue and push_topic is null and category = 'transactional'
      and audience in ('renter', 'owner', 'partner', 'staff_field', 'staff_va_cs', 'staff_va_finance', 'staff_va_fleet', 'staff_va_sales', 'staff_admin')
-     and code !~ '(code|sign_in_link|password_reset|digest|summary|_weekly|staff_alert_|transcript|auto_reply|account_created|lead_welcome|text_fell_back|game_code)'), 0::bigint);
+     and code !~ '(code|sign_in_link|password_reset|digest|summary|_weekly|staff_alert_|transcript|auto_reply|account_created|lead_welcome|text_fell_back|game_code|contact_confirm|partner_invite)'), 0::bigint);
 delete from notification_outbox where dedupe_key like 'zrh2-appy:%';
 delete from notify_prefs where subject_id = (select uid from zrh2_appy);
 delete from notify_profiles where subject_id = (select uid from zrh2_appy);
