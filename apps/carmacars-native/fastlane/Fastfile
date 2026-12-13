@@ -8,6 +8,7 @@
 #   fastlane ios build         an archive signed with the App Store Connect API key (Xcode makes the certificate)
 #   fastlane ios upload        the archive to TestFlight
 #   fastlane ios listing       the App Store listing's texts from apps/carmacars/store/ios
+#   fastlane ios review       the App Review contact, notes and demo sign-in (APP_REVIEW_PASSWORD, never stored here)
 #   fastlane ios shots         the Simulator screenshots (build/shots) to the version being prepared
 #
 # The listing texts and graphics are the ones written for the first app (apps/carmacars/store): one copy, both apps.
@@ -112,5 +113,18 @@ platform :ios do
     key.call
     upload_to_app_store(metadata_path: File.join(STORE, 'ios'), skip_binary_upload: true, skip_screenshots: true, force: true, submit_for_review: false,
                         precheck_include_in_app_purchases: false, run_precheck_before_submit: false)
+  end
+
+  desc 'The App Review information: contact, notes and the demo sign-in (the password comes from APP_REVIEW_PASSWORD)'
+  lane :review do
+    key.call
+    need.call('APP_REVIEW_PASSWORD')
+    dir = File.join(STORE, 'ios/review_information')
+    read = ->(n) { File.read(File.join(dir, "#{n}.txt")).strip }
+    upload_to_app_store(skip_binary_upload: true, skip_screenshots: true, skip_metadata: false, metadata_path: File.join(STORE, 'ios'), force: true,
+                        submit_for_review: false, run_precheck_before_submit: false, precheck_include_in_app_purchases: false,
+                        app_review_information: { first_name: read.call('first_name'), last_name: read.call('last_name'), phone_number: read.call('phone_number'),
+                                                  email_address: read.call('email_address'), demo_user: read.call('demo_user'),
+                                                  demo_password: ENV['APP_REVIEW_PASSWORD'], notes: read.call('notes') })
   end
 end
