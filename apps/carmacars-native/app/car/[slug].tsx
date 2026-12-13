@@ -17,6 +17,7 @@ import { onLoopDrag } from '@/ui/loopPaging';
 import { usePhoneGate } from '@/ui/book/Gate';
 import { AddonList, BookChoice, Calendar, Chevron, Choice, Estimate, Item, RequestNotice, Sheet, TimeSelect, Tween, type AddonPick } from '@/ui/book/parts';
 import { Icon } from '@/ui/icons';
+import { PhotoMark } from '@/ui/PhotoMark';
 
 // /cars/[slug] in the app: the website's car page, section by section, in its words (the server sends them, filled).
 // Every price is the server's: the rates and fees from book.car, the estimate from book.quote (public.quote_booking).
@@ -135,6 +136,7 @@ export default function CarScreen() {
                   <Pressable onPress={() => setFull(index)} accessibilityRole="imagebutton" accessibilityLabel={`${index + 1} of ${photos.length}. ${item.alt}`}>
                     <Image source={{ uri: img(item.url) }} style={{ width, aspectRatio: 4 / 3, backgroundColor: color.ink }} contentFit="cover" transition={150} />
                   </Pressable>)} />
+              <PhotoMark size={28} />
             </View>
           ) : <View style={{ width, aspectRatio: 4 / 3, backgroundColor: color.ink }} />}
           {photos.length ? (

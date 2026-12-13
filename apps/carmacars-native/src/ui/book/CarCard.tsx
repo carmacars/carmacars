@@ -11,6 +11,7 @@ import { FLEET } from '@/logic/book/web';
 import { color, font, radius, shadow, space, type } from '@/theme';
 import { Appear, useReducedMotion } from '@/ui/kit';
 import { Icon } from '@/ui/icons';
+import { PhotoMark } from '@/ui/PhotoMark';
 import { useCarList } from './lists';
 import { img } from './img';
 import { onLoopDrag } from '@/ui/loopPaging';
@@ -101,6 +102,7 @@ export function CarCard({ c, index = 0, onOpen, price, unit, booked = false, row
           ) : <View style={{ aspectRatio: row ? 4 / 3 : 3 / 2, backgroundColor: color.field }} />}
           {width > 0 && armed && !reduce && c.cover?.matte ? <CutDrive render={c.cover.url} matte={c.cover.matte} width={width} ratio={row ? 3 / 4 : 2 / 3} tx={tx} show={cut} onReady={setReady} /> : null}
           {width > 0 && c.studio?.length ? <StudioTurn photos={c.studio} width={width} ratio={row ? 3 / 4 : 2 / 3} reduce={reduce} /> : null}
+          {width > 0 && slides.length ? <PhotoMark /> : null}
           {n > 1 ? <View style={s.dots} pointerEvents="none">{Array.from({ length: n }, (_, i) => <View key={i} style={[s.dot, i === at && s.dotOn]} />)}</View> : null}
           {c.cover?.sample && !c.cover.placeholder ? <Text numberOfLines={1} style={s.caption}>{W.repPhoto}</Text> : null}
           {c.cover?.placeholder ? <Text style={s.caption}>{W.soon}</Text> : null}
