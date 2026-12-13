@@ -141,3 +141,42 @@ select test.eq('CC-10478: stays on rent', (select status::text from bookings whe
 select test.eq('CC-10478: the deposit owed by e-Transfer is $600, nothing over', (select (s ->> 'required_cents') || '/' || (s ->> 'owed_cents') || '/' || (s ->> 'over_cents') from app.deposit_state(test.id('booking:CC-10478')) s), '60000/0/0');
 select test.eq('CC-10478: the repair runs twice without change', (select r::text from x51_r2), (select r::text from x51_r1));
 select test.eq('CC-10478: one deposit and one tip recorded, not two', (select count(*) from manual_payments where booking_id = test.id('booking:CC-10478') and voided_at is null and covers in ('deposit', 'tip')), 2::bigint);
+
+-- ================================================================ H. 6770 (REQ-1140): lines are marked paid whatever path paid them
+-- CC-10856: paid in full outside record_booking_payment, the young driver and Protection Plan lines still read "unpaid"
+select test.mk_vehicle('X51E', 'x51_o');
+select test.x51_unpaid('CC-X51H', 'X51E', 'confirmed', 30);
+select test.ok('before any payment: owed, nothing marked', app.booking_owed_cents(test.id('booking:CC-X51H')) > 0
+  and not exists (select 1 from booking_line_items where booking_id = test.id('booking:CC-X51H') and payment_id is not null));
+insert into payments (id, booking_id, renter_id, purpose, kind, method, amount_cents, status, processed_at, created_by)
+select test.id('x51:hpay'), b.id, b.renter_id, 'booking_total', 'charge', 'card', b.total_due_at_booking_cents, 'succeeded', now(), test.id('x51_admin')
+  from bookings b where booking_number = 'CC-X51H';
+select test.eq('a card payment of the total: nothing owed, every line marked paid at commit',
+  app.booking_owed_cents(test.id('booking:CC-X51H'))::text || '/'
+  || (select count(*) from booking_line_items where booking_id = test.id('booking:CC-X51H') and voided_at is null and payment_id is distinct from test.id('x51:hpay'))::text, '0/0');
+-- a booking left unmarked by an older path: the connector reads it paid from the same figure, and the backfill marks it
+update booking_line_items set payment_id = null where booking_id = test.id('booking:CC-X51H');
+select test.eq('the connector: every line paid, owed 0, paid the total',
+  (select bool_and((l ->> 'paid')::boolean)::text from jsonb_array_elements(app.comms_booking_invoice('{"booking": "CC-X51H"}') -> 'lines') l) || '/'
+  || (app.comms_booking_invoice('{"booking": "CC-X51H"}') -> 'totals' ->> 'owed_cents') || '/'
+  || ((app.comms_booking_invoice('{"booking": "CC-X51H"}') -> 'totals' ->> 'paid_cents') = (select total_due_at_booking_cents::text from bookings where booking_number = 'CC-X51H'))::text,
+  'true/0/true');
+select test.eq('get_booking carries what is owed', (app.api_booking_row(test.id('booking:CC-X51H')) ->> 'owed_cents'), '0');
+create temp table x51_h as select (select count(*) from booking_line_items where booking_id = test.id('booking:CC-X51H') and voided_at is null and charged_to_renter and stage = 'booking') n;
+select test.eq('the backfill marks every line, and only once', app.booking_lines_settle(test.id('booking:CC-X51H')) || '/' || app.booking_lines_settle(test.id('booking:CC-X51H')), (select n from x51_h) || '/0');
+-- a booking that still owes: nothing is marked, the connector says unpaid and the amount
+select test.x51_unpaid('CC-X51I', 'X51E', 'confirmed', 40);
+select app.record_booking_payment(test.id('x51_admin'), jsonb_build_object('booking', 'CC-X51I', 'covers', 'fees', 'method', 'cash', 'amount_cents', 5000));
+select test.eq('part paid: lines unpaid, owed is the Money tab figure',
+  (select bool_or((l ->> 'paid')::boolean)::text from jsonb_array_elements(app.comms_booking_invoice('{"booking": "CC-X51I"}') -> 'lines') l) || '/'
+  || ((app.comms_booking_invoice('{"booking": "CC-X51I"}') -> 'totals' ->> 'owed_cents')::bigint = test.x51_open('CC-X51I') and test.x51_open('CC-X51I') > 0)::text, 'false/true');
+
+-- cancel_pay_link: an Airwallex id, or the booking's one open link
+insert into payment_requests (id, booking_id, kind, covers, amount_cents, token_sha256, channel, expires_at, created_by, processor_intent_id)
+select test.id('x51:q1'), test.id('booking:CC-X51I'), 'charge', 'rental', 3000, 'x51-q1', 'text', now() + interval '1 day', test.id('x51_admin'), 'int_x51abcdef';
+select test.eq('by an Airwallex payment intent', (app.pay_link_to_cancel('int_x51abcdef', null, null)).id, test.id('x51:q1'));
+select test.eq('by the booking when it has one open link', (app.pay_link_to_cancel(null, 'cc-x51i', null)).id, test.id('x51:q1'));
+insert into payment_requests (id, booking_id, kind, covers, amount_cents, token_sha256, channel, expires_at, created_by)
+select test.id('x51:q2'), test.id('booking:CC-X51I'), 'charge', 'fees', 2000, 'x51-q2', 'text', now() + interval '1 day', test.id('x51_admin');
+select test.throws('two open links: the amount chooses', $$select app.pay_link_to_cancel(null, 'CC-X51I', null)$$, 'Give amount_cents');
+select test.eq('two open links: by the booking and the amount (a link never opened, no intent)', (app.pay_link_to_cancel(null, 'CC-X51I', 2000)).id, test.id('x51:q2'));

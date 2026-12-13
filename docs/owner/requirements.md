@@ -11765,3 +11765,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/integrations/payments/airwallex-api.ts (balances), web/src/features/api-access/airwallex-inspect.ts (walletView), web/src/server/airwallex-payouts.ts (guard), web/src/features/payouts/WalletStrip.tsx, supabase/migrations/6731_req1125_wallet_short_guard.sql
 - Test: web/src/integrations/payments/airwallex.test.ts (REQ-1125), supabase/tests/99_airwallex_payouts.sql (section 8)
 - Done when: airwallex_account on the live site returns wallet lines (or a wallet_error naming the missing key permission), and Owner money > Payouts shows the CAD balance.
+### REQ-1140 A paid booking's lines read paid everywhere, and what is owed comes from one figure (Dec 13 2026)
+- Status: in progress
+- Asked: Dec 13 2026 03:05 UTC (coordinator for Abbas, after a thread texted a fully paid renter a bill: CC-10856 Geovanni, also CC-10293 and CC-10023)
+- Owner: "recorded payments aren't marking booking invoice lines paid ... Find the cause, fix it, backfill every booking, and make the balance shown everywhere (Admin, connector get_booking, renter page) come from one source. Also: the Admin connector can't cancel an Airwallex pay link without a pi_ id; give cancel_pay_link a way to cancel by booking/link"
+- Cause: lines were marked paid only by app.record_booking_payment (3051) when it ran; a card payment, a pay link or an e-Transfer confirmed another way never marked them, and the connector's get_booking_invoice read only that mark. get_booking gave the total at booking, never what is owed. cancel_pay_link (2923) accepted only Stripe pi_ ids.
+- Rule: what the renter still owes on the rental and the fees is app.booking_owed_cents (the Money tab's Rental due, the renter page's balance, the connector's owed_cents). Once it is 0 and money was paid, every booking line is marked paid at commit, whatever path took the money; bookings left unmarked were backfilled. cancel_pay_link takes an int_ (or pi_) id, or the booking with amount_cents when it has more than one open link.
+- Proof: supabase/migrations/6770_req1140_lines_paid_one_balance.sql, web/src/features/api-access/tools.ts (cancel_pay_link), web/src/app/api/mcp/route.ts (a link with no payment intent)
+- Test: supabase/tests/99_r48_money_fixes.sql (section H); web/src/features/api-access/tools.test.ts (2923 test, REQ-1140 lines)
+- Done when: 6770 is live, get_booking_invoice on CC-10856 shows every line paid with owed_cents 0, and cancel_pay_link by booking cancels an open Airwallex link.
+- Live check: sql select exists (select 1 from pg_proc where proname = 'booking_lines_settle')

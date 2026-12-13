@@ -195,6 +195,7 @@ test('r48 (2970): record_handover takes deposit_pending with its reason, preview
   assert.match(t!.description, /deposit_pending true and deposit_pending_reason/);
 });
 
+const SQL6770 = readFileSync(new URL('../../../../supabase/migrations/6770_req1140_lines_paid_one_balance.sql', import.meta.url), 'utf8');
 const SQL2923 = readFileSync(new URL('../../../../supabase/migrations/2923_r48_pay_link_sweep.sql', import.meta.url), 'utf8');
 test('2923: cancel_pay_link: two-step on admin:write, an Admin only, a paid link refused', () => {
   const t = PAY_LINK_TOOLS.find((x) => x.name === 'cancel_pay_link')!;
@@ -202,6 +203,9 @@ test('2923: cancel_pay_link: two-step on admin:write, an Admin only, a paid link
   assert.ok(TOOLS.includes(t));
   const props = (t.inputSchema as { properties: Record<string, unknown>; required: string[] }).properties;
   assert.ok(props.payment_intent && props.confirm && props.preview_id);
+  // REQ-1140 (6770): an Airwallex id (int_) or the booking, so a link can be cancelled after the switch from Stripe
+  assert.ok(props.booking && props.amount_cents);
+  assert.match(SQL6770, /'\^\(int\|pi\)_/);
   assert.match(SQL2923, /if p_tool <> 'cancel_pay_link' then return app\.api_call_pre2923/);
   assert.match(SQL2923, /user_is_admin\(k\.user_id\)/);
   assert.match(SQL2923, /q\.status = 'paid' then\s+raise exception/);

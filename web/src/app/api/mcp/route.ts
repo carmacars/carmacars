@@ -291,6 +291,8 @@ async function payLinkCancel(res: Record<string, unknown>): Promise<{ ok: boolea
   const { run: _run, ...rest } = res;
   void _run;
   const pi = String(res.payment_intent ?? '');
+  // REQ-1140: a link never opened has no payment intent yet: the database cancel is the whole job
+  if (!pi) return { ok: true, result: { ...rest, processor: 'no payment intent: the link is cancelled, so it cannot be paid' } };
   let processor: string;
   try {
     const p = await payments();
