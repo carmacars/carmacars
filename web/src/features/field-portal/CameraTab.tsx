@@ -98,7 +98,7 @@ export function CameraTab({ bookings }: { bookings: Target[] }) {
       <fieldset className="row"><legend className="label">Photos are for</legend>
         {(['pickup', 'return'] as const).map((k) => <label key={k} className="check"><input type="radio" name="cam-kind" checked={kind === k} onChange={() => setKind(k)} /> {k === 'pickup' ? 'Check-in (pickup)' : 'Check-out (return)'}</label>)}</fieldset>
       {on ? <>
-        <video ref={video} className="cam-video" playsInline muted aria-label="Camera" style={{ width: '100%', borderRadius: 'var(--r-2, 8px)', background: '#000' }} />
+        <video ref={video} className="cam-video" playsInline muted aria-label="Camera" style={{ width: '100%', borderRadius: 'var(--r-2)', background: 'var(--black)' }} />
         <div className="row"><button className="btn btn--primary" type="button" onClick={shoot} data-testid="cam-shoot">Take photo ({shots.length})</button>
           <button className="btn btn--ghost" type="button" onClick={stop} data-testid="cam-done">Done</button></div>
       </> : <button className="btn btn--primary" type="button" onClick={() => void open()} data-testid="cam-open">Open the camera</button>}

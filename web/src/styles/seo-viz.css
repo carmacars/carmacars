@@ -16,7 +16,7 @@
 .vz-stats { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; }
 @media (min-width: 40rem) { .vz-stats { grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); } }
 .vz-stat { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ico v" "l l" "m m"; gap: var(--s-1) var(--s-2); align-content: start; padding: var(--s-3); border-radius: var(--ui-r-tile); background: var(--vz-tint); min-width: 0; }
-.vz-stat__ico { grid-area: ico; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 0.6rem; background: var(--white); color: var(--black); box-shadow: 0 0 0 1px var(--vz-line); }
+.vz-stat__ico { grid-area: ico; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: var(--ui-r-tile); background: var(--white); color: var(--black); box-shadow: 0 0 0 1px var(--vz-line); }
 .vz-stat__ico .sk-ico { width: 1.125rem; height: 1.125rem; }
 .vz-stat__v { grid-area: v; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.3em; min-width: 0; align-self: center; }
 .vz-stat__v b { font: 700 clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem)/1.1 var(--font-display); letter-spacing: -0.02em; overflow-wrap: anywhere; }
@@ -52,9 +52,9 @@
 @media (min-width: 52rem) { .vz-board { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vz-card--wide { grid-column: span 2; } }
 @media (min-width: 80rem) { .vz-board { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .vz-card { display: grid; gap: var(--s-3); align-content: start; padding: var(--s-4); border: 1px solid var(--vz-line); border-radius: var(--ui-r-card); background: var(--white); box-shadow: var(--ui-shadow); min-width: 0; scroll-margin-top: calc(var(--header-h) + 4rem); }
-@supports (corner-shape: squircle) { .vz-card { corner-shape: squircle; border-radius: 28px; } }
+@supports (corner-shape: squircle) { .vz-card { corner-shape: squircle; border-radius: var(--ui-r-card); } }
 .vz-card__head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-3); align-items: center; }
-.vz-card__ico { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 0.75rem; background: var(--black); color: var(--white); }
+.vz-card__ico { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: var(--ui-r-tile); background: var(--black); color: var(--white); }
 .vz-card__ico .sk-ico { width: 1.25rem; height: 1.25rem; }
 .vz-card__head h2 { margin: 0; display: grid; font: 700 1.125rem/1.2 var(--font-display); letter-spacing: -0.01em; overflow-wrap: break-word; text-wrap: balance; }
 .vz-card__pre { font: 600 var(--fs-2xs)/1.3 var(--font-text); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2); }
@@ -89,7 +89,7 @@
 .vz-cols ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(2.25rem, 1fr)); gap: var(--s-1); align-items: end; height: 10rem; min-width: calc(var(--n) * 2.5rem); }
 .vz-cols li { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; align-items: end; justify-items: center; gap: 0.2rem; min-width: 0; }
 .vz-cols__v { font-size: var(--fs-2xs); font-weight: 700; }
-.vz-cols__bar { width: 70%; height: var(--h); align-self: end; border-radius: 0.4rem 0.4rem 0.15rem 0.15rem; background: var(--grey-300); }
+.vz-cols__bar { width: 70%; height: var(--h); align-self: end; border-radius: var(--r-2) var(--r-2) var(--r-1) var(--r-1); background: var(--grey-300); }
 .vz-cols li[data-best] .vz-cols__bar { background: var(--red-600); }
 .vz-cols__x { font-size: var(--fs-2xs); color: var(--text-2); }
 /* phones: years as columns would scroll sideways past about ten years (REQ-827: nothing reads as cut off at the edge), so
@@ -99,7 +99,7 @@
   .vz-cols ol { grid-template-columns: minmax(0, 1fr); height: auto; min-width: 0; gap: 0.3rem; }
   .vz-cols li { grid-template-columns: 2.75rem minmax(0, 1fr) auto; grid-template-rows: auto; grid-template-areas: "x bar v"; height: auto; align-items: center; justify-items: start; gap: var(--s-2); }
   .vz-cols__x { grid-area: x; }
-  .vz-cols__bar { grid-area: bar; width: var(--h); height: 0.6rem; border-radius: 0.3rem; align-self: center; }
+  .vz-cols__bar { grid-area: bar; width: var(--h); height: 0.6rem; border-radius: var(--ui-r-pill); align-self: center; }
   .vz-cols__v { grid-area: v; }
 }
 

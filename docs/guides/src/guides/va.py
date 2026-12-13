@@ -168,7 +168,7 @@ def build():
 
     g.task('New quote for a caller')
     g.steps([
-        f'Open {B("New quote")}. Choose the Car, the Pickup and Return (at least 2 hours from now).',
+        f'Open {B("New quote")}. Choose the Car, the Pickup (any time from now on) and Return.',
         'Choose how the lead came in, then the caller\'s Full legal name, Email, Mobile and Date of birth.',
         'Set the Licence class and Damage cover, and note places, extras and what they asked.',
         f'Press {B("Create the request")}. It opens like any request; send the offer from there.',

@@ -2,7 +2,7 @@
 import { RenterOnFile } from '@/features/booking/RenterOnFile';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { playMoment } from '@/features/motion/moment';
-import { PICKUP_PASSED, pickupPassed } from './pickup-passed';
+import { PICKUP_FROM_NOW, PICKUP_PASSED, pickupPassed } from './pickup-passed';
 import { scrollOption } from '@/lib/nav/same-page';
 import Link from '@/components/Link';
 import { useRouter } from 'next/navigation';
@@ -423,7 +423,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
             <p><button className="btn btn--quiet btn--sm" type="button" onClick={() => setAdding(false)}>Search instead</button></p>
           </>)}
           <div className="ad-fields" data-guide="offer-dates">
-            {text('pickup_at', 'Pickup', { type: 'datetime-local', hint: form ? `At least ${Math.round(form.min_notice_minutes / 60)} hours from now` : undefined })}
+            {text('pickup_at', 'Pickup', { type: 'datetime-local', hint: PICKUP_FROM_NOW })}
             {text('return_at', 'Return', { type: 'datetime-local', need: 'return_at', hint: days ? `${days} day${days === 1 ? '' : 's'}` : undefined })}
           </div>
         </>, { testId: 'oc-step-renter', guide: 'offer-renter' })}

@@ -146,3 +146,18 @@ test('0094: the gearbox from EPA when one type covers every row; vPIC only when 
   assert.deepEqual(chooseGearbox(null, { style: 'Manual/Standard', speeds: '' }), { gearbox: null, source: 'none' });
   assert.deepEqual(chooseGearbox(null, { style: 'Automatic', speeds: '8' }), { gearbox: 'Automatic', source: 'vpic_explicit' });
 });
+
+// REQ-194: every VIN field of the site and the app (owner, Admin, staff, field) has the camera or photo option: the shared
+// VinScan beside it, or an Act field of type 'vin' (Act draws VinScan). PermitScan shows what a permit photo read (no field).
+test('every VIN field has the camera or photo reader', async () => {
+  const { readdirSync, readFileSync, statSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const repo = join(import.meta.dirname, '..', '..', '..', '..');
+  const files: string[] = [];
+  const walk = (d: string) => { for (const n of readdirSync(d)) { const p = join(d, n); if (statSync(p).isDirectory()) walk(p); else if (n.endsWith('.tsx')) files.push(p); } };
+  for (const r of ['web/src/app', 'web/src/features', 'web/src/components', 'apps/carmacars-native/src']) walk(join(repo, r));
+  const FIELD = /label=["']VIN\b|label: ['"](?:or )?VIN\b|\['vin', 'VIN'\]|\('vin', 'VIN\b|name=["']vin["']|name: 'vin'/;
+  const fields = files.filter((f) => FIELD.test(readFileSync(f, 'utf8')) && !f.endsWith('PermitScan.tsx'));
+  assert.ok(fields.length >= 10, `VIN fields found: ${fields.length}`);
+  assert.deepEqual(fields.filter((f) => !/VinScan|type: 'vin'/.test(readFileSync(f, 'utf8'))).map((f) => f.slice(repo.length)), []);
+});
