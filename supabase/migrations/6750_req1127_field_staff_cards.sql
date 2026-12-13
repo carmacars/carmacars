@@ -79,6 +79,7 @@ alter table staff_card_txns enable row level security;
 revoke all on staff_card_txns from public, anon, authenticated;
 grant all on staff_card_txns to service_role;
 create policy admin_all on staff_card_txns for all to authenticated using (app.is_admin()) with check (app.is_admin());
+create trigger audit_staff_card_txns after insert or update or delete on staff_card_txns for each row execute function app.audit_row();
 
 -- ================================================================ 3. when a card is on
 -- {on, why, limit_cents}. The master switch off, or an expired Admin switch, means off. Why: 'manual' (an Admin), 'job' (clocked in
@@ -288,11 +289,18 @@ revoke all on function app.staff_card_mine(uuid) from public, anon, authenticate
 grant execute on function app.staff_card_mine(uuid) to service_role;
 
 -- ================================================================ 6. the door
-alter function app.door(uuid, text, text, text, jsonb) rename to door_pre6750;
-create function app.door(p_user uuid, p_aal text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb
+-- No new layer: the door is a chain of renamed copies and a stack of them is at Postgres' 2 MB stack limit (a layer more made the
+-- assistant's Confirm, which calls the door from inside the door, fail with "stack depth limit exceeded"). So this replaces the
+-- newest layer (6730) in place: its own branch unchanged, mine added, the rest still handed to door_pre6730.
+create or replace function app.door(p_user uuid, p_aal text, p_call text, p_name text, p jsonb default '{}'::jsonb) returns jsonb
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 declare v jsonb := coalesce(p, '{}'::jsonb) - '_va';
 begin
+  if (p_call = 'ops_read' and p_name = 'catchup_tagged') or (p_call = 'ops_do' and p_name = 'catchup_report_set') then
+    if coalesce(p, '{}'::jsonb) ? '_va' then perform set_config('app.va_active', coalesce(p ->> '_va', ''), true); end if;
+    perform app.door_begin(p_user, p_aal);
+    return case p_name when 'catchup_tagged' then app.catchup_tagged(p_user) else app.catchup_report_set(p_user, coalesce(p, '{}'::jsonb) - '_va') end;
+  end if;
   if p_call in ('ops_do', 'admin_do') and p_name in ('staff_card_do', 'staff_cards_settings') then
     perform app.door_begin(p_user, p_aal);
     return case p_name when 'staff_card_do' then app.staff_card_do(p_user, v) else app.staff_cards_settings(p_user, v) end;
@@ -305,9 +313,8 @@ begin
     perform app.door_begin(p_user, p_aal);
     return app.staff_card_mine(p_user);
   end if;
-  return app.door_pre6750(p_user, p_aal, p_call, p_name, p);
+  return app.door_pre6730(p_user, p_aal, p_call, p_name, p);
 end $$;
-select pg_temp.copy_grants('app.door(uuid, text, text, text, jsonb)'::regprocedure, 'app.door_pre6750(uuid, text, text, text, jsonb)'::regprocedure);
 
 grant execute on function public.server_staff_cards_plan(), public.server_staff_card_result(uuid, jsonb), public.server_staff_card_txn(jsonb) to service_role;
 revoke all on function public.server_staff_cards_plan(), public.server_staff_card_result(uuid, jsonb), public.server_staff_card_txn(jsonb) from public, anon, authenticated;
