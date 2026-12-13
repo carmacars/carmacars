@@ -5,8 +5,8 @@ as its work (take the numbers, bump "next free", add a row). Two threads taking 
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
 ## Next free (Dec 13 2026 03:30Z)
-- REQ: 1137
-- Migration: 6772 (6771 REQ-1059 heal cron one scan, 6748 guides reminders, 6746 extension is rental, 6747 referral share each period, 6741 waivers, 6745 app alerts, 6750 owner, 6760-6762 field cards, 6770 free, 6685 pay fix)
+- REQ: 1147 (1146 svgzz1 payout merged; 1145 lead auto-replies; 1137-1144 used by heads)
+- Migration: 6791 (6790 svgzz1 REQ-1146 payout merged; 6780-6789 lead auto-replies 6rugx0; 6772 to 6779 not checked, ask before using; 6771 REQ-1059 heal cron one scan, 6748 guides reminders, 6746 extension is rental, 6747 referral share each period, 6741 waivers, 6745 app alerts, 6750 owner, 6760-6762 field cards, 6770 free, 6685 pay fix)
 
 ## Next free (Dec 12 2026 16:20Z)
 - REQ: 1144 (1143 = 4gb4n1 App Store review checklist, no migration; 1142 = 4gb4n1 Apple relay renter notice, no migration; 1141 used; 1140 = w6c5ck lines paid one balance; 1129-1133 seen on branches Dec 13; 1127 = svgzz1 no manual owner taps; 1109-1115 seen used on branches Dec 12 19:50Z; 1121 = offer total hotfix, no migration)

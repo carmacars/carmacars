@@ -13552,6 +13552,19 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1146",
+    "title": "An earlier payout brought forward shows as merged into the later payout, never cancelled or paid twice (Dec 13 2026)",
+    "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+    "status": "in progress",
+    "asked": "Dec 13 2026 21:17 UTC.",
+    "owner_quote": "\"you shouldn't cancel the October owner payout. You should just make something there say that it's been pushed into the November one, or it's been merged into the November one.\"",
+    "rule": "an earlier statement's payout that a later statement brings forward is marked merged into that later payout, says so to the owner and Admin, and can never be paid on its own.",
+    "done_when": "6790 is live, the three October payouts show \"Merged into the November 2026 payout\" in Admin, and no call deck lists them.",
+    "proof": "supabase/migrations/6790_req1146_payout_merged.sql (payouts.status merged + merged_into_statement_id; approving a statement that brings an unpaid one forward marks its payout merged; a payout made later for a carried statement starts merged; a merged payout is never approved, sent or paid; owner_unpaid_statements lets a merged payout come forward again on a reissue; owner home payouts and statements carry merged_into; backfill of Karan, max and Kartik's October payouts remade Dec 12 and 13). Owner Money > Payouts and Statements, the app and Admin Payouts show it.",
+    "test": "supabase/tests/99_r35g_owner_statement_periods.sql (merged on approval, payout run makes no second one, merged never approved, owner home says November); web/src/features/owner/insights.test.ts (a merged statement is never the next payout).",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1136",
     "title": "An owner's referral share is paid each statement period on collected revenue, not only when the rental ends (Dec 13 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",

@@ -8280,6 +8280,16 @@
   "test": "supabase/tests/99_req805_person_reads.sql (REQ-1053 section); supabase/tests/99_req293_car_swap_price.sql (without the cars); supabase/tests/99_lead_time_partner_pricing.sql (a blocked car after the search); supabase/tests/99_holiday_uplift_admin.sql (uplift kept, change seen)"
  },
  {
+  "id": "REQ-1146",
+  "title": "An earlier payout brought forward shows as merged into the later payout, never cancelled or paid twice (Dec 13 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 13 2026 21:17 UTC.",
+  "done_when": "6790 is live, the three October payouts show \"Merged into the November 2026 payout\" in Admin, and no call deck lists them.",
+  "reason": "migrations/6790_req1146_payout_merged.sql (payouts.status merged + merged_into_statement_id; approving a statement that brings an unpaid one forward marks its payout merged; a payout made later for a carried statement starts merged; a merged payout is never approved, ...",
+  "test": "supabase/tests/99_r35g_owner_statement_periods.sql (merged on approval, payout run makes no second one, merged never approved, owner home says November); web/src/features/owner/insights.test.ts (a merged statement is never the next payout)."
+ },
+ {
   "id": "REQ-1136",
   "title": "An owner's referral share is paid each statement period on collected revenue, not only when the rental ends (Dec 13 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
