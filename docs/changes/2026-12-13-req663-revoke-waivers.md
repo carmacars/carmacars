@@ -6,5 +6,12 @@ Abbas, Dec 13 01:15 UTC (decision card): revoke all waivers now.
 - The Waive the academy button is gone from the academy card; Take the waiver back stays for an old waiver.
 - Guides: `admin/academy`, `admin/owner-money`, `admin/practice-runs-in-the-academy`, `va/sales` (waiver lines removed).
 
+## Guides
+
+- admin/academy
+- admin/owner-money
+- admin/practice-runs-in-the-academy
+- va/sales
+
 ## For admins
 - There is no academy waiver any more: everyone finishes the required sections.
