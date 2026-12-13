@@ -4,3 +4,6 @@ The Admin connector's airwallex_account now returns the wallet per currency (ava
 
 ## Guides
 No guide change: a read-only line on two Admin pages and a connector field. No path or button changes.
+
+## For admins
+- Owner money > Payouts and the Finance overview now show the Airwallex CAD wallet balance. If the wallet is short, payouts wait and you get one urgent To do.
