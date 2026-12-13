@@ -564,6 +564,7 @@
      "A statement now shows unpaid owner invoices it could not cover as \"Still owed on invoices\".",
      "An owner's Invoices tab shows their payout choice. Deduct from the payout instead releases a payout waiting on the owner.",
      "Unmatched: Not a customer on one email clears every email from that sender, now and later",
+     "A car still onboarding (terms not signed yet) no longer holds its owner's statement: no Approve click needed.",
      "Owner bank details are used as soon as the owner enters them: there is nothing to verify.",
      "Clean owner statements now approve themselves on the payout date; a statement with a problem stays a draft with a To do.",
      "Owner payouts are sent automatically once the owner's profile, agreement and bank account are done and the owner picked the invoice option.",
@@ -612,6 +613,9 @@
    "seq": 0,
    "summary": "What went live on December 13, 2026.",
    "sections": {
+    "staff": [
+     "Fleet: one To do lists every live car that is missing its odometer or next oil change."
+    ],
     "admins": [
      "There is no academy waiver any more: everyone finishes the required sections."
     ]
