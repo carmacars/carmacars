@@ -30,6 +30,7 @@ language sql stable security definer set search_path = public, app, pg_temp as $
                     and c.push_topic = any (coalesce(ps.topics, app.push_topics(p_user))))
 $$;
 revoke all on function app.notify_app_covers(uuid, text) from public, anon, authenticated;
+grant execute on function app.notify_app_covers(uuid, text) to service_role;
 
 -- the email (and the text it plans): stays unsent where the app alert carries it
 select pg_temp.patch_fn('app.notify_pref_outbox()'::regprocedure,
