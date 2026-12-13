@@ -44,6 +44,13 @@ for dev in "iphone|^iPhone [0-9]+ Pro Max$" "ipad|^iPad Pro 13-inch"; do
   # the alert permission is asked at sign-in, never on these screens; location is not asked either
   xcrun simctl launch "$id" "$bundle" >/dev/null
   sleep 25
+  # a crash at start shows here: the app's process, its crash reports and its last log lines go with the shots
+  mkdir -p "$OUT/diag/$name"
+  xcrun simctl spawn "$id" launchctl list 2>/dev/null | grep -i "$bundle" > "$OUT/diag/$name/running.txt" || echo "NOT RUNNING after 25 s" > "$OUT/diag/$name/running.txt"
+  cat "$OUT/diag/$name/running.txt"
+  cp ~/Library/Logs/DiagnosticReports/*CarmaCars* "$OUT/diag/$name/" 2>/dev/null || true
+  xcrun simctl spawn "$id" log show --last 2m --style compact --predicate 'process == "CarmaCars" AND (messageType == error OR messageType == fault OR eventMessage CONTAINS[c] "exception" OR eventMessage CONTAINS[c] "fatal")' > "$OUT/diag/$name/log.txt" 2>&1 || true
+  tail -40 "$OUT/diag/$name/log.txt" || true
   mkdir -p "$OUT/$name"
   for s in "${SCREENS[@]}"; do
     file=${s%%|*}; path=${s#*|}
