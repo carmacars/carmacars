@@ -17,7 +17,7 @@ export const PasswordLinkButton: ClientComp<{ userId: string; label?: string; te
     if (!(await ask('Email this person a link to choose a password? It works for 24 hours.', '', 'Send'))) return;
     await a.fn('sendPasswordLink', { userId: p.userId }, (r) => setMsg(r.ok ? { ok: true, text: `Sent to ${r.data.email}.` } : { ok: false, text: r.message }));
   };
-  return <View style={{ gap: space.xs }}><Button variant="ghost" label={a.pending ? 'Sending' : p.label ?? 'Send password link'} busy={a.pending} onPress={() => void go()} testID={p.testId} /><Msg m={msg} /></View>;
+  return <View style={{ gap: space.xs }}><Button variant="outline" label={a.pending ? 'Sending' : p.label ?? 'Send password link'} busy={a.pending} onPress={() => void go()} testID={p.testId} /><Msg m={msg} /></View>;
 };
 
 /** One click: a sign-in for an owner or investor on file, with the invitation email to their address. */
@@ -32,7 +32,7 @@ export const InviteRecordButton: ClientComp<{ role: 'owner' | 'investor'; record
       if (r.ok) ctx.reload();
     });
   };
-  return <View style={{ gap: space.xs }}><Button variant="ghost" label={a.pending ? 'Inviting' : `Invite to the ${p.role} portal`} busy={a.pending} onPress={() => void go()} testID={p.testId} /><Msg m={msg} /></View>;
+  return <View style={{ gap: space.xs }}><Button variant="outline" label={a.pending ? 'Inviting' : `Invite to the ${p.role} portal`} busy={a.pending} onPress={() => void go()} testID={p.testId} /><Msg m={msg} /></View>;
 };
 
 type Rec = { id: string; name: string; email: string | null };
@@ -89,7 +89,7 @@ export const InviteForm: ClientComp<{ owners?: Rec[]; investors?: Rec[]; roles?:
       </> : null}
       <Row><Button label={a.pending ? 'Inviting' : 'Invite'} busy={a.pending} onPress={submit} /></Row>
       <Msg m={msg} />
-      {agr && msg?.ok ? <Button variant="ghost" label="Open their agreement in the list" onPress={() => ctx.open(`/admin/settings/staff#staff-agr-${agr}`)} testID="invite-agreement-link" /> : null}
+      {agr && msg?.ok ? <Button variant="outline" label="Open their agreement in the list" onPress={() => ctx.open(`/admin/settings/staff#staff-agr-${agr}`)} testID="invite-agreement-link" /> : null}
       {agr && msg?.ok ? <View testID="invite-agreement" style={{ gap: space.sm }}>
         <Small>REQ-610: their staff agreement, filled in from the profile and the function defaults. Check the values and send it to sign here.</Small>
         <SendGenerated p={{ docType: 'staff_agreement', who: agr, refresh: ['/admin/settings/staff'] }} ctx={ctx} />

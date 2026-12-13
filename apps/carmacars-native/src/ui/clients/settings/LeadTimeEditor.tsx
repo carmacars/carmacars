@@ -57,7 +57,7 @@ function TierTable({ rows, setRows, disabled }: { rows: TierRow[]; setRows: (f: 
             <Field label={`Tier ${i + 1}: From (hours before)`} help="How many hours before pickup this tier starts. The first tier starts at 0 hours; each next tier starts later. A booking uses the tier its notice falls in." keyboardType="number-pad" value={r.from} editable={!(disabled || i === 0)} onChangeText={(v) => set(i, 'from', v)} />
             <Field label={`Tier ${i + 1}: Adjustment (%)`} help="The change to the rental charge for this tier, in percent. Positive adds a premium for short notice, negative takes a little off for booking ahead." keyboardType="numbers-and-punctuation" value={r.pct} editable={!disabled} onChangeText={(v) => set(i, 'pct', v)} />
             <Pair k={`On a ${money(EXAMPLE_CENTS)} rental`} v={t ? (t.bps === 0 ? 'No change' : `${t.bps > 0 ? '+' : '−'}${money(Math.abs(amt!))} (${pctText(t.bps)})`) : ''} />
-            {i > 0 && !disabled ? <Button label="Remove" variant="ghost" onPress={() => setRows((x) => x.filter((_, j) => j !== i))} /> : null}
+            {i > 0 && !disabled ? <Button label="Remove" variant="outline" onPress={() => setRows((x) => x.filter((_, j) => j !== i))} /> : null}
           </Card>
         );
       })}

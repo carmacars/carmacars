@@ -1,7 +1,10 @@
-import { useContext } from 'react';
+import { useContext, useMemo } from 'react';
+import { revamped } from '../../../../../../../../web/src/features/admin/revamp/scope.ts';
 import { View } from 'react-native';
 import { HeadButton, HeadCompact } from '@/ui/clients/sframe/parts';
 import { registerClient } from '../../../registry';
+import type { SNode } from '../../../../../shared';
+import { ScopeCtx } from '../../../css';
 import { Nodes } from '../../../render';
 
 // Parts of the portal frame (the website's layout.tsx) the app draws differently:
@@ -9,7 +12,16 @@ import { Nodes } from '../../../render';
 // - parts the app does with the phone itself: alerts (src/push: the phone's own notifications, their sounds and the
 //   push prompt), location (src/location: the background location task), the alert
 //   pulse and sounds. These draw nothing here. Live updates are clients/sframe/Live.tsx.
-for (const id of ['features/admin/door.tsx#DoorProvider', 'features/admin/revamp/RevampScope.tsx#RevampScope']) registerClient(id, ({ kids }) => <Nodes nodes={kids} />);
+registerClient('features/admin/door.tsx#DoorProvider', ({ kids }) => <Nodes nodes={kids} />);
+// The revamped look (web RevampScope: a display-contents div.rv round the page): the class joins the CSS scope chain
+// without a box, so `.rv .ad-tile` and the other revamp.css rules reach the page as they do on the site.
+registerClient('features/admin/revamp/RevampScope.tsx#RevampScope', ({ p, kids, ctx }) => <RevampKids list={Array.isArray(p.list) ? (p.list as string[]) : []} path={ctx.path.split('?')[0] ?? ''} kids={kids} />);
+function RevampKids({ list, path, kids }: { list: string[]; path: string; kids?: SNode[] }) {
+  const parent = useContext(ScopeCtx);
+  const on = revamped(list, path);
+  const scope = useMemo(() => ({ ...parent, chain: [...parent.chain, { tag: 'div', cls: [on ? 'rv' : 'rv-off'] }] }), [parent, on]);
+  return <ScopeCtx.Provider value={scope}><Nodes nodes={kids} /></ScopeCtx.Provider>;
+}
 for (const id of ['features/push/PushPrompt.tsx#PushPrompt', 'features/push/PushAlerts.tsx#PushInvite', 'features/location/LocationSharer.tsx#LocationSharer',
   'features/motion/AlertPulse.tsx#AlertPulse', 'features/sounds/SoundAlerts.tsx#SoundAlerts']) registerClient(id, () => null);
 // the header's Menu: its items (Profile, Academy, the assistant, Guide me, Report a bug) in one wrapping row

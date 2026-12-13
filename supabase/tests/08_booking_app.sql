@@ -942,9 +942,34 @@ select test.ba_new('p1', 'ned.nash@example.test', 'BA3', test.soon('70 days'), t
 select test.ba_offer('p1'); select test.ba_open('p1'); select test.ba_sign('p1');
 select test.eq('N a booking on which the renter owes an amount is confirmed by its payment only',
   (select (v ->> 'reason') || '/' || (v ->> 'expected_cents') from app.confirm_unpaid_booking(test.ba('p1'), test.id('ba_cs')) v), 'payment_required/63280');
-select test.eq('P a debit card is refused for the payment as well',
+-- REQ-1115 (CC-10865): a debit card the bank authorized is taken (never released); the booking takes debit from then on.
+-- Card coverage (option 2, this booking) still needs a credit card; on the Protection Plan the debit card is taken. Tried
+-- and rolled back, so the credit card payment below is the one recorded.
+select test.eq('P under card coverage a debit card is still refused for the payment',
   (select (v ->> 'reason') || '/' || (v ->> 'action') from app.record_booking_payment(test.ba('p1'), '{"payment_id": "pi_p1_debit", "method_id": "pm_p1_debit"}', 63280, 1,
             '{"brand": "visa", "last4": "1111", "is_credit": false}') v), 'card_not_credit/void_authorization');
+create function pg_temp.ba_debit_try() returns text language plpgsql as $$
+declare v text;
+begin
+  begin
+    -- the live setup: the Protection Plan, a car that needs a credit card, credit cards only
+    update bookings set coverage_option = 3 where id = test.ba('p1');
+    update vehicles set no_credit_card = false where id = (select vehicle_id from bookings where id = test.ba('p1'));
+    update program_settings set card_types_accepted = 'credit' where id = (app.settings()).id;
+    perform set_config('app.settings_gen', gen_random_uuid()::text, true);
+    v := app.booking_card_ok(test.ba('p1'), '{"funding": "debit", "is_credit": false}')::text || '|';
+    -- a separate statement, so the read below sees what the payment changed
+    v := v || (select (r ->> 'ok') || ':' || coalesce(r ->> 'reason', '-') || ':' || coalesce(r ->> 'action', '-') from app.record_booking_payment(test.ba('p1'), '{"payment_id": "pi_p1_debit", "method_id": "pm_p1_debit"}', 63280, 1,
+            '{"brand": "visa", "last4": "1111", "is_credit": false, "funding": "debit"}') r);
+    v := v || '/' || (select (debit_allowed_at is not null)::text from bookings where id = test.ba('p1'));
+    raise exception 'ba_try:%', v;
+  exception when raise_exception then
+    get stacked diagnostics v = message_text;
+    return replace(v, 'ba_try:', '');
+  end;
+end $$;
+select test.eq('P on the Protection Plan a debit card the bank authorized is taken: recorded, debit allowed on the booking', pg_temp.ba_debit_try(), 'false|true:-:capture/true');
+select test.eq('P the try was rolled back', test.ba_st('p1') || '/' || (select (debit_allowed_at is null)::text from bookings where id = test.ba('p1')), 'pending_payment/true');
 select test.ba_pay('p1');
 select app.booking_payment_capture_failed(test.ba('p1'), '{"payment_id": "pi_p1"}', 'card_declined on capture');
 select test.eq('P if the capture fails after confirmation the payment is marked failed and an Admin gets an urgent task',

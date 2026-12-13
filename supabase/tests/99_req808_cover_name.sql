@@ -93,5 +93,7 @@ insert into vehicle_listings (vehicle_id) values (test.id('vehicle:rcp_ai')) on 
 update vehicle_listings set status = 'published', slug = 'rcp-ai-' || left(vehicle_id::text, 6), seats = 5 where vehicle_id = test.id('vehicle:rcp_ai');
 insert into vehicle_photos (vehicle_id, angle, shot_type, original_path, processed_path, status, is_public, plate_status, ai_generated, r48)
   values (test.id('vehicle:rcp_ai'), 'front_left', 'front_left', 'vehicles/rcp2/o.jpg', 'vehicles/rcp2/o-r48.jpg', 'approved', false, 'covered', true, true);
+insert into vehicle_photos (vehicle_id, angle, shot_type, original_path, processed_path, status, is_public, plate_status)
+  values (test.id('vehicle:rcp_car'), 'front_left', 'front_left', 'vehicles/rcp/original/x.jpg', 'vehicles/rcp/x.jpg', 'approved', false, 'covered');
 select test.ok('a car with real photos on the stand-in is flagged', app.selfqa_db_findings(array[(select slug from vehicle_listings where vehicle_id = test.id('vehicle:rcp_car'))])::text like '%rcp-car-%');
 select test.ok('a car with only a Gemini view is not flagged', app.selfqa_db_findings(array[(select slug from vehicle_listings where vehicle_id = test.id('vehicle:rcp_ai'))])::text not like '%rcp-ai-%');

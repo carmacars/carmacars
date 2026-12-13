@@ -46,7 +46,7 @@ export const PageEditor: ClientComp<{ p: PageRow }> = ({ p: props, ctx }) => {
       <Check label="Shown on the site" on={v.active} onChange={(on) => setV({ ...v, active: on })} />
       <Button label="Save" busy={pending} onPress={save} testID={`page-save-${p.slug}`} />
       <Button label="Write again" variant="outline" disabled={pending} onPress={() => void run('seo_page_save', { slug: p.slug, regenerate: true }, [p.path], 'Asked for: a new version is written within minutes. Locked fields are kept.')} />
-      {p.locked.length > 0 ? <Button label="Unlock all and write again" variant="ghost" disabled={pending} onPress={() => void run('seo_page_save', { slug: p.slug, regenerate: true, unlock: true }, [p.path], 'Unlocked and asked for a new version.')} /> : null}
+      {p.locked.length > 0 ? <Button label="Unlock all and write again" variant="outline" disabled={pending} onPress={() => void run('seo_page_save', { slug: p.slug, regenerate: true, unlock: true }, [p.path], 'Unlocked and asked for a new version.')} /> : null}
       <Status s={res} />
     </View>
   );
@@ -98,7 +98,7 @@ export const BusinessListings: ClientComp<{ nap: Array<[string, string]>; listin
         <Card key={k}>
           <H3>{k}</H3>
           <Text selectable style={type.body}>{v || 'Not set: fill it in above'}</Text>
-          {v ? <Button label={copiedKey === k ? 'Copied' : 'Copy'} variant="ghost" onPress={() => copy(v, k)} /> : null}
+          {v ? <Button label={copiedKey === k ? 'Copied' : 'Copy'} variant="outline" onPress={() => copy(v, k)} /> : null}
         </Card>
       ))}
       {PLATFORMS.map(([k, label, href]) => (

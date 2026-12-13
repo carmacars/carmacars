@@ -301,4 +301,17 @@
 /* r48: the field portal shows these lists inside its phone-width frame on a wide screen: the wide layouts squeezed a car's name to a few letters a line */
 .fd__frame .bn-grid { grid-template-columns: minmax(0, 1fr); }
 .fd__frame .bn-sum { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.fd__frame .bn-cars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* REQ-1116: two cars a row only where a card gets 15rem (at 375 the names stood a word a line and ran out of their cards) */
+.fd__frame .bn-cars { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+/* REQ-1116: the frame stays phone width on a wide screen, so "Out now" keeps its phone cards there (the six wide columns cut the names) */
+@media (min-width: 64rem) {
+  .fd__frame .bn-table { gap: var(--s-2); border: 0; border-radius: 0; overflow: visible; }
+  .fd__frame .bn-thead { display: none; }
+  .fd__frame .bn-out { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "car car" "who who" "due pay" "dep at"; align-items: start;
+    padding: var(--s-3); border: 1px solid var(--grey-200); border-radius: var(--ui-r-tile); }
+  .fd__frame .bn-out:not(:has(.bn-out__pay)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "car car" "who who" "due at"; }
+  .fd__frame .bn-out__car { grid-area: car; } .fd__frame .bn-out__who { grid-area: who; } .fd__frame .bn-out__due { grid-area: due; }
+  .fd__frame .bn-out__pay { grid-area: pay; } .fd__frame .bn-out__dep { grid-area: dep; } .fd__frame .bn-out__at { grid-area: at; }
+  .fd__frame .bn-out .bn-k { display: block; }
+  .fd__frame .bn-out.is-overdue { border-color: var(--red-600); }
+}

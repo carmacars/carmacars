@@ -123,7 +123,7 @@ function ChatThread({ id, portal, open, onChange }: { id: string; portal: 'admin
         {c.status !== 'closed' && !(c.status === 'human' && t.mine) ? <Button label="Take over" disabled={busy} onPress={() => void act('chat_take')} /> : null}
         {c.status === 'human' ? <Button label="Hand back to the assistant" variant="ghost" disabled={busy} onPress={() => void act('chat_hand_back')} /> : null}
         {c.status !== 'closed' ? <Button label="Close" variant="ghost" disabled={busy} onPress={() => void act('chat_close')} /> : null}
-        {c.email ? <Button label="Email the transcript" variant="ghost" disabled={busy} onPress={() => void act('chat_transcript').then(() => setNote(`A copy goes to ${c.email}.`))} /> : null}
+        {c.email ? <Button label="Email the transcript" variant="outline" disabled={busy} onPress={() => void act('chat_transcript').then(() => setNote(`A copy goes to ${c.email}.`))} /> : null}
       </Wrap>
       <View accessibilityLabel="Messages" accessibilityLiveRegion="polite" style={{ gap: space.sm }}>
         {msgs.map((m) => m.sender === 'system' ? (

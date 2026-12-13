@@ -5,7 +5,7 @@ import { useApp, useAct } from '@/app-state';
 import { passkeysSupported, usePasskey } from '@/native';
 import { AUTH } from '@/logic/auth/shared-auth';
 import { space, type } from '@/theme';
-import { Appear, Button, Field, H1, Line, Notice, Row, Screen } from '@/ui/kit';
+import { Appear, Button, Field, Line, Notice, PortalHero, Row, Screen } from '@/ui/kit';
 import { useAfterSignIn } from '@/ui/auth/after';
 import { AuthTabs, InlineLink, LinkLine, PasswordField, ResendConfirm } from '@/ui/auth/parts';
 import { PhoneForm } from '@/ui/auth/phone-form';
@@ -53,8 +53,8 @@ export default function SignIn() {
 
   return (
     <Screen testID="sign-in">
+      <PortalHero mark kicker={config?.brand ?? 'CarmaCars'} title={AUTH.signIn} lead={AUTH.promise} testID="signin-hero" />
       <Appear>
-        <H1>{AUTH.signIn}</H1>
         {q.locked === 'inactivity' ? <Notice tone="warn" title={AUTH.lockedTitle}>{AUTH.locked}</Notice> : null}
         <AuthTabs current="in" />
       </Appear>

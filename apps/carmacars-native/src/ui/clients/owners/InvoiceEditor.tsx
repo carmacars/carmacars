@@ -6,6 +6,7 @@ import { WhenField } from '@/ui/inputs';
 import { space, type } from '@/theme';
 import type { ClientComp } from '../types';
 import { ask, dollars, dollarsText, hstOf, Pick, Problem, Sheet, toCents, useAct } from './lib';
+import { CarPick } from '../common/car-pick';
 
 // A draft owner invoice, line by line: description, quantity, unit amount to the cent, HST on or off per line, a note per
 // line; the title, due date and notes. Saved as a draft, or saved and issued. An issued invoice never comes here.
@@ -54,7 +55,7 @@ export const InvoiceEditor: ClientComp<{ draft?: { id: string; vehicle_id: strin
   return (
     <View testID="invoice-editor" style={{ gap: space.sm }}>
       {!draft ? <>
-        <Pick label="Car" value={vehicle} onChange={setVehicle} options={cars.map((c) => [c.id, c.name])} error={a.err('vehicle_id')} testID="invoice-car" />
+        <CarPick label="Car" value={vehicle} onChange={setVehicle} options={cars.map((c) => [c.id, c.name])} error={a.err('vehicle_id')} testID="invoice-car" />
         {p.kinds !== false ? <Pick label="Kind" value={kind} onChange={setKind} options={KIND_OPTIONS} testID="invoice-kind" /> : null}
       </> : null}
       <Field label="Title (optional)" value={title} onChangeText={setTitle} placeholder="For example: Registration fee" testID="invoice-title" />
@@ -69,7 +70,7 @@ export const InvoiceEditor: ClientComp<{ draft?: { id: string; vehicle_id: strin
           <Check label={untaxed(r) ? 'No HST on this fee' : 'HST'} on={r.hst && !untaxed(r)} onChange={(v) => { if (!untaxed(r)) set(i, 'hst', v); }} testID="line-hst" />
           <Pair k="Line amount" v={dollarsText(amount(r))} />
           <Field label="Note (optional)" value={r.note} onChangeText={(v) => set(i, 'note', v)} />
-          {rows.length > 1 ? <Button variant="ghost" label="Remove" onPress={() => setRows(rows.filter((_, j) => j !== i))} /> : null}
+          {rows.length > 1 ? <Button variant="outline" label="Remove" onPress={() => setRows(rows.filter((_, j) => j !== i))} /> : null}
         </Sheet></Appear>))}
       {kept.length > 0 ? <Small>Kept as they are: {kept.map((l) => `${l.description} (${dollarsText(Math.round(Number(l.quantity) * l.unit_amount_cents))})`).join(', ')}.</Small> : null}
       <Button variant="outline" label="Add a line" onPress={() => setRows([...rows, { description: '', quantity: '1', unit: '', hst: true, note: '' }])} testID="line-add" />

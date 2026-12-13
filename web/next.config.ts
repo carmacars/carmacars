@@ -51,6 +51,8 @@ const config: NextConfig = {
   // The server image is built from web/ alone: unit tests that import ../supabase are type-checked by CI, not here.
   typescript: { ...(nodeTarget ? { tsconfigPath: 'tsconfig.node-build.json' } : {}), ignoreBuildErrors: process.env.SKIP_BUILD_TYPECHECK === '1' },
   env: {
+    // Dec 12: each build's own id; a page of an older build sees a newer one at /api/build (lib/new-version.ts)
+    NEXT_PUBLIC_BUILD: (process.env.GITHUB_SHA ?? '').slice(0, 12) || `b${Date.now().toString(36)}`,
     NEXT_PUBLIC_DATA_BACKEND: process.env.DATA_BACKEND ?? 'local',
     NEXT_PUBLIC_TURNSTILE_PROVIDER: process.env.TURNSTILE_PROVIDER ?? 'fake'
   },

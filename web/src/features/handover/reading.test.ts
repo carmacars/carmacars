@@ -68,3 +68,51 @@ test('the dashboard photo of a side: its own tag first, then odometer or fuel, t
   assert.equal(pickDash(ps.slice(0, 1))?.id, 1);
   assert.equal(pickDash([{ angle: 'front', shot: 'front' }]), null);
 });
+
+// REQ-1120: the handover photo catch-up (old-photos/catchup.ts, group.ts, exif.ts)
+import { actionWords, checkWords, flagPills, pickerGps, readyForAll, type Option, type Suggestion } from '../old-photos/catchup.ts';
+import { groupByTime } from '../old-photos/group.ts';
+import { captureGps } from '../old-photos/exif.ts';
+
+test('catch-up: sessions split by time and by a GPS jump, middle time, weak when every time is a file date', () => {
+  const t = (m: number) => new Date(Date.UTC(2026, 11, 9, 15, m)).toISOString();
+  const here = { lat: 43.65, lng: -79.38 }, there = { lat: 43.75, lng: -79.38 };
+  const g = groupByTime([{ id: 'a', at: t(0), gps: here }, { id: 'b', at: t(5), gps: here }, { id: 'c', at: t(10), gps: there }, { id: 'd', at: t(55), weak: true }, { id: 'e', at: null }], 30);
+  assert.deepEqual(g.map((x) => x.items.map((i) => i.id).join('')), ['ab', 'c', 'd', 'e']);
+  assert.equal(g[0]!.mid, t(0));
+  assert.deepEqual(g.map((x) => x.weak), [false, false, true, true]);
+});
+
+test('catch-up: GPS read from a TIFF block (N and W)', () => {
+  const b = new Uint8Array(200);
+  const put16 = (o: number, v: number) => { b[o] = v & 255; b[o + 1] = v >> 8; };
+  const put32 = (o: number, v: number) => { put16(o, v & 0xffff); put16(o + 2, v >>> 16); };
+  b.set([0x45, 0x78, 0x69, 0x66, 0, 0], 0); const t = 6;
+  b.set([0x49, 0x49, 0x2a, 0], t); put32(t + 4, 8);
+  put16(t + 8, 1); put16(t + 10, 0x8825); put16(t + 12, 4); put32(t + 14, 1); put32(t + 18, 26);
+  put16(t + 26, 4);
+  const e = (k: number, tag: number, type: number, n: number, v: number) => { const o = t + 28 + k * 12; put16(o, tag); put16(o + 2, type); put32(o + 4, n); put32(o + 8, v); };
+  e(0, 1, 2, 2, 'N'.charCodeAt(0)); e(1, 2, 5, 3, 80); e(2, 3, 2, 2, 'W'.charCodeAt(0)); e(3, 4, 5, 3, 104);
+  const rat = (o: number, vals: number[]) => vals.forEach((v, i) => { put32(t + o + i * 8, v); put32(t + o + i * 8 + 4, 1); });
+  rat(80, [43, 39, 0]); rat(104, [79, 22, 48]);
+  assert.deepEqual(captureGps(b), { lat: 43.65, lng: -79.38 });
+});
+
+test('catch-up: flags, Check words, the button and Add all', () => {
+  const o: Option = { booking_id: 'b1', booking_number: 'CC-1', kind: 'pickup', at: '', car: null, plate: null, renter: null, minutes_off: 5, needs_record: true,
+    flags: { checkin_not_recorded: true, due_back_days: 2, other_open: 1, insurer: true, deposit: 'failed' }, report: { photos: 0, readings_missing: true, tagged_to: null } };
+  assert.equal(flagPills(o).map((f) => f.text).join(' | '), 'Check-in not recorded | Due back 2d ago | 1 other open on this car | Insurance replacement | Deposit failed | Readings missing');
+  assert.equal(actionWords(o, 3), 'Record the check-in and add 3 photos');
+  assert.equal(actionWords({ ...o, needs_record: false }, 1), 'Add 1 photo to CC-1');
+  assert.equal(checkWords('weak_time'), 'Time from the file date, not the camera');
+  const s = (i: number, check: boolean): Suggestion => ({ i, plate: null, plate_matched: false, check, options: [o] });
+  const sugg = { 0: s(0, false), 1: s(1, true), 2: s(2, true), 3: { ...s(3, false), options: [] } };
+  assert.deepEqual(readyForAll([{ i: 0 }, { i: 1 }, { i: 2 }, { i: 3 }], sugg, {}, { 2: true }, {}), [0, 2]);
+  assert.deepEqual(readyForAll([{ i: 0 }, { i: 1 }], sugg, { 1: 0 }, {}, { 0: true }), [1]);
+});
+
+test('catch-up: the app picker GPS (iOS {GPS}, Android GPSLatitude with refs, none)', () => {
+  assert.deepEqual(pickerGps({ '{GPS}': { Latitude: 43.65, LatitudeRef: 'N', Longitude: 79.38, LongitudeRef: 'W' } }), { lat: 43.65, lng: -79.38 });
+  assert.deepEqual(pickerGps({ GPSLatitude: 43.65, GPSLatitudeRef: 'N', GPSLongitude: 79.38, GPSLongitudeRef: 'W' }), { lat: 43.65, lng: -79.38 });
+  assert.equal(pickerGps({}), null);
+});

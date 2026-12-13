@@ -36,7 +36,9 @@ export const ADMIN_HUBS: Hub[] = [
     { href: '/admin/damages?tab=damage', label: 'Damage' }, { href: '/admin/damages?tab=incidents', label: 'Incidents' }, { href: '/admin/damages?tab=claims', label: 'Claims' }, { href: '/admin/company-claims', label: 'Our claims' }] },
   { key: 'logs', label: 'Logs', tabs: [
     { href: '/admin/logs?tab=emails', label: 'Emails' }, { href: '/admin/logs?tab=blocked', label: 'Blocked addresses' },
-    { href: '/admin/logs?tab=changes', label: 'Changes' }, { href: '/admin/logs?tab=access', label: 'Data access' }, { href: '/admin/contact-blocks', label: 'Blocked contacts' }] },
+    { href: '/admin/logs?tab=changes', label: 'Changes' }, { href: '/admin/logs?tab=access', label: 'Data access' }, { href: '/admin/contact-blocks', label: 'Blocked contacts' },
+    // REQ-453: how often each list filter is used
+    { href: '/admin/filter-use', label: 'Filter use' }] },
   // r35 (0950): every lead in one place (renters, owners, partners), with the Sales team's numbers
   // REQ-152: the renters and their unanswered conversations; every lead and the Sales team's work is the Leads group
   // REQ-999 (6394): calls, texts and emails tied to no booking yet
@@ -80,9 +82,10 @@ export const ADMIN_HUBS: Hub[] = [
   // the weekly townhall (1062), the weekly Admin call (5150) and the Academy
   // REQ-787 (6040): meetings with the team and owner leads, booked and held on the platform
   { key: 'meetings', label: 'Meetings and Academy', tabs: [{ href: '/admin/meetings', label: 'Meetings' }, { href: '/admin/townhall', label: 'Townhall' }, { href: '/admin/admin-call', label: 'Admin call' }, { href: '/admin/academy', label: 'Academy' }] },
-  { key: 'portals', label: 'Portals', tabs: [{ href: '/admin/portals', label: 'Portals and view as' }, { href: '/admin/demo', label: 'Demo portals' }, { href: '/admin/agents', label: 'Agents' }] },
   // Release 50 (4800): Site health: the staff's bug reports and the self-healing engine's escalations
-  { key: 'health', label: 'Site health', tabs: [{ href: '/admin/bug-reports', label: 'Bug reports' }, { href: '/admin/self-healing', label: 'Self-healing' }, { href: '/admin/progress', label: 'Progress board' }] },
+  { key: 'health', label: 'Site health', tabs: [{ href: '/admin/bug-reports', label: 'Bug reports' }, { href: '/admin/self-healing', label: 'Self-healing' }, { href: '/admin/progress', label: 'Progress board' },
+    // REQ-453 (Dec 12): Portals was a group of its own with rarely used pages; they are tabs of Site health now (Settings keeps four items)
+    { href: '/admin/portals', label: 'Portals and view as' }, { href: '/admin/demo', label: 'Demo portals' }, { href: '/admin/agents', label: 'Agents' }] },
   { key: 'ads', label: 'Ads', tabs: [
     { href: '/admin/marketing/listings', label: 'Ad listings' }, { href: '/admin/marketing/ads', label: 'Posted ads' }, { href: '/admin/marketing/social', label: 'Social drafts' },
     // r48 (3263): the month of social posts, approved before anything is published
@@ -224,7 +227,7 @@ export const ADMIN_SECTIONS: Section[] = [
   // REQ-152: Insurers is the Insurance link of Bookings (REQ-145); it was in this row a second time
   { key: 'money', label: 'Money', items: ['payments', 'deposits', 'owner-money', { href: '/admin/tolls', label: 'Tolls and tickets' }, 'company'] },
   // REQ-152: settings and the tools used rarely, in one place
-  { key: 'settings', label: 'Settings', items: [{ href: '/admin/settings', label: 'Settings' }, 'logs', 'health', 'portals', { href: '/admin/company-documents', label: 'Documents' }] }
+  { key: 'settings', label: 'Settings', items: [{ href: '/admin/settings', label: 'Settings' }, 'logs', 'health', { href: '/admin/company-documents', label: 'Documents' }] }
 ];
 
 // The staff portal's sections: what each role does less often ("More ..."), Bookings and Me. Single pages name their

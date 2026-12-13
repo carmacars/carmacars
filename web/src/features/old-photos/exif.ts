@@ -65,3 +65,33 @@ export function captureInstant(c: Captured, zone = 'America/Toronto'): string | 
   ms = wall - zoneOffset(ms, zone) * 60000;
   return new Date(ms).toISOString();
 }
+
+/** REQ-1120: where the photo was taken (EXIF GPS latitude and longitude, degrees), or null when the phone wrote none. */
+export function captureGps(b: Uint8Array): { lat: number; lng: number } | null {
+  const t = tiffAt(b);
+  if (t < 0) return null;
+  const le = b[t] === 0x49;
+  const u16 = (o: number) => (o + 2 > b.length ? -1 : le ? b[o]! | (b[o + 1]! << 8) : (b[o]! << 8) | b[o + 1]!);
+  const u32 = (o: number) => (o + 4 > b.length ? -1 : le ? (b[o]! | (b[o + 1]! << 8) | (b[o + 2]! << 16)) + b[o + 3]! * 0x1000000 : b[o]! * 0x1000000 + ((b[o + 1]! << 16) | (b[o + 2]! << 8) | b[o + 3]!));
+  const entry = (dir: number, want: number): number => {
+    const n = u16(t + dir);
+    if (n < 0 || n > 500) return -1;
+    for (let k = 0; k < n; k++) { const e = t + dir + 2 + k * 12; if (u16(e) === want) return e; }
+    return -1;
+  };
+  const g = entry(u32(t + 4), 0x8825);
+  if (g < 0) return null;
+  const gps = u32(g + 8);
+  const ref = (tag: number) => { const e = entry(gps, tag); return e < 0 ? '' : String.fromCharCode(b[e + 8]!); };
+  const deg = (tag: number) => {
+    const e = entry(gps, tag);
+    if (e < 0 || u16(e + 2) !== 5 || u32(e + 4) < 3) return null;
+    const at = t + u32(e + 8);
+    let v = 0;
+    for (let k = 0; k < 3; k++) { const num = u32(at + k * 8), den = u32(at + k * 8 + 4); if (num < 0 || den <= 0) return null; v += num / den / 60 ** k; }
+    return v;
+  };
+  const lat = deg(0x0002), lng = deg(0x0004);
+  if (lat === null || lng === null || (lat === 0 && lng === 0) || lat > 90 || lng > 180) return null;
+  return { lat: Math.round((ref(0x0001) === 'S' ? -lat : lat) * 1e6) / 1e6, lng: Math.round((ref(0x0003) === 'W' ? -lng : lng) * 1e6) / 1e6 };
+}

@@ -53,7 +53,7 @@ export function GiftBox({ number, state, depositCents, onChange, onPaid }: { num
               <View key={a.id} style={row}>
                 <Text style={[type.body, { flex: 1 }]}>Card ending <Text style={{ fontFamily: font.semi }}>{a.code_last4}</Text></Text>
                 <Text style={type.body}>−{c$(a.amount_cents)}</Text>
-                <Button label={busy === a.id ? 'Removing' : 'Remove'} variant="ghost" busy={busy === a.id} disabled={!!busy} style={{ minHeight: 40 }} testID="gift-remove"
+                <Button label={busy === a.id ? 'Removing' : 'Remove'} variant="outline" busy={busy === a.id} disabled={!!busy} style={{ minHeight: 40 }} testID="gift-remove"
                   onPress={() => void run(a.id, { op: 'remove', id: a.id }, 'Removed. The balance is back on your gift card.')} />
               </View>))}
             {open.map((c) => {
@@ -62,7 +62,7 @@ export function GiftBox({ number, state, depositCents, onChange, onPaid }: { num
                 <View key={c.id} style={row}>
                   <View style={{ flex: 1 }}><Text style={type.body}>{c.kind_label} ending <Text style={{ fontFamily: font.semi }}>{c.code_last4}</Text></Text>
                     <Small>{c$(c.balance_cents)} balance{c.rental_text ? `, ${c.rental_text}` : ''}</Small></View>
-                  <Button label={busy === c.id ? 'Applying' : can > 0 ? `Use ${c$(can)}` : 'Nothing left to pay'} variant="ghost" busy={busy === c.id} disabled={!!busy || can <= 0} style={{ minHeight: 40 }} testID="gift-apply"
+                  <Button label={busy === c.id ? 'Applying' : can > 0 ? `Use ${c$(can)}` : 'Nothing left to pay'} variant="outline" busy={busy === c.id} disabled={!!busy || can <= 0} style={{ minHeight: 40 }} testID="gift-apply"
                     onPress={() => void run(c.id, { op: 'apply', id: c.id }, 'Applied. Your card pays only what is left.')} />
                 </View>);
             })}

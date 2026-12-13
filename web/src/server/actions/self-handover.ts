@@ -85,18 +85,6 @@ export async function handoverFieldPeople(): Promise<Array<{ id: string; name: s
   } catch { return []; }
 }
 
-export interface PhotoMatch { booking_id: string; booking_number: string; kind: 'pickup' | 'return'; at: string; recorded: boolean; vehicle: string | null; plate: string | null; renter: string | null; minutes_apart: number }
-
-/** 6415: the check-ins and check-outs near the time each photo was taken (bulk upload), closest first. */
-export async function matchPhotoTimes(times: string[]): Promise<R<Array<{ i: number; matches: PhotoMatch[] }>>> {
-  try {
-    const clean = times.slice(0, 300).map((t) => { const d = new Date(t); return Number.isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString(); });
-    const { user, aal, va } = await me();
-    const r = await door<Array<{ i: number; matches: PhotoMatch[] }>>(user.id, 'ops_read', 'handover_photo_match', { times: clean, ...(va ? { _va: va } : {}) }, aal);
-    return { ok: true, data: r };
-  } catch (e) { return { ok: false, message: msg(e) }; }
-}
-
 /** 6415: the tire size and season of a car (Admin or Fleet). */
 export async function setVehicleTires(p: { vehicle_id: string; tire_size: string; tire_season: string }): Promise<R<{ tire_size: string | null; tire_season: string | null }>> {
   try {

@@ -107,6 +107,8 @@ select test.eq('renter: the Admin finds it by the renter record too', jsonb_arra
 -- ================================================================ 6. the incident card (0813)
 select test.mk_user('rxo_fleet', 'va', 'fleet');
 select test.throws('incident cards: customer service is refused', $$select test.rxo_d('rxo_cs', 'ops_read', 'incident_cards')$$, 'Admin or Fleet');
+-- REQ-1075: no policy left by another file (99_r35w_booking_ops saves one): this file starts from none
+delete from fleet_insurance_policies;
 select test.eq('incident cards: with no policy the card has none', (test.rxo_d('rxo_fleet', 'ops_read', 'incident_cards') -> 'policy')::text, 'null');
 select test.ok('incident cards: Fleet lists the cars with plate and VIN', (select count(*) from jsonb_array_elements(test.rxo_d('rxo_fleet', 'ops_read', 'incident_cards') -> 'cars') c where c ->> 'plate' = 'RX891' and c ->> 'vin' is not null) = 1);
 select test.throws('policy: only an Admin saves it', $$select test.rxo_d('rxo_fleet', 'ops_do', 'fleet_policy_save', '{"insurer_name": "Example Mutual", "policy_number": "P-1", "effective_on": "2026-01-01", "expires_on": "2027-01-01"}')$$, 'Admin');

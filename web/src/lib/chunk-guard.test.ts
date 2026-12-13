@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CHUNK_GUARD_SCRIPT, RELOAD_KEY } from './chunk-guard.ts';
+import { decide } from './new-version.ts';
 
 // A fake window: the guard's listeners, a session store, fetch and reload counted.
 function fakeWindow(stored: Record<string, string> = {}) {
@@ -66,4 +67,19 @@ test('r46: a server action of an older deploy (Next 16 words) reloads the page o
   a.w.fire('unhandledrejection', { reason: { name: 'UnrecognizedActionError', message: 'Server Action "7f3a9c" was not found on the server. \nRead more: https://nextjs.org/docs/messages/failed-to-find-server-action' } });
   await tick();
   assert.equal(a.w.location.reloads, 1);
+});
+
+// Dec 12: a page of an older build after a deploy (new-version.ts, components/NewVersion)
+
+const base = { mine: 'a1', live: 'a1', typing: false, dialog: false, hidden: false };
+test('new version: the same build or an unknown live build does nothing', () => {
+  assert.equal(decide(base), 'none');
+  assert.equal(decide({ ...base, live: null }), 'none');
+  assert.equal(decide({ ...base, mine: '' , live: 'b2' }), 'none');
+});
+test('new version: a new build reloads when nothing would be lost, else shows the notice', () => {
+  assert.equal(decide({ ...base, live: 'b2' }), 'reload');
+  assert.equal(decide({ ...base, live: 'b2', typing: true }), 'notice');
+  assert.equal(decide({ ...base, live: 'b2', dialog: true }), 'notice');
+  assert.equal(decide({ ...base, live: 'b2', hidden: true }), 'notice');
 });

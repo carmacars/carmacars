@@ -28,6 +28,8 @@ if (!START || !sql.includes(END)) throw new Error(`${file}: GUIDES ${NUM} marker
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).trim();
 const ADDED = git('log', '--first-parent', '--format=%H', '-1', '--diff-filter=A', 'HEAD', '--', `supabase/migrations/${file}`);
 const BASE = process.env.GUIDES_BASE || (ADDED ? git('rev-parse', `${ADDED}^1`) : git('rev-parse', 'HEAD'));
+// GUIDES_ONLY=portal/slug,portal/slug publishes just those chapters (what scripts/check-guides-published.mjs lists), not every chapter that differs from the base
+const ONLY = process.env.GUIDES_ONLY ? process.env.GUIDES_ONLY.split(',') : null;
 const q = (v) => (v === null || v === undefined ? 'null' : "'" + String(v).replace(/'/g, "''") + "'");
 
 const lines = [];
@@ -38,6 +40,7 @@ for (const portal of ['renter', 'owner', 'admin', 'va', 'field', 'investor']) {
   for (const s of now.sections) {
     const b = base.sections.find((x) => x.slug === s.slug);
     const prev = after; after = s.slug;
+    if (ONLY && !ONLY.includes(`${portal}/${s.slug}`)) continue;
     if (b && b.body_md === s.body_md && b.title === s.title && (b.blurb ?? '') === (s.blurb ?? '')) continue;
     const { html, warnings } = renderGuide([{ ...s, id: 'x' }]);
     if (warnings.length) throw new Error(`${portal}/${s.slug}: ${warnings.join('; ')}`);

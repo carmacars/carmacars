@@ -124,7 +124,7 @@ function ModeChange({ c, data, paths, onClose, reload }: { c: CarTermsRow; data:
         {plan.lines.map((l) => <Line key={l.label}>{`${l.label}: ${l.before} to ${l.after}`}</Line>)}
         {plan.steps.map((s, i) => <Line key={i}>{s}</Line>)}
         {plan.needs_signature && plan.earliest && from < plan.earliest ? <Notice tone="bad">{`The earliest date is ${fmtDay(plan.earliest)}.`}</Notice> : null}
-        {plan.needs_signature && plan.earliest && from < plan.earliest ? <Button variant="ghost" label="Use it" onPress={() => { setFrom(plan.earliest!); review({ effective_from: plan.earliest }); }} /> : null}
+        {plan.needs_signature && plan.earliest && from < plan.earliest ? <Button variant="outline" label="Use it" onPress={() => { setFrom(plan.earliest!); review({ effective_from: plan.earliest }); }} /> : null}
       </View> : null}
       {a.res && !a.res.ok ? <Err id="car-mode-error" text={a.res.message} /> : null}
       <Row>
@@ -239,7 +239,7 @@ function CarCard({ c, data, paths, reload }: { c: CarTermsRow; data: CarTermsDat
           {ed.fees && !edit ? <Button variant="outline" label="Edit" onPress={() => { setV(valsOf(c)); setEdit(true); setDone(null); setPlan(null); }} testID="car-terms-edit" hint={`Edit the terms of ${c.name}`} /> : null}
           {c.mode_change?.may && !modeOpen ? <Button variant="outline" label="Change mode" onPress={() => setModeOpen(true)} testID="car-mode-open" hint={`Change the Management Mode of ${c.name}`} /> : null}
           {c.pay?.may_set && !payOpen ? <Button variant="outline" label="Pay" onPress={() => setPayOpen(true)} testID="car-pay-open" hint={`How the owner of ${c.name} is paid`} /> : null}
-          <Button variant="ghost" label="History" onPress={() => setHist(!hist)} testID="car-terms-history-toggle" hint={`History of ${c.name}`} />
+          <Button variant="outline" label="History" onPress={() => setHist(!hist)} testID="car-terms-history-toggle" hint={`History of ${c.name}`} />
         </Row>
         {done && !edit ? <View testID="car-terms-done"><Notice tone="ok" title="Saved">{done.join(' ')}</Notice></View> : null}
         {edit ? <Sheet testID="car-terms-panel">

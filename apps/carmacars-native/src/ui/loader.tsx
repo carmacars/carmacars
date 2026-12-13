@@ -63,24 +63,59 @@ export function Shimmer({ w = '100%', h = 14, r = 6, dark = false }: { w?: Dimen
   );
 }
 
-/** The site's launch screen of the installed app: the mark turns like a key on the brand gradient and fades, once a
- *  launch (1.15 s in all). Shown right after the phone's own splash, skipped with Reduce Motion. */
-export function LaunchScreen() {
+// Dec 12 (Abbas: "it shows a black screen with the logo, then it flashes the actual app, then it shows the loading
+// animation. It should just show the loading animation when it's loading"): one loader from the phone's splash until the
+// first screen has its content. Every page skeleton (kit Busy) counts itself here; the launch screen stays while any is
+// on screen (at most LAUNCH_HOLD_MS), and the phone's splash is hidden only once the launch screen is painted.
+let busy = 0;
+const seen = new Set<() => void>();
+const tell = () => seen.forEach((f) => f());
+/** A page skeleton on screen (kit Busy calls this while it is mounted). */
+export function useCountBusy() {
+  useEffect(() => { busy++; tell(); return () => { busy--; tell(); }; }, []);
+}
+function useAnyBusy() {
+  const [n, setN] = useState(busy);
+  useEffect(() => { const f = () => setN(busy); seen.add(f); f(); return () => { seen.delete(f); }; }, []);
+  return n > 0;
+}
+/** The longest the launch screen waits for the first screen (a slow network shows that screen's own skeleton after). */
+export const LAUNCH_HOLD_MS = 8000;
+
+/** The site's launch screen of the installed app: the mark turns like a key on the brand gradient, then breathes while the
+ *  first screen loads, and fades once it is there. Mounted before anything else is ready; `ready` = fonts and session. */
+export function LaunchScreen({ ready, onShown }: { ready: boolean; onShown?: () => void }) {
   const reduce = useReducedMotion();
   const { width: W, height: H } = useWindowDimensions();
+  const loading = useAnyBusy();
   const [on, setOn] = useState(true);
-  const turn = useRef(new Animated.Value(0)).current, fade = useRef(new Animated.Value(1)).current;
+  const [turned, setTurned] = useState(false);
+  const [held, setHeld] = useState(false);
+  const turn = useRef(new Animated.Value(reduce ? 1 : 0)).current, fade = useRef(new Animated.Value(1)).current;
+  const breathe = useLoop(LOADER.pulseMs, reduce || !turned);
   useEffect(() => {
-    if (reduce) { setOn(false); return; }
+    if (reduce) { setTurned(true); return; }
     const a = Animated.timing(turn, { toValue: 1, duration: LAUNCH.turnMs, delay: LAUNCH.delayMs, easing: Easing.bezier(0.2, 0.7, 0.1, 1), useNativeDriver: true });
-    const b = Animated.timing(fade, { toValue: 0, duration: LAUNCH.fadeMs, delay: LAUNCH.outAtMs, easing: ease, useNativeDriver: true });
-    a.start(); b.start(({ finished }) => { if (finished) setOn(false); });
-    const done = setTimeout(() => setOn(false), LAUNCH.endMs + 200);
-    return () => { a.stop(); b.stop(); clearTimeout(done); };
-  }, [reduce, turn, fade]);
+    a.start(() => setTurned(true));
+    return () => a.stop();
+  }, [reduce, turn]);
+  useEffect(() => { if (!ready) return; const t = setTimeout(() => setHeld(true), LAUNCH_HOLD_MS); return () => clearTimeout(t); }, [ready]);
+  // out once the app is ready, the mark has turned, the site's launch time has passed and no first screen is still loading
+  const [min, setMin] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setMin(true), LAUNCH.outAtMs); return () => clearTimeout(t); }, []);
+  const out = ready && turned && min && (!loading || held);
+  useEffect(() => {
+    if (!out) return;
+    // a frame for the screen under it to paint its content, then the fade
+    const b = Animated.timing(fade, { toValue: 0, duration: LAUNCH.fadeMs, delay: 120, easing: ease, useNativeDriver: true });
+    b.start(({ finished }) => { if (finished) setOn(false); });
+    return () => b.stop();
+  }, [out, fade]);
   if (!on) return null;
+  const scale = breathe.interpolate({ inputRange: [0, 0.5, 1], outputRange: [LOADER.pulse[1], LOADER.pulse[0], LOADER.pulse[1]] });
   return (
-    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, s.launch, { opacity: fade }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="launch-screen">
+    <Animated.View pointerEvents={out ? 'none' : 'auto'} style={[StyleSheet.absoluteFill, s.launch, { opacity: fade }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="launch-screen"
+      onLayout={() => requestAnimationFrame(() => onShown?.())}>
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
         {/* radial-gradient(120% 90% at 50% 100%, red-700 0%, grey-950 45%, black 100%) */}
         <Defs><RadialGradient id="lg" gradientUnits="userSpaceOnUse" cx={W / 2} cy={H} rx={W * 1.2} ry={H * 0.9} fx={W / 2} fy={H}>
@@ -90,7 +125,9 @@ export function LaunchScreen() {
       </Svg>
       <Animated.View style={{ opacity: turn.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }),
         transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: [`${LAUNCH.fromDeg}deg`, '0deg'] }) }, { scale: turn.interpolate({ inputRange: [0, 1], outputRange: [LAUNCH.fromScale, 1] }) }] }}>
-        <SvgXml xml={MARK_SVG} width={LAUNCH.mark} height={LAUNCH.mark} />
+        <Animated.View style={{ transform: [{ scale }] }}>
+          <SvgXml xml={MARK_SVG} width={LAUNCH.mark} height={LAUNCH.mark} />
+        </Animated.View>
       </Animated.View>
     </Animated.View>
   );

@@ -312,10 +312,12 @@ export class CanvasMap {
     for (const p of this.lone.filter((q) => !q.photo)) {
       const [x, y] = P([p.lng, p.lat]);
       if (x < -40 || y < -40 || x > w + 40 || y > h + 40) continue;
-      const r = (p.hot ? 5.2 + 1.8 * zf : 4 + 1.5 * zf) * k;
+      // REQ-1090: in a booking = big dot with a white ring, a lead = hollow ring, on the site = small dot
+      const booked = p.stage === 'booked', lead = p.stage === 'progress';
+      const r = (p.hot ? 5.2 + 1.8 * zf : (booked ? 5.5 + 2 * zf : 4 + 1.5 * zf)) * k;
       c.save(); c.shadowColor = p.colour; c.shadowBlur = (p.hot ? 16 : 11) * k;
-      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = p.colour; c.fill(); c.restore();
-      c.lineWidth = 1.5 * k; c.strokeStyle = '#07090e'; c.stroke();
+      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = lead ? '#0b1020' : p.colour; c.fill(); c.restore();
+      c.lineWidth = (booked ? 2 : lead ? 2.5 : 1.5) * k; c.strokeStyle = booked ? '#ffffff' : lead ? p.colour : '#07090e'; c.stroke();
       this.hits.push({ id: p.id, x, y, r: r + 6 * k });
       if (z >= NAME_ZOOM && (p.hot || (p.lead && p.known))) names.push({ x: x + r + 5 * k, y, who: p.who, known: p.known, hot: p.hot });
     }

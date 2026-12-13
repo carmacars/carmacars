@@ -15,7 +15,7 @@ import { AddonPicker } from '@/features/addons/AddonPicker';
 import { addonsPayload, type AddonChoice, type AddonOption, type BookingAddon } from '@/features/addons/model';
 import { TaxModeToggle, useTaxMode } from '@/features/sales/TaxModeToggle';
 import { hasMobile, lineLive, offerChannels, type LineChoices } from '@/features/offers/model';
-import { beforeTax, convertBoxes, nextRental, toBeforeTax, totalDifference, withTax, type TaxMode } from '@/features/sales/taxIncluded';
+import { beforeTax, convertBoxes, toBeforeTax, newMemo, totalSendable, totalState, totalWords, withTax, type TaxMode, type TotalState } from '@/features/sales/taxIncluded';
 import { offersDo } from '@/server/actions/offers';
 import { DEPOSIT_PAY, RENTAL_PAY, describeRevision } from '@/features/offers/model';
 import { prefillRate, rateCheck, rateLine, type SheetRate } from '@/features/insurers/rates';
@@ -26,8 +26,8 @@ import type { Revert } from '@/features/request-history/model';
 
 import { WhyDisabled } from '@/components/WhyDisabled';
 import { moResult } from '@/portable/motion/runtime';
-import { FilterSelect } from '@/components/FilterSelect';
 import type { PartnerCheck } from '@/features/partner/supply';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 // Review and adjust a booking request (03-admin.md section 4.2). Staff change the booking itself; every
 // edit is priced by the database (adjust_booking and the pricing functions inside a rolled-back
 // transaction) and shown as the renter will see the offer. r48: one form (car and dates, price, extras and fees, how
@@ -329,22 +329,20 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
   // the price on screen is the one for what is typed now (no change: the booking as saved)
   const fresh = !dirty || (!!preview && previewKey === payloadKey);
   // 2026-10-27: the total the renter pays, typed: the rental charge (tax included) is worked out so the total priced is it
-  const solveSteps = useRef(0);
-  const solveTried = useRef(new Map<number, number>());
+  // 2026-12-12 (REQ-1121, "It's just stuck on working"): plain arithmetic on the price on screen (totalState), in the
+  // way of typing chosen; a total below the other lines, or held by a price limit, says so at once and cannot be sent
+  const solveTried = useRef(newMemo());
+  const [totalSt, setTotalSt] = useState<TotalState | null>(null);
   const othersKey = JSON.stringify({ ...payload, changes: { ...(payload.changes as object), rental_charge_cents: null, price_tax: null, price_reason: null } });
-  useEffect(() => { solveSteps.current = 0; solveTried.current = new Map(); }, [totalTyped, othersKey]);
+  useEffect(() => { solveTried.current = newMemo(); }, [totalTyped, othersKey, conv]);
   useEffect(() => {
-    if (totalCents === null || !fresh) return;
-    const t = shown.total_due_at_booking_cents;
-    if (t === totalCents || solveSteps.current >= 12) return;
-    const rl = shown.lines.find((l) => l.stage === 'booking' && l.charge_type === 'rental_charge');
-    const w = nextRental(totalCents, t, rl ? rl.amount_cents + rl.hst_cents : 0, solveTried.current);
-    if (w === null || w === solvedW) return;
-    solveSteps.current += 1;
-     
-    setSolvedW(w);
-  }, [shown, fresh, totalTyped]); // eslint-disable-line react-hooks/exhaustive-deps
-  const difference = fresh ? totalDifference(shown.total_due_at_booking_cents, totalCents, (c) => money(c, { cents: true })) : '';
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the state follows the price the database just returned
+    if (totalCents === null || !fresh) { setTotalSt(null); return; }
+    const st = totalState(totalCents, conv, bps ?? 0, { total: shown.total_due_at_booking_cents, hst: shown.hst_at_booking_cents,
+      lines: shown.lines.filter((l) => l.stage === 'booking' && l.charged_to_renter !== false) }, solveTried.current);
+    setTotalSt(st);
+    if ((st.kind === 'step' || st.kind === 'closest') && st.w !== solvedW) setSolvedW(st.w);
+  }, [shown, fresh, totalTyped, conv]); // eslint-disable-line react-hooks/exhaustive-deps
   // the toggle: every box keeps meaning the same money (a line without HST is left as it is)
   useEffect(() => {
     if (bps === null || taxMode === boxMode) return;
@@ -353,7 +351,8 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
     setV((s) => convertBoxes(s, keys.map((k) => [k, k === 'rental_charge_cents' ? true : hstOfKey(k)] as [string, boolean]), boxMode, taxMode, bps));
     setBoxMode(taxMode);
   }, [taxMode, boxMode, bps]); // eslint-disable-line react-hooks/exhaustive-deps
-  const changeTaxMode = (m: TaxMode) => setTaxMode(m);
+  // REQ-1121: the total box means before or after tax as the toggle says, so a total typed is cleared, never re-read as the other
+  const changeTaxMode = (m: TaxMode) => { if (m !== taxMode && totalTyped) { setTotalTyped(''); setSolvedW(null); } setTaxMode(m); };
   const tw = (k: string) => (conv === 'after' && hstOfKey(k) ? ', HST included' : ', before tax');
   const rentalBox = (hint: string) => totalCents !== null
     ? <p className="small ad-field--wide" data-testid="review-rent-from-total">Rental charge: {solvedW !== null ? `${money(solvedW, { cents: true })} with HST${bps !== null ? ` (${money(beforeTax(solvedW, bps), { cents: true })} before tax)` : ''}, worked out from the total.` : 'worked out from the total.'}</p>
@@ -401,6 +400,7 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
   const revise = (notify: boolean) => { if (busy.current) return; busy.current = true; run(async () => { try {
     setProblem(null); setDone(null);
     if (!fresh) { setProblem('The price is still updating for what you changed: check it, then save.'); return; }
+    if (totalCents !== null && !totalSendable(totalSt)) { setProblem('The total typed does not add up yet: see the note under the total, or empty the total box.'); return; }
     if (!dirty && !payChanged && !String(v.message).trim() && !changed('note')) { setProblem('Nothing changed yet: change the offer first.'); return; }
     // set before the save: the action's own response can carry the refreshed booking, and the boxes must start from it
     saved.current = true;
@@ -420,6 +420,7 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
   const act = (action: 'booking_save' | 'send_offer') => { if (busy.current) return; busy.current = true; run(async () => { try {
     setProblem(null); setDone(null);
     if (!fresh) { setProblem(`The price is still updating for what you changed: check it, then ${action === 'send_offer' ? 'send' : 'save'}.`); return; }
+    if (totalCents !== null && !totalSendable(totalSt)) { setProblem('The total typed does not add up yet: see the note under the total, or empty the total box.'); return; }
     if (action === 'booking_save' && !dirty && !payChanged && !changed('note')) { setProblem('Nothing changed yet.'); return; }
     if (action === 'send_offer' && needChoice && !choice && va) { setProblem('Choose "I sourced this client" or "Entered for CarmaCars" (above Send the offer).'); return; }
     // how it is paid, kept before the save or the offer (the review screen's own action knows nothing of it)
@@ -481,10 +482,9 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
           <fieldset className="ad-fields" disabled={!editable}>
             <legend className="vh">Car and dates</legend>
             <div className={`field ad-field ad-field--wide${changed('vehicle_id') ? ' ad-diff' : ''}`}>
-              <label className="label" htmlFor="rv-vehicle_id">Car</label>
-              <FilterSelect id="rv-vehicle_id" value={String(v.vehicle_id)} onChange={set('vehicle_id')} testId="review-car"
-                options={[...(opts.some((o) => o.id === b.vehicle_id) ? [] : [[b.vehicle_id, `${b.vehicle?.name} ${b.vehicle?.plate}`] as [string, string]]),
-                  ...opts.map((o) => [o.id, `${o.name} ${o.plate ?? ''}${o.free ? '' : ' (not free)'}${o.daily_rate_cents ? `, ${money(o.daily_rate_cents)} a day` : ''}`] as [string, string])]} />
+              <CarPicker id="rv-vehicle_id" value={String(v.vehicle_id)} onChange={set('vehicle_id')} testId="review-car"
+                cars={[...(opts.some((o) => o.id === b.vehicle_id) ? [] : [{ id: b.vehicle_id, label: `${b.vehicle?.name} ${b.vehicle?.plate}` }]),
+                  ...opts.map((o) => ({ id: o.id, label: `${o.name} ${o.plate ?? ''}${o.free ? '' : ' (not free)'}${o.daily_rate_cents ? `, ${money(o.daily_rate_cents)} a day` : ''}` }))]} />
             </div>
             <F k="pickup_at" l="Pickup" type="datetime-local" />
             <F k="return_at" l="Return" type="datetime-local" />
@@ -499,11 +499,12 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
             <div className="ad-field--wide">
               <TaxModeToggle value={taxMode} onChange={changeTaxMode} idPrefix="rv" bps={bps}>
                 <div className="ad-taxtotal">
-                  <div className="field"><label className="label" htmlFor="rv-total-typed">Total the renter pays (after tax, $)</label>
-                    <input className="input input--sm" id="rv-total-typed" inputMode="decimal" placeholder={dollars(shown.total_due_at_booking_cents)} value={totalTyped} disabled={!editable} onChange={(e) => { setDone(null); setTotalTyped(e.target.value); if (!e.target.value.trim()) setSolvedW(null); }} data-testid="review-total-typed" aria-describedby="rv-total-typed-h" /></div>
+                  <div className="field"><label className="label" htmlFor="rv-total-typed">{conv === 'after' ? 'Total the renter pays (after tax, $)' : 'Total before tax ($): HST is added'}</label>
+                    <input className="input input--sm" id="rv-total-typed" inputMode="decimal" placeholder={dollars(conv === 'after' ? shown.total_due_at_booking_cents : shown.total_due_at_booking_cents - shown.hst_at_booking_cents)} value={totalTyped} disabled={!editable} onChange={(e) => { setDone(null); setTotalTyped(e.target.value); if (!e.target.value.trim()) setSolvedW(null); }} data-testid="review-total-typed" aria-describedby="rv-total-typed-h" /></div>
                 </div>
                 <p className="hint" id="rv-total-typed-h" data-testid="review-total-breakdown" aria-live="polite">{totalCents === null ? 'Optional: type the total and the rental charge is worked out so the total comes to it exactly. Empty it to go back.'
-                  : !fresh || shown.total_due_at_booking_cents !== totalCents ? 'Working out the rental charge…'
+                  : problem && !fresh ? `The price could not be worked out: ${problem}`
+                  : !fresh || !totalSt || totalSt.kind !== 'match' ? totalWords(totalSt ?? { kind: 'step', w: 0 }, conv, totalCents, (c) => money(c, { cents: true }), (l) => lineLabel(l as Line))
                   : `Before tax: ${shown.lines.filter((l) => l.stage === 'booking' && l.amount_cents !== 0).map((l) => `${lineLabel(l)} ${money(l.amount_cents, { cents: true })}`).join(' + ')}; HST ${money(shown.hst_at_booking_cents, { cents: true })}; total ${money(shown.total_due_at_booking_cents, { cents: true })}.`}</p>
               </TaxModeToggle>
             </div>
@@ -634,7 +635,6 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
             {shown.bill_to !== 'renter' && shown.insurer_share_cents ? <div><dt>Insurer pays</dt><dd>{money(shown.insurer_share_cents, { cents: true })}</dd></div> : null}
             <div><dt><b>Due at booking</b></dt><dd className="pt-total" data-testid="review-total">{money(total, { cents: true })}{!fresh && <span className="small muted"> updating</span>}</dd></div>
           </dl>
-          {difference && <p className="alert alert--warn" role="alert" data-testid="review-total-diff"><span>{difference} Check the amounts before you save.</span></p>}
           <p className="small" data-testid="review-free">{(preview?.available ?? true) ? 'The car is free for these dates.' : <b className="ad-late">The car is not free for these dates{preview?.blocker ? `: blocked by ${preview.blocker}` : ''}.</b>}</p>
         </div>
         <aside className="ad-renter-view" aria-label="The offer as the renter sees it" data-testid="renter-preview">

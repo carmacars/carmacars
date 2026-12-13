@@ -4,6 +4,7 @@ import { pageMeta } from '@/features/seo/meta';
 import { money } from '@/lib/format';
 import { when } from '@/features/agreement/model';
 import { CarPhoto, day, InvoiceRows, VehicleCard } from '@/features/owner/Blocks';
+import { PayoutWaiting } from '@/features/owner/PayoutWaiting';
 import { ownerMonthToDate, ownerView, requireOwner } from '@/server/owner/data';
 import { carsOutLine, earnedThisMonth } from '@/features/owner/now';
 import { rpc } from '@/lib/db/repo';
@@ -11,7 +12,7 @@ import { door } from '@/server/door';
 import type { OwnerHistory } from '@/features/maintenance/model';
 import { TRACKER_LATER } from '@/features/owner/types';
 import { ApplicationTask, type AppTask } from '@/features/owner/ApplicationTask';
-import { amountText, carThisMonth, nextPayout, upcoming, viewOf } from '@/features/owner/insights';
+import { amountText, carThisMonth, payoutWaitingOn, nextPayout, upcoming, viewOf } from '@/features/owner/insights';
 import { OwnerMonths } from '@/features/owner/OwnerMonths';
 import { ForecastPanel } from '@/features/owner/Forecast';
 import type { OwnerForecast } from '@/features/owner/forecast';
@@ -91,6 +92,7 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
       {sp.signed && <p className="alert alert--ok" role="status" data-testid="owner-signed-banner"><span className="alert__title">{HOME.signed[0]}</span><span>{HOME.signed[1]}</span></p>}
       {sp.account && <p className="alert alert--ok" role="status" data-testid="owner-account-banner"><span className="alert__title">{HOME.account[0]}</span><span>{HOME.account[1]}</span></p>}
       {sp.applied && <p className="alert alert--ok" role="status"><span className="alert__title">{HOME.applied[0]}</span><span>{HOME.applied[1]}</span></p>}
+      <PayoutWaiting steps={payoutWaitingOn(home)} />
     </>
   );
   const kicker = partner ? HOME.partnerKicker(partner.partner_number) : HOME.kicker;

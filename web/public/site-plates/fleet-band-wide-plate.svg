@@ -10,5 +10,5 @@
 <ellipse cx="960" cy="612.8" rx="1248" ry="120" fill="url(#pool)"/>
 <rect y="559" width="2400" height="2" fill="#fff" opacity=".1"/>
 <path d="M 0,560 L 480,464 L 1080,528 L 1680,432 L 2400,520 V 560 Z" fill="#0e0e0e"/><path d="M 0,656 H 2400" stroke="#fff" stroke-opacity=".4" stroke-width="6.4" stroke-dasharray="192 144"/><path d="M 0,720 H 2400" stroke="#fff" stroke-opacity=".4" stroke-width="6.4" stroke-dasharray="192 144"/><rect x="1560" y="512" width="1200" height="3" fill="#D0111B" opacity=".9"/>
-<g font-family="'Inter Display','Inter','Helvetica Neue',Helvetica,Arial,sans-serif" font-weight="800" font-size="30" fill="#fff" fill-opacity=".55"><text x="2340" y="776" text-anchor="end" letter-spacing="1">STAND-IN  ON THE ROAD  CAR MOVING, ONTARIO HIGHWAY</text><rect x="2346" y="754.4" width="16.8" height="21.599999999999998" fill="#D0111B" fill-opacity="1"/></g>
+
 </svg>

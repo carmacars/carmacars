@@ -451,7 +451,7 @@ test('view as matches the person\'s own sign-in: a Sales assistant and a custome
 // REQ-984 (Dec 12, "There's just too many of them ... when I click create and click one of the buttons don't work"): a phone
 // shows five buttons on the bar and the rest (Insurance, Visitors, every Create item) in Menu; each Create item opens its
 // page, on a phone from Menu and on a desktop from Create.
-test('top bar: five buttons on a phone, every Create item opens its page', async ({ browser }) => {
+test('top bar: five buttons on a phone, every Menu and Create item opens its page', async ({ browser }) => {
   test.setTimeout(240_000);
   const sql = db();
   const phone = test.info().project.name.startsWith('phone');
@@ -462,11 +462,21 @@ test('top bar: five buttons on a phone, every Create item opens its page', async
   const bar = page.locator('.ad__who .gd-frame-links > :is(.hd-act, .hd-more):visible');
   if (phone) expect(await bar.count()).toBeLessThanOrEqual(5);
   const menu = phone ? 'account-menu' : 'create-menu';
-  const sel = phone ? '[data-testid=phone-more] a[data-testid^=more-create-]' : '[data-testid=create-menu-panel] a';
+  // Dec 12 (Abbas: "None of these buttons work and also this menu is a mess"): on a phone every page row of Menu (Go to and
+  // Create, in their titled groups) is tapped and must open its page
+  const sel = phone ? '[data-testid=account-menu-panel] .hd-more__group a.hd-act[href^="/admin/"]' : '[data-testid=create-menu-panel] a';
+  if (phone) {
+    // iPhone Safari does not focus a tapped link: focus goes to the box around it (<main tabindex=-1>); that blur closed the
+    // menu before the click (Dec 12, "It just closes the menu"). The phone runs here do the same before every tap.
+    await page.evaluate(() => document.addEventListener('mousedown', (e) => { const a = (e.target as Element).closest?.('[data-testid=account-menu-panel] a'); if (a) { e.preventDefault(); (a.closest('[tabindex]') as HTMLElement | null)?.focus(); } }, true));
+    await page.getByTestId('account-menu-button').first().click();
+    await expect(page.locator('[data-testid=account-menu-panel] .hd-more__head')).toHaveText(['Go to', 'Create', 'Help', 'Account']);
+  }
   const hrefs = await page.locator(sel).evaluateAll((as) => as.map((a) => a.getAttribute('href') ?? ''));
   expect(hrefs.length).toBeGreaterThanOrEqual(4);
   for (const href of hrefs) {
     await page.goto('/admin/sales-leads', { waitUntil: 'networkidle' });
+    if (phone) await page.evaluate(() => document.addEventListener('mousedown', (e) => { const a = (e.target as Element).closest?.('[data-testid=account-menu-panel] a'); if (a) { e.preventDefault(); (a.closest('[tabindex]') as HTMLElement | null)?.focus(); } }, true));
     await page.getByTestId(`${menu}-button`).first().click();
     await page.locator(`${sel}[href="${href}"]`).click();
     const want = new URL(href, 'http://x').pathname;

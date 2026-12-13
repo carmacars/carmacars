@@ -56,8 +56,8 @@ export default function InvestorGuide() {
             <Blocks blocks={x.blocks} />
             {x.kind === 'reference' ? <View testID="guide-contact" style={{ marginTop: space.md }}>
               <Text style={type.h3}>{GUIDE.talk}</Text>
-              {g.contact.email ? <Button variant="ghost" label={g.contact.email} onPress={() => void Linking.openURL(`mailto:${g.contact.email}`)} /> : null}
-              {g.contact.phone ? <Button variant="ghost" label={g.contact.phone} onPress={() => void Linking.openURL(`tel:${g.contact.tel ?? g.contact.phone}`)} /> : null}
+              {g.contact.email ? <Button variant="outline" label={g.contact.email} onPress={() => void Linking.openURL(`mailto:${g.contact.email}`)} /> : null}
+              {g.contact.phone ? <Button variant="outline" label={g.contact.phone} onPress={() => void Linking.openURL(`tel:${g.contact.tel ?? g.contact.phone}`)} /> : null}
               <Small>{GUIDE.talkNote}</Small>
             </View> : null}
           </Panel>

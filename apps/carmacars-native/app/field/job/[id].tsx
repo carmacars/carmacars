@@ -139,7 +139,7 @@ export default function JobScreen() {
             <Wrap style={{ marginVertical: space.sm }}>{DAMAGE_KINDS.map((k) => <Chip key={k} label={k} on={x.kind === k} onPress={() => set({ damages: d.damages.map((y, n) => (n === i ? { ...y, kind: k } : y)) })} />)}</Wrap>
             <Field label="What it is" value={x.description} onChangeText={(v) => set({ damages: d.damages.map((y, n) => (n === i ? { ...y, description: v, label: v.slice(0, 60) } : y)) })} placeholder="4 cm scratch, left of the plate" />
             <Check label="New since the last report" on={x.is_new} onChange={(v) => set({ damages: d.damages.map((y, n) => (n === i ? { ...y, is_new: v } : y)) })} />
-            <Row><Button label="Photograph it" variant="outline" onPress={() => void shoot({ seq: 500 + i, shot: 'damage' }, x.description.slice(0, 60) || x.location)} style={{ flex: 1 }} /><Button label="Remove" variant="ghost" onPress={() => set({ damages: d.damages.filter((_, n) => n !== i) })} style={{ flex: 1 }} /></Row>
+            <Row><Button label="Photograph it" variant="outline" onPress={() => void shoot({ seq: 500 + i, shot: 'damage' }, x.description.slice(0, 60) || x.location)} style={{ flex: 1 }} /><Button label="Remove" variant="outline" onPress={() => set({ damages: d.damages.filter((_, n) => n !== i) })} style={{ flex: 1 }} /></Row>
           </Card>
         ))}
         <Button label="Add damage" variant="outline" onPress={() => set({ damages: [...d.damages, { label: '', location: 'other', description: '', kind: 'scratch', size_cm: null, position: null, is_new: true }] })} testID="add-damage" />
@@ -164,7 +164,7 @@ export default function JobScreen() {
         {d.staff_signature_ref ? <Small style={{ color: color.ok }}>Your signature saved.</Small> : null}
         <Field label="Notes (optional)" value={d.notes} onChangeText={(v) => set({ notes: v })} multiline />
         <Button label="Save and finish later" variant="outline" onPress={() => void save()} busy={busy === 'save_report'} />
-        {j.report_kind === 'pickup' ? (block === null ? <Button label="The car cannot go out" variant="ghost" onPress={() => setBlock('')} /> : (<>
+        {j.report_kind === 'pickup' ? (block === null ? <Button label="The car cannot go out" variant="outline" onPress={() => setBlock('')} /> : (<>
           <Field label="Why the handover is stopped" value={block} onChangeText={setBlock} multiline />
           <Button label="Stop the handover" variant="danger" onPress={() => Alert.alert('Stop this handover?', 'The office is told at once.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Stop it', style: 'destructive', onPress: () => void stop() }])} disabled={block.trim().length < 5} busy={busy === 'block_handover'} />
         </>)) : null}

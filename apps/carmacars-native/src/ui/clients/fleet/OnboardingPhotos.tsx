@@ -53,9 +53,9 @@ function Photo({ p, ownerId, viewer, refresh, view, say, reload, open }: { p: Ph
       <View style={{ marginTop: space.sm }}>
         <Button label="Open" variant="outline" onPress={() => open(view)} testID="onboarding-photo-open" />
         <Button label={pending ? 'Working' : 'Replace'} variant="outline" disabled={pending} onPress={() => void replace()} testID="onboarding-photo-replace" hint={`Replace the ${p.label.toLowerCase()} of the ${p.vehicle_name}`} />
-        <Button label="Remove" variant="ghost" disabled={pending} onPress={() => { setMode(mode === 'remove' ? null : 'remove'); setText(''); }} testID="onboarding-photo-remove-open" />
+        <Button label="Remove" variant="outline" disabled={pending} onPress={() => { setMode(mode === 'remove' ? null : 'remove'); setText(''); }} testID="onboarding-photo-remove-open" />
         {staff && p.review_status !== 'approved' ? <Button label="Approve" disabled={pending} onPress={() => void call('fleet.onboardingPhotoReview', { id: p.id, decision: 'approved', note: '', paths: refresh }, 'Approved.')} testID="onboarding-photo-approve" /> : null}
-        {staff && p.review_status !== 'rejected' ? <Button label="Not accepted" variant="ghost" disabled={pending} onPress={() => { setMode(mode === 'reject' ? null : 'reject'); setText(''); }} testID="onboarding-photo-reject-open" /> : null}
+        {staff && p.review_status !== 'rejected' ? <Button label="Not accepted" variant="outline" disabled={pending} onPress={() => { setMode(mode === 'reject' ? null : 'reject'); setText(''); }} testID="onboarding-photo-reject-open" /> : null}
       </View>
       {mode ? (
         <View>

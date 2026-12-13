@@ -13,7 +13,7 @@ import { deliveryDistance, draftClose, draftSave, supplyRead } from '@/server/ac
 import { SourcedChoice } from '@/features/sales/SourcedChoice';
 import { TaxModeToggle, useTaxMode } from '@/features/sales/TaxModeToggle';
 import { ShortNoticeWaiver } from '@/features/sales/ShortNoticeWaiver';
-import { beforeTax, convertTyped, hstOf, linesBeforeTax, shownAmount, solveRental, nextRental, totalDifference, type TaxMode } from '@/features/sales/taxIncluded';
+import { beforeTax, convertTyped, hstOf, linesBeforeTax, shownAmount, newMemo, totalSendable, totalState, totalWords, type TaxMode, type TotalState } from '@/features/sales/taxIncluded';
 import { AddonPicker } from '@/features/addons/AddonPicker';
 import { Info } from '@/features/forms/Info';
 import { AddressInput } from '@/features/forms/AddressInput';
@@ -27,6 +27,7 @@ import { WhyDisabled } from '@/components/WhyDisabled';
 import { PartnerCheck } from '@/features/partner/PartnerCheck';
 import { ManualCar, NotInsured } from './ManualCar';
 import { SUPPLY_FILTERS, filterBySupply, supplyFilter, type PartnerCheck as Check } from '@/features/partner/supply';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 // Send an offer without a request (migration 0129): one screen for an Admin, customer service and sales. The customer
 // found by name, phone or email (or added; one person, one record), the car with whether it is free, the dates, the
 // places, the price (the rate sheet, a total or a rate per day), fees, the deposit, the Protection Plan, how the rental
@@ -92,7 +93,6 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
   const [found, setFound] = useState<Found[]>([]);
   const [chosen, setChosen] = useState<Found | null>(draft?.data.chosen ?? null);
   const [adding, setAdding] = useState(false);
-  const [carQ, setCarQ] = useState('');
   const [supply, setSupply] = useState('all');
   // 0148 (sim item 9): narrow the cars to a type and to the ones free for the dates
   const [carType, setCarType] = useState('');
@@ -230,20 +230,18 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
     if (!gone.length) return;
     setF((s) => { const fees = { ...s.fees }; for (const k of gone) delete fees[k]; return { ...s, fees, plan_price: gone.includes('coverage_sold') ? '' : s.plan_price }; });
   }, [fresh, priced]); // eslint-disable-line react-hooks/exhaustive-deps
-  const solveSteps = useRef(0);
-  const solveTried = useRef(new Map<number, number>());
+  // REQ-1121: plain arithmetic in the way of typing chosen; an impossible total or a price limit says so at once
+  const solveTried = useRef(newMemo());
+  const [totalSt, setTotalSt] = useState<TotalState | null>(null);
   const othersKey = JSON.stringify({ ...payload, rental_charge_cents: null, price_tax: null, price_reason: null, expires_at: null });
-  useEffect(() => { solveSteps.current = 0; solveTried.current = new Map(); if (totalCents === null) setSolvedW(null); }, [totalTyped, othersKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { solveTried.current = newMemo(); if (totalCents === null) setSolvedW(null); }, [totalTyped, othersKey, taxMode]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (totalCents === null || !priced || !fresh) return;
-    const t = priced.booking.total_due_at_booking_cents;
-    if (t === totalCents || solveSteps.current >= 12) return;
-    const rl = priced.booking.lines.find((l) => l.stage === 'booking' && l.charge_type === 'rental_charge');
-    const w = nextRental(totalCents, t, rl ? rl.amount_cents + rl.hst_cents : 0, solveTried.current);
-    if (w === null || w === solvedW) return;
-    solveSteps.current += 1;
-    setSolvedW(w);
-  }, [priced, fresh, totalTyped]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (totalCents === null || !priced || !fresh) { setTotalSt(null); return; }
+    const pb = priced.booking;
+    const st = totalState(totalCents, taxMode, bps ?? 0, { total: pb.total_due_at_booking_cents, hst: pb.hst_at_booking_cents, lines: pb.lines.filter((l) => l.stage === 'booking') }, solveTried.current);
+    setTotalSt(st);
+    if ((st.kind === 'step' || st.kind === 'closest') && st.w !== solvedW) setSolvedW(st.w);
+  }, [priced, fresh, totalTyped, taxMode]); // eslint-disable-line react-hooks/exhaustive-deps
   // the toggle: every box typed keeps meaning the same money (a line without HST is left as it is)
   const changeTaxMode = (m: TaxMode) => {
     if (m === taxMode) return;
@@ -252,6 +250,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
     setF((s) => ({ ...s, price_tax: m === 'after' ? 'included' : 'plus', price_total: conv1(s.price_total, true), price_day: conv1(s.price_day, true), plan_price: conv1(s.plan_price, true),
       fees: Object.fromEntries(Object.entries(s.fees).map(([k, v]) => [k, conv1(v, lineHst(k))])) }));
     setCustoms((a) => a.map((c) => (c.hst ? { ...c, amount: conv1(c.amount, true) } : c)));
+    if (totalTyped) { setTotalTyped(''); setSolvedW(null); }   // REQ-1121: the total box changes meaning with the toggle
     setTaxMode(m);
   };
 
@@ -269,6 +268,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
     if (m.length) { setErr(`Still needed: ${m.join(', ')}.`); return; }
     if (waive && waiveReason.trim().length < 3) { setErr('Type why the short-notice upcharge is waived, or switch it off.'); return; }
     if (!draft && priced && !fresh) { setErr('The price is still updating for what you changed: check it and send again.'); return; }
+    if (!draft && totalCents !== null && !totalSendable(totalSt)) { setErr('The total typed does not add up yet: see the note under the total, or clear it.'); return; }
     const o = ownerChoicePayload(ownerChoice, owner);
     const r = await offersDo<Sent & { booking_id: string }>('offer_create', draft ? { ...payload, ...o, draft: true } : { ...payload, ...o, ...(bookNow ? { book_now: true } : {}) }, [`${base}/bookings`]);
     if (!r.ok) { setErr(r.message); return; }
@@ -325,10 +325,8 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
   const hstDelta = (l: Line) => { const c = shownCents(l); return c === l.amount_cents || !(l.hst_applies ?? l.hst_cents !== 0) || bps === null ? 0 : hstOf(c, bps) - l.hst_cents; };
   const total = priced0 + (b ? b.lines.filter((l) => l.stage === 'booking').reduce((x, l) => x + lineDelta(l), 0) : 0);
   const hstShown = b ? b.hst_at_booking_cents + b.lines.filter((l) => l.stage === 'booking').reduce((x, l) => x + hstDelta(l), 0) : 0;
-  const difference = b && fresh ? totalDifference(b.total_due_at_booking_cents, totalCents, fmt) : '';
   const tw = taxMode === 'after' ? 'HST included' : 'before tax';
-  const cars = filterBySupply(form?.cars ?? [], supplyFilter(supply)).filter((c) => { const k = carQ.trim().toLowerCase(); const hay = `${c.name} ${c.plate ?? ''} ${c.car_code ?? ''} ${c.body_type ?? ''} ${c.class ?? ''}`.toLowerCase(); return (!k || k.split(/\s+/).every((w) => hay.includes(w)))
-    && (!carType || c.body_type === carType || c.class === carType) && (!freeOnly || c.free !== false || c.id === f.vehicle_id); });
+  const cars = filterBySupply(form?.cars ?? [], supplyFilter(supply)).filter((c) => { return (!carType || c.body_type === carType || c.class === carType) && (!freeOnly || c.free !== false || c.id === f.vehicle_id); });
   const bodyTypes = [...new Set((form?.cars ?? []).map((c) => c.body_type).filter((x): x is string => !!x))].sort();
   const classes = [...new Set((form?.cars ?? []).map((c) => c.class).filter((x): x is string => !!x))].sort();
   const car = form?.cars.find((c) => c.id === f.vehicle_id);
@@ -431,21 +429,13 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
 
         {step(n, 'Which car', 'Type any part: make, model, year, plate, type or car code. Each car says whether it is free for these dates; a car that is not free can still be picked, with a warning.', <>
           <div className="ad-fields">
-            <div className="field ad-field ad-field--wide"><label className="label" htmlFor="oc-car-q">Find the car</label>
-              <input className="input" id="oc-car-q" type="search" placeholder="Make, model, year, plate, type or car code" value={carQ} onChange={(e) => {
-                setCarQ(e.target.value); const k = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-                const hit = k.length >= 4 ? form?.cars.find((c) => (c.car_code ?? '').replace(/[^A-Z0-9]/g, '') === k || (c.car_code ?? '').replace(/[^A-Z0-9]/g, '') === `CC${k}` || (c.plate ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '') === k) : undefined;
-                if (hit) set('vehicle_id')(hit.id);
-              }} data-testid="oc-car-q" /></div>
-            <div className="field ad-field"><label className="label" htmlFor="oc-supply">Whose car</label>
+                        <div className="field ad-field"><label className="label" htmlFor="oc-supply">Whose car</label>
               <select className="select" id="oc-supply" value={supply} onChange={(e) => setSupply(e.target.value)} data-testid="oc-supply">
                 {SUPPLY_FILTERS.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
               </select></div>
-            <div className="field ad-field ad-field--wide"><label className="label" htmlFor="oc-vehicle_id">Car</label>
-              <select className={`select${tried && needOf('vehicle_id') ? ' is-invalid' : ''}`} id="oc-vehicle_id" value={f.vehicle_id} onChange={(e) => set('vehicle_id')(e.target.value)} data-testid="oc-vehicle_id">
-                <option value="">Choose the car ({cars.length})</option>
-                {cars.map((c) => <option key={c.id} value={c.id}>{c.outside_fleet ? 'NOT INSURED · ' : ''}{c.free === false ? 'Not free · ' : c.free ? 'Free · ' : ''}{c.name}{c.car_code ? `, ${c.car_code}` : ''}{c.plate ? `, ${c.plate}` : ''}</option>)}
-              </select>
+            <div className="field ad-field ad-field--wide">
+              <CarPicker id="oc-vehicle_id" testId="oc-vehicle_id" value={f.vehicle_id} onChange={set('vehicle_id')} invalid={tried && !!needOf('vehicle_id')} placeholder={`Choose the car (${cars.length})`}
+                cars={cars.map((c) => ({ id: c.id, label: `${c.outside_fleet ? 'NOT INSURED · ' : ''}${c.free === false ? 'Not free · ' : c.free ? 'Free · ' : ''}${c.name}${c.car_code ? `, ${c.car_code}` : ''}${c.plate ? `, ${c.plate}` : ''}` }))} />
               {car && <p className="hint" data-testid="oc-car-free">{car.free === false ? <b className="ad-late">Not free for these dates: another rental, a block or the cleaning time is in the way.</b> : car.free ? 'Free for these dates.' : ''}</p>}
               {needMsg('vehicle_id')}</div>
           </div>
@@ -453,7 +443,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
           <ManualCar onAdded={async (id) => {
             const r = await offersRead<Form>('offer_form', { pickup_at: f.pickup_at ? new Date(f.pickup_at).toISOString() : null, return_at: f.return_at ? new Date(f.return_at).toISOString() : null });
             if (r.ok) setForm(r.data);
-            setCarQ(''); setSupply('all'); set('vehicle_id')(id);
+            setSupply('all'); set('vehicle_id')(id);
           }} />
           {car?.partner_check && <PartnerCheck check={car.partner_check} />}
           <details className="oc-disclose oc-more" open={!!carType || freeOnly || undefined} data-testid="oc-rate-card"><summary>More options: rate card and filters</summary>
@@ -505,12 +495,12 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
             <TaxModeToggle value={taxMode} onChange={changeTaxMode} idPrefix="oc" bps={bps}>
               <details className="oc-disclose" open={!!totalTyped.trim() || taxMode === 'after' || undefined} data-testid="oc-total-typed-d"><summary>Type the total the renter pays</summary>
                 <div className="ad-taxtotal">
-                  <div className="field"><label className="label" htmlFor="oc-total-typed">Total the renter pays (after tax, $)</label>
-                    <input className="input input--sm" id="oc-total-typed" inputMode="decimal" placeholder={b ? (b.total_due_at_booking_cents / 100).toFixed(2) : ''} value={totalTyped} onChange={(e) => setTotalTyped(e.target.value)} data-testid="oc-total-typed" aria-describedby="oc-total-typed-h" /></div>
+                  <div className="field"><label className="label" htmlFor="oc-total-typed">{taxMode === 'after' ? 'Total the renter pays (after tax, $)' : 'Total before tax ($): HST is added'}</label>
+                    <input className="input input--sm" id="oc-total-typed" inputMode="decimal" placeholder={b ? ((taxMode === 'after' ? b.total_due_at_booking_cents : b.total_due_at_booking_cents - b.hst_at_booking_cents) / 100).toFixed(2) : ''} value={totalTyped} onChange={(e) => setTotalTyped(e.target.value)} data-testid="oc-total-typed" aria-describedby="oc-total-typed-h" /></div>
                   {totalTyped.trim() && <button className="btn btn--quiet btn--sm" type="button" onClick={() => setTotalTyped('')} data-testid="oc-total-clear">Clear the total</button>}
                 </div>
                 <p className="hint" id="oc-total-typed-h" data-testid="oc-total-breakdown" aria-live="polite">{totalCents === null ? 'The car rental is worked out so the total comes to exactly this; the other lines stay as they are.'
-                  : !b || !fresh || b.total_due_at_booking_cents !== totalCents ? (b && fresh && (() => { const rl = b.lines.find((l) => l.stage === 'booking' && l.charge_type === 'rental_charge'); return solveRental(totalCents, b.total_due_at_booking_cents, rl ? rl.amount_cents + rl.hst_cents : 0) === null; })() ? 'The other lines already come to more than this total: lower a fee or type a higher total.' : 'Working out the car rental…')
+                  : !b || !fresh || !totalSt || totalSt.kind !== 'match' ? totalWords(totalSt ?? { kind: 'step', w: 0 }, taxMode, totalCents, fmt, (l) => plain(l as Line))
                   : `Before tax: ${b.lines.filter((l) => l.stage === 'booking' && l.amount_cents !== 0).map((l) => `${plain(l)} ${fmt(l.amount_cents)}`).join(' + ')}; HST ${fmt(b.hst_at_booking_cents)}; total ${fmt(b.total_due_at_booking_cents)}.`}</p>
               </details>
             </TaxModeToggle>
@@ -626,7 +616,6 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
           </dl>) : <p className="small muted" data-testid="oc-price-wait">{need.length ? `To work out the price: ${missingList.filter((m) => m.field !== 'choice').map((m) => m.short).join(', ') || need.join(', ')}.` : 'Working out the price…'}</p>}
           {b && <p className="small" data-testid="oc-free">{priced?.available ? 'The car is free for these dates.' : <b className="ad-late">The car is not free for these dates{priced?.blocker ? `: blocked by ${priced.blocker}` : ''}.</b>}</p>}
           {b?.price_flags?.length ? <p className="small"><b>Flagged for an Admin:</b> {b.price_flags.map((x) => (x === 'below_floor' ? 'under the price floor' : 'past the discount limit')).join(', ')}.</p> : null}
-          {difference && <p className="alert alert--warn" role="alert" data-testid="oc-total-diff"><span>{difference} Check the amounts before you send.</span></p>}
         </div>
         {problem && <p className="alert alert--error" role="alert" data-testid="oc-problem"><span>{problem}</span></p>}
         <div className="oc-summary__foot">

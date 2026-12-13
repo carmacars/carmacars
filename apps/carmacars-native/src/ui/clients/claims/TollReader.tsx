@@ -127,11 +127,11 @@ export const TollReader: ClientComp<{ base: '/admin' | '/staff' }> = ({ p, ctx: 
           const f = await pickDoc(['application/pdf', 'image/jpeg', 'image/png', 'text/csv', 'text/comma-separated-values']);
           if (typeof f === 'string') setErr(f); else if (f) choose(f);
         }} />
-        <Button variant="ghost" label="Take a screenshot" disabled={busy} testID="toll-read-shot" onPress={async () => {
+        <Button variant="outline" label="Take a screenshot" disabled={busy} testID="toll-read-shot" onPress={async () => {
           const f = (await pickPics({ quality: 0.85 }))[0];
           if (f) { const name = `screenshot-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${f.type === 'image/png' ? 'png' : 'jpg'}`; choose({ ...f, name }, `Screenshot ready: ${name}`); }
         }} />
-        <Button variant="ghost" label="Take a photo" disabled={busy} testID="toll-read-photo" onPress={async () => { const f = (await pickPics({ camera: true, quality: 0.85 }))[0]; if (f) choose(f, `Photo ready: ${f.name}`); }} />
+        <Button variant="outline" label="Take a photo" disabled={busy} testID="toll-read-photo" onPress={async () => { const f = (await pickPics({ camera: true, quality: 0.85 }))[0]; if (f) choose(f, `Photo ready: ${f.name}`); }} />
         <Small>{pic ? `File: ${pic.name}` : 'or choose a screenshot from your photos'}</Small>
         <Pick label="Reading profile" value={profileId} onChange={setProfileId} disabled={busy} options={[['auto', 'Find it from the text'], ...textProfiles.map((x) => [x.id, x.name] as [string, string])]} />
         <Button label={busy ? 'Reading' : 'Read it'} busy={busy} disabled={!hasFile || !ctx || busy} onPress={() => void read()} testID="toll-read-run" />
@@ -147,7 +147,7 @@ export const TollReader: ClientComp<{ base: '/admin' | '/staff' }> = ({ p, ctx: 
               <Pick label={h || `Column ${i + 1}`} value={csv.map[String(i)] ?? ''} onChange={(v) => setCsv({ ...csv, map: { ...csv.map, [String(i)]: v } })} options={[['', 'Not used'], ...CSV_TARGETS]} />
               <Small>{csv.rows[csv.header + 1]?.[i]}</Small>
             </View>))}
-          <Button variant="ghost" label="Save this mapping" disabled={busy} onPress={async () => {
+          <Button variant="outline" label="Save this mapping" disabled={busy} onPress={async () => {
             const sig = csv.rows[csv.header]!.map((h) => h.trim().toLowerCase()).join('|');
             const r = await call<{ id: string }>('admin', 'toll_profile_save', { profile: { operator: csv.operator, name: csv.operator, header_signature: sig, mapping: csv.map, date_format: csv.order } });
             say(r.ok ? `Mapping saved for ${csv.operator}` : r.message);

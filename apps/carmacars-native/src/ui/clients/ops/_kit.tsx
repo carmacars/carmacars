@@ -21,6 +21,8 @@ export function useOps() {
     liveDo: <T = { ok: boolean }>(action: string, p: Record<string, unknown> = {}) => run<T>('ops.liveDo', { action, ...p }),
     phoneRead: <T,>(what: string, p: Record<string, string | number | undefined> = {}) => run<T>('ops.phoneRead', { what, ...p }),
     phoneDo: <T = { ok: boolean }>(action: string, p: Record<string, unknown> = {}) => run<T>('ops.phoneDo', { action, ...p }),
+    lensRead: <T,>(what: string, p: Record<string, string | number | undefined> = {}) => run<T>('ops.lensRead', { what, ...p }),
+    lensDo: <T = { ok: boolean }>(action: string, p: Record<string, unknown> = {}) => run<T>('ops.lensDo', { action, ...p }),
     liveMap: <T,>(p: Record<string, string> = {}) => run<T>('ops.liveMap', p),
     livePeople: <T,>() => run<T>('ops.livePeople', {}),
     recording: (url: string) => run<{ url: string }>('ops.recording', { url }),

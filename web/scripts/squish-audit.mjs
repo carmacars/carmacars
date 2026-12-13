@@ -109,16 +109,54 @@ async function signIn(page, email) {
   await page.waitForURL((u) => !u.pathname.startsWith('/sign-in'), { timeout: 150_000 });
 }
 
+// REQ-1116: words nearly the colour of what is painted behind them (a white button on a white card), contrast under 1.6
+function contrastScan() {
+  const rgb = (v) => { const m = /rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/.exec(v); return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null; };
+  const lum = (c) => { const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+  const out = [];
+  for (const e of document.querySelectorAll('body *')) {
+    const t = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim();
+    if (!t || e.closest('[aria-hidden="true"], .vh, .sr-only, svg, script, style, noscript')) continue;
+    const cs = getComputedStyle(e); const r = e.getBoundingClientRect();
+    if (cs.visibility === 'hidden' || Number(cs.opacity) === 0 || r.width < 4 || r.height < 4 || r.bottom < -5000) continue;
+    const x = Math.min(Math.max(r.left + r.width / 2, 1), innerWidth - 1), y = r.top + r.height / 2;
+    let bg = null;
+    // in view: the first opaque box under the words' middle; below the fold: the nearest opaque ancestor
+    // (from the words' own box down: a sticky header or a pop-up over them covers them, it does not make them unreadable)
+    let under = y >= 0 && y <= innerHeight ? document.elementsFromPoint(x, y) : (() => { const l = []; for (let p = e; p; p = p.parentElement) l.push(p); return l; })();
+    const at = under.findIndex((b) => b === e || e.contains(b));
+    if (at < 0) continue;
+    under = under.slice(at);
+    for (const b of under) {
+      const bs = getComputedStyle(b); if (bs.backgroundImage !== 'none') break;
+      // a pill drawn by ::before (the active tab) is behind the words too
+      const br = b.getBoundingClientRect();
+      const ps = [getComputedStyle(b, '::before'), getComputedStyle(b, '::after')].find((q) => q.content !== 'none' && rgb(q.backgroundColor)?.[3] > 0.9 && Number(q.opacity) > 0.9
+        && parseFloat(q.width) >= br.width * 0.8 && parseFloat(q.height) >= br.height * 0.8);
+      const c = ps ? rgb(ps.backgroundColor) : rgb(bs.backgroundColor); if (c && c[3] > 0.9) { bg = c; break; }
+    }
+    const fg = rgb(cs.color); if (!fg || !bg || fg[3] < 0.5) continue;
+    const a = lum(fg), b = lum(bg); const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    if (ratio < 1.6) out.push({ kind: 'unreadable', sel: e.tagName.toLowerCase() + '.' + String(e.getAttribute('class') || '').split(/\s+/).slice(0, 2).join('.'), text: t.slice(0, 60), extra: `contrast ${ratio.toFixed(2)}` });
+  }
+  return out;
+}
 const findings = new Map(); // kind|sel -> { kind, sel, text, extra, pages:Set, widths:Set }
 let scanned = 0;
 async function scanPage(page, role, url, dynPatterns, found) {
   await page.setViewportSize({ width: Math.min(...WIDTHS), height: 800 }); // load at the narrowest width
   const res = await page.goto(BASE + url, { waitUntil: 'load', timeout: 60_000 }).catch(() => null);
   if (!res) { console.log(`  ! ${role} ${url}: did not load`); failed.push(`${role} ${url}`); return; }
+  // REQ-1116 (Dec 12: "Do a thorough review of all pages"): a page that answers an error or shows the crash panel is a
+  // finding of its own, not only squeezed words
+  const bad = (kind, extra) => { const k = `${kind}|${url}`; const f = findings.get(k) ?? { kind, sel: url, text: '', extra, pages: new Set(), widths: new Set(), roles: new Set() }; f.pages.add(url); f.roles.add(role); findings.set(k, f); };
+  if (res.status() >= 400 && res.status() !== 404) bad('http-error', `status ${res.status()}`);
   const here = new URL(page.url()).pathname;
   if (here !== url.split('?')[0] && /sign-in|no-access|not-an-owner|choose-portal/.test(here) && !/sign-in|no-access|choose-portal/.test(url)) return; // refused for this role
   seenPages.add(url);
   await page.waitForTimeout(900); // portals poll their APIs, so the network never goes idle
+  if (await page.locator('[data-testid=error-panel]').count().catch(() => 0)) bad('crash-panel', (await page.locator('[data-testid=error-panel] h1').first().innerText().catch(() => '')).slice(0, 80));
+  for (const e of page.__errs?.splice(0) ?? []) bad('page-error', e);
   if (dynPatterns) {
     // a page that redirects once more (a moved page, a tab) is read after it settles
     const links = () => page.$$eval('a[href^="/"]', (as) => [...new Set(as.map((a) => a.getAttribute('href').split('#')[0]))]);
@@ -129,6 +167,7 @@ async function scanPage(page, role, url, dynPatterns, found) {
     await page.setViewportSize({ width: w, height: w < 500 ? 800 : 900 });
     await page.waitForTimeout(120);
     const hits = await page.evaluate(squishScan).catch((e) => { console.log(`  ! scan ${url} @${w}: ${String(e).slice(0, 100)}`); return []; });
+    hits.push(...await page.evaluate(contrastScan).catch(() => []));
     scanned++;
     for (const h of hits) {
       const k = h.kind + '|' + h.sel;
@@ -144,6 +183,7 @@ const PORTAL = { admin: 'admin', cs: 'staff', sales: 'staff', fleet: 'staff', fi
 for (const role of ROLES) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', hasTouch: false });
   const page = await ctx.newPage();
+  page.__errs = []; page.on('pageerror', (e) => page.__errs.push(String(e.message).slice(0, 120)));
   let list; let dyn = [];
   if (role === 'public') list = PUBLIC;
   else {

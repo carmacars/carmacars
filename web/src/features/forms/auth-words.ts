@@ -2,7 +2,7 @@
 // PhoneSignIn.tsx, TwoStep.tsx and the pages) and the native app's screens (apps/carmacars-native/app/sign-in.tsx and
 // app/auth, REQ-844) read this one copy.
 export const AUTH = {
-  signIn: 'Sign in', createAccount: 'Create an account', tabIn: 'Sign in', tabNew: 'Create account',
+  signIn: 'Sign in', promise: 'Your trips, cars and payouts, all in one place.', createAccount: 'Create an account', tabIn: 'Sign in', tabNew: 'Create account',
   noAccount: 'You do not need an account to', noAccountLink: 'request a car',
   lockedTitle: 'Access suspended',
   locked: 'Your staff access is suspended: the portal was not used for 5 days in a row, or two weekly townhalls were missed in a row. Use the restore link in the email we sent you; an Admin approves it.',

@@ -84,6 +84,31 @@ export class RenderGate {
   }
 }
 
+/** REQ-1059 (Dec 12, /cars/chevrolet/express): a public address the app answers with a permanent redirect (an old model
+ *  link going to its make) cost a whole render each time and, having no kept copy, answered "Busy" 503 whenever the
+ *  long-tail gate was full; the site check saw that 503 twice and filed the page as a Google server error. The entry now
+ *  keeps the app's 301/308 per address for an hour (at most `cap` addresses, the oldest go first) and answers it with no
+ *  render and no turn at the gate. Only a public page without a session is kept (the copies' key, staleKey). */
+export class KeptRedirects {
+  private readonly m = new Map<string, { status: number; location: string; at: number }>();
+  private readonly ttlMs: number;
+  private readonly cap: number;
+  constructor(ttlMs = 3_600_000, cap = 5000) { this.ttlMs = ttlMs; this.cap = cap; }
+  get(key: string, now: number): { status: number; location: string } | null {
+    const r = this.m.get(key);
+    if (!r) return null;
+    if (now - r.at > this.ttlMs) { this.m.delete(key); return null; }
+    return { status: r.status, location: r.location };
+  }
+  put(key: string, status: number, location: unknown, now: number): void {
+    if ((status !== 301 && status !== 308) || typeof location !== 'string' || !location || location.length > 2000) return;
+    this.m.delete(key);
+    this.m.set(key, { status, location, at: now });
+    while (this.m.size > this.cap) this.m.delete(this.m.keys().next().value as string);
+  }
+  get size(): number { return this.m.size; }
+}
+
 // ------------------------------------------------------------------ search engine crawlers (REQ-667)
 // Dec 4: every long-tail page (/car-rental/mississauga, the Ontario place pages) answered Googlebot "Busy" 503 after the
 // render gate's 3 s wait, so Google dropped pages and slowed its crawl. A crawler that names itself Googlebot or Bingbot

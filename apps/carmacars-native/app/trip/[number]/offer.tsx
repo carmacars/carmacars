@@ -93,7 +93,7 @@ export default function Offer() {
             <Field label="What should we change?" value={note} onChangeText={setNote} multiline maxLength={500} error={change.error} help="10 to 500 characters. For example, other dates or another car." />
             <Button label={change.busy ? 'Sending' : 'Send request'} busy={!!change.busy} onPress={() => void change.act('change', () => api.call('trip.offer', { params: { number }, body: { action: 'change', version: undefined, note } })).then((r) => { if (r.ok) { setChanged(true); done(); } })} />
           </>)}</Appear> : null}
-          <Button label="Decline offer" variant="ghost" onPress={() => setOpen(open === 'decline' ? '' : 'decline')} />
+          <Button label="Decline offer" variant="outline" onPress={() => setOpen(open === 'decline' ? '' : 'decline')} />
           {open === 'decline' ? <Appear>
             <Text style={[type.label, { marginBottom: space.xs }]}>Why are you declining?</Text>
             <Wrap style={{ marginBottom: space.md }}>{REASONS.map((r) => <Chip key={r} label={r} on={reason === r} onPress={() => setReason(r)} />)}</Wrap>

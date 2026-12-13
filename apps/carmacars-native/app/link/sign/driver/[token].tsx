@@ -116,15 +116,15 @@ function DriverLicence({ token, l, selfie, onSaved }: { token: string; l: Lic; s
         <WhenField label="Expiry date" mode="date" value={v.licence_expiry} onChange={(t) => setV({ ...v, licence_expiry: t })} testID="dl-expiry" />
         <Text style={[type.label, { marginBottom: space.xs }]}>Issued by</Text>
         <Wrap style={{ marginBottom: space.md }}>{ISSUERS.map(([c, t]) => <Chip key={c} label={t} on={v.licence_issuer === c} onPress={() => setV({ ...v, licence_issuer: c })} />)}</Wrap>
-        <Button variant="ghost" label="Save the licence details" busy={busy === 'save'} disabled={busy !== null} onPress={() => void save()} testID="dl-save" />
+        <Button variant="outline" label="Save the licence details" busy={busy === 'save'} disabled={busy !== null} onPress={() => void save()} testID="dl-save" />
       </View>) : null}
       {KINDS.filter(([k]) => k !== 'selfie' || selfie).map(([k, t]) => {
         const s = st[k];
         return (
           <View key={k} testID={`dl-${k}`} style={{ paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: color.line }}>
             <Row style={{ justifyContent: 'space-between' }}><Text style={[type.h3, { flexShrink: 1 }]}>{t}</Text>{s ? <Badge label={STATE[s] ?? s} tone={s === 'approved' ? 'dark' : s === 'rejected' ? 'red' : 'muted'} /> : null}</Row>
-            <Button variant="ghost" label={busy === k ? 'Uploading' : s && s !== 'rejected' ? 'Replace' : k === 'selfie' ? 'Take a selfie' : 'Take a photo'} busy={busy === k} disabled={busy !== null} onPress={() => void up(k, false)} />
-            {k !== 'selfie' ? <Button variant="ghost" label="Choose from my photos" disabled={busy !== null} onPress={() => void up(k, true)} /> : null}
+            <Button variant="outline" label={busy === k ? 'Uploading' : s && s !== 'rejected' ? 'Replace' : k === 'selfie' ? 'Take a selfie' : 'Take a photo'} busy={busy === k} disabled={busy !== null} onPress={() => void up(k, false)} />
+            {k !== 'selfie' ? <Button variant="outline" label="Choose from my photos" disabled={busy !== null} onPress={() => void up(k, true)} /> : null}
           </View>
         );
       })}

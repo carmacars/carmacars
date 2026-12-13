@@ -6,6 +6,7 @@ import { Appear, Button, Card, Check, Field, H2, Small } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { DateTime, Pick, Status, confirmAsk, useCall } from './_ui';
 import { PARSED_LABEL, instantOfTorontoInput, type Parsed } from './web';
+import { CarPick } from '../common/car-pick';
 
 type Car = { id: string; name: string; plate: string | null; retired: boolean };
 type Insurer = { id: string; name: string };
@@ -129,7 +130,7 @@ export const NewInsuranceRental: ClientComp<{ cars: Car[]; insurers: Insurer[]; 
       <Card style={{ marginBottom: space.md }}>
         <H2>Paste text</H2>
         <Field label="The adjuster's email or the claim notice" value={text} onChangeText={setText} multiline placeholder="Paste it here: the fields fill themselves after you check them." testID="ins-paste" />
-        <Button variant="ghost" label="Read it" onPress={() => void read()} disabled={pending || text.trim().length < 10} hint={text.trim().length < 10 ? 'Paste the adjuster\'s email or the claim notice first' : undefined} testID="ins-read" />
+        <Button variant="outline" label="Read it" onPress={() => void read()} disabled={pending || text.trim().length < 10} hint={text.trim().length < 10 ? 'Paste the adjuster\'s email or the claim notice first' : undefined} testID="ins-read" />
         {found ? (
           <View testID="ins-found">
             {Object.keys(found.found).length ? <>
@@ -160,7 +161,7 @@ export const NewInsuranceRental: ClientComp<{ cars: Car[]; insurers: Insurer[]; 
         <DateTime label="Return *" value={f.return_at ?? ''} onChange={set('return_at')} testID="ins-return_at" />
         <Small style={{ marginBottom: space.md }}>As authorized: extend it later from the rental.</Small>
         <Pick label="The car" value={outside ? 'outside' : 'fleet'} onChange={(v) => setF((x) => ({ ...x, car_mode: v }))} testID="ins-car" options={[['fleet', 'A car of the fleet'], ['outside', 'Not in the fleet (type it)']]} />
-        {!outside ? <Pick label="Car *" value={f.vehicle_id ?? ''} onChange={set('vehicle_id')} testID="ins-vehicle_id" options={[['', 'Choose'], ...cars.filter((c) => !c.retired).map((c) => [c.id, `${c.name}${c.plate ? ` (${c.plate})` : ''}`] as [string, string])]} />
+        {!outside ? <CarPick label="Car *" value={f.vehicle_id ?? ''} onChange={set('vehicle_id')} testID="ins-vehicle_id" options={[['', 'Choose'], ...cars.filter((c) => !c.retired).map((c) => [c.id, `${c.name}${c.plate ? ` (${c.plate})` : ''}`] as [string, string])]} />
           : <>{field('car_year', 'Year', { kb: 'number-pad', req: true })}{field('car_make', 'Make', { req: true })}{field('car_model', 'Model', { req: true })}{field('car_plate', 'Plate', { hint: 'Optional: add it later from the rental.' })}</>}
         <Field label="The insurer pays a day ($)" value={f.daily_rate ?? ''} onChangeText={setRate} keyboardType="decimal-pad" help={outside ? 'Or type the total. Empty: type the invoice lines later.' : 'Or type the total. Empty: the insurer\'s rate sheet.'} testID="ins-daily_rate" />
         <Field label="Or the total for the rental ($)" value={f.total ?? ''} onChangeText={setTotal} keyboardType="decimal-pad" help={days ? `${days} day${days === 1 ? '' : 's'} from the dates.` : 'Give the dates first.'} testID="ins-total" />
@@ -172,8 +173,8 @@ export const NewInsuranceRental: ClientComp<{ cars: Car[]; insurers: Insurer[]; 
 
       {err ? <View testID="ins-error"><Status s={{ ok: false, text: err }} /></View> : null}
       <Button label={f.from_booking ? 'Switch and add the rental' : 'Add the rental'} onPress={() => void submit()} disabled={pending} testID="ins-submit" />
-      <Button variant="ghost" label="Save draft" onPress={() => void save()} disabled={pending} testID="ins-save-draft" />
-      {draftId ? <Button variant="ghost" label="Discard" onPress={() => void discard()} disabled={pending} testID="ins-discard" /> : null}
+      <Button variant="outline" label="Save draft" onPress={() => void save()} disabled={pending} testID="ins-save-draft" />
+      {draftId ? <Button variant="outline" label="Discard" onPress={() => void discard()} disabled={pending} testID="ins-discard" /> : null}
       <Text testID="ins-draft-status" accessibilityLiveRegion="polite" style={[type.small, { color: color.muted }]}>{savedAt ? `Saved as a draft at ${new Date(savedAt).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })}.` : 'Saved as a draft as you type.'}</Text>
     </View></Appear>
   );

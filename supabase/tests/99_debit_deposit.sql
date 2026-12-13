@@ -19,6 +19,11 @@ select test.eq('$300 becomes $600 on a debit or prepaid card', app.debit_deposit
 select test.eq('a credit card: the deposit', app.deposit_hold_amount(test.dd_b(), 'credit'), 30000::bigint);
 select test.eq('a debit card on a booking that needs credit: no higher amount (the card is refused anyway)', app.deposit_hold_amount(test.dd_b(), 'debit'), 30000::bigint);
 select test.ok('not said to the renter before the override', public.server_booking_debit_deposit((test.dd_b()).id) is null);
+-- REQ-1030: a debit card is refused by default; the site setting (Card types accepted: Credit, debit and prepaid) opens it
+select test.eq('REQ-1030: by default a debit card is refused', (app.settings()).card_types_accepted || '/' || app.booking_card_ok((test.dd_b()).id, '{"funding": "debit"}')::text, 'credit/false');
+update program_settings set card_types_accepted = 'any' where id = (app.settings()).id;
+select test.eq('REQ-1030: Credit, debit and prepaid in Program settings: taken', app.booking_card_ok((test.dd_b()).id, '{"funding": "debit"}'), true);
+update program_settings set card_types_accepted = 'credit' where id = (app.settings()).id;
 select test.lives('an Admin allows a debit card', $$select app.door(test.id('dd_admin'), 'aal2', 'admin_do', 'booking_allow_debit', '{"booking": "CC-DD1", "allow": true, "reason": "Renter has only a debit card"}')$$);
 select test.eq('with the override: $600 on debit', app.deposit_hold_amount(test.dd_b(), 'debit'), 60000::bigint);
 select test.eq('and on prepaid', app.deposit_hold_amount(test.dd_b(), 'prepaid'), 60000::bigint);

@@ -18,6 +18,7 @@ import {
   shownAmount, solveRental, supplyFilter, totalDifference, typedRental, VISIBILITY,
   TAX_MODE_KEY, type MissingField, type OfferForm, type OwnerChoiceValue, type OwnerDefaults, type PartnerCheck, type PlaceKind, type RenterProfile, type Role, type TaxMode
 } from './web';
+import { CarPick } from '../common/car-pick';
 
 type Car = { id: string; name: string; plate: string | null; car_code: string | null; price_on_request?: boolean; price_note?: string | null; daily_rate_cents: number | null; weekly_rate_cents: number | null; deposit_cents: number | null; free: boolean | null;
   class?: string | null; body_type?: string | null; supply_group?: string; partner_check?: PartnerCheck; rentalcover?: { allowed: boolean; reason: string | null; value_cents: number | null } };
@@ -381,7 +382,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
     return (
       <View testID={`oc-feenote-${key}`}><Row style={{ flexWrap: 'wrap' }}><Text style={type.small}>{what}: <Text style={{ fontWeight: '700' }}>{usd(shownCents(l))}</Text></Text>
         <Badge label={hand ? 'Set by hand' : 'Automatic'} tone={hand ? 'red' : 'muted'} />
-        {hand ? <Button label="Reset to automatic" variant="ghost" onPress={() => reset(key)} /> : null}</Row></View>);
+        {hand ? <Button label="Reset to automatic" variant="outline" onPress={() => reset(key)} /> : null}</Row></View>);
   };
   const placeFields = (leg: 'pickup' | 'return') => (
     <View testID={`oc-leg-${leg}`}>
@@ -418,14 +419,14 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
   return (
     <View testID="offer-composer">
       <Small testID="oc-draft-status">{savedAt ? `Saved as a draft at ${new Date(savedAt).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })}: finish it later from Unfinished rentals.` : 'Saved as a draft as you type.'}</Small>
-      {draftId ? <Button label="Discard the draft" variant="ghost" disabled={pending} testID="oc-discard-draft" onPress={() => void call('fleet.draftClose', { id: draftId, status: 'discarded' }).then(() => ctx.open(`${base}/offers/new`))} /> : null}
+      {draftId ? <Button label="Discard the draft" variant="outline" disabled={pending} testID="oc-discard-draft" onPress={() => void call('fleet.draftClose', { id: draftId, status: 'discarded' }).then(() => ctx.open(`${base}/offers/new`))} /> : null}
 
       {phase(1, 'Car and dates')}
       {step('Who is renting and when', 'Find the renter (or add them), then set when they pick up and return the car.', <>
         {chosen ? (<>
           <View testID="oc-customer"><Text style={type.body}><Text style={{ fontWeight: '700' }}>{chosen.legal_name}</Text></Text>
             <Small>{chosen.email} · {chosen.mobile} · {chosen.bookings ? `${chosen.bookings} past rental${chosen.bookings === 1 ? '' : 's'}` : 'no rental yet'}{chosen.card ? ` · card ${chosen.card.brand} ${chosen.card.last4}` : ''}</Small>
-            <Button label="Change" variant="ghost" onPress={() => { setChosen(null); set('renter_id')(null); }} /></View>
+            <Button label="Change" variant="outline" onPress={() => { setChosen(null); set('renter_id')(null); }} /></View>
           <RenterOnFile renterId={chosen.id} returnIso={f.return_at} call={call} />
         </>) : !adding ? (<>
           <Field label="Find the renter" placeholder="Name, phone or email" value={q} onChangeText={setQ} autoCapitalize="none" autoCorrect={false} testID="oc-q" help="Type 3 or more letters or digits." error={needOf('renter')?.say} />
@@ -446,7 +447,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
           <Info text="The renter's age decides which cars they may rent and whether a young driver fee applies." label="About Date of birth" />
           {dupe ? <View testID="oc-dupe"><Notice tone="warn">{`${dupe.legal_name} is already on file with this ${f.email.includes('@') && dupe.email?.toLowerCase() === f.email.trim().toLowerCase() ? 'email' : 'phone'}.`}</Notice>
             <Button label={`Use ${dupe.legal_name}`} variant="outline" onPress={() => { setChosen(dupe); setF((x) => ({ ...x, renter_id: dupe.id, mobile: dupe.mobile ?? '' })); setAdding(false); }} /></View> : null}
-          <Button label="Search instead" variant="ghost" onPress={() => setAdding(false)} />
+          <Button label="Search instead" variant="outline" onPress={() => setAdding(false)} />
         </>)}
         <Dates label="Pickup" value={f.pickup_at} onChange={set('pickup_at')} testID="oc-pickup_at" />
         {form ? <Small>At least {Math.round(form.min_notice_minutes / 60)} hours from now</Small> : null}
@@ -461,7 +462,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
           if (hit) set('vehicle_id')(hit.id);
         }} />
         <Select label="Whose car" testID="oc-supply" value={supply} onChange={setSupply} options={SUPPLY_FILTERS.map((x) => [x.key, x.label])} />
-        <Select label="Car" testID="oc-vehicle_id" value={f.vehicle_id} placeholder={`Choose the car (${cars.length})`} onChange={set('vehicle_id')}
+        <CarPick label="Car" testID="oc-vehicle_id" value={f.vehicle_id} placeholder={`Choose the car (${cars.length})`} onChange={set('vehicle_id')}
           options={cars.slice(0, 60).map((c) => [c.id, `${c.free === false ? 'Not free · ' : c.free ? 'Free · ' : ''}${c.name}${c.car_code ? `, ${c.car_code}` : ''}${c.plate ? `, ${c.plate}` : ''}`])} />
         {car ? <View testID="oc-car-free">{car.free === false ? <Small style={{ color: color.red }}>Not free for these dates: another rental, a block or the cleaning time is in the way.</Small> : car.free ? <Small>Free for these dates.</Small> : null}</View> : null}
         {needOf('vehicle_id') ? <Small style={{ color: color.red }}>{needOf('vehicle_id')!.say}</Small> : null}
@@ -548,7 +549,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
                     <Field label={`${plain(l)}: amount for the trip, ${taxMode === 'after' && (l.hst_applies ?? l.hst_cents !== 0) ? 'HST included' : 'before tax'} ($)`} keyboardType="decimal-pad" placeholder={(shownAmount(l.amount_cents, l.hst_cents, taxMode) / 100).toFixed(2)} value={f.fees[k] ?? ''} testID={`oc-fee-${k}`}
                       onChangeText={(v) => setF((s) => ({ ...s, fees: { ...s.fees, [k]: v } }))} />
                     <Button label={hand ? 'Reset to automatic' : 'Cancel'} variant="ghost" onPress={() => reset(k)} testID={`oc-reset-${k}`} /></>
-                    : <Button label="Change" variant="ghost" onPress={() => setEditing((e) => [...e, k])} testID={`oc-change-${k}`} />) : null}
+                    : <Button label="Change" variant="outline" onPress={() => setEditing((e) => [...e, k])} testID={`oc-change-${k}`} />) : null}
                 </Card>); })}
               {editFees ? customs.map((c, i) => (
                 <Card key={`c${i}`} testID={`oc-custom-${i}`} style={{ marginBottom: space.sm }}>
@@ -556,10 +557,10 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
                   <Info text={lineHelp('custom_fee')} />
                   <Field label={`Amount ${c.hst && taxMode === 'after' ? 'with HST' : 'before HST'} ($)`} placeholder="Amount ($)" keyboardType="decimal-pad" value={c.amount} onChangeText={(v) => setCustoms((a) => a.map((y, j) => (j === i ? { ...y, amount: v } : y)))} />
                   <Check label="+ HST" on={c.hst} onChange={(v) => setCustoms((a) => a.map((y, j) => (j === i ? { ...y, hst: v } : y)))} />
-                  <Button label="Remove" variant="ghost" onPress={() => setCustoms((a) => a.filter((_, j) => j !== i))} />
+                  <Button label="Remove" variant="outline" onPress={() => setCustoms((a) => a.filter((_, j) => j !== i))} />
                 </Card>)) : null}
             </View>) : null}
-          {editFees ? <Button label="+ Add another charge" variant="ghost" onPress={() => setCustoms((a) => [...a, { label: '', amount: '', hst: true }])} testID="oc-add-custom" /> : null}
+          {editFees ? <Button label="+ Add another charge" variant="outline" onPress={() => setCustoms((a) => [...a, { label: '', amount: '', hst: true }])} testID="oc-add-custom" /> : null}
           {handKeys.size > 0 || customs.length > 0 ? txt('fee_reason', 'Why the fees changed (optional)') : null}
           {!admin ? <Small>{editFees ? 'The deposit and discounts are set by an Admin. You may type another price with its reason and change a fee (recorded with your name). A price far under the rate sheet is flagged for an Admin, not refused.' : 'The deposit, discounts and fees are set by an Admin. You may type another price with its reason; a price far under the rate sheet is flagged for an Admin, not refused.'}</Small> : null}
         </>)}
@@ -576,7 +577,7 @@ export const OfferComposer: ClientComp<{ base: '/admin' | '/staff'; initialCar?:
         {sheet ? (b ? <View>
           {bookingLines.map((l) => { const hand = isHand(l) && !RENTAL_LINE.has(l.charge_type); return (
             <View key={l.id} testID={`oc-line-${keyOf(l)}`}><Pair k={`${plain(l)}${hand ? ' (set by hand)' : ''}`} v={usd(shownCents(l))} />
-              {hand ? <Button label="Reset" variant="ghost" onPress={() => reset(PLAN_TYPES.includes(l.charge_type) ? 'coverage_sold' : keyOf(l))} hint={`${plain(l)}: reset to automatic`} /> : null}</View>); })}
+              {hand ? <Button label="Reset" variant="outline" onPress={() => reset(PLAN_TYPES.includes(l.charge_type) ? 'coverage_sold' : keyOf(l))} hint={`${plain(l)}: reset to automatic`} /> : null}</View>); })}
           <Pair k="HST" v={usd(hstShown)} />
           <View testID="oc-sum-deposit"><Pair k="Deposit" v={f.deposit_pay === 'none' ? 'No deposit' : `${usd(b.deposit_cents)} (${DEPOSIT_PAY.find(([v]) => v === f.deposit_pay)?.[1].toLowerCase()})`} /></View>
         </View> : <Small testID="oc-price-wait">{need.length ? `To work out the price: ${missingList.filter((m) => m.field !== 'choice').map((m) => m.short).join(', ') || need.join(', ')}.` : 'Working out the price…'}</Small>) : null}

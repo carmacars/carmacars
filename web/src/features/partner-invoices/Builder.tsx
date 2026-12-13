@@ -1,10 +1,12 @@
 'use client';
+import { scrollOption } from '@/lib/nav/same-page';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { staffDo } from '@/server/actions/staff-tools';
 import { money } from '@/lib/format';
 import { DateInput } from '@/components/DateInput';
 import { DEFAULT_LINE, KINDS, linePayload, totals, type DraftLine } from './model';
+import { CarPicker } from '@/features/car-picker/CarPicker';
 
 // The invoice builder (migration 0547): the partner, the claim it is for, the lines (editable wording, quantity and
 // amount, or a percentage of the partner's claim, tow or storage total), HST per line, the due date and reminders.
@@ -47,7 +49,7 @@ export function Builder({ partners, inv, refresh, base, cars = [] }: { partners:
       const s = await staffDo<{ invoice_number: string; sent_to: string }>('partner_invoice_send', { id: r.data.id }, refresh);
       setMsg(s.ok ? { ok: true, text: `Invoice ${s.data.invoice_number} sent to ${s.data.sent_to}.` } : { ok: false, text: `Saved as a draft, not sent: ${s.message}` });
     } else setMsg({ ok: true, text: 'Saved as a draft.' });
-    router.push(`${base}${base.includes('?') ? '&' : '?'}invoice=${r.data.id}`);
+    { const to = `${base}${base.includes('?') ? '&' : '?'}invoice=${r.data.id}`; router.push(to, scrollOption(to)); }
     router.refresh();
   });
   return (
@@ -61,9 +63,7 @@ export function Builder({ partners, inv, refresh, base, cars = [] }: { partners:
         {([['claim_number', 'Claim number'], ['insurer_name', 'Insurer'], ['vehicle', 'Vehicle'], ['renter_name', 'Customer (renter)'], ['booking', 'Booking number (optional)']] as const).map(([k, l]) => (
           <div className="field ad-field" key={k}><label className="label" htmlFor={`pi-${k}`}>{l}</label><input className="input" id={`pi-${k}`} value={f[k]} onChange={(e) => set(k)(e.target.value)} data-testid={`pi-${k}`} /></div>))}
         {/* r29 (0581): the car the kickback belongs to (filled by itself from the booking or the claim when empty) */}
-        {cars.length > 0 && <div className="field ad-field"><label className="label" htmlFor="pi-car">Car (empty: from the booking or the claim)</label>
-          <select className="select" id="pi-car" value={f.vehicle_id} onChange={(e) => set('vehicle_id')(e.target.value)} data-testid="pi-car"><option value="">From the booking or the claim</option>
-            {cars.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>}
+        {cars.length > 0 && <div className="field ad-field"><CarPicker id="pi-car" testId="pi-car" label="Car (empty: from the booking or the claim)" value={f.vehicle_id} onChange={set('vehicle_id')} placeholder="From the booking or the claim" cars={cars.map((c) => ({ id: c.id, label: c.name }))} /></div>}
         <div className="field ad-field"><label className="label" htmlFor="pi-ptotal">The partner&apos;s claim, tow or storage total ($)</label>
           <input className="input" id="pi-ptotal" inputMode="decimal" value={f.partner_total} onChange={(e) => set('partner_total')(e.target.value)} data-testid="pi-partner-total" /></div>
         <div className="field ad-field"><label className="label" htmlFor="pi-due">Due (empty: set when sent)</label><DateInput className="input" id="pi-due" type="date" value={f.due_on} onChange={(e) => set('due_on')(e.target.value)} /></div>

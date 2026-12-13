@@ -165,7 +165,7 @@ export function RenterOnFile({ renterId, returnIso, onDrivers, testId = 'renter-
       {p.licence ? <Small>Licence on file: {licenceWords(p.licence, true)}</Small> : null}
       {p.address ? <Small>Home address: {addressWords(p.address)}</Small> : null}
       {p.drivers.length > 0 ? <View><Small>Drivers named before: {p.drivers.map((x) => x.full_name).join(', ')}</Small>
-        {onDrivers ? <Button label="Add them" variant="ghost" onPress={() => onDrivers(p.drivers)} testID={`${testId}-drivers`} /> : null}</View> : null}
+        {onDrivers ? <Button label="Add them" variant="outline" onPress={() => onDrivers(p.drivers)} testID={`${testId}-drivers`} /> : null}</View> : null}
       {flags.map((f) => <Text key={f.key} testID={`${testId}-stale-${f.key}`} style={[type.small, { color: color.red }]}>{f.message}</Text>)}
     </View>
   );

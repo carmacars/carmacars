@@ -3,7 +3,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { cash, day, dollars as dollarsOf, monthOf, monthShort, type MonthToDate, type OwnerMoney } from '@/logic/owner-money';
 import { color, font, space, type } from '@/theme';
 import { Appear, Badge, Busy, Card, Failed, H1, H2, Pair, Row, Screen, Small, Wrap } from '@/ui/kit';
-import { Bars, CombineStep, DocRow, PayoutChoiceBlock, useOwnerMoney, MoneyRow, More, Purpose, Stat, StatusBadge, Tabs, TimelineRow } from '@/ui/owner-money';
+import { Bars, CombineStep, DocRow, PayoutChoiceBlock, PayoutWaitingBlock, useOwnerMoney, MoneyRow, More, Purpose, Stat, StatusBadge, Tabs, TimelineRow } from '@/ui/owner-money';
 import { EXTRAS, FLEET_LEASE, INVOICES, MONEY, MTD, MTD_LINE, PAYOUT_STATUS, PAYOUTS, STATEMENTS } from '../../../../web/src/features/app-words/owner-money.ts';
 
 // Money (web app/owner/money/page.tsx): Statements (the month so far, then one statement a month), Payouts, Invoices. A
@@ -26,6 +26,7 @@ export default function MoneyScreen() {
     <Screen onRefresh={m.reload} refreshing={m.refreshing} testID="owner-money">
       <Stack.Screen options={{ title: MONEY.title }} />
       <H1>{MONEY.title}</H1>
+      <PayoutWaitingBlock steps={d.home.payout_waiting_on} />
       <Tabs tabs={tabs} current={tab} counts={{ invoices: due }} onChange={(k) => router.setParams({ tab: k })} />
       {d.home.fleet_lease && tab === 'statements' ? <FleetLeaseCard d={d} /> : null}
       {tab === 'payouts' ? <PayoutsTab d={d} /> : tab === 'invoices' ? <InvoicesTab d={d} reload={m.reload} /> : <StatementsTab d={d} />}

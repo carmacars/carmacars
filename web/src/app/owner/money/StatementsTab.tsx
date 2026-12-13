@@ -7,6 +7,8 @@ import { BarChart, DocumentList, DocumentRow, StatCard } from '@/components/port
 import { MonthToDate } from '@/features/owner/MonthToDate';
 import { OwnerExtras } from '@/features/profit-extras/OwnerExtras';
 import { STATEMENTS } from '@/features/app-words/owner-money';
+import { payoutWaitingOn } from '@/features/owner/insights';
+import { PayoutWaiting } from '@/features/owner/PayoutWaiting';
 
 // Money > Statements: this month so far (provisional), then one statement a month with the booking behind every number.
 export async function StatementsTab({ user, home }: OwnerCtx) {
@@ -16,6 +18,7 @@ export async function StatementsTab({ user, home }: OwnerCtx) {
   return (
     <>
       <p className="ph__purpose">{STATEMENTS.purpose(home.auto_debit.terms.payout_day_text)}</p>
+      <PayoutWaiting steps={payoutWaitingOn(home)} />
       <MonthToDate m={mtd} />
       {/* r29 (0581): only when staff show this owner their repair costs and kickbacks */}
       <OwnerExtras userId={user.id} />

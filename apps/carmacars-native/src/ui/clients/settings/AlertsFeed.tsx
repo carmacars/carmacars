@@ -43,7 +43,7 @@ export const AlertsFeed: ClientComp<{ initial: Item[]; filter: Filter; base: str
       </Wrap>
       <Row style={{ justifyContent: 'space-between' }}>
         {unread > 0 ? <Small>{`${unread} unread`}</Small> : <View />}
-        {unread > 0 ? <Button label="Mark all read" variant="ghost" disabled={busy} onPress={() => void read(null)} testID="alerts-read-all" /> : null}
+        {unread > 0 ? <Button label="Mark all read" variant="outline" disabled={busy} onPress={() => void read(null)} testID="alerts-read-all" /> : null}
       </Row>
       {msg ? <Notice>{msg}</Notice> : null}
       {items.length === 0 ? (
@@ -65,7 +65,7 @@ export const AlertsFeed: ClientComp<{ initial: Item[]; filter: Filter; base: str
             {!x.read_at ? (
               <Row>
                 {x.tier === 'urgent' ? <Button label="Snooze 30 min" variant="outline" disabled={busy} onPress={() => void snooze(x.id)} testID="alert-snooze" /> : null}
-                <Button label="Mark read" variant="ghost" disabled={busy} onPress={() => void read(x.ids ?? [x.id])} testID="alert-read" />
+                <Button label="Mark read" variant="outline" disabled={busy} onPress={() => void read(x.ids ?? [x.id])} testID="alert-read" />
               </Row>
             ) : null}
           </View>

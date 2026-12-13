@@ -129,6 +129,11 @@ select test.eq('the new functions are the server''s only', (select count(*) from
   where n.nspname = 'app' and p.proname in ('booking_pay_later', 'booking_start_pay_later', 'pay_later_todo', 'owner_instant_book_set', 'setting_connector_keys', 'setting_screen_only', 'renter_profile_complete', 'vehicle_instant_ok', 'setting_table', 'setting_key_secret', 'api_call_pre5112')
     and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))), 0::bigint);
 
+-- ---------------------------------------------------------------- REQ-1118 (6722): Sauga City Rentals comparison terms, the 01 Motors set's twin
+select test.eq('6722: both Sauga comparison terms are served and active', (select string_agg(slug, ',' order by slug) from place_terms where slug like '%sauga-city-rentals%' and is_active and served = 'yes'),
+  'carmacars-vs-sauga-city-rentals,sauga-city-rentals-alternative');
+select test.eq('6722: the alternative term has vehicle twins, the versus term has none (place pages only)', (select string_agg(slug, ',' order by slug) from app.vpage_terms() where slug like '%sauga-city-rentals%'), 'sauga-city-rentals-alternative');
+
 -- the dated Program settings row the connector's confirm made goes; the row before it is restored (no setting left for other files)
 -- (an earlier file may have left more than one dated row: every row of the start is kept, the rows this file made go)
 delete from program_settings where id not in (select id from h2f_ps) and created_by = test.id('h2f_admin');

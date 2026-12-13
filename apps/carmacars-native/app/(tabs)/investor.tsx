@@ -76,14 +76,14 @@ export default function InvestorTab() {
         {h.latest ? <>
           <DocRow badge="ST" title={HOME.statementFor(monthYear(h.latest.return_month))} meta={statementState(h.latest)} amount={cents(h.latest.return_cents)}
             onPress={() => go(`/investor/statements/${h.latest!.id}`)} testID="investor-latest-row" />
-          <Button label={HOME.everyStatement} variant="ghost" onPress={() => go('/investor/documents')} />
+          <Button label={HOME.everyStatement} variant="outline" onPress={() => go('/investor/documents')} />
         </> : <Small>{HOME.firstStatement(h.investments[0] ? day(h.investments[0].lockup_end_date) : null)}</Small>}
       </Panel>
       {plan.schedule.length > 0 ? (
         <Panel title={reinvesting ? HOME.returnSchedule : HOME.paymentSchedule} testID="investor-schedule">
           <Timeline items={plan.schedule.map((s) => ({ key: s.key, dateLabel: day(s.date), state: s.state, title: s.title, amount: cents(s.cents), meta: [s.note, s.estimated ? HOME.estimated : ''] }))} />
           <Small>{HOME.scheduleCaption}</Small>
-          <Button label={HOME.toSheets} variant="ghost" onPress={() => go('/investor/model')} testID="to-live-sheets" />
+          <Button label={HOME.toSheets} variant="outline" onPress={() => go('/investor/model')} testID="to-live-sheets" />
         </Panel>
       ) : null}
       {blended.length > 0 ? <Panel title={HOME.blended} testID="investor-blended"><Blended plans={blended} /></Panel> : null}

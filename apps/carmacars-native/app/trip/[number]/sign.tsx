@@ -61,7 +61,7 @@ export default function Sign() {
       {w?.companion ? (<View testID="sign-companion" style={{ marginVertical: space.sm }}>
         <Text style={type.h3}>Blind Spot Car Rental agreement</Text>
         <Small style={{ color: color.muted }}>We rent under Blind Spot Car Rental's insurance, so your rental also has their agreement, filled in with the same booking and details. Your one signature below signs both agreements.</Small>
-        <Button label="Download PDF" variant="ghost" onPress={() => void openSite(`/account/documents/${w.companion}`, config?.site_url)} testID="companion-pdf" />
+        <Button label="Download PDF" variant="outline" onPress={() => void openSite(`/account/documents/${w.companion}`, config?.site_url)} testID="companion-pdf" />
       </View>) : null}
       {w?.charge_note ? <View testID="sign-charge-note"><Small>{w.charge_note}</Small></View> : null}
       <EsignSteps legal={a.legalName} blocks={a.blocks} terms={a.terms} consentText={a.esignConsents} readTitle="The agreement" readLabel={w?.companion ? 'I have read both agreements.' : 'I have read the agreement.'}

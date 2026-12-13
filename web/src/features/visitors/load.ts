@@ -19,7 +19,7 @@ export async function visitorsData(path: string, read: Read, sp: Record<string, 
   const view = viewOf(sp.view);
   const id = typeof sp.id === 'string' && ID.test(sp.id) ? sp.id : undefined;
   const [m, live, hist, chat, phone, counts, funnel, active] = await Promise.all([
-    view === 'chat' || view === 'funnel' ? Promise.resolve(null) : map(),
+    view === 'chat' || view === 'funnel' || view === 'lens' ? Promise.resolve(null) : map(),
     view === 'live' ? read<LiveData>('live_visitors').then(liveWithoutContact).catch(caught(path, 'live_visitors', null)) : Promise.resolve(null),
     view === 'history' ? read<HistoryData>('visitor_history', historyParams(sp)).catch(caught(path, 'visitor_history', null)) : Promise.resolve(null),
     view === 'chat' && sp.inbox !== 'phone' ? read<Inbox>('chat_inbox').catch(caught(path, 'chat_inbox', null)) : Promise.resolve(null),

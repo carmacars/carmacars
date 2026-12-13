@@ -339,6 +339,8 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
         {can.money && notOwner && ['pending_payment', 'confirmed', 'on_rent', 'returned', 'closed'].includes(b.status) && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=money#bm-deposit-h`} data-testid="deposit-top">Deposit</Link>}
         {can.licenceReview && b.status === 'requested' && <DocumentReview booking={b.booking_number} refresh={refresh} label="Verify licence" />}
         <MoreActions>
+        {/* REQ-1117: a return recorded by mistake (the renter still has the car) */}
+        {can.admin && b.status === 'returned' && <Act action="booking_undo_return" payload={P} label="Undo the return" confirm="Put this booking back on rent? The check-out is cleared and its deposit release To dos are cancelled. Nothing is sent to the renter." fields={[{ name: 'reason', label: 'Why (the renter still has the car)', type: 'textarea', required: true }]} refresh={refresh} done="Back on rent." testId="undo-return" />}
         {can.offer && b.status === 'requested' && <ClaimGate testId="claim-gate-head"><Act action="ask_info" payload={P} label="Ask the renter" fields={[{ name: 'question', label: 'Question', type: 'textarea', required: true }]} refresh={refresh} done="Question sent." />
           <Act action="decline_request" payload={P} label="Decline" variant="danger" fields={[{ name: 'note', label: 'Reason and any alternative', type: 'textarea', required: true }]} refresh={refresh} testId="decline" /></ClaimGate>}
         {can.offer && (can.editOfferPending || b.status === 'offered') && ['offered', 'pending_payment'].includes(b.status) && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}?tab=review`} data-testid="edit-offer">Edit the offer</Link>}
@@ -548,17 +550,16 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       {on('money') && (
         <div className="stack" id="bk-money">
           {etransfer && <EtransferReports v={etransfer} docBase={can.admin ? '/admin/documents' : '/staff/documents'} />}
-          {/* R50 hotfix 2 (5142): the winter tire fee of this rental, insurer rentals too (Admins, Finance; customer service and Sales while Program
-              settings let them change fees). REQ-609: on the Money tab with the other fees, not the overview */}
-          {notOwner && (can.admin || fn === 'finance' || fn === 'cs' || fn === 'sales') && !['cancelled', 'declined', 'expired', 'no_show', 'closed'].includes(String(b.status)) &&
-            <Card title="Winter tire fee" testId="booking-winter-card"><WinterTireCard booking={b.booking_number} addons={b.addons ?? []} insurer={insurerBilled} /></Card>}
           {/* r29 C0: Rental charges and Security deposit, two panels; every money tool sits in the panel it belongs to, and the
               database decides who may do each */}
           {moneyByPart && <BookingMoney m={moneyByPart} reasons={reasons} lines={(b.lines as PanelLine[] | undefined) ?? []} totalCents={(b.total_due_at_booking_cents as number | null | undefined) ?? null}
             waived={!!(b as unknown as R).deposit_waived_at} lineAdmin={can.admin} returnAt={(b.return_at as string | null | undefined) ?? null} expiredSettle={can.admin || can.settleDeposit || (viewer.role === 'staff' && viewer.fn === 'fleet')}
             rentalExtras={<>
               {fees && <BookingFees key="bm-fees" x={fees} withBalance={false} />}
-              {mayWinter && <Card key="bm-winter" title="Winter tire fee" testId="booking-winter-card"><WinterTireCard booking={b.booking_number} addons={b.addons ?? []} insurer={insurerBilled} /></Card>}
+              {/* REQ-1089: once, folded inside the Fees area (it was also shown above the money summary); insurer rentals too. Admins, Finance;
+                  customer service and Sales while Program settings let them change fees */}
+              {mayWinter && <details key="bm-winter" className="pt-card ad-card" data-testid="booking-winter-card-box"><summary className="small"><b>Winter tire fee</b>: {(b.addons ?? []).find((a) => a.code === 'winter_tire') ? `${money(Number((b.addons ?? []).find((a) => a.code === 'winter_tire')!.unit_price_cents), { cents: true })} a day` : 'none'} · Edit</summary>
+                <WinterTireCard booking={b.booking_number} addons={b.addons ?? []} insurer={insurerBilled} /></details>}
               {payments?.some((r) => r.status === 'failed') && <Card key="bm-failed" title="Card payments that failed"><Table rows={payments.filter((r) => r.status === 'failed')} empty="No payments."
                 cols={[{ key: 'created_at', label: 'When', render: (r) => t(r.created_at) }, { key: 'purpose', label: 'Purpose' }, ...(can.admin ? [{ key: 'method', label: 'Method' }] : []), { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) }, { key: 'card_last4', label: 'Card' },
                   // r44: what became of the attempt, from real money only: settled by a payment recorded another way, nothing

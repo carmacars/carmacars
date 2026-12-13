@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { downloadName, isPdf, itemHref, shownKinds, validLink, versionLine, type Library } from './library.ts';
+import { downloadName, isPdf, itemHref, PORTAL_DECK, shownKinds, withPortalDeck, validLink, versionLine, type Library } from './library.ts';
 
 const lib: Library = { kinds: [
   { key: 'business_plan', label: 'Business plan', items: [{ id: 'a', title: 'Plan', kind: 'business_plan', version: 2, file_kind: 'pdf', updated_at: '2026-11-24T15:00:00Z', updated_on: '2026-11-24', link_url: null }] },
@@ -29,4 +29,11 @@ test('the version line, the download name, the PDF check and the link rule', () 
   assert.equal(validLink('https://carmacars.ca/investor/deck'), true);
   assert.equal(validLink('http://carmacars.ca'), false);
   assert.equal(validLink(`https://x.test/${'a'.repeat(500)}`), false);
+});
+
+test('REQ-478: the portal deck row shows in Pitch deck only while the deck is shown', () => {
+  assert.deepEqual(withPortalDeck([], true).map((k) => k.key), ['pitch_deck']);
+  assert.deepEqual(withPortalDeck([], false), []);
+  assert.equal(withPortalDeck([{ key: 'pitch_deck', label: 'Pitch deck', items: [] }], true).length, 1);
+  assert.equal(PORTAL_DECK.href, '/investor/deck');
 });

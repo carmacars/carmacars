@@ -28,7 +28,7 @@ export const LibraryUpload: ClientComp<{ kinds?: Array<{ key: string; label: str
       setFile(null); ctx.reload();
     });
   };
-  if (!open) return <><Button variant="ghost" label="Replace" onPress={() => setOpen(true)} testID={p.testId} />{msg ? <Small>{msg.text}</Small> : null}</>;
+  if (!open) return <><Button variant="outline" label="Replace" onPress={() => setOpen(true)} testID={p.testId} />{msg ? <Small>{msg.text}</Small> : null}</>;
   return (
     <Appear><Sheet testID={`${p.testId}-form`}>
       {!p.item ? <>

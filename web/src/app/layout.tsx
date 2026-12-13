@@ -21,6 +21,7 @@ import { Effects } from '@/components/Effects';
 import { MotionRuntime } from '@/portable/motion/react';
 import { MOTION_PAUSE_SCRIPT } from '@/portable/motion/runtime';
 import { CHUNK_GUARD_SCRIPT } from '@/lib/chunk-guard';
+import { NewVersion } from '@/components/NewVersion';
 import { DOM_GUARD_SCRIPT } from '@/lib/client-error/dom-guard';
 import { SOURCE_SCRIPT } from '@/lib/track/source';
 import { ViewAsBanner } from '@/features/access/ViewAsBanner';
@@ -61,6 +62,10 @@ async function rootMetadata(): Promise<Metadata> {
     // installable on phones (migration 0300): the manifest, and iOS's Home Screen name and full-screen mode
     manifest: '/manifest.webmanifest',
     appleWebApp: { capable: true, title: s.brand_name, statusBarStyle: 'black' },
+    // REQ-1059: iPhone Safari turned phone numbers, dates and addresses into its own links before React hydrated the page,
+    // so the page no longer matched the server's HTML (React #418 on /account/profile, /owner/sign, checkout). Phone links
+    // we want are written as tel: links ourselves.
+    formatDetection: { telephone: false, date: false, address: false, email: false },
     openGraph: { siteName: s.brand_name, type: 'website', locale: 'en_CA' },
     twitter: { card: 'summary_large_image' },
     // Search Console and Bing Webmaster Tools (Admin > Settings > Site, 0061)
@@ -69,7 +74,7 @@ async function rootMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = { themeColor: '#0A0A0A', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#0A0A0A', width: 'device-width', initialScale: 1, minimumScale: 1 };
 
 // the brand's tab bars, dashboard figures, lists and save statuses for the motion kit
 const MOTION_HOOKS = {
@@ -107,6 +112,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {/* r48 speed: the one loader's styles, and the bar and skeleton shown the moment a link is tapped (components/loader) */}
         <BrandLoaderStyles /><SkeletonStyles />
         <RouteProgress />
+        <NewVersion />
         <ViewAsBanner />
         <CookieBanner w={w} />
         <Header s={s} />

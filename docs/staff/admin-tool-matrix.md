@@ -23,7 +23,6 @@ Roles: CS is Customer service. Decisions come from the staff pages that exist to
 | partners | no: partners and investors are Admin and Finance | no: not Fleet work | yes /staff/partners | no: not Sales work | no: not field work |
 | team | yes /staff/schedule | yes /staff/schedule | yes /staff/timesheet | yes /staff/schedule | yes /staff/field/shifts |
 | meetings | yes /staff/academy | yes /staff/academy | yes /staff/academy | yes /staff/academy | yes /staff/academy |
-| portals | no: view as is Admin only | no: view as is Admin only | no: view as is Admin only | no: view as is Admin only | no: view as is Admin only |
 | health | yes /staff/bug-reports | yes /staff/bug-reports | yes /staff/bug-reports | yes /staff/bug-reports | no: field staff report a problem from the app's button |
 | ads | no: not CS work | no: not Fleet work | no: not Finance work | yes /staff/marketing | no: not field work |
 | channels | no: not CS work | no: not Fleet work | no: not Finance work | yes /staff/marketing | no: not field work |

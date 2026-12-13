@@ -160,7 +160,7 @@ test('admin: master calendar, blocks, and a drag with the confirm', async ({ bro
   const [veh] = await sql`select app.vehicle_name(${car.id}) n, plate from vehicles where id = ${car.id}`;
   await ap.getByTestId('cal-new-block').click();
   const form = ap.getByTestId('block-form');
-  await form.getByLabel('Vehicle').selectOption(car.id);
+  await form.getByLabel('Vehicle', { exact: true }).selectOption(car.id);
   await form.getByLabel('Reason').selectOption('service');
   await form.getByLabel('From').fill(`${car.from}T09:00`);
   await form.getByLabel(/^To/).fill(`${car.to}T09:00`);

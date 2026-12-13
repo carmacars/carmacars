@@ -40,6 +40,11 @@ node scripts/check-vendor-names.mjs
 node scripts/check-checkin-wording.mjs
 # a server page passes only server actions to client components (Dec 11, /owner/sign/forms)
 node scripts/check-server-props.mjs
+# no placeholder label ships in a public asset (Dec 12: "STAND-IN HOME HERO CAR ON LOCATION" showed on the live home hero)
+if grep -rIl "STAND-IN" web/public 2>/dev/null | grep .; then
+  echo "TEXT CHECK FAILED: a public asset carries the placeholder label STAND-IN (remove it or use the real photo)"
+  exit 1
+fi
 # the owner's standing requirements: ids, status, Done when, proof and test for done items
 node scripts/check-requirements.mjs
 # the Admin progress board lists every requirement of that file (REQ-530)

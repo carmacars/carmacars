@@ -237,6 +237,7 @@ export function cardPhotos(opts: { prefetch?: (href: string) => void } = {}): ()
     window.clearTimeout(c.reset);
     c.el.classList.add('is-snap'); show(c, 0); if (c.track.scrollLeft) c.track.scrollLeft = 0;
     c.el.classList.remove('is-back'); void c.drive!.offsetWidth;
+    c.drive!.style.setProperty('--drive-ms', `${DRIVE_MS}ms`);
     c.el.classList.add('is-driving');
     c.reset = window.setTimeout(() => back(c), DRIVE_MS + DRIVE_RESET_MS);
   };

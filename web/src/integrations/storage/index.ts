@@ -8,6 +8,12 @@ import { siteOriginFor } from './browser-url';
 let cached: StorageAdapter | undefined;
 export async function storage(): Promise<StorageAdapter> {
   if (cached) return cached;
+  cached = await build();
+  return cached;
+}
+
+async function build(): Promise<StorageAdapter> {
+  let cached: StorageAdapter;
   const e = env();
   // r42: on the company's server the Worker's R2 bindings do not exist (src/lib/platform/runtime.ts)
   const provider = storageProviderFor(e.STORAGE_PROVIDER);
@@ -24,6 +30,8 @@ export async function storage(): Promise<StorageAdapter> {
     const { localStorageAdapter } = await import('./local');
     cached = localStorageAdapter(e.NEXT_PUBLIC_VEHICLE_PHOTOS_URL, linkSecret());
   }
-  return cached;
+  // REQ (photo metadata): every image written to the public bucket carries its own metadata
+  const { withMeta } = await import('./with-meta');
+  return withMeta(cached, async (path) => { const { fileFacts } = await import('@/server/photo-meta'); return fileFacts(path); });
 }
 export type * from './types';

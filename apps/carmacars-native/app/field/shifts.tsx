@@ -34,7 +34,7 @@ export default function ShiftsScreen() {
         <Card key={x.id}>
           <Row style={{ justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}><Text style={type.h3}>{span(x)}</Text>{x.note ? <Small>{x.note}</Small> : null}{x.standing ? <Small>Every week</Small> : null}</View>
-            <Button label="Give up" variant="ghost" onPress={() => void run('shift_drop', { slot: x.id }, `drop-${x.id}`)} busy={busy === `drop-${x.id}`} style={{ marginBottom: 0 }} />
+            <Button label="Give up" variant="outline" onPress={() => void run('shift_drop', { slot: x.id }, `drop-${x.id}`)} busy={busy === `drop-${x.id}`} style={{ marginBottom: 0 }} />
           </Row>
         </Card>
       ))}
@@ -51,7 +51,7 @@ export default function ShiftsScreen() {
           <Button label="Claim this shift" onPress={() => void run('shift_take', { slot: x.id }, `take-${x.id}`)} busy={busy === `take-${x.id}`} testID={`claim-${x.id}`} />
         </Card>
       ))}
-      <Button label="Availability, swaps and pay on carmacars.ca" variant="ghost" onPress={() => void openSite('/staff/field/shifts', config?.site_url)} />
+      <Button label="Availability, swaps and pay on carmacars.ca" variant="outline" onPress={() => void openSite('/staff/field/shifts', config?.site_url)} />
     </Screen>
   );
 }

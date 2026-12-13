@@ -265,9 +265,103 @@ insert into phone_threads (number, match_kind) values ('+14165550641', 'unknown'
 insert into phone_activity (thread_id, kind, direction, body, started_at, status)
 select t.id, 'text', 'in', v.b, now() - interval '2 hours', 'received' from phone_threads t join (values ('+14165550641', 'Yeah'), ('+14165550642', 'Including the ship please'), ('+14165550643', 'Is the grey one still free for Friday?'), ('+14165550645', 'Can you send the statement for November'), ('+14165550646', 'What does it cost for a week in an SUV?')) v(n, b) on v.n = t.number;
 insert into phone_activity (thread_id, kind, direction, body, started_at, status, sent_by)
-select t.id, 'text', 'out', 'Hi, yes it is', now() - interval '3 days', 'delivered', test.id('ul6548_admin') from phone_threads t where t.number = '+14165550642';
+select t.id, 'text', 'out', 'Hi, yes it is', now() - interval '150 minutes', 'delivered', test.id('ul6548_admin') from phone_threads t where t.number = '+14165550642';
 select app.sales_leads_sync(now());
 select test.ok('text lead: a short acknowledgement is not a lead', not exists (select 1 from leads where phone = '+14165550641'));
 select test.ok('text lead: a conversation staff already had is not a lead', not exists (select 1 from leads where phone = '+14165550642'));
 select test.ok('text lead: an owner number is not a lead', not exists (select 1 from leads where phone = '+14165550645'));
 select test.ok('text lead: a cold question is a lead', exists (select 1 from leads where phone = '+14165550646' and source = 'text_in') and exists (select 1 from leads where phone = '+14165550643' and source = 'text_in'));
+
+-- 6674 (REQ-1087): a text lead is made once, from a new text only; one request is one alert; a group is named, never its people
+select test.mk_user('tl6674_s1', 'va', 'sales');
+select test.mk_user('tl6674_s2', 'va', 'sales');
+insert into phone_threads (number, match_kind) values ('+14165550661', 'unknown'), ('+14165550662', 'unknown'), ('+14165550663', 'unknown');
+insert into phone_activity (thread_id, kind, direction, body, started_at, status)
+select t.id, 'text', 'in', v.b, now() - v.ago, 'received' from phone_threads t join (values
+  ('+14165550661', 'Is the grey one still free for Friday', interval '2 hours'),
+  ('+14165550662', 'What is the price of a seven seater minivan', interval '23 hours'),
+  ('+14165550662', 'Yes I am trying to finalize the price today', interval '2 hours'),
+  ('+14165550663', 'Do you have any cheap cars for next week', interval '3 days')) v(n, b, ago) on v.n = t.number;
+-- a reply sent from the Quo app carries quo_user_id and no sent_by
+insert into phone_activity (thread_id, kind, direction, body, started_at, status, quo_user_id)
+select t.id, 'text', 'out', 'Yes, it is free, call me', now() - interval '1 hour', 'delivered', 'US-quo-6674' from phone_threads t where t.number = '+14165550661';
+select app.sales_leads_sync(now());
+select test.ok('6674: a reply sent from the Quo app counts as staff answering', not exists (select 1 from leads where phone = '+14165550661'));
+select test.eq('6674: one lead for a thread that texted twice (from the newest text)', (select count(*)::integer from leads where phone = '+14165550662' and source = 'text_in'), 1);
+select test.ok('6674: that lead takes every earlier text of the thread', not exists (select 1 from phone_activity a join phone_threads t on t.id = a.thread_id where t.number = '+14165550662' and a.direction = 'in' and a.lead_id is null));
+select test.ok('6674: a text older than a day is not swept up', not exists (select 1 from leads where phone = '+14165550663'));
+update leads set status = 'closed', handled_at = now() where phone = '+14165550662';
+select app.sales_leads_sync(now());
+select test.eq('6674: closing the lead never lets the same texts make another', (select count(*)::integer from leads where phone = '+14165550662'), 1);
+insert into phone_activity (thread_id, kind, direction, body, started_at, status)
+select t.id, 'text', 'in', 'Can you hold it for me until tomorrow evening', now() - interval '30 minutes', 'received' from phone_threads t where t.number = '+14165550662';
+select app.sales_leads_sync(now());
+select test.eq('6674: after the lead was closed, a new unanswered text makes a fresh lead', (select count(*)::integer from leads where phone = '+14165550662' and source = 'text_in'), 2);
+select test.ok('6674: the fresh lead comes from the new text', exists (select 1 from leads where phone = '+14165550662' and status = 'new' and message like '%hold it for me%'));
+insert into phone_activity (thread_id, kind, direction, body, started_at, status)
+select t.id, 'text', 'in', 'Hello are you there please answer me', now() - interval '20 minutes', 'received' from phone_threads t where t.number = '+14165550662';
+select app.sales_leads_sync(now());
+select test.eq('6674: one open lead per conversation at a time', (select count(*)::integer from leads where phone = '+14165550662' and source = 'text_in'), 2);
+select test.ok('6674: a text lead raises no alert of its own', not exists (select 1 from app_events e where e.code = 'staff_lead_new' and e.entity_id in (select id from leads where phone = '+14165550662')));
+select test.ok('6674: the duplicate request rule alert is off (staff_booking_request_new is the one alert)', position('staff_alert' in pg_get_functiondef('app.booking_requested_alert()'::regprocedure)) = 0);
+insert into notifications (user_id, code, title, dedupe_key) select test.id('tl6674_s1'), 'staff_lead_new', 'tl6674 lead', 'tl6674:a' union all select test.id('tl6674_s2'), 'staff_lead_new', 'tl6674 lead', 'tl6674:b';
+select test.eq('6674: the Not opened alert names the group, not its people', app.escalation_group_label('staff_lead_new', null::bigint, 'tl6674 lead', now()), 'All Sales');
+select test.ok('6674: the escalation code lists no names', position('array_to_string(v_names' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0 and position('did not open it in' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0);
+select test.ok('6674: a group lead alert already says "Sent to All Sales", so the Not opened alert never adds a name to it', position($$'Not opened. %2$s'$$ in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) > 0);
+-- 6658 (REQ-1078): the car index for the staff car pickers: staff only, each car with its owner, partner and fleet number
+select test.mk_owner('ci6658_owner');
+select test.mk_vehicle('ci6658_car', 'ci6658_owner');
+select test.mk_user('ci6658_renter', 'renter');
+select test.throws('car index: staff only', format($$select app.car_index(%L)$$, test.id('ci6658_renter')), 'Staff only');
+select test.ok('car index: a staff member reads the car with make, plate, fleet number and owner',
+  exists (select 1 from jsonb_array_elements(public.door(test.id('ul6548_sales'), 'aal2', 'ops_read', 'car_index', '{}'::jsonb)) c
+           where c ->> 'id' = test.id('vehicle:ci6658_car')::text and c ->> 'make' = 'Mercedes-Benz' and c ->> 'fleet' = 'F-ci6658_car' and c ->> 'whose' = 'Ci6658 Owner' and c ->> 'group' = 'owner'));
+select test.ok('6674: a group lead alert already says "Sent to All Sales", so the Not opened alert never adds a name to it', position($$'Not opened. %2$s'$$ in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) > 0);
+
+
+-- 6700 (REQ-1087 hotfix): the escalation job RUNS with the group wording (6674 had an invalid format specifier and failed every minute)
+select test.mk_user('ne6700_s1', 'va', 'sales');
+select test.mk_user('ne6700_s2', 'va', 'sales');
+insert into notifications (user_id, code, title, body, dedupe_key, created_at)
+select test.id(l), 'staff_lead_new', 'ne6700 lead', 'Someone: (416) •••-••00 Sent to All Sales.', 'ne6700:' || l, now() - interval '40 minutes' from unnest(array['ne6700_s1', 'ne6700_s2']) l;
+-- no other on-duty Sales person is online (the job would hand the alert to them, "Passed to you", instead of telling the Admins)
+delete from chat_staff_prefs;
+select app.job_staff_alerts(now());
+select test.ok('6700: the escalation job runs and says Not opened with the group wording, no names',
+  exists (select 1 from app_events e where e.payload ->> 'rule' = 'escalation' and e.payload ->> 'alert_title' = 'Not opened: ne6700 lead'
+            and e.payload ->> 'alert_body' like 'Not opened. Someone:%Sent to All Sales.' and e.payload ->> 'alert_body' not like '%Ne6700%'));
+-- 6701 (REQ-1087): a call that connected answers a waiting text; a lead alert shows the number masked
+insert into phone_threads (number, match_kind, last_at) values ('+14165550671', 'renter', now()), ('+14165550672', 'renter', now());
+insert into phone_activity (thread_id, kind, direction, body, started_at, status)
+select t.id, 'text', 'in', 'I get my deposit back right of course', now() - interval '1 hour', 'received' from phone_threads t where t.number in ('+14165550671', '+14165550672');
+insert into phone_activity (thread_id, kind, direction, started_at, status, missed)
+select t.id, 'call', 'out', now() - interval '30 minutes', 'completed', false from phone_threads t where t.number = '+14165550671';
+select test.ok('6701: a call out after the text clears waiting for an answer, a text alone does not',
+  not exists (select 1 from app.unanswered_rows(now()) u join phone_threads t on t.id = u.thread_id where t.number = '+14165550671')
+  and exists (select 1 from app.unanswered_rows(now()) u join phone_threads t on t.id = u.thread_id where t.number = '+14165550672'));
+insert into phone_activity (thread_id, kind, direction, started_at, status, missed)
+select t.id, 'call', 'in', now() - interval '20 minutes', 'completed', false from phone_threads t where t.number = '+14165550672';
+select test.ok('6701: a call that connected also clears it', not exists (select 1 from app.unanswered_rows(now()) u join phone_threads t on t.id = u.thread_id where t.number = '+14165550672'));
+insert into leads (kind, name, phone, source, status) values ('contact', 'Wh6674', '+14165550673', 'web', 'new');
+select test.ok('6701: a lead alert never shows the full number', (select app.lead_alert_who(l) from leads l where l.name = 'Wh6674') not like '%4165550673%' and (select app.lead_alert_who(l) from leads l where l.name = 'Wh6674') like 'Wh6674: (416) %73');
+
+-- 6698 (REQ-1103): Urgent is for a person waiting; a lead that only left a form is a normal alert, and Not opened is normal
+select test.mk_user('ur6698_sales', 'va', 'sales');
+insert into leads (kind, name, phone, source, status) values ('contact', 'Ur6698 Form', '+14165550698', 'web', 'new');
+select test.ok('6698: a contact-form lead raises a normal alert (lead_info), not an urgent new-lead alert',
+  exists (select 1 from app_events e where e.code = 'staff_alert_normal' and e.payload ->> 'rule' = 'lead_info' and e.entity_id = (select id from leads where name = 'Ur6698 Form'))
+  and not exists (select 1 from app_events e where e.code = 'staff_lead_new' and e.entity_id = (select id from leads where name = 'Ur6698 Form')));
+select test.ok('6698: that alert says the group, with no names', exists (select 1 from app_events e where e.code = 'staff_alert_normal' and e.payload ->> 'rule' = 'lead_info' and e.payload ->> 'alert_body' like '%Sent to All Sales.'));
+select test.ok('6698: the Not opened alerts are normal, not urgent', (select count(*)::integer from staff_alert_rules where rule in ('escalation', 'escalation_duty') and tier = 'normal') = 2);
+
+-- 6723 (REQ-1124 hotfix): "Not opened" once per alert, never a backlog burst
+select test.mk_user('no6723_s1', 'va', 'sales');
+insert into notifications (user_id, code, title, body, dedupe_key, created_at)
+select test.id('no6723_s1'), c, 'no6723 lead', 'Someone: (647) •••-••56 Sent to All Sales.', 'no6723:' || c, now() - interval '40 minutes' from unnest(array['staff_lead_new', 'staff_alert_urgent']) c;
+insert into notifications (user_id, code, title, body, dedupe_key, created_at)
+values (test.id('no6723_s1'), 'staff_lead_new', 'no6723 old lead', 'Someone: (289) •••-••58 Sent to All Sales.', 'no6723:old', now() - interval '5 hours');
+select app.job_staff_alerts(now());
+select app.job_staff_alerts(now());
+select test.eq('6723: one lead made under two codes escalates once', (select count(*)::integer from app_events e where e.payload ->> 'rule' = 'escalation' and e.payload ->> 'alert_title' = 'Not opened: no6723 lead'), 1);
+select test.ok('6723: an alert unopened for hours is not escalated one by one after a pause', not exists (select 1 from app_events e where e.payload ->> 'alert_title' = 'Not opened: no6723 old lead'));
+select test.eq('6723: the older unopened alerts make one digest a day', (select count(*)::integer from app_events e where e.payload ->> 'rule' = 'escalation' and e.payload ->> 'alert_title' like 'Not opened: % older alerts' and e.created_at > now() - interval '1 minute'), 1);
