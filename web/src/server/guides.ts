@@ -1,5 +1,6 @@
 import 'server-only';
-import { rpc } from '@/lib/db/repo';
+import { redirect } from 'next/navigation';
+import { DbError, rpc } from '@/lib/db/repo';
 import { viewAs } from '@/server/view-as';
 import type { SessionUser } from '@/lib/auth';
 
@@ -21,12 +22,20 @@ export interface GuideData {
 
 /** The published guide for this person; records that they opened it (not while an Admin views as them). */
 export async function guideFor(user: SessionUser, portal: GuidePortal, record = true): Promise<GuideData> {
-  const data = (await rpc('guide_read', { p_by: user.id, p_portal: portal }, SR)) as unknown as GuideData;
+  // REQ-1059 (Dec 12 18:46 UTC, a server error on /account/guide): the database refuses a guide to someone it is not for
+  // (an account that is not active, a portal they do not have). That is a wrong door, not a failure: they go to their portals.
+  const data = (await rpc('guide_read', { p_by: user.id, p_portal: portal }, SR).catch((e: unknown) => {
+    if (guideRefused(e)) redirect('/choose-portal');
+    throw e;
+  })) as unknown as GuideData;
   if (record && data.version > 0 && !(await viewAs())) {
     await rpc('guide_opened', { p_by: user.id, p_portal: portal }, SR).catch(() => undefined);
   }
   return data;
 }
+
+/** The database's refusal of a guide to someone it is not for (guide_access, 42501). */
+export const guideRefused = (e: unknown): boolean => e instanceof DbError && e.code === '42501';
 
 /** Whether the first-visit banner shows for this person and portal. */
 export async function guideBanner(userId: string, portal: GuidePortal): Promise<boolean> {

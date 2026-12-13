@@ -109,7 +109,7 @@ export function isRetryable(e: unknown): boolean {
   if (e instanceof RpcError) return (e.code !== undefined && RETRYABLE.has(e.code)) || (e.status !== undefined && (e.status >= 500 || e.status === 429));
   return e instanceof TypeError; // fetch failed: network
 }
-// At run time only an error raised before the statement ran is tried again, twice, quickly: PostgREST reloading its
+// At run time only an error raised before the statement ran is tried again (up to 5 more times, about 7.5 s): PostgREST reloading its
 // schema cache right after a deploy's migrations (PGRST002, the 500s of the first car pages rendered after a deploy),
 // or the server refusing connections. The statement never ran, so a write is safe to send again; a timeout or any other
 // error is not repeated. REQ-561: no free connection in the pool (PGRST003) is not tried again either: PostgREST already
@@ -132,12 +132,15 @@ export function neverReached(e: unknown): boolean {
   return e instanceof TypeError && (code === 'ECONNREFUSED' || code === 'ENOTFOUND' || code === 'EAI_AGAIN');
 }
 export async function withBuildRetry<T>(run: () => Promise<T>, o: { building: boolean; tries?: number; waitMs?: number; sleep?: (ms: number) => Promise<void> }): Promise<T> {
-  const tries = o.building ? (o.tries ?? 5) : 3;
+  // REQ-1059 (Dec 13): at run time 6 tries over about 7.5 s. Three tries in 0.9 s were too few: PostgREST reloads its schema
+  // cache for 1 s or more after a migration (10 errors at 01:56:57 UTC, train 4z3) and reconnects its pool after the
+  // deploy renews idle sessions (57P01 and PGRST001 at 03:01:47 UTC). The call never ran, so waiting is the whole fix.
+  const tries = o.building ? (o.tries ?? 5) : 6;
   const sleep = o.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   for (let i = 1; ; i++) {
     try { return await run(); } catch (e) {
       if (i >= tries || !(o.building ? isRetryable(e) : didNotRun(e))) throw e;
-      await sleep(o.building ? (o.waitMs ?? 1500) * 2 ** (i - 1) : 300 * i);
+      await sleep(o.building ? (o.waitMs ?? 1500) * 2 ** (i - 1) : Math.min(3000, 300 * 2 ** (i - 1)));
     }
   }
 }
