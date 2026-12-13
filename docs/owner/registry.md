@@ -5,8 +5,8 @@ as its work (take the numbers, bump "next free", add a row). Two threads taking 
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
 ## Next free (Dec 12 2026 16:20Z)
-- REQ: 1122 (1109-1115 seen used on branches Dec 12 19:50Z; 1121 = offer total hotfix, no migration)
-- Migration: 6741 (6720-6721 seen used; 6740 = svgzz1 payout waiting-on list)
+- REQ: 1128 (1127 = svgzz1 no manual owner taps; 1109-1115 seen used on branches Dec 12 19:50Z; 1121 = offer total hotfix, no migration)
+- Migration: 6751 (6740 svgzz1 payout waiting-on; 6741 req663 waivers; 6750 svgzz1 no manual owner taps)
 
 ## Migration blocks in use
 | Block | Owner (thread) | Note |
@@ -28,6 +28,7 @@ when the train merges, which is the point: the release thread resolves it before
 | 6699 | mvz83z | REQ-1104 daily confirmation text and email |
 | 6700 | mvz83z | REQ-1087 corrective: job_staff_alerts format fix (live in 4z) |
 | 6740 | svgzz1 | REQ-1061 addendum: owner portal payout waiting-on list |
+| 6750 | svgzz1 | REQ-1127 no manual owner taps |
 | 6701 | mvz83z | REQ-1087: connected call answers waiting text, lead alert masks number |
 | 6730-6739 | xi7bua | REQ-1120 handover photo catch-up (one screen for bulk photos, GPS, Check flag, push) |
 | 6702 | 8kyjzc | REQ-1105 marketing audience reach (past customers) |
