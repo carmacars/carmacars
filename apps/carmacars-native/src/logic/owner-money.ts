@@ -60,6 +60,8 @@ export interface OwnerMoney {
     combinable?: number;
     /** 6613: take open invoices off the payout (deduct) or pay them first */
     payout_choice?: { choice: 'deduct' | 'pay_first'; open_count: number; open_cents: number };
+    /** 6740: each step the owner still has to do before a payout can be sent */
+    payout_waiting_on?: Array<{ code: string; label: string; href: string }>;
     statements: Array<{ id: string; statement_number: string; statement_month: string; payout_date: string; status: string; payout_cents: number }>;
     payouts: Array<{ id: string; kind: string; amount_cents: number; method: string; scheduled_for: string; status: string }>;
     payment_methods: Array<{ id: string; kind: string; status: string; brand_or_bank: string | null; last4: string | null; is_default: boolean }>;

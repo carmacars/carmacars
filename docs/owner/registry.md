@@ -5,11 +5,8 @@ as its work (take the numbers, bump "next free", add a row). Two threads taking 
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
 ## Next free (Dec 12 2026 16:20Z)
-- REQ: 1105
-
-- REQ: 1105 (1107, 1110-1113 taken by w6c5ck)
-- REQ: 1105 (1107, 1110-1113, 1115 taken by w6c5ck; 1114 xrqig2)
-- Migration: 6701 (6700 = REQ-1087 corrective, see below)
+- REQ: 1122 (1109-1115 seen used on branches Dec 12 19:50Z; 1121 = offer total hotfix, no migration)
+- Migration: 6741 (6720-6721 seen used; 6740 = svgzz1 payout waiting-on list)
 
 ## Migration blocks in use
 | Block | Owner (thread) | Note |
@@ -29,17 +26,21 @@ when the train merges, which is the point: the release thread resolves it before
 | 6697 | s04vnw | REQ-1059 photo_standard fleet read |
 | 6698 | mvz83z | REQ-1103 Urgent only when a person waits |
 | 6699 | mvz83z | REQ-1104 daily confirmation text and email |
-| 6700 | mvz83z | REQ-1087 corrective: job_staff_alerts format fix |
-| 6715-6719 | w6c5ck | REQ-1107 6715, 6718; REQ-1110 6716; REQ-1111/1112 6717; REQ-1115 authorized card kept 6719 |
-
-| 6715-6719 | w6c5ck | REQ-1107 pay choice 6715, guides 6718; REQ-1110 signature check 6716; REQ-1111/1112 e-Transfer matcher 6717 |
-| 6722 | 4eSoUx (Sauga comparison) | REQ-1118 Sauga City Rentals comparison terms (data only) |
+| 6700 | mvz83z | REQ-1087 corrective: job_staff_alerts format fix (live in 4z) |
+| 6740 | svgzz1 | REQ-1061 addendum: owner portal payout waiting-on list |
+| 6701 | mvz83z | REQ-1087: connected call answers waiting text, lead alert masks number |
+| 6730-6739 | xi7bua | REQ-1120 handover photo catch-up (one screen for bulk photos, GPS, Check flag, push) |
+| 6702 | 8kyjzc | REQ-1105 marketing audience reach (past customers) |
+| 6703-6704 | iqyd8g | REQ-1106 request becomes instant booking when profile complete (they also hold 6710-6711 in an older head: use 6703/6704) |
+| 6705 | c642qt | REQ-1108 auto-checkout / open staff tasks |
+| 6715-6719 | e-Transfer checkout thread | REQ-1107 renter picks credit, debit or e-Transfer |
 
 ## Recent REQs
 1080 xrqig2 staff pay; 1086 nw1j97 map; 1087 mvz83z alerts; 1088 1tidxm alert pages; 1089 m1890m tire; 1090 free;
 1091 c642qt auto-close guard (6676); 1092 c642qt insurer-confirmed (6677); 1093 mrt5gs rater rules; 1094 free;
 1095 a1nu0i chat; 1096/1097 irs1bt; 1098 jf29vp; 1099 dft002 scheduled jobs; 1100 c642qt; 1101 8tf9vh push self-heal;
 1102 8kyjzc; 1103/1104 mvz83z.
+1121 2izcyn offer-form total typed: plain arithmetic, never stuck on "Working out" (hotfix, no migration).
 6676 and 6677 (REQ-1091/1092, c642qt) are taken too.
 
 ## Rules

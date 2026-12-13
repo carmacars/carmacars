@@ -36,4 +36,4 @@ The owner (Dec 12): "Make sure that all future statements are seamless and none 
 - Your bank account is used for your next payout as soon as you save it.
 - If you have open invoices, pick how to settle them on Money > Invoices: your payout is sent once you pick. We email you if your payout is waiting on this.
 - Your payout is now sent automatically once your profile is complete, your agreement is signed and your bank account is added.
-- Until you pick how to settle invoices, your home page and Money > Statements tell you to pick it on Money > Invoices.
+- Your home page, Money and an unpaid statement list what your payout still waits for (each document to sign, bank account, invoice option), each with a link.
