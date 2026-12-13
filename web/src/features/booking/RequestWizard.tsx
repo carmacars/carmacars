@@ -1,6 +1,7 @@
 'use client';
 import { WorkSteps } from '@/portable/motion/react';
 import { ReferrerPicker } from './ReferrerPicker';
+import { AppleRelayNote } from '@/features/forms/AppleRelayNote';
 import { InfoTip } from '@/components/InfoTip';
 import { scrollOption } from '@/lib/nav/same-page';
 import { AffiliateNote } from '@/features/coverage/AffiliateNote';
@@ -450,7 +451,7 @@ export function RequestWizard(p: WizardProps) {
               <div className={fieldCls('last')}><label className="label" htmlFor="rq-last">{WIZ.last}</label><input className="input" id="rq-last" autoComplete="family-name" value={d.last} onChange={(e) => set('last', e.target.value)} {...aria('last', 'rq-last')} />{errEl('last', 'rq-last')}</div>
             </div>
             <div className="field-row">
-              <div className={fieldCls('email')}><label className="label" htmlFor="rq-email">{WIZ.email}{emailOptional && <> <span className="opt">{WIZ.optional}</span></>}</label><input className="input" id="rq-email" type="email" autoComplete="email" value={d.email} onChange={(e) => set('email', e.target.value)} {...aria('email', 'rq-email', true)} /><p className="hint" id="rq-email-hint">{WIZ.emailHint(emailOptional)}</p>{errEl('email', 'rq-email')}</div>
+              <div className={fieldCls('email')}><label className="label" htmlFor="rq-email">{WIZ.email}{emailOptional && <> <span className="opt">{WIZ.optional}</span></>}</label><input className="input" id="rq-email" type="email" autoComplete="email" value={d.email} onChange={(e) => set('email', e.target.value)} {...aria('email', 'rq-email', true)} /><p className="hint" id="rq-email-hint">{WIZ.emailHint(emailOptional)}</p>{errEl('email', 'rq-email')}<AppleRelayNote inputId="rq-email" /></div>
               {gateRequest && gatePh && !editPhone && d.phone === formatPhone(gatePh)
                 ? <div className="field" data-testid="rq-phone-given"><span className="label">{WIZ.mobile}</span><p><span className="num">{d.phone}</span> <button type="button" className="link small" onClick={() => setEditPhone(true)}>{WIZ.change}</button></p></div>
                 : <div className={fieldCls('phone')}><label className="label" htmlFor="rq-phone">{WIZ.mobile}</label><input className="input" id="rq-phone" type="tel" autoComplete="tel" value={d.phone} onChange={(e) => set('phone', e.target.value)} {...aria('phone', 'rq-phone', true)} /><p className="hint" id="rq-phone-hint">{WIZ.mobileHint}</p>{errEl('phone', 'rq-phone')}</div>}
