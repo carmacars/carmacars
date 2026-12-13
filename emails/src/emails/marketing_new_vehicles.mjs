@@ -25,8 +25,8 @@ export default {
     headline: '2 new cars in the fleet',
     preheader_text: 'From $59 a day. Ready to book now.',
     cars: [
-      { image: 'https://carmacars.ca/samples/c300-side.jpg', name: '2024 Mercedes-Benz C 300', meta: 'From $129 a day. 5 seats, automatic.', url: 'https://carmacars.ca/cars/mercedes-benz-c300' },
-      { image: 'https://carmacars.ca/samples/corolla-side.jpg', name: '2023 Toyota Corolla', meta: 'From $59 a day. 5 seats, automatic.', url: 'https://carmacars.ca/cars/toyota-corolla' },
+      { image: 'https://carmacars.ca/sample-photos/sedan.jpg', name: '2024 Mercedes-Benz C 300', meta: 'From $129 a day. 5 seats, automatic.', url: 'https://carmacars.ca/cars/mercedes-benz-c300' },
+      { image: 'https://carmacars.ca/sample-photos/hatchback.jpg', name: '2023 Toyota Corolla', meta: 'From $59 a day. 5 seats, automatic.', url: 'https://carmacars.ca/cars/toyota-corolla' },
     ],
   },
 };
