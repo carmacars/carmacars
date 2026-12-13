@@ -11921,3 +11921,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_phone_gate.sql (section 7); web/src/features/chat/rules.test.ts (REQ-1145); web/src/features/auto-reply/faq.test.ts (REQ-1145)
 - Done when: 6780 is live, a test text and a test email to contact@ each get the instant reply within a minute and an answer, and app.lead_unanswered() lists nothing older than 15 minutes.
 - Live check: sql select exists (select 1 from pg_proc where proname = 'job_lead_reply_watch')
+
+### REQ-1146 An Admin removes a fee or the short-notice upcharge from a confirmed booking (Dec 13 2026)
+- Status: in progress
+- Asked: Dec 13 2026 21:21 UTC (coordinator for Abbas, root cause of CC-10293 Junaid: staff could not take the +10% short-notice line or a 1-cent "Other charge" off an on-trip booking, so they bent the rental charge and the Protection Plan to reach the agreed $1,850)
+- Owner: (coordinator) "an Admin can void an existing lead_time (short-notice) line and any fee line on confirmed/on_rent bookings, with a reason, silent by default; fee fields accept 0 to remove a fee; same in the Admin connector (change_booking_fees) and the app."
+- Cause: a fee typed 0 was stored as "set by hand" and never applied to the short-notice line (0360 keeps it out of overrides) or to a line the price does not make (a charge of its own, a named fee): the screen said Saved and nothing changed. The waiver on a confirmed or on-trip booking (2370) only set a flag. The web and app forms sent the 0 correctly; the database ignored it.
+- Rule: a 0 typed for a fee removes it, with the reason (the Money tab, Edit the booking, the app, the connector's {"key": 0}). Removing the short-notice line or a line the price does not make is for an Admin. An amount a line cannot take is refused with the reason, never ignored. An Admin's short-notice waiver on a confirmed or on-trip booking takes the line off (taking it back puts it again); staff keep the 2370 rule. Silent unless tell_renter. Each removal is in the fee history, booking history, audit log and versions.
+- Proof: supabase/migrations/6790_req1146_admin_removes_fees.sql (app.booking_fees_change, app.short_notice_waive, app.lead_time_remove); web/src/features/money/fee-remove.ts, BookingEdit.tsx, BookingFees.tsx; apps/carmacars-native/src/ui/clients/money/pure.ts, BookingEdit.tsx, BookingFees.tsx.
+- Test: supabase/tests/99_r38_short_notice_waiver.sql (REQ-1146 section); web/src/features/money/money-panels.test.ts (REQ-1146).
+- Done when: 6790 is live and CC-10293 is cleaned through change_booking_fees ({"lead_time": 0, "custom_fee": 0} with the reason) to $1,850 with the Protection Plan at its price.
+- Live check: sql select exists (select 1 from pg_proc where proname = 'lead_time_remove')

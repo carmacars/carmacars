@@ -46,6 +46,7 @@ function FeesCard({ x, withBalance, ctx }: { x: Fees; withBalance: boolean; ctx:
   const save = () => run(async () => {
     setMsg(null);
     if (!changed.length) { setMsg({ ok: false, text: 'Type the new amount of at least one fee.' }); return; }
+    if (changed.some(([, v]) => cents(v) === 0) && reason.trim().length < 3) { setMsg({ ok: false, text: 'Type why the fee is removed (kept with the booking).' }); return; }
     const lines = Object.fromEntries(changed.map(([k, v]) => [k, cents(v)]));
     const r = await offers<{ total_cents: number; total_before_cents: number; open_cents: number; offer_version?: number }>('booking_fees_change', { booking: x.booking_number, lines, reason: reason.trim() || undefined });
     if (!r.ok) { setMsg({ ok: false, text: refusal(r) }); return; }
@@ -89,7 +90,7 @@ function FeesCard({ x, withBalance, ctx }: { x: Fees; withBalance: boolean; ctx:
           <Btn kind="ghost" label="Add the charge" disabled={pending || !!ownWhy} why={ownWhy} onPress={addOwn} testID="bf-own-add" />
         </View>
         <Field label="Reason (optional)" value={reason} onChangeText={setReason} testID="bf-reason" />
-        <Small muted>Amounts before HST. {['confirmed', 'on_rent', 'returned'].includes(x.status) ? 'The booking is confirmed: a higher fee is more to collect on the Money tab; a lower one leaves a credit to refund.' : ['offered', 'pending_payment'].includes(x.status) ? 'The offer is changed in place and the renter gets the updated offer: no need to withdraw it.' : 'The offer and the price follow.'}</Small>
+        <Small muted>Amounts before HST; 0 removes a fee (with the reason). {['confirmed', 'on_rent', 'returned'].includes(x.status) ? 'The booking is confirmed: a higher fee is more to collect on the Money tab; a lower one leaves a credit to refund.' : ['offered', 'pending_payment'].includes(x.status) ? 'The offer is changed in place and the renter gets the updated offer: no need to withdraw it.' : 'The offer and the price follow.'}</Small>
         <Btn label={pending ? 'Saving' : 'Save the fees'} disabled={pending} busy={pending} onPress={save} testID="bf-save" />
         <Btn kind="quiet" label="Cancel" onPress={() => { setEdit(false); setTyped({}); setAdd(''); }} />
       </View> : null}
