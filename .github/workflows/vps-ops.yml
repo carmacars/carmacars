@@ -528,6 +528,13 @@ jobs:
           select regexp_replace(split_part(path, '?', 1), '[0-9a-f]{8}-[0-9a-f-]{27}|[0-9]{3,}', ':id', 'g') page, created_at, left(ua, 140) ua, left(regexp_replace(coalesce(stack, ''), '\s+', ' ', 'g'), 1500) stack, substring(message from 'args\[\]=([^&]*)') arg
             from client_errors where (message ~ 'error #(418|419|423|425)' or message ~ 'replaceState') and created_at > now() - interval '24 hours' order by created_at desc limit 40;
           SQL
+          echo "== scheduled jobs running at the busy moments (18:40:12, 23:25:18 Dec 12, 04:05:08 Dec 13)"
+          Q <<'SQL'
+          select t.at, j.jobname, d.start_time, round(extract(epoch from d.end_time - d.start_time)::numeric, 1) secs, d.status
+            from (values (timestamptz '2026-12-12 18:40:12+00'), (timestamptz '2026-12-12 23:25:18+00'), (timestamptz '2026-12-13 04:05:08+00')) t(at)
+            join cron.job_run_details d on d.start_time <= t.at and coalesce(d.end_time, now()) >= t.at - interval '6 seconds'
+            join cron.job j on j.jobid = d.jobid order by t.at, secs desc;
+          SQL
           echo "== code around the replaceState callers (public JS)"
           for co in 2c8_6jyp26ad4.js:45210 293d2ou7ls3m_.js:6831 3ll4966kmlbts.js:7322 2rb15nau_8unf.js:39409 39jpwpbp4r6r1.js:44833 2v3n797qe5k8o.js:6813; do f=${co%%:*}; o=${co##*:}; echo "-- $co"; curl -s "https://carmacars.ca/_next/static/chunks/$f" | head -c $((o + 250)) | tail -c 900; echo; done
           echo "== the server's lines for photo_standard_read over 200 ms"
