@@ -642,3 +642,12 @@ set session_replication_role = default;
 select app.job_statements_selfcheck((date '2027-01-08' + time '10:00') at time zone 'America/Toronto');
 select test.ok('M the self-check lists a lease payment with no statement',
   exists (select 1 from tasks where dedupe_key = 'owner_statement_selfcheck:2026-12' and detail like '%lease or flat monthly payment is owed%'));
+-- N an extension entered as an Other charge is rental: the owner gets their share (REQ-1135, 6746)
+insert into booking_line_items (booking_id, charge_type, description, quantity, unit_amount_cents, amount_cents, hst_applies, hst_cents, revenue_class, charged_to_renter, stage)
+values (test.id('booking:ZRM-N4'), 'custom_fee', 'Rate adjustment: $925 per 14 days', 1, 18484, 18484, true, 2403, 'company_only', true, 'booking'),
+       (test.id('booking:ZRM-N4'), 'custom_fee', 'Winter tire fee', 1, 57000, 57000, true, 7410, 'company_only', true, 'booking');
+select test.eq('N an extension or rate adjustment line is owner revenue, any other charge stays the company''s',
+  (select string_agg(description || '=' || revenue_class, ', ' order by description) from booking_line_items
+    where booking_id = test.id('booking:ZRM-N4') and charge_type = 'custom_fee'),
+  'Rate adjustment: $925 per 14 days=owner_revenue, Winter tire fee=company_only');
+delete from booking_line_items where booking_id = test.id('booking:ZRM-N4') and charge_type = 'custom_fee';
