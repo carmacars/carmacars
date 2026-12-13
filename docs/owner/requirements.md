@@ -9875,6 +9875,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req805_person_reads.sql (REQ-1053 section); supabase/tests/99_req293_car_swap_price.sql (without the cars); supabase/tests/99_lead_time_partner_pricing.sql (a blocked car after the search); supabase/tests/99_holiday_uplift_admin.sql (uplift kept, change seen)
 - Done when: after the deploy, db-load shows the date search under 1.5 s and the Messages list under 1 s for an Admin and for a Sales member, server_msg is not among the top database users, and site_errors shows no "system was busy" or "database is busy" for 24 hours.
 
+### REQ-1135 An extension entered as a fee is rental: the owner gets their share (Dec 13 2026)
+- Status: in progress
+- Proof: supabase/migrations/6746_req1135_extension_is_rental.sql (trigger on booking_line_items: an Other charge whose label names extra days, an extension or a rate adjustment is owner_revenue; existing lines reclassed). CC-10008's $1,100 extension (entered on the young driver line) moved into the rental charge through the connector, total unchanged.
+- Test: supabase/tests/99_r48rw_owner_money.sql section N.
+- Asked: Dec 13 2026 03:39 UTC (coordinator, after Karan disputed his November statement): an extension recorded on a fee line left the owner's share out (CC-10008 young driver line, CC-10293 "Rate adjustment" Other charge).
+- Owner: no direct quote; follows "Make sure that all future statements are seamless and none of this has to ever be done manually again." (REQ-1060, Dec 12).
+- Rule: extra days and rate adjustments are rental, always in the owner's revenue, however staff enter them. Late-return fees are already owner revenue; the winter tire fee and other charges stay the company's.
+- Done when: 6746 is live and CC-10293's rate adjustment shows in Aditya's December statement.
+
 ### REQ-1127 No manual taps for any owner: statements approve and payouts go out without an Admin click (Dec 13 2026)
 - Status: in progress
 - Proof: supabase/migrations/6750_req1127_no_manual_owner_taps.sql (app.owner_statement_problems: no_fee_terms only for a car with a signed Vehicle Schedule; a car whose terms are not in force yet never holds the statement); 6627 (bank details in use on save for every owner, backfill).
