@@ -6,7 +6,7 @@ import type { OwnerCtx } from '@/features/owner/ctx';
 import { BarChart, DocumentList, DocumentRow, StatCard } from '@/components/portal-ui';
 import { MonthToDate } from '@/features/owner/MonthToDate';
 import { OwnerExtras } from '@/features/profit-extras/OwnerExtras';
-import { STATEMENTS } from '@/features/app-words/owner-money';
+import { PAYOUTS, STATEMENTS } from '@/features/app-words/owner-money';
 import { payoutWaitingOn } from '@/features/owner/insights';
 import { PayoutWaiting } from '@/features/owner/PayoutWaiting';
 
@@ -37,7 +37,7 @@ export async function StatementsTab({ user, home }: OwnerCtx) {
           <DocumentList testId="owner-statements" label={STATEMENTS.listLabel}>{home.statements.map((s) => (
             <DocumentRow key={s.id} href={`/owner/statements/${s.id}`} badge="ST" title={periodOf(s)}
               meta={<><span>{s.statement_number}</span><span>{STATEMENTS.payoutOn(day(s.payout_date))}</span></>} amount={money(s.payout_cents, { cents: true })}
-              status={<span className={`badge ${s.status === 'paid' ? '' : 'badge--outline'}`}>{s.status === 'paid' ? STATEMENTS.paid : STATEMENTS.approved}</span>} />))}
+              status={<span className={`badge ${s.status === 'paid' ? '' : 'badge--outline'}`}>{s.status === 'paid' ? STATEMENTS.paid : s.merged_into ? PAYOUTS.mergedInto(s.merged_into) : STATEMENTS.approved}</span>} />))}
           </DocumentList>
         </>
       ) : <p className="pt-empty muted">{STATEMENTS.empty(home.auto_debit.terms.payout_day_text)}</p>}
