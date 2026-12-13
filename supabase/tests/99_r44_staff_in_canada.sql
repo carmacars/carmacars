@@ -28,3 +28,21 @@ update staff_profiles set perks_unlocked_at = now() - interval '40 days' where u
 select test.ok('free day: 40 days at work but no closed sales is still not ready', not app.staff_perk_ready(test.id('sic_in_person'), 'sales_days'));
 select app.staff_perk_sync(test.id('sic_in_person'));
 select test.eq('free day: nothing is given to them', (select count(*) from staff_free_days where user_id = test.id('sic_in_person')), 0::bigint);
+
+-- 7020 (REQ-222): the stored schedule is what the Welcome page and the staff agreement say (a person's own schedule here, so
+-- no other file's rows matter)
+insert into staff_schedules (function, user_id, weekdays, month_days, start_time, end_time, extra_days_per_week)
+values ('cs', test.id('sic_remote_ph'), '{1,3,4,5,6,7}', '{}', '08:00', '18:00', 0);
+select test.eq('schedule: in words, with the day off and Toronto time', app.staff_schedule_words('cs', test.id('sic_remote_ph')),
+  '6 days a week, Tuesday off, 8:00 am to 6:00 pm Toronto time. Breaks are at your discretion.');
+select test.eq('schedule: the agreement''s Coverage Hours start from it', app.staff_agreement_prepare(test.id('sic_admin'), test.id('sic_remote_ph')) #>> '{defaults,coverage}',
+  '6 days a week, Tuesday off, 8:00 am to 6:00 pm Toronto time');
+select test.eq('schedule: the Welcome page shows it', app.staff_welcome(test.id('sic_remote_ph')) ->> 'schedule',
+  '6 days a week, Tuesday off, 8:00 am to 6:00 pm Toronto time. Breaks are at your discretion.');
+select test.ok('schedule: Sales has none (commission only, flexible)', app.staff_schedule_words('sales', test.id('sic_remote_ca')) is null);
+update staff_schedules set weekdays = '{1,3,5}', month_days = '{10,15}', start_time = '10:00', end_time = '19:00', extra_days_per_week = 1
+ where user_id = test.id('sic_remote_ph');
+select test.eq('schedule: days of the month and overflow days are named', app.staff_schedule_words('cs', test.id('sic_remote_ph')),
+  'Monday, Wednesday and Friday, plus the 10th and the 15th of each month, 10:00 am to 7:00 pm Toronto time, up to 1 extra day a week with overflow work. Breaks are at your discretion.');
+select test.ok('schedule: the careers page gives it to a visitor', has_function_privilege('anon', 'public.hiring_role_public(text)', 'execute')
+  and position('staff_schedule_words' in pg_get_functiondef('public.hiring_role_public(text)'::regprocedure)) > 0);

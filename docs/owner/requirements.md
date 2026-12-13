@@ -694,9 +694,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 ## 8. Field staff
 
 ### REQ-053 Pause field shifts
-- Status: in progress
-- Proof: branch r50-hotfix2-academy (not on main)
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5173_r50h2_field_routing_paused.sql:51-53 (field_slots_auto false); 5672_req483_no_automatic_shifts.sql:21,29 (field_shifts_manual on: nothing makes a shift by itself; the Admin plans by hand, REQ-483)
+- Test: supabase/tests/99_r35t_field_assign_gate.sql
 - Asked: Nov 26 14:42, Nov 27 07:13
 - Owner: "Pause the shifts for field staff"
 - Done when: field shifts are off until the owner turns them on.
@@ -705,19 +705,20 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'field_shifts_manual')
 
 ### REQ-054 Field staff see the day's work
-- Status: in progress
-- Proof: branch r50-hotfix2-ops (not on main)
-- Test: to be added with the work
+- Status: done
+- Proof: 5173_r50h2_field_routing_paused.sql:13-25 (fx_route_slot, field_route_run: unassigned days to the nearest shift, unfinished work carried over), :170-190 (fx_today mates and ahead); web/src/app/staff/field/page.tsx:96-105 (Also today, Before the next shift)
+- Test: GAP
 - Asked: Nov 26 18:13 ("I had told you"), Nov 27 07:12
 - Rule: field staff on shift see every pickup and return that day; unassigned days go to the nearest shift; unfinished work carries into the next shift; they see work for days before the next shift.
 - Done when: a field user on shift sees all that day's jobs.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'field_staff_board')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'field_board')
+- Live check: sql select position('''mates''' in pg_get_functiondef('app.fx_today_pre6390(uuid,date)'::regprocedure)) > 0
 
 ### REQ-055 Photos for past bookings
-- Status: in progress
-- Proof: branch r50-hotfix2-oldphotos (not on main): migrations 5185 to 5187, docs/changes/2026-11-27-r50h2-old-photos.md; fresh-eyes fixes: photos added later hidden from the renter and the owner, capture time only inside the booking's dates, 200 photos a report, 30 plate reads a person a day
-- Test: retired by REQ-789 (99_r50h2_old_photos.sql); retired by REQ-789 (old-photos.test.ts); retired by REQ-789 (r50h2-old-photos.spec.ts)
+- Status: done
+- Proof: 5185_r50h2_old_photos.sql (app.old_photo_attach); web/src/features/old-photos/Bulk.tsx; web/src/app/staff/field/old-photos/page.tsx:3, web/src/app/admin/old-photos/page.tsx:4, web/src/app/staff/old-photos/page.tsx:4
+- Test: supabase/tests/99_fleet_on_behalf_handover.sql
 - Asked: Nov 26 14:43, Nov 27 07:12
 - Rule: upload check-in and out photos for previous bookings, in bulk; field staff can see those bookings.
 - Done when: a past booking accepts bulk photos.
@@ -796,9 +797,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select not exists (select 1 from staff_profiles sp where sp.is_active and not app.staff_academy_cleared(sp.user_id) and app.staff_leads_ok(sp.user_id))
 
 ### REQ-061 Duplicate leads merge
-- Status: in progress
-- Proof: branch r50-hotfix2-sales (not on main)
-- Test: to be added with the work
+- Status: done
+- Proof: 5131_r50s_lead_auto_merge.sql:273 (app.lead_auto_merge, triggers leads_zzz_auto_merge on insert and update), :309 (hourly job_lead_merge); 3230_r48seo_lead_source.sql (lead_merge_do)
+- Test: GAP
 - Asked: Nov 16 to 20, Nov 26 22:52
 - Done when: the same person is one lead.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'lead_auto_merge')
@@ -838,9 +839,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 ## 10. Staff portals and academy
 
 ### REQ-065 No VA label for in-person staff
-- Status: in progress
-- Proof: branch r50-hotfix2-labels (not on main)
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/access/roles.ts:31 (in-person staff read Staff, only remote reads VA (remote)); 5175_r50h2_no_va_in_person.sql; no VA label in web/src copy, emails/src or the staff guides (grep, Dec 13)
+- Test: web/src/features/access/roles.test.ts
 - Asked: Nov 27 02:34 (mentioned many times)
 - Owner: "still says VA as a role for my in-person staff"
 - Done when: no screen, email or guide labels in-person staff as VA.
@@ -907,9 +908,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5199')
 
 ### REQ-131 Managers see their team
-- Status: in progress
-- Proof: branch r51-staff (not on main, not live): migration 5201 (staff_profiles.is_manager, manager_id; staff_manager_set, staff_team_set, my_team, team_member, my_roles manager); web/src/features/team, /staff/team, Admin > Settings > Staff Manager column, the app's Profile My team; guide va/my-team (5207)
-- Test: retired by REQ-789 (99_r51_managers.sql); web/src/features/team/model.test.ts; web/src/features/staff/nav.test.ts
+- Status: done
+- Proof: 5201_r51_managers.sql; web/src/features/team/pages.tsx:18,73-93 (My team, read only: hours, academy, pay owed, field jobs, activity, KPIs); Admin sets it in web/src/app/admin/settings/[section]/page.tsx; the app: apps/carmacars-native/app/(tabs)/profile.tsx:102; guide va my-team
+- Test: supabase/tests/99_req556_manager_invite_door.sql; web/src/features/team/model.test.ts
 - Asked: Nov 27 17:29
 - Owner: "also i need to be able to set staff to managers that have insight on the staff that are assigned to them"
 - Rule: Admin marks a staff member as a manager and assigns staff to them. A manager sees, read only, each team member's hours, academy progress, KPIs, pay owed, field jobs and activity, with the same masking as Admin, in the staff portal and the app, with a guide chapter. A manager never changes a team member's records from this view.
@@ -943,9 +944,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5205')
 
 ### REQ-138 Managers follow up on their staff, and pass a Manager academy section
-- Status: in progress
-- Proof: branch r51-staff (not on main, not live): migration 5206 (team_followups, job_team_followups hourly, job_team_weekly Monday, the Managers academy path and section, team_followup_done); web/src/features/team/pages.tsx (Follow up card: Call, Text, Mark followed up); guide va/my-team (5207). Follow-ups are on My team and the alerts, not the function To do queues
-- Test: retired by REQ-789 (99_r51_manager_followups.sql); web/src/features/team/model.test.ts
+- Status: done
+- Proof: 5206_r51_manager_followups.sql (team_followups, job_team_followups, job_team_weekly, manager_section_passed); web/src/features/team/pages.tsx:20-36 (Follow up: call, text, Mark followed up with a note; locked until the Manager section is passed)
+- Test: web/src/features/team/model.test.ts
 - Asked: Nov 27 19:45
 - Owner: "Managers should be following up on their assigned staff and what not and get academy shit for it"
 - Rule: a manager gets To dos for their own team: a member stalled in the academy 2 days or more, onboarding steps still open, a missed field job or shift, KPIs below target, and their own follow-ups that are overdue. Each has one-tap actions: message, call, and mark followed up with a note. The manager gets a weekly team summary. A Manager section of the academy (how to follow up, coach, escalate, approve hours) is on every manager's path, wired like the other role sections, and must be passed before the follow-up tools open.
@@ -1305,9 +1306,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: view /create-account has "Continue with Google"
 
 ### REQ-166 One "Not opened" alert per request, not one per salesperson
-- Status: not started
-- Proof: supabase/migrations/5300_req166_one_not_opened.sql (escalation loop of app.job_staff_alerts groups by the source event, skips the group once any recipient opened it or the booking left requested, raises one alert naming everyone, deduped on the first notification of the group); supabase/migrations/5330_req166_one_passed_to_you.sql (the on-duty "Passed to you" hand-off is one per request too, grouped the same way; index notifications_event_id_idx)
-- Test: retired by REQ-789 (99_not_opened_once.sql)
+- Status: done
+- Proof: 5300_req166_one_not_opened.sql and 5330_req166_one_passed_to_you.sql (app.job_staff_alerts: one Not opened alert per request group, none once anyone opened it); 6700_req1087_fix_not_opened_format.sql (group wording)
+- Test: supabase/tests/99_req556_manager_invite_door.sql
 - Asked: Nov 28 19:57 (screenshot: three "Not opened: New request CC-10675" alerts, one each for Jomar Montoya, Syed Ahmed and Rushaan Thayalan)
 - Owner: "Why is a request being sent to multiple people and notifying me multiple times"
 - Rule: the first alert goes to salaried staff and, after 15 minutes if unclaimed, to Sales (REQ-349). The "Not opened" escalation to Admins stays one per request (built, 5300 and 5330): it names everyone the request was sent to, and none is raised once any of them opened it or the request was answered.
@@ -1470,9 +1471,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 ## 11. Townhall and weekly Admin call
 
 ### REQ-070 Townhall join and slide
-- Status: in progress
-- Proof: branch r50-hotfix2-academy (not on main)
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/townhall/Townhall.tsx:22 (Join the call opens /townhall/live in the site); 5076_r50h2_townhall_missing_real_staff.sql:22-26 (the KPI slide lists real staff with a tracked KPI only)
+- Test: supabase/tests/99_r50_in_site_calls.sql
 - Asked: Nov 25 18:35, 20:41
 - Owner: "no way to join the town hall ... couldn't see the deck"
 - Rule: Join opens the in-site call; the KPI slide shows real staff with KPIs only.
@@ -2645,9 +2646,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select (select rentalcover_max_vehicle_value_cents from program_settings order by effective_from desc limit 1) = 5000000
 
 ### REQ-221 A new salesperson needs approval after joining the WhatsApp chat
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Status: done
+- Proof: 2360_r38_release_fixes.sql:155 (staff_whatsapp_approve); 1154_r35g_approval_academy_rebooking.sql:98 (alert to Admins and Fleet), :133 (Fleet may approve); app.staff_fully_onboarded gate; web/src/features/staff-onboarding/Approvals.tsx on Admin and web/src/app/staff/fleet/page.tsx:69
+- Test: supabase/tests/09_operations.sql
 - Asked: early Nov (chat turn 3693)
 - Owner: "There are sales people in the portal that are working with customers when they’re not in the WhatsApp chat, and I’ve never spoken to them. It’s very problematic. When a new sales person does the on boarding process and checks off that they have joined the WhatsApp chat, admins and fleet va should get a notification to approve their on boarding before they get any sort of access anywhere. Implement this for all previous sales people and anybody with the staff portal at all."
 - Rule: after a staff member says they joined the WhatsApp chat, Admins and Fleet VAs are notified and must approve them before any access; this applies to all existing staff with a staff portal.
@@ -2657,13 +2658,14 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-222 Staff working schedules
 - Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Proof: branch lszb3a-w03: supabase/migrations/7020_req222_role_schedules_shown.sql (app.staff_schedule_words; careers page, VA agreement Coverage Hours, Welcome page and the hired email read the stored 1502 schedule); web/src/app/careers/[slug]/page.tsx, web/src/app/staff/welcome/page.tsx, emails/src/emails/applicant_hired.mjs
+- Test: supabase/tests/99_r44_staff_in_canada.sql
 - Asked: early Nov (chat turn 3695)
 - Owner: "Customer service : Your schedule is 6 days a week and 10 hours per day. 8am to 6pm. Your day off is every tuesday. And your breaks are up to your discretion, just be reasonable please" "Finance: Hey so your days are Monday Wednesday and Friday as well as every 10th and 15th. If you have overflow work, then it is suggested that you come into work one more day that week. You start on Wednesday. Your hours are 10am to 7pm. Breaks are up to your discretion; just be reasonable" "Fleet: 6 days a week, Sunday off. Your hours can be 11am to 9pm Toronto time. Breaks are flexible, just be reasonable"
 - Rule: these schedules are the stored schedule for each role, used in welcome messages, the staff agreement, the shift and attendance views and the careers page.
 - Done when: each role's page and agreement show its schedule exactly as written.
-- Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name like '%schedule%')
+- Live check: sql select app.staff_schedule_words('cs') is not null
+- Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='staff_schedules')
 
 ### REQ-223 Owner statements never show zero for rented cars
 - Status: in progress
@@ -3115,9 +3117,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='app' and table_name='live_versions')
 - Live check: sql select (select count(*) from pg_trigger where tgfoid='app.live_rows'::regproc and tgenabled='O') >= 5
 ### REQ-264 Bulk and old leads form a pool any Sales person can claim
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 2428_r40_old_leads_in_pool.sql:1-6 (every open lead nobody holds, any age, is in the pool for any onboarded Sales person); 1152_r35g_leads_open_list.sql (one lead list, first claim takes it); 0950_r35y_sales_leads.sql (lead_claims)
+- Test: supabase/tests/99_r37_no_credit_for_support.sql
 - Asked: Nov 12 (chat turn 4312)
 - Owner: "Bulk leads should be actually just be available for any sales person to claim."
 - Rule: Old and bulk leads sit in a shared pool any Sales person can claim, not assigned to one person.
@@ -3125,15 +3127,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='lead_claim')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='lead_claims')
 ### REQ-265 Sales staff can call and text any lead through the site; no code needed for the mobile number
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/phone/my-number.ts:1-4,30 and QuoButtons.tsx:138-160 (no mobile: a pop-up saves it, no texted code); web/src/server/twilio-call.ts:48; 5960_sales_call_by_record.sql (Sales calls a held lead with the number hidden); web/src/features/sales-leads/LeadActions.tsx
+- Test: supabase/tests/99_sales_call_by_record.sql; supabase/tests/99_r40_calls.sql; web/src/features/phone/my-number.test.ts
 - Asked: Nov 12 (chat turn 4319, 4325, 4331 and 4333)
 - Owner: "sales people are complaining because the calls through the website arent working | the sales person caller should give u a pop up for a phone number if no phone number is saved on file for a sales person | since we hid the phone numbers from salespeople, and we dont have any va's working ... none of the salespeople have been able to call the leads or the requests | syed the sales guys is saying whenever he tries to put his phone number in, it waits for a code and then he never gets it"
 - Rule: A set-up Sales person can call and text any lead or request through the site with the customer number hidden. With no mobile on file, Call opens a pop-up that saves the mobile without a texted code. Every failure says what to do. Extends REQ-046.
 - Owner (Nov 29 and Dec 1, Dec 4 audit): "Syed's saying the calls r working for him but only through the customer service portal." Added rule: calling works from the Sales portal the same as from Customer service. Added Done when: a Sales-only user places a call from the Sales portal in a test.
 - Done when: A new Sales user with no mobile calls a lead after the pop-up, with no code, and the customer number stays hidden.
-- Live check: sql select (select phone_enabled from program_settings order by effective_from desc limit 1)
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='staff_set_call_phone')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='phone_masks')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='phone_outbox')
 ### REQ-266 The AI auto-reply is rare, labelled and only for basic questions
@@ -3151,8 +3153,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select (select chat_ai_enabled and chat_ai_max_replies > 0 from program_settings order by effective_from desc limit 1)
 
 ### REQ-267 Incomplete staff profiles tell staff what blocks their agreement
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: web/src/app/staff/welcome/page.tsx:30,53-63 (each missing field with its own link; it clears when filled, read from the state each load); web/src/features/academy/gate.ts:56-72 (agreementWaiting, when the agreement arrives)
 - Test: GAP
 - Asked: Nov 12 (chat turn 4329 part 1)
 - Owner: "incomplete staff profiles should tell staff that they need to complete their profile in order to get their agreements"
@@ -3266,9 +3268,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: A new staff agreement shows the clauses, and an existing staff user sees the one-tap pop-up at next sign-in.
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='agreement_clauses')
 ### REQ-278 Smart data-check pop-ups with the fix inline
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 3197_r48fe_data_checks.sql and 3199_r48fe_notifications.sql (registry data_checks: dc_staff_address, dc_staff_licence, dc_renter_licence, dc_staff_pay, dc_staff_phone, dc_renter_name, dc_staff_agreement, dc_staff_whatsapp_tag); web/src/features/data-checks/DataCheckModal.tsx; DataIssuesCard.tsx on Admin Staff and Owners with Remind
+- Test: supabase/tests/99_r48fe_fees_evidence_hiring.sql
 - Asked: Nov 20 (chat turn 5573)
 - Owner: "U should tell him the address is wrong as a pop up or something. Make this shit smarter"
 - Rule: A registry of data checks (wrong-region address, licence missing or expiring, payroll, phone, name mismatch, agreement missing fields, WhatsApp tag) shows a blocking or warning pop-up with the fix inline. Admin sees open issues per person with a reminder button. Each check has a test. The Almash half is in the Almash requirements file.
@@ -3710,9 +3712,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: code web/src/features/pull-refresh/PullToRefresh.tsx has "ontouchstart"
 
 ### REQ-315 Staff can resign from their portal
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 5020_r50_resign.sql:329 (staff_resign), staff_resign_end and the daily job; web/src/features/staff/Resign.tsx on /staff/profile, /staff/field/profile and Welcome; emails staff_resignation_received, _confirmed, _withdrawn
+- Test: supabase/tests/07_notifications.sql
 - Asked: Nov 25 (chat turn 6155)
 - Owner: "Add a way for staff to resign lol"
 - Rule: A staff member can resign from their own portal, Admin is told, and access ends on the set date. REQ-135 mentions a resign button only as bad UI.
@@ -3831,15 +3833,16 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: code web/src/features/car/studio.ts has "big lit sign"
 
 ### REQ-325 Staff top bar shows only essentials
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: Phone: one row of at most 6 (web/src/features/top-bar/links.ts:10 TOP_MAX 4 plus Alerts and Account). Desktop was 3 rows: built with REQ-143 on branch lszb3a-w07 (TopLinks.tsx .hd-phone, core.css REQ-143 block)
+- Test: web/tests/e2e/signin.spec.ts
 - Asked: Nov 25 (chat turn 6269)
 - Owner: "That bar at the top, when you sign into a staff account, is just too big now ... not all that stuff has to be visible on that bar at all times. It's just way too cluttered now."
 - Rule: The staff top bar is one row of 5 or at most 6 buttons; everything else sits in a menu. See REQ-143.
 - Owner (Nov 29 13:41, answer to "which buttons stay and the maximum count?"): "Right now we have 2 rows of buttons. I don't know what's going on here. It should just be 1 row of buttons, and it should be like probably 5, maybe 6 buttons, and the rest of them hidden behind a menu or something."
 - Done when: the bar is one row of at most 6 buttons with a menu for the rest, at 320, 375 and desktop.
 - Live check: code web/src/features/top-bar/links.ts has "TOP_MAX = 4"
+- Live check: code web/src/features/top-bar/TopLinks.tsx has "REQ-143: a desktop keeps the same links in Menu"
 
 ### REQ-326 Drop the paid phone-testing tool from the reel list
 - Status: not started
@@ -3942,9 +3945,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: owner the owner recovers the tracker supplier company and contact from the Made-in-China account or mailbox and records them in the tracker plan
 
 ### REQ-335 Field staff review renter licences on their own jobs
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 0162_field_licence_review.sql:127 (field_licence_decide: own jobs only, review_role field), field_licence_can, field_licence_approve_all; web/src/features/field/LicenceReview.tsx on web/src/app/staff/field/page.tsx and the job page
+- Test: supabase/tests/99_field_licence_review.sql
 - Asked: about Oct 25 (chat turn 1942; date inferred)
 - Owner: "License review should be done by field staff as well."
 - Rule: Field staff review the renter licence photos (approve all, or reject with a reason) for bookings on their own field jobs, from the field portal and the job page, with the same audit trail as customer service marked as reviewed by field staff. Built as migration 0162 in Release 10 (not verified).
@@ -3954,9 +3957,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='field_licence_approve_all')
 
 ### REQ-336 Sales approve licences (not coverage proof)
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 0169_sales_licence_review.sql:32 (doc_review_licence_can: Sales reviews licence front, back and selfie, never coverage proof); web/src/app/staff/verify/[number]/page.tsx (Licence review for Sales)
+- Test: supabase/tests/99_sales_licence_review.sql
 - Asked: about Oct 25 (chat turn 1979; date inferred)
 - Owner: "Sales should approve licenses ya"
 - Rule: The Sales function gets the same licence review as customer service for licence front, back and selfie only. Coverage proof and the Protection Plan stay with Admin and customer service. Built as 0169 in Release 13 (not verified).
@@ -4063,9 +4066,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select not exists (select 1 from hiring_roles r where r.remote and r.questions::text ilike '%right to work%')
 
 ### REQ-345 Sales work modes: in person and remote
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: Built: 0174_sales_work_modes.sql (mode per profile, in person 10/15/20%, remote 5/10/15%, 400 touches, 1 tier drop, 2.5% floor, sourced-only credit, peak-hour cover, 15 minute reply target); web/src/features/sales/RemoteDuties.tsx:78 (daily checklist), SalesModesAdmin.tsx. Waits: the lawyer on docs/source/va_agreement_sales_modes_draft.md
+- Test: supabase/tests/99_r35k_rates_location.sql
 - Asked: about Oct 26 (chat turns 2056, 2060, 2062; date inferred)
 - Owner (2056): "the filipino sales staff are getting the same commission as the in person sales people but the in person sales people are arguably doing more work and have a lower cost of living, there should be something that the filipino sales team has to do thats more work than the in person sales team"
 - Owner (2060): "in person sales has no base. only commission. and theres no extra pay. and they have the same dashboard thats been built no?"
@@ -4076,6 +4079,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a hired Sales person has a mode; statements apply the mode's rates; the remote card, touches and minimum show; a 99_ test covers rates, the drop and the credit rules.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='staff_set_sales_mode')
 - Live check: sql select ((select sales_remote_tier_low_bps = 500 and sales_tier_mid_days = 50 and sales_tier_high_days = 100 from program_settings order by effective_from desc limit 1))
+- Live check: owner send docs/source/va_agreement_sales_modes_draft.md (Schedule A, Sales work modes) to the lawyer and approve it, then it is merged into va_agreement.md
 
 ### REQ-346 Create bookings through an API, not Claude in Chrome
 - Status: not started
@@ -4423,9 +4427,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: superseded by REQ-424: no one-deploy-a-day limit, nothing left to check
 
 ### REQ-375 One /staff portal; any mix of functions
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/next.config.ts:15-23 (/va and /field redirect to /staff); 0197 staff_set_functions:219 (any mix of functions; nav and permissions follow, web/src/features/staff/nav.ts)
+- Test: web/src/features/staff/nav.test.ts
 - Asked: Oct 28 (chat turns 2290, 2293; date inferred)
 - Owner: "How can I make Darren a field staff access as well as in person sales?" | "instead of /VA and /field it's just /staff that way I can give people access to different kinds of staff members altogether. Because an in person sales employee is definitely not a VA."
 - Rule: /va and /field redirect to /staff. Admin > Staff ticks any mix of Customer Service, Fleet, Finance, Sales in person, Sales remote and Field; the nav and permissions follow the ticks. One staff member (Darren) has Sales in person and Field. REQ-065 covers the label only.
@@ -4444,9 +4448,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_claim_create')
 
 ### REQ-377 Sales portal: requests, contact info, one clear next step, tested portals
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/booking-page/BookingPage.tsx:325,469-471 (renter phone and email for Sales), :400 (one Next step, the rest under More, web/src/features/admin/NextStep.tsx); 0057_sales_tracking.sql:364,409-424 (Sales opens pending payment bookings)
+- Test: web/tests/e2e/send-offer-flow.spec.ts; web/tests/e2e/offers-and-rentals.spec.ts
 - Asked: Oct 28 (chat turns 2298, 2300, 2304, 2306; date inferred)
 - Owner: "Darren is unable to click any buttons at all when somebody has a request ... He should be able to see contact info, as well as having the ability to send an offer. I don't think the portals have been tested enough." | "with request CC-10024 ... we don't see any rental agreement for them to sign. The next steps are just extremely unclear and there's way too many buttons." | "cc-10029, which doesnt even show up"
 - Rule: In-person Sales sees the renter's phone and email on a request and can send an offer after the wait, with the reason shown when buttons are locked. Sales opens bookings waiting for payment. Every booking shows one "Next step" line with one button and the rest under More. An e2e spec runs the Sales flow from request to offer. REQ-218 covers only the offer form.
@@ -4919,9 +4923,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='bookings' and column_name='bill_to')
 
 ### REQ-419 Sales staff add owners and request commission per owner
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 0340_sales_owner_recruitment.sql:18-28,380 (commission request per owner, flat or percent; nothing accrues before approval; none on company, partner or shareholder cars); 6409_req880_manager_commission_requests.sql (commission_request_decide); web/src/app/admin/commission-requests/page.tsx
+- Test: supabase/tests/99_req556_manager_invite_door.sql
 - Asked: Nov 1 (chat turns 2708, 2710; date inferred)
 - Owner: "sales staff dont have a way to add vehicle owners and get commission on that, can u fix that" | "dont set any values for commission, set it so that the sales person has to request either a flat rate or a percent for each owner they bring on"
 - Rule: A salesperson can invite or start an owner and is credited as source (only Admin can reassign). Each owner needs a commission request (flat or percent, base, duration) that Admin approves, changes or declines. Nothing accrues before approval. None on company or shareholder cars. Related: REQ-032, REQ-059.
@@ -5083,9 +5087,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: owner the Claude Doc CarmaCars knowledge base is a document outside the site and database; the owner opens it and confirms its refresh date matches the latest release
 
 ### REQ-433 Salesperson portal fixed; owner pipeline limited to own leads; "view as" matches
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 5134_r50s_lead_generators.sql:226 (my_owner_leads: own or credited only); web/src/app/staff/my-owner-leads/page.tsx; web/src/server/door.ts:41,56 (view as reads exactly as that person, read only)
+- Test: supabase/tests/99_r50h2_referral_credits.sql; web/tests/e2e/signin.spec.ts
 - Asked: Nov 1 (chat turns 2800, 2802; date inferred)
 - Owner: "Why does [a salesperson] see an owner pipeline with shit I've never seen before and also most his portal is broken with stuff that doesn't show up and important info that's missing and unable to see his bookings" | "The open as this person isn't fully accurate to how it looks btw"
 - Rule: Sales see only owner leads they added or were credited with. Sales get a My bookings list. Stale To do items and expired offers clear out. Waiting time shows in one humane format. Admin's "view as" renders exactly that person's portal. Related: REQ-377.
@@ -5486,9 +5490,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_trigger where tgname = 'bookings_zz_expired_dupes')
 
 ### REQ-469 ID review: the Approve all count is right
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/field/LicenceReview.tsx:88,103 (Approve all counts the images shown, none left after); web/src/features/portal/verify-steps.ts:2-11 (reviewed and approved); web/src/features/booking-page/readiness.ts:46-51 (additional driver only when there is one)
+- Test: web/src/features/portal/verify-steps.test.ts; web/src/features/booking-page/readiness.test.ts
 - Asked: Nov 6 (chat turn 3283; date inferred)
 - Owner: "when reviewing id's it says approve all (4) but theres only 3 things there and after clicking approve all it still says approve all (1)"
 - Rule: The Approve all button counts only the items shown, and after it runs the count is zero.
@@ -5510,9 +5514,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'override_apply')
 
 ### REQ-471 Manual pickup and return entry lets staff and Admin override a block when the trip must start
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 0770_r33k_overrides_book_now.sql and 1156 (handover_override with a reason, staff and Admin, logged; 5212 keeps the plate rule); web/src/features/handover/HandoverOverride.tsx on the booking page and web/src/app/staff/field/jobs/[id]/page.tsx
+- Test: supabase/tests/99_r33k_overrides_book_now.sql
 - Asked: Nov 6 (chat turn 3283; date inferred)
 - Owner: "manually entering the vehicle pickups / returns still doesnt let staff / admin override stuff when we absolutely need the trip to start, thats not correct."
 - Rule: Manual pickup and return entry accepts an override with a reason for staff and Admin, logged, so a trip starts when needed.
@@ -5533,9 +5537,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'incident_cards_allowed')
 
 ### REQ-473 Every portal user can change their email, password, phone and name
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: Live: SelfProfile and SignInSettings (name, password, phone, email) on renter, owner (rental partners too), staff, field and investor profiles. branch lszb3a-w03: 7021_req473_partner_contact.sql, web/src/features/referral/PartnerContact.tsx and the app's partner page (referral partners)
+- Test: supabase/tests/99_airwallex_payouts.sql; web/src/features/referral/partner-bank.test.ts
 - Asked: Nov 8 (chat turn 3327; date inferred)
 - Owner: "is [an owner] currently able to change his email? are all portal people able to change their emails/passwords/numbers/names?"
 - Rule: Every portal user (renter, owner, staff, investor, partner) changes their own email, password, phone and name, with a confirmation step on email and password changes.
@@ -5543,6 +5547,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'account_email_change')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'account_email_changed')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_preferred_name_save')
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_partner_contact_save')
 
 ### REQ-474 Owner onboarding: photos can be changed; the onboarding screens are clear; owners can upload a VIN list
 - Status: not started
@@ -5584,9 +5589,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select (app.settings()).photo_daily_budget_microusd * 30 <= 50000000
 
 ### REQ-477 Renter messages and history tab become one usage log with small filters
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 0850_r35r_activity_log.sql (renter_activity: email, text, chat, call, note, booking, payment, document, visit, newest first, filters); web/src/app/admin/renters/[id]/page.tsx:83 (ActivityLog, no separate history tab)
+- Test: supabase/tests/99_r35r_activity_log.sql
 - Asked: Nov 8 (chat turn 3358; date inferred)
 - Owner: "Our renters message and history tab needs to be just combined with all website usage messages calls everything maybe with small little filters for each type of usage, but having everything as one big log as default"
 - Rule: One log per renter shows messages, calls, texts and website usage together, newest first, with small filters per type. No separate history tab.
@@ -5673,8 +5678,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'field_shift_plan_drafts')
 
 ### REQ-525 A field person who quits loses their shifts after the day they asked to quit
-- Status: in progress
-- Proof: branch hr9-shifts-interviews (work in hand)
+- Status: done
+- Proof: 5671_req525_shifts_after_request.sql:1-20 (staff_resign_release frees every shift after the request day, staff_access_end wrapper, one Admin notice staff_shifts_freed_notice, data fix)
 - Test: GAP
 - Asked: Nov 29 14:31
 - Owner: "Make sure there's some sort of logic built in for when somebody quits this field stuff, their shifts get deleted for the days after the request to quit."
@@ -5717,9 +5722,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 were not read in this pass (read cap); 3524 to 3557 were extracted without a REQ-text dedupe of every line.
 
 ### REQ-484 Staff portals open in strict order: academy, agreement, WhatsApp, approval; 10 days without sign-in locks the account
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 1151_r35g_staff_onboarding_gate.sql (staff_gate_ok, the order); 3113_r48cm_comms.sql:17-19,56-57 (5 days unused suspends, staff_access_suspended email with restore link); 2320_r37_cs_lead_hold.sql:13,64-79 (lead back to the previous holder); web/src/features/staff-clock/TeamGroupCard.tsx:5
+- Test: supabase/tests/99_r46b_canada_todo_test_accounts.sql
 - Asked: Nov 8 to 11 (chat turns 3378, 3390, 3543, 3549, 3569, 3581, 3672, 3674; dates inferred)
 - Owner: "Woah why are check-ins being assigned to staff that literally just signed up. Stop that. They haven’t done the academy and they haven’t been assigned shifts yet." (3378)
 - Owner: "All staff accounts that currently exist have to get locked out until they finish the academy" (3390)
@@ -5778,8 +5783,8 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'ontario_licence_check')
 
 ### REQ-488 Field staff check-in and check-out of a shift records their location
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: 0881_r35t_clock_location.sql:20-34,72-73,103-114 (in and out location and time, flag no_location when refused, the clock in still saves); web/src/features/field-pay/HoursBoard.tsx:46 (Where, for the Admin)
 - Test: GAP
 - Asked: Nov 8 (chat turn 3406; date inferred)
 - Owner: "When field staff check in to a shift, it should take their location or something and same with checkout of a shift"
@@ -5889,9 +5894,9 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'mask_phone_text')
 
 ### REQ-496 Leads are never auto-assigned: any Sales person claims from one lead list, with a claim hold, pacing and a cap that grows
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 1152_r35g_leads_open_list.sql:2-51 (no auto-assign, claim hold, unclaim, cooldown, cap 3 plus 1 per 5 wins up to 10); 2320_r37_cs_lead_hold.sql (phone lead held for CS or Fleet); web/src/features/sales-leads/SalesDashboard.tsx:9 (claimed, close rate)
+- Test: supabase/tests/99_r37_no_credit_for_support.sql
 - Asked: Nov 8 and 9 (chat turns 3434, 3436, 3438, 3676, 3678; dates inferred)
 - Owner: "When clicking this lead, it goes to renter leads but I can’t see anything. And there’s no way to see the owner leads" (3434)
 - Owner: "There needs to be an extremely comprehensive lead list which sales people can claim from and work through. And claim rules have to be input where a lead can only be claimed for a certain amount of time" (3436)
@@ -5908,9 +5913,9 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'lead_claim')
 
 ### REQ-497 Field staff duties, portal and work history: prep, service, expenses, delivery, add-ons, on-the-spot help
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/app/staff/field/page.tsx (the day's work, spare-time cars, Help a renter: payment, deposit, licence, signature), field/shifts, field/sales; 0930_r35x_field_work.sql:10-15,60-68 (spend and service alert Fleet and Finance); emails/src/emails/applicant_hired.mjs:17-20 (no first-shift claim)
+- Test: supabase/tests/99_r50_field_reimbursements.sql
 - Asked: Nov 8 (chat turns 3408, 3419, 3421, 3423, 3425, 3443; dates inferred)
 - Owner: "Field stuff when they’re working, I have to make sure every single vehicle is clean and every single vehicle is checked in and checked out out of all bookings. And with extra time they should be taking listing photos of vehicles that don’t have them. They also need to be taken care of the vehicles that need service/are not roadworthy. Every time my vehicle gets serviced or maintained or get any work done to it. They must input it into the vehicle and also tell fleet and finance. (or you can build up an automation for that.) if they spend any money on gas or anything else like that, they must input it into the website right away. And when a booking requires a delivery, they must take care of that. And if any bookings require any add-ons, there must make sure the vehicle has the add-on in the car for the check in time" (3419)
 - Owner: "Make sure the field stuff portal is very well designed and easy to use and organized, and not confusing and whenever necessary things are combined" (3421)
@@ -5926,9 +5931,9 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'fx_addons_open')
 
 ### REQ-498 Field staff give their legal name, email, phone and payment details before they are paid
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 0931_r35x_field_shifts_pay.sql:283-370 (staff_pay_identity: legal name, SIN encrypted, cheque, completed_at), :398 fx_pay_details_todo; web/src/features/staff/PayDetailsPrompt.tsx; no pay without bank details (6683 payout_bank); the Admin verify step was dropped by the owner (REQ-1080)
+- Test: supabase/tests/99_r35c_payroll.sql
 - Asked: Nov 8 (chat turn 3404; date inferred)
 - Owner: "Field staff need to give us their sin numbers and void cheque and full legal name and email and phone number so that we can pay them."
 - Rule: Staff onboarding collects full legal name, email, phone and the payment details the owner named, stored only in the protected profile fields, never in the repo or in chat. No payout is released until an Admin verifies them. Related: REQ-067, REQ-472 pay-detail checks.
@@ -5980,9 +5985,9 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'program_settings' and column_name = 'photo_daily_budget_microusd')
 
 ### REQ-502 Staff and renter sign-up asks for a preferred name and accepts any country's phone number
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 1060_r35k_staff_onboarding.sql:26,224 (preferred name, users.greeting_name); web/src/app/staff/welcome/page.tsx:47-53 (name you go by, country); web/src/server/actions/phone-auth.ts:114-119 (any country code, no texted code). Renters set the name they go by on Account (display name)
+- Test: supabase/tests/99_r44_staff_in_canada.sql
 - Asked: Nov 8 (chat turns 3551, 3553; dates inferred)
 - Owner: "also ask each person for their preferred name and then save their contact as that . [a new hire] said it wont let him start academy btw" (3553)
 - Owner: "the filipinos are saying theyre only able to put in a canadian number and for that reason its not letting them make an account, fix that asap" (3551)
@@ -6010,7 +6015,7 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Decision (Dec 12, coordinator, later rule wins): the Sales one-step hire of this item is superseded by REQ-674 (Dec 2): every passer of the AI interview, Sales included, books the Wednesday live call. hiring_auto_hire_sales stays off. The rest of this item (AI interview for every role, Field 10 minute slots, Sales referral) is built.
 
 ### REQ-504 Customer service, Fleet and Finance clock in and out; Finance opens all of Partners; role pay is stored per role
-- Status: in progress
+- Status: done
 - Proof: Clock in and out for customer service, Fleet and Finance: migration 1061 (va_clock_in, va_clock_out, timesheet, reminder 15 minutes after the start time from program_settings.va_clock_starts), web/src/features/staff-clock/ClockCard.tsx on web/src/app/staff/page.tsx:121, hours on /staff/hours and /staff/timesheet. Finance opens every Partners page: web/src/app/staff/partners/page.tsx and web/src/app/staff/referral-partners/page.tsx (vaPage finance). Role pay stored per role: staff_agreement_defaults va.by_function cs 350, fleet 400, finance 200 (migrations 0057, 0059). Signing at first sign-in: migrations 1060, 1151 (staff onboarding gate), web/src/app/staff/sign.
 - Test: supabase/tests/99_req786_academy_practice.sql; web/src/features/staff-clock/model.test.ts
 - Asked: Nov 8 (chat turn 3541, 3543; dates inferred)
@@ -6035,9 +6040,9 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'hire_onboard')
 
 ### REQ-506 The weekly townhall: one fixed weekday at 1 pm, every staff member invited and on the deck, 30 minute deck, recording, lockout after 2 missed
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 1062_r35k_townhall.sql and 1068 (one weekday at 13:00, every staff member invited); 1505_r35c_townhall_deck.sql:287-322 (deck slides incl. cars by leads, occupancy, revenue; 30 minutes); 6401_req867_townhall_three_misses.sql:8 (lockout, 3 misses per owner Dec 7); web/src/app/investor/deck/page.tsx:34 (Search Console)
+- Test: supabase/tests/99_r50_in_site_calls.sql
 - Asked: Nov 8 to 10 (chat turns 3589, 3646, 3732, 3735, 3736, 3737, 3738, 3743; dates inferred)
 - Owner: "lets do the weekly townhalls on the least busy day of the week and lets make sure that ALL staff are attending and are featured somewhere on the deck" (3589)
 - Owner: "No just tell me the day of the week and then make the townhall that same day every week. And do like 1pm" (3646)
@@ -6097,8 +6102,8 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'job_applications' and column_name = 'location_country')
 
 ### REQ-510 Field staff missing from the Team chat get one follow-up, then lose access
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: 5673_req510_team_chat_followup.sql:1-25 (one follow-up with a deadline, then access ends, Admins get a To do; Settings > Staff shows Not in the Team chat; a person who leaves is flagged)
 - Test: GAP
 - Asked: Nov 9 (chat turns 3569, 3661; dates inferred)
 - Owner: "someone named [a person] joined the whatsapp chat and then left after." (3569)
@@ -6147,8 +6152,8 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'blindspot_box_override_log')
 
 ### REQ-513 Field staff see which add-ons each rental needs; Sales, Fleet and Customer service see the preparation progress
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: 0930_r35x_field_work.sql:216,260 (fx_addons_open, the prep checklist); 1107_r35x_prepare_progress.sql:1-12 (prepare_progress for Sales, CS, Fleet, Finance); web/src/features/booking-page/BookingPage.tsx:286-288; web/src/features/field/JobChecklist.tsx
 - Test: GAP
 - Asked: Nov 9 (chat turns 3667, 3670; dates inferred)
 - Owner: "it should be clear to field staff what add ons are necessary to prepare for each rental" (3667)
@@ -6370,9 +6375,9 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Live check: ci scripts/check-requirements.mjs
 
 ### REQ-531 VA break logger and a 10-minute inactivity alert
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 1800_r35d_breaks_idle.sql:150 (va_break_start, va_break_end), :357 (job_va_breaks_idle: alert after 10 idle minutes, paused on a break, a call and the townhall); web/src/features/staff-clock/ClockCard.tsx:11-16
+- Test: supabase/tests/03_flows.sql
 - Asked: Nov 11 (date inferred), chat turns 3865, 3870
 - Owner: "Need to include a break logger for the VAs. And a way to tell me if they've been inactive on the job for more than 10 minutes at a time." | "Make sure to pause the inactivity tracker when they are on break. Also when they are on call or in the Townhall."
 - Rule: A VA can start and end a break. An alert goes to the owner after 10 minutes of inactivity. The tracker is paused during a break, a call and the Townhall. The chat notes say it shipped in r35; not verified here.
@@ -6439,9 +6444,9 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-unanswered' and active and command ilike '%job_unanswered%')
 
 ### REQ-537 Field staff shift picker
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: Replaced by REQ-483 (Nov 29): nobody picks or claims a shift; the Admin plans the week by hand (5672 field_shifts_manual, 5850, web/src/features/shift-plan/PlanWeek.tsx)
+- Test: supabase/tests/99_r35t_field_assign_gate.sql
 - Asked: Nov 11 (date inferred), chat turn 3851
 - Owner: "Don't forget about the field staff shift picker."
 - Rule: Field staff can pick open shifts in the portal. Nothing assigns a shift by itself.
@@ -6449,6 +6454,7 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'field_shift_book')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'field_slot_publish')
 - Live check: sql select coalesce((select field_shifts_manual from program_settings limit 1), false)
+- Live check: superseded REQ-483 the owner replaced the shift picker with the Admin's Sunday manual plan (Nov 29)
 
 ### REQ-538 Answer the payment processor request and read the affiliate network email
 - Status: not started

@@ -18,5 +18,5 @@ export { sameName } from '../../../../../web/src/features/signing/names.ts';
 export { clearsPad } from '../../../../../web/src/features/signing/id-match.ts';
 export { ADMIN_EMAIL_NOTE, BOOKING_NOTE_CODES, minutesToTime, timeToMinutes } from '../../../../../web/src/features/notifications/prefs.ts';
 export { chipTone, dollars, invoiceMeta, PORTAL_WORDS, portalDetail, portalFacts, portalHeadline } from '../../../../../web/src/features/referral/model.ts';
-export { PARTNER_BANK_WORDS, type PartnerBankInput } from '../../../../../web/src/features/referral/partner-bank.ts';
+export { PARTNER_BANK_WORDS, PARTNER_CONTACT_WORDS, type PartnerBankInput, type PartnerContactInput } from '../../../../../web/src/features/referral/partner-bank.ts';
 export type { AccPartner, AccBlock, AccDoc, AccEsign, AccGiftCard, AccGuide, AccNotice, AccProfile, AccReach, AccSelf, AccSignIn, AccTerm, AccountResponses } from '../../../../../web/src/features/mobile-api/routes-account.ts';

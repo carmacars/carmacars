@@ -749,6 +749,9 @@
     "owners": [
      "Notifications has a new switch: App alerts instead of texts and emails. Receipts, agreements and charges still come by email.",
      "If you have open invoices, you are asked once to pick how to settle them. Your bank account is used for the next payout as soon as you save it."
+    ],
+    "partners": [
+     "On your partner page, Change my details: your name, mobile and email. A new email is used once you press the link we send to it."
     ]
    }
   }
