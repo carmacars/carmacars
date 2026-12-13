@@ -46,3 +46,10 @@ export function LivePortal({ tokens }: { tokens: Partial<Record<LiveArea, string
   useLive(topicsFor(path, tokens), refresh);
   return null;
 }
+
+/** REQ-716: a screen showing a kept copy (the database was busy) reads itself again once, after `ms`. */
+export function RefreshIn({ ms }: { ms: number }) {
+  const router = useRouter();
+  useEffect(() => { const t = setTimeout(() => router.refresh(), ms); return () => clearTimeout(t); }, [router, ms]);
+  return null;
+}

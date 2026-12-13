@@ -185,3 +185,17 @@ test('BR-460: the lead page starts its three reads together, and only a missing 
   for (const read of ["'sales_lead'", "'intent'", "'lead_context'"]) assert.ok(all.includes(read), `${read} is read inside the one Promise.all`);
   assert.ok(lead.includes('isBusy(e)'), 'a busy database is rethrown, not turned into notFound');
 });
+
+test('REQ-716: a busy read keeps the person\'s last good list (5 minutes), any other error still fails', async () => {
+  const { keptReader } = await import('./busy.ts');
+  let t = Date.parse('2026-12-03T07:20:00Z');
+  const read = keptReader<string[]>(() => t);
+  const busy = () => Promise.reject(new Error('The system was busy and nothing was changed. Try again in a moment.'));
+  assert.deepEqual(await read('u1:all', async () => ['a', 'b']), { data: ['a', 'b'], keptAt: null });
+  t += 60_000;
+  assert.deepEqual(await read('u1:all', busy), { data: ['a', 'b'], keptAt: Date.parse('2026-12-03T07:20:00Z') });
+  await assert.rejects(read('u2:all', busy), /busy/);
+  await assert.rejects(read('u1:all', () => Promise.reject(new Error('Lead not found'))), /not found/);
+  t += 5 * 60_000;
+  await assert.rejects(read('u1:all', busy), /busy/);
+});
