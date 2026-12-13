@@ -136,8 +136,14 @@ function Browser({ cars, labels, classes, maxDays, gate, p, sync }: Props & { p:
     const s = q.toString();
     // only when the address changes, and with the router's own history state: a replaceState with null state makes the
     // app router restore its tree from the address, which renders this again (Safari stopped a loop of these at 100)
+    // REQ-1059 (Dec 13 09:53 UTC, iPhone Safari): dragging the price slider changes max many times a second, and Safari
+    // throws after 100 address writes in 10 s; the address is written once the filters rest for 300 ms
     const next = `/cars${s ? '?' + s : ''}`;
-    if (sync && window.location.pathname + window.location.search !== next) window.history.replaceState(window.history.state, '', next);
+    if (!sync) return;
+    const t = window.setTimeout(() => {
+      if (window.location.pathname + window.location.search !== next) window.history.replaceState(window.history.state, '', next);
+    }, 300);
+    return () => window.clearTimeout(t);
   }, [sync, hasDates, dates.from, dates.to, tf, tt, mode, cls, seats, trans, inst, make, modelOk, col, max, sort, maxP, qText, quiz]);
 
   useEffect(() => { document.documentElement.style.overflow = panel ? 'hidden' : ''; return () => { document.documentElement.style.overflow = ''; }; }, [panel]);

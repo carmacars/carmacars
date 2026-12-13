@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
 import { PageSkeleton, shapeFor, type Shape } from './skeletons';
+import { historyThrottled } from '@/lib/nav/same-page';
 
 // r48 speed (docs/changes/2026-11-20-r48-perf.md): instant feedback on every tap, on every page, in one place.
 //  - A link to another page: the brand-red bar at the top starts at once, and after a moment (so a fast page never
@@ -141,8 +142,17 @@ export function RouteProgress() {
     // r48 ops: after the write, not during it: the router writes the address inside an insertion effect, where a state
     // change is not allowed (React: "useInsertionEffect must not schedule updates"); features/live/beacon.ts waits the same way
     const wrote = () => queueMicrotask(() => { if (location.href !== at) { at = location.href; finish(); } });
-    history.pushState = function (...args: Parameters<History['pushState']>) { realPush.apply(this, args); wrote(); };
-    history.replaceState = function (...args: Parameters<History['replaceState']>) { realReplace.apply(this, args); wrote(); };
+    history.pushState = function (...args: Parameters<History['pushState']>) {
+      try { realPush.apply(this, args); } catch (e) { if (!historyThrottled(e)) throw e; console.warn('[nav] the browser refused an address write (too many)'); return; }
+      wrote();
+    };
+    // REQ-1059 (Dec 13 01:53 UTC, iPhone Safari on an academy page): Safari throws a SecurityError after 100 address writes in
+    // 10 s. The router writes the address in an insertion effect, so the throw broke the whole page; a write Safari refuses
+    // only leaves the address as it was, so it is dropped with a note instead
+    history.replaceState = function (...args: Parameters<History['replaceState']>) {
+      try { realReplace.apply(this, args); } catch (e) { if (!historyThrottled(e)) throw e; console.warn('[nav] the browser refused an address write (too many)'); return; }
+      wrote();
+    };
     // Back and Forward come from the router's cache in place: nothing to show, only the address to follow
     const onPop = () => { at = location.href; };
     // the browser restored this page from its cache (Back after a full page load): nothing is pending any more

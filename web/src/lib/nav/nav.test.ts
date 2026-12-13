@@ -2,7 +2,7 @@ import { describe, it, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { samePageHash, scrollOption, staysOnPage } from './same-page.ts';
+import { historyThrottled, samePageHash, scrollOption, staysOnPage } from './same-page.ts';
 import { filterUseRows, newlyUsed } from '../../features/list-filters/use-counts.ts';
 
 describe('staysOnPage: a click on the page you are on keeps the scroll', () => {
@@ -91,4 +91,12 @@ test('REQ-453: only a filter whose value is new counts as a use, and the report 
   assert.deepEqual(newlyUsed(['status', 'sort', 'q'], (n) => cur[n] ?? null, { status: 'paid', q: 'abc' }), []);
   const r = filterUseRows([{ list: 'b', filter: 'x', uses: 1, days: 1 }, { list: 'a', filter: 'y', uses: 5, days: 2 }, { list: 'a', filter: 'x', uses: 1, days: 1 }]);
   assert.deepEqual(r.map((x) => `${x.list}.${x.filter}`), ['a.y', 'a.x', 'b.x']);
+});
+
+test('REQ-1059: Safari refusing too many address writes is told apart from other errors (RouteProgress drops it, never breaks the page)', () => {
+  const safari = Object.assign(new Error('Attempt to use history.replaceState() more than 100 times per 10 seconds'), { name: 'SecurityError' });
+  assert.equal(historyThrottled(safari), true);
+  assert.equal(historyThrottled(Object.assign(new Error('The operation is insecure.'), { name: 'SecurityError' })), false);
+  assert.equal(historyThrottled(new TypeError('more than 100 times')), false);
+  assert.equal(historyThrottled(null), false);
 });
