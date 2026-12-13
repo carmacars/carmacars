@@ -11,10 +11,19 @@ import { ProtectionChange } from './ProtectionChange';
 import { BookingAddons, WinterTireCard } from './BookingAddons';
 import { InsurerClaimEdit, InsurerFeesCard } from './Insurers';
 import { CarChange } from './CarChange';
+import { MoneySync, Unmatched } from './Unmatched';
+import { ClaimForm, ClaimItemForm, DepositChange, InvoiceBuilder, TiresForm } from './forms-1131';
 
 // REQ-842 slice 2: the native counterparts of the website's client components in this area, by the website's id
 // (module#Export, the id the screen route sends).
 export const CLIENTS: Record<string, ClientComp> = {
+  'features/finance/MoneySync.tsx#MoneySync': MoneySync as ClientComp,
+  'features/finance/InvoiceBuilder.tsx#InvoiceBuilder': InvoiceBuilder as ClientComp,
+  'features/company-claims/ClaimForms.tsx#ClaimForm': ClaimForm as ClientComp,
+  'features/company-claims/ClaimForms.tsx#ClaimItemForm': ClaimItemForm as ClientComp,
+  'features/money/DepositChange.tsx#DepositChange': DepositChange as ClientComp,
+  'features/vehicles/TiresForm.tsx#TiresForm': TiresForm as ClientComp,
+  'features/finance/Unmatched.tsx#Unmatched': Unmatched as ClientComp,
   'features/money/BookingMoney.tsx#BookingMoney': BookingMoney,
   'features/money/BookingFees.tsx#BookingFees': BookingFees,
   'features/money/BookingEdit.tsx#BookingEdit': BookingEdit,

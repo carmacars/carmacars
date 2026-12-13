@@ -10108,5 +10108,15 @@
   "done_when": "airwallex_account on the live site returns wallet lines (or a wallet_error naming the missing key permission), and Owner money > Payouts shows the CAD balance.",
   "reason": "web/src/integrations/payments/payment-account-provider-api.ts (balances), web/src/features/api-access/payment-account-provider-inspect.ts (walletView), web/src/server/payment-account-provider-payouts.ts (guard), web/src/features/payouts/WalletStrip.tsx, migrations/6731_req1125_wallet_short_guard.sql",
   "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1125), supabase/tests/99_airwallex_payouts.sql (section 8)"
+ },
+ {
+  "id": "REQ-1131",
+  "title": "Each app portal shows what that role needs, has the maps, and has every website feature",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 13 2026 02:30 UTC (Abbas, on the latest TestFlight build)",
+  "done_when": "on a TestFlight build, each of the 9 roles sees its website portal's tabs and menu, the Fleet map, Field map, Visitors map and pulse card show streets, and docs/apps/parity.md has no \"todo\" row.",
+  "reason": "apps/carmacars-native/src/ui/clients/cars/tracking.tsx (FleetMap on NativeMap), src/ui/clients/smisc/VisitorPulse.tsx (PulseMap on NativeMap), src/logic/roles.ts (tabs per role)",
+  "test": "apps/carmacars-native/src/logic/staff.test.ts (tabs per role)"
  }
 ]

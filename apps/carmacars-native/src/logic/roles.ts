@@ -3,10 +3,10 @@
 import type { Roles } from '../shared.ts';
 import { staffTop, type TopLink } from '../shared.ts';
 
-export type Tab = 'home' | 'explore' | 'trips' | 'field' | 'inbox' | 'leads' | 'owner' | 'investor' | 'more' | 'profile' | 'todo' | 'bookings' | 'fleet' | 'w1' | 'w2' | 'w3' | 'w4';
+export type Tab = 'home' | 'explore' | 'trips' | 'field' | 'inbox' | 'leads' | 'owner' | 'investor' | 'imodel' | 'idocs' | 'iupdates' | 'more' | 'profile' | 'todo' | 'bookings' | 'fleet' | 'w1' | 'w2' | 'w3' | 'w4';
 /** The staff tabs w1 to w4: the staff portal's top bar buttons, in order (their labels come from staffTabs). */
 export const WORK_TABS = ['w1', 'w2', 'w3', 'w4'] as const;
-export const TAB_LABEL: Record<Tab, string> = { home: 'Home', explore: 'Cars', trips: 'Trips', field: 'Today', inbox: 'Messages', leads: 'Leads', owner: 'My cars', investor: 'Investments', more: 'More', profile: 'Account',
+export const TAB_LABEL: Record<Tab, string> = { home: 'Home', explore: 'Cars', trips: 'Trips', field: 'Today', inbox: 'Messages', leads: 'Leads', owner: 'My cars', investor: 'Home', imodel: 'Live sheets', idocs: 'Documents', iupdates: 'Updates', more: 'More', profile: 'Account',
   todo: 'To do', bookings: 'Bookings', fleet: 'Cars', w1: 'To do', w2: 'Work', w3: 'Work', w4: 'Work' };
 /** At most five tabs, as on every phone app; the rest sits in More or Account. */
 const MAX_TABS = 5;
@@ -32,6 +32,10 @@ export function tabsFor(r: Roles | null, portal?: string | null): Tab[] {
     const links = staffTabs(r);
     return [...WORK_TABS.slice(0, Math.max(1, links.length)), 'more'];
   }
+  // REQ-1131 (Abbas Dec 13: "show things that aren't necessarily relevant and don't show things that should be there"):
+  // an investor's tabs are the investor portal's menu (INVESTOR_NAV), never the public car search. Someone who holds two
+  // portals picks one on Choose a portal (onlyPortal above). The owner and renter tabs are the app thread's (1dwcnq).
+  if (r.investor && !r.owner && !r.va && !r.field) return ['investor', 'imodel', 'idocs', 'iupdates', 'profile'];
   const t: Tab[] = [];
   if (r.field && !held) t.push('field');
   if ((r.va || r.field || r.admin) && !held) t.push('inbox');

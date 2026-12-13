@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import { useApp } from '@/app-state';
+import { NativeMap, type DotSpec } from '../ops/MapView';
 import { usePortalAct } from '@/api/portal';
 import { getFlag, setFlag } from '@/native';
 import { Appear, useReducedMotion } from '@/ui/kit';
@@ -13,8 +14,7 @@ import { ago, bars, KIND, topLocations, type Pulse, type PulseEvent } from './ru
 // features/pulse/VisitorPulse.tsx: the live visitor card on the staff home page (REQ-676, REQ-677). Anonymous: a dot is
 // a city, the totals are unique browsers with bots and staff left out. Read every 30 seconds (the site's /api/pulse, as
 // smisc.pulse). The card is black like the website's (its own palette in pulse.css, copied below). The map is drawn
-// natively: the pins, home base and the arcs to the rentals on the dark map tile, framed as the website frames them;
-// the app draws no street tiles (no map library in the app), so it has no globe, like the website's Canvas map.
+// natively on the real street map (ops/MapView, MapLibre): the pins, home base and the arcs to the rentals.
 const VP = { ink: '#0a0b0e', ink2: '#14161c', up: '#4ade80', down: '#ff6b73', map: '#0a0d13', map2: '#182033', edge: '#243049', bright: '#e8eef8', white: '#ffffff', cyan: '#22d3ee', indigo: '#6366f1', line: 'rgba(255,255,255,0.1)', text: '#f5f6f8', text2: '#a3a9b6', tile: 'rgba(255,255,255,0.045)' } as const;
 const evKey = (x: PulseEvent) => `${x.kind}|${x.at}|${x.city ?? ''}`;
 const day = (s: string) => new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${s}T12:00:00Z`));
@@ -83,50 +83,25 @@ function Bars({ title, items, testID, hide }: { title: string; items: Array<{ ke
   );
 }
 
-/** One pin that ripples once when it arrives (a new event), unless the phone asks for reduced motion. */
-const ACircle = Animated.createAnimatedComponent(Circle);
-function Ripple({ x, y, tint }: { x: number; y: number; tint: string }) {
-  const reduce = useReducedMotion();
-  const v = useRef(new Animated.Value(0)).current;
-  useEffect(() => { if (!reduce) Animated.timing(v, { toValue: 1, duration: 900, easing: Easing.out(Easing.quad), useNativeDriver: false }).start(); }, [reduce, v]);
-  if (reduce) return null;
-  return <ACircle cx={x} cy={y} r={v.interpolate({ inputRange: [0, 1], outputRange: [4, 26] })} fill="none" stroke={tint} strokeWidth={2} opacity={v.interpolate({ inputRange: [0, 1], outputRange: [0.9, 0] })} />;
-}
-
-function PulseMap({ d, fresh, width }: { d: Pulse; fresh: Set<string>; width: number }) {
-  const H = 300;
-  const pins = useMemo(() => {
-    const out: Array<{ id: string; lng: number; lat: number; tint: string; r: number; fresh: boolean }> = [];
-    d.places.forEach((p, i) => out.push({ id: `p${i}`, lng: p.lng, lat: p.lat, tint: p.live > 0 ? VP.cyan : VP.indigo, r: p.n >= 5 ? 6 : 4.5, fresh: false }));
-    d.orders.forEach((o, i) => out.push({ id: `o${i}`, lng: o.lng, lat: o.lat, tint: KIND.booking.colour, r: 6, fresh: false }));
-    d.events.filter((x) => x.kind !== 'booking' && x.lat !== null && x.lng !== null).forEach((x, i) => out.push({ id: `e${i}`, lng: x.lng!, lat: x.lat!, tint: KIND[x.kind].colour, r: 6, fresh: fresh.has(evKey(x)) }));
+/** The map: the real street map (MapLibre with the site's own tiles, ops/MapView), as the website's MapEngine on the pulse
+ *  card: a dot per city (cyan while someone is there now), the rentals, the events with their colours, home base and the
+ *  arcs from it to each rental. */
+function PulseMap({ d, fresh }: { d: Pulse; fresh: Set<string>; width: number }) {
+  const { config } = useApp();
+  const site = (config?.site_url ?? '').replace(/\/$/, '');
+  const dots = useMemo(() => {
+    const out: DotSpec[] = [];
+    const dot = (id: string, lng: number, lat: number, colour: string, live: boolean, isNew: boolean, who: string): DotSpec => ({ id, lng, lat, colour, hot: live, live, fresh: isNew, lead: false, who, known: false });
+    d.places.forEach((p, i) => out.push(dot(`p${i}`, p.lng, p.lat, p.live > 0 ? VP.cyan : VP.indigo, p.live > 0, false, `${p.city ?? 'Visitors'}: ${p.n}`)));
+    d.orders.forEach((o, i) => out.push(dot(`o${i}`, o.lng, o.lat, KIND.booking.colour, false, false, 'Rental')));
+    d.events.filter((x) => x.kind !== 'booking' && x.lat !== null && x.lng !== null).forEach((x, i) => out.push(dot(`e${i}`, x.lng!, x.lat!, KIND[x.kind].colour, true, fresh.has(evKey(x)), x.city ?? '')));
     return out;
   }, [d, fresh]);
-  // frame the pins near home: one far visitor must not shrink the whole map (the website's rule)
-  const near = pins.filter((p) => Math.abs(p.lat - HOME_BOUNDS[1] - 0.57) < 1.6 && Math.abs(p.lng - (HOME_BOUNDS[0] + 0.5)) < 2.4);
-  const b: Bounds = frameBounds(near);
-  const pad = 24;
-  const k = Math.cos((((b[1] + b[3]) / 2) * Math.PI) / 180);
-  const spanX = (b[2] - b[0]) * k, spanY = b[3] - b[1];
-  const scale = Math.min((width - 2 * pad) / spanX, (H - 2 * pad) / spanY);
-  const ox = (width - spanX * scale) / 2, oy = (H - spanY * scale) / 2;
-  const xy = (lng: number, lat: number) => ({ x: ox + (lng - b[0]) * k * scale, y: oy + (b[3] - lat) * scale });
-  const hq = d.hq ? xy(d.hq.lng, d.hq.lat) : null;
+  const orders = useMemo(() => d.orders.map((o) => [o.lng, o.lat] as [number, number]), [d.orders]);
   return (
-    <Svg width={width} height={H}>
-      <Rect x={0} y={0} width={width} height={H} fill={VP.map} />
-      {Array.from({ length: 7 }, (_, i) => <Path key={`g${i}`} d={`M0 ${(H / 6) * i} H${width}`} stroke={VP.map2} strokeWidth={1} />)}
-      {Array.from({ length: 9 }, (_, i) => <Path key={`v${i}`} d={`M${(width / 8) * i} 0 V${H}`} stroke={VP.map2} strokeWidth={1} />)}
-      {hq ? d.orders.map((o, i) => {
-        const e = xy(o.lng, o.lat);
-        const mx = (hq.x + e.x) / 2, my = Math.min(hq.y, e.y) - 30;
-        return <Path key={`a${i}`} d={`M${hq.x} ${hq.y} Q${mx} ${my} ${e.x} ${e.y}`} stroke={KIND.booking.colour} strokeWidth={1.6} fill="none" opacity={0.75} />;
-      }) : null}
-      {pins.map((p) => { const q = xy(p.lng, p.lat); return (
-        <Circle key={p.id} cx={q.x} cy={q.y} r={p.r} fill={p.tint} stroke={VP.map} strokeWidth={1.5} opacity={0.95} />); })}
-      {pins.filter((p) => p.fresh).map((p) => { const q = xy(p.lng, p.lat); return <Ripple key={`r${p.id}`} x={q.x} y={q.y} tint={p.tint} />; })}
-      {hq ? <Circle cx={hq.x} cy={hq.y} r={7} fill={VP.white} stroke={color.red} strokeWidth={3} /> : null}
-    </Svg>
+    <View style={{ height: 300 }}>
+      <NativeMap site={site} dots={dots} cars={[]} people={[]} focus={null} tv={false} hq={d.hq ?? null} orders={orders} onSelect={() => {}} />
+    </View>
   );
 }
 

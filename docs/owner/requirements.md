@@ -11755,3 +11755,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/integrations/payments/airwallex-api.ts (balances), web/src/features/api-access/airwallex-inspect.ts (walletView), web/src/server/airwallex-payouts.ts (guard), web/src/features/payouts/WalletStrip.tsx, supabase/migrations/6731_req1125_wallet_short_guard.sql
 - Test: web/src/integrations/payments/airwallex.test.ts (REQ-1125), supabase/tests/99_airwallex_payouts.sql (section 8)
 - Done when: airwallex_account on the live site returns wallet lines (or a wallet_error naming the missing key permission), and Owner money > Payouts shows the CAD balance.
+
+### REQ-1131 Each app portal shows what that role needs, has the maps, and has every website feature
+- Status: in progress
+- Asked: Dec 13 2026 02:30 UTC (Abbas, on the latest TestFlight build)
+- Owner: "Lots of the different portal views show things that aren't necessarily relevant and don't show things that should be there. And where's the map?? Every single feature of the website needs to be on the app"
+- Rule: each role's app tabs and home follow that role's website portal (its top bar and menu), nothing from another role or the public site in their place. Every map on the website is a real street map in the app (MapLibre with the site's own tiles), never a drawn stand-in: Visitors, the Live map, the Fleet and Field car maps, the visitor pulse. Every website page and interactive feature has its app counterpart (docs/apps/parity.md lists each).
+- Proof: apps/carmacars-native/src/ui/clients/cars/tracking.tsx (FleetMap on NativeMap), src/ui/clients/smisc/VisitorPulse.tsx (PulseMap on NativeMap), src/logic/roles.ts (tabs per role)
+- Test: apps/carmacars-native/src/logic/staff.test.ts (tabs per role)
+- Done when: on a TestFlight build, each of the 9 roles sees its website portal's tabs and menu, the Fleet map, Field map, Visitors map and pulse card show streets, and docs/apps/parity.md has no "todo" row.
+- Live check: code apps/carmacars-native/src/ui/clients/cars/tracking.tsx has "NativeMap"

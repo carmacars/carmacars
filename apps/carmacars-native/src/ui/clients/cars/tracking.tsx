@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { Alert, AppState, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import Svg, { Circle, Line as SvgLine, Polyline, Rect } from 'react-native-svg';
+import { NativeMap, type CarSpec } from '../ops/MapView';
+import { useApp } from '@/app-state';
 import { color, radius, space, TOUCH, type } from '@/theme';
 import { Button, Notice, Row } from '@/ui/kit';
 import type { ClientComp } from '../types';
@@ -168,37 +169,22 @@ export const FleetTracking: ClientComp<P> = ({ p, ctx }) => {
   );
 };
 
-/** The map: the box that holds the area and every car (the web's first framing), equirectangular, north up. */
-function FleetMap({ cars, now, sel, trail, zone, hq, spot, onCar }: { cars: TrackedCar[]; now: number; sel: string | null; trail: Array<[number, number]> | null; zone: Array<[number, number]> | null;
+/** The map: the real street map (MapLibre with the site's own tiles, ops/MapView), as the website's MapEngine: every
+ *  car coloured by its tracker state, the chosen trip's route and the geofence ring. */
+function FleetMap({ cars, now, sel, trail, zone, hq, onCar }: { cars: TrackedCar[]; now: number; sel: string | null; trail: Array<[number, number]> | null; zone: Array<[number, number]> | null;
   hq: { lat: number; lng: number } | null; spot: [number, number] | null; onCar: (id: string) => void }) {
-  const [w, setW] = useState(0);
-  const h = 320;
-  const b: Bounds = [...HOME_BOUNDS];
-  const grow = (lng: number, lat: number, m: number) => { b[0] = Math.min(b[0], lng - m); b[1] = Math.min(b[1], lat - m); b[2] = Math.max(b[2], lng + m); b[3] = Math.max(b[3], lat + m); };
-  for (const c of cars) grow(c.pos!.lng, c.pos!.lat, 0.05);
-  for (const [lng, lat] of trail ?? []) if (inBounds(lng, lat, MAX_BOUNDS)) grow(lng, lat, 0.02);
-  const cos = Math.cos((((b[1] + b[3]) / 2) * Math.PI) / 180);
-  const kx = w / ((b[2] - b[0]) * cos), ky = h / (b[3] - b[1]), k = Math.min(kx, ky);
-  const ox = (w - (b[2] - b[0]) * cos * k) / 2, oy = (h - (b[3] - b[1]) * k) / 2;
-  const X = (lng: number) => ox + (lng - b[0]) * cos * k, Y = (lat: number) => oy + (b[3] - lat) * k;
-  const pts = (l: Array<[number, number]>) => l.map(([lng, lat]) => `${X(lng)},${Y(lat)}`).join(' ');
+  const { config } = useApp();
+  const site = (config?.site_url ?? '').replace(/\/$/, '');
+  const specs = useMemo(() => cars.map((c): CarSpec => {
+    const st = stateOf(c, now);
+    return { id: c.vehicle_id, lng: c.pos!.lng, lat: c.pos!.lat, status: c.booking?.status === 'on_rent' ? 'on_rent' : 'available', colour: STATE[st].colour,
+      heading: st === 'moving' ? c.pos!.heading ?? 0 : null, photo: null,
+      label: `${c.name}${c.code ? ` (${c.code})` : ''}: ${stateLine(c, now)}${c.booking?.renter ? `, ${c.booking.renter}` : ''}` };
+  }), [cars, now]);
+  const focus = useMemo(() => { const c = cars.find((x) => x.vehicle_id === sel); return c ? { id: c.vehicle_id, lng: c.pos!.lng, lat: c.pos!.lat } : null; }, [cars, sel]);
   return (
-    <View testID="ft-map" style={s.map} onLayout={(e) => setW(e.nativeEvent.layout.width)} accessibilityLabel={`Map of ${cars.length} cars`}>
-      {w ? <Svg width={w} height={h}>
-        <Rect x={0} y={0} width={w} height={h} fill="#0b1220" />
-        {[0.25, 0.5, 0.75].map((f) => <SvgLine key={`v${f}`} x1={w * f} y1={0} x2={w * f} y2={h} stroke="#1e293b" strokeWidth={1} />)}
-        {[0.25, 0.5, 0.75].map((f) => <SvgLine key={`h${f}`} x1={0} y1={h * f} x2={w} y2={h * f} stroke="#1e293b" strokeWidth={1} />)}
-        {zone ? <Polyline points={pts(zone)} fill="none" stroke="#a78bfa" strokeWidth={1.5} strokeDasharray="4 4" /> : null}
-        {trail?.length ? <Polyline points={pts(trail)} fill="none" stroke="#f472b6" strokeWidth={3} /> : null}
-        {hq ? <Rect x={X(hq.lng) - 5} y={Y(hq.lat) - 5} width={10} height={10} fill="#ffffff" accessibilityLabel="The office" /> : null}
-        {spot ? <Circle cx={X(spot[0])} cy={Y(spot[1])} r={16} fill="none" stroke="#f87171" strokeWidth={2} /> : null}
-        {cars.map((c) => {
-          const st = stateOf(c, now), on = sel === c.vehicle_id, x = X(c.pos!.lng), y = Y(c.pos!.lat);
-          return (
-            <Circle key={c.vehicle_id} cx={x} cy={y} r={on ? 11 : 8} fill={STATE[st].colour} stroke={on ? '#ffffff' : '#0b1220'} strokeWidth={on ? 3 : 2}
-              onPress={() => onCar(c.vehicle_id)} accessibilityLabel={`${c.name}${c.code ? ` (${c.code})` : ''}: ${stateLine(c, now)}${c.booking?.renter ? `, ${c.booking.renter}` : ''}`} />);
-        })}
-      </Svg> : null}
+    <View testID="ft-map" style={[s.map, { height: 340 }]} accessibilityLabel={`Map of ${cars.length} cars`}>
+      <NativeMap site={site} dots={[]} cars={specs} people={[]} focus={focus} tv={false} hq={hq} trail={trail} zone={zone} selCar={sel} onSelect={() => {}} onSelectCar={onCar} />
     </View>
   );
 }

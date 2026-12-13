@@ -6,7 +6,7 @@ import { Appear, Button, Card, Field, Notice, StepBar } from '@/ui/kit';
 import { WhenField } from '@/ui/inputs';
 import { when } from '@/logic/format';
 import type { ClientComp } from '../types';
-import { B, Head, Hint, Said, Select, Small, Toggle, at, cents$, instantOf, localParts, useCall, useRun, type Msg } from './parts';
+import { B, Head, Hint, Said, Select, Small, Toggle, at, cents$, instantOf, localParts, openOut, useCall, useRun, type Msg } from './parts';
 import { balanceWords, claimFree, claimView, versionLabel, type BookingVersion, type BookingVersions as Data, type ClaimState, type RestorePreview } from './rules';
 import { CarPick } from '../common/car-pick';
 
@@ -240,6 +240,15 @@ export const ClaimGate: ClientComp<{ testId?: string; explain?: boolean }> = ({ 
       <View testID={p.testId} pointerEvents={v.locked ? 'none' : 'auto'} accessibilityState={{ disabled: v.locked }} importantForAccessibility={v.locked ? 'no-hide-descendants' : 'auto'} style={v.locked ? { opacity: 0.45 } : undefined}>{kids}</View>
     </>
   );
+};
+
+/** 6400 (REQ-869; REQ-1131 on the phone): the renter's email address, off until the person has tried to call. */
+const CALL_FIRST_TEXT = 'Call them first. An attempt counts, even if they do not answer. Then you can text or email.';
+export const RequestMail: ClientComp<{ email: string; testId?: string }> = ({ p }) => {
+  const c = useContext(C);
+  return c?.state?.text_blocked
+    ? <Text testID={p.testId} style={[type.small, { color: color.muted }]} accessibilityHint={CALL_FIRST_TEXT}>{`${p.email} (call first)`}</Text>
+    : <Button label={p.email} variant="text" onPress={() => openOut(`mailto:${p.email}`)} testID={p.testId} />;
 };
 
 // ---------------------------------------------------------------- Milestones
