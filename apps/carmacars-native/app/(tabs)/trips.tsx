@@ -9,6 +9,8 @@ import { Appear, Busy, Button, Card, Empty, Failed, H1, H2, Notice, P, Row, Scre
 import { CheckinLine, HeroCard, NextPanel, StatusBadge, Tracker, useGo } from '@/ui/renter/parts';
 import { LoyaltyCard } from '@/ui/renter/loyalty';
 import { RenterTop } from '@/ui/account/top';
+import { PullActions } from '@/ui/screen/pull-actions';
+import { PULL_LISTS } from '../../../../web/src/features/pull-refresh/lists.ts';
 import { Discounts } from '../account/rewards';
 import type { SavedDiscount } from '@/logic/account/shared';
 
@@ -32,7 +34,8 @@ export default function Trips() {
   const pastList = <View style={{ gap: space.sm }}>{h.past.map((t) => <PastCard key={t.number} t={t} />)}</View>;
 
   return (
-    <Screen onRefresh={home.reload} refreshing={home.refreshing} testID="trips" grouped>
+    <PullActions onRefresh={home.reload} refreshing={home.refreshing} testID="trips" grouped
+      actions={PULL_LISTS['/account']!.actions.map((a) => ({ key: a.key, label: a.label, glyph: a.glyph, onPress: () => go(a.to) }))}>
       {home.error ? <Notice tone="warn">{home.error}</Notice> : null}
       <RenterTop />
       {l ? (
@@ -90,7 +93,7 @@ export default function Trips() {
           ))}
         </View>
       ) : null}
-    </Screen>
+    </PullActions>
   );
 
   function TripCard({ t }: { t: TripRow }) {

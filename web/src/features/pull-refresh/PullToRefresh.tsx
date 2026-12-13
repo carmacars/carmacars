@@ -9,7 +9,7 @@ import './pull-refresh.css';
 
 // r50: drag down from the top to refresh, where the browser gives none: the CarmaCars app (<html data-shell="app">, whose
 // body turns the bounce off) and the site added to a home screen (display-mode standalone). REQ-845 (one gesture, many
-// responses): on a touch phone, a list named in lists.ts (To do, Bookings, Cars) also takes the pull in a browser, and
+// responses): on a touch phone, a list named in lists.ts (To do, Bookings, Leads, Chats, Cars and the renter's My bookings) also takes the pull in a browser, and
 // pulled further and held it shows a tray of that list's actions; a short pull on a list with a search opens the search.
 // Branded (Abbas Dec 7: "nicer and more appealing pull down to refresh"): a car cutout drives in with the pull, idles while
 // the page loads, then drives off to the right; reduced motion, or no cutout yet, shows the red ring. The numbers and the

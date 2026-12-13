@@ -73,6 +73,8 @@ const ScrollCtx = createContext<{ scrollTo: (y: number) => void } | null>(null);
 export const GROUPED_BG = '#F2F2F7';
 const GroupedCtx = createContext(false);
 export const useGrouped = () => useContext(GroupedCtx);
+/** REQ-845: a grouped screen drawn by the shared pull-down (screen/pull-actions.tsx) instead of Screen. */
+export const GroupedProvider = GroupedCtx.Provider;
 export const useScrollTo = () => useContext(ScrollCtx)?.scrollTo ?? ((_y: number) => undefined);
 
 export function Screen({ children, onRefresh, refreshing = false, footer, padded = true, testID, grouped = false }: { children: ReactNode; onRefresh?: () => void; refreshing?: boolean; footer?: ReactNode; padded?: boolean; testID?: string; grouped?: boolean }) {
