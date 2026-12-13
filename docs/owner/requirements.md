@@ -6723,6 +6723,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "a mandatory field ... when the oil change is next due ... the current odometer"
 - Rule: Owner vehicle onboarding requires next oil change due and current odometer, and so does adding another car from the owner's own page. Both feed the maintenance dashboard. Backfill: Sonata 107k, Forte 133k, Jetta702 118k, Jetta704 136k, Ram 1500 65k.
 - Done when: An owner cannot finish onboarding or add a car without both fields; the maintenance dashboard shows them.
+- Checked: Dec 13 2026 live audit: live owner or company cars miss the odometer or the next oil change. 6556 raises one Fleet To do listing them (car_readings_missing, closes itself), not one per car (REQ-1022).
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5610')
 - Live check: sql select exists (select 1 from information_schema.columns where column_name = 'stated_next_due_km')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'maint_set_stated_due')
