@@ -312,8 +312,8 @@ export function CarTermsTable({ data, paths, title = 'Cars and terms', testId = 
       <div className="pt-card__head"><h2 className="d4" id={`${testId}-h`}>{title}</h2></div>
       <p className="small muted">Each car&apos;s own terms. Press Edit to change a car; Review shows what happens before anything is saved. History has every period and notice.</p>
       {cars.length ? (
-        <div className="table-scroll ad-scroll" tabIndex={0} role="region" aria-label={title}>
-          <table className="ad-table ad-table--dense ad-table--cards ct-table">
+        <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label={title}>
+          <table className="adm-table adm-table--dense adm-table--cards ct-table">
             <thead><tr><th scope="col">Car</th><th scope="col" className="num">Insurance a month</th><th scope="col" className="num">Tracker a month</th><th scope="col" className="num">Management fee</th>
               <th scope="col" className="num">Install Fee</th><th scope="col">Mode</th><th scope="col">Since</th><th scope="col"><span className="vh">Actions</span></th></tr></thead>
             <tbody>{cars.map((c) => <Fragment key={c.vehicle_id}><Row c={c} data={data} paths={paths} /></Fragment>)}</tbody>

@@ -149,7 +149,7 @@ export function AgentsPanel({ data }: { data: AgentOverview }) {
         </Card>
       ) : null}
       <Card title={data.admin ? 'Every request' : 'Your requests'} testId="ag-items">
-        {data.items.length ? <ul className="ag-items">{data.items.map((it) => <Item key={it.id} it={it} admin={data.admin} onDone={refresh} />)}</ul> : <p className="ad-empty">Nothing yet.</p>}
+        {data.items.length ? <ul className="ag-items">{data.items.map((it) => <Item key={it.id} it={it} admin={data.admin} onDone={refresh} />)}</ul> : <p className="adm-empty">Nothing yet.</p>}
       </Card>
     </div>
   );

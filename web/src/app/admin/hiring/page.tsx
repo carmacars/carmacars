@@ -132,7 +132,7 @@ export default async function Hiring({ searchParams }: { searchParams: Promise<R
           { key: 'mode', label: 'How', render: (x) => (x.mode === 'video' ? 'Video' : 'Phone') }, { key: 'roles', label: 'Roles', className: 'wrap', render: (x) => x.roles.join(', ') },
           { key: 'booked', label: 'Booked', num: true, render: (x) => `${x.booked} of ${x.slots * x.capacity}` },
           { key: 'active', label: 'Open', render: (x) => (x.active ? 'Yes' : 'Off') },
-          { key: 'act', label: '', render: (x) => <span className="ad-actions">
+          { key: 'act', label: '', render: (x) => <span className="adm-actions">
             <Act action="hiring_day_save" payload={{ id: x.id }} label="Change" refresh={[base]} done="Saved." fields={dayFields(x)} />
             <Act action="hiring_day_save" payload={{ id: x.id, active: !x.active }} label={x.active ? 'Turn off' : 'Turn on'} refresh={[base]} done="Saved." />
             {x.booked === 0 && <Act action="hiring_day_delete" payload={{ id: x.id }} label="Delete" variant="danger" refresh={[base]} done="Deleted." confirm="Delete this day and its slots?" />}</span> }]} />
@@ -199,7 +199,7 @@ export default async function Hiring({ searchParams }: { searchParams: Promise<R
         { key: 'slot_starts_at', label: 'Call', render: (x) => (x.slot_starts_at && x.status === 'booked' ? fmtSlot(x.slot_starts_at) : '') },
         { key: 'final_score', label: 'Final', num: true }, { key: 'rank', label: 'Rank', num: true },
         { key: 'source', label: 'Source', render: (x) => SOURCE_WORDS[x.source] ?? x.source }, { key: 'created_at', label: 'Applied', render: (x) => d(x.created_at) },
-        { key: 'act', label: '', render: (x) => <span className="ad-actions">
+        { key: 'act', label: '', render: (x) => <span className="adm-actions">
           {x.move_remote && <Act action="hiring_move_remote" payload={{ id: x.id }} label="Move to Remote Sales" refresh={[base]} done="Moved: they have the Remote Sales link with their details." confirm={`Send ${x.full_name} to Remote Sales (in person needs the Toronto area)?`} testId={`app-move-${x.id}`} />}
           {['below_bar', 'declined', 'referred', 'no_show'].includes(x.status) && <Act action="hiring_invite" payload={{ id: x.id }} label="Invite anyway" refresh={[base]} done="Invited: the booking link is on its way." confirm={`Send ${x.full_name} the booking link?`} />}
           {['below_bar', 'invited', 'referred', 'no_show'].includes(x.status) && <Act action="hiring_decline" payload={{ id: x.id }} label="Decline" refresh={[base]} done="Declined."

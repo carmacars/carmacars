@@ -14,7 +14,7 @@ import { Nodes } from '../../../render';
 //   pulse and sounds. These draw nothing here. Live updates are clients/sframe/Live.tsx.
 registerClient('features/admin/door.tsx#DoorProvider', ({ kids }) => <Nodes nodes={kids} />);
 // The revamped look (web RevampScope: a display-contents div.rv round the page): the class joins the CSS scope chain
-// without a box, so `.rv .ad-tile` and the other revamp.css rules reach the page as they do on the site.
+// without a box, so `.rv .adm-tile` and the other revamp.css rules reach the page as they do on the site.
 registerClient('features/admin/revamp/RevampScope.tsx#RevampScope', ({ p, kids, ctx }) => <RevampKids list={Array.isArray(p.list) ? (p.list as string[]) : []} path={ctx.path.split('?')[0] ?? ''} kids={kids} />);
 function RevampKids({ list, path, kids }: { list: string[]; path: string; kids?: SNode[] }) {
   const parent = useContext(ScopeCtx);

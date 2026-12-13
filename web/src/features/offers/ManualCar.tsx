@@ -15,7 +15,7 @@ export function ManualCar({ onAdded }: { onAdded: (vehicleId: string) => void | 
   const [pending, run] = useTransition();
   const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) => setV((s) => ({ ...s, [k]: e.target.value }));
   const field = (k: keyof typeof v, label: string, extra: { type?: string; hint?: string; wide?: boolean } = {}) => (
-    <div className={`field ad-field${extra.wide ? ' ad-field--wide' : ''}`}>
+    <div className={`field adm-field${extra.wide ? ' adm-field--wide' : ''}`}>
       <label className="label" htmlFor={`mc-${k}`}>{label}</label>
       <input className="input" id={`mc-${k}`} type={extra.type ?? 'text'} value={v[k]} onChange={set(k)} data-testid={`mc-${k}`} />
       {extra.hint && <p className="hint">{extra.hint}</p>}
@@ -36,7 +36,7 @@ export function ManualCar({ onAdded }: { onAdded: (vehicleId: string) => void | 
   return (
     <div className="stack" data-testid="mc-form">
       <NotInsured />
-      <div className="ad-fields">
+      <div className="adm-fields">
         {field('year', 'Year', { type: 'number' })}
         {field('make', 'Make')}
         {field('model', 'Model')}

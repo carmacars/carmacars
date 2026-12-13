@@ -35,7 +35,7 @@ export function SampleCarsToggle({ publicCount, compact = false }: { publicCount
           {pending ? 'Showing' : shown ? `Hide sample cars (${publicCount})` : 'Show sample cars'}
         </button>
       )}
-      {msg && <span className={`small ${msg.ok ? '' : 'ad-flag ad-flag--red'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</span>}
+      {msg && <span className={`small ${msg.ok ? '' : 'adm-flag adm-flag--red'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</span>}
     </span>
   );
 }

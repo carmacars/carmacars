@@ -12,8 +12,8 @@ export function OwnerTermsSummary({ data }: { data: CarTermsData }) {
   return (
     <section className="pt-card stack ct" aria-labelledby="ow-terms-h" data-testid="owner-terms" data-guide="owner-terms">
       <h2 className="d4" id="ow-terms-h">Your terms, car by car</h2>
-      <div className="table-scroll ad-scroll" tabIndex={0} role="region" aria-label="Your terms, car by car">
-        <table className="ad-table ad-table--dense ad-table--cards ct-table">
+      <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Your terms, car by car">
+        <table className="adm-table adm-table--dense adm-table--cards ct-table">
           <thead><tr><th scope="col">Car</th><th scope="col" className="num">Insurance fee a month</th><th scope="col" className="num">Tracker fee a month</th>
             <th scope="col" className="num">Revenue Share</th><th scope="col">Since</th><th scope="col">Coming</th></tr></thead>
           <tbody>{data.cars.map((c) => (

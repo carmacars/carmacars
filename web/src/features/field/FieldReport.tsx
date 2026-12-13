@@ -47,7 +47,7 @@ export function FieldReport({ vehicles }: { vehicles: Array<{ id: string; name: 
       <fieldset className="fd-form"><legend className="label">What happened</legend>
         <div className="fd-pick fd-pick--stack">{WHAT.map(([k, l]) => <button key={k} type="button" className={`btn ${what === k ? 'btn--primary' : 'btn--ghost'}`} aria-pressed={what === k} onClick={() => setWhat(k)} data-testid={`what-${k}`}>{l}</button>)}</div></fieldset>
       {what === 'collision' && <fieldset className="fd-form"><legend className="label">Is anyone hurt?</legend>
-        <div className="fd-pick"><button type="button" className={`btn ${hurt === true ? 'btn--primary ad-btn--danger' : 'btn--ghost'}`} aria-pressed={hurt === true} onClick={() => setHurt(true)}>Yes</button>
+        <div className="fd-pick"><button type="button" className={`btn ${hurt === true ? 'btn--primary adm-btn--danger' : 'btn--ghost'}`} aria-pressed={hurt === true} onClick={() => setHurt(true)}>Yes</button>
           <button type="button" className={`btn ${hurt === false ? 'btn--primary' : 'btn--ghost'}`} aria-pressed={hurt === false} onClick={() => setHurt(false)}>No</button></div></fieldset>}
       <label className="field"><span className="label">Details</span><textarea className="textarea" value={details} onChange={(e) => setDetails(e.target.value)} minLength={10} maxLength={2000} data-testid="report-details" /></label>
       <div className="stack"><p className="small">{photos.length} photo(s){what === 'new_damage' ? '; at least one for damage' : ''}.</p>

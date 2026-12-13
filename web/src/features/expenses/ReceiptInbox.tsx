@@ -9,7 +9,7 @@ const SOURCE = { email: 'Email', text: 'Text', whatsapp: 'WhatsApp' } as const;
 
 export function ReceiptInbox({ rows, base }: { rows: ReceiptInboxRow[]; base: '/admin' | '/staff' }) {
   return (
-    <section className="pt-card ad-card stack" aria-labelledby="rin-h" data-testid="receipt-inbox">
+    <section className="pt-card adm-card stack" aria-labelledby="rin-h" data-testid="receipt-inbox">
       <h2 className="d4" id="rin-h">Receipts sent in ({rows.length})</h2>
       <p className="small muted">Forward a receipt photo from your own email to receipts@in.carmacars.ca (photos up to 25 MB in all), or send it by text or WhatsApp to the CarmaCars number. It waits here until it is logged.</p>
       {rows.length > 0 && <Table<ReceiptInboxRow> testId="receipt-inbox-rows" rows={rows} cols={[

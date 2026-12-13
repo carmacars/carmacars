@@ -10086,7 +10086,7 @@
   "status": "in progress",
   "asked": "Dec 12 2026 19:24 UTC (Abbas, with a screenshot of the app's To do page: two blank white cards and an invisible Overview button)",
   "done_when": "every screen of every portal, in the app (393 pt) and on the website (375 and 1440), is checked side by side against the design kit: not ugly, organized and easy to use, every button and flow works when tapped, nothing cut off, and each app portal looks like its website portal; the app build with the fixes is on TestFlight and the website fixes are live.",
-  "reason": "apps/carmacars-native/src/ui/screen/render.tsx (Block drops loose percentage heights), css.ts (Scope.fixedH), app-skin.ts (.ad-today .btn--ghost dark words); review fixes found by squish-audit (every role, 375 and 1440) and layout-check (every app screen, 393): pages.css .keys...",
+  "reason": "apps/carmacars-native/src/ui/screen/render.tsx (Block drops loose percentage heights), css.ts (Scope.fixedH), app-skin.ts (.adm-today .btn--ghost dark words); review fixes found by squish-audit (every role, 375 and 1440) and layout-check (every app screen, 393): pages.css .keys...",
   "test": "none (layout): the web export cannot show Yoga sizes; checked with yoga-layout (a 100% tile in a stretched grid row came out 8,550 pt tall, auto after the change) and layout-check on Admin To do at 393 px; review: layout-check 869 app screens over 9 roles 0 problems, squish-audit 1,506 page views over 9 roles (left: sideways chip rows, map attribution, active pill false readings)"
  }
 ]

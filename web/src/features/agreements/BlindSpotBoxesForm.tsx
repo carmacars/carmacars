@@ -22,9 +22,9 @@ export function BlindSpotBoxesForm({ booking, boxes, log = [], refresh }: { book
     <Wrap className="stack" data-testid="blindspot-boxes">
       {tool ? <p className="pt-kicker">Type into the Blind Spot agreement</p> : <summary className="link">Type into the Blind Spot agreement</summary>}
       <p className="small muted">Each box as the form prints it; a saved value is drawn in place of the booking&apos;s. Empty a typed box to go back.</p>
-      <div className="ad-fields">
+      <div className="adm-fields">
         {boxes.map((b) => (
-          <div className="field ad-field" key={b.box}>
+          <div className="field adm-field" key={b.box}>
             <label className="label" htmlFor={`bsb-${b.box}`}>{b.label}{b.typed ? ' (typed)' : ''}</label>
             <input className="input" id={`bsb-${b.box}`} maxLength={200} value={v[b.box] ?? ''} onChange={(e) => setV((s) => ({ ...s, [b.box]: e.target.value }))} data-testid={`bsb-${b.box}`} />
             {b.typed && b.original != null ? <p className="small muted" data-testid={`bsb-orig-${b.box}`}>Original: {b.original || 'empty'}</p> : null}
@@ -32,7 +32,7 @@ export function BlindSpotBoxesForm({ booking, boxes, log = [], refresh }: { book
         ))}
       </div>
       {log.length > 0 && <details data-testid="bsb-log"><summary className="link small">Edit log ({log.length})</summary>
-        <ul className="ad-list">{log.map((l, k) => <li key={k}><span>{boxes.find((b) => b.box === l.box)?.label ?? l.box}: {l.from ?? 'not typed'} to {l.to ?? 'cleared'}</span><span className="small muted">{l.by ?? ''} {new Date(l.at).toLocaleString('en-CA', { timeZone: 'America/Toronto' })}</span></li>)}</ul></details>}
+        <ul className="adm-list">{log.map((l, k) => <li key={k}><span>{boxes.find((b) => b.box === l.box)?.label ?? l.box}: {l.from ?? 'not typed'} to {l.to ?? 'cleared'}</span><span className="small muted">{l.by ?? ''} {new Date(l.at).toLocaleString('en-CA', { timeZone: 'America/Toronto' })}</span></li>)}</ul></details>}
       {msg && <p className={`alert ${msg.ok ? 'alert--ok' : 'alert--error'}`} role={msg.ok ? 'status' : 'alert'}><span>{msg.text}</span></p>}
       <div className="row">
         <><button className="btn btn--primary btn--sm" type="button" disabled={pending || !changed.length} onClick={save} data-testid="bsb-save" aria-describedby="why-blindspotboxesform-34">{pending ? 'Saving' : 'Save the corrections'}</button><WhyDisabled id="why-blindspotboxesform-34" why={((!changed.length)) ? 'Correct at least one box first' : null} /></>

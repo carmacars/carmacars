@@ -83,7 +83,7 @@ function Photo({ p, ownerId, viewer, refresh, view, say }: { p: PhotoRow; ownerI
           </div>
         </div>
       )}
-      {msg && <p className={`small ${msg.ok ? '' : 'ad-err'}`} role={msg.ok ? 'status' : 'alert'} data-testid="onboarding-photo-msg">{msg.text}</p>}
+      {msg && <p className={`small ${msg.ok ? '' : 'adm-err'}`} role={msg.ok ? 'status' : 'alert'} data-testid="onboarding-photo-msg">{msg.text}</p>}
     </li>
   );
 }
@@ -115,7 +115,7 @@ function AddPhoto({ cars, refresh, ownerId }: { cars: Array<{ vehicle_id: string
               } catch (x) { setMsg({ ok: false, text: x instanceof Error ? x.message : 'The upload did not finish.' }); }
             }); }} /></div>
       </div>
-      {msg && <p className={`small ${msg.ok ? '' : 'ad-err'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
+      {msg && <p className={`small ${msg.ok ? '' : 'adm-err'}`} role={msg.ok ? 'status' : 'alert'}>{msg.text}</p>}
     </details>
   );
 }

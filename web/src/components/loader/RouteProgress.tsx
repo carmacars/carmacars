@@ -16,7 +16,7 @@ const SKELETON_AFTER_MS = 140;
 const GIVE_UP_MS = 15_000;
 const START_P = 0.4;
 // the part of each frame that holds the page (admin and staff, owner and renter, everything else)
-const SLOTS = ['.ad__main', '.pt__body', '#main'];
+const SLOTS = ['.adm__main', '.pt__body', '#main'];
 
 type Pending = { shape: Shape | null; slot: Element | null };
 

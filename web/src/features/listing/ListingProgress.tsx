@@ -58,7 +58,7 @@ export function ListingSteps({ initial, progress, refresh = [], canReview = fals
   });
   const working = p && busy(p);
   return (
-    <section className="pt-card ad-card ls" aria-labelledby="ls-h" data-testid="listing-steps" data-current={st.live ? 'live' : st.current}>
+    <section className="pt-card adm-card ls" aria-labelledby="ls-h" data-testid="listing-steps" data-current={st.live ? 'live' : st.current}>
       <h2 className="d4" id="ls-h">Steps to go live</h2>
       <ol className="ls__steps">
         {st.steps.map((s) => {
@@ -104,7 +104,7 @@ export function ProgressCell({ p }: { p: Progress | undefined }) {
   return (
     <span className="lp-cell" title={`${p.done} of ${p.total} steps done`}>
       <span className="lp__bar lp__bar--sm" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>
-      <span className="small">{p.done}/{p.total}{p.failed ? <b className="ad-late"> · {p.failed} failed</b> : p.retrying ? ` · ${p.retrying} retrying` : ''}</span>
+      <span className="small">{p.done}/{p.total}{p.failed ? <b className="adm-late"> · {p.failed} failed</b> : p.retrying ? ` · ${p.retrying} retrying` : ''}</span>
     </span>
   );
 }

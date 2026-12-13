@@ -59,7 +59,7 @@ export default async function AdminInvoice({ params, searchParams }: { params: P
       {sp.replaces && <p className="alert alert--ok" role="status" data-testid="invoice-replacement-note"><span>{sp.replaces} is void. This is the corrected invoice, a draft: check the lines, then issue it.</span></p>}
       {sp.issued && <p className="alert alert--ok" role="status"><span>{sp.issued === 'quiet' ? 'Issued without an email. Record the payment below if it is already paid.' : 'Issued. The owner was emailed.'}</span></p>}
       {i.status === 'void' && <p className="alert alert--warn" role="status" data-testid="invoice-void-note"><span>Void{i.voided_at ? ` since ${t(i.voided_at)}` : ''}{i.voided_by ? ` (${i.voided_by})` : ''}: {i.void_reason}{i.replaced_by ? `. Replaced by ${i.replaced_by}.` : ''}</span></p>}
-      <div className="ad-cols ad-cols--main">
+      <div className="adm-cols adm-cols--main">
         <div className="stack">
           {i.can.edit ? (
             <Card title="Draft: edit the lines" testId="invoice-draft">
@@ -80,14 +80,14 @@ export default async function AdminInvoice({ params, searchParams }: { params: P
               {i.notes && <p className="small"><b>Notes:</b> {i.notes}</p>}
             </Card>)}
           <Card title="Payments and receipts" testId="invoice-payments">
-            {i.payments.length ? <ul className="ad-list">{i.payments.map((p) => <li key={p.id}><span>{money(p.amount_cents, { cents: true })} by {p.method_label}{p.card_last4 ? ` ending ${p.card_last4}` : ''} · {p.status}</span>
+            {i.payments.length ? <ul className="adm-list">{i.payments.map((p) => <li key={p.id}><span>{money(p.amount_cents, { cents: true })} by {p.method_label}{p.card_last4 ? ` ending ${p.card_last4}` : ''} · {p.status}</span>
               <span className="small">{t(p.processed_at ?? p.created_at)}{p.receipt ? <> · <a className="link" href={`/files/receipt/${p.id}`} target="_blank" rel="noreferrer">Receipt</a></> : null}</span></li>)}</ul>
               : <p className="small muted">No payment yet.</p>}
             <ManualPaymentList rows={i.manual} canVoid refresh={[`/admin/invoices/${i.invoice_number}`, ...paths]} />
             {i.can.record_payment && <ManualPaymentForm invoice={i.id} number={i.invoice_number} balance={i.balance_cents} today={today} refresh={[`/admin/invoices/${i.invoice_number}`, ...paths]} />}
           </Card>
           <Card title="Automatic debits" testId="invoice-debits">
-            {i.debits.length ? <ul className="ad-list">{i.debits.map((x) => <li key={x.attempt_no}><span>Debit {x.attempt_no}: {money(x.amount_cents, { cents: true })} on {d(x.debit_on)}</span><span className="small">{x.status}{x.skip_reason ? `: ${x.skip_reason}` : ''}{x.failure_message ? `: ${x.failure_message}` : ''}</span></li>)}</ul>
+            {i.debits.length ? <ul className="adm-list">{i.debits.map((x) => <li key={x.attempt_no}><span>Debit {x.attempt_no}: {money(x.amount_cents, { cents: true })} on {d(x.debit_on)}</span><span className="small">{x.status}{x.skip_reason ? `: ${x.skip_reason}` : ''}{x.failure_message ? `: ${x.failure_message}` : ''}</span></li>)}</ul>
               : <p className="small muted">{i.status === 'draft' ? 'A draft is never debited.' : 'No debit scheduled for this invoice.'}</p>}
           </Card>
         </div>
@@ -119,10 +119,10 @@ export default async function AdminInvoice({ params, searchParams }: { params: P
           <Card title="Actions"><InvoiceActions id={i.id} number={i.invoice_number} status={i.status} can={i.can} paths={paths} /></Card>
           <More summary="Emails and history" testId="invoice-more">
           <Card title="Emails" testId="invoice-emails">
-            {i.emails.length ? <ul className="ad-list">{i.emails.map((e, k) => <li key={k}><span>{EMAIL[e.code] ?? e.code.replace(/_/g, ' ')}</span><span className="small">{t(e.at)}{e.processed ? '' : ' · waiting'}</span></li>)}</ul> : <p className="small muted">No email yet.</p>}
+            {i.emails.length ? <ul className="adm-list">{i.emails.map((e, k) => <li key={k}><span>{EMAIL[e.code] ?? e.code.replace(/_/g, ' ')}</span><span className="small">{t(e.at)}{e.processed ? '' : ' · waiting'}</span></li>)}</ul> : <p className="small muted">No email yet.</p>}
           </Card>
           <Card title="History">
-            {i.history.length ? <ul className="ad-list">{i.history.map((h, k) => <li key={k}><span>{ACTION[h.action] ?? h.action.replace(/_/g, ' ')}</span><span className="small">{t(h.at)}{h.by ? ` · ${h.by}` : ''}</span></li>)}</ul> : <p className="small muted">Nothing yet.</p>}
+            {i.history.length ? <ul className="adm-list">{i.history.map((h, k) => <li key={k}><span>{ACTION[h.action] ?? h.action.replace(/_/g, ' ')}</span><span className="small">{t(h.at)}{h.by ? ` · ${h.by}` : ''}</span></li>)}</ul> : <p className="small muted">Nothing yet.</p>}
           </Card>
           </More>
         </div>

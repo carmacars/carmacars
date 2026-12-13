@@ -66,11 +66,11 @@ export function BookingFees({ x, withBalance = true }: { x: Fees; /** r29: false
   });
   const rows = [...x.lines, ...(add ? [{ key: add, label: x.addable.find((a) => a.key === add)?.label ?? add, amount_cents: 0, hst_cents: 0, set_by_hand: false, reason: null, paid: false }] : [])];
   return (
-    <section className="pt-card ad-card stack" aria-labelledby="bf-h" data-testid="booking-fees">
+    <section className="pt-card adm-card stack" aria-labelledby="bf-h" data-testid="booking-fees">
       <div className="pt-card__head"><h2 className="d4" id="bf-h">Fees</h2>
         {x.may_edit && !edit && <button className="btn btn--ghost btn--sm" type="button" onClick={() => setEdit(true)} data-testid="bf-edit">Change or add a fee</button>}</div>
       {rows.length === 0 ? <p className="small muted">No fees on this booking.</p> : (
-        <table className="ad-table" data-testid="bf-lines"><caption className="sr-only">Fees</caption>
+        <table className="adm-table" data-testid="bf-lines"><caption className="sr-only">Fees</caption>
           <thead><tr><th scope="col">Fee</th><th scope="col" className="num">Amount</th>{edit && <th scope="col">New amount ($)</th>}</tr></thead>
           <tbody>{rows.map((l) => (
             <tr key={l.key} data-testid={`bf-line-${l.key}`}>
@@ -84,9 +84,9 @@ export function BookingFees({ x, withBalance = true }: { x: Fees; /** r29: false
         {x.addable.length > 0 && !add && <div className="field"><label className="label" htmlFor="bf-add">Add a fee not on the booking</label>
           <select className="select" id="bf-add" value={add} onChange={(e) => { const k = e.target.value; setAdd(k); const sug = x.addable.find((a) => a.key === k)?.suggested_cents; if (k && sug) setTyped((t) => ({ ...t, [k]: (sug / 100).toFixed(2) })); }} data-testid="bf-add"><option value="">Choose</option>{x.addable.map((a) => <option key={a.key} value={a.key}>{a.label}{a.suggested_cents ? ` (${suggestText(a.key, a.suggested_cents, x.days)})` : ''}</option>)}</select></div>}
         <fieldset className="stack" data-testid="bf-own"><legend className="small"><b>Or a charge of its own</b> (the renter sees what you type)</legend>
-          <div className="ad-fields">
-            <div className="field ad-field"><label className="label" htmlFor="bf-own-label">What it is for</label><input className="input" id="bf-own-label" value={own.label} onChange={(e) => setOwn((o) => ({ ...o, label: e.target.value }))} data-testid="bf-own-label" /></div>
-            <div className="field ad-field"><label className="label" htmlFor="bf-own-amount">Amount before HST ($)</label><input className="input" id="bf-own-amount" inputMode="decimal" value={own.amount} onChange={(e) => setOwn((o) => ({ ...o, amount: e.target.value }))} data-testid="bf-own-amount" /></div>
+          <div className="adm-fields">
+            <div className="field adm-field"><label className="label" htmlFor="bf-own-label">What it is for</label><input className="input" id="bf-own-label" value={own.label} onChange={(e) => setOwn((o) => ({ ...o, label: e.target.value }))} data-testid="bf-own-label" /></div>
+            <div className="field adm-field"><label className="label" htmlFor="bf-own-amount">Amount before HST ($)</label><input className="input" id="bf-own-amount" inputMode="decimal" value={own.amount} onChange={(e) => setOwn((o) => ({ ...o, amount: e.target.value }))} data-testid="bf-own-amount" /></div>
           </div>
           <label className="check" htmlFor="bf-own-hst"><input id="bf-own-hst" type="checkbox" role="switch" className="switch" checked={own.hst} onChange={(e) => setOwn((o) => ({ ...o, hst: e.target.checked }))} /> <span>Plus HST</span></label>
           <p><><button className="btn btn--ghost btn--sm" type="button" disabled={pending || !own.label.trim() || !cents(own.amount)} onClick={addOwn} data-testid="bf-own-add" aria-describedby="why-bookingfees-85">Add the charge</button><WhyDisabled id="why-bookingfees-85" why={((!own.label.trim()) || (!cents(own.amount))) ? 'Enter the fee name and the amount first' : null} /></></p>

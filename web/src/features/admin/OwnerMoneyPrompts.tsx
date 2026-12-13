@@ -21,7 +21,7 @@ function Dismiss({ k, label, testId }: { k: string; label: string; testId: strin
     <>
       <button className="btn btn--ghost btn--sm" type="button" disabled={pending} data-testid={testId}
         onClick={() => start(async () => { const r = await guidedAct('todo_dismiss', { key: k }); if (r.ok) router.refresh(); else setMsg(r.message); })}>{pending ? 'Working' : label}</button>
-      {msg && <span className="ad-err" role="alert">{msg}</span>}
+      {msg && <span className="adm-err" role="alert">{msg}</span>}
     </>
   );
 }
@@ -64,21 +64,21 @@ export function FirstLastPaid({ p }: { p: Prompt }) {
     });
   };
   return (
-    <span className="ad-actions">
+    <span className="adm-actions">
       <button className="btn btn--primary btn--sm" type="button" aria-haspopup="dialog" data-testid={tid} onClick={() => { setMsg(null); dlg.current?.showModal(); }}>Record what they paid</button>
       <Dismiss k={p.key} label="Not needed" testId={`${tid}-dismiss`} />
-      <dialog ref={dlg} className="ad-dialog" aria-labelledby={`${idp}-t`} data-testid={`${tid}-dialog`}>
+      <dialog ref={dlg} className="adm-dialog" aria-labelledby={`${idp}-t`} data-testid={`${tid}-dialog`}>
         <div className="gd-dialog__head"><h2 className="d4" id={`${idp}-t`}>First and last month paid by {p.owner}</h2>
           <button className="btn btn--quiet btn--sm" type="button" onClick={() => dlg.current?.close()}>Close</button></div>
-        <form className="ad-form" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <form className="adm-form" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <p className="small">Type what they really paid, tax included.</p>
           <fieldset className="gd-cars"><legend className="pt-kicker">Amount</legend>
             <label className="check"><input type="radio" name={`${idp}-mode`} checked={mode === 'car'} onChange={() => setMode('car')} /> <span>Per car</span></label>
             <label className="check"><input type="radio" name={`${idp}-mode`} checked={mode === 'total'} onChange={() => setMode('total')} data-testid={`${tid}-total-mode`} /> <span>One total for several cars (split evenly)</span></label>
           </fieldset>
           {mode === 'car' ? (
-            <div className="ad-fields">{cars.map((c) => (
-              <div key={c.vehicle_id} className="field ad-field"><label className="label" htmlFor={`${idp}-${c.vehicle_id}`}>{c.name} ($)</label>
+            <div className="adm-fields">{cars.map((c) => (
+              <div key={c.vehicle_id} className="field adm-field"><label className="label" htmlFor={`${idp}-${c.vehicle_id}`}>{c.name} ($)</label>
                 <input className="input" id={`${idp}-${c.vehicle_id}`} inputMode="decimal" value={amt[c.vehicle_id] ?? ''} onChange={(e) => setAmt((s) => ({ ...s, [c.vehicle_id]: e.target.value }))}
                   aria-describedby={`${idp}-${c.vehicle_id}-h`} />
                 <p className="hint" id={`${idp}-${c.vehicle_id}-h`}>{c.voided_cents ? `The voided invoice was $${dollars(c.voided_cents)}. ` : ''}Empty: nothing for this car.</p></div>))}
@@ -92,14 +92,14 @@ export function FirstLastPaid({ p }: { p: Prompt }) {
                   onChange={(e) => setTicked((s) => (e.target.checked ? [...s, c.vehicle_id] : s.filter((x) => x !== c.vehicle_id)))} /> <span>{c.name}</span></label>)}</fieldset>
             </div>
           )}
-          <div className="ad-fields">
-            <div className="field ad-field"><label className="label" htmlFor={`${idp}-m`}>Paid by</label>
+          <div className="adm-fields">
+            <div className="field adm-field"><label className="label" htmlFor={`${idp}-m`}>Paid by</label>
               <select className="select" id={`${idp}-m`} value={method} onChange={(e) => setMethod(e.target.value)}>{METHODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
-            <div className="field ad-field"><label className="label" htmlFor={`${idp}-on`}>Date received</label>
+            <div className="field adm-field"><label className="label" htmlFor={`${idp}-on`}>Date received</label>
               <DateInput className="input" id={`${idp}-on`} type="date" value={on} max={today()} onChange={(e) => setOn(e.target.value)} /></div>
-            <div className="field ad-field"><label className="label" htmlFor={`${idp}-r`}>{method === 'cheque' ? 'Cheque number' : 'Reference'}</label>
+            <div className="field adm-field"><label className="label" htmlFor={`${idp}-r`}>{method === 'cheque' ? 'Cheque number' : 'Reference'}</label>
               <input className="input" id={`${idp}-r`} value={ref} onChange={(e) => setRef(e.target.value)} /></div>
-            <div className="field ad-field"><label className="label" htmlFor={`${idp}-n`}>Note (optional)</label>
+            <div className="field adm-field"><label className="label" htmlFor={`${idp}-n`}>Note (optional)</label>
               <input className="input" id={`${idp}-n`} value={note} onChange={(e) => setNote(e.target.value)} /></div>
           </div>
           {drafts.map((x) => (
@@ -131,11 +131,11 @@ function toTerms(f: TermFields): Record<string, number | null> | string {
 }
 function TermInputs({ f, set, idp, req }: { f: TermFields; set: (f: TermFields) => void; idp: string; req?: boolean }) {
   const row = (k: keyof TermFields, label: string, hint?: string) => (
-    <div className="field ad-field"><label className="label" htmlFor={`${idp}-${k}`}>{label}</label>
+    <div className="field adm-field"><label className="label" htmlFor={`${idp}-${k}`}>{label}</label>
       <input className="input" id={`${idp}-${k}`} inputMode="decimal" value={f[k]} onChange={(e) => set({ ...f, [k]: e.target.value })} required={req && k === 'share'} aria-describedby={hint ? `${idp}-${k}-h` : undefined} />
       {hint && <p className="hint" id={`${idp}-${k}-h`}>{hint}</p>}</div>);
   return (
-    <div className="ad-fields">
+    <div className="adm-fields">
       {row('share', 'Management fee (Revenue Share) (%)')}
       {row('ins', 'Insurance Fee, a month ($)')}
       {row('trk', 'Tracker Fee, a month ($)')}
@@ -170,13 +170,13 @@ export function TermsAgreed({ p }: { p: Prompt }) {
     });
   };
   return (
-    <span className="ad-actions">
+    <span className="adm-actions">
       <button className="btn btn--primary btn--sm" type="button" aria-haspopup="dialog" data-testid={tid} onClick={() => { setMsg(null); dlg.current?.showModal(); }}>Enter the terms</button>
       <Dismiss k={p.key} label="These are correct" testId={`${tid}-dismiss`} />
-      <dialog ref={dlg} className="ad-dialog" aria-labelledby={`${idp}-t`} data-testid={`${tid}-dialog`}>
+      <dialog ref={dlg} className="adm-dialog" aria-labelledby={`${idp}-t`} data-testid={`${tid}-dialog`}>
         <div className="gd-dialog__head"><h2 className="d4" id={`${idp}-t`}>Terms agreed with {p.owner}</h2>
           <button className="btn btn--quiet btn--sm" type="button" onClick={() => dlg.current?.close()}>Close</button></div>
-        <form className="ad-form" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <form className="adm-form" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <p className="small">Filled in from the standard grid. Type what you agreed, to the cent. These become the owner&apos;s terms and every car&apos;s, unless a car has its own below.</p>
           <TermInputs f={f} set={setF} idp={`${idp}-o`} req />
           {cars.map((c) => (

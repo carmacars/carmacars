@@ -24,7 +24,7 @@ test('the move words: the same car, angle and direction; only the place changes;
   assert.match(c, /background plate/);
 });
 
-test('lifestyle: a glamorous adult, ad-appropriate always; at most three, each its own pose and outfit', () => {
+test('lifestyle: a glamorous adult, adm-appropriate always; at most three, each its own pose and outfit', () => {
   const p = studioMovePrompt({ place: 'x', label: 'Highway', plate: false, reference: false, cover: false, scene: { code: 'highway' }, name: null, pose: 'door', outfit: OUTFITS[1] });
   assert.match(p, /clearly an adult/);
   assert.match(p, /evening dress/);

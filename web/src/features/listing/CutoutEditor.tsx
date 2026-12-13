@@ -254,7 +254,7 @@ export function CutoutEditor({ photo, onClose }: { photo: { id: string; shot_lab
 
   const label = photo.shot_label ?? photo.shot_type.replace(/_/g, ' ');
   return (
-    <section className="pt-card ad-card ce" aria-labelledby={`ce-${photo.id}`} data-testid="cutout-editor">
+    <section className="pt-card adm-card ce" aria-labelledby={`ce-${photo.id}`} data-testid="cutout-editor">
       <div className="pt-card__head"><h3 className="d4" id={`ce-${photo.id}`}>Cut-out of the {label} photo</h3>
         <button type="button" className="btn btn--ghost btn--sm" onClick={onClose}>Close</button></div>
       {ctx && !ctx.mask && !ctx.auto_mask && !ready && <div className="stack">

@@ -6,7 +6,7 @@ export function ChannelChart({ rows, money }: { rows: ChannelRow[]; money: (c: n
   const max = Math.max(1, ...rows.map((r) => r.requests));
   if (!rows.length) return <p className="small muted" data-testid="ads-chart-empty">No requests in these dates yet.</p>;
   return (
-    <figure className="ads-chart" data-testid="ads-chart" style={{ margin: 0 }}>
+    <figure className="mkt-chart" data-testid="ads-chart" style={{ margin: 0 }}>
       <ul aria-hidden="true" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: '0.5rem' }}>
         {rows.map((r) => (
           <li key={r.channel} style={{ display: 'grid', gridTemplateColumns: 'minmax(7rem, 11rem) 1fr', gap: '0.75rem', alignItems: 'center' }}>
@@ -23,7 +23,7 @@ export function ChannelChart({ rows, money }: { rows: ChannelRow[]; money: (c: n
         <span><i aria-hidden="true" style={{ display: 'inline-block', width: '0.8rem', height: '0.8rem', marginRight: '0.35rem', background: 'var(--black)' }} />Bookings</span>
       </figcaption>
       {/* the chart's numbers for a screen reader: hidden in a 1px box (a table grows to its content, so it is not hidden itself) */}
-      <div className="vh"><table className="ad-table small" data-testid="ads-chart-table"><caption>Requests and bookings by channel</caption>
+      <div className="vh"><table className="adm-table small" data-testid="ads-chart-table"><caption>Requests and bookings by channel</caption>
         <thead><tr><th scope="col">Channel</th><th scope="col">Requests</th><th scope="col">Bookings</th><th scope="col">Revenue</th></tr></thead>
         <tbody>{rows.map((r) => <tr key={r.channel}><td>{r.label}</td><td>{r.requests}</td><td>{r.bookings}</td><td>{money(r.revenue_cents)}</td></tr>)}</tbody></table></div>
     </figure>

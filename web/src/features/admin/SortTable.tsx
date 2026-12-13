@@ -36,7 +36,7 @@ function Select({ options, def, label }: { options: SortKey[]; def: SortKey | nu
     router.replace(`${path}?${q.toString()}`, { scroll: false });
   };
   return (
-    <label className="ad-sort small">
+    <label className="adm-sort small">
       <span className="muted">{label}</span>{' '}
       <select className="select select--sm" value={value} onChange={(e) => change(e.target.value)} data-testid="sort-select" aria-label={label}>
         {options.map((o) => <option key={o} value={o}>{SORT_LABEL[o]}</option>)}

@@ -29,7 +29,7 @@ export function ListFilters({ id, base, sp, search, chips, dates, sort, kept = [
     <section className="lf" aria-label="Find and filter" data-testid={testId}>
       <RememberFilters id={id} names={names} kept={kept} />
       {(search || dates) && (
-        <form className="ad-search lf__search" action={action} role="search">
+        <form className="adm-search lf__search" action={action} role="search">
           {[...new URLSearchParams(base.split('?')[1] ?? '')].map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
           {names.filter((n) => sp[n] && n !== dates?.from && n !== dates?.to).map((n) => <input key={n} type="hidden" name={n} value={sp[n]} />)}
           {search && <><label className="vh" htmlFor={`${id}-q`}>{search.placeholder}</label>
@@ -41,8 +41,8 @@ export function ListFilters({ id, base, sp, search, chips, dates, sort, kept = [
           <button className="btn btn--ghost btn--sm" type="submit">{search ? 'Search' : 'Show'}</button>
         </form>
       )}
-      {chips && <nav className="ad-filters lf__chips" aria-label={chips.label} data-testid={`${testId}-chips`}>{chips.options.slice(0, MAX_CHIPS).map((o) => link(chips, o))}</nav>}
-      {sort && <nav className="ad-filters lf__sort" aria-label={sort.label}><span className="small muted">{sort.label}</span>{sort.options.slice(0, 3).map((o) => link(sort, o))}</nav>}
+      {chips && <nav className="adm-filters lf__chips" aria-label={chips.label} data-testid={`${testId}-chips`}>{chips.options.slice(0, MAX_CHIPS).map((o) => link(chips, o))}</nav>}
+      {sort && <nav className="adm-filters lf__sort" aria-label={sort.label}><span className="small muted">{sort.label}</span>{sort.options.slice(0, 3).map((o) => link(sort, o))}</nav>}
       {(used > 0 || sp.q) && <Link prefetch={false} className="link small lf__clear" href={`${base}${base.includes('?') ? '&' : '?'}clear=1`} data-testid={`${testId}-clear`}>Clear</Link>}
     </section>
   );

@@ -20,7 +20,7 @@ const WORDS: Record<string, string> = { pickup: 'Pickup', return: 'Return', prep
 
 export function WorkListsPanel({ w }: { w: WorkLists }) {
   return (
-    <section className="ad-card stack" aria-labelledby="fwl-h" data-testid="field-work-lists">
+    <section className="adm-card stack" aria-labelledby="fwl-h" data-testid="field-work-lists">
       <h2 className="d4" id="fwl-h">Field work today: each person&apos;s list</h2>
       {w.people.length === 0 ? <p className="small muted">Nobody holds a shift or has work today.</p> : <ul className="stack" style={{ listStyle: 'none', padding: 0 }}>{w.people.map((p) => (
         <li key={p.id} className="stack" style={{ borderTop: '1px solid var(--line)', paddingTop: 'var(--s-2)' }}>
@@ -49,7 +49,7 @@ export function PrepPanel({ p, vehicle, title = 'Onboarding prep' }: { p: PrepLi
     if (r.ok) router.refresh();
   });
   return (
-    <section className="ad-card stack" aria-labelledby={`prep-h-${vehicle?.id ?? 'all'}`} data-testid="prep-panel">
+    <section className="adm-card stack" aria-labelledby={`prep-h-${vehicle?.id ?? 'all'}`} data-testid="prep-panel">
       <h2 className="d4" id={`prep-h-${vehicle?.id ?? 'all'}`}>{title}</h2>
       {p.tasks.length > 0 && <ul className="stack" style={{ listStyle: 'none', padding: 0 }}>{p.tasks.map((t) => (
         <li key={t.id} className="small"><b>{t.vehicle_name}</b>: {t.staff_name}, {t.day}, {t.status === 'done' ? 'done' : `${t.done_count} of ${t.total} done`}{t.spent_cents ? `, ${money(t.spent_cents, { cents: true })} spent` : ''}

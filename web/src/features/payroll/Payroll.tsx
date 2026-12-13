@@ -35,7 +35,7 @@ export async function Payroll({ userId, aal, base, date }: { userId: string; aal
   return (<>
     <p className="small" data-testid="period-nav" data-guide="period-nav"><b>{v.period.label}</b>{v.period.ended ? ' (ended)' : ' (in progress)'} · <Link prefetch={false} className="link" href={`${base}?date=${v.period.prev}`}>Earlier period</Link>
       {v.period.next ? <>{' · '}<Link prefetch={false} className="link" href={`${base}?date=${v.period.next}`}>Later period</Link></> : null}</p>
-    <Card title={run ? `Payroll: ${run.status === 'draft' ? (run.prepared_at ? 'waiting for an Admin' : 'draft') : run.status}` : 'Payroll not started'} testId="pay-run" aside={<span className="ad-actions">
+    <Card title={run ? `Payroll: ${run.status === 'draft' ? (run.prepared_at ? 'waiting for an Admin' : 'draft') : run.status}` : 'Payroll not started'} testId="pay-run" aside={<span className="adm-actions">
       {!run && <Act ops action="field_pay_run_start" payload={{ date: v.period.start }} label="Start the payroll" variant="primary" testId="run-start" refresh={R} done="Payroll started." />}
       {draft && <Act ops action="field_pay_run_refresh" payload={{ run_id: run!.id }} label="Refresh the figures" testId="run-refresh" refresh={R} done="Figures refreshed." />}
       {draft && <Act ops action="payroll_adjust" payload={{ run_id: run!.id }} label="Add a bonus or deduction" testId="run-adjust" refresh={R} done="Added to the line."
@@ -60,11 +60,11 @@ export async function Payroll({ userId, aal, base, date }: { userId: string; aal
         { key: 'reimbursement_cents', label: 'Reimbursements', num: true, render: (r) => (r.reimbursement_cents ? payMoney(r.reimbursement_cents, r.currency) : '') },
         { key: 'adjustment_cents', label: 'Bonus or deduction', num: true, render: (r) => (r.adjustment_cents ? <span title={r.adjustment_note ?? ''}>{payMoney(r.adjustment_cents, r.currency)}</span> : '') },
         { key: 'gross_cents', label: 'Total', num: true, render: (r) => <b>{payMoney(r.gross_cents, r.currency)}</b> },
-        { key: 'status', label: 'Status', className: 'wrap', render: (r) => r.status === 'paid' ? <span><Badge s="paid" /><span className="ad-sub">{d(r.paid_on)}, {methodWords(r.method)}{r.reference ? `, ${r.reference}` : ''}</span></span>
-          : r.academy_hold_kind === 'pay' && !draft ? <span data-testid={`held-${r.id}`}><Badge s="pending_approval">Held</Badge><span className="ad-sub">{r.academy_hold}</span></span>
+        { key: 'status', label: 'Status', className: 'wrap', render: (r) => r.status === 'paid' ? <span><Badge s="paid" /><span className="adm-sub">{d(r.paid_on)}, {methodWords(r.method)}{r.reference ? `, ${r.reference}` : ''}</span></span>
+          : r.academy_hold_kind === 'pay' && !draft ? <span data-testid={`held-${r.id}`}><Badge s="pending_approval">Held</Badge><span className="adm-sub">{r.academy_hold}</span></span>
           : r.airwallex ? <span data-testid={`airwallex-${r.id}`}><Badge s="approved">Airwallex sending</Badge></span>
-          : <span><Badge s="pending_approval">{draft ? 'Draft' : 'To pay'}</Badge>{r.academy_hold && !draft ? <span className="ad-sub" data-testid={`held-${r.id}`}>Commission held: {r.academy_hold}</span> : null}</span> },
-        { key: 'act', label: '', render: (r) => !run || draft ? null : <span className="ad-actions">
+          : <span><Badge s="pending_approval">{draft ? 'Draft' : 'To pay'}</Badge>{r.academy_hold && !draft ? <span className="adm-sub" data-testid={`held-${r.id}`}>Commission held: {r.academy_hold}</span> : null}</span> },
+        { key: 'act', label: '', render: (r) => !run || draft ? null : <span className="adm-actions">
           <a className="btn btn--ghost btn--sm" href={`/files/pay_statement/${r.id}`} data-testid={`statement-${r.id}`}>{r.statement_number ?? 'Stub'}</a>
           {v.admin && r.status !== 'paid' && r.academy_hold_kind !== 'pay' && !r.airwallex && <Act ops action="field_pay_line_paid" payload={{ line_id: r.id }} label="Record payment" variant="primary" testId={`pay-${r.id}`} refresh={R} done="Payment recorded. The stub is emailed."
             fields={[{ name: 'method', label: 'How it was paid', type: 'select', required: true, options: PAY_METHODS, value: 'e_transfer' }, { name: 'reference', label: 'Reference (e-Transfer or bank number; not needed for cash)', type: 'text' },

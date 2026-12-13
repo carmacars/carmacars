@@ -24,12 +24,12 @@ export default async function PostedAds({ searchParams }: { searchParams: Promis
     <Table<Row> testId="ads-postings" rows={r.rows} rowKey={(x) => x.id} empty="No ad recorded yet. Write one under Listings and mark it posted." cols={[
       { key: 'car', label: 'Car', render: (x) => <Link prefetch={false} className="link" href={`/admin/marketing/listings?car=${x.vehicle_id}&channel=${x.channel}`}>{x.car}{x.car_code ? ` (${x.car_code})` : ''}</Link> },
       { key: 'channel_label', label: 'Channel' },
-      { key: 'posted_on', label: 'Posted', render: (x) => <>{d(x.posted_on)}{x.updated_on && x.updated_on !== x.posted_on ? <span className="ad-sub">updated {d(x.updated_on)}</span> : null}</> },
-      { key: 'status', label: 'Status', className: 'wrap', render: (x) => x.status === 'removed' ? <span><Badge s="closed">Taken down</Badge><span className="ad-sub">{d(x.removed_on)}: {x.removed_reason}</span></span>
-        : x.needs_update ? <span data-testid={`ads-update-${x.channel}`}><Badge s="draft">Needs updating</Badge><span className="ad-sub">{x.update_reason}</span></span> : <Badge s="published">Up to date</Badge> },
+      { key: 'posted_on', label: 'Posted', render: (x) => <>{d(x.posted_on)}{x.updated_on && x.updated_on !== x.posted_on ? <span className="adm-sub">updated {d(x.updated_on)}</span> : null}</> },
+      { key: 'status', label: 'Status', className: 'wrap', render: (x) => x.status === 'removed' ? <span><Badge s="closed">Taken down</Badge><span className="adm-sub">{d(x.removed_on)}: {x.removed_reason}</span></span>
+        : x.needs_update ? <span data-testid={`ads-update-${x.channel}`}><Badge s="draft">Needs updating</Badge><span className="adm-sub">{x.update_reason}</span></span> : <Badge s="published">Up to date</Badge> },
       { key: 'price_line', label: 'Says', className: 'wrap' },
       { key: 'url', label: 'Ad', render: (x) => x.url ? <a className="link" href={x.url} target="_blank" rel="noopener noreferrer">Open</a> : <span className="muted">no address</span> },
-      { key: 'act', label: '', render: (x) => x.status === 'live' ? <span className="ad-actions">
+      { key: 'act', label: '', render: (x) => x.status === 'live' ? <span className="adm-actions">
         {x.needs_update && <Link prefetch={false} className="btn btn--primary btn--sm" href={`/admin/marketing/listings?car=${x.vehicle_id}&channel=${x.channel}`}>New text</Link>}
         <Act action="ad_posting_remove" payload={{ id: x.id }} label="Taken down" refresh={refresh} done="Recorded as taken down." fields={[{ name: 'reason', label: 'Why (sold out, car off the site, removed by the site)', type: 'text' }]} />
       </span> : null }]} />

@@ -51,7 +51,7 @@ export function SourceView({ src, mime, name, mark }: { src: string; mime: strin
   }, [isPdf, pages, page, zoom]);
 
   return (
-    <section className="pt-card ad-card tr-source" aria-labelledby="tr-src" data-testid="toll-source">
+    <section className="pt-card adm-card tr-source" aria-labelledby="tr-src" data-testid="toll-source">
       <div className="pt-card__head"><h2 className="d4" id="tr-src">The notice</h2>
         <span className="row">
           {isPdf && pages > 1 && <span className="small" aria-live="polite">Page {page} of {pages}</span>}
@@ -61,7 +61,7 @@ export function SourceView({ src, mime, name, mark }: { src: string; mime: strin
           <a className="link small" href={src} target="_blank" rel="noreferrer">Open the file</a>
         </span></div>
       <div className={`tr-source__frame${zoom ? ' is-zoom' : ''}`} ref={wrap} tabIndex={0} role="region" aria-label="The notice, as uploaded">
-        {err ? <p className="small ad-err">{err}</p>
+        {err ? <p className="small adm-err">{err}</p>
           : isPdf ? <div className="tr-source__page"><canvas ref={canvas} aria-label={`Page ${page} of the notice`} role="img" />
               {mark && mark.page === page && <span className="tr-source__mark" style={{ top: `${Math.max(0, mark.y * 100 - 0.5)}%`, height: `${Math.max(1.5, mark.h * 100 + 1)}%` }} aria-hidden="true" />}</div>
           : isCsv ? <ol className="tr-source__csv">{(csv ?? []).slice(0, 2000).map((l, i) => <li key={i} className={mark?.line === i ? 'is-mark' : undefined}>{l}</li>)}</ol>

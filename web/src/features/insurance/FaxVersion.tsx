@@ -51,7 +51,7 @@ export function FaxVersion({ booking, version, invoiceId, invoiceNumber, claim, 
             <button type="button" className="btn btn--primary btn--sm" aria-describedby="fax-why" disabled={pending || !to.trim()} onClick={mark} data-testid="ins-fax-mark">{pending ? 'Saving' : 'Mark faxed'}</button><WhyDisabled id="fax-why" why={!to.trim() && 'Type the fax number first.'} />
           </span>
         </span>)}
-      {msg && <span className={msg.ok ? 'small' : 'ad-err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</span>}
+      {msg && <span className={msg.ok ? 'small' : 'adm-err'} role={msg.ok ? 'status' : 'alert'}>{msg.text}</span>}
     </span>
   );
 }

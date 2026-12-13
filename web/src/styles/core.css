@@ -389,7 +389,7 @@ dialog:not([open]) { display: none !important; }
    portal's top row (What's new, Report a bug) is that row's child in the page, so it took the row's small one-line type:
    it starts again from the body's. */
 dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
-.gd-frame-links dialog, .ad__who dialog, .fd__top dialog, .pt__hello dialog { font-size: var(--fs-body); white-space: normal; text-align: start; letter-spacing: normal; text-transform: none; }
+.gd-frame-links dialog, .adm__who dialog, .fd__top dialog, .pt__hello dialog { font-size: var(--fs-body); white-space: normal; text-align: start; letter-spacing: normal; text-transform: none; }
 /* R50 hotfix: the account menu of every portal's top bar (components/AccountMenu.tsx). The bar keeps the portal name, the
    bell, this button and the main menu; the rest is a list in the panel. Hidden by visibility only, so a dialog an item
    opened (the assistant, What's new, Report a bug) still shows once the menu is closed. */
@@ -403,50 +403,50 @@ dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env
 /* closed: the items take no room at all (the Admin top bar's narrow cells put their text past a phone's right edge) */
 .hd-more:not(.is-open) .hd-more__panel .hd-act { display: none; }
 /* REQ-797: the same in the Admin and staff rail (its open-panel rule below has the same weight), and for Guide me's anchor: nothing of a closed Menu takes room or passes the screen edge */
-.hd-more:not(.is-open) .hd-more__panel .gm-anchor, .ad .ad__who .hd-more:not(.is-open) .hd-more__panel .hd-act, .ad .ad__who .hd-more:not(.is-open) .hd-more__panel .gm-anchor { display: none; }
+.hd-more:not(.is-open) .hd-more__panel .gm-anchor, .adm .adm__who .hd-more:not(.is-open) .hd-more__panel .hd-act, .adm .adm__who .hd-more:not(.is-open) .hd-more__panel .gm-anchor { display: none; }
 /* (left: its items' text starts at the button, never beyond the screen's right edge: the hidden list made the page wider at 1440) */
 /* a dialog an item opened is used after the menu closes: visible and clickable (the closed panel is hidden and inert to the pointer) */
 .hd-more__panel dialog, .hd-more__panel [role="dialog"] { visibility: visible; pointer-events: auto; }
 /* a phone: the bar's items wrap from the left, so the list opens to the right of the button, inside the screen */
 @media (max-width: 47.99rem) { .hd-more__panel { right: auto; left: 0; } }
 .hd-more__panel > form { display: contents; }
-.hd-more .hd-more__panel .hd-act, .ad .ad__who .hd-more__panel .hd-act { display: flex; flex: none; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px;
+.hd-more .hd-more__panel .hd-act, .adm .adm__who .hd-more__panel .hd-act { display: flex; flex: none; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px;
   width: 100%; min-width: 0; min-height: 44px; height: auto; margin: 0; padding: 8px 10px; border: 0; border-radius: var(--ui-r-tile); background: transparent; color: var(--text);
   font-size: var(--fs-sm); font-weight: 500; line-height: 1.25; text-align: start; white-space: normal; }
 .hd-more .hd-more__panel .hd-act:hover, .hd-more .hd-more__panel .hd-act:focus-visible { background: var(--surface); }
 .hd-more .hd-more__panel .hd-act svg { flex: none; width: 18px; height: 18px; }
-.hd-more .hd-more__panel .hd-act .hd-lbl, .ad .ad__who .hd-more__panel .hd-act .hd-lbl { position: static; display: block; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
+.hd-more .hd-more__panel .hd-act .hd-lbl, .adm .adm__who .hd-more__panel .hd-act .hd-lbl { position: static; display: block; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
 /* the Admin and staff menu rail scrolls (overflow), which would clip a floating panel: there the open menu takes its own
    row under the bar and the list opens in the rail's flow */
-.ad .ad__who .gd-frame-links { flex-wrap: wrap; }
-.ad .ad__who .hd-more { flex: 1 1 0; flex-wrap: wrap; }
-.ad .ad__who .hd-more > .hd-more__btn { flex: 1 1 auto; }
-.ad .ad__who .hd-more.is-open { flex: 1 0 100%; }
-.ad .ad__who .hd-more.is-open .hd-more__panel { position: static; flex: 1 0 100%; width: 100%; max-width: none; min-width: 0; margin-top: 4px; box-shadow: none; }
+.adm .adm__who .gd-frame-links { flex-wrap: wrap; }
+.adm .adm__who .hd-more { flex: 1 1 0; flex-wrap: wrap; }
+.adm .adm__who .hd-more > .hd-more__btn { flex: 1 1 auto; }
+.adm .adm__who .hd-more.is-open { flex: 1 0 100%; }
+.adm .adm__who .hd-more.is-open .hd-more__panel { position: static; flex: 1 0 100%; width: 100%; max-width: none; min-width: 0; margin-top: 4px; box-shadow: none; }
 /* REQ-143 (Nov 28): the top bar's direct buttons (features/top-bar) with Alerts and Account, in Admin and staff alike: equal
    cells, the icon above the word. A phone: one row (six cells fit 320px). A desktop: the rail is narrow, so a grid of three
    with the words shown. The open Account menu takes its own row under them. */
-.ad .ad__who .gd-frame-links:has(.hd-go) { display: flex; flex-wrap: wrap; align-items: stretch; gap: 2px; width: 100%; min-width: 0; }
-.ad .ad__who .gd-frame-links:has(.hd-go) > :is(.hd-act, .hd-more) { flex: 1 1 0; min-width: 0; max-width: none; }
-.ad .ad__who .gd-frame-links:has(.hd-go) > .hd-more.is-open { flex: 1 0 100%; grid-column: 1 / -1; }
-.ad .ad__who .gd-frame-links:has(.hd-go) > .hd-act, .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn {
+.adm .adm__who .gd-frame-links:has(.hd-go) { display: flex; flex-wrap: wrap; align-items: stretch; gap: 2px; width: 100%; min-width: 0; }
+.adm .adm__who .gd-frame-links:has(.hd-go) > :is(.hd-act, .hd-more) { flex: 1 1 0; min-width: 0; max-width: none; }
+.adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more.is-open { flex: 1 0 100%; grid-column: 1 / -1; }
+.adm .adm__who .gd-frame-links:has(.hd-go) > .hd-act, .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100%; min-width: 0; height: auto; min-height: 52px; margin: 0;
   padding: 6px 1px; border: 0; border-radius: var(--ui-r-tile); background: transparent; color: var(--text-2); font-size: 0.6875rem; font-weight: 600; line-height: 1.1; letter-spacing: -0.01em;
   text-align: center; text-decoration: none; white-space: nowrap; }
-.ad .ad__who .gd-frame-links:has(.hd-go) > .hd-act:hover, .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn:hover { background: var(--grey-100); color: var(--text); }
-.ad .ad__who .gd-frame-links:has(.hd-go) > .hd-act svg, .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn svg { width: 20px; height: 20px; }
-.ad .ad__who .gd-frame-links:has(.hd-go) > .hd-act .hd-lbl, .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn .hd-lbl {
+.adm .adm__who .gd-frame-links:has(.hd-go) > .hd-act:hover, .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn:hover { background: var(--grey-100); color: var(--text); }
+.adm .adm__who .gd-frame-links:has(.hd-go) > .hd-act svg, .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn svg { width: 20px; height: 20px; }
+.adm .adm__who .gd-frame-links:has(.hd-go) > .hd-act .hd-lbl, .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn .hd-lbl {
   position: static; display: block; width: auto; height: auto; max-width: 100%; overflow: hidden; clip: auto; text-overflow: clip; white-space: nowrap; font-size: inherit; }
-.ad .ad__who .gd-frame-links:has(.hd-go) > .hd-go[aria-current="page"] { background: var(--black); color: var(--white); }
-.ad .ad__who .hd-go .al-bell__n, .ad .ad__who .gd-frame-links:has(.hd-go) .al-bell__n { top: 3px; right: auto; left: calc(50% + 3px); min-width: 1rem; height: 1rem; padding: 0 0.25rem; font-size: 0.625rem; line-height: 1rem; }
-@media (max-width: 22rem) { .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-act, .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn { font-size: 0.625rem; letter-spacing: -0.02em; } }
+.adm .adm__who .gd-frame-links:has(.hd-go) > .hd-go[aria-current="page"] { background: var(--black); color: var(--white); }
+.adm .adm__who .hd-go .al-bell__n, .adm .adm__who .gd-frame-links:has(.hd-go) .al-bell__n { top: 3px; right: auto; left: calc(50% + 3px); min-width: 1rem; height: 1rem; padding: 0 0.25rem; font-size: 0.625rem; line-height: 1rem; }
+@media (max-width: 22rem) { .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-act, .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn { font-size: 0.625rem; letter-spacing: -0.02em; } }
 /* REQ-984 (Dec 12, "There's just too many of them"): a phone keeps five buttons on the bar (the first two links, Messages,
    Alerts, Menu); the other links and Create are in Menu (.hd-narrow, features/top-bar/TopLinks PhoneMore). The header's
    search button goes too: the search field under the bar is the same search. A desktop (the rail) shows them all. */
 @media (max-width: 63.99rem) {
-  .ad .ad__who .hd-wide { display: none !important; }
-  .ad .ad__who .hd-more__panel .hd-narrow { display: contents; }
-  body:has(.ad__find) .site-search-btn { display: none; }
+  .adm .adm__who .hd-wide { display: none !important; }
+  .adm .adm__who .hd-more__panel .hd-narrow { display: contents; }
+  body:has(.adm__find) .site-search-btn { display: none; }
 }
 @media (min-width: 64rem) { .hd-narrow { display: none !important; } }
 /* a link in a menu that is opening its page: marked until the page is there (components/AccountMenu) */
@@ -459,34 +459,34 @@ dialog { max-width: calc(100% - 6px - 2em - env(safe-area-inset-left, 0px) - env
 .hd-more__head { margin: 0; padding: var(--s-2) var(--s-3) 2px; font-size: var(--fs-2xs); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-2); }
 .hd-more:not(.is-open) .hd-more__head { display: none; }
 @media (max-width: 63.99rem) {
-  .ad .ad__who .hd-more.is-open .hd-more__panel { display: grid; gap: var(--s-3); padding: var(--s-2); margin-bottom: var(--s-9); background: #F2F2F7; border: 0; border-radius: 16px; }
-  .ad .ad__who .hd-more__panel .hd-more__group { gap: 0; margin: 0; background: var(--white); border-radius: 12px; overflow: hidden; }
-  .ad .ad__who .hd-more__panel .hd-more__group .hd-act { min-height: 48px; border-radius: 0; border-bottom: 1px solid var(--grey-100); margin-bottom: -1px; }
+  .adm .adm__who .hd-more.is-open .hd-more__panel { display: grid; gap: var(--s-3); padding: var(--s-2); margin-bottom: var(--s-9); background: #F2F2F7; border: 0; border-radius: 16px; }
+  .adm .adm__who .hd-more__panel .hd-more__group { gap: 0; margin: 0; background: var(--white); border-radius: 12px; overflow: hidden; }
+  .adm .adm__who .hd-more__panel .hd-more__group .hd-act { min-height: 48px; border-radius: 0; border-bottom: 1px solid var(--grey-100); margin-bottom: -1px; }
 }
 @media (min-width: 64rem) {
-  .ad .ad__who .gd-frame-links:has(.hd-go) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-act, .ad .ad__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn { min-height: 48px; font-size: var(--fs-2xs); }
+  .adm .adm__who .gd-frame-links:has(.hd-go) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-act, .adm .adm__who .gd-frame-links:has(.hd-go) > .hd-more > .hd-more__btn { min-height: 48px; font-size: var(--fs-2xs); }
 }
 /* REQ-158 (Nov 28): the account items of Admin and staff as their own buttons under the top bar (components/PortalTools.tsx),
    never hidden behind an Account icon. A phone: equal cells, the icon above the word (up to six a row, staff four), a
    long word on two lines inside its cell. A desktop: the rail's grid of three, the words shown. */
-.ad .ad__who .hd-tools { display: grid; gap: 2px; width: 100%; min-width: 0; padding-top: var(--s-1); border-top: 1px solid var(--line);
+.adm .adm__who .hd-tools { display: grid; gap: 2px; width: 100%; min-width: 0; padding-top: var(--s-1); border-top: 1px solid var(--line);
   grid-template-columns: repeat(auto-fit, minmax(max(44px, calc((100% - 10px) / 6 - 1px)), 1fr)); }
-.ad .ad__who .hd-tools--4 { grid-template-columns: repeat(auto-fit, minmax(max(44px, calc((100% - 6px) / 4 - 1px)), 1fr)); }
-.ad .ad__who .hd-tools > form, .ad .ad__who .hd-tools > .gm-anchor { display: grid; min-width: 0; }
-.ad .ad__who .hd-tools .hd-act { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100%; min-width: 0; height: auto; min-height: 56px;
+.adm .adm__who .hd-tools--4 { grid-template-columns: repeat(auto-fit, minmax(max(44px, calc((100% - 6px) / 4 - 1px)), 1fr)); }
+.adm .adm__who .hd-tools > form, .adm .adm__who .hd-tools > .gm-anchor { display: grid; min-width: 0; }
+.adm .adm__who .hd-tools .hd-act { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 100%; min-width: 0; height: auto; min-height: 56px;
   margin: 0; padding: 6px 1px; font-size: 0.6875rem; line-height: 1.1; letter-spacing: -0.01em; text-align: center; white-space: normal; }
-.ad .ad__who .hd-tools .hd-act .hd-lbl { position: static; display: block; width: auto; height: auto; max-width: 100%; overflow: visible; clip: auto; white-space: normal; overflow-wrap: break-word; hyphens: none; }
-@media (max-width: 22rem) { .ad .ad__who .hd-tools .hd-act { font-size: 0.625rem; letter-spacing: -0.02em; } }
+.adm .adm__who .hd-tools .hd-act .hd-lbl { position: static; display: block; width: auto; height: auto; max-width: 100%; overflow: visible; clip: auto; white-space: normal; overflow-wrap: break-word; hyphens: none; }
+@media (max-width: 22rem) { .adm .adm__who .hd-tools .hd-act { font-size: 0.625rem; letter-spacing: -0.02em; } }
 @media (min-width: 64rem) {
-  .ad .ad__who .hd-tools, .ad .ad__who .hd-tools--4 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ad .ad__who .hd-tools .hd-act { min-height: 48px; font-size: var(--fs-2xs); }
+  .adm .adm__who .hd-tools, .adm .adm__who .hd-tools--4 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .adm .adm__who .hd-tools .hd-act { min-height: 48px; font-size: var(--fs-2xs); }
 }
 /* Guide me's list opens over the page, never clipped by the rail (it scrolls); a phone keeps its own sheet (guide-me.css) */
-@media (min-width: 40.01rem) { .ad .ad__who .hd-tools .gm-menu { position: fixed; top: var(--s-6); left: max(16px, calc(50vw - 11rem)); right: auto; }
+@media (min-width: 40.01rem) { .adm .adm__who .hd-tools .gm-menu { position: fixed; top: var(--s-6); left: max(16px, calc(50vw - 11rem)); right: auto; }
   /* REQ-797: in the Menu the Guide list opens in place (a pop-up inside the rail slid under the page) */
-  .ad .ad__who .hd-more__panel .gm-anchor { display: block; width: 100%; }
-  .ad .ad__who .hd-more__panel .gm-menu { position: static; width: 100%; max-height: none; margin-top: var(--s-2); box-shadow: none; } }
+  .adm .adm__who .hd-more__panel .gm-anchor { display: block; width: 100%; }
+  .adm .adm__who .hd-more__panel .gm-menu { position: static; width: 100%; max-height: none; margin-top: var(--s-2); box-shadow: none; } }
 @media (max-width: 47.99rem) {
   dialog, .popover, .cpop, .stk, .stk-panel, .vd, .ccg, .ccw-panel, .fp-sheet, .mcal__panel { overflow-wrap: break-word; }
   dialog :is(h1, h2, h3, p, li, label, legend, dd, dt) { min-width: 0; }
@@ -828,7 +828,7 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
 .brand-wait .brand-mark { animation: brand-pulse 1.4s ease-in-out infinite; } /* design-allow: the loading mark (a spinner) */
 .pu-sk__mark { display: flex; justify-content: center; padding-bottom: var(--s-3); }
 .pu-sk__mark .brand-mark { animation: brand-pulse 1.4s ease-in-out infinite; } /* design-allow: the skeleton's loading mark (a spinner) */
-.ad__mark { width: 22px; height: 22px; vertical-align: -6px; margin-right: 8px; }
+.adm__mark { width: 22px; height: 22px; vertical-align: -6px; margin-right: 8px; }
 @keyframes brand-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { .brand-wait .brand-mark, .pu-sk__mark .brand-mark { animation: none; } }
 
@@ -837,7 +837,7 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
    broke words letter by letter. Text now uses break-word (a word breaks only when it cannot fit a line of its own); only
    the elements that hold a long code, link or address keep anywhere. The rules below keep short controls and labels whole. */
 .btn, button, .chip, .badge, .pill, th { overflow-wrap: normal; word-break: normal; hyphens: manual; }
-.ad-inline { min-width: min(15rem, 100%); }
+.adm-inline { min-width: min(15rem, 100%); }
 .check > span, .radio > span, .option__body { min-width: 0; overflow-wrap: break-word; }
 .table-scroll { max-width: 100%; }
 @media (max-width: 600px) {
@@ -850,14 +850,14 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
 .rv-car .rv-car__text, .bn-carline .bn-carline__text { min-width: min(9rem, 100%); }
 /* r48: in a phone's card row the car cell can be narrower than the photo plus 9rem: the name goes under the photo there
    (whole words, never one a line) instead of passing the edge */
-@media (max-width: 47.99rem) { .ad-table--cards .rv-car { flex-wrap: wrap; max-width: 100%; } }
-@media (max-width: 47.99rem) { .ad .ad-table--cards td, .ad-table--cards td { min-width: 0; overflow-wrap: anywhere; } } /* (phone cards only: on a wide dense table min-width 0 crushed td.wrap to 80px) a flex column cell: break-word would not lower the text's minimum width, so a long email ran off the card */
+@media (max-width: 47.99rem) { .adm-table--cards .rv-car { flex-wrap: wrap; max-width: 100%; } }
+@media (max-width: 47.99rem) { .adm .adm-table--cards td, .adm-table--cards td { min-width: 0; overflow-wrap: anywhere; } } /* (phone cards only: on a wide dense table min-width 0 crushed td.wrap to 80px) a flex column cell: break-word would not lower the text's minimum width, so a long email ran off the card */
 /* a text column of a wide table keeps room for a few words; the table scrolls inside its wrapper instead of crushing the column */
 .table-scroll :is(td, th):not(.num):not(:has(> input[type="checkbox"]:only-child)) { min-width: 8rem; }
-@media (max-width: 22rem) { .ad .ad__who .hd-act .hd-lbl { font-size: 0.625rem; } }
+@media (max-width: 22rem) { .adm .adm__who .hd-act .hd-lbl { font-size: 0.625rem; } }
 .pu-stat, .pu-stat__value { min-width: 0; }
 /* places that hold a person's email, a long name or a code in a flex row or a list: anywhere keeps them inside the box (break-word would not lower their minimum width) */
-.alert span, .alert p, .mr-list li, .mr-list li *, .pt-dl dd, .ad-kv dd { overflow-wrap: anywhere; }
+.alert span, .alert p, .mr-list li, .mr-list li *, .pt-dl dd, .adm-kv dd { overflow-wrap: anywhere; }
 
 /* ---------- r49 polish (the reels' rules; docs/blueprint/00-overview.md section 11, rules 9 to 18) ---------- */
 /* headlines break evenly (no lone word on the last line); body copy avoids orphans */
@@ -888,7 +888,7 @@ html[data-shell="app"] body { overscroll-behavior-y: none; }
 h1, h2, h3, h4, .lead { text-wrap: balance; }
 p, li, dd, figcaption, .muted { text-wrap: pretty; }
 /* prices, totals and counters keep their width as the digits change (no jiggle) */
-td, th, .badge, .ad-b, .pt__count, .ui-count, .bk-tabs__n, output,
+td, th, .badge, .adm-b, .pt__count, .ui-count, .bk-tabs__n, output,
 :where([class*="price"], [class*="money"], [class*="total"], [class*="__amt"], [class*="__count"]) { font-variant-numeric: tabular-nums; }
 .cookie { bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px)); }
 /* smooth continuous corners on cards where the browser draws them */

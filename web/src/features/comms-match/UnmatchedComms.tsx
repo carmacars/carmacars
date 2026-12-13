@@ -13,7 +13,7 @@ const REFRESH = ['/admin/comms-unmatched', '/staff/comms-unmatched'];
 
 function Tie({ kind, id }: { kind: 'thread' | 'email'; id: string }) {
   return (
-    <div className="ad-actions">
+    <div className="adm-actions">
       <Act ops action="comms_link" payload={{ kind, id }} label="Tie to a booking" title="Tie to a booking" variant="primary" refresh={REFRESH} done="Tied to the booking."
         fields={[{ name: 'booking', label: 'Booking number', required: true, placeholder: 'CC-10482', hint: 'Its calls, texts or email show on that booking and its renter.' }]} />
       <Act ops action="comms_link" payload={{ kind, id }} label="Tie to a renter" title="Tie to a renter" refresh={REFRESH} done="Tied to the renter."

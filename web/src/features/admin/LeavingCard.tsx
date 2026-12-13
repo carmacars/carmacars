@@ -16,8 +16,8 @@ const months = (n: number) => `${n} month${n === 1 ? '' : 's'}`;
 export function LeavingCard({ data, refresh }: { data: LeavingData; refresh: string[] }) {
   const t = data.terms;
   return (
-    <section className="pt-card stack" id="leaving" aria-labelledby="ad-leaving" data-testid="admin-leaving">
-      <h2 className="d4" id="ad-leaving">Leaving and buyouts</h2>
+    <section className="pt-card stack" id="leaving" aria-labelledby="adm-leaving" data-testid="admin-leaving">
+      <h2 className="d4" id="adm-leaving">Leaving and buyouts</h2>
       <p className="small">This owner gives {t.exit_notice?.text ?? months(t.exit_notice_months)}&apos; notice to take a car back or to have us buy it{t.exit_notice?.basis === 'old_agreement' ? ` (the old agreement, until they accept the new version with ${months(t.exit_notice_months)})` : t.exit_notice?.basis === 'fleet_lease' ? ' (their fleet lease)' : ''}. Buyout price: Canadian Black Book value plus {t.buyout_premium_bps / 100}%, plus any sales tax; buying is our choice.</p>
       {data.exits.length === 0 && data.buyouts.length === 0 && <p className="small muted">No exit notice or buyout request.</p>}
       {data.exits.map((e) => (

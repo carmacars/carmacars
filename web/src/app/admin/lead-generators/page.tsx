@@ -42,7 +42,7 @@ export default async function LeadGenerators() {
         { key: 'lead', label: 'Owner', render: (r) => <Link prefetch={false} className="link" href={`/admin/sales-leads/${String(r.lead_id)}`}>{String(r.lead ?? 'The lead')}</Link> },
         { key: 'amount_cents', label: 'Amount', num: true, render: (r) => $(r.amount_cents) },
         { key: 'status', label: 'Status', className: 'wrap', render: (r) => <><Badge s={r.status === 'paid' ? 'paid' : r.status === 'void' ? 'void' : 'pending'}>{STATUS[String(r.status)] ?? String(r.status)}</Badge>{r.paid_reference ? <span className="small muted"> {String(r.paid_reference)}</span> : null}{r.note ? <><br /><span className="small muted">{String(r.note)}</span></> : null}</> },
-        { key: 'act', label: '', render: (r) => <span className="ad-actions">
+        { key: 'act', label: '', render: (r) => <span className="adm-actions">
           {r.status === 'pending_approval' && <Act action="lead_gen_credit" payload={{ credit: r.id, action: 'approve' }} label="Approve" variant="primary" refresh={refresh} done="Approved." testId={`lgc-approve-${String(r.id).slice(0, 8)}`} />}
           {r.status === 'approved' && <Act action="lead_gen_credit" payload={{ credit: r.id, action: 'paid' }} label="Mark paid" refresh={refresh} done="Marked paid." testId={`lgc-paid-${String(r.id).slice(0, 8)}`}
             fields={[{ name: 'reference', label: 'Payment reference', type: 'text', required: true }]} />}

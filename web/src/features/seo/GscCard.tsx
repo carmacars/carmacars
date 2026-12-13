@@ -22,7 +22,7 @@ export function GscCard({ g, readOnly, flash, settingsHref }: { g: Gsc; readOnly
   const on = g.status === 'connected';
   const t = g.totals;
   const rowCols = [
-    { key: 'key', label: 'Search', render: (r: SeoRow) => <span className="ad-wrap">{r.key}</span> },
+    { key: 'key', label: 'Search', render: (r: SeoRow) => <span className="adm-wrap">{r.key}</span> },
     { key: 'clicks', label: 'Clicks', num: true, render: (r: SeoRow) => num(r.clicks) },
     { key: 'impressions', label: 'Impressions', num: true, render: (r: SeoRow) => num(r.impressions) },
     { key: 'ctr', label: 'Click rate', num: true, render: (r: SeoRow) => ctrText(r) },
@@ -59,9 +59,9 @@ export function GscCard({ g, readOnly, flash, settingsHref }: { g: Gsc; readOnly
         <Table testId="gsc-queued" caption="Pages sent to the writer because of Search Console" rows={g.queued as unknown as Array<Record<string, unknown>>} rowKey={(r) => `${String(r.path)}-${String(r.queued_at)}`}
           empty="No page has been sent to the writer yet. A landing page or a guide is sent when it ranks at position 8 to 20, or is shown at least 50 times with a click rate under 1%."
           cols={[
-            { key: 'path', label: 'Page', render: (r) => <span className="ad-wrap">{(r as unknown as GscQueued).path}</span> },
+            { key: 'path', label: 'Page', render: (r) => <span className="adm-wrap">{(r as unknown as GscQueued).path}</span> },
             { key: 'reason', label: 'Why', render: (r) => gscReason(r as unknown as GscQueued) },
-            { key: 'queries', label: 'Searches given to the writer', render: (r) => <span className="ad-wrap">{(r as unknown as GscQueued).queries.join(', ')}</span> },
+            { key: 'queries', label: 'Searches given to the writer', render: (r) => <span className="adm-wrap">{(r as unknown as GscQueued).queries.join(', ')}</span> },
             { key: 'queued_at', label: 'Sent', render: (r) => d((r as unknown as GscQueued).queued_at) },
             { key: 'status', label: 'Now', render: (r) => GSC_STATUS[(r as unknown as GscQueued).status] ?? '' }
           ]} />

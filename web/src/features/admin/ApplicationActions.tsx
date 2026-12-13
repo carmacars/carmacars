@@ -9,7 +9,7 @@ import { CHECKS, CHECK_RESULT } from './applications';
 export function ApplicationDecision({ id, status, items, owner, isTest, approve, setup }: { id: string; status: string; items: Array<{ code: string; label: string }>; owner: string; isTest: boolean; approve?: ReactNode; setup?: ReactNode }) {
   const router = useRouter();
   const a = useAct<Record<string, unknown>>();
-  const uid = `ad-${useId().replace(/[^\w-]/g, '')}`;
+  const uid = `adm-${useId().replace(/[^\w-]/g, '')}`;
   const [mode, setMode] = useState<'' | 'ask' | 'decline' | 'approve'>('');
   const [picked, setPicked] = useState<string[]>([]);
   const [message, setMessage] = useState('');
@@ -53,10 +53,10 @@ export function ApplicationChecks({ id, checks, disabled }: { id: string; checks
   const router = useRouter();
   const a = useAct<Record<string, unknown>>();
   return (
-    <ul className="ad-list" data-testid="app-check-list" data-guide="app-check-list" data-pending={CHECKS.filter(([code]) => (checks[code]?.status ?? 'not_checked') === 'not_checked').length}>{CHECKS.map(([code, name]) => {
+    <ul className="adm-list" data-testid="app-check-list" data-guide="app-check-list" data-pending={CHECKS.filter(([code]) => (checks[code]?.status ?? 'not_checked') === 'not_checked').length}>{CHECKS.map(([code, name]) => {
       const c = checks[code];
       return (
-        <li key={code}><span><b>{name}</b>{c?.note ? <span className="ad-sub">{c.note}</span> : null}</span>
+        <li key={code}><span><b>{name}</b>{c?.note ? <span className="adm-sub">{c.note}</span> : null}</span>
           <label className="vh" htmlFor={`chk-${code}`}>{name}</label>
           <select id={`chk-${code}`} className="input input--sm" value={c?.status ?? 'not_checked'} disabled={disabled || a.pending} data-testid={`app-check-${code}`}
             onChange={(e) => { const s = e.target.value; const note = s === 'problem' ? (window.prompt(`${name}: what is the problem?`) ?? '') : ''; a.run(() => applicationCheck(id, code, s, note), () => router.refresh()); }}>
@@ -76,7 +76,7 @@ export function ApplicationNotes({ id, notes }: { id: string; notes: Array<{ id:
   const KIND: Record<string, string> = { note: 'Note', request: 'Asked the owner', reply: 'Owner answered', decision: 'Decision' };
   return (
     <div className="stack">
-      {notes.length ? <ul className="ad-list">{notes.map((n) => <li key={n.id}><span><b>{KIND[n.kind] ?? n.kind}</b> {n.body}</span><span className="ad-sub">{when(n.at)}{n.by ? ` · ${n.by}` : ''}</span></li>)}</ul> : <p className="small muted">No notes yet.</p>}
+      {notes.length ? <ul className="adm-list">{notes.map((n) => <li key={n.id}><span><b>{KIND[n.kind] ?? n.kind}</b> {n.body}</span><span className="adm-sub">{when(n.at)}{n.by ? ` · ${n.by}` : ''}</span></li>)}</ul> : <p className="small muted">No notes yet.</p>}
       <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => applicationNote(id, body), (r) => { if (r.ok) { setBody(''); router.refresh(); } }); }}>
         <div className={`field${a.err('body') ? ' has-error' : ''}`}><label className="label" htmlFor={`${uid}-b`}>Add a note (staff only)</label><textarea className="input" id={`${uid}-b`} rows={2} value={body} onChange={(e) => setBody(e.target.value)} data-testid="app-note" />
           <p className="error" role="alert">{a.err('body') ?? ''}</p></div>

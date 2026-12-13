@@ -228,7 +228,7 @@ test('view as: an Admin opens each portal as one of its people, read only, recor
   await open('va-fleet', va, '/staff');
   await expect(page.getByTestId('account-email')).toHaveText('Val Viewed');
   await expect(page.getByTestId('fn-switch')).toBeVisible();
-  await expect(page.locator('.ad__who')).toContainText('Fleet');
+  await expect(page.locator('.adm__who')).toContainText('Fleet');
   await open('field', field, '/staff/field');
   await expect(page.locator('h1').first()).toBeVisible();
   await open('investor', investor, '/investor');
@@ -239,7 +239,7 @@ test('view as: an Admin opens each portal as one of its people, read only, recor
   // in Admin the Admin is themselves, and Admin actions still work
   await page.goto('/admin');
   await expect(page.getByTestId('view-as-banner')).toContainText('Here in Admin you are yourself');
-  await expect(page.locator('.ad__who')).toContainText('Ada Admin');
+  await expect(page.locator('.adm__who')).toContainText('Ada Admin');
   // every start is in the audit log
   expect((await sql`select count(*)::int n from audit_log where action = 'view_as_start' and actor_user_id = ${admin.id}`)[0]!.n).toBe(5);
   // Exit: back to Admin > Portals, the portal is the Admin's own again
@@ -410,15 +410,15 @@ test('view as matches the person\'s own sign-in: a Sales assistant and a custome
       // r37 (2340): Report a bug is the person's own too (a report filed while viewing would be the Admin's), never shown then
       // r50 hotfix 2: the call screen's phone button places the person's own calls: never shown while viewing as them
       // r51 (3950): Guide me keeps the person's own progress, so it is not shown while viewing as them either
-      for (const t of Array.from(document.querySelectorAll('[role="timer"], .pu-timer, .ad-wait, time, [data-testid^="guide-banner"], [data-testid="townhall-link"], [data-testid^="bug-report"], [data-testid="voice-launch"], .gm-anchor, [data-testid="sound-toggle"]'))) t.remove();
+      for (const t of Array.from(document.querySelectorAll('[role="timer"], .pu-timer, .adm-wait, time, [data-testid^="guide-banner"], [data-testid="townhall-link"], [data-testid^="bug-report"], [data-testid="voice-launch"], .gm-anchor, [data-testid="sound-toggle"]'))) t.remove();
       // REQ-724: the sound switch is not shown while viewing (a sound plays for the person's own browser, never an Admin's): left out
-      const kinds = new Set(Array.from(document.querySelectorAll('.ad__main [data-testid]')).map((e) => e.getAttribute('data-testid')!)
+      const kinds = new Set(Array.from(document.querySelectorAll('.adm__main [data-testid]')).map((e) => e.getAttribute('data-testid')!)
         // the overdue count shows only while some task is overdue: other tests add and close tasks
         .filter((t) => !t.startsWith('guide-banner') && t !== 'sort-select' && t !== 'va-stat-overdue')
         .map((t) => t.replace(/^(va-reply|va-licence|task|booking|row|car)-.*$/, '$1-*')));
       // the sort box of a list shows only once the list has two rows (r43), which other tests change while this one runs: left out
       // a count badge on the menu shows only while the count is above 0 (other tests add and close tasks): left out
-      return { rail: text('.ad__rail').join(' | ').split(' ').filter((w) => w !== '#').join(' '), headings: text('.ad__main h1, .ad__main h2').map((h) => h.replace(/^Next up: .*$/, 'Next up')).join(' | '), tests: [...kinds].sort().join(',') };
+      return { rail: text('.adm__rail').join(' | ').split(' ').filter((w) => w !== '#').join(' '), headings: text('.adm__main h1, .adm__main h2').map((h) => h.replace(/^Next up: .*$/, 'Next up')).join(' | '), tests: [...kinds].sort().join(',') };
     });
   };
   for (const [who, fn] of [[sales, 'va-sales'], [cs, 'va-cs']] as const) {
@@ -459,7 +459,7 @@ test('top bar: five buttons on a phone, every Menu and Create item opens its pag
   const page = await newPage(browser, phone);
   await signIn(page, admin.email);
   await page.goto('/admin/sales-leads', { waitUntil: 'networkidle' });
-  const bar = page.locator('.ad__who .gd-frame-links > :is(.hd-act, .hd-more):visible');
+  const bar = page.locator('.adm__who .gd-frame-links > :is(.hd-act, .hd-more):visible');
   if (phone) expect(await bar.count()).toBeLessThanOrEqual(5);
   const menu = phone ? 'account-menu' : 'create-menu';
   // Dec 12 (Abbas: "None of these buttons work and also this menu is a mess"): on a phone every page row of Menu (Go to and

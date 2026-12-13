@@ -33,7 +33,7 @@ export default async function UsagePage() {
       {/* REQ-367 (5813): the listing originals kept as 2000 px WebP, and the second shrink after 90 days */}
       {shrink && <Card title="Photo shrinking" testId="usage-photo-shrink" tone={shrink.old_blocked ? 'warn' : undefined}>
         <p className="small" data-testid="usage-photo-shrink-line">Listing photos&apos; original uploads are kept as WebP at most {shrink.max_px} px on the long side: <span className="tnum">{shrink.shrunk}</span> done, <span className="tnum">{shrink.waiting}</span> waiting (a few every 5 minutes). Storage warns at 70% of its allowance.</p>
-        {shrink.old_blocked ? <p className="small ad-late" data-testid="usage-photo-shrink-old">{shrink.old_blocked}{shrink.old_waiting ? ` ${shrink.old_waiting} photos are older than ${shrink.old_days} days now.` : ''}</p>
+        {shrink.old_blocked ? <p className="small adm-late" data-testid="usage-photo-shrink-old">{shrink.old_blocked}{shrink.old_waiting ? ` ${shrink.old_waiting} photos are older than ${shrink.old_days} days now.` : ''}</p>
           : <p className="small muted">After {shrink.old_days} days a photo&apos;s original is shrunk again to {shrink.old_px} px: <span className="tnum">{shrink.old_waiting}</span> waiting.</p>}
       </Card>}
       {/* 0320: whether Cloudflare Email Service sends, and the steps when it does not */}
@@ -41,9 +41,9 @@ export default async function UsagePage() {
       {/* 1860 (owner, 2026-10-31): from the Program setting's share of the month's Worker requests or CPU time, vehicle and SEO pages come from the edge copy only */}
       {u.cached_only && (
         <Card title="Cached pages" testId="usage-cached-only" tone={u.cached_only.on ? 'warn' : undefined}
-          aside={<span className={`small${u.cached_only.on ? ' ad-late' : ''}`} data-testid="usage-cached-only-state">{u.cached_only.on ? 'On: cached pages only' : 'Off: pages are rendered as usual'}</span>}>
+          aside={<span className={`small${u.cached_only.on ? ' adm-late' : ''}`} data-testid="usage-cached-only-state">{u.cached_only.on ? 'On: cached pages only' : 'Off: pages are rendered as usual'}</span>}>
           <p className="small muted" style={{ maxWidth: '52rem' }}>From {u.cached_only.line_pct}% of the month&apos;s Worker allowance, vehicle and SEO pages are served from the saved copy. It switches back by itself under {u.cached_only.line_pct}% or on the 1st.</p>
-          <dl className="pt-dl ad-kv">
+          <dl className="pt-dl adm-kv">
             <div><dt>Highest share this month</dt><dd data-testid="usage-cached-only-share">{u.cached_only.label ? `${shortLabel(u.cached_only.label)}: ${u.cached_only.used_text} of ${u.cached_only.included_text} (${share(u.cached_only.share_bps)})` : 'Nothing measured yet'}</dd></div>
             <div><dt>{u.cached_only.on ? 'On since' : 'Next reset'}</dt><dd>{u.cached_only.on && u.cached_only.since ? t(u.cached_only.since) : t(u.cached_only.resets_at)}</dd></div>
           </dl>
@@ -53,12 +53,12 @@ export default async function UsagePage() {
         const cost = paidCost(s);
         return (
           <Card key={s.service} id={`usage-${s.service}`} title={shortLabel(s.label)} testId={`usage-${s.service}`} tone={s.state === 'paused' || s.state === 'held' ? 'warn' : undefined}
-            aside={<span className={`small${s.state === 'paused' || s.state === 'held' ? ' ad-late' : ''}`} data-testid={`usage-${s.service}-state`}>{STATE[s.state] ?? s.state}</span>}>
+            aside={<span className={`small${s.state === 'paused' || s.state === 'held' ? ' adm-late' : ''}`} data-testid={`usage-${s.service}-state`}>{STATE[s.state] ?? s.state}</span>}>
             {!s.unlimited && (
               <div className="ug-meter" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, Math.round(s.share_bps / 100))} aria-label={`${shortLabel(s.label)}: ${share(s.share_bps)} of the included allowance`}>
                 <span className={`ug-meter__bar${s.share_bps >= 10000 ? ' is-over' : s.share_bps >= s.warn_bps ? ' is-warn' : ''}`} style={{ width: `${Math.min(100, s.share_bps / 100)}%` }} />
               </div>)}
-            <dl className="pt-dl ad-kv">
+            <dl className="pt-dl adm-kv">
               <div><dt>Used</dt><dd data-testid={`usage-${s.service}-used`}>{s.used_text} of {s.included_text}{s.unlimited ? '' : ` (${share(s.share_bps)})`}</dd></div>
               <div><dt>Period</dt><dd>{s.period === 'day' ? 'Each day, Toronto time' : s.period === 'month' ? 'Each month' : 'A size (no reset)'}{s.resets_at ? `. Resets ${t(s.resets_at)}` : ''}</dd></div>
               <div><dt>Paid usage</dt><dd data-testid={`usage-${s.service}-paid`}>{s.pause_mode === 'pause'

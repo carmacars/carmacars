@@ -102,9 +102,9 @@ export function TollReview({ read, base }: { read: Read; base: '/admin' | '/staf
     <div className="tr-review" data-testid="toll-review" data-status={read.status}>
       <div className="tr-review__source"><SourceView src={`/api/staff/toll-read/${read.id}/file`} mime={read.mime_type} name={read.file_name} mark={read.document_id ? mark : null} /></div>
       <div className="stack tr-review__lines">
-        <section className="pt-card ad-card" aria-labelledby="tr-sum"><div className="pt-card__head"><h2 className="d4" id="tr-sum">{read.read_number}: {read.authority ?? 'Issuer not read'}</h2>
-          <span className={`ad-b ${read.status === 'in_review' ? 'ad-b--amber' : read.status === 'confirmed' ? 'ad-b--dark' : 'ad-b--light'}`}>{read.status === 'in_review' ? 'To check' : read.status === 'confirmed' ? 'Confirmed' : 'Discarded'}</span></div>
-          <dl className="pt-dl ad-kv">
+        <section className="pt-card adm-card" aria-labelledby="tr-sum"><div className="pt-card__head"><h2 className="d4" id="tr-sum">{read.read_number}: {read.authority ?? 'Issuer not read'}</h2>
+          <span className={`adm-b ${read.status === 'in_review' ? 'adm-b--amber' : read.status === 'confirmed' ? 'adm-b--dark' : 'adm-b--light'}`}>{read.status === 'in_review' ? 'To check' : read.status === 'confirmed' ? 'Confirmed' : 'Discarded'}</span></div>
+          <dl className="pt-dl adm-kv">
             <div><dt>Read from</dt><dd>{METHOD[read.method] ?? read.method}{read.model ? ` (${read.model}, ${read.neurons} neurons)` : ''}{read.profile_name ? `, profile "${read.profile_name}"` : ''}</dd></div>
             {read.file_name && <div><dt>File</dt><dd>{read.file_name}</dd></div>}
             {read.statement_number && <div><dt>Statement</dt><dd>{read.statement_number}{read.account_number ? `, account ${read.account_number}` : ''}</dd></div>}
@@ -116,7 +116,7 @@ export function TollReview({ read, base }: { read: Read; base: '/admin' | '/staf
           {read.problems.length > 0 && <ul className="small tr-problems" data-testid="read-problems">{read.problems.map((p, i) => <li key={i}>{p}</li>)}</ul>}
           {open && <div className="stack">
             {held.length > 0 && <div className="stack" data-testid="read-hold">
-              <p className="small ad-late">Nothing on this statement is charged by itself until you check these:</p>
+              <p className="small adm-late">Nothing on this statement is charged by itself until you check these:</p>
               <ul className="small tr-problems">{held.map((h, i) => <li key={i}>{h}</li>)}</ul>
               <label className="check"><input type="checkbox" checked={release} onChange={(e) => setRelease(e.target.checked)} data-testid="read-release" /> <span>I checked these against the statement</span></label>
             </div>}
@@ -125,7 +125,7 @@ export function TollReview({ read, base }: { read: Read; base: '/admin' | '/staf
             <div className="row">
               <><button className="btn btn--primary btn--sm" type="button" disabled={pending || !read.lines.some((l) => l.status !== 'excluded') || Object.keys(drafts).length > 0} data-testid="read-confirm"
                 onClick={() => act(async () => staffDo('toll_read_confirm', { read: read.id, charge, release_hold: held.length > 0 && release }, [...here, `${base}/tolls`]), 'Confirmed: the lines went to the toll work queue.')} aria-describedby="why-tollreview-117">{pending ? 'Working' : 'Confirm and import'}</button><WhyDisabled id="why-tollreview-117" why={((!read.lines.some((l) => l.status !== 'excluded')) || (Object.keys(drafts).length > 0)) ? 'Keep at least one line and save every draft first' : null} /></>
-              {Object.keys(drafts).length > 0 && <span className="small ad-err">Save or undo your changes first.</span>}
+              {Object.keys(drafts).length > 0 && <span className="small adm-err">Save or undo your changes first.</span>}
               <button className="btn btn--ghost btn--sm" type="button" disabled={pending} data-testid="read-add" onClick={() => act(async () => staffDo('toll_read_line_add', { read: read.id }, here), 'A line was added.')}>Add a line</button>
             </div>
             <details><summary className="link small">Discard this read</summary>
@@ -142,13 +142,13 @@ export function TollReview({ read, base }: { read: Read; base: '/admin' | '/staf
           const d = drafts[l.id] ?? draftOf(l);
           const low = l.confidence < read.min_confidence;
           return (
-            <li key={l.id} className={`pt-card ad-card tr-line is-${l.status}${focus === l.id ? ' is-focus' : ''}`} data-testid={`read-line-${l.line_no}`} data-status={l.status} onClick={() => setFocus(l.id)}>
+            <li key={l.id} className={`pt-card adm-card tr-line is-${l.status}${focus === l.id ? ' is-focus' : ''}`} data-testid={`read-line-${l.line_no}`} data-status={l.status} onClick={() => setFocus(l.id)}>
               <div className="pt-card__head"><h3 className="d5">Line {l.line_no}</h3>
-                <span className="row"><span className={`ad-b ${low ? 'ad-b--amber' : 'ad-b--light'}`} title="How sure the reading is">{l.confidence}% sure</span>
-                  <span className={`ad-b ${l.status === 'imported' ? 'ad-b--dark' : l.status === 'exception' ? 'ad-b--red' : l.status === 'checked' ? 'ad-b--grey' : 'ad-b--wait'}`}>{STATUS[l.status]}</span></span></div>
-              {l.problems.length > 0 && ['pending', 'checked', 'exception'].includes(l.status) && <p className="small ad-late" data-testid={`line-${l.line_no}-problems`}>{l.problems.join('; ')}</p>}
+                <span className="row"><span className={`adm-b ${low ? 'adm-b--amber' : 'adm-b--light'}`} title="How sure the reading is">{l.confidence}% sure</span>
+                  <span className={`adm-b ${l.status === 'imported' ? 'adm-b--dark' : l.status === 'exception' ? 'adm-b--red' : l.status === 'checked' ? 'adm-b--grey' : 'adm-b--wait'}`}>{STATUS[l.status]}</span></span></div>
+              {l.problems.length > 0 && ['pending', 'checked', 'exception'].includes(l.status) && <p className="small adm-late" data-testid={`line-${l.line_no}-problems`}>{l.problems.join('; ')}</p>}
               {l.result_reason && l.status !== 'exception' && <p className="small muted">{l.result_reason}</p>}
-              {l.status === 'exception' && l.result_reason && <p className="small ad-late">Not imported: {l.result_reason}</p>}
+              {l.status === 'exception' && l.result_reason && <p className="small adm-late">Not imported: {l.result_reason}</p>}
               <div className="tr-grid">
                 <div className="field tr-f"><label className="label" htmlFor={`rl-${l.line_no}-kind`}>Kind</label>
                   <select className="select" id={`rl-${l.line_no}-kind`} value={d.kind} disabled={!editable(l) || pending} onFocus={() => setFocus(l.id)} onChange={(e) => setDrafts({ ...drafts, [l.id]: { ...d, kind: e.target.value } })}>
@@ -162,7 +162,7 @@ export function TollReview({ read, base }: { read: Read; base: '/admin' | '/staf
               </div>
               <p className="small muted">{l.vehicle_name ? `Car: ${l.vehicle_name}` : l.plate ? 'No car of the fleet has this plate on that date' : ''}{l.source_text ? ` · Read as: ${l.source_text}` : ''}</p>
               {l.ticket && <p className="small">Logged: <Link prefetch={false} className="link" href={`${base}/tolls${base === '/admin' ? `/${l.ticket.id}` : ''}`}>{l.ticket.status.replace(/_/g, ' ')}</Link>, matched to {l.ticket.matched_to.replace(/_/g, ' ')}{l.ticket.booking_number ? ` ${l.ticket.booking_number}` : ''}{l.ticket.match_confidence ? ` (${l.ticket.match_confidence})` : ''}{l.ticket.charged_at ? ', charged' : ''}</p>}
-              {errs[l.id] && <p className="small ad-err" role="alert">{errs[l.id]}</p>}
+              {errs[l.id] && <p className="small adm-err" role="alert">{errs[l.id]}</p>}
               {editable(l) && <div className="row tr-actions">
                 {drafts[l.id] && <><button className="btn btn--primary btn--sm" type="button" disabled={pending} onClick={() => saveLine(l)} data-testid={`line-${l.line_no}-save`}>Save</button>
                   <button className="btn btn--ghost btn--sm" type="button" disabled={pending} onClick={() => setDrafts((x) => omit(x, l.id))}>Undo</button></>}

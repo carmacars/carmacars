@@ -114,7 +114,7 @@ export function ExpenseCapture({ inbox }: { inbox?: string } = {}) {
   }
 
   return (
-    <section className="pt-card ad-card stack ex-cap" aria-labelledby="ex-cap-h" data-testid="expense-capture">
+    <section className="pt-card adm-card stack ex-cap" aria-labelledby="ex-cap-h" data-testid="expense-capture">
       <div className="pt-card__head"><h2 className="d4" id="ex-cap-h">Log an expense from the receipt</h2></div>
       <p className="small muted">Take a photo of the receipt, or upload it. We read the amount, the tax, the date, the shop and the car: check them, then save. Several photos for one expense are fine.</p>
       <div className="row ex-cap__pick">
@@ -131,20 +131,20 @@ export function ExpenseCapture({ inbox }: { inbox?: string } = {}) {
           <span className="small">{s.state === 'reading' ? 'Reading' : s.state === 'read' ? 'Read' : s.note ?? 'Not read: type the details'}</span>
           <button type="button" className="btn btn--quiet btn--sm" onClick={() => remove(s.key)} disabled={busy}>Remove<span className="vh"> photo {i + 1}</span></button>
         </li>))}</ul>}
-      {problems.length > 0 && <ul className="small ad-late" data-testid="expense-problems">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
-      <div className="ad-fields">
-        <div className="field ad-field"><label className="label" htmlFor="ex-amount">Amount before tax ($)</label>
+      {problems.length > 0 && <ul className="small adm-late" data-testid="expense-problems">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
+      <div className="adm-fields">
+        <div className="field adm-field"><label className="label" htmlFor="ex-amount">Amount before tax ($)</label>
           <input className="input" id="ex-amount" inputMode="decimal" value={f.amount} onChange={(e) => set('amount', e.target.value)} data-testid="expense-amount" /></div>
-        <div className="field ad-field"><label className="label" htmlFor="ex-tax">HST ($)</label>
+        <div className="field adm-field"><label className="label" htmlFor="ex-tax">HST ($)</label>
           <input className="input" id="ex-tax" inputMode="decimal" value={f.tax} onChange={(e) => set('tax', e.target.value)} data-testid="expense-tax" /></div>
-        <div className="field ad-field"><label className="label" htmlFor="ex-date">Date on the receipt</label>
+        <div className="field adm-field"><label className="label" htmlFor="ex-date">Date on the receipt</label>
           <DateInput className="input" id="ex-date" type="date" max={today()} value={f.date} onChange={(e) => set('date', e.target.value)} data-testid="expense-date" /></div>
-        <div className="field ad-field"><label className="label" htmlFor="ex-vendor">Shop or vendor</label>
+        <div className="field adm-field"><label className="label" htmlFor="ex-vendor">Shop or vendor</label>
           <input className="input" id="ex-vendor" value={f.vendor} maxLength={160} onChange={(e) => set('vendor', e.target.value)} data-testid="expense-vendor" /></div>
-        <div className="field ad-field"><label className="label" htmlFor="ex-cat">Category</label>
+        <div className="field adm-field"><label className="label" htmlFor="ex-cat">Category</label>
           <select className="select" id="ex-cat" value={f.category} onChange={(e) => set('category', e.target.value)} data-testid="expense-category">
             <option value="">Choose</option>{ctx?.categories.map((c) => <option key={c.code} value={c.code}>{c.group_label && c.group_label !== c.label ? `${c.group_label}: ${c.label}` : c.label}</option>)}</select></div>
-        <div className="field ad-field"><label className="label" htmlFor="ex-car">Car</label>
+        <div className="field adm-field"><label className="label" htmlFor="ex-car">Car</label>
           <select className="select" id="ex-car" value={f.car} onChange={(e) => set('car', e.target.value)} data-testid="expense-car">
             <option value="">No car</option>{ctx?.cars.map((c) => <option key={c.id} value={c.id}>{[c.name, c.plate].filter(Boolean).join(', ')}</option>)}</select></div>
       </div>
@@ -156,19 +156,19 @@ export function ExpenseCapture({ inbox }: { inbox?: string } = {}) {
         </div>
       </fieldset>
       {/* REQ-977 (Mahad doc 2 edit 20): who spent, how it was paid, whether to pay it back, and what it is for */}
-      <div className="ad-fields">
-        {ctx?.finance && (ctx.people?.length ?? 0) > 1 && <div className="field ad-field"><label className="label" htmlFor="ex-who">Who spent the money</label>
+      <div className="adm-fields">
+        {ctx?.finance && (ctx.people?.length ?? 0) > 1 && <div className="field adm-field"><label className="label" htmlFor="ex-who">Who spent the money</label>
           <select className="select" id="ex-who" value={f.spent_by || ctx.me || ''} onChange={(e) => set('spent_by', e.target.value)} data-testid="expense-spent-by">
             {ctx.people!.map((p) => <option key={p.id} value={p.id}>{p.id === ctx.me ? `${p.name} (me)` : p.name}</option>)}</select></div>}
-        {f.payer === 'company' && <div className="field ad-field"><label className="label" htmlFor="ex-how">How it was paid</label>
+        {f.payer === 'company' && <div className="field adm-field"><label className="label" htmlFor="ex-how">How it was paid</label>
           <select className="select" id="ex-how" value={f.paid} onChange={(e) => set('paid', e.target.value)} data-testid="expense-paid-how">
             <option value="company_card">The company card</option><option value="cash">Cash</option><option value="own">Own money</option></select></div>}
-        {f.payer === 'company' && f.paid === 'own' && <div className="field ad-field"><label className="label" htmlFor="ex-back">Pay it back</label>
+        {f.payer === 'company' && f.paid === 'own' && <div className="field adm-field"><label className="label" htmlFor="ex-back">Pay it back</label>
           <select className="select" id="ex-back" value={f.reimburse} onChange={(e) => set('reimburse', e.target.value)} data-testid="expense-reimburse">
             <option value="yes">Yes, pay it back</option><option value="no">No</option></select></div>}
-        <div className="field ad-field"><label className="label" htmlFor="ex-booking">Booking (optional)</label>
+        <div className="field adm-field"><label className="label" htmlFor="ex-booking">Booking (optional)</label>
           <input className="input" id="ex-booking" value={f.booking} placeholder="CC-10000" onChange={(e) => set('booking', e.target.value)} data-testid="expense-booking" /></div>
-        {(ctx?.claims?.length ?? 0) > 0 && <div className="field ad-field"><label className="label" htmlFor="ex-claim">Claim (optional)</label>
+        {(ctx?.claims?.length ?? 0) > 0 && <div className="field adm-field"><label className="label" htmlFor="ex-claim">Claim (optional)</label>
           <select className="select" id="ex-claim" value={f.claim} onChange={(e) => set('claim', e.target.value)} data-testid="expense-claim">
             <option value="">None</option>{ctx!.claims!.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>}
       </div>

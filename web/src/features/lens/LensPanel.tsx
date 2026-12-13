@@ -57,11 +57,11 @@ function Overview({ days, onHeat, onRecs }: { days: number; onHeat: (p: { path: 
   const top = Math.max(1, ...d.channels.map((c) => c.sessions));
   return (
     <div className="lens-grid">
-      <div className="ad-tiles" data-testid="lens-tiles">
-        <div className="ad-tile"><span className="ad-tile__k">Page views</span><b className="ad-tile__v">{t.views}</b><span className="ad-tile__s">{t.sessions} visits</span></div>
-        <div className="ad-tile"><span className="ad-tile__k">Rage clicks</span><b className="ad-tile__v">{t.rage}</b></div>
-        <div className="ad-tile"><span className="ad-tile__k">Dead clicks</span><b className="ad-tile__v">{t.dead}</b></div>
-        <div className="ad-tile"><span className="ad-tile__k">Read on average</span><b className="ad-tile__v">{t.avg_depth}%</b><span className="ad-tile__s">of the page</span></div>
+      <div className="adm-tiles" data-testid="lens-tiles">
+        <div className="adm-tile"><span className="adm-tile__k">Page views</span><b className="adm-tile__v">{t.views}</b><span className="adm-tile__s">{t.sessions} visits</span></div>
+        <div className="adm-tile"><span className="adm-tile__k">Rage clicks</span><b className="adm-tile__v">{t.rage}</b></div>
+        <div className="adm-tile"><span className="adm-tile__k">Dead clicks</span><b className="adm-tile__v">{t.dead}</b></div>
+        <div className="adm-tile"><span className="adm-tile__k">Read on average</span><b className="adm-tile__v">{t.avg_depth}%</b><span className="adm-tile__s">of the page</span></div>
       </div>
       <section className="lens-card" aria-labelledby="lens-trouble">
         <h2 className="d4" id="lens-trouble">Where people get stuck</h2>

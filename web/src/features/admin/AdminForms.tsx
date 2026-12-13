@@ -37,7 +37,7 @@ export function TermsForm({ ownerId, vehicleId, standard, mode, method, options,
     insurance: dollars(base?.insurance_fee_cents), tracker: dollars(base?.tracker_fee_cents), share: base ? String(base.revenue_share_bps / 100) : '', install: dollars(base?.install_fee_cents), special_terms: current?.special_terms ?? ''
   });
   const set = (k: keyof TermsInput) => (v: string) => setT({ ...t, [k]: v });
-  const id = (k: string) => `ad-${vehicleId.slice(0, 8)}-${k}`;
+  const id = (k: string) => `adm-${vehicleId.slice(0, 8)}-${k}`;
   const offGrid = standard && (Math.round(Number(t.insurance) * 100) !== standard.insurance_fee_cents || Math.round(Number(t.tracker) * 100) !== standard.tracker_fee_cents
     || Math.round(Number(t.share) * 100) !== standard.revenue_share_bps || Math.round(Number(t.install) * 100) !== standard.install_fee_cents || t.special_terms.trim() !== '');
   return (
@@ -101,7 +101,7 @@ export function SendLinkForm({ kind, email: e0 = '', name: n0 = '' }: { kind: 'i
   const a = useAct<{ url: string }>();
   const [email, setEmail] = useState(e0);
   const [name, setName] = useState(n0);
-  const id = `ad-link-${kind}`;
+  const id = `adm-link-${kind}`;
   return (
     <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); a.run(() => sendOwnerLink(kind, email, name)); }} aria-label={kind === 'invite' ? 'Invite an owner' : 'Send a sign-in link'}>
       {kind === 'invite' && <F id={`${id}-n`} label="Name" value={name} set={setName} />}

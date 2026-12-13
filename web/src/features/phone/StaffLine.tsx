@@ -30,8 +30,8 @@ export function StaffLine({ user, name, line, testId }: { user: string; name: st
   return (
     <span className="stack" data-testid={testId}>
       <span className="small">{line ? line.words : 'No extension yet'}{line?.status === 'active' && line.monthly_cents !== null ? ` (${line.currency} ${(line.monthly_cents / 100).toFixed(2)} a month)` : ''}
-        {line?.status === 'active' && !line.quo_added ? <span className="ad-flag ad-flag--red"> Add it in Quo</span> : null}</span>
-      <span className="ad-actions">
+        {line?.status === 'active' && !line.quo_added ? <span className="adm-flag adm-flag--red"> Add it in Quo</span> : null}</span>
+      <span className="adm-actions">
         <Act action="staff_line_set" payload={{ user_id: user }} label={line ? 'Change extension' : 'Set extension'} title={`${name}'s extension`} submitLabel="Save" testId={`${testId}-ext`}
           refresh={['/admin/settings/staff']} done="Saved."
           fields={[{ name: 'extension', label: 'Extension (empty: the next free from 1; a Quo menu takes one digit)', type: 'text', value: line?.extension ?? '', placeholder: '1' }]} />
@@ -45,7 +45,7 @@ export function StaffLine({ user, name, line, testId }: { user: string; name: st
         <span className="alert alert--warn stack" role="status" data-testid={`${testId}-confirm`}>
           <span className="alert__title">Buy a line for {quote.name}, extension {quote.extension}?</span>
           <span>A Canadian local number ({quote.number}) costs {quote.currency} {quote.monthly} a month at Twilio, billed to the Twilio account until it is released. Calls to it ring only {quote.name}&apos;s portal and app.</span>
-          <span className="ad-actions">
+          <span className="adm-actions">
             <button type="button" className="btn btn--sm btn--primary" disabled={busy} aria-busy={busy} data-testid={`${testId}-buy`}
               onClick={() => void run({ action: 'line_buy', confirm: quote.monthly, currency: quote.currency })}>{busy ? 'Buying' : `Buy for ${quote.currency} ${quote.monthly} a month`}</button>
             <button type="button" className="btn btn--sm btn--quiet" onClick={() => setQuote(null)}>Cancel</button>

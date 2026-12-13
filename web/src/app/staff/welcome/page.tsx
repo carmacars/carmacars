@@ -40,8 +40,8 @@ export default async function StaffWelcome() {
       {!w.steps.find((s) => s.key === 'academy')?.waiting_for_agreement && <p><Link prefetch={false} className="link" href="/staff/academy" data-testid="welcome-academy-link">Open the academy</Link></p>}
       <ol className="stack" aria-label="Your first steps">
         {w.steps.map((s, i) => (
-          <li key={s.key} id={`step-${s.key}`} className={`pt-card ad-card${s.key === now ? ' pt-card--next' : ''}`} data-testid={`welcome-step-${s.key}`} data-done={s.done ? 'true' : 'false'}>
-            <h2 className="d4">{s.done && s.key !== 'welcome' ? <span aria-hidden="true">✓ </span> : null}{i + 1}. {STEP_TITLE[s.key]} {s.done && s.key !== 'welcome' ? <span className="ad-b ad-b--light">Done</span> : null}</h2>
+          <li key={s.key} id={`step-${s.key}`} className={`pt-card adm-card${s.key === now ? ' pt-card--next' : ''}`} data-testid={`welcome-step-${s.key}`} data-done={s.done ? 'true' : 'false'}>
+            <h2 className="d4">{s.done && s.key !== 'welcome' ? <span aria-hidden="true">✓ </span> : null}{i + 1}. {STEP_TITLE[s.key]} {s.done && s.key !== 'welcome' ? <span className="adm-b adm-b--light">Done</span> : null}</h2>
             <p className="small">{stepWords(s)}</p>
             {!s.done && <StepButton a={stepAction(s, w.portal)} step={s.key} primary={s.key === now} testId={`welcome-do-${s.key}`} />}
             {s.key === 'profile' && !s.preferred_name && <div><Act ops action="staff_preferred_name_save" label="Add the name you go by" variant={s.key === now ? 'primary' : 'ghost'} title="Your preferred name" submitLabel="Save"
@@ -75,10 +75,10 @@ export default async function StaffWelcome() {
             {/* 1154: step 4; after a rejection the person asks again once fixed */}
             {s.key === 'approval' && s.open && !s.done && (s.reject_reason
               ? <div><Act ops action="staff_onboarding_ask_again" label="Ask again" variant="primary" refresh={['/staff/welcome']} done="Asked." testId="welcome-ask-again" /></div>
-              : <p className="ad-b" data-testid="welcome-waiting-approval">Waiting for approval</p>)}
+              : <p className="adm-b" data-testid="welcome-waiting-approval">Waiting for approval</p>)}
             {s.key === 'tasks' && !!tasks?.tasks?.length && (
               <ul className="stack" data-testid="welcome-tasks" data-guide="welcome-tasks">{tasks.tasks.map((t) => (
-                <li key={t.id}><b>{t.title}</b>{t.detail ? <span className="small muted"> {t.detail}</span> : null} {t.done ? <span className="ad-b ad-b--light">Done</span> : <TaskDone id={t.id} title={t.title} />}</li>))}</ul>)}
+                <li key={t.id}><b>{t.title}</b>{t.detail ? <span className="small muted"> {t.detail}</span> : null} {t.done ? <span className="adm-b adm-b--light">Done</span> : <TaskDone id={t.id} title={t.title} />}</li>))}</ul>)}
           </li>))}
       </ol>
       {!w.locked && <p><Link prefetch={false} className="btn btn--primary" href={w.portal === 'field' ? '/staff/field' : '/staff'} data-testid="welcome-start" data-guide="welcome-start">Go to your portal</Link></p>}
@@ -94,6 +94,6 @@ function StepButton({ a, step, primary, testId }: { a: StepAction; step: string;
   if (a.kind === 'link') return <p><Link prefetch={false} className={cls} href={a.href} data-testid={testId}>{a.label}</Link></p>;
   if (a.kind === 'sign_now') return <SignNow label={a.label} primary={primary} testId={testId} />;
   if (a.kind === 'here') return testId === 'welcome-next' ? <p><a className={cls} href={`#step-${step}`} data-testid={testId}>{a.label}</a></p> : null;
-  if (a.kind === 'wait') return testId === 'welcome-next' ? <p className="ad-b" data-testid={testId}>{a.label}</p> : null;
+  if (a.kind === 'wait') return testId === 'welcome-next' ? <p className="adm-b" data-testid={testId}>{a.label}</p> : null;
   return null;
 }

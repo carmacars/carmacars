@@ -28,7 +28,7 @@ export function DateConflicts({ items, base = '/admin/bookings', self }: { items
   return (
     <>
       {self?.placeholder && <p className="small muted dc-lead">This booking is a placeholder: nothing below keeps it off the car, and it keeps nothing off.</p>}
-      <ul className="ad-list dc-list" data-testid="date-conflicts">
+      <ul className="adm-list dc-list" data-testid="date-conflicts">
         {sorted.map((c) => (
           <li key={`${c.type}${c.id}`} className={`dc dc--${c.kind}${c.holds ? ' is-holding' : ''}`} data-kind={c.kind}>
             <span className="dc__what">
@@ -38,7 +38,7 @@ export function DateConflicts({ items, base = '/admin/bookings', self }: { items
               {c.renter ? <span className="muted"> · {c.renter}</span> : null}
             </span>
             {c.status ? <Badge s={c.status} /> : <span />}
-            <span className="ad-sub">{t(c.starts_at)}{c.ends_at ? ` to ${t(c.ends_at)}` : ', open-ended'} · <span className={c.holds ? 'ad-late' : undefined}>{c.kind === 'presumed_out' && c.note ? c.note : WHY[c.kind]}</span></span>
+            <span className="adm-sub">{t(c.starts_at)}{c.ends_at ? ` to ${t(c.ends_at)}` : ', open-ended'} · <span className={c.holds ? 'adm-late' : undefined}>{c.kind === 'presumed_out' && c.note ? c.note : WHY[c.kind]}</span></span>
           </li>
         ))}
       </ul>

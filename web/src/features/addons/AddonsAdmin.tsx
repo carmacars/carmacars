@@ -59,15 +59,15 @@ function Editor({ a, data, onDone }: { a: AddonRow | null; data: AddonsData; onD
   const [without, setWithout] = useState<string[]>(a?.excluded_vehicle_ids ?? []);
   const id = (k: string) => `ae-${a?.code ?? 'new'}-${k}`;
   const t = (k: keyof typeof f, label: string, o: { hint?: string; area?: boolean; mode?: 'decimal' | 'numeric' } = {}) => (
-    <div className={`field ad-field${o.area ? ' ad-field--wide' : ''}`}><label className="label" htmlFor={id(k)}>{label}</label>
-      {o.area ? <textarea className="input ad-textarea" id={id(k)} value={f[k]} onChange={(e) => setF((s) => ({ ...s, [k]: e.target.value }))} aria-describedby={o.hint ? `${id(k)}-h` : undefined} />
+    <div className={`field adm-field${o.area ? ' adm-field--wide' : ''}`}><label className="label" htmlFor={id(k)}>{label}</label>
+      {o.area ? <textarea className="input adm-textarea" id={id(k)} value={f[k]} onChange={(e) => setF((s) => ({ ...s, [k]: e.target.value }))} aria-describedby={o.hint ? `${id(k)}-h` : undefined} />
         : <input className="input" id={id(k)} inputMode={o.mode} value={f[k]} onChange={(e) => setF((s) => ({ ...s, [k]: e.target.value }))} aria-describedby={o.hint ? `${id(k)}-h` : undefined} data-testid={`ae-${k}`} />}
       {o.hint && <p className="hint" id={`${id(k)}-h`}>{o.hint}</p>}</div>);
   const c = (k: keyof typeof b, label: string) => (
-    <label className="check ad-field" htmlFor={id(k)}><input type="checkbox" role="switch" className="switch" id={id(k)} checked={b[k]} onChange={(e) => setB((s) => ({ ...s, [k]: e.target.checked }))} data-testid={`ae-${k}`} /> <span>{label}</span></label>);
+    <label className="check adm-field" htmlFor={id(k)}><input type="checkbox" role="switch" className="switch" id={id(k)} checked={b[k]} onChange={(e) => setB((s) => ({ ...s, [k]: e.target.checked }))} data-testid={`ae-${k}`} /> <span>{label}</span></label>);
   const chips = <T extends string | number>(list: T[], all: Array<[T, string]>, set: (x: T[]) => void, label: string, key: string) => (
-    <fieldset className="ad-field ad-field--wide"><legend className="label">{label}</legend>
-      <div className="ad-chip-row">{all.map(([v, l]) => (
+    <fieldset className="adm-field adm-field--wide"><legend className="label">{label}</legend>
+      <div className="adm-chip-row">{all.map(([v, l]) => (
         <label key={String(v)} className="check" htmlFor={id(`${key}-${v}`)}><input type="checkbox" id={id(`${key}-${v}`)} checked={list.includes(v)} onChange={(e) => set(e.target.checked ? [...list, v] : list.filter((x) => x !== v))} /> <span>{l}</span></label>))}</div>
     </fieldset>);
   const parseOverrides = () => f.overrides.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
@@ -92,11 +92,11 @@ function Editor({ a, data, onDone }: { a: AddonRow | null; data: AddonsData; onD
   });
   const cars = data.vehicles.map((v) => [v.id, `${v.name}${v.plate ? ` ${v.plate}` : ''}`] as [string, string]);
   return (
-    <form className="ad-form stack" noValidate aria-label={a ? `Edit ${a.name}` : 'Add an add-on'} data-testid={`addon-edit-${a?.code ?? 'new'}`} onSubmit={(e) => { e.preventDefault(); save(); }}>
-      <div className="ad-fields">
+    <form className="adm-form stack" noValidate aria-label={a ? `Edit ${a.name}` : 'Add an add-on'} data-testid={`addon-edit-${a?.code ?? 'new'}`} onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <div className="adm-fields">
         {t('name', 'Name')}
         {t('description', 'Short description', { hint: 'Shown to renters under the name. Up to 300 characters.' })}
-        <div className="field ad-field"><label className="label" htmlFor={id('unit')}>Priced</label>
+        <div className="field adm-field"><label className="label" htmlFor={id('unit')}>Priced</label>
           <select className="select" id={id('unit')} value={f.pricing_unit} onChange={(e) => setF((s) => ({ ...s, pricing_unit: e.target.value as AddonRow['pricing_unit'] }))} data-testid="ae-unit">
             <option value="per_trip">Per trip</option><option value="per_day">Per day</option><option value="per_hour">Per hour</option></select></div>
         {t('price', 'Price ($)', { mode: 'decimal' })}
@@ -111,14 +111,14 @@ function Editor({ a, data, onDone }: { a: AddonRow | null; data: AddonsData; onD
         {t('prep_note', 'What Fleet does to get it ready', { area: true })}
         {t('handover_note', 'Note for field staff at the handover', { area: true })}
       </div>
-      <div className="ad-fields">
+      <div className="adm-fields">
         {c('active', 'On (offered to renters)')}{c('hst', 'HST applies')}{c('confirm', 'Needs staff confirmation (for example a chauffeur)')}
         {c('prep', 'Fleet gets a task to get it ready')}{c('fuel', 'Prepaid fuel: no fuel charge at the return')}{c('nonref', 'Not refunded on a cancellation once its notice has started')}
       </div>
       {chips(classes, data.classes.map((x) => [x, words(x)] as [string, string]), setClasses, 'Only these classes (none ticked: every class)', 'cls')}
       {chips(fuels, data.fuel_types.map((x) => [x, words(x)] as [string, string]), setFuels, 'Not for these fuel types', 'fuel')}
       {chips(months, MONTHS.map((m, i) => [i + 1, m] as [number, string]), setMonths, 'Only in these months (none ticked: all year)', 'mon')}
-      <details className="ad-field--wide"><summary className="link">Cars ({only.length ? `${only.length} only` : 'all'}{without.length ? `, ${without.length} left out` : ''})</summary>
+      <details className="adm-field--wide"><summary className="link">Cars ({only.length ? `${only.length} only` : 'all'}{without.length ? `, ${without.length} left out` : ''})</summary>
         {chips(only, cars, setOnly, 'Only these cars (none ticked: every car)', 'only')}
         {chips(without, cars, setWithout, 'Leave out these cars', 'without')}
       </details>
@@ -150,7 +150,7 @@ export function AddonsAdmin({ data }: { data: AddonsData }) {
   return (
     <div className="stack" data-testid="addons-admin">
       <p className="small muted">Add-ons are offered until {data.cutoff_hours} hours before pickup. Their revenue is CarmaCars&apos; own: never Owner Revenue.</p>
-      <div className="table-scroll ad-scroll" tabIndex={0} role="region" aria-label="Add-ons"><table className="ad-table ad-table--dense" data-testid="addons-table"><caption className="sr-only">Add-ons</caption>
+      <div className="table-scroll adm-scroll" tabIndex={0} role="region" aria-label="Add-ons"><table className="adm-table adm-table--dense" data-testid="addons-table"><caption className="sr-only">Add-ons</caption>
         <thead><tr><th scope="col">Add-on</th><th scope="col">Price</th><th scope="col">On</th><th scope="col">Notice</th><th scope="col">Stock</th><th scope="col">Booked, next 30 days</th>{data.may_edit && <th scope="col"><span className="sr-only">Edit</span></th>}</tr></thead>
         <tbody>{data.addons.map((a) => (
           <tr key={a.id} data-addon={a.code}>
@@ -170,9 +170,9 @@ export function AddonsAdmin({ data }: { data: AddonsData }) {
           </tr>))}</tbody>
       </table></div>
       {data.may_edit && open && open !== 'new' && (() => { const a = data.addons.find((x) => x.id === open)!; return (
-        <section className="pt-card ad-card stack"><h2 className="d4">{a.name}</h2><Editor key={a.id} a={a} data={data} onDone={() => setOpen(null)} /><Photo a={a} /></section>); })()}
+        <section className="pt-card adm-card stack"><h2 className="d4">{a.name}</h2><Editor key={a.id} a={a} data={data} onDone={() => setOpen(null)} /><Photo a={a} /></section>); })()}
       {data.may_edit && (open === 'new'
-        ? <section className="pt-card ad-card stack"><h2 className="d4">Add an add-on</h2><Editor a={null} data={data} onDone={() => setOpen(null)} /></section>
+        ? <section className="pt-card adm-card stack"><h2 className="d4">Add an add-on</h2><Editor a={null} data={data} onDone={() => setOpen(null)} /></section>
         : <p><button className="btn btn--ghost btn--sm" type="button" onClick={() => setOpen('new')} data-testid="addon-new">Add an add-on</button></p>)}
     </div>
   );

@@ -32,7 +32,7 @@ export async function MyRewardsCard({ userId, aal, href }: { userId: string; aal
   if (!r?.member) return null;
   const p = r.progress?.sales ?? r.progress?.field;
   return (
-    <section className="pt-card ad-card stack rw-card" data-testid="my-rewards-card" aria-labelledby="mrc-t" data-eligible={r.eligible}>
+    <section className="pt-card adm-card stack rw-card" data-testid="my-rewards-card" aria-labelledby="mrc-t" data-eligible={r.eligible}>
       <div className="rw-card__head"><div><p className="pu-eyebrow">My rewards</p><h2 className="d4" id="mrc-t">{headline(r)}</h2></div>
         <Link prefetch={false} className="btn btn--ghost btn--sm" href={href} data-testid="my-rewards-open">Open My rewards</Link></div>
       {!r.eligible ? <p className="small" data-testid="my-rewards-why">{r.why_not}</p> : <>

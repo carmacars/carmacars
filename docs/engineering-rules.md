@@ -88,3 +88,11 @@ check its size; heavy libraries used by one route load with a dynamic `import()`
 of the Nov 9 build): of 40.5 MiB, 30.7 MiB are Turbopack's server chunks, and 16.3 MiB of those are second and later
 copies of the same modules compiled into each route's chunks. Removing that duplication is the large win (see
 `docs/releases/r35.md`, security audit).
+
+## Class and id names ad blockers hide
+
+Ad blockers (EasyList, uBlock) hide any element whose class or id is an ad name. Admin pages once used the prefix `ad-` and
+looked blank in a browser with an ad blocker, although the data loaded. Never start a class or id name with `ad`, `ads`,
+`advert`, `sponsor`, `banner` or `promo` (`ad-card`, `ads-chart`, `promo`). The admin prefix is `adm-`. `web/tests/lint/filter-safe.mjs`
+(part of `npm run lint`) fails on these names; run it with `EASYLIST_FILE=<easylist_general_hide.txt>` to also check a
+downloaded EasyList. After a rename, run `node apps/carmacars-native/scripts/css-native.mjs --check`.

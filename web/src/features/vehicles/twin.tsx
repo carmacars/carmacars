@@ -198,7 +198,7 @@ export function RentFirst({ rentPath, name, title, text, request, testId, linkTe
   return (
     <section className="vp-sec vp-request vp-request--first" aria-labelledby={`h-${testId}`} data-testid={testId}>
       <div><h2 className="d3" id={`h-${testId}`}>{title}</h2><p className="small muted">{text}</p></div>
-      <p className="ad-actions"><Link prefetch={false} className="btn" href={rentPath}>{linkText ?? SW.rentThe(name)}</Link>
+      <p className="adm-actions"><Link prefetch={false} className="btn" href={rentPath}>{linkText ?? SW.rentThe(name)}</Link>
         <Link prefetch={false} className="btn btn--primary" href={requestHref(request)} rel="nofollow">{SW.requestRental}</Link></p>
     </section>
   );

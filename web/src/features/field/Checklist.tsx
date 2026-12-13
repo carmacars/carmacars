@@ -289,7 +289,7 @@ export function Checklist({ j, back = '/staff/field', backLabel = 'Back to my jo
             title={reusing ? 'Working' : undefined}>{reusing ? 'Working' : j.report_kind === 'return' ? 'Car came back as it left: use the check-in photos' : 'Car was not driven since: use the last check-out photos'}</button>
           {prev && <ReusePreview items={prev.items} from={prev.from} readings={prev.readings} busy={reusing} testId="ck-reuse-preview"
             thumb={(i) => `/api/field/reuse?job=${encodeURIComponent(jobId)}&i=${i}`} onUse={reuse} onCancel={() => setPrev(null)} />}
-          {reuseMsg && <p className={`small${reuseMsg.ok ? '' : ' ad-late'}`} role={reuseMsg.ok ? 'status' : 'alert'} data-testid="ck-reuse-msg">{reuseMsg.text}</p>}
+          {reuseMsg && <p className={`small${reuseMsg.ok ? '' : ' adm-late'}`} role={reuseMsg.ok ? 'status' : 'alert'} data-testid="ck-reuse-msg">{reuseMsg.text}</p>}
         </div>)}
       {/* REQ-558: no photos now: record this check-in or check-out and add them later (a report already recorded that way is in that mode) */}
       {!later && j.booking && (j.report_kind === 'pickup' || j.report_kind === 'return') && <SkipPhotos booking={j.booking.booking_number} kind={j.report_kind} km={r.odometer_km ? String(r.odometer_km) : ''} fuel={r.fuel_pct !== undefined ? String(r.fuel_pct) : ''} testId="ck-skip-photos" refresh={[]} />}</> },

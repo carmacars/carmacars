@@ -68,7 +68,7 @@ export function PermitBulk({ waiting, filed, cars, base }: { waiting: Waiting[];
 
   return (
     <div className="stack" data-testid="permit-bulk">
-      <section className="pt-card ad-card stack" aria-labelledby="pb-h">
+      <section className="pt-card adm-card stack" aria-labelledby="pb-h">
         <div className="pt-card__head"><h2 className="d4" id="pb-h">Upload ownership documents</h2></div>
         <p className="small muted">Choose as many permit photos or PDFs as you have. Each is read for its VIN and plate and filed on the car with that VIN; the owner sees it in their portal.</p>
         <label className="btn btn--primary" data-testid="permit-pick-label">{busy ? 'Working' : 'Choose the files'}
@@ -77,15 +77,15 @@ export function PermitBulk({ waiting, filed, cars, base }: { waiting: Waiting[];
           <li key={r.key} data-state={r.state}><b className="pb-name">{r.name}</b> <span className="small">{r.text}</span></li>))}</ol>}
       </section>
 
-      <section className="pt-card ad-card stack" aria-labelledby="pb-w">
-        <div className="pt-card__head"><h2 className="d4" id="pb-w">Waiting for a car</h2><span className={`ad-b ${waiting.length ? 'ad-b--amber' : 'ad-b--light'}`}>{waiting.length}</span></div>
+      <section className="pt-card adm-card stack" aria-labelledby="pb-w">
+        <div className="pt-card__head"><h2 className="d4" id="pb-w">Waiting for a car</h2><span className={`adm-b ${waiting.length ? 'adm-b--amber' : 'adm-b--light'}`}>{waiting.length}</span></div>
         {waiting.length === 0 ? <p className="small muted">Every uploaded permit is on its car.</p> : <ul className="pb-wait" data-testid="permit-waiting">{waiting.map((w) => (
           <li key={w.id} className="stack" data-testid={`permit-wait-${w.id}`}>
             <p className="small"><b>{w.file_name ?? 'Permit'}</b>{w.vin ? ` · VIN ${w.vin}` : ''}{w.plate ? ` · plate ${w.plate}` : ''}{w.document_id ? <> · <a className="link" href={`${base}/documents/${w.document_id}`} target="_blank" rel="noopener">Open the file</a></> : null}</p>
             {w.note && <p className="small muted">{w.note}</p>}
-            <div className="ad-fields">
-              <div className="field ad-field"><CarPicker id={`pb-car-${w.id}`} testId="permit-wait-car" value={pick[w.id] ?? w.suggested_vehicle_id ?? ''} onChange={(v) => setPick((x) => ({ ...x, [w.id]: v }))} cars={cars.map((c) => ({ id: c.id, label: [c.name, c.plate, c.owner_name].filter(Boolean).join(', ') }))} /></div>
-              <div className="field ad-field"><label className="label" htmlFor={`pb-why-${w.id}`}>Or set it aside: why</label>
+            <div className="adm-fields">
+              <div className="field adm-field"><CarPicker id={`pb-car-${w.id}`} testId="permit-wait-car" value={pick[w.id] ?? w.suggested_vehicle_id ?? ''} onChange={(v) => setPick((x) => ({ ...x, [w.id]: v }))} cars={cars.map((c) => ({ id: c.id, label: [c.name, c.plate, c.owner_name].filter(Boolean).join(', ') }))} /></div>
+              <div className="field adm-field"><label className="label" htmlFor={`pb-why-${w.id}`}>Or set it aside: why</label>
                 <input className="input" id={`pb-why-${w.id}`} value={why[w.id] ?? ''} onChange={(e) => setWhy((x) => ({ ...x, [w.id]: e.target.value }))} /></div>
             </div>
             <div className="row">
@@ -94,11 +94,11 @@ export function PermitBulk({ waiting, filed, cars, base }: { waiting: Waiting[];
               <button className="btn btn--ghost btn--sm" type="button" disabled={pending || !(why[w.id] ?? '').trim()} onClick={() => act(w.id, 'permit_discard')} aria-describedby={`why-pbx-${w.id}`}>Set aside</button>
               <WhyDisabled id={`why-pbx-${w.id}`} why={!(why[w.id] ?? '').trim() ? 'Say why first' : null} />
             </div>
-            {err[w.id] && <p className="small ad-err" role="alert">{err[w.id]}</p>}
+            {err[w.id] && <p className="small adm-err" role="alert">{err[w.id]}</p>}
           </li>))}</ul>}
       </section>
 
-      <section className="pt-card ad-card stack" aria-labelledby="pb-f">
+      <section className="pt-card adm-card stack" aria-labelledby="pb-f">
         <div className="pt-card__head"><h2 className="d4" id="pb-f">Filed lately</h2></div>
         {filed.length === 0 ? <p className="small muted">The permits you file show here with their car.</p> : <ul className="pb-rows" data-testid="permit-filed">{filed.map((x) => (
           <li key={x.id} data-state="filed"><b className="pb-name">{x.vehicle_name}</b> <span className="small">{[x.file_name, x.matched_by ? HOW[x.matched_by] : null].filter(Boolean).join(', ')}{x.note ? `. ${x.note}` : ''}</span>

@@ -144,7 +144,7 @@ function submitSpot(form: Scope, hint: Element | null): { parent: Node; before: 
   const b = form instanceof HTMLFormElement ? btns[btns.length - 1] : (hint instanceof HTMLElement && form.contains(hint) ? hint : btns[btns.length - 1]);
   if (!b) return { parent: form, before: null };
   let anchor: HTMLElement = b;
-  while (anchor.parentElement && anchor.parentElement !== form && anchor.parentElement.children.length <= 3 && !anchor.parentElement.matches('.field, fieldset, .ad-fields')) anchor = anchor.parentElement;
+  while (anchor.parentElement && anchor.parentElement !== form && anchor.parentElement.children.length <= 3 && !anchor.parentElement.matches('.field, fieldset, .adm-fields')) anchor = anchor.parentElement;
   return { parent: anchor.parentNode ?? form, before: anchor };
 }
 

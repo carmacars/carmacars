@@ -50,11 +50,11 @@ interface Audit { month: string; invoices: number; owners: number; total: string
 function PreviewCard({ p }: { p: Preview }) {
   return (
     <Card title={`Debit preview: ${d(p.debit_on)}`} testId="debit-preview">
-      {p.owners.length === 0 ? <p className="ad-empty" data-testid="debit-preview-empty">Nothing to debit on {d(p.debit_on)}.</p> : (
-        <ul className="ad-preview">
+      {p.owners.length === 0 ? <p className="adm-empty" data-testid="debit-preview-empty">Nothing to debit on {d(p.debit_on)}.</p> : (
+        <ul className="adm-preview">
           {p.owners.map((o) => (
             <li key={String(o.id)} data-testid={`debit-preview-${String(o.id)}`}>
-              <div className="row ad-preview__head">
+              <div className="row adm-preview__head">
                 <Link prefetch={false} className="link" href={`/admin/owners/${String(o.id)}`}><strong>{String(o.name)}</strong></Link>
                 <strong>{$(o.total_cents)}</strong>
                 {o.debit_set_up ? <Badge s="active">Bank debit set up, ending {String(o.bank_last4 ?? '')}</Badge> : <Badge s="failed">No bank debit set up</Badge>}

@@ -84,7 +84,7 @@ export default async function Candidate({ params, searchParams }: { params: Prom
     <PageHead title={a.full_name} kicker={<><Link prefetch={false} className="link" href={base}>Hiring</Link> · {x.role.title}</>}
       purpose={<span data-testid="cand-status"><Badge s={['hired', 'interviewed', 'booked'].includes(a.status) ? 'published' : 'draft'}>{STATUS_WORDS[a.status] ?? a.status}</Badge>
         {a.status === 'referred' && a.referred_role ? ` to ${a.referred_role}` : ''}{a.rank ? ` · Rank ${a.rank} in ${x.role.short_title}` : ''}</span>}>
-      <span className="ad-actions">
+      <span className="adm-actions">
         {prev && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}/${prev.id}#rubric`} data-testid="cand-prev" title={prev.full_name}>Previous call</Link>}
         {next && <Link prefetch={false} className="btn btn--ghost btn--sm" href={`${base}/${next.id}#rubric`} data-testid="cand-next" title={next.full_name}>Next call: {next.full_name}</Link>}
         {/* REQ-569: Hire at the top once the AI interview is done (the form opens at the Hire card, filled in) */}
@@ -141,7 +141,7 @@ export default async function Candidate({ params, searchParams }: { params: Prom
           <Act action="hiring_note" payload={{ id }} label={a.note ? 'Change the note' : 'Add a note'} refresh={refresh} done="Saved." fields={[{ name: 'note', label: 'Note', type: 'textarea', value: a.note ?? '' }]} />
         </Card>
       </div>
-      : <div className="ad-grid ad-grid--2">
+      : <div className="adm-grid adm-grid--2">
         <div className="stack-lg">
         <Card title={`Call${a.slot_starts_at ? `: ${fmtSlot(a.slot_starts_at)}` : ''}`} testId="cand-call-card">
           {a.slot_starts_at

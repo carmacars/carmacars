@@ -122,12 +122,12 @@ export function CallRoom({ join, title, slides, side, sideTitle = 'Details', liv
   }
 
   if (phase === 'left') {
-    return (<div className="call-end pt-card ad-card stack" data-testid="call-left"><h2 className="d3">You left the call</h2>
+    return (<div className="call-end pt-card adm-card stack" data-testid="call-left"><h2 className="d3">You left the call</h2>
       <div className="row"><button type="button" className="btn btn--primary btn--sm" onClick={() => setPhase('lobby')} data-testid="call-rejoin">Join again</button>
         <a className="btn btn--ghost btn--sm" href={leaveHref}>Back</a></div></div>);
   }
   if (phase !== 'in') {
-    return (<div className="call-lobby pt-card ad-card stack" data-testid="call-lobby">
+    return (<div className="call-lobby pt-card adm-card stack" data-testid="call-lobby">
       <h2 className="d3">{title}</h2>
       <p className="small">Your camera and microphone open when you join. You can turn either off at any time.</p>
       <div className="call-lobby__opts">

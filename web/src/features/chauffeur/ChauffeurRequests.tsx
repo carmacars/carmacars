@@ -22,9 +22,9 @@ export function ChauffeurRequests({ data, base, status }: { data: ChauffeurData;
     <>
       <Tabs label="Status" current={status ? at(`status=${status}`) : base}
         items={[[base, 'All'], ...STATUSES.map((s): [string, string, number] => [at(`status=${s}`), s.charAt(0).toUpperCase() + s.slice(1), data.counts[s] ?? 0])]} />
-      <div className="ad-cols ad-cols--2">
+      <div className="adm-cols adm-cols--2">
         <Card title={`Chauffeur today (${data.today.length})`} testId="chauffeur-today">
-          {data.today.length ? <ul className="ad-list">{data.today.map((r) => <li key={r.reference}><span>{r.start_time} {r.reference} {r.name}</span><span className="ad-sub">{r.vehicle}, {r.hours} hours</span></li>)}</ul>
+          {data.today.length ? <ul className="adm-list">{data.today.map((r) => <li key={r.reference}><span>{r.start_time} {r.reference} {r.name}</span><span className="adm-sub">{r.vehicle}, {r.hours} hours</span></li>)}</ul>
             : <p className="small muted">No confirmed chauffeur bookings today.</p>}
         </Card>
         <Card title="How it works">
@@ -40,7 +40,7 @@ export function ChauffeurRequests({ data, base, status }: { data: ChauffeurData;
           { key: 'total_cents', label: 'Quote', num: true, render: (r) => <span title={r.line}>{$(r.renter_cents)} + HST {$(r.hst_cents)} = <b>{$(r.total_cents)}</b><br /><span className="small muted">{r.line}</span></span> },
           { key: 'partner_payout_cents', label: 'Payout and keep', num: true, render: (r) => <span className="small">Sheet {$(r.sheet_cents)}, partner {$(r.partner_payout_cents)}<br />CarmaCars keeps {$(r.carmacars_keep_cents)} ({r.cut_bps / 100}% cut plus markup)</span> },
           { key: 'id', label: '', render: (r) => (
-            <div className="ad-actions">
+            <div className="adm-actions">
               {r.status === 'new' && <Act ops action="chauffeur_request_update" payload={{ id: r.id, status: 'quoted' }} label="Quoted" testId={`ch-quote-${r.reference}`} refresh={refresh}
                 fields={[{ name: 'quote_note', label: 'How the quote was sent', value: 'Emailed the quote', required: true }]} />}
               {['new', 'quoted'].includes(r.status) && <Act ops action="chauffeur_request_update" payload={{ id: r.id, status: 'confirmed' }} label="Confirm" variant="primary" testId={`ch-confirm-${r.reference}`} refresh={refresh}

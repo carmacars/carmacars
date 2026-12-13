@@ -42,7 +42,7 @@ export function GuideEditor({ g, portal, initial }: { g: EditorGuide; portal: st
   const mv = useAct();
   const cur = g.sections.find((s) => s.id === sel) ?? null;
   return (
-    <div className="ad-cols ad-cols--main" data-testid="guide-editor">
+    <div className="adm-cols adm-cols--main" data-testid="guide-editor">
       <div className="stack-lg">
         <section className="pt-card" aria-labelledby="ge-pub">
           <div className="pt-card__head"><h2 className="d4" id="ge-pub">Publish</h2>
@@ -64,7 +64,7 @@ export function GuideEditor({ g, portal, initial }: { g: EditorGuide; portal: st
         <section className="pt-card" aria-labelledby="ge-sec">
           <div className="pt-card__head"><h2 className="d4" id="ge-sec">Chapters</h2><button type="button" className="btn btn--ghost btn--sm" onClick={() => setSel('new')} data-testid="guide-add">Add a chapter</button></div>
           <Problem res={mv.res} />
-          <ol className="ad-list" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 'var(--s-2)' }} data-testid="guide-sections">
+          <ol className="adm-list" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 'var(--s-2)' }} data-testid="guide-sections">
             {g.sections.map((s) => (
               <li key={s.id} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 'var(--s-2)', alignItems: 'center', padding: 'var(--s-2)', border: '1px solid var(--grey-200)', background: s.id === sel ? 'var(--grey-50)' : 'var(--white)' }}>
                 <button type="button" className="link" style={{ textAlign: 'left', background: 'none', border: 0, padding: 0, cursor: 'pointer' }} onClick={() => setSel(s.id)} aria-current={s.id === sel ? 'true' : undefined} data-testid={`guide-section-${s.slug}`}>

@@ -14,7 +14,7 @@ import { PATHS, chargeState, eventLabel, eventTone, feeLine, lotIssues, mapUrl, 
 // component on Admin > Cars > Fleet tracking and on the staff car map: the database says what this person may do.
 // REQ-1034: part 'events' (the Events tab: events, and pound flags when there are any) or 'setup' (Admin's Setup tab: the
 // lots, then the event settings folded).
-const TONE = { red: 'ad-b--red', amber: 'ad-b--amber', grey: 'ad-b--grey' } as const;
+const TONE = { red: 'adm-b--red', amber: 'adm-b--amber', grey: 'adm-b--grey' } as const;
 const $ = (c: number | null | undefined) => (c == null ? '' : money(c, { cents: true }));
 const LOT_FIELDS = (d: Data, l?: PoundLot): Field[] => [
   { name: 'name', label: 'Name', type: 'text', required: true, value: l?.name ?? '' },
@@ -46,7 +46,7 @@ export function TrackerEventsPanel({ d, staff = false, part = 'events' }: { d: D
           empty={d.on ? 'No tracker events yet.' : 'No tracker events: they are off.'}
           cols={[
             { key: 'at', label: 'When', render: (e) => t(e.at) },
-            { key: 'event', label: 'Event', className: 'wrap', render: (e) => <span className="te-ev"><span><span className={`ad-b ${TONE[eventTone(e)]}`} data-kind={e.kind}>{eventLabel(e)}</span></span>
+            { key: 'event', label: 'Event', className: 'wrap', render: (e) => <span className="te-ev"><span><span className={`adm-b ${TONE[eventTone(e)]}`} data-kind={e.kind}>{eventLabel(e)}</span></span>
               <span className="small muted">{e.vehicle}</span><span className="small">{bookingLink(e.booking_number)}</span></span> },
             { key: 'evidence', label: 'Evidence', className: 'wrap', render: (e) => <span className="te-ev">
               <span>{e.speed_kmh != null && e.kind !== 'pound' ? `${e.speed_kmh} km/h · ` : ''}{mapUrl(e) ? <a className="link" href={mapUrl(e)!} target="_blank" rel="noopener noreferrer">map point</a> : 'no position'}</span>
@@ -57,8 +57,8 @@ export function TrackerEventsPanel({ d, staff = false, part = 'events' }: { d: D
               return <span className="te-ev"><span>{feeLine(e, d.fees)}</span>{e.clause && <span className="small muted">Agreement {e.clause}</span>}
                 <span className="small muted">Told: {toldLine(e).toLowerCase()}</span>
                 <span className="te-act">
-                  {st === 'charged' && <span className="ad-b ad-b--dark" data-testid="event-charged">Charged {$(e.line!.amount_cents)}</span>}
-                  {st === 'waiting_evidence' && <span className="ad-b ad-b--amber">Charge waits for evidence</span>}
+                  {st === 'charged' && <span className="adm-b adm-b--dark" data-testid="event-charged">Charged {$(e.line!.amount_cents)}</span>}
+                  {st === 'waiting_evidence' && <span className="adm-b adm-b--amber">Charge waits for evidence</span>}
                   {st === 'pound' && <a className="link" href="#pound">Pound flags</a>}
                   {st === 'no_renter' && <span className="small muted">No rental then: nobody to charge</span>}
                   {st === 'can_charge' && !d.can.charge && <span className="small muted">An Admin or Finance charges it</span>}
@@ -80,7 +80,7 @@ export function TrackerEventsPanel({ d, staff = false, part = 'events' }: { d: D
               {(f.lot_phone || f.lot_hours) && <span className="small">{f.lot_phone && <a className="link" href={`tel:${f.lot_phone.replace(/[^0-9+]/g, '')}`}>{f.lot_phone}</a>}{f.lot_phone && f.lot_hours ? ' · ' : ''}{f.lot_hours}</span>}</span> },
             { key: 'status', label: 'Path', className: 'wrap', render: (f) => (f.status !== 'open'
               ? <span className="te-ev" data-status={f.status}><span>{pathLabel(f.path) || f.status}</span><span className="small muted">{f.note}{f.resolved_by ? ` (${f.resolved_by})` : ''}</span></span>
-              : <span className="te-ev"><span><span className="ad-b ad-b--red" data-status="open">Open</span></span>
+              : <span className="te-ev"><span><span className="adm-b adm-b--red" data-status="open">Open</span></span>
                 <span className="te-act">{!d.can.resolve ? <span className="small muted">Fleet, Finance or an Admin records the path</span>
                   : <Act ops action="pound_flag_resolve" payload={{ id: f.id }} label="Record the path" variant="primary" refresh={R} done="Recorded." testId={`resolve-${f.id}`} title={`${f.vehicle} at ${f.lot_name}`}
                       fields={[
@@ -114,7 +114,7 @@ function Setup({ d, R }: { d: Data; R: string[] }) {
               <span>{l.phone ? <a className="link" href={`tel:${l.phone.replace(/[^0-9+]/g, '')}`}>{l.phone}</a> : <span className="muted">No phone on file</span>}</span>
               <span className="small">{l.hours ?? <span className="muted">Hours not on file</span>}</span></span> },
             { key: 'state', label: 'State', className: 'wrap', render: (l) => { const i = lotIssues(l); return <span className="te-ev te-ev--short">
-              <span className="te-chips">{i.length ? i.map((x) => <span key={x} className={`ad-b ${x === 'Off' ? 'ad-b--light' : 'ad-b--amber'}`}>{x}</span>) : <span className="ad-b ad-b--dark">Ready</span>}</span>
+              <span className="te-chips">{i.length ? i.map((x) => <span key={x} className={`adm-b ${x === 'Off' ? 'adm-b--light' : 'adm-b--amber'}`}>{x}</span>) : <span className="adm-b adm-b--dark">Ready</span>}</span>
               {d.can.manage && <span className="te-acts">
                 <Act ops action="pound_lot_save" payload={{ id: l.id }} label="Edit" fields={lotFields(l)} refresh={R} done="Saved." testId={`lot-edit-${l.id}`} title={l.name} />
                 <Act ops action="pound_lot_save" payload={{ id: l.id, remove: true }} label="Remove" variant="quiet" confirm={`Remove ${l.name} from the pound lots? A lot a flag names is switched off instead, so the flag keeps it.`} refresh={R} done="Removed." testId={`lot-remove-${l.id}`} /></span>}</span>; } }]} />

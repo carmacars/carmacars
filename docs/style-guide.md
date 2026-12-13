@@ -38,12 +38,12 @@ The guard: `web/tests/lint/density-rules.mjs` (part of `npm run lint`) fails on 
 | Pattern | From | Used for |
 | --- | --- | --- |
 | Pill buttons | Visitors (Today > Visitors) | Every `.btn`, in every portal |
-| Segmented tabs: grey track, black pill with a red underline for the current tab | Visitors | `SegTabs`, and every existing tab bar (`.ad-tabs`, `.bk-tabs`, `.vs-tabs`, `.ph-tabs`, `.ptabs`) |
-| Page head: display title, one lead line, actions right, tabs under | Bookings | `PageHeader`; `.ad-head` titles take the same type |
+| Segmented tabs: grey track, black pill with a red underline for the current tab | Visitors | `SegTabs`, and every existing tab bar (`.adm-tabs`, `.bk-tabs`, `.vs-tabs`, `.ph-tabs`, `.ptabs`) |
+| Page head: display title, one lead line, actions right, tabs under | Bookings | `PageHeader`; `.adm-head` titles take the same type |
 | White sections, 16px corners, hairline border, soft shadow | Bookings (Now) | `.pt-card` / `Card` everywhere |
-| Filter chips: bordered pills, black when chosen | Bookings | `.ad-filters`, `.bn-chip` |
+| Filter chips: bordered pills, black when chosen | Bookings | `.adm-filters`, `.bn-chip` |
 | Counts as round badges, status badges as words | Bookings, Admin | `.pt__count`, `Badge` |
-| Empty states: dashed, quiet grey | Bookings | `.ad-empty`, `Table`'s empty |
+| Empty states: dashed, quiet grey | Bookings | `.adm-empty`, `Table`'s empty |
 | Checklists: a round mark, green when done, the hint when not | r35 UX | Ready for the rental, Prepare |
 
 ## Tokens
@@ -66,7 +66,7 @@ The guard: `web/tests/lint/density-rules.mjs` (part of `npm run lint`) fails on 
 - **Cards** (`Card` in `features/admin/ui`, `.pt-card`): a title (display face), an optional aside (a badge, a count, a link).
 - **Tables** (`Table`): numbers right-aligned and tabular; on a phone they become cards (existing behaviour).
 - **Badges** (`Badge`): the status word, always.
-- **Filter chips** (`.ad-filters a`, `.bn-chip`): `aria-current` or `aria-pressed` marks the chosen one.
+- **Filter chips** (`.adm-filters a`, `.bn-chip`): `aria-current` or `aria-pressed` marks the chosen one.
 - **Empty states**: a sentence that says what will show there.
 - **Checklists** (`.ready-list`, `.prep-list`): one line each, a mark, the label, the hint while not done.
 
@@ -87,7 +87,7 @@ The guard: `web/tests/lint/density-rules.mjs` (part of `npm run lint`) fails on 
 - Page heads read the same in every portal: the admin and staff sheets' stronger head selectors are matched in `ui-kit.css`
   (Requests' head is now the exact size and spacing of Bookings', for Admin and for staff).
 - Admin > Requests and offers uses the Bookings head (`PageHeader`) and the segmented tabs.
-- One-off button corners removed (`.ad .btn--sm`, the revamp tables, the renter's Now actions).
+- One-off button corners removed (`.adm .btn--sm`, the revamp tables, the renter's Now actions).
 
 ## Left for later
 

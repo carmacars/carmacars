@@ -164,10 +164,10 @@ export function AddOwnerCar({ initial, base, sales = false, fleet = null }: { in
               <div className="row" style={{ gap: 'var(--s-2)' }}><label className="vh" htmlFor={`${uid}-q`}>Name, email or phone</label>
                 <input className="input" id={`${uid}-q`} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, email or phone" onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void search(); } }} data-testid="addcar-search" />
                 <button type="button" className="btn btn--ghost btn--sm" onClick={() => void search()}>Find</button></div>
-              {hits.length > 0 && <ul className="ad-list" data-testid="addcar-hits">{hits.map((h) => <li key={h.id}><button type="button" className="link" onClick={() => setOwner(h)}>{h.legal_name}</button><span className="small">{[h.email, h.phone, `${h.cars ?? 0} car${h.cars === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}</span></li>)}</ul>}
+              {hits.length > 0 && <ul className="adm-list" data-testid="addcar-hits">{hits.map((h) => <li key={h.id}><button type="button" className="link" onClick={() => setOwner(h)}>{h.legal_name}</button><span className="small">{[h.email, h.phone, `${h.cars ?? 0} car${h.cars === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}</span></li>)}</ul>}
             </div>
           ) : (
-            <div className="ad-fields ob-terms">
+            <div className="adm-fields ob-terms">
               <div className="field"><label className="label" htmlFor={`${uid}-ot`}>Owner type</label>
                 <select className="select" id={`${uid}-ot`} value={o.owner_type} onChange={(e) => setO({ ...o, owner_type: e.target.value, ...(e.target.value === 'individual' ? { route: '' } : {}) })}><option value="individual">An individual</option><option value="corporation">A corporation</option></select></div>
               {o.owner_type === 'corporation' && <div className="field"><label className="label" htmlFor={`${uid}-rt`}>Route</label>
@@ -188,7 +188,7 @@ export function AddOwnerCar({ initial, base, sales = false, fleet = null }: { in
         <VinEntry value={car} onChange={setCar} prefix="addcar" allowNone carHref={base === '/admin' ? (id) => `/admin/vehicles/${id}` : undefined} err={a.err('vin')} />
         <ColourSwatches value={car.colour} onChange={(c) => setCar((x) => ({ ...x, colour: c }))} prefix="addcar" legend="Colour (optional)"
           hint="Not in the VIN. Leave it empty and it is read from the cover photo once there is one." />
-        <div className="ad-fields ob-terms">
+        <div className="adm-fields ob-terms">
           {car.mode === 'vin' && f('plate', 'Plate')}{f('odometer_km', 'Odometer (km)', { mode: 'numeric', req: car.mode !== 'none' })}{f('next_oil_change_km', 'Next oil change due (km)', { mode: 'numeric', req: car.mode !== 'none', hint: 'On the oil change sticker on the windshield.' })}{f('current_insurer', 'Current insurer')}
           {f('tire_size', 'Tire size', { hint: 'As printed on the tire side, for example 225/45R17.' })}
           <div className="field"><label className="label" htmlFor={`${uid}-tire-season`}>Tires on the car now</label>
@@ -205,7 +205,7 @@ export function AddOwnerCar({ initial, base, sales = false, fleet = null }: { in
           </>}
         </div>
         <div className="field"><label className="label" htmlFor={`${uid}-notes`}>Notes (optional)</label>
-          <textarea className="input ad-textarea" rows={3} id={`${uid}-notes`} maxLength={4000} value={v.notes ?? ''} onChange={(e) => setV({ ...v, notes: e.target.value })} data-testid="addcar-notes" />
+          <textarea className="input adm-textarea" rows={3} id={`${uid}-notes`} maxLength={4000} value={v.notes ?? ''} onChange={(e) => setV({ ...v, notes: e.target.value })} data-testid="addcar-notes" />
           <p className="hint">For staff: what the owner said, what is still to come. Shown on the car page.</p></div>
         <p className="small muted">Photos are optional: the listing shows sample photos until real ones are added on the car&apos;s listing.</p>
         <fieldset className="stack"><legend className="label">Documents (optional)</legend>
@@ -219,7 +219,7 @@ export function AddOwnerCar({ initial, base, sales = false, fleet = null }: { in
       {!sales && !isFleet && <section className="pt-card stack" aria-labelledby={`${uid}-t`}><h2 className="d4" id={`${uid}-t`}>3. Terms and first invoice</h2>
         {!facts.admin && <p className="small muted">An Admin checks these and approves; they are your proposal.</p>}
         {v.management_mode !== 'turo_only' && (<>
-          <div className="ad-fields ob-terms">
+          <div className="adm-fields ob-terms">
             {([['ins', 'Insurance Fee a month ($)'], ['trk', 'Tracker Fee a month ($)'], ['share', 'Management fee (Revenue Share, %)'], ['inst', 'Install Fee ($)'], ['fl', 'First and last month amount ($)']] as Array<[string, string]>).map(([k, l]) => (
               <div key={k} className="field"><label className="label" htmlFor={`${uid}-t-${k}`}>{l}</label>
                 <input className="input" id={`${uid}-t-${k}`} inputMode="decimal" value={terms[k] ?? ''} data-testid={`addcar-terms-${k}`}
@@ -242,7 +242,7 @@ export function AddOwnerCar({ initial, base, sales = false, fleet = null }: { in
           <select className="select" id={`${uid}-reg`} value={transfer.registered_to} onChange={(e) => setTransfer({ ...transfer, registered_to: e.target.value })} data-testid="addcar-registered-to">
             <option value="corporation">The supplier&apos;s corporation (the lease forms only)</option><option value="officer">An officer personally (moving it into the corporation)</option><option value="seller">A seller (the corporation is buying it)</option></select>
           <p className="hint">The ServiceOntario forms the car needs are filled in at once.</p></div>
-        {transfer.registered_to !== 'corporation' && <div className="ad-fields ob-terms">
+        {transfer.registered_to !== 'corporation' && <div className="adm-fields ob-terms">
           <div className="field"><label className="label" htmlFor={`${uid}-tn`}>Name on the ownership now</label><input className="input" id={`${uid}-tn`} value={transfer.name} onChange={(e) => setTransfer({ ...transfer, name: e.target.value })} data-testid="addcar-transfer-name" /></div>
           <div className="field"><label className="label" htmlFor={`${uid}-ta`}>Address on the ownership</label><input className="input" id={`${uid}-ta`} value={transfer.address} onChange={(e) => setTransfer({ ...transfer, address: e.target.value })} data-testid="addcar-transfer-address" /></div>
           <div className="field"><label className="label" htmlFor={`${uid}-td`}>{transfer.registered_to === 'seller' ? 'Sale date' : 'Transfer date'}</label><DateInput className="input" id={`${uid}-td`} type="date" value={transfer.date} onChange={(e) => setTransfer({ ...transfer, date: e.target.value })} data-testid="addcar-transfer-date" /></div>

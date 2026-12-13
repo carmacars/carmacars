@@ -74,7 +74,7 @@ export function CsvImportForm() {
       <Field id="pc-file" label="CSV file"><input className="input" id="pc-file" name="file" type="file" accept=".csv,text/csv" /></Field>
       <div className="row"><button className="btn btn--ghost" type="submit" disabled={pending}>{pending ? 'Reading' : 'Add the cars from the file'}</button></div>
       {state?.ok && <div className="stack-sm" data-testid="partner-cars-import-result"><p>{state.data.added} added.</p>
-        <ul className="ad-list">{state.data.rows.filter((r) => !r.ok).map((r) => <li key={r.row}>Row {r.row}: {r.error}</li>)}</ul></div>}
+        <ul className="adm-list">{state.data.rows.filter((r) => !r.ok).map((r) => <li key={r.row}>Row {r.row}: {r.error}</li>)}</ul></div>}
     </form>
   );
 }

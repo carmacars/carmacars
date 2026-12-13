@@ -320,24 +320,24 @@
 /* tables on a phone: each row a card, the first column as its title and the others in two columns, each with its
    column name; no sideways scrolling */
 @media (max-width: 47.99rem) {
-  .ad-scroll:has(> .ad-table--cards) { background: none; border: 0; overflow: visible; }
-  .ad-table--cards, .ad-table--cards tbody { display: block; width: auto; }
-  .ad-table--cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .ad-table--cards tbody { display: grid; gap: var(--s-2); }
-  .ad-table--cards tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2) var(--s-3); background: var(--white); border: 1px solid var(--grey-200); padding: var(--s-3); }
-  .ad-table--cards tbody tr:hover { background: var(--white); }
-  .ad-table--cards td, .ad-table--cards tbody th { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 0 !important; border: 0; white-space: normal !important; min-width: 0 !important; text-align: left !important; overflow-wrap: anywhere; font-weight: 400; }
-  .ad-table--cards tr > :first-child { grid-column: 1 / -1; font-size: var(--fs-sm); font-weight: 600; padding-bottom: var(--s-2) !important; border-bottom: 1px solid var(--grey-100); }
-  .ad-table--cards td::before, .ad-table--cards tbody th::before { content: attr(data-label); color: var(--text-2); font-weight: 600; font-size: var(--fs-2xs); letter-spacing: 0.04em; text-transform: uppercase; }
-  .ad-table--cards tr > :first-child::before { display: none; }
-  .ad-table--cards td:empty { display: none; }
-  .ad-table--cards td.wrap, .ad-table--cards td:has(.ad-actions, .btn, form) { grid-column: 1 / -1; }
+  .adm-scroll:has(> .adm-table--cards) { background: none; border: 0; overflow: visible; }
+  .adm-table--cards, .adm-table--cards tbody { display: block; width: auto; }
+  .adm-table--cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .adm-table--cards tbody { display: grid; gap: var(--s-2); }
+  .adm-table--cards tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2) var(--s-3); background: var(--white); border: 1px solid var(--grey-200); padding: var(--s-3); }
+  .adm-table--cards tbody tr:hover { background: var(--white); }
+  .adm-table--cards td, .adm-table--cards tbody th { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 0 !important; border: 0; white-space: normal !important; min-width: 0 !important; text-align: left !important; overflow-wrap: anywhere; font-weight: 400; }
+  .adm-table--cards tr > :first-child { grid-column: 1 / -1; font-size: var(--fs-sm); font-weight: 600; padding-bottom: var(--s-2) !important; border-bottom: 1px solid var(--grey-100); }
+  .adm-table--cards td::before, .adm-table--cards tbody th::before { content: attr(data-label); color: var(--text-2); font-weight: 600; font-size: var(--fs-2xs); letter-spacing: 0.04em; text-transform: uppercase; }
+  .adm-table--cards tr > :first-child::before { display: none; }
+  .adm-table--cards td:empty { display: none; }
+  .adm-table--cards td.wrap, .adm-table--cards td:has(.adm-actions, .btn, form) { grid-column: 1 / -1; }
   /* an Actions menu opened in a card takes the card's width: its buttons stay on one line each (squish.spec) */
-  .ad-table--cards td > details.ad-more { flex: 1 1 auto; min-width: 0; }
-  .ad-table--cards td > *, .ad-table--cards td .btn { max-width: 100%; }
-  .ad-table--cards td .btn { white-space: normal; height: auto; }
+  .adm-table--cards td > details.adm-more { flex: 1 1 auto; min-width: 0; }
+  .adm-table--cards td > *, .adm-table--cards td .btn { max-width: 100%; }
+  .adm-table--cards td .btn { white-space: normal; height: auto; }
   /* a long status ("Gave a mobile number in the phone number box") wraps inside its badge */
-  .ad-table--cards td .ad-b { white-space: normal; }
+  .adm-table--cards td .adm-b { white-space: normal; }
 }
 @media (max-width: 30rem) {
   .pt__nav { flex-wrap: wrap; column-gap: var(--s-4); row-gap: 0; overflow: visible; }
@@ -358,17 +358,17 @@
 .hr-sign__handoff { text-align: center; padding: var(--s-6) var(--s-4); }
 
 /* 2026-10-27: amounts typed before or after tax, and the total the renter pays */
-.ad-taxmode { border: 2px solid var(--black); padding: var(--s-3); display: grid; gap: var(--s-2); min-width: 0; }
-.ad-taxmode__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
-.ad-taxmode__opts { display: flex; flex-wrap: wrap; }
-.ad-taxmode__opt { position: relative; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 var(--s-3); border: 1px solid var(--black); cursor: pointer; font-weight: 600; }
-.ad-taxmode__opt + .ad-taxmode__opt { border-left: 0; }
-.ad-taxmode__opt input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-.ad-taxmode__opt:has(input:checked) { background: var(--black); color: var(--white); }
-.ad-taxmode__opt:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
-.ad-taxmode .hint { margin: 0; }
-.ad-taxtotal { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s-2) var(--s-3); }
-.ad-taxtotal .field { margin: 0; min-width: 0; }
+.adm-taxmode { border: 2px solid var(--black); padding: var(--s-3); display: grid; gap: var(--s-2); min-width: 0; }
+.adm-taxmode__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.adm-taxmode__opts { display: flex; flex-wrap: wrap; }
+.adm-taxmode__opt { position: relative; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 var(--s-3); border: 1px solid var(--black); cursor: pointer; font-weight: 600; }
+.adm-taxmode__opt + .adm-taxmode__opt { border-left: 0; }
+.adm-taxmode__opt input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.adm-taxmode__opt:has(input:checked) { background: var(--black); color: var(--white); }
+.adm-taxmode__opt:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.adm-taxmode .hint { margin: 0; }
+.adm-taxtotal { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s-2) var(--s-3); }
+.adm-taxtotal .field { margin: 0; min-width: 0; }
 /* r33 (0700): extra photos, any number */
 .lc__extras { border-style: solid; border-width: 1px; }
 /* 0910: the dashboard photos of check-in and check-out side by side */
