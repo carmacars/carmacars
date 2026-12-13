@@ -71,12 +71,20 @@ export async function handleQuoWebhook(raw: string, header: (n: string) => strin
   const asked = ev.type === 'message.received' && ev.direction === 'in' && !!ev.text?.trim() && !!ev.their_number && !r.duplicate && !r.ignored && !isLate(ev.at)
     && !isAutomated(ev.their_number, ev.text);  // REQ-814: a code or a machine's text gets no AI answer
   const followUp = asked ? async () => {
-    const { autoReply } = await import('@/server/auto-reply');
+    const { autoReply, inboundAck } = await import('@/server/auto-reply');
+    // REQ-1145: 1. the instant "we got it" text (not when Quo's own line or a person already answered: Quo's lands within
+    // seconds, so wait a little); 2. the answer; 3. the team: REQ-1062 makes the lead, the 6780 watch alerts if nothing went out
+    await new Promise((ok) => setTimeout(ok, ACK_WAIT_MS));
+    const ack = await inboundAck('sms', ev.their_number!, null, ev.text!);
+    if (!ack.answer) return;
     const o = await autoReply('sms', ev.their_number!, ev.text!);
     if (o.send.length) await sendTexts(o.send);
   } : undefined;
   return { status: 200, body: { received: true, duplicate: !!r.duplicate, ignored: r.ignored ?? null }, followUp };
 }
+
+/** REQ-1145: how long the instant text waits for Quo's own auto-reply to arrive before deciding to send ours. */
+const ACK_WAIT_MS = 15_000;
 
 interface Budget { ok: boolean; drafts: boolean; summaries: boolean; model?: string }
 const clean = (s: string, max: number) => s.replace(/\s+/g, ' ').replace(/\u2014/g, ',').replace(/\u2013/g, '-').trim().slice(0, max);

@@ -244,7 +244,7 @@ def build():
         f'Press {B("Save the fees")}. The balance shows by part (rental, fees) with the pay link, the saved card and Record a payment beside it.',
         'The renter sees the balance on their booking with a Pay button, and pays by card on Stripe\'s form.',
     ])
-    g.tip('Every change is recorded (Changes to the fees): the amount before and after, who and why. Customer service and sales may change fees while Program settings, Staff may change fees, is on.', label='Good to know')
+    g.tip('Every change is recorded (Changes to the fees): the amount before and after, who and why. Customer service and sales may change fees while Program settings, Staff may change fees, is on. To remove a fee, type 0 and the reason: an Admin removes a charge of its own or the short-notice upcharge even on a confirmed or on-trip booking, and the renter is not told.', label='Good to know')
 
     g.task('Correct a renter\'s details', f'On the renter\'s page (People, Renters) or on any of their bookings, {B("Edit renter")}.')
     g.steps([

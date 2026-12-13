@@ -10278,5 +10278,35 @@
   "done_when": "every renter, staff, owner and Admin screen drawn from a website page shows the website's cards, spacing, type and colours (side-by-side web 393 vs app 393), layout-check reports 0 problems, and a build carries it.",
   "reason": "before and after shots in /mnt/project-files/app-polish/. Dec 13: public place and landing pages in the app get the site's hero buttons, dark fact tiles and the sticky price bar (PageDoc.actions, page.tsx HeroAction and Facts); renter, owner, sales and Admin home screens check...",
   "test": "none (layout) shots in app-polish; layout-check run on the next build."
+ },
+ {
+  "id": "REQ-1145",
+  "title": "Every lead gets an instant reply, then an answer, then the team, on every channel (Dec 13 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 13 2026 21:07 UTC (Abbas, project thread)",
+  "done_when": "6780 is live, a test text and a test email to contact@ each get the instant reply within a minute and an answer, and app.lead_unanswered() lists nothing older than 15 minutes.",
+  "reason": "migrations/6780_req1145_lead_auto_replies.sql, web/src/server/auto-reply.ts (inboundAck, answer step), web/src/server/chat.ts (channelAnswer), web/src/server/phone.ts, web/src/app/api/inbound/ask/route.ts, web/src/app/api/webhooks/meta/route.ts, web/src/features/chat/...",
+  "test": "supabase/tests/99_phone_gate.sql (section 7); web/src/features/chat/rules.test.ts (REQ-1145); web/src/features/auto-reply/faq.test.ts (REQ-1145)"
+ },
+ {
+  "id": "REQ-1146",
+  "title": "An Admin removes a fee or the short-notice upcharge from a confirmed booking (Dec 13 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 13 2026 21:21 UTC (coordinator for Abbas, root cause of CC-10293 Junaid: staff could not take the +10% short-notice line or a 1-cent \"Other charge\" off an on-trip booking, so they bent the rental charge and the Protection Plan to reach the agreed $1,850)",
+  "done_when": "6790 is live and CC-10293 is cleaned through change_booking_fees ({\"lead_time\": 0, \"custom_fee\": 0} with the reason) to $1,850 with the Protection Plan at its price.",
+  "reason": "migrations/6790_req1146_admin_removes_fees.sql (app.booking_fees_change, app.short_notice_waive, app.lead_time_remove); web/src/features/money/fee-remove.ts, BookingEdit.tsx, BookingFees.tsx; apps/carmacars-native/src/ui/clients/money/pure.ts, BookingEdit.tsx, Booking...",
+  "test": "supabase/tests/99_r38_short_notice_waiver.sql (REQ-1146 section); web/src/features/money/money-panels.test.ts (REQ-1146)."
+ },
+ {
+  "id": "REQ-1148",
+  "title": "The role agents run on the company's server, not an office PC (Dec 13 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 13 2026 21:08 UTC (Abbas: \"Since we're using the Claude Agents SDK with Claude API credits, can't it run on the cloud?\")",
+  "done_when": "agents.yml status shows the container up with every key set, agents.yml once takes a waiting item on Haiku and spend.json on the server shows its cost, each role has passed its academy and is switched on in Admin > Agents.",
+  "reason": "infra/vps/agents/ (Dockerfile, docker-compose.yml, make-keys.sh), scripts/deploy/agents.sh, .github/workflows/agents.yml, .github/workflows/deploy-vps.yml (Role agents on the server), office-agent/agent.mjs (CARMA_STATE_DIR)",
+  "test": "office-agent/agent.test.mjs (state folder for the ledger)"
  }
 ]

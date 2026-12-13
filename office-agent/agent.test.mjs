@@ -29,3 +29,66 @@ test('the academy answers come from the last ANSWERS line only', () => {
   assert.equal(parseAnswers('no line'), null);
   assert.equal(parseAnswers('ANSWERS [1,2]'), null);
 });
+
+// REQ-1071 (Dec 12): the rules the owner stated are in every agent's brief, and each day's new rules reach it by the digest script.
+test('every agent brief carries the Dec 12 owner rules', async () => {
+  const rules = readFileSync(new URL('./briefs/rules.md', import.meta.url), 'utf8');
+  for (const re of [/Credit card: deposit 1x/, /Debit, cash and e-Transfer: deposit 2x/, /3% fee/, /never cancelled over its card type/, /bankrollz/, /Signing never waits on the ID/, /Protection Plan booking never asks for insurer details/,
+    /tax-included/, /invoice option/, /no dollar amounts/, /pay-only portal/, /only the CarmaCars number/, /REQ-613/, /Team WhatsApp group and What's new/]) assert.match(rules, re);
+  assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /'common\.md', 'rules\.md', 'recent\.md'/);
+  assert.doesNotMatch(readFileSync(new URL('./briefs/common.md', import.meta.url), 'utf8'), /Cards are off/);
+});
+test('the digest keeps recent rules only', async () => {
+  const { digest } = await import('../scripts/agent-rules-digest.mjs');
+  const md = '### REQ-1 Old\n- Asked: Nov 1 2026 (x)\n- Rule: old rule.\n### REQ-2 New\n- Asked: Dec 12 2026 (x)\n- Rule: new   rule\n  here.\n### REQ-3 No rule\n- Asked: Dec 12 2026\n';
+  const out = digest(md, new Date(Date.UTC(2026, 11, 12, 20)), 2);
+  assert.match(out, /REQ-2 New: new rule/);
+  assert.doesNotMatch(out, /REQ-1|REQ-3/);
+});
+
+// REQ-1071: the General Admin agent is preview-only; each blocked action is tried.
+test('the General Admin agent cannot confirm, use the browser, or leave the connector', async () => {
+  const { guardCall } = await import('./guardrails.mjs');
+  for (const t of ['update_booking', 'update_request', 'update_renter', 'complete_todo', 'match_toll', 'request_refund', 'record_payment', 'cancel_booking', 'set_setting', 'send_owner_agreement_reminder', 'waive_deposit', 'hire_applicant'])
+    assert.match(guardCall('admin', `mcp__carmacars__${t}`, { confirm: true, preview_id: 'x' }) ?? '', /only preview/, `${t} confirm must be refused`);
+  for (const t of ['update_booking', 'get_booking', 'list_bookings']) assert.equal(guardCall('admin', `mcp__carmacars__${t}`, { id: 'x' }), null, `${t} preview or read is fine`);
+  assert.match(guardCall('admin', 'mcp__browser__navigate', {}) ?? '', /only the CarmaCars connector/);
+  assert.match(guardCall('admin', 'mcp__carmacars__update_booking', { confirm: 'true' }) ?? '', /only preview/);
+  assert.equal(guardCall('sales', 'mcp__carmacars__update_booking', { confirm: true }), null);
+  const roles = JSON.parse(readFileSync(new URL('./roles.json', import.meta.url), 'utf8'));
+  assert.equal(roles.admin.browser, false);
+  for (const t of ['add_expense', 'resend_agreement', 'update_owner']) assert.ok(!roles.admin.write.includes(t), `admin must not write with ${t}`);
+});
+test('the runner passes the guard to the SDK as a PreToolUse hook', () => {
+  assert.match(readFileSync(new URL('./sdk-runner.mjs', import.meta.url), 'utf8'), /PreToolUse[\s\S]*permissionDecision: 'deny'/);
+  assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /guard: \(tool, input\) => guardCall\(role, tool, input\)/);
+});
+
+// REQ-1148 (Dec 13): the agents run on the server. Their site keys are made there: only hashes reach the database, nothing secret is
+// printed, the secrets land in a root-only file, and the Anthropic key never goes on a command line.
+test('server keys: hashes to the database, secrets only in a mode 600 file, nothing secret printed', async () => {
+  const { mkdtempSync, writeFileSync, readFileSync: rd, statSync, chmodSync } = await import('node:fs');
+  const { execFileSync } = await import('node:child_process');
+  const { createHash } = await import('node:crypto');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const dir = mkdtempSync(join(tmpdir(), 'mk-'));
+  const psql = join(dir, 'psql');
+  writeFileSync(psql, `#!/bin/bash\nin=$(cat)\necho "$*" >> ${dir}/args\ncase "$in" in *coalesce*) echo 11111111-2222-3333-4444-555555555555;; esac\n`); chmodSync(psql, 0o755);
+  writeFileSync(join(dir, 'agents.env'), 'CARMA_ANTHROPIC_KEY=keep\nCARMA_KEY_CS=old\n');
+  const out = execFileSync(new URL('../infra/vps/agents/make-keys.sh', import.meta.url).pathname, { env: { ...process.env, APP: dir, ROLES: 'cs sales', PSQL: psql }, encoding: 'utf8' });
+  assert.doesNotMatch(out, /cc_live_/);
+  const env = rd(join(dir, 'agents.env'), 'utf8');
+  assert.equal(statSync(join(dir, 'agents.env')).mode & 0o777, 0o600);
+  assert.match(env, /^CARMA_ANTHROPIC_KEY=keep$/m);
+  assert.doesNotMatch(env, /CARMA_KEY_CS=old/);
+  const args = rd(join(dir, 'args'), 'utf8');
+  for (const role of ['CS', 'SALES']) {
+    const secret = env.match(new RegExp(`^CARMA_KEY_${role}=(cc_live_[A-Za-z0-9_-]{43})$`, 'm'))[1];
+    assert.ok(!args.includes(secret), 'the secret never reaches the database');
+    assert.ok(args.includes(createHash('sha256').update(secret).digest('hex')), 'its hash does');
+  }
+  const deploy = rd(new URL('../scripts/deploy/agents.sh', import.meta.url), 'utf8');
+  assert.doesNotMatch(deploy, /vps_ssh "[^"]*\$CARMA_ANTHROPIC_KEY/, 'the Anthropic key goes over stdin, never on a command line');
+  assert.match(rd(new URL('./agent.mjs', import.meta.url), 'utf8'), /CARMA_STATE_DIR \|\| HERE, 'spend\.json'/, 'the ledger lives in the server state folder');
+});

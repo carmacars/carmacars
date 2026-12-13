@@ -2,7 +2,7 @@ import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { fill, getBlocks, getTokens } from '@/lib/site';
-import { closest, isQuestion, pickAnswer, type Channel, type FaqEntry } from '@/features/auto-reply/faq';
+import { closest, labelled, pickAnswer, worthAnswering, type Channel, type FaqEntry } from '@/features/auto-reply/faq';
 
 // AI auto-replies (release 36, migration 2110): one incoming question on one channel. The database says whether the site may
 // answer (the channel on, the sender's answers of the day, a person not already talking with them, the AI switched on); any failure there means no answer (fail closed: never past the free tier). The FAQ entries closest to the
@@ -39,7 +39,8 @@ export async function autoReply(channel: Channel, sender: string, question: stri
   const text = question.replace(/\s+/g, ' ').trim().slice(0, 1000);
   const base = { channel, sender, question: text };
   try {
-    if (!isQuestion(text)) return { status: 'skipped', answer: null, reason: 'not a question', send: [] };
+    // REQ-1145: any real message (not "ok", "thanks" or STOP) may get an answer, not only a question word; unsure goes to a person
+    if (!worthAnswering(text)) return { status: 'skipped', answer: null, reason: 'not a question', send: [] };
     let gate: Gate;
     try { gate = (await rpc('server_auto_reply_gate', { p: { channel, sender } }, SR)) as unknown as Gate; }
     catch { return { status: 'skipped', answer: null, reason: 'the gate could not be read', send: [] }; }
@@ -48,16 +49,29 @@ export async function autoReply(channel: Channel, sender: string, question: stri
       if (gate?.reason && !/off in Program settings|unknown channel/.test(gate.reason)) await record({ ...base, status: 'skipped', reason: gate.reason }).catch(() => undefined);
       return { status: 'skipped', answer: null, reason: gate?.reason ?? 'not allowed', send: [] };
     }
-    const entries = closest(text, await faqEntries());
-    // nothing in the FAQ is close: no model call at all, straight to staff
-    if (!entries.length) return await record({ ...base, answer: '', confident: false, reason: 'no FAQ entry is close to it' });
     // REQ-835: plain code picks the FAQ entry (faq.ts pickAnswer); no model, so nothing waits and nothing fails slowly
-    const a = pickAnswer(text, entries, channel);
-    return await record({ ...base, model: 'rules', neurons: 0, duration_ms: 0, ok: true, error: null, answer: a.answer, confident: a.confident, confidence: a.confidence, faq: a.faq });
+    const entries = closest(text, await faqEntries());
+    const a = entries.length ? pickAnswer(text, entries, channel) : null;
+    if (a?.confident) return await record({ ...base, model: 'rules', neurons: 0, duration_ms: 0, ok: true, error: null, answer: a.answer, confident: true, confidence: a.confidence, faq: a.faq });
+    // REQ-1145: then the live chat's assistant (its rules, prices from the pricing functions, Workers AI last); unsure: a person
+    const t0 = Date.now();
+    const { channelAnswer } = await import('@/server/chat');
+    const c = await channelAnswer(text).catch(() => null);
+    if (c) return await record({ ...base, model: c.model, neurons: 0, duration_ms: Date.now() - t0, ok: true, error: null, answer: labelled(c.reply, channel), confident: true, confidence: 1, faq: [] });
+    return await record({ ...base, answer: '', confident: false, reason: entries.length ? 'neither the FAQ nor the assistant is sure' : 'no FAQ entry is close to it and the assistant is not sure' });
   } catch (e) {
     console.error('auto-reply', e instanceof Error ? e.message.slice(0, 200) : e);
     return { status: 'failed', answer: null, reason: 'error', send: [] };
   }
+}
+
+export interface Ack { sent: boolean; text?: string | null; answer: boolean; why?: string | null }
+/** REQ-1145 step 1: the instant fixed reply (6780 app.inbound_ack). Text and email go out from the database (the REQ-1104
+ *  confirmation); for Messenger, Instagram and WhatsApp the line comes back to be sent by the caller. answer: may step 2 run
+ *  (not for a renter with a live booking, staff, an owner or a machine). Never throws. */
+export async function inboundAck(channel: Channel, sender: string, name: string | null, body: string): Promise<Ack> {
+  try { return (await rpc('server_inbound_ack', { p: { channel, sender, name, body: body.slice(0, 1000) } as Json }, SR)) as unknown as Ack; }
+  catch (e) { console.error('inbound ack', e instanceof Error ? e.message.slice(0, 200) : e); return { sent: false, answer: true }; }
 }
 
 /** The live chat's assistant answers only while AI auto-replies are on for the chat (and the chat's own switch, 0060). */
