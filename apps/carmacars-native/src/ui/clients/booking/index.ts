@@ -3,7 +3,7 @@ import type { ClientComp } from '../types';
 import { ToolPane, ToolsProvider } from './parts';
 import { BookingReview } from './review';
 import { BookingVersions, ClaimBanner, ClaimGate, DriverLinks, Milestones, ProposeChange, RequestClaim, RequestMail } from './changes';
-import { Availability, CarPicker, InviteLinkMaker, RideshareStaffForm } from './more-1124';
+import { Availability, CarPicker, InviteLinkMaker, RideshareStaffForm } from './more-1131';
 import { AgreementActions, AgreementEditAll, AgreementWording, BlindSpotBoxesForm, DisputePack, MarkSignedFromScreenshot, MissingFields, SendSigningLink } from './agreements';
 import { CallExtras, CheckTools, EmailRenter, EvidenceUpload, NoteRemove, RenterEdit, RenterMerge, RenterMerges, StaffDocUpload } from './people';
 import { HandoverOneScreen, LateReturnDecide, SignNow } from './handover';
@@ -19,7 +19,7 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/offers/RequestClaim.tsx#ClaimGate': ClaimGate,
   'features/offers/RequestClaim.tsx#RequestClaim': RequestClaim,
   'features/offers/RequestClaim.tsx#RequestMail': RequestMail,
-  // REQ-1124: website parts that had no phone counterpart
+  // REQ-1131: website parts that had no phone counterpart
   'features/rideshare/RideshareStaffForm.tsx#RideshareStaffForm': RideshareStaffForm,
   'features/partners-section/InviteLinkMaker.tsx#InviteLinkMaker': InviteLinkMaker,
   'features/car-picker/CarPicker.tsx#CarPicker': CarPicker,

@@ -32,7 +32,7 @@ export function tabsFor(r: Roles | null, portal?: string | null): Tab[] {
     const links = staffTabs(r);
     return [...WORK_TABS.slice(0, Math.max(1, links.length)), 'more'];
   }
-  // REQ-1124 (Abbas Dec 13: "show things that aren't necessarily relevant and don't show things that should be there"):
+  // REQ-1131 (Abbas Dec 13: "show things that aren't necessarily relevant and don't show things that should be there"):
   // an investor's tabs are the investor portal's menu (INVESTOR_NAV), never the public car search. Someone who holds two
   // portals picks one on Choose a portal (onlyPortal above). The owner and renter tabs are the app thread's (1dwcnq).
   if (r.investor && !r.owner && !r.va && !r.field) return ['investor', 'imodel', 'idocs', 'iupdates', 'profile'];

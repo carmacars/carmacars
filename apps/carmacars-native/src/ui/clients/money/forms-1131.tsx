@@ -9,7 +9,7 @@ import { FilePick, wire, type Picked } from '../common/pick';
 import { linePayload, totals, type DraftLine } from '../../../../../../web/src/features/partner-invoices/model.ts';
 import { cents as centsOf } from '../../../../../../web/src/features/offers/model.ts';
 
-// REQ-1124 (Abbas Dec 13: "Every single feature of the website needs to be on the app"): the native counterparts of four
+// REQ-1131 (Abbas Dec 13: "Every single feature of the website needs to be on the app"): the native counterparts of four
 // website forms that drew nothing in the app: the invoice builder (REQ-978), a company claim and its lines (REQ-978), the
 // deposit change (REQ-946) and a car's tires (6415). Same actions, same door, same words as the site.
 type Msg = { ok: boolean; text: string } | null;

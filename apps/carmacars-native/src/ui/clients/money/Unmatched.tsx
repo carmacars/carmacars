@@ -6,7 +6,7 @@ import type { ClientComp, ClientCtx as ScreenCtx } from '../types';
 import { Select, useCall, useRun } from '../booking/parts';
 
 // The monthly money sync and Unmatched payments of Finance (web features/finance/MoneySync.tsx, REQ-977, and Unmatched.tsx,
-// REQ-976, REQ-1064; REQ-1124: every website feature in the app): the same actions through the same door (ops_do).
+// REQ-976, REQ-1064; REQ-1131: every website feature in the app): the same actions through the same door (ops_do).
 type Msg = { ok: boolean; text: string } | null;
 const $ = (c: number) => `$${(c / 100).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const METHOD: Record<string, string> = { e_transfer: 'e-Transfer', cash: 'Cash', cheque: 'Cheque', bank_transfer: 'Bank transfer', other: 'Other' };

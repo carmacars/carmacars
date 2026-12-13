@@ -5,7 +5,7 @@ import { Button, Notice } from '@/ui/kit';
 import type { ClientComp } from '../types';
 import { useCall, useRun } from '../booking/parts';
 
-// The updated terms step (web features/terms/TermsAccept.tsx, REQ-178; REQ-1124: every website feature in the app). One
+// The updated terms step (web features/terms/TermsAccept.tsx, REQ-178; REQ-1131: every website feature in the app). One
 // tap accepts the version (recorded with the time and the device, as on the site), then the next one or the portal. I do
 // not accept keeps the portal closed and says how to reach us.
 type Contact = { email: string | null; phone: string | null };

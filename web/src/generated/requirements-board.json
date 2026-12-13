@@ -10140,7 +10140,7 @@
   "test": "apps/carmacars-native/src/logic/staff.test.ts and src/logic/auth/auth.test.ts (tabs per role)"
  },
  {
-  "id": "REQ-1124",
+  "id": "REQ-1131",
   "title": "Each app portal shows what that role needs, has the maps, and has every website feature",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",

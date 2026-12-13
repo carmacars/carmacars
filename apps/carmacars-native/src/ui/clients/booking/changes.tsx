@@ -242,7 +242,7 @@ export const ClaimGate: ClientComp<{ testId?: string; explain?: boolean }> = ({ 
   );
 };
 
-/** 6400 (REQ-869; REQ-1124 on the phone): the renter's email address, off until the person has tried to call. */
+/** 6400 (REQ-869; REQ-1131 on the phone): the renter's email address, off until the person has tried to call. */
 const CALL_FIRST_TEXT = 'Call them first. An attempt counts, even if they do not answer. Then you can text or email.';
 export const RequestMail: ClientComp<{ email: string; testId?: string }> = ({ p }) => {
   const c = useContext(C);

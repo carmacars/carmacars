@@ -6,7 +6,7 @@ import type { ClientComp } from '../types';
 import { HandoverOneScreen } from '../booking/handover';
 import { Radios, Select, useCall } from '../booking/parts';
 
-// The field portal's Camera tab (web features/field-portal/CameraTab.tsx, REQ-953; REQ-1124: every website feature in the
+// The field portal's Camera tab (web features/field-portal/CameraTab.tsx, REQ-953; REQ-1131: every website feature in the
 // app). Choose the booking (today's, or type another number) and whether the photos are for the check-in or the check-out;
 // then the phone's camera takes the photos straight into that booking's handover (they are saved to the booking, never to
 // the phone's camera roll) and Save finishes it. The website keeps a live viewfinder in the page; the app uses the phone's

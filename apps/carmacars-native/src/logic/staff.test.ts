@@ -83,7 +83,7 @@ test('tabs: one app for every role, each person sees what their account holds', 
   // REQ-844: an investor has the Investments tab, first when they hold nothing else; with My cars it sits after it
   assert.deepEqual(tabsFor(roles({ investor: true })), ['investor', 'imodel', 'idocs', 'iupdates', 'profile']);
   assert.deepEqual(tabsFor(roles({ investor: true, owner: true, renter: true })), ['owner', 'ocars', 'investor', 'trips', 'profile']);
-  // REQ-1124: the investor portal picked on Choose a portal shows the investor menu, never the public car search
+  // REQ-1131: the investor portal picked on Choose a portal shows the investor menu, never the public car search
   assert.deepEqual(tabsFor(roles({ investor: true, owner: true, renter: true }), 'investor'), ['investor', 'imodel', 'idocs', 'iupdates', 'profile']);
   assert.equal(homeTab(roles({ investor: true })), 'investor');
   assert.equal(homeTab(roles({ field: true, staff: true })), 'w1');

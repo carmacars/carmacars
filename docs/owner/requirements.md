@@ -11787,7 +11787,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: apps/carmacars-native/src/logic/staff.test.ts and src/logic/auth/auth.test.ts (tabs per role)
 - Done when: a TestFlight build shows Rewards as a bottom tab for renters and owners, and Earnings and Cars for owners.
 
-### REQ-1124 Each app portal shows what that role needs, has the maps, and has every website feature
+### REQ-1131 Each app portal shows what that role needs, has the maps, and has every website feature
 - Status: in progress
 - Asked: Dec 13 2026 02:30 UTC (Abbas, on the latest TestFlight build)
 - Owner: "Lots of the different portal views show things that aren't necessarily relevant and don't show things that should be there. And where's the map?? Every single feature of the website needs to be on the app"

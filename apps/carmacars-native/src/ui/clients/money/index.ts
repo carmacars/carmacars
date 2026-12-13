@@ -12,7 +12,7 @@ import { BookingAddons, WinterTireCard } from './BookingAddons';
 import { InsurerClaimEdit, InsurerFeesCard } from './Insurers';
 import { CarChange } from './CarChange';
 import { MoneySync, Unmatched } from './Unmatched';
-import { ClaimForm, ClaimItemForm, DepositChange, InvoiceBuilder, TiresForm } from './forms-1124';
+import { ClaimForm, ClaimItemForm, DepositChange, InvoiceBuilder, TiresForm } from './forms-1131';
 
 // REQ-842 slice 2: the native counterparts of the website's client components in this area, by the website's id
 // (module#Export, the id the screen route sends).
