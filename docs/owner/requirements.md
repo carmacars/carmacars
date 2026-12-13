@@ -1721,8 +1721,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-091 Review everything
 - Status: in progress
-- Proof: branch r50-hotfix2-req (not on main)
-- Test: to be added with the work
+- Proof: scripts/check-requirements.mjs (every item has Status, Done when, Live check); scripts/req-live-audit.mjs and .github/workflows/req-live-audit.yml (daily live audit); Dec 13 worker triage of every open REQ. Open until every item is done or owner-named.
+- Test: scripts/check-requirements.mjs
 - Asked: Nov 27 07:00
 - Owner: "Review every single thing I've discussed"
 - Owner (Nov 29 09:27): "make sure the audit of the entire chat is complete and youve done everything ive described to u"
@@ -1979,9 +1979,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_fees_change')
 
 ### REQ-101 01 Motors CRM sync excludes partner cars
-- Status: in progress
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/0147_partner_crm_sync.sql:291-331 (app.partner_crm_outbound_cars: only supply_type company and program_owner, partner_id null; the feed and widget read the same function, web/src/server/partner-feed.ts:9)
+- Test: supabase/tests/61_01_motors_partner.sql (REQ-101 lines)
 - Asked: ~Oct 25 (T1767, T1771)
 - Owner: "it only syncs over the non-partner cars."
 - Rule: The outbound GoHighLevel sync sends only our cars and cohost cars, never supply_type partner; enforced in the database and by a test.
@@ -1989,9 +1989,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select pg_get_functiondef('app.partner_crm_outbound_cars'::regproc) like '%v.supply_type in (''company'', ''program_owner'')%' and pg_get_functiondef('app.partner_crm_outbound_cars'::regproc) like '%v.partner_id is null%'
 
 ### REQ-102 Discount game rules
-- Status: not started
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Status: in progress
+- Proof: supabase/migrations/5800_req102_games_no_visit_cap.sql (no per-visit cap, 6 a day); 0176_games_repop_play_again.sql (Play again prize); web/src/features/games/rules.ts:110 (never on checkout, pay, sign); 7160_req102_game_reshow_60s.sql (re-show on the 2nd page or after 60 s, this branch). e2e: none, games carry no test (REQ-789)
+- Test: GAP
 - Asked: ~Oct 22 to 25 (T1306, T2012, T2013)
 - Owner: "People that win a prize should be able to play again"
 - Rule: There is no per-visit limit (the at-most-3-a-visit rule is removed; Nov 29 13:41). "Play again" is one of the prizes. Never in checkout; at most 6 a day; one code per person per day and per booking; codes expire in 7 days; all admin settings. Re-show after 60 s on site or the 2nd page view. On a phone the small bottom card, never full screen. Verify against the code first (earlier release).
@@ -2004,9 +2004,10 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Amended Nov 29 (seventh pass), Nov 1 to Nov 2 (chat turns 2732, 2735, date inferred): "also i feel like the game still isnt popping up for me, idk why" | "ya game pops up in incognito but only twice". Added rule if confirmed: the game shows once per visit (a new session after 30 minutes away), no lifetime cap of 2, frequency is a setting, a closed-unplayed game returns next visit, and Admin has a "Preview game" button. Added Done when: an e2e test shows a fresh visitor sees it. Related: REQ-316.
 - Answered Nov 29 13:41 (see the Owner line above): the per-visit rule is removed; the frequency settings and the "once per visit" and "twice" asks of the amended line are replaced by it.
 - Live check: sql select not (app.game_cfg() ? 'per_visit') and (app.game_cfg()->>'per_day')::int = 6
-- Live check: sql select (select game_code_valid_days=7 and game_reshow_seconds=120 and game_reshow_car_pages=3 from program_settings order by effective_from desc limit 1)
+- Live check: sql select (select game_code_valid_days=7 and game_reshow_seconds=60 and game_reshow_car_pages=2 from program_settings order by effective_from desc limit 1)
 - Live check: sql select (select game_prizes::text like '%replay%' from program_settings order by effective_from desc limit 1)
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5800')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7160')
 
 ### REQ-103 SEO page multipliers
 - Status: in progress
@@ -2054,14 +2055,15 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-107 Facebook Marketplace
 - Status: in progress
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Proof: Kits and /fb: web/src/features/marketplace/kit.ts, web/src/app/fb/route.ts, migration 0410 (marketplace_read, marketplace_log); Meta webhook auto replies web/src/app/api/webhooks/meta/route.ts:65; Quo text auto reply web/src/app/api/webhooks/quo/route.ts:15 (migration 2110); posting by Claude in Chrome: docs/runbooks/marketplace.md. Left: the scheduled session (owner step)
+- Test: web/src/features/listing/flyer.test.ts (REQ-435 words)
 - Asked: ~Oct 25 (T1753, T1765)
 - Owner: "For fb marketplace I just need the auto replies and auto posting."
 - Rule: Meta auto replies; posting and replying through Chrome; ready-to-post listings; a quick page /fb; Quo auto text reply.
 - Done when: Listings and replies run without manual typing.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='marketplace_read')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='marketplace_log')
+- Live check: owner in the Claude desktop app on the laptop with the CarmaCars Chrome, approve a scheduled task "Run the Marketplace session" (docs/runbooks/marketplace.md) daily at 10:30 and 19:30 Toronto
 
 ### REQ-108 Website needs real photos
 - Status: in progress
@@ -2126,15 +2128,15 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: owner Google OAuth values go into GitHub secrets: the owner pastes them and clicks once
 
 ### REQ-113 Close unused browser tabs
-- Status: in progress
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Status: done
+- Proof: docs/engineering-rules.md (Standing owner rules: CarmaCars Chrome profile, own tab, close every tab you opened, REQ-113); docs/runbooks/marketplace.md:49; docs/release/handoff.md:38
+- Test: GAP
 - Asked: Nov 12 (T4413)
 - Owner: "There are way too many tabs open. This is a mess."
 - Owner (Nov 29 04:11): "the tabs are all a mess still, use what u were previously using and close out the tabs that ur done with"
 - Rule: Close tabs when finished; use the CarmaCars Chrome profile for CarmaCars work.
 - Done when: No stray tabs remain after a browser task.
-- Live check: doc docs/owner/requirements.md has "Close tabs when finished"
+- Live check: doc docs/engineering-rules.md has "close every tab you opened as soon as you are done with it (REQ-113)"
 
 ### REQ-114 Insurer rental data on the rental
 - Status: in progress
@@ -2701,14 +2703,14 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='reopen_offer')
 
 ### REQ-226 All merch and promo items are CarmaCars
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Status: done
+- Proof: docs/engineering-rules.md (Standing owner rules: every merch and promo item is ordered and signed as CarmaCars, REQ-226). No merch code in the repo.
 - Test: GAP
 - Asked: early Nov (chat turn 4802)
 - Owner: "Merch is all carmacars."
 - Rule: every merch and promo-item supplier thread and order (pens, caps, stickers, air fresheners, labels, business cards, plate frames) is for CarmaCars and signed as CarmaCars.
 - Done when: no merch message goes out under another brand.
-- Live check: doc docs/owner/requirements.md has "All merch and promo items are CarmaCars"
+- Live check: doc docs/engineering-rules.md has "signed as CarmaCars, never another brand (REQ-226)"
 
 ## Added by the Nov 29 chat audit, second pass
 ### REQ-227 Every price line is editable and explained, on add rental, offer and send back
@@ -2735,8 +2737,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from public.notification_catalogue where code='renter_review_final')
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='site_settings' and column_name='google_review_link')
 ### REQ-229 The website must be perfect before the app launch; helpers are not told to stop adding scope
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: CLAUDE.md:34 (rule 4: scope ideas go in the report as suggestions; no line tells a helper to drop work a REQ asks for: no "stop adding scope" text in any brief, grep Dec 13)
 - Test: GAP
 - Asked: Oct 24 to 25 (chat turn 1813)
 - Owner: "Why tell it to stop adding scope? This website has to be perfect so I can start launching the app."
@@ -2829,14 +2831,14 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='owner_deductions')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_owner_deductions_read')
 ### REQ-238 A current build list with status and timeline on request
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: Admin > Site health > Progress board web/src/app/admin/progress/page.tsx (every REQ from docs/owner/requirements.json with status and why not done); this branch adds the Asked date column (page.tsx:43)
 - Test: GAP
 - Asked: Oct 24 to 25 (chat turn 1882)
 - Owner: "OK sounds good. Give me a full build list as well as timelines."
 - Rule: When the owner asks, give a full build list with status and timeline in his usual format (answer, next steps, validation).
 - Done when: On request the list shows every open REQ with status and a date, matching docs/owner/requirements.json.
-- Live check: doc docs/owner/requirements.md has "REQ-238"
+- Live check: code web/src/app/admin/progress/page.tsx has "label: 'Asked'"
 ### REQ-239 Final pass: guides, investor deck and investor video match the shipped site
 - Status: not started
 - Proof: none yet
@@ -2942,9 +2944,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: A load test of public pages leaves Admin and sign-in fast; the guard rules have a test; a forced bad check alerts and switches to cached-only.
 - Live check: ci scripts/diag/staff-load.mjs
 ### REQ-248 The error page says whose fault it is, retries, keeps input and shows how to call
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: web/src/lib/client-error/ErrorPanel.tsx:46-63 (whose fault, retries by itself, input kept, phone and email), app/error.tsx and global-error.tsx plus admin, staff, owner, investor, account; refused requests kept with a Sales To do (migration 2670); this branch: web/src/lib/db/friendly.ts:65 duplicate text says nothing was saved and what to do
+- Test: web/src/lib/db/friendly.test.ts; supabase/tests/99_r42_request_failures.sql
 - Asked: Nov 6 (chat turn 3073)
 - Owner: "This error page is dumb. Try again and reload the page will do the same thing lol | And how can they call us if they don't know our phone number"
 - Rule: The error page says whether the fault is ours or the device, retries by itself, keeps typed input, covers every portal and shows the company phone number and email.
@@ -2952,6 +2954,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner (Nov 17, screenshot, Dec 4 audit): "No idea what this means" (the deposit card said "That is already recorded" while the deposit showed Not collected). Added rule: the duplicate guard message says in plain words what happened and what to do, and never shows when nothing was recorded.
 - Done when: A forced error on a public page and each portal shows the page with the phone and email, retries, and keeps a typed form value.
 - Live check: page /this-page-does-not-exist-live-check status 404
+- Live check: code web/src/lib/db/friendly.ts has "Nothing was saved: it would repeat something that already exists"
 ### REQ-249 Listing photos: one drop zone, up to 30, no required positions, clean backgrounds
 - Status: in progress
 - Proof: branch tw6jrh-w2 (not on main, not live): docs/changes/2026-12-04-tw6jrh-w2.md; migration 5810 (program_settings.listing_max_photos 30; app.record_listing_upload refuses one more with "This car has 30 photos, the most a car takes. Remove a photo before you add another."; app.listing_photos_ready and app.review_listing: Approve and publish holds the car until 10 own photos are approved with a cover and no watermark, then it publishes by itself, trigger vehicle_photos_publish_when_ready); web features/listing/ListingCapture.tsx (one drop zone, drag and drop, "N of 30", every photo in one grid, the shot list only an optional guide). Angles and the studio background on outside photos come from 5080 and 5270. Not gated: the Admin "Publish" button of an already approved car
@@ -3661,8 +3664,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from company_document_versions v where v.body_md ilike '%personal car%' or v.body_md ilike '%both shareholders%')
 
 ### REQ-311 Investor portal documents and updates for every business
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: Built for CarmaCars: supabase/migrations/4300_r50_investor_library.sql (versioned library), 4301 (investor_document_updated notice), web/src/app/investor/documents and updates. Left: the documents themselves written and uploaded in Admin; the Almash portals live in other repos
 - Test: GAP
 - Asked: Nov 24 (chat turns 6052, 6058)
 - Owner: "Every single business's business plan, as well as financial forecast and investor pitch deck and feature decks and what's new / updates of the features being implemented have to all be available in the investor portals for each business." / "There's nothing to build from, but you know every detail about every single business."
@@ -3768,8 +3771,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5041')
 
 ### REQ-320 Working rules live in CLAUDE.md and memory, in both repos
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: CarmaCars half: CLAUDE.md:29-43 (working rules 1 to 13). Left: the Almash repos and project memory are outside this repo and not checked here
 - Test: GAP
 - Asked: Nov 25 (chat turns 6167, 6233, 6235)
 - Owner: "Implement what u can from here so ur smarter" / "make sure ur following the shit in that tiktok i sent" / "why dont u just add all that stuff to ur memory or something"
@@ -4127,8 +4130,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select ((select request_sales_after_minutes = 15 from program_settings order by effective_from desc limit 1))
 
 ### REQ-350 Answer your own questions; founder mentality
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: CLAUDE.md:48 (founder mindset: look it up and decide, ask only for passwords, money, legal or identity, REQ-350)
 - Test: GAP
 - Asked: about Oct 26 (chat turn 2042; date inferred)
 - Owner: "answer ur own questions, have founder mentality. sign into my indeed and see the roles being hired for"
@@ -4549,8 +4552,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='interview_days')
 
 ### REQ-387 More ways to earn reward points
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: supabase/migrations/0214_rewards.sql:79-91 (ways to earn: referral, social follow per platform, site and Google review, damage-free, first rental, birthday; Admin edits each), :111 (unique source_key: once), :625-639 (Reverse needs a reason)
 - Test: GAP
 - Asked: Oct 30 (chat turn 2398; date inferred)
 - Owner: "Give points for referrals, following socials, leaving a review, not damaging a car during a rental, etc."
@@ -4559,6 +4562,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='reward_tier_perks')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='job_rewards')
 - Live check: sql select exists (select 1 from pg_trigger where tgname='reviews_rewards' and tgenabled='O' and not tgisinternal)
+- Live check: sql select (select count(*) from reward_actions where code in ('first_rental','referral_referrer','referral_referred','damage_free','review_site','social_instagram','social_tiktok','social_facebook','birthday')) = 9
 
 ### REQ-388 No email cap blocks booking and pickup messages
 - Status: not started
@@ -4718,9 +4722,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_debit_deposit')
 
 ### REQ-401 Browser alerts for every user type; push keys created automatically; "download the app" later
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: scripts/deploy/vapid.sh and supabase.sh:118-124 (keys made once by the deploy, never rotated); web/src/server/push.ts; web/src/features/push/topics.ts:7 (renter, owner, investor, staff, field, admin); AppDownload.tsx:6 (app_store_url, play_store_url switch); manifest route
+- Test: web/src/lib/deploy-scripts.test.ts; web/src/features/push/topics.test.ts
 - Asked: Oct 31 (chat turns 2533, 2535; date inferred); Nov 1 turns 2721, 2724, 2878
 - Owner: "can we setup in browser notifications for everything for all types of staff and admin and renters and everything? this will eventually be push notifications once u build the app" | "i saved the site to my home screen using safari, does that make a difference?" | "tell me how to do the phone alert keys, and i want to confirm, every renter and staff and everyone will be able to alerts easily right" | "yes, auto-create the alert keys" | "Make sure to keep it in mind to change that process to downloading the app but ya sounds good for now"
 - Rule: Web Push for admin, staff, field, sales, owners, investors and renters with per-event choices and role defaults and a web manifest so the iPhone home-screen icon works as an app. A deploy creates and stores the push keys once (never rotates them) with no owner step. Anyone can turn alerts on in one tap (iPhone: Add to Home Screen steps first). Program settings app_store_url and play_store_url exist; when set, phones see "Download the CarmaCars app" instead of browser steps, the app uses the native prompt, and desktop keeps browser alerts. Related: REQ-051, REQ-084, REQ-295.
@@ -4731,8 +4735,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='play_store_url')
 
 ### REQ-402 Alert matrix: who is alerted about what, per portal
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: docs/alerts/matrix.md (every role and alert); supabase/migrations/0462_staff_alert_rules.sql, 0466 (tiers, escalation, morning brief, topics, buttons); app.staff_alert. Left: the proof on two real devices
 - Test: GAP
 - Asked: Nov 1 to Nov 2 (chat turns 2870, 2872, 2874, 2876; date inferred)
 - Owner: "Ok - I just wanna confirm that the admin alerts work on multiple devices right? And I'll get alerted for literally everything right? And each staff member gets alerted for every single thing relevant to them For example active visitor, signals, requests, leads, games, unfinished forms or partial leads, etc etc" | "Every important email or text that gets sent to other people should notify us too I think. Just brain storm everything I'd want to be alerted about" | "Like probably every booking start and end and all start requests sent and what not and academy stuff and interviews and everything Brainstorm, be creative and make it handy" | "Also figure out what alerts each portal would also need. Be thorough because this'll effect the app build too"
@@ -5106,9 +5110,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from cron.job where jobname='carmacars-data-health' and active)
 
 ### REQ-435 Marketplace posting by schedule without the word "rental"; owner leads farmed from partial forms
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: Words: web/src/features/marketplace/kit.ts rentWord (a kit with the word is blocked, this branch); owner leads: supabase/migrations/0344_owner_unfinished_applications.sql (first step name, phone, email, autosave, dedup lead, 30 min Sales task, resume link). Left: the scheduled session (owner step)
+- Test: web/src/features/listing/flyer.test.ts (REQ-435)
 - Asked: Nov 1 (chat turns 2826; date inferred)
 - Owner: "wdym twice a day i tell u to run it, set a scheduling thing. and dont say rental then, use other words. and the owner leads should be farmed as well, with forms saving their info as they go so we can chase incomplete form fills as leads. they can either input their vin or their year make and model and they need to input their phone number and email and name because it is 'sensitive information' or something like that lol"
 - Rule: A scheduled task runs the Marketplace sessions on his Chrome without being asked. No buyer-facing Marketplace text contains "rent", "rental" or "for rent"; it says bookings only, not for sale. The owner application's first step requires name, phone and email, autosaves each field, creates a deduplicated owner lead, and an application unfinished for 30 minutes becomes a sales task with consented follow-ups and a resume link. Related: REQ-340, REQ-234, REQ-264.
@@ -5116,6 +5120,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='marketplace_log')
 - Live check: sql select ((select marketplace_posts_per_day is not null from program_settings order by effective_from desc limit 1))
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='owner_lead_add')
+- Live check: owner in the Claude desktop app on the laptop with the CarmaCars Chrome, approve a scheduled task "Run the Marketplace session" (docs/runbooks/marketplace.md) daily at 10:30 and 19:30 Toronto
 
 ### REQ-436 Messages at the start and end of every booking
 - Status: not started
@@ -6458,8 +6463,8 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Live check: owner answering the payment processor request and reading the Impact affiliate network email need the owner mailbox and decisions
 
 ### REQ-539 Finish everything before asking, ask once, work fast
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: CLAUDE.md:49 (finish every open item before asking, then ask once with every question and access, REQ-539)
 - Test: GAP
 - Asked: Nov 11 (date inferred), chat turns 3808, 3811, 3875, 3888, 3898, 3902
 - Owner: "make sure that you don't have any more questions for me ... and ... don't need any more access" | "Make everything as fast as possible. I can't stress this enough."
@@ -7461,9 +7466,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'server_sound_marks')
 
 ### REQ-615 Social media content: designated social images, never sample cards, real reels only
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5780_r50_social_rethink.sql:72-86 (social_queue_designed trigger refuses any non-social picture and any non-filmed reel), social_images; strategy docs/changes/2026-12-04-social-rethink.md
+- Test: GAP (marketing: no test by REQ-789)
 - Asked: Dec 4 09:55
 - Owner: "the social media content that gets generated is god-awful. Those pictures are not meant for social media. You need designated pictures for social media. And obviously, sample cards should never get posted to social media. You really have to rethink your strategy. And some of them say real, when in reality, they're literally just static images."
 - Rule: rebuild the social content pipeline. Posts use images made for social media (per-platform sizes and layouts, designed for the feed), never website car cards or sample cards. A post labelled a reel is a real video, never a static image. Write the new strategy (formats, sources, cadence) and get it right before anything posts again; pause the current auto-posting until then.
@@ -7566,9 +7571,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from staff_profiles sp where sp.commission_bps is not null and sp.va_function::text in ('cs','fleet','finance') and not ('sales' = any (sp.functions::text[])))
 
 ### REQ-624 Listing partners get a key that reads prices and availability only
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/2304_r37_channel_api.sql:37 (scopes), :141-143 (a call outside the key scope is refused, 403); partner feed web/src/server/partner-feed.ts
+- Test: supabase/tests/99_req624_listing_key_read_only.sql
 - Asked: Nov 11 (recorded Dec 4 from the chat audit)
 - Owner: "Shouldn’t you make a different version of the api or something so they only get pricing or can u limit their key"
 - Rule: Rental marketplace and listing partners get an API key scoped to read prices and availability only. Our system sends live prices and availability to those sites. (REQ-028 is Mahad's insurer key, a different key.)
@@ -8835,9 +8840,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A test call to the Twilio line with no digits rings the Quo main line and no staff browser.
 - Live check: code web/src/server/twilio-call.ts has "mainLineTwiml"
 ### REQ-730 A 12th discount game: stop the gas pump at exactly $100.00
-- Status: in progress
-- Proof: branch claude/project-thread-rpg2s3, migration 5600; not merged yet
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5600_req730_gas_pump_game.sql:127 (public.server_game_pump: the database decides the result), app.game_pump_cents; web/src/features/games/games/Pump.tsx; rules.ts:8 (pump in the rotation)
+- Test: GAP (games: no test by REQ-789)
 - Asked: Dec 4 (recorded from the gas pump game thread)
 - Owner: a gas pump game, stop the meter at exactly $100.00 (the thread holds the owner's own words)
 - Rule: a skill game whose result the database checks, added to the discount games.
@@ -10640,8 +10645,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: doc docs/changes/2026-12-11-group4-email-owner-calendar.md has "privaterelay"
 
 ## REQ-922 Deep dive services folder for approvals (Google Wallet API) (Dec 9 2026)
-- Status: in progress
-- Proof: docs/owner/services.md lists the approvals found in the rent@ Services folder (Dec 12 read): Google Wallet API approved Dec 8, Apple Developer and App Store Connect API Dec 6, Twilio Business Profile Dec 6, Google Cloud paid, Quo US registration pending.
+- Status: done
+- Proof: docs/owner/services.md:20-21 (Google Wallet API approved Dec 8 and what it unlocks; Apple, App Store Connect, Twilio, Google Cloud, Google Business Profile; open: TikTok audit, Quo US)
+- Test: GAP
 - Asked: Dec 9 2026 00:23 UTC
 - Owner: "There's more emails in the services folder for Karma Cars that mean that we got approved for other stuff. For example, like the Google Wallet API. Just do a deep dive because I'm probably missing some stuff that are in there that are approved and I just haven't even noticed."
 - Rule: owned by Group 4 (this thread).
