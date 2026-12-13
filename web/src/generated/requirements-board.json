@@ -8280,6 +8280,16 @@
   "test": "supabase/tests/99_req805_person_reads.sql (REQ-1053 section); supabase/tests/99_req293_car_swap_price.sql (without the cars); supabase/tests/99_lead_time_partner_pricing.sql (a blocked car after the search); supabase/tests/99_holiday_uplift_admin.sql (uplift kept, change seen)"
  },
  {
+  "id": "REQ-1127",
+  "title": "No manual taps for any owner: statements approve and payouts go out without an Admin click (Dec 13 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 13 2026 01:17 UTC (Abbas, relayed by the coordinator), after Karan's November statement ST-1024 was held on his Sonata (still onboarding, no fee terms) and his payout on a bank \"verify\" tap.",
+  "done_when": "6750 and 6627 are live, Karan's ST-1024 approves itself within 10 minutes with no click, and no owner payout waits on an Admin verify.",
+  "reason": "migrations/6750_req1127_no_manual_owner_taps.sql (app.owner_statement_problems: no_fee_terms only for a car with a signed Vehicle Schedule; a car whose terms are not in force yet never holds the statement); 6627 (bank details in use on save for every owner, backfill).",
+  "test": "supabase/tests/99_r48rw_owner_money.sql section M (6750 lines)."
+ },
+ {
   "id": "REQ-1061",
   "title": "Owner statements approve themselves and owner payouts go out automatically once the owner is ready, with a monthly self-check (Dec 12 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",

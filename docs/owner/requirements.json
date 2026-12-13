@@ -13555,6 +13555,19 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1127",
+    "title": "No manual taps for any owner: statements approve and payouts go out without an Admin click (Dec 13 2026)",
+    "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+    "status": "in progress",
+    "asked": "Dec 13 2026 01:17 UTC (Abbas, relayed by the coordinator), after Karan's November statement ST-1024 was held on his Sonata (still onboarding, no fee terms) and his payout on a bank \"verify\" tap.",
+    "owner_quote": "\"These shouldn't be manual taps for any owner, ever.\"",
+    "rule": "statement approval and bank verification are never a manual tap for any owner. A car whose terms are not in force yet (Schedule A not signed, terms waiting on an Admin) never holds a statement; its fees start once the owner signs. Owner bank details are used as soon as they are saved (6627). Only the owner's own steps (sign, bank, invoice option) can hold a payout.",
+    "done_when": "6750 and 6627 are live, Karan's ST-1024 approves itself within 10 minutes with no click, and no owner payout waits on an Admin verify.",
+    "proof": "supabase/migrations/6750_req1127_no_manual_owner_taps.sql (app.owner_statement_problems: no_fee_terms only for a car with a signed Vehicle Schedule; a car whose terms are not in force yet never holds the statement); 6627 (bank details in use on save for every owner, backfill).",
+    "test": "supabase/tests/99_r48rw_owner_money.sql section M (6750 lines).",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1061",
     "title": "Owner statements approve themselves and owner payouts go out automatically once the owner is ready, with a monthly self-check (Dec 12 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
