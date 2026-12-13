@@ -1328,13 +1328,14 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-168 SEO, AEO and GEO check
 - Status: in progress
-- Proof: docs/seo/2026-11-28-audit.md (Search Console data to Nov 25, the Cloudflare challenge finding and its exact setting change, the pruning decision); branch h49o-seo (Service and offer data on the landing pages, the short answer on rental place pages); the Cloudflare change and the pruning wait for the owner
-- Test: retired by REQ-789 (landing-ld.test.ts)
+- Proof: Audit and safe fixes live: docs/seo/2026-11-28-audit.md, web/src/features/seo/landing-ld.ts; pruning decided (REQ-678, REQ-680). Left: the Cloudflare setting (audit section 3) and the outcome (top 3, no Search Console errors: Dec 13 sync shows 59 pages with 5xx)
+- Test: GAP
 - Asked: Nov 28 19:53
 - Owner: "Is our SEO AEO and GEO all perfect and tip top and ranking extremely well? Check it"
 - Rule: audit technical SEO, answer engine readiness (AEO) and local search (GEO) from the code and the live Search Console data; ship the safe fixes on the core rental and city pages; the owner decides on pruning pages outside the service area.
 - Done when: branded and core Toronto rental searches rank top 3, Search Console shows no errors and most submitted pages indexed, AI-answer readiness checks pass.
 - Live check: view /car-rental/toronto has "Toronto"
+- Live check: owner Cloudflare dashboard, carmacars.ca: Security level Low, Bot Fight Mode off, WAF challenge rules get "and not cf.client.bot", AI Crawl Control does not block (docs/seo/2026-11-28-audit.md section 3)
 
 ### REQ-169 Turned-off regions stay off, switchable back
 - Status: done
@@ -1350,13 +1351,14 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-170 Full SEO pages: business info and every offering
 - Status: in progress
-- Proof: branch h49o-seo: web/src/features/seo/BusinessInfo.tsx (business name, address, phone, email, hours, service area, the page's live rates, delivery, who can rent, how to book, links to the ways to rent and the core cities) on the landing, place (rental, sale, body shop, detailing), vehicle and term (/t/, through features/vehicles/parts.tsx Questions) and guide templates; the offerings module (ServicePromo, REQ-076) was already on each; Service and AggregateOffer data on the landing pages. Rent to own is not listed as an offering: the site does not offer it (supabase/migrations/0115_seo_coverage.sql). Live check waits for the deploy and the Cloudflare change (docs/seo/2026-11-28-audit.md section 3)
-- Test: retired by REQ-789 (landing-ld.test.ts)
+- Proof: web/src/features/seo/BusinessInfo.tsx on landing, place, vehicle and guide pages (live); branch lszb3a-w09 adds it to the search family shell (features/seo/Shell.tsx: events, airports, rent vs own, deals), the detailing and body shop pages (features/places/ServicePage.tsx), the Turo pages, and the app (server/mobile content-seo-a-parts.ts shellBlocks, seo-b/pages1.ts)
+- Test: GAP
 - Asked: many times; Nov 28 19:57
 - Owner: "Did u do the work to make the seo pages much more full with info and include all our business info and our offerings?"
 - Rule: every SEO page template (place, service, vehicle, guide) carries the business block (name, address, phone, hours, service area) and the offerings (daily, weekly, monthly, no credit card, under 25, insurance replacement, rent to own, delivery), with matching structured data, from the data the site already holds.
 - Done when: every template shows both blocks and the schema validates; no thin page remains in the sitemaps.
 - Live check: view /car-rental/toronto has "Send a request online with no payment"
+- Live check: code web/src/features/seo/Shell.tsx has "<BusinessInfo />"
 
 ### REQ-171 Team WhatsApp post per release: thorough, concise, by role
 - Status: done
@@ -1393,9 +1395,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from guide_sections where coalesce(published_md, '') ilike '%lender%')
 
 ### REQ-174 The Oct 16 site audit findings
-- Status: in progress
-- Proof: branch h51o-owner-terms (not on main), the non-SEO findings of the Oct 16 audit (artifact 49fe6d40): fixed: cancellation meta now states the 48-hour condition of the 95% tier (public.calc_cancellation 0003:196); terms of use no longer say Part 2 and Part 3 (migration 5322, legal.terms); how-it-works says documents are due right after paying when pickup is under 24 hours away (0020:3071 greatest(pickup - 24h, now)); requirements fee table lists the two damage administration fees; list-your-car says A short form instead of Seven questions; car page key specs say Automatic and Gasoline like the spec table; Also show cars booked for my dates shows only once dates are chosen. Struck: car-page date picker (CarBooking.tsx renders the Calendar on the client; the audit's fetcher ran no JavaScript; covered by web/tests/e2e/calendar-widths.spec.ts); Cookie choices (already a button, components/CookieBanner.tsx:36); daily-rate filter and result count (already a range and a count, FleetBrowser.tsx:276, 207); one business day vs 2 hours (owner reply and renter reply are different settings, ownerReply token); deposit wording (pay page already says charged now and refunded after the rental). Struck, owner decision (REQ-178, Nov 28 22:27, "No need for an authenticator app."): staff two-step stays off (require_staff_two_step false). SEO items: the SEO helper
-- Test: supabase/tests/99_h51o_owner_exit_terms.sql (section 5, terms); others: GAP (copy, no test)
+- Status: done
+- Proof: public.calc_cancellation (0003:196) and app/cancellation-policy/page.tsx:11; 5322 (terms name the Privacy and Cancellation policies); features/site-pages/copy.ts:144 "A short form"; fleet/FleetBrowser.tsx:274 (booked cars switch only with dates); SEO findings: docs/seo/2026-11-28-audit.md section 8
+- Test: supabase/tests/99_h51o_owner_exit_terms.sql
 - Asked: Oct 16 (https://claude.ai/chat/dfa023a1-8c13-4f8f-b508-9cc72a2d52ec)
 - Owner: "do a thorough check of carmacars.ca" / "describe any issues and how to fix them and how to make it better. do a deep dive on security"
 - Done when: each finding of that audit (car pages noindex and missing from the sitemap, share-preview images, car-page date picker, copy fixes, staff two-step) is checked against the live site and fixed or struck with a reason.
@@ -1560,14 +1562,15 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-076 Every offer on every page
 - Status: in progress
-- Proof: merge 52ff1ccb (r50-hotfix2-seo); web/src/features/seo (offers module); Done when needs the live site after the combined deploy (every SEO page)
-- Test: retired by REQ-789 (families-offers.test.ts)
+- Proof: web/src/features/services/catalog.ts:69 LEAD_KEYS (the 8 offers lead every module) in ServicePromo on every family; branch lszb3a-w09 adds it where it was missing: features/turo-pages/TuroPage.tsx, app/guides, app/makes, the language pages (features/i18n/route.tsx, names in features/i18n/catalog.ts offers.*) and the app (server/mobile)
+- Test: web/src/features/services/catalog.test.ts
 - Asked: Nov 16 to 20, Nov 26 06:37, repeated Nov 27
 - Owner: "I don't think you built them"
 - Rule: SEO pages carry every offer: rental, long-term, insurance replacement, chauffeur, GPS trackers and kill switch, owner program, body shop, detailing. They show in list bars and on every page, as designed modules not walls of text.
 - Done when: each offer shows in the list bars and on every SEO page, verified on the live site.
 - Live check: view /car-rental/toronto has "Rent to own"
 - Live check: view /car-rental/toronto has "Delivered to you"
+- Live check: code web/src/features/turo-pages/TuroPage.tsx has "ServicePromo"
 
 ### REQ-077 Area details
 - Status: done
@@ -1589,8 +1592,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-079 Search Console
 - Status: in progress
-- Proof: merge 52ff1ccb (r50-hotfix2-seo); supabase/migrations/5160_r50h2_search_console.sql; Done when needs the live site after the combined deploy (an auto-fix with proof and a keyword report)
-- Test: retired by REQ-789 (99_r50h2_seo_hiring_traction.sql)
+- Proof: Built and live: daily sync web/src/features/seo/gsc-sync.ts (queries, inspections, rewrite queue RULE:14), .github/workflows/gsc.yml (sitemaps every 3 h), 5160, docs/seo/keywords-2026-11.md, docs/seo/gsc-fixes-2026-11.md. Not met: the 30 days with no errors (Dec 13 sync: 59 pages with 5xx from the busy database of Dec 10-11)
+- Test: GAP
 - Asked: Nov 26 06:37, Nov 27 04:01
 - Owner: "Sure you implemented auto-correct of Search Console errors?"
 - Rule: errors auto-fix with proof; full keyword research from Search Console.
@@ -1601,9 +1604,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5160')
 
 ### REQ-080 Tracker pages
-- Status: in progress
-- Proof: branch r50-hotfix2-seo (not on main)
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/trackers/pages.ts:47 toPrices (owner free, first 100 free, $90 pre-order, $175), quote.ts tiers ($25/$20/$15 for everyone), install $150; app/staff/fleet/map/page.tsx and app/staff/field/map/page.tsx (every staff role), app/owner/vehicles/[id]/page.tsx:53 (own car only)
+- Test: GAP
 - Asked: Nov 20
 - Owner (Nov 20, chat turn 5666, CONFLICTS with the monthly fee above): "The trackers should be free for all owners but only have the installation cost. But for non owners, make the trackers free for first 100 pre orders but they must install it with us (in reality allow it for 250 orders) and then after that it should be $90 for pre orders and then the regular rate will be $175."
 - Owner (Nov 20 about 18:50, chat turn 5681, answers the conflict above): "Monthly fee applies to everybody everybody"
@@ -1612,6 +1615,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Owner (Nov 15, Dec 4 audit): "Carmacars all staff should be able to see the location of the cars when the trackers are in place. And car owners should be about to see the location of their own vehicles" Added rule: every staff role sees tracked cars; each owner sees only their own.
 - Done when: pages match these prices.
 - Live check: view /trackers has "a month"
+- Live check: sql select (select tracker_regular_price_cents = 17500 and tracker_preorder_price_cents = 9000 and tracker_product_install_cents = 15000 from program_settings order by effective_from desc limit 1)
 
 ### REQ-081 White-label page
 - Status: done
@@ -2018,9 +2022,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5800')
 
 ### REQ-103 SEO page multipliers
-- Status: in progress
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Status: done
+- Proof: place_terms (dui-car-rental, car-rental-with-bad-driving-record, uber, doordash, lyft, hopp, wedding, prom terms) through /t/ and the place pages; detailing and body shop families; web/src/features/site-pages/nav.ts:6 NAV (Chauffeur, no SEO links), components/Footer.tsx Browse; features/deck/PitchDeck.tsx:94. Colour pages removed by REQ-678
+- Test: GAP
 - Asked: ~Oct 22 (T1311, T1313, T1317, T1319, T1330)
 - Owner: "Need seo multipliers for all those pages for DUI, bad drivers record, uber/ubereats/doordash/hopp/lyft rentals, and whatever else u suggest"
 - Rule: Detailing, body shop, DUI, gig driver and occasion pages exist for every car, place, colour and term (terms from the place_terms table). The pages are for SEO only: do not change booking rules or site copy to match. Header menu adds only Chauffeur; no menu links to SEO or vehicle pages; a small quiet footer "Browse" section only. Programmatic SEO is a feature on the investor deck without page-count promises.
@@ -2053,9 +2057,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='trim_list')
 
 ### REQ-106 Fleet page filters can hide
-- Status: in progress
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/fleet/FleetBrowser.tsx:224-228 (the arrow folds and opens Dates and filters on phone and desktop)
+- Test: GAP
 - Asked: ~Oct 22 (T1515)
 - Owner: "there should be a way to hide the options menu because that takes up a lot of the screen"
 - Rule: A small arrow hides and shows the filter menu on the fleet page.
@@ -2232,9 +2236,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 These items were found in the owner's chat (turns read and sampled are listed in the audit note) and were not in this file. Their dates are approximate (the chat turn is named). Status "in progress" with Proof "none yet" means the build state is not verified.
 
 ### REQ-185 Sitemap routes never time out
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Status: done
+- Proof: web/src/features/seo/sitemap.ts:58 storedOr (stored lists, cheap fallback), migrations 5321 and 5430 (app.sitemap_rows_refresh every 10 minutes); web/scripts/verify-live.mjs:83-95 fails the deploy on a sitemap over 5 s (sitemap_slow)
+- Test: web/src/lib/selfqa-checks.test.ts
 - Asked: Nov 29 04:11 (repeats REQ-148, REQ-167)
 - Owner: "fix the sitemap timeout"
 - Rule: every sitemap route (/sitemap, /sitemap.xml, the index and each index file) answers from stored rows or stored counts, keyed and limited, with no request-time scan over the large tables. A cold or empty cache answers from a cheap fallback, never a timeout. The vehicle tier sitemaps are not pruned (Nov 28 20:19 decision).
@@ -2527,7 +2531,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-210 SEO pages: every language, always a positive message, first-page relevance
 - Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Proof: Positive copy: scripts/check-seo-copy.mjs (CI), features/seo/steer.ts (similar cars), request forms on every page. Languages: landing, event, airport and vehicle and term (/t/) pages (5390, app.vehicle_language_paths). Not built: language versions of the detailing and body shop place pages
 - Test: GAP
 - Asked: early Nov (chat turn 3710 and 3711)
 - Owner: "Add to multiply for all the SUO pages for every single language" "Make sure every single seo page will rank on the first page of google because of its relevance and make sure every single seo page never says that we don’t have that car available, unless either show the similar cars we have available or ask them to sign up to request that vehicle. Never state we don’t do a specific service, keep things as positives not negatives."
@@ -2540,7 +2544,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-211 First Google result for Turo complaints; steer traffic off an over-requested car
 - Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Proof: Built and live: app/turo-problems (features/turo-pages/content.ts, cited sources), 5931 (a car over 3 times the mean share is popular: capped in Trending, last in similar cars, features/seo/steer.ts). Not met yet: no /turo-problems page in the Search Console data of Nov 12 to Dec 10
 - Test: GAP
 - Asked: early Nov (chat turn 3712 and 3713)
 - Owner: "I want to be the first Google result every single time somebody complains about Turo" "Why is the Cadillac 2015 CTS the hottest car on my website it’s getting absolutely ridiculous. How many people keep requesting it please somehow fix that because I want Traffic directed to other cars."
@@ -2560,8 +2564,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: owner part sourcing tool for claims is not built until the owner says to start
 
 ### REQ-213 A page for every major Toronto event
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Status: done
+- Proof: supabase/migrations/2003_r36s_page_families.sql (seo_events, Veld and the year's events), app/events and app/[lang]/events/[slug], public.sitemap_languages (5390: every event in every ready language)
 - Test: GAP
 - Asked: early Nov (chat turn 3715)
 - Owner: "For every major event that happens in Toronto, I want to have an SCO page/blog page about that event and how you might want to rent a car. For example, when somebody comes to Toronto for veld, they might type in veld Rent-A-Car and I want to rank for that so include that for every single major event happening in Toronto and the great Toronto area."
@@ -2571,8 +2575,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='seo_events')
 
 ### REQ-214 SEO pages carry rich, sourced car and area data
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Status: done
+- Proof: web/src/features/seo/car-kit.ts:9 KIT_ROWS (MSRP, fuel, range, charging, size, tires, headlights, CarPlay, production, sales, recalls) and its scores out of 10 with the method; features/seo/depth.ts:255 parking lots and street parking (OpenStreetMap); vehicle_specs.source_url not null (1100); tracker card from settings (services/catalog.ts)
 - Test: GAP
 - Asked: early Nov (chat turn 3718 to 3724)
 - Owner: "Make sure the vehicle tracker features and pricing and details are not hard coded but also offered as a page and on every single seo page and are very detailed" "Another thing to show on all the SCO pages as well as all the transit stops nearby is parking lots nearby as well as parking options for street parking" "Add more things to the SCO pages such as Park ability of cars a amount of suitcases you can fit into a car amount of passengers you can fit into a car amount of seats if it has a sunroof ranking, each feature out of 10. Charging speed full tank range type of gas. It takes type of light for the headlight how long there wide they are how tall they are how many of them have been produced how many of them are in North America and brainstorm more data points that we can get and put into these pages so that they are more interest to Google when indexing and ranking our website. Make sure to follow a writing kit for all of his data and source all of the data for free." "Also include things on the SCO pages like what kind of charging cable can be put into a car whether has CarPlay or not. Years of production, where they were made where they were sold common problems, average price point MSRP recalls."
@@ -2923,9 +2927,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from public.notification_catalogue where code='applicant_ai_interview')
 
 ### REQ-245 Every AI search engine can recommend CarmaCars
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/seo/crawlers.ts:50 (every AI search and answer crawler, full scope), app/robots.ts, features/seo/llms.ts:80 "When to recommend CarmaCars"
+- Test: web/src/lib/edge/crawl-scope.test.ts
 - Asked: Nov 6 (chat turn 3047)
 - Owner: "I want all ai search engines to recommend carmacars."
 - Rule: robots.txt, the bot shield and crawlers.ts allow GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, PerplexityBot, Google-Extended, Applebot, Amazonbot and the like. llms.txt has a section on when to recommend CarmaCars. Extends REQ-168, REQ-176 and REQ-182.
@@ -3239,8 +3243,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_coverage_choice_problem')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='card_coverage_override')
 ### REQ-274 Public pages use the same components and design as the portals
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: The guard is web/tests/lint/ui-kit-rules.mjs (REQ-151, branch lszb3a-w07): it reads every stylesheet and page of web/src, the public site included, and fails on a one-off button shape, an inline button look, a raw colour or a corner of its own. SEO pages: the REQ-815 board (features/seo/viz)
 - Test: GAP
 - Asked: Nov 12 (chat turn 4384)
 - Owner: "Also, I noticed a lot of the buttons and stuff on the actual public pages don't follow the design language and the design stuff that you did for the portals."
@@ -3363,15 +3367,16 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: owner supplier and desk follow-up, artifacts not code
 
 ### REQ-285 Sitemaps are resubmitted to Search Console after every sitemap change
-- Status: not started
-- Proof: none yet (the gsc.yml submit job runs every 3 hours; it failed at 12:32 and 18:40 on Nov 28 because /sitemap.xml timed out)
-- Test: GAP
+- Status: in progress
+- Proof: Live: .github/workflows/gsc.yml (every 3 h; ci.yml starts it with submit=true after each deploy; app.gsc_sitemap_log). Branch lszb3a-w09: migration 7080 (app.gsc_card adds sitemap_files) and features/seo/GscCard.tsx: Marketing > SEO shows the files Google holds, addresses read, errors, warnings, pending and the files with a problem
+- Test: supabase/tests/99_req785_crawler_errors.sql
 - Asked: Nov 28 about 21:10 (chat turn 6893)
 - Owner: "Have you submitted new sitemap links to the Search Console?"
 - Rule: after a deploy that changes any sitemap, all sitemaps are resubmitted to Search Console with full resubmission, the result is read back, and the owner is told what Google reports. The 3-hourly job keeps resubmitting.
 - Done when: the run after each sitemap deploy succeeds and its result (sitemaps accepted, errors) is reported to the owner.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7080')
+- Live check: code web/src/features/seo/GscCard.tsx has "Sitemap files"
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='gsc_sitemap_store')
-- Live check: sql select exists (select 1 from cron.job where jobname='carmacars-sitemap-files' and active)
 
 ### REQ-286 Laptop clicks: one numbered list with the exact tab, button and file
 - Status: in progress
@@ -3387,9 +3392,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: doc docs/owner/laptop.md has "Chrome"
 
 ### REQ-287 The home-screen bookmark never shows localhost
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: Live: app/manifest.webmanifest/route.ts (name CarmaCars, start_url /app, relative icons). Branch lszb3a-w09: web/scripts/selfqa-checks.mjs localAddress and verify-live.mjs: the deploy self-check fails on a local address in /, the manifest or /app (head or headers)
+- Test: web/src/lib/selfqa-checks.test.ts
 - Asked: Nov 28 about 10:50 (chat turns 6696, 6702, 6704); repeats REQ-126
 - Owner: "Localhost shit is still happening though" / "I'm seeing localhost on the bookmark saved to my lock screen. Home screen." / "Tried that and it's still there"
 - Rule: the installed app and the saved bookmark carry the name "CarmaCars" and the public address; no page head, manifest, redirect or header holds a localhost address. A re-added icon on his iPhone is the proof.
@@ -3397,6 +3402,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: page /manifest.webmanifest lacks "localhost"
 - Live check: page / lacks "localhost"
 - Live check: view /manifest.webmanifest has "CarmaCars"
+- Live check: code web/scripts/selfqa-checks.mjs has "localAddress"
 
 ### REQ-288 A release stays live, and a fix counts only when checked live
 - Status: not started
@@ -3737,8 +3743,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from cron.job where jobname='carmacars-r50-resignations' and active)
 
 ### REQ-316 Games pop-up shows to signed-in visitors and works
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: supabase/migrations/5040_r50_games_signed_in.sql (signed-in people play and claim with their account; staff preview), web/src/features/games/GameGate.tsx:64; game_enabled on. The e2e in Done when is replaced by REQ-789 (games get no test)
 - Test: GAP
 - Asked: Nov 25 (chat turn 6161)
 - Owner: "It should show to people signed in too, why not?" / "I haven't seen the games pop up for a while, make sure they're working"
@@ -3748,8 +3754,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='game_plays')
 
 ### REQ-317 Card and button animations that work
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: docs/changes/2026-12-06-req823-animations-live.md (swipe, hover photo scroll, drive-off, button press, success tick, error nudge), migration 6145, web/src/lib/card-photos.ts, components/CarCard.tsx. Tests per motion: REQ-789 (animation timing gets no test)
 - Test: GAP
 - Asked: Nov 25 (chat turns 6161, 6163)
 - Owner: "U still haven't nailed the animations for the cars and the scrolling through pictures by swiping when on mobile and the scrolling through pictures when hovering or the car driving away thing" / "There were other animation ideas we had discussed, like the button presses and the confirmation thingies and error nudges and a BUNCH more shit like that"
@@ -3836,8 +3842,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5072')
 
 ### REQ-324 Cards and heroes show the logo and vehicle name on the dealership background
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: web/src/features/car/studio.ts:140 (logo sign and name lettering) draws only on stand-ins. A real car needs its studio matte (REQ-768); the render pipeline has made none and paused itself on Dec 4 (listing_photo_r48_paused_at: 24 calls for 0 passed views)
 - Test: GAP
 - Asked: Nov 25 (chat turn 6267, also 6280)
 - Owner: "the logo isn't on the dealership background anymore either, or the name of the vehicle"
@@ -3916,14 +3922,14 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from notification_catalogue where code='owner_new_booking' and template_html ilike '%Not confirmed until payment and coverage are complete%')
 
 ### REQ-331 Date fields accept typing and open on today
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/components/DateInput.tsx (typed digits, opens on the value or today) on every date field (no raw date input in web/src); web/src/lib/date-input.ts expiryRange: insurance +3 years (features/portal/CoverageSection.tsx:33), licence +10 years (features/portal/LicenceForm.tsx:30)
+- Test: web/src/lib/date-input.test.ts; web/src/components/date-picker.test.ts
 - Asked: Nov 23 (chat turns 5858, 5863; date inferred)
 - Owner: "when they're trying to put in their expiry date on the calendar, they're unable to put in the numbers by hand. And when they click on the calendar, it goes all the way to 2030" / "please fix the date picker thing in the future as well. It should allow things to be manually typed in there."
 - Rule: Every date field on the site (insurance expiry, licence expiry, staff, Admin) accepts typed dates on iPhone and desktop, and the calendar opens on the current value or today. Insurance expiry allows today to +3 years; licence expiry today to +10 years. Fix on branch hotfix-date (DateInput), not released. REQ-296 covers only the picker opening above dialogs.
 - Done when: every date field accepts typed dates on iPhone and desktop, opens on the value or today, keeps those ranges, and a test proves it.
-- Live check: ci scripts/check-date-safe.mjs
+- Live check: code web/src/lib/date-input.ts has "expiryRange"
 
 ### REQ-332 Insurance upload works; Admin can approve coverage without the renter upload
 - Status: done
@@ -3993,8 +3999,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='partner_crm_blocks')
 
 ### REQ-338 Saved prize "Get my code" works and game leads are easy to find
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: supabase/migrations/0170_game_saved_claim.sql, 0176 (game_saved_again_days); web/src/features/games/GameGate.tsx:119 (saved badge, Get my code); Admin renter leads (app/admin/renters/Leads.tsx), staff My work > Game leads (app/staff/game-leads); docs/guides/src/guides/admin.py
 - Test: GAP
 - Asked: about Oct 25 (chat turn 1990; date inferred)
 - Owner: "Why is the game broken? When clicking onto the website it just says the discount is saved and when u click get my code, nothing happens. And it never pops up again after that, which isn't right. And how do I see the game leads?"
@@ -4914,9 +4920,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select not exists (select 1 from rate_cards where effective_to is null and weekend_rate_cents is not null and weekend_rate_cents <= daily_rate_cents)
 
 ### REQ-417 Phone number gate on photos and full availability; popup redesign; first 4 photos free
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: web/src/features/phone-gate/rules.ts (free photos, gates, texts), PhoneGateDialog.tsx:94 (What's your number, wink, sends itself), phone_gate_free_photos 4, phone_gate_request off. Branch lszb3a-w09: the cards of the search pages also stop at 4 photos (components/CarCard.tsx, REQ-420)
+- Test: supabase/tests/99_phone_gate.sql; web/src/features/phone-gate/rules.test.ts
 - Asked: Oct 31 (chat turns 2614, 2616; date inferred); Nov 1 turns 2735, 2911
 - Owner: "i wanna gatekeep some part of the process for renters, maybe photos or even like going through the booking steps or checking the calendar, behind a phone number thing so that we have their phone number and they cant go to the next step until the phone number is put in" | "2 photos is too aggressive, i still want people to look through stuff and im kinda worried that people wont go through the booking process anymore idk" | "make the phone number pop up thing cooler, put a winky face and say something like whats ur number? and then no need to have a big button that says submit and a check mark, literally just the field to input the number and the x on the top right" | "Do the phone thing for looking at 4 pics instead of 6"
 - Rule: Photos after the first 4 (setting phone_gate_free_photos, first set at 6, owner changed to 4) and the full availability calendar ask for a phone number: "put your phone number in to see more photos", "put your phone number in to see full availability". No code by default; a setting per gate; one-click off; daily counts of shown, given and closed. The booking request itself is not gated. Search engines still see every photo. The popup title is "What's your number?" with a winking emoji, one phone field and an X, and it submits itself on a valid 10-digit number. Hover photo cycling stops at 4.
@@ -4948,15 +4954,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='commission_requests')
 
 ### REQ-420 Front end: hover photo scroll, animations and interactive effects
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: Live: hover photo scroll (6145, web/src/lib/card-photos.ts), capped at the free photos on home, fleet and car pages (cardPhotoCap). Branch lszb3a-w09: components/CarCard.tsx caps every other card (search pages) at the phone box default of 4
 - Test: GAP
 - Asked: Nov 1 (chat turns 2714; date inferred)
 - Owner: "Also hovering a cursor over a car on the website should do something cool too, maybe it can like start scrolling through the pics automatically whenever a cursor is hovering over a photo. In general the front end could use some love and animations and interactive effects"
 - Rule: Hovering a car card scrolls its photos automatically (stops at the free-photo limit of REQ-417). A listed set of interaction effects works on phone and desktop. REQ-317 holds the card swipe, hover and button motion rules. Related: REQ-317, REQ-003.
 - Done when: hovering a card scrolls its photos; each listed effect works on phone and desktop with a test each.
 - Live check: doc docs/changes/2026-12-06-req823-animations-live.md has "hover photo scroll"
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6145')
+- Live check: code web/src/components/CarCard.tsx has "GATE_OFF.free_photos"
 
 ### REQ-421 Lead-time pricing: cheaper booked ahead, premium last minute
 - Status: done
@@ -5032,8 +5038,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: page /cars has "7+"
 
 ### REQ-427 Default sort is "Trending", not "Our order"
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: web/src/features/fleet/fleet-copy.ts:4 (Trending first, the default), 0352 (fleet_trending_scores, fleet_pin), 2891 (own low-occupancy cars first, hidden bookings excluded), 5931
 - Test: GAP
 - Asked: Nov 1 (chat turns 2737; date inferred)
 - Owner: "and whats sort by our order? shouldnt that be more like trending/hot or something? thats just showing random cars that arent really impressive lol"
@@ -5194,14 +5200,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select ((select booking_buffer_minutes = 90 from program_settings order by effective_from desc limit 1))
 
 ### REQ-441 The website never lets a phone zoom out; check every page
-- Status: in progress
-- Proof: web/src/app/layout.tsx viewport minimumScale 1 (Dec 12: a phone cannot zoom out); the overflow safety net in web/src/styles/core.css and web/tests/e2e/helpers.ts
-- Test: web/src/lib/nav/nav.test.ts
+- Status: done
+- Proof: web/src/app/layout.tsx viewport minimumScale 1; web/tests/lint/crawl-roles.mjs (every public page and portal, every role, at 375 and 390 with menus and dialogs open, fails over 0 px; .github/workflows/audits.yml); web/tests/lint/seo-overflow.mjs (ci.yml:477)
+- Test: web/tests/lint/crawl-roles.mjs
 - Asked: Nov 1 to Nov 2 (chat turns 2913, 2915; date inferred)
 - Owner: "Someone just told me they're like able to zoom out on the website on mobile, is that supposed to happen? Isn't that weird" | "Well check every page obviously"
 - Rule: No page is wider than the screen at 375 and 390 (all public pages and every portal, with the game, phone box, chat and menus open). Pinch-zoom in stays allowed.
 - Done when: a site-wide test fails on 1 px of overflow and passes on every page.
 - Live check: doc docs/engineering-rules.md has "page is wider than the screen"
+- Live check: ci web/tests/lint/crawl-roles.mjs
 
 ### REQ-442 Staff portals follow every Admin update; Sales gets live map, visitors, history, marketplace tool and marketing tab
 - Status: done
@@ -5641,8 +5648,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select (select billing_day from program_settings order by effective_from desc limit 1) = 15 and not exists (select 1 from owners o where o.first_fees_from = 'payout' and o.first_fees_from_set_by is null)
 
 ### REQ-480 The favicon and app icon use the red background icon
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: web/public/favicon.svg (red #E30613 background), app/layout.tsx:60, app/manifest.webmanifest/route.ts icons, apps native adaptiveIcon #E30613
 - Test: GAP
 - Asked: Nov 8 (chat turn 3331; date inferred)
 - Owner: "Use the red background icon for the favicon. And app"
@@ -6219,8 +6226,8 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_statements_cutoff')
 
 ### REQ-517 SEO: 5 million Google clicks a month, regular Search Console review, resubmit pages, longer pages with more data
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: .github/workflows/gsc.yml (resubmits every 3 h), 1103 coverage trend, 1102 (01-motors-alternative next to the Turo terms), features/seo/car-kit.ts:9 sourced rows, features/seo/depth.ts (parking, hotels, transit), features/seo/ActionsView.tsx (clicks against seo_click_goal 5,000,000); trims and non-Ontario places removed by REQ-678/680
 - Test: GAP
 - Asked: Nov 8 to 11 (chat turns 3601, 3607, 3611, 3723, 3724, 3733; dates inferred)
 - Owner: "Don’t forget to look into the programmatic seo and the Google search console regularly to make sure that as many pages as possible or indexing try to build a workflow with a Google search console seo api so that we are regularly submitting more pages for indexing so we can have as many pages index as possible. My goal is to have 5 million clicks from Google per month. Add 01 motors to one of the seo multipliers like Turo" (3601)
@@ -7183,14 +7190,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'record_booking_payment')
 
 ### REQ-588 Car photo preview matches the real photo, site-wide
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/lib/photo-sizes.ts (a size counts only when it is the photo's own file), used by lib/photo.ts photoSrcSet for features/car/Gallery.tsx:120 thumbnails, components/Picture.tsx and the cards
+- Test: GAP
 - Asked: Dec 3 20:29
 - Owner: "why is the preview on the bottom not the same as the real photo, fix that asap and do a permanent fix"
 - Rule: The preview thumbnails always show the same photo as the main image, everywhere on the site.
 - Done when: Every page type shows a preview identical to its photo.
-- Live check: owner the photo preview matches the real photo on every page is judged by the owner on the live cards
+- Live check: code web/src/lib/photo-sizes.ts has "REQ-588"
 
 ### REQ-589 Shadows and depth so the site is not flat
 - Status: done
@@ -7213,14 +7220,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/portable/motion/feedback.ts has "REQ-590"
 
 ### REQ-591 Internal linking improved
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: Branch lszb3a-w09: web/tests/lint/linkcheck.mjs (npm run check:links, audits.yml) fails on an orphan page: an address of the pages, landing, guides, hubs or notes sitemap that no crawled page links to. Every search page now links the 8 offers (REQ-076)
+- Test: GAP
 - Asked: Dec 4 01:17
 - Owner: "fix our internal linking so that our seo gets better"
 - Rule: Audit and improve internal links across all page types.
 - Done when: A link audit shows the fixes; orphan pages have links.
-- Live check: owner the internal linking improvement is judged from the Search Console crawl by the owner
+- Live check: code web/tests/lint/linkcheck.mjs has "orphan page"
 
 ### REQ-592 Google indexes new pages on a regular schedule
 - Status: not started

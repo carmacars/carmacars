@@ -52,9 +52,18 @@ export function GscCard({ g, readOnly, flash, settingsHref }: { g: Gsc; readOnly
           ['Impressions', t ? num(t.impressions) : ''],
           ['Average position', t ? positionText(t.position) : ''],
           ['Sitemap', g.sitemap.error ? `Not accepted: ${g.sitemap.error}` : g.sitemap.at ? `Submitted ${d(g.sitemap.at)}` : ''],
+          // REQ-285: what Google reports for every sitemap of the last submission (after each deploy and every 3 hours)
+          ['Sitemap files', g.sitemap_files ? `${num(g.sitemap_files.files)} held, ${num(g.sitemap_files.read)} addresses read; ${g.sitemap_files.errors ? `${num(g.sitemap_files.errors)} with errors` : 'no errors'}${g.sitemap_files.warnings ? `, ${num(g.sitemap_files.warnings)} with warnings` : ''}${g.sitemap_files.pending ? `, ${num(g.sitemap_files.pending)} pending` : ''} (${d(g.sitemap_files.at)})` : ''],
           ['Pages checked with Google at the last sync', g.last_sync_at ? num(g.inspected_last) : ''],
           ['Rewrites', g.rewrite_on ? `On: up to ${num(g.rewrite_daily_max)} pages a day, the same page at most once in 28 days; ${num(g.queued_waiting)} waiting for the writer` : 'Off in Program settings']
         ]} />
+        {g.sitemap_files && g.sitemap_files.problems.length > 0 && <Table testId="gsc-sitemap-problems" caption="Sitemap files Google reports a problem with" rows={g.sitemap_files.problems as unknown as Array<Record<string, unknown>>}
+          rowKey={(r) => String(r.path)} empty="" cols={[
+            { key: 'path', label: 'File', render: (r) => <span className="ad-wrap">{String(r.path)}</span> },
+            { key: 'errors', label: 'Errors', num: true, render: (r) => num(Number(r.errors)) },
+            { key: 'warnings', label: 'Warnings', num: true, render: (r) => num(Number(r.warnings)) },
+            { key: 'pending', label: 'Read yet', render: (r) => (r.pending ? 'Pending' : 'Read') }
+          ]} />}
         <Table testId="gsc-queries" caption="Top 10 searches, last 28 days" rows={g.top_queries as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.key)} cols={rowCols as never} empty="No search figures yet." />
         <Table testId="gsc-queued" caption="Pages sent to the writer because of Search Console" rows={g.queued as unknown as Array<Record<string, unknown>>} rowKey={(r) => `${String(r.path)}-${String(r.queued_at)}`}
           empty="No page has been sent to the writer yet. A landing page or a guide is sent when it ranks at position 8 to 20, or is shown at least 50 times with a click rate under 1%."

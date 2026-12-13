@@ -4,7 +4,7 @@
 //   BASE_URL=https://carmacars.ca node scripts/verify-live.mjs --out /tmp/verify [--request]
 import fs from 'node:fs';
 import path from 'node:path';
-import { serverFailure, standinUrls, standinSlugs, letteringOverflow, noindex, sitemapLocs, sitemapSlow } from './selfqa-checks.mjs';
+import { serverFailure, standinUrls, standinSlugs, letteringOverflow, localAddress, noindex, sitemapLocs, sitemapSlow } from './selfqa-checks.mjs';
 
 // The database and Supabase Auth's settings: the hosted project through the Management API, or the company's own
 // server (DB_BACKEND=vps, infra/vps/CUTOVER.md): SQL_API_URL (pg-meta through the job's SSH tunnel) and
@@ -60,6 +60,12 @@ async function selfQa() {
     const why = r.status === 0 ? `did not answer (${r.error})` : serverFailure(r.status, r.body, r.headers);
     if (why) fails.push({ check: 'http_5xx', detail: `${p} ${why}` });
   });
+  // REQ-287: no local address in the home page's head, the manifest or the app's start page (the saved home screen icon)
+  for (const p of ['/', '/manifest.webmanifest', '/app']) {
+    const r = await get(p);
+    const where = r.status ? localAddress(r.body, r.headers) : null;
+    if (where) fails.push({ check: 'localhost', detail: `${p} ${where}` });
+  }
   // 2. the stand-ins: a listed car on one while it has a real photo (the database knows the photos), lettering off its wall
   const standins = [...new Set([...standinSlugs(cars.body)])];
   const svgs = standinUrls(cars.body).concat(slug ? standinUrls((await get(`/cars/${slug}`)).body) : []).slice(0, 24);

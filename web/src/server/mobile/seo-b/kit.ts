@@ -21,11 +21,13 @@ export function stockPhoto(p: GenericPhoto | null, alt?: string | null): Photo |
 }
 
 /** features/services/ServicePromo.tsx: the other services as cards. Nothing when the read fails. */
-export async function promo(exclude: ServiceKey | readonly ServiceKey[] | null, pageKey: string, title = 'More from CarmaCars', n = 10): Promise<PageBlock[]> {
+// REQ-076: a language page passes `names` (the translated offer names): the names as links, in its language.
+export async function promo(exclude: ServiceKey | readonly ServiceKey[] | null, pageKey: string, title = 'More from CarmaCars', n = 10, names?: Partial<Record<ServiceKey, string>>): Promise<PageBlock[]> {
   const f = await getServiceFacts().catch(() => null);
   if (!f) return [];
-  const cards = promoCards(f, exclude, pageKey, n);
+  const cards = promoCards(f, exclude, pageKey, n).filter((c) => !names || names[c.key]);
   if (!cards.length) return [];
+  if (names) return [{ t: 'links', title, items: cards.map((c) => ({ label: names[c.key]!, to: c.href })) }];
   return [{ t: 'b-promo', title: title.replace('CarmaCars', f.brand), lead: 'Renting a car is one of the things we do.', link: { label: 'See every service', to: '/services' },
     cards: cards.map((c) => ({ title: c.title, line: c.line, fact: c.fact, to: c.href, go: c.go, ...(c.feature ? { feature: true } : {}) })) }];
 }

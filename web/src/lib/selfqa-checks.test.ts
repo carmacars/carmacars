@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 // @ts-expect-error the checks are plain JavaScript (the script runs without a build)
-import { letteringOverflow, noindex, serverFailure, sitemapLocs, sitemapSlow, standinSlugs, standinUrls } from '../../scripts/selfqa-checks.mjs';
+import { letteringOverflow, localAddress, noindex, serverFailure, sitemapLocs, sitemapSlow, standinSlugs, standinUrls } from '../../scripts/selfqa-checks.mjs';
 import { standInSvg } from '../features/car/studio.ts';
 
 test('a 5xx or Cloudflare\'s Error 1101 is a failure; a 404 or a redirect is not', () => {
@@ -56,4 +56,12 @@ test('5430: a sitemap past the CDN fails the self-check when it is slow or not 2
   assert.equal(sitemapSlow(0, 20000), 'did not answer');
   assert.equal(sitemapSlow(404, 50), 'answered 404');
   assert.equal(sitemapSlow(404, 50, { allow404: true }), null);
+});
+
+test('REQ-287: a local address in the head, the manifest or a header fails the self-check', () => {
+  assert.equal(localAddress('<html><head><link rel="canonical" href="https://carmacars.ca/"></head><body>localhost in text</body></html>', new Headers()), null);
+  assert.equal(localAddress('<head><meta property="og:url" content="http://localhost:3000/"></head>', new Headers()), 'body has http://localhost:3000');
+  assert.equal(localAddress('{"name":"CarmaCars","start_url":"//127.0.0.1/app"}', new Headers()), 'body has //127.0.0.1');
+  assert.equal(localAddress('', new Headers({ location: 'http://localhost:3000/app' })), 'header location');
+  assert.equal(localAddress('{"name":"CarmaCars","start_url":"/app"}', new Headers({ 'content-type': 'application/manifest+json' })), null);
 });
