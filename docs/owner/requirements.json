@@ -15302,6 +15302,19 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1130",
+    "title": "No salary without a signed staff agreement and clocked time (Dec 13 2026)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 13 2026 02:02 UTC, on the 5 overseas VAs on the November 2026 payroll",
+    "owner_quote": "\"None of those people are owed any money, they didn't work…\" and \"Make sure that never happens again\"",
+    "rule": "a monthly salary accrues only for a person who signed their staff agreement (an onboarding-exempt person counts from their start), counted from the day they signed or started, whichever is later, and only in a pay period with clocked time. Salary lines of an approved run that this rule gives nothing are removed (logged), and a pay-by-hand To do with nothing left to pay is closed.",
+    "done_when": "the live November 2026 run has no line for the 5 VAs who never worked, the \"Pay 5 overseas staff\" To do is closed, and a new hire who has not signed or clocked in gets no salary line in the next run.",
+    "proof": "supabase/migrations/6685_req1114_req1130_staff_pay.sql (app.staff_agreement_signed_on, app.pay_salary_period patched, the November lines removed once)",
+    "test": "supabase/tests/99_r35c_payroll.sql section 7 (no salary without a signed agreement, none without clocked time)",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1001",
     "title": "Google spam policy: no list of cities in the footer (Dec 11 2026)",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",

@@ -26,6 +26,11 @@ select test.prx_do('prx_admin', 'field_shift_add', jsonb_build_object('staff', t
   'ended_at', app.local_midnight(test.prx_prev() + 2) + interval '17 hours'));
 insert into staff_clock_entries (user_id, started_at, ended_at, created_by)
 values (test.id('prx_cs'), app.local_midnight(test.prx_prev() + 1) + interval '8 hours', app.local_midnight(test.prx_prev() + 1) + interval '18 hours', test.id('prx_cs'));
+-- REQ-1130 (6685): a salary needs a signed staff agreement (onboarding-exempt counts) and clocked time in the period
+update staff_profiles set onboarding_exempt = true where user_id in (test.id('prx_cs'), test.id('prx_fleet'), test.id('prx_fin'), test.id('prx_new'));
+insert into staff_clock_entries (user_id, started_at, ended_at, created_by)
+select test.id(u), app.local_midnight(test.prx_prev() + 9) + interval '9 hours', app.local_midnight(test.prx_prev() + 9) + interval '10 hours', test.id(u)
+  from unnest(array['prx_fleet', 'prx_fin', 'prx_new']) u;
 
 -- ================================================================ 1. the salary
 select test.eq('the period is the calendar month', (select format('%s|%s', period_start, period_end) from app.fp_period(test.prx_prev() + 9)),
@@ -33,7 +38,7 @@ select test.eq('the period is the calendar month', (select format('%s|%s', perio
 select test.eq('a month pays the monthly salary (role default 1234.00)', (app.pay_salary_period(test.id('prx_cs'), test.prx_prev(), test.prx_prev() + test.prx_len() - 1) ->> 'cents')::bigint, 123400::bigint);
 select test.eq('a hire in the middle of the month: the days employed', (app.pay_salary_period(test.id('prx_new'), test.prx_prev(), test.prx_prev() + test.prx_len() - 1) ->> 'cents')::bigint,
   round(123400 * (test.prx_len() - 7)::numeric / test.prx_len())::bigint);
-select test.eq('an old two-week period keeps monthly x 12 / 26', (app.pay_salary_period(test.id('prx_cs'), date '2026-10-18', date '2026-10-31') ->> 'cents')::bigint, 56954::bigint);
+select test.eq('an old two-week period keeps monthly x 12 / 26', (app.pay_salary_period(test.id('prx_cs'), test.prx_prev(), test.prx_prev() + 13) ->> 'cents')::bigint, 56954::bigint);
 select test.eq('no salary set for the role (Finance): nothing', (app.pay_salary_period(test.id('prx_fin'), test.prx_prev(), test.prx_prev() + test.prx_len() - 1) ->> 'cents')::bigint, 0::bigint);
 select test.throws('Finance cannot set a salary', format($$select test.prx_do('prx_fin', 'payroll_salary_set', %L)$$, jsonb_build_object('staff', test.id('prx_fin'), 'monthly_cents', 50000, 'reason', 'raise')), 'Admin');
 select test.throws('a salary change needs its reason', format($$select test.prx_do('prx_admin', 'payroll_salary_set', %L)$$, jsonb_build_object('staff', test.id('prx_fin'), 'monthly_cents', 345600)), 'why');
@@ -86,6 +91,10 @@ select test.ok('the stub''s PDF facts carry the salary and the currency',
 
 -- ================================================================ 4. the 10th (REQ-1008): a fixed month, February 2026
 update program_settings set payroll_auto_approve = false;  -- the Admin approves here; 5 checks the run that approves itself
+-- REQ-1130: the salaried staff clocked time in February (a salary needs clocked time in its month)
+insert into staff_clock_entries (user_id, started_at, ended_at, created_by)
+select test.id(u), timestamptz '2026-02-05 09:00 America/Toronto', timestamptz '2026-02-05 11:00 America/Toronto', test.id(u)
+  from unnest(array['prx_cs', 'prx_fleet', 'prx_fin', 'prx_new']) u;
 insert into company_expenses (expense_on, category, description, amount_cents, created_by) values (test.prx_prev() + 3, 'other', 'prx parking paid by Ann', 4200, test.id('prx_admin'));
 insert into staff_reimbursements (staff_id, company_expense_id, amount_cents, description, status, decided_by, decided_at)
 select test.id('prx_ann'), id, 4200, 'prx parking paid by Ann', 'owed', test.id('prx_admin'), now() from company_expenses where description = 'prx parking paid by Ann';
@@ -153,6 +162,28 @@ select test.throws('My pay opens nothing else: a field read is refused', format(
 update staff_reimbursements set status = 'declined', decline_reason = 'prx test: nothing owed' where staff_id = test.id('prx_gone');
 select test.eq('once nothing is owed My pay closes by itself', app.my_roles(test.id('prx_gone')) ->> 'payee_only', 'false');
 select test.throws('and its door call is refused', format($$select app.door(%L, 'aal1', 'ops_read', 'payee_summary')$$, test.id('prx_gone')), 'Nothing is owed');
+
+-- ================================================================ 7. REQ-1130 and REQ-1114 (6685): no salary without a signed agreement and clocked time;
+-- someone who left is never held by the academy; a VA with the Field function is paid their field hours
+select test.mk_user('prx_nosign', 'va', 'cs');
+select test.mk_user('prx_noclock', 'va', 'cs');
+update staff_profiles set functions = array['cs'], started_on = test.prx_prev() where user_id in (test.id('prx_nosign'), test.id('prx_noclock'));
+update staff_profiles set onboarding_exempt = true where user_id = test.id('prx_noclock');
+update staff_profiles set onboarding_exempt = false where user_id = test.id('prx_nosign');  -- never signed (test users start exempt)
+insert into staff_clock_entries (user_id, started_at, ended_at, created_by)
+values (test.id('prx_nosign'), app.local_midnight(test.prx_prev() + 3) + interval '9 hours', app.local_midnight(test.prx_prev() + 3) + interval '12 hours', test.id('prx_nosign'));
+select test.eq('no signed agreement, or no clocked time: no salary at all',
+  format('%s|%s', app.pay_salary_period(test.id('prx_nosign'), test.prx_prev(), test.prx_prev() + test.prx_len() - 1) ->> 'cents',
+                  app.pay_salary_period(test.id('prx_noclock'), test.prx_prev(), test.prx_prev() + test.prx_len() - 1) ->> 'cents'), '0|0');
+select test.mk_user('prx_left', 'va', 'sales');
+update staff_profiles set functions = array['field', 'sales'], onboarding_exempt = false where user_id = test.id('prx_left');
+select test.prx_do('prx_admin', 'field_shift_add', jsonb_build_object('staff', test.id('prx_left'), 'started_at', app.local_midnight((test.prx_prev() - interval '1 month')::date + 4) + interval '9 hours',
+  'ended_at', app.local_midnight((test.prx_prev() - interval '1 month')::date + 4) + interval '13 hours'));
+select test.eq('a VA with the Field function and field shifts is paid hours (no salary)',
+  app.payroll_pays_hours(test.id('prx_left'), 'va', (test.prx_prev() - interval '1 month')::date, test.prx_prev() - 1), true);
+select test.ok('while working, the academy holds their pay', app.academy_pay_hold(test.id('prx_left')) is not null);
+select app.staff_access_end(test.id('prx_left'), test.prx_prev() + 20);
+select test.ok('once they left, nothing is held for the academy', app.academy_pay_hold(test.id('prx_left')) is null);
 
 -- the settings back as the other suites expect them
 update program_settings set va_salary_defaults = '{}'::jsonb;
