@@ -1,4 +1,6 @@
 import { BookingFilesCard } from '@/features/booking-files/BookingFilesCard';
+import { getSettings } from '@/lib/site';
+import { ourAddress } from '@/features/portal/trip';
 import Link from '@/components/Link';
 import { money } from '@/lib/format';
 import { notFound } from 'next/navigation';
@@ -195,7 +197,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
       ? ops<CarOptions>('car_change_options', { booking: b.id, cars: false }).catch(none(null)) : null,
     (section === 'overview' || section === 'documents') && ['pending_payment', 'confirmed', 'on_rent'].includes(b.status) && notOwner
       ? ops<AccidentCardData>('accident_card', { booking: b.id }).catch(none(null)) : null]);
-  const [ins, km, settings, credit, came, insurerCard, swapCars, fleetStaff, noShift, late, reqNotes] = await Promise.all([
+  const [ins, km, settings, credit, came, insurerCard, swapCars, fleetStaff, noShift, late, reqNotes, site] = await Promise.all([
     can.admin || can.insurerClaim ? list<{ id: string; name: string }>('insurers', { eq: { is_active: true }, order: 'name', asc: true }).catch(none({ rows: [] as Array<{ id: string; name: string }>, count: 0 })) : { rows: [] as Array<{ id: string; name: string }>, count: 0 },
     can.admin || arranging ? list<{ km_per_day: number }>('km_allowance_choices', { eq: { is_active: true } }).catch(none({ rows: [] as Array<{ km_per_day: number }>, count: 0 })) : { rows: [] as Array<{ km_per_day: number }>, count: 0 },
     can.admin ? read<{ program: { offer_expiry_hours: number } }>('settings') : null,
@@ -214,7 +216,9 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
     // the late-return panel (05-va.md section 3.4) while the car is out past its time
     can.latePanel && b.status === 'on_rent' ? read<Late | null>('late_panel', { booking: b.id }).catch(none(null)) : null,
     // 5132: the notes the renter added to their request
-    on('review') && notOwner ? ops<Array<{ id: string; body: string; at: string }>>('request_notes', { booking: b.id }).catch(none([] as Array<{ id: string; body: string; at: string }>)) : [] as Array<{ id: string; body: string; at: string }>]);
+    on('review') && notOwner ? ops<Array<{ id: string; body: string; at: string }>>('request_notes', { booking: b.id }).catch(none([] as Array<{ id: string; body: string; at: string }>)) : [] as Array<{ id: string; body: string; at: string }>,
+    // REQ-571: the CarmaCars address for an offer at our location
+    on('review') ? getSettings().then(ourAddress).catch(none(null)) : null]);
   const [driverLinks, manual, paper, moneyByPart, fees, editForm, renterForm, activity, conv] = await Promise.all([
     can.driverLinks && section === 'documents' ? read<DriverLinkRow[]>('driver_links', { booking: b.id }).catch(none([] as DriverLinkRow[])) : [] as DriverLinkRow[],
     // payments received another way and documents signed on paper (migration 0044)
@@ -487,7 +491,7 @@ export async function BookingPage({ ctx, number, sp }: { ctx: PageCtx; number: s
             : <span>Requests, offers and payment are fine; the car cannot be handed over until the insurer confirms it (the car&apos;s onboarding).</span>}</p>}
           {/* the renter's licence, uploaded with the request (0130) */}
           {can.renterDocs && <RenterDocs b={b} refresh={[base]} admin={can.admin} />}
-          <ClaimGate testId="claim-gate-review" explain><BookingReview key={revertOk ? `revert-${revertOk.version}` : 'review'} revert={revertOk} ownerTrip={!notOwner} b={b} insurers={ins.rows} insurerRates={insurerCard?.rates ?? []} kmChoices={km.rows.map((k) => k.km_per_day)} offerHours={settings?.program.offer_expiry_hours ?? 12}
+          <ClaimGate testId="claim-gate-review" explain><BookingReview key={revertOk ? `revert-${revertOk.version}` : 'review'} revert={revertOk} ourAddr={site} ownerTrip={!notOwner} b={b} insurers={ins.rows} insurerRates={insurerCard?.rates ?? []} kmChoices={km.rows.map((k) => k.km_per_day)} offerHours={settings?.program.offer_expiry_hours ?? 12}
             editable={['requested', 'offered'].includes(b.status) || (b.status === 'pending_payment' && can.editOfferPending)} /></ClaimGate>
         </>
       )}

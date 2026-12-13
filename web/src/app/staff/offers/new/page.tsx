@@ -7,6 +7,8 @@ import { OfferComposer, type OcDraft } from '@/features/offers/OfferComposer';
 import { MyDrafts } from '@/features/supply/UnfinishedRentals';
 import type { DraftRow } from '@/server/actions/supply';
 import { door } from '@/server/door';
+import { getSettings } from '@/lib/site';
+import { ourAddress } from '@/features/portal/trip';
 import type { OwnerDefaults } from '@/features/supply/OwnerChoice';
 
 export const dynamic = 'force-dynamic';
@@ -28,6 +30,6 @@ export default async function VaNewOffer({ searchParams }: { searchParams: Promi
     <p className="gm-links"><GuideMeLink flow="create-offer" /></p>
     <p className="small" data-testid="open-customer-tablet"><Link prefetch={false} className="btn btn--ghost btn--sm" href="/kiosk">Customer tablet</Link> <span className="muted">Customer in the shop who wants to pick the car themselves: hand them the tablet.</span></p>
     <MyDrafts rows={drafts} base="/staff" current={open?.id} />
-    <OfferComposer key={open?.id ?? 'new'} base="/staff" initialCar={sp.car ?? null} initialFrom={sp.from ?? null} initialTo={sp.to ?? null} draft={open} owner={owner} />
+    <OfferComposer key={open?.id ?? 'new'} base="/staff" initialCar={sp.car ?? null} initialFrom={sp.from ?? null} initialTo={sp.to ?? null} draft={open} owner={owner} ourAddr={ourAddress(await getSettings().catch(() => null))} />
   </>);
 }

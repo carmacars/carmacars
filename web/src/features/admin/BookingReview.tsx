@@ -28,6 +28,7 @@ import { WhyDisabled } from '@/components/WhyDisabled';
 import { moResult } from '@/portable/motion/runtime';
 import type { PartnerCheck } from '@/features/partner/supply';
 import { CarPicker } from '@/features/car-picker/CarPicker';
+import { ourPlace } from '@/features/portal/our-place';
 // Review and adjust a booking request (03-admin.md section 4.2). Staff change the booking itself; every
 // edit is priced by the database (adjust_booking and the pricing functions inside a rolled-back
 // transaction) and shown as the renter will see the offer. r48: one form (car and dates, price, extras and fees, how
@@ -131,7 +132,7 @@ async function triedTwice<T>(call: () => Promise<{ ok: true; data: T } | { ok: f
   return { ok: false, code: r.code, message: BUSY.test(r.message) ? 'The server is busy and did not answer twice. Nothing was sent twice: wait a minute, then press the button once more.' : r.message };
 }
 
-export function BookingReview({ b, insurers, kmChoices, offerHours, editable, insurerRates = [], revert = null, ownerTrip = false }: { b: B; insurers: Array<{ id: string; name: string }>; kmChoices: number[]; offerHours: number; editable: boolean;
+export function BookingReview({ b, insurers, kmChoices, offerHours, editable, insurerRates = [], revert = null, ownerTrip = false, ourAddr = null }: { b: B; insurers: Array<{ id: string; name: string }>; kmChoices: number[]; offerHours: number; editable: boolean; ourAddr?: string | null;
   /** r35a (1300): an old offer version loaded back as a new offer to review and send (?revert=N) */
   revert?: Revert | null;
   /** r35a (1301): the owner's own trip ($0): nothing to price */
@@ -644,8 +645,8 @@ export function BookingReview({ b, insurers, kmChoices, offerHours, editable, in
           {String(v.message).trim() && <div><b className="small">Message from our team</b><p className="small">{String(v.message)}</p></div>}
           {diffs.length > 0 && <ul className="pt-changes">{diffs.map(([k, a, z]) => <li key={k}><span className="small muted">{k}</span><span><del>{a}</del> <span className="vh">changed to</span> <ins>{z}</ins></span></li>)}</ul>}
           <dl className="pt-dl small">
-            <div><dt>Pickup</dt><dd>{when(shown.pickup_at)}, {shown.pickup_place ?? 'our location'}</dd></div>
-            <div><dt>Return</dt><dd>{when(shown.return_at)}, {shown.return_place ?? 'our location'}</dd></div>
+            <div><dt>Pickup</dt><dd>{when(shown.pickup_at)}, {ourPlace(shown.pickup_place, ourAddr) ?? 'our location'}</dd></div>
+            <div><dt>Return</dt><dd>{when(shown.return_at)}, {ourPlace(shown.return_place, ourAddr) ?? 'our location'}</dd></div>
             <div><dt>Deposit at pickup</dt><dd>{v.deposit_pay === 'none' ? 'No deposit' : money(shown.deposit_cents)}{['cash', 'e_transfer'].includes(String(v.deposit_pay)) && shown.deposit_cents > 0 && <span className="small muted" data-testid="offer-deposit-offline"> on a credit card; by e-Transfer or cash it is the multiple set in Program settings (2x by default), shown to the renter before they pay and on the Money tab</span>}</dd></div>
             {shown.km_allowance_total ? <div><dt>Kilometres</dt><dd>{shown.km_allowance_total} km included, then {money(shown.overage_cents_per_km, { cents: true })} per km</dd></div> : null}
           </dl>
