@@ -11891,3 +11891,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/owner/fleet-route.test.ts (REQ-1142).
 - Done when: typing abc@privaterelay.appleid.com in the sign-up form shows the notice, and the domain is registered with Apple (Abbas's click).
 - Live check: code web/src/features/forms/AppleRelayNote.tsx has "APPLE_RELAY_NOTE"
+
+### REQ-1143 App Store review checklist from the 'get your app on the App Store today' reel (Dec 13 2026)
+- Status: done
+- Asked: Dec 13 2026 19:10 UTC (Abbas sent reel instagram.com/reel/DgwrQW-T4Lz; coordinator at 20:13: read tips 2 onward and report)
+- Owner: sent the reel (aidendjohnston: 1 test every button with agents, 2 legal and prices first, 3 expedited review; approved in 14.5 hours).
+- Rule: tip 1 is REQ-1039 (tap-test.mjs); tip 2 is docs/apps/store-listing.md (privacy answers, no in-app purchases); tip 3 was missing and is now a step in that doc. Every submission follows the three.
+- Proof: docs/apps/store-listing.md section "Getting through review fast".
+- Test: none (docs).
+- Done when: the app thread's next submission follows the checklist and requests an expedited review when it waits.
+- Live check: doc docs/apps/store-listing.md has "Request an Expedited App Review"
