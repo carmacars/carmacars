@@ -7,3 +7,6 @@ No guide change: no screen, button or path changes; the lead appears in the exis
 
 ## 6649 fix
 The first run made 8 leads and most were not prospects. A text now becomes a lead only when it is a cold question: not from a number tied to a booking live or ended in the last 21 days, an owner, a partner or staff, not in a conversation staff already had in the 14 days before, and not a short acknowledgement.
+
+## For staff
+- A text nobody answers in 15 minutes becomes a Sales lead (source: Text nobody answered).

@@ -43019,6 +43019,7 @@ export type Database = {
       server_payout_partner_notice: { Args: { p_id: string; p_portal_url: string }; Returns: Json };
       server_payout_partner_notices: { Args: never; Returns: Json };
       server_payout_result: { Args: { p_id: string; p: Json }; Returns: Json };
+      server_payout_wallet_check: { Args: { p_ids: string[]; p_available_cents: number }; Returns: Json };
       server_payouts_due: { Args: never; Returns: Json };
       server_payreq_attach: { Args: { p_id: string; p_intent: string }; Returns: undefined };
       server_payreq_card_check: { Args: { p_id: string; p_card: Json }; Returns: Json };

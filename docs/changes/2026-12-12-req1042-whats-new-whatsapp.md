@@ -25,3 +25,6 @@ infra/vps/wa-relay/compose.test.mjs (`node --test infra/vps/wa-relay/compose.tes
 
 ## Guides
 No guide change: the pop-up and the WhatsApp post show release notes, they add no screen or button.
+
+## For staff
+- What's new shows one entry per day again, and release updates are posted to this group by the server.

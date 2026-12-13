@@ -178,3 +178,9 @@ select test.ok('Admin reads the board', jsonb_array_length(public.door(test.id('
 select test.throws('a field staff member cannot', format($s$select public.door(%L, 'aal2', 'va_read', 'payouts_board', '{}')$s$, test.id('apo_staff')), '%');
 select test.eq('the Airwallex functions are the server''s only', has_function_privilege('authenticated', 'public.server_payout_claim(uuid)', 'execute'), false);
 
+
+-- 8. REQ-1125 (6731): the wallet guard
+select test.eq('wallet short: says short for an approved payout over the balance', (public.server_payout_wallet_check(array[(select id from apo_l2)], 100)->>'short')::boolean, true);
+select test.eq('...and raises one urgent To do', (select count(*) from tasks where task_type = 'payout_problem' and dedupe_key like 'wallet_short:%'), 1::bigint);
+select test.eq('wallet covers: not short', (public.server_payout_wallet_check(array[(select id from apo_l2)], 100000000)->>'short')::boolean, false);
+select test.eq('the wallet check is the server''s only', has_function_privilege('authenticated', 'public.server_payout_wallet_check(uuid[], bigint)', 'execute'), false);

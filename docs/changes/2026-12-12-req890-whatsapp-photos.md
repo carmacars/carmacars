@@ -28,3 +28,6 @@ supabase/tests/99_r49fin_finance.sql (server_wa_sender).
 
 ## Guides
 Chapter `field/upload-many-photos`, `va/upload-many-photos` and `admin/upload-many-photos` (docs/guides/src/guides/train3.py): a paragraph on sending photos by WhatsApp.
+
+## For staff
+- You can send check-in and check-out photos, bug reports and receipts to the CarmaCars WhatsApp number in a one-to-one chat: a photo, a text starting with bug or receipt, or the booking number (CC-12345).

@@ -14,3 +14,6 @@
 
 ## For va
 - Left the team with pay still owed? Sign in: My pay shows your pay details and statements until it is all paid.
+
+## For admin
+- Timesheet: a range longer than two months no longer breaks the page; it shows the last two months of the range.

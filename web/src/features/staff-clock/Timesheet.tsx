@@ -5,7 +5,7 @@ import { torontoToday } from '@/lib/nav/range';
 import { Card, Table, t } from '@/features/admin/ui';
 import { door } from '@/server/door';
 import { STAFF_FN_LABEL, heldFunctions } from '@/features/staff/nav';
-import { breaksWords, hoursWords, type BreakEntry, type BreakSummary, type ClockEntry, type ClockState } from './model';
+import { breaksWords, clampTimesheetRange, hoursWords, type BreakEntry, type BreakSummary, type ClockEntry, type ClockState } from './model';
 
 // The hours of customer service, Fleet and Finance (1061). My hours: the person's own entries. The timesheet (Finance and
 // Admin): each person's total for the range and their entries; hours added by hand or voided, each with a reason.
@@ -32,7 +32,8 @@ export async function MyHours({ userId, aal }: { userId: string; aal: 'aal1' | '
   );
 }
 
-export async function Timesheet({ userId, aal, from, to, base }: { userId: string; aal?: 'aal1' | 'aal2' | null; from?: string; to?: string; base: string }) {
+export async function Timesheet({ userId, aal, from: fromIn, to: toIn, base }: { userId: string; aal?: 'aal1' | 'aal2' | null; from?: string; to?: string; base: string }) {
+  const { from, to, clamped } = clampTimesheetRange(fromIn, toIn);
   const v = await door<{ from: string; to: string; people: Person[]; admin?: boolean; breaks_paid?: boolean; idle_alert_minutes?: number }>(userId, 'ops_read', 'va_timesheet', { from: from ?? null, to: to ?? null }, aal);
   const refresh = [base];
   return (<>
@@ -42,6 +43,7 @@ export async function Timesheet({ userId, aal, from, to, base }: { userId: strin
       <label className="small">To <DateInput className="input" type="date" name="to" defaultValue={v.to} /></label>
       <button type="submit" className="btn btn--sm btn--ghost">Show</button>
     </form>
+    {clamped && <p className="small muted" data-testid="timesheet-clamped">Showing up to two months at a time.</p>}
     {v.people.map((p) => (
       <Card key={p.user_id} title={`${p.name}: ${hoursWords(p.minutes)}`} testId={`timesheet-${p.user_id}`}
         aside={<Act ops action="va_clock_fix" payload={{ user_id: p.user_id }} label="Add hours" refresh={refresh} done="Added."

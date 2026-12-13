@@ -4,3 +4,6 @@ New connector write `update_lead` (note, status, handled, assign_to), preview th
 
 ## Guides
 No guide change: this is a connector tool for Admin threads. No screen, button or path changes.
+
+## For staff
+- No change for staff

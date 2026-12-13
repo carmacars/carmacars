@@ -583,6 +583,19 @@ select test.ok('M a rental left off the statement is a problem',
 select app.job_statements_finalize((date '2026-12-11' + time '10:00') at time zone 'America/Toronto');
 select test.eq('M a statement with a problem stays a draft', (select status from owner_statements where id = (select id from zrm_st2)), 'draft');
 select test.ok('M and the Admins get a To do', exists (select 1 from tasks where dedupe_key = 'owner_statement_problem:' || (select id from zrm_st2)));
+-- 6750 (owner Dec 13: "These shouldn't be manual taps for any owner, ever."): a car whose terms are not in force yet (no
+-- signed Vehicle Schedule, no fee terms) never holds the statement
+select test.mk_vehicle('ZRPD', 'zrm_o', 'managed', 28400, 0, 3000, date '2026-11-01');
+delete from vehicle_fee_history where vehicle_id = test.id('vehicle:ZRPD');
+update vehicle_schedules set signed_at = null where vehicle_id = test.id('vehicle:ZRPD');
+select test.ok('M a car with its Schedule A not signed yet does not hold the statement',
+  not (app.owner_statement_problems((select id from zrm_st2)) @> '[{"code": "no_fee_terms"}]'));
+update vehicle_schedules set signed_at = now() where vehicle_id = test.id('vehicle:ZRPD');
+select test.ok('M a car with a signed Schedule A and no fee terms still holds it',
+  app.owner_statement_problems((select id from zrm_st2)) @> '[{"code": "no_fee_terms"}]');
+delete from vehicle_schedules where vehicle_id = test.id('vehicle:ZRPD');
+delete from rate_cards where vehicle_id = test.id('vehicle:ZRPD');
+delete from vehicles where id = test.id('vehicle:ZRPD');
 -- M an owner with an open invoice gets no payout until they pick the invoice option (owner Dec 12 10:22 UTC)
 select test.mk_owner('zrm_ch');
 select test.mk_vehicle('ZRCH', 'zrm_ch', 'managed', 30000, 0, 3000, date '2026-11-01');

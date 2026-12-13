@@ -18,6 +18,11 @@ export const UPDATES_FROM = '2026-11-25';
 export const OUT = join(WEB, 'src', 'generated', 'whats-new.json');
 export const SECTIONS = { 'For staff': 'staff', 'For owners': 'owners', 'For renters': 'renters', 'For investors': 'investors', 'For partners': 'partners', 'For admins': 'admins' };
 const DASH = /[–—―]/;
+/** A "## For <portal>" heading to its pop-up section, or null. Case does not matter; the staff roles all show as staff. */
+const ALIASES = { staff: 'staff', sales: 'staff', 'customer service': 'staff', finance: 'staff', fleet: 'staff', field: 'staff', va: 'staff', admin: 'admins', admins: 'admins', owner: 'owners', owners: 'owners', renter: 'renters', renters: 'renters', investor: 'investors', investors: 'investors', partner: 'partners', partners: 'partners' };
+export const sectionOf = (heading) => { const m = /^for\s+(.+)$/i.exec(heading.trim()); return m ? ALIASES[m[1].trim().toLowerCase()] ?? null : null; };
+/** "No change for staff" is a note's way of saying nothing changed: it is not shown in the pop-up. */
+const NO_CHANGE = /^no\s+(?:visible\s+)?change/i;
 
 /** Plain words: the markdown marks a note may carry (bold, code, links) are dropped. */
 export const plain = (s) => s.replace(/\*\*(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim();
@@ -38,12 +43,12 @@ export function parseRelease(text, file = 'note') {
   let cur = null;
   for (const line of m[2].split('\n')) {
     const h = /^##\s+(.+?)\s*$/.exec(line);
-    if (h) { cur = SECTIONS[h[1]] ?? null; if (cur) sections[cur] ??= []; continue; }
+    if (h) { cur = sectionOf(h[1]); if (cur) sections[cur] ??= []; continue; }
     if (!cur || !line.trim()) continue;
     const it = /^[-*]\s+(.+)$/.exec(line);
     const item = plain(it ? it[1] : line);
     if (DASH.test(item)) throw new Error(`${file}: no long dashes in the copy ("${item.slice(0, 60)}")`);
-    if (item) sections[cur].push(item);
+    if (item && !NO_CHANGE.test(item)) sections[cur].push(item);
   }
   for (const k of Object.keys(sections)) if (!sections[k].length) delete sections[k];
   if (head.date === 'pending' || !Object.keys(sections).length) return null;
@@ -77,12 +82,12 @@ export function updatesData(dir = CHANGES_DIR) {
     let cur = null;
     for (const line of text.split('\n')) {
       const h = /^##\s+(.+?)\s*$/.exec(line);
-      if (h) { cur = SECTIONS[h[1]] ?? null; continue; }
+      if (h) { cur = sectionOf(h[1]); continue; }
       const it = cur && /^[-*]\s+(.+)$/.exec(line);
       if (!it) continue;
       const item = plain(it[1]);
       if (DASH.test(item)) throw new Error(`docs/changes/${f}: no long dashes in the copy ("${item.slice(0, 60)}")`);
-      if (item) ((byDay[day] ??= {})[cur] ??= []).push(item);
+      if (item && !NO_CHANGE.test(item)) ((byDay[day] ??= {})[cur] ??= []).push(item);
     }
   }
   const out = {};
