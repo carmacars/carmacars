@@ -722,6 +722,10 @@
      "There is no academy waiver any more: everyone finishes the required sections."
     ],
     "staff": [
+     "A licence photo you upload for a renter no longer keeps you waiting on Uploading. The check runs after.",
+     "In the app, you can reply to a message straight from its alert.",
+     "Pull down on Leads, Messages, Bookings or Cars for search and quick actions.",
+     "Every note box at check-in and check-out has the speak button.",
      "The Field map in the app is a real street map.",
      "Field staff can pick a booking and open the camera from the Camera tab in the app.",
      "Staff can accept updated terms, upload rideshare documents and mark them ready,.",
@@ -735,14 +739,16 @@
      "Timesheets show the right hours again.",
      "The app has a cleaner look."
     ],
-    "investors": [
-     "The app has Home, Live sheets, Documents and Updates tabs, like the investor portal on the website."
-    ],
     "renters": [
+     "An additional driver's licence photo uploads at once. If it cannot be read, you are asked for a new one.",
+     "Pull down on your trips in the app for quick links.",
      "Notifications has a new switch: App alerts instead of texts and emails. Turn it on in the app to skip optional texts and emails.",
      "Return reminders and overdue balance reminders now come by text as well as email, with a link to extend or pay.",
      "No new-car or promo emails while you have a car out or a balance to pay.",
      "A debit card hold now releases correctly."
+    ],
+    "investors": [
+     "The app has Home, Live sheets, Documents and Updates tabs, like the investor portal on the website."
     ],
     "owners": [
      "Notifications has a new switch: App alerts instead of texts and emails. Receipts, agreements and charges still come by email.",
