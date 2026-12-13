@@ -51,6 +51,7 @@ import { INBOUND_PATH, MAX_INBOUND_BYTES, MAX_RECEIPT_BYTES, SIGNATURE_HEADER, S
 import { KeptRedirects, RenderGate, WindowLimiter, crawlerVerifier, geoCookie, geoFromHeaders, keptCopies } from '../src/lib/platform/node-edge.ts';
 import { replyMime } from '../src/features/auto-reply/faq.ts';
 import { CrawlWatch, Rewarm, crawlEngine, safePath } from '../src/lib/platform/crawl-watch.ts';
+import { keepAssets } from '../src/lib/platform/kept-assets.ts';
 
 if (process.env.ENV_FILE) {
   for (const line of fs.readFileSync(process.env.ENV_FILE, 'utf8').split('\n')) {
@@ -65,6 +66,12 @@ const INNER = Number(process.env.INNER_PORT || PORT + 100);
 const STANDALONE = process.env.NEXT_STANDALONE_DIR || path.join(WEB, '.next', 'standalone');
 const env = { ...process.env, HOSTING_TARGET: 'node', INTERNAL_ORIGIN: process.env.INTERNAL_ORIGIN || `http://127.0.0.1:${INNER}` };
 const log = (m) => console.log(`[web] ${m}`);
+
+// REQ-422: earlier builds' script and style files stay beside this build's for 8 days (KEPT_ASSETS_DIR, a volume)
+try {
+  const k = keepAssets(path.join(STANDALONE, '.next', 'static'), process.env.KEPT_ASSETS_DIR, Number(process.env.KEEP_ASSET_DAYS || 8));
+  if (k) log(`static files: ${k.kept} of this build, ${k.restored} of earlier builds kept, ${k.removed} older than the window removed`);
+} catch (e) { log(`static files of earlier builds not kept: ${e instanceof Error ? e.message : e}`); }
 
 // ------------------------------------------------------------------ the app
 const app = spawn(process.execPath, [path.join(STANDALONE, 'server.js')], { cwd: STANDALONE, stdio: 'inherit', env: { ...env, PORT: String(INNER), HOSTNAME: '127.0.0.1' } });

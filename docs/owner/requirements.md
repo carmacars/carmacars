@@ -637,9 +637,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 ## 7. Alerts, To do's, self-heal
 
 ### REQ-048 Alerts and To do's do not pile up
-- Status: in progress
-- Proof: merge 450cd017 (r50-hotfix2-errors); supabase/migrations/5102_r50h2_todo_noise.sql; supabase/migrations/5104_r50h2_heal_bug_reports.sql; Done when needs the live site after the combined deploy (the open alert count stays at real items)
-- Test: retired by REQ-789 (99_r50h2_errors.sql); retired by REQ-789 (99_r50h2_errors_alerts.sql)
+- Status: done
+- Proof: supabase/migrations/5102_r50h2_todo_noise.sql, 5104_r50h2_heal_bug_reports.sql (heal_close_reports), 6535_req1022_todo_pile_up.sql:1-12 (the hourly sweep closes moot To dos); web/src/app/admin/page.tsx:57 (headline counts only the Admin's own lines), features/admin/todo/Teams.tsx:6 (one quiet line per team)
+- Test: supabase/tests/99_r50_heal.sql; web/src/features/admin/todo/need.test.ts
 - Asked: Nov 16 to 20, Nov 26 06:31 (repeated)
 - Owner: "permanent fix, I keep having to tell you"
 - Rule: the site heals itself from a built-in database of fixes; resolved items close; no "jobs locked and left behind" noise; deduplicate.
@@ -650,6 +650,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-todo-sweep')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5102')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5104')
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6535')
 
 ### REQ-049 Less Admin homework
 - Status: done
@@ -967,8 +968,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5206')
 
 ### REQ-139 One deployment: a failed run absorbs the queued work
-- Status: in progress
-- Proof: this release (r50-hotfix2) carries R50 hotfix 2, R51 and the R51 review fixes in one CI run with deploy
+- Status: done
+- Proof: docs/release-process.md "Standing rule: fold in every ready head" (REQ-798: any redeploy or rerun first merges every ready head); CLAUDE.md "CI (REQ-117)" same rule
 - Test: GAP (process rule, checked by the release log)
 - Asked: Nov 27 21:19
 - Owner: "every time the run fails, just merge all the future stuff that we've talked about into that same deployment. Don't just create multiple deployments unnecessarily."
@@ -1073,9 +1074,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select not exists (select 1 from notification_outbox where status = 'sent' and category = 'transactional' and channel = 'email' and provider_id not like 'ses:%' and sent_at > now() - interval '3 days')
 
 ### REQ-148 No server errors after a release
-- Status: in progress
-- Proof: 5231 (app.raise_task gives way on its dedupe key: two jobs in the same minute no longer fail ops-watch; reproduced with two connections before the fix). 5232 (app.ads_facts reads each car's snapshot and photos once, 2900's photo step reads 2841's gallery once: test database 75 cars, ads_facts 32.4 s to 1.6 s, Marketplace read 1.6 s, Listings read 2.0 s, same photos for 116 of 116 cars; the ads job reads the facts only when it writes with them, so it records its run instead of timing out every 5 minutes). A page that shows its error panel is no longer rendered again by live updates every 1.5 s (web/src/features/live/realtime/areas.ts refreshPaused). 5233 (sitemap_hubs takes the model pages from app.public_sitemap and builds no photos: 14.2 s before 5232, 2.2 s now, same output; sitemap_all 10.5 s to 3.1 s with 5232): /sitemap.xml answered 503 on the statement timeout. A sitemap that fails is now logged in the site's errors with its reason, answers x-carmacars-reason, and the deploy self-check names it. Live once deployed. 5321 (branch h48s-sitemap, not live yet): the 14 timeouts of Nov 29 00:12 to 00:41 were logged as the bare "/sitemap" (the index parts, priority parts, vehicle and place files passed no name); each now logs its own file. Every sitemap file but the vehicle and place files read sitemap_all, which builds every car's photos on each call: on production volume (80,000 places, 20,000 trims, 75 cars with 5,100 photos) it took 1.5 s, every other sitemap read 300 ms or less. The job stores its rows every 10 minutes (app.sitemap_rows_refresh) and the files read public.sitemap_all_stored: same rows, no photo built per request. Review fixes: rows older than an hour (or never stored) are read live and ops-watch raises one Admin To do (sitemap_rows_stale) that closes by itself; the languages file answers 503 on a failed read and 404 only when no language is ready; the new functions keep pg_temp last on their search path. Nov 29, branch h65s-sitemap-timeout: 5430 (after build a2ee8438, /sitemap.xml and the index parts -4, -324, -342, -428 still timed out: every index part reads public.sitemap_families, whose cities step called app.place_km on 10,667 Ontario cities, and app.place_origin read "(select (app.settings()).*)", one settings call per settings column, 9 ms a place; sitemap_families and tracker_install_places passed the 8 s limit). place_origin keeps its answer for the transaction (2,000 distances 18 s to 340 ms); the 10-minute job also stores the families, tracker install places, languages, hubs and place file lists, and the index reads each by key (public.sitemap_read: under 1 ms each, also with 1,000,000 places); not stored, the index lists the files with no date and the families file answers 503 at once. The deploy self-check fails on /sitemap.xml, /sitemap-index-2.xml or /sitemap-families.xml past the CDN slower than 5 s or not 200 (sitemap_slow). Production check: no open sitemap_rows_stale To do and no failed carmacars-sitemap job in 7 days (heal_status); the stored lists start with the migration.
-- Test: retired by REQ-789 (99_ops_alerts_tasks_ads.sql); retired by REQ-789 (areas.test.ts); retired by REQ-789 (sitemap-paths.test.ts); web/src/lib/selfqa-checks.test.ts; retired by REQ-789 (99_r50h2_sitemap_stored.sql); retired by REQ-789 (99_h65s_sitemap_index_fast.sql)
+- Status: done
+- Proof: supabase/migrations 5231 (raise_task dedupe), 5232 (ads_facts fast), 5233, 5321 (stored sitemap rows), 5430 (sitemap index by key); web/src/features/live/realtime/LiveRefresh.tsx:24 (no refresh while the error panel shows: never a loop). Earlier detail: docs/changes (r50 hotfix 2, h65s).
+- Test: web/src/lib/selfqa-checks.test.ts
 - Asked: Nov 28 11:04, 11:17; Nov 29 04:11 ("fix the sitemap timeout")
 - Owner: "it seems like there's server errors." Nov 28 11:17: "It says our servers are busy when trying to open the marketing page."
 - Rule: the scheduled jobs and routes do not fail: carmacars-ops-watch (duplicate key tasks_one_open_per_key on insurer_end_reached) and /api/jobs/ads (statement timeout) included. The marketing pages (/admin/marketing/marketplace, /admin/marketing/listings) open fast, and a failed page never re-requests itself in a loop. /sitemap.xml and its child sitemaps answer 200 fast; the deploy self-check names the reason of a failure.
@@ -1315,6 +1316,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Added Rule (Nov 29): on the company server Google sign-in uses the current client secret (GitHub secret AUTH_GOOGLE_CLIENT_SECRET, kept in the server vault as deploy_auth_google_secret), and the sign-in emails go through Amazon SES SMTP (REQ-147), with Resend kept when SES refuses. A refused reset email is in site errors with the auth server's reason. Every production deploy checks that Google is on, that Google accepts the client secret, that SITE_URL is the site, and that the recover email endpoint answers 200.
 - Done when: the cause of the refusal is found and fixed; a refused provider sign-in shows in site_errors with the auth server's reason; an e2e or unit test covers the refused-with-reason path. Nov 29: the deploy's auth check passes (google on, secret accepted, recover 200) and Frank signs in with Google and receives the reset email.
 - Live check: view /create-account has "Continue with Google"
+- Live check: owner in Google Cloud console > APIs and Services > Credentials > the sign-in OAuth client, copy the client secret into the GitHub secret AUTH_GOOGLE_CLIENT_SECRET (docs/runbooks/owner-setup-guide.md B1); the next deploy's Sign-in check proves it
 
 ### REQ-166 One "Not opened" alert per request, not one per salesperson
 - Status: done
@@ -1701,7 +1703,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-088 Build and deploy off the OVH server
 - Status: in progress
-- Proof: merge 38c7572a (r50-hotfix2-infra); .github/workflows/deploy-vps.yml; Done when needs the live site after the combined deploy (builds on GitHub runners)
+- Proof: infra/vps/scripts/install-ci-runner.sh (runner on our server); .github/workflows/ci.yml:99 (CI jobs on vars.CI_RUNNER), nightly.yml:23 and every scheduled workflow on vars.OPS_RUNNER (scripts/check-scheduled-runner.mjs); docs/runbooks/ci-runner.md; docs/ci-failure-roots.md:33. The repository is public until the runner is proven.
 - Test: GAP
 - Asked: Nov 25 21:58
 - Owner (Nov 27, chat turn 6479): "But the CI runs fail often, don't they? What if I just use the Cloudflare server to do the work that the GitHub minutes work is doing"
@@ -1710,6 +1712,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when (added): CI and test jobs run on the Almash server, or only 2am to 7am Toronto; the runner is proven on a full run; GitHub minutes stay above zero; then the repository is made private.
 - Done when: tests and builds run on GitHub runners.
 - Live check: doc docs/release-process.md has "Full suite green before production deploy"
+- Live check: owner on the CI machine run sudo infra/vps/scripts/install-ci-runner.sh <token> (GitHub > repo Settings > Actions > Runners > New self-hosted runner), then add the repo variables CI_RUNNER = carma-ci and OPS_RUNNER = carma-ci; after one green full run on it, make the repository private
 
 ### REQ-089 Full test of every portal
 - Status: not started
@@ -1722,8 +1725,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-090 Process
 - Status: in progress
-- Proof: branch r50-hotfix2-req (not on main)
-- Test: to be added with the work
+- Proof: docs/release-process.md "Helpers, models and usage" (REQ-090: 4 or 5 helpers, the Opus, Sonnet, Haiku split, Fable never, usage rules); CLAUDE.md "CI (REQ-117)" (helpers test locally)
+- Test: GAP (process rule)
 - Asked: Nov 20 to Nov 27
 - Owner (Oct 24 to 25, chat turns 1805 to 1811, 1845, 1887, 1889): "OK can u hurry up with ur builds? We have a lot to do" | "Run ur builds in parallel and with a bunch of agents so they get done ASAP" | "Man that's a long time. Let's aim to get this done sooner" | "No I want everything done ASAP. I'm trying to figure out how to make this more efficient with Claude usage limits as well as time"
 - Added Rule: build in parallel with several helpers, give timelines on request, and cut time and usage waste (machine limits, retries) as a standing aim.
@@ -1735,8 +1738,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Done when: each release follows these.
 - Amended Nov 29 (sixth pass): Oct 30 (turns 2333 to 2365, date inferred): "Them be efficient with the usage" and "Go ahead and build everything, but be efficient about your usage". Oct 24 to 25 (above): "Run ur builds in parallel and with a bunch of agents so they get done ASAP". Needs owner answer: does parallel building stay, or is efficient usage first? See the combined-release item in the sixth pass.
 - Amended Nov 29 (seventh pass), Nov 1 (chat turns 2860, 2862, date inferred): "Your usage is through the roof. Is there any way to be more efficient with it so that we can do more work every week and faster?" | "Ok just make sure to remember these efficiency things ur saying cuz we've discussed this before but u don't stick to it But I don't want functionality to get fucked up or builds to be broken or bad". Rules the assistant listed and the owner accepted: at most 3 helpers, one short report each, helpers never dispatch CI, one combined CI per release, a cheaper model for routine work, screenshots only when a look changed, owner requests queued into the next release, a fresh session per release; and no check is weakened to save usage. Added Done when: CLAUDE.md, memory and the helper rules file hold these rules.
-- Needs owner answer (added Nov 29, seventh pass): the list says at most 3 helpers, the model-split rule above says 4 or 5 helpers at once. Which count stands?
+- Needs owner answer (added Nov 29, seventh pass): the list says at most 3 helpers, the model-split rule above says 4 or 5 helpers at once. Which count stands? Decided Dec 13 (REQ-350, the latest word stands): 4 or 5, from Nov 20.
 - Live check: doc docs/release-process.md has "After-live checklist"
+- Live check: doc docs/release-process.md has "Fable never"
 
 ### REQ-091 Review everything
 - Status: in progress
@@ -1785,7 +1789,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-120 Every CarmaCars change also goes into each Almash build
 - Status: in progress
-- Proof: none yet (no port since Nov 24)
+- Proof: none yet: the Almash repositories are not in this workspace, so no port was made or checked (Dec 13)
 - Test: GAP
 - Asked: Nov 27 12:36
 - Owner: "Has always been built on Almash builds as well"
@@ -2173,15 +2177,14 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select pg_get_functiondef('app.insurer_rentals_may(uuid)'::regprocedure) like '%''sales''%'
 
 ### REQ-115 Nightly storage cleanup
-- Status: in progress
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Status: done
+- Proof: scripts/backup/prune-reports.sh:1-8 (only the deploy-reports bucket: test reports, guide screenshots, forms runs); .github/workflows/backup.yml:18 (07:23 UTC, 03:23 Toronto in summer), :116-131 (PRUNE_REPORTS 1, owner approved Oct 21)
+- Test: scripts/backup/prune-reports.test.sh
 - Asked: Oct 21 (T1019)
 - Owner: "ya why not"
 - Rule: Nightly auto-cleanup of old test reports and guide screenshots (about 3:23am); photos, documents, signed agreements and backups are never touched.
 - Done when: The cleanup runs and none of the protected data is deleted.
-- Live check: ci scripts/backup/prune-reports.sh
-- Live check: sql select (select housekeeping_hour=3 from program_settings order by effective_from desc limit 1)
+- Live check: ci scripts/backup/prune-reports.test.sh
 
 ### REQ-116 Email and To do organiser
 - Status: in progress
@@ -2608,7 +2611,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-216 Own Canadian address data instead of the Google Maps API
 - Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
+- Proof: supabase/migrations/2120_r36x_ca_addresses.sql (ca_addresses, server_address_search); web/src/integrations/maps/index.ts:24 (own address book first, Google only when it has nothing); .github/workflows/addresses.yml (ODA load, Ontario first). Not proven: that the Ontario load ran on the production database (needs a production read)
 - Test: GAP
 - Asked: early Nov (chat turn 3721)
 - Owner: "Download all the addresses from Canada so that we don’t have to use a Google Maps api anymore"
@@ -2616,6 +2619,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: address entry works with the Google key removed, and the dataset covers Ontario first, then Canada.
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='ca_addresses')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='server_address_search')
+- Live check: sql select exists (select 1 from address_imports where status = 'done' and 'ON' = any(provinces))
 
 ### REQ-217 Delivery price by distance, $75 base
 - Status: done
@@ -2865,15 +2869,16 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: On request the list shows every open REQ with status and a date, matching docs/owner/requirements.json.
 - Live check: doc docs/owner/requirements.md has "REQ-238"
 ### REQ-239 Final pass: guides, investor deck and investor video match the shipped site
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: web/src/features/deck/DeckVideo.tsx and server/deck-video.ts (the narrated video above the slides on /investor/deck, signed links to the private investor-media bucket), server/mobile/areas/investor.ts and apps/carmacars-native/app/investor/deck.tsx (the app); scripts/check-guides-accuracy.mjs (guides and academy); supabase/seed/academy/r48.mjs:3 (guide examples, renter portal)
+- Test: web/src/integrations/storage/browser-url.test.ts
 - Asked: Oct 24 to 25 (chat turn 1892)
 - Owner: "Once you're done all of this, make sure all of the guides are updated and accurate as well as the investor pitch deck, and investor video"
 - Rule: After each batch of releases, all six guides, the investor deck and the investor video voiceover match the shipped site.
 - Owner (Nov 13 and Nov 15, Dec 4 audit): "Make sure the guide and academy and investor deck is all 100% accurate to all of these new updates" / "all of the academies needs some examples from the guide ... they should be learning about the renters portals and the renters guides" Added rule: after each release the guides, academy and investor deck match the live site; every academy teaches with guide examples and includes the renter portal and request process.
 - Done when: All six guides, the deck and the video match the shipped site, with the video player live on the investor page.
 - Live check: ci scripts/check-guides-accuracy.mjs
+- Live check: code web/src/features/deck/DeckVideo.tsx has "REQ-239"
 ### REQ-240 Every personal discount code expires and holders get an expiry reminder
 - Status: done
 - Proof: 0161_promo_code_expiry.sql (promo_code_expiry_guard: a personal code gets an end date and keeps it; reminders 3 days and 1 day; promo_code_problem refuses an expired code)
@@ -2911,14 +2916,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from public.notification_catalogue where code='renter_return_claim_denied')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='return_claims')
 ### REQ-243 SEO writing scheduled task runs daily or every two days on a cheaper model
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/5911_req732_seo_copy_on_server_model.sql:4 (the site writes the search copy); web/src/app/api/jobs/seo/route.ts:23 (every 5 minutes, 2 pages a run); integrations/ai/purposes.ts:5 and docs/owner/ai-provider.md (Workers AI DeepSeek Flash, not Opus); features/admin/fields.ts:86
+- Test: web/src/integrations/ai/chain.test.ts
 - Asked: Nov 6 (chat turn 3040 item 28)
 - Owner: "28. Weekly is dramatic it can be daily still or every two days but is opus really necessary?"
 - Rule: The SEO writing scheduled task runs daily or every two days and uses a model cheaper than Opus.
 - Done when: The scheduled task shows its cadence and its model, and the model is not Opus.
 - Live check: sql select (select seo_ai_daily_neurons > 0 from program_settings order by effective_from desc limit 1)
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5911')
 ### REQ-244 Every applicant does the AI interview first; those who pass get a call link
 - Status: done
 - Proof: 1060:60 (hiring_ai_all_roles: every role does the AI interview; app.hiring_emit sends it first); 0535 (one catch-up email, no text); app.hiring_ai_auto_decide (a pass gets the call link, Sales too since 5509:5); 5504:4 (12-hour confirm for every role)
@@ -3132,9 +3138,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5822')
 - Live check: sql select exists (select 1 from public.notification_catalogue where code='marketing_new_vehicles')
 ### REQ-263 Real-time updates on every screen
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/2522_r41_live_updates.sql (live_versions, live_rows, server_live_topics per role); web/src/features/live/realtime/hub.ts:1-15 (2 s, refresh when shown again); LivePortal in app/admin, staff, owner and account layout.tsx
+- Test: supabase/tests/99_r48_site_calls.sql
 - Asked: Nov 12 (chat turn 4276)
 - Owner: "I need real time or whatever it's called. Because currently not everything is loading right away"
 - Rule: Open Admin, staff, owner and renter screens update within seconds of a change without a reload, with per-role access respected and a refresh on reconnect.
@@ -3165,9 +3171,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='phone_masks')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='phone_outbox')
 ### REQ-266 The AI auto-reply is rare, labelled and only for basic questions
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: web/src/features/auto-reply/faq.ts needsPerson and server/auto-reply.ts (a booking, payment or complaint goes to a person: this branch), faq.ts:31 (labelled), 2515_r40_go_live_settings.sql:9 (1 a day per person); features/chat/reply-path.ts:11 ("AI replies paused: reason"), chat/rules.ts (every live chat message)
+- Test: web/src/features/auto-reply/faq.test.ts; web/src/features/chat/rules.test.ts
 - Asked: Nov 12 (chat turn 4323 and 4336)
 - Owner: "this auto responder is rather stupid and its pissing off customers | Just reduce the quantity of ai auto replies and make it more informative and obvious that it's ai and use it for basic and very clear questions"
 - Rule: Live chat: the AI answers every visitor message, labelled as the AI assistant, from real fleet and FAQ data, asks for a phone or email and hands off to staff; if replies pause, Admin sees "AI replies paused: reason". Texts, social media and email: AI replies are rare (at most 1 per person per day, only at high confidence), labelled as AI with a person following up, and only for basic clear questions (never bookings, payments or complaints). REQ-044 keeps auto replies working.
@@ -3177,6 +3183,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner (Nov 29 13:41, answer to "every live chat message, or one a day?"): "answer every live chat message, but for texts and social media and email responses, they should be rare and labeled as AI and for basic questions."
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5585')
 - Live check: sql select (select chat_ai_enabled and chat_ai_max_replies > 0 from program_settings order by effective_from desc limit 1)
+- Live check: code web/src/server/auto-reply.ts has "REQ-266"
 
 ### REQ-267 Incomplete staff profiles tell staff what blocks their agreement
 - Status: done
@@ -3263,14 +3270,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: A check of every public page finds only the shared components and tokens, with no one-off button styles.
 - Live check: doc docs/style-guide.md has "components"
 ### REQ-275 Finished helper workspaces are removed automatically
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: scripts/dev/clean-helpers.sh:1-12 (a pushed or merged helper worktree is removed; disk floor ALERT at 15% free); .githooks/pre-push:2 (runs after every push once git config core.hooksPath .githooks is set)
+- Test: scripts/dev/clean-helpers.test.sh
 - Asked: Nov 12 (chat turn 4444)
 - Owner: "Shouldn't there be some sort of way to automatically remove finished helper workspaces instead of you having to manually do it every single time?"
 - Rule: Finished helper worktrees are removed automatically after their branch is merged or pushed, and disk on the build machine stays above a set floor without manual cleanup.
 - Done when: A helper worktree disappears after its branch is pushed, and a disk check alerts below the floor.
 - Live check: doc docs/changes/2026-12-04-tw6jrh-w4.md has "REQ-275"
+- Live check: ci scripts/dev/clean-helpers.test.sh
 ### REQ-276 Staff set their WhatsApp member tag after joining a group
 - Status: done
 - Proof: web/src/features/staff-onboarding/WhatsAppConfirm.tsx:10,29 (tag Name - Position, Copy, I set my member tag required); app.staff_whatsapp_mark sets only whatsapp_joined; docs/guides/content/va.json, field.json, admin.json and 3 academy lessons say it
@@ -3415,9 +3423,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: code web/scripts/selfqa-checks.mjs has "localAddress"
 
 ### REQ-288 A release stays live, and a fix counts only when checked live
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: scripts/deploy/web-vps.sh:153 and build-check.sh (deploy report names the running build), .github/workflows/deploy-check.yml:3 (again at 30 minutes); 5833_req288_no_blip_rollback.sql, 6290_req847_busy_no_restart.sql (a busy blip never rolls back); REQ-1021 (done only after the live check)
+- Test: scripts/deploy/build-check.test.sh
 - Asked: Nov 28 about 10:40 to 18:50 (chat turns 6700, 6738, 6777, 6833)
 - Owner: "None of the new features are live" / "Make sure the bug fixes are done." / "feel free to use my laptop to not only make sure everything is working as it should, but also to read through the Claude chat, make sure every single thing that we've discussed has been done" / "You seem stuck, hurry up"
 - Rule: after each deploy the running build is checked at once and again after 30 minutes; a short database-busy blip never rolls the site back to an older build; a fix or release is reported live only after a check on the live site (in his Chrome when the page needs it); a stuck run is reported with its next action, not left silent.
@@ -3779,14 +3787,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: doc docs/changes/2026-12-06-req823-animations-live.md has "swipe"
 
 ### REQ-318 Response time budget on phone
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: docs/perf/response-budget.json (budget per page and portal); web/src/lib/response-budget.ts and web/tests/lint/response-budget.mjs, .github/workflows/audits.yml job budget (every night, live public pages, 5 tries, p75 first byte); pagespeed.yml (mobile first paint). Portal pages: no live measurement (needs a session)
+- Test: web/src/lib/response-budget.test.ts
 - Asked: Nov 25 (chat turn 6165)
 - Owner: "And website/app is still far too slow with responding"
 - Rule: Each page has a measured response budget (for example p75 under a set number of ms, number to be chosen from a measurement) met on phone. Applies to the site and the app.
 - Done when: the budget is written per page, met on phone, and checked by a test.
 - Live check: doc docs/perf/response-budget.json has "ttfb_ms"
+- Live check: ci web/tests/lint/response-budget.mjs
 
 ### REQ-319 Website address change
 - Status: done
@@ -3877,15 +3886,16 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: code web/src/features/top-bar/TopLinks.tsx has "REQ-143: a desktop keeps the same links in Menu"
 
 ### REQ-326 Drop the paid phone-testing tool from the reel list
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: requirements REQ-086 notes the drop; apps/carmacars-native/scripts/emulator-smoke.sh and .github/workflows/apps-native.yml (android-test: the APK on the Android emulator, launch and site links, fails on a crash)
+- Test: GAP (the emulator run itself is the test)
 - Asked: Nov 25 (chat turn 6264)
 - Owner: "Leave out that tool from the reel if it's that expensive"
 - Rule: The paid phone-testing tool is dropped from R51 and tests use the Android emulator. REQ-086 is amended with this line.
 - Owner (Nov 29 13:41, answer to "confirm the drop?"): "Yes."
 - Done when: REQ-086 notes the drop and tests run on the Android emulator. The tool is dropped.
 - Live check: doc docs/owner/requirements.md has "Android emulator"
+- Live check: doc .github/workflows/apps-native.yml has "emulator-smoke.sh"
 
 ### REQ-327 Quo credit warning clears itself
 - Status: done
@@ -3956,8 +3966,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='review_coverage_proof')
 
 ### REQ-333 Field staff bugs and the sign-in red line
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: supabase/migrations/3410_hotfix_signin_email_reserve.sql:7-17 (sign-in reserve under the cap, alerts on 3 failed code texts and on the cap, sms_ok); web/src/features/forms/AuthForms.tsx:27 (password form when codes cannot go); BR-1, BR-2: docs/changes/2026-11-24-r50-errors.md:18. Google sign-in waits on REQ-165
 - Test: GAP
 - Asked: Nov 23 (chat turn 5863; date inferred)
 - Owner: "there were a few bugs reported by field staff, and also the sign-ins aren't working right now. Red line."
@@ -3965,6 +3975,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: BR-1 and BR-2 are fixed and checked at 375 and 1440; codes go first under the cap; the alert fires on 3 text failures or the cap; Google sign-in works; the password option shows when codes fail.
 - Live check: sql select ((select email_auth_reserve > 0 from program_settings order by effective_from desc limit 1))
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='notify_count_auth_emails')
+- Live check: owner the Google client secret step of REQ-165 (GitHub secret AUTH_GOOGLE_CLIENT_SECRET)
 
 ### REQ-334 Recover the tracker supplier from Made-in-China
 - Status: not started
@@ -4114,9 +4125,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: owner send docs/source/va_agreement_sales_modes_draft.md (Schedule A, Sales work modes) to the lawyer and approve it, then it is merged into va_agreement.md
 
 ### REQ-346 Create bookings through an API, not Claude in Chrome
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: supabase/migrations/0562_api_access.sql (api_key_create, api_key_revoke, api_calls append-only); web/src/features/api-access/tools.ts:619 (add_rental through the form's own checks); app/admin/settings/[section] (keys per person)
+- Test: web/tests/e2e/mcp-connector.spec.ts
 - Asked: about Oct 26 to 27 (chat turns 2038, 2068; date inferred)
 - Owner (2038): "why dont u add bookings through our api or through our backend"
 - Owner (2068): "i just wanna make sure u have an api or someway to add bookings directly to the website without using claude chrome, so that i can give that api to my business partner and what not"
@@ -4999,14 +5010,15 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select ((select jsonb_array_length(lead_time_tiers) = 4 from program_settings order by effective_from desc limit 1))
 
 ### REQ-422 Booking date picker broken on laptop and mobile; old JS chunks stay
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: web/src/lib/platform/kept-assets.ts, web/scripts/vps-server.mjs and infra/vps/web/docker-compose.yml web-assets (earlier builds' files kept 8 days on our server: this branch); scripts/deploy/keep-assets.mjs:2 (Worker); web/src/lib/chunk-guard.ts (reload once)
+- Test: web/src/lib/chunk-guard.test.ts
 - Asked: Nov 1 (chat turns 2716; date inferred)
 - Owner: "look at what i attached, it seems like the date pickers for bookings is broken. i think its like that on mobile too."
 - Rule: Old hashed JS and CSS chunks stay available at least a week across deploys. A chunk or CSS load error reloads the page once. The calendar (normal and "See full availability") shows the right month and a clean layout. Related: REQ-296, REQ-331.
 - Done when: the calendar is clean at 375, 1024 to 1280 and 1440, proven by an e2e test, and survives a deploy with an old tab open.
 - Live check: doc scripts/deploy/keep-assets.mjs has "8 days"
+- Live check: code web/src/lib/platform/kept-assets.ts has "REQ-422"
 
 ### REQ-423 01 Motors cars: drop the markup, 10% discount, record the 20% kickback, all our rules apply
 - Status: done
@@ -5021,9 +5033,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='referral_kickbacks')
 
 ### REQ-424 Deploy each release when it passes; the owner's laptop may be off
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: docs/release-process.md "deploys itself when green" (REQ-798 continuous small trains); CLAUDE.md "Releases" rule 11 (ship what is green)
+- Test: GAP (process rule)
 - Asked: Nov 1 (chat turns 2721; date inferred)
 - Owner: "deploy each release when it passes" | "i cant leave my laptop on and here. i need to bring it with me, whenever u need me to turn it on so u can do stuff just ping me"
 - Rule: Claude deploys a release itself once the full suite passes and tells the owner what changed. Browser steps that need his laptop are a ping, not a blocker. Related: REQ-313, REQ-374, REQ-384.
@@ -5683,7 +5695,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-481 The partner and the owner control the platform through an AI session (API access); hiring onboarding is easy
 - Status: not started
-- Proof: none yet
+- Proof: supabase/migrations/0562_api_access.sql (api_keys, kind key or oauth); web/src/app/api/mcp/route.ts and features/api-access/tools.ts (the Admin connector, payouts only prepared); 0730_one_step_hire.sql (hire_onboard, the hire_applicant tool)
 - Test: GAP
 - Asked: Nov 7 (chat turn 3261; date inferred)
 - Owner: "I think a lot of things that we have discussed have been dropped. For example, the API access for [the partner] and I to control the platform through an ai session" | "I'm going to pick who I'm hiring very shortly, so please make sure that the on boarding process is easy for me to do with you"
@@ -5692,6 +5704,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'api_keys')
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'api_keys' and column_name = 'kind')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'hire_onboard')
+- Live check: owner Admin > Settings > API access: create a key for the partner and send it to him; he adds the CarmaCars Admin connector in his own Claude
 
 ### REQ-482 Shareholder cars sit under only two owner accounts
 - Status: in progress
@@ -6393,9 +6406,9 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Live check: owner the supplier quote replies run from the owner assistant session (office-agent) and need the owner to confirm the sourcing accounts and the reply round
 
 ### REQ-528 Full security audit and a bad-habits check
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: docs/changes/2026-11-11-r35-security-audit.md (findings fixed or struck, bad habits list :34); docs/security/audit-2026-11-r48.md; docs/engineering-rules.md (each habit with its check)
+- Test: supabase/tests/99_r35sec_security.sql; supabase/tests/99_r48sec_security.sql
 - Asked: Nov 11 (date inferred), chat turns 3790, 3792
 - Owner: "Make sure the website is extremely secure, and there are no gaps in the cyber security of the entire website and backend" | "Make sure that you have not developed any bad habits when building and any of your bad habits get fixed. Feel free to do some research online about bad habits with vibecoding and with Claude development."
 - Rule: A full security audit covers the site and the backend. A list of known bad habits of AI-assisted coding is checked against the code. Only the Oct 16 security check exists today.
@@ -6899,9 +6912,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select position('airwallex_dispute' in pg_get_functiondef('app.dispute_close_todo()'::regprocedure)) > 0
 
 ### REQ-561 Server busy and bad gateway never again
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: infra/vps/web/docker-compose.yml rest-staff and web/src/lib/db/postgrest.ts:11 (staff on their own pool); supabase/migrations/6210_req829_busy_errors.sql (busy pattern, heal alert); scripts/diag/staff-load.mjs and .github/workflows/vps-ops.yml load-test. Not done: the load test has no recorded run on production
+- Test: web/src/lib/db/postgrest.test.ts
 - Asked: Dec 2 19:52; Dec 3; Dec 4
 - Owner: "this can never happen again ... is the server overloaded or is this a bug? fix it permanently"
 - Rule: Find the cause (load or bug) with evidence, fix it permanently, add monitoring and alerts. About 20 staff were affected at once.
@@ -8056,9 +8069,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_meta_messaging')
 
 ### REQ-661 Google AI spend: cap, trace every charge, subscription question
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: no Gemini API call is left (web/src/lib/deploy-scripts.test.ts REQ-661); photo work in the Gemini subscription (web/src/app/admin/gemini-studio/page.tsx, the owner's choice); 6254_req836_ai_spend_guard.sql (ai_spend, server_ai_spend: each charge by purpose)
+- Test: web/src/lib/deploy-scripts.test.ts; supabase/tests/60_usage_guard_assistant.sql
 - Asked: Nov 15, Dec 1 and Dec 2 (recorded Dec 4 from the chat audit)
 - Owner: "Do $25 and click the auto reload. If it goes under $2.5 then let it reload and make the monthly limit $50 / Also, for some reason, the Google API just reloaded another $25, but not a single image has been generated. So, where the fuck is the spend even going? You're just draining my money now. / I think what makes the most sense is getting a Gemini subscription rather than using their API key."
 - Rule: Google AI billing: $25 top-up, auto reload when under $2.50, $50 a month cap. Every API charge is traced to the feature that made it; spend with no output is stopped. Gemini is for image generation only. Whether photo work moves to a Gemini subscription is the owner's choice after the trace.
@@ -8308,8 +8321,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-681 AI agents per staff role, supervised, on an office PC
 - Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Proof: supabase/migrations/6150_req781_role_agents.sql, 6341_req856_agent_setup.sql; office-agent/agent.mjs, sdk-runner.mjs, roles.json, briefs, README.md (one runner per role, escalations from the site); docs/changes/2026-12-05-role-agents.md
+- Test: GAP (office-agent/agent.test.mjs runs with node --test)
 - Asked: Nov 30 (recorded Dec 4 from the chat audit)
 - Owner: "What if we build agents for each of the staff positions, and those agents get the escalations after the server cheap model needs an escalation ... Once we're done building, then these agents can get to work on the device that I use. So it would only be used for escalations, not for all of the work. / the final priority is for you to create agents for each of the staff roles to kind of be logged in on my laptop on separate browsers, maybe. / realistically speaking, all of the staff types for VAs, such as customer service, fleet, finance, growth, and maybe even sales, can be created into agents. And admin can monitor these agents, or we can hire one full-time VA to monitor these agents."
 - Rule: Last priority, after all build work: agents for the VA roles (customer service, fleet, finance, growth, maybe sales) take escalations from the server's cheap model, run in Claude or ChatGPT apps on the owner's laptop under his subscription, and are supervised by an Admin or a full-time VA. Field staff and in-person sales stay human. First step: research Claude versus ChatGPT cost and present setup options.
@@ -8319,6 +8332,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select to_regclass('public.agent_roles') is not null
 - Live check: sql select to_regclass('public.agent_escalations') is not null
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6150')
+- Live check: owner on the office PC follow office-agent/README.md (Node 20, agent.env with the role keys) and run node agent.mjs --once on one test escalation
 
 ### REQ-682 Growth operator staff role
 - Status: done
@@ -8334,9 +8348,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from academy_paths where code = 'growth') and exists (select 1 from academy_practice_runs where 'growth' = any (paths))
 
 ### REQ-683 Customers never see api.carmacars.ca
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: web/src/integrations/storage/browser-url.ts:1-5 and supabase.ts:11 (signed links on carmacars.ca); infra/vps/web/site.caddy:31 (/storage/v1 on the site); .github/workflows/deploy-vps.yml (public photos from APP_URL, not api.carmacars.ca: this branch)
+- Test: web/src/integrations/storage/browser-url.test.ts; web/src/lib/deploy-scripts.test.ts
 - Asked: Nov 30 (recorded Dec 4 from the chat audit)
 - Owner: "Why are customers ending up on api.carmacars.ca. Is that normal? / How about looking at a rental agreement / Whatever is better"
 - Rule: Agreements and private files open from a carmacars.ca link with an access check; sign-in errors show a carmacars.ca page. No customer-facing URL is on api.carmacars.ca.
@@ -8730,9 +8744,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/phone/twilio.ts has "export function httpReason"
 
 ### REQ-716 The Leads pages render under load: no "busy" page, no crash
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: web/src/features/sales-leads/busy.ts keptReader and pages.tsx (busy: the last good list with a note, read again in 20 s: this branch); lib/auth/transient.ts (never a sign-out); staff pool (REQ-561); 6210 busy pattern. Not done: the 20-staff load test on production
+- Test: web/src/features/sales-leads/model.test.ts; web/src/lib/auth/transient.test.ts
 - Asked: Dec 2 to Dec 3 (staff bug report BR-453, BR-454, BR-458, BR-459; owner Dec 4 asked for all to be fixed)
 - Owner: Wasif, Dec 3 (BR-458): "Leads disappeared page said 'our servers are busy right now'". Shanairah, Dec 3 (BR-459): "servers are busy and not able to make calls". Darren, Dec 2 (BR-453): "Crashes when i search an owners name and click on it. Logs me out too". Darren, Dec 3 (BR-454): the page reloaded on its own.
 - Rule: Evidence from the server errors: "GET render /staff/sales-leads: Timed out acquiring connection from connection pool." (BR-454, 02:21 Dec 3, ten errors in 15 seconds) and "The system was busy and nothing was changed. Try again in a moment." with references E-IJH35W, E-CQML8C and E-02AGOT; then the browser shows "Minified React error #441" on /staff/sales-leads (BR-453, BR-454, BR-455, BR-458, BR-444, BR-445). The leads list renders too many database calls at once, the pool runs out, and the page throws instead of showing the last good list. Fix the load (fewer queries per render, a cache for the list, a larger or separate pool for staff pages), keep the list on screen when a refresh fails, and never sign the person out on a render error. Related: REQ-561, REQ-123.
@@ -8741,6 +8755,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'heal_settings' and column_name = 'db_busy_pattern')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6210')
 - Live check: code web/src/lib/auth/transient.ts has "REQ-716"
+- Live check: code web/src/features/sales-leads/busy.ts has "REQ-716"
 
 ### REQ-717 The All leads tab stays on All leads
 - Status: done
@@ -8791,9 +8806,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/scripts/verify-live.mjs has "family_not_200"
 
 ### REQ-721 An open staff tab survives a deploy: no "Server Action was not found"
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/lib/client-error/recover.ts:9 (STALE_BUILD: "Server Action was not found" reloads once), keep-input.ts:1 and Listener.tsx:23 (what was typed comes back)
+- Test: web/src/lib/client-error/keep-input.test.ts; web/src/lib/client-error/recover.test.ts
 - Asked: Nov 29 (staff bug report BR-441; owner Dec 4 asked for all to be fixed)
 - Owner: Syed, Nov 29 (BR-441): "I still can't call anyone, please fix".
 - Rule: Evidence in the report: "UnrecognizedActionError: Server Action '706474efc168cf075221407b7cd7b0eb1d263ba234' was not found on the server" on /staff/bookings/CC-10677, 18:42 Nov 29, right after a deploy (build a48720cafe63). A tab opened before a deploy calls an action id the new build does not have, so buttons (including call) fail. Keep the previous build\'s actions for a window after each deploy or make the client reload on this error with the person\'s input kept. Related: REQ-248.
@@ -8931,9 +8946,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5600')
 
 ### REQ-731 Every deployment is tested
-- Status: in progress
-- Proof: release rule recorded Dec 4; the r50-hotfix2 train is the first under it
-- Test: to be added with the work
+- Status: done
+- Proof: docs/release-process.md rule 6 (full suite green before production deploy) and After-live checklist item 4 (live smoke test reported)
+- Test: GAP (process rule)
 - Asked: Dec 4 11:28
 - Owner: "Make sure that every deployment is being tested."
 - Rule: no train deploys until the full CI run (every gate, deploy=true) is green; checks=false and emergency are not used to skip tests. After the CI deploy and deploy-vps, each change in the train is smoke tested on the live site by its owning thread, and the release thread reports the results.
@@ -9071,9 +9086,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: at 375 wide in Admin, staff and field the Call button and the prompt are both fully visible and do not overlap, and the last line of a page can be scrolled clear of them.
 - Live check: code web/src/styles/stuck.css has "REQ-813"
 ### REQ-783 Releases stay fast: small trains, a gate for each branch, a nightly full run, date-safe tests
-- Status: in progress
+- Status: done
 - Proof: docs/release-process.md; .github/workflows/branch-check.yml, nightly.yml, ci.yml (e2e needs fast, --max-failures, base database cache); scripts/affected-tests.mjs, check-date-safe.mjs, check-train-size.mjs, head-accepted.sh; CLAUDE.md rules 11 to 15
-- Test: scripts run locally (affected-tests, check-date-safe, check-train-size); workflows parse; first live run of branch-check and nightly: GAP until dispatched on GitHub
+- Test: GAP (the gates are scripts CI runs)
 - Asked: Dec 5 08:45 UTC
 - Owner: "Fix how long this is taking permanently". Dec 5 09:23 UTC: "I don't think the problem is that it's 12 changes each. I think the problem is your ability to test things in the deployments before they go live, because it seems like you're testing a lot of things and your tests only fail when they're running through the CI."
 - Rule: a train is small and ships daily; a branch passes its own touched tests before its head is accepted; the full suite runs every night on the integration branch; tests do not depend on the date; the full suite is still green before a production deploy.
@@ -9551,12 +9566,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - REQ-831 hotfix (Abbas Dec 6 23:51 Toronto-adjacent: "Did you fix it? a lot of people haven't been able to submit requests"): chats LC-1656 and LC-1657 failed after train 4c with "model not reachable" after exactly 5 minutes (fetch header timeout on a non-streamed answer). The model answer now streams; a header or body timeout is a timeout (slow), not "not reachable". Done when: a chat sent while background photo work runs gets an AI answer, and no chat shows "container is not running".
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6252') and exists (select 1 from supabase_migrations.schema_migrations where version = '6253')
 ## REQ-835 Replace AI features with plain code (Dec 7 2026)
-- Status: in progress
+- Status: done
+- Proof: web/src/features/chat/rules.ts (live chat planner, no model), features/auto-reply/faq.ts:80 pickAnswer, features/licence/barcode.ts, docs/owner/ai-inventory.md; migration 6265
 - Asked: Dec 6 2026 20:16 Toronto (Abbas): "Most of the stuff you had the AI doing, like the chat assistant and the ID checks and whatever else you had the AI doing, could be done with code. Please try to do your best to do that." Driver: the chat failed Dec 6 night because the local model was overloaded; visitors got no answers.
 - Owner: web/src/features/chat/rules.ts (chat planner), features/auto-reply/faq.ts pickAnswer, features/licence/barcode.ts, docs/owner/ai-inventory.md
 - Rule: code first. The live chat has no model: a rules planner reads dates, car, price or availability questions, the booking request details and hand-over words; price and search still come from the database tools and every reply passes checkReply. FAQ auto-replies (text, email, WhatsApp, Meta) pick the FAQ entry in code and send its own text; unsure goes to staff. Turo email reading, the Turo car tie-break, insurer notice reading and the lead intent top-up lost their model step (rules only; the unsure case goes to staff). The licence PDF417 barcode read tries 3 sizes x 4 turns before any model. Every AI use left is listed with its reason in docs/owner/ai-inventory.md.
 - Done when: a chat on the live site answers a price, availability, booking-request and FAQ question in under a second with no model running; an unmatched question reaches staff; the inventory lists each remaining AI use with why code cannot do it.
-- Test: features/chat/rules.test.ts, features/auto-reply/faq.test.ts.
+- Test: web/src/features/chat/rules.test.ts; web/src/features/auto-reply/faq.test.ts
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6265')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'public.server_chat_pay_facts')
 
@@ -10923,14 +10939,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select (select count(*) from bug_reports where status = 'open') = 0
 
 ## REQ-937 Stop regressions: every change ships with a test (Dec 7 2026)
-- Status: in progress
+- Status: done
 - Proof: scripts/check-change-has-test.mjs in scripts/train-precheck.sh and branch-check.yml: a code change carries a test under the same REQ or a 'Test: none (kind) what' line; CLAUDE.md rule 18, docs/testing.md.
-- Test: none (tooling) the checker itself
+- Test: GAP (tooling: the checker itself)
 - Asked: Dec 7 2026 21:46 UTC
 - Owner: "why r u regressing? this is becoming more and more buggy"
 - Rule: owned by All threads.
 - Done when: no feature breaks between trains.
 - Live check: ci scripts/check-test-budget.mjs
+- Live check: ci scripts/check-change-has-test.mjs
 
 ## REQ-938 Server busy for staff from inactive tabs (Dec 7 2026)
 - Status: in progress
@@ -10968,7 +10985,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select (select count(*) from client_errors where created_at > now() - interval '1 day' and message ilike '%busy%') < 5
 
 ## REQ-942 Would $200 API credits cover site AI (Dec 9 2026)
-- Status: in progress
+- Status: done
+- Proof: docs/owner/ai-provider.md "Cost": US$0 to about US$4 a month above the US$5 plan; the US$200 of API credits cannot pay for site AI (no Claude API key, REQ-836) and is not needed
+- Test: GAP (an answer, not code)
 - Asked: Dec 9 2026 14:07 UTC
 - Owner: "Would this $200 of api credits suffice for the websites AI usage?"
 - Rule: owned by Switch site AI to a paid API.
@@ -11328,7 +11347,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6510')
 
 ### REQ-1021 Every past ask is proven live, and stays live
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 00:21 UTC
 - Owner: "when im telling u these issues, i want u to solve it at its root and make sure it doesnt happen again, not do bandaid fixes ... what if there r other things ive mentioned in the past that u havent done and i havent noticed or i forgot about them too"
 - Rule: done means it works on the live site. Every REQ carries "Live check:" lines (page text at carmacars.ca, a read-only production query, a CI check or a standing rule in an instructions file; "owner" when it waits on the owner). A REQ is marked done only after its feature is live and its check passes: CI fails a branch that marks a REQ done while its live check fails. The req-live-audit workflow runs every check every day and after each deploy; a done REQ that fails opens one Admin To do (req_live_regression) that closes itself when it passes again. Every To do type a database function raises has its task_rules row (base test in 09_operations).

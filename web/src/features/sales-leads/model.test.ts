@@ -193,3 +193,17 @@ test('REQ-215 (7041): each intent chip names where it came from; a score made be
   assert.deepEqual(chips.map((c) => `${c.text} ${c.from}`), ['$500/week from a call', 'SUV from cars viewed on the site', '2 weeks from a call']);
   assert.deepEqual(intentChips({ signals: { car_class: 'suv' } }).map((c) => c.from), [null]);
 });
+
+test('REQ-716: a busy read keeps the person\'s last good list (5 minutes), any other error still fails', async () => {
+  const { keptReader } = await import('./busy.ts');
+  let t = Date.parse('2026-12-03T07:20:00Z');
+  const read = keptReader<string[]>(() => t);
+  const busy = () => Promise.reject(new Error('The system was busy and nothing was changed. Try again in a moment.'));
+  assert.deepEqual(await read('u1:all', async () => ['a', 'b']), { data: ['a', 'b'], keptAt: null });
+  t += 60_000;
+  assert.deepEqual(await read('u1:all', busy), { data: ['a', 'b'], keptAt: Date.parse('2026-12-03T07:20:00Z') });
+  await assert.rejects(read('u2:all', busy), /busy/);
+  await assert.rejects(read('u1:all', () => Promise.reject(new Error('Lead not found'))), /not found/);
+  t += 5 * 60_000;
+  await assert.rejects(read('u1:all', busy), /busy/);
+});
