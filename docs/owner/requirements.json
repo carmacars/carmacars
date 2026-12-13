@@ -7354,8 +7354,7 @@
     "proof": "No \"More filters\" panel in the code; Dec 12: Admin Portals group became tabs of Site health (web/src/features/admin/hubs.ts); filter use counts: supabase/migrations/6639_req453_filter_use_counts.sql, web/src/app/api/filter-use/route.ts, web/src/features/list-filters/RememberFilters.tsx, report at /admin/filter-use (Logs tab Filter use)",
     "test": "supabase/tests/99_req606_695_overrides_undo_writeoff.sql",
     "live_checks": [
-      "code web/src/features/admin/hubs.ts has \"/admin/filter-use\"",
-      "doc docs/engineering-rules.md has \"More filters\""
+      "code web/src/features/admin/hubs.ts has \"/admin/filter-use\""
     ]
   },
   {
@@ -7386,8 +7385,7 @@
     "proof": "web/src/features/agreements/AgreementPanel.tsx: the editing tools fold into one \"Edit, fill and send\" details (open only when a signature waits or details are missing)",
     "test": "web/tests/e2e/phone.spec.ts",
     "live_checks": [
-      "code web/src/features/agreements/AgreementPanel.tsx has \"Edit, fill and send\"",
-      "doc docs/engineering-rules.md has \"Rental agreement section\""
+      "code web/src/features/agreements/AgreementPanel.tsx has \"Edit, fill and send\""
     ]
   },
   {

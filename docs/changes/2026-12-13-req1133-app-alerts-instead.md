@@ -10,3 +10,8 @@ Every notice a customer or staff member gets now has an app alert, except sign-i
 
 ## For staff
 - Every staff notice can now reach the app as an alert, and the same switch can replace its texts and emails.
+
+## Guides
+
+- renter/after-your-trip
+- owner/notices-profile-and-leaving

@@ -25,3 +25,7 @@ The app now uses more of the phone itself:
 
 ## For owners
 - The widget shows what your cars earned this month.
+
+## Guides
+
+No guide change: these are phone extras (calendar, quick actions, widgets, wallet) on top of the same screens and steps as the website.
