@@ -42,6 +42,12 @@ Local e2e runs use the CI build: `npm run build:worker` (webpack) then `node scr
 12. **Never write account, card or ID numbers in the repo.**
 13. **DB tests always run on a database built fresh from migrations.**
 
+## Standing owner rules (REQ-128, REQ-350, REQ-539)
+
+- Never press Book it now or accept an offer for a renter; only the renter accepts (REQ-128).
+- Answer your own questions with a founder mindset: look it up and decide; ask the owner only for passwords, money, legal or identity steps (REQ-350).
+- Finish every open item before asking, then ask once, with every question and every access needed together (REQ-539).
+
 ## Page density (REQ-1036, Abbas Dec 12: "never build stuff that's overly informative anymore")
 
 Every portal page follows docs/style-guide.md "Density": one job per view (tabs, not stacked sections), status first and

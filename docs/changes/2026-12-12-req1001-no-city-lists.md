@@ -7,3 +7,4 @@ No guide change: public pages lose a list of links; no portal screen or step cha
 
 ## For renters
 - Car pages, the home page and About are shorter: one "Where we deliver" link replaces the lists of cities.
+- Search pages no longer end with a list of city links (Dec 13: the About block on make, model, car, guide and place pages, web and app).

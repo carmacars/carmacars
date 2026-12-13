@@ -2317,7 +2317,7 @@
     "proof": "none yet",
     "test": "to be added with the work",
     "live_checks": [
-      "doc docs/testing.md has \"every function of every portal\""
+      "superseded REQ-1116 every page and click is reviewed on the app and the website (thread \"Review every page and click on app and site\")"
     ]
   },
   {
@@ -5107,7 +5107,7 @@
     "proof": "none yet",
     "test": "GAP",
     "live_checks": [
-      "doc docs/release-process.md has \"test run is failing\""
+      "superseded REQ-783 small daily trains replaced the one-release rule (Abbas Dec 5, \"Fix how long this is taking permanently\")"
     ]
   },
   {

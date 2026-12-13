@@ -7,7 +7,7 @@ import { pickSimilar } from '@/features/seo/steer';
 import type { ShellProps } from '@/features/seo/Shell';
 import { getSeoLinks } from '@/features/seo/data';
 import { napAddress } from '@/features/seo/business';
-import { businessInfoRows, coreLinks, CORE_PLACES, CORE_USES, type BusinessInfoIn } from '@/features/seo/landing-ld';
+import { businessInfoRows, coreLinks, CORE_USES, type BusinessInfoIn } from '@/features/seo/landing-ld';
 import { KIT_ICON } from '@/features/kit/KitText';
 import type { KitSection } from '@/features/kit';
 import type { ServiceKey } from '@/features/services/catalog';
@@ -77,17 +77,15 @@ export async function reviews(): Promise<PageBlock[]> {
       meta: [month(r.month), s.scope === 'fleet' ? r.vehicle_label : null, r.source_label, r.rewarded ? 'Received reward points' : null].filter(Boolean).join(', '), reply: r.reply })) }];
 }
 
-/** BusinessInfo: the business's facts, then the ways to rent and the core cities. */
+/** BusinessInfo: the business's facts, then the ways to rent (REQ-1001: no list of cities). */
 export async function business(prices?: BusinessInfoIn['prices']): Promise<PageBlock[]> {
   const [s, f, t, links] = await Promise.all([getSettings(), getFacts().catch(() => null), getTokensLite().catch(() => null), getSeoLinks().catch(() => [])]);
   const rows = businessInfoRows({ name: s.business?.name || s.brand_name, address: napAddress(s).line, phone: s.phone_display, email: s.public_email,
     hours: s.opening_hours_text, serviceArea: s.service_area, minAge: f?.min_renter_age ?? null, licence: t?.licence || null,
     prices: prices ? { monthDays: t?.monthDays ?? null, hst: t?.hst ?? null, ...prices } : undefined });
   const uses = coreLinks(links, CORE_USES, 'use');
-  const places = coreLinks(links, CORE_PLACES, 'location');
   return [{ t: 'facts', title: `About ${s.brand_name}`, rows },
-    ...(uses.length ? [{ t: 'links', title: 'Ways to rent', items: [...uses.map((l) => ({ label: l.name, to: l.path })), { label: 'Requirements to rent', to: '/requirements' }] } as PageBlock] : []),
-    ...(places.length ? [{ t: 'links', title: 'Car rental by city', items: places.map((l) => ({ label: `Car rental in ${l.name.replace(/ \(.*\)$/, '')}`, to: l.path })) } as PageBlock] : [])];
+    ...(uses.length ? [{ t: 'links', title: 'Ways to rent', items: [...uses.map((l) => ({ label: l.name, to: l.path })), { label: 'Requirements to rent', to: '/requirements' }] } as PageBlock] : [])];
 }
 
 /** ServicePromo: the other services as cards with their line, price and link (seo-b/kit.ts promo, the one copy). */
