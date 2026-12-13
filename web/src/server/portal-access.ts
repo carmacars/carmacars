@@ -67,8 +67,8 @@ export const STAFF_ONLY = {
   renters: ['cs', 'finance', 'fleet', 'sales'],
   addCar: ['cs', 'fleet', 'sales'],
   finance: ['finance'],
-  // r50 hotfix 2 (5120): Insurance replacements, for Finance and customer service (never Field)
-  insurance: ['finance', 'cs'],
+  // r50 hotfix 2 (5120): Insurance replacements, for Finance and customer service (never Field); REQ-114 (7110): sales too
+  insurance: ['finance', 'cs', 'sales'],
 } as const satisfies Record<string, readonly Fn[]>;
 
 // the staff pages whose check the layout runs first (the homes and the shared Admin and staff pages)

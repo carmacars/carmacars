@@ -607,8 +607,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-136 Insurer emails that bounce are caught, retried and never silent
 - Status: in progress
-- Proof: branch r51-staff (not on main, not live): migration 5204 (email_bounces, app.server_email_bounce, insurers.claims_email and claims_phone, the version marked bounced, the To do with the allowlist request, the fallback send, insurer_delivery); web/src/app/api/inbound/bounce, features/email-bounces/ndr.ts, scripts/turo-gmail.gs (owner: paste and run setup), send-outbox X-Outbox-Ref; DMARC recommendation in docs/changes/2026-11-27-r51-staff.md (DNS not changed)
-- Test: retired by REQ-789 (99_r51_insurer_bounces.sql); web/src/features/email-bounces/ndr.test.ts
+- Proof: migration 5204:100 (app.server_email_bounce: version bounced, booking log, To do with allowlist request, one resend to claims_email); web/src/app/api/inbound/bounce/route.ts; features/insurance/InsuranceRental.tsx:120-123 (delivery per version). Bounces reach the site only through scripts/turo-gmail.gs in the mailbox that receives them
+- Test: web/src/features/email-bounces/ndr.test.ts
 - Asked: Nov 27 18:22
 - Owner: "emails coming from blindspotcarrental @ carmacars are not getting passed insurance's firewall. can u fix that and make sure it doesnt happen again"
 - Rule: the cause is the insurer's accept list (550 5.7.129 RestrictedToRecipientsPermission; SPF, DKIM and DMARC passed), so the site cannot make the insurer accept the email; it makes every refusal visible and acted on. The site reads bounces (NDR and delivery reports) of insurer emails, marks the send failed on the invoice version and the booking, and raises one Admin To do with the reason, the adjuster, the insurer's general claims contact and an allowlist request ready to send. Insurers have a fallback claims email and phone; a bounced invoice or estimate goes again to the fallback once, in Blind Spot branding, never naming CarmaCars. Admin sees each insurer email's delivery (sent, delivered, bounced). DNS is not changed by Claude: moving DMARC from p=none to p=quarantine is a recommendation once every sender is aligned.
@@ -617,11 +617,12 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'server_email_bounce')
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'insurers' and column_name = 'claims_email')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5204')
+- Live check: owner In script.google.com (signed in as the mailbox that receives bounces of blindspotcarrental@carmacars.ca), paste the current scripts/turo-gmail.gs with its token and run setup once; then confirm one bounce shows on Admin > the insurer rental
 
 ### REQ-137 Insurer emails never go from rent@carmacars.ca
-- Status: in progress
-- Proof: branch r51-staff (not on main, not live): migration 5204 (app.insurer_not_from_rent on notification_catalogue, email_reply_to and notification_outbox); the catalogue already sends as blindspotcarrental@carmacars.ca; docs/changes/2026-11-27-r51-staff.md. SES sends it once the owner sets the SES keys (docs/email-providers.md); Resend until then
-- Test: retired by REQ-789 (99_r51_insurer_bounces.sql); web/src/features/insurance/insurer-sender.test.ts
+- Status: done
+- Proof: migration 5204:204-215 (app.insurer_not_from_rent triggers on notification_catalogue, email_reply_to, notification_outbox); 0187:48 (Blind Spot sender); web/src/features/insurance/insurer-sender.test.ts (build check)
+- Test: web/src/features/insurance/insurer-sender.test.ts
 - Asked: Nov 27 18:43
 - Owner: "DO NOT SEND IT FROM RENT@CARMACARS.CA"
 - Rule: insurer emails never go from rent@carmacars.ca: not as the From, not as the reply-to, not as the envelope sender, not as a Gmail send-as alias of rent@. The site sends them itself as blindspotcarrental@carmacars.ca (SES with its aligned MAIL FROM once the SES keys are set; Resend until then). A check fails the build if any insurer email template or sender setting uses rent@, and the database refuses such a setting. The Gmail alias or Workspace idea is dropped. The Definity bounce (5.7.129) is the recipient's accept list: the bounce To do work (REQ-136) stays.
@@ -1374,8 +1375,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-172 Owner exit terms: 2 months' notice, buyout at blue book plus 10%
 - Status: in progress
-- Proof: branch h51o-owner-terms (not on main): migration 5322 (Program settings exit_notice_months 2; app.give_exit_notice ends the notice at 2 months, a fleet lease car at its own lease terms; app.owner_buyout_request starts the 2-month clock on vehicle_buyouts.closes_by, Black Book value on file plus 10%, never a made-up price, Admin To do owner_buyout and emails owner_buyout_requested, staff_buyout_requested; app.owner_buyout_decide: Admin enters the value, accepts, declines, closes, email owner_buyout_decided); docs/source/v2_enrollment.md 12.1, 12.2, 12.5 and Schedule B (Exit Notice Period 2 months), v2_flat_rate_enrollment.md 10.1; owner portal web/src/app/owner/vehicles/[id]/page.tsx (Leaving: notice and Ask us to buy it, web/src/features/owner/OwnerForms.tsx); Admin web/src/features/admin/LeavingCard.tsx on /admin/owners/[id]; list-your-car says 2 months. REQ-178: owners on the old agreement keep 30 days until they accept owner-v4-5322 (published by 5322 with Requires acceptance, app.exit_notice_rule); fleet lease cars show their lease notice; an accepted buyout raises the To do owner_buyout_close (sale papers, lender payoff); no answer by closes_by lapses (app.job_buyouts_lapse, hourly)
-- Test: supabase/tests/99_h51o_owner_exit_terms.sql; supabase/tests/11_owners_forms_listings.sql (H, L); web/src/features/owner/exit-terms.test.ts
+- Proof: branch lszb3a-w12: migration 7112 (owner_leaving read by customer service and fleet through app.owner_leaving_json); web/src/app/staff/owners/[id]/page.tsx (LeavingCard, no answer buttons). Live: 5322:93,196 (notice, buyout), app/owner/vehicles/[id]/page.tsx:59-62, app/admin/owners/[id]/page.tsx:246
+- Test: supabase/tests/99_h51o_owner_exit_terms.sql; web/src/features/owner/exit-terms.test.ts
 - Asked: Oct 5 (https://claude.ai/chat/bfd46e48-ead1-417f-90a4-9ffd24a476e9)
 - Owner: "car owners must give us a 2 month notice if they want their car back or if they want us to purchase their car. if a vehicle owner wants, we can purchase their car for the blue book value plus 10% but we need that 2 month notice" (and after 6 months the company covers the transfer-back fees)
 - Done when: the owner agreement, the owner portal (ask for the car back or a buyout) and Admin show these terms, and a request starts the 2-month clock.
@@ -1384,15 +1385,17 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_buyout_request')
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-buyouts-lapse')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5322')
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_leaving_json')
 
 ### REQ-173 Leased and financed cars: lender permission and a "not advised" warning
-- Status: in progress
-- Proof: branch h51o-owner-terms (not on main): the permission choice for a financed or leased car already existed (ApplyWizard: I have it in writing, I do not have it yet, I will proceed without it, with the Form C warning; Title Agreement 7 and Form C); added the leased-car warning LEASED_NOT_ADVISED (web/src/features/owner/apply-schema.ts) on the application (ApplyWizard), the owner portal and staff Add a car (AddOwnerCar) and the VIN list (VinList). Methods unchanged: a leased car keeps Transfer (situation S6), the unprotected path stays open
-- Test: web/src/features/owner/exit-terms.test.ts; e2e: GAP
+- Status: done
+- Proof: web/src/features/app-words/owner-apply.ts:225 (LEASED_NOT_ADVISED), :235 (permission choices incl. proceed without); features/owner/ApplyWizard.tsx:464; owner-billing/AddOwnerCar.tsx:202; onboarding/VinList.tsx:82; apps/carmacars-native/src/ui/clients/owners/AddOwnerCar.tsx:184
+- Test: web/src/features/owner/exit-terms.test.ts
 - Asked: Oct 5 (https://claude.ai/chat/bfd46e48-ead1-417f-90a4-9ffd24a476e9)
 - Owner: "a leased vehicle can follow the same instructions as a financed vehicle but there should be a warning that it is not advised" / "the unprotected paths should be offered yes"
 - Done when: onboarding of a financed or leased car asks for the lender's permission, a leased car shows the warning, and the unprotected paths stay available.
 - Live check: sql select exists (select 1 from guide_sections where coalesce(published_md, '') ilike '%lender%')
+- Live check: code web/src/features/owner/ApplyWizard.tsx has "apply-leased-warning"
 
 ### REQ-174 The Oct 16 site audit findings
 - Status: done
@@ -1661,9 +1664,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: owner the store submission needs the owner Apple and Google developer accounts; widgets are not built
 
 ### REQ-085 Investor view
-- Status: in progress
-- Proof: merge 52ff1ccb (r50-hotfix2-seo); supabase/migrations/5162_r50h2_traction.sql (monthly active users and days rented on the deck and investor Home); "units" is not defined: confirm with the owner
-- Test: retired by REQ-789 (99_r50h2_seo_hiring_traction.sql); retired by REQ-789 (traction.test.ts)
+- Status: done
+- Proof: "units" read as days rented (the unit sold; fleet size stays off investor pages, REQ-430). migration 5162:66-68 (mau_web, mau_app, days_rented); web/src/app/investor/page.tsx:145; app/investor/deck/page.tsx:38; server/mobile/areas/investor.ts:49
+- Test: supabase/tests/03_flows.sql
 - Asked: Nov 26 15:42
 - Rule: investor deck and portal show monthly active users and units.
 - Done when: both numbers show.
@@ -1903,9 +1906,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5844')
 
 ### REQ-093 One agreement per owner and owner money rules
-- Status: in progress
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/0002_owners_vehicles.sql:98 (one Enrollment Agreement per owner), :220 (self-managed 0 share); 0007_owner_billing.sql:551-553 (kickback before the split); 3198:170 (install $150); 0008_incidents_claims.sql:333 (company_surplus)
+- Test: supabase/tests/01_rules.sql; supabase/tests/02_owner_month.sql
 - Asked: ~Oct 6 (T600)
 - Owner: One agreement per owner covers all cars; owner pays ServiceOntario, inspection and appraisal directly
 - Rule: CarmaCars collects only $100 tracker install (now $150) plus monthly fees plus first and last month insurance. Self-managed owners are paid 100% of owner revenue on the 10th. Claim leftover after repair on third-party owner cars stays with CarmaCars (lawyer or broker approves). Referral kickback is deducted before owner revenue.
@@ -2153,8 +2156,8 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-114 Insurer rental data on the rental
 - Status: in progress
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Proof: branch lszb3a-w12: migration 7110 (app.insurer_rentals_may adds sales: add, change, extend insurance replacements; money stays Finance or Admin); web/src/server/portal-access.ts STAFF_ONLY.insurance, features/admin/hubs.ts. Fields: 0016, 0019, 0025, 0031; VLF 0191; sender Blind Spot 0187:48
+- Test: supabase/tests/99_r50i_insurance_replacements.sql
 - Asked: Oct 2026 (T2200 to T2211)
 - Owner: "insurer rentals can be longer than 30 days"
 - Rule: Claim number, policy number, licence and adjuster details are saved on the renter profile or rental; insurer pays HST on top; VLF billed (target $20 a day); insurer rentals may exceed 30 days; the sales portal must let sales staff enter rentals and offers; the numbered company name (not CarmaCars) shows as the sender name on insurer emails.
@@ -2164,6 +2167,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='bookings' and column_name='insurer_adjuster_name')
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='bookings' and column_name='insurer_hst_cents')
 - Live check: sql select exists (select 1 from fee_types where code='vlf')
+- Live check: sql select pg_get_functiondef('app.insurer_rentals_may(uuid)'::regprocedure) like '%''sales''%'
 
 ### REQ-115 Nightly storage cleanup
 - Status: in progress
@@ -2426,8 +2430,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 
 ### REQ-201 The Blind Spot rental agreement is filled in completely
 - Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Proof: branch lszb3a-w12: migration 7113 (a charge typed into the Blind Spot agreement, VLF, LDW, T&LDW, PAP/PEC, Waiver Saver, winter tires, goes to the booking through booking_insurer_fees_set and booking_winter_tire_set; an amount that does not divide by the days stays on the form with the reason); web/src/features/agreements/boxes-saved.ts, BlindSpotBoxesForm.tsx, app agreements.tsx. Live: 0544 (boxes, write-back of insured vehicle, claim, km, fuel), 5561 (edit log)
+- Test: supabase/tests/99_req606_695_overrides_undo_writeoff.sql; web/src/features/blindspot/fill.test.ts
 - Asked: early Nov (chat turn 3002)
 - Owner: "Fuel levels and kms and every single detail like that needs to be filled in on the blindspot car rental agreement, it’s important." "the line with an x right below box 2 should have the renter's signature" "the line with an x in box 40 should have the renter's signature" "the per hour late needs to be filled out with the hourly late fee" "VLF should exist in box 43 as a total and to the left of 43 as its daily rate, NOT in the pre adjustment (48) box" "i assume i dont have to reexplain this for u for the underage fee and CDW and winter tires and LDW and T&LDW and PAP/PEC and Waiver Saver" "fuel out and fuel in need to be filled out" "total charges have to be accurate" "Some other fields r confusing about which car goes in, such as “insured vehicle information” being the car that was getting driven and replaced by a rental car during an insurer billed rental" "There should be a way to type directly into the agreement and it updates your data."
 - Rule: the Blind Spot rental agreement form is filled as listed (signatures in box 2 and 40, hourly late fee, VLF in box 43 with its daily rate, each fee in its own box, fuel and kms out and in, accurate totals, insured vehicle versus rental car in the right boxes) and Admin can type into it and the data updates.
@@ -2436,6 +2440,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: a generated agreement for an insurer rental and for a direct rental has every listed box correct and matches the booking totals, and typing in the form updates the booking.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='insurer_rental_json')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5561')
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'blindspot_charge_box')
 
 ### REQ-202 Cleaning fee for excessively dirty cars or smoking is 300
 - Status: done
@@ -2684,9 +2689,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='staff_schedules')
 
 ### REQ-223 Owner statements never show zero for rented cars
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Status: done
+- Proof: migration 6605 (statements complete on their own, rebuilt every 10 minutes, every owner gets one); 6483 (unpaid balance carried); 3111 (recompute)
+- Test: supabase/tests/99_r40_statements.sql; supabase/tests/99_r48rw_owner_money.sql
 - Asked: early Nov (chat turn 3696)
 - Owner: "Owner statements keep showing zero for everything and it’s very confusing because I have definitely been rentals on multiple of these cars"
 - Rule: an owner statement shows every rental, payout and fee of the period for the owner's cars; zero is shown only when there was none.
@@ -2837,9 +2842,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select not exists (select 1 from cron.job where command ilike '%settle_deposit(%')
 - Live check: sql select exists (select 1 from cron.job where jobname='carmacars-deposits-due' and active)
 ### REQ-237 Hide a booking's revenue from the owner, or show a lower amount, with itemized deductions
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: migration 0156 (owner_visibility, app.booking_owner_view, owner deductions itemized on the statement and portal); 0791 (hiding only on insurance replacements, REQ-465)
+- Test: supabase/tests/98_owner_hide.sql; supabase/tests/99_owner_visibility_insurance_only.sql
 - Asked: Oct 24 to 25 (chat turn 1871, 1873, 1876 and 1877)
 - Owner: "I just want to make sure that you implemented the thing where we can hide the revenue from a booking from a car owner and they don't see it right away | I more so want to be able to show a lower revenue amount or not show a booking at all to a car owner. | Those honest ways actually sound really good thank you"
 - Rule: Staff can hide a booking's revenue from the owner until it is shown or the statement is approved, permanently hide a no-revenue booking (the owner sees it as unavailable), and add written owner deductions that appear itemized on the statement. The lawyer approved the lower-management-percentage setting (clause 4.8) on Oct 25.
@@ -2941,9 +2946,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: view /robots.txt has "ClaudeBot"
 - Live check: view /robots.txt has "PerplexityBot"
 ### REQ-246 Partner invoice builder for body shops and tow trucks
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: migration 0547:148,250 (partner_invoice_json, partner_invoice_send); web/src/features/partner-invoices/Builder.tsx, PartnerInvoices.tsx:47-49 (by partner, by claim), RecordPayment.tsx; Admin referral partners and Finance Money > Partner invoices
+- Test: supabase/tests/99_kickbacks_repair_costs.sql; web/src/features/partner-invoices/model.test.ts
 - Asked: Nov 6 (chat turn 3064)
 - Owner: "In the partner section, for body shops and tow trucks and what not. We need to be able to write invoices to them for when they have a big check they are receiving for claim profits or Towing profits or storage profits, and they have to give us their kickback. We will be writing them a check for "outsourcing Repair" to Us) or something similar. Make sure to build an invoice builder for that section of the site and I wait to easily send it off to the respective shop and track the funds that have been sent over from each shop/claim."
 - Rule: The Admin partner section builds one invoice per shop and claim (kickback on a claim, towing or storage profit), sends it in one step and shows funds received per shop and per claim.
@@ -3028,9 +3033,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select (select offer_expiry_hours = 48 from program_settings order by effective_from desc limit 1)
 - Live check: sql select pg_get_functiondef('app.send_offer(uuid,uuid,text,timestamptz)'::regprocedure) ilike '%Pickup time has passed%'
 ### REQ-254 Body shop, tow and storage kickbacks and repair costs in profit and revenue
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: migration 0581 (app.profit_extras by car, owner, business; owners.show_profit_extras off by default); web/src/features/profit-extras/ProfitExtras.tsx:24,36 (period, CSV); app/admin/money/kickbacks/page.tsx:16, admin/owners/[id]/page.tsx:127, vehicle-page/VehiclePage.tsx:121, staff/money/page.tsx:53; app/owner/money/StatementsTab.tsx (OwnerExtras)
+- Test: supabase/tests/99_kickbacks_repair_costs.sql; web/src/features/profit-extras/model.test.ts
 - Asked: Nov 6 (chat turn 3115)
 - Owner: "Make sure to add body shop, kickback and tow kickback and storage kickback to each car and owner and business profit and revenue. And allow for there to be a way to input costs of repairs. Don't publicly show owners unless it is set up by staff."
 - Rule: Body shop, tow and storage kickbacks and repair costs show as lines at car, owner and business level with a date filter and CSV. Owners see none of it unless staff turn on a per-owner setting. Nothing on public pages.
@@ -3215,9 +3220,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: Each open request lists its quotes with EXW prices and a best-quote note sent to the owner, with no unanswered supplier message.
 - Live check: owner supplier and desk follow-up, artifacts not code
 ### REQ-271 An insurer-billed rental can be recorded with no date of birth
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: migration 2510_r40_insurer_no_dob.sql; insurer_rental_create (5120, 5560, 6568) takes a name only
+- Test: supabase/tests/99_r40_insurer_dob.sql; supabase/tests/99_req600_insurer_rental_edits.sql
 - Asked: Nov 12 (chat turn 4355 and 4357)
 - Owner: "It doesn't let me record those rentals. | Don't have them. This is getting frustrating"
 - Rule: An insurer-billed rental can be recorded with the renter's name and no date of birth (REQ-114 lists the other insurer fields).
@@ -3593,9 +3598,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: owner restore the Made-in-China account so the Quote Desk can show current quotes
 
 ### REQ-303 Owners sign agreements first; one clear owner path with next steps
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: migration 3800 (sign first), 4511 (stages, stall alerts, nudges, board); web/src/features/owner-path/SignGate.tsx, owner-stages/StageTracker.tsx on app/admin/owners/[id]/page.tsx:174-175 and app/staff/owners/[id]; owner-pipeline/Board.tsx on /admin/marketing/owner-pipeline and /staff/owner-pipeline (sales)
+- Test: supabase/tests/99_r50ow_sign_first.sql; supabase/tests/19_pipeline_documents.sql; web/src/features/owner-stages/model.test.ts
 - Asked: Nov 24 (chat turns 5937, 6061)
 - Owner: "The agreements should be signed before cars get transferred over. What are you talking about? You have to make this process for owners much more straightforward." / "when owners are trying to go through the process of getting started, it's not a simple accept or deny type of thing. They have to actually transfer the ownerships to our company's name. The process isn't intelligent or smooth enough yet. It needs very clear next steps and actions to take for salespeople as well as for owners."
 - Rule: The master agreement is made and e-signed before any car is added or approved. A stage tracker per owner and car (application, terms, agreements, documents, ServiceOntario transfer, registration, plate and insurance, inspection, listed) shows one next action per stage for the owner, Sales and Admin. Sales have a pipeline board with nudges and call scripts. Stall alerts fire. Admin can advance a stage with an audit entry. Applies to Almash EJAR and Boook listers.
@@ -3916,9 +3921,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='staff_live_map')
 
 ### REQ-330 Owners are told most new bookings fall through
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: emails/src/emails/owner_new_booking.mjs:33 (closing line); web/src/features/notifications/prefs.ts:118-122 (BOOKING_NOTE); NotificationPrefs.tsx:26-28; apps/carmacars-native/src/ui/clients/settings/NotificationPrefs.tsx:17
+- Test: web/src/features/notifications/prefs.test.ts
 - Asked: Nov 20 about 23:50 (chat turn 5762; date inferred)
 - Owner: "Give owners a little message or something or disclaimer when they turn in new booking or confirmed that majority of bookings do fall through due to lack of proper payment or coverage."
 - Rule: Turning on owner_new_booking or owner_booking_confirmed shows a note in the owner portal and the app, and the new-booking email ends with "Not confirmed until payment and coverage are complete." Built on branch r48-note (portal and Expo; the email line not yet added).
@@ -4206,9 +4211,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='blindspot_box_overrides')
 
 ### REQ-354 Extra insurer fees show only on insurer bookings
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: migration 0191:120-149 (booking_insurer_fees_guard, booking_line_insurer_fee_guard refuse the five fees on a renter-billed booking); web/src/features/insurers/fees.ts
+- Test: supabase/tests/99_insurer_extra_fees.sql; web/src/features/insurers/fees.test.ts
 - Asked: Oct 27 (chat turns 2151, 2153, 2158; date inferred)
 - Owner: "1. Only add those fields on for insurer bookings" | "No need to even show the fees on non insurer bookings."
 - Rule: VLF, LDW, T&LDW, PAP/PEC and Waiver Saver lines exist only on insurer-billed bookings. Renter-billed offers, bookings, invoices and agreements never show them.
@@ -4217,9 +4222,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='booking_insurer_fees_guard')
 
 ### REQ-355 Owner sign-up shows both agreements, filled; ServiceOntario forms filled
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: migrations 0640, 0205 (both agreements filled from the owner and cars), 3800 (signed at signup), 0122 and 0822 (ServiceOntario forms filled per car); web/src/features/onboarding/GovernmentForms.tsx on owner documents, admin and staff owner pages
+- Test: web/src/features/official-forms/official.test.ts; supabase/tests/99_r35q_form_signing.sql
 - Asked: Oct 27 (chat turns 2151, 2153; date inferred)
 - Owner: "when owner sign up, they're not seeing the two agreements that we've created, and the agreements aren't being filled out with their owner profiles and vehicles. The service Ontario forms also aren't being filled out." | "go ahead and upload the forms for urself what r u waiting on"
 - Rule: A new owner sees both agreements already filled from their profile and cars, and the ServiceOntario forms for each car are filled from the owner and car data. REQ-303 covers the order of signing, not the filled forms.
@@ -4296,9 +4301,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='deposit_settle_screen')
 
 ### REQ-362 Owners paid a flat monthly amount per car have their own terms and agreements
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: migration 0196 (vehicle_owner_arrangements flat_monthly on the statement and payout); 0205:60-75 (resign true on a pay model switch); web/src/features/owner-billing/CarTerms.tsx:130-147
+- Test: supabase/tests/99_flat_monthly_owner_pay.sql; supabase/tests/99_flat_rate_owner_agreements.sql
 - Asked: Oct 27 (chat turn 2226) and Oct 30 (chat turn 2365); dates inferred
 - Owner (turn 2226) "some cohosts dont care for monthly splits or paying us for insurance, they just want a monthly payment per car. we need a way to reflect that."
 - Owner (turn 2365) "For the car owners that are going to be on a flat rate monthly paid to them per car, they need their own set of agreements"
@@ -4308,9 +4313,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='owner_flat_agreements_awaiting_lawyer')
 
 ### REQ-363 Revenue statement can carry insurance and one-off charges
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: migration 0204 (fees taken from the revenue statement, no debit); 1155:338-358 (balance carried forward); 1156 owner_invoice_deduct_from; 3270 owner_use_deduct_on; 6605 (still owed carried)
+- Test: supabase/tests/99_owner_fees_from_statement.sql; supabase/tests/99_r35g_owner_statement_periods.sql
 - Asked: Oct 30 (chat turns 2358, 2496, 2498; date inferred)
 - Owner: "Need to be able to bill insurance for certain owners out of their revenue statements" | (turns 2496, 2498) one owner's first-and-last and registration costs are "coming out of his revenue"
 - Rule: An owner can be set to "Take from their revenue statement" instead of a bank debit. The monthly insurance and other owner invoices show as an itemized deduction on the statement, a shortfall carries forward, and nothing is debited from the bank. One-off charges (first and last, registration) follow the same rule. REQ-237 covers hiding a booking and itemized deductions on a booking, not billing owner invoices from the statement.
@@ -4393,8 +4398,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select ((select hiring_evening_reminder from program_settings order by effective_from desc limit 1))
 
 ### REQ-370 Staff upload renter documents; adjuster and claim card editable; coverage-proof error gone
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: migration 0183 (staff_document_register: coverage record made with no coverage option, no coverage error), 0234 (adjusters); web/src/features/admin/StaffDocUpload.tsx in booking-page/BookingPage.tsx:450,489 (Review tab, every status); BookingPage.tsx:500 (InsurerClaimEdit at any stage)
 - Test: GAP
 - Asked: Oct 28 (chat turns 2277, 2279, 2281, 2285; date inferred)
 - Owner: "we have to be able to input documents manually for renters such as the insurance policy. Also, we have to have a section to input the adjuster details for insurer billed rentals." | "There's an error that shows up every time u try to upload the license and insurance, even if u do an override. It says there must be coverage. This is for insurer billed rentals. This also must be fixed immediately"
@@ -4517,9 +4522,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='person_initials')
 
 ### REQ-381 Insurance company drop-down
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/insurers/InsurerSelect.tsx and companies.ts (Other, type it), used in features/portal/CoverageSection.tsx, admin/StaffDocUpload.tsx, agreements/AgreementActions.tsx, portal/CompleteDetails.tsx
+- Test: web/src/features/insurers/companies.test.ts
 - Asked: Oct 28 (chat turn 2320; date inferred)
 - Owner: "Drop down menu with insurance company's"
 - Rule: Every field where the renter's own insurer is typed (portal coverage upload, staff document upload, Agreement card) is a list of Canadian insurers plus "Other (type it)", from one shared list module.
@@ -4664,9 +4669,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select ((select delivery_origin_address like '%Eglinton%' from program_settings order by effective_from desc limit 1))
 
 ### REQ-394 Adjusters and insurers stored in the database; insurer rate sheet
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: migration 0234 (insurer_adjusters, inline add, text migrated; rate sheet by_car :358); 5564:16 (by_adjuster); web/src/app/admin/insurers/page.tsx:21-49 (by class, insurer, adjuster), insurers/[id]/page.tsx:109 (by car)
+- Test: supabase/tests/99_insurer_rates.sql; web/src/features/insurers/by-insurer.test.ts
 - Asked: Oct 31 (chat turn 2470; date inferred)
 - Owner: "it'll be a different contact for each adjuster, insurance companies usually have a few different adjusters so you should be giving an option to add an adjuster and insurance company and they get added to our database and that helps build a ratesheet of everything we've billed to each insurance company by class and by car"
 - Rule: A booking can pick or add an insurer and an adjuster inline, saved to the database (several adjusters per insurer, a billing contact per adjuster). Existing text is migrated. The insurer rate sheet shows everything billed per insurer by class, by car and by adjuster.
@@ -5081,9 +5086,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='crawler_guard_check')
 
 ### REQ-430 Investor workbook with actuals, forecast and pro forma; live on the investor portal
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: migration 0420:170-215 (finance_model_read Admin only, investor_model_terms the investor own terms only); web/src/features/finance-model/engine.ts, workbook.ts; app/investor/model (live view, Excel, PDF), app/admin/money/model
+- Test: web/src/features/finance-model/engine.test.ts
 - Asked: Nov 1 (chat turns 2763, 2770, 2772, 2774, 2777; date inferred)
 - Owner: "We need a sheet like this for carmacars to show investors" | "Use a 7k car and 25 days a month rented instead and show $80 a day." | "There needs to be a proforma and forecast model" | "And included 'actuals' then leading projections off those actuals" | "Can u have these spreadsheets as live and auto updating on the investor portal? Downloadable but on the website it's viewable as live"
 - Rule: A share-safe workbook (summary, investment calculator, fund-a-car example at $7,000, $80 a day, 25 days) and an internal workbook (company P&L, Actuals, 36-month forecast, 5-year pro forma, forecast projecting from the latest actual month). Each investor sees their own live numbers and calculators on the portal with a "Download as Excel"; Admin sees the internal model with actuals from the database. The share copy never shows fleet size, utilization, insurance premium or costs. Investors never read internal or other investors' numbers. Related: REQ-085, REQ-311.
@@ -5285,31 +5290,33 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: page /turo-problems/alternatives-toronto has "RideAlike"
 
 ### REQ-448 Custom owner tiers: $580 a month or $200 troubled car; the tier is chosen on onboarding and never switches
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: branch lszb3a-w12: migration 7111 (app.owner_terms_list: every car with its pay, fleet lease tier and amount, fees and agreement), web/src/features/owner-billing/OwnerTermsList.tsx on Admin and Finance Owner money > Terms (the custom agreements listed). Live: 0710:216,266,371 (tier forced, kept), 0640 (lease, no insurance or management fee)
+- Test: supabase/tests/99_r33_fleet_supplier.sql; supabase/tests/99_req193_fleet_lease_terms.sql; supabase/tests/99_flat_monthly_owner_pay.sql
 - Asked: Nov 6 (chat turns 3174 to 3184; later 3248, 3361; dates inferred)
 - Owner: "[The fleet-lease owner's] details per car are either 580 a month, paid after a month on the 10th OR a troubled car that needs work at 200 a month." (turn 3176) | "Can't switch tiers. It stays as troubled car at 200/month that we pay [him]. He doesn't pay insurance or management fees. When we onboard one of his cars, it should be categorized as one of the two tiers for him." (turn 3178) | "Yes that's his insurance fee." (turn 3184) | "Also the agreements, such as [this owner] and idk who else. Don't forget this shit" (turn 3174) | "He'll mark his own cars as 200 or 580" (turn 3248, later: the owner marks the tier on his own portal)
 - Rule: Builds on REQ-193 (amounts only). Each car of this owner is tier $580 or tier $200 (the owner marks it on his portal, later quote wins). A troubled car never moves to $580. The $580 is paid on the 10th after the first month. No insurance fee and no management fee is charged to him. Every other custom owner agreement is listed.
 - Done when: onboarding one of his cars forces a tier; a $200 car cannot become $580; the $580 pays on the 10th after month one; no insurance or management fee is charged; the list of custom owner agreements is published.
 - Live check: sql select ((select fleet_lease_default_regular_cents = 58000 and fleet_lease_default_troubled_cents = 20000 from program_settings order by effective_from desc limit 1))
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='fleet_lease_agreements_awaiting_lawyer')
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_terms_list')
 
 ### REQ-449 An owner's insurance figure is set per owner; the owner audits all owners and sends the figures
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: branch lszb3a-w12: migration 7111 and web/src/features/owner-billing/OwnerTermsList.tsx (Owner money > Terms: each car with its own Insurance Fee from vehicle_fee_history, for the owner audit). Live: vehicle_fee_history per car (0002:233), Admin owner Terms tab
+- Test: supabase/tests/99_flat_monthly_owner_pay.sql
 - Asked: Nov 7 (chat turn 3244; date inferred)
 - Owner: "[An owner] should be paying a different figure for insurance. I'm going to do a full audit for all the owners myself and get back to you with the figures."
 - Rule: Insurance is stored per owner and per car, and the owner sends the new figures. A per-owner terms list is ready for his audit. The figure is not written in this repo.
 - Done when: each owner shows his own insurance figure in Admin once sent; a per-owner terms list exists; no figure is hard-coded.
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='owner_calc_insurance_fee')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='fleet_insurance_policies')
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_terms_list')
 
 ### REQ-450 The fleet-lease owner's portal is ready: agreements signed in the portal, VIN entry, pre-filled forms
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: migration 0710 (fleet_supplier_setup at signup, route, tiers, VINs), 3800 (agreements signed on the portal), 3730 (fleet_supplier_car_forms pre-filled); web/src/server/actions/onboarding.ts (owner_add_vins)
+- Test: supabase/tests/99_r33_fleet_supplier.sql
 - Asked: Nov 7 (chat turns 3244, 3248, 3358; dates inferred)
 - Owner: "Is [his] portal ready completely with his agreements and ready for him to input vins and it'll give me pre filled service Ontario forms or do u have questions for me?" (turn 3244) | "As for any car, he needs to make his own account and it'll ask him which route and depending on his route, it'll give him the docs he needs and requests the info we need. But the moment he signs up, have u set up his structure of car owner as a portal?" | "He's gonna sign his agreements on the portal not on paper with us so put that in there" (turn 3248) | "[He] is ready to create an account right" (turn 3358)
 - Rule: He signs up himself, picks his route, sees his own agreements, signs them on the portal (not on paper), enters VINs, and staff get pre-filled Service Ontario forms. His owner structure exists at sign-up. Open questions go to the owner in one list. Related: REQ-193, REQ-448, REQ-451.
@@ -5318,9 +5325,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='fleet_lease_default_notice_days')
 
 ### REQ-451 Service Ontario forms: made automatically, exactly the official forms with only the boxes filled, editable, easy to find
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: migrations 0022 (government_form_fields), 0122 (official forms filled, only text boxes), 0870 (editable, versions), 3730 (made when a car is added); web/src/features/onboarding/GovernmentForms.tsx on app/admin/owners/[id]/page.tsx:215 (More) and VehiclePage.tsx:317 (Records), each form one click to /admin/government-forms/[id]
+- Test: web/src/features/official-forms/official.test.ts; web/src/features/official-forms/edit.test.ts
 - Asked: Nov 7 (chat turns 3252, 3327, 3358, 3362, 3365; dates inferred)
 - Owner: "The service Ontario forms get filled out automatically right?" (turn 3252) | "i have no idea how to see the service ontario forms" | "make sure service ontario forms are actually being generated automatically" (turn 3327) | "The Service Ontario form stuff is done right" (turn 3358) | "Make sure the government forms are as editable as the rental agreementS" (turn 3362) | "The government forms have to be exactly from Service Ontario with only the boxes filled in" (turn 3365)
 - Rule: Builds on REQ-355. The forms are the official Service Ontario forms with only the boxes filled in from owner and car data, generated automatically when an owner adds a car, editable like rental agreements, and easy for staff and Admin to find from the car and owner pages.
@@ -5476,9 +5483,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select (app.settings()).debit_deposit_fee_bps between 1 and 1000
 
 ### REQ-465 Hidden-from-owner bookings only for insurance replacements
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: migration 0791 (owner_hide_insurance_only, bookings_owner_visibility_default; staff may hide only an insurance replacement); 0156 owner reads; 2480 statements leave hidden bookings out. Not built: the release crawl of every owner page, statement and export for a hidden booking
+- Test: supabase/tests/99_owner_visibility_insurance_only.sql; supabase/tests/98_owner_hide.sql; supabase/tests/99_r40_statements.sql
 - Asked: Nov 8 (chat turn 3327; date inferred)
 - Owner: "there are bookings hidden from owners, remove that setting for all bookings that are NOT insurance replacements rn"
 - Rule: The hidden-from-owner setting shows only on insurance replacement bookings, and is switched off now on every other booking.
@@ -5582,15 +5589,16 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_partner_contact_save')
 
 ### REQ-474 Owner onboarding: photos can be changed; the onboarding screens are clear; owners can upload a VIN list
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: migration 0821:98 (onboarding_photo_replace for owner, staff, Admin), 5610 (owner_add_vins); web/src/features/onboarding/VinList.tsx (paste or CSV upload), OnboardingPhotos.tsx; onboarding screens simplified (owner-path, owner-stages)
+- Test: web/src/features/onboarding/steps.test.ts
 - Asked: Nov 8 (chat turn 3327; date inferred)
 - Owner: "[the partner] fucked up his photos for onboarding, need a way for the photos to be changed. and the owner portal is insanely confusing for onboarding, for staff and admin and even the owner themself." | "also car owners should have the option to upload a list of VINs for easier workload"
 - Rule: Onboarding photos are replaceable by the owner, staff and Admin. The onboarding screens are simplified for staff, Admin and the owner. An owner uploads a list of VINs to add many cars at once (see REQ-194).
 - Done when: photos are replaced in onboarding; a usability pass by one new person finishes onboarding unaided; a VIN list upload creates the cars.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'onboarding_photo_replace')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_add_vins')
+- Live check: owner Have one new person (not on the team) finish owner onboarding on the owner portal unaided and report where they got stuck (the usability pass of the Done when)
 
 ### REQ-475 Subscriptions are recorded as expenses; no unnecessary subscription renews
 - Status: done
@@ -5680,9 +5688,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'hire_onboard')
 
 ### REQ-482 Shareholder cars sit under only two owner accounts
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: branch lszb3a-w12: migration 7111 (app.owner_terms_list: every owner and car with its terms and the count of owner accounts holding shareholder cars), web/src/features/owner-billing/OwnerTermsList.tsx on Admin and Finance Owner money > Terms. Live: 0079 set_shareholder_car, owner_invoice_shareholder_guard
+- Test: supabase/tests/99_flat_monthly_owner_pay.sql
 - Asked: Nov 8 (chat turn 3358; date inferred)
 - Owner: "The only 2 owners accounts for shareholder cars are [the partner]'s and mine." | "Has every owner been updated to the details that I provided you"
 - Rule: Shareholder cars belong only to the two shareholder owner accounts. Every owner record is checked against the terms the owner provided (REQ-092).
@@ -5692,6 +5700,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_invoice_shareholder_guard')
 - Live check: sql select not exists (select 1 from vehicles v join owners o on o.id = v.owner_id where v.is_shareholder_owned and not o.is_shareholder)
 - Live check: sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'owner_invoices_shareholder_guard' and c.relname = 'owner_invoices' and t.tgenabled = 'O')
+- Live check: sql select (select count(distinct v.owner_id) from vehicles v where v.is_shareholder_owned and v.retired_at is null) <= 2
 
 ### REQ-483 No automatic field shifts: the Admin plans next week's shifts by hand on the Sunday Admin call
 - Status: done
@@ -5864,9 +5873,9 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'open_incident')
 
 ### REQ-492 No HST on owner insurance payments
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: migration 0873:21 (app.owner_line_no_hst: insurance and registration lines carry no HST); 6482 (the payments as the owner gave them, Karan 2.5 months)
+- Test: supabase/tests/99_r35_no_hst_on_insurance.sql; supabase/tests/99_r48rw_owner_money.sql
 - Asked: Nov 8 (chat turn 3483; date inferred)
 - Owner: "No don’t charge HST on insurance payments"
 - Rule: Owner insurance payments and their invoices carry no HST. This replaces any HST on those charges; a late fee on an unpaid insurance invoice (REQ in section 4) keeps its own rule.
@@ -6167,9 +6176,9 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'commission_scheme')
 
 ### REQ-512 Insurer invoices read as Blind Spot, itemise fees, and show direct deposit and e-Transfer details
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/documents/invoice-blocks.ts:38-53 (fees by name, "qty x rate" on each per-day line), :80-84 (cheque), :88-110 (Blind Spot, claim number with the details), payBlocks (direct deposit, e-Transfer); migration 5560:3 (the PDF prints the working copy); unreturned add-on price in the terms
+- Test: web/src/features/documents/invoice-blocks.test.ts; web/src/features/agreement/unreturned.test.ts
 - Asked: Nov 9 (chat turns 3667, 3670; dates inferred)
 - Owner: "the invoices that are being generated through the website for rentals are super ugly formatting and if its for insurer billing then it can’t say carmacars or have the carmacars logo, it needs to say blindspotcarrental. also instead of it saying fees charged at booking in the description, it needs to say what fees are being charged. and why is the claim number on the right but everything else on the left. this needs to look professional and clean" (3667)
 - Owner: "invoices also need to have the direct deposit info on the bottom of the invoice as well as the etransfer details" (3670)
@@ -6223,9 +6232,9 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'self_handover_view')
 
 ### REQ-516 Owner statements run on a fixed cutoff; one owner's invoices start on a confirmed date
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: statement_cutoff_day 7 and payout_day 10 (3270:22); 5616 job_statements_cutoff; 6547, 6605 a statement for every owner
+- Test: supabase/tests/99_req269_statements_permanent.sql
 - Asked: Nov 11 (chat turn 3774; date inferred)
 - Owner: "So for the statements that had to be paid out on the 10th it should be from the start of this business until October 7. And the next statement on December 10 should be from October 7 until December 7. Delay [an owner]’s first and last invoice and any other invoice for the Hyundai palisade to not be applicable until October 15."
 - Rule: The statement cutoff day is a setting (the 7th), with payout on the 10th. The first statement runs from the start of the business. Invoices for the owner's Palisade start on the date the owner confirms. Related: REQ-223.
@@ -6233,6 +6242,7 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Needs owner answer: the quote says "until October 7" for a payout on the 10th and then "from October 7 until December 7" for December 10. The assistant read the first date as November 7 and asked; no answer is on record. Which cutoff dates are right?
 - Live check: sql select (select statement_cutoff_day from program_settings limit 1) = 7 and (select payout_day from program_settings limit 1) = 10
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_statements_cutoff')
+- Live check: owner Confirm the cutoff dates: does the first statement run from the start of the business to Oct 7 or to Nov 7, and from which date do the Palisade owner's invoices apply (the quote says Oct 15)
 
 ### REQ-517 SEO: 5 million Google clicks a month, regular Search Console review, resubmit pages, longer pages with more data
 - Status: done
@@ -6451,9 +6461,9 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Live check: view /requirements has "Rideshare and delivery driving are allowed"
 
 ### REQ-535 Payouts and statements show the amount not yet collected
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: migration 1702:31 (app.owner_statement_not_collected: "Of this, $X is not yet collected" on the statement, PDF and payouts); 0021 uncollected_cents; web/src/app/admin/owner-money/Statements.tsx:26, staff/owner-money/page.tsx:37
+- Test: supabase/tests/99_r40_statements.sql; supabase/tests/99_req648_statement_cancelled_hidden.sql
 - Asked: Nov 11 (date inferred), chat turn 3849
 - Owner: "Earned not collected is OK for payouts, but make sure to point it out on the payout about how much has not been collected yet"
 - Rule: Payouts may include earned revenue that is not yet collected. Each payout and statement shows a line with the uncollected amount. Related: REQ-223.
@@ -7071,9 +7081,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: owner the Gmail filters, trash and auto-responses are set in the owner mailbox by the owner
 
 ### REQ-577 Insurance rate sheet by adjuster and company
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: migration 5564:16-23 (insurer_rate_sheet by_adjuster: bookings, days, average rate, billed, paid, outstanding); web/src/app/admin/insurers/page.tsx:32-49 (by insurer and by adjuster)
+- Test: supabase/tests/99_req606_695_overrides_undo_writeoff.sql; web/src/features/insurers/by-insurer.test.ts
 - Asked: Dec 3 16:20
 - Owner: "all the rates that different insurance companies charge and what they've historically paid us, adjuster by adjuster and company by company"
 - Rule: The insurance dashboard rate sheet shows rates charged and amounts paid historically, per adjuster and per company.
@@ -7166,9 +7176,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: owner comparing the charge screenshots, messaging the renters and updating Rental Desk are the owner steps
 
 ### REQ-585 Referral partner invoices like freeinvoicegenerator.com
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: web/src/features/partner-invoices/Builder.tsx (0547: lines with wording, quantity, amount or percent, HST, due date, reminders, note). Not built: the free-invoice-generator style editor (live preview beside the form, from and bill-to blocks typed on the invoice, line order)
+- Test: web/src/features/partner-invoices/model.test.ts
 - Asked: Dec 3 19:00
 - Owner: "more like the interface of free invoice generator . com"
 - Rule: Referral partner invoices use a simple, fully adjustable, customisable interface with data synced where relevant.
@@ -7873,9 +7883,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code emails/src/emails/applicant_hired.mjs has "Say hello to the team"
 
 ### REQ-646 Generated agreements and invoices: blanks stay blank; closed insurer bookings can be issued and signed
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: migration 5560 (closed insurer booking issues its invoice and agreement); web/src/features/agreement/after-trip.test.ts:21 (a missing detail is blank, never MISSING); server/actions/onboarding-now.ts (Sign now on this device)
+- Test: web/src/features/agreement/after-trip.test.ts; supabase/tests/99_req600_insurer_rental_edits.sql
 - Asked: Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "I need the invoice from u and the rental agreement from u. Send me it here so I can read it before it gets emailed to the adjuster / None of that is a rental agreement. And it shouldn’t say MISSING it should just be blank ... Don't email it yet. I have to see that you're actually doing this properly."
 - Rule: A field with no value in a generated rental agreement or insurer invoice is left blank, never the word MISSING. Admin can issue the invoice and the rental agreement for a past or closed insurer-billed booking, and the renter can sign it on the staff device (Sign now on this device) even when some fields are blank. Staff never type a renter's initials.
@@ -7884,9 +7894,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5560')
 
 ### REQ-647 Insurer invoice says who to issue the cheque to
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/documents/invoice-blocks.ts:80-84,127-130 (Issue cheque to the legal entity from settings, never CarmaCars); program_settings.partner_invoice_payee (0547:34)
+- Test: web/src/features/documents/invoice-blocks.test.ts
 - Asked: Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "Make sure that there’s somewhere on the invoice that says to issue check to 181 whatever number company we are."
 - Rule: Each insurer invoice has a line "Issue cheque to" the numbered company (name read from settings, never written in the repo). The e-Transfer address stays as it is. No CarmaCars name appears on insurer material.
@@ -8458,9 +8468,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: doc docs/changes/2026-12-13-w08-admin-screens-b.md has "REQ-693 sweep"
 
 ### REQ-694 Insurer estimates and invoices can be faxed
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: migration 5562:6,26 (insurer_faxes, server_insurer_fax_prepare), 5563 (receipts); web/src/features/insurance/FaxVersion.tsx (Send by fax, Mark faxed, in the rental history)
+- Test: supabase/tests/99_req606_695_overrides_undo_writeoff.sql; web/src/features/insurance/fax-helper.test.ts
 - Asked: Dec 1 (recorded Dec 4 from the chat audit)
 - Owner: "And also we have to add in a fax option."
 - Rule: An insurer estimate or invoice can be sent by fax as well as email, logged like an email send.
@@ -8516,9 +8526,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5692')
 
 ### REQ-699 Owner invite link returns, with referral tracking
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: migration 5691:15 (server_owner_referral_link: the application becomes the referrer's lead); web/src/app/r/[code]/route.ts:13 (?to=owner opens /list-your-car with the referral cookie)
+- Test: supabase/tests/99_r50h2_referral_credits.sql
 - Asked: Dec 1 (recorded Dec 4 from the chat audit)
 - Owner: "Why is the owner invite link gone? Bring that back. But have it lead to the site but with a tracker of who referred it and make it their lead right away."
 - Rule: The owner invite link is back. It opens the site with a referrer tag, and the visitor becomes the referrer's lead at once.
@@ -9773,9 +9783,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code supabase/migrations/6433_req989_partner_portal.sql has "REQ-989"
 
 ### REQ-981 The first and last month is charged once per car; then the monthly Insurance Fee (Dec 11 2026)
-- Status: in progress
-- Proof: supabase/migrations/6480_req981_first_month_once.sql (app.ensure_vehicle_prepaids, trigger owner_invoices_upfront_prepaids, app.generate_owner_invoice wrapper, one-time repair app.req981_apply_missed_first_month); 6481 resyncs stale prepaid rows (source on a voided upfront, applied amounts) and reruns the repair; 6482 (found by the read only vps-ops prepaid-check, Dec 12): upfront invoices typed by hand had every line saved as custom, so no prepaid month was made; a trigger now saves "First/Last month's Insurance Fee" lines on an upfront invoice as those kinds, the live ones are relabelled, Karan's paid "half of November" insurance adds to his prepaid first month, and the repair runs again
-- Test: supabase/tests/99_r48rw_owner_money.sql (section I)
+- Status: done
+- Proof: migrations 6480:34 (app.ensure_vehicle_prepaids, trigger owner_invoices_upfront_prepaids), 6481 (resync), 6482 (hand-typed upfront lines, Karan, repair run)
+- Test: supabase/tests/99_r48rw_owner_money.sql
 - Asked: Dec 11 2026 19:03 UTC
 - Owner: "A double insurance charge is first and last. That should only be applicable once a car starts, and should only happen once on a car. Afterwards, it should always be $300 per month."
 - Rule: The upfront invoice funds the prepaid first and last month as soon as it is issued, however it is collected (bank debit, deducted from payouts, paid by hand). The monthly invoices then apply the prepaid first month, so no month is billed twice. A voided upfront invoice takes back a prepaid month nothing used.
@@ -10736,13 +10746,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: owner the owner's emails are read by the owner; nothing to run
 
 ## REQ-921 iCloud relay problem when owners sign up (Dec 9 2026)
-- Status: in progress
+- Status: done
+- Proof: web/src/features/app-words/owner-apply.ts:116-137 (an Apple Hide My Email address is refused with words: sign up with the real address, iCloud allowed), shared by the web form and the app
+- Test: web/src/features/owner/fleet-route.test.ts
 - Asked: Dec 9 2026 00:09 UTC
 - Owner: "Some sort of iCloud relay issue when owners trying to make an account is happening"
 - Rule: owned by Group 4 (this thread).
 - Done when: owners with relay addresses sign up.
 - Built: owner apply form refuses an Apple Hide My Email address with words (app-words/owner-apply.ts) on branch claude/project-thread-0mdomj, not deployed yet.
 - Live check: doc docs/changes/2026-12-11-group4-email-owner-calendar.md has "privaterelay"
+- Live check: code web/src/features/app-words/owner-apply.ts has "privaterelay"
 
 ## REQ-922 Deep dive services folder for approvals (Google Wallet API) (Dec 9 2026)
 - Status: in progress
@@ -10767,7 +10780,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6441')
 
 ## REQ-924 Owner approval sets insurance rate, split and sales commission (Dec 9 2026)
-- Status: in progress
+- Status: done
+- Proof: migration 6442:25,43 (application_approve_plan and application_approve: insurance fee and split per car, the salesperson commission decided in the approval); web/src/app/admin/applications/[id]/page.tsx:97 (ApproveStep)
+- Test: supabase/tests/99_r37_no_credit_for_support.sql; supabase/tests/99_r33_fleet_supplier.sql
 - Asked: Dec 9 2026 00:47 UTC
 - Owner: "When an owner applications happens, the approval should include setting their insurance rate and their revenue split and the commission for any applicable salespeople"
 - Rule: owned by Group 4 (this thread).
@@ -10811,10 +10826,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 7 2026 14:05 UTC; Dec 12 2026 (coordinator, Abbas's ask): "Cards are off and Airwallex cards are pending, so build owner card on file through Airwallex (save the card through a consent, then charge the owner's invoices) behind the Airwallex provider switch."
 - Owner: "Owners should be able to get charged by a card on file as well."
 - Rule: owned by Charge owners for own bookings. The owner saves a card on Account > Banking (a zero-dollar Airwallex payment that saves a merchant-initiated consent; one card on file, a new one replaces it). An own-booking invoice goes to the Airwallex bank debit first, else to the card: the database raises the Admin To do owner_card_charge and charges nothing itself. The Admin taps Charge the card (To do or invoice page); the database gives the attempt one Airwallex key, so a second press or the webhook finds the same payment. A decline sends the owner the pay link. Cards off (Program settings card switch): no card is picked and the charge is refused. A card of the closed Stripe account is never charged.
-- Proof: migrations 6610 (owner_card, owner_card_save, owner_card_todo, owner_card_charge_begin/finish, owner_use_bill patch, door), 6611 (guides); web/src/server/owner/card.ts, features/owner/OwnerCardForm.tsx, server/actions/ops.ts (owner_card_charge), server/intent-events.ts, features/admin/todo/registry.tsx, app/admin/invoices/[number]/page.tsx.
-- Test: supabase/tests/99_r48rw_owner_money.sql section G.
+- Proof: migrations 6610 (owner_card, owner_card_save, owner_card_todo, owner_card_charge_begin/finish), 6611; web/src/server/owner/card.ts, features/owner/OwnerCardForm.tsx, server/actions/ops.ts. Behind the card switch (app.card_payments_on)
+- Test: supabase/tests/99_r48rw_owner_money.sql
 - Done when: an owner with a saved card is charged for own-booking charges by Admin To do, one charge only.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_invoice_debit')
+- Live check: owner Once Airwallex approves card payments on the account, turn the card switch on in Admin > Program settings; then an owner saves a card on Account > Banking
 
 ## REQ-929 Fix the drop in indexed pages (225 to 116) (Dec 7 2026)
 - Status: done
