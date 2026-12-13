@@ -275,6 +275,8 @@ export async function startPayment(number: string): Promise<R<StartedPayment>> {
     if (!(await cardPaymentsOn())) return fail(CARD_OFF_RENTER, 'card_off');
     // a rental added while already underway with a payment link (0074) is paid here too, on trip
     if (b.status !== 'pending_payment' && !b.link_due) return fail(b.status === 'confirmed' ? 'This booking is already confirmed.' : reasonMessage('not_awaiting_payment'), b.status === 'confirmed' ? 'confirmed' : 'pushed_back');
+    // REQ-1107: the debit deposit's processing fee line matches the renter's choice before the amount is read
+    await rpc('server_booking_card_fee_sync', { p_booking: b.id }, SR);
     const f = await paymentFacts(b.id);
     // the one rule (0750): the same answer the Sign and pay page shows
     if (!f.agreement_signed) {

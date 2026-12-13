@@ -14,6 +14,7 @@ import { useState } from 'react';
 import { money } from '@/logic/format';
 import type { GiftState } from '@/logic/renter/shared';
 import { payByCard as cardSheet } from '@/ui/card-pay';
+import { Radio } from '@/ui/account/parts';
 
 // Sign and pay (the site's /account/bookings/[number]/checkout): what is left, the steps, 1. Sign (the signed card, or
 // the signing screen), then 2. Pay: locked until signed, the e-Transfer box when card payments are off, the agreed
@@ -35,6 +36,12 @@ export default function Pay() {
   const covered = !!g && g.applied_cents > 0 && g.card_due_cents <= 0;
   const c$ = (x: number) => { const m = money(x); return !m || /\.\d\d$/.test(m) ? m : `${m}.00`; };
   const again = () => { forgetTrip(); v.reload(); };
+  // REQ-1107: How you pay (credit card, debit card, e-Transfer), the site's PayChoice; the box below follows it
+  const choose = async (method: 'credit' | 'debit' | 'e_transfer') => {
+    if (!c.pay_choice || (method === c.pay_choice.state.choice && c.pay_choice.state.chosen)) return;
+    const r = await act('choice', () => api.call('trip.payChoose', { params: { number }, body: { method } }));
+    if (r.ok) again();
+  };
   const many = c.steps.length > 1;
   // the card: the server starts the payment (its own checks: signed, licence, email), Airwallex's sheet takes the card, then the
   // server reads the payment again from Airwallex and confirms the booking (trip.payFinish, the site's finalizePayment)
@@ -112,6 +119,14 @@ export default function Pay() {
         ) : c.pushed_back ? (
           <Section title="Nothing to pay" next testID="pay-pushed-back"><P>{c.pushed_back}</P></Section>
         ) : (<>
+          {c.pay_choice ? (
+            <Section title="How you pay" testID="pay-choice">
+              {c.pay_choice.options.map((o) => (
+                <Radio key={o.method} label={o.label} body={o.off ?? o.note} on={c.pay_choice?.state.choice === o.method} disabled={!!o.off || busy === 'choice'}
+                  onPress={() => void choose(o.method)} testID={`pay-choice-${o.method}`} />))}
+              {c.pay_choice.fee ? <Small testID="pay-choice-fee">{c.pay_choice.fee}</Small> : null}
+            </Section>
+          ) : null}
           {c.etransfer ? (
             <View testID="pay-card-off"><EtransferBox s={c.etransfer} onDone={again} /><Small>{c.deposit_line}</Small></View>
           ) : c.offline ? (
@@ -133,7 +148,6 @@ export default function Pay() {
               <Row style={{ justifyContent: 'space-between' }}><Text style={type.body}>Gift cards</Text><Text style={type.body}>−{c$(g.applied_cents)}</Text></Row>
               <Row style={{ justifyContent: 'space-between' }}><Text style={[type.body, { fontFamily: font.semi }]}>By card now</Text><Text style={[type.body, { fontFamily: font.semi }]}>{c$(g.card_due_cents)}</Text></Row>
             </View> : null}
-            {c.debit_fee ? <View testID="debit-deposit-fee" style={{ marginTop: space.sm }}><Small>{c.debit_fee}</Small></View> : null}
           </Section>
         </>)}
       </>) : null}

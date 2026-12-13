@@ -154,19 +154,14 @@ select test.mk_booking('RI-2', 'RIB', 'ri_r', to_char(now() at time zone 'Americ
 insert into test.ri select 'c1', app.door(test.id('ri_fin'), 'aal2', 'ops_do', 'card_charge_begin', jsonb_build_object('booking', 'RI-2', 'amount_cents', 2500, 'covers', 'later', 'reason_code', 'tolls', 'reason_note', '407 ETR'));
 select test.eq('the later charge: its reason in words for the processor, the code on the payment', (test.riv('c1') ->> 'reason') || '/' || (select reason_code from payments where id = (test.riv('c1') ->> 'payment_id')::uuid), 'Tolls: 407 ETR/tolls');
 
--- ================================================================ 3. the card fee of a deposit charged to a debit card
+-- ================================================================ 3. a deposit charged to a debit card carries no fee (REQ-1107 replaced 0750's fee)
 select test.mk_booking('RI-3', 'RIC', 'ri_debit', to_char(now() at time zone 'America/Toronto' + interval '2 days', 'YYYY-MM-DD 10:00'), to_char(now() at time zone 'America/Toronto' + interval '5 days', 'YYYY-MM-DD 10:00'), 'confirmed');
-select test.eq('the fee: 2.9% and $0.30 by default', public.server_debit_deposit_fee(100000), 2930::bigint);
+select test.eq('REQ-1107: the deposit never carries a fee', public.server_debit_deposit_fee(100000), 0::bigint);
 insert into test.ri select 'f1', app.door(test.id('ri_fin'), 'aal2', 'ops_do', 'card_charge_begin', jsonb_build_object('booking', 'RI-3', 'covers', 'deposit', 'reason', 'Security deposit'));
-select test.eq('the debit deposit is charged with its fee, apart', (test.riv('f1') ->> 'amount_cents') || '/' || (test.riv('f1') ->> 'deposit_cents') || '/' || (test.riv('f1') ->> 'fee_cents'), '102930/100000/2930');
+select test.eq('the debit deposit is charged alone, no fee', (test.riv('f1') ->> 'amount_cents') || '/' || coalesce(test.riv('f1') ->> 'fee_cents', '-'), '100000/-');
 select app.door(test.id('ri_fin'), 'aal2', 'ops_do', 'card_charge_finish', jsonb_build_object('payment', test.riv('f1') ->> 'payment_id', 'ok', true, 'intent_id', 'pi_rif1', 'reason', 'Security deposit'));
-select test.eq('the deposit is the deposit only (its refund returns the deposit only)', (select method || '/' || amount_cents || '/' || captured_cents from test.ri_dep('RI-3')), 'charged/100000/100000');
-select test.eq('the receipt lists the deposit and the non-refundable fee', (select string_agg(x ->> 'label', ' | ') from jsonb_array_elements(app.pdf_facts('receipt', test.riv('f1') ->> 'payment_id', null) -> 'lines') x),
-  'Security deposit (refundable) | Card processing fee for a debit deposit (non-refundable)');
-select test.eq('the Money tab has the fee', (public.server_booking_charge_reasons(test.id('booking:RI-3')) #>> '{fees,0,fee_cents}')::bigint, 2930::bigint);
-update program_settings set debit_deposit_fee_bps = 0, debit_deposit_fee_cents = 0;
-select test.eq('an Admin can set it to nothing', public.server_debit_deposit_fee(100000), 0::bigint);
-update program_settings set debit_deposit_fee_bps = 290, debit_deposit_fee_cents = 30;
+select test.eq('the deposit is the whole charge', (select method || '/' || amount_cents || '/' || captured_cents from test.ri_dep('RI-3')), 'charged/100000/100000');
+select test.eq('the Money tab has no fee', jsonb_array_length(public.server_booking_charge_reasons(test.id('booking:RI-3')) -> 'fees'), 0);
 
 -- ================================================================ 4. an expired hold, and the hold re-authorized by the job
 -- Stripe refuses the capture: the hold lapsed (canceled)
@@ -207,3 +202,79 @@ select test.eq('re-authorized: a new hold, held a week more', (test.riv('j4') ->
   (select processor_payment_id from payment_processor_details where payment_id = (test.ri_dep('RI-6')).hold_payment_id), 'true/true/pi_RI-6-b');
 select test.ok('no longer due', not exists (select 1 from jsonb_array_elements(public.server_deposit_reauth_due(50)) x where x ->> 'booking_number' = 'RI-6'));
 select test.throws('the job''s functions are the server''s only', $$set local role authenticated; select public.server_deposit_reauth_due(1)$$, 'permission denied');
+
+-- ================================================================ 5. REQ-1107: the renter chooses credit card, debit card or e-Transfer
+-- Owner, Dec 12: credit keeps the 1x deposit; debit, cash and e-Transfer are 2x; the processing fee of a debit deposit (3%)
+-- goes on the rental, never on the deposit.
+insert into test.ri select 'p1', test.ri_offer('car2', 'rina.pay@example.test', '(289) 555-0843', interval '30 days');
+select test.ri_ready('p1');
+select test.ri_open('p1', 'd');
+select test.ri_sign('p1');
+create function test.ri_choose(p text, m text) returns jsonb language sql as $$
+  select public.server_renter_pay_choose(test.riu(p), jsonb_build_object('booking', (test.rib(p)).booking_number, 'method', m)) $$;
+create function test.ri_choice(p text) returns jsonb language sql stable as $$ select public.server_renter_pay_choice((test.rib(p)).id, test.riu(p)) $$;
+create function test.ri_fee(p text) returns text language sql stable as $$
+  select coalesce(string_agg(amount_cents || '+' || hst_cents, ','), '-') from booking_line_items where booking_id = (test.rib(p)).id and charge_type = 'card_processing_fee' and voided_at is null $$;
+create function test.ri_pay(p text, p_funding text) returns jsonb language sql as $$
+  select app.record_booking_payment((test.rib(p)).id, jsonb_build_object('processor', 'stripe', 'payment_id', 'int_ri_' || p || p_funding), (test.rib(p)).renter_due_at_booking_cents,
+    (test.rib(p)).offer_approved_version, jsonb_build_object('funding', p_funding, 'is_credit', p_funding = 'credit'), null, test.riu(p)) $$;
+-- a payment tried and rolled back: what it left (status, choice, fee lines, the refund To do)
+create function test.ri_try(p text, p_funding text) returns text language plpgsql as $$
+declare v text;
+begin
+  begin
+    perform test.ri_pay(p, p_funding);
+    v := (test.rib(p)).status::text || '/' || coalesce((test.rib(p)).renter_pay_choice, '-') || '/' || test.ri_fee(p) || '/'
+      || (select count(*) from tasks where task_type = 'card_fee_refund' and booking_id = (test.rib(p)).id and status = 'open');
+    raise exception 'ri_try:%', v;
+  exception when raise_exception then
+    get stacked diagnostics v = message_text;
+    return replace(v, 'ri_try:', '');
+  end;
+end $$;
+insert into test.ri select 'p1due', to_jsonb((test.rib('p1')).renter_due_at_booking_cents);
+select test.eq('signed, waiting for payment, a $300 deposit', (test.rib('p1')).status::text || '/' || (test.rib('p1')).deposit_cents || '/' || (test.ri_state('p1') ->> 'step'), 'pending_payment/30000/pay');
+select test.eq('the owner''s rate: 3% of the debit deposit, no fixed part', (select debit_deposit_fee_bps || '/' || debit_deposit_fee_cents from program_settings limit 1), '300/0');
+select test.eq('before a choice: credit, and the renter may choose', (test.ri_choice('p1') ->> 'choice') || '/' || (test.ri_choice('p1') ->> 'may_choose'), 'credit/true');
+select test.eq('the deposits: credit 1x, debit 2x, e-Transfer 2x', (test.ri_choice('p1') ->> 'deposit_cents') || '/' || (test.ri_choice('p1') ->> 'deposit_debit_cents') || '/' || (test.ri_choice('p1') ->> 'deposit_etransfer_cents'), '30000/60000/60000');
+-- debit: the fee of the $600 debit deposit on the rental, once
+select test.ri_choose('p1', 'debit');
+select test.eq('debit: one fee line on the rental, 3% of $600 plus HST', test.ri_fee('p1'), '1800+234');
+select test.eq('the booking total carries it', (test.rib('p1')).renter_due_at_booking_cents - (test.riv('p1due') #>> '{}')::bigint, 2034::bigint);
+select test.ri_choose('p1', 'debit');
+select public.server_booking_card_fee_sync((test.rib('p1')).id);
+select test.eq('chosen again and synced again: never a second fee', test.ri_fee('p1'), '1800+234');
+select test.eq('a debit card is taken once Debit is chosen', app.booking_card_ok((test.rib('p1')).id, '{"funding": "debit"}'::jsonb), true);
+select test.eq('a credit card under Debit is taken (CC-10865: never released): the choice becomes credit, Finance gives the fee back',
+  test.ri_try('p1', 'credit'), 'confirmed/credit/1800+234/1');
+-- credit: the fee goes, the total is back
+select test.ri_choose('p1', 'credit');
+select test.eq('credit: the fee voided, the total back', test.ri_fee('p1') || '/' || ((test.rib('p1')).renter_due_at_booking_cents = (test.riv('p1due') #>> '{}')::bigint)::text, '-/true');
+select test.eq('a debit card under Credit is taken: the choice becomes debit, the fee added as still owed',
+  test.ri_try('p1', 'debit'), 'confirmed/debit/1800+234/0');
+select test.eq('the tries were rolled back', (test.rib('p1')).status::text, 'pending_payment');
+-- a deposit staff put on e-Transfer is not on the debit card: debit adds no fee then
+update bookings set deposit_pay_method = 'e_transfer' where id = (test.rib('p1')).id;
+select test.ri_choose('p1', 'debit');
+select test.eq('debit with the deposit on e-Transfer: no fee line, none shown', test.ri_fee('p1') || '/' || (test.ri_choice('p1') ->> 'debit_fee_cents'), '-/0');
+select test.ri_choose('p1', 'credit');
+update bookings set deposit_pay_method = 'card' where id = (test.rib('p1')).id;
+-- e-Transfer: the rental and the 2x deposit, the request, the bank email matched, Finance confirms
+select test.ri_choose('p1', 'e_transfer');
+select test.eq('e-Transfer: the rental and the deposit by e-Transfer', (test.rib('p1')).rental_pay_method || '/' || (test.rib('p1')).deposit_pay_method, 'e_transfer/e_transfer');
+select test.eq('the request: the rental and the $600 deposit', (select rental_cents || '/' || deposit_cents from etransfer_requests where booking_id = (test.rib('p1')).id and status = 'open'),
+  (test.riv('p1due') #>> '{}') || '/60000');
+select test.eq('the renter''s e-Transfer box shows both', (app.renter_etransfer_state((test.rib('p1')).id, test.riu('p1')) ->> 'rental_cents') || '/' || (app.renter_etransfer_state((test.rib('p1')).id, test.riu('p1')) ->> 'deposit_cents'),
+  (test.riv('p1due') #>> '{}') || '/60000');
+select test.ri_choose('p1', 'credit');
+select test.eq('back to credit: the deposit back to card, the request closed', (test.rib('p1')).rental_pay_method || '/' || (test.rib('p1')).deposit_pay_method || '/' ||
+  (select count(*) from etransfer_requests where booking_id = (test.rib('p1')).id and status = 'open'), 'card/card/0');
+select test.ri_choose('p1', 'e_transfer');
+insert into test.ri select 'p1r', public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<ri-p1@example.test>', 'sender_name', 'RINA SIGN',
+  'amount_cents', (test.riv('p1due') #>> '{}')::bigint + 60000, 'memo', (test.rib('p1')).booking_number, 'verified', true));
+select test.eq('the bank email is matched by the booking number', (test.riv('p1r') ->> 'status') || '/' || (test.riv('p1r') ->> 'booking_number'), 'matched/' || (test.rib('p1')).booking_number);
+select test.throws('with an e-Transfer waiting for Finance the choice is closed', $$select test.ri_choose('p1', 'debit')$$, 'already with our team');
+insert into test.ri select 'p1d', app.door(test.id('ri_fin'), 'aal2', 'ops_do', 'etransfer_decide', jsonb_build_object('report', test.riv('p1r') ->> 'report_number', 'decision', 'confirm', 'reference', 'CARIP1REF'));
+select test.eq('Finance confirms: the booking confirmed, the request paid', (test.rib('p1')).status::text || '/' || (select status from etransfer_requests where booking_id = (test.rib('p1')).id order by sent_at desc limit 1), 'confirmed/paid');
+select test.throws('only the booking''s renter chooses', $$select public.server_renter_pay_choose(test.id('ri_cs'), jsonb_build_object('booking', (test.rib('p1')).booking_number, 'method', 'debit'))$$, 'not found');
+select test.throws('the choice is the server''s only', $$set local role authenticated; select public.server_renter_pay_choose(null, '{}'::jsonb)$$, 'permission denied');

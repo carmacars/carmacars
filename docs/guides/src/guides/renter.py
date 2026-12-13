@@ -193,8 +193,10 @@ def build():
 
     g.task('Pay to confirm')
     g.steps([
+        'Under How you pay, pick Credit card, Debit card or e-Transfer. Credit holds the normal deposit with no fee. Debit and e-Transfer take twice the deposit; debit also adds a processing fee of 3% of that deposit to the rental.',
+        'Picked e-Transfer? Send the rental and the deposit to the address shown, with your booking number in the message. We confirm the booking once it arrives.',
         'Check What you pay now. The refundable deposit is taken at pickup, not today.',
-        'Enter the Name on the card and the card details. Use a credit card in your own name.',
+        'Enter the Name on the card and the card details, in your own name.',
         f'Press {B("Pay $...")} (the button shows the amount).',
     ], shot=S('renter/07-pay-desktop', 0, 450, 1440, 1460, pins=[(7, 1015, 615), (8, 930, 557), (9, 930, 1421)]))
     g.tip('Your card is authorized now and charged once the booking is confirmed. It becomes your Card on File for the '

@@ -8738,9 +8738,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: The drawn signature is compared with the ID (REQ-186) while the signer waits, and the comparison answers. Evidence Dec 4: CC-10820's signature shows id_match not_checked "The model did not answer"; the local vision model on the VPS waits 90 seconds or more per model (web/src/integrations/vision/local.ts:10) and the VPS model uses half the CPU nonstop (server busy thread). A check that cannot answer in time never blocks signing: it is recorded as unclear and raises the staff To do to check it by hand.
 - Owner Dec 4 11:54: "across the entire website, it should be using the servers own model and I'm no longer paying for workers so I don't think you can even use their AI. I'm not giving you the Claude API access so you can't use that either. There's no sense in putting a time limit on a free model. It's OK if it takes some time it's literally free and people are waiting. It's better than having nothing. Just make sure that the free model has extremely clear instructions and very good workflow of steps because it probably is dumb." Rule: the signature step waits for the server's own model with no time limit and shows the signer a clear waiting state; the model gets numbered step-by-step instructions; a model that fails records unsure with a staff To do.
 - Done when: On production, 5 test signatures in a row each get match, unsure or mismatch from the server's own model while the signer waits; a forced model failure records unsure with a To do; no signature is left "not checked".
-- Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'esign_strict')
-- Live check: code web/src/server/signature-match.ts has "unsure"
-
 - Live check: superseded REQ-1113 (Dec 12: the save no longer waits for the model; the check runs after it)
 
 ### REQ-724 A short sound plays for a new lead, a new visitor, a new live chat message and a new notification
@@ -11718,6 +11715,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: 6678 is live and Watch page on a live visitor shows their page on the website and in the app.
 - Added Dec 12 16:09 UTC (Abbas): "The rendered photos should be first as they are now". The site self-check (app.selfqa_db_findings, 6692) flags a stand-in only for a car with a real exterior original that is approved and plate checked; an interior-only or pending upload is not a finding. Test: supabase/tests/99_req808_cover_name.sql
 
+### REQ-1107 Renters choose credit, debit or e-Transfer at checkout; the debit deposit fee goes on the rental
+- Status: in progress
+- Asked: Dec 12 2026 17:23 UTC (Abbas), with additions at 17:31 and 17:41 UTC
+- Owner: "CC-10879 is going to pay their deposit and rental via e-transfer. For some reason, the flow for e-transfers is just not working. Customers should be able to select their options for credit, debit, or e-transfer themselves. And for debit, it should charge the processing fee to the booking and not the deposit. The deposit doesn't need to be charged the fee." Then: "Don't forget that debit cash and etransfer is 2x deposit and for debit deposit, the payment processor fee for the deposit amount at 3% gets added on as a fee to the rental amount". Then: "It's 3% fee on the deposit only but billed in the rental amount".
+- Cause: with cards on, checkout showed only the card form; "Pay by e-Transfer instead" moved only the rental to e-Transfer and left the deposit as a card hold, and Sales cannot change pay methods once the renter approved the offer.
+- Rule: on Sign and pay (website and app) the renter picks How you pay: Credit card (1x deposit held, no fee), Debit card (2x deposit, plus a card processing fee of 3% of that debit deposit added as a line on the rental, HST on it, never on the deposit) or e-Transfer (2x deposit, rental and deposit both by e-Transfer, the e-Transfer request is sent at once). The fee is 3% of the deposit only, never of the rental, and is added once (one line, voided if the renter switches away). No other processing fee is added to a debit payment. A card that does not match the choice is taken once the bank authorized it and the choice follows the card (REQ-1115). The choice closes once anything is paid or an e-Transfer is with Finance. Settings debit_deposit_fee_bps (default 300) and debit_deposit_fee_cents (0) set the fee.
+- Proof: supabase/migrations/6715_req1107_renter_pay_choice.sql, web/src/features/money/PayChoice.tsx, web/src/features/money/pay-choice.ts, web/src/server/actions/etransfer-renter.ts (renterChoosePay), apps/carmacars-native/app/trip/[number]/pay.tsx, docs/changes/2026-12-12-req1107-renter-pay-choice.md
+- Test: supabase/tests/99_r33i_sign_pay.sql (section 5: fee line 3% of the debit deposit plus HST, refusals, e-Transfer request, switch back, bank match and confirm, owner check)
+- Done when: 6715 is live and a renter at Sign and pay can pick credit, debit or e-Transfer; CC-10879 pays rental and the 2x deposit by e-Transfer.
+- Live check: sql select exists (select 1 from information_schema.columns where table_name = 'bookings' and column_name = 'renter_pay_choice')
 
 ### REQ-1110 Signing never waits for the signature check against the ID
 - Status: in progress
@@ -11729,6 +11736,26 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req186_drawn_signatures.sql (6716 lines)
 - Done when: 6716 is live and a renter's signature saves in a few seconds on the live site.
 - Live check: code web/src/server/actions/esign.ts has "server_esign_id_match_set"
+
+### REQ-1111 e-Transfers match by the sender's name and the amount owed
+- Status: in progress
+- Asked: Dec 12 2026 18:01 UTC (Abbas, CC-10879)
+- Owner: "Why is this an alert when he literally has the exact same name and same dollar amount, the e-transfer checker needs to be smarter"
+- Rule: with no booking number and no open request, an e-Transfer is matched to the one booking (pending payment, confirmed or on rent) whose renter or driver has the sender's name (case and accents ignored, a middle name more or less) and that owes that amount by e-Transfer (rental, deposit or both). Two such bookings: unmatched, saying so. Finance still confirms.
+- Proof: supabase/migrations/6717_req1111_etransfer_match_name_amount.sql
+- Test: supabase/tests/99_h57e_money.sql (section 7)
+- Done when: 6717 is live and the next renter e-Transfer without a booking number goes straight to Check e-Transfer.
+- Live check: sql select exists (select 1 from pg_proc where proname = 'etransfer_receipt_unmatched_pre6717')
+
+### REQ-1112 e-Transfers also match by timing: a renter's screenshot and what is owed then
+- Status: in progress
+- Asked: Dec 12 2026 18:34 UTC (Abbas, after ER-1035 "bankrollz" turned out to be a renter's $500 deposit on CC-10869)
+- Owner: "Incoming e-transfers should look at timing and see if it could possibly match up with a screenshot that a renter sends, as well as the timing of amounts that are owed."
+- Rule: when the booking number, an open request and the name with the amount owed all fail, the e-Transfer is matched to the one booking still owed at least that much by e-Transfer whose renter texted the CarmaCars line a picture or about the e-Transfer from 30 minutes before to 30 minutes after it was sent. Finance still confirms in one tap; two such bookings leave it unmatched.
+- Proof: supabase/migrations/6717_req1111_etransfer_match_name_amount.sql (the timing step)
+- Test: supabase/tests/99_h57e_money.sql (section 7, REQ-1112 lines)
+- Done when: 6717 is live and the next e-Transfer from a nickname with a screenshot texted around it goes straight to Check e-Transfer.
+- Live check: sql select exists (select 1 from pg_proc where proname = 'etransfer_receipt_unmatched' and prosrc like '%REQ-1112%')
 
 ### REQ-1113 The signature saves at once; the ID check never makes the signer wait (replaces REQ-723)
 - Status: in progress

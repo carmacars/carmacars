@@ -141,6 +141,8 @@ export const ROUTES = {
     sha: str({ re: /^[0-9a-f]{64}$/i, what: 'the agreement' }), companionSha: opt(str({ re: /^[0-9a-f]{64}$/i })), session: opt(uuid('the signing')), drawnPath: opt(str({ max: 200 })) })),
   'trip.payStart': bare('POST', '/trips/:number/payment'),
   'trip.payFinish': send('POST', '/trips/:number/payment/finish', obj({ intentId: str({ min: 3, max: 200 }) })),
+  // REQ-1107: How you pay (credit card, debit card, e-Transfer)
+  'trip.payChoose': send('POST', '/trips/:number/payment/method', obj({ method: oneOf('credit', 'debit', 'e_transfer') })),
   'trip.upload': send('POST', '/trips/:number/uploads', obj({ kind: oneOf(...UPLOAD_KINDS), driverId: opt(uuid('the driver')), contentType: oneOf('image/jpeg', 'image/png', 'application/pdf'), size: num({ int: true, min: 1, max: 20_000_000 }) })),
   // REQ-1047: `later` saves the upload without the licence read; the app then asks upload.check without waiting on it
   'upload.confirm': send('POST', '/uploads/confirm', obj({ ticket: str({ min: 10, max: 4000, trim: false }), details: opt(bag({ maxBytes: 4000 })), later: opt(bool) })),

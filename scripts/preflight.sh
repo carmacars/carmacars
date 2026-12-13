@@ -89,6 +89,16 @@ fi
 PLAN="$LOGS/plan.json"
 node scripts/affected-tests.mjs --base "$BASEREF" > "$PLAN"
 DBF="$(node -e 'const p=JSON.parse(require("fs").readFileSync(process.argv[1]));console.log(p.db.join(" "))' "$PLAN") $EXTRA"
+# a release file that reads another file's data says "-- slice-with: 99_x.sql" in its first lines: run that file first
+# (Dec 13: 99_r33f_signatures_terms.sql chosen alone stopped the run on test.q33owner(), defined by 99_r33_fleet_supplier.sql)
+DBF="$(node -e '
+const fs = require("fs"); const out = [];
+for (const f of process.argv.slice(1)) {
+  const p = "supabase/tests/" + f; const m = fs.existsSync(p) && /slice-with: (99_\S+\.sql)/.exec(fs.readFileSync(p, "utf8").slice(0, 2000));
+  if (m && !out.includes(m[1])) out.push(m[1]);
+  if (!out.includes(f)) out.push(f);
+}
+console.log(out.join(" "));' $DBF)"
 E2EF="$(node -e 'const p=JSON.parse(require("fs").readFileSync(process.argv[1]));console.log(p.e2e.join(" "))' "$PLAN")"
 FULL="$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1])).full)' "$PLAN")"
 [ "$FULL" = true ] && echo "NOTE: shared files changed ($(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1])).reasons.slice(0,3).join("; "))' "$PLAN")): also run ci.yml with full=true"
