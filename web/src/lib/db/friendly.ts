@@ -62,7 +62,7 @@ export function friendlyText(e: DbLike, ref: string): string {
   let what = 'That did not go through and nothing was changed.';
   const named = m.match(/constraint "([^"]+)"/)?.[1];
   if (named && CONSTRAINT[named]) what = CONSTRAINT[named]!;
-  else if (code === '23505' || /duplicate key value/i.test(m)) what = 'That is already recorded (it may have been saved a moment ago). Refresh the page to see it.';
+  else if (code === '23505' || /duplicate key value/i.test(m)) what = 'Nothing was saved: it would repeat something that already exists (it may have been saved a moment ago, from this page or another). Refresh the page and check before you try again.';
   else if (code === '23503' || /foreign key constraint/i.test(m)) what = 'Something this refers to has changed or no longer exists. Refresh the page and try again.';
   else if (code === '23502' || code === '23514' || /null value in column|check constraint/i.test(m)) what = 'A value is missing or not allowed here. Check what you entered and try again.';
   else if (code === '22P02' || code === '22007' || code === '22008' || code === '22003' || /invalid input|out of range|value too long/i.test(m)) what = 'One of the values is not in the expected format. Check what you entered and try again.';

@@ -89,9 +89,11 @@ of the Nov 9 build): of 40.5 MiB, 30.7 MiB are Turbopack's server chunks, and 16
 copies of the same modules compiled into each route's chunks. Removing that duplication is the large win (see
 `docs/releases/r35.md`, security audit).
 
-## Standing owner rules (REQ-120, REQ-410, REQ-441, REQ-533)
+## Standing owner rules (REQ-113, REQ-120, REQ-226, REQ-410, REQ-441, REQ-533)
 
 - Every CarmaCars change is also built into each Almash build (REQ-120).
 - Keep the scroll position: a tab, filter or same-page button never jumps the page to the top, in every portal (REQ-410).
 - No page is wider than the screen at 375 and 390 px, with menus, chat and boxes open; pinch-zoom in stays allowed (REQ-441).
 - The Quo call setup adds no recording notice for callers; do not change it (REQ-533).
+- Browser work: use the CarmaCars Chrome profile for CarmaCars work, open your own tab, and close every tab you opened as soon as you are done with it (REQ-113).
+- Every merch and promo item (pens, caps, stickers, air fresheners, labels, business cards, plate frames) is ordered for CarmaCars and every supplier message about it is signed as CarmaCars, never another brand (REQ-226).

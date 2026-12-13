@@ -81,3 +81,23 @@ select test.eq('REQ-653: an offer ready opens that offer', app.alert_default_pat
 select test.ok('REQ-653: a ticket on an owner''s car opens the car',
   coalesce(app.alert_default_path('owner_toll_ticket', 'toll_ticket', (select id from toll_tickets where vehicle_id is not null limit 1)) like '/owner/vehicles/%-%', true));
 select test.eq('REQ-653: a notice with no record keeps its page', app.alert_default_path('renter_offer_ready', null, null), '/account/bookings');
+-- REQ-402: the alert rule table routes each alert by role. A hot visitor reaches the Admins and the customer service and
+-- Sales staff on duty, not Fleet; a test account never gets one; the same alert raised twice is sent once.
+select test.mk_user('r402_admin', 'admin');
+select test.mk_user('r402_sales', 'va', 'sales');
+select test.mk_user('r402_fleet', 'va', 'fleet');
+select test.mk_user('r402_test_sales', 'va', 'sales');
+update users set email = 'delivered+verify-r402-sales@resend.dev' where id = test.id('r402_test_sales');
+insert into chat_staff_prefs (user_id, last_seen_at) values (test.id('r402_sales'), now()), (test.id('r402_fleet'), now()), (test.id('r402_test_sales'), now())
+  on conflict (user_id) do update set last_seen_at = excluded.last_seen_at;
+select test.eq('REQ-402: a hot visitor goes to the Admin and the Sales person on duty, never Fleet or a test account',
+  (select string_agg(w, ' ' order by w) from (
+     select case u.user_id when test.id('r402_admin') then 'admin' when test.id('r402_sales') then 'sales'
+                           when test.id('r402_fleet') then 'fleet' when test.id('r402_test_sales') then 'test' end w
+       from app.staff_alert_users('staff_hot_visitor', '{}'::jsonb) u
+      where u.user_id in (test.id('r402_admin'), test.id('r402_sales'), test.id('r402_fleet'), test.id('r402_test_sales'))) x),
+  'admin sales');
+select app.staff_alert('staff_hot_visitor', 'visitor', test.id('r402_visit'), 'r402', 'Hot visitor', 'Viewed 6 cars');
+select app.staff_alert('staff_hot_visitor', 'visitor', test.id('r402_visit'), 'r402', 'Hot visitor', 'Viewed 6 cars');
+select test.eq('REQ-402: the same alert raised twice is one event',
+  (select count(*)::int from app_events e where e.code like 'staff_alert_%' and e.payload ->> 'kind' = 'staff_hot_visitor:r402'), 1);

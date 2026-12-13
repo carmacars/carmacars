@@ -183,3 +183,17 @@ select test.eq('staff change the hours (2 at the 2-hour rate) and quote: the tas
   (select format('%s %s %s %s', r.status, r.renter_cents, r.quoted_at is not null, (select t.status from tasks t where t.related_id = r.id))
      from chauffeur_requests r where r.request_key = 'pm-ch-1'), 'quoted 44000 t done');
 select test.eq('To do: the chauffeur line', (select i ->> 'label' from jsonb_array_elements(app.admin_todo(test.id('pm_admin')) -> 'items') i where i ->> 'key' = 'chauffeur'), 'Chauffeur requests to quote');
+
+-- REQ-101 (the owner, Oct 25: "it only syncs over the non-partner cars"): the outbound CRM sync and the partner feed
+-- (app.partner_crm_outbound_cars) send only our cars and program owners' cars, never a partner car, even with every
+-- share switch on. The connection is removed again, so later files see none.
+insert into partner_crm_connections (partner_id, referral_code)
+  select p.id, 'pm-req101' from partners p where not exists (select 1 from partner_crm_connections c where c.partner_id = p.id) order by p.id limit 1;
+select test.ok('REQ-101: partner cars are on the site, but the sync never sends one; our and program owners'' cars go', (
+  select (select count(*) from vehicles v where v.supply_type = 'partner' and v.retired_at is null and app.public_listing_row(v.id) is not null) > 0
+     and not exists (select 1 from jsonb_array_elements(app.partner_crm_outbound_cars(c.id)) x
+                      where x ->> 'supply_type' not in ('company', 'program_owner')
+                         or exists (select 1 from vehicles v where v.id = (x ->> 'vehicle_id')::uuid and (v.partner_id is not null or v.supply_type = 'partner')))
+     and jsonb_array_length(app.partner_crm_outbound_cars(c.id)) > 0
+    from partner_crm_connections c where c.referral_code = 'pm-req101'));
+delete from partner_crm_connections where referral_code = 'pm-req101';
