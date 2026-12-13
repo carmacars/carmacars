@@ -140,18 +140,18 @@ export const BugReportButton: ClientComp<{ portal: 'admin' | 'staff' | 'field'; 
           {pics.map((x, i) => (
             <View key={x.uri} style={s.pic}>
               <Image source={{ uri: x.uri }} style={s.thumb} accessibilityLabel={x.auto ? 'Picture of this page' : `Picture ${i + 1}`} resizeMode="cover" />
-              <Button label="Remove" variant="ghost" onPress={() => setPics((cur) => cur.filter((_, j) => j !== i))} style={{ marginBottom: 0 }} />
+              <Button label="Remove" variant="outline" onPress={() => setPics((cur) => cur.filter((_, j) => j !== i))} style={{ marginBottom: 0 }} />
             </View>
           ))}
         </View>
         <View style={s.acts}>
           <Button label="Add a picture" variant="outline" disabled={pics.length >= MAX_SHOTS} onPress={() => void choose()} testID="bug-report-file" style={s.btn} />
-          <Button label="Capture my screen" variant="ghost" disabled={pics.length >= MAX_SHOTS} onPress={() => void grabScreen()} style={s.btn} />
+          <Button label="Capture my screen" variant="outline" disabled={pics.length >= MAX_SHOTS} onPress={() => void grabScreen()} style={s.btn} />
         </View>
         {error ? <View style={{ marginTop: space.sm }} testID="bug-report-error"><Notice tone="bad">{error}</Notice></View> : null}
         <View style={[s.acts, { marginTop: space.md }]}>
           <Button label="Cancel" variant="ghost" onPress={() => setOpen(false)} style={s.btn} />
-          <Button label="My bug reports" variant="ghost" onPress={mine} style={s.btn} />
+          <Button label="My bug reports" variant="outline" onPress={mine} style={s.btn} />
         </View>
         <Button label={busy === 'send' ? 'Sending…' : 'Send report'} busy={busy === 'send'} onPress={() => void send()} testID="bug-report-send" />
       </View>)}

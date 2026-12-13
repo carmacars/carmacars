@@ -37,7 +37,7 @@ export const FaxVersion: ClientComp<P> = ({ p, ctx }) => {
   };
   return (
     <View testID="ins-fax">
-      {!open ? <Button variant="ghost" label="Send by fax" onPress={() => setOpen(true)} testID="ins-fax-open" /> : (
+      {!open ? <Button variant="outline" label="Send by fax" onPress={() => setOpen(true)} testID="ins-fax-open" /> : (
         <Appear>
           <Field label="Insurer's fax number" value={to} onChangeText={setTo} keyboardType="phone-pad" placeholder="(416) 555-0123" testID="ins-fax-number" />
           <Button variant="ghost" label="Close" onPress={() => { setOpen(false); setMsg(null); }} />

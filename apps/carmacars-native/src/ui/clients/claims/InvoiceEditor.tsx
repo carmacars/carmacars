@@ -92,7 +92,7 @@ export const InvoiceEditor: ClientComp<P> = ({ p, ctx }) => {
   return (
     <Appear><View testID="inv-editor">
       {differs ? <View testID="inv-differs"><Notice tone="warn" title="This invoice differs from the booking">The invoice says {money(wkTotal)}; the booking&apos;s days, rate and fees now come to {money(fbTotal)}.</Notice>
-        <Button variant="ghost" label="Use the booking's figures" disabled={pending} onPress={() => void fromTheBooking()} testID="inv-differs-use" /></View> : null}
+        <Button variant="outline" label="Use the booking's figures" disabled={pending} onPress={() => void fromTheBooking()} testID="inv-differs-use" /></View> : null}
       <View accessibilityLabel="Lines">
         {rows.map((r, i) => (
           <Card key={i} testID="inv-line" style={{ marginBottom: space.md }}>
@@ -101,11 +101,11 @@ export const InvoiceEditor: ClientComp<P> = ({ p, ctx }) => {
             <Field label="Rate ($)" value={r.rate} onChangeText={(v) => edit(i, 'rate', v)} keyboardType="decimal-pad" testID="inv-rate" />
             <Field label="Amount ($)" value={r.amount} onChangeText={(v) => edit(i, 'amount', v)} keyboardType="decimal-pad" testID="inv-amount" />
             <Check label="HST" on={r.taxable} onChange={(v) => edit(i, 'taxable', v)} />
-            <Button variant="ghost" label="Remove" disabled={rows.length < 2} hint={rows.length < 2 ? 'An invoice keeps at least one line: add another line first' : `Remove line ${i + 1}`} onPress={() => { setDirty(true); setRows((x) => x.filter((_, j) => j !== i)); }} />
+            <Button variant="outline" label="Remove" disabled={rows.length < 2} hint={rows.length < 2 ? 'An invoice keeps at least one line: add another line first' : `Remove line ${i + 1}`} onPress={() => { setDirty(true); setRows((x) => x.filter((_, j) => j !== i)); }} />
           </Card>))}
         <Button variant="outline" label="Add a line" onPress={() => { setDirty(true); setRows((x) => [...x, { description: '', quantity: '', rate: '', amount: '', taxable: true }]); }} testID="inv-add-line" />
         <Button variant="outline" label="Add the winter tire fee" onPress={() => { setDirty(true); setRows((x) => [...x, { description: 'Winter tire fee', quantity: '', rate: '', amount: '', taxable: true }]); }} testID="inv-add-winter" />
-        <Button variant="ghost" label="Start from the booking's figures" disabled={pending} onPress={() => void fromTheBooking()} testID="inv-from-booking" />
+        <Button variant="outline" label="Start from the booking's figures" disabled={pending} onPress={() => void fromTheBooking()} testID="inv-from-booking" />
       </View>
       <Card testID="inv-totals" style={{ marginVertical: space.md }}>
         <Text style={type.body}>Before HST: {money(t.amount_cents)}</Text>
@@ -124,7 +124,7 @@ export const InvoiceEditor: ClientComp<P> = ({ p, ctx }) => {
       {mayMoney && status !== 'written_off' ? <>
         <Button label={sentVersions && status !== 'draft' ? 'Send the new invoice' : 'Send the invoice'} onPress={() => void send('invoice', true)} disabled={pending} testID="inv-send-invoice" />
         <Button variant="outline" label="Send as an estimate" onPress={() => void send('estimate', true)} disabled={pending} testID="inv-send-estimate" />
-        <Button variant="ghost" label="Record as sent (no email)" onPress={() => void send('invoice', false)} disabled={pending} testID="inv-mark-sent" /></> : null}
+        <Button variant="outline" label="Record as sent (no email)" onPress={() => void send('invoice', false)} disabled={pending} testID="inv-mark-sent" /></> : null}
       {!mayMoney ? <Small style={{ color: color.muted }}>Finance or an Admin sends it.</Small> : null}
     </View></Appear>
   );

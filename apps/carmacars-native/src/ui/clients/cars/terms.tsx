@@ -91,7 +91,7 @@ function History({ c, paths, ctx }: { c: Row_; paths: string[]; ctx: ClientCtx }
             x.before.tracker_fee_cents !== x.after.tracker_fee_cents && `tracker ${m(x.before.tracker_fee_cents)} to ${m(x.after.tracker_fee_cents)}`,
             x.before.revenue_share_bps !== x.after.revenue_share_bps && `management fee ${pc(x.before.revenue_share_bps)} to ${pc(x.after.revenue_share_bps)}`].filter(Boolean).join(', ') || 'same amounts'}.
             {x.reason ? ` Why: ${x.reason}.` : ''}{x.cancelled_reason ? ` Cancelled: ${x.cancelled_reason}.` : ''}{x.owner_signed_at ? ` Signed ${x.signed_method === 'paper' ? 'on paper' : 'in the portal'} ${fmtDay(x.owner_signed_at)}.` : ''}</Text>
-          {x.notice ? <Button label="Notice (PDF)" variant="ghost" onPress={() => ctx.open(`/files/terms_notice/${x.id}`)} testID="car-terms-notice" /> : null}
+          {x.notice ? <Button label="Notice (PDF)" variant="outline" onPress={() => ctx.open(`/files/terms_notice/${x.id}`)} testID="car-terms-notice" /> : null}
           {x.status === 'awaiting_signature' ? <Line muted>The owner signs it in the owner portal (a signature on paper is not recorded).</Line> : null}
           {x.can_cancel && cancel !== x.id ? <Button label={x.status === 'awaiting_signature' ? 'Withdraw it' : 'Cancel'} variant="ghost" onPress={() => { setCancel(x.id); setReason(''); }} testID="car-terms-cancel" /> : null}
           {cancel === x.id ? <Appear>
@@ -139,7 +139,7 @@ function ModeChange({ c, data, paths, onClose, ctx }: { c: Row_; data: Data; pat
         {plan.lines.map((l) => <Text key={l.label} style={type.small}>{l.label}: <Text style={{ textDecorationLine: 'line-through' }}>{l.before}</Text> to <Text style={{ fontFamily: font.semi, color: color.ink }}>{l.after}</Text></Text>)}
         {plan.steps.map((x, i) => <Line key={i}>{'•'} {x}</Line>)}
         {plan.needs_signature && plan.earliest && from < plan.earliest ? <Notice tone="bad">{`The earliest date is ${fmtDay(plan.earliest)}.`}</Notice> : null}
-        {plan.needs_signature && plan.earliest && from < plan.earliest ? <Button label="Use it" variant="ghost" onPress={() => { setFrom(plan.earliest!); review({ effective_from: plan.earliest }); }} /> : null}
+        {plan.needs_signature && plan.earliest && from < plan.earliest ? <Button label="Use it" variant="outline" onPress={() => { setFrom(plan.earliest!); review({ effective_from: plan.earliest }); }} /> : null}
       </View> : null}
       <Err r={a.res} />
       {!plan ? <Button label={a.pending ? 'Checking' : 'Review'} busy={a.pending} onPress={() => review()} testID="car-mode-review" />
@@ -254,7 +254,7 @@ function CarRow({ c, data, paths, ctx }: { c: Row_; data: Data; paths: string[];
         {ed.fees && !edit ? <Button label="Edit" variant="outline" hint={`Edit the terms of ${c.name}`} onPress={() => { setV(valsOf(c)); setEdit(true); setDone(null); setPlan(null); }} testID="car-terms-edit" /> : null}
         {c.mode_change?.may && !modeOpen ? <Button label="Change mode" variant="outline" hint={`Change the Management Mode of ${c.name}`} onPress={() => setModeOpen(true)} testID="car-mode-open" /> : null}
         {c.pay?.may_set && !payOpen ? <Button label="Pay" variant="outline" hint={`How the owner of ${c.name} is paid`} onPress={() => setPayOpen(true)} testID="car-pay-open" /> : null}
-        <Button label="History" variant="ghost" hint={`History of ${c.name}`} onPress={() => setHist(!hist)} testID="car-terms-history-toggle" />
+        <Button label="History" variant="outline" hint={`History of ${c.name}`} onPress={() => setHist(!hist)} testID="car-terms-history-toggle" />
       </Row>
       {done && !edit ? <Notice tone="ok" title="Saved">{done.map((x, i) => <Text key={i} style={type.body}>{x}</Text>)}</Notice> : null}
       {edit ? <Appear style={s.panel}>

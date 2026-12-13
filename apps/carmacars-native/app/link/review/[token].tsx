@@ -89,7 +89,7 @@ function ReviewHelper({ token, h, confirmDone }: { token: string; h: Helper; con
       {low ? (
         <Section testID="review-direct" tint>
           <Text style={[type.body, { marginBottom: space.sm }]}><Text style={{ fontFamily: font.semi, color: color.ink }}>Something wasn&apos;t right?</Text> Tell us directly and a person will make it right.</Text>
-          <Button variant="ghost" label="Tell us directly" testID="review-direct-link" onPress={() => { void act('unhappy'); void Linking.openURL(h.public_email ? `mailto:${h.public_email}?subject=${encodeURIComponent(subject)}` : `${config?.site_url ?? ''}/contact`); }} />
+          <Button variant="outline" label="Tell us directly" testID="review-direct-link" onPress={() => { void act('unhappy'); void Linking.openURL(h.public_email ? `mailto:${h.public_email}?subject=${encodeURIComponent(subject)}` : `${config?.site_url ?? ''}/contact`); }} />
           {h.phone_display ? <Small>or call <Text accessibilityRole="link" style={{ color: color.red }} onPress={() => void Linking.openURL(`tel:${h.phone_display!.replace(/[^0-9+]/g, '')}`)}>{h.phone_display}</Text></Small> : null}
         </Section>) : null}
 
@@ -99,14 +99,14 @@ function ReviewHelper({ token, h, confirmDone }: { token: string; h: Helper; con
             onChangeText={(t) => { setText(t); setEdited(true); setCopied(false); }} testID="review-draft" />
           <Small>Change anything you like: it is your review.</Small>
           <Button variant="outline" label="Other words" onPress={() => { setEdited(false); setSeed((s) => s + 1); setCopied(false); }} testID="review-other-words" />
-          <Button variant="ghost" label={copied ? 'Copied' : 'Copy'} disabled={!shown.trim()} hint={!shown.trim() ? 'Write or choose the review text first' : undefined} onPress={() => void copy()} testID="review-copy" />
+          <Button variant="outline" label={copied ? 'Copied' : 'Copy'} disabled={!shown.trim()} hint={!shown.trim() ? 'Write or choose the review text first' : undefined} onPress={() => void copy()} testID="review-copy" />
           {h.google_url ? <Button label="Post on Google" onPress={() => void google()} testID="review-google" /> : null}
           <Small>{copied ? 'Copied. On Google, choose your stars and paste it in the box.' : h.google_url ? 'Post on Google copies your review and opens Google: choose your stars and paste it.' : ''}</Small>
         </>)}
         {!h.google_url ? <Small>Our Google review link is not set up yet. Copy your review and keep it for us, or send it to us directly.</Small> : null}
       </Section>
       {!confirmDone ? <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' }}><Small>Already left a review? </Small>
-        <Button variant="ghost" label="I already left a review" disabled={busy} style={{ marginBottom: 0, minHeight: 40 }} onPress={() => void already()} testID="review-already" /></View> : null}
+        <Button variant="outline" label="I already left a review" disabled={busy} style={{ marginBottom: 0, minHeight: 40 }} onPress={() => void already()} testID="review-already" /></View> : null}
     </View>
   );
 }

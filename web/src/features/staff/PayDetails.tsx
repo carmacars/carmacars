@@ -5,7 +5,7 @@ import { payMethodsFor, PAY_METHOD_LABEL, type PayDetailsInput, type PayDetailsV
 
 // Profile > Pay details (release 33, migration 0730): how the staff member wants to be paid. The account number is never
 // shown again after it is saved: only its last 4 digits. Saving a Canadian bank account sends any pay waiting for it (REQ-1080).
-export function PayDetails({ portal, view, canada = portal === 'field' }: { portal: 'va' | 'field'; view: PayDetailsView | null; canada?: boolean }) {
+export function PayDetails({ portal, view, canada = portal !== 'va' }: { portal: 'va' | 'field' | 'payee'; view: PayDetailsView | null; canada?: boolean }) {
   const [cur, setCur] = useState(view?.current ?? null);
   const [open, setOpen] = useState(!view?.current);
   const [f, setF] = useState<PayDetailsInput>({ method: 'bank_transfer', account_holder: '' });
@@ -15,6 +15,13 @@ export function PayDetails({ portal, view, canada = portal === 'field' }: { port
   const set = (k: keyof PayDetailsInput, v: string) => setF((x) => ({ ...x, [k]: v }));
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Airwallex needs the institution and transit numbers of a Canadian account (REQ-1080)
+    if (canada && f.method === 'bank_transfer') {
+      const miss: Record<string, string> = {};
+      if (!/^\d{3}$/.test(f.institution_no ?? '')) miss.institution_no = 'Enter the 3-digit institution number.';
+      if (!/^\d{5}$/.test(f.transit_no ?? '')) miss.transit_no = 'Enter the 5-digit transit number.';
+      if (Object.keys(miss).length) { setFe(miss); setErr('Check the highlighted fields.'); return; }
+    }
     setBusy(true); setErr(null); setFe({});
     const r = await savePayDetails(portal, f);
     setBusy(false);
@@ -42,8 +49,8 @@ export function PayDetails({ portal, view, canada = portal === 'field' }: { port
             {input('bank_name', 'Bank')}
             {input('country', 'Country of the bank (optional)', { autoComplete: 'country-name' })}
             {input('account_no', 'Account number', { inputMode: 'numeric', autoComplete: 'off' })}
-            {portal === 'field' && input('institution_no', 'Institution number (3 digits, optional)', { inputMode: 'numeric' })}
-            {portal === 'field' && input('transit_no', 'Transit number (5 digits, optional)', { inputMode: 'numeric' })}
+            {canada && input('institution_no', 'Institution number (3 digits)', { inputMode: 'numeric' })}
+            {canada && input('transit_no', 'Transit number (5 digits)', { inputMode: 'numeric' })}
           </>}
           {f.method === 'gcash' && input('account_no', 'GCash mobile number', { inputMode: 'tel', autoComplete: 'off' })}
           {(f.method === 'e_transfer' || f.method === 'paypal' || f.method === 'wise') && input('email', 'Email address for the payment', { type: 'email', autoComplete: 'email' })}

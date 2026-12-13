@@ -70,13 +70,13 @@ function Helper({ number, r, onDone }: { number: string; r: ReviewView; onDone: 
         <TextInput accessibilityLabel="Your review, change anything you like" multiline value={shown} maxLength={2000} onChangeText={(t) => { setText(t); setEdited(true); }} testID="review-draft"
           style={[type.body, { minHeight: 120, borderWidth: 1, borderColor: color.line, borderRadius: radius.md, padding: space.sm, textAlignVertical: 'top', color: color.ink }]} />
         <Small style={{ marginTop: space.xs }}>Change anything you like: it is your review. Press and hold the text to copy it.</Small>
-        <Button variant="ghost" label="Other words" testID="review-other-words" onPress={() => { setEdited(false); setSeed((s) => s + 1); }} />
+        <Button variant="outline" label="Other words" testID="review-other-words" onPress={() => { setEdited(false); setSeed((s) => s + 1); }} />
         {r.google ? <Button label="Post on Google" testID="review-google" onPress={() => { void act('google'); void Linking.openURL(r.google!); }} /> : null}
         {r.google ? <Small>Post on Google opens Google: choose your stars and paste your review.</Small> : null}
       </>)}
       {!r.google ? <Small>Our Google review link is not set up yet. Copy your review and keep it for us, or send it to us directly.</Small> : null}
       <Small style={{ marginTop: space.md }}>Already left a review?</Small>
-      <Button variant="ghost" label="I already left a review" busy={busy} testID="review-already" onPress={async () => { setBusy(true); const x = await act('reviewed'); setBusy(false); if (x.ok) { setDone(true); onDone(); } }} />
+      <Button variant="outline" label="I already left a review" busy={busy} testID="review-already" onPress={async () => { setBusy(true); const x = await act('reviewed'); setBusy(false); if (x.ok) { setDone(true); onDone(); } }} />
     </View>
   );
 }
@@ -94,7 +94,7 @@ function ReviewForm({ number, google }: { number: string; google: string | null 
     <Appear><View testID="review-thanks">
       <Text style={type.h3}>Thank you</Text>
       <P>Your review is with our team. Once read, it appears on the car’s page{consent ? '' : ' only if you agree later'}.</P>
-      {google ? <Button variant="ghost" label="Also review us on Google" onPress={() => void Linking.openURL(google)} /> : null}
+      {google ? <Button variant="outline" label="Also review us on Google" onPress={() => void Linking.openURL(google)} /> : null}
       <Button label="Back to the booking" onPress={() => router.replace(`/trip/${number}` as never)} />
     </View></Appear>
   );
@@ -133,7 +133,7 @@ export default function Review() {
             {r.review.body ? <P>{r.review.body}</P> : null}
             <Small>Thank you. {STATUS[r.review.status] ?? r.review.status}.</Small>
             {r.review.staff_reply ? <Text style={[type.small, { marginTop: space.xs }]}><Text style={{ fontFamily: font.semi }}>Our reply:</Text> {r.review.staff_reply}</Text> : null}
-            {r.google && r.review.status === 'pending' ? <Button variant="ghost" label="Also review us on Google" onPress={() => void Linking.openURL(r.google!)} /> : null}
+            {r.google && r.review.status === 'pending' ? <Button variant="outline" label="Also review us on Google" onPress={() => void Linking.openURL(r.google!)} /> : null}
           </View>
         ) : r.can_review ? <ReviewForm number={number} google={r.google} />
           : <P>You can review this rental once it is complete and the car is back with us.</P>}

@@ -95,7 +95,7 @@ export const GameSettings: ClientComp<{ prizes: Prize[]; weights: Record<string,
               placeholder={r.kind === 'amount' ? 'its amount' : replay ? '' : cap ? String(cap / 100) : 'none'} onChangeText={(v) => set(i, 'cap', v)} />
             <Field label="Chance" keyboardType="decimal-pad" value={r.weight} onChangeText={(v) => set(i, 'weight', v)} help={total > 0 && num(r.weight) ? `${Math.round((Number(r.weight) / total) * 1000) / 10}%` : undefined} />
             <Small>{`On the average booking: ${pr?.replay ? 'a second game' : basis && pr ? dollars(prizeCost(pr, basis, cap)) : ''}`}</Small>
-            <Button label="Remove" variant="ghost" onPress={() => setRows((x) => x.filter((_, j) => j !== i))} />
+            <Button label="Remove" variant="outline" onPress={() => setRows((x) => x.filter((_, j) => j !== i))} />
           </Card>
         );
       })}

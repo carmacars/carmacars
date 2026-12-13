@@ -43,7 +43,7 @@ export default function GiftCardLink() {
         <Text style={type.body}>{g.expires_at ? `This voucher ends on ${longDay(g.expires_at)}.` : 'It never expires.'} It pays the rental, its fees and the HST, never the refundable deposit.</Text>
       </View></Appear>
       <Button label="Print or save the card" onPress={() => void save()} testID="gift-print-button" />
-      <Button label="Add it to my account" variant="ghost" onPress={() => open(`/account/gift-cards?code=${encodeURIComponent(g.code)}`)} />
+      <Button label="Add it to my account" variant="outline" onPress={() => open(`/account/gift-cards?code=${encodeURIComponent(g.code)}`)} />
     </Screen>
   );
 }

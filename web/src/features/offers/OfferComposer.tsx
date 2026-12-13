@@ -13,7 +13,7 @@ import { deliveryDistance, draftClose, draftSave, supplyRead } from '@/server/ac
 import { SourcedChoice } from '@/features/sales/SourcedChoice';
 import { TaxModeToggle, useTaxMode } from '@/features/sales/TaxModeToggle';
 import { ShortNoticeWaiver } from '@/features/sales/ShortNoticeWaiver';
-import { beforeTax, convertTyped, hstOf, linesBeforeTax, shownAmount, solveRental, nextRental, totalDifference, type TaxMode } from '@/features/sales/taxIncluded';
+import { beforeTax, convertTyped, hstOf, linesBeforeTax, shownAmount, newMemo, totalSendable, totalState, totalWords, type TaxMode, type TotalState } from '@/features/sales/taxIncluded';
 import { AddonPicker } from '@/features/addons/AddonPicker';
 import { Info } from '@/features/forms/Info';
 import { AddressInput } from '@/features/forms/AddressInput';
@@ -230,20 +230,18 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
     if (!gone.length) return;
     setF((s) => { const fees = { ...s.fees }; for (const k of gone) delete fees[k]; return { ...s, fees, plan_price: gone.includes('coverage_sold') ? '' : s.plan_price }; });
   }, [fresh, priced]); // eslint-disable-line react-hooks/exhaustive-deps
-  const solveSteps = useRef(0);
-  const solveTried = useRef(new Map<number, number>());
+  // REQ-1121: plain arithmetic in the way of typing chosen; an impossible total or a price limit says so at once
+  const solveTried = useRef(newMemo());
+  const [totalSt, setTotalSt] = useState<TotalState | null>(null);
   const othersKey = JSON.stringify({ ...payload, rental_charge_cents: null, price_tax: null, price_reason: null, expires_at: null });
-  useEffect(() => { solveSteps.current = 0; solveTried.current = new Map(); if (totalCents === null) setSolvedW(null); }, [totalTyped, othersKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { solveTried.current = newMemo(); if (totalCents === null) setSolvedW(null); }, [totalTyped, othersKey, taxMode]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (totalCents === null || !priced || !fresh) return;
-    const t = priced.booking.total_due_at_booking_cents;
-    if (t === totalCents || solveSteps.current >= 12) return;
-    const rl = priced.booking.lines.find((l) => l.stage === 'booking' && l.charge_type === 'rental_charge');
-    const w = nextRental(totalCents, t, rl ? rl.amount_cents + rl.hst_cents : 0, solveTried.current);
-    if (w === null || w === solvedW) return;
-    solveSteps.current += 1;
-    setSolvedW(w);
-  }, [priced, fresh, totalTyped]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (totalCents === null || !priced || !fresh) { setTotalSt(null); return; }
+    const pb = priced.booking;
+    const st = totalState(totalCents, taxMode, bps ?? 0, { total: pb.total_due_at_booking_cents, hst: pb.hst_at_booking_cents, lines: pb.lines.filter((l) => l.stage === 'booking') }, solveTried.current);
+    setTotalSt(st);
+    if ((st.kind === 'step' || st.kind === 'closest') && st.w !== solvedW) setSolvedW(st.w);
+  }, [priced, fresh, totalTyped, taxMode]); // eslint-disable-line react-hooks/exhaustive-deps
   // the toggle: every box typed keeps meaning the same money (a line without HST is left as it is)
   const changeTaxMode = (m: TaxMode) => {
     if (m === taxMode) return;
@@ -252,6 +250,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
     setF((s) => ({ ...s, price_tax: m === 'after' ? 'included' : 'plus', price_total: conv1(s.price_total, true), price_day: conv1(s.price_day, true), plan_price: conv1(s.plan_price, true),
       fees: Object.fromEntries(Object.entries(s.fees).map(([k, v]) => [k, conv1(v, lineHst(k))])) }));
     setCustoms((a) => a.map((c) => (c.hst ? { ...c, amount: conv1(c.amount, true) } : c)));
+    if (totalTyped) { setTotalTyped(''); setSolvedW(null); }   // REQ-1121: the total box changes meaning with the toggle
     setTaxMode(m);
   };
 
@@ -269,6 +268,7 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
     if (m.length) { setErr(`Still needed: ${m.join(', ')}.`); return; }
     if (waive && waiveReason.trim().length < 3) { setErr('Type why the short-notice upcharge is waived, or switch it off.'); return; }
     if (!draft && priced && !fresh) { setErr('The price is still updating for what you changed: check it and send again.'); return; }
+    if (!draft && totalCents !== null && !totalSendable(totalSt)) { setErr('The total typed does not add up yet: see the note under the total, or clear it.'); return; }
     const o = ownerChoicePayload(ownerChoice, owner);
     const r = await offersDo<Sent & { booking_id: string }>('offer_create', draft ? { ...payload, ...o, draft: true } : { ...payload, ...o, ...(bookNow ? { book_now: true } : {}) }, [`${base}/bookings`]);
     if (!r.ok) { setErr(r.message); return; }
@@ -325,7 +325,6 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
   const hstDelta = (l: Line) => { const c = shownCents(l); return c === l.amount_cents || !(l.hst_applies ?? l.hst_cents !== 0) || bps === null ? 0 : hstOf(c, bps) - l.hst_cents; };
   const total = priced0 + (b ? b.lines.filter((l) => l.stage === 'booking').reduce((x, l) => x + lineDelta(l), 0) : 0);
   const hstShown = b ? b.hst_at_booking_cents + b.lines.filter((l) => l.stage === 'booking').reduce((x, l) => x + hstDelta(l), 0) : 0;
-  const difference = b && fresh ? totalDifference(b.total_due_at_booking_cents, totalCents, fmt) : '';
   const tw = taxMode === 'after' ? 'HST included' : 'before tax';
   const cars = filterBySupply(form?.cars ?? [], supplyFilter(supply)).filter((c) => { return (!carType || c.body_type === carType || c.class === carType) && (!freeOnly || c.free !== false || c.id === f.vehicle_id); });
   const bodyTypes = [...new Set((form?.cars ?? []).map((c) => c.body_type).filter((x): x is string => !!x))].sort();
@@ -496,12 +495,12 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
             <TaxModeToggle value={taxMode} onChange={changeTaxMode} idPrefix="oc" bps={bps}>
               <details className="oc-disclose" open={!!totalTyped.trim() || taxMode === 'after' || undefined} data-testid="oc-total-typed-d"><summary>Type the total the renter pays</summary>
                 <div className="ad-taxtotal">
-                  <div className="field"><label className="label" htmlFor="oc-total-typed">Total the renter pays (after tax, $)</label>
-                    <input className="input input--sm" id="oc-total-typed" inputMode="decimal" placeholder={b ? (b.total_due_at_booking_cents / 100).toFixed(2) : ''} value={totalTyped} onChange={(e) => setTotalTyped(e.target.value)} data-testid="oc-total-typed" aria-describedby="oc-total-typed-h" /></div>
+                  <div className="field"><label className="label" htmlFor="oc-total-typed">{taxMode === 'after' ? 'Total the renter pays (after tax, $)' : 'Total before tax ($): HST is added'}</label>
+                    <input className="input input--sm" id="oc-total-typed" inputMode="decimal" placeholder={b ? ((taxMode === 'after' ? b.total_due_at_booking_cents : b.total_due_at_booking_cents - b.hst_at_booking_cents) / 100).toFixed(2) : ''} value={totalTyped} onChange={(e) => setTotalTyped(e.target.value)} data-testid="oc-total-typed" aria-describedby="oc-total-typed-h" /></div>
                   {totalTyped.trim() && <button className="btn btn--quiet btn--sm" type="button" onClick={() => setTotalTyped('')} data-testid="oc-total-clear">Clear the total</button>}
                 </div>
                 <p className="hint" id="oc-total-typed-h" data-testid="oc-total-breakdown" aria-live="polite">{totalCents === null ? 'The car rental is worked out so the total comes to exactly this; the other lines stay as they are.'
-                  : !b || !fresh || b.total_due_at_booking_cents !== totalCents ? (b && fresh && (() => { const rl = b.lines.find((l) => l.stage === 'booking' && l.charge_type === 'rental_charge'); return solveRental(totalCents, b.total_due_at_booking_cents, rl ? rl.amount_cents + rl.hst_cents : 0) === null; })() ? 'The other lines already come to more than this total: lower a fee or type a higher total.' : 'Working out the car rental…')
+                  : !b || !fresh || !totalSt || totalSt.kind !== 'match' ? totalWords(totalSt ?? { kind: 'step', w: 0 }, taxMode, totalCents, fmt, (l) => plain(l as Line))
                   : `Before tax: ${b.lines.filter((l) => l.stage === 'booking' && l.amount_cents !== 0).map((l) => `${plain(l)} ${fmt(l.amount_cents)}`).join(' + ')}; HST ${fmt(b.hst_at_booking_cents)}; total ${fmt(b.total_due_at_booking_cents)}.`}</p>
               </details>
             </TaxModeToggle>
@@ -617,7 +616,6 @@ export function OfferComposer({ base, initialCar = null, initialFrom = null, ini
           </dl>) : <p className="small muted" data-testid="oc-price-wait">{need.length ? `To work out the price: ${missingList.filter((m) => m.field !== 'choice').map((m) => m.short).join(', ') || need.join(', ')}.` : 'Working out the price…'}</p>}
           {b && <p className="small" data-testid="oc-free">{priced?.available ? 'The car is free for these dates.' : <b className="ad-late">The car is not free for these dates{priced?.blocker ? `: blocked by ${priced.blocker}` : ''}.</b>}</p>}
           {b?.price_flags?.length ? <p className="small"><b>Flagged for an Admin:</b> {b.price_flags.map((x) => (x === 'below_floor' ? 'under the price floor' : 'past the discount limit')).join(', ')}.</p> : null}
-          {difference && <p className="alert alert--warn" role="alert" data-testid="oc-total-diff"><span>{difference} Check the amounts before you send.</span></p>}
         </div>
         {problem && <p className="alert alert--error" role="alert" data-testid="oc-problem"><span>{problem}</span></p>}
         <div className="oc-summary__foot">

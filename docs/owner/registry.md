@@ -6,6 +6,9 @@ when the train merges, which is the point: the release thread resolves it before
 
 ## Next free (Dec 12 2026 16:20Z)
 - REQ: 1105
+
+- REQ: 1105 (1107, 1110-1113 taken by w6c5ck)
+- REQ: 1105 (1107, 1110-1113, 1115 taken by w6c5ck; 1114 xrqig2)
 - Migration: 6701 (6700 = REQ-1087 corrective, see below)
 
 ## Migration blocks in use
@@ -27,6 +30,10 @@ when the train merges, which is the point: the release thread resolves it before
 | 6698 | mvz83z | REQ-1103 Urgent only when a person waits |
 | 6699 | mvz83z | REQ-1104 daily confirmation text and email |
 | 6700 | mvz83z | REQ-1087 corrective: job_staff_alerts format fix |
+| 6715-6719 | w6c5ck | REQ-1107 6715, 6718; REQ-1110 6716; REQ-1111/1112 6717; REQ-1115 authorized card kept 6719 |
+
+| 6715-6719 | w6c5ck | REQ-1107 pay choice 6715, guides 6718; REQ-1110 signature check 6716; REQ-1111/1112 e-Transfer matcher 6717 |
+| 6722 | 4eSoUx (Sauga comparison) | REQ-1118 Sauga City Rentals comparison terms (data only) |
 
 ## Recent REQs
 1080 xrqig2 staff pay; 1086 nw1j97 map; 1087 mvz83z alerts; 1088 1tidxm alert pages; 1089 m1890m tire; 1090 free;

@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { FadeRow } from '@/ui/fade-row';
+import { FadeRow, useFadeFocus } from '@/ui/fade-row';
 import { placeOf, type Hub, type Section } from '../../../../../shared.ts';
 import { color, font, radius, space } from '@/theme';
 import { registerClient } from '../../../registry';
@@ -10,18 +10,24 @@ import { useScreen } from '../../../render';
 // tabs under it are bordered pills, the current one outlined in red. Both scroll sideways.
 type Item = { key: string; label: string; href: string; on: boolean; n?: number };
 function Row({ label, items, sub }: { label: string; items: Item[]; sub: boolean }) {
-  const ctx = useScreen();
   return (
     <View style={sub ? null : s.track} accessibilityLabel={label}>
       <FadeRow contentContainerStyle={{ gap: space.xs }}>
         {items.map((i) => (
-          <Pressable key={i.key} accessibilityRole="link" accessibilityState={{ selected: i.on }} accessibilityLabel={i.n ? `${i.label}, ${i.n}` : i.label} onPress={() => ctx.open(i.href)}
+          <Item key={i.key} i={i} sub={sub} />))}
+      </FadeRow>
+    </View>
+  );
+}
+function Item({ i, sub }: { i: Item; sub: boolean }) {
+  const ctx = useScreen();
+  const focus = useFadeFocus();
+  return (
+          <Pressable onLayout={i.on && focus ? (e) => focus(e.nativeEvent.layout.x, e.nativeEvent.layout.width) : undefined} accessibilityRole="link" accessibilityState={{ selected: i.on }} accessibilityLabel={i.n ? `${i.label}, ${i.n}` : i.label} onPress={() => ctx.open(i.href)}
             style={({ pressed }) => [sub ? s.pill : s.tab, i.on && (sub ? s.pillOn : s.tabOn), pressed && !i.on && { backgroundColor: color.white }]}>
             <Text style={[s.tabText, sub && s.pillText, i.on && !sub && { color: color.white }]} numberOfLines={1}>{i.label}</Text>
             {i.n ? <View style={s.count}><Text style={s.countText}>{i.n > 99 ? '99+' : i.n}</Text></View> : null}
-          </Pressable>))}
-      </FadeRow>
-    </View>
+          </Pressable>
   );
 }
 const s = StyleSheet.create({

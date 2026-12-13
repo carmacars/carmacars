@@ -70,7 +70,7 @@ export const InvoiceEditor: ClientComp<{ draft?: { id: string; vehicle_id: strin
           <Check label={untaxed(r) ? 'No HST on this fee' : 'HST'} on={r.hst && !untaxed(r)} onChange={(v) => { if (!untaxed(r)) set(i, 'hst', v); }} testID="line-hst" />
           <Pair k="Line amount" v={dollarsText(amount(r))} />
           <Field label="Note (optional)" value={r.note} onChangeText={(v) => set(i, 'note', v)} />
-          {rows.length > 1 ? <Button variant="ghost" label="Remove" onPress={() => setRows(rows.filter((_, j) => j !== i))} /> : null}
+          {rows.length > 1 ? <Button variant="outline" label="Remove" onPress={() => setRows(rows.filter((_, j) => j !== i))} /> : null}
         </Sheet></Appear>))}
       {kept.length > 0 ? <Small>Kept as they are: {kept.map((l) => `${l.description} (${dollarsText(Math.round(Number(l.quantity) * l.unit_amount_cents))})`).join(', ')}.</Small> : null}
       <Button variant="outline" label="Add a line" onPress={() => setRows([...rows, { description: '', quantity: '1', unit: '', hst: true, note: '' }])} testID="line-add" />

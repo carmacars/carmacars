@@ -181,7 +181,7 @@ export const NoteRemove: ClientComp<{ id: string }> = ({ p, ctx }) => {
   };
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.sm }}>
-      <Button label="Remove" variant="ghost" busy={pending} onPress={() => { setWhy(''); setOpen(true); }} testID="renter-note-remove" />
+      <Button label="Remove" variant="outline" busy={pending} onPress={() => { setWhy(''); setOpen(true); }} testID="renter-note-remove" />
       {msg ? <Small style={msg.ok ? undefined : { color: color.red }}>{msg.text}</Small> : null}
       <Sheet open={open} onClose={() => setOpen(false)} title="Remove this note">
         <Field label="Why remove this note? (kept in the audit log)" value={why} onChangeText={setWhy} />
@@ -204,9 +204,9 @@ export const CallExtras: ClientComp<{ x: Extra }> = ({ p, ctx }) => {
   return (
     <View testID="activity-call-extras">
       {lines.length > 1 ? <Small testID="activity-call-summary"><B>Summary:</B> {lines.join(' ')}</Small> : null}
-      {recs.map((r, i) => <Button key={i} label={r.source === 'site' ? 'Play the call recording' : `Play the recording${recs.length > 1 ? ` ${i + 1}` : ''}`} variant="ghost"
+      {recs.map((r, i) => <Button key={i} label={r.source === 'site' ? 'Play the call recording' : `Play the recording${recs.length > 1 ? ` ${i + 1}` : ''}`} variant="outline"
         onPress={() => (r.url.startsWith('/') ? ctx.open(r.url) : openOut(r.url))} testID={r.source === 'site' ? 'activity-call-recording' : 'activity-call-recording-link'} />)}
-      {x.voicemail_url && /^https:\/\//.test(x.voicemail_url) ? <Button label="Play the voicemail" variant="ghost" onPress={() => openOut(x.voicemail_url!)} /> : null}
+      {x.voicemail_url && /^https:\/\//.test(x.voicemail_url) ? <Button label="Play the voicemail" variant="outline" onPress={() => openOut(x.voicemail_url!)} /> : null}
       {transcript.length > 0 ? <>
         <Button label={open ? 'Hide the transcript' : 'Show the transcript'} variant="ghost" onPress={() => setOpen(!open)} testID="activity-call-transcript-toggle" />
         {open ? <Appear><View testID="activity-call-transcript">{transcript.map((d, i) => <Small key={i}>{d.who === 'call' ? null : <B>{d.who === 'us' ? 'CarmaCars: ' : 'Caller: '}</B>}{d.text}</Small>)}</View></Appear> : null}

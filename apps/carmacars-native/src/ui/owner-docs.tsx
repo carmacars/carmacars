@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { forgetLoaded, useApp, useLoad } from '@/app-state';
 import { locate, openSite } from '@/native';
 import { color, font, radius, space, type } from '@/theme';
@@ -90,6 +90,9 @@ export function DoneBox({ title, body, children, testID }: { title: string; body
 }
 /** A screen whose read failed: the server's sentence and Try again; a page that is not there says so. */
 export function LoadFailed({ error, code, onRetry }: { error: string | null; code: string | null; onRetry: () => void }) {
+  const router = useRouter();
+  // REQ-1116: a page this account does not hold (a partner page for an owner) offers the way home, not Try again (the site sends them home)
+  if (code === 'not_partner' || code === 'forbidden' || code === 'no_access') return <Screen><Notice tone="bad">{error ?? COMMON.notFound}</Notice><Button label="Go to my home" variant="outline" onPress={() => router.replace('/')} /></Screen>;
   return code === 'not_found' ? <Screen><Notice tone="bad">{COMMON.notFound}</Notice></Screen> : <Failed message={error ?? COMMON.notFound} onRetry={onRetry} />;
 }
 /** Opens a signed copy: the same 5-minute link as the site's /owner/documents/[id]. */
@@ -217,7 +220,6 @@ export function EsignSteps({ box, onReady }: { box: SignBox; onReady: (r: EsignR
   const [mySig, setMySig] = useState<string | null>(null);
   const [sigPath, setSigPath] = useState<string | null>(null);
   const [sigBusy, setSigBusy] = useState(false);
-  const [sigWait, setSigWait] = useState(0);
   const [sigFailed, setSigFailed] = useState<string | null>(null);
   const [padKey, setPadKey] = useState(0);
   const sigTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -313,7 +315,7 @@ export function EsignSteps({ box, onReady }: { box: SignBox; onReady: (r: EsignR
   const n0 = askCode ? 1 : 0;
   return (
     <View testID="esign-flow">
-      {!askCode ? <Button label={ESIGN.codeOptional} variant="ghost" onPress={() => setShowCode(true)} testID="esign-code-open" /> : null}
+      {!askCode ? <Button label={ESIGN.codeOptional} variant="outline" onPress={() => setShowCode(true)} testID="esign-code-open" /> : null}
       {askCode ? (
         <Step n={1} title={ESIGN.stepCode(v.code_required)} done={v.verified} badge={v.verified ? ESIGN.confirmed : undefined}>
           {!v.verified ? (<>
@@ -349,7 +351,7 @@ export function EsignSteps({ box, onReady }: { box: SignBox; onReady: (r: EsignR
                 <Pressable accessibilityRole="button" accessibilityLabel={ESIGN.tapToInitial} disabled={busy} onPress={() => void saveInitials(t.code, myInitials)} style={s.reuse} testID={`esign-reuse-initials-${t.code}`}>
                   <Image source={{ uri: myInitials }} style={{ height: 72, width: '100%' }} contentFit="contain" /><Small>{ESIGN.tapToInitial}</Small>
                 </Pressable>
-                <Button label={ESIGN.drawDifferent} variant="ghost" onPress={() => setDrawOwn((x) => ({ ...x, [t.code]: true }))} testID={`esign-draw-initials-${t.code}`} />
+                <Button label={ESIGN.drawDifferent} variant="outline" onPress={() => setDrawOwn((x) => ({ ...x, [t.code]: true }))} testID={`esign-draw-initials-${t.code}`} />
               </>) : (<>
                 <SignaturePad label={ESIGN.initialsBox(t.title)} height={96} onSigned={(png) => setDrafts((x) => ({ ...x, [t.code]: png }))} />
                 <Button label={ESIGN.saveInitials} variant="outline" disabled={busy || !drafts[t.code]} onPress={() => { const png = drafts[t.code]; if (png) void saveInitials(t.code, png); }} testID={`esign-save-initials-${t.code}`} />
@@ -371,7 +373,7 @@ export function EsignSteps({ box, onReady }: { box: SignBox; onReady: (r: EsignR
           {nameSaved ? <Small style={{ marginTop: -space.sm, marginBottom: space.sm }}>{ESIGN.nameSaved}</Small> : null}
           {mySig && !sigPath && !sigBusy && !sigFailed ? <Button label={ESIGN.reuseSignature} disabled={busy} onPress={() => saveSignature(mySig, ++sigSeq.current)} testID="esign-reuse-signature" /> : null}
           <SignaturePad key={padKey} label={ESIGN.sigBox} onSigned={drew} />
-          {sigBusy ? <Notice>{ESIGN.checking(sigWait)}</Notice> : null}
+          {sigBusy ? <Notice>{ESIGN.checking}</Notice> : null}
           {sigFailed && !sigBusy ? <Button label={ESIGN.retry} onPress={() => saveSignature(sigFailed, ++sigSeq.current)} testID="esign-sig-retry" /> : null}
         </Step>
       ) : null}

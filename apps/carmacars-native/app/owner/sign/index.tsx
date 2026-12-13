@@ -49,7 +49,7 @@ export default function OwnerSign() {
         <Small style={{ marginVertical: space.sm }}>{d.notice} {SIGN.previewEmail}</Small>
         <Button label={SIGN.previewButton} disabled hint={SIGN.previewWhy} onPress={() => undefined} testID="owner-preview-sign" />
         <Small>{SIGN.previewWhy}</Small>
-        <Button label={COMMON.documents} variant="ghost" onPress={() => router.push('/owner/documents' as never)} />
+        <Button label={COMMON.documents} variant="outline" onPress={() => router.push('/owner/documents' as never)} />
       </Card>
     </Screen>
   );

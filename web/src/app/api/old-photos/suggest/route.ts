@@ -16,7 +16,9 @@ export async function POST(req: Request) {
   if (!Array.isArray(body?.groups) || body.groups.length > 200) return NextResponse.json({ ok: false, message: 'Send the groups.' }, { status: 400, headers: H });
   const groups = body.groups.map((g) => {
     const x = (g ?? {}) as Record<string, unknown>;
-    return { i: Number(x.i) || 0, from: typeof x.from === 'string' ? x.from : null, to: typeof x.to === 'string' ? x.to : null, plate: typeof x.plate === 'string' ? x.plate.slice(0, 12) : null };
+    return { i: Number(x.i) || 0, from: typeof x.from === 'string' ? x.from : null, to: typeof x.to === 'string' ? x.to : null, plate: typeof x.plate === 'string' ? x.plate.slice(0, 12) : null,
+      // REQ-1120 (6730): the middle time is matched; weak = the times came from the file date (a Check)
+      mid: typeof x.mid === 'string' ? x.mid : null, weak: x.weak === true };
   });
   try {
     return NextResponse.json({ ok: true, ...(await door<Record<string, unknown>>(user.id, 'ops_read', 'old_photo_suggest', { groups })) }, { headers: H });

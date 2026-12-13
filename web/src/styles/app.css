@@ -125,6 +125,9 @@
 .rsw__group a { display: inline-flex; align-items: center; min-height: 36px; color: var(--text); text-underline-offset: 0.2em; }
 /* in a rail (Admin and staff): the roles and the other roles' pages one under the other */
 .ad__rail .rsw { padding: 0 var(--gutter) var(--s-3); }
+/* REQ-1116: the staff townhall line stood against the screen's left edge (both portals load this sheet) */
+.ad__rail > .th-link { margin: 0; padding: 0 var(--gutter) var(--s-3); }
+@media (min-width: 64rem) { .ad__rail > .th-link { padding-inline: var(--s-4); } }
 .ad__rail .rsw__groups { display: grid; gap: var(--s-2); }
 .ad__rail .rsw__group ul { display: grid; gap: 0; }
 @media (min-width: 64rem) { .ad__rail .rsw { padding-inline: var(--s-4); } .ad__rail .rsw__list { width: auto; } .ad__rail .rsw__list li { flex: 1 1 auto; } .ad__rail .rsw__role { width: 100%; } .ad__rail .rsw__list form { flex: 1 1 auto; } }

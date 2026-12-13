@@ -85,13 +85,13 @@ export default function LeadScreen() {
       ) : <Small>No phone number on this lead.</Small>}
       {!canCall && buttons.data ? <Small>{buttons.data.twilio_why ?? 'Calls from the platform are off right now.'}</Small> : null}
       <Small>Calls and texts go out from the CarmaCars number. The lead never sees yours, and theirs stays masked.</Small>
-      {l.phone && /•/.test(l.phone) && !l.phone_unlocked ? <Button label={l.phone_ask_open ? 'Asked an Admin to show the number' : 'Ask an Admin to show the number'} variant="ghost" disabled={!!l.phone_ask_open} onPress={() => void run('lead_phone_ask', {}, 'Asked. You get an alert when it is shown.')} /> : null}
+      {l.phone && /•/.test(l.phone) && !l.phone_unlocked ? <Button label={l.phone_ask_open ? 'Asked an Admin to show the number' : 'Ask an Admin to show the number'} variant="outline" disabled={!!l.phone_ask_open} onPress={() => void run('lead_phone_ask', {}, 'Asked. You get an alert when it is shown.')} /> : null}
       {panel === 'text' ? (<>
         <Field label="Your text" value={body} onChangeText={setBody} multiline maxLength={1000} />
         <Button label="Send from the CarmaCars number" onPress={() => void text()} busy={busy === 'text'} disabled={body.trim().length < 2} testID="send-text" />
       </>) : null}
 
-      <Button label="The person: all past activity" variant="ghost" onPress={() => router.push(screenHref(`/staff/sales-leads/${encodeURIComponent(id)}`) as never)} testID="lead-person" />
+      <Button label="The person: all past activity" variant="outline" onPress={() => router.push(screenHref(`/staff/sales-leads/${encodeURIComponent(id)}`) as never)} testID="lead-person" />
       <Button label="Send an offer" onPress={() => router.push({ pathname: '/sales/offer', params: { lead: id, name: l.name ?? '', email: l.email ?? '' } } as never)} testID="offer" />
       <Row>
         <Button label="Add a note" variant="outline" onPress={() => setPanel(panel === 'note' ? null : 'note')} style={{ flex: 1 }} />
@@ -106,7 +106,7 @@ export default function LeadScreen() {
         {outcome === 'lost' ? <Field label="Why it was lost" value={reason} onChangeText={setReason} maxLength={300} /> : null}
         <Button label="Save the outcome" onPress={() => void run('lead_outcome', { outcome, reason: reason.trim(), booking: '' }, 'Saved.')} disabled={outcome === 'lost' && reason.trim().length < 2} busy={busy === 'lead_outcome'} />
       </>) : null}
-      {!closed ? <Button label="Mark handled" variant="ghost" onPress={() => void run('lead_handled', {}, 'Marked handled.')} /> : null}
+      {!closed ? <Button label="Mark handled" variant="outline" onPress={() => void run('lead_handled', {}, 'Marked handled.')} /> : null}
       {mine ? <Button label="Give it back to the pool" variant="ghost" onPress={() => void run('lead_unclaim', {}, 'Back in the pool.')} /> : null}
 
       {l.contacts.length || l.calls.length ? <H2>History</H2> : null}

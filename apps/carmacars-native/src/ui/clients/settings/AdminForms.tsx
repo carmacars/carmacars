@@ -102,7 +102,7 @@ export const TrackerActions: ClientComp<{ ownerId: string | null; vehicleId: str
       <Row style={{ flexWrap: 'wrap' }}>
         {canIssue ? <Button label={busy ? 'Issuing' : label} variant="outline" busy={busy} testID={p.vehicleId ? `tracker-invoice-${p.vehicleId.slice(0, 8)}` : 'tracker-invoices-all'}
           onPress={async () => { const r = await fn<{ count: number }>('settings.issueTrackerInvoices', { ownerId: p.ownerId, vehicleIds: p.vehicleId ? [p.vehicleId] : null }); setMsg(r.ok ? { ok: true, text: `${r.data.count} invoice${r.data.count === 1 ? '' : 's'} issued.` } : { ok: false, text: r.message }); if (r.ok) ctx.reload(); }} /> : null}
-        {p.vehicleId && installed ? <Button label="Record tracker installed today" variant="ghost" busy={busy}
+        {p.vehicleId && installed ? <Button label="Record tracker installed today" variant="outline" busy={busy}
           onPress={async () => { const r = await fn('settings.recordTrackerInstalled', { ownerId: p.ownerId ?? '', vehicleId: p.vehicleId }); setMsg(r.ok ? null : { ok: false, text: r.message }); if (r.ok) ctx.reload(); }} /> : null}
       </Row>
       <Status s={msg} />

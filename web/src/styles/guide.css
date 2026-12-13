@@ -206,3 +206,5 @@
 
 /* r48: a table's first column (the button or the term) keeps room for its words at phone width; a wide table scrolls */
 .gd-table td:first-child { min-width: 9rem; }
+/* a narrow cell stood one word a line at 375 (/admin/guide); the table scrolls sideways in .gd-tablewrap instead */
+.gd-table td { min-width: 7.5rem; }

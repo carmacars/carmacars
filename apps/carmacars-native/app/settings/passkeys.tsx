@@ -36,7 +36,7 @@ export default function Passkeys() {
               <Text style={type.h3}>{k.device ?? 'Passkey'}</Text>
               <Small>Added {when(k.created_at, false)}{k.last_used_at ? ` · last used ${when(k.last_used_at, false)}` : ''}</Small>
             </View>
-            <Button label="Remove" variant="ghost" onPress={() => remove(k)} busy={busy === k.id} style={{ marginBottom: 0 }} />
+            <Button label="Remove" variant="outline" onPress={() => remove(k)} busy={busy === k.id} style={{ marginBottom: 0 }} />
           </Row>
         </Card>
       ))}

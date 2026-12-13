@@ -34,7 +34,7 @@ function Play({ url, label, testID }: { url: string; label: string; testID?: str
   const secs = (n: number) => `${Math.floor(n / 60)}:${String(Math.floor(n % 60)).padStart(2, '0')}`;
   return (
     <View style={{ gap: 2 }}>
-      <Button label={busy ? 'Loading' : loaded && status.playing ? `Pause ${label}` : label} variant="ghost" disabled={busy} onPress={() => void toggle()} testID={testID} />
+      <Button label={busy ? 'Loading' : loaded && status.playing ? `Pause ${label}` : label} variant="outline" disabled={busy} onPress={() => void toggle()} testID={testID} />
       {loaded && status.duration > 0 ? <Small>{secs(status.currentTime)} / {secs(status.duration)}</Small> : null}
       {err ? <Text accessibilityLiveRegion="polite" style={[type.small, { color: color.red }]}>{err}</Text> : null}
     </View>

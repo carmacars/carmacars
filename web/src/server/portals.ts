@@ -9,7 +9,12 @@ export { FN_NAME, PORTAL_HOME, PORTAL_LABEL, portalsFor, type PortalKey, type Po
 /** Where a person goes after signing in when no page was asked for: the one portal they have, or with several roles the
  *  one used last on this device (r48 ops: one portal with a role switcher, no "Choose a portal" stop), else their first.
  *  Renting counts only when there is nothing else. */
+/** REQ-1114 (6684): the restricted page of ended staff still owed money. */
+export const PAYEE_HOME = '/staff/my-pay';
+
 export function landingFor(r: Roles, last?: string | null): string {
+  // REQ-1114: ended staff still owed money land on My pay, the one page open to them
+  if (r.payee_only && !rolesFor(r).some((x) => x.key !== 'account')) return PAYEE_HOME;
   return landingRole(rolesFor(r), last);
 }
 

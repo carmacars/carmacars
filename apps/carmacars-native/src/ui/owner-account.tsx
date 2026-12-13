@@ -64,7 +64,7 @@ export function NoticeList({ items, onChanged }: { items: SiteNotice[]; onChange
   return (
     <View>
       {err ? <Notice tone="bad">{err}</Notice> : null}
-      {items.some((n) => !n.read_at) ? <Button label={NOTICES.markAll} variant="ghost" onPress={() => void mark(null)} busy={busy} testID="notices-read-all" /> : null}
+      {items.some((n) => !n.read_at) ? <Button label={NOTICES.markAll} variant="outline" onPress={() => void mark(null)} busy={busy} testID="notices-read-all" /> : null}
       {items.map((n, i) => (
         <Appear key={n.id} delay={Math.min(i, 8) * 30}>
           <Card style={!n.read_at ? { borderColor: color.red, borderLeftWidth: 3 } : undefined} testID={`notice-${n.id}`}>

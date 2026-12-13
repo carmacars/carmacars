@@ -92,7 +92,7 @@ export const ExpenseCapture: ClientComp = ({ ctx: screen }) => {
         <View key={s.key} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
           <Image source={{ uri: s.pic.uri }} accessibilityLabel={`Receipt photo ${i + 1}`} style={{ width: 64, height: 64, borderRadius: radius.sm }} />
           <Text style={[type.small, { flex: 1 }]}>{s.state === 'reading' ? 'Reading' : s.state === 'read' ? 'Read' : s.note ?? 'Not read: type the details'}</Text>
-          <Button variant="ghost" label="Remove" disabled={saving} onPress={() => remove(s.key)} />
+          <Button variant="outline" label="Remove" disabled={saving} onPress={() => remove(s.key)} />
         </View>))}</View> : null}
       {problems.length > 0 ? <View testID="expense-problems">{problems.map((p) => <Small key={p} style={{ color: color.warn }}>{p}</Small>)}</View> : null}
       <Field label="Amount before tax ($)" value={f.amount} onChangeText={(v) => set('amount', v)} keyboardType="decimal-pad" testID="expense-amount" />

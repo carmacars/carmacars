@@ -78,7 +78,9 @@ if (process.env.PAGES && fs.existsSync(process.env.PAGES)) {
     while (i < paths.length) {
       const p = paths[i++];
       let s = await status(p);
-      if (s >= 500 || s === 0) s = await status(p);
+      // REQ-1059: a 5xx is asked twice more, 5 then 15 seconds later; a "Busy" 503 of the long-tail gate (this check runs
+      // 6 at once against a gate of 6) was stored as a Google server error for /cars/chevrolet/express
+      for (const wait of [5_000, 15_000]) { if (s < 500 && s !== 0) break; await new Promise((r) => setTimeout(r, wait)); s = await status(p); }
       known++;
       const k = knownPageState(s, p);
       if (k) { gone++; urls.push({ path: p, state: k.state, bucket: k.bucket, sitemap: null, last_crawl: null }); }

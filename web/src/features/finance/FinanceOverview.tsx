@@ -34,7 +34,7 @@ export function FinanceOverview({ d: x, base, bookingBase }: { d: Dashboard; bas
 
       <Card title="Cash position" testId="finance-cash" aside={<span className="small muted">as at {t(x.as_of)}</span>}>
         <Tiles items={[
-          { k: 'In the bank', v: x.bank.accounts.length ? $(x.bank.total_cad_cents) : 'No balance yet', sub: x.bank.accounts.length ? `${x.bank.accounts.length} account(s), from the latest import` : 'Import the RBC download below', href: `${page}?tab=bank`, warn: stale.length > 0 },
+          { k: 'In the bank', v: x.bank.accounts.length ? $(x.bank.total_cad_cents) : 'None', sub: x.bank.accounts.length ? `${x.bank.accounts.length} account(s), from the latest import` : 'Import the RBC download below', href: `${page}?tab=bank`, warn: stale.length > 0 },
           { k: 'Free cash', v: $(free), sub: 'after deposits held, payouts due, refunds owed and HST owed', warn: free < 0 }
         ]} />
         {stale.length ? <p className="small ad-late" data-testid="finance-stale">{stale.map((a) => `${a.nickname} (ending ${a.last4})`).join(', ')}: the balance is {stale.some((a) => a.days_old === null) ? 'missing' : 'more than a week old'}. Import this week&apos;s download.</p> : null}

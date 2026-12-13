@@ -83,7 +83,7 @@ export function cspHeader(nonce: string, o: CspOptions = {}): string {
     // the investor deck's narrated video, its poster and captions: short-lived signed links to Supabase Storage
     `media-src 'self' blob: ${['https://*.supabase.co', ...(o.connectOrigins ?? []), ...(o.voice ? [TWILIO_VOICE_MEDIA] : [])].join(' ')}`,
     `connect-src ${connect}${turnstile}`,
-    `frame-src${turnstile} ${AIRWALLEX}`,
+    `frame-src blob:${turnstile} ${AIRWALLEX}`,
     `frame-ancestors ${o.frameAncestors ?? "'none'"}`,
     // phone alerts (migration 0300): the alerts service worker (/push-sw.js) and the web app manifest come from this
     // origin only. Both were already allowed (worker-src falls back to script-src, manifest-src to default-src); naming

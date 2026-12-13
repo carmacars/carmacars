@@ -110,7 +110,7 @@ function CarCard({ car, minutes, turo, bookingBase, act, ctx }: { car: CarRow; m
       <Copy url={`${base}?for=google`} label="For Google Calendar" testID={`export-google-${car.id}`} />
       <Copy url={`${base}?for=other`} label="For any other platform" testID={`export-other-${car.id}`} />
       <Small>{car.export.fetches ? `Read ${car.export.fetches} times, last ${stamp(car.export.last_fetched_at)}` : 'Not read by any platform yet'}</Small>
-      <Button label="Make a new link" variant="ghost" onPress={() => Alert.alert('Make a new link? The old link stops working: paste the new one into every platform again.', undefined, [{ text: 'Cancel', style: 'cancel' }, { text: 'Make a new link', onPress: () => void act('fn', 'fleet.calendarAct', { action: 'calendar_export_rotate', p: { vehicle: car.id } }).then((r) => { const d = r.ok ? (r.data as R) : null; done(r.ok && d?.ok ? 'New link made. Paste it into each platform again.' : (r.ok ? d?.message : r.message) ?? 'That did not work.'); }) }])} />
+      <Button label="Make a new link" variant="outline" onPress={() => Alert.alert('Make a new link? The old link stops working: paste the new one into every platform again.', undefined, [{ text: 'Cancel', style: 'cancel' }, { text: 'Make a new link', onPress: () => void act('fn', 'fleet.calendarAct', { action: 'calendar_export_rotate', p: { vehicle: car.id } }).then((r) => { const d = r.ok ? (r.data as R) : null; done(r.ok && d?.ok ? 'New link made. Paste it into each platform again.' : (r.ok ? d?.message : r.message) ?? 'That did not work.'); }) }])} />
       {msg ? <Small testID="cs-msg">{msg}</Small> : null}
     </Card></Appear>
   );
