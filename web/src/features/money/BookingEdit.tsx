@@ -14,6 +14,7 @@ import { TypedInput } from '@/components/DateInput';
 import { instantOfTorontoInput, torontoInputOf } from '@/lib/dates';
 import { ShortNoticeWaiver } from '@/features/sales/ShortNoticeWaiver';
 import { CarPicker } from '@/features/car-picker/CarPicker';
+import { feeEditPayload, mayWaiveHere } from './fee-remove';
 
 // Edit a booking that is confirmed, on trip, returned or (an Admin) closed, directly (migration 0132): the pickup and the
 // return (extend or shorten), the car, the rental charge, each fee, the kilometres, the deposit and the note, in one form.
@@ -55,6 +56,7 @@ export function BookingEdit({ x, fees, start = null }: { x: EditForm; fees: Fees
     ? { days: newDays, cents: Math.round(x.now.rental_charge_cents * newDays / x.now.billable_days) } : null;
   const shortNotice = fees?.lines.find((l) => l.key === 'lead_time' && l.amount_cents > 0) ?? null;
   const extending = at(f.return_at).getTime() > new Date(x.now.return_at).getTime();
+  const waiveHere = mayWaiveHere(!!shortNotice, extending, x.admin);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((s) => ({ ...s, [k]: e.target.value }));
   const build = () => {
     // a half-typed date is no date: said, never thrown while the form draws
@@ -69,11 +71,13 @@ export function BookingEdit({ x, fees, start = null }: { x: EditForm; fees: Fees
     if (f.notes !== (x.now.notes ?? '')) changes.notes = f.notes;
     if (f.pickup_place !== (x.now.pickup_place ?? '')) changes.pickup_place = f.pickup_place;
     if (f.return_place !== (x.now.return_place ?? '')) changes.return_place = f.return_place;
-    const fl = Object.fromEntries(Object.entries(lines).filter(([, v]) => cents(v) !== null).map(([k, v]) => [k, cents(v)]));
-    if (waive && shortNotice && extending && waiveReason.trim().length < 3) return { error: 'Type why the short-notice upcharge is waived, or switch it off.' };
+    const typed = Object.fromEntries(Object.entries(lines).filter(([, v]) => cents(v) !== null).map(([k, v]) => [k, cents(v) as number]));
+    // REQ-1146: 0 removes a fee (with the reason); an Admin's waiver takes the short-notice line off on any edit
+    const w = feeEditPayload({ lines: typed, reason: f.reason, admin: x.admin, extending, shortNotice: !!shortNotice, waive, waiveReason });
+    if ('error' in w) return { error: w.error };
+    const { lines: fl, reason, ...waiver } = w;
     if (!Object.keys(changes).length && !Object.keys(fl).length) return { error: 'Nothing changed yet: change a date, the car, a price or a fee.' };
-    const p = { booking: x.booking_number, changes, lines: fl, reason: f.reason.trim() || undefined,
-      ...(waive && shortNotice && extending ? { waive_short_notice: true, short_notice_waive_reason: waiveReason.trim() } : {}) };
+    const p = { booking: x.booking_number, changes, lines: fl, reason: reason || undefined, ...waiver };
     return { p, key: JSON.stringify(p) };
   };
   const built = open ? build() : null;
@@ -109,7 +113,7 @@ export function BookingEdit({ x, fees, start = null }: { x: EditForm; fees: Fees
         <div className="ad-fields">
           {!extendOnly && text('pickup_at', 'Pickup', { type: 'datetime-local' })}
           {text('return_at', 'Return', { type: 'datetime-local', hint: `Now ${x.now.billable_days} days. A new length keeps the rate of the booked period, and each per-trip fee (like the Protection Plan) scales with it.` })}
-          {shortNotice && extending && <ShortNoticeWaiver idPrefix="be" on={waive} reason={waiveReason} onChange={(on, r) => { setWaive(on); setWaiveReason(r); }}
+          {shortNotice && waiveHere && <ShortNoticeWaiver idPrefix="be" on={waive} reason={waiveReason} onChange={(on, r) => { setWaive(on); setWaiveReason(r); }}
             amount={{ amount_cents: shortNotice.amount_cents, description: shortNotice.label }} fmt={(c) => fmt(c)} />}
           {sameRate && <p className="alert alert--info small" role="status" data-testid="be-same-rate"><span>Same rate as the booked period: about {sameRate.days} days, rental about {fmt(sameRate.cents)} ({fmt(Math.round(x.now.rental_charge_cents / Math.max(1, x.now.billable_days)))} a day). Per-trip fees scale the same way. Type a rental charge to set another price.</span></p>}
           {!extendOnly && <><div className="field ad-field ad-field--wide"><CarPicker id="be-vehicle_id" testId="be-vehicle_id" value={f.vehicle_id} onChange={(v) => set('vehicle_id')({ target: { value: v } })} cars={x.cars.map((c) => ({ id: c.id, label: `${c.name}${c.car_code ? `, ${c.car_code}` : ''}${c.plate ? `, ${c.plate}` : ''}` }))} />
@@ -124,7 +128,7 @@ export function BookingEdit({ x, fees, start = null }: { x: EditForm; fees: Fees
               <input className="input" id={`be-fee-${l.key}`} inputMode="decimal" value={lines[l.key] ?? ''} onChange={(e) => setLines((s) => ({ ...s, [l.key]: e.target.value }))} data-testid={`be-fee-${l.key}`} /></div>))}
           <div className="field ad-field ad-field--wide"><label className="label" htmlFor="be-notes">Note on the booking</label>
             <textarea className="input ad-textarea" id="be-notes" value={f.notes} onChange={set('notes')} data-testid="be-notes" /></div></>}
-          {text('reason', 'Why (kept with the edit, optional)')}
+          {text('reason', 'Why (kept with the edit; needed to remove a fee: type 0)')}
         </div>
         <label className="check" htmlFor="be-tell"><input id="be-tell" type="checkbox" role="switch" className="switch" checked={tell} onChange={(e) => setTell(e.target.checked)} data-testid="be-tell" /> <span>Email the renter what changed (leave it off for a silent correction)</span></label>
         <p className="small muted">To have the renter accept and sign before the change applies, use Propose a change on the Changes tab instead.</p>

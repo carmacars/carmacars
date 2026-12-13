@@ -107,6 +107,34 @@ select test.eq('taken back by an Admin: the waiver is gone and extensions count 
   'true ' || (select v ->> 'per_day_cents' from s99sw where k = 'allin0'));
 select test.ok('both changes are in the audit log', (select count(*) from audit_log where entity_id = (test.s99swb('plain')).id::text and action in ('short_notice_waive', 'short_notice_unwaive')) = 4);
 
+-- REQ-1146 (6790, CC-10293): an Admin removes the short-notice line and a charge of its own from a confirmed booking.
+-- A 0 typed for them used to be stored as "set by hand" and ignored (Saved, nothing changed).
+select app.door(test.id('sw_admin'), 'aal2', 'ops_do', 'booking_custom_fee', jsonb_build_object('booking', (test.s99swb('plain')).id, 'label', 'Rate adjustment', 'amount_cents', 1, 'hst', true));
+select test.throws('staff typing 0 for the short-notice line are refused, not ignored',
+  format($$select app.door(test.id('sw_sales'), 'aal2', 'ops_do', 'booking_fees_change', '{"booking": "%s", "lines": {"lead_time": 0}, "reason": "Regular renter"}')$$, (test.s99swb('plain')).id), '%Only an Admin%');
+select test.throws('an Admin removing a line gives the reason',
+  format($$select app.door(test.id('sw_admin'), 'aal2', 'ops_do', 'booking_fees_change', '{"booking": "%s", "lines": {"custom_fee": 0}}')$$, (test.s99swb('plain')).id), '%Type why%');
+select test.throws('an amount for the short-notice line is refused (it is a percentage)',
+  format($$select app.door(test.id('sw_admin'), 'aal2', 'ops_do', 'booking_fees_change', '{"booking": "%s", "lines": {"lead_time": 100}, "reason": "Agreed"}')$$, (test.s99swb('plain')).id), '%percentage of the rental%');
+insert into s99sw select 'rm', app.door(test.id('sw_admin'), 'aal2', 'ops_do', 'booking_fees_change',
+  jsonb_build_object('booking', (test.s99swb('plain')).id, 'lines', jsonb_build_object('lead_time', 0, 'custom_fee', 0), 'reason', 'Agreed flat price'));
+select test.eq('lead_time 0 and custom_fee 0: both lines gone, the total is the rental plus HST ($339.00)',
+  coalesce(test.s99swi((test.s99swb('plain')).id, 'lead_time'), 0) || ' ' || coalesce(test.s99swi((test.s99swb('plain')).id, 'custom_fee'), 0) || ' ' || (test.s99swb('plain')).total_due_at_booking_cents,
+  '0 0 33900');
+select test.eq('the call answers with both removals', (select jsonb_array_length(v -> 'removed') from s99sw where k = 'rm'), 2);
+select test.eq('the booking keeps who and why as its waiver, with the percentage it took off',
+  ((test.s99swb('plain')).short_notice_waived_by = test.id('sw_admin'))::text || ' ' || (test.s99swb('plain')).short_notice_waive_reason || ' ' || (test.s99swb('plain')).short_notice_waived_bps,
+  'true Agreed flat price 1500');
+select test.ok('fee history, booking history, audit log and a version keep the removal',
+  (select count(*) from booking_fee_changes c where c.booking_id = (test.s99swb('plain')).id and c.reason = 'Agreed flat price' and c.after_cents = 0) = 2
+  and exists (select 1 from booking_events e where e.booking_id = (test.s99swb('plain')).id and e.note like '%removed%: Agreed flat price')
+  and exists (select 1 from audit_log a where a.entity_id = (test.s99swb('plain')).id::text and a.action = 'booking_fee_removed')
+  and exists (select 1 from booking_staff_edits e where e.booking_id = (test.s99swb('plain')).id and e.reason = 'Agreed flat price' and e.total_after_cents = 33900));
+insert into s99sw select 'back', app.door(test.id('sw_admin'), 'aal2', 'ops_do', 'short_notice_waive', jsonb_build_object('booking_id', (test.s99swb('plain')).id, 'waive', false, 'reason', 'Removed by mistake'));
+select test.eq('an Admin taking the waiver back puts the line again ($45.00)', test.s99swi((test.s99swb('plain')).id, 'lead_time'), 4500::bigint);
+insert into s99sw select 'aw', app.door(test.id('sw_admin'), 'aal2', 'ops_do', 'short_notice_waive', jsonb_build_object('booking_id', (test.s99swb('plain')).id, 'reason', 'Goodwill, regular renter'));
+select test.eq('an Admin waiving on a confirmed booking takes the line off at once', coalesce(test.s99swi((test.s99swb('plain')).id, 'lead_time'), 0) || ' ' || (test.s99swb('plain')).total_due_at_booking_cents, '0 33900');
+
 -- the settings as they were (99_weekend_above_daily and later suites read the weekend premium), and the cards made at 0%
 -- raised again by their own rule (0271's trigger)
 update program_settings p set lead_time_enabled = w.lead_time_enabled, weekend_premium_bps = w.weekend_premium_bps from sw_prog w where w.id = p.id;

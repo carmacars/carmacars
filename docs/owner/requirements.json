@@ -16546,5 +16546,20 @@
     "proof": "before and after shots in /mnt/project-files/app-polish/. Dec 13: public place and landing pages in the app get the site's hero buttons, dark fact tiles and the sticky price bar (PageDoc.actions, page.tsx HeroAction and Facts); renter, owner, sales and Admin home screens checked side by side (web 393 vs app 393), already matching.",
     "test": "none (layout) shots in app-polish; layout-check run on the next build.",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1146",
+    "title": "An Admin removes a fee or the short-notice upcharge from a confirmed booking (Dec 13 2026)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 13 2026 21:21 UTC (coordinator for Abbas, root cause of CC-10293 Junaid: staff could not take the +10% short-notice line or a 1-cent \"Other charge\" off an on-trip booking, so they bent the rental charge and the Protection Plan to reach the agreed $1,850)",
+    "owner_quote": "(coordinator) \"an Admin can void an existing lead_time (short-notice) line and any fee line on confirmed/on_rent bookings, with a reason, silent by default; fee fields accept 0 to remove a fee; same in the Admin connector (change_booking_fees) and the app.\"",
+    "rule": "a 0 typed for a fee removes it, with the reason (the Money tab, Edit the booking, the app, the connector's {\"key\": 0}). Removing the short-notice line or a line the price does not make is for an Admin. An amount a line cannot take is refused with the reason, never ignored. An Admin's short-notice waiver on a confirmed or on-trip booking takes the line off (taking it back puts it again); staff keep the 2370 rule. Silent unless tell_renter. Each removal is in the fee history, booking history, audit log and versions.",
+    "done_when": "6790 is live and CC-10293 is cleaned through change_booking_fees ({\"lead_time\": 0, \"custom_fee\": 0} with the reason) to $1,850 with the Protection Plan at its price.",
+    "proof": "supabase/migrations/6790_req1146_admin_removes_fees.sql (app.booking_fees_change, app.short_notice_waive, app.lead_time_remove); web/src/features/money/fee-remove.ts, BookingEdit.tsx, BookingFees.tsx; apps/carmacars-native/src/ui/clients/money/pure.ts, BookingEdit.tsx, BookingFees.tsx.",
+    "test": "supabase/tests/99_r38_short_notice_waiver.sql (REQ-1146 section); web/src/features/money/money-panels.test.ts (REQ-1146).",
+    "live_checks": [
+      "sql select exists (select 1 from pg_proc where proname = 'lead_time_remove')"
+    ]
   }
 ]

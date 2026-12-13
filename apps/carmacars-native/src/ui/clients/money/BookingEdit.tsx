@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Field, Notice } from '@/ui/kit';
 import type { ClientComp, ClientCtx } from '../types';
-import { cents, fmt, instantOfTorontoInput, lineHelp, torontoInputOf, when } from './pure';
+import { cents, feeEditPayload, fmt, instantOfTorontoInput, lineHelp, mayWaiveHere, torontoInputOf, when } from './pure';
 import { Btn, DateTimeBox, Info, Lines, More, Msg, Panel, Pick, refusal, Small, Toggle, useMoneyAct, useRun, type MsgState } from './parts';
 import { BalanceActions } from './balance';
 import type { Fees } from './BookingFees';
@@ -37,6 +37,7 @@ function Edit({ x, fees, ctx }: { x: EditForm; fees: Fees | null; ctx: ClientCtx
     ? { days: newDays, cents: Math.round(x.now.rental_charge_cents * newDays / x.now.billable_days) } : null;
   const shortNotice = fees?.lines.find((l) => l.key === 'lead_time' && l.amount_cents > 0) ?? null;
   const extending = at(f.return_at).getTime() > new Date(x.now.return_at).getTime();
+  const waiveHere = mayWaiveHere(!!shortNotice, extending, x.admin);
   const set = (k: keyof typeof f) => (v: string) => setF((s) => ({ ...s, [k]: v }));
   const save = () => run(async () => {
     setMsg(null);
@@ -50,12 +51,14 @@ function Edit({ x, fees, ctx }: { x: EditForm; fees: Fees | null; ctx: ClientCtx
     if (f.notes !== (x.now.notes ?? '')) changes.notes = f.notes;
     if (f.pickup_place !== (x.now.pickup_place ?? '')) changes.pickup_place = f.pickup_place;
     if (f.return_place !== (x.now.return_place ?? '')) changes.return_place = f.return_place;
-    const fl = Object.fromEntries(Object.entries(lines).filter(([, v]) => cents(v) !== null).map(([k, v]) => [k, cents(v)]));
-    if (waive && shortNotice && extending && waiveReason.trim().length < 3) { setMsg({ ok: false, text: 'Type why the short-notice upcharge is waived, or switch it off.' }); return; }
+    const typed = Object.fromEntries(Object.entries(lines).filter(([, v]) => cents(v) !== null).map(([k, v]) => [k, cents(v) as number]));
+    // REQ-1146: 0 removes a fee (with the reason); an Admin's waiver takes the short-notice line off on any edit
+    const w = feeEditPayload({ lines: typed, reason: f.reason, admin: x.admin, extending, shortNotice: !!shortNotice, waive, waiveReason });
+    if ('error' in w) { setMsg({ ok: false, text: w.error }); return; }
+    const { lines: fl, reason, ...waiver } = w;
     if (!Object.keys(changes).length && !Object.keys(fl).length) { setMsg({ ok: false, text: 'Nothing changed yet: change a date, the car, a price or a fee.' }); return; }
     const r = await offers<{ total_before_cents: number; total_cents: number; open_cents: number }>('booking_staff_edit',
-      { booking: x.booking_number, changes, lines: fl, reason: f.reason.trim() || undefined, tell_renter: tell,
-        ...(waive && shortNotice && extending ? { waive_short_notice: true, short_notice_waive_reason: waiveReason.trim() } : {}) });
+      { booking: x.booking_number, changes, lines: fl, reason: reason || undefined, tell_renter: tell, ...waiver });
     if (!r.ok) { setMsg({ ok: false, text: refusal(r) }); return; }
     setMsg({ ok: true, text: `Saved. Total ${fmt(r.data.total_before_cents)} to ${fmt(r.data.total_cents)}.${r.data.open_cents > 0 ? ` ${fmt(r.data.open_cents)} to collect (Money tab).` : ''}${tell ? ' The renter has an email with what changed.' : ''}` });
     setOpen(false); setLines({}); setF((s) => ({ ...s, rental: '', deposit: '', reason: '' })); ctx.reload();
@@ -67,7 +70,7 @@ function Edit({ x, fees, ctx }: { x: EditForm; fees: Fees | null; ctx: ClientCtx
         <DateTimeBox label="Pickup" value={f.pickup_at} onChange={set('pickup_at')} testID="be-pickup_at" />
         <DateTimeBox label="Return" value={f.return_at} onChange={set('return_at')} testID="be-return_at" />
         <Small>Now {x.now.billable_days} days. A new length keeps the rate of the booked period, and each per-trip fee (like the Protection Plan) scales with it.</Small>
-        {shortNotice && extending ? <View testID="be-waive-sn">
+        {shortNotice && waiveHere ? <View testID="be-waive-sn">
           <Toggle label={`Waive short-notice upcharge${!waive && shortNotice.amount_cents > 0 ? ` (${shortNotice.label ?? 'short notice'}: ${fmt(shortNotice.amount_cents)} before tax)` : ''}`} on={waive} onChange={setWaive} testID="be-waive-sn-switch" />
           {waive ? <Field label="Why it is waived (required, kept in the history)" value={waiveReason} maxLength={500} onChangeText={setWaiveReason} placeholder="For example: regular renter, agreed on the phone" testID="be-waive-sn-reason"
             help={waiveReason.trim().length < 3 ? 'Type the reason: the waiver is not applied without it.' : undefined} /> : null}
@@ -85,7 +88,7 @@ function Edit({ x, fees, ctx }: { x: EditForm; fees: Fees | null; ctx: ClientCtx
             <Field label={`${l.label} ($ for the trip, now ${fmt(l.amount_cents)})`} keyboardType="decimal-pad" value={lines[l.key] ?? ''} onChangeText={(v) => setLines((s) => ({ ...s, [l.key]: v }))} testID={`be-fee-${l.key}`} />
           </Info>))}
         <Field label="Note on the booking" multiline value={f.notes} onChangeText={set('notes')} testID="be-notes" />
-        <Field label="Why (kept with the edit, optional)" value={f.reason} onChangeText={set('reason')} testID="be-reason" />
+        <Field label="Why (kept with the edit; needed to remove a fee: type 0)" value={f.reason} onChangeText={set('reason')} testID="be-reason" />
         <Toggle label="Email the renter what changed (leave it off for a silent correction)" on={tell} onChange={setTell} testID="be-tell" />
         <Small muted>To have the renter accept and sign before the change applies, use Propose a change on the Changes tab instead.</Small>
         <Btn label={pending ? 'Saving' : 'Save the changes'} disabled={pending} busy={pending} onPress={save} testID="be-save" />
