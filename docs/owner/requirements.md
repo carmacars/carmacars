@@ -11760,9 +11760,10 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Status: in progress
 - Asked: Dec 13 2026 03:04 UTC (Abbas)
 - Owner: "Make sure auto reminders/extension messages r setup as texts and emails when cars are due back soon and the review automation is setup too"
-- Rule: "Return in 24 hours", "ends in about 3 hours" and "your return time is now" (each with the Extend link) go by text as well as email, like the late-return notices. An urgent text to a renter with no verified phone goes to the mobile on the renter's record; a renter who replied STOP or chose email only gets email. Narrows REQ-124 (email first) for the due-back moments only.
+- Rule: "Return in 24 hours", "ends in about 3 hours" and "your return time is now" (each with the Extend link) go by text as well as email, like the late-return notices. An urgent text to a renter with no verified phone goes to the mobile on the renter's record; a renter who replied STOP or chose email only gets email. The overdue balance reminder also goes by text and email. No marketing email (new cars, weekly picks, promos) goes to a renter who has a car out or owes money on a booking. Narrows REQ-124 (email first) for these moments only.
 - Found Dec 13: live, the due-back reminders went by email only (2971/5643 kept them off the urgent list), and no notification text reached a renter without a code-verified phone (CC-10689 got no late-return text).
-- Proof: supabase/migrations/6557_req1134_due_back_texts.sql (app.channel_urgent_codes, app.notify_reach_for, notify_route and notify_route_text patched)
+- Found Dec 13: Junaid (CC-10293, $1,850 overdue) got a "new car" marketing email every day.
+- Proof: supabase/migrations/6557_req1134_due_back_texts.sql (app.channel_urgent_codes, app.notify_reach_for, notify_route and notify_route_text patched, app.marketing_hold_renter in app.marketing_can_email and the outbox trigger)
 - Test: supabase/tests/99_booking_moments.sql (REQ-1134 section)
 - Done when: after the deploy, the next on-rent booking's due-back reminder shows a text in its comms next to the email.
 - Live check: sql select 'renter_return_soon' = any (app.channel_urgent_codes()) and exists (select 1 from pg_proc where proname = 'notify_reach_for')

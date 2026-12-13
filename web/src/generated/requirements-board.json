@@ -10116,7 +10116,7 @@
   "status": "in progress",
   "asked": "Dec 13 2026 03:04 UTC (Abbas)",
   "done_when": "after the deploy, the next on-rent booking's due-back reminder shows a text in its comms next to the email.",
-  "reason": "migrations/6557_req1134_due_back_texts.sql (app.channel_urgent_codes, app.notify_reach_for, notify_route and notify_route_text patched)",
+  "reason": "migrations/6557_req1134_due_back_texts.sql (app.channel_urgent_codes, app.notify_reach_for, notify_route and notify_route_text patched, app.marketing_hold_renter in app.marketing_can_email and the outbox trigger)",
   "test": "supabase/tests/99_booking_moments.sql (REQ-1134 section)"
  }
 ]

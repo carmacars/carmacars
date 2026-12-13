@@ -194,7 +194,7 @@ select test.ok('every new moment has its text, on, in Settings > Text alerts',
 -- Ivan has a mobile on his renter record and never verified a phone: the urgent due-back text still goes, to that mobile
 update program_settings set sms_alerts_enabled = true, email_production_ready = true where id = (app.settings()).id;
 select test.eq('6557: the due-back types keep their text', (select string_agg(app.channel_policy_for(c), ',' order by c)
-  from unnest(array['renter_return_reminder', 'renter_return_soon', 'renter_return_due']) c), 'both,both,both');
+  from unnest(array['renter_balance_overdue', 'renter_return_reminder', 'renter_return_soon', 'renter_return_due']) c), 'both,both,both,both');
 select test.eq('6557: an urgent type reaches the renter''s mobile on record; a plain type does not',
   (app.notify_reach_for('renter_return_due', test.id('bm_ivan'), 'renter', test.id('renter:bm_ivan')) ->> 'phone') || '/'
   || coalesce(app.notify_reach_for('renter_offer_ready', test.id('bm_ivan'), 'renter', test.id('renter:bm_ivan')) ->> 'phone', 'none'), '+16475550199/none');
@@ -207,3 +207,7 @@ update renters set sms_opt_out_at = now() where id = test.id('renter:bm_ivan');
 select test.ok('6557: a renter who replied STOP gets no text', app.notify_reach_for('renter_return_due', test.id('bm_ivan'), 'renter', test.id('renter:bm_ivan')) ->> 'phone' is null);
 update renters set sms_opt_out_at = null where id = test.id('renter:bm_ivan');
 update program_settings set sms_alerts_enabled = false, email_production_ready = false where id = (app.settings()).id;
+select test.mk_renter('bm_mia');
+select test.eq('6557: no marketing to a renter with a car out; a renter with no booking still gets it',
+  app.marketing_hold_renter('bm_rita@example.test') || '/' || app.marketing_hold_renter('bm_mia@example.test') || '/' || app.marketing_can_email('bm_rita@example.test'),
+  'true/false/false');
