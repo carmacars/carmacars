@@ -185,7 +185,7 @@ export function Field({ label, error, help, ...input }: { label: string; error?:
   return (
     <Animated.View style={{ marginBottom: space.md, transform: [{ translateX: shake }] }}>
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
-      <TextInput accessibilityLabel={label} accessibilityHint={error ?? help} placeholderTextColor={color.muted} {...input}
+      <TextInput accessibilityLabel={label} accessibilityHint={error ?? help} placeholderTextColor={color.muted} returnKeyType={input.multiline ? undefined : 'done'} {...input}
         onFocus={(e) => { setFocus(true); input.onFocus?.(e); }} onBlur={(e) => { setFocus(false); input.onBlur?.(e); }}
         style={[s.input, focus && { borderColor: color.ink }, !!error && { borderColor: color.red }, input.multiline && { minHeight: 96, textAlignVertical: 'top', paddingTop: space.md }, input.style]} />
       {error ? <Text accessibilityLiveRegion="polite" style={[type.small, { color: color.red, marginTop: space.xs }]}>{error}</Text> : help ? <Text style={[type.small, { marginTop: space.xs }]}>{help}</Text> : null}

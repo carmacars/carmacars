@@ -64,3 +64,11 @@ export const summaryTitle = (n: number): string => (n === 1 ? 'Fix 1 thing to co
 export const problemLine = (p: Problem): string => (p.label ? `${p.label}: ${p.message}` : p.message);
 /** A stable text of the problems, to redraw the summary only when it changed. */
 export const problemSig = (ps: Problem[]): string => ps.map((p) => `${p.id}\u0001${p.label}\u0001${p.message}`).join('\u0002');
+
+/** REQ-599 (reel DgapQd5R3xU, Next and Done keys on every form): the phone keyboard's Enter key for a one-line field, by its
+ *  type and place among the form's typed fields: Next before the last, Done on the last; null for a field that keeps its own. */
+const TYPED = new Set(['text', 'email', 'tel', 'url', 'number', 'password']);
+export function enterKeyFor(type: string, index: number, count: number): 'next' | 'done' | null {
+  if (!TYPED.has(type) || index < 0) return null;
+  return index < count - 1 ? 'next' : 'done';
+}

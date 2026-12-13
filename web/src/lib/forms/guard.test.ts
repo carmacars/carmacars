@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanLabel, fieldsNamedIn, humanName, problemLine, problemSig, summaryTitle, validityMessage } from './guard.ts';
+import { cleanLabel, enterKeyFor, fieldsNamedIn, humanName, problemLine, problemSig, summaryTitle, validityMessage } from './guard.ts';
 
 test('an empty required field says what to do for its kind', () => {
   assert.equal(validityMessage({ valueMissing: true }, { kind: 'text' }), 'Fill this in.');
@@ -48,4 +48,12 @@ test('the summary words', () => {
   assert.equal(problemLine({ id: 'x', label: 'Email', message: 'Fill this in.' }), 'Email: Fill this in.');
   assert.equal(problemLine({ id: 'x', label: '', message: 'Fill this in.' }), 'Fill this in.');
   assert.notEqual(problemSig([{ id: 'x', label: 'A', message: 'm' }]), problemSig([{ id: 'x', label: 'A', message: 'n' }]));
+});
+
+test('REQ-599: the phone keyboard shows Next before the last typed field and Done on it; other fields keep their own key', () => {
+  assert.equal(enterKeyFor('email', 0, 2), 'next');
+  assert.equal(enterKeyFor('password', 1, 2), 'done');
+  assert.equal(enterKeyFor('text', 0, 1), 'done');
+  assert.equal(enterKeyFor('search', 0, 3), null);
+  assert.equal(enterKeyFor('checkbox', 0, 3), null);
 });

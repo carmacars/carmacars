@@ -23,6 +23,8 @@ export interface GscCard {
   totals: { clicks: number; impressions: number; ctr: number | null; position: number | null; window_start: string | null; window_end: string | null } | null;
   sitemap: { path: string | null; at: string | null; error: string | null }; inspected_last: number;
   top_queries: SeoRow[]; queued: GscQueued[]; queued_waiting: number;
+  /** REQ-701 (7090): the rank report by offering (absent before the migration) */
+  by_offering?: Array<SeoRow & { offering: string; pages: number }>;
 }
 /** Why Search Console had a page written again, in words. */
 export function gscReason(q: Pick<GscQueued, 'reason' | 'impressions' | 'ctr' | 'position'>): string {

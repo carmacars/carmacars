@@ -719,9 +719,10 @@ select test.mk_booking('RQREV3', 'RQ6', 'rq_cat', '2026-08-17 10:00', '2026-08-1
 select test.mk_booking('RQREVO', 'RQ6', 'rq_owen', '2026-08-24 10:00', '2026-08-26 10:00', 'closed', null, 'owner');
 select test.throws('RV only the renter of the booking may review it',
   $$select app.submit_review(test.id('booking:RQREV1'), test.id('rq_ben'), 5, 'Great', 'Clean car')$$, 'Only the renter of a booking');
-select test.throws('RV not before the booking is closed',
-  $$select app.submit_review(test.id('booking:RQREV3'), test.id('rq_cat'), 5)$$, 'only once the booking is closed');
-select test.throws('RV not on a request either', $$select app.submit_review(test.b('p3'), test.id('rq_amy'), 5)$$, 'only once the booking is closed');
+-- REQ-991 (7091): the car back (returned) is complete enough to review; a request is not
+select test.eq('RV from the return (REQ-991): the renter of a returned booking may review it',
+  app.submit_review(test.id('booking:RQREV3'), test.id('rq_cat'), 5) is not null, true);
+select test.throws('RV not on a request', $$select app.submit_review(test.b('p3'), test.id('rq_amy'), 5)$$, 'only once the car is back');
 select test.throws('RV an Owner Booking is not reviewed', $$select app.submit_review(test.id('booking:RQREVO'), test.id('rq_owen'), 5)$$, 'Owner Booking is not reviewed');
 select test.throws('RV the rating is 1 to 5', $$select app.submit_review(test.id('booking:RQREV1'), test.id('rq_amy'), 6)$$, 'check');
 select test.throws('RV and not 0', $$select app.submit_review(test.id('booking:RQREV1'), test.id('rq_amy'), 0)$$, 'check');
@@ -872,7 +873,7 @@ select test.eq('cs: reads requests, offers and their history',
 select test.eq('cs: the full master calendar, with names', (select renter_name || '/' || insurer_name from calendar_entries where booking_id = test.b('i1')), 'Rq Gus/Test Insurer One');
 select test.eq('cs: reads promo codes and their use, and reviews; not insurer invoices',
   (test.visible('select * from promo_codes') > 0) || '/' || (test.visible('select * from promo_redemptions') > 0) || '/' || test.visible('select * from reviews') || '/' || test.visible('select * from insurer_invoices'),
-  'true/true/2/0');
+  'true/true/3/0');   -- REQ-991: the returned booking's review too
 select test.throws('cs: cannot create a promo code (a discount is an Admin''s decision)', $$insert into promo_codes (code, percent_bps) values ('RQCS', 5000)$$, 'row-level security');
 select test.eq('cs: cannot change one', test.affected($$update promo_codes set percent_bps = 9000$$), 0::bigint);
 select test.lives('cs: keeps the list of insurers', $$insert into insurers (name, billing_email) values ('Test Insurer Two', 'ap@insurer-two.example.test')$$);
@@ -1010,7 +1011,7 @@ select test.login(test.id('admin_ann'));
 select test.eq('admin: reads every new table',
   (test.visible('select * from booking_offers') > 10) and (test.visible('select * from booking_events') > 50) and test.visible('select * from insurers') = 2
   and test.visible('select * from insurer_invoices') = 2 and test.visible('select * from promo_codes') = 7 and (test.visible('select * from promo_redemptions') > 5)
-  and test.visible('select * from reviews') = 2, true);
+  and test.visible('select * from reviews') = 3, true);
 select test.lives('admin: creates a promo code', $$insert into promo_codes (code, percent_bps, source, created_by) values ('RQADMIN', 1500, 'manual', app.uid())$$);
 select test.lives('admin: writes off an insurer invoice, with who and why',
   format($$update insurer_invoices set status = 'written_off', written_off_at = now(), written_off_by = %L, written_off_reason = 'insurer insolvent' where id = %L$$,

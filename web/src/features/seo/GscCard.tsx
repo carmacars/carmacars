@@ -4,7 +4,7 @@ import { Card, Kv, Table, d } from '@/features/admin/ui';
 import { GSC_STATUS, ctrText, gscReason, num, positionText, type GscCard as Gsc, type GscQueued, type SeoRow } from './actions-model';
 
 // Marketing > SEO, "Google Search Console" (release 42, migration 2640): whether the site is connected, the last daily
-// sync, the 28-day totals, the best searches, and the pages sent to the writer because of what Search Console says.
+// sync, the 28-day totals, the search figures by offering (REQ-701), the best searches, and the pages sent to the writer.
 // An Admin connects and disconnects here; Sales sees the same card read only (no account, no buttons).
 const FLASH: Record<string, [string, boolean]> = {
   connected: ['Google Search Console is connected. The first figures arrive within a few minutes.', true],
@@ -55,6 +55,8 @@ export function GscCard({ g, readOnly, flash, settingsHref }: { g: Gsc; readOnly
           ['Pages checked with Google at the last sync', g.last_sync_at ? num(g.inspected_last) : ''],
           ['Rewrites', g.rewrite_on ? `On: up to ${num(g.rewrite_daily_max)} pages a day, the same page at most once in 28 days; ${num(g.queued_waiting)} waiting for the writer` : 'Off in Program settings']
         ]} />
+        {g.by_offering && <Table testId="gsc-offerings" caption="Search by offering, last 28 days" rows={g.by_offering as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.offering)}
+          cols={[{ key: 'key', label: 'Offering', render: (r: SeoRow) => <span className="ad-wrap">{r.key}</span> }, { key: 'pages', label: 'Pages shown', num: true, render: (r) => num((r as unknown as { pages: number }).pages) }, ...rowCols.slice(1)] as never} />}
         <Table testId="gsc-queries" caption="Top 10 searches, last 28 days" rows={g.top_queries as unknown as Array<Record<string, unknown>>} rowKey={(r) => String(r.key)} cols={rowCols as never} empty="No search figures yet." />
         <Table testId="gsc-queued" caption="Pages sent to the writer because of Search Console" rows={g.queued as unknown as Array<Record<string, unknown>>} rowKey={(r) => `${String(r.path)}-${String(r.queued_at)}`}
           empty="No page has been sent to the writer yet. A landing page or a guide is sent when it ranks at position 8 to 20, or is shown at least 50 times with a click rate under 1%."
