@@ -729,6 +729,7 @@
      "Every staff notice can now reach the app as an alert, and the same switch can replace its texts and emails.",
      "Return reminders and late-return notices now reach renters by text too, so fewer \"where is the car\" calls.",
      "Fleet: one To do lists every live car that is missing its odometer or next oil change.",
+     "When the system is busy, the Leads page keeps your last list on screen and tries again by itself.",
      "Handover photo catch-up: add missing check-in and check-out photos to a past booking (Admin, staff, field and the app).",
      "You are paid monthly by bank transfer on the 10th. Add your bank account in your profile.",
      "If you have left, you keep a pay-only portal to see your pay and update your bank account.",
@@ -736,7 +737,8 @@
      "The app has a cleaner look."
     ],
     "investors": [
-     "The app has Home, Live sheets, Documents and Updates tabs, like the investor portal on the website."
+     "The app has Home, Live sheets, Documents and Updates tabs, like the investor portal on the website.",
+     "The deck page plays the narrated deck video above the slides, on the website and in the app."
     ],
     "renters": [
      "Notifications has a new switch: App alerts instead of texts and emails. Turn it on in the app to skip optional texts and emails.",

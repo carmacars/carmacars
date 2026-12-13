@@ -94,6 +94,21 @@ the moment its train deploys.
 A build-script fix that only changes how the image builds (docker build context is `web/` alone) is the one
 change that may go out on its own.
 
+## Helpers, models and usage (REQ-090, Abbas Oct 24 to Nov 29)
+
+"Run ur builds in parallel and with a bunch of agents" (Oct 24), "be a little bit mindful of when you use each model" (Nov 20),
+"don't stop work" (Nov 29).
+
+- Build in parallel: 4 or 5 helpers at once (Nov 20: "Use 4 or 5 helpers it's fine"; this replaces the Nov 1 limit of 3).
+- Model split: Opus for new features, money, security, privacy and tricky debugging; Sonnet for merges, test fixes, guides,
+  small bugs and routine browser checks; Haiku for trivial lookups; Fable never.
+- One short report per helper. Helpers do not dispatch ci.yml; branch-check.yml is the one gate a thread runs (rule 2 above).
+  One full CI run per train. Screenshots only when a look changed. New owner requests join the next train. A fresh session per
+  release. No check is weakened to save usage.
+- During a rush, send only done notices and click requests. Give a timeline when asked.
+- Saving usage never drops work. Near the usage limit, pause helpers unless a deploy is about to finish, and resume after the
+  reset.
+
 ## After-live checklist (REQ-801, Abbas Dec 6)
 
 "I shouldn't be reminding you of everything that you've said will wait until the deployment is live. You should just be doing it."
