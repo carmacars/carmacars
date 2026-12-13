@@ -144,8 +144,8 @@ select test.eq('an email typed in a form: one email, first name, what they did, 
   '1/Sam/your message/true');
 insert into contact_captures (visitor_id, form, email) values (test.id('pg-vis-d'), 'chat', 'pg_conf@example.test');
 select test.eq('the same address in the chat: still one email', (select count(*)::text from notification_outbox where code = 'contact_confirm' and to_address = 'pg_conf@example.test'), '1');
-insert into contact_captures (visitor_id, form, email) values (test.id('pg-vis-e'), 'contact', 'pg_cs@example.test'), (test.id('pg-vis-e'), 'chat', 'verify-pg@carmacars.ca'), (test.id('pg-vis-e'), 'signup', 'pg_signup@example.test');
-select test.eq('nothing to staff, a test account or a sign-up form', (select count(*)::text from notification_outbox where code = 'contact_confirm' and to_address in ('pg_cs@example.test', 'verify-pg@carmacars.ca', 'pg_signup@example.test')), '0');
+insert into contact_captures (visitor_id, form, email) values (test.id('pg-vis-e'), 'contact', 'pg_cs@example.test'), (test.id('pg-vis-e'), 'chat', 'verify-pg@carmacars.ca'), (test.id('pg-vis-e'), 'signup', 'pg_signup@example.test'), (test.id('pg-vis-e'), 'owner_application', 'pg_ownapp@example.test');
+select test.eq('nothing to staff, a test account, the sign-up form or the owner application', (select count(*)::text from notification_outbox where code = 'contact_confirm' and to_address in ('pg_cs@example.test', 'verify-pg@carmacars.ca', 'pg_signup@example.test', 'pg_ownapp@example.test')), '0');
 insert into email_suppressions (email, scope, reason) values ('pg_unsub@example.test', 'marketing', 'unsubscribe');
 insert into contact_captures (visitor_id, form, email) values (test.id('pg-vis-f'), 'contact', 'pg_unsub@example.test');
 select test.eq('nothing to an address that unsubscribed', (select count(*)::text from notification_outbox where code = 'contact_confirm' and to_address = 'pg_unsub@example.test'), '0');
