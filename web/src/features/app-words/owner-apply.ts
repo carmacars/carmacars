@@ -7,6 +7,7 @@
 export interface ApplyVehicle {
   key: string;
   vin: string; year: string; make: string; model: string; trim: string; colour: string; fuel: string; plate: string; odometer_km: string; /** REQ-551: the km at which the next oil change is due */ next_oil_change_km: string;
+  /** REQ-892 (7151): optional, as printed on the tire, and which tires are on the car now */ tire_size?: string; tire_season?: string;
   current_insurer: string; branded: '' | 'no' | 'yes'; damage: '' | 'no' | 'yes'; damage_details: string;
   held_by: '' | 'individual' | 'corporation'; title_status: '' | 'owned_outright' | 'financed' | 'leased';
   finance_party_name: string; finance_party_account: string; finance_permission: '' | 'attached' | 'not_obtained' | 'proceed';
@@ -174,6 +175,8 @@ export function vehicleErrors(v: ApplyVehicle, ownerType: ApplyOwner['owner_type
   if (!/^\d{1,6}$/.test(v.odometer_km.replace(/[\s,]/g, ''))) e.odometer_km = 'Enter the kilometres on the odometer.';
   // REQ-551 (Dec 2): the next oil change is required with the odometer
   if (!/^\d{1,7}$/.test((v.next_oil_change_km ?? '').replace(/[\s,]/g, '')) || Number((v.next_oil_change_km ?? '').replace(/[\s,]/g, '')) < 1 || Number((v.next_oil_change_km ?? '').replace(/[\s,]/g, '')) > 2_000_000) e.next_oil_change_km = 'Enter the km at which the next oil change is due. It is on the oil change sticker on the windshield.';
+  const tp = tireSizeProblem(v.tire_size);
+  if (tp) e.tire_size = tp;
   if (!v.current_insurer.trim()) e.current_insurer = 'Enter your insurer.';
   if (!v.branded) e.branded = 'Answer this question.';
   if (!v.damage) e.damage = 'Answer this question.';
@@ -210,7 +213,7 @@ export function fleetVehiclePayload(v: ApplyVehicle) {
 export function vehiclePayload(v: ApplyVehicle) {
   return {
     vin: cleanVin(v.vin), plate: v.plate.toUpperCase().replace(/\s/g, '') || null, year: Number(v.year), make: v.make.trim(), model: v.model.trim(), trim: v.trim.trim() || null,
-    colour: v.colour.trim(), fuel: v.fuel || undefined, odometer_km: Number(v.odometer_km.replace(/[\s,]/g, '')), next_oil_change_km: Number((v.next_oil_change_km ?? '').replace(/[\s,]/g, '')), current_insurer: v.current_insurer.trim(),
+    colour: v.colour.trim(), fuel: v.fuel || undefined, odometer_km: Number(v.odometer_km.replace(/[\s,]/g, '')), next_oil_change_km: Number((v.next_oil_change_km ?? '').replace(/[\s,]/g, '')), tire_size: (v.tire_size ?? '').trim() || null, tire_season: v.tire_season || null, current_insurer: v.current_insurer.trim(),
     title_brand_clear: v.branded !== 'yes', disclosures: { damage: v.damage === 'yes', details: v.damage_details.trim() || null },
     held_by: v.held_by, title_status: v.title_status, finance_party_name: v.title_status === 'owned_outright' ? null : v.finance_party_name.trim(),
     finance_party_account: v.finance_party_account.trim() || null,
@@ -228,6 +231,13 @@ export const LEASED_NOT_ADVISED = 'Not advised. A leased car belongs to the leas
 
 // ---------------------------------------------------------------- the wizard's words (REQ-844: one copy for the site and the app)
 export const FUELS = [['gasoline', 'Gasoline'], ['hybrid', 'Hybrid'], ['plug_in_hybrid', 'Plug-in hybrid'], ['electric', 'Electric'], ['diesel', 'Diesel']] as const;
+// REQ-892 (7151): the tires on the car, asked when a car is added (the size is optional; the database checks it the same way)
+export const TIRE_SEASONS = [['summer', 'Summer tires'], ['winter', 'Winter tires'], ['all_season', 'All-season tires'], ['all_weather', 'All-weather (snowflake) tires']] as const;
+export function tireSizeProblem(size?: string | null): string | null {
+  const s = (size ?? '').replace(/\s+/g, '').toUpperCase();
+  if (!s || /^[0-9]{3}\/[0-9]{2}[A-Z]{0,2}R?[0-9]{2}[A-Z0-9]{0,6}$/.test(s) || /^[0-9]{2}X[0-9.]{3,5}R[0-9]{2}$/.test(s)) return null;
+  return 'Type the tire size as printed on the tire, for example 225/45R17.';
+}
 export const PROVINCES = ['ON', 'QC', 'BC', 'AB', 'MB', 'SK', 'NS', 'NB', 'NL', 'PE', 'YT', 'NT', 'NU'];
 export const MODES = [
   { v: 'managed', t: 'Managed', b: 'We do everything: pricing, renters, handovers, cleaning. You are paid on the {payout} of each month, less the Revenue Share.' },

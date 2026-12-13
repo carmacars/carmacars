@@ -17,6 +17,7 @@ import { FdIcon } from '@/features/field/icons';
 import { KIND, STATUS, clock, maps } from '@/features/field/format';
 import { ContactButtons } from '@/features/phone/QuoButtons';
 import { HandoverOverride } from '@/features/handover/HandoverOverride';
+import { OwnerHandoffs } from '@/features/handover/OwnerHandoffs';
 import { JobCardSteps } from '@/features/field-portal/JobCardSteps';
 import type { Card } from '@/features/field-portal/model';
 
@@ -112,6 +113,8 @@ export default async function FieldJobPage({ params }: { params: Promise<{ id: s
       {/* the deposit at pickup (0129) is taken from the ready check now, with e-Transfer and cash when allowed (0151) */}
       {j.job.status === 'in_progress' && checklist && <Checklist j={j} />}
       {j.job.status === 'in_progress' && j.checklist && <JobChecklist j={j} listing={listing} />}
+      {/* REQ-188: a job with no booking (a registry run, a tracker install) is where a car is picked up from its owner: the photos go on the car */}
+      {!b && <OwnerHandoffs vehicleId={j.vehicle.id} userId={user.id} refresh={[`/staff/field/jobs/${id}`]} />}
       {done && <p className="fd-line is-ok fd-line--big" data-testid="job-done"><span aria-hidden="true">✓</span> Done {j.job.completed_at ? when(j.job.completed_at) : ''}</p>}
       {done && j.report_kind === 'return' && (
         <section className="fd-card" aria-labelledby="late-t">

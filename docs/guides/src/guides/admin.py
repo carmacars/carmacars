@@ -673,6 +673,7 @@ def build():
     ])
     g.tip('The partner\'s monthly statement shows each rental at the sheet rate, the cut and the payout; never what the renter paid. A refund lowers the partner\'s share in proportion; a discount CarmaCars gives comes out of the markup.', label='Good to know')
 
+    g.task("A partner's own rental agreement", f'On the partner\'s page press {B("Their rental agreement to e-sign")}: add their PDF under Partner rental agreements, check the fields found, choose the partner and their cars or bookings. Renters of those cars sign it with ours.')
     g.task("A partner's CRM (01 Motors' GoHighLevel)", f'{B("Settings")}, the {B("Partners")} tile, then the partner (or {B("CRM link")} on the partner\'s page). Their CRM gets our cars, kept up to date, and their cars come to us.')
     g.steps([
         f'Ask the partner for a Private Integration token and their location ID (the box {B("What 01 Motors gives us")} on the page says exactly what to create and which scopes to tick). Paste both and press {B("Connect")}. The token goes to the vault; the page only ever shows its last four characters.',
@@ -1858,6 +1859,7 @@ def build():
     ])
     g.task('Settings > Usage', f'Open {B("Settings")}, then {B("Usage")}: every service, used against included, when it resets, paid usage and the last 30 days.')
     g.steps([
+        f'{B("Google address lookups")}: the address suggestions, address details and driving distances asked today against the daily cap, and this month against the free 10,000. Change the caps in Program settings (Maps daily cap).',
         'Workers AI by feature, at the top: the neurons each feature used today and in the last 7 days (the staff assistant, visitor chat, the phone line, search copy, listing copy, guide upkeep, Turo emails, the readers), '
         'and what each share has left now. Use Cloudflare counted beyond the app\'s own record shows as Unmetered.',
         'The day is shared in three: 70% is kept for the staff assistant; visitor chat, the phone line and the readers share the rest; background writing (search copy, listing copy, guide rewrites, Turo emails) gets 10%, '
