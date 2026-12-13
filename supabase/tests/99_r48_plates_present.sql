@@ -160,7 +160,8 @@ do $$ begin
     exit when not exists (select 1 from jsonb_array_elements_text(app.photo_meta_due(500)) p where p not like '%pm51%');
   end loop;
 end $$;
-select test.ok('the stored files are due', (select jsonb_array_length(app.photo_meta_due(500))) >= 4 and app.photo_meta_due(500) ? 'vehicles/pm51/side.jpg');
+-- the cutout's path has no pm51 in it, so the loop above marked it: only the photo and its smaller copy are counted here
+select test.ok('the stored files are due', app.photo_meta_due(500) ?& array['vehicles/pm51/side.jpg', 'vehicles/pm51/side-480.jpg', 'vehicles/pm51/rear.jpg']);
 select test.eq('the mark counts the files it takes', app.photo_meta_mark(array['vehicles/pm51/side.jpg', 'vehicles/pm51/rear.jpg']), 2);
 -- a separate statement: a function in the same statement does not see rows the mark just wrote
 select test.ok('the mark takes them off the list', not (app.photo_meta_due(500) ? 'vehicles/pm51/side.jpg'));
