@@ -6,6 +6,7 @@ import { WhenField } from '@/ui/inputs';
 import { when } from '@/logic/format';
 import type { ClientComp } from '../types';
 import { B, Fold, Hint, More, PhotoField, Said, Small, useCall, useRun, useTool, wire, type MoreItem, type Msg, type Picked } from './parts';
+import { boxesSavedText, type BoxesSaved } from '../../../../../../web/src/features/agreements/boxes-saved.ts';
 
 // The native counterparts of the booking's Agreement card: MissingFields, AgreementActions, AgreementEditAll and
 // MarkSignedFromScreenshot (web: features/agreements/AgreementActions.tsx), AgreementWording, BlindSpotBoxesForm,
@@ -252,14 +253,14 @@ export const BlindSpotBoxesForm: ClientComp<{ booking: string; boxes: BoxRow[]; 
   const tool = useTool('blindspot');
   const changed = boxes.filter((b) => (v[b.box] ?? '') !== b.value);
   const save = () => run(async () => {
-    const r = await fn<{ saved: number; written_back: string[] }>('booking.staffDo', { action: 'blindspot_boxes_save', p: { booking: p.booking, boxes: Object.fromEntries(changed.map((b) => [b.box, v[b.box] ?? ''])), originals: Object.fromEntries(changed.filter((b) => !b.typed).map((b) => [b.box, b.value])) } });
-    setMsg(r.ok ? { ok: true, text: `Saved ${r.data.saved} box${r.data.saved === 1 ? '' : 'es'}${r.data.written_back.length ? `; also on the booking: ${r.data.written_back.join(', ')}` : ''}. Open the preview to check it.` } : { ok: false, text: r.message });
+    const r = await fn<BoxesSaved>('booking.staffDo', { action: 'blindspot_boxes_save', p: { booking: p.booking, boxes: Object.fromEntries(changed.map((b) => [b.box, v[b.box] ?? ''])), originals: Object.fromEntries(changed.filter((b) => !b.typed).map((b) => [b.box, b.value])) } });
+    setMsg(r.ok ? boxesSavedText(r.data, (box) => boxes.find((b) => b.box === box)?.label ?? box) : { ok: false, text: r.message });
     if (r.ok) ctx.reload();
   });
   const body = (
     <View testID="blindspot-boxes">
       {tool ? <Text style={[type.eyebrow, { color: color.muted, marginBottom: space.sm }]}>Type into the Blind Spot agreement</Text> : null}
-      <Hint>Each box as the form prints it; a saved value is drawn in place of the booking&apos;s. Empty a typed box to go back.</Hint>
+      <Hint>Each box as the form prints it; a saved value is drawn in place of the booking&apos;s; a charge rate also changes the booking. Empty a typed box to go back.</Hint>
       {boxes.map((b) => (
         <View key={b.box}>
           <Field label={`${b.label}${b.typed ? ' (typed)' : ''}`} maxLength={200} value={v[b.box] ?? ''} onChangeText={(x) => setV((s) => ({ ...s, [b.box]: x }))} testID={`bsb-${b.box}`}

@@ -961,6 +961,11 @@ def build():
         f'{B("New invoice")} makes an invoice of any amount for an owner\'s car, for example a registration fee of $123.45.',
         f'The monthly run and tracker invoices: {B("Run the monthly invoices")} issues the invoices for the 15th by hand, for a missed month (never twice); {B("Issue all tracker invoices")} bills the Tracker Install for each car waiting for its tracker.',
     ], shot=S('admin/14-owner-invoices-desktop', 0, 0, 1440, 1060, pins=[(1, 1200, 237), (2, 600, 378), (3, 418, 460)]))
+    g.task('Owner terms', f'{P("Money", "Owner money", "Terms")}. Every owner\'s cars with their terms, one row a car: how the owner is paid (revenue share, a flat amount a month or a fleet lease tier), the Insurance Fee, the Tracker Fee, the Revenue Share and the agreement. Finance has the same list, read only.')
+    g.steps([
+        'Use it for an owner audit: each figure is the car\'s own record. Press an owner to change a car\'s terms on their Terms tab.',
+        'Shareholder accounts shows how many owner accounts hold shareholder cars. It is 2 at most: move a car that sits under a third account.',
+    ])
     g.task('Make, edit and issue an invoice', 'A new invoice is a draft: the owner sees nothing and it is never debited until you issue it.')
     g.steps([
         f'Choose the car, a title (for example Registration fee) and, if you like, the due date (empty: 7 days after it is issued). Each line: the description, the quantity, the unit amount to the cent, HST on or off, and a note. {B("Add a line")} for more.',

@@ -118,7 +118,7 @@ def va(g):
         'An insurer rental whose return date has passed is added as on rent. Extend accepts a return date already past.',
         'A car typed in needs its year, make and model. The plate is optional.',
         'Add takes the rate a day or the total. Each fills the other. A car typed in keeps the total to the cent.',
-        f'{B("Type into the Blind Spot agreement")} lets you type the charge boxes (winter tires, underage, CDW, VLF, LDW, T&LDW, PAP/PEC: the amount and the rate a day). The form keeps the original and an {B("Edit log")} of every change.',
+        f'{B("Type into the Blind Spot agreement")} lets you type the charge boxes (winter tires, underage, CDW, VLF, LDW, T&LDW, PAP/PEC: the amount and the rate a day). The form keeps the original and an {B("Edit log")} of every change. A rate a day typed into a charge box also changes the booking (and the insurer invoice\'s next version); an amount that does not divide by the days stays on the form only.',
         f'Set a claim status (Call back needed, Email sent, Still negotiating with insurer, Cheque mailed or Paid) with its date and an optional note.',
         f'{B("Undo the write-off")} on a written-off invoice sends it or part pays it again, with the reason in the history.',
         f'{B("Send by fax")} on a sent version opens a helper: a link to the free fax site, copy buttons for the insurer\'s fax number, the sender (Blind Spot Car Rental) and the cover text, and the PDF to attach. Press {B("Mark faxed")} when done.',

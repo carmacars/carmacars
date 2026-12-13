@@ -5,11 +5,12 @@ import { Invoices } from './Invoices';
 import { Debits } from './Debits';
 import { Statements } from './Statements';
 import { Payouts } from './Payouts';
+import { OwnerTermsList, type OwnerTermsData } from '@/features/owner-billing/OwnerTermsList';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Owner money', path: '/admin/owner-money', noindex: true, description: 'Owner invoices, the monthly debit, owner statements and payouts.' });
 
-const TABS = ['invoices', 'debits', 'statements', 'payouts'] as const;
+const TABS = ['invoices', 'debits', 'statements', 'payouts', 'terms'] as const;
 
 // Money > Owner money (r27, the owner on November 1, 2026: "We need less pages not more"): the money between CarmaCars
 // and its owners on one page. Invoices (what owners owe), Debits (how it is collected), Statements (what they earned) and
@@ -21,5 +22,7 @@ export default async function OwnerMoney({ searchParams }: { searchParams: Promi
   if (tab === 'debits') return <Debits ctx={ctx} sp={sp} />;
   if (tab === 'statements') return <Statements ctx={ctx} sp={sp} />;
   if (tab === 'payouts') return <Payouts ctx={ctx} sp={sp} />;
+  // REQ-482, REQ-449, REQ-448 (7111): every owner's terms, one row per car
+  if (tab === 'terms') return <OwnerTermsList data={await ctx.read<OwnerTermsData>('owner_terms_list')} ownerHref={(id) => `/admin/owners/${id}?tab=terms`} />;
   return <Invoices ctx={ctx} sp={sp} />;
 }
