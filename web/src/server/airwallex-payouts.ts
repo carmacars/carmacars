@@ -75,6 +75,15 @@ export async function runPayouts(api: AirwallexPayoutsApi | null = payoutsApi())
   for (const c of due.check ?? []) {
     try { const t = await api.transfer(c.transfer_id); await result(c.id, { status: t.status, error: t.failure_reason ?? null }); out.checked += 1; } catch { /* next tick */ }
   }
+  // REQ-1125 (6731): never send into an empty wallet: when the CAD wallet is short of what is about to go, the Admins get one
+  // To do and alert and the payouts wait (still approved) for the next run. A wallet that cannot be read does not stop a send.
+  if ((due.send ?? []).length) {
+    const cad = await api.balances().then((b) => b.find((x) => String(x.currency).toUpperCase() === 'CAD')).catch(() => undefined);
+    if (cad) {
+      const w = (await call('server_payout_wallet_check', { p_ids: due.send, p_available_cents: Math.round(Number(cad.available_amount ?? 0) * 100) })) as { short?: boolean };
+      if (w?.short) return { ...out, off: 'Airwallex wallet is short: nothing sent, Admins told' };
+    }
+  }
   for (const id of due.send ?? []) {
     try { out.sent.push(`${id}: ${await sendPayout(api, id)}`); } catch (e) { out.sent.push(`${id}: ${errorText(e)}`); }
   }

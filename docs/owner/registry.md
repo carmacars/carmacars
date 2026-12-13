@@ -35,6 +35,12 @@ when the train merges, which is the point: the release thread resolves it before
 | 6703-6704 | iqyd8g | REQ-1106 request becomes instant booking when profile complete (they also hold 6710-6711 in an older head: use 6703/6704) |
 | 6705 | c642qt | REQ-1108 auto-checkout / open staff tasks |
 | 6715-6719 | e-Transfer checkout thread | REQ-1107 renter picks credit, debit or e-Transfer |
+| 6700 | mvz83z | REQ-1087 corrective: job_staff_alerts format fix |
+| 6715-6719 | w6c5ck | REQ-1107 6715, 6718; REQ-1110 6716; REQ-1111/1112 6717; REQ-1115 authorized card kept 6719 |
+
+| 6715-6719 | w6c5ck | REQ-1107 pay choice 6715, guides 6718; REQ-1110 signature check 6716; REQ-1111/1112 e-Transfer matcher 6717 |
+| 6731 | vvvz8m | REQ-1125 Airwallex wallet balance and short-wallet payout guard |
+| 6722 | 4eSoUx (Sauga comparison) | REQ-1118 Sauga City Rentals comparison terms (data only) |
 
 ## Recent REQs
 1080 xrqig2 staff pay; 1086 nw1j97 map; 1087 mvz83z alerts; 1088 1tidxm alert pages; 1089 m1890m tire; 1090 free;

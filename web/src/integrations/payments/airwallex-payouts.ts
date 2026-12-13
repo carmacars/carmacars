@@ -10,7 +10,7 @@
 //   - GET /api/v1/transfers/{id}; GET /api/v1/transfers?request_id= (what a request made, when its answer was lost).
 //   - Statuses: IN_APPROVAL, APPROVAL_RECALLED, APPROVAL_REJECTED, APPROVAL_BLOCKED, SCHEDULED, OVERDUE, PROCESSING, SENT,
 //     PAID (can still turn FAILED), FAILED, CANCELLED (payouts/transfers/create-a-transfer/transfer-statuses).
-import { airwallexHttp, type AirwallexCredentials } from './airwallex-api.ts';
+import { airwallexHttp, type AirwallexCredentials, type AwxBalance } from './airwallex-api.ts';
 
 export interface AwxTransfer { id: string; request_id?: string; status: string; reference?: string; transfer_amount?: number | string; transfer_currency?: string; failure_reason?: string; created_at?: string }
 
@@ -19,6 +19,8 @@ export interface AirwallexPayoutsApi {
   createTransfer(body: Record<string, unknown>): Promise<AwxTransfer>;
   transfer(id: string): Promise<AwxTransfer>;
   transferByRequest(requestId: string): Promise<AwxTransfer | null>;
+  /** The wallet per currency; rejects when the key lacks the Balances read permission */
+  balances(): Promise<AwxBalance[]>;
 }
 
 export function airwallexPayoutsApi(c: AirwallexCredentials, f: typeof fetch = fetch, now: () => number = Date.now): AirwallexPayoutsApi {
@@ -26,6 +28,7 @@ export function airwallexPayoutsApi(c: AirwallexCredentials, f: typeof fetch = f
   return {
     createBeneficiary: (body) => call('POST', '/api/v1/beneficiaries/create', body),
     createTransfer: (body) => call('POST', '/api/v1/transfers/create', body),
+    balances: async () => { const b = await call<unknown>('GET', '/api/v1/balances/current'); return Array.isArray(b) ? (b as AwxBalance[]) : []; },
     transfer: (id) => call('GET', `/api/v1/transfers/${encodeURIComponent(id)}`),
     async transferByRequest(requestId) {
       const b = (await call<{ items?: AwxTransfer[] }>('GET', '/api/v1/transfers', undefined, { request_id: requestId })) ?? {};
@@ -63,6 +66,7 @@ export function fakePayoutsApi(): AirwallexPayoutsApi & { transfers: Map<string,
       if (t.status === 'PROCESSING') t.status = (accounts.get(t.beneficiary_id) ?? '').endsWith('1111') ? 'FAILED' : 'PAID';
       return { ...t };
     },
+    async balances() { return [{ currency: 'CAD', available_amount: 1_000_000, pending_amount: 0, total_amount: 1_000_000 }]; },
     async transferByRequest(rid) { const t = [...transfers.values()].find((x) => x.request_id === rid); return t ? { ...t } : null; }
   };
 }
