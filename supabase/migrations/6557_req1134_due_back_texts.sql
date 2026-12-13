@@ -97,3 +97,4 @@ begin
 end $$;
 drop trigger if exists notification_outbox_zz_marketing_hold on notification_outbox;
 create trigger notification_outbox_zz_marketing_hold before insert on notification_outbox for each row execute function app.outbox_marketing_hold();
+revoke all on function app.outbox_marketing_hold() from public, anon, authenticated;
