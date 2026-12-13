@@ -3,7 +3,7 @@
 // insurers, request-history, messages and fee-evidence (handover is there already) to metro.config.js watchFolders.
 export { beforeTax, convertBoxes, solveRental, toBeforeTax, totalDifference, withTax, TAX_MODE_OPTIONS, type TaxMode } from '../../../../../../web/src/features/sales/taxIncluded.ts';
 export { DEPOSIT_PAY, RENTAL_PAY, describeRevision, hasMobile, lineLive, offerChannels, type LineChoices } from '../../../../../../web/src/features/offers/model.ts';
-export { PICKUP_PASSED, pickupPassed } from '../../../../../../web/src/features/offers/pickup-passed.ts';
+export { PICKUP_FROM_NOW, PICKUP_PASSED, pickupPassed } from '../../../../../../web/src/features/offers/pickup-passed.ts';
 export { lineHelp } from '../../../../../../web/src/features/offers/help.ts';
 export { claimFree, claimView, type ClaimState } from '../../../../../../web/src/features/offers/claim.ts';
 export { prefillRate, rateCheck, rateLine, type SheetRate } from '../../../../../../web/src/features/insurers/rates.ts';
