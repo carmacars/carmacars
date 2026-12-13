@@ -38,7 +38,8 @@ function HeroAction({ a }: { a: PageLink & { primary?: boolean } }) {
 }
 
 export function PageHead({ doc }: { doc: PageDoc }) {
-  const dark = !!doc.dark || !!doc.hero;
+  // REQ-1144: every site page opens on the black hero (the website's PageHero); a page with breadcrumbs is a site page
+  const dark = !!doc.dark || !!doc.hero || doc.blocks[0]?.t === 'crumbs';
   return (
     <View style={[s.head, dark && { backgroundColor: color.black }]}>
       <Appear>
