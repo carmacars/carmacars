@@ -327,6 +327,17 @@ export function testCallTwiml(): string {
   return hangupTwiml('CarmaCars test call. Your browser phone works: the token, the connection, the TwiML App and the webhook are all right. Goodbye.');
 }
 
+/** REQ-715: an error answer of our phone API in words, with its HTTP code, for an answer that carries no message of its own
+ *  (a 502 or 504 page from the proxy, a 403 from the edge). The code stays in the text, so a bug report carries it. */
+export function httpReason(status: number, what: string): string {
+  if (status === 401) return `${what}: you are signed out (401). Sign in again.`;
+  if (status === 403) return `${what}: the server refused it (403). Reload the page and sign in again; if it happens again, report a bug.`;
+  if (status === 400) return `${what}: the server could not read the request (400). Reload the page and try again.`;
+  if (status === 429) return `${what}: too many tries (429). Wait a minute and try again.`;
+  if (status >= 500) return `${what}: the server is busy or down (${status}). Try again in a moment.`;
+  return `${what}: the server answered ${status}. Try again in a moment.`;
+}
+
 /** A Voice SDK error in words, with its code (the Admin's test call and the staff phone). */
 export function voiceErrorText(e: { code?: number; message?: string } | null | undefined): string {
   const c = e?.code;
