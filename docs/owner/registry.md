@@ -5,8 +5,8 @@ as its work (take the numbers, bump "next free", add a row). Two threads taking 
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
 ## Next free (Dec 13 2026 03:30Z)
-- REQ: 1136
-- Migration: 6747 (6746 extension is rental, 6741 waivers, 6745 app alerts, 6750 owner, 6760-6762 field cards, 6770 free, 6685 pay fix)
+- REQ: 1137
+- Migration: 6748 (6746 extension is rental, 6747 referral share each period, 6741 waivers, 6745 app alerts, 6750 owner, 6760-6762 field cards, 6770 free, 6685 pay fix)
 
 ## Migration blocks in use
 | Block | Owner (thread) | Note |
@@ -42,7 +42,7 @@ when the train merges, which is the point: the release thread resolves it before
 1121 2izcyn offer-form total typed: plain arithmetic, never stuck on "Working out" (hotfix, no migration).
 6676 and 6677 (REQ-1091/1092, c642qt) are taken too.
 
-1124 8tf9vh Not opened once (6723); 1125 vvvz8m Airwallex wallet (6731); 1126 xyn8lo ad- rename (no migration); 1127 owner no manual taps (6750); 1129 ic76bb field expense cards (6760-6762, gated off); 1130 xrqig2 staff pay correction (6685); 1131 7es9jg app role-fit and maps (no migration); 1132 1dwcnq app bottom tabs; 1133 1dwcnq app alerts instead of texts (6745); 1134 mrt5gs reminders by text (6557); 1135 svgzz1 extension entered as a fee is rental (6746). 1118 Sauga (6722), 1120 handover catch-up (6730), 1121 offer total, 663 waivers (6741).
+1124 8tf9vh Not opened once (6723); 1125 vvvz8m Airwallex wallet (6731); 1126 xyn8lo ad- rename (no migration); 1127 owner no manual taps (6750); 1129 ic76bb field expense cards (6760-6762, gated off); 1130 xrqig2 staff pay correction (6685); 1131 7es9jg app role-fit and maps (no migration); 1132 1dwcnq app bottom tabs; 1133 1dwcnq app alerts instead of texts (6745); 1134 mrt5gs reminders by text (6557); 1135 svgzz1 extension entered as a fee is rental (6746); 1136 svgzz1 referral share each period (6747). 1118 Sauga (6722), 1120 handover catch-up (6730), 1121 offer total, 663 waivers (6741).
 
 ## Rules
 - DB test budget is full (215): fold new tests into existing 99_ files. Unit files budget 400: fold too.

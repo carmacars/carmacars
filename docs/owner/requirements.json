@@ -13555,6 +13555,19 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1136",
+    "title": "An owner's referral share is paid each statement period on collected revenue, not only when the rental ends (Dec 13 2026)",
+    "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+    "status": "in progress",
+    "asked": "Dec 13 2026 03:47 UTC (coordinator decision under the founder rule, after Karan asked why his 10% on max's cars was low: max's Jetta CC-10048 runs to Dec 19, so its share waited).",
+    "owner_quote": "no direct quote; founder rule (Dec 5: \"Just think like a founder\").",
+    "rule": "the referrer's share follows the referred owner's own statement periods: a long rental pays the referrer each month for its days so far, on money collected.",
+    "done_when": "6747 is live and Karan's December statement carries his share of max's cars by period.",
+    "proof": "supabase/migrations/6747_req1136_referral_share_each_period.sql (app.referral_shares_sync: one row per link, booking, car and month; the share of the referred owner's revenue earned through the period's last day, rental days split at the cutoff as on the referred owner's own statement, capped at what the renter paid, less earlier rows).",
+    "test": "supabase/tests/99_r48_money_rules.sql (statements recomputed: a rental under way pays 3 of 10 days).",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1135",
     "title": "An extension entered as a fee is rental: the owner gets their share (Dec 13 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
