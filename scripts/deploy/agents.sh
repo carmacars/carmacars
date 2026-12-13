@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# REQ-1145: the role agents (office-agent/, REQ-781/856/1071) run on the company's server as a container, not on an office PC.
+# REQ-1148: the role agents (office-agent/, REQ-781/856/1071) run on the company's server as a container, not on an office PC.
 # Run by the deploy-vps job (install) and by .github/workflows/agents.yml. Nothing here needs the owner's laptop.
 #   agents.sh install    the runner's files to the server, its image built, the container started once the Anthropic key is there
 #                        (idempotent). CARMA_ANTHROPIC_KEY (the repository secret) is written to the server when set; when it is

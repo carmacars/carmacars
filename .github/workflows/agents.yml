@@ -1,6 +1,6 @@
 name: agents
 
-# REQ-1145: the role agents (office-agent/) run on the company's server as the container carmacars-agents (scripts/deploy/agents.sh).
+# REQ-1148: the role agents (office-agent/) run on the company's server as the container carmacars-agents (scripts/deploy/agents.sh).
 # deploy-vps installs it on every deploy. One action per run, by hand:
 #   status    read only: container state, the month's spend ledger, which keys are set (never their values), the last log lines
 #   install   files, image and container; writes the repository secret CARMA_ANTHROPIC_KEY to the server when it is set

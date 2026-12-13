@@ -64,7 +64,7 @@ test('the runner passes the guard to the SDK as a PreToolUse hook', () => {
   assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /guard: \(tool, input\) => guardCall\(role, tool, input\)/);
 });
 
-// REQ-1145 (Dec 13): the agents run on the server. Their site keys are made there: only hashes reach the database, nothing secret is
+// REQ-1148 (Dec 13): the agents run on the server. Their site keys are made there: only hashes reach the database, nothing secret is
 // printed, the secrets land in a root-only file, and the Anthropic key never goes on a command line.
 test('server keys: hashes to the database, secrets only in a mode 600 file, nothing secret printed', async () => {
   const { mkdtempSync, writeFileSync, readFileSync: rd, statSync, chmodSync } = await import('node:fs');

@@ -1,4 +1,4 @@
-# REQ-1145: the role agents' runner (office-agent/) as a container on the company's server, next to the website. Built on the server
+# REQ-1148: the role agents' runner (office-agent/) as a container on the company's server, next to the website. Built on the server
 # by scripts/deploy/agents.sh install from the office-agent files (no Node needed on the host).
 FROM node:22-slim
 WORKDIR /app

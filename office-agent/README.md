@@ -1,9 +1,9 @@
-# Role agents (REQ-781, REQ-856, REQ-1145)
+# Role agents (REQ-781, REQ-856, REQ-1148)
 
 One agent for each staff role (customer service, sales, fleet, finance, growth, general Admin tasks). The site's own model
 answers first. What it hands to a person (a live chat it escalates, an auto-reply it cannot answer) is queued for the agent of
 that role on Admin > Agents. Anyone on staff can also ask an agent to do a task (Staff > To do > Ask an agent). The agents run on
-the company's server (REQ-1145) with the Claude Agent SDK on Haiku, billed to the $200 a month of API credits of the owner's Ultra plan.
+the company's server (REQ-1148) with the Claude Agent SDK on Haiku, billed to the $200 a month of API credits of the owner's Ultra plan.
 
 ## How a run works
 1. `agent.mjs` asks the site for the next item of a role (`POST /api/agent`, key of that agent's Admin account).
@@ -14,7 +14,7 @@ the company's server (REQ-1145) with the Claude Agent SDK on Haiku, billed to th
    back or a failure, and tells the staff member who asked.
 4. Money out, refunds, settings, staff, deletion and accepting an offer for a renter are not in any agent's tool list.
 
-## Where it runs (REQ-1145)
+## Where it runs (REQ-1148)
 The container `carmacars-agents` on the CarmaCars server, next to the website (infra/vps/agents, scripts/deploy/agents.sh). Every
 deploy installs it. `.github/workflows/agents.yml` runs one action by hand: status, install, keys, academy, once, stop.
 1. The agent accounts (six Admin users on the `.invalid` domain, no sign-in) and their site keys are made ON the server

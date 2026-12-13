@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# REQ-1145: new site keys for the agent accounts, made on the server (Admin > Agents "Set up all agents", migration 6341). A cc_live_
+# REQ-1148: new site keys for the agent accounts, made on the server (Admin > Agents "Set up all agents", migration 6341). A cc_live_
 # secret per role; only its SHA-256 goes to the database, which revokes the earlier "office agent" keys and makes any missing agent
 # account. The secrets are written only to $APP/agents.env (root, mode 600). Acting Admin: the one who last set up the agents.
 # Usage (root, on the server): APP=/opt/carmacars/agents ROLES="cs sales ..." make-keys.sh   Prints nothing secret.
