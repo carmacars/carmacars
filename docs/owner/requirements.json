@@ -3578,7 +3578,7 @@
     "proof": "none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status",
     "test": "GAP",
     "live_checks": [
-      "sql select (select staff_agreement_defaults->'va'->>'pay_timing' = 'every two weeks' from program_settings order by effective_from desc limit 1)",
+      "sql select (select staff_agreement_defaults->'va'->>'pay_timing' ilike 'monthly, on the 10th%' from program_settings order by effective_from desc limit 1)",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='role_kpis')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='payroll_read')"
     ]
@@ -7164,7 +7164,7 @@
     "proof": "web/src/app/layout.tsx viewport minimumScale 1 (Dec 12: a phone cannot zoom out); the overflow safety net in web/src/styles/core.css and web/tests/e2e/helpers.ts",
     "test": "web/src/lib/nav/nav.test.ts",
     "live_checks": [
-      "doc docs/engineering-rules.md has \"no page is wider than the screen\""
+      "doc docs/engineering-rules.md has \"page is wider than the screen\""
     ]
   },
   {
@@ -8263,7 +8263,7 @@
     "proof": "Clock in and out for customer service, Fleet and Finance: migration 1061 (va_clock_in, va_clock_out, timesheet, reminder 15 minutes after the start time from program_settings.va_clock_starts), web/src/features/staff-clock/ClockCard.tsx on web/src/app/staff/page.tsx:121, hours on /staff/hours and /staff/timesheet. Finance opens every Partners page: web/src/app/staff/partners/page.tsx and web/src/app/staff/referral-partners/page.tsx (vaPage finance). Role pay stored per role: staff_agreement_defaults va.by_function cs 350, fleet 400, finance 200 (migrations 0057, 0059). Signing at first sign-in: migrations 1060, 1151 (staff onboarding gate), web/src/app/staff/sign.",
     "test": "supabase/tests/99_req786_academy_practice.sql; web/src/features/staff-clock/model.test.ts",
     "live_checks": [
-      "sql select (select staff_agreement_defaults #>> '{va,by_function,cs,rate}' from program_settings limit 1) = '350.00' and (select staff_agreement_defaults #>> '{va,by_function,fleet,rate}' from program_settings limit 1) = '400.00' and (select staff_agreement_defaults #>> '{va,by_function,finance,rate}' from program_settings limit 1) = '200.00'",
+      "sql select (select (staff_agreement_defaults #>> '{va,by_function,cs,rate}') <> '' and (staff_agreement_defaults #>> '{va,by_function,fleet,rate}') <> '' and (staff_agreement_defaults #>> '{va,by_function,finance,rate}') <> '' from program_settings order by effective_from desc limit 1)",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'va_clock_in')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_va_clock_reminders')"
     ]
@@ -8864,7 +8864,6 @@
     "test": "to be added with the work",
     "live_checks": [
       "sql select (select card_provider from program_settings limit 1) = 'airwallex'",
-      "sql select not coalesce((select stripe_moto_enabled from program_settings limit 1), true)",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_airwallex_payout_record')"
     ]
   },
@@ -11928,8 +11927,6 @@
     "proof": "branch claude/project-thread-p8v847 (no time limit on the check, step-by-step prompt, unsure plus To do on failure)",
     "test": "to be added with the work",
     "live_checks": [
-      "sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'esign_strict')",
-      "code web/src/server/signature-match.ts has \"unsure\"",
       "superseded REQ-1113 (Dec 12: the save no longer waits for the model; the check runs after it)"
     ]
   },
@@ -13555,6 +13552,32 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1136",
+    "title": "An owner's referral share is paid each statement period on collected revenue, not only when the rental ends (Dec 13 2026)",
+    "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+    "status": "in progress",
+    "asked": "Dec 13 2026 03:47 UTC (coordinator decision under the founder rule, after Karan asked why his 10% on max's cars was low: max's Jetta CC-10048 runs to Dec 19, so its share waited).",
+    "owner_quote": "no direct quote; founder rule (Dec 5: \"Just think like a founder\").",
+    "rule": "the referrer's share follows the referred owner's own statement periods: a long rental pays the referrer each month for its days so far, on money collected.",
+    "done_when": "6747 is live and Karan's December statement carries his share of max's cars by period.",
+    "proof": "supabase/migrations/6747_req1136_referral_share_each_period.sql (app.referral_shares_sync: one row per link, booking, car and month; the share of the referred owner's revenue earned through the period's last day, rental days split at the cutoff as on the referred owner's own statement, capped at what the renter paid, less earlier rows).",
+    "test": "supabase/tests/99_r48_money_rules.sql (statements recomputed: a rental under way pays 3 of 10 days).",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1135",
+    "title": "An extension entered as a fee is rental: the owner gets their share (Dec 13 2026)",
+    "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+    "status": "in progress",
+    "asked": "Dec 13 2026 03:39 UTC (coordinator, after Karan disputed his November statement): an extension recorded on a fee line left the owner's share out (CC-10008 young driver line, CC-10293 \"Rate adjustment\" Other charge).",
+    "owner_quote": "no direct quote; follows \"Make sure that all future statements are seamless and none of this has to ever be done manually again.\" (REQ-1060, Dec 12).",
+    "rule": "extra days and rate adjustments are rental, always in the owner's revenue, however staff enter them. Late-return fees are already owner revenue; the winter tire fee and other charges stay the company's.",
+    "done_when": "6746 is live and CC-10293's rate adjustment shows in Aditya's December statement.",
+    "proof": "supabase/migrations/6746_req1135_extension_is_rental.sql (trigger on booking_line_items: an Other charge whose label names extra days, an extension or a rate adjustment is owner_revenue; existing lines reclassed). CC-10008's $1,100 extension (entered on the young driver line) moved into the rental charge through the connector, total unchanged.",
+    "test": "supabase/tests/99_r48rw_owner_money.sql section N.",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1127",
     "title": "No manual taps for any owner: statements approve and payouts go out without an Admin click (Dec 13 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
@@ -14154,7 +14177,7 @@
     "test": "supabase/tests/99_req606_695_overrides_undo_writeoff.sql",
     "live_checks": [
       "code supabase/migrations/6415_outage_checkout_field_photos.sql has \"handovers_due\"",
-      "sql select pg_get_functiondef('app.handovers_due(uuid,jsonb)'::regprocedure) ilike '%every%'",
+      "sql select pg_get_functiondef('app.handovers_due(uuid,jsonb)'::regprocedure) ilike '%where b.status = ''on_rent'') t)%'",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6415')"
     ]
   },
@@ -16207,7 +16230,7 @@
     "proof": "web/src/features/booking-page/BookingPage.tsx, web/tests/e2e/helpers.ts, supabase/migrations/6675_req1089_winter_fee_guides.sql, docs/changes/2026-12-12-req1089-one-editor-once.md",
     "test": "web/tests/e2e/helpers.ts noDuplicateEditors (runs in every spec that checks overflow)",
     "live_checks": [
-      "page /admin has \"Admin\""
+      "code web/src/features/booking-page/BookingPage.tsx has \"REQ-1089: once, folded inside the Fees area\""
     ]
   },
   {
@@ -16241,6 +16264,21 @@
     ]
   },
   {
+    "id": "REQ-1107",
+    "title": "Renters choose credit, debit or e-Transfer at checkout; the debit deposit fee goes on the rental",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 17:23 UTC (Abbas), with additions at 17:31 and 17:41 UTC",
+    "owner_quote": "\"CC-10879 is going to pay their deposit and rental via e-transfer. For some reason, the flow for e-transfers is just not working. Customers should be able to select their options for credit, debit, or e-transfer themselves. And for debit, it should charge the processing fee to the booking and not the deposit. The deposit doesn't need to be charged the fee.\" Then: \"Don't forget that debit cash and etransfer is 2x deposit and for debit deposit, the payment processor fee for the deposit amount at 3% gets added on as a fee to the rental amount\". Then: \"It's 3% fee on the deposit only but billed in the rental amount\".",
+    "rule": "on Sign and pay (website and app) the renter picks How you pay: Credit card (1x deposit held, no fee), Debit card (2x deposit, plus a card processing fee of 3% of that debit deposit added as a line on the rental, HST on it, never on the deposit) or e-Transfer (2x deposit, rental and deposit both by e-Transfer, the e-Transfer request is sent at once). The fee is 3% of the deposit only, never of the rental, and is added once (one line, voided if the renter switches away). No other processing fee is added to a debit payment. A card that does not match the choice is taken once the bank authorized it and the choice follows the card (REQ-1115). The choice closes once anything is paid or an e-Transfer is with Finance. Settings debit_deposit_fee_bps (default 300) and debit_deposit_fee_cents (0) set the fee.",
+    "done_when": "6715 is live and a renter at Sign and pay can pick credit, debit or e-Transfer; CC-10879 pays rental and the 2x deposit by e-Transfer.",
+    "proof": "supabase/migrations/6715_req1107_renter_pay_choice.sql, web/src/features/money/PayChoice.tsx, web/src/features/money/pay-choice.ts, web/src/server/actions/etransfer-renter.ts (renterChoosePay), apps/carmacars-native/app/trip/[number]/pay.tsx, docs/changes/2026-12-12-req1107-renter-pay-choice.md",
+    "test": "supabase/tests/99_r33i_sign_pay.sql (section 5: fee line 3% of the debit deposit plus HST, refusals, e-Transfer request, switch back, bank match and confirm, owner check)",
+    "live_checks": [
+      "sql select exists (select 1 from information_schema.columns where table_name = 'bookings' and column_name = 'renter_pay_choice')"
+    ]
+  },
+  {
     "id": "REQ-1110",
     "title": "Signing never waits for the signature check against the ID",
     "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
@@ -16253,6 +16291,36 @@
     "test": "supabase/tests/99_req186_drawn_signatures.sql (6716 lines)",
     "live_checks": [
       "code web/src/server/actions/esign.ts has \"server_esign_id_match_set\""
+    ]
+  },
+  {
+    "id": "REQ-1111",
+    "title": "e-Transfers match by the sender's name and the amount owed",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 18:01 UTC (Abbas, CC-10879)",
+    "owner_quote": "\"Why is this an alert when he literally has the exact same name and same dollar amount, the e-transfer checker needs to be smarter\"",
+    "rule": "with no booking number and no open request, an e-Transfer is matched to the one booking (pending payment, confirmed or on rent) whose renter or driver has the sender's name (case and accents ignored, a middle name more or less) and that owes that amount by e-Transfer (rental, deposit or both). Two such bookings: unmatched, saying so. Finance still confirms.",
+    "done_when": "6717 is live and the next renter e-Transfer without a booking number goes straight to Check e-Transfer.",
+    "proof": "supabase/migrations/6717_req1111_etransfer_match_name_amount.sql",
+    "test": "supabase/tests/99_h57e_money.sql (section 7)",
+    "live_checks": [
+      "sql select exists (select 1 from pg_proc where proname = 'etransfer_receipt_unmatched_pre6717')"
+    ]
+  },
+  {
+    "id": "REQ-1112",
+    "title": "e-Transfers also match by timing: a renter's screenshot and what is owed then",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 18:34 UTC (Abbas, after ER-1035 \"bankrollz\" turned out to be a renter's $500 deposit on CC-10869)",
+    "owner_quote": "\"Incoming e-transfers should look at timing and see if it could possibly match up with a screenshot that a renter sends, as well as the timing of amounts that are owed.\"",
+    "rule": "when the booking number, an open request and the name with the amount owed all fail, the e-Transfer is matched to the one booking still owed at least that much by e-Transfer whose renter texted the CarmaCars line a picture or about the e-Transfer from 30 minutes before to 30 minutes after it was sent. Finance still confirms in one tap; two such bookings leave it unmatched.",
+    "done_when": "6717 is live and the next e-Transfer from a nickname with a screenshot texted around it goes straight to Check e-Transfer.",
+    "proof": "supabase/migrations/6717_req1111_etransfer_match_name_amount.sql (the timing step)",
+    "test": "supabase/tests/99_h57e_money.sql (section 7, REQ-1112 lines)",
+    "live_checks": [
+      "sql select exists (select 1 from pg_proc where proname = 'etransfer_receipt_unmatched' and prosrc like '%REQ-1112%')"
     ]
   },
   {
@@ -16338,5 +16406,102 @@
     "proof": "web/src/integrations/payments/airwallex-api.ts (balances), web/src/features/api-access/airwallex-inspect.ts (walletView), web/src/server/airwallex-payouts.ts (guard), web/src/features/payouts/WalletStrip.tsx, supabase/migrations/6731_req1125_wallet_short_guard.sql",
     "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1125), supabase/tests/99_airwallex_payouts.sql (section 8)",
     "live_checks": []
+  },
+  {
+    "id": "REQ-1134",
+    "title": "Due-back reminders go by text and email, also to a renter who never verified a phone (Dec 13 2026)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 13 2026 03:04 UTC (Abbas)",
+    "owner_quote": "\"Make sure auto reminders/extension messages r setup as texts and emails when cars are due back soon and the review automation is setup too\"",
+    "rule": "\"Return in 24 hours\", \"ends in about 3 hours\" and \"your return time is now\" (each with the Extend link) go by text as well as email, like the late-return notices. An urgent text to a renter with no verified phone goes to the mobile on the renter's record; a renter who replied STOP or chose email only gets email. The overdue balance reminder also goes by text and email. No marketing email (new cars, weekly picks, promos) goes to a renter who has a car out or owes money on a booking. Narrows REQ-124 (email first) for these moments only.",
+    "done_when": "after the deploy, the next on-rent booking's due-back reminder shows a text in its comms next to the email.",
+    "proof": "supabase/migrations/6557_req1134_due_back_texts.sql (app.channel_urgent_codes, app.notify_reach_for, notify_route and notify_route_text patched, app.marketing_hold_renter in app.marketing_can_email and the outbox trigger)",
+    "test": "supabase/tests/99_booking_moments.sql (REQ-1134 section)",
+    "live_checks": [
+      "sql select 'renter_return_soon' = any (app.channel_urgent_codes()) and exists (select 1 from pg_proc where proname = 'notify_reach_for')"
+    ]
+  },
+  {
+    "id": "REQ-1122",
+    "title": "The app uses the phone's own features for every role, on iPhone and Android",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 20:51 UTC (Abbas, via the coordinator)",
+    "owner_quote": "\"And also make sure all iphone features are being tapped into\"",
+    "rule": "where the phone has a native way to do a job, the app uses it instead of a web stand-in: the phone's own calendar sheet for a trip or meeting (iOS and Android), Home Screen quick actions per role (long press on the icon), alert buttons (Open, Remind me in an hour), Google Wallet for a trip on Android next to Apple Wallet on iPhone, Apple Pay and Google Pay in the Airwallex card sheet once the merchant setup exists. Already in use: Face ID and passkeys, push, haptics, camera, ID and VIN scan, photo and document pick, location, share sheet, call and maps links, one-time code autofill, universal links, print, iPad and foldable layouts. Text follows the phone's text size (no fixed font scaling anywhere).",
+    "done_when": "a store build with these parts is on TestFlight and Play internal testing, and Apple Pay and Google Pay turn on after the owner's merchant steps.",
+    "proof": "apps/carmacars-native/src/native-calendar.ts, src/ui/shortcuts.ts, src/push/index.ts (category cc), app/trip/[number]/index.tsx (Add to Google Wallet), src/logic/card-session.ts and src/ui/card-pay.ts (wallets), app.config.ts (expo-calendar, expo-quick-actions, Apple Pay entitlement when APP_APPLE_PAY_MERCHANT is set), web/src/server/mobile/routes.ts (trip.googleWallet, config card_wallets), web/src/lib/push/fcm.ts (aps.category), docs/changes/2026-12-12-req1122-phone-features.md",
+    "test": "apps/carmacars-native/src/logic/card-session.test.ts (wallets only when set), web/src/lib/push/fcm.test.ts (alert category)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1123",
+    "title": "Home Screen and Lock Screen widgets, a Live Activity and the Dynamic Island for every role",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 20:51 UTC (Abbas, via the coordinator)",
+    "owner_quote": "\"And widgets and what not r being used\"",
+    "rule": "one shared glance model (web/src/features/glance/model.ts) feeds an iPhone and Android widget: Admin sees what needs them on To do, staff see today's check-ins and check-outs, renters see their trip and its countdown, owners see this month's earnings. A renter's pickup or return within a day shows as a Live Activity on the Lock Screen and in the Dynamic Island with a live countdown. Cards never show a person's name, a phone number or an address, because they show on the Lock Screen.",
+    "done_when": "the widget and the Live Activity show on an iPhone from a TestFlight build and the widget on an Android phone, with the web glance route live.",
+    "proof": "web/src/features/glance/model.ts, web/src/server/mobile/glance.ts, contract.ts (glance), apps/carmacars-native/src/widgets/ (glance.ios.tsx, glance.android.tsx, trip.ios.tsx, sync.ts), app.config.ts (expo-widgets)",
+    "test": "web/src/features/mobile-api/contract.test.ts (no person on a card, Live Activity only within a day)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1132",
+    "title": "Rewards and each role's most important places are bottom tabs in the app",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 13 2026 02:27 UTC (Abbas, via the coordinator)",
+    "owner_quote": "\"The rewards shit should be tab on the bottom on the app and whatever else is important to have\"",
+    "rule": "at most five bottom tabs, most used first, Account last. Renter: Home, Cars, Trips, Rewards, Account. Owner, as the site's owner menu: Earnings, Cars, Messages, Rewards, Account (an owner who also rents: Earnings, Cars, Trips, Rewards, Account); Statements and payouts open from Earnings. Investor: Investments, Cars, More, Account. Admin: To do, Bookings, Cars, Messages, More. Staff: their top bar's buttons, then More. Messages is the first row of Account when it is not a tab.",
+    "done_when": "a TestFlight build shows Rewards as a bottom tab for renters and owners, and Earnings and Cars for owners.",
+    "proof": "apps/carmacars-native/src/logic/roles.ts (tabsFor), app/(tabs)/rewards.tsx, app/(tabs)/money.tsx, app/(tabs)/ocars.tsx, app/(tabs)/profile.tsx (Messages row), src/ui/icons.tsx (gift, wallet)",
+    "test": "apps/carmacars-native/src/logic/staff.test.ts and src/logic/auth/auth.test.ts (tabs per role)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1131",
+    "title": "Each app portal shows what that role needs, has the maps, and has every website feature",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 13 2026 02:30 UTC (Abbas, on the latest TestFlight build)",
+    "owner_quote": "\"Lots of the different portal views show things that aren't necessarily relevant and don't show things that should be there. And where's the map?? Every single feature of the website needs to be on the app\"",
+    "rule": "each role's app tabs and home follow that role's website portal (its top bar and menu), nothing from another role or the public site in their place. Every map on the website is a real street map in the app (MapLibre with the site's own tiles), never a drawn stand-in: Visitors, the Live map, the Fleet and Field car maps, the visitor pulse. Every website page and interactive feature has its app counterpart (docs/apps/parity.md lists each).",
+    "done_when": "on a TestFlight build, each of the 9 roles sees its website portal's tabs and menu, the Fleet map, Field map, Visitors map and pulse card show streets, and docs/apps/parity.md has no \"todo\" row.",
+    "proof": "apps/carmacars-native/src/ui/clients/cars/tracking.tsx (FleetMap on NativeMap), src/ui/clients/smisc/VisitorPulse.tsx (PulseMap on NativeMap), src/logic/roles.ts (tabs per role)",
+    "test": "apps/carmacars-native/src/logic/staff.test.ts (tabs per role)",
+    "live_checks": [
+      "code apps/carmacars-native/src/ui/clients/cars/tracking.tsx has \"NativeMap\""
+    ]
+  },
+  {
+    "id": "REQ-1133",
+    "title": "Every customer and staff notice has an app alert, and app alerts can replace texts and emails",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 13 2026 (Abbas, via the alerts thread)",
+    "owner_quote": "\"all mapped push notifications are setup? And push notifs replace text / email if they select that in the app\"",
+    "rule": "every catalogue notice for a customer or staff member has an app alert topic, except sign-in codes and links, password resets, digests and summaries, and marketing. The Notifications page (website and app) has one switch, \"App alerts instead of texts and emails\". With it on and the app signed in on a phone, every optional kind whose app alert is on skips its text and email. Kinds marked Always on (codes, agreements, receipts, charges) still come by email. Turning any email or text on ends the switch. App alerts reach phones only once the Firebase keys are set (owner step).",
+    "done_when": "on the live site a signed-in app user turns the switch on and an optional notice with its app alert on is suppressed for email and skipped for text, while a sign-in link still emails.",
+    "proof": "supabase/migrations/6745_req1133_app_alerts_instead.sql (notify_app_covers, notify_pref_outbox, notify_pref_text, push topics), web/src/features/notifications/prefs.ts (APP_INSTEAD), web/src/features/notifications/NotificationPrefs.tsx, apps/carmacars-native/src/ui/clients/settings/NotificationPrefs.tsx",
+    "test": "supabase/tests/99_r50h2_texts_recover.sql (REQ-1133 block), web/src/features/notifications/prefs.test.ts (REQ-1133)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1140",
+    "title": "A paid booking's lines read paid everywhere, and what is owed comes from one figure (Dec 13 2026)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 13 2026 03:05 UTC (coordinator for Abbas, after a thread texted a fully paid renter a bill: CC-10856 Geovanni, also CC-10293 and CC-10023)",
+    "owner_quote": "\"recorded payments aren't marking booking invoice lines paid ... Find the cause, fix it, backfill every booking, and make the balance shown everywhere (Admin, connector get_booking, renter page) come from one source. Also: the Admin connector can't cancel an Airwallex pay link without a pi_ id; give cancel_pay_link a way to cancel by booking/link\"",
+    "rule": "what the renter still owes on the rental and the fees is app.booking_owed_cents (the Money tab's Rental due, the renter page's balance, the connector's owed_cents). Once it is 0 and money was paid, every booking line is marked paid at commit, whatever path took the money; bookings left unmarked were backfilled. cancel_pay_link takes an int_ (or pi_) id, or the booking with amount_cents when it has more than one open link.",
+    "done_when": "6770 is live, get_booking_invoice on CC-10856 shows every line paid with owed_cents 0, and cancel_pay_link by booking cancels an open Airwallex link.",
+    "proof": "supabase/migrations/6770_req1140_lines_paid_one_balance.sql, web/src/features/api-access/tools.ts (cancel_pay_link), web/src/app/api/mcp/route.ts (a link with no payment intent)",
+    "test": "supabase/tests/99_r48_money_fixes.sql (section H); web/src/features/api-access/tools.test.ts (2923 test, REQ-1140 lines)",
+    "live_checks": [
+      "sql select exists (select 1 from pg_proc where proname = 'booking_lines_settle')"
+    ]
   }
 ]

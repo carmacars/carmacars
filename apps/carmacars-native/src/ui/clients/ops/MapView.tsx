@@ -10,7 +10,9 @@ import { useReducedMotion } from '@/ui/kit';
 import { FLEET_STATUS, GLYPHS, HOME_BOUNDS, MAX_BOUNDS, OSM_TILES, OWN_TILES, OWN_TILES_STATUS, REGIONS, arc, frameBounds, separate } from './_web';
 
 export interface DotSpec { id: string; lng: number; lat: number; colour: string; hot: boolean; live: boolean; fresh: boolean; lead: boolean; who: string; known: boolean; photo?: { src: string | null; initial: string; route: boolean } }
-export interface CarSpec { id: string; lng: number; lat: number; status: keyof typeof FLEET_STATUS; heading: number | null; label: string; photo: string | null }
+export interface CarSpec { id: string; lng: number; lat: number; status: keyof typeof FLEET_STATUS; heading: number | null; label: string; photo: string | null;
+  /** Fleet tracking colours a car by its tracker state (moving, parked, alert), as the web engine's CarSpec.colour. */
+  colour?: string }
 export interface PersonSpec { id: string; lng: number; lat: number; colour: string; initials: string; kind: 'staff' | 'renter' | 'owner'; label: string; job: boolean }
 
 const NAME_ZOOM = 10.5;
@@ -168,7 +170,7 @@ function CarMarker({ c, selected, reduce, onPress }: { c: CarSpec; selected: boo
     }, 33);
     return () => clearInterval(i);
   }, [c.lng, c.lat, reduce]);
-  const col = FLEET_STATUS[c.status].colour, s = 35, pad = 8;
+  const col = c.colour ?? FLEET_STATUS[c.status].colour, s = 35, pad = 8;
   return (
     <ViewAnnotation id={`c${c.id}`} lngLat={pos} onPress={onPress}>
       <View testID="lm-car" accessibilityLabel={c.label} style={{ width: s + pad * 2, height: s + pad * 2, alignItems: 'center', justifyContent: 'center' }}>

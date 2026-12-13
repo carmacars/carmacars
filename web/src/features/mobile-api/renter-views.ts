@@ -23,6 +23,14 @@ export interface QuickTile { key: string; title: string; note: string; href: str
 export interface MoneyPart { key: string; label: string; amount: string; state: 'paid' | 'owing' | 'held' | 'refunded' | 'info'; note: string | null; href: string | null; cta: string | null }
 export interface DocRow { key: string; title: string; meta: string; href: string; badge: string }
 
+/** REQ-1107 (6715): How you pay on Sign and pay (app.renter_pay_choice_state); the words are in features/money/pay-choice.ts. */
+export type PayMethod = 'credit' | 'debit' | 'e_transfer';
+export interface PayChoiceState {
+  choice: PayMethod; chosen: boolean; may_choose: boolean; why: string | null; card_on: boolean; credit_only: boolean;
+  debit_fee_cents: number; debit_fee_hst_cents: number; debit_fee_bps: number; debit_fee_fixed_cents: number;
+  deposit_cents: number; deposit_debit_cents: number; deposit_etransfer_cents: number;
+}
+export interface PayOption { method: PayMethod; label: string; note: string; off: string | null }
 /** The renter's e-Transfer box (app.renter_etransfer_state), as the site's EtransferPay reads it. */
 export interface DirectDeposit { account_name: string | null; bank: string | null; institution: string | null; transit: string | null; account: string }
 export interface Etransfer {
@@ -141,8 +149,10 @@ export interface CheckoutView {
   steps: Array<{ label: string; state: 'done' | 'now' | 'next' }>; no_pay: boolean; due: string; deposit_line: string; signed_at: string | null; agreement_doc: string | null; waiting: string[];
   before_pickup: string[]; card_off: boolean; paying: boolean; pushed_back: string | null; etransfer: Etransfer | null;
   offline: { text: string; deposit: string } | null; price: Price; tips: TipOptionsView | null;
-  /** 3600: the renter's gift cards on this booking (the site's GiftPay); 0750: the debit deposit's fee line */
-  gift: GiftState | null; deposit_cents: number; debit_fee: string | null;
+  /** 3600: the renter's gift cards on this booking (the site's GiftPay) */
+  gift: GiftState | null; deposit_cents: number;
+  /** REQ-1107: How you pay (credit card, debit card, e-Transfer), the site's PayChoice; null when the renter cannot choose */
+  pay_choice: { state: PayChoiceState; options: PayOption[]; fee: string | null } | null;
   /** the signing part's words (the site's checkout #sign): the summary strip, the charge note, the button and the countersign line */
   sign: { rows: Array<[string, string]>; charge_note: string | null; button: string; countersign: string; companion: string | null } | null;
   /** the site's StepHeader; the sign step's summary strip; "Complete your details" while a blank stops the signature */

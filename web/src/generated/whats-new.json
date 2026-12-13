@@ -542,10 +542,15 @@
      "Choosing dates shows the free cars and their prices faster.",
      "The FAQ now answers questions about all our services, not only rentals.",
      "The \"Updated\" date on our pages now shows when the facts last changed.",
+     "Sign and pay lets you pick Credit card, Debit card or e-Transfer yourself",
+     "Debit adds a 3% processing fee on the deposit amount to the rental; the deposit itself has no fee",
      "Your signature saves at once, with no wait for an ID check",
      "A debit card that your bank approves is accepted; the deposit is then twice the normal amount",
      "Incident card steps are numbered again; profile buttons are outlined like the website.",
      "A car page's key specs sit two a row on a phone, so no word breaks in half.",
+     "Your trip countdown shows on the Lock Screen and in the Dynamic Island on the day of pickup or return.",
+     "Add your trip to your phone's calendar in one tap.",
+     "On Android, add your trip to Google Wallet.",
      "The price shows a short tip when 1 to 3 more days reach the weekly rate (or up to 9 more days the monthly rate), with a button that adds the days",
      "Book instantly explains that the Gold Rewards tier comes from completing your profile and verifying your ID",
      "Messages in your account works like a chat app: your conversation with us in one place, with a reminder if we are slow",
@@ -587,6 +592,8 @@
      "Timesheet: a range longer than two months no longer breaks the page; it shows the last two months of the range.",
      "No screen change. Images downloaded from a listing show the car, view and photo number in their file properties",
      "Each image of a car has its own title, description and keywords",
+     "A debit choice adds one \"Card processing fee\" line to the rental (3% of the debit deposit, setting debit_deposit_fee_bps)",
+     "A card that does not match the renter's choice is taken and the choice follows it (REQ-1115)",
      "A booking paid with a debit card shows debit allowed on its Money tab, with the reason \"The renter paid with a debit or prepaid card the bank authorized\"",
      "The app's To do and Bookings pages use the website's dark number panels, and Money, Cars and People pages have the website's look.",
      "Buttons in the app match the website: outlined where the site has an outline, plain only for Cancel, Back and the like.",
@@ -597,6 +604,8 @@
      "Read the odometer and fuel from the photos, pick who did the handover, Add all with a preview",
      "A check-in or check-out never recorded is recorded from the photos; Override and record when a check stops it",
      "Type a total on an offer and the rental charge is worked out at once; if the other lines already come to more, the note says which.",
+     "Add the CarmaCars widget to see what needs you on To do without opening the app.",
+     "Long press the app icon for To do and Bookings.",
      "\"Not opened\" alerts come once each, and after a pause you get one summary alert instead of a flood.",
      "Settings > Staff has \"Check the Team chat members\": paste the WhatsApp group's numbers to see who is in the group without a staff account, and who has access but is not in the group",
      "Every fee is shown booking by booking and per car, so the totals add up to the owner payout.",
@@ -635,7 +644,9 @@
      "Photos and cutouts uploaded for a car carry that car's year, make, model and colour in the file",
      "Alerts for form leads and expired offers are no longer marked Urgent.",
      "\"Not opened\" alerts are no longer marked Urgent.",
+     "An e-Transfer choice covers the rental and the 2x deposit; match it in Unmatched as before",
      "\"Check a signature against the ID\" To dos still come in, a minute after the signature instead of before it",
+     "Fewer \"Match e-Transfer\" To dos: a payment from the renter of the exact amount owed, or one sent around a screenshot the renter texted, goes straight to Check e-Transfer",
      "A renter who chose Debit and paid with a credit card raises a To do to give back the debit fee",
      "Field staff get a Camera tab in the app, like the website, and an office page tells them their work is in Field work.",
      "Phone card tables no longer show a stray colon before a button.",
@@ -649,6 +660,8 @@
      "Upload many photos from the camera roll opens the catch-up screen: Check mark, readings from the photos, Tagged to me",
      "Type a total on an offer and the rental charge is worked out at once; if the other lines already come to more, the note says which.",
      "Type a total on an offer and the rental charge is worked out at once; if the other lines already come to more, the note says which.",
+     "The widget shows today's check-ins and check-outs, late ones first.",
+     "Long press the app icon for Today and My work.",
      "You can send check-in and check-out photos, bug reports and receipts to the CarmaCars WhatsApp number in a one-to-one chat: a photo, a text starting with bug or receipt, or the booking number (CC-12345).",
      "Each insurance replacement has an Authorized and billed card that warns when what we billed is above what the insurer authorized.",
      "A text nobody answers in 15 minutes becomes a Sales lead (source: Text nobody answered).",
@@ -683,6 +696,7 @@
      "If you chose to pay invoices first, invoice and statement emails now say your payout waits until the invoices are paid.",
      "The partner page in the app has a proper title and, without access, a Go to my home button.",
      "The Cars buckets fit their names and counts on a phone.",
+     "The widget shows what your cars earned this month.",
      "Shareholder owners see every fee on each booking, what comes off before the owner share, and the owner share.",
      "Insurance replacements no longer show in your bookings lists; the calendar shows a plain Unavailable block",
      "Your portal has Messages, and the menu is shorter: Cars, Bookings, Earnings, Statements, Messages",
@@ -696,11 +710,24 @@
    "summary": "What went live on December 13, 2026.",
    "sections": {
     "admins": [
+     "Owner money > Payouts and the Finance overview now show the Airwallex CAD wallet balance. If the wallet is short, payouts wait and you get one urgent To do.",
      "Payroll: a salary only counts after the staff agreement is signed and in months with clocked time; people who never worked get no pay line.",
      "Payroll: staff who left are paid in full even if they never finished the academy.",
+     "The Fleet map and the visitor pulse in the app are real street maps you can pan and zoom, with each car and visitor in place.",
+     "The app's work tabs use the same icons as the website's top bar.",
+     "Unmatched payments, money sync, the invoice builder, company claims and claim items, deposit change, tires and partner invite links work in the app.",
+     "The listings and marketing kit car picker has search and the whose-car filter in the app.",
+     "A booking paid in full shows every line paid, however the money came in",
+     "The Admin connector shows what is still owed on a booking, the same figure as the Money tab, and cancels a pay link by its booking",
      "There is no academy waiver any more: everyone finishes the required sections."
     ],
     "staff": [
+     "The Field map in the app is a real street map.",
+     "Field staff can pick a booking and open the camera from the Camera tab in the app.",
+     "Staff can accept updated terms, upload rideshare documents and mark them ready,.",
+     "On a request, the renter's email address stays off until you call first, as on the website.",
+     "Every staff notice can now reach the app as an alert, and the same switch can replace its texts and emails.",
+     "Return reminders and late-return notices now reach renters by text too, so fewer \"where is the car\" calls.",
      "Fleet: one To do lists every live car that is missing its odometer or next oil change.",
      "Handover photo catch-up: add missing check-in and check-out photos to a past booking (Admin, staff, field and the app).",
      "You are paid monthly by bank transfer on the 10th. Add your bank account in your profile.",
@@ -708,11 +735,18 @@
      "Timesheets show the right hours again.",
      "The app has a cleaner look."
     ],
-    "owners": [
-     "If you have open invoices, you are asked once to pick how to settle them. Your bank account is used for the next payout as soon as you save it."
+    "investors": [
+     "The app has Home, Live sheets, Documents and Updates tabs, like the investor portal on the website."
     ],
     "renters": [
+     "Notifications has a new switch: App alerts instead of texts and emails. Turn it on in the app to skip optional texts and emails.",
+     "Return reminders and overdue balance reminders now come by text as well as email, with a link to extend or pay.",
+     "No new-car or promo emails while you have a car out or a balance to pay.",
      "A debit card hold now releases correctly."
+    ],
+    "owners": [
+     "Notifications has a new switch: App alerts instead of texts and emails. Receipts, agreements and charges still come by email.",
+     "If you have open invoices, you are asked once to pick how to settle them. Your bank account is used for the next payout as soon as you save it."
     ]
    }
   }

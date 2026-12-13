@@ -193,8 +193,10 @@ def build():
 
     g.task('Pay to confirm')
     g.steps([
+        'Under How you pay, pick Credit card, Debit card or e-Transfer. Credit holds the normal deposit with no fee. Debit and e-Transfer take twice the deposit; debit also adds a processing fee of 3% of that deposit to the rental.',
+        'Picked e-Transfer? Send the rental and the deposit to the address shown, with your booking number in the message. We confirm the booking once it arrives.',
         'Check What you pay now. The refundable deposit is taken at pickup, not today.',
-        'Enter the Name on the card and the card details. Use a credit card in your own name.',
+        'Enter the Name on the card and the card details, in your own name.',
         f'Press {B("Pay $...")} (the button shows the amount).',
     ], shot=S('renter/07-pay-desktop', 0, 450, 1440, 1460, pins=[(7, 1015, 615), (8, 930, 557), (9, 930, 1421)]))
     g.tip('Your card is authorized now and charged once the booking is confirmed. It becomes your Card on File for the '
@@ -359,7 +361,7 @@ def build():
     g.task('Documents, notifications and profile')
     g.steps([
         f'{B("Documents")}: your agreements, receipts, statements and uploads. Press {B("View")} or {B("Download")}.',
-        f'{B("Notifications")}: notices from us. Use {B("Mark as read")} or {B("Mark all as read")}, and choose which optional emails you get.',
+        f'{B("Notifications")}: notices from us. Use {B("Mark as read")} or {B("Mark all as read")}, and choose which optional emails you get. With the app on your phone, {B("App alerts instead of texts and emails")} sends the optional ones only as app alerts.',
         f'{B("Profile")}: your contact details ({B("Save")}), drivers, your Card on File and your marketing choice.',
     ], shot=S('renter/15-documents-desktop', 0, 0, 1440, 560, pins=[(1, 1322, 200)]))
     g.tip('Your legal name is locked once you are verified. To change it or your email, call or message us.')

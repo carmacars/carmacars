@@ -14,6 +14,7 @@ import { Radio, Say } from '@/ui/account/parts';
 import { AddressFields, type AddressValue } from '@/ui/account/address';
 import { forgetTrip } from './load';
 import { Icon } from '@/ui/icons';
+import { addToPhoneCalendar, phoneCalendar } from '@/native-calendar';
 
 // The booking page's forms that change the booking (REQ-844 wave 2), each calling the server action the site's form calls:
 // Change my protection (MyProtection), Add an add-on (PortalAddons), a driver's new signing link (DriverLink), the
@@ -292,7 +293,8 @@ export function AddToCalendar({ number, c, site }: { number: string; c: { car: s
     <View testID="add-to-calendar">
       <Button label="Add to calendar" variant="outline" onPress={() => setOpen(true)} testID="add-to-calendar-open" style={{ alignSelf: 'flex-start' }} />
       <Sheet open={open} onClose={() => setOpen(false)} title="Add to calendar">
-        {Platform.OS === 'ios' ? <Item id="apple" title="Apple Calendar" note="iPhone, iPad and Mac: pickup and return" onPress={() => void ics()} /> : null}
+        {/* REQ-1122: the phone's own calendar, through the system's new-event sheet (pickup, then return) */}
+        {phoneCalendar ? <Item id="phone" title={Platform.OS === 'ios' ? 'Apple Calendar' : 'This phone\'s calendar'} note="Pickup and return, with a reminder an hour before" onPress={() => { setOpen(false); void addToPhoneCalendar(events); }} /> : null}
         <Item id="google" title="Google Calendar" note="Opens Google with your pickup filled in" onPress={() => web(googleLink(events[0]!))} />
         <Item id="outlook" title="Outlook" note="Opens Outlook with your pickup filled in" onPress={() => web(outlookLink(events[0]!))} />
         <Item id="ics" title="Other calendars (.ics)" note="A file any calendar app opens" onPress={() => void ics()} />

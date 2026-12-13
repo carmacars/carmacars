@@ -80,7 +80,7 @@ export function GiftBuy({ facts, today }: { facts: BGiftFacts; today: string; si
   const sheet = async () => {
     if (!pay) return;
     setMsg(null);
-    const done = await payByCard(pay.clientSecret, pay.amountCents);
+    const done = await payByCard(pay.clientSecret, pay.amountCents, config?.card_wallets);
     if (done.kind === 'cancelled') return;
     if (done.kind === 'site') { await openSite('/gift-cards#buy', config?.site_url); return; }
     if (done.kind === 'error') { setMsg({ wait: false, text: done.message }); return; }

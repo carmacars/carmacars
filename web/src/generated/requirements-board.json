@@ -8280,6 +8280,26 @@
   "test": "supabase/tests/99_req805_person_reads.sql (REQ-1053 section); supabase/tests/99_req293_car_swap_price.sql (without the cars); supabase/tests/99_lead_time_partner_pricing.sql (a blocked car after the search); supabase/tests/99_holiday_uplift_admin.sql (uplift kept, change seen)"
  },
  {
+  "id": "REQ-1136",
+  "title": "An owner's referral share is paid each statement period on collected revenue, not only when the rental ends (Dec 13 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 13 2026 03:47 UTC (coordinator decision under the founder rule, after Karan asked why his 10% on max's cars was low: max's Jetta CC-10048 runs to Dec 19, so its share waited).",
+  "done_when": "6747 is live and Karan's December statement carries his share of max's cars by period.",
+  "reason": "migrations/6747_req1136_referral_share_each_period.sql (app.referral_shares_sync: one row per link, booking, car and month; the share of the referred owner's revenue earned through the period's last day, rental days split at the cutoff as on the referred owner's own s...",
+  "test": "supabase/tests/99_r48_money_rules.sql (statements recomputed: a rental under way pays 3 of 10 days)."
+ },
+ {
+  "id": "REQ-1135",
+  "title": "An extension entered as a fee is rental: the owner gets their share (Dec 13 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 13 2026 03:39 UTC (coordinator, after Karan disputed his November statement): an extension recorded on a fee line left the owner's share out (CC-10008 young driver line, CC-10293 \"Rate adjustment\" Other charge).",
+  "done_when": "6746 is live and CC-10293's rate adjustment shows in Aditya's December statement.",
+  "reason": "migrations/6746_req1135_extension_is_rental.sql (trigger on booking_line_items: an Other charge whose label names extra days, an extension or a rate adjustment is owner_revenue; existing lines reclassed). CC-10008's $1,100 extension (entered on the young driver line) ...",
+  "test": "supabase/tests/99_r48rw_owner_money.sql section N."
+ },
+ {
   "id": "REQ-1127",
   "title": "No manual taps for any owner: statements approve and payouts go out without an Admin click (Dec 13 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
@@ -10050,6 +10070,16 @@
   "test": "supabase/tests/99_r35sec_security.sql (watch is staff only and audited)"
  },
  {
+  "id": "REQ-1107",
+  "title": "Renters choose credit, debit or e-Transfer at checkout; the debit deposit fee goes on the rental",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 17:23 UTC (Abbas), with additions at 17:31 and 17:41 UTC",
+  "done_when": "6715 is live and a renter at Sign and pay can pick credit, debit or e-Transfer; CC-10879 pays rental and the 2x deposit by e-Transfer.",
+  "reason": "migrations/6715_req1107_renter_pay_choice.sql, web/src/features/money/PayChoice.tsx, web/src/features/money/pay-choice.ts, web/src/server/actions/etransfer-renter.ts (renterChoosePay), apps/carmacars-native/app/trip/[number]/pay.tsx, docs/changes/2026-12-12-req1107-re...",
+  "test": "supabase/tests/99_r33i_sign_pay.sql (section 5: fee line 3% of the debit deposit plus HST, refusals, e-Transfer request, switch back, bank match and confirm, owner check)"
+ },
+ {
   "id": "REQ-1110",
   "title": "Signing never waits for the signature check against the ID",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
@@ -10058,6 +10088,26 @@
   "done_when": "6716 is live and a renter's signature saves in a few seconds on the live site.",
   "reason": "migrations/6716_req1110_signature_check_background.sql, web/src/server/actions/esign.ts, web/src/features/signing/EsignFlow.tsx, apps/carmacars-native/src/ui/clients/sself/EsignFlow.tsx, apps/carmacars-native/src/ui/clients/people/EsignFlow.tsx",
   "test": "supabase/tests/99_req186_drawn_signatures.sql (6716 lines)"
+ },
+ {
+  "id": "REQ-1111",
+  "title": "e-Transfers match by the sender's name and the amount owed",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 18:01 UTC (Abbas, CC-10879)",
+  "done_when": "6717 is live and the next renter e-Transfer without a booking number goes straight to Check e-Transfer.",
+  "reason": "migrations/6717_req1111_etransfer_match_name_amount.sql",
+  "test": "supabase/tests/99_h57e_money.sql (section 7)"
+ },
+ {
+  "id": "REQ-1112",
+  "title": "e-Transfers also match by timing: a renter's screenshot and what is owed then",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 18:34 UTC (Abbas, after ER-1035 \"bankrollz\" turned out to be a renter's $500 deposit on CC-10869)",
+  "done_when": "6717 is live and the next e-Transfer from a nickname with a screenshot texted around it goes straight to Check e-Transfer.",
+  "reason": "migrations/6717_req1111_etransfer_match_name_amount.sql (the timing step)",
+  "test": "supabase/tests/99_h57e_money.sql (section 7, REQ-1112 lines)"
  },
  {
   "id": "REQ-1113",
@@ -10118,5 +10168,75 @@
   "done_when": "airwallex_account on the live site returns wallet lines (or a wallet_error naming the missing key permission), and Owner money > Payouts shows the CAD balance.",
   "reason": "web/src/integrations/payments/payment-account-provider-api.ts (balances), web/src/features/api-access/payment-account-provider-inspect.ts (walletView), web/src/server/payment-account-provider-payouts.ts (guard), web/src/features/payouts/WalletStrip.tsx, migrations/6731_req1125_wallet_short_guard.sql",
   "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1125), supabase/tests/99_airwallex_payouts.sql (section 8)"
+ },
+ {
+  "id": "REQ-1134",
+  "title": "Due-back reminders go by text and email, also to a renter who never verified a phone (Dec 13 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 13 2026 03:04 UTC (Abbas)",
+  "done_when": "after the deploy, the next on-rent booking's due-back reminder shows a text in its comms next to the email.",
+  "reason": "migrations/6557_req1134_due_back_texts.sql (app.channel_urgent_codes, app.notify_reach_for, notify_route and notify_route_text patched, app.marketing_hold_renter in app.marketing_can_email and the outbox trigger)",
+  "test": "supabase/tests/99_booking_moments.sql (REQ-1134 section)"
+ },
+ {
+  "id": "REQ-1122",
+  "title": "The app uses the phone's own features for every role, on iPhone and Android",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 20:51 UTC (Abbas, via the coordinator)",
+  "done_when": "a store build with these parts is on TestFlight and Play internal testing, and Apple Pay and search engine Pay turn on after the owner's merchant steps.",
+  "reason": "apps/carmacars-native/src/native-calendar.ts, src/ui/shortcuts.ts, src/push/index.ts (category cc), app/trip/[number]/index.tsx (Add to phone wallet), src/logic/card-session.ts and src/ui/card-pay.ts (wallets), app.config.ts (expo-calendar, expo-quick-actions, Apple Pay entit...",
+  "test": "apps/carmacars-native/src/logic/card-session.test.ts (wallets only when set), web/src/lib/push/fcm.test.ts (alert category)"
+ },
+ {
+  "id": "REQ-1123",
+  "title": "Home Screen and Lock Screen widgets, a Live Activity and the Dynamic Island for every role",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 20:51 UTC (Abbas, via the coordinator)",
+  "done_when": "the widget and the Live Activity show on an iPhone from a TestFlight build and the widget on an Android phone, with the web glance route live.",
+  "reason": "web/src/features/glance/model.ts, web/src/server/mobile/glance.ts, contract.ts (glance), apps/carmacars-native/src/widgets/ (glance.ios.tsx, glance.android.tsx, trip.ios.tsx, sync.ts), app.config.ts (expo-widgets)",
+  "test": "web/src/features/mobile-api/contract.test.ts (no person on a card, Live Activity only within a day)"
+ },
+ {
+  "id": "REQ-1132",
+  "title": "Rewards and each role's most important places are bottom tabs in the app",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 13 2026 02:27 UTC (Abbas, via the coordinator)",
+  "done_when": "a TestFlight build shows Rewards as a bottom tab for renters and owners, and Earnings and Cars for owners.",
+  "reason": "apps/carmacars-native/src/logic/roles.ts (tabsFor), app/(tabs)/rewards.tsx, app/(tabs)/money.tsx, app/(tabs)/ocars.tsx, app/(tabs)/profile.tsx (Messages row), src/ui/icons.tsx (gift, wallet)",
+  "test": "apps/carmacars-native/src/logic/staff.test.ts and src/logic/auth/auth.test.ts (tabs per role)"
+ },
+ {
+  "id": "REQ-1131",
+  "title": "Each app portal shows what that role needs, has the maps, and has every website feature",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 13 2026 02:30 UTC (Abbas, on the latest TestFlight build)",
+  "done_when": "on a TestFlight build, each of the 9 roles sees its website portal's tabs and menu, the Fleet map, Field map, Visitors map and pulse card show streets, and docs/apps/parity.md has no \"todo\" row.",
+  "reason": "apps/carmacars-native/src/ui/clients/cars/tracking.tsx (FleetMap on NativeMap), src/ui/clients/smisc/VisitorPulse.tsx (PulseMap on NativeMap), src/logic/roles.ts (tabs per role)",
+  "test": "apps/carmacars-native/src/logic/staff.test.ts (tabs per role)"
+ },
+ {
+  "id": "REQ-1133",
+  "title": "Every customer and staff notice has an app alert, and app alerts can replace texts and emails",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 13 2026 (Abbas, via the alerts thread)",
+  "done_when": "on the live site a signed-in app user turns the switch on and an optional notice with its app alert on is suppressed for email and skipped for text, while a sign-in link still emails.",
+  "reason": "migrations/6745_req1133_app_alerts_instead.sql (notify_app_covers, notify_pref_outbox, notify_pref_text, push topics), web/src/features/notifications/prefs.ts (APP_INSTEAD), web/src/features/notifications/NotificationPrefs.tsx, apps/carmacars-native/src/ui/clients/set...",
+  "test": "supabase/tests/99_r50h2_texts_recover.sql (REQ-1133 block), web/src/features/notifications/prefs.test.ts (REQ-1133)"
+ },
+ {
+  "id": "REQ-1140",
+  "title": "A paid booking's lines read paid everywhere, and what is owed comes from one figure (Dec 13 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 13 2026 03:05 UTC (coordinator for Abbas, after a thread texted a fully paid renter a bill: CC-10856 Geovanni, also CC-10293 and CC-10023)",
+  "done_when": "6770 is live, get_booking_invoice on CC-10856 shows every line paid with owed_cents 0, and cancel_pay_link by booking cancels an open payment account provider link.",
+  "reason": "migrations/6770_req1140_lines_paid_one_balance.sql, web/src/features/api-access/tools.ts (cancel_pay_link), web/src/app/api/mcp/route.ts (a link with no payment intent)",
+  "test": "supabase/tests/99_r48_money_fixes.sql (section H); web/src/features/api-access/tools.test.ts (2923 test, REQ-1140 lines)"
  }
 ]

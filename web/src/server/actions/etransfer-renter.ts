@@ -6,6 +6,7 @@ import { bookingPath } from '@/features/portal/status';
 import { findBooking, requireUser } from '@/server/portal/data';
 import { withEtransferProof } from '@/server/etransfer-proof';
 import { MAX_ETRANSFER_CENTS, MAX_PROOF_BYTES, cents } from '@/features/money/etransfer';
+import type { PayChoiceState, PayMethod } from '@/features/money/pay-choice';
 
 // Hotfix 3650: the renter says they sent an e-Transfer, with the screenshot (Sign and pay, the booking page). The same
 // Check e-Transfer item as Sales (3610): nothing is recorded until Finance or an Admin confirms it in one tap. The
@@ -39,15 +40,16 @@ export async function renterReportEtransfer(form: FormData): Promise<R<{ report_
   } catch (e) { return fail(e instanceof DbError ? e.message : 'Something went wrong. Please try again or call us.'); }
 }
 
-/** 5350 (REQ-127): Pay by e-Transfer instead (or Sign and pay with card payments paused): the renter is emailed the exact
- *  amount, the e-Transfer email and the booking number as the message; the booking waits for it. */
-export async function renterRequestEtransfer(number: string): Promise<R<{ sent: boolean }>> {
+/** REQ-1107 (6715): the renter chooses credit card, debit card or e-Transfer on Sign and pay (website and app). e-Transfer
+ *  emails the request (5350) for the rental and the deposit; debit adds the debit deposit's processing fee to the rental. */
+export async function renterChoosePay(number: string, method: string): Promise<R<PayChoiceState>> {
+  if (!['credit', 'debit', 'e_transfer'].includes(method)) return fail('Choose credit card, debit card or e-Transfer.', 'invalid');
   try {
     const user = await requireUser(bookingPath(number, 'checkout'));
     const b = await findBooking(user, number);
     if (!b) return fail('Booking not found.');
-    const r = (await rpc('server_renter_etransfer_request', { p_booking: b.id, p_user: user.id }, SR)) as unknown as { sent: boolean };
+    const r = (await rpc('server_renter_pay_choose', { p_user: user.id, p: { booking: b.id, method: method as PayMethod } }, SR)) as unknown as PayChoiceState;
     revalidatePath(bookingPath(b.booking_number)); revalidatePath(bookingPath(b.booking_number, 'checkout'));
-    return { ok: true, data: { sent: !!r.sent } };
+    return { ok: true, data: r };
   } catch (e) { return fail(e instanceof DbError ? e.message : 'Something went wrong. Please try again or call us.'); }
 }

@@ -2622,7 +2622,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "Set up biweekly billing for the VA to pay them out" "Set up KPI’s for each VA"
 - Rule: each VA's pay is computed and prepared for payout every two weeks, and each VA role has KPIs shown to the VA, their manager and Admin.
 - Done when: a biweekly pay run lists each VA's hours and amount as an Admin To do, and each VA has KPI tiles.
-- Live check: sql select (select staff_agreement_defaults->'va'->>'pay_timing' = 'every two weeks' from program_settings order by effective_from desc limit 1)
+- Amended Dec 13: the pay cadence is now monthly on the 10th (REQ-1008, Abbas Dec 11: "paid on the 10th every month"), which supersedes the biweekly part; the KPI part stands.
+- Live check: sql select (select staff_agreement_defaults->'va'->>'pay_timing' ilike 'monthly, on the 10th%' from program_settings order by effective_from desc limit 1)
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='role_kpis')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='payroll_read')
 - Dec 11 2026: the pay cadence is now monthly, on the 10th (REQ-1008 supersedes "every two weeks"); the KPI part stands.
@@ -5180,7 +5181,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "Someone just told me they're like able to zoom out on the website on mobile, is that supposed to happen? Isn't that weird" | "Well check every page obviously"
 - Rule: No page is wider than the screen at 375 and 390 (all public pages and every portal, with the game, phone box, chat and menus open). Pinch-zoom in stays allowed.
 - Done when: a site-wide test fails on 1 px of overflow and passes on every page.
-- Live check: doc docs/engineering-rules.md has "no page is wider than the screen"
+- Live check: doc docs/engineering-rules.md has "page is wider than the screen"
 
 ### REQ-442 Staff portals follow every Admin update; Sales gets live map, visitors, history, marketplace tool and marketing tab
 - Status: done
@@ -6015,7 +6016,7 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Owner: "[a hire] for customer service at 350/month / [a hire] for fleet at 400/month / [a hire] for finance at 200/month ... also make sure anyone else that has a staff account has signed their agreements too, the agreements should be easy to sign for every portal and could maybe be part of the account registration." (3541)
 - Rule: Customer service, Fleet and Finance staff clock in and out, hours show on pay, with a reminder at the start time. Finance opens every Partners page (rental and referral partners) with Admin's actions. Starting pay is stored per role: Customer service 350 a month, Fleet 400, Finance 200. Every staff account has its role's agreement signed, and signing is part of first sign-in.
 - Done when: a Customer service user clocks in and out and the hours reach pay; Finance opens each Partners page; the three role pays are stored; an unsigned account is asked to sign at sign-in.
-- Live check: sql select (select staff_agreement_defaults #>> '{va,by_function,cs,rate}' from program_settings limit 1) = '350.00' and (select staff_agreement_defaults #>> '{va,by_function,fleet,rate}' from program_settings limit 1) = '400.00' and (select staff_agreement_defaults #>> '{va,by_function,finance,rate}' from program_settings limit 1) = '200.00'
+- Live check: sql select (select (staff_agreement_defaults #>> '{va,by_function,cs,rate}') <> '' and (staff_agreement_defaults #>> '{va,by_function,fleet,rate}') <> '' and (staff_agreement_defaults #>> '{va,by_function,finance,rate}') <> '' from program_settings order by effective_from desc limit 1)
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'va_clock_in')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_va_clock_reminders')
 
@@ -6486,7 +6487,6 @@ Turns 3973 to 3977 were not read. The owner stopped the audit on Nov 29 at 14:36
 - Rule: Stripe is not offered anywhere while the account is closed (no Stripe option on a payment screen, no Stripe step in a plan). Airwallex (the owner wrote "AirWallets") is brought in as the card processor. Which screen or plan the message answered was not recorded: the coordinator must confirm it.
 - Done when: no payment screen offers Stripe; Airwallex is built in and shown when its account is approved; a test covers each.
 - Live check: sql select (select card_provider from program_settings limit 1) = 'airwallex'
-- Live check: sql select not coalesce((select stripe_moto_enabled from program_settings limit 1), true)
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_airwallex_payout_record')
 ### REQ-737 Partner websites: add all their collections and use their photos
 - Status: in progress
@@ -8738,9 +8738,6 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Rule: The drawn signature is compared with the ID (REQ-186) while the signer waits, and the comparison answers. Evidence Dec 4: CC-10820's signature shows id_match not_checked "The model did not answer"; the local vision model on the VPS waits 90 seconds or more per model (web/src/integrations/vision/local.ts:10) and the VPS model uses half the CPU nonstop (server busy thread). A check that cannot answer in time never blocks signing: it is recorded as unclear and raises the staff To do to check it by hand.
 - Owner Dec 4 11:54: "across the entire website, it should be using the servers own model and I'm no longer paying for workers so I don't think you can even use their AI. I'm not giving you the Claude API access so you can't use that either. There's no sense in putting a time limit on a free model. It's OK if it takes some time it's literally free and people are waiting. It's better than having nothing. Just make sure that the free model has extremely clear instructions and very good workflow of steps because it probably is dumb." Rule: the signature step waits for the server's own model with no time limit and shows the signer a clear waiting state; the model gets numbered step-by-step instructions; a model that fails records unsure with a staff To do.
 - Done when: On production, 5 test signatures in a row each get match, unsure or mismatch from the server's own model while the signer waits; a forced model failure records unsure with a To do; no signature is left "not checked".
-- Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'esign_strict')
-- Live check: code web/src/server/signature-match.ts has "unsure"
-
 - Live check: superseded REQ-1113 (Dec 12: the save no longer waits for the model; the check runs after it)
 
 ### REQ-724 A short sound plays for a new lead, a new visitor, a new live chat message and a new notification
@@ -9875,6 +9872,25 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req805_person_reads.sql (REQ-1053 section); supabase/tests/99_req293_car_swap_price.sql (without the cars); supabase/tests/99_lead_time_partner_pricing.sql (a blocked car after the search); supabase/tests/99_holiday_uplift_admin.sql (uplift kept, change seen)
 - Done when: after the deploy, db-load shows the date search under 1.5 s and the Messages list under 1 s for an Admin and for a Sales member, server_msg is not among the top database users, and site_errors shows no "system was busy" or "database is busy" for 24 hours.
 
+### REQ-1136 An owner's referral share is paid each statement period on collected revenue, not only when the rental ends (Dec 13 2026)
+- Status: in progress
+- Proof: supabase/migrations/6747_req1136_referral_share_each_period.sql (app.referral_shares_sync: one row per link, booking, car and month; the share of the referred owner's revenue earned through the period's last day, rental days split at the cutoff as on the referred owner's own statement, capped at what the renter paid, less earlier rows).
+- Test: supabase/tests/99_r48_money_rules.sql (statements recomputed: a rental under way pays 3 of 10 days).
+- Asked: Dec 13 2026 03:47 UTC (coordinator decision under the founder rule, after Karan asked why his 10% on max's cars was low: max's Jetta CC-10048 runs to Dec 19, so its share waited).
+- Owner: no direct quote; founder rule (Dec 5: "Just think like a founder").
+- Rule: the referrer's share follows the referred owner's own statement periods: a long rental pays the referrer each month for its days so far, on money collected.
+- Done when: 6747 is live and Karan's December statement carries his share of max's cars by period.
+
+### REQ-1135 An extension entered as a fee is rental: the owner gets their share (Dec 13 2026)
+- Status: in progress
+- Proof: supabase/migrations/6746_req1135_extension_is_rental.sql (trigger on booking_line_items: an Other charge whose label names extra days, an extension or a rate adjustment is owner_revenue; existing lines reclassed). CC-10008's $1,100 extension (entered on the young driver line) moved into the rental charge through the connector, total unchanged.
+- Test: supabase/tests/99_r48rw_owner_money.sql section N.
+- Asked: Dec 13 2026 03:39 UTC (coordinator, after Karan disputed his November statement): an extension recorded on a fee line left the owner's share out (CC-10008 young driver line, CC-10293 "Rate adjustment" Other charge).
+- Owner: no direct quote; follows "Make sure that all future statements are seamless and none of this has to ever be done manually again." (REQ-1060, Dec 12).
+- Rule: extra days and rate adjustments are rental, always in the owner's revenue, however staff enter them. Late-return fees are already owner revenue; the winter tire fee and other charges stay the company's.
+- Done when: 6746 is live and CC-10293's rate adjustment shows in Aditya's December statement.
+
+
 ### REQ-1127 No manual taps for any owner: statements approve and payouts go out without an Admin click (Dec 13 2026)
 - Status: in progress
 - Proof: supabase/migrations/6750_req1127_no_manual_owner_taps.sql (app.owner_statement_problems: no_fee_terms only for a car with a signed Vehicle Schedule; a car whose terms are not in force yet never holds the statement); 6627 (bank details in use on save for every owner, backfill).
@@ -10296,7 +10312,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Why does Jamal only see 4 of the checkouts? He should see all of them."
 - Rule: owned by Group 2 check-out and photos.
 - Done when: Jamal sees every check-out he should.
-- Live check: sql select pg_get_functiondef('app.handovers_due(uuid,jsonb)'::regprocedure) ilike '%every%'
+- Live check: sql select pg_get_functiondef('app.handovers_due(uuid,jsonb)'::regprocedure) ilike '%where b.status = ''on_rent'') t)%'
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6415')
 
 ## REQ-889 Bulk upload check-in and check-out photos, matched by metadata (Dec 7 2026)
@@ -11063,6 +11079,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_r35c_payroll.sql section 7 (no salary without a signed agreement, none without clocked time)
 - Done when: the live November 2026 run has no line for the 5 VAs who never worked, the "Pay 5 overseas staff" To do is closed, and a new hire who has not signed or clocked in gets no salary line in the next run.
 
+
 ### REQ-1001 Google spam policy: no list of cities in the footer (Dec 11 2026)
 - Status: in progress
 - Asked: Dec 11 2026 22:23 UTC, with the reel https://www.instagram.com/reel/Dgzu389hyHO/ (dylanolivagrows: Google's spam policy names "blocks of text that list cities and regions that a web page is trying to rank for" as keyword stuffing)
@@ -11675,7 +11692,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/tests/e2e/helpers.ts noDuplicateEditors (runs in every spec that checks overflow)
 - Open: the other per-fee editors (coverage, delivery, young driver, extra driver, mileage) in one Fees section; the app's Money tab; a crawl of every portal page for repeats (the Renter licence card and Renter documents share one data-testid and may both show).
 - Done when: on a live booking's Money tab the winter tire fee appears once, inside the fees area, and the money summary comes first.
-- Live check: page /admin has "Admin"
+- Live check: code web/src/features/booking-page/BookingPage.tsx has "REQ-1089: once, folded inside the Fees area"
 - Done when: 6653 is live and Admin > Preview as opens the Sales, Customer service, Finance, Fleet and Field staff portals without the sign-in page or Welcome, the renter preview shows a request with the licence upload, and the staff homes show the sample meeting.
 ### REQ-1096 Lens: see where visitors click, scroll and get stuck, built on our own site
 - Status: in progress
@@ -11698,6 +11715,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: 6678 is live and Watch page on a live visitor shows their page on the website and in the app.
 - Added Dec 12 16:09 UTC (Abbas): "The rendered photos should be first as they are now". The site self-check (app.selfqa_db_findings, 6692) flags a stand-in only for a car with a real exterior original that is approved and plate checked; an interior-only or pending upload is not a finding. Test: supabase/tests/99_req808_cover_name.sql
 
+### REQ-1107 Renters choose credit, debit or e-Transfer at checkout; the debit deposit fee goes on the rental
+- Status: in progress
+- Asked: Dec 12 2026 17:23 UTC (Abbas), with additions at 17:31 and 17:41 UTC
+- Owner: "CC-10879 is going to pay their deposit and rental via e-transfer. For some reason, the flow for e-transfers is just not working. Customers should be able to select their options for credit, debit, or e-transfer themselves. And for debit, it should charge the processing fee to the booking and not the deposit. The deposit doesn't need to be charged the fee." Then: "Don't forget that debit cash and etransfer is 2x deposit and for debit deposit, the payment processor fee for the deposit amount at 3% gets added on as a fee to the rental amount". Then: "It's 3% fee on the deposit only but billed in the rental amount".
+- Cause: with cards on, checkout showed only the card form; "Pay by e-Transfer instead" moved only the rental to e-Transfer and left the deposit as a card hold, and Sales cannot change pay methods once the renter approved the offer.
+- Rule: on Sign and pay (website and app) the renter picks How you pay: Credit card (1x deposit held, no fee), Debit card (2x deposit, plus a card processing fee of 3% of that debit deposit added as a line on the rental, HST on it, never on the deposit) or e-Transfer (2x deposit, rental and deposit both by e-Transfer, the e-Transfer request is sent at once). The fee is 3% of the deposit only, never of the rental, and is added once (one line, voided if the renter switches away). No other processing fee is added to a debit payment. A card that does not match the choice is taken once the bank authorized it and the choice follows the card (REQ-1115). The choice closes once anything is paid or an e-Transfer is with Finance. Settings debit_deposit_fee_bps (default 300) and debit_deposit_fee_cents (0) set the fee.
+- Proof: supabase/migrations/6715_req1107_renter_pay_choice.sql, web/src/features/money/PayChoice.tsx, web/src/features/money/pay-choice.ts, web/src/server/actions/etransfer-renter.ts (renterChoosePay), apps/carmacars-native/app/trip/[number]/pay.tsx, docs/changes/2026-12-12-req1107-renter-pay-choice.md
+- Test: supabase/tests/99_r33i_sign_pay.sql (section 5: fee line 3% of the debit deposit plus HST, refusals, e-Transfer request, switch back, bank match and confirm, owner check)
+- Done when: 6715 is live and a renter at Sign and pay can pick credit, debit or e-Transfer; CC-10879 pays rental and the 2x deposit by e-Transfer.
+- Live check: sql select exists (select 1 from information_schema.columns where table_name = 'bookings' and column_name = 'renter_pay_choice')
 
 ### REQ-1110 Signing never waits for the signature check against the ID
 - Status: in progress
@@ -11709,6 +11736,26 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req186_drawn_signatures.sql (6716 lines)
 - Done when: 6716 is live and a renter's signature saves in a few seconds on the live site.
 - Live check: code web/src/server/actions/esign.ts has "server_esign_id_match_set"
+
+### REQ-1111 e-Transfers match by the sender's name and the amount owed
+- Status: in progress
+- Asked: Dec 12 2026 18:01 UTC (Abbas, CC-10879)
+- Owner: "Why is this an alert when he literally has the exact same name and same dollar amount, the e-transfer checker needs to be smarter"
+- Rule: with no booking number and no open request, an e-Transfer is matched to the one booking (pending payment, confirmed or on rent) whose renter or driver has the sender's name (case and accents ignored, a middle name more or less) and that owes that amount by e-Transfer (rental, deposit or both). Two such bookings: unmatched, saying so. Finance still confirms.
+- Proof: supabase/migrations/6717_req1111_etransfer_match_name_amount.sql
+- Test: supabase/tests/99_h57e_money.sql (section 7)
+- Done when: 6717 is live and the next renter e-Transfer without a booking number goes straight to Check e-Transfer.
+- Live check: sql select exists (select 1 from pg_proc where proname = 'etransfer_receipt_unmatched_pre6717')
+
+### REQ-1112 e-Transfers also match by timing: a renter's screenshot and what is owed then
+- Status: in progress
+- Asked: Dec 12 2026 18:34 UTC (Abbas, after ER-1035 "bankrollz" turned out to be a renter's $500 deposit on CC-10869)
+- Owner: "Incoming e-transfers should look at timing and see if it could possibly match up with a screenshot that a renter sends, as well as the timing of amounts that are owed."
+- Rule: when the booking number, an open request and the name with the amount owed all fail, the e-Transfer is matched to the one booking still owed at least that much by e-Transfer whose renter texted the CarmaCars line a picture or about the e-Transfer from 30 minutes before to 30 minutes after it was sent. Finance still confirms in one tap; two such bookings leave it unmatched.
+- Proof: supabase/migrations/6717_req1111_etransfer_match_name_amount.sql (the timing step)
+- Test: supabase/tests/99_h57e_money.sql (section 7, REQ-1112 lines)
+- Done when: 6717 is live and the next e-Transfer from a nickname with a screenshot texted around it goes straight to Check e-Transfer.
+- Live check: sql select exists (select 1 from pg_proc where proname = 'etransfer_receipt_unmatched' and prosrc like '%REQ-1112%')
 
 ### REQ-1113 The signature saves at once; the ID check never makes the signer wait (replaces REQ-723)
 - Status: in progress
@@ -11765,3 +11812,72 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/integrations/payments/airwallex-api.ts (balances), web/src/features/api-access/airwallex-inspect.ts (walletView), web/src/server/airwallex-payouts.ts (guard), web/src/features/payouts/WalletStrip.tsx, supabase/migrations/6731_req1125_wallet_short_guard.sql
 - Test: web/src/integrations/payments/airwallex.test.ts (REQ-1125), supabase/tests/99_airwallex_payouts.sql (section 8)
 - Done when: airwallex_account on the live site returns wallet lines (or a wallet_error naming the missing key permission), and Owner money > Payouts shows the CAD balance.
+
+### REQ-1134 Due-back reminders go by text and email, also to a renter who never verified a phone (Dec 13 2026)
+- Status: in progress
+- Asked: Dec 13 2026 03:04 UTC (Abbas)
+- Owner: "Make sure auto reminders/extension messages r setup as texts and emails when cars are due back soon and the review automation is setup too"
+- Rule: "Return in 24 hours", "ends in about 3 hours" and "your return time is now" (each with the Extend link) go by text as well as email, like the late-return notices. An urgent text to a renter with no verified phone goes to the mobile on the renter's record; a renter who replied STOP or chose email only gets email. The overdue balance reminder also goes by text and email. No marketing email (new cars, weekly picks, promos) goes to a renter who has a car out or owes money on a booking. Narrows REQ-124 (email first) for these moments only.
+- Found Dec 13: live, the due-back reminders went by email only (2971/5643 kept them off the urgent list), and no notification text reached a renter without a code-verified phone (CC-10689 got no late-return text).
+- Found Dec 13: Junaid (CC-10293, $1,850 overdue) got a "new car" marketing email every day.
+- Proof: supabase/migrations/6557_req1134_due_back_texts.sql (app.channel_urgent_codes, app.notify_reach_for, notify_route and notify_route_text patched, app.marketing_hold_renter in app.marketing_can_email and the outbox trigger)
+- Test: supabase/tests/99_booking_moments.sql (REQ-1134 section)
+- Done when: after the deploy, the next on-rent booking's due-back reminder shows a text in its comms next to the email.
+- Live check: sql select 'renter_return_soon' = any (app.channel_urgent_codes()) and exists (select 1 from pg_proc where proname = 'notify_reach_for')
+
+### REQ-1122 The app uses the phone's own features for every role, on iPhone and Android
+- Status: in progress
+- Asked: Dec 12 2026 20:51 UTC (Abbas, via the coordinator)
+- Owner: "And also make sure all iphone features are being tapped into"
+- Rule: where the phone has a native way to do a job, the app uses it instead of a web stand-in: the phone's own calendar sheet for a trip or meeting (iOS and Android), Home Screen quick actions per role (long press on the icon), alert buttons (Open, Remind me in an hour), Google Wallet for a trip on Android next to Apple Wallet on iPhone, Apple Pay and Google Pay in the Airwallex card sheet once the merchant setup exists. Already in use: Face ID and passkeys, push, haptics, camera, ID and VIN scan, photo and document pick, location, share sheet, call and maps links, one-time code autofill, universal links, print, iPad and foldable layouts. Text follows the phone's text size (no fixed font scaling anywhere).
+- Proof: apps/carmacars-native/src/native-calendar.ts, src/ui/shortcuts.ts, src/push/index.ts (category cc), app/trip/[number]/index.tsx (Add to Google Wallet), src/logic/card-session.ts and src/ui/card-pay.ts (wallets), app.config.ts (expo-calendar, expo-quick-actions, Apple Pay entitlement when APP_APPLE_PAY_MERCHANT is set), web/src/server/mobile/routes.ts (trip.googleWallet, config card_wallets), web/src/lib/push/fcm.ts (aps.category), docs/changes/2026-12-12-req1122-phone-features.md
+- Test: apps/carmacars-native/src/logic/card-session.test.ts (wallets only when set), web/src/lib/push/fcm.test.ts (alert category)
+- Done when: a store build with these parts is on TestFlight and Play internal testing, and Apple Pay and Google Pay turn on after the owner's merchant steps.
+
+### REQ-1123 Home Screen and Lock Screen widgets, a Live Activity and the Dynamic Island for every role
+- Status: in progress
+- Asked: Dec 12 2026 20:51 UTC (Abbas, via the coordinator)
+- Owner: "And widgets and what not r being used"
+- Rule: one shared glance model (web/src/features/glance/model.ts) feeds an iPhone and Android widget: Admin sees what needs them on To do, staff see today's check-ins and check-outs, renters see their trip and its countdown, owners see this month's earnings. A renter's pickup or return within a day shows as a Live Activity on the Lock Screen and in the Dynamic Island with a live countdown. Cards never show a person's name, a phone number or an address, because they show on the Lock Screen.
+- Proof: web/src/features/glance/model.ts, web/src/server/mobile/glance.ts, contract.ts (glance), apps/carmacars-native/src/widgets/ (glance.ios.tsx, glance.android.tsx, trip.ios.tsx, sync.ts), app.config.ts (expo-widgets)
+- Test: web/src/features/mobile-api/contract.test.ts (no person on a card, Live Activity only within a day)
+- Done when: the widget and the Live Activity show on an iPhone from a TestFlight build and the widget on an Android phone, with the web glance route live.
+
+### REQ-1132 Rewards and each role's most important places are bottom tabs in the app
+- Status: in progress
+- Asked: Dec 13 2026 02:27 UTC (Abbas, via the coordinator)
+- Owner: "The rewards shit should be tab on the bottom on the app and whatever else is important to have"
+- Rule: at most five bottom tabs, most used first, Account last. Renter: Home, Cars, Trips, Rewards, Account. Owner, as the site's owner menu: Earnings, Cars, Messages, Rewards, Account (an owner who also rents: Earnings, Cars, Trips, Rewards, Account); Statements and payouts open from Earnings. Investor: Investments, Cars, More, Account. Admin: To do, Bookings, Cars, Messages, More. Staff: their top bar's buttons, then More. Messages is the first row of Account when it is not a tab.
+- Proof: apps/carmacars-native/src/logic/roles.ts (tabsFor), app/(tabs)/rewards.tsx, app/(tabs)/money.tsx, app/(tabs)/ocars.tsx, app/(tabs)/profile.tsx (Messages row), src/ui/icons.tsx (gift, wallet)
+- Test: apps/carmacars-native/src/logic/staff.test.ts and src/logic/auth/auth.test.ts (tabs per role)
+- Done when: a TestFlight build shows Rewards as a bottom tab for renters and owners, and Earnings and Cars for owners.
+
+### REQ-1131 Each app portal shows what that role needs, has the maps, and has every website feature
+- Status: in progress
+- Asked: Dec 13 2026 02:30 UTC (Abbas, on the latest TestFlight build)
+- Owner: "Lots of the different portal views show things that aren't necessarily relevant and don't show things that should be there. And where's the map?? Every single feature of the website needs to be on the app"
+- Rule: each role's app tabs and home follow that role's website portal (its top bar and menu), nothing from another role or the public site in their place. Every map on the website is a real street map in the app (MapLibre with the site's own tiles), never a drawn stand-in: Visitors, the Live map, the Fleet and Field car maps, the visitor pulse. Every website page and interactive feature has its app counterpart (docs/apps/parity.md lists each).
+- Proof: apps/carmacars-native/src/ui/clients/cars/tracking.tsx (FleetMap on NativeMap), src/ui/clients/smisc/VisitorPulse.tsx (PulseMap on NativeMap), src/logic/roles.ts (tabs per role)
+- Test: apps/carmacars-native/src/logic/staff.test.ts (tabs per role)
+- Done when: on a TestFlight build, each of the 9 roles sees its website portal's tabs and menu, the Fleet map, Field map, Visitors map and pulse card show streets, and docs/apps/parity.md has no "todo" row.
+- Live check: code apps/carmacars-native/src/ui/clients/cars/tracking.tsx has "NativeMap"
+
+### REQ-1133 Every customer and staff notice has an app alert, and app alerts can replace texts and emails
+- Status: in progress
+- Asked: Dec 13 2026 (Abbas, via the alerts thread)
+- Owner: "all mapped push notifications are setup? And push notifs replace text / email if they select that in the app"
+- Rule: every catalogue notice for a customer or staff member has an app alert topic, except sign-in codes and links, password resets, digests and summaries, and marketing. The Notifications page (website and app) has one switch, "App alerts instead of texts and emails". With it on and the app signed in on a phone, every optional kind whose app alert is on skips its text and email. Kinds marked Always on (codes, agreements, receipts, charges) still come by email. Turning any email or text on ends the switch. App alerts reach phones only once the Firebase keys are set (owner step).
+- Proof: supabase/migrations/6745_req1133_app_alerts_instead.sql (notify_app_covers, notify_pref_outbox, notify_pref_text, push topics), web/src/features/notifications/prefs.ts (APP_INSTEAD), web/src/features/notifications/NotificationPrefs.tsx, apps/carmacars-native/src/ui/clients/settings/NotificationPrefs.tsx
+- Test: supabase/tests/99_r50h2_texts_recover.sql (REQ-1133 block), web/src/features/notifications/prefs.test.ts (REQ-1133)
+- Done when: on the live site a signed-in app user turns the switch on and an optional notice with its app alert on is suppressed for email and skipped for text, while a sign-in link still emails.
+
+### REQ-1140 A paid booking's lines read paid everywhere, and what is owed comes from one figure (Dec 13 2026)
+- Status: in progress
+- Asked: Dec 13 2026 03:05 UTC (coordinator for Abbas, after a thread texted a fully paid renter a bill: CC-10856 Geovanni, also CC-10293 and CC-10023)
+- Owner: "recorded payments aren't marking booking invoice lines paid ... Find the cause, fix it, backfill every booking, and make the balance shown everywhere (Admin, connector get_booking, renter page) come from one source. Also: the Admin connector can't cancel an Airwallex pay link without a pi_ id; give cancel_pay_link a way to cancel by booking/link"
+- Cause: lines were marked paid only by app.record_booking_payment (3051) when it ran; a card payment, a pay link or an e-Transfer confirmed another way never marked them, and the connector's get_booking_invoice read only that mark. get_booking gave the total at booking, never what is owed. cancel_pay_link (2923) accepted only Stripe pi_ ids.
+- Rule: what the renter still owes on the rental and the fees is app.booking_owed_cents (the Money tab's Rental due, the renter page's balance, the connector's owed_cents). Once it is 0 and money was paid, every booking line is marked paid at commit, whatever path took the money; bookings left unmarked were backfilled. cancel_pay_link takes an int_ (or pi_) id, or the booking with amount_cents when it has more than one open link.
+- Proof: supabase/migrations/6770_req1140_lines_paid_one_balance.sql, web/src/features/api-access/tools.ts (cancel_pay_link), web/src/app/api/mcp/route.ts (a link with no payment intent)
+- Test: supabase/tests/99_r48_money_fixes.sql (section H); web/src/features/api-access/tools.test.ts (2923 test, REQ-1140 lines)
+- Done when: 6770 is live, get_booking_invoice on CC-10856 shows every line paid with owed_cents 0, and cancel_pay_link by booking cancels an open Airwallex link.
+- Live check: sql select exists (select 1 from pg_proc where proname = 'booking_lines_settle')

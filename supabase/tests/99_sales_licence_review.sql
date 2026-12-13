@@ -51,7 +51,9 @@ select test.eq('the rule: Sales yes on a booking being arranged or under way, no
   || '/' || app.sales_licence_can(test.id('ss_cs'), test.ssb('SS-1')) || '/' || app.sales_licence_can(test.id('ss_fleet'), test.ssb('SS-1')) || '/' || app.sales_licence_can(test.id('ss_field'), test.ssb('SS-1')),
   'true/true/false/false/false/false');
 select test.eq('the existing check admits Sales too', app.doc_review_licence_can(test.id('ss_sales'), test.ssb('SS-1')) || '/' || app.doc_review_licence_can(test.id('ss_cs'), test.ssb('SS-1'))
-  || '/' || app.doc_review_licence_can(test.id('ss_admin'), test.ssb('SS-1')) || '/' || app.doc_review_licence_can(test.id('ss_fleet'), test.ssb('SS-1')), 'true/true/true/false');
+  || '/' || app.doc_review_licence_can(test.id('ss_admin'), test.ssb('SS-1')) || '/' || app.doc_review_licence_can(test.id('ss_fleet'), test.ssb('SS-1')), 'true/true/true/false');-- the queue lists the 50 that wait longest: these wait longest, whatever images other files left waiting
+update verification_uploads set uploaded_at = uploaded_at - interval '400 days' where booking_id in (select test.ssb(n) from unnest(array['SS-1', 'SS-2', 'SS-3']) n);
+
 select test.eq('queue: Sales see the bookings with a licence image waiting, with how many (the coverage proof is not counted)',
   (select string_agg((x ->> 'booking_number') || ':' || (x ->> 'waiting'), ',' order by x ->> 'booking_number') from jsonb_array_elements(test.ss_door('ss_sales', 'va_read', 'licences_waiting')) x where x ->> 'booking_number' like 'SS-%'), 'SS-1:3,SS-2:3,SS-3:3');
 select test.eq('queue: the line has what the list needs (the car, the renter''s first name, the status)',

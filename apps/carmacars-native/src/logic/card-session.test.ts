@@ -20,3 +20,16 @@ test('card sheet: a 30-day hold goes to the website (the native sheet has no pre
   assert.equal(sessionOf(tok({ mode: 'preauth' }), 100), 'site');
   assert.equal(sessionOf('pi_123_secret_x', 100), null);
 });
+
+test('REQ-1122: Apple Pay or Google Pay sit beside the card only once set up, and never when a card is being saved', () => {
+  const on = { apple: 'merchant.ca.carmacars', google: true };
+  const ios = sessionOf(tok(), 5000, { ...on, platform: 'ios' });
+  assert.ok(typeof ios === 'object' && ios?.wallets);
+  assert.deepEqual(typeof ios === 'object' ? ios?.session.paymentMethods : null, ['card', 'applepay']);
+  const android = sessionOf(tok(), 5000, { ...on, platform: 'android' });
+  assert.deepEqual(android && android !== 'site' ? android.session.paymentMethods : null, ['card', 'googlepay']);
+  const off = sessionOf(tok(), 5000, { apple: null, google: false, platform: 'ios' });
+  assert.ok(typeof off === 'object' && off && !off.wallets);
+  const saving = sessionOf(tok({ save: true, customer: 'cus_1' }), 5000, { ...on, platform: 'ios' });
+  assert.deepEqual(saving && saving !== 'site' ? saving.session.paymentMethods : null, ['card']);
+});

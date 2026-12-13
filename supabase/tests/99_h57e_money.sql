@@ -213,7 +213,7 @@ insert into test.h57 select 'o2', public.server_etransfer_receive(jsonb_build_ob
   'amount_cents', 7777, 'memo', 'hi', 'sent_at', now() - interval '6 days'));
 insert into test.h57 select 'o3', public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<h57-o3@example.test>', 'sender_name', 'SVEN OSTERGAARD',
   'amount_cents', 1111, 'memo', 'new', 'sent_at', now() - interval '1 day'));
-select test.eq('all three start unmatched', (test.h57v('o1') ->> 'status') || '/' || (test.h57v('o2') ->> 'status') || '/' || (test.h57v('o3') ->> 'status'), 'unmatched/unmatched/unmatched');
+select test.eq('6717 (REQ-1111): the name and amount owed match at once; the others start unmatched', (test.h57v('o1') ->> 'status') || '/' || (test.h57v('o2') ->> 'status') || '/' || (test.h57v('o3') ->> 'status'), 'matched/unmatched/unmatched');
 select app.job_etransfer_overdue();
 select app.job_etransfer_overdue();
 select test.eq('over 3 days, the sender''s name and the amount owed: matched to the one booking, waiting for Finance (nothing recorded)',
@@ -227,3 +227,36 @@ select test.eq('no name or amount match: stays unmatched with one Admin Overdue 
   || (select count(*) from tasks where dedupe_key = 'etransfer_overdue:' || (test.h57v('o2') ->> 'id') and status = 'open')::text, 'unmatched/1');
 select test.eq('under 3 days is left alone', (select status || '/' || (overdue_at is null)::text from etransfer_receipts where id = (test.h57v('o3') ->> 'id')::uuid), 'unmatched/true');
 select test.eq('the job is closed to the browser roles', has_function_privilege('authenticated', 'app.job_etransfer_overdue(timestamptz, integer)', 'execute')::text, 'false');
+
+-- ================================================================ 7. 6717 (REQ-1111): no booking number, no request: the sender's name and the amount owed
+select test.h57_offer('b6', 'Marco Evandro Doresca', 'marco.h57f@example.test', interval '36 days');
+insert into test.h57 select 'n1', public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<h57-n1@example.test>', 'sender_name', 'MARCO EVANDRO BAPTISTE DORÉSCA',
+  'amount_cents', test.h57_owed('b6'), 'bank_reference', 'CAH57REF0011', 'verified', true));
+select test.eq('a middle name more and an accent: matched to the booking, Finance confirms (nothing recorded yet)',
+  (test.h57v('n1') ->> 'status') || '/' || (test.h57v('n1') ->> 'booking_number') || '/' || (select match_how from etransfer_receipts where id = (test.h57v('n1') ->> 'id')::uuid)
+  || '/' || (select count(*) from manual_payments where booking_id = (test.h57b('b6')).id)::text,
+  'matched/' || (test.h57b('b6')).booking_number || '/the sender''s name and the amount owed on the booking/0');
+select test.h57_offer('b7', 'Lena Twofold', 'lena.h57g@example.test', interval '42 days');
+-- a week after b7, so the same weekdays and the same amount owed whatever day the test runs
+select test.h57_offer('b8', 'Lena Twofold', 'lena.h57h@example.test', interval '49 days');
+insert into test.h57 select 'n2', public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<h57-n2@example.test>', 'sender_name', 'LENA TWOFOLD',
+  'amount_cents', test.h57_owed('b7')));
+select test.eq('two bookings of that name owe that amount: unmatched, saying so',
+  (test.h57v('n2') ->> 'status') || '/' || (select match_how from etransfer_receipts where id = (test.h57v('n2') ->> 'id')::uuid),
+  'unmatched/More than one booking of this name owes this amount: choose the booking');
+insert into test.h57 select 'n3', public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<h57-n3@example.test>', 'sender_name', 'MARCO DORESCA',
+  'amount_cents', 1234));
+select test.eq('the name without an amount owed is not enough', test.h57v('n3') ->> 'status', 'unmatched');
+-- REQ-1112: the timing. A nickname sender, part of what is owed, and the renter texted a screenshot around then
+select test.h57_offer('b9', 'Tomas Quintero', 'tomas.h57i@example.test', interval '54 days');
+insert into phone_threads (number, match_kind, renter_id, booking_id) values ('+12895550990', 'renter', (test.h57b('b9')).renter_id, (test.h57b('b9')).id);
+insert into phone_activity (thread_id, kind, direction, body, media, started_at, renter_id)
+select id, 'text', 'in', null, '[{"url": "https://example.test/shot.jpg", "type": "image/jpeg"}]'::jsonb, timestamptz '2026-12-12 18:21:00+00', (test.h57b('b9')).renter_id
+  from phone_threads where number = '+12895550990';
+insert into test.h57 select 'n4', public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<h57-n4@example.test>', 'sender_name', 'bankrollz',
+  'amount_cents', 5000, 'sent_at', '2026-12-12T18:23:03Z'));
+select test.eq('a screenshot texted within 30 minutes and the booking owes at least this much: matched',
+  (test.h57v('n4') ->> 'status') || '/' || (test.h57v('n4') ->> 'booking_number'), 'matched/' || (test.h57b('b9')).booking_number);
+insert into test.h57 select 'n5', public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<h57-n5@example.test>', 'sender_name', 'bankrollz',
+  'amount_cents', 5000, 'sent_at', '2026-12-12T20:23:03Z'));
+select test.eq('two hours later, no text around it: unmatched', test.h57v('n5') ->> 'status', 'unmatched');

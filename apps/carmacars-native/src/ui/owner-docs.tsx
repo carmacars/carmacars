@@ -234,11 +234,6 @@ export function EsignSteps({ box, onReady }: { box: SignBox; onReady: (r: EsignR
     void send('start').then((r) => { if (!live) return; if (r.ok) { setV(r.data); setChannel(r.data.default_channel ?? r.data.channels[0]?.channel ?? 'email'); } else setErr(r.message); });
     return () => { live = false; if (sigTimer.current) clearTimeout(sigTimer.current); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!sigBusy) return;
-    const t = setInterval(() => setSigWait((x) => x + 1), 1000);
-    return () => { clearInterval(t); setSigWait(0); };
-  }, [sigBusy]);
   const codeOk = !!v && (v.verified || !v.code_required);
   // the place, once identity is confirmed (or not asked for), when the phone allows it
   useEffect(() => {

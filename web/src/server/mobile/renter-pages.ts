@@ -24,6 +24,7 @@ import type { ConditionSide, HandoverReportData } from '@/features/handover/type
 import { dayWords, nextLine, slotsByDay, timeWords } from '@/features/checkins/model';
 import { cardOn, type RenterEtransfer } from '@/features/money/card-pay';
 import { depositChoiceText, type DepositState } from '@/features/money/deposit-state';
+import { debitFeeLine, payOptions, type PayChoiceState } from '@/features/money/pay-choice';
 import { carWords, RIDESHARE_WAIT_NOTE, type LetterKind, type RideshareFacts } from '@/features/rideshare/model';
 import type { Facts, Walk } from '@/features/walkthrough/model';
 import type { TipOptions } from '@/features/money/tips';
@@ -152,19 +153,18 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
   const cardOff = !cardOn(card);
   if (cardOff && paying) await rpc('server_card_off_prepare', { p_booking: b.id }, SR).catch(() => false);
   if (cardOff && paying) await rpc('server_renter_etransfer_request', { p_booking: b.id, p_user: user.id }, SR).catch(() => null);
-  const [etAll, offline, depState, debitDeposit, tips, lic, debitOk, gift] = await Promise.all([
+  const [etAll, offline, depState, debitDeposit, tips, lic, gift] = await Promise.all([
     s.pay_after ? (rpc('server_renter_etransfer_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null) as unknown as Promise<RenterEtransfer | null>) : Promise.resolve(null),
     rpc('renter_offline_pay_facts', { p_booking: b.id }, SR).catch(() => null) as unknown as Promise<{ rental_pay_method: string; deposit_pay_method: string; e_transfer_email: string | null; open_cents: number } | null>,
     rpc('server_booking_deposit_options', { p_booking: b.id }, SR).catch(() => null) as unknown as Promise<DepositState | null>,
     rpc('server_booking_debit_deposit', { p_booking: b.id }, SR).catch(() => null) as Promise<number | null>,
     paying ? (rpc('server_tip_options', { p_booking: b.id }, SR).catch(() => null) as unknown as Promise<TipOptions | null>) : Promise.resolve(null),
     paying ? licenceState(b.id, user.id) : Promise.resolve(null),
-    Promise.all([rpc('vehicle_takes_debit', { p_vehicle: b.vehicle_id }, SR).catch(() => false), rpc('booking_takes_debit', { p_booking: b.id }, SR).catch(() => false)]).then(([v, k]) => v === true || k === true),
     // 3600: the renter's gift cards and what they pay of this booking (the balance before the card)
     paying ? (rpc('server_booking_gift_state', { p_booking: b.id, p_user: user.id }, SR).catch(() => null) as unknown as Promise<GiftState | null>) : Promise.resolve(null)]);
-  // 0750: a deposit charged (not held) on a debit or prepaid card carries the card processing fee, non-refundable
-  const debitFee = debitDeposit && debitOk ? Number((await rpc('server_debit_deposit_fee', { p_amount: debitDeposit }, SR).catch(() => 0)) ?? 0) : 0;
-  const et = cardOff || etAll?.request ? etAll : null;
+  // REQ-1107: the renter's choice of credit card, debit card or e-Transfer (the site's PayChoice); the box follows it
+  const payChoice = paying ? ((await rpc('server_renter_pay_choice', { p_booking: b.id, p_user: user.id }, SR).catch(() => null)) as unknown as PayChoiceState | null) : null;
+  const et = cardOff || etAll?.request || payChoice?.choice === 'e_transfer' ? etAll : null;
   const due = c$(s.due_cents || b.renter_due_at_booking_cents);
   const choice = depositChoiceText(depState, c$);
   // REQ-1043: a deposit taken, waived, or set to e-Transfer or cash says so, never "held on your card"
@@ -196,7 +196,7 @@ export async function checkoutView(user: SessionUser, b: MyBooking): Promise<Che
     sign, head: await stepHead(user, b),
     summary: s.step === 'sign' ? sign?.rows ?? summaryRows(b, noPay, live, due, null) : null,
     details: s.step === 'sign' && stop.length ? { missing: rd.missing, known: rd.known } : null,
-    debit_fee: debitFee > 0 ? `On a debit or prepaid card the deposit may be charged instead of held: then a non-refundable card processing fee for a debit deposit of ${c$(debitFee)} is added to it. The deposit itself is refunded after the return.` : null
+    pay_choice: payChoice?.may_choose ? { state: payChoice, options: payOptions(payChoice, c$), fee: debitFeeLine(payChoice, c$) } : null
   };
 }
 

@@ -2,6 +2,7 @@ import type { ClientComp } from '../types';
 import { TrackingSignal } from './ActivityBeat';
 import { AddButton } from './AddButton';
 import { AvailabilityGrid } from './AvailabilityGrid';
+import { CameraTab } from './CameraTab';
 import { FieldButton } from './FieldButton';
 import { FieldTabs } from './FieldTabs';
 import { JobCardSteps } from './JobCardSteps';
@@ -22,6 +23,7 @@ export const CLIENTS: Record<string, ClientComp> = {
   'features/field/StartChecklist.tsx#StartChecklist': StartChecklist,
   'features/field/JobChecklist.tsx#JobChecklist': JobChecklist,
   'features/field-portal/AvailabilityGrid.tsx#AvailabilityGrid': AvailabilityGrid,
+  'features/field-portal/CameraTab.tsx#CameraTab': CameraTab as ClientComp,
   'features/field-portal/RenterHelp.tsx#RenterHelp': RenterHelp,
   'features/field-portal/RenterHelp.tsx#HelpSearch': HelpSearch,
   'features/field-portal/JobCardSteps.tsx#JobCardSteps': JobCardSteps,

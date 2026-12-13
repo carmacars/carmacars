@@ -10,7 +10,8 @@
 // The one case the native sheet cannot do: a 30-day deposit hold (pre_auth). The website's Drop-in asks for it in the
 // browser, the native SDK has no such option, and a standard hold lapses after 7 days. Those payments open the website's
 // pay page instead (kind 'site').
-import { initialize, presentCardPaymentFlow } from 'airwallex-payment-react-native';
+import { Platform } from 'react-native';
+import { initialize, presentCardPaymentFlow, presentEntirePaymentFlow } from 'airwallex-payment-react-native';
 import { sessionOf } from '@/logic/card-session';
 
 export type CardPayResult =
@@ -22,13 +23,14 @@ export type CardPayResult =
 
 let ready: string | null = null;
 
-export async function payByCard(token: string, amountCents: number): Promise<CardPayResult> {
-  const s = sessionOf(token, amountCents);
+/** REQ-1122: Apple Pay or Google Pay beside the card when the server says it is set up (AppConfig.card_wallets). */
+export async function payByCard(token: string, amountCents: number, wallets?: { apple: string | null; google: boolean } | null): Promise<CardPayResult> {
+  const s = sessionOf(token, amountCents, wallets ? { ...wallets, platform: Platform.OS === 'ios' ? 'ios' : Platform.OS === 'android' ? 'android' : 'web' } : undefined);
   if (s === 'site') return { kind: 'site' };
   if (!s) return { kind: 'error', message: 'The payment form did not load. Try again: nothing was charged.' };
   try {
     if (ready !== s.env) { initialize(s.env, false); ready = s.env; }
-    const r = await presentCardPaymentFlow(s.session);
+    const r = s.wallets ? await presentEntirePaymentFlow(s.session) : await presentCardPaymentFlow(s.session);
     if (r.status === 'cancelled') return { kind: 'cancelled' };
     if (r.status === 'inProgress') return { kind: 'processing' };
     return { kind: 'paid', intentId: s.intent };

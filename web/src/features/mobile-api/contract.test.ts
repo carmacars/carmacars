@@ -147,3 +147,23 @@ test('app versions compare by number, not by text', () => {
   assert.ok(compareVersions('2.0.0', '1.99.99') > 0);
   assert.equal(compareVersions('1.0', '1.0.0'), 0);
 });
+
+// REQ-1123 privacy: a widget sits on a lock screen; its cards carry a booking number, a car and a time, never a person
+test('REQ-1123: the glance cards name no person and the Live Activity covers only the next day', async () => {
+  const { glanceView } = await import('../glance/model.ts');
+  const now = '2026-12-12T15:00:00.000Z';
+  const v = glanceView({ now, roles: { admin: true, staff: false, owner: true, renter: true }, need: 7,
+    handovers: [{ booking_number: 'CC-1', kind: 'return', at: '2026-12-12T14:00:00.000Z', vehicle: 'Honda Civic', late: true },
+      { booking_number: 'CC-2', kind: 'pickup', at: '2026-12-12T18:00:00.000Z', vehicle: 'Kia Soul', late: false }],
+    trip: { number: 'CC-3', car: 'Tesla Model 3', label: 'Return by 5:00 PM', until: '2026-12-12T22:00:00.000Z' }, earned: { cents: 124_000, final: false } });
+  assert.deepEqual(v.cards.map((c) => c.who), ['admin', 'staff', 'renter', 'owner']);
+  assert.equal(v.cards[0]!.big, '7');
+  assert.equal(v.cards[1]!.lines[0], '1 late');
+  assert.ok(v.cards[1]!.lines.some((l) => l.includes('Check-in CC-2 Kia Soul')));
+  assert.equal(v.cards[3]!.big, '$1,240');
+  assert.equal(v.trip?.number, 'CC-3');
+  const far = glanceView({ now, roles: { admin: false, staff: false, owner: false, renter: true }, need: null, handovers: null,
+    trip: { number: 'CC-3', car: 'x', label: 'y', until: '2026-12-20T22:00:00.000Z' }, earned: null });
+  assert.equal(far.trip, null);
+  assert.equal(far.cards.length, 1);
+});

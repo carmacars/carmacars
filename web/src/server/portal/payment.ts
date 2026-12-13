@@ -22,6 +22,8 @@ export interface PaymentFacts {
   coverage_missing?: string[];
   /** 3600: the gift card balance applied on Sign and pay, and what is left for the card */
   gift_applied_cents?: number; card_due_cents?: number;
+  /** REQ-1107 (6715): the renter's choice (credit, debit, e_transfer) and the debit deposit's fee line on the rental */
+  pay_choice?: 'credit' | 'debit' | 'e_transfer' | null; card_fee_cents?: number;
 }
 
 /** What the card pays: what is due at booking less the gift cards applied (3600). */
@@ -55,7 +57,8 @@ export async function bookingIntent(f: PaymentFacts): Promise<Intent> {
   // idempotent (two presses get the same new intent), and the renter can pay again after a refusal or a staff change
   // 3600: a gift card applied changes the card amount, so it is in the key (a new amount is a new intent)
   const gift = f.gift_applied_cents ?? 0;
-  const base = `booking:${f.booking_id}:total:${f.offer_approved_version}:std${gift > 0 ? `:g${gift}` : ''}`;
+  // REQ-1107: debit adds the fee line, so it is a new amount and a new intent
+  const base = `booking:${f.booking_id}:total:${f.offer_approved_version}:std${gift > 0 ? `:g${gift}` : ''}${f.pay_choice === 'debit' ? `:debit${f.card_fee_cents ?? 0}` : ''}`;
   const make = (idempotencyKey: string) => p.createBookingIntent({
     bookingId: f.booking_id, bookingNumber: f.booking_number, offerVersion: f.offer_approved_version ?? 0, amountCents: cardDue(f),
     customerId, description: `CarmaCars booking ${f.booking_number}`, idempotencyKey
