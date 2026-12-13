@@ -1,0 +1,39 @@
+name: agents
+
+# REQ-1148: the role agents (office-agent/) run on the company's server as the container carmacars-agents (scripts/deploy/agents.sh).
+# deploy-vps installs it on every deploy. One action per run, by hand:
+#   status    read only: container state, the month's spend ledger, which keys are set (never their values), the last log lines
+#   install   files, image and container; writes the repository secret CARMA_ANTHROPIC_KEY to the server when it is set
+#   keys      new site keys for every agent account, made on the server (the earlier office agent keys stop working)
+#   academy   each agent takes its role's academy quiz (a role can be switched on in Admin > Agents only after it passed)
+#   once      the live test: each role signs in and takes one waiting item
+#   stop      the container stopped
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'status, install, keys, academy, once or stop'
+        required: true
+        default: status
+        type: choice
+        options: [status, install, keys, academy, once, stop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agents
+  cancel-in-progress: false
+
+jobs:
+  agents:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      CARMA_ANTHROPIC_KEY: ${{ secrets.CARMA_ANTHROPIC_KEY }}
+      ACTION: ${{ inputs.action }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run
+        run: scripts/deploy/agents.sh "$ACTION"
