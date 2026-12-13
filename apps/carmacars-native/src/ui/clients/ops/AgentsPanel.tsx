@@ -1,5 +1,5 @@
 // Mirrors web/src/features/agents/AgentsPanel.tsx (AgentsPanel).
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Appear, Badge, Button, Card, Check, Field, H3, Notice, Row, Small, Wrap } from '@/ui/kit';
 import { color, space, type } from '@/theme';
@@ -108,6 +108,38 @@ function Item({ it, admin, onDone }: { it: AgentItem; admin: boolean; onDone: ()
   );
 }
 
+/** REQ-1071: talk to one agent. Each exchange is one request: your words, then the agent's answer. Checks every 15 seconds while a request waits. */
+function Chat({ role, items, onDone }: { role: AgentRole; items: AgentItem[]; onDone: () => void }) {
+  const { agent } = useOps();
+  const [text, setText] = useState('');
+  const [say, setSay] = useState<Say>({ kind: 'idle', text: '' });
+  const mine = items.filter((it) => it.role === role.role && it.source === 'staff').slice(0, 6).reverse();
+  const waiting = mine.some((it) => it.status === 'queued' || it.status === 'running');
+  useEffect(() => { if (!waiting) return; const id = setInterval(onDone, 15_000); return () => clearInterval(id); }, [waiting, onDone]);
+  const send = async () => {
+    setSay({ kind: 'busy', text: 'Sending...' });
+    const t = text.trim();
+    const r = await agent({ action: 'ask', role: role.role, title: t.slice(0, 200), detail: t.length > 200 ? t : '' });
+    if (!r.ok) return setSay({ kind: 'error', text: r.message ?? 'Could not send.' });
+    setText(''); setSay({ kind: 'idle', text: '' }); onDone();
+  };
+  const short = text.trim().length < 3;
+  return (
+    <View testID="ag-chat" style={{ gap: space.xs }}>
+      <Text style={type.body}><Bold>Talk to this agent</Bold></Text>
+      {!role.enabled ? <Small>This agent is off. Switch it on to talk to it.</Small> : null}
+      {mine.map((it) => (
+        <View key={it.id} style={{ gap: space.xs }}>
+          <Text style={[type.body, { alignSelf: 'flex-end', maxWidth: '90%' }]}>{it.title}</Text>
+          <Text style={[type.body, { alignSelf: 'flex-start', maxWidth: '90%', color: color.muted }]}>{it.outcome ?? STATUS_LABEL[it.status]}</Text>
+        </View>))}
+      <Field label="Your message" value={text} maxLength={3000} multiline onChangeText={setText} />
+      <Button label="Send" busy={say.kind === 'busy'} disabled={!role.enabled || short} hint="Send to this agent" onPress={() => void send()} />
+      <Status s={say} />
+    </View>
+  );
+}
+
 export const AgentsPanel: ClientComp<{ data: AgentOverview }> = ({ p, ctx }) => {
   const data = p.data;
   const refresh = () => ctx.reload();
@@ -122,6 +154,7 @@ export const AgentsPanel: ClientComp<{ data: AgentOverview }> = ({ p, ctx }) => 
               <Wrap>{[`${r.queued} waiting`, `${r.running} working`, `${r.done_7d} done this week`, `${r.handed_back_7d} handed back`, `${r.failed_7d} failed`].map((x) => <Small key={x}>{x}</Small>)}</Wrap>
               {r.agent ? <Small>Account: {r.agent}{r.last_seen ? `. Last call ${when(r.last_seen)}` : '. Has not called yet'}</Small> : null}
               {agentSilent(r) ? <View testID="ag-silent"><Notice tone="bad">Work is waiting and this agent has not called for 15 minutes: check that the office PC is on and signed in.</Notice></View> : null}
+              <Chat role={r} items={data.items} onDone={refresh} />
               <Setup role={r} admins={data.admins} onDone={refresh} />
             </View>))}
         </Card>

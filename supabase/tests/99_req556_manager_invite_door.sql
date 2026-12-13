@@ -174,6 +174,17 @@ begin
   perform test.eq('the old key stops working', (public.server_agent_op(encode(sha256('rq856-sales'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'status')::integer, 401);
   perform test.eq('the new key works', public.server_agent_op(encode(sha256('rq856-sales-2'::bytea), 'hex'), 'alive', '{}', 'test') ->> 'role', 'sales');
   perform test.eq('a second press makes no new accounts', (select count(*)::integer from users), n);
+  -- 6343 (REQ-1071): the database holds an agent key to the agent limits
+  foreach x in array array['record_payment', 'cancel_booking', 'set_setting', 'set_staff_functions', 'end_staff_access', 'hire_applicant', 'send_owner_agreement_reminder', 'insurer_invoice_send', 'waive_deposit', 'void_payment', 'move_deposit', 'airwallex_payment_link', 'publish_car', 'change_owner_terms', 'set_car_rates'] loop
+    perform test.ok('the sales agent is refused ' || x, public.server_agent_guard(encode(sha256('rq856-sales-2'::bytea), 'hex'), x, false) is not null);
+    perform test.ok('the admin agent is refused ' || x, public.server_agent_guard(encode(sha256('rq856-admin'::bytea), 'hex'), x, false) is not null);
+  end loop;
+  perform test.ok('the sales agent may preview and confirm a booking update', public.server_agent_guard(encode(sha256('rq856-sales-2'::bytea), 'hex'), 'update_booking', true) is null);
+  perform test.ok('the finance agent may still prepare a refund', public.server_agent_guard(encode(sha256('rq856-finance'::bytea), 'hex'), 'request_refund', true) is null);
+  perform test.ok('the General Admin agent may preview a booking update', public.server_agent_guard(encode(sha256('rq856-admin'::bytea), 'hex'), 'update_booking', false) is null);
+  perform test.ok('the General Admin agent may not confirm one', public.server_agent_guard(encode(sha256('rq856-admin'::bytea), 'hex'), 'update_booking', true) is not null);
+  perform test.ok('the General Admin agent may not confirm complete_todo either', public.server_agent_guard(encode(sha256('rq856-admin'::bytea), 'hex'), 'complete_todo', true) is not null);
+  perform test.ok('a key that is not an agent is not held to it', public.server_agent_guard(encode(sha256('rq856-nobody'::bytea), 'hex'), 'set_setting', true) is null);
 end $$;
 -- 6405 (REQ-868, REQ-873): a team line carries the person's email and phone; only staff may add a salesperson, a manager or not
 select test.mk_user('mi6405_renter', 'renter');
@@ -254,6 +265,10 @@ select app.sales_leads_sync(now());
 select test.eq('text lead: once only', (select count(*)::integer from leads where source = 'text_in' and phone = '+14165550631'), 1);
 select test.eq('text lead: the list names the source', (select app.sl_source(l) from leads l where l.source = 'text_in' and l.phone = '+14165550631'), 'Text nobody answered');
 
+-- REQ-1071 (6342): the lesson "Passing a quiz" matches the quiz rules (fix at once, 1 minute, 10 tries a day)
+select test.ok('academy lesson passing a quiz is current (6342)',
+  (select scenes::text like '%10 tries a day%' and scenes::text not like '%30 minutes%' and scenes::text not like '%3 tries a day%'
+   from academy_lessons where title = 'Passing a quiz' and section_id = (select id from academy_sections where slug = 'new-r35-team-rules')));
 -- REQ-1072 (Dec 12): our own number (any format, with an extension) and carmacars.ca emails pass; every other number and email is blocked
 update site_settings set phone = '+12893125991';
 select test.eq('contact guard: the main line with an extension in any format passes', (select count(*)::integer from unnest(array['Call 289-312-5991, press 9 then enter extension 105', 'Call (289) 312-5991 ext. 105', 'call 1-289-312-5991 x105', '+1 289 312 5991 ext 12', '289.312.5991', 'extension 1 0 5', 'sam.ahmed@CarmaCars.ca']) s where cardinality(app.contact_leaks(s)) > 0), 0);
