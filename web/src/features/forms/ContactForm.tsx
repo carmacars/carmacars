@@ -5,6 +5,7 @@ import { submitContact } from '@/server/actions/leads';
 import { contactSchema } from './schemas';
 import { describedBy, Field } from './Field';
 import { Turnstile } from './Turnstile';
+import { AppleRelayNote } from './AppleRelayNote';
 import { useForm } from './useForm';
 import { CaptureNote, SavedAsYouType, useCapture } from '@/features/capture/useCapture';
 import { CONTACT_FORM } from '@/features/site-pages/copy';
@@ -33,6 +34,7 @@ export function ContactForm({ reply }: { reply: string }) {
         <Field float id="ct-name" label={W.name} error={e.name}><input className="input" placeholder=" " id="ct-name" name="name" autoComplete="name" aria-invalid={!!e.name || undefined} aria-describedby={describedBy('ct-name', e.name)} onInput={() => clear('name')} /></Field>
         <Field float id="ct-email" label={W.email} hint={W.emailHint} error={e.email}><input className="input" placeholder=" " id="ct-email" name="email" type="email" autoComplete="email" aria-invalid={!!e.email || undefined} aria-describedby={describedBy('ct-email', e.email, true)} onInput={() => clear('email')} /></Field>
       </div>
+      <AppleRelayNote inputId="ct-email" />
       <Field float id="ct-phone" label={W.phone} optional error={e.phone}><input className="input" placeholder=" " id="ct-phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" aria-invalid={!!e.phone || undefined} aria-describedby={describedBy('ct-phone', e.phone)} onInput={() => clear('email')} /></Field>
       <Field float id="ct-ref" label={W.ref} optional error={e.ref}><input className="input" placeholder=" " id="ct-ref" name="ref" /></Field>
       <Field float id="ct-msg" label={W.message} error={e.message}>
