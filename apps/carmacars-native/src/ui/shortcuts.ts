@@ -13,7 +13,7 @@ export function shortcutsFor(r: Roles | null): Short[] {
   const out: Short[] = [];
   if (r?.admin) out.push({ id: 'todo', title: 'To do', path: '/admin', icon: 'symbol:checklist' }, { id: 'bookings', title: 'Bookings', path: '/admin/bookings', icon: 'symbol:calendar' });
   else if (r?.staff || r?.field || r?.va) out.push({ id: 'today', title: 'Today', path: '/staff/today', icon: 'symbol:calendar' }, { id: 'staff', title: 'My work', path: '/staff', icon: 'symbol:briefcase' });
-  if (r?.owner) out.push({ id: 'owner', title: 'My cars', path: '/owner', icon: 'symbol:car.2' });
+  if (r?.owner) out.push({ id: 'owner', title: 'Earnings', path: '/owner', icon: 'symbol:dollarsign.circle' }, { id: 'ocars', title: 'My cars', path: '/owner/vehicles', icon: 'symbol:car.2' });
   if (r?.investor) out.push({ id: 'investor', title: 'Investments', path: '/investor', icon: 'symbol:chart.line.uptrend.xyaxis' });
   if (r?.renter) out.push({ id: 'trips', title: 'My trips', path: '/account/bookings', icon: 'symbol:key' });
   out.push({ id: 'cars', title: 'Find a car', path: '/cars', icon: 'symbol:magnifyingglass' });
