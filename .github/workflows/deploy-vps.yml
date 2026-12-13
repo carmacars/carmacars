@@ -299,6 +299,7 @@ jobs:
         continue-on-error: true
         env:
           CARMA_ANTHROPIC_KEY: ${{ secrets.CARMA_ANTHROPIC_KEY }}
+          AGENTS_START: '0'
         run: scripts/deploy/agents.sh install
       - name: Remove the settings file
         if: always()
