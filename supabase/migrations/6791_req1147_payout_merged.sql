@@ -33,6 +33,7 @@ alter table payouts add constraint payouts_status_check
 alter table payouts add column if not exists merged_into_statement_id uuid references owner_statements (id);
 comment on column payouts.merged_into_statement_id is
   'REQ-1147 (6791): status merged = this payout is paid inside the payout of that later statement, which brought it forward.';
+create index if not exists payouts_merged_into_idx on payouts (merged_into_statement_id) where merged_into_statement_id is not null;
 
 -- ================================================================ 2. who carries a statement
 create function app.payout_carrier(p_statement uuid) returns uuid
@@ -76,6 +77,7 @@ begin
   return new;
 end $$;
 drop trigger if exists payouts_merged on payouts;
+revoke all on function app.payouts_merged() from public, anon, authenticated;
 create trigger payouts_merged before insert or update on payouts for each row execute function app.payouts_merged();
 
 -- one live payout a statement still holds: merged counts as live, so the run never builds a second one
