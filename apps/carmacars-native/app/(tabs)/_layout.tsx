@@ -15,9 +15,9 @@ const WORK_HEAD = { headerStyle: { backgroundColor: color.black }, headerTintCol
 
 // One app for every role: the tabs are the parts this account holds (src/logic/roles.ts). A tab the account does not
 // hold is not there at all (href: null), and the database refuses its data anyway.
-const GLYPH: Record<Tab, IconName> = { home: 'home', explore: 'car', trips: 'calendar', field: 'check', inbox: 'mail', leads: 'phone', owner: 'car', investor: 'chart', more: 'menu', profile: 'user', todo: 'check', bookings: 'calendar', fleet: 'car', w1: 'check', w2: 'users', w3: 'list', w4: 'grid' };
-const FILE: Record<Tab, string> = { home: 'index', explore: 'cars', trips: 'trips', field: 'field', inbox: 'inbox', leads: 'leads', owner: 'owner', investor: 'investor', more: 'more', profile: 'profile', todo: 'todo', bookings: 'bookings', fleet: 'fleet', w1: 'w1', w2: 'w2', w3: 'w3', w4: 'w4' };
-const ALL: Tab[] = ['w1', 'w2', 'w3', 'w4', 'todo', 'bookings', 'fleet', 'home', 'field', 'inbox', 'leads', 'owner', 'investor', 'explore', 'trips', 'more', 'profile'];
+const GLYPH: Record<Tab, IconName> = { home: 'home', explore: 'car', trips: 'calendar', rewards: 'gift', money: 'wallet', field: 'check', inbox: 'mail', leads: 'phone', owner: 'car', investor: 'chart', more: 'menu', profile: 'user', todo: 'check', bookings: 'calendar', fleet: 'car', w1: 'check', w2: 'users', w3: 'list', w4: 'grid' };
+const FILE: Record<Tab, string> = { home: 'index', explore: 'cars', trips: 'trips', rewards: 'rewards', money: 'money', field: 'field', inbox: 'inbox', leads: 'leads', owner: 'owner', investor: 'investor', more: 'more', profile: 'profile', todo: 'todo', bookings: 'bookings', fleet: 'fleet', w1: 'w1', w2: 'w2', w3: 'w3', w4: 'w4' };
+const ALL: Tab[] = ['w1', 'w2', 'w3', 'w4', 'todo', 'bookings', 'fleet', 'home', 'field', 'inbox', 'leads', 'owner', 'investor', 'explore', 'trips', 'rewards', 'money', 'more', 'profile'];
 
 export default function TabsLayout() {
   const { me } = useApp();

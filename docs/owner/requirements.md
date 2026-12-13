@@ -11525,3 +11525,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: web/src/features/glance/model.ts, web/src/server/mobile/glance.ts, contract.ts (glance), apps/carmacars-native/src/widgets/ (glance.ios.tsx, glance.android.tsx, trip.ios.tsx, sync.ts), app.config.ts (expo-widgets)
 - Test: web/src/features/mobile-api/contract.test.ts (no person on a card, Live Activity only within a day)
 - Done when: the widget and the Live Activity show on an iPhone from a TestFlight build and the widget on an Android phone, with the web glance route live.
+
+### REQ-1130 Rewards and each role's most important places are bottom tabs in the app
+- Status: in progress
+- Asked: Dec 13 2026 02:27 UTC (Abbas, via the coordinator)
+- Owner: "The rewards shit should be tab on the bottom on the app and whatever else is important to have"
+- Rule: at most five bottom tabs, most used first, Account last. Renter: Home, Cars, Trips, Rewards, Account. Owner: My cars, Money, Messages, Rewards, Account (an owner who also rents: My cars, Money, Trips, Rewards, Account). Investor: Investments, Cars, More, Account. Admin: To do, Bookings, Cars, Messages, More. Staff: their top bar's buttons, then More. Messages is the first row of Account when it is not a tab.
+- Proof: apps/carmacars-native/src/logic/roles.ts (tabsFor), app/(tabs)/rewards.tsx, app/(tabs)/money.tsx, app/(tabs)/profile.tsx (Messages row), src/ui/icons.tsx (gift, wallet)
+- Test: apps/carmacars-native/src/logic/staff.test.ts and src/logic/auth/auth.test.ts (tabs per role)
+- Done when: a TestFlight build shows Rewards as a bottom tab for renters and owners, and Money for owners.

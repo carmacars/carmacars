@@ -3,7 +3,8 @@ import { Alert, Platform, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useApp } from '@/app-state';
 import { APP_VERSION, openSite } from '@/native';
-import { heldMessage, portalPath } from '@/logic/roles';
+import { heldMessage, portalPath, tabsFor } from '@/logic/roles';
+import { useChosenPortal } from '@/ui/auth/portal-choice';
 import { disablePush, enablePush, pushIsOn } from '@/push';
 import { StyleSheet } from 'react-native';
 import { color, font, space, type } from '@/theme';
@@ -13,6 +14,9 @@ import { ListGroup, ListRow } from '@/ui/list';
 // Profile: the account, alerts on this phone, the app lock, passkeys, deleting the account, and the rest of the site.
 export default function Profile() {
   const { api, me, session, signOut, lockEnabled, lockAvailable, setLockEnabled, config, portal, reloadMe, open } = useApp();
+  // REQ-1130: Messages moved off the renter's tab bar for Rewards; it is the first row here when it is not a tab
+  const tabs = tabsFor(me?.roles ?? null, useChosenPortal(me?.user.id));
+  const messagesRow = !!me && (me.roles.renter || me.roles.owner) && !tabs.includes('inbox');
   const router = useRouter();
   const [push, setPush] = useState(false);
   const [msg, setMsg] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
@@ -70,6 +74,7 @@ export default function Profile() {
         </View>
       </View>
       <ListGroup>
+        {messagesRow ? <ListRow label="Messages" hint="Your conversations with CarmaCars" onPress={() => router.push('/inbox' as never)} testID="open-messages" /> : null}
         <ListRow label="My details" hint="Name, phone, address and licence" onPress={() => open('/account/profile')} testID="edit-details" />
         {Platform.OS === 'ios' && config?.wallet && me?.roles.renter ? <ListRow label="Add my Rewards card to Apple Wallet" onPress={() => void rewardsCard()} busy={busy === 'wallet'} testID="rewards-wallet" /> : null}
       </ListGroup>
