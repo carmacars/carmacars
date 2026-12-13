@@ -134,7 +134,9 @@ export interface VinRow { vin: string; ok: boolean; why?: string; year?: number;
   /** r50 (3800): a fleet supplier's row: its tier and plate */
   lease_tier?: string; plate?: string;
   /** REQ-551: required on every car added */
-  odometer_km?: string; next_oil_change_km?: string }
+  odometer_km?: string; next_oil_change_km?: string;
+  /** REQ-892 (7151): optional */
+  tire_size?: string; tire_season?: string }
 export interface VinListResult { preview: boolean; rows: VinRow[]; good: number; bad: number; application_number?: string; vehicles?: Array<{ vehicle_id: string; vin: string }> }
 
 /** The preview: each VIN decoded once with the app's decoder (recorded, so it is never decoded twice), then checked by the database. */
@@ -161,7 +163,7 @@ export async function vinListPreview(ownerId: string, vins: string[]): Promise<R
 }
 
 /** Every good car made in one step (one application); the rows say which were not made and why. */
-export async function vinListCreate(ownerId: string, rows: Array<{ vin: string; title_status?: string; finance_party_name?: string; lease_tier?: string; plate?: string; odometer_km?: string; next_oil_change_km?: string }>, paths: string[] = []): Promise<R<VinListResult>> {
+export async function vinListCreate(ownerId: string, rows: Array<{ vin: string; title_status?: string; finance_party_name?: string; lease_tier?: string; plate?: string; odometer_km?: string; next_oil_change_km?: string; tire_size?: string; tire_season?: string }>, paths: string[] = []): Promise<R<VinListResult>> {
   // REQ-551 (Dec 2): every car needs the odometer and the km of the next oil change
   if (rows.some((r) => !(Number(r.odometer_km) >= 1) || !(Number(r.next_oil_change_km) >= 1))) return { ok: false, code: 'invalid', message: 'Enter the odometer and the next oil change (km) of each car.' };
   try {

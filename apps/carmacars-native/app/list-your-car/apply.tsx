@@ -10,7 +10,7 @@ import { BOT_CHECK_FAILED, useBotCheck } from '@/ui/shell';
 import { YearMakeModel } from '@/ui/year-make-model';
 import { EarningsCalculator } from '@/ui/earnings-calculator';
 import { as, LinkText } from '@/ui/owner-cars';
-import { APPLY, APPLY_PAGE, BRANDED_NOT_ELIGIBLE, blankVehicle, cleanVin, FORM_C_WARNING, FUELS, isFleet, LEASED_NOT_ADVISED, MODES, ownerErrors, PERMISSIONS, planErrors, PROVINCES, REGISTERED_TO, startErrors, STEPS, TIERS, vehicleErrors,
+import { APPLY, APPLY_PAGE, BRANDED_NOT_ELIGIBLE, blankVehicle, cleanVin, FORM_C_WARNING, FUELS, isFleet, LEASED_NOT_ADVISED, MODES, ownerErrors, PERMISSIONS, planErrors, PROVINCES, REGISTERED_TO, startErrors, STEPS, TIERS, TIRE_SEASONS, vehicleErrors,
   type ApplyOwner, type ApplyState, type ApplyVehicle, type FleetTransfer } from '../../../../web/src/features/app-words/owner-apply.ts';
 import { carName, COLOURS, detailLine, vinMessage, vinState, type DecodedCar } from '../../../../web/src/features/vin/vin.ts';
 
@@ -411,6 +411,8 @@ function Wizard({ start, expired }: { start: Start; expired: boolean }) {
                     <Field label="Odometer (km)" value={v.odometer_km} onChangeText={(x) => set({ odometer_km: x.replace(/[^\d]/g, '') }, 'odometer_km')} error={e('odometer_km')} keyboardType="number-pad" />
                     <Field label="Current insurer" value={v.current_insurer} onChangeText={(x) => set({ current_insurer: x }, 'current_insurer')} error={e('current_insurer')} />
                     <Field label="Next oil change due (km)" help="On the oil change sticker on the windshield." value={v.next_oil_change_km ?? ''} onChangeText={(x) => set({ next_oil_change_km: x.replace(/[^\d]/g, '') }, 'next_oil_change_km')} error={e('next_oil_change_km')} keyboardType="number-pad" testID="apply-next-oil" />
+                    <Field label="Tire size (optional)" help="On the side of the tire, for example 225/45R17." value={v.tire_size ?? ''} onChangeText={(x) => set({ tire_size: x.toUpperCase() }, 'tire_size')} error={e('tire_size')} autoCapitalize="characters" />
+                    <Choice legend="Tires on the car now (optional)" value={(v.tire_season ?? '') as (typeof TIRE_SEASONS)[number][0] | ''} options={TIRE_SEASONS} onChange={(x) => set({ tire_season: x })} />
                     <Choice legend="The ownership permit is in the name of" value={v.held_by} options={[['individual', 'Me personally'], ['corporation', 'My corporation']] as const} onChange={(x) => set({ held_by: x, onboarding_method: '' }, 'held_by')} err={e('held_by')} />
                     <Choice legend="The vehicle is" value={v.title_status} options={[['owned_outright', 'Owned outright'], ['financed', 'Financed'], ['leased', 'Leased']] as const} onChange={(x) => set({ title_status: x, onboarding_method: '', owners_lien: '' }, 'title_status')} err={e('title_status')} />
                     {v.title_status && v.title_status !== 'owned_outright' ? (
