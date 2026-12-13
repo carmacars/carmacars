@@ -6926,7 +6926,7 @@
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='seat_count_for')",
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='seats_refresh')",
       "sql select exists (select 1 from pg_trigger where tgname='seats_on_listing' and tgenabled='O' and not tgisinternal)",
-      "view /cars has \"7+\""
+      "page /cars has \"7+\""
     ]
   },
   {
@@ -7258,8 +7258,8 @@
     "proof": "web/src/features/turo-pages/content.ts and search/index-items.ts (Luup and RideAlike named as search words on the Turo alternatives page and the site search). Open: interior photos still keep their background (needs the photo pipeline: Gemini on the owner's laptop)",
     "test": "GAP",
     "live_checks": [
-      "view /turo-problems has \"Luup\"",
-      "view /turo-problems has \"RideAlike\""
+      "page /turo-problems/alternatives-toronto has \"Luup\"",
+      "page /turo-problems/alternatives-toronto has \"RideAlike\""
     ]
   },
   {
@@ -12698,7 +12698,7 @@
     "proof": "web/src/features/seo/viz/Viz.tsx (stat tiles, score dial, columns, bars, paint swatches, dated rows, spec tiles, chips), web/src/styles/seo-viz.css, web/src/features/seo/Depth.tsx (At a glance band and a board of data cards), web/src/features/seo/depth.ts and vehicle-sections.ts (each section's figures as tiles), web/src/features/kit/KitText.tsx (text as cards under the data), web/src/components/Faq.tsx (compact questions at the foot)",
     "test": "GAP (layout only; REQ-789 says layout gets no test: checked by screenshots at 375 and 1440). Overflow: see REQ-827.",
     "live_checks": [
-      "view /cars/{car} has \"At a glance\""
+      "page /car-rental/toronto has \"At a glance\""
     ]
   },
   {

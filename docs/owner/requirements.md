@@ -5010,7 +5010,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='seat_count_for')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='seats_refresh')
 - Live check: sql select exists (select 1 from pg_trigger where tgname='seats_on_listing' and tgenabled='O' and not tgisinternal)
-- Live check: view /cars has "7+"
+- Live check: page /cars has "7+"
 
 ### REQ-427 Default sort is "Trending", not "Our order"
 - Status: not started
@@ -5246,8 +5246,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner: "More interior photos. Remove the background on interior photos. Add luup, ridealike and turo as SEO synonyms." (from the audit file, not re-pulled)
 - Rule: Interior photos have the background removed or replaced like the exterior ones; each car shows more interior photos. Pages and answer text name Luup, RideAlike and Turo as alternatives (REQ-211 covers Turo complaints only).
 - Done when: interior photos have the background treated; each car shows more interior photos; a page check finds the three names in the alternatives copy.
-- Live check: view /turo-problems has "Luup"
-- Live check: view /turo-problems has "RideAlike"
+- Live check: page /turo-problems/alternatives-toronto has "Luup"
+- Live check: page /turo-problems/alternatives-toronto has "RideAlike"
 
 ### REQ-448 Custom owner tiers: $580 a month or $200 troubled car; the tier is chosen on onboarding and never switches
 - Status: not started
@@ -9275,7 +9275,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Currently, the SEO pages for Karma Cars look like just a bunch of FAQs. When I asked you to make it into a very organized and aesthetic icons and info and graphs and infographics with all of the data and the data points. But right now it just looks like AI slop. You can clean it up and make it more aesthetic. And do that across all the businesses, not just Karma Cars."
 - Rule: every programmatic SEO page leads with its data as pictures: key figures in an "At a glance" band, then one card per topic with its icon, stat tiles, charts, swatches or dated rows, then its text. Questions sit compact at the bottom. All text, structured data, internal links and headings stay in the page. Server-rendered, no chart library. The same block library goes to every Almash brand through @almash/kit.
 - Done when: CarmaCars vehicle model, year, year-in-place, place hub and car pages show the board at 375 and 1440 with no sideways scroll; every Almash brand's SEO pages use the kit's blocks.
-- Live check: view /cars/{car} has "At a glance"
+- Live check: page /car-rental/toronto has "At a glance"
 
 ### REQ-827 SEO pages never put text past the side of the screen
 - Status: in progress
