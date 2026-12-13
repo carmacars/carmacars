@@ -1699,7 +1699,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Asked: Nov 27 00:26
 - Owner: "Test every function of every portal with my Chrome. Extremely thorough"
 - Done when: a written pass covers every function of every portal.
-- Live check: doc docs/testing.md has "every function of every portal"
+- Live check: superseded REQ-1116 every page and click is reviewed on the app and the website (thread "Review every page and click on app and site")
 
 ### REQ-090 Process
 - Status: in progress
@@ -3694,7 +3694,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner (Nov 13, Dec 4 audit): "Why are you building out 45 when we're on 44 and that hasn't gone live yet? Just roll it into 44." Added rule: while a release is not live, new requests join it.
 - Done when: the queue and release practice follow the rule, checked at the next release.
 - Amended Nov 29 (seventh pass), Nov 1 (chat turn 2721, date inferred): "deploy each release when it passes" | "i cant leave my laptop on and here. i need to bring it with me, whenever u need me to turn it on so u can do stuff just ping me". Answered Nov 29 13:41: "a" (deploy each release as soon as it passes), see REQ-424.
-- Live check: doc docs/release-process.md has "test run is failing"
+- Live check: superseded REQ-783 small daily trains replaced the one-release rule (Abbas Dec 5, "Fix how long this is taking permanently")
 
 ### REQ-314 Drag down from the top to refresh a page
 - Status: not started
