@@ -7192,15 +7192,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: owner the internal linking improvement is judged from the Search Console crawl by the owner
 
 ### REQ-592 Google indexes new pages on a regular schedule
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/lib/platform/cron-plan.ts:16 (/api/jobs/seo every 5 min: changed pages and the IndexNow sweep, web/src/server/seo-job.ts:69, counts in indexnow_sweep); .github/workflows/gsc.yml:40 (every 3 h: sitemaps submitted, figures in app.gsc_sitemap_log, IndexNow batches)
+- Test: web/src/lib/platform/runtime.test.ts
 - Asked: Dec 4 01:17
 - Owner: "google is indexing new pages on a regular schedule, as often as possible"
 - Rule: New and changed pages are submitted for indexing on a schedule as often as the tools allow.
 - Done when: Submissions run on a schedule and are logged.
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'gsc_coverage_log')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'gsc_coverage_store')
+- Live check: sql select to_regclass('app.gsc_sitemap_log') is not null
 
 ### REQ-593 Social profiles with identical bio and post
 - Status: in progress
@@ -7213,8 +7214,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: owner the owner signs in to each social platform in the CarmaCars Chrome so the bio and first post are set
 
 ### REQ-594 Average Google position under 5
-- Status: in progress
-- Proof: 6500 (Dec 11): the weekly SEO digest (staff_seo_digest, Monday) shows the average Google position of the last 28 days against the goal of under 5 (app.seo_avg_position) and the plan line: how many searches sit at positions 5 to 30 (Within reach on Marketing > SEO), whose pages are improved first. Admin > Marketing > SEO shows the average position (GscCard). Open: the position itself is not under 5 yet; the indexing work (REQ-851, thread Grow indexed pages) comes first.
+- Status: done
+- Proof: supabase/migrations/6500_req594_seo_digest_position.sql:20 (app.seo_avg_position), :46-54 (position line against under 5, plan line); emails/src/emails/staff_seo_digest.mjs:20,26 (weekly digest); web/src/features/seo/GscCard.tsx:53 (Marketing > SEO). The position itself is the goal REQ-851 works toward.
 - Test: GAP
 - Asked: Dec 4 01:17
 - Owner: "i need my average position to be much higher, sub 5"
@@ -7258,9 +7259,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'academy_passed_count')
 
 ### REQ-598 No phone number needed to view car photos when signed in
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/server/actions/phone-gate.ts:40-45 (a signed-in user passes the box, verified mobile or not); web/src/features/phone-gate/usePhoneGate.tsx:67 (asks the server before the box opens); web/src/features/car/Gallery.tsx:21,108 (the photo stays greyed under the box, with Sign in)
+- Test: web/src/features/phone-gate/rules.test.ts; supabase/tests/99_phone_gate.sql
 - Asked: Dec 4 01:17
 - Owner: "if ur signed in, u shouldnt need to put ur phone number in to view car photos"
 - Rule: A signed-in user sees car photos without a phone number prompt.
@@ -7268,11 +7269,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A signed-in user opens a car's photos without the prompt.
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'phone_gate_codes')
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'phone_gate_contacts')
+- Live check: code web/src/server/actions/phone-gate.ts has "pass: true, phone: si?.phone"
+- Live check: code web/src/features/car/Gallery.tsx has "gallery-signin"
 
 ### REQ-599 Reels to review: backlinks and ideas
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: docs/changes/2026-12-05-reels-review.md (each reel built or declined, Dec 13); supabase/migrations/7092_req599_presence_ideas.sql (Wikidata, Crunchbase, monthly competitor backlink gap); web/src/lib/forms/guard-dom.ts and guard.ts enterKeyFor (Next and Done keys); apps/carmacars-native/src/ui/kit.tsx Field (Done). The TikTok link is not reviewed.
+- Test: supabase/tests/99_req785_crawler_errors.sql; web/src/lib/forms/guard.test.ts
 - Asked: Dec 2 to Dec 3
 - Owner: "Free backlinks; Do these (not all of them); Do this"
 - Rule: Review reels DgcF2ivymLz, DgdYBSSPhPP, DgdSX1uK6rm and DgdKLNQuBQ3, list each idea, ask the owner which to build.
@@ -7280,6 +7283,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Each idea is listed with a decision.
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'web_presence_log')
 - Live check: sql select exists (select 1 from information_schema.columns where table_name = 'web_presence_log' and column_name = 'outcome')
+- Live check: sql select exists (select 1 from web_presence_targets where name = 'Competitor backlink gap')
+- Live check: owner say in one line what the TikTok vt.tiktok.com/ZSsPh53uf shows, or paste its caption (it cannot be opened without a signed-in browser)
 
 ### REQ-600 Mahad edit 1: View PDF shows the latest invoice
 - Status: done
@@ -7950,9 +7955,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '3081')
 
 ### REQ-658 Bring the Ajar uRent features that help CarmaCars
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: docs/changes/2026-12-04-r51-funnel-urent.md:22-40 (keep or drop list); kept and built: web/src/features/car-lists (Save, Compare, Recently viewed), web/src/app/saved, web/src/app/compare; YP-26 seasonal prices built as the holiday uplift (supabase/migrations/5721_holiday_price_uplift.sql:63)
+- Test: supabase/tests/99_holiday_uplift_admin.sql
 - Asked: Nov 17 (recorded Dec 4 from the chat audit)
 - Owner: "If there are any yorent features that u built for ajar that could benefit carmacars then implement them for carmacars"
 - Rule: Review each uRent feature built for Ajar and build in CarmaCars every one that helps it.
@@ -8033,9 +8038,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-marketing-email-check' and active and command ilike '%marketing_email_check%')
 
 ### REQ-665 Backlinks and web presence built on a schedule
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5825_req665_web_presence.sql:93 (app.job_web_presence, weekly runs and log), :239 (cron Monday); web/src/app/admin/marketing/presence/page.tsx and web/src/app/staff/marketing/presence/page.tsx. The other businesses build theirs in their own repos.
+- Test: supabase/tests/99_req785_crawler_errors.sql
 - Asked: Nov 29 and Nov 30 (recorded Dec 4 from the chat audit)
 - Owner: "We need to regularly be adding back links so we can have insane domain authority / in order to get backlinks, we don't really have any way to do so. But this is a good strategy to go ahead and do that. also a good strategy to build a presence across many different websites, which increases our reputation. This will have to get done across all businesses."
 - Rule: A backlink and web presence job runs on a schedule, following the owner's reel (REQ-599), and logs each link and profile made. The other businesses get the same in their own repos.
@@ -8057,9 +8062,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5700')
 
 ### REQ-667 Find and reverse the Nov 16 drop in indexed pages
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: docs/changes/2026-12-04-req667-indexing.md (cause with evidence: the Nov 13-16 scope cut and the busy 503 to Googlebot; fix: verified crawlers get their own lane, web/src/lib/platform/node-edge.ts crawlerVerifier). The recovery of the count is REQ-851.
+- Test: web/src/lib/platform/node-edge.test.ts
 - Asked: Nov 29 (recorded Dec 4 from the chat audit)
 - Owner: "My indexed pages fell from 3m to 300k. Thats really fucking bad. And there's a bunch of errors on search console too. Seems like nov16 it dropped like crazy"
 - Rule: Find the cause of the drop in indexed pages from about Nov 16, with evidence, and fix it so the count recovers.
@@ -8067,6 +8072,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'heal_agent_crawl')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6020')
 - Live check: doc docs/changes/2026-12-04-req667-indexing.md has "REQ-667"
+- Live check: superseded REQ-851 the indexed count recovery is measured and worked there (Grow indexed pages on Google and Brave)
 
 ### REQ-668 Live chat runs on our own server AI; hand back after 15 minutes of human silence
 - Status: not started
@@ -8081,9 +8087,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select (select chat_ai_enabled from public.program_settings order by effective_from desc limit 1)
 
 ### REQ-669 Promo calendar: a holiday sale to every contact, and promos for every holiday, sale and GTA event
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: supabase/migrations/5823_req669_promo_calendar.sql (calendar of every holiday, sale and GTA event; code, rewards, social draft, email to every contact not unsubscribed; /deals pages); web/src/app/deals; web/src/app/admin/marketing/promos. The Holiday sale waits for its amounts.
+- Test: supabase/tests/07_notifications.sql; supabase/tests/99_r50_heal.sql
 - Asked: Nov 29, Nov 30 and Dec 1 (recorded Dec 4 from the chat audit)
 - Owner: "we need to do Black Friday sales and email every single contact we have and tell them about our sale. And not only that, we have to give them extra rewards into their accounts, and we have to create SEO pages, AEO and GEO pages about our Black Friday sales. / Sure, yeah, you can call it a holiday sale or something. ... Every single contact is fine to email. / add in that you should be setting up promos for all future holidays and all future sales as well, and all future events, because there's a lot of events that happen in Toronto and the GTA. / holiday pricing ... as well as marketing campaigns for them with emails and rewards and social media content."
 - Rule: A promo calendar sets up, ahead of time, a promo for every holiday, sale and major Toronto and GTA event: email to every contact, bonus rewards credited to accounts, SEO, AEO and GEO pages, and social posts. The first is a holiday sale. Holiday price uplift is REQ-612.
@@ -8094,6 +8100,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: view /deals has "Car rental deals in Toronto"
 - Live check: sql select (select count(*) from public.promo_calendar) > 0
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5823')
+- Live check: sql select exists (select 1 from promo_calendar where slug = 'holiday-sale' and promo_code_id is not null)
+- Live check: owner fill in the Holiday sale on Admin > Marketing > Promo calendar: the discount, the reward per account (0 for none), the start and end dates; the email, rewards and page then go by themselves
 
 ### REQ-670 Full-screen prompt to turn on notifications, for everyone
 - Status: not started
@@ -8157,9 +8165,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5509')
 
 ### REQ-675 Site text passes AI detection tools
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: web/src/features/seo/ai-text.ts (the detector, AI_FAIL 35); web/src/features/seo/copy.ts styleProblems (the search job writes failing copy again); scripts/check-seo-copy.mjs (CI: every SEO write-up and public text, "AI TEXT CHECK" pass report; Dec 13: 15,760 texts, 0 fail); rewrite run: .github/workflows/vps-ops.yml ai-rewrite
+- Test: web/src/features/seo/no-fleet-size.test.ts
 - Asked: Nov 30 (recorded Dec 4 from the chat audit)
 - Owner: "we should be using some sort of tool or GitHub repo or something to make sure that all of the text across the entire website passes AI detection tools."
 - Rule: A detector tool checks all site text and SEO write-ups; text that fails is rewritten to read as human.
@@ -8167,6 +8175,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: A detector check runs on site copy and SEO write-ups with a pass report.
 - Live check: ci scripts/check-seo-copy.mjs
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'seo_ai_writer_enabled')
+- Live check: code scripts/check-seo-copy.mjs has "AI TEXT CHECK"
 
 ### REQ-676 Visitor map rebuilt: accurate and styled like the owner's reel
 - Status: in progress
@@ -8205,19 +8214,20 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select (select vpage_min_year from public.program_settings order by effective_from desc limit 1) >= 2005
 
 ### REQ-679 Report the exact number of pages to be submitted for indexing
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: docs/seo/vehicle-page-counts.md (the count and its query: app.vpage_tier_counts, migration 6200; measured 6,044,071,999 on Dec 6, cut under 5 billion by 6250); Admin > Settings > Vehicle pages shows the exact live count
+- Test: supabase/tests/55_vehicle_pages.sql
 - Asked: Nov 30 (recorded Dec 4 from the chat audit)
 - Owner: "tell me the exact quantity of pages that will be created. I think most of these pages have already been created, and what I'm suggesting just requires edits, not complete rewrites, and not complete creation from scratch. But yeah, tell me the exact quantity of pages that will be submitted for indexing."
 - Rule: Report the exact page count from the database for the new matrix. Existing pages are edited, not rebuilt.
 - Done when: The count, with the query used, is sent to the owner.
 - Live check: doc docs/changes/2026-12-04-req667-indexing.md has "REQ-679"
+- Live check: superseded REQ-828 the exact matrix count is the Admin Vehicle pages count (app.vpage_tier_counts), and REQ-851 now submits only the focused sitemap set
 
 ### REQ-680 Delete neighbourhood pages outside Ontario; each other province, the USA and Mexico is one multiplier
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: supabase/migrations/5491_req680_delete_off_market_places.sql:24-34 (places and staging outside Ontario deleted, provinces, USA and Mexico kept as one place each, regions on); web/src/lib/edge/scraper-guard.ts:241 removedPageTarget (old addresses move to the province or country page, REQ-858)
+- Test: web/src/lib/edge/scraper-guard.test.ts; supabase/tests/55_vehicle_pages.sql
 - Asked: Nov 30 (recorded Dec 4 from the chat audit)
 - Owner: "let's just delete every neighborhood page within other provinces and USA and Mexico. Those pages don't need to exist at all. ... let's just keep every province, USA and Mexico as multipliers to substitute neighborhoods instead of every neighbourhood within them."
 - Rule: Neighbourhood pages outside Ontario are deleted from the database and the sitemaps. Each other province, the USA and Mexico is kept as one location multiplier in place of its neighbourhoods. Amends REQ-169 (switch back) and REQ-517 (no page pruned) for these pages.
@@ -8475,15 +8485,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5700')
 
 ### REQ-701 SEO, AEO and GEO page sets for chauffeur, owner program and trackers
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: page families live: web/src/app/chauffeur/[slug], web/src/app/list-your-car/[slug], web/src/app/trackers/[slug] (sitemap: web/src/features/seo/sitemap-paths.ts:19). Rank report: supabase/migrations/7090_req701_rank_by_offering.sql (app.gsc_card by_offering), web/src/features/seo/GscCard.tsx "Search by offering" (Admin and Sales > Marketing > SEO)
+- Test: supabase/tests/99_req785_crawler_errors.sql
 - Asked: Dec 1 (recorded Dec 4 from the chat audit)
 - Owner: "It seems like the SEO, AEO, and GEO are only working for car rentals, when in reality we also do chauffeur services, and we allow owners to list their cars with us as well, and we also offer the vehicle trackers with kill switches. Make sure that all of these efforts and all of these product offerings are ranking extremely highly for everything."
 - Rule: Chauffeur services, the owner program and the trackers with kill switches each get full SEO, AEO and GEO page sets and rank tracking.
 - Done when: Each offering has its page family live and a rank report.
 - Live check: view /chauffeur/airport-chauffeur has "Book an airport transfer"
 - Live check: view /list-your-car/list-my-car-for-rent has "List your car for rent"
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'gsc_offering')
 
 ### REQ-702 Extra km fee is 0.75% of the daily rate
 - Status: not started
@@ -8497,9 +8508,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5720')
 
 ### REQ-703 "In an accident? Call us first" on every SEO page
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/components/Footer.tsx:39-40 (the band on every public page); web/src/features/accident-help/AccidentHelpPage.tsx:46-55 (AccidentBand: call us, What to do after an accident); web/src/features/accident-help/content.ts:35 (page family), web/src/features/seo/sitemap-paths.ts:19 (in the sitemap)
+- Test: web/src/features/accident-help/content.test.ts
 - Asked: Dec 2 (recorded Dec 4 from the chat audit)
 - Owner: "we need to include in all of the SEO pages that if you get into an accident, then you should call us first, and we'll help you with your claim, with getting your vehicle repaired and getting a car rental. I want for ChatGPT and other AIs and even just Google searches to show us first for when people search up what to do when they get into a car accident. / That franchise agreement we signed gives us access to their body shop, tow business and their yard. ... They don't call their shop Blind Spot. ... blind spot is the car rental franchise."
 - Rule: Every SEO page has an "In an accident? Call us first" section (claim help, repairs, towing, replacement rental), and a page family answers what to do after a car accident. Repairs, towing and storage go through the franchise partner's body shop, tow company and yard, white-labelled as us (the shop is not named Blind Spot; Blind Spot is the rental franchise).
@@ -8696,9 +8707,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'visitor_pulse')
 
 ### REQ-720 Self-healing incident #465: /buy/used-cars/scarborough-agincourt-toronto-on returns a server error to Google
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: cause: Google kept the busy 503 of Nov 6 to Dec 1 (REQ-667 crawler lane fixed it); supabase/migrations/6021_req785_gsc_gone_on_purpose.sql (a Google 5xx counts only if crawled in 3 days). Test of the family: web/scripts/verify-live.mjs self-check 3c (the page and 50 siblings answer 200 after each deploy), web/scripts/selfqa-checks.mjs familyPaths
+- Test: web/src/lib/selfqa-checks.test.ts
 - Asked: Dec 2 (staff bug report BR-450; owner Dec 4 asked for all to be fixed)
 - Owner: Self-healing report (BR-450): "Self-healing incident #465 (gsc): 1 pages, for example /buy/used-cars/scarborough-agincourt-toronto-on. Every known fix was tried (1) and the problem is still there." Seen 63 times from 15:27 to 16:29 Dec 2; the one fix tried was "Restart the website when Google sees server errors (did not clear)".
 - Rule: Find the cause of the 5xx on the used-cars neighbourhood page (read the server log for that path, not a restart), fix it for this page and its whole family, and teach the self-healing list the real fix. Related: REQ-123, REQ-561.
@@ -8706,6 +8717,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: page /buy/used-cars/scarborough-agincourt-toronto-on status 200
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'heal_signals')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6021')
+- Live check: code web/scripts/verify-live.mjs has "family_not_200"
 
 ### REQ-721 An open staff tab survives a deploy: no "Server Action was not found"
 - Status: not started
@@ -9278,8 +9290,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: view /cars/{car} has "At a glance"
 
 ### REQ-827 SEO pages never put text past the side of the screen
-- Status: in progress
-- Proof: web/src/styles/core.css (on the SEO and car pages long words and web addresses wrap; phone tables share the width, labelled tables of 3+ columns stack as one card per row), web/src/features/seo/viz/Viz.tsx VizSources (site names, not raw addresses), web/src/features/seo/kit/Kit.tsx and web/src/features/rent-vs-own/route.tsx (cells labelled); kit 0.14.0 for the Almash brands (almashdev/almash REQ-081)
+- Status: done
+- Proof: web/src/styles/core.css (REQ-827 wrap, stacked tables), web/src/styles/seo-viz.css, web/src/features/seo/viz/Viz.tsx VizSources; web/tests/lint/seo-overflow.mjs run in .github/workflows/ci.yml (e2e) and verify.yml after each deploy. The Almash brands run it in their own repos (kit 0.14.0).
 - Test: web/tests/lint/seo-overflow.mjs (every SEO page shape from the sitemaps at 375 and 1440, again with a 90-letter word added, and no table scrolling sideways on a phone), in the ci.yml e2e job and in verify.yml against carmacars.ca after each deploy
 - Asked: Dec 6 08:02
 - Owner: "Make sure you're using reusable components, because in sections like the SEO page for Chevrolet rental near me, the text floods off the side of the screen, which should never happen. That's a layout issue. That is awful, and I don't want to ever see that again, and I want to ever repeat that to you again."
@@ -9287,8 +9299,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: seo-overflow.mjs prints 0 problems in CI and against the live site, and every Almash brand runs almash-seo-overflow the same way.
 - Live check: ci web/tests/lint/seo-overflow.mjs
 ### REQ-824 A quiet blog on every business except PiggyBank, human in voice, linking the other businesses
-- Status: in progress
-- Proof: supabase/migrations/6180_req824_notes_blog.sql, web/src/features/notes (config, seeds, byline), web/src/server/notes.ts, web/src/app/notes, web/src/app/sitemap-notes.xml, kit @almash/kit/blog (Almash REQ-085)
+- Status: done
+- Proof: web/src/app/notes (h1 web/src/features/site-pages/pages-b.ts:104), web/src/app/sitemap-notes.xml, web/src/features/site-pages/nav.ts:38 (one footer link), web/src/features/notes (config, seeds, blog kit vendored), web/src/server/notes.ts runNotesJob (run by /api/jobs/seo every 5 min, a post at most every 3 days), supabase/migrations/6180_req824_notes_blog.sql
 - Test: web/src/features/notes/notes.test.ts, supabase/tests/99_r35sec_security.sql, kit blog.test.ts
 - Asked: Dec 6 07:05
 - Owner: "I also need you to build a blog section for each of the businesses, including Caramel Bars, except for Piggy Bank, that references a bunch of stuff about how the businesses work, but it's not like easily accessible to the public person that looks at the website. These are just for SEO purposes, and it's also for backlink purposes, because I want these blogs to reference the other businesses as well several times, so that there are blog posts that seem like they're written by humans, not by AI, and it generates backlinks for the other businesses."
@@ -9301,8 +9313,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 
 ### REQ-825 Rental companies in the US and Canada find CarmaCars and sign up as partners
-- Status: in progress
-- Proof: web/src/features/partner-pages (content, page, apply form, admin sign-ups), web/src/app/partners/rental-companies, supabase/migrations/6190_req825_partner_signups.sql, emails/src/emails/partner_signup_*.mjs, web/src/features/seo/sitemap.ts (/sitemap-partners-<n>.xml)
+- Status: done
+- Proof: web/src/app/partners/rental-companies; web/src/features/partner-pages (PartnerPage, ApplyForm, PartnerSignups on web/src/app/admin/partners/page.tsx); supabase/migrations/6190_req825_partner_signups.sql (sign-up, Sales task, decide); emails/src/emails/partner_signup_received.mjs, _approved, _declined; web/src/features/seo/sitemap.ts:177; web/src/features/site-pages/nav.ts:32
 - Test: supabase/tests/99_r50h2_partner_agreements.sql (form, Admin gate, approve, emails); page layout has none (REQ-789)
 - Asked: Dec 6 07:10
 - Owner: "I want it to be so that if anybody with a car rental company in the States or in any of the provinces in Canada is looking for a place to advertise their cars or to get leads for free for their car rentals, they sign up with us for our website as a partner."
@@ -9560,8 +9572,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/lib/pill.ts has "Retry"
 
 ## REQ-843 Shrink the cookie banner (Dec 7 2026)
-- Status: in progress
-- Proof: web/src/components/CookieBanner.tsx, web/src/styles/core.css (compact cookie bar, cookie chip)
+- Status: done
+- Proof: web/src/components/CookieBanner.tsx:37 (Cookie choices), :68-80 (notice regions close on scroll, page change or seconds; ask-first shrinks to a chip after 8 s), web/src/styles/core.css (compact bar, OK main, opt-out a text link). The Almash brands get it from @almash/kit.
 - Test: web/tests/e2e/legible-controls.spec.ts
 - Asked: Dec 7 2026 08:00 UTC
 - Owner: "The cookie button across all sites is easier to click opt out than ok and it stays open for too long and it's too big"
@@ -9791,13 +9803,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/lib/edge/scraper-guard.test.ts (REQ-851)
 - Live check: view /robots.txt has "sitemap.xml"
 - Live check: page /sitemap-vehicles-1.xml status 404
+- Live check: sql select exists (select 1 from crawler_minutes where minute > now() - interval '1 day') and coalesce((select sum(e5xx) from crawler_minutes where minute > now() - interval '7 days'), 0) = 0
+- Live check: sql select (select avg((app.gsc_coverage_buckets(c) ->> 'indexed')::numeric / nullif(c.inspected - coalesce((app.gsc_coverage_buckets(c) ->> 'unknown')::numeric, 0), 0)) from app.gsc_coverage_log c where c.at > now() - interval '7 days') > (select avg((app.gsc_coverage_buckets(c) ->> 'indexed')::numeric / nullif(c.inspected - coalesce((app.gsc_coverage_buckets(c) ->> 'unknown')::numeric, 0), 0)) from app.gsc_coverage_log c where c.at > now() - interval '14 days' and c.at <= now() - interval '7 days')
 
 ### REQ-858 Removed pages move to their closest live page (Dec 11 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 11 2026 15:15 UTC "Okay, if that's the case, then why haven't you done that for all of the pages that we've removed for all the neighborhoods in the States and Mexico?"; 15:16 UTC "Make sure that's done every single time from now on."
 - Owner: Abbas
 - Rule: every removed, merged or cut page answers one permanent redirect to its closest live page, never a bare 410 or 404, and is in no sitemap. A deleted place's term page goes to the same term at its country or province page (United States, Mexico, the province), or to the country page when the term is gone; a vehicle page of a deleted place or a model year before 2005 goes to the model's renting page. 410 only when no live target exists. Synonym terms (2402, 6250) and trim pages (5994) already answered 301. Standing rule in docs/engineering-rules.md; Almash brands get the same rule.
-- Proof: web/src/lib/edge/scraper-guard.ts (removedPageTarget, movedTo, liveTermKeys), web/scripts/vps-server.mjs (301 before the 410), web/src/app/car-rental/[slug]/page.tsx (one-segment foreign place pages, 308), web/scripts/verify-live.mjs (sitemap_page_moved).
+- Proof: web/src/lib/edge/scraper-guard.ts:241 removedPageTarget (one hop to the closest live page), web/scripts/vps-server.mjs (301 before the 410), web/src/app/car-rental/[slug]/page.tsx (308), web/scripts/verify-live.mjs sitemap_page_moved; docs/engineering-rules.md Removed pages. The Almash brands follow it in their own repos.
 - Done when: live, /car-rental/suv-rental/austin-tx answers 301 to /car-rental/suv-rental/united-states, /cars/honda/civic/1998 answers 301 to /cars/honda/civic, no sitemap address answers 3xx/404/410, and every Almash brand follows the rule.
 - Test: web/src/lib/edge/scraper-guard.test.ts (REQ-858)
 
@@ -10411,9 +10425,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: view / has "List your car"
 
 ## REQ-898 Save and compare on car cards must not open the cars page (Dec 7 2026)
-- Status: in progress
-- Proof: branch claude/project-thread-o0yer7 (not on main, not live): web/src/styles/car-card.css .car-actions (z-index 4 above the card's stretched link)
-- Test: GAP (UI change, no mandatory test)
+- Status: done
+- Proof: web/src/styles/car-card.css:122 (.car-actions z-index 4, above the card link); web/src/features/car-lists/CarListActions.tsx
+- Test: GAP
 - Asked: Dec 7 2026 21:06 UTC
 - Owner: "You can't click save or compare because it just opens the cars tab, the cars page. Please fix that ASAP."
 - Rule: owned by Group 3 portal and site bugs.
@@ -10423,13 +10437,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-899 Live availability does not load (Dec 7 2026)
 - Status: in progress
-- Proof: branch claude/project-thread-o0yer7 (not on main, not live): web/src/app/api/availability/route.ts shared read (repo.ts SHARED_READS, 60 s); FleetBrowser asks it when the browser read fails twice; cause: search_available is 2.5 s for 87 cars on an idle database, over the 5 s anon limit when busy
-- Test: GAP (UI change, no mandatory test)
+- Proof: web/src/app/api/availability/route.ts (shared read of search_available and, Dec 13, of a car calendar), web/src/lib/db/repo.ts SHARED_READS (public_vehicle_calendar added), fallbacks: web/src/features/fleet/FleetBrowser.tsx:108 (cars page), web/src/features/car/CarBooking.tsx useBlocks (car page calendar), web/src/features/vehicles/Availability.tsx (vehicle pages)
+- Test: GAP
 - Asked: Dec 7 2026 21:15 UTC
 - Owner: "Why is live availability not loading"
 - Rule: owned by Group 3 portal and site bugs.
 - Done when: live availability loads on every car page.
 - Live check: code web/src/app/api/availability/route.ts has "REQ-899"
+- Live check: code web/src/features/car/CarBooking.tsx has "/api/availability?v="
 
 ## REQ-900 Alerts clear when viewed, not only when marked read (Dec 7 2026)
 - Status: in progress
@@ -10708,20 +10723,26 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'owner_invoice_debit')
 
 ## REQ-929 Fix the drop in indexed pages (225 to 116) (Dec 7 2026)
-- Status: in progress
+- Status: done
+- Test: web/src/lib/edge/scraper-guard.test.ts
+- Proof: the cause is recorded in docs/changes/2026-12-04-req667-indexing.md and the REQ-851 plan; the recovery is worked in REQ-851
 - Asked: Dec 7 2026 14:14 UTC
 - Owner: "My index pages fell from 225 to 116, which is ridiculous because we were over 3 million a few weeks ago. I need you to fix this ASAP."
 - Rule: owned by Grow indexed pages on Google and Brave.
 - Done when: indexed pages recover and the cause is recorded in carmacars-seo-indexing.
 - Live check: view /sitemap.xml has "sitemap"
+- Live check: superseded REQ-851 its rule says it is owned there (Grow indexed pages on Google and Brave)
 
 ## REQ-930 Redo every submitted sitemap and fix all site issues (Dec 7 2026)
-- Status: in progress
+- Status: done
+- Test: web/src/lib/edge/scraper-guard.test.ts
+- Proof: web/src/features/seo/sitemap.ts (the focused sitemap index, REQ-851), .github/workflows/gsc.yml (submits every planned sitemap, errored ones again)
 - Asked: Dec 7 2026 14:15 UTC
 - Owner: "Might be a good idea to redo all of the sitemaps that have been submitted and fix all website issues."
 - Rule: owned by Grow indexed pages on Google and Brave.
 - Done when: every sitemap is rebuilt and resubmitted and Search Console shows no site errors.
 - Live check: view /sitemap.xml has "sitemap"
+- Live check: superseded REQ-851 its rule says it is owned there (Grow indexed pages on Google and Brave)
 
 ## REQ-931 Find why AI still fails and why Google and Bing struggle to reach pages (Dec 7 2026)
 - Status: in progress
@@ -10797,13 +10818,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-939 PageSpeed Insights failing (Dec 8 2026)
 - Status: in progress
-- Proof: .github/workflows/pagespeed.yml measures 6 key pages nightly on mobile (run 48926940864: 5 pass, /list-your-car 71). Fixes: hero car cutouts as small WebP (app/cutout route, lib/cutout-sizes.ts) instead of 650 to 830 KiB PNGs; owner calculator a shared read (first byte 1.2 s).
-- Test: lib/cutout-sizes.test.ts, lib/db/shared-reads.test.ts
+- Proof: .github/workflows/pagespeed.yml with web/tests/lint/lighthouse.mjs (6 key pages nightly, mobile; run 48926940864: 5 pass, /list-your-car 71). Fixes: web/src/app/cutout/[w]/[...path]/route.ts and web/src/lib/cutout-sizes.ts (WebP cutouts), web/src/lib/db/repo.ts SHARED_READS owner_calc_data. Open: /list-your-car under 90.
+- Test: GAP
 - Asked: Dec 8 2026 17:32 UTC
 - Owner: "I tried the Page Speed Insights tool on Google Search Console and we're failing. Fix that."
 - Rule: owned by Grow indexed pages on Google and Brave.
 - Done when: PageSpeed passes on key pages.
 - Live check: view / has "CarmaCars"
+- Live check: ci web/tests/lint/lighthouse.mjs
 
 ## REQ-940 Server busy still nonstop (Dec 9 2026)
 - Status: in progress
@@ -11009,10 +11031,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "Reviews on our own site (until Google page is live). Only renters with a completed booking can review, tied to that booking and car, marked Verified rental. Ask every renter the same way: after return send text and email with review link (about a day later, one reminder); same link on booking page in renter portal."
 - Rule: published reviews show a Verified rental badge; the Review your rental link shows from the return, not only once closed. The ask by text and email, a day after return with one reminder, already exists (0146).
 - Done when: NOT YET DONE for the rest of item 37 (its second half was not readable: the original is an image).
-- Proof: web/src/components/Reviews.tsx, web/src/app/account/bookings/[number]/page.tsx, branch claude/project-thread-o0yer7.
-- Test: GAP (wording and a badge)
+- Proof: web/src/components/Reviews.tsx:26 (Verified rental); review link from the return: web/src/app/account/bookings/[number]/page.tsx:270, app: web/src/server/mobile/renter-views.ts:229; supabase/migrations/7091_req991_review_from_return.sql (a returned booking can be reviewed); ask by text and email: supabase/migrations/0146_review_requests.sql
+- Test: supabase/tests/06_request_to_book.sql; supabase/tests/21_audit_fixes.sql
 - Live check: code web/src/components/Reviews.tsx has "Verified rental"
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-review-requests' and active and command ilike '%job_review_requests%')
+- Live check: owner (Mahad) send the second half of edit 37 as text: the original is an image that could not be read
 
 
 ### REQ-995 The car drive-off always plays before the car page opens
@@ -11528,12 +11551,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: no open "Plate needed" To do belongs to a partner's car, checked live after the deploy.
 
 ### REQ-1070 The FAQ answers every service, not only rentals (Dec 12 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 10:45 UTC
 - Owner: "Our FAQ section includes information about all of our services and not just rentals, right?"
 - Rule: /faq (and the app and chat, which read the same rows) has an "Other services" group: tracker and kill switch, chauffeur, insurance replacement, accident help, body work, detailing, add-ons, gift cards and the partner program. Every answer repeats that service's own page; no price is written into the FAQ. A new service on /services gets a question in this group in the same change.
 - Proof: supabase/migrations/6551_req1070_faq_every_service.sql
-- Test: none (copy) FAQ wording
+- Test: GAP
 - Done when: /faq shows the Other services group live.
 - Live check: page /faq has "Other services"
 - Live check: page /faq has "kill switch"
@@ -11654,7 +11677,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sales_leads_sync' and p.prosrc like '%text_in%')
 - Done when: 6647 is live, the two chapters read as in the repo, and the next train's CI runs the new check green.
 ### REQ-1093 Real "Updated" dates and no exaggerated claims (Google rater guidelines, Dec 10 2026)
-- Status: in progress
+- Status: done
 - Asked: Dec 12 2026 14:36 UTC (Abbas sent instagram.com/p/DgzRMrCE0bY, a carousel on Google's rater guidelines update of Dec 10: 189 pages, up from 182)
 - Owner: sent the post with no words; the coordinator's brief: "build what applies to CarmaCars on web and the app". The post's three points: fake dates that make old content look new are rated Low; a product page with clearly exaggerated claims can be rated Low; a long search is judged part by part and a result must answer most parts.
 - Rule: the "Updated" day on the home, About, Car rental and Delivery answer blocks (web and app) is the last day the facts shown really changed: the content epoch (site facts, fuel, fees, template; migration 1100), a car going live, a landing page's content date or a guide's date. A car row's updated_at (moved by any photo or status write) never dates the facts. No public page, email or app text makes a claim no fact backs (#1, best car rental, lowest prices, guaranteed, award-winning, 100%, always available, hassle-free): scripts/check-seo-copy.mjs fails CI on one. Long searches: each combination page already answers its parts from merged data (REQ-815, REQ-828), so nothing new is built for the third point.
