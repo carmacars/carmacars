@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { depositNext, depositWord, failedAttemptState, isDeposit, paidTotals, rentalDue } from './money-panels.ts';
 import { feeEditPayload, mayWaiveHere } from './fee-remove.ts';
+import { linkChannel } from './link-channel.ts';
 
 test('the deposit in one word', () => {
   assert.equal(depositWord(null, 50000), 'Not collected');
@@ -75,4 +76,12 @@ test('a fee typed 0 is removed with the reason, and an Admin waives the short-no
   assert.deepEqual(feeEditPayload({ ...base, admin: false, waive: true, waiveReason: 'Goodwill' }), { lines: {}, reason: '' });
   assert.deepEqual(feeEditPayload({ ...base, admin: false, extending: true, waive: true, waiveReason: 'Goodwill' }),
     { lines: {}, reason: '', waive_short_notice: true, short_notice_waive_reason: 'Goodwill' });
+});
+
+test('REQ-390: a pay link goes by email first, by text only without an email', () => {
+  assert.equal(linkChannel({ renter_has_email: true, renter_has_mobile: true }), 'email');
+  assert.equal(linkChannel({ renter_has_email: false, renter_has_mobile: true }), 'text');
+  assert.equal(linkChannel({ renter_has_email: true, renter_has_mobile: false }), 'email');
+  assert.equal(linkChannel({ renter_has_email: false, renter_has_mobile: false }), null);
+  assert.equal(linkChannel({}), null);
 });
