@@ -14,7 +14,7 @@ import { ListGroup, ListRow } from '@/ui/list';
 // Profile: the account, alerts on this phone, the app lock, passkeys, deleting the account, and the rest of the site.
 export default function Profile() {
   const { api, me, session, signOut, lockEnabled, lockAvailable, setLockEnabled, config, portal, reloadMe, open } = useApp();
-  // REQ-1130: Messages moved off the renter's tab bar for Rewards; it is the first row here when it is not a tab
+  // REQ-1131: Messages moved off the renter's tab bar for Rewards; it is the first row here when it is not a tab
   const tabs = tabsFor(me?.roles ?? null, useChosenPortal(me?.user.id));
   const messagesRow = !!me && (me.roles.renter || me.roles.owner) && !tabs.includes('inbox');
   const router = useRouter();

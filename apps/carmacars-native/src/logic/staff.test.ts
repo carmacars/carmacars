@@ -72,7 +72,7 @@ test('tabs: one app for every role, each person sees what their account holds', 
   assert.deepEqual(tabsFor(roles({ admin: true, staff: true, owner: true })), ['todo', 'bookings', 'fleet', 'inbox', 'more']);
   assert.deepEqual(tabsFor(roles({ renter: true })), ['home', 'explore', 'trips', 'rewards', 'profile']);
   assert.deepEqual(tabsFor(roles()), ['home', 'explore', 'trips', 'rewards', 'profile']);
-  // REQ-1130: owners get My cars, Money, Messages, Rewards
+  // REQ-1131: owners get My cars, Money, Messages, Rewards
   assert.deepEqual(tabsFor(roles({ owner: true })), ['owner', 'money', 'inbox', 'rewards', 'profile']);
   // REQ-844: staff tabs are the website staff top bar of their function (features/top-bar/links.ts), then More
   assert.deepEqual(tabsFor(roles({ field: true, staff: true })), ['w1', 'w2', 'w3', 'more']);

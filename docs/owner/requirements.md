@@ -11526,7 +11526,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: web/src/features/mobile-api/contract.test.ts (no person on a card, Live Activity only within a day)
 - Done when: the widget and the Live Activity show on an iPhone from a TestFlight build and the widget on an Android phone, with the web glance route live.
 
-### REQ-1130 Rewards and each role's most important places are bottom tabs in the app
+### REQ-1131 Rewards and each role's most important places are bottom tabs in the app
 - Status: in progress
 - Asked: Dec 13 2026 02:27 UTC (Abbas, via the coordinator)
 - Owner: "The rewards shit should be tab on the bottom on the app and whatever else is important to have"

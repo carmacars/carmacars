@@ -32,7 +32,7 @@ export function tabsFor(r: Roles | null, portal?: string | null): Tab[] {
     const links = staffTabs(r);
     return [...WORK_TABS.slice(0, Math.max(1, links.length)), 'more'];
   }
-  // REQ-1130 (Abbas Dec 13: "The rewards shit should be tab on the bottom on the app and whatever else is important to
+  // REQ-1131 (Abbas Dec 13: "The rewards shit should be tab on the bottom on the app and whatever else is important to
   // have"): each role's most used places, most important first, at most four, then Account. Renters: Home, Cars, Trips,
   // Rewards. Owners: My cars, Money, Messages, Rewards. Messages and the rest stay one tap away in Account.
   const t: Tab[] = [];

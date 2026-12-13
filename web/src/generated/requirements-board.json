@@ -9910,7 +9910,7 @@
   "test": "web/src/features/mobile-api/contract.test.ts (no person on a card, Live Activity only within a day)"
  },
  {
-  "id": "REQ-1130",
+  "id": "REQ-1131",
   "title": "Rewards and each role's most important places are bottom tabs in the app",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
   "status": "in progress",
