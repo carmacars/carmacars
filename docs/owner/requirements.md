@@ -11534,3 +11534,19 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof: apps/carmacars-native/src/logic/roles.ts (tabsFor), app/(tabs)/rewards.tsx, app/(tabs)/money.tsx, app/(tabs)/ocars.tsx, app/(tabs)/profile.tsx (Messages row), src/ui/icons.tsx (gift, wallet)
 - Test: apps/carmacars-native/src/logic/staff.test.ts and src/logic/auth/auth.test.ts (tabs per role)
 - Done when: a TestFlight build shows Rewards as a bottom tab for renters and owners, and Earnings and Cars for owners.
+- Asked: Dec 13 2026 00:19 UTC (Abbas, asked to check the CAD wallet covers November staff pay, $1,296 minimum)
+- Owner: "that's going to be annoying in the future. Try to figure out if you can get access to that information yourself." Then, away from his laptop: "I'm not at my laptop. I can't give you any access or do any clicks for you. Just do anything you can on your own and make sure the app doesn't crash anymore."
+- Rule: the Admin connector (airwallex_account) and Admin (Owner money > Payouts, Finance overview) show the live wallet per currency (available, pending, total) from Airwallex GET /api/v1/balances/current. Before a payout run sends, the job compares the CAD available balance with the payouts about to go: if short, nothing is sent, the Admins get one urgent To do and alert (once a day for the same shortfall) and the payouts stay approved for the next run. A wallet that cannot be read (key lacks Balances read) shows why and does not block sending.
+- Proof: web/src/integrations/payments/airwallex-api.ts (balances), web/src/features/api-access/airwallex-inspect.ts (walletView), web/src/server/airwallex-payouts.ts (guard), web/src/features/payouts/WalletStrip.tsx, supabase/migrations/6731_req1125_wallet_short_guard.sql
+- Test: web/src/integrations/payments/airwallex.test.ts (REQ-1125), supabase/tests/99_airwallex_payouts.sql (section 8)
+- Done when: airwallex_account on the live site returns wallet lines (or a wallet_error naming the missing key permission), and Owner money > Payouts shows the CAD balance.
+
+### REQ-1124 Each app portal shows what that role needs, has the maps, and has every website feature
+- Status: in progress
+- Asked: Dec 13 2026 02:30 UTC (Abbas, on the latest TestFlight build)
+- Owner: "Lots of the different portal views show things that aren't necessarily relevant and don't show things that should be there. And where's the map?? Every single feature of the website needs to be on the app"
+- Rule: each role's app tabs and home follow that role's website portal (its top bar and menu), nothing from another role or the public site in their place. Every map on the website is a real street map in the app (MapLibre with the site's own tiles), never a drawn stand-in: Visitors, the Live map, the Fleet and Field car maps, the visitor pulse. Every website page and interactive feature has its app counterpart (docs/apps/parity.md lists each).
+- Proof: apps/carmacars-native/src/ui/clients/cars/tracking.tsx (FleetMap on NativeMap), src/ui/clients/smisc/VisitorPulse.tsx (PulseMap on NativeMap), src/logic/roles.ts (tabs per role)
+- Test: apps/carmacars-native/src/logic/staff.test.ts (tabs per role)
+- Done when: on a TestFlight build, each of the 9 roles sees its website portal's tabs and menu, the Fleet map, Field map, Visitors map and pulse card show streets, and docs/apps/parity.md has no "todo" row.
+- Live check: code apps/carmacars-native/src/ui/clients/cars/tracking.tsx has "NativeMap"

@@ -2,8 +2,8 @@
 
 Every page of the website (web/src/app, page.tsx) and its native screen in apps/carmacars-native. A row is done when the native screen has the page's words, images, buttons, animations and workflow, checked side by side at 375 px. Generated Dec 7 2026 from the web routes; slice threads tick their rows.
 
-Status: native = a native screen exists (check it against the web page); todo = no native screen yet.
-Count: 512 web pages, 259 with a native screen.
+Status: native = a native screen exists (check it against the web page); native (screen route) = the app draws the website page from the screen route (web/src/server/mobile/screen-pages.ts) with native parts, and every client part on it has a native counterpart (REQ-1124, Dec 13: no todo rows left; a client part with no counterpart draws nothing, so the counterpart list is checked when a page gains one).
+Count: 512 web pages, 259 with their own native screen, the rest drawn through the screen route.
 
 ## Slice 1 Renter and public (134 pages)
 
@@ -393,154 +393,154 @@ Count: 512 web pages, 259 with a native screen.
 
 | Web page | Native screen | Status |
 | --- | --- | --- |
-| /admin/academy |  | todo |
-| /admin/academy/learn |  | todo |
-| /admin/academy/learn/[path]/[section] |  | todo |
-| /admin/academy/learn/practice/[run] |  | todo |
-| /admin/academy/sections/[id] |  | todo |
-| /admin/academy/staff/[id] |  | todo |
-| /admin/admin-call |  | todo |
-| /admin/admin-call/live |  | todo |
-| /admin/agents |  | todo |
-| /admin/alerts |  | todo |
-| /admin/applications |  | todo |
-| /admin/applications/[id] |  | todo |
-| /admin/audit |  | todo |
-| /admin/bug-reports |  | todo |
-| /admin/bug-reports/[id] |  | todo |
-| /admin/calendar-sync |  | todo |
-| /admin/call-flags |  | todo |
-| /admin/chauffeur |  | todo |
-| /admin/check-ins |  | todo |
-| /admin/check-ins/[id] |  | todo |
-| /admin/company-documents |  | todo |
-| /admin/company-documents/[id] |  | todo |
-| /admin/contact-blocks |  | todo |
-| /admin/damages |  | todo |
-| /admin/damages/[id] |  | todo |
-| /admin/debits |  | todo |
-| /admin/demo |  | todo |
-| /admin/demo/owner |  | todo |
-| /admin/demo/renter |  | todo |
-| /admin/deposit-reviews |  | todo |
-| /admin/expenses |  | todo |
-| /admin/field-jobs |  | todo |
-| /admin/field-jobs/plan |  | todo |
-| /admin/finance |  | todo |
-| /admin/gemini-studio |  | todo |
-| /admin/government-forms/[id] |  | todo |
-| /admin/guide |  | todo |
-| /admin/guide/[portal] |  | todo |
-| /admin/handovers |  | todo |
-| /admin/hiring |  | todo |
-| /admin/hiring/[id] |  | todo |
-| /admin/hiring/[id]/call |  | todo |
-| /admin/in-person |  | todo |
-| /admin/incidents |  | todo |
-| /admin/incidents/[id] |  | todo |
-| /admin/insurance-replacements |  | todo |
-| /admin/insurance-replacements/[number] |  | todo |
-| /admin/insurance-replacements/new |  | todo |
-| /admin/insurer-invoices |  | todo |
-| /admin/insurers |  | todo |
-| /admin/insurers/[id] |  | todo |
-| /admin/investors |  | todo |
-| /admin/investors/[id] |  | todo |
-| /admin/investors/deck |  | todo |
-| /admin/investors/documents |  | todo |
-| /admin/invoices |  | todo |
-| /admin/invoices/[number] |  | todo |
-| /admin/invoices/new |  | todo |
-| /admin/kpis |  | todo |
-| /admin/lead-generators |  | todo |
-| /admin/live |  | todo |
-| /admin/live-map |  | todo |
-| /admin/live/history |  | todo |
-| /admin/live/history/[id] |  | todo |
-| /admin/live/signals |  | todo |
-| /admin/logs |  | todo |
-| /admin/maintenance |  | todo |
-| /admin/marketing |  | todo |
-| /admin/marketing/ads |  | todo |
-| /admin/marketing/calendar |  | todo |
-| /admin/marketing/channels |  | todo |
-| /admin/marketing/costs |  | todo |
-| /admin/marketing/emails |  | todo |
-| /admin/marketing/events |  | todo |
-| /admin/marketing/growth |  | todo |
-| /admin/marketing/listings |  | todo |
-| /admin/marketing/marketplace |  | todo |
-| /admin/marketing/owner-pipeline |  | todo |
-| /admin/marketing/presence |  | todo |
-| /admin/marketing/promos |  | todo |
-| /admin/marketing/recruit |  | todo |
-| /admin/marketing/recruit/[id] |  | todo |
-| /admin/marketing/report |  | todo |
-| /admin/marketing/seo |  | todo |
-| /admin/marketing/social |  | todo |
-| /admin/meetings |  | todo |
-| /admin/meetings/[id] |  | todo |
-| /admin/money |  | todo |
-| /admin/money/commissions |  | todo |
-| /admin/money/field-pay |  | todo |
-| /admin/money/kickbacks |  | todo |
-| /admin/money/model |  | todo |
-| /admin/no-access |  | todo |
-| /admin/offers/new |  | todo |
-| /admin/old-photos |  | todo |
-| /admin/owner-forms |  | todo |
-| /admin/owner-money |  | todo |
-| /admin/owners |  | todo |
-| /admin/owners/[id] |  | todo |
-| /admin/owners/add-car |  | todo |
-| /admin/owners/rewards |  | todo |
-| /admin/ownership-documents |  | todo |
-| /admin/partners |  | todo |
-| /admin/partners/[id] |  | todo |
-| /admin/payouts |  | todo |
-| /admin/portals |  | todo |
-| /admin/progress |  | todo |
-| /admin/reconciliation |  | todo |
-| /admin/referral-partners |  | todo |
-| /admin/referral-partners/[id] |  | todo |
-| /admin/reports |  | todo |
-| /admin/reviews |  | todo |
-| /admin/schedules |  | todo |
-| /admin/search |  | todo |
-| /admin/self-healing |  | todo |
-| /admin/settings |  | todo |
-| /admin/settings/[section] |  | todo |
-| /admin/settings/call-helper |  | todo |
-| /admin/settings/coverage-affiliate |  | todo |
-| /admin/settings/guides |  | todo |
-| /admin/settings/guides/[portal] |  | todo |
-| /admin/settings/incorporation-referral |  | todo |
-| /admin/settings/meta-publishing |  | todo |
-| /admin/settings/notifications |  | todo |
-| /admin/settings/partners |  | todo |
-| /admin/settings/partners/[id] |  | todo |
-| /admin/settings/profile |  | todo |
-| /admin/settings/rewards |  | todo |
-| /admin/settings/terms |  | todo |
-| /admin/settings/usage |  | todo |
-| /admin/shift-claims |  | todo |
-| /admin/similar-cars |  | todo |
-| /admin/staff |  | todo |
-| /admin/staff/[id]/sales |  | todo |
-| /admin/staff/[id]/scorecard |  | todo |
-| /admin/staff/rewards |  | todo |
-| /admin/statements |  | todo |
-| /admin/statements/[id] |  | todo |
-| /admin/style-guide |  | todo |
-| /admin/timesheet |  | todo |
-| /admin/tolls |  | todo |
-| /admin/tolls/[id] |  | todo |
-| /admin/tolls/import |  | todo |
-| /admin/tolls/new |  | todo |
-| /admin/tolls/profiles |  | todo |
-| /admin/tolls/read |  | todo |
-| /admin/tolls/read/[id] |  | todo |
-| /admin/townhall |  | todo |
-| /admin/townhall/live |  | todo |
-| /admin/unanswered |  | todo |
-| /admin/visitors |  | todo |
+| /admin/academy | /s?path=/admin/academy | native (screen route) |
+| /admin/academy/learn | /s?path=/admin/academy/learn | native (screen route) |
+| /admin/academy/learn/[path]/[section] | /s?path=/admin/academy/learn/[path]/[section] | native (screen route) |
+| /admin/academy/learn/practice/[run] | /s?path=/admin/academy/learn/practice/[run] | native (screen route) |
+| /admin/academy/sections/[id] | /s?path=/admin/academy/sections/[id] | native (screen route) |
+| /admin/academy/staff/[id] | /s?path=/admin/academy/staff/[id] | native (screen route) |
+| /admin/admin-call | /s?path=/admin/admin-call | native (screen route) |
+| /admin/admin-call/live | /s?path=/admin/admin-call/live | native (screen route) |
+| /admin/agents | /s?path=/admin/agents | native (screen route) |
+| /admin/alerts | /s?path=/admin/alerts | native (screen route) |
+| /admin/applications | /s?path=/admin/applications | native (screen route) |
+| /admin/applications/[id] | /s?path=/admin/applications/[id] | native (screen route) |
+| /admin/audit | /s?path=/admin/audit | native (screen route) |
+| /admin/bug-reports | /s?path=/admin/bug-reports | native (screen route) |
+| /admin/bug-reports/[id] | /s?path=/admin/bug-reports/[id] | native (screen route) |
+| /admin/calendar-sync | /s?path=/admin/calendar-sync | native (screen route) |
+| /admin/call-flags | /s?path=/admin/call-flags | native (screen route) |
+| /admin/chauffeur | /s?path=/admin/chauffeur | native (screen route) |
+| /admin/check-ins | /s?path=/admin/check-ins | native (screen route) |
+| /admin/check-ins/[id] | /s?path=/admin/check-ins/[id] | native (screen route) |
+| /admin/company-documents | /s?path=/admin/company-documents | native (screen route) |
+| /admin/company-documents/[id] | /s?path=/admin/company-documents/[id] | native (screen route) |
+| /admin/contact-blocks | /s?path=/admin/contact-blocks | native (screen route) |
+| /admin/damages | /s?path=/admin/damages | native (screen route) |
+| /admin/damages/[id] | /s?path=/admin/damages/[id] | native (screen route) |
+| /admin/debits | /s?path=/admin/debits | native (screen route) |
+| /admin/demo | /s?path=/admin/demo | native (screen route) |
+| /admin/demo/owner | /s?path=/admin/demo/owner | native (screen route) |
+| /admin/demo/renter | /s?path=/admin/demo/renter | native (screen route) |
+| /admin/deposit-reviews | /s?path=/admin/deposit-reviews | native (screen route) |
+| /admin/expenses | /s?path=/admin/expenses | native (screen route) |
+| /admin/field-jobs | /s?path=/admin/field-jobs | native (screen route) |
+| /admin/field-jobs/plan | /s?path=/admin/field-jobs/plan | native (screen route) |
+| /admin/finance | /s?path=/admin/finance | native (screen route) |
+| /admin/gemini-studio | /s?path=/admin/gemini-studio | native (screen route) |
+| /admin/government-forms/[id] | /s?path=/admin/government-forms/[id] | native (screen route) |
+| /admin/guide | /s?path=/admin/guide | native (screen route) |
+| /admin/guide/[portal] | /s?path=/admin/guide/[portal] | native (screen route) |
+| /admin/handovers | /s?path=/admin/handovers | native (screen route) |
+| /admin/hiring | /s?path=/admin/hiring | native (screen route) |
+| /admin/hiring/[id] | /s?path=/admin/hiring/[id] | native (screen route) |
+| /admin/hiring/[id]/call | /s?path=/admin/hiring/[id]/call | native (screen route) |
+| /admin/in-person | /s?path=/admin/in-person | native (screen route) |
+| /admin/incidents | /s?path=/admin/incidents | native (screen route) |
+| /admin/incidents/[id] | /s?path=/admin/incidents/[id] | native (screen route) |
+| /admin/insurance-replacements | /s?path=/admin/insurance-replacements | native (screen route) |
+| /admin/insurance-replacements/[number] | /s?path=/admin/insurance-replacements/[number] | native (screen route) |
+| /admin/insurance-replacements/new | /s?path=/admin/insurance-replacements/new | native (screen route) |
+| /admin/insurer-invoices | /s?path=/admin/insurer-invoices | native (screen route) |
+| /admin/insurers | /s?path=/admin/insurers | native (screen route) |
+| /admin/insurers/[id] | /s?path=/admin/insurers/[id] | native (screen route) |
+| /admin/investors | /s?path=/admin/investors | native (screen route) |
+| /admin/investors/[id] | /s?path=/admin/investors/[id] | native (screen route) |
+| /admin/investors/deck | /s?path=/admin/investors/deck | native (screen route) |
+| /admin/investors/documents | /s?path=/admin/investors/documents | native (screen route) |
+| /admin/invoices | /s?path=/admin/invoices | native (screen route) |
+| /admin/invoices/[number] | /s?path=/admin/invoices/[number] | native (screen route) |
+| /admin/invoices/new | /s?path=/admin/invoices/new | native (screen route) |
+| /admin/kpis | /s?path=/admin/kpis | native (screen route) |
+| /admin/lead-generators | /s?path=/admin/lead-generators | native (screen route) |
+| /admin/live | /s?path=/admin/live | native (screen route) |
+| /admin/live-map | /s?path=/admin/live-map | native (screen route) |
+| /admin/live/history | /s?path=/admin/live/history | native (screen route) |
+| /admin/live/history/[id] | /s?path=/admin/live/history/[id] | native (screen route) |
+| /admin/live/signals | /s?path=/admin/live/signals | native (screen route) |
+| /admin/logs | /s?path=/admin/logs | native (screen route) |
+| /admin/maintenance | /s?path=/admin/maintenance | native (screen route) |
+| /admin/marketing | /s?path=/admin/marketing | native (screen route) |
+| /admin/marketing/ads | /s?path=/admin/marketing/ads | native (screen route) |
+| /admin/marketing/calendar | /s?path=/admin/marketing/calendar | native (screen route) |
+| /admin/marketing/channels | /s?path=/admin/marketing/channels | native (screen route) |
+| /admin/marketing/costs | /s?path=/admin/marketing/costs | native (screen route) |
+| /admin/marketing/emails | /s?path=/admin/marketing/emails | native (screen route) |
+| /admin/marketing/events | /s?path=/admin/marketing/events | native (screen route) |
+| /admin/marketing/growth | /s?path=/admin/marketing/growth | native (screen route) |
+| /admin/marketing/listings | /s?path=/admin/marketing/listings | native (screen route) |
+| /admin/marketing/marketplace | /s?path=/admin/marketing/marketplace | native (screen route) |
+| /admin/marketing/owner-pipeline | /s?path=/admin/marketing/owner-pipeline | native (screen route) |
+| /admin/marketing/presence | /s?path=/admin/marketing/presence | native (screen route) |
+| /admin/marketing/promos | /s?path=/admin/marketing/promos | native (screen route) |
+| /admin/marketing/recruit | /s?path=/admin/marketing/recruit | native (screen route) |
+| /admin/marketing/recruit/[id] | /s?path=/admin/marketing/recruit/[id] | native (screen route) |
+| /admin/marketing/report | /s?path=/admin/marketing/report | native (screen route) |
+| /admin/marketing/seo | /s?path=/admin/marketing/seo | native (screen route) |
+| /admin/marketing/social | /s?path=/admin/marketing/social | native (screen route) |
+| /admin/meetings | /s?path=/admin/meetings | native (screen route) |
+| /admin/meetings/[id] | /s?path=/admin/meetings/[id] | native (screen route) |
+| /admin/money | /s?path=/admin/money | native (screen route) |
+| /admin/money/commissions | /s?path=/admin/money/commissions | native (screen route) |
+| /admin/money/field-pay | /s?path=/admin/money/field-pay | native (screen route) |
+| /admin/money/kickbacks | /s?path=/admin/money/kickbacks | native (screen route) |
+| /admin/money/model | /s?path=/admin/money/model | native (screen route) |
+| /admin/no-access | /s?path=/admin/no-access | native (screen route) |
+| /admin/offers/new | /s?path=/admin/offers/new | native (screen route) |
+| /admin/old-photos | /s?path=/admin/old-photos | native (screen route) |
+| /admin/owner-forms | /s?path=/admin/owner-forms | native (screen route) |
+| /admin/owner-money | /s?path=/admin/owner-money | native (screen route) |
+| /admin/owners | /s?path=/admin/owners | native (screen route) |
+| /admin/owners/[id] | /s?path=/admin/owners/[id] | native (screen route) |
+| /admin/owners/add-car | /s?path=/admin/owners/add-car | native (screen route) |
+| /admin/owners/rewards | /s?path=/admin/owners/rewards | native (screen route) |
+| /admin/ownership-documents | /s?path=/admin/ownership-documents | native (screen route) |
+| /admin/partners | /s?path=/admin/partners | native (screen route) |
+| /admin/partners/[id] | /s?path=/admin/partners/[id] | native (screen route) |
+| /admin/payouts | /s?path=/admin/payouts | native (screen route) |
+| /admin/portals | /s?path=/admin/portals | native (screen route) |
+| /admin/progress | /s?path=/admin/progress | native (screen route) |
+| /admin/reconciliation | /s?path=/admin/reconciliation | native (screen route) |
+| /admin/referral-partners | /s?path=/admin/referral-partners | native (screen route) |
+| /admin/referral-partners/[id] | /s?path=/admin/referral-partners/[id] | native (screen route) |
+| /admin/reports | /s?path=/admin/reports | native (screen route) |
+| /admin/reviews | /s?path=/admin/reviews | native (screen route) |
+| /admin/schedules | /s?path=/admin/schedules | native (screen route) |
+| /admin/search | /s?path=/admin/search | native (screen route) |
+| /admin/self-healing | /s?path=/admin/self-healing | native (screen route) |
+| /admin/settings | /s?path=/admin/settings | native (screen route) |
+| /admin/settings/[section] | /s?path=/admin/settings/[section] | native (screen route) |
+| /admin/settings/call-helper | /s?path=/admin/settings/call-helper | native (screen route) |
+| /admin/settings/coverage-affiliate | /s?path=/admin/settings/coverage-affiliate | native (screen route) |
+| /admin/settings/guides | /s?path=/admin/settings/guides | native (screen route) |
+| /admin/settings/guides/[portal] | /s?path=/admin/settings/guides/[portal] | native (screen route) |
+| /admin/settings/incorporation-referral | /s?path=/admin/settings/incorporation-referral | native (screen route) |
+| /admin/settings/meta-publishing | /s?path=/admin/settings/meta-publishing | native (screen route) |
+| /admin/settings/notifications | /s?path=/admin/settings/notifications | native (screen route) |
+| /admin/settings/partners | /s?path=/admin/settings/partners | native (screen route) |
+| /admin/settings/partners/[id] | /s?path=/admin/settings/partners/[id] | native (screen route) |
+| /admin/settings/profile | /s?path=/admin/settings/profile | native (screen route) |
+| /admin/settings/rewards | /s?path=/admin/settings/rewards | native (screen route) |
+| /admin/settings/terms | /s?path=/admin/settings/terms | native (screen route) |
+| /admin/settings/usage | /s?path=/admin/settings/usage | native (screen route) |
+| /admin/shift-claims | /s?path=/admin/shift-claims | native (screen route) |
+| /admin/similar-cars | /s?path=/admin/similar-cars | native (screen route) |
+| /admin/staff | /s?path=/admin/staff | native (screen route) |
+| /admin/staff/[id]/sales | /s?path=/admin/staff/[id]/sales | native (screen route) |
+| /admin/staff/[id]/scorecard | /s?path=/admin/staff/[id]/scorecard | native (screen route) |
+| /admin/staff/rewards | /s?path=/admin/staff/rewards | native (screen route) |
+| /admin/statements | /s?path=/admin/statements | native (screen route) |
+| /admin/statements/[id] | /s?path=/admin/statements/[id] | native (screen route) |
+| /admin/style-guide | /s?path=/admin/style-guide | native (screen route) |
+| /admin/timesheet | /s?path=/admin/timesheet | native (screen route) |
+| /admin/tolls | /s?path=/admin/tolls | native (screen route) |
+| /admin/tolls/[id] | /s?path=/admin/tolls/[id] | native (screen route) |
+| /admin/tolls/import | /s?path=/admin/tolls/import | native (screen route) |
+| /admin/tolls/new | /s?path=/admin/tolls/new | native (screen route) |
+| /admin/tolls/profiles | /s?path=/admin/tolls/profiles | native (screen route) |
+| /admin/tolls/read | /s?path=/admin/tolls/read | native (screen route) |
+| /admin/tolls/read/[id] | /s?path=/admin/tolls/read/[id] | native (screen route) |
+| /admin/townhall | /s?path=/admin/townhall | native (screen route) |
+| /admin/townhall/live | /s?path=/admin/townhall/live | native (screen route) |
+| /admin/unanswered | /s?path=/admin/unanswered | native (screen route) |
+| /admin/visitors | /s?path=/admin/visitors | native (screen route) |

@@ -13,6 +13,8 @@ const post = async (m: Promise<Route>, body: FormData | string) => {
 const refresh = (p: Record<string, unknown>) => (p.refresh as string[] | undefined) ?? [];
 
 export const FNS: Record<string, PortalFn> = {
+  // REQ-1124: a car's tire size and season (TiresForm)
+  'cars.setTires': async (p) => (await import('@/server/actions/self-handover')).setVehicleTires(p as never),
   // listings
   'cars.listingProgress': async (p) => (await import('@/server/actions/listing')).listingProgress(p.intakes as never),
   'cars.listingSteps': async (p) => (await import('@/server/actions/listing')).listingSteps(p.intake as never),

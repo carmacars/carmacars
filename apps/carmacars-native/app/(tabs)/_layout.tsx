@@ -2,6 +2,7 @@ import { Tabs } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '@/app-state';
 import { staffTabs, TAB_LABEL, tabsFor, WORK_TABS, type Tab } from '@/logic/roles';
+import type { TopLink } from '@/shared';
 import { color, font } from '@/theme';
 import { useChosenPortal } from '@/ui/auth/portal-choice';
 import { SiteHeader } from '@/ui/site';
@@ -15,9 +16,11 @@ const WORK_HEAD = { headerStyle: { backgroundColor: color.black }, headerTintCol
 
 // One app for every role: the tabs are the parts this account holds (src/logic/roles.ts). A tab the account does not
 // hold is not there at all (href: null), and the database refuses its data anyway.
-const GLYPH: Record<Tab, IconName> = { home: 'home', explore: 'car', trips: 'calendar', rewards: 'gift', money: 'wallet', ocars: 'car', field: 'check', inbox: 'mail', leads: 'phone', owner: 'wallet', investor: 'chart', more: 'menu', profile: 'user', todo: 'check', bookings: 'calendar', fleet: 'car', w1: 'check', w2: 'users', w3: 'list', w4: 'grid' };
-const FILE: Record<Tab, string> = { home: 'index', explore: 'cars', trips: 'trips', rewards: 'rewards', money: 'money', ocars: 'ocars', field: 'field', inbox: 'inbox', leads: 'leads', owner: 'owner', investor: 'investor', more: 'more', profile: 'profile', todo: 'todo', bookings: 'bookings', fleet: 'fleet', w1: 'w1', w2: 'w2', w3: 'w3', w4: 'w4' };
-const ALL: Tab[] = ['w1', 'w2', 'w3', 'w4', 'todo', 'bookings', 'fleet', 'home', 'field', 'inbox', 'leads', 'owner', 'investor', 'explore', 'trips', 'rewards', 'money', 'ocars', 'more', 'profile'];
+const GLYPH: Record<Tab, IconName> = { home: 'home', explore: 'car', trips: 'calendar', rewards: 'gift', money: 'wallet', ocars: 'car', field: 'check', inbox: 'mail', leads: 'phone', owner: 'wallet', investor: 'home', imodel: 'chart', idocs: 'list', iupdates: 'bell', more: 'menu', profile: 'user', todo: 'check', bookings: 'calendar', fleet: 'car', w1: 'check', w2: 'users', w3: 'list', w4: 'grid' };
+/** The website top bar icons (web/src/features/top-bar/links.ts TopIcon) as the app's line icons. */
+const TOP_GLYPH: Record<TopLink['icon'], IconName> = { todo: 'check', bookings: 'calendar', insurance: 'shield', visitors: 'eye', requests: 'mail', jobs: 'briefcase', map: 'map', checks: 'tick', money: 'money', owners: 'users', sales: 'chart', shifts: 'clock', pay: 'money' };
+const FILE: Record<Tab, string> = { home: 'index', explore: 'cars', trips: 'trips', rewards: 'rewards', money: 'money', ocars: 'ocars', field: 'field', inbox: 'inbox', leads: 'leads', owner: 'owner', investor: 'investor', imodel: 'imodel', idocs: 'idocs', iupdates: 'iupdates', more: 'more', profile: 'profile', todo: 'todo', bookings: 'bookings', fleet: 'fleet', w1: 'w1', w2: 'w2', w3: 'w3', w4: 'w4' };
+const ALL: Tab[] = ['w1', 'w2', 'w3', 'w4', 'todo', 'bookings', 'fleet', 'home', 'field', 'owner', 'ocars', 'money', 'investor', 'imodel', 'idocs', 'iupdates', 'inbox', 'leads', 'explore', 'trips', 'rewards', 'more', 'profile'];
 
 export default function TabsLayout() {
   const { me } = useApp();
@@ -26,6 +29,8 @@ export default function TabsLayout() {
   const mine = tabsFor(me?.roles ?? null, useChosenPortal(me?.user.id));
   // the staff tabs carry the names of the website's top bar buttons
   const work = staffTabs(me?.roles ?? null);
+  // REQ-1124: a work tab wears its website top bar icon (Map a map, Money money), not a stand-in by position
+  const glyph = (t: Tab): IconName => { const i = (WORK_TABS as readonly string[]).indexOf(t); const w = i >= 0 ? work[i] : undefined; return w ? TOP_GLYPH[w.icon] : GLYPH[t]; };
   const label = (t: Tab) => { const i = (WORK_TABS as readonly string[]).indexOf(t); return i >= 0 ? work[i]?.label ?? TAB_LABEL[t] : TAB_LABEL[t]; };
   return (
     <InTabs.Provider value>
@@ -33,7 +38,7 @@ export default function TabsLayout() {
       tabBarActiveTintColor: color.red, tabBarInactiveTintColor: color.muted, tabBarStyle: { backgroundColor: color.white, borderTopColor: color.line, height: 66 + bottom, paddingTop: 6, paddingBottom: Math.max(bottom, 6) }, tabBarLabelStyle: { fontSize: 11, lineHeight: 14, fontFamily: font.semi } }}>
       {ALL.map((t) => (
         <Tabs.Screen key={t} name={FILE[t]} options={{ title: t === 'home' ? 'CarmaCars' : label(t), tabBarLabel: label(t), href: mine.includes(t) ? undefined : null, ...(PUBLIC.includes(t) ? { header: () => <SiteHeader /> } : WORK_HEAD),
-          tabBarAccessibilityLabel: label(t), tabBarIcon: ({ color: c }) => <Icon name={GLYPH[t]} tint={String(c)} size={24} /> }} />
+          tabBarAccessibilityLabel: label(t), tabBarIcon: ({ color: c }) => <Icon name={glyph(t)} tint={String(c)} size={24} /> }} />
       ))}
     </Tabs>
     </InTabs.Provider>

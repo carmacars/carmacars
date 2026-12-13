@@ -3,7 +3,7 @@ import { color } from '@/theme';
 
 // The app's line icons (24 grid, 1.8 stroke, round ends), drawn like the website's icon set: never a text glyph or an emoji,
 // which each phone draws its own way (Abbas, Dec 11: the tab bar showed a truck and an envelope emoji).
-export type IconName = 'home' | 'search' | 'calendar' | 'check' | 'mail' | 'phone' | 'car' | 'chart' | 'menu' | 'user' | 'list' | 'bell' | 'help' | 'grid' | 'users' | 'briefcase' | 'back' | 'close' | 'share' | 'plus' | 'tick' | 'next' | 'prev' | 'down' | 'heart' | 'heartOn' | 'gift' | 'wallet';
+export type IconName = 'home' | 'search' | 'calendar' | 'check' | 'mail' | 'phone' | 'car' | 'chart' | 'menu' | 'user' | 'list' | 'bell' | 'help' | 'grid' | 'users' | 'briefcase' | 'back' | 'close' | 'share' | 'plus' | 'tick' | 'next' | 'prev' | 'down' | 'heart' | 'heartOn' | 'gift' | 'wallet' | 'map' | 'money' | 'shield' | 'eye' | 'clock';
 
 export function Icon({ name, size = 24, tint = color.ink, stroke = 1.8 }: { name: IconName; size?: number; tint?: string; stroke?: number }) {
   const p = { fill: 'none', stroke: tint, strokeWidth: stroke, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -34,6 +34,11 @@ export function Icon({ name, size = 24, tint = color.ink, stroke = 1.8 }: { name
       {name === 'heart' || name === 'heartOn' ? <Path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" fill={name === 'heartOn' ? tint : 'none'} /> : null}
       {name === 'gift' ? <><Rect x={3.5} y={8} width={17} height={4} rx={1} /><Path d="M5 12v8h14v-8M12 8v12" /><Path d="M12 8C10.5 4.5 6.5 4.5 7 7c.3 1.2 2.5 1 5 1zM12 8c1.5-3.5 5.5-3.5 5-1-.3 1.2-2.5 1-5 1z" /></> : null}
       {name === 'wallet' ? <><Rect x={3.5} y={6} width={17} height={13.5} rx={2.5} /><Path d="M3.5 9.5h17" /><Path d="M15.5 14.5h2" /></> : null}
+      {name === 'map' ? <><Path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2z" /><Path d="M9 4.5v13M15 6.5v13" /></> : null}
+      {name === 'money' ? <><Rect x={3} y={6} width={18} height={12} rx={2.5} /><Circle cx={12} cy={12} r={2.7} /><Path d="M6.5 9.5v.01M17.5 14.5v.01" /></> : null}
+      {name === 'shield' ? <Path d="M12 3.5 5 6v5.5c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6z" /> : null}
+      {name === 'eye' ? <><Path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><Circle cx={12} cy={12} r={3} /></> : null}
+      {name === 'clock' ? <><Circle cx={12} cy={12} r={8.5} /><Path d="M12 7.5V12l3 2" /></> : null}
       {name === 'plus' ? <Path d="M12 5v14M5 12h14" /> : null}
       {name === 'share' ? <><Path d="M12 15V3.5M7.5 8 12 3.5 16.5 8" /><Path d="M5 11.5v7.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-7.5" /></> : null}
     </Svg>
