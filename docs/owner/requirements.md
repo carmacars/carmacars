@@ -8018,7 +8018,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from public.academy_waivers where revoked_at is null)
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'academy_passed_count')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5640')
-
+- Decision: Abbas, Dec 13 01:15 UTC, card "Remove every active Academy waiver now": Revoke all waivers now.
 ### REQ-664 Every automated marketing email is checked as sending
 - Status: not started
 - Proof: not started

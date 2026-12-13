@@ -606,6 +606,16 @@
      "Your portal has Messages, and the menu is shorter: Cars, Bookings, Earnings, Statements, Messages"
     ]
    }
+  },
+  "u20261213": {
+   "date": "2026-12-13",
+   "seq": 0,
+   "summary": "What went live on December 13, 2026.",
+   "sections": {
+    "admins": [
+     "There is no academy waiver any more: everyone finishes the required sections."
+    ]
+   }
   }
  }
 }

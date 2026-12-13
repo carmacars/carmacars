@@ -96,7 +96,8 @@ select test.eq('the entry is closed', (select count(*)::int from staff_clock_ent
 select app.staff_onboarding_refresh(test.id('rp786_fin'));
 select test.eq('Finance clocks in too', (pg_temp.dr('rp786_fin', 'ops_do', 'va_clock_in') ->> 'open') is not null, true);
 select test.mk_user('rp786_new_hire', 'va', 'cs');
-select test.throws('no academy waiver before 6 sections are passed', $$ select pg_temp.dr('rp786_admin', 'admin_do', 'academy_waive', jsonb_build_object('user_id', test.id('rp786_new_hire'), 'reason', 'Trusted')) $$, 'Not yet');
+select test.throws('no academy waiver can be made (REQ-663, 6741)', $$ select pg_temp.dr('rp786_admin', 'admin_do', 'academy_waive', jsonb_build_object('user_id', test.id('rp786_new_hire'), 'reason', 'Trusted')) $$, 'waivers are removed');
+select test.eq('no active academy waiver exists (REQ-663, 6741)', (select count(*)::int from academy_waivers where revoked_at is null), 0);
 select test.eq('role pay is stored: customer service 350 a month, Fleet 400, Finance 200',
   (select (a #>> '{va,by_function,cs,rate}') || '/' || (a #>> '{va,by_function,fleet,rate}') || '/' || (a #>> '{va,by_function,finance,rate}') from (select (app.settings()).staff_agreement_defaults as a) x), '350.00/400.00/200.00');
 
