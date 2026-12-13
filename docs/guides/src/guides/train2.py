@@ -225,7 +225,7 @@ def admin(g):
         'Test: call the main line, press the digit, type a staff extension. Let it ring out and check the voicemail on their profile.',
     ])
     g.task('Voicemails and phone lines')
-    g.para(f'{P("Settings", "Staff and roles")}, card {B("Voicemails and phone lines")}: the last 50 voicemails left on extensions (play them in the page) and the lines of people who left, each with {B("Release")}. The per-person {B("Get a number")} buttons are not needed.')
+    g.para(f'{P("Settings", "Staff and roles")}, card {B("Voicemails and phone lines")}: the last 50 voicemails left on extensions (play them in the page) and the lines of people who left, each with {B("Release")}. The per-person {B("Get a number")} buttons are not needed. While the number of someone who left is still paid for, a staff member\'s line shows {B("Use the free number")}: it gives them that number, and no new one is bought.')
     g.task('The Quo webhook alert')
     g.para('Every 5 minutes the site asks Quo whether our webhook exists, is on and delivers. A problem opens the site check "Quo calls and texts webhook" as a To do and an alert. A Quo delivery more than 30 minutes late is recorded only: no AI reply.')
 

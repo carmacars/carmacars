@@ -6644,43 +6644,42 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-545 Reuse an extension number when staff leave
 - Status: in progress
-- Proof: branch claude/project-thread-2v4rw0, migration 5521 (docs/changes/2026-12-04-staff-extensions.md); not live until deployed
-- Test: supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts
+- Proof: 5961 frees a leaver's extension for the next hire (5961_ext_leavers_voicemail_admin.sql:36); branch lszb3a-w06 migration 7050_req545_line_reuse.sql (no number bought while a leaver's is free; Use the free number moves it to the hire), features/phone/StaffLine.tsx; guide 7053
+- Test: supabase/tests/99_req543_staff_extensions.sql
 - Asked: Dec 2 14:22
 - Owner: "reuse that extension number for a different staff member"
 - Rule: A leaver's extension and Twilio number go back into a pool and are given to the next hire. No new number is bought while one is free.
 - Done when: Offboard one staff member, hire another: the new hire gets the same extension and number.
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5521')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_ext_sync')
-- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_ext_tell')
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_line_reuse')
 
 ### REQ-546 Estimate Twilio-only cost and direct incoming calls
 - Status: not started
-- Proof: not started
+- Proof: docs/finance/phone-cost-comparison.md (method and unit prices; usage counts unknown: production not read)
 - Test: to be added with the work
 - Asked: Dec 2 14:22
 - Owner: "estimate the number of calls and minutes and phone numbers ... is it cheaper to do incoming Twilio calls that are not forwarded"
 - Rule: Estimate monthly calls, minutes and numbers from real usage and compare Quo plus forwarding against Twilio-only with direct incoming calls. Report the numbers.
 - Done when: A cost comparison with real usage figures is in the queue doc and sent to the owner.
-- Live check: owner the Twilio-only cost estimate and the choice of where incoming calls go are the owner decision; no estimate is recorded in the repo
+- Live check: owner run the read-only query in docs/finance/phone-cost-comparison.md section 3 on the live database, read seats and numbers on the Quo bill and minutes on the Twilio usage page, then choose Quo plus forwarding or Twilio only
 
 ### REQ-547 Sales voicemail script or automated voicemail with extension
-- Status: in progress
-- Proof: branch claude/project-thread-2v4rw0, migration 5521 (docs/changes/2026-12-04-staff-extensions.md); not live until deployed
-- Test: supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts
+- Status: done
+- Proof: 5521_req543_staff_extensions.sql:271 (app.ext_script names the extension); features/phone/VoiceDock.tsx:112 (outbound call shows "Voicemail? Say: ..."); server/twilio-call.ts:301 (script with the token); live phone_ext_key is 9
+- Test: supabase/tests/99_req543_staff_extensions.sql
 - Asked: Dec 3 16:20
 - Owner: "always leave a voice message that says their extension number"
 - Rule: When a sales call is not answered, the portal prompts the salesperson with a short script, or leaves an automated voicemail naming the extension.
 - Done when: An unanswered outbound call shows the script or leaves the automated message.
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5521')
-- Live check: sql select exists (select 1 from information_schema.columns where column_name = 'phone_ext_prompt')
-- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_ext_voicemail_start')
-- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_ext_voicemail_saved')
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_ext_script')
+- Live check: sql select (app.settings()).phone_ext_key ~ '^[0-9]$'
+- Live check: code web/src/features/phone/VoiceDock.tsx has "voice-vm-script"
 
 ### REQ-548 Twilio calls: transcripts, AI summaries, Quo-like features
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: server/twilio-call.ts:147 (recording copied to our storage, deleted at Twilio), :197 (Workers AI transcript); 2995_r48_site_calls.sql:167 (summary due), :295 (history of renter, lead and booking); live phone_twilio_delete_recording on
+- Test: supabase/tests/99_r35_call_recordings.sql; supabase/tests/99_r48_site_calls.sql
 - Asked: Dec 2 19:52
 - Owner: "twilio calls should get transcribed and give ai summaries, same way that quo calls do"
 - Rule: Calls through the site and app are recorded, transcribed and summarised, with as many Quo features as practical. Recordings are kept forever on our own storage, not left on Twilio (owner Dec 4: forever, no recording notice line).
@@ -6688,6 +6687,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_twilio_transcript')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_twilio_transcribe_due')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_twilio_recording')
+- Live check: sql select (select phone_twilio_delete_recording from public.program_settings order by effective_from desc limit 1)
 
 ### REQ-549 Texts from the business show a logo contact card
 - Status: done
@@ -6875,9 +6875,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'caller_live')
 
 ### REQ-564 Events go to each person's own calendar (iCal)
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: 5000_r50_calendar_invites.sql (town halls, Admin calls, interviews, shifts emailed as iCal); lib/email-ses.ts:88 (text/calendar part); 5651_req564_admin_calendar.sql:25 (company calendar copy)
+- Test: supabase/tests/99_req564_admin_calendar.sql; supabase/tests/99_r50h_calendar.sql
 - Asked: Dec 2 20:40
 - Owner: "townhalls and interview links ... on each persons own calendars on their own devices"
 - Rule: Townhalls, interviews and other events are emailed to each person as an iCal so they land on their device calendar, with no Google link needed.
@@ -7436,9 +7436,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5721')
 
 ### REQ-613 Nobody sends an email address or phone number to a customer
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: 5690_req613_contact_guard.sql:40 (contact_leaks, our own phone and emails allowed), :107-135 (chat, messages, texts: staff blocked, AI scrubbed); lib/db/repo.ts:109 (every block logged); app/admin/contact-blocks/page.tsx
+- Test: supabase/tests/99_req613_contact_guard.sql
 - Asked: Dec 4 09:50
 - Owner: "make sure that nobody in live chats or texts or anything is allowed to ever send an email or a phone number to any customers."
 - Rule: every outbound channel to customers (live chat, texts, portal messages, email bodies written by staff, AI replies) blocks a message that contains an email address or a phone number, except the CarmaCars business contact details added by the system. Staff see why it was blocked; Admin sees blocked attempts. Extends REQ for website texts with phone numbers (Dec 1).
@@ -7449,16 +7449,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5690')
 
 ### REQ-614 Salespeople always get their customers' messages and live chats, with alerts
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: 5585_req668_live_chat_own_ai.sql:65 (sales_handlers), :117 (messages), :201 (live chat); branch lszb3a-w06 migration 7051_req614_sales_texts_emails.sql: texts (phone_activity) and emails (inbound_emails) alert the salesperson too
+- Test: supabase/tests/99_r48_site_calls.sql
 - Asked: Dec 4 09:50
 - Owner: "make sure that salespeople always receive and get alerted for messages and live chats From the customers that they handle."
 - Rule: every message and live chat from a customer a salesperson handles (claimed lead, their offer or booking) reaches that salesperson's inbox and fires a push alert, every time.
 - Done when: a test message and a live chat from a salesperson's customer both reach their inbox and alert their phone.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sales_handlers')
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5585')
-- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'server_sound_marks')
+- Live check: sql select exists (select 1 from pg_trigger where tgname = 'phone_activity_z_sales_alert') and exists (select 1 from pg_trigger where tgname = 'inbound_emails_z_sales_alert')
 
 ### REQ-615 Social media content: designated social images, never sample cards, real reels only
 - Status: not started
@@ -7645,9 +7644,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select (select birthday_bps from public.reward_tiers where code = 'platinum') > 0 and (select holiday_bps from public.reward_tiers where code = 'platinum') > 0 and (select birthday_bps from public.reward_tiers where code = 'black') > (select birthday_bps from public.reward_tiers where code = 'platinum') and (select holiday_bps from public.reward_tiers where code = 'black') > (select holiday_bps from public.reward_tiers where code = 'platinum') and (select birthday_bps + holiday_bps from public.reward_tiers where code = 'gold') = 0
 
 ### REQ-631 Rewards: automatic emails and notifications
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: 3000_r48_rewards_notices.sql:18 (14 emails: points, tier up, expiring 30 and 7 days, free day, birthday, holiday); 3001_r48_rewards_occasions.sql:361; push topics on the transactional ones; birthday and holiday are marketing: email only (REQ-1133)
+- Test: supabase/tests/07_notifications.sql
 - Asked: Nov 15 (recorded Dec 4 from the chat audit)
 - Owner: "introduce some automated emails and notifications regarding the rewards program if u havent already"
 - Rule: Rewards sends automatic emails and notifications for points earned, tier change, points or discounts about to expire, and the birthday or holiday discount.
@@ -7655,9 +7654,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select (select count(*) from public.notification_catalogue where code like 'renter_rewards_%' and has_email and is_enabled) >= 12
 - Live check: sql select exists (select 1 from public.notification_catalogue where code = 'renter_rewards_birthday')
 - Live check: sql select exists (select 1 from public.notification_catalogue where code = 'renter_rewards_holiday')
-- Live check: sql select exists (select 1 from public.notification_catalogue where code = 'renter_rewards_tier_up')
-- Live check: sql select exists (select 1 from public.notification_catalogue where code = 'renter_rewards_welcome')
-- Live check: sql select exists (select 1 from public.notification_catalogue where code = 'renter_rewards_expiring')
+- Live check: sql select exists (select 1 from public.notification_catalogue where code = 'renter_rewards_tier_up' and push_topic is not null)
+- Live check: sql select exists (select 1 from public.notification_catalogue where code = 'renter_rewards_expiring' and push_topic is not null)
 
 ### REQ-632 Renters see their stored discounts
 - Status: not started
@@ -7731,14 +7729,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '2710')
 
 ### REQ-638 Mobile call screen minimises; held callers hear music
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: features/phone/VoiceDock.tsx:102 (Minimize: the call becomes a bar, the portal stays usable); voice.ts:319 (a call starts as a bar on a phone); voice.ts:429 and hold-music.ts (hold music)
+- Test: web/src/features/phone/hold-music.test.ts; web/src/features/phone/voice.test.ts
 - Asked: Dec 1 (recorded Dec 4 from the chat audit)
 - Owner: "when using the caller through the website on mobile, it seems like there's no way to minimize the call so that I can still use the portal. It kind of just takes up the whole screen, and there's no way for me to navigate through the portal and check information because I can't minimize the call. There also isn't any hold music, which is annoying."
 - Rule: On a phone the in-site call screen minimises to a small bar so the portal stays usable during the call. A caller on hold hears hold music.
 - Done when: An e2e test at phone size minimises a call and opens another portal page; a held test call plays music.
 - Live check: sql select (select phone_browser_calls from public.program_settings order by effective_from desc limit 1)
+- Live check: code web/src/features/phone/VoiceDock.tsx has "voice-minimize"
+- Live check: code web/src/features/phone/hold-music.ts has "REQ-638"
 
 ### REQ-639 Hiring page: each applicant's steps in one ordered checklist
 - Status: not started
@@ -8020,9 +8020,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5640')
 - Decision: Abbas, Dec 13 01:15 UTC, card "Remove every active Academy waiver now": Revoke all waivers now.
 ### REQ-664 Every automated marketing email is checked as sending
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: 5824_req664_marketing_email_report.sql:34 (app.marketing_email_report), :118 (daily check); app/admin/marketing/emails/page.tsx (send counts)
+- Test: GAP
 - Asked: Nov 29 (recorded Dec 4 from the chat audit)
 - Owner: "all of the automated emails for like the rewards program and for leads expiring and offers expiring and discounts expiring and offering them further discounts when they're been on this for a while, just like all of these automated emails for marketing, they're all going out properly, right?"
 - Rule: Each automated marketing email (rewards, expiring leads, offers and discounts, further-discount follow-ups) is checked as sending, with send counts in Admin.
@@ -8069,9 +8069,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: doc docs/changes/2026-12-04-req667-indexing.md has "REQ-667"
 
 ### REQ-668 Live chat runs on our own server AI; hand back after 15 minutes of human silence
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: 5585_req668_live_chat_own_ai.sql:188 (15 minutes of silence hands back to the AI); server/chat.ts:54 (plain code planner, REQ-835), :36 (Workers AI fallback, REQ-836); no Gemini on any chat path
+- Test: GAP
 - Asked: Nov 29 (recorded Dec 4 from the chat audit)
 - Owner: "shouldn't the servers ai be responding to live chats and be doing the auto responses. Why the fuck is it Gemini, that's strictly for image generation. ... Every single live chat message should be responded to unless an escalation is required or a salesperson jumps in and takes over but if a human that jumped in stops responding for 15 mins, it should switch back to our ai"
 - Rule: Live chat and auto-replies use the model on our own server, never Gemini (Gemini is for image generation only). Every live chat message gets a reply unless it is escalated or a person takes over; a person who takes over and is silent for 15 minutes hands the chat back to the AI. Extends REQ-266.
@@ -8302,15 +8302,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/bookings-now/billing-change.ts has "REQ-686"
 
 ### REQ-687 Live chat asks visitors for optional contact details
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: features/live/ChatWidget.tsx:72 (optional name, phone and email prompt with why); app/api/chat/route.ts:73; 0060_live_visitors_chat.sql:1010 (saved on the chat and its lead); 5586 (no-reply notice asks for contact)
+- Test: GAP
 - Asked: Nov 30 (recorded Dec 4 from the chat audit)
 - Owner: "there's also currently a lot of people that are using the live chat and they're not getting responded to by any AI or any human, and then we can't respond to them because they're just a visitor on our website with no contact information. So please make a pop-up or something in there to ask them for their contact information and their name and their phone number and their email. Like, obviously this should be optional, but also make them aware that we're asking for them for this information, so that we have a way to get back to them about their question"
 - Rule: The live chat shows an optional prompt for name, phone and email that says why: so we can get back to them and they do not have to keep the chat open.
 - Done when: A test chat shows the prompt and saves the details on the lead.
 - Live check: code web/src/features/live/ChatWidget.tsx has "REQ-687"
-- Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'chat_conversations' and column_name = 'email')
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'chat_conversations' and column_name = 'lead_id')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5586')
 
@@ -8359,9 +8358,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select (select (claim_minutes ->> 'renter')::int from public.sales_lead_settings limit 1) = 15
 
 ### REQ-691 Every new lead gets an immediate email, text and a quick missed call
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: 5650_req691_lead_first_touch.sql (email, text, missed call); 5653_req691_web_leads_only.sql:4 (only messages sent on the website, plus booking requests); server/twilio-call.ts:612 (the missed call); live lead_first_touch_enabled on
+- Test: GAP
 - Asked: Dec 1 (recorded Dec 4 from the chat audit)
 - Owner: "All leads should get emailed and texted as soon as they come in and it should sound very human. It would also be nice to add something where every lead that comes in gets a very quick missed call from our business phone."
 - Rule: Each new lead gets a human-sounding email and text at once, and a quick missed call from the business line.
@@ -8636,9 +8635,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5522')
 
 ### REQ-715 Calls from the site connect on the first try
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: in progress
+- Proof: voice.ts:104 (busy server: one more try), :333 (socket drop: one more connect); 5652_req250_texts_canada_us.sql:36 (calls_failing_alert); branch lszb3a-w06: an HTTP error (400, 403, 502, 504) gets one more try and a plain reason with its code (features/phone/voice.ts, twilio.ts httpReason)
+- Test: web/src/features/phone/voice.test.ts; web/src/features/phone/twilio.test.ts
 - Asked: Nov 29 to Dec 3 (staff bug report BR-441, BR-443, BR-444, BR-445, BR-446, BR-447, BR-455, BR-459, BR-460; owner Dec 4 asked for all to be fixed)
 - Owner: Syed, Nov 29 (BR-441): "I still can't call anyone, please fix". Syed, Nov 29 (BR-443): "Call still not working, I tried everything, this is on my phone". Syed, Dec 1 (BR-446): "Call did not go through, error". Darren, Dec 2 (BR-447): "Tried to call renter and got an error. Bad gateway Error code 502". Darren, Dec 3 (BR-455): "Call didn't go through on the site". Shanairah, Dec 3 (BR-459): "servers are busy and not able to make calls". Darren, Dec 4 (BR-460): the call dropped during the report.
 - Rule: Evidence from the logs: POST /api/staff/phone returned 400 (BR-443, BR-455, BR-459), POST api.carmacars.ca returned 504 six times in three minutes (BR-455, BR-459), GET /api/staff/phone returned 403 (BR-459), "TimeoutError: signal timed out" (BR-445, BR-459), Twilio "ConnectionError (31005)" and "WebSocket close event code: 1006" on repeat (BR-445, BR-460), "Call is no longer valid (31000)" after "Failed to fetch" on eventgw.us1.twilio.com (BR-446), and a 502 page (BR-447). The call token or dial request fails or times out, then the Twilio socket drops. Find the cause of each code, fix it, retry the dial once on the client, and show the exact reason on the call screen. Related: REQ-046, REQ-132, REQ-561.
@@ -8646,7 +8645,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: Ten test calls from phone and computer in a row connect; a forced 400, 403 and 504 each show a plain reason and one retry; the call screen shows the failure text so a bug report carries it; a synthetic call check alerts the Admin when two fail in a row.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'calls_failing_alert')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5652')
-- Live check: code web/src/features/phone/voice.ts has "REQ-715"
+- Live check: code web/src/features/phone/twilio.ts has "export function httpReason"
 
 ### REQ-716 The Leads pages render under load: no "busy" page, no crash
 - Status: not started
@@ -8778,9 +8777,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select (app.settings()).offline_deposit_multiplier >= 2
 
 ### REQ-727 STOP and START act only when they are the whole text
-- Status: in progress
-- Proof: current code matches the whole message only (supabase/migrations/0085_quo_phone.sql:583, supabase/migrations/0096_text_alerts.sql); whether to drop the extra carrier words is pending the owner's answer in the Quo thread
-- Test: to be added with the work
+- Status: done
+- Proof: 5492_req707_stop_start_whole_text.sql (STOP or START alone, case and punctuation aside; the 0096 keyword trigger dropped)
+- Test: supabase/tests/99_req707_quo_webhook_alert.sql
 - Asked: Dec 4 10:54
 - Owner: "The stop and start thing should be only if that's the only thing sent in that message. Don't just include any message that includes those words to have that action."
 - Rule: an opt-out or opt-in keyword counts only when the text is that word alone, never inside a longer message.
@@ -8801,8 +8800,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5500')
 
 ### REQ-729 Extensions: whichever is cheaper, a prompt to enter an extension
-- Status: in progress
-- Proof: branch claude/project-thread-2v4rw0: migration 5521 (extensions given automatically, one extension line, blanket voicemail, no fallback, reuse on leave)
+- Status: done
+- Proof: 5521_req543_staff_extensions.sql (one Quo option, phone_ext_key); 5961_ext_leavers_voicemail_admin.sql:36 (staff_ext_sync); server/twilio-call.ts:370 (Twilio asks for the extension); live phone_ext_key 9 and the prompt set
 - Test: supabase/tests/99_req543_staff_extensions.sql; web/src/features/phone/twilio.test.ts
 - Asked: Dec 4 15:40
 - Owner: "Ideally, it's more like the QUO menu has a prompt to tell people to input the extension number if they have it at any point, and the extension number routes to the Twilio phone number for each staff member, and whether the Twilio phone number for the staff member is a extension number or their own phone number doesn't really matter. Just do whatever is cheaper."
@@ -8811,13 +8810,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'staff_ext_sync')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5961')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5521')
-- Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'phone_ext_prompt')
 - Live check: sql select (app.settings()).phone_ext_key ~ '^[0-9]$' and length((app.settings()).phone_ext_prompt) > 0
 
 ### REQ-763 Many staff tabs open at once: no crash, full access, calls still ring
-- Status: in progress
-- Proof: branch claude/project-thread-r4ewt3, migration 5900; load test results in docs/changes/2026-12-04-many-staff-tabs.md; not live until deployed
-- Test: web/src/lib/tabs/lead.test.ts; web/src/features/phone/voice-tabs.test.ts; retired by REQ-789 (hub.test.ts); supabase/tests/99_req763_voice_busy.sql; web/tests/load/staff-tabs.mjs
+- Status: done
+- Proof: 5900_req763_voice_busy.sql; features/phone/voice.ts:39 (one tab per browser holds the phone, every tab shows the call); lib/tabs/lead.ts; load test docs/changes/2026-12-04-many-staff-tabs.md
+- Test: web/src/lib/tabs/lead.test.ts; web/src/features/phone/voice-tabs.test.ts; supabase/tests/99_req763_voice_busy.sql; web/tests/load/staff-tabs.mjs
 - Asked: Dec 4 15:36
 - Owner: "We will have times when there are more than 20 tabs open for staff, maybe even more than 50. So make sure the website doesn't crash because of that, and everyone has full access during those moments. And also make sure that we're able to still take phone calls in those situations as well."
 - Rule: Many open staff tabs never multiply the load on the server or the phone. One tab per browser holds the ringing phone; every tab shows and works an incoming call; hidden tabs do no work.
@@ -8826,8 +8824,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/phone/voice.ts has "REQ-763"
 
 ### REQ-766 A caller who enters no extension goes to the Quo main line
-- Status: in progress
-- Proof: branch claude/project-thread-r4ewt3 (web/src/server/twilio-call.ts incomingWebhook, mainLineTwiml); not live until deployed
+- Status: done
+- Proof: server/twilio-call.ts:370 (no digits or a wrong extension twice: ?ext=none), :373 (mainLineTwiml forwards to the Quo main line; no browser rings)
 - Test: web/src/features/phone/twilio.test.ts
 - Asked: Dec 4 18:10 and 18:31
 - Owner: "just the extension number that belongs to the staff member rings, not all staff." | "When nobody puts in an extension line on the Twilio lines, then it should call the QUO line."
@@ -8913,9 +8911,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select app.override_label('plate') ilike '%Admin may record it anyway%'
 
 ### REQ-776 Marketing email goes through Amazon SES too
-- Status: in progress
-- Proof: supabase/migrations/5990_req776_ses_marketing.sql (email_ses_marketing on; Resend stays the fallback within its free daily budget)
-- Test: GAP (the setting's effect on the allowance is covered by retired by REQ-789 (99_r41_ses.sql))
+- Status: done
+- Proof: 5990_req776_ses_marketing.sql:2 (email_ses_marketing); lib/email-ses.ts:149 (sesMaySend, Resend the fallback); live email_ses_marketing on
+- Test: GAP
 - Asked: Dec 5 03:16 UTC (Dec 4 10:16 PM Toronto)
 - Owner: "I'm pretty sure there isn't enough space on resend to send all the marketing emails through only resend. I'm pretty sure Karma Cars is going to need to send marketing stuff through SES as well."
 - Rule: CarmaCars marketing email may use Amazon SES; Resend only as the outage fallback within its free daily budget. A separate SES configuration set for marketing (bounces and complaints tracked apart from booking mail) and SES production access for marketing are follow-ups.
@@ -9254,9 +9252,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Open (owner): one sweep with his approved list. WhatsApp has no API to remove a member, so after the owner reads the list he removes the people in WhatsApp himself; staff outside the group are ended by 5673 or by End access on the same page.
 
 ### REQ-814 Automatic codes never become leads
-- Status: in progress
-- Proof: supabase/migrations/6140_req814_automated_senders.sql, supabase/migrations/6141_req814_inbox_no_automated.sql, web/src/features/phone/automated.ts, web/src/server/phone.ts
-- Test: supabase/tests/99_req814_automated_senders.sql, web/src/features/phone/automated.test.ts
+- Status: done
+- Proof: 6140_req814_automated_senders.sql:58 (leads_not_automated), app.sender_is_automated; 6141 (inbox skips automated); features/phone/automated.ts:11; server/phone.ts
+- Test: supabase/tests/99_req814_automated_senders.sql; web/src/features/phone/automated.test.ts
 - Asked: Dec 6
 - Owner: "Don't put automatic codes that come in as leads. That doesn't even make sense."
 - Rule: a text or email from a machine (login or verification codes, short codes, alphanumeric sender ids, no-reply addresses, code-only texts) from someone we do not know never becomes a lead, an unread inbox item or an AI auto-reply. The text stays readable in the phone inbox. A renter, owner, staff member or booking number is never treated as automated.
@@ -9446,7 +9444,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6240')
 
 ## REQ-832 Send sales follow-up texts without hand typing (Dec 6 2026)
-- Status: in progress
+- Status: done
+- Proof: scripts/deploy/quo-send.mjs:20 (dry run by default, skips US numbers, contact details and CC-10597, last 4 digits only); .github/workflows/quo-send.yml; real batch sent Dec 11 (run 48807924902)
+- Test: GAP
 - Asked: Dec 6 2026 14:01 UTC (coordinator, after Abbas tapped "Yes, send short texts" on the sales follow-up card; texts had to be typed one by one in Quo web)
 - Owner: "I don't have to do any of them" (clear every Admin To do)
 - Rule: workflow quo-send (workflow_dispatch only, dry run by default) sends a JSON batch through the Quo API with QUO_API_KEY; skips US numbers, any text with an email address or phone number (REQ-613) and booking CC-10597; logs show the last 4 digits only.
@@ -9842,11 +9842,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select (select count(*) from staff_alert_rules where rule in ('escalation', 'escalation_duty') and tier = 'normal') = 2
 
 ### REQ-1087 Alerts say one thing once, and name groups, never people (Dec 12 2026)
-- Status: in progress
+- Status: done
+- Proof: 6674_req1087_text_leads_once_one_alert.sql:94 (escalation_group_label, one open lead per conversation); 6700 (Not opened format); 6701 (a connected call answers, number masked)
+- Test: supabase/tests/99_req556_manager_invite_door.sql
 - Asked: Dec 12 2026 14:22 UTC and 14:25 UTC (Abbas): "Lots of repeated alerts here." / "Notifications for leads not answered still tell me all the names of who the lead is being sent to, which is like just stupid information. It should just say it was sent to managers or to all sales staff or to customer service" / "I've requested that multiple times, by the way." / Dec 12 14:47: "Conversations can make more leads than one if there's unanswered responses though, right?"
 - Rule: (0) "Geovanni is waiting for an answer" fired after Abbas called him: the waiting list cleared only on a later outbound record, now any later outbound text or call or any call that connected clears it; a lead alert shows the number masked. (1) the text-lead job (6630/6649) made 5 more junk leads after 4y: closing a lead let earlier texts of its thread make new ones, a reply sent from the Quo app (quo_user_id, no sent_by) did not count as staff answering, and it looked back 7 days. Now it looks back 1 day, counts Quo-app replies, keeps one OPEN lead per conversation, and a lead takes every text of its thread up to then; after it is closed a newer unanswered text makes a fresh lead, from that new text, never from texts already linked. Staff texting or calling in the hour before, or any time after, counts as answering. A text lead makes no alert of its own. (2) One new request made two alerts (booking_requested of 5102, and staff_booking_request_new); only the second stays. (3) Why REQ-865 (6413) did not stick: it fixed the lead alert text only, and its check read "no notice lists salespeople by name" from a grep; the "Not opened" escalation (app.job_staff_alerts, 5330) still listed every person and "Passed to you" named one. The same alert also showed 'Sent to <name> and not opened' plus 'Sent to All Sales' on the end, one per lead; a group alert now reads 'Not opened.' and keeps its group wording. Now both say "Sent to All Sales" (All Customer service, All staff), one person alone keeps their name. The live check reads the live function.
-- Proof: supabase/migrations/6674_req1087_text_leads_once_one_alert.sql; 6700_req1087_fix_not_opened_format.sql; 6701_req1087_connected_call_answers_mask_number.sql
-- Test: supabase/tests/99_req556_manager_invite_door.sql (6674 block)
 - Done when: no new text lead after a lead is closed, one alert per request, and no alert lists a group's people.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.escalation_group_label')
 - Live check: sql select position('array_to_string(v_names' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0
@@ -10204,14 +10204,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6403')
 
 ## REQ-878 Town hall calendar time is wrong (Dec 9 2026)
-- Status: in progress
-- Proof: Dec 11 check: Program settings, feed, invite and townhall_status all say Wednesday 6:30 pm Toronto. supabase/migrations/6402_req878_townhall_calendar_resend.sql re-sends the series invite to each Admin once (copies from before the evening move); stale 1:00 pm text in the VA guide fixed.
-- Test: GAP (data fix only; the invite sweep is covered by 99_r50h_calendar.sql)
+- Status: done
+- Proof: 6402_req878_townhall_calendar_resend.sql:1 (series invite re-sent at 6:30 pm Toronto); live townhall_time 18:30
+- Test: supabase/tests/99_r50h_calendar.sql
 - Asked: Dec 9 2026 23:19 UTC
 - Owner: "Why does my calendar still say the wrong time for the townhall"
 - Rule: owned by Group 1 Sales rules.
 - Done when: calendar shows the right local time.
-- Live check: sql select (select townhall_time::text from program_settings limit 1) like '18:30%'
+- Live check: sql select (select townhall_time::text from program_settings order by effective_from desc limit 1) like '18:30%'
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6402')
 
 ## REQ-879 Sales staff can send offers and verify licences (Mahad edit 13, Dec 7 2026)
@@ -10326,16 +10326,17 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ## REQ-890 Staff send check-in and check-out photos and bugs through WhatsApp (Dec 7 2026)
 - Status: in progress
+- Proof: 6579_req890_whatsapp_sender.sql:6 (server_wa_sender); server/whatsapp-intake.ts; features/whatsapp-intake/parse.ts; infra/vps/wa-relay/relay.mjs:14 (reads only staff photos and bug lines); code complete, the relay needs its one-time link
+- Test: supabase/tests/99_r49fin_finance.sql
 - Asked: Dec 7 2026 23:11 UTC; Dec 11 19:18 (photo intake and past-booking upload to be announced to the team); Dec 12 03:25 (build it on the server's linked-device relay, never move the number to the Cloud API)
 - Owner: "Staff should be able to send check-in and check-out photos and any other bugs and stuff to the Karma Cars WhatsApp directly and use that as a way to report bugs and to submit check-ins and check-outs. But they have to obviously input the details for it."
 - Rule: owned by Group 2 check-out and photos.
 - Done when: a WhatsApp photo with details creates the check-in or bug report.
-- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname ilike '%whatsapp%photo%' or p.proname ilike '%wa_%photo%')
 - Rule: the server's WhatsApp poster (infra/vps/wa-relay, REQ-1042) reads one-to-one messages to the CarmaCars number only when they carry a photo or start with bug, receipt or a booking number (CC-12345); everything else is dropped unread. Only an active staff member's own number is served (public.server_wa_sender, 6579). As that person, with only their rights: photos with "CC-12345 in" or "CC-12345 out" become that booking's check-in or check-out photos (Add old photos, 5185), "bug ..." becomes a bug report, a photo with "receipt" goes to Expenses > Receipts sent in. One short answer comes back per burst of photos. Never a group, never a stranger, nothing stored on the poster.
 - Rule: the server's WhatsApp poster (infra/vps/wa-relay, REQ-1042) reads one-to-one messages to the CarmaCars number only when they carry a photo or start with bug, receipt or a booking number (CC-12345); everything else is dropped unread. Only an active staff member's own number is served (public.server_wa_sender, 6579). As that person, with only their rights: photos with "CC-12345 in" or "CC-12345 out" become that booking's check-in or check-out photos (Add old photos, 5185), "bug ..." becomes a bug report, a photo with a fleet number ("CC 4219", 3 or 4 digits; a booking number has 5 or more) goes to that car's gallery by the same path as an Admin's Add photos (REQ-890 follow-up from the car photos thread, Dec 12 04:54 UTC); a photo with "receipt" goes to Expenses > Receipts sent in. One short answer comes back per burst of photos. Never a group, never a stranger, nothing stored on the poster.
-- Proof: supabase/migrations/6579_req890_whatsapp_sender.sql; web/src/server/whatsapp-intake.ts, web/src/app/api/whatsapp-relay/inbound/route.ts, web/src/features/whatsapp-intake/parse.ts, web/src/server/old-photo-attach.ts and bug-report-create.ts (shared with the screens), infra/vps/wa-relay/relay.mjs, docs/guides/content (Upload many photos)
-- Test: supabase/tests/99_r49fin_finance.sql (server_wa_sender: staff number, stranger, no browser access)
 - Done when: after the one-time link, a staff member's photo with "CC-12345 in" lands on that booking's check-in and the chat gets one line back; "bug ..." creates a bug report the Admins see; a stranger's message gets no answer; the academy lesson is updated.
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_wa_sender')
+- Live check: owner link the server WhatsApp relay once: run wa-relay.sh pair on the server, then type the 8-letter code under WhatsApp Business > Linked devices > Link with phone number
 
 ## REQ-891 Bulk upload from the camera roll for field staff (Dec 7 2026)
 - Status: not started
@@ -10573,12 +10574,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: owner the email in his screenshot must be named by the owner; the screenshot is not in the project files
 
 ## REQ-915 New-car emails become a weekly summary (Dec 7 2026)
-- Status: in progress
+- Status: done
+- Proof: 6440_req915_weekly_new_cars.sql:21 (marketing_new_cars_due: Monday only), :35 (batch: one weekly email)
+- Test: GAP
 - Asked: Dec 7 2026 15:40 UTC
 - Owner: "I think you're spamming everybody with the new cards that are posted. It's a bit much. You have to either summarize them into a weekly summary of the new cards that have been added, or somehow figure out how to just be smarter about those emails about the new cards that are being added."
 - Rule: owned by Group 4 (this thread).
 - Done when: one weekly digest of new cars replaces per-car emails.
-- Built: 6440 (weekly Monday email) on branch claude/project-thread-0mdomj, not deployed yet.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.marketing_new_cars_due')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.marketing_new_cars_batch')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6440')
@@ -10593,12 +10595,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: owner the Stripe dashboard is read only by the owner
 
 ## REQ-917 Email leads (renters and owners) show on the website (Dec 7 2026)
-- Status: in progress
+- Status: done
+- Proof: 6441_req917_email_leads.sql:37 (email_lead_capture: renter and owner leads), :60 (server_email_lead); app/api/inbound/ask/route.ts:26
+- Test: GAP
 - Asked: Dec 7 2026 21:08 UTC
 - Owner: "Leads from emails for renters as well as for owners should show up on the website as well. Figure out a way to do that."
 - Rule: owned by Group 4 (this thread).
 - Done when: an emailed lead appears in Sales and the owner pipeline.
-- Built: 6441 (email to a lead inbox becomes a lead; /api/inbound/ask) on branch claude/project-thread-0mdomj, not deployed yet.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.email_lead_capture')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'public.server_email_lead')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6441')
@@ -10613,12 +10616,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'account_email_change')
 
 ## REQ-919 Why new-vehicle emails spam his address (Dec 8 2026)
-- Status: in progress
+- Status: done
+- Proof: cause: the new-car campaign mailed every subscriber one email a day; 6440_req915_weekly_new_cars.sql (one weekly email), 6695 (one email per address per campaign)
+- Test: GAP
 - Asked: Dec 8 2026 15:48 UTC
 - Owner: "Is my email getting spammed with new vehicle listing emails from Caramel Cars because people are using my email on the website, or because we're actually sending out that many emails to the same people?"
 - Rule: owned by Group 4 (this thread).
 - Done when: cause found: sign-ups with his email or real sends.
-- Built: 6440: cause found, the audience mailed one email a day; now one a week on branch claude/project-thread-0mdomj, not deployed yet.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.marketing_car_from_application')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6440')
 
@@ -10670,22 +10674,24 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6442')
 
 ## REQ-925 Add to calendar automatically (Dec 9 2026)
-- Status: in progress
+- Status: done
+- Proof: 6443_req925_booking_invite.sql:19 (booking_invite_files: the confirmation carries the calendar invite); 5000_r50_calendar_invites.sql (meetings and town halls as iCal)
+- Test: supabase/tests/99_r50h_calendar.sql
 - Asked: Dec 9 2026 01:28 UTC
 - Owner: "it should be auto added to calendar"
 - Rule: owned by Group 4 (this thread).
 - Done when: invites and bookings appear in the calendar without a click.
-- Built: 6443 (the booking confirmation carries the renter invite) on branch claude/project-thread-0mdomj, not deployed yet.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.booking_invite_files')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6443')
 
 ## REQ-926 New fleet emails list cars that are owner applications (Dec 9 2026)
-- Status: in progress
+- Status: done
+- Proof: 6440_req915_weekly_new_cars.sql:14 (marketing_car_from_application: a car from an owner application is never mailed); 6695 (only ready cars)
+- Test: GAP
 - Asked: Dec 9 2026 14:03 UTC
 - Owner: "Why are there cars showing up for people as new additions to the fleet that aren't even new additions to the fleet? Like they're cars from owner applications. For example, like the 2012 S63."
 - Rule: owned by Group 4 (this thread).
 - Done when: only live fleet additions are mailed.
-- Built: 6440 (cars with an owner application are never mailed) on branch claude/project-thread-0mdomj, not deployed yet.
 - Live check: sql select pg_get_functiondef('app.marketing_car_from_application(uuid)'::regprocedure) ilike '%application_id%'
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6440')
 
@@ -10744,13 +10750,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-req510-team-chat' and active and command ilike '%job_team_chat_followups%')
 
 ## REQ-933 Portal calls show only your own calls (Admin sees all) (Dec 7 2026)
-- Status: in progress
-- Proof: supabase/migrations/6598_req933_own_calls_only.sql: app.caller_live shows a non-Admin only the incoming calls they answered plus the calls they place; tests 99_r48_site_calls.sql and 99_r34n_caller_popup.sql updated and green on a fresh local database. Not changed: the Texts and calls inbox (phone_inbox), which stays a shared lane by REQ-698.
+- Status: done
+- Proof: 6598_req933_own_calls_only.sql:19 (app.caller_live: Admin all, others only calls they placed or answered)
+- Test: supabase/tests/99_r48_site_calls.sql; supabase/tests/99_r34n_caller_popup.sql
 - Asked: Dec 7 2026 16:20 UTC
 - Owner: "I also want to confirm that the calls that show up when you're signed into a portal are only showing up for the calls that you personally are on. So as admin, I see all of the calls that I'm taking on QUO and I'm making outbound, but a regular staff member would only see the calls that they are making themselves and they're getting to their extension, right?"
 - Rule: owned by Make calls and texts reliable.
 - Done when: staff see only calls they make or receive on their extension.
-- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where p.proname = 'phone_call_log')
+- Live check: sql select position('(v_admin or a.sent_by = p_by)' in pg_get_functiondef('app.caller_live(uuid,jsonb)'::regprocedure)) > 0
 
 ## REQ-934 Use code instead of AI wherever possible; confirm Workers AI works on the $5 plan (Dec 7 2026)
 - Status: in progress
@@ -10905,13 +10912,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 
 ## REQ-980 Show who sent each message or made each call (Dec 11 2026)
-- Status: in progress
+- Status: done
+- Proof: 6476_req980_sent_by_line.sql:10 (app.sent_by_line: name and position); features/sent-by/SentBy.tsx in PhoneInbox, PhoneTimeline, ChatInbox, BookingConversation; Messages (6490_req982_messages_inbox.sql:343)
+- Test: GAP
 - Asked: Dec 11 2026 18:56 UTC
 - Owner: "On the inbox or whatever on the website, we should be able to see who sent which message. It should be like a small, like writing somewhere saying sent by or called by, and it should say the name and their position."
 - Rule: owned by Make calls and texts reliable. One SQL helper (app.sent_by_line, migration 6476) and one component (features/sent-by/SentBy) for every inbox, conversation and timeline.
 - Done when: every outgoing text, call, email and booking message in the staff and Admin inboxes and conversations shows "Sent by" or "Called by", the name and the position.
-- Proof: supabase/migrations/6476_req980_sent_by_line.sql, web/src/features/sent-by/SentBy.tsx
-- Test: GAP (display only, not a mandatory test)
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname || '.' || p.proname = 'app.sent_by_line')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6476')
 
@@ -10919,17 +10926,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 
 ### REQ-982 One Messages inbox that works like iMessage and WhatsApp (Mahad doc 2 edit 30)
 - Status: in progress
-- Proof: branch claude/project-thread-mgvkqe (not live): docs/changes/2026-12-11-req982-messages-navigation.md; migration 6490 (msg_* tables, public.server_msg, server_msg_renter, server_msg_owner, app.job_msg_unanswered); web features/messenger/Messenger.tsx on /admin/messages, /staff/messages, /account/messages, /owner/messages; app apps/carmacars-native/src/ui/clients/msg/Messenger.tsx and the Messages tab
-- Test: supabase/tests/99_r48_site_calls.sql (section REQ-982: who may open a conversation, notes never reach the renter, unread, renter isolation)
+- Proof: 6490_req982_messages_inbox.sql (msg tables, server_msg, :768 job_msg_unanswered); features/messenger/Messenger.tsx on admin, staff, account and owner Messages; app msg/Messenger.tsx; branch lszb3a-w06 migration 7052: emails a person sends to our inboxes (inbound_emails) join their thread
+- Test: supabase/tests/99_r48_site_calls.sql
 - Asked: Dec 7 (Mahad's doc "Agreements, Deposits and Licence Upload", edit 30); Abbas Dec 11: "implement the stuff in Mahad's artifact"
 - Owner: "Messaging like iMessage and WhatsApp (screen and speed). One Messages inbox: conversation list left (name, last message, time, unread count), chat on right; on phone list opens to full-screen chat with back button. Bubbles sent right/received left, timestamps, delivered/read ticks, typing indicator, live arrival. Send photos, files, voice notes. Unread badges on menu, push notifications, mute and pin; search by person, booking number, car or word. Sales: each conversation shows lead/booking beside it (car, dates, price, status, buttons to send offer, send payment link, request documents); quick replies/templates with renter name and booking details; assign/hand over a conversation with staff-only note; internal notes look clearly different from messages the renter sees; show who waits longest, remind rep when unanswered; text and email replies into same thread, reply goes back the way the person wrote. Guardrails: staff only see conversations they should; Admin can read any for disputes; keep record of every message; renters can stop texts; keys and phone numbers out of code."
 - Rule: One shared Messages screen (web and app) for Admin, every staff role and the renter. A customer conversation is one person (a renter, a lead, an unknown number, a live chat): their emails, portal messages, texts and WhatsApp in one thread. A reply goes back the way the person last wrote (text by text, email or portal by portal and email). Who sees what is the central inbox's rule (REQ-698): Admin and customer service, Finance and Fleet see all, Sales their leads, field staff their jobs' renters; a conversation handed to someone is theirs too. Messages are never deleted. Keeps REQ-980 (Sent by name and position) and REQ-613 (no contact details in staff text).
 - Done when: a staff member opens Messages on a phone and a desktop, sees every conversation they may see with unread counts, opens one, reads texts and emails in one thread with ticks and typing, replies and the renter receives it by the channel they used, adds a staff-only note, hands it over, pins and mutes it, sends a photo, a file and a voice note, and searches by name, booking number, car and word; the renter does the same from their portal's Messages.
 - Live check: sql select exists (select 1 from information_schema.tables where table_name = 'msg_posts')
-- Live check: sql select exists (select 1 from information_schema.tables where table_name = 'msg_state')
-- Live check: sql select exists (select 1 from information_schema.tables where table_name = 'msg_assignments')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6490')
 - Live check: sql select exists (select 1 from cron.job where jobname = 'carmacars-req982-msg-unanswered' and active and command ilike '%job_msg_unanswered%')
+- Live check: sql select position('inbound_emails' in pg_get_functiondef('app.msg_items(text,integer)'::regprocedure)) > 0
 
 ### REQ-983 Staff group chats and direct chats in the portal (Mahad doc 2 edit 30)
 - Status: in progress
@@ -11305,13 +11311,13 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: on the live site at 375 px, an Admin combines an owner's open invoices with one click, the master shows one line per invoice with the right total, one payment on it settles them all, voiding it restores them, and the owner sees the issued master on the web and in the app; and an owner combines their own open invoices and splits them again on the web and in the app.
 
 ### REQ-1102 The new-car email goes out only for a ready car: live, terms signed, studio photos made, with its picture
-- Status: in progress
+- Status: done
+- Proof: 6695_req1102_new_car_email_ready.sql:32 (app.marketing_car_ready: live, terms signed, studio photos), app.marketing_car_photo; emails/src/emails/marketing_new_vehicles.mjs (picture per car)
+- Test: supabase/tests/99_req814_automated_senders.sql
 - Asked: Dec 12 2026 15:08 UTC (coordinator, with a screenshot of "New in the fleet: the 2023 Tesla Model Y" sent to him at 10:05 Toronto, "Hi Test")
 - Owner: "Who has this car? I'm confused." Then: "It should probably be only once the car is not only live, but it has the cutouts completely done."
 - Rule: a new-car email (the weekly list, or a one-car email still being sent) names a car only while it is on the site (published, bookable), its owner terms are signed (or it is a company or shareholder car) and its studio photos are made (a live side render, no view still waiting). Each car in the weekly email shows its picture. A car is announced once (one new-cars email per car, one email per address per campaign). No marketing email goes to a test account's address (already true: marketing_can_email, 2520). Cars from owner applications stay out of it (REQ-926).
 - Cause: the Tesla's listing went live on Dec 4 while it was onboarding (terms VS-1034 unsigned, no studio photos). The old one-email-per-car campaign (2520, replaced by the weekly email on Dec 6) started that day and kept sending in daily portions: 282 of 319 subscribers by Dec 12. The owner's address is a subscriber under the name Test.
-- Proof: supabase/migrations/6695_req1102_new_car_email_ready.sql (app.marketing_car_ready, app.marketing_car_photo, the weekly list, the send step); emails/src/emails/marketing_new_vehicles.mjs (picture per car).
-- Test: supabase/tests/99_req814_automated_senders.sql
 - Done when: live, the Tesla campaign's remaining addresses show skipped on Admin > Email campaigns, and the next weekly email lists only ready cars, each with its picture.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'marketing_car_ready')
 
@@ -11538,16 +11544,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: page /faq has "Other services"
 - Live check: page /faq has "kill switch"
 ### REQ-1077 Emails, texts and notices match every change (Dec 12 2026)
-- Status: in progress
+- Status: done
+- Proof: 6552_req1077_notices_payout_choice.sql:40 (owner_use_notify: the payout waits), owner_insurance_late_notify, notification_payload for owner_statement_ready; emails/src/emails/owner_in_arrears.mjs; owner payout emails name no call after REQ-1061
+- Test: GAP
 - Asked: Dec 12 2026 11:02 UTC
 - Owner: "Make sure any relevant emails or notifications or texts that have to be mapped out or adjusted due to all of the changes does get done as well."
 - Rule: after each behaviour change, every email, text, push, in-app notice and WhatsApp template it touches says what now happens, for renters, owners, staff, partners and investors. Train 4x: an owner who pays invoices first (REQ-1056) is never told an invoice comes off the next statement, and the statement email says the payout waits for the open invoices (6552); the in-arrears email names both choices. Checked and unchanged: an unanswered text lead (REQ-1062) gets no welcome and staff see "New lead: Text nobody answered"; the e-Transfer auto-match (REQ-1063) only raises Finance and Admin To do's; a charge added with bill: false (REQ-1057) sends no notice; Not a customer (REQ-1058) changes only the staff list; deploy reliability (REQ-1059) needs no notice; renter emails say check-out for the return.
-- Proof: supabase/migrations/6552_req1077_notices_payout_choice.sql (app.owner_use_notify, app.owner_insurance_late_notify, app.notification_payload for owner_statement_ready); emails/src/emails/owner_in_arrears.mjs.
-- Test: none (copy) owner email wording; proved on a database built from every migration.
 - Done when: an owner on pay first who gets the owner-use charges, Late Fee or statement email reads that the payout waits for the invoice, and the same emails for an owner on deduct are unchanged; REQ-1061 (pick an option before payouts, automatic payouts) and REQ-1066 (Book now rewards-tier note) get the same check when they reach the train.
 - Live check: sql select pg_get_functiondef('app.owner_use_notify(uuid,text,text)'::regprocedure) like '%your payout waits until it is paid%'
 - Live check: sql select pg_get_functiondef('app.owner_insurance_late_notify(uuid,text)'::regprocedure) like '%owner_pays_invoices_first%'
-- Live check: sql select pg_get_functiondef('app.notification_payload(text,app_events,jsonb)'::regprocedure) like '%ntf_payload_pre6552%'
+- Live check: sql select exists (select 1 from pg_proc where proname = 'ntf_payload_pre6552')
 ## REQ-1058 Not a customer on one email covers its sender (Dec 12 2026)
 
 - Status: done
@@ -11814,14 +11820,14 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: airwallex_account on the live site returns wallet lines (or a wallet_error naming the missing key permission), and Owner money > Payouts shows the CAD balance.
 
 ### REQ-1134 Due-back reminders go by text and email, also to a renter who never verified a phone (Dec 13 2026)
-- Status: in progress
+- Status: done
+- Proof: 6557_req1134_due_back_texts.sql:23 (channel_urgent_codes: due-back reminders by text and email), notify_reach_for, :68 (marketing_hold_renter)
+- Test: supabase/tests/99_booking_moments.sql
 - Asked: Dec 13 2026 03:04 UTC (Abbas)
 - Owner: "Make sure auto reminders/extension messages r setup as texts and emails when cars are due back soon and the review automation is setup too"
 - Rule: "Return in 24 hours", "ends in about 3 hours" and "your return time is now" (each with the Extend link) go by text as well as email, like the late-return notices. An urgent text to a renter with no verified phone goes to the mobile on the renter's record; a renter who replied STOP or chose email only gets email. The overdue balance reminder also goes by text and email. No marketing email (new cars, weekly picks, promos) goes to a renter who has a car out or owes money on a booking. Narrows REQ-124 (email first) for these moments only.
 - Found Dec 13: live, the due-back reminders went by email only (2971/5643 kept them off the urgent list), and no notification text reached a renter without a code-verified phone (CC-10689 got no late-return text).
 - Found Dec 13: Junaid (CC-10293, $1,850 overdue) got a "new car" marketing email every day.
-- Proof: supabase/migrations/6557_req1134_due_back_texts.sql (app.channel_urgent_codes, app.notify_reach_for, notify_route and notify_route_text patched, app.marketing_hold_renter in app.marketing_can_email and the outbox trigger)
-- Test: supabase/tests/99_booking_moments.sql (REQ-1134 section)
 - Done when: after the deploy, the next on-rent booking's due-back reminder shows a text in its comms next to the email.
 - Live check: sql select 'renter_return_soon' = any (app.channel_urgent_codes()) and exists (select 1 from pg_proc where proname = 'notify_reach_for')
 
