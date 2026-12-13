@@ -40,7 +40,7 @@ export const usd = (n: number | null | undefined) => {
 
 /** What allowing paid usage would cost at the current rates: per unit, a typical day above the allowance, and the cap. */
 export function paidCost(s: Pick<ServiceState, 'service' | 'unit' | 'usd_per_unit' | 'included' | 'period' | 'pause_mode' | 'upgrade_text' | 'overage_usd'> & { used?: number }): { rate: string; example: string; canPay: boolean } {
-  if (s.pause_mode === 'hold') return { rate: 'The free plan cannot pay for more.', example: s.upgrade_text ?? 'Upgrade the plan to send more.', canPay: false };
+  if (s.pause_mode === 'hold') return { rate: 'The free plan cannot pay for more.', example: s.upgrade_text ?? 'It stops at the free allowance and starts again at the next period.', canPay: false };
   if (!s.usd_per_unit) return { rate: 'Not billed by use.', example: s.upgrade_text ?? 'Nothing to pay.', canPay: false };
   const per = (n: number, label: string) => `${usd(s.usd_per_unit! * n)} per ${n.toLocaleString('en-US')} ${label}`;
   switch (s.service) {
@@ -137,7 +137,7 @@ export interface EmailToday { day_used: number; cf_today?: number; cf_day_budget
   fallback_today?: number; cf_month?: number; cf_included?: number; cf_left?: number; held?: number;
   /** 2570: Amazon SES's day (email_pace): sent today, the day's maximum (email_ses_daily_max) and what is left */
   ses_today?: number; ses_day_budget?: number; ses_left?: number }
-/** "Cloudflare 25 of 100, Resend 6 of 100" (Resend's count includes the sign-in emails Supabase Auth sends through it) */
+/** "Cloudflare 25 of 100, Resend 6 of 100" (Resend's count includes the site's sign-in emails, sent through it) */
 export function emailTodayLine(p: EmailToday): string {
   const n = (x: number) => x.toLocaleString('en-US');
   const auth = p.auth_today ?? 0;
@@ -150,7 +150,7 @@ export function emailTodayLine(p: EmailToday): string {
   if (typeof p.ses_day_budget !== 'number' || (p.cf_day_budget ?? 0) > 0 || cf > 0) parts.push(`Cloudflare ${of(cf, p.cf_day_budget)}`);
   parts.push(`Resend ${of(resend, p.resend_day_budget)}`);
   let line = parts.join(', ');
-  if (auth > 0) line += ` (Resend's count includes ${n(auth)} sign-in email${auth === 1 ? '' : 's'}: Supabase Auth sends them through Resend)`;
+  if (auth > 0) line += ` (Resend's count includes ${n(auth)} sign-in email${auth === 1 ? '' : 's'}: sign-in emails go through Resend)`;
   if (p.fallback_today) line += `; ${n(p.fallback_today)} went through Resend after a Cloudflare error`;
   return line;
 }
