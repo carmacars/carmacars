@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 
 // REQ-318: every page of the budget has numbers, the numbers keep to the limits unless the page says why not, and the
-// portals are all covered. web/tests/e2e/response-budget.spec.ts measures against this file.
+// portals are all covered. web/tests/lint/response-budget.mjs measures the live public pages against this file every night.
 const root = new URL('../../../', import.meta.url);
 const B = JSON.parse(readFileSync(new URL('docs/perf/response-budget.json', root), 'utf8')) as {
   limits: { ttfb_ms: number; fcp_ms: number };
@@ -26,4 +26,11 @@ test('response budget: public, renter, owner, admin and staff are all covered, a
     const dir = p.path === '/' ? 'app' : `app${p.path.replace(/^(\/[^/]+)\/.*$/, '$1').replace(/\/$/, '')}`;
     assert.ok(existsSync(new URL(`web/src/${dir}`, root)) || p.path.startsWith('/cars/'), `${p.path} has a folder under web/src/app`);
   }
+});
+test('REQ-318: the nightly live check fails a page whose first byte p75 is over its budget', async () => {
+  const { overBudget, p75 } = await import('./response-budget.ts');
+  assert.equal(p75([100, 400, 120, 110, 130]), 130);
+  const pages = B.pages.filter((p) => p.path === '/' || p.path === '/cars');
+  assert.deepEqual(overBudget(pages, { '/': [90, 95, 100, 110, 900], '/cars': [250, 260, 240, 300, 210] }), [{ path: '/cars', p75: 260, budget: 200 }]);
+  assert.deepEqual(overBudget(pages, {}), []);
 });
