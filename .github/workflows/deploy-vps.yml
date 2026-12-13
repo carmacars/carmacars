@@ -292,6 +292,14 @@ jobs:
         if: inputs.action == 'deploy' && success()
         continue-on-error: true
         run: scripts/deploy/wa-relay.sh announce
+      # REQ-1145: the role agents run on this server (infra/vps/agents); the container starts once CARMA_ANTHROPIC_KEY is set.
+      # A failure here only warns; agents.yml install runs it again.
+      - name: Role agents on the server
+        if: inputs.action == 'deploy' && success()
+        continue-on-error: true
+        env:
+          CARMA_ANTHROPIC_KEY: ${{ secrets.CARMA_ANTHROPIC_KEY }}
+        run: scripts/deploy/agents.sh install
       - name: Remove the settings file
         if: always()
         run: rm -f "$RUNNER_TEMP/web.env" "$RUNNER_TEMP/web-image.tgz" web/.env.production

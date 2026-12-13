@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# REQ-1145: the role agents (office-agent/, REQ-781/856/1071) run on the company's server as a container, not on an office PC.
+# Run by the deploy-vps job (install) and by .github/workflows/agents.yml. Nothing here needs the owner's laptop.
+#   agents.sh install    the runner's files to the server, its image built, the container started once the Anthropic key is there
+#                        (idempotent). CARMA_ANTHROPIC_KEY (the repository secret) is written to the server when set; when it is
+#                        not set the key already on the server is kept. The agents' own site keys are made ON the server the
+#                        first time (see keys) and never leave it.
+#   agents.sh keys       new site keys for every agent account (Admin > Agents "Set up all agents", done on the server): the
+#                        earlier "office agent" keys are revoked, so an old office PC runner stops at once
+#   agents.sh status     container state, the month's spend ledger, which keys are set (never their values), the last log lines
+#   agents.sh academy    each agent takes the quiz of its role's academy path (needed before a role can be switched on)
+#   agents.sh once       each role signs in and takes one waiting item (the live test)
+#   agents.sh stop       the container stopped (the agents take nothing; Admin > Agents switches single roles off)
+# Environment: VPS_SSH_KEY (as web-vps.sh); CARMA_ANTHROPIC_KEY optional (install only). Never echo a secret value.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$HERE/../.." && pwd)"
+say() { echo "[agents] $*"; }
+die() { if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::error title=agents::$*"; else echo "ERROR: $*"; fi; exit 1; }
+# shellcheck source=vps.sh
+. "$HERE/vps.sh"
+SRC="$ROOT/office-agent"
+APP=/opt/carmacars/agents
+ST=/var/lib/carmacars-agents
+ROLES="$(node -e "console.log(Object.keys(require('$SRC/roles.json')).join(' '))")"
+
+
+install_agents() {
+  local t="/tmp/carmacars-agents-install"
+  vps_ssh "rm -rf $t && install -d -m 700 $t $t/briefs"
+  vps_scp "$ROOT/infra/vps/agents/Dockerfile" "$ROOT/infra/vps/agents/docker-compose.yml" "$ROOT/infra/vps/agents/make-keys.sh" "$SRC/package.json" "$SRC/package-lock.json" \
+    "$SRC/agent.mjs" "$SRC/sdk-runner.mjs" "$SRC/guardrails.mjs" "$SRC/roles.json" "$t/"
+  vps_scp "$SRC"/briefs/*.md "$t/briefs/"
+  # the Anthropic key goes over stdin into a root-only file, never on a command line
+  if [ -n "${CARMA_ANTHROPIC_KEY:-}" ]; then
+    printf 'CARMA_ANTHROPIC_KEY=%s\n' "$CARMA_ANTHROPIC_KEY" | vps_ssh "umask 077 && cat > $t/anthropic.env"
+  fi
+  vps_ssh "sudo ROLES='$ROLES' bash -s" <<REMOTE
+set -euo pipefail
+install -d -m 755 $APP $APP/briefs
+install -m 755 $t/make-keys.sh $APP/make-keys.sh
+install -d -m 700 -o 1000 -g 1000 $ST
+changed=0
+for f in Dockerfile docker-compose.yml package.json package-lock.json agent.mjs sdk-runner.mjs guardrails.mjs roles.json; do
+  cmp -s $t/\$f $APP/\$f || { install -m 644 $t/\$f $APP/\$f; changed=1; }
+done
+for f in $t/briefs/*.md; do b=\$(basename \$f); cmp -s \$f $APP/briefs/\$b || { install -m 644 \$f $APP/briefs/\$b; changed=1; }; done
+touch $APP/agents.env; chmod 600 $APP/agents.env
+if [ -f $t/anthropic.env ]; then
+  if ! grep -qxF -f $t/anthropic.env $APP/agents.env; then
+    { grep -v '^CARMA_ANTHROPIC_KEY=' $APP/agents.env || true; cat $t/anthropic.env; } > $APP/agents.env.new
+    install -m 600 $APP/agents.env.new $APP/agents.env; rm -f $APP/agents.env.new; changed=1
+    echo "[agents] Anthropic key updated on the server"
+  fi
+fi
+grep -q '^CARMA_SITE=' $APP/agents.env || { echo 'CARMA_SITE=https://carmacars.ca' >> $APP/agents.env; changed=1; }
+grep -q '^CARMA_KEY_' $APP/agents.env || { APP=$APP ROLES="\$ROLES" $APP/make-keys.sh; changed=1; }
+rm -rf $t
+cd $APP
+if ! grep -q '^CARMA_ANTHROPIC_KEY=.' agents.env; then
+  docker compose build -q 2>&1 | tail -3 || true
+  echo "[agents] installed, NOT started: no Anthropic key yet (repository secret CARMA_ANTHROPIC_KEY, then run agents.yml install)"
+  exit 0
+fi
+if [ "\$changed" = 1 ] || ! docker ps --format '{{.Names}}' | grep -qx carmacars-agents; then
+  docker compose up -d --build 2>&1 | tail -5
+  echo "[agents] runner started"
+else
+  echo "[agents] runner already running the same files"
+fi
+REMOTE
+}
+
+keys() {
+  vps_ssh "sudo ROLES='$ROLES' bash -s" <<REMOTE
+set -euo pipefail
+[ -x $APP/make-keys.sh ] || { echo "[agents] not installed yet: run install first"; exit 1; }
+APP=$APP ROLES="\$ROLES" $APP/make-keys.sh
+if docker ps --format '{{.Names}}' | grep -qx carmacars-agents; then cd $APP && docker compose up -d --force-recreate 2>&1 | tail -2; fi
+REMOTE
+}
+
+status() {
+  vps_ssh "sudo bash -s" <<REMOTE
+if [ ! -d $APP ]; then echo "not installed"; exit 0; fi
+echo "keys set: \$(sed -n 's/^\(CARMA_[A-Z_]*\)=.\+/\1/p' $APP/agents.env | tr '\n' ' ')"
+echo "ledger: \$(cat $ST/spend.json 2>/dev/null || echo 'no run yet')"
+docker ps -a --format 'container: {{.Names}} {{.Status}}' | grep carmacars-agents || echo "container: not created"
+docker logs --tail 40 carmacars-agents 2>&1 | sed 's/cc_live_[A-Za-z0-9_-]*/cc_live_(hidden)/g; s/sk-ant-[A-Za-z0-9_-]*/sk-ant-(hidden)/g' || true
+REMOTE
+}
+
+oneoff() {
+  local flag="$1"
+  vps_ssh "sudo bash -s" <<REMOTE
+set -euo pipefail
+cd $APP
+grep -q '^CARMA_ANTHROPIC_KEY=.' agents.env || { echo "[agents] no Anthropic key on the server yet"; exit 1; }
+docker compose run --rm --no-deps -T agents node agent.mjs $flag 2>&1 | sed 's/cc_live_[A-Za-z0-9_-]*/cc_live_(hidden)/g; s/sk-ant-[A-Za-z0-9_-]*/sk-ant-(hidden)/g'
+REMOTE
+}
+
+cmd="${1:-}"; shift || true
+case "$cmd" in
+  install) install_agents ;;
+  keys) keys ;;
+  status) status ;;
+  academy) oneoff --academy ;;
+  once) oneoff --once ;;
+  stop) vps_ssh "sudo sh -c 'cd $APP 2>/dev/null && docker compose stop 2>&1 | tail -2 || echo not installed'" ;;
+  *) die "usage: agents.sh install | keys | status | academy | once | stop" ;;
+esac

@@ -63,3 +63,32 @@ test('the runner passes the guard to the SDK as a PreToolUse hook', () => {
   assert.match(readFileSync(new URL('./sdk-runner.mjs', import.meta.url), 'utf8'), /PreToolUse[\s\S]*permissionDecision: 'deny'/);
   assert.match(readFileSync(new URL('./agent.mjs', import.meta.url), 'utf8'), /guard: \(tool, input\) => guardCall\(role, tool, input\)/);
 });
+
+// REQ-1145 (Dec 13): the agents run on the server. Their site keys are made there: only hashes reach the database, nothing secret is
+// printed, the secrets land in a root-only file, and the Anthropic key never goes on a command line.
+test('server keys: hashes to the database, secrets only in a mode 600 file, nothing secret printed', async () => {
+  const { mkdtempSync, writeFileSync, readFileSync: rd, statSync, chmodSync } = await import('node:fs');
+  const { execFileSync } = await import('node:child_process');
+  const { createHash } = await import('node:crypto');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const dir = mkdtempSync(join(tmpdir(), 'mk-'));
+  const psql = join(dir, 'psql');
+  writeFileSync(psql, `#!/bin/bash\nin=$(cat)\necho "$*" >> ${dir}/args\ncase "$in" in *coalesce*) echo 11111111-2222-3333-4444-555555555555;; esac\n`); chmodSync(psql, 0o755);
+  writeFileSync(join(dir, 'agents.env'), 'CARMA_ANTHROPIC_KEY=keep\nCARMA_KEY_CS=old\n');
+  const out = execFileSync(new URL('../infra/vps/agents/make-keys.sh', import.meta.url).pathname, { env: { ...process.env, APP: dir, ROLES: 'cs sales', PSQL: psql }, encoding: 'utf8' });
+  assert.doesNotMatch(out, /cc_live_/);
+  const env = rd(join(dir, 'agents.env'), 'utf8');
+  assert.equal(statSync(join(dir, 'agents.env')).mode & 0o777, 0o600);
+  assert.match(env, /^CARMA_ANTHROPIC_KEY=keep$/m);
+  assert.doesNotMatch(env, /CARMA_KEY_CS=old/);
+  const args = rd(join(dir, 'args'), 'utf8');
+  for (const role of ['CS', 'SALES']) {
+    const secret = env.match(new RegExp(`^CARMA_KEY_${role}=(cc_live_[A-Za-z0-9_-]{43})$`, 'm'))[1];
+    assert.ok(!args.includes(secret), 'the secret never reaches the database');
+    assert.ok(args.includes(createHash('sha256').update(secret).digest('hex')), 'its hash does');
+  }
+  const deploy = rd(new URL('../scripts/deploy/agents.sh', import.meta.url), 'utf8');
+  assert.doesNotMatch(deploy, /vps_ssh "[^"]*\$CARMA_ANTHROPIC_KEY/, 'the Anthropic key goes over stdin, never on a command line');
+  assert.match(rd(new URL('./agent.mjs', import.meta.url), 'utf8'), /CARMA_STATE_DIR \|\| HERE, 'spend\.json'/, 'the ledger lives in the server state folder');
+});
