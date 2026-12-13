@@ -10268,5 +10268,15 @@
   "done_when": "every renter, staff, owner and Admin screen drawn from a website page shows the website's cards, spacing, type and colours (side-by-side web 393 vs app 393), layout-check reports 0 problems, and a build carries it.",
   "reason": "before and after shots in /mnt/project-files/app-polish/. Dec 13: public place and landing pages in the app get the site's hero buttons, dark fact tiles and the sticky price bar (PageDoc.actions, page.tsx HeroAction and Facts); renter, owner, sales and Admin home screens check...",
   "test": "none (layout) shots in app-polish; layout-check run on the next build."
+ },
+ {
+  "id": "REQ-1145",
+  "title": "Every lead gets an instant reply, then an answer, then the team, on every channel (Dec 13 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 13 2026 21:07 UTC (Abbas, project thread)",
+  "done_when": "6780 is live, a test text and a test email to contact@ each get the instant reply within a minute and an answer, and app.lead_unanswered() lists nothing older than 15 minutes.",
+  "reason": "migrations/6780_req1145_lead_auto_replies.sql, web/src/server/auto-reply.ts (inboundAck, answer step), web/src/server/chat.ts (channelAnswer), web/src/server/phone.ts, web/src/app/api/inbound/ask/route.ts, web/src/app/api/webhooks/meta/route.ts, web/src/features/chat/...",
+  "test": "supabase/tests/99_phone_gate.sql (section 7); web/src/features/chat/rules.test.ts (REQ-1145); web/src/features/auto-reply/faq.test.ts (REQ-1145)"
  }
 ]

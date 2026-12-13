@@ -4,7 +4,7 @@ import { rpc } from '@/lib/db/repo';
 import { jobAuthorized } from '@/server/job-auth';
 import { parseMime, plainAddress } from '@/features/turo/email';
 import { robotEmail } from '@/features/auto-reply/faq';
-import { autoReply } from '@/server/auto-reply';
+import { autoReply, inboundAck } from '@/server/auto-reply';
 
 // AI auto-replies by email (release 36, migration 2110). The Worker's email handler (custom-worker.ts) posts each email sent
 // to in.carmacars.ca that is not for trips@ here first, as raw MIME with the jobs' token. 404: not one of the inboxes of
@@ -33,12 +33,18 @@ export async function POST(req: Request) {
   if (!from || robotEmail(m.headers, `${m.from} ${from}`)) return NextResponse.json({ handled: true, skipped: 'automatic or our own' });
   // REQ-917 (6441): every real email to a lead inbox is a lead, once (the message id), in Sales or the owner pipeline
   const ref = m.messageId || `${m.subject}|${m.text.slice(0, 200)}`;
+  let duplicate = false;
   if (leadKind) {
     try {
-      await rpc('server_email_lead', { p: { from, name: displayName(m.from), subject: m.subject, body: m.text.split(/\n(?:>|On .{0,120}wrote:|-- ?\n|_{5,})/)[0]!.slice(0, 3000), inbox: local, ref } as unknown as Json }, SR);
+      const l = (await rpc('server_email_lead', { p: { from, name: displayName(m.from), subject: m.subject, body: m.text.split(/\n(?:>|On .{0,120}wrote:|-- ?\n|_{5,})/)[0]!.slice(0, 3000), inbox: local, ref } as unknown as Json }, SR)) as unknown as { duplicate?: boolean } | null;
+      duplicate = !!l?.duplicate;
     } catch (e) { console.error('inbound email lead', e instanceof Error ? e.message.slice(0, 200) : 'failed'); }
   }
-  if (!answered) return NextResponse.json({ handled: true, status: 'lead' });
+  // REQ-1145: every inbox that makes a lead is answered too (it was help@ only): 1. the instant "we got it" email (the REQ-1104
+  // confirmation, once a day), 2. the answer below, 3. the lead above and the 6780 watch. A message seen before gets nothing.
+  if (duplicate) return NextResponse.json({ handled: true, status: 'duplicate' });
+  const ack = await inboundAck('email', from, displayName(m.from) || null, `${m.subject}\n${m.text.slice(0, 800)}`);
+  if (!answered && !ack.answer) return NextResponse.json({ handled: true, status: 'lead' });
   // the question: the subject and the new part of the message (quoted replies and signatures cut)
   const body = m.text.split(/\n(?:>|On .{0,120}wrote:|-- ?\n|_{5,})/)[0]!.slice(0, 1500);
   // REQ-732: the email is accepted at once. The server's own model takes as long as it needs, then its answer goes out as a

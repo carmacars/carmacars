@@ -3,7 +3,7 @@ import { rpc } from '@/lib/db/repo';
 import { env } from '@/lib/env';
 import { incomingCalls, incomingMedia, incomingMessages, sendMetaReply, verifyMetaSignature } from '@/integrations/meta-messaging';
 import { vendorInvoiceFromWhatsApp } from '@/server/vendor-invoice-bot';
-import { autoReply } from '@/server/auto-reply';
+import { autoReply, inboundAck } from '@/server/auto-reply';
 import { sameSecret } from '@/lib/security/same-origin';
 
 // AI auto-replies on Messenger, Instagram and WhatsApp (release 36, migration 2110): Meta's webhook. GET is Meta's check
@@ -61,12 +61,20 @@ export async function POST(req: Request) {
         if (!cfg.on[m.channel]) continue;
         // a WhatsApp delivery for another number of the account is not ours to answer
         if (m.channel === 'whatsapp' && m.to && cfg.whatsapp_phone_id && m.to !== cfg.whatsapp_phone_id) continue;
+        const send = (text: string) => sendMetaReply({ channel: m.channel, to: m.sender, text, version: cfg.graph_version, pageToken: cfg.page_token,
+          whatsappToken: env().WHATSAPP_TOKEN ?? null, whatsappPhoneId: cfg.whatsapp_phone_id });
         try {
+          // REQ-1145: 1. the instant fixed line (once a day), 2. the answer, 3. the hand-over To do when unsure
+          const ack = await inboundAck(m.channel, m.sender, null, m.text);
+          if (ack.sent && ack.text) {
+            const r = await send(ack.text);
+            if (!r.ok) console.warn(`meta instant reply: not sent on ${m.channel} (${r.error ?? 'error'})`);
+          }
+          if (!ack.answer) continue;
           const o = await autoReply(m.channel, m.sender, m.text);
           const text = o.status === 'sent' && o.answer ? o.answer : o.handoff_text ?? null;
           if (!text) continue;
-          const r = await sendMetaReply({ channel: m.channel, to: m.sender, text, version: cfg.graph_version, pageToken: cfg.page_token,
-            whatsappToken: env().WHATSAPP_TOKEN ?? null, whatsappPhoneId: cfg.whatsapp_phone_id });
+          const r = await send(text);
           if (!r.ok) console.warn(`meta auto-reply: not sent on ${m.channel} (${r.error ?? 'error'})`);
         } catch (e) { console.warn(`meta auto-reply: ${e instanceof Error ? e.message.slice(0, 120) : 'error'}`); }
       }

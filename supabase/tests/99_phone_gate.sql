@@ -158,3 +158,40 @@ select test.eq('a car search form sent on the site: its own words', (select payl
 update program_settings set contact_confirm_enabled = false;
 insert into contact_captures (visitor_id, form, email) values (test.id('pg-vis-g'), 'contact', 'pg_off@example.test');
 select test.eq('Program settings switch it off', (select count(*)::text from notification_outbox where code = 'contact_confirm' and to_address = 'pg_off@example.test'), '0');
+
+-- ================================================================ 7. REQ-1145 (6780): every text, email and Meta message gets the instant reply once a day, and the watch
+update program_settings set contact_confirm_enabled = true, auto_reply_messenger = true;
+select test.pg_do('a1', 'server_inbound_ack', '{"channel": "sms", "sender": "(647) 555-0194", "body": "Do you have a minivan for Dec 23?"}');
+select test.eq('a text: the instant "we got it" text, the answer may follow',
+  (test.pgv('a1') ->> 'sent') || '/' || (test.pgv('a1') ->> 'answer') || '/' || (select count(*) || '/' || bool_and(body like '%Thanks for your message%' and body !~ '@') from phone_outbox where to_number = '+16475550194' and sms_kind = 'contact_confirm'),
+  'true/true/1/true');
+select test.eq('a second text the same day: no second "we got it"', app.inbound_ack('{"channel": "sms", "sender": "+16475550194", "body": "Hello?"}') ->> 'sent', 'false');
+select app.phone_thread_for('+16475550195');
+insert into phone_activity (thread_id, kind, direction, body, started_at) select id, 'text', 'out', 'Hey! Thanks for messaging', now() from phone_threads where number = '+16475550195';
+select test.eq('Quo or a person texted them a moment ago: ours is not sent, the answer still may be',
+  (select (r ->> 'sent') || '/' || (r ->> 'answer') from (select app.inbound_ack('{"channel": "sms", "sender": "+16475550195", "body": "What cars do you have?"}') r) x), 'false/true');
+select test.eq('a code text gets nothing (REQ-814)', app.inbound_ack('{"channel": "sms", "sender": "+16475550196", "body": "482913"}')::text, '{"why": "staff, owner, opted out or a machine", "sent": false, "answer": false}');
+select test.eq('an Interac notice to rent@ gets nothing', app.inbound_ack('{"channel": "email", "sender": "notify@payments.interac.ca", "body": "INTERAC e-Transfer"}') ->> 'why', 'a machine sender');
+select test.pg_do('a2', 'server_inbound_ack', '{"channel": "email", "sender": "PG_Mail@Example.test", "name": "Mary Hawk", "body": "A partnership"}');
+select test.eq('an email to contact@: the confirmation email, "your email"',
+  (test.pgv('a2') ->> 'sent') || '/' || (select max(payload ->> 'what') || '/' || max(payload ->> 'first_name') from notification_outbox where code = 'contact_confirm' and to_address = 'pg_mail@example.test'),
+  'true/your email/Mary');
+select test.eq('Messenger: the fixed line comes back once a day, with no phone number or address',
+  (select (r ->> 'sent') || '/' || ((r ->> 'text') !~ '@' and (r ->> 'text') !~ '[0-9]{3}[ -.]?[0-9]{4}')::text from (select app.inbound_ack('{"channel": "messenger", "sender": "psid-pg-1", "body": "hi do you rent vans"}') r) x)
+  || '/' || (app.inbound_ack('{"channel": "messenger", "sender": "psid-pg-1", "body": "hello?"}') ->> 'sent'), 'true/true/false');
+select test.eq('WhatsApp stays off until its number id is set', app.inbound_ack('{"channel": "whatsapp", "sender": "16475550198", "body": "hi"}') ->> 'why', 'off');
+-- the watch: a text nobody answered, a chat with no answer; read 20 minutes on so nothing waits on the clock
+select app.phone_thread_for('+16475550197');
+insert into phone_activity (thread_id, kind, direction, body, started_at) select id, 'text', 'in', 'I want a 7 seater on the 23rd', now() from phone_threads where number = '+16475550197';
+insert into chat_conversations (id, visitor_id, email) values (test.id('pg-chat-w'), test.id('pg-vis-w'), 'pg_chatw@example.test');
+insert into chat_messages (conversation_id, sender, body, at) values (test.id('pg-chat-w'), 'visitor', 'Luxury?', now());
+select test.eq('unanswered after 10 minutes: the text and the chat are listed',
+  (select string_agg(channel, ',' order by channel) from app.lead_unanswered(now() + interval '20 minutes') where contact in ('+16475550197', 'pg_chatw@example.test')), 'chat,text');
+select test.eq('not before 10 minutes', (select count(*)::text from app.lead_unanswered(now() + interval '5 minutes') where contact in ('+16475550197', 'pg_chatw@example.test')), '0');
+select app.job_lead_reply_watch(now() + interval '20 minutes');
+select test.eq('the watch raises the urgent alert for each', (select count(distinct e.entity_id)::text from app_events e
+   where e.payload ->> 'rule' = 'lead_unanswered' and e.code = 'staff_alert_urgent' and e.entity_id in (test.id('pg-chat-w'), (select id from phone_threads where number = '+16475550197'))), '2');
+insert into chat_messages (conversation_id, sender, body, at) values (test.id('pg-chat-w'), 'ai', 'We have luxury cars.', now() + interval '1 minute');
+insert into phone_activity (thread_id, kind, direction, body, started_at) select id, 'text', 'out', 'Hi, it''s CarmaCars', now() + interval '1 minute' from phone_threads where number = '+16475550197';
+select test.eq('any reply (automatic or a person) takes them off the list', (select count(*)::text from app.lead_unanswered(now() + interval '20 minutes') where contact in ('+16475550197', 'pg_chatw@example.test')), '0');
+select test.eq('a short back-and-forth: five automatic answers a day per sender', (select auto_reply_per_sender_day::text from program_settings limit 1), '5');

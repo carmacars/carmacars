@@ -4,7 +4,7 @@ import type { Json } from '@/lib/db/types';
 import { env } from '@/lib/env';
 import { torontoInstant } from '@/lib/dates';
 import { PAUSE } from '@/features/usage/model';
-import { runAgent, type AgentResult, type ChatFacts, type QuoteResult, type SearchRow, type Turn } from '@/features/chat/agent';
+import { runAgent, type AgentDeps, type AgentResult, type ChatFacts, type QuoteResult, type SearchRow, type Turn } from '@/features/chat/agent';
 import { planStep } from '@/features/chat/rules';
 import { failureNote, handoffFor } from '@/features/chat/reply-path';
 
@@ -47,20 +47,32 @@ async function aiFallback(): Promise<((system: string, user: string) => Promise<
   };
 }
 
-/** The assistant answers one visitor message: a reply stored for the visitor, or a hand-over to a person. */
-export async function answer(token: string, st: VisitorMessageState, text: string): Promise<AgentResult> {
-  const facts = await chatFacts();
-  const t0 = Date.now();
-  // REQ-835: no model. The planner is plain code (features/chat/rules.ts); the price tools and the reply rules are unchanged.
-  const result = await runAgent({
-    facts,
+/** REQ-835: no model. The planner is plain code (features/chat/rules.ts); the price tools and the reply rules are unchanged.
+ *  The same assistant answers the live chat and (REQ-1145) a text, an email or a Meta message. */
+async function agentDeps(lead: AgentDeps['lead']): Promise<AgentDeps> {
+  return {
+    facts: await chatFacts(),
     plan: planStep,
     quote: async (vehicle, from, to) => (await rpc('quote_booking', { p_vehicle: vehicle, p_pickup: from, p_return: to, p_options: {} }, { role: 'anon' })) as unknown as QuoteResult,
     search: async (from, to, filters) => (await rpc('search_available', { p_pickup: from, p_return: to, p_filters: filters as Json }, { role: 'anon' })) as unknown as SearchRow[],
-    lead: async (a) => (await rpc('server_chat_lead', { p_token: token, p: a as unknown as Json }, SR)) as unknown as { ok: boolean; missing?: string; reference?: string },
+    lead,
     instant: torontoInstant,
     ai: await aiFallback()
-  }, { history: st.history ?? [], text, page: st.page, car: st.car, name: st.name, email: st.email, phone: st.phone });
+  };
+}
+
+/** REQ-1145: the assistant's answer to one message that came by text, email or a Meta channel, or null (a person answers).
+ *  It cannot start a booking request there: it points to the car's page instead. */
+export async function channelAnswer(text: string): Promise<{ reply: string; model: string } | null> {
+  const r = await runAgent(await agentDeps(async () => ({ ok: false, missing: 'a booking request sent on the car\'s page at carmacars.ca' })), { history: [], text, email: 'known', phone: 'known' });
+  return r.reply ? { reply: r.reply, model: r.model ?? 'assistant' } : null;
+}
+
+/** The assistant answers one visitor message: a reply stored for the visitor, or a hand-over to a person. */
+export async function answer(token: string, st: VisitorMessageState, text: string): Promise<AgentResult> {
+  const t0 = Date.now();
+  const result = await runAgent(await agentDeps(async (a) => (await rpc('server_chat_lead', { p_token: token, p: a as unknown as Json }, SR)) as unknown as { ok: boolean; missing?: string; reference?: string }),
+    { history: st.history ?? [], text, page: st.page, car: st.car, name: st.name, email: st.email, phone: st.phone });
   const usage = { neurons: result.neurons, model: result.model ?? st.model, ok: result.ok, error: result.error, duration_ms: Date.now() - t0 };
   if (result.reply) {
     await rpc('server_chat_ai_reply', { p_token: token, p: { body: result.reply, car: result.meta.car, meta: result.meta, ...usage } as unknown as Json }, SR);
