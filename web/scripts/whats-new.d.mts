@@ -1,4 +1,5 @@
 export const SECTIONS: Record<string, string>;
+export function sectionOf(heading: string): string | null;
 export const NOTES_DIR: string;
 export const OUT: string;
 export function plain(s: string): string;

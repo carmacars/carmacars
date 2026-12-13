@@ -1699,7 +1699,7 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Asked: Nov 27 00:26
 - Owner: "Test every function of every portal with my Chrome. Extremely thorough"
 - Done when: a written pass covers every function of every portal.
-- Live check: doc docs/testing.md has "every function of every portal"
+- Live check: superseded REQ-1116 every page and click is reviewed on the app and the website (thread "Review every page and click on app and site")
 
 ### REQ-090 Process
 - Status: in progress
@@ -3694,7 +3694,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Owner (Nov 13, Dec 4 audit): "Why are you building out 45 when we're on 44 and that hasn't gone live yet? Just roll it into 44." Added rule: while a release is not live, new requests join it.
 - Done when: the queue and release practice follow the rule, checked at the next release.
 - Amended Nov 29 (seventh pass), Nov 1 (chat turn 2721, date inferred): "deploy each release when it passes" | "i cant leave my laptop on and here. i need to bring it with me, whenever u need me to turn it on so u can do stuff just ping me". Answered Nov 29 13:41: "a" (deploy each release as soon as it passes), see REQ-424.
-- Live check: doc docs/release-process.md has "test run is failing"
+- Live check: superseded REQ-783 small daily trains replaced the one-release rule (Abbas Dec 5, "Fix how long this is taking permanently")
 
 ### REQ-314 Drag down from the top to refresh a page
 - Status: not started
@@ -6723,6 +6723,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Owner: "a mandatory field ... when the oil change is next due ... the current odometer"
 - Rule: Owner vehicle onboarding requires next oil change due and current odometer, and so does adding another car from the owner's own page. Both feed the maintenance dashboard. Backfill: Sonata 107k, Forte 133k, Jetta702 118k, Jetta704 136k, Ram 1500 65k.
 - Done when: An owner cannot finish onboarding or add a car without both fields; the maintenance dashboard shows them.
+- Checked: Dec 13 2026 live audit: live owner or company cars miss the odometer or the next oil change. 6556 raises one Fleet To do listing them (car_readings_missing, closes itself), not one per car (REQ-1022).
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5610')
 - Live check: sql select exists (select 1 from information_schema.columns where column_name = 'stated_next_due_km')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'maint_set_stated_due')
@@ -8017,7 +8018,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from public.academy_waivers where revoked_at is null)
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'academy_passed_count')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5640')
-
+- Decision: Abbas, Dec 13 01:15 UTC, card "Remove every active Academy waiver now": Revoke all waivers now.
 ### REQ-664 Every automated marketing email is checked as sending
 - Status: not started
 - Proof: not started
@@ -9873,6 +9874,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Proof (follow-up): supabase/migrations/6659_req1053_date_search_speed.sql
 - Test: supabase/tests/99_req805_person_reads.sql (REQ-1053 section); supabase/tests/99_req293_car_swap_price.sql (without the cars); supabase/tests/99_lead_time_partner_pricing.sql (a blocked car after the search); supabase/tests/99_holiday_uplift_admin.sql (uplift kept, change seen)
 - Done when: after the deploy, db-load shows the date search under 1.5 s and the Messages list under 1 s for an Admin and for a Sales member, server_msg is not among the top database users, and site_errors shows no "system was busy" or "database is busy" for 24 hours.
+
+### REQ-1127 No manual taps for any owner: statements approve and payouts go out without an Admin click (Dec 13 2026)
+- Status: in progress
+- Proof: supabase/migrations/6750_req1127_no_manual_owner_taps.sql (app.owner_statement_problems: no_fee_terms only for a car with a signed Vehicle Schedule; a car whose terms are not in force yet never holds the statement); 6627 (bank details in use on save for every owner, backfill).
+- Test: supabase/tests/99_r48rw_owner_money.sql section M (6750 lines).
+- Asked: Dec 13 2026 01:17 UTC (Abbas, relayed by the coordinator), after Karan's November statement ST-1024 was held on his Sonata (still onboarding, no fee terms) and his payout on a bank "verify" tap.
+- Owner: "These shouldn't be manual taps for any owner, ever."
+- Rule: statement approval and bank verification are never a manual tap for any owner. A car whose terms are not in force yet (Schedule A not signed, terms waiting on an Admin) never holds a statement; its fees start once the owner signs. Owner bank details are used as soon as they are saved (6627). Only the owner's own steps (sign, bank, invoice option) can hold a payout.
+- Done when: 6750 and 6627 are live, Karan's ST-1024 approves itself within 10 minutes with no click, and no owner payout waits on an Admin verify.
 
 ### REQ-1061 Owner statements approve themselves and owner payouts go out automatically once the owner is ready, with a monthly self-check (Dec 12 2026)
 - Status: in progress
@@ -11747,3 +11757,11 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: none (layout): the web export cannot show Yoga sizes; checked with yoga-layout (a 100% tile in a stretched grid row came out 8,550 pt tall, auto after the change) and layout-check on Admin To do at 393 px; review: layout-check 869 app screens over 9 roles 0 problems, squish-audit 1,506 page views over 9 roles (left: sideways chip rows, map attribution, active pill false readings)
 - Owner, Dec 12 2026 20:51 UTC: "It's not just about blank it's also about ugly and not following design kit and being organized and easy to use and being functional and having nothing cut off and it working and looking like the website for each portal"
 - Done when: every screen of every portal, in the app (393 pt) and on the website (375 and 1440), is checked side by side against the design kit: not ugly, organized and easy to use, every button and flow works when tapped, nothing cut off, and each app portal looks like its website portal; the app build with the fixes is on TestFlight and the website fixes are live.
+### REQ-1125 The site reads the Airwallex wallet balance itself and never sends a payout the wallet cannot cover (Dec 13 2026)
+- Status: in progress
+- Asked: Dec 13 2026 00:19 UTC (Abbas, asked to check the CAD wallet covers November staff pay, $1,296 minimum)
+- Owner: "that's going to be annoying in the future. Try to figure out if you can get access to that information yourself." Then, away from his laptop: "I'm not at my laptop. I can't give you any access or do any clicks for you. Just do anything you can on your own and make sure the app doesn't crash anymore."
+- Rule: the Admin connector (airwallex_account) and Admin (Owner money > Payouts, Finance overview) show the live wallet per currency (available, pending, total) from Airwallex GET /api/v1/balances/current. Before a payout run sends, the job compares the CAD available balance with the payouts about to go: if short, nothing is sent, the Admins get one urgent To do and alert (once a day for the same shortfall) and the payouts stay approved for the next run. A wallet that cannot be read (key lacks Balances read) shows why and does not block sending.
+- Proof: web/src/integrations/payments/airwallex-api.ts (balances), web/src/features/api-access/airwallex-inspect.ts (walletView), web/src/server/airwallex-payouts.ts (guard), web/src/features/payouts/WalletStrip.tsx, supabase/migrations/6731_req1125_wallet_short_guard.sql
+- Test: web/src/integrations/payments/airwallex.test.ts (REQ-1125), supabase/tests/99_airwallex_payouts.sql (section 8)
+- Done when: airwallex_account on the live site returns wallet lines (or a wallet_error naming the missing key permission), and Owner money > Payouts shows the CAD balance.

@@ -14,3 +14,9 @@ supabase/tests/99_r50h2_tolls_407.sql (dispute first section). 03_flows, 10, 12,
 
 ## Guides, academy, deck
 Guides `admin/tolls-and-tickets`, `va/finance` (6561). Academy section `r1040-dispute-first` (6562, Finance, Admin and manager paths). Investor deck: web/src/features/deck/features.ts (Tolls and tickets, Charges after the trip), docs/investor-video script and storyboard.
+
+## For staff
+- Finance: every toll, parking and traffic ticket now gets a To do to dispute it first, with the links, before anyone pays it.
+
+## For admins
+- Tickets track a dispute stage (to file, filed, won, lost).

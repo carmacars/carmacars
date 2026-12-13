@@ -7,3 +7,6 @@ New check: `noOverflow` in web/tests/e2e/helpers.ts also fails when a page repea
 ## Guides
 - `admin/insurance-replacements-rates-and-billing`
 - `va/finance`
+
+## For staff
+- The Winter tire fee card shows once on a booking's Money tab, as a folded row you tap to edit.

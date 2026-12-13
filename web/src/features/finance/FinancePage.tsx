@@ -8,6 +8,7 @@ import { InvoicesHub } from './InvoicesHub';
 import { Unmatched, type UnmatchedView } from './Unmatched';
 import { MoneySync, type MoneySyncState } from './MoneySync';
 import { GeneralInvoices } from './GeneralInvoices';
+import { WalletStrip } from '@/features/payouts/WalletStrip';
 import type { BankLinesView, Dashboard } from './model';
 
 // Release 49 (3480): the one Finance page for Admin (Company > Finance) and the Finance role (Money > Finance): the same
@@ -27,6 +28,7 @@ export function FinancePage({ tab, dash, lines, base, bookingBase, invoices, unm
       {lines && lines.provider !== 'file' ? <FeedSync provider={lines.provider} /> : null}
     </PageHead>
     <Tabs label="Finance" current={at(tab)} items={[[page, 'Overview'], [at('record'), 'Record a payment'], [at('unmatched'), 'Unmatched', waiting], [at('invoices'), 'Invoices'], [at('bank'), 'Bank lines', open]]} />
+    {base === '/admin' && tab === 'overview' ? <WalletStrip /> : null}
     {sync && tab === 'overview' ? <MoneySync s={sync} page={page} /> : null}
     {tab === 'record' ? <QuickPayment bookingBase={bookingBase} refresh={page} staff={unmatched?.staff ?? []} me={me} booking={sp.booking} />
       : tab === 'unmatched' && unmatched ? <Unmatched v={unmatched} page={page} admin={base === '/admin'} />

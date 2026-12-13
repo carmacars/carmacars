@@ -2317,7 +2317,7 @@
     "proof": "none yet",
     "test": "to be added with the work",
     "live_checks": [
-      "doc docs/testing.md has \"every function of every portal\""
+      "superseded REQ-1116 every page and click is reviewed on the app and the website (thread \"Review every page and click on app and site\")"
     ]
   },
   {
@@ -5107,7 +5107,7 @@
     "proof": "none yet",
     "test": "GAP",
     "live_checks": [
-      "doc docs/release-process.md has \"test run is failing\""
+      "superseded REQ-783 small daily trains replaced the one-release rule (Abbas Dec 5, \"Fix how long this is taking permanently\")"
     ]
   },
   {
@@ -13555,6 +13555,19 @@
     "live_checks": []
   },
   {
+    "id": "REQ-1127",
+    "title": "No manual taps for any owner: statements approve and payouts go out without an Admin click (Dec 13 2026)",
+    "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+    "status": "in progress",
+    "asked": "Dec 13 2026 01:17 UTC (Abbas, relayed by the coordinator), after Karan's November statement ST-1024 was held on his Sonata (still onboarding, no fee terms) and his payout on a bank \"verify\" tap.",
+    "owner_quote": "\"These shouldn't be manual taps for any owner, ever.\"",
+    "rule": "statement approval and bank verification are never a manual tap for any owner. A car whose terms are not in force yet (Schedule A not signed, terms waiting on an Admin) never holds a statement; its fees start once the owner signs. Owner bank details are used as soon as they are saved (6627). Only the owner's own steps (sign, bank, invoice option) can hold a payout.",
+    "done_when": "6750 and 6627 are live, Karan's ST-1024 approves itself within 10 minutes with no click, and no owner payout waits on an Admin verify.",
+    "proof": "supabase/migrations/6750_req1127_no_manual_owner_taps.sql (app.owner_statement_problems: no_fee_terms only for a car with a signed Vehicle Schedule; a car whose terms are not in force yet never holds the statement); 6627 (bank details in use on save for every owner, backfill).",
+    "test": "supabase/tests/99_r48rw_owner_money.sql section M (6750 lines).",
+    "live_checks": []
+  },
+  {
     "id": "REQ-1061",
     "title": "Owner statements approve themselves and owner payouts go out automatically once the owner is ready, with a monthly self-check (Dec 12 2026)",
     "area": "Added Dec 7 (pull-down gesture, Instagram link)",
@@ -16311,6 +16324,19 @@
     "done_when": "every screen of every portal, in the app (393 pt) and on the website (375 and 1440), is checked side by side against the design kit: not ugly, organized and easy to use, every button and flow works when tapped, nothing cut off, and each app portal looks like its website portal; the app build with the fixes is on TestFlight and the website fixes are live.",
     "proof": "apps/carmacars-native/src/ui/screen/render.tsx (Block drops loose percentage heights), css.ts (Scope.fixedH), app-skin.ts (.ad-today .btn--ghost dark words); review fixes found by squish-audit (every role, 375 and 1440) and layout-check (every app screen, 393): pages.css .keyspecs two columns on a phone, seo-viz.css long stat full row, admin.css danger button through --btn tokens and long purpose lines wrap, FinanceOverview 'None', my-sales short tile labels, va.css sales funnel 3 a row, guide.css table cells 7.5rem, owner.css narrow bucket tabs, bookings-now.css field frame free cars and Out now cards, app.css staff townhall line padding; tools: layout-check.mjs and squish-audit.mjs report unreadable words (contrast under 1.6), squish-audit also http-error, crash-panel and page-error",
     "test": "none (layout): the web export cannot show Yoga sizes; checked with yoga-layout (a 100% tile in a stretched grid row came out 8,550 pt tall, auto after the change) and layout-check on Admin To do at 393 px; review: layout-check 869 app screens over 9 roles 0 problems, squish-audit 1,506 page views over 9 roles (left: sideways chip rows, map attribution, active pill false readings)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1125",
+    "title": "The site reads the Airwallex wallet balance itself and never sends a payout the wallet cannot cover (Dec 13 2026)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 13 2026 00:19 UTC (Abbas, asked to check the CAD wallet covers November staff pay, $1,296 minimum)",
+    "owner_quote": "\"that's going to be annoying in the future. Try to figure out if you can get access to that information yourself.\" Then, away from his laptop: \"I'm not at my laptop. I can't give you any access or do any clicks for you. Just do anything you can on your own and make sure the app doesn't crash anymore.\"",
+    "rule": "the Admin connector (airwallex_account) and Admin (Owner money > Payouts, Finance overview) show the live wallet per currency (available, pending, total) from Airwallex GET /api/v1/balances/current. Before a payout run sends, the job compares the CAD available balance with the payouts about to go: if short, nothing is sent, the Admins get one urgent To do and alert (once a day for the same shortfall) and the payouts stay approved for the next run. A wallet that cannot be read (key lacks Balances read) shows why and does not block sending.",
+    "done_when": "airwallex_account on the live site returns wallet lines (or a wallet_error naming the missing key permission), and Owner money > Payouts shows the CAD balance.",
+    "proof": "web/src/integrations/payments/airwallex-api.ts (balances), web/src/features/api-access/airwallex-inspect.ts (walletView), web/src/server/airwallex-payouts.ts (guard), web/src/features/payouts/WalletStrip.tsx, supabase/migrations/6731_req1125_wallet_short_guard.sql",
+    "test": "web/src/integrations/payments/airwallex.test.ts (REQ-1125), supabase/tests/99_airwallex_payouts.sql (section 8)",
     "live_checks": []
   }
 ]

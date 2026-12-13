@@ -8,7 +8,7 @@ import { cardProvider, holdWindowDays } from './provider.ts';
 import { bankProblem, debitErrorCode, permanentRefusal } from '../../features/owner/debit-rules.ts';
 import { AirwallexError } from './airwallex-api.ts';
 import { airwallexStep, disputeStatus } from '../../server/airwallex-events.ts';
-import { findAirwallexPayments, payoutOf, type AirwallexKnown } from '../../features/api-access/airwallex-inspect.ts';
+import { cadAvailableCents, findAirwallexPayments, payoutOf, walletView, type AirwallexKnown } from '../../features/api-access/airwallex-inspect.ts';
 import { sweepPlan } from '../../features/money/airwallex-sweep-plan.ts';
 
 const T0 = Date.parse('2026-12-04T15:00:00Z');
@@ -352,4 +352,18 @@ test('REQ-792: owner debit rules: bank numbers, insufficient funds is the only L
   assert.deepEqual(airwallexStep('payment_consent.verified', { id: 'cst_1' }), { do: 'consent', consent: 'cst_1' });
   assert.deepEqual(airwallexStep('payment_consent.disabled', { id: 'cst_1' }), { do: 'consent', consent: 'cst_1' });
   assert.deepEqual(airwallexStep('payment_consent.created', { id: 'cst_1' }), { do: 'ignore' });
+});
+
+test('REQ-1125: the wallet balance is read per currency and shown in cents', async () => {
+  const seen: string[] = [];
+  const f = (async (url: string, init?: { method?: string }) => {
+    seen.push(`${init?.method ?? 'GET'} ${url}`);
+    if (url.endsWith('/authentication/login')) return new Response(JSON.stringify({ token: 't', expires_at: new Date(T0 + 1_800_000).toISOString() }));
+    return new Response(JSON.stringify([{ currency: 'CAD', available_amount: 1296.5, pending_amount: 10, total_amount: 1306.5 }, { currency: 'USD', available_amount: 0, total_amount: 0 }]));
+  }) as unknown as typeof fetch;
+  const b = await airwallexApi({ clientId: 'c', apiKey: 'k' }, f, () => T0).balances();
+  assert.ok(seen.some((s) => s === 'GET https://api.airwallex.com/api/v1/balances/current'));
+  assert.deepEqual(walletView(b)[0], { currency: 'CAD', available_cents: 129650, pending_cents: 1000, reserved_cents: 0, total_cents: 130650 });
+  assert.equal(cadAvailableCents(b), 129650);
+  assert.equal(cadAvailableCents([{ currency: 'USD', available_amount: 5 }]), null);
 });

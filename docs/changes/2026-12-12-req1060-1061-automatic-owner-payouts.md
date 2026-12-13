@@ -24,6 +24,7 @@ The owner (Dec 12): "Make sure that all future statements are seamless and none 
 `admin/owner-money` (step: Owner statements): drafts approve themselves, held drafts make a To do. admin.py and content JSON edited. `owner` (Fees, payments and payouts: bank details in use at once) owner.py and content JSON edited.
 
 ## For admins
+- A car still onboarding (terms not signed yet) no longer holds its owner's statement: no Approve click needed.
 - Owner bank details are used as soon as the owner enters them: there is nothing to verify.
 - Clean owner statements now approve themselves on the payout date; a statement with a problem stays a draft with a To do.
 - Owner payouts are sent automatically once the owner's profile, agreement and bank account are done and the owner picked the invoice option.

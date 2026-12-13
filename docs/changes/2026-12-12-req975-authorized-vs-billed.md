@@ -5,3 +5,6 @@ Each insurance replacement has an Authorized and billed card: what the insurer a
 ## Guides
 
 `admin/insurance-replacements-rates-and-billing`, `va/finance`
+
+## For staff
+- Each insurance replacement has an Authorized and billed card that warns when what we billed is above what the insurer authorized.

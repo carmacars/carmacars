@@ -303,6 +303,10 @@ select app.maint_backfill_rollup();
 select test.ok('service records: at most one open roll-up To do, no per-car ones',
   (select count(*) from tasks where task_type = 'maintenance_backfill' and status::text = 'open') <= 1
   and not exists (select 1 from tasks where task_type = 'maintenance_backfill' and status::text = 'open' and dedupe_key like 'maint_backfill:%'));
+-- 6556 (REQ-551): live cars missing the odometer or next oil change are one fleet To do, never one per car
+select test.ok('live cars missing readings: at most one open To do, and it names a count',
+  (select count(*) from tasks where task_type = 'car_readings_missing' and status::text = 'open') <= 1
+  and not exists (select 1 from tasks where task_type = 'car_readings_missing' and status::text = 'open' and title not like 'Live cars missing the odometer or next oil change: %'));
 
 -- 6644 (REQ-1067, Abbas Dec 12 "Bill the renter"): a toll inside a real rental matches that renter although the owner start date came later;
 -- tie_toll ties a toll the matcher only calls "review" (near the pickup) to a chosen booking, and only to a booking that had the car then.
