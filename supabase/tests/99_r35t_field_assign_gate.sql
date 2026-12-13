@@ -130,4 +130,4 @@ reset role;
 select test.ok('privileges: the board functions are for the service role only', has_function_privilege('service_role', 'app.field_board(uuid)', 'execute') and not has_function_privilege('authenticated', 'app.field_board(uuid)', 'execute'));
 -- REQ-1075: leave the settings as found: with auto assignment on, a field job another file makes is assigned at once (99_fleet_on_behalf_handover failed in reverse order)
 update program_settings s set field_shifts_manual = x.m, field_jobs_auto_assign = x.a, academy_gate = x.g from r35t_ps x where s.id = x.id;
-delete from field_shift_plans where staff_id in (select id from users where full_name like 'R35t %'); -- shifts left behind make the next file's field jobs auto-assign to these people
+delete from field_shift_offers; delete from field_shift_plans where staff_id in (select id from users where full_name like 'R35t %'); delete from field_shift_slots; -- REQ-1075: open slots left behind also take the next file's job (a field job at that time is given to the slot's pick) -- shifts left behind make the next file's field jobs auto-assign to these people
