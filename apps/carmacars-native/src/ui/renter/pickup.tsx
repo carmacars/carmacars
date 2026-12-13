@@ -119,7 +119,7 @@ export function PhotoPicker({ label, photos, onChange, onAdd, busy, testID }: { 
             <Select label={p.name} value={p.angle ?? ''} placeholder="Angle (optional)" options={[['', 'Angle (optional)'], ...ANGLES.map(([k, l]) => [k, l] as [string, string])]}
               onChange={(v) => setPhotos((x) => x.map((y, j) => (j === i ? { ...y, angle: v || null } : y)))} />
           </View>
-          <Button label="Remove" variant="ghost" onPress={() => setPhotos((x) => x.filter((_, j) => j !== i))} style={{ marginBottom: 0 }} />
+          <Button label="Remove" variant="outline" onPress={() => setPhotos((x) => x.filter((_, j) => j !== i))} style={{ marginBottom: 0 }} />
         </Row>))}
       <View style={{ padding: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.line, marginBottom: space.md }} testID={`${testID}-angles`}>
         <Text style={[type.small, { marginBottom: space.xs }]}><Text style={{ fontFamily: font.semi }}>Suggested angles</Text></Text>

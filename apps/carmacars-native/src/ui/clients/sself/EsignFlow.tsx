@@ -182,7 +182,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
 
   return (
     <View testID="esign-flow">
-      {!askCode ? <Button label="Verify by code (optional)" variant="ghost" style={small} onPress={() => setShowCode(true)} testID="esign-code-open" /> : null}
+      {!askCode ? <Button label="Verify by code (optional)" variant="outline" style={small} onPress={() => setShowCode(true)} testID="esign-code-open" /> : null}
       {askCode ? <View style={step}>
         <Head right={v.verified ? <Badge label="Confirmed" /> : undefined}>{`1. Confirm it is you${v.code_required ? '' : ' (optional)'}`}</Head>
         {!v.verified ? <>
@@ -198,7 +198,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
                 </Pressable>))}
             </View>
             {!v.channels.some((c) => c.channel === 'sms') ? <Small>No mobile number on file: the code goes by email.</Small> : null}
-            <Button label={v.code_sent_to ? 'Send a new code' : 'Send the code'} variant="ghost" style={small} disabled={busy} onPress={() => void run('esignSendCode', { channel })} testID="esign-send" />
+            <Button label={v.code_sent_to ? 'Send a new code' : 'Send the code'} variant="outline" style={small} disabled={busy} onPress={() => void run('esignSendCode', { channel })} testID="esign-send" />
             {v.code_sent_to ? <>
               <Field label={`Code sent to ${v.code_sent_to}`} value={code} onChangeText={(t) => setCode(t.replace(/\D/g, ''))} keyboardType="number-pad" textContentType="oneTimeCode" autoComplete="sms-otp" maxLength={6} testID="esign-code" />
               <Button label="Confirm" style={small} disabled={busy || code.length !== 6} onPress={() => void run('esignCheckCode', { code })} testID="esign-confirm" hint={code.length !== 6 ? 'Enter the 6-digit code first' : undefined} />
@@ -230,7 +230,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
                     style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.ink, borderRadius: radius.md, padding: space.sm, alignItems: 'center', backgroundColor: color.white }}>
                     <Image source={{ uri: myInitials }} style={{ height: 72, width: '100%' }} resizeMode="contain" accessibilityIgnoresInvertColors />
                     <Small>Tap to initial here</Small></Pressable>
-                  <Button label="Draw different initials" variant="ghost" style={small} onPress={() => setDrawOwn((x) => ({ ...x, [t.code]: true }))} testID={`esign-draw-initials-${t.code}`} /></View>
+                  <Button label="Draw different initials" variant="outline" style={small} onPress={() => setDrawOwn((x) => ({ ...x, [t.code]: true }))} testID={`esign-draw-initials-${t.code}`} /></View>
               : <View>
                   <SignaturePad label={`Initials box for ${t.title}: draw your initials`} height={96} onSigned={(png) => setDrafts((x) => ({ ...x, [t.code]: png }))} />
                   <Button label="Save initials" variant="outline" style={small} disabled={busy || !drafts[t.code]} onPress={() => { const png = drafts[t.code]; if (png) void saveInitials(t.code, png); }}

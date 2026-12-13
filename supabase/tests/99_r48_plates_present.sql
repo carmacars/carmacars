@@ -153,7 +153,16 @@ select test.eq('a file with only the car in its path is a plain file of that car
   app.photo_file_meta('vehicles/' || test.id('vehicle:pm51_a') || '/original/x.jpg') ->> 'kind', 'file');
 select test.ok('a file with no car is not stamped', app.photo_file_meta('site/logo.png') is null);
 
-select test.ok('the stored files are due once, and the mark takes them off the list',
-  (select jsonb_array_length(app.photo_meta_due(500)) from (select 1) t) >= 4
-  and app.photo_meta_mark(array['vehicles/pm51/side.jpg', 'vehicles/pm51/rear.jpg']) = 2
-  and not (app.photo_meta_due(500) ? 'vehicles/pm51/side.jpg') and app.photo_meta_mark(array['vehicles/pm51/side.jpg']) = 0);
+-- every other stored file is marked first, so the 500 of the list are only this car's files (the list is ordered by path)
+do $$ begin
+  loop
+    perform app.photo_meta_mark(array(select p from jsonb_array_elements_text(app.photo_meta_due(500)) p where p not like '%pm51%'));
+    exit when not exists (select 1 from jsonb_array_elements_text(app.photo_meta_due(500)) p where p not like '%pm51%');
+  end loop;
+end $$;
+-- the cutout's path has no pm51 in it, so the loop above marked it: only the photo and its smaller copy are counted here
+select test.ok('the stored files are due', app.photo_meta_due(500) ?& array['vehicles/pm51/side.jpg', 'vehicles/pm51/side-480.jpg', 'vehicles/pm51/rear.jpg']);
+select test.eq('the mark counts the files it takes', app.photo_meta_mark(array['vehicles/pm51/side.jpg', 'vehicles/pm51/rear.jpg']), 2);
+-- a separate statement: a function in the same statement does not see rows the mark just wrote
+select test.ok('the mark takes them off the list', not (app.photo_meta_due(500) ? 'vehicles/pm51/side.jpg'));
+select test.eq('a rerun of the mark gives nothing', app.photo_meta_mark(array['vehicles/pm51/side.jpg']), 0);

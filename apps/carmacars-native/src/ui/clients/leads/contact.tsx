@@ -37,7 +37,7 @@ export function ContactButtons({ phone, name, lead, only, onUsed }: { phone: str
     </Sheet>
   </>);
   return (<>
-    <Button label="Text" variant="ghost" onPress={() => { onUsed?.(); setSheet('text'); }} hint={`Text ${who}`} testID="lead-text" />
+    <Button label="Text" variant="outline" onPress={() => { onUsed?.(); setSheet('text'); }} hint={`Text ${who}`} testID="lead-text" />
     <Sheet title={`Text ${who}`} open={sheet === 'text'} onClose={() => setSheet(null)} testID="lead-composer">
       <Composer n={phone} who={who} lead={lead} name={name} onClose={() => setSheet(null)} />
     </Sheet>

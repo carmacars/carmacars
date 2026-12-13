@@ -3063,10 +3063,10 @@
   "id": "REQ-309",
   "title": "Academy: relevant joke answers and visuals",
   "area": "Added by the Nov 29 chat audit, fourth pass (turns 5880 to 6279)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Nov 24 (chat turns 6028, 6108, 6110)",
   "done_when": "jokes are extra options only where they fit, no To do exists for them, every section has a visual with alt text, and tests check each.",
-  "reason": "",
+  "reason": "Jokes as extra options only: web/src/features/academy/jokes-by-question.json (122 of 407 questions, none on safety, legal, money, ID, damage or insurance), migration 4720, docs/changes/2026-11-24-r50-question-jokes.md; no To do exists for jokes; every scene carries a visual wi...",
   "test": ""
  },
  {
@@ -4503,10 +4503,10 @@
   "id": "REQ-453",
   "title": "Fewer tabs, pages and filters in every portal",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Nov 6 (chat turns 3150, 3153, 3156; date inferred)",
   "done_when": "a list of merged tabs and pages per portal is published; no page has a More filters panel; each filter has a use count.",
-  "reason": "",
+  "reason": "No \"More filters\" panel in the code; Dec 12: Admin Portals group became tabs of Site health (web/src/features/admin/hubs.ts); filter use counts: migrations/6639_req453_filter_use_counts.sql, web/src/app/api/filter-use/route.ts, web/src/features/list-filters/RememberFi...",
   "test": "supabase/tests/99_req606_695_overrides_undo_writeoff.sql"
  },
  {
@@ -4753,10 +4753,10 @@
   "id": "REQ-478",
   "title": "The investor portal shows the terms and numbers of the shorter pitch deck, and the deck itself",
   "area": "Added by the Nov 29 chat audit, seventh pass (turns 2515 to 2914)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Nov 8 (chat turn 3358; date inferred)",
   "done_when": "each portal number matches the deck; the deck opens from the investor portal.",
-  "reason": "",
+  "reason": "web/src/app/investor/deck/page.tsx (the 2026 deck, terms in web/src/features/deck/pitch.ts, r35-r); Dec 12: web/src/app/investor/documents/LibraryTab.tsx lists the deck under Pitch deck so it opens from Documents",
   "test": "web/src/features/investor/library.test.ts"
  },
  {
@@ -5033,20 +5033,20 @@
   "id": "REQ-503",
   "title": "Sales applicants who pass the AI interview are hired at once; AI interviews run for every role; Field passers book 10 minute slots",
   "area": "Added by the Nov 29 chat audit, ninth pass (turns 3378 to 3777)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Nov 8 (chat turns 3541, 3589; dates inferred)",
   "done_when": "a test applicant per role completes the AI interview; a Sales pass auto-hires with an alert; a Field pass books a 10 minute slot; a declined Field applicant gets the Sales referral.",
-  "reason": "",
+  "reason": "AI interview for every role: web/src/features/careers/ai-interview.ts, migrations 5500 to 5509 (Fleet no longer skips it; 5509 every role books the live call). Field passers: app.townhall_field_slots makes 10 minute slots in the hour before the townhall (live check Dec 12: tow...",
   "test": "supabase/tests/99_r35k_rates_location.sql; supabase/tests/99_r44_calls_a.sql"
  },
  {
   "id": "REQ-504",
   "title": "Customer service, Fleet and Finance clock in and out; Finance opens all of Partners; role pay is stored per role",
   "area": "Added by the Nov 29 chat audit, ninth pass (turns 3378 to 3777)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Nov 8 (chat turn 3541, 3543; dates inferred)",
   "done_when": "a Customer service user clocks in and out and the hours reach pay; Finance opens each Partners page; the three role pays are stored; an unsigned account is asked to sign at sign-in.",
-  "reason": "",
+  "reason": "Clock in and out for customer service, Fleet and Finance: migration 1061 (va_clock_in, va_clock_out, timesheet, reminder 15 minutes after the start time from program_settings.va_clock_starts), web/src/features/staff-clock/ClockCard.tsx on web/src/app/staff/page.tsx:121, hours ...",
   "test": "supabase/tests/99_req786_academy_practice.sql; web/src/features/staff-clock/model.test.ts"
  },
  {
@@ -6663,10 +6663,10 @@
   "id": "REQ-663",
   "title": "Academy waivers are removed",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Nov 29 (recorded Dec 4 from the chat audit)",
   "done_when": "No staff record has a waiver; each formerly waived person shows the sections as due; a test covers it.",
-  "reason": "",
+  "reason": "migrations/5640_r50h3_academy_waivers_alerts_off.sql: app.academy_waive refuses a waiver before 6 sections are passed, and every standing waiver of a person with fewer than 6 passed was revoked (kept as history). Abbas Dec 4 narrowed this: the waiver stays, but nobody...",
   "test": "supabase/tests/99_req786_academy_practice.sql"
  },
  {
@@ -6983,10 +6983,10 @@
   "id": "REQ-695",
   "title": "Undo an insurer invoice write-off; a total change regenerates the documents",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 2 (recorded Dec 4 from the chat audit)",
   "done_when": "A test writes off and undoes, then resends a new version; a total edit regenerates both documents.",
-  "reason": "",
+  "reason": "migrations/5561_req606_695_overrides_undo_writeoff.sql: undo_write_off (insurer_money) and a charge change makes the invoice next version; the agreement follows through agreement_touch (0154); web/src/features/insurance/InsuranceRental.tsx button \"Undo the write-off\"",
   "test": "supabase/tests/99_req606_695_overrides_undo_writeoff.sql"
  },
  {
@@ -8230,6 +8230,16 @@
   "test": "supabase/tests/99_pay_link_confirms.sql (6392 section: override confirm with nothing paid, pickup override then payment); web/src/integrations/payments/airwallex.test.ts (a link payment's card read from its attempts)"
  },
  {
+  "id": "REQ-1120",
+  "title": "Handover photo catch-up built into the site and the app (Dec 12 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 19:43 UTC (Abbas, with his catch-up page https://claude.ai/artifact/6ELoQXcC1ewP2n3hFP8ZxG): \"U built a version of this for the website right?\"; 19:50 UTC: \"Go ahead\"",
+  "done_when": "on the live site and in the app, Add old photos > A pile of photos matches sessions with flags and Check, reads the readings, tags who did it, and an Admin adds all clear sessions with a preview, recording a never-recorded check-in or check-out (Override when a check stops it).",
+  "reason": "migrations/6730_req1120_handover_catchup.sql, web/src/features/old-photos/Bulk.tsx, web/src/features/old-photos/catchup.ts",
+  "test": "supabase/tests/99_fleet_on_behalf_handover.sql (6730 block); web/src/features/handover/reading.test.ts (catch-up tests)"
+ },
+ {
   "id": "REQ-1103",
   "title": "Urgent only when a real person is waiting (Dec 12 2026)",
   "area": "Added Dec 7 (pull-down gesture, Instagram link)",
@@ -9390,6 +9400,16 @@
   "test": "supabase/tests/99_r35c_payroll.sql section 5 (the run approves itself, an unverified bank account gets an approved Airwallex payout)"
  },
  {
+  "id": "REQ-1114",
+  "title": "Staff who left but are still owed money can sign in to My pay only (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 19:02 UTC",
+  "done_when": "Rushaan signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and loses even that once his final pay is paid.",
+  "reason": "migrations/6684_req1098_payee_portal.sql (app.staff_payee_owed, app.staff_payee_only, app.staff_payee_summary, door ops_read payee_summary and ops_do payee_pay_details_save, my_roles payee_only); web/src/app/staff/my-pay/page.tsx, web/src/server/portals.ts landingFor,...",
+  "test": "supabase/tests/99_r35c_payroll.sql section 6 (payee only while owed, other reads refused, closes when nothing is owed); web/src/features/staff/pay-details.test.ts (payeeState)"
+ },
+ {
   "id": "REQ-1001",
   "title": "Search engine spam policy: no list of cities in the footer (Dec 11 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
@@ -9523,10 +9543,10 @@
   "id": "REQ-1028",
   "title": "Card processor and second card processor leftovers are gone from the database (finishes REQ-689)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Nov 30 and Dec 1 (REQ-689); found still live by the Dec 12 2026 live audit",
   "done_when": "the live database has none of the tables, columns or the card processor site check, and Link a payment still records an payment account provider payment.",
-  "reason": "",
+  "reason": "the 6549 migration (patched from the live definitions of the functions that still read the retired tables)",
   "test": "supabase/tests/99_req741_airwallex.sql"
  },
  {
@@ -9543,10 +9563,10 @@
   "id": "REQ-1030",
   "title": "Debit only where the platform switch allows it (payment account provider)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 6 2026 05:37 UTC",
   "done_when": "with the owner bank debit switch off nothing is claimed or sent to the payment account provider; a renter debit card is refused unless the site setting or the booking override allows it; a test covers each.",
-  "reason": "",
+  "reason": "migrations/6553_req1030_debit_switch.sql (app.owner_debit_claim refuses while the switch is off; before 6553 it handed the job an owner-use charge scheduled before the switch was turned off); migrations/0230_debit_cards_override.sql (app.booking_card_ok); sup...",
   "test": "supabase/tests/99_req792_owner_debit_airwallex.sql; supabase/tests/99_debit_deposit.sql"
  },
  {
@@ -9603,11 +9623,21 @@
   "id": "REQ-1102",
   "title": "The new-car email goes out only for a ready car: live, terms signed, studio photos made, with its picture",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 12 2026 15:08 UTC (coordinator, with a screenshot of \"New in the fleet: the 2023 Tesla Model Y\" sent to him at 10:05 Toronto, \"Hi Test\")",
   "done_when": "live, the Tesla campaign's remaining addresses show skipped on Admin > Email campaigns, and the next weekly email lists only ready cars, each with its picture.",
-  "reason": "",
+  "reason": "migrations/6695_req1102_new_car_email_ready.sql (app.marketing_car_ready, app.marketing_car_photo, the weekly list, the send step); emails/src/emails/marketing_new_vehicles.mjs (picture per car).",
   "test": "supabase/tests/99_req814_automated_senders.sql"
+ },
+ {
+  "id": "REQ-1117",
+  "title": "Admin can undo a return recorded by mistake (booking goes back on rent)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 20:08 UTC (coordinator: CC-10131 shows returned but the renter still has the car, and false deposit release To dos were raised)",
+  "done_when": "an Admin can put a booking marked returned by mistake back on rent from the booking page or the connector, its deposit release To dos are cancelled, and CC-10131 is back on rent.",
+  "reason": "",
+  "test": "supabase/tests/99_r50_return_gate.sql"
  },
  {
   "id": "REQ-1073",
@@ -9793,20 +9823,20 @@
   "id": "REQ-1065",
   "title": "Upsell pop-ups while a rental is requested (Dec 12 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 12 2026 10:26 UTC",
   "done_when": "a 5 day request shows \"add 2 more days and the weekly rate applies\"; the button moves the return date; the app shows the same text.",
-  "reason": "",
+  "reason": "web/src/features/booking/upsell.ts (the rule, from the car's real weekly and monthly rates and the quote's rental charge), Estimate.tsx (nudge with an Add days button on the request form and the car page), web/src/server/mobile/handlers-book.ts and apps/carmacars-native/src/ui...",
   "test": "web/src/features/booking/book-choice.test.ts"
  },
  {
   "id": "REQ-1066",
   "title": "Book now says the Gold tier comes from completing the profile (Dec 12 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 12 2026 10:26 UTC",
   "done_when": "the car page, the request form and the app show the bracketed note.",
-  "reason": "",
+  "reason": "web/src/features/booking/book-choice-rules.ts (instantWhyNot, shared by the website and the app)",
   "test": "web/src/features/booking/book-choice.test.ts"
  },
  {
@@ -9943,10 +9973,10 @@
   "id": "REQ-1093",
   "title": "Real \"Updated\" dates and no exaggerated claims (search engine rater guidelines, Dec 10 2026)",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "done",
+  "status": "in progress",
   "asked": "Dec 12 2026 14:36 UTC (Abbas sent instagram.com/p/DgzRMrCE0bY, a carousel on the search engine's rater guidelines update of Dec 10: 189 pages, up from 182)",
   "done_when": "the train is live, the home page \"Updated\" day is not today unless a fact changed today, and the claims check passes in CI.",
-  "reason": "",
+  "reason": "web/src/features/seo/lastmod.ts (factsUpdated), web/src/features/seo/facts.ts (contentEpoch), web/src/app/delivery/page.tsx, web/src/server/mobile/content.ts, web/src/features/seo/copy-lint.ts (EXAGGERATED_CLAIMS, claimSource), scripts/check-seo-copy.mjs, docs/changes/2026-12-...",
   "test": "web/src/features/seo/no-fleet-size.test.ts (REQ-1093 lines)"
  },
  {
@@ -10000,16 +10030,6 @@
   "test": "supabase/tests/99_r35sec_security.sql (watch is staff only and audited)"
  },
  {
-  "id": "REQ-1107",
-  "title": "Renters choose credit, debit or e-Transfer at checkout; the debit deposit fee goes on the rental",
-  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
-  "asked": "Dec 12 2026 17:23 UTC (Abbas), with additions at 17:31 and 17:41 UTC",
-  "done_when": "6715 is live and a renter at Sign and pay can pick credit, debit or e-Transfer; CC-10879 pays rental and the 2x deposit by e-Transfer.",
-  "reason": "migrations/6715_req1107_renter_pay_choice.sql, web/src/features/money/PayChoice.tsx, web/src/features/money/pay-choice.ts, web/src/server/actions/etransfer-renter.ts (renterChoosePay), apps/carmacars-native/app/trip/[number]/pay.tsx, docs/changes/2026-12-12-req1107-re...",
-  "test": "supabase/tests/99_r33i_sign_pay.sql (section 5: fee line 3% of the debit deposit plus HST, refusals, e-Transfer request, switch back, bank match and confirm, owner check)"
- },
- {
   "id": "REQ-1110",
   "title": "Signing never waits for the signature check against the ID",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
@@ -10018,26 +10038,6 @@
   "done_when": "6716 is live and a renter's signature saves in a few seconds on the live site.",
   "reason": "migrations/6716_req1110_signature_check_background.sql, web/src/server/actions/esign.ts, web/src/features/signing/EsignFlow.tsx, apps/carmacars-native/src/ui/clients/sself/EsignFlow.tsx, apps/carmacars-native/src/ui/clients/people/EsignFlow.tsx",
   "test": "supabase/tests/99_req186_drawn_signatures.sql (6716 lines)"
- },
- {
-  "id": "REQ-1111",
-  "title": "e-Transfers match by the sender's name and the amount owed",
-  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
-  "asked": "Dec 12 2026 18:01 UTC (Abbas, CC-10879)",
-  "done_when": "6717 is live and the next renter e-Transfer without a booking number goes straight to Check e-Transfer.",
-  "reason": "migrations/6717_req1111_etransfer_match_name_amount.sql",
-  "test": "supabase/tests/99_h57e_money.sql (section 7)"
- },
- {
-  "id": "REQ-1112",
-  "title": "e-Transfers also match by timing: a renter's screenshot and what is owed then",
-  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
-  "status": "in progress",
-  "asked": "Dec 12 2026 18:34 UTC (Abbas, after ER-1035 \"bankrollz\" turned out to be a renter's $500 deposit on CC-10869)",
-  "done_when": "6717 is live and the next e-Transfer from a nickname with a screenshot texted around it goes straight to Check e-Transfer.",
-  "reason": "migrations/6717_req1111_etransfer_match_name_amount.sql (the timing step)",
-  "test": "supabase/tests/99_h57e_money.sql (section 7, REQ-1112 lines)"
  },
  {
   "id": "REQ-1113",
@@ -10050,6 +10050,26 @@
   "test": "supabase/tests/99_req186_drawn_signatures.sql (6716 lines)"
  },
  {
+  "id": "REQ-1118",
+  "title": "Sauga City Rentals comparison SEO pages, the same as 01 Motors",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 20:25 UTC (Abbas)",
+  "done_when": "live /car-rental/sauga-city-rentals-alternative/<place> and /car-rental/carmacars-vs-sauga-city-rentals/<place> answer 200 and appear in the sitemap.",
+  "reason": "migrations/6722_req1118_sauga_comparison_terms.sql",
+  "test": "supabase/tests/99_r50h2_hotfix.sql (6722 lines)"
+ },
+ {
+  "id": "REQ-1121",
+  "title": "A total typed on the offer form is worked out at once, or says why it cannot be",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 20:35 UTC (Abbas, screenshot of Mahad's phone: Price, \"Amounts I type: Before tax\", total 318.60, stuck on \"Working out the rental charge...\")",
+  "done_when": "on the live site a staff member on a phone types a total below the other lines and sees why at once, then types a reachable total (before or after tax) and sends the offer at that total.",
+  "reason": "web/src/features/sales/taxIncluded.ts (totalState, totalWords, totalSendable), web/src/features/admin/BookingReview.tsx, web/src/features/offers/OfferComposer.tsx, web/src/features/supply/ManualRentalForm.tsx",
+  "test": "web/src/features/sales/taxIncluded.test.ts (REQ-1121 lines), web/tests/e2e/offer-total-typed.spec.ts"
+ },
+ {
   "id": "REQ-1115",
   "title": "A card payment the bank authorized is never released because of its card type",
   "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
@@ -10058,5 +10078,15 @@
   "done_when": "6719 is live and the next renter who pays with a debit card is confirmed with no \"Released by CarmaCars\" in the payment account provider.",
   "reason": "migrations/6719_req1115_authorized_card_never_released.sql; migrations/6715_req1107_renter_pay_choice.sql (section 6)",
   "test": "supabase/tests/08_booking_app.sql (REQ-1115 lines); supabase/tests/99_r33i_sign_pay.sql (section 5, ri_try)"
+ },
+ {
+  "id": "REQ-1116",
+  "title": "The app's To do page shows its tiles and buttons, and every page and click works on the app and the website (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 19:24 UTC (Abbas, with a screenshot of the app's To do page: two blank white cards and an invisible Overview button)",
+  "done_when": "every screen of every portal, in the app (393 pt) and on the website (375 and 1440), is checked side by side against the design kit: not ugly, organized and easy to use, every button and flow works when tapped, nothing cut off, and each app portal looks like its website portal; the app build with the fixes is on TestFlight and the website fixes are live.",
+  "reason": "apps/carmacars-native/src/ui/screen/render.tsx (Block drops loose percentage heights), css.ts (Scope.fixedH), app-skin.ts (.ad-today .btn--ghost dark words); review fixes found by squish-audit (every role, 375 and 1440) and layout-check (every app screen, 393): pages.css .keys...",
+  "test": "none (layout): the web export cannot show Yoga sizes; checked with yoga-layout (a 100% tile in a stretched grid row came out 8,550 pt tall, auto after the change) and layout-check on Admin To do at 393 px; review: layout-check 869 app screens over 9 roles 0 problems, squish-audit 1,506 page views over 9 roles (left: sideways chip rows, map attribution, active pill false readings)"
  }
 ]

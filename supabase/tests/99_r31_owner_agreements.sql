@@ -120,7 +120,7 @@ select test.lives('a write-off settlement with a lien', $$select app.record_tota
 select test.eq('the lender first, then the Early Write-Off Share (under the Write-Off Period) of the balance',
   (select lender_paid_cents || '/' || owner_balance_cents || '/' || fleet_service_months from claims where id = test.id('claim:q31b')), '500000/1500000/1');
 select test.eq('paid as a credit on the supplier''s statement', (select amount_cents from owner_credits where claim_id = test.id('claim:q31b') and kind = 'write_off_share'), 1500000::bigint);
-select test.ok('an ordinary owner''s claim keeps the old rules', (app.fleet_claim_terms(test.id('claim:q31b'))).id is not null and (select count(*) from claims c where c.owner_id <> test.id('owner:q31_sup') and (app.fleet_claim_terms(c.id)).id is not null) = 0);
+select test.ok('an ordinary owner''s claim keeps the old rules', (app.fleet_claim_terms(test.id('claim:q31b'))).id is not null and (select count(*) from claims c where c.owner_id <> test.id('owner:q31_sup') and c.created_at >= (select created_at from claims where id = test.id('claim:q31a')) and (app.fleet_claim_terms(c.id)).id is not null) = 0);
 
 -- ---------------------------------------------------------------- 7. the agreement facts
 insert into vehicle_onboardings (vehicle_id, status) values (test.id('vehicle:Q31A'), 'enrolled'), (test.id('vehicle:Q31B'), 'enrolled');

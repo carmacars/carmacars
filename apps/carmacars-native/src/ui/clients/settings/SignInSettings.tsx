@@ -109,7 +109,7 @@ export const SignInSettings: ClientComp<{ state: State }> = ({ p, ctx }) => {
                 <Small>No text yet? Texts can take a minute. Check the number above is your mobile.</Small>
                 <Row style={{ flexWrap: 'wrap' }}>
                   <Button label={wait > 0 ? `Resend the code (${wait}s)` : 'Resend the code'} variant="outline" disabled={busy || wait > 0} onPress={() => void ask(true)} testID="phone-resend" />
-                  {!state.phone_verified ? <Button label="Save it without a code" variant="ghost" disabled={busy} onPress={() => void keepWithoutCode()} testID="phone-keep-unverified" /> : null}
+                  {!state.phone_verified ? <Button label="Save it without a code" variant="outline" disabled={busy} onPress={() => void keepWithoutCode()} testID="phone-keep-unverified" /> : null}
                 </Row>
                 {wait > 0 ? <Small>Wait for the countdown to end</Small> : null}
                 {!state.phone_verified ? <Small>Saved without a code, the number is your contact number: calls from the site ring it, but you cannot sign in with it until it is verified.</Small> : null}

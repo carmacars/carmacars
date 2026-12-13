@@ -8,6 +8,12 @@ export const MONEY = {
   tabs: { statements: 'Statements', payouts: 'Payouts', invoices: 'Invoices' }
 };
 
+/** 6740 (REQ-1061): what the owner's payout still waits for, each step a link */
+export const PAYOUT_WAITING = { title: 'Your payout goes out once you:' };
+
+/** app links: the web path of a step to the app's own route */
+export const payoutStepRoute = (href: string) => href === '/owner/account?tab=banking' ? '/owner/banking' : href === '/owner/account' ? '/owner/profile' : href;
+
 export const STATEMENTS = {
   purpose: (payoutDay: string) => `One statement a month with the booking behind every number. Paid out on the ${payoutDay} for the month before.`,
   chart: 'Payouts by statement month',
@@ -98,7 +104,7 @@ export const INVOICES = {
   combineHow: 'You get one invoice with each open invoice as a line, to pay with one e-Transfer or deposit. Each invoice keeps its own amount, and a payment counts once.',
   combineYes: 'Yes, combine them',
   /** REQ-1056: how open invoices are settled against the payout */
-  choiceTitle: (n: number, amount: string) => `You owe ${amount} on ${n} invoice${n === 1 ? '' : 's'}`,
+  choiceTitle: (n: number, amount: string) => n < 1 ? 'How should we handle your invoices?' : `You owe ${amount} on ${n} invoice${n === 1 ? '' : 's'}`,
   choiceDeduct: 'Take them off my payout',
   choicePayFirst: 'I will pay them first, then get my full payout',
   choiceNone: 'Pick one to get your payout.',
@@ -114,6 +120,8 @@ export const STATEMENT = {
   back: 'Statements',
   kicker: (n: string, final: boolean) => `Statement ${n}${final ? ' · Final statement' : ''}`,
   lead: (payoutDay: string, debitDay: string) => `Payout date ${payoutDay}, for the revenue earned in this period. Fees are billed separately on the ${debitDay}.`,
+  // REQ-1061 (6690): a payout past its date goes out once the owner is ready, never on a date already gone
+  leadReady: 'Your payout is sent as soon as your profile, agreements, bank details and invoice option (Money > Invoices) are done.',
   feeWaived: 'The management fee is waived on this statement. The next statement takes it again.',
   pdf: 'Download PDF',
   noRentals: 'No rentals ended this month.',
@@ -121,7 +129,8 @@ export const STATEMENT = {
   ownerRevenue: 'Owner Revenue',
   revenueShare: 'Revenue Share',
   net: 'Net earnings',
-  deductions: 'Deductions',
+  // Abbas Dec 12: "I don't understand what the deductions thing is"
+  deductions: 'Taken off your payout: invoices, fees and costs we paid for your car',
   vehiclePayable: 'Vehicle payable',
   across: 'Across your vehicles',
   totals: 'Totals',

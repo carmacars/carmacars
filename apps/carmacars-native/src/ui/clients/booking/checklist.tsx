@@ -399,7 +399,7 @@ export const Checklist: ClientComp<{ j: FieldJob; back?: string; backLabel?: str
           {must.map((x) => <View key={x.id} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: x.ok ? color.ok : needed[0]?.id === x.id ? color.red : color.track }} />)}
         </View>
         <Small testID="save-state" style={saved === 'phone' ? { color: color.red } : undefined}>{saved === 'phone' ? 'No signal. Answers kept on this phone.' : saved === 'saving' ? 'Saving' : saved === 'saved' ? 'Saved' : 'Answers save as you go'}{sending > 0 ? ` · ${sending} photo${sending > 1 ? 's' : ''} sending` : ''}</Small>
-        {saved === 'phone' ? <Button label="Try again" variant="ghost" onPress={() => send(r)} /> : null}
+        {saved === 'phone' ? <Button label="Try again" variant="outline" onPress={() => send(r)} /> : null}
       </View>
       {shown.map((x) => (
         <View key={x.id} testID={`part-${x.id}`} style={{ marginBottom: space.lg, paddingBottom: space.md, borderBottomWidth: 1, borderBottomColor: color.line }}>

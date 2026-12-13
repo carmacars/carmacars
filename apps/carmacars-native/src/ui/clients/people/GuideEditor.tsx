@@ -63,7 +63,7 @@ export const GuideEditor: ClientComp<{ g: EditorGuide; portal: string; initial: 
                 {s.auto_updated_at ? <View testID="guide-auto-updated"><Small>Changed automatically on {when(s.auto_updated_at)}</Small></View> : null}
                 <Small>{KIND[s.kind]}{s.is_hidden ? ', hidden' : ''}{s.changed ? ', changes not published' : s.published_version ? ', published' : ', not published'}</Small>
               </Pressable>
-              {s.kind === 'chapter' ? <Row><Button label="↑" variant="ghost" disabled={busy} onPress={() => move(s.id, 'up')} hint={`Move ${s.title} up`} /><Button label="↓" variant="ghost" disabled={busy} onPress={() => move(s.id, 'down')} hint={`Move ${s.title} down`} /></Row> : null}
+              {s.kind === 'chapter' ? <Row><Button label="↑" variant="outline" disabled={busy} onPress={() => move(s.id, 'up')} hint={`Move ${s.title} up`} /><Button label="↓" variant="outline" disabled={busy} onPress={() => move(s.id, 'down')} hint={`Move ${s.title} down`} /></Row> : null}
             </View>))}
         </View>
         <Small>Moving a chapter changes the published guide at once; text changes wait for Publish.</Small>
@@ -119,7 +119,7 @@ function SectionForm({ portal, section, after, onSaved, onDeleted }: { portal: s
       <MsgLine m={save} />
       <Button label={busy ? 'Saving' : 'Save the draft'} onPress={doSave} busy={busy} disabled={!dirty} hint={!dirty ? 'Edit the guide text first' : undefined} testID="guide-save" />
       <Button label={preview ? 'Hide the preview' : 'Show the preview'} variant="ghost" onPress={() => setPreview(!preview)} />
-      {section && !section.published_at && section.kind === 'chapter' ? <Button label="Delete" variant="ghost" onPress={del} disabled={busy} /> : null}
+      {section && !section.published_at && section.kind === 'chapter' ? <Button label="Delete" variant="outline" onPress={del} disabled={busy} /> : null}
       {preview ? (
         <View testID="guide-preview" accessibilityLabel="Preview" style={{ borderWidth: 1, borderStyle: 'dashed', borderColor: color.quiet, padding: space.md, marginVertical: space.md }}>
           <Text style={[type.eyebrow, { marginBottom: space.xs }]}>Preview</Text>
@@ -193,7 +193,7 @@ function PdfCard({ portal, g, reload }: { portal: string; g: EditorGuide; reload
       <H3>PDF</H3>
       <View testID="guide-pdf-status"><Small>{g.pdf ? `The stored PDF is from ${when(g.pdf.generated_at)} (${g.pdf.source === 'committed' ? 'the October 2026 edition' : g.pdf.source === 'generated' ? `printed from version ${g.pdf.guide_version}` : 'uploaded by an Admin'}, ${(g.pdf.bytes / 1e6).toFixed(1)} MB).${stale ? ' The published guide is newer: the guide page says so and offers "Print or save as PDF".' : ''}` : 'No PDF is stored for this guide yet.'}</Small></View>
       <Small style={{ marginVertical: space.sm }}>To store a PDF of the guide as it is now, run the guides-pdf workflow on GitHub, or open the guide, use "Print or save as PDF" and upload the file here.</Small>
-      <Button label={busy ? 'Uploading' : 'Store this PDF'} variant="ghost" busy={busy} onPress={store} />
+      <Button label={busy ? 'Uploading' : 'Store this PDF'} variant="outline" busy={busy} onPress={store} />
       <MsgLine m={res} />
     </Card>
   );

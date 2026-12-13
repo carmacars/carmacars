@@ -135,7 +135,7 @@ function Photo({ a, ctx }: { a: Row_; ctx: { reload: () => void } }) {
         const r = await fn('settings.uploadAddonPhoto', { id: a.id, file: p.file });
         setMsg(say(r, 'Photo saved.')); if (r.ok) ctx.reload();
       }} />
-      {a.photo_path ? <Button label="Remove photo" variant="ghost" busy={busy} onPress={async () => { await fn('settings.saveAddon', { p: { id: a.id, photo_path: null } }); ctx.reload(); }} /> : null}
+      {a.photo_path ? <Button label="Remove photo" variant="outline" busy={busy} onPress={async () => { await fn('settings.saveAddon', { p: { id: a.id, photo_path: null } }); ctx.reload(); }} /> : null}
       <Status s={msg} />
     </View>
   );

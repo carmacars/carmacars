@@ -47,7 +47,7 @@ export function LeadPhoneAccess({ lead, admin, people, compact = false, reload }
     return (
       <View>
         {lead.phone_ask_open ? <Small>Asked: an Admin has a To do to show you the number.</Small>
-          : <Button label="Ask an Admin to show the number" variant="ghost" busy={pending} onPress={() => void run('lead_phone_ask', {}, 'Asked. An Admin has a To do on this lead.')} testID="lead-phone-ask" />}
+          : <Button label="Ask an Admin to show the number" variant="outline" busy={pending} onPress={() => void run('lead_phone_ask', {}, 'Asked. An Admin has a To do on this lead.')} testID="lead-phone-ask" />}
         <MsgLine msg={msg} />
       </View>
     );
@@ -64,7 +64,7 @@ export function LeadPhoneAccess({ lead, admin, people, compact = false, reload }
         </View>))}
       {lead.phone_ask_open ? <Small>A salesperson asked to see this number.</Small> : null}
       {owner && !ownerDone && (compact || !choices.length)
-        ? <Button label={`Show the phone to ${owner.name}`} variant="ghost" busy={pending} onPress={() => void run('lead_phone_unlock', { to: owner.id }, `Shown to ${owner.name}.`)} testID="lead-phone-show" />
+        ? <Button label={`Show the phone to ${owner.name}`} variant="outline" busy={pending} onPress={() => void run('lead_phone_unlock', { to: owner.id }, `Shown to ${owner.name}.`)} testID="lead-phone-show" />
         : !compact && choices.length > 0 ? <Button label={owner && !ownerDone ? `Show the phone to ${owner.name}` : 'Show the phone to a salesperson'} variant="ghost" disabled={pending}
           onPress={() => setOpen(!open)} testID="lead-phone-show" /> : null}
       {open && !compact ? (

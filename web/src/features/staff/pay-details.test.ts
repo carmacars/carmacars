@@ -1,7 +1,7 @@
 // Pay details (release 33): the form's checks.   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkPayDetails, needsBankAccount } from './pay-details.ts';
+import { checkPayDetails, needsBankAccount, payeeState } from './pay-details.ts';
 
 test('a bank account needs the bank and the number', () => {
   assert.deepEqual(Object.keys(checkPayDetails({ method: 'bank_transfer', account_holder: 'Ana Example' })).sort(), ['account_no', 'bank_name']);
@@ -24,4 +24,7 @@ test('REQ-1080: staff in Canada without a bank account are asked for one, e-Tran
   assert.equal(needsBankAccount(with_('e_transfer'), true), true);
   assert.equal(needsBankAccount(with_('bank_transfer'), true), false);
   assert.equal(needsBankAccount({ current: null, methods: [] }, false), false);
+  // REQ-1114: My pay says where each payment is
+  assert.equal(payeeState({ state: 'waiting_bank', paid_on: null }), 'waiting for your bank account');
+  assert.equal(payeeState({ state: 'paid', paid_on: '2026-12-10' }), 'paid 2026-12-10');
 });

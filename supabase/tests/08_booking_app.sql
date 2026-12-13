@@ -957,8 +957,9 @@ begin
     update vehicles set no_credit_card = false where id = (select vehicle_id from bookings where id = test.ba('p1'));
     update program_settings set card_types_accepted = 'credit' where id = (app.settings()).id;
     perform set_config('app.settings_gen', gen_random_uuid()::text, true);
-    -- two statements, so the read below sees what the payment changed
-    v := (select (r ->> 'ok') from app.record_booking_payment(test.ba('p1'), '{"payment_id": "pi_p1_debit", "method_id": "pm_p1_debit"}', 63280, 1,
+    v := app.booking_card_ok(test.ba('p1'), '{"funding": "debit", "is_credit": false}')::text || '|';
+    -- a separate statement, so the read below sees what the payment changed
+    v := v || (select (r ->> 'ok') || ':' || coalesce(r ->> 'reason', '-') || ':' || coalesce(r ->> 'action', '-') from app.record_booking_payment(test.ba('p1'), '{"payment_id": "pi_p1_debit", "method_id": "pm_p1_debit"}', 63280, 1,
             '{"brand": "visa", "last4": "1111", "is_credit": false, "funding": "debit"}') r);
     v := v || '/' || (select (debit_allowed_at is not null)::text from bookings where id = test.ba('p1'));
     raise exception 'ba_try:%', v;
@@ -967,7 +968,7 @@ begin
     return replace(v, 'ba_try:', '');
   end;
 end $$;
-select test.eq('P on the Protection Plan a debit card the bank authorized is taken: recorded, debit allowed on the booking', pg_temp.ba_debit_try(), 'true/true');
+select test.eq('P on the Protection Plan a debit card the bank authorized is taken: recorded, debit allowed on the booking', pg_temp.ba_debit_try(), 'false|true:-:capture/true');
 select test.eq('P the try was rolled back', test.ba_st('p1') || '/' || (select (debit_allowed_at is null)::text from bookings where id = test.ba('p1')), 'pending_payment/true');
 select test.ba_pay('p1');
 select app.booking_payment_capture_failed(test.ba('p1'), '{"payment_id": "pi_p1"}', 'card_declined on capture');

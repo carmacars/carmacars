@@ -133,12 +133,26 @@ select test.eq('no pay by hand for e-Transfer staff: the line waits, one email a
   (select format('%s|%s|%s|%s', count(*) filter (where o.to_address = 'prx_fleet@example.test'), count(*) filter (where o.to_address = 'prx_ann@example.test'),
      bool_and(not (o.payload ? 'payout_amount')),
      (select count(*) from payouts q where q.field_pay_line_id = (select id from prx_fl) and q.call_approved_at is null))
-     from notification_outbox o where o.code = 'staff_payout_bank_needed' and o.dedupe_key like '%:' || (select v ->> 'run_id' from prx_mar)), '1|0|true|1');
+     from notification_outbox o where o.code = 'staff_payout_bank_needed' and o.dedupe_key like '%:' || (select v ->> 'run_id' from prx_mar)), '1|0|t|1');
 update staff_payout_accounts set is_current = false where user_id = test.id('prx_fleet') and is_current;
 insert into staff_payout_accounts (user_id, method, account_holder, institution_no, transit_no, account_no, account_last4, is_current)
 values (test.id('prx_fleet'), 'bank_transfer', 'Prx Fleet', '004', '12345', 'v1.eeee.ffff', '4321', true);
 select test.eq('saving a bank account sends the held pay through Airwallex at once',
-  (select format('%s|%s', q.status, q.call_approved_at is not null) from payouts q where q.field_pay_line_id = (select id from prx_fl)), 'approved|true');
+  (select format('%s|%s', q.status, q.call_approved_at is not null) from payouts q where q.field_pay_line_id = (select id from prx_fl)), 'approved|t');
+
+-- ================================================================ 6. REQ-1114: ended staff still owed money get My pay only
+select test.mk_user('prx_gone', 'field');
+select app.staff_access_end(test.id('prx_gone'), date '2026-03-20');
+insert into company_expenses (expense_on, category, description, amount_cents, created_by) values (date '2026-03-14', 'other', 'prx parking paid by Gone', 900, test.id('prx_admin'));
+insert into staff_reimbursements (staff_id, company_expense_id, amount_cents, description, status, decided_by, decided_at)
+select test.id('prx_gone'), id, 900, 'prx parking paid by Gone', 'owed', test.id('prx_admin'), now() from company_expenses where description = 'prx parking paid by Gone';
+select test.eq('an ended staff member still owed money: My pay only (no staff role), the summary opens',
+  format('%s|%s|%s', app.my_roles(test.id('prx_gone')) ->> 'payee_only', coalesce(app.my_roles(test.id('prx_gone')) ->> 'field', 'false'),
+    app.door(test.id('prx_gone'), 'aal1', 'ops_read', 'payee_summary') ? 'statements'), 'true|false|t');
+select test.throws('My pay opens nothing else: a field read is refused', format($$select app.door(%L, 'aal1', 'field_read', 'today')$$, test.id('prx_gone')));
+update staff_reimbursements set status = 'declined', decline_reason = 'prx test: nothing owed' where staff_id = test.id('prx_gone');
+select test.eq('once nothing is owed My pay closes by itself', app.my_roles(test.id('prx_gone')) ->> 'payee_only', 'false');
+select test.throws('and its door call is refused', format($$select app.door(%L, 'aal1', 'ops_read', 'payee_summary')$$, test.id('prx_gone')), 'Nothing is owed');
 
 -- the settings back as the other suites expect them
 update program_settings set va_salary_defaults = '{}'::jsonb;

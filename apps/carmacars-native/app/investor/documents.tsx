@@ -32,7 +32,7 @@ function StatementsTab() {
   const l = useInvestor<{ rows: ReturnRow[]; years: Array<{ key: string; title: string; year: number }> }>('investor.statements', 'investor.statements');
   if (!l.data) return <Gate l={l} label="Loading your statements" failed={DOCS.loadFailed} />;
   const { rows, years } = l.data;
-  const link = (label: string, path: string, testID?: string) => <Button key={path} variant="ghost" label={label} onPress={() => void file.open(path)} busy={file.busy === path} testID={testID} />;
+  const link = (label: string, path: string, testID?: string) => <Button key={path} variant="outline" label={label} onPress={() => void file.open(path)} busy={file.busy === path} testID={testID} />;
   return (
     <View testID="statements">
       <Small style={{ marginBottom: space.md }}>{DOCS.statementsPurpose}</Small>

@@ -33,3 +33,15 @@ export const payMethodsFor = (canada: boolean, current?: PayMethod | null): PayM
 export function needsBankAccount(view: PayDetailsView | null, canada: boolean) {
   return canada && !!view && view.current?.method !== 'bank_transfer';
 }
+
+/** REQ-1114 (6684): My pay, the page of ended staff still owed money. */
+export interface PayeeStatement { period: string; statement_number: string | null; currency: string; amount: string; state: 'paid' | 'sending' | 'waiting_bank' | 'working_out'; paid_on: string | null }
+export interface PayeeSummary { name: string; pay_details: PayDetailsView; statements: PayeeStatement[]; owed: boolean }
+export function payeeState(x: Pick<PayeeStatement, 'state' | 'paid_on'>): string {
+  switch (x.state) {
+    case 'paid': return x.paid_on ? `paid ${x.paid_on}` : 'paid';
+    case 'sending': return 'on its way to your bank account';
+    case 'waiting_bank': return 'waiting for your bank account';
+    default: return 'being worked out';
+  }
+}

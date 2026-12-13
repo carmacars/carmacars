@@ -64,8 +64,8 @@ export default function VersionSign() {
               <Text style={type.body}>Now: {c.after}</Text>
             </View>
           ))}
-          <Button variant="ghost" label={`CarmaCars rental agreement, version ${l.version_no} (PDF)`} onPress={() => void openSite(`/api/agreement-version/${token}/carmacars`, config?.site_url)} testID="version-pdf" />
-          {two ? <Button variant="ghost" label="Blind Spot rental agreement (PDF)" onPress={() => void openSite(`/api/agreement-version/${token}/blindspot`, config?.site_url)} testID="version-bs-pdf" /> : null}
+          <Button variant="outline" label={`CarmaCars rental agreement, version ${l.version_no} (PDF)`} onPress={() => void openSite(`/api/agreement-version/${token}/carmacars`, config?.site_url)} testID="version-pdf" />
+          {two ? <Button variant="outline" label="Blind Spot rental agreement (PDF)" onPress={() => void openSite(`/api/agreement-version/${token}/blindspot`, config?.site_url)} testID="version-bs-pdf" /> : null}
         </Section>
         <Section title={`Sign version ${l.version_no}`} delay={120}>
           {msg?.ok ? <Say tone="ok" testID="version-signed">{`Signed. ${msg.text}`}</Say> : (<>

@@ -84,7 +84,7 @@ export const Messenger: ClientComp<P> = ({ p, ctx }) => {
     <View testID="msg-list" style={{ gap: space.sm, flex: tablet ? 0.42 : undefined }}>
       <Row>
         <View style={{ flex: 1 }}><Field label="Search messages" value={q} onChangeText={setQ} placeholder={side === 'staff' ? 'Search: name, booking, car, word' : 'Search bookings'} testID="msg-search" /></View>
-        {side === 'staff' ? <Button variant="ghost" label="New" onPress={() => setNewChat(true)} testID="msg-new" /> : null}
+        {side === 'staff' ? <Button variant="outline" label="New" onPress={() => setNewChat(true)} testID="msg-new" /> : null}
       </Row>
       {side === 'staff' ? <Wrap>{Msg.FILTERS.map(([f, label]) => <Chip key={f} label={label} on={filter === f} onPress={() => setFilter(f)} testID={`msg-filter-${f}`} />)}</Wrap> : null}
       {side === 'renter' && texts !== null ? <Check label={`Texts from CarmaCars ${texts ? 'on' : 'stopped'}`} on={texts} testID="msg-texts"
@@ -275,12 +275,12 @@ function Composer({ side, convo, t, field, onSent, onErr }: { side: Side; convo:
         onChangeText={(v) => { setText(v); if (!note && Date.now() - typed.current > 3000) { typed.current = Date.now(); void m.act(side, 'typing', target).catch(() => undefined); } }}
         style={[type.body, { minHeight: TOUCH, maxHeight: 160, borderWidth: 1, borderColor: color.line, borderRadius: radius.md, backgroundColor: color.white, paddingHorizontal: space.sm, paddingVertical: space.sm, color: color.ink }]} />
       <Wrap>
-        {side === 'staff' && !note ? <Button variant="ghost" label="Quick" onPress={() => void openQuick()} testID="msg-quick" /> : null}
+        {side === 'staff' && !note ? <Button variant="outline" label="Quick" onPress={() => void openQuick()} testID="msg-quick" /> : null}
         {!note && canFile ? (<>
-          <Button variant="ghost" label="Photo" onPress={() => void photo(true)} disabled={busy} testID="msg-photo" />
-          <Button variant="ghost" label="Camera" onPress={() => void photo(false)} disabled={busy} testID="msg-camera" />
-          <Button variant="ghost" label="File" onPress={() => void pdf()} disabled={busy} testID="msg-attach" />
-          <Button variant="ghost" label={rec ? 'Stop and send' : 'Voice'} onPress={() => void voice()} disabled={busy && !rec} testID="msg-voice" />
+          <Button variant="outline" label="Photo" onPress={() => void photo(true)} disabled={busy} testID="msg-photo" />
+          <Button variant="outline" label="Camera" onPress={() => void photo(false)} disabled={busy} testID="msg-camera" />
+          <Button variant="outline" label="File" onPress={() => void pdf()} disabled={busy} testID="msg-attach" />
+          <Button variant="outline" label={rec ? 'Stop and send' : 'Voice'} onPress={() => void voice()} disabled={busy && !rec} testID="msg-voice" />
         </>) : null}
         <Button label={note ? 'Add note' : 'Send'} onPress={() => void send(text)} busy={busy} disabled={!text.trim()} testID="msg-send" />
       </Wrap>
@@ -302,17 +302,17 @@ function Details({ c, t, base, open }: { c: Msg.Context; t: Msg.Thread; base: st
             <Text style={{ fontFamily: font.semi }}>{k.number}</Text><Small>{[k.car, k.status.replace(/_/g, ' ')].filter(Boolean).join(' · ')}</Small>
             <Small>{Msg.clockWhen(k.pickup_at)} to {Msg.clockWhen(k.return_at)}{k.total_cents != null ? ` · $${(k.total_cents / 100).toFixed(2)}` : ''}</Small>
             <Wrap>
-              <Button variant="ghost" label="Open" onPress={() => open(`${b}/bookings/${encodeURIComponent(k.number)}`)} />
-              <Button variant="ghost" label="Payment link" onPress={() => open(`${b}/bookings/${encodeURIComponent(k.number)}?tab=money`)} />
-              <Button variant="ghost" label="Request documents" onPress={() => open(`${b}/bookings/${encodeURIComponent(k.number)}?tab=documents`)} />
+              <Button variant="outline" label="Open" onPress={() => open(`${b}/bookings/${encodeURIComponent(k.number)}`)} />
+              <Button variant="outline" label="Payment link" onPress={() => open(`${b}/bookings/${encodeURIComponent(k.number)}?tab=money`)} />
+              <Button variant="outline" label="Request documents" onPress={() => open(`${b}/bookings/${encodeURIComponent(k.number)}?tab=documents`)} />
             </Wrap>
           </View>))}
         <Button label="Send an offer" onPress={() => open(`${b}/offers/new`)} />
       </>) : null}
       {c.kind === 'lead' ? <View style={card}><Text style={{ fontFamily: font.semi }}>{c.lead_kind ?? 'Lead'}</Text><Small>{[c.status, c.car, c.assigned ? `Claimed by ${c.assigned}` : 'Not claimed'].filter(Boolean).join(' · ')}</Small>
-        <Wrap><Button variant="ghost" label="Open the lead" onPress={() => open(`${b}/${b === '/admin' ? 'sales-leads' : 'leads'}?lead=${c.id}`)} /><Button label="Send an offer" onPress={() => open(`${b}/offers/new`)} /></Wrap></View> : null}
+        <Wrap><Button variant="outline" label="Open the lead" onPress={() => open(`${b}/${b === '/admin' ? 'sales-leads' : 'leads'}?lead=${c.id}`)} /><Button label="Send an offer" onPress={() => open(`${b}/offers/new`)} /></Wrap></View> : null}
       {c.kind === 'owner' ? <View style={card}><Text style={{ fontFamily: font.semi }}>Cars</Text>{(c.cars ?? []).map((x) => <Small key={x}>{x}</Small>)}
-        <Button variant="ghost" label="Open the owner" onPress={() => open(b === '/admin' ? `/admin/owners/${c.id}` : '/staff/owners')} /></View> : null}
+        <Button variant="outline" label="Open the owner" onPress={() => open(b === '/admin' ? `/admin/owners/${c.id}` : '/staff/owners')} /></View> : null}
       {c.kind === 'chat' ? <View style={card}><Text style={{ fontFamily: font.semi }}>Live chat {c.number}</Text><Small>{[c.status, c.page ? `Started on ${c.page}` : null].filter(Boolean).join(' · ')}</Small>
         <Button variant="ghost" label="Take over, hand back or close" onPress={() => open(`${b}/visitors?view=chat&id=${c.id}`)} /></View> : null}
       {c.kind === 'number' ? <Small>A number we could not match to a renter, owner or lead. {c.opted_out ? 'It stopped our texts.' : ''}</Small> : null}
@@ -368,7 +368,7 @@ function NewChat({ admin, onClose, onOpen }: { admin: boolean; onClose: () => vo
   return (
     <Sheet title="New chat" onClose={onClose}>
       <Small>Write to a colleague. Your team groups are already in your list.</Small>
-      {people === null ? <Small>Loading</Small> : people.map((x) => <Button key={x.id} variant="ghost" label={x.name} onPress={() => void go('direct', { to: x.id })} testID="msg-person" />)}
+      {people === null ? <Small>Loading</Small> : people.map((x) => <Button key={x.id} variant="outline" label={x.name} onPress={() => void go('direct', { to: x.id })} testID="msg-person" />)}
       {admin ? (<View style={{ gap: space.sm }}>
         <Text style={type.label}>Make a named group (Admin)</Text>
         <Field label="Group name" value={name} onChangeText={setName} maxLength={80} />

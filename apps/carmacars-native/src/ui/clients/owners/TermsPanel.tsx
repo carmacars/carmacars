@@ -97,7 +97,7 @@ function TermsForm({ base, ownerId, today, paths, testId, reload }: { base: T; o
           <Field label="Description" value={f.description} placeholder="For example: registration fee" onChangeText={(x) => setFees(fees.map((y, j) => (j === i ? { ...y, description: x } : y)))} />
           <Field label="Amount ($)" value={f.amount} placeholder="0.00" keyboardType="decimal-pad" onChangeText={(x) => setFees(fees.map((y, j) => (j === i ? { ...y, amount: x } : y)))} />
           <Check label="HST" on={f.hst} onChange={(x) => setFees(fees.map((y, j) => (j === i ? { ...y, hst: x } : y)))} />
-          <Button variant="ghost" label="Remove" onPress={() => setFees(fees.filter((_, j) => j !== i))} />
+          <Button variant="outline" label="Remove" onPress={() => setFees(fees.filter((_, j) => j !== i))} />
         </Sheet>))}
       <Button variant="outline" label="Add a one-off fee" onPress={() => setFees([...fees, { description: '', amount: '', hst: true }])} />
       <Field label="Note (staff only, optional)" value={note} onChangeText={setNote} />

@@ -96,19 +96,23 @@ def _agents(g, admin):
 
 def _photos(g, who):
     g.chapter('Upload many photos',
-              'Pick the day\'s check-in and check-out photos from the camera roll in one go. Each photo\'s time is read and matched to the nearest check-in or check-out.',
-              blurb='Upload photos in bulk and let them find their booking.')
+              'Pick the check-in and check-out photos from the camera roll in one go. They are sorted into sessions and each session is matched to its booking.',
+              blurb='Catch up on handover photos in bulk and let them find their booking.')
     if who == 'field':
-        where = f'On your {B("Today")} page press the link {B("Upload many photos from the camera roll")}.'
+        where = f'On your {B("Today")} page press the link {B("Upload many photos from the camera roll")}. It opens {B("Add old photos")} on {B("A pile of photos")}.'
     else:
-        where = f'Open the tab {B("Check-ins and check-outs")} and press {B("Upload many photos")}.'
+        where = f'Open the tab {B("Check-ins and check-outs")} and press {B("Upload many photos")}. It opens {B("Add old photos")} on {B("A pile of photos")}.'
     g.steps([
         where,
-        f'Under {B("Photos from the camera roll")} pick every photo (up to 300). The page reads the time each was taken and groups them by booking, showing the renter, when the check-in or check-out was booked or recorded and how many photos.',
-        'Check the booking chosen for each photo (a list beside it lets you change it), then press "Upload these ... and continue" under the group. The photos are added to that booking and you carry on with it.',
-        f'Photos with no booking within 8 hours of when they were taken are listed apart. Add them from the booking itself, or press {B("Remove")}.',
+        f'Press {B("Choose all the photos")} and pick every photo. Photos taken close together, at the same place, are one session. Each session shows the booking it most likely belongs to, with its flags: due back, other open bookings on the car, insurance replacement, the deposit and whether a check-in is on file.',
+        f'A session marked {B("Check")} is not certain (another booking is close in time, the time came from the file date, or it is far from the booking): pick the right one under {B("Not this one?")} or tick {B("I checked: this is the right booking")}.',
+        f'Type the odometer and pick the fuel, or press {B("Read from photos")} to read them from the last photos (the dashboard). What you type wins.',
+        f'Press the session\'s red button. When the check-in or check-out was never recorded it is recorded first, at the session\'s time. If a check stops it, say why and press {B("Override and record")} (staff: {B("Ask an Admin to override")}).',
     ])
-    g.tip('A booking is matched by the camera time, so do not edit the photos first: an edited copy may lose its time.')
+    if who != 'field':
+        g.para(f'You can also choose {B("Who did it")} for each session, and press {B("Add all")} to add every clear session at once: check the list and press {B("Confirm")}.')
+    g.para(f'{B("Tagged to me")} lists the check-ins and check-outs tagged to you that still miss photos or readings.')
+    g.tip('A session is matched by the camera time, so do not edit the photos first: an edited copy may lose its time.')
     g.para("Or send them by WhatsApp. Message the CarmaCars WhatsApp number from the phone number saved on your profile (a one-to-one chat, not a group). Send the photos with the booking number and in or out as the caption, for example CC-12345 in for a check-in or CC-12345 out for a check-out. The photos are added to that booking's check-in or check-out, as with Upload many photos, and the answer comes back in the same chat. To add photos to a car's gallery, send them with its fleet number as the caption, for example CC 4219. To report a bug, send a message that starts with bug and says what happened, with a screenshot if you have one. To send a receipt, send the photo with the word receipt. Messages from a number that is not on a staff profile are ignored.")
 
 

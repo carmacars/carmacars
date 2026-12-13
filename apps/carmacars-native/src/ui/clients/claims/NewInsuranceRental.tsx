@@ -130,7 +130,7 @@ export const NewInsuranceRental: ClientComp<{ cars: Car[]; insurers: Insurer[]; 
       <Card style={{ marginBottom: space.md }}>
         <H2>Paste text</H2>
         <Field label="The adjuster's email or the claim notice" value={text} onChangeText={setText} multiline placeholder="Paste it here: the fields fill themselves after you check them." testID="ins-paste" />
-        <Button variant="ghost" label="Read it" onPress={() => void read()} disabled={pending || text.trim().length < 10} hint={text.trim().length < 10 ? 'Paste the adjuster\'s email or the claim notice first' : undefined} testID="ins-read" />
+        <Button variant="outline" label="Read it" onPress={() => void read()} disabled={pending || text.trim().length < 10} hint={text.trim().length < 10 ? 'Paste the adjuster\'s email or the claim notice first' : undefined} testID="ins-read" />
         {found ? (
           <View testID="ins-found">
             {Object.keys(found.found).length ? <>
@@ -173,8 +173,8 @@ export const NewInsuranceRental: ClientComp<{ cars: Car[]; insurers: Insurer[]; 
 
       {err ? <View testID="ins-error"><Status s={{ ok: false, text: err }} /></View> : null}
       <Button label={f.from_booking ? 'Switch and add the rental' : 'Add the rental'} onPress={() => void submit()} disabled={pending} testID="ins-submit" />
-      <Button variant="ghost" label="Save draft" onPress={() => void save()} disabled={pending} testID="ins-save-draft" />
-      {draftId ? <Button variant="ghost" label="Discard" onPress={() => void discard()} disabled={pending} testID="ins-discard" /> : null}
+      <Button variant="outline" label="Save draft" onPress={() => void save()} disabled={pending} testID="ins-save-draft" />
+      {draftId ? <Button variant="outline" label="Discard" onPress={() => void discard()} disabled={pending} testID="ins-discard" /> : null}
       <Text testID="ins-draft-status" accessibilityLiveRegion="polite" style={[type.small, { color: color.muted }]}>{savedAt ? `Saved as a draft at ${new Date(savedAt).toLocaleTimeString('en-CA', { timeZone: 'America/Toronto', hour: 'numeric', minute: '2-digit' })}.` : 'Saved as a draft as you type.'}</Text>
     </View></Appear>
   );

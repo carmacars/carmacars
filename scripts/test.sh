@@ -176,7 +176,8 @@ if [ "$PHASE" != release ] && [ "$SLICE_I" = 1 ]; then
   echo "== every scheduled job once (scripts/cron-jobs.mjs)"
   CRON_OUT="$(node "$ROOT/scripts/cron-jobs.mjs" --sql | "$PSQL" -X -q "$DB_URL" 2>&1)" || { echo "$CRON_OUT"; exit 1; }
   echo "$CRON_OUT" | grep -o 'CRON-JOB.*' | sed 's/^/   /'
-  CRON_FAILED="$(echo "$CRON_OUT" | grep -o 'CRON-JOB-FAILED.*' | sed 's/CRON-JOB-FAILED //' | tr '\n' ';' | tr -d "'")"
+  # no failed job: grep finds nothing and exits 1, which pipefail and set -e would turn into a failed run (4z, Dec 12)
+  CRON_FAILED="$(echo "$CRON_OUT" | { grep -o 'CRON-JOB-FAILED.*' || true; } | sed 's/CRON-JOB-FAILED //' | tr '\n' ';' | tr -d "'")"
   "$PSQL" -X -q -v ON_ERROR_STOP=1 "$DB_URL" \
     -c "select test.ok('every scheduled job runs once without an error (REQ-1059)', '${CRON_FAILED}' = '', nullif('${CRON_FAILED}', ''))" >/dev/null
 fi

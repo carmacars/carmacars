@@ -43,7 +43,7 @@ function Ask({ number, a: ask }: { number: string; a: NonNullable<ChangeView['as
         <WhenField label="Date" mode="date" value={v.rd} min={v.pd} onChange={(x) => { setV({ ...v, rd: x }); setP(null); }} />
         <View style={{ flex: 1 }}><Select label="Time" value={v.rt} options={SLOTS} onChange={(x) => { setV({ ...v, rt: x }); setP(null); }} /></View>
       </Row>
-      <Button variant="ghost" label={prev.busy ? 'Pricing' : 'See the difference'} busy={!!prev.busy} testID="change-preview"
+      <Button variant="outline" label={prev.busy ? 'Pricing' : 'See the difference'} busy={!!prev.busy} testID="change-preview"
         onPress={() => void prev.act('preview', () => api.call('renter.changePreview', { params: { number }, body: changes() })).then((r) => { if (r.ok) setP(r.data as unknown as Preview); })} />
       {prev.error ? <Notice tone="bad">{prev.error}</Notice> : null}
       {p && (p.ok === false || p.problems?.length) ? <Notice tone="warn">{p.message ?? p.problems?.map((x) => x.message).join(' ')}</Notice> : null}
@@ -100,7 +100,7 @@ function Answer({ number, x }: { number: string; x: NonNullable<ChangeView['answ
       <Check label={x.statement} on={agree} onChange={(v) => { setAgree(v); setLocal((l) => ({ ...l, consents: '' })); }} error={local.consents || a.fieldErrors.consents} testID="amend-agree" />
       {a.error && !Object.keys(a.fieldErrors).length ? <Notice tone="bad">{a.error}</Notice> : null}
       <Button label={a.busy ? 'Signing' : 'Accept and sign'} busy={!!a.busy} onPress={accept} testID="change-accept" />
-      {!declining ? <Button variant="ghost" label="Decline this change" onPress={() => setDeclining(true)} testID="change-decline-open" /> : (
+      {!declining ? <Button variant="outline" label="Decline this change" onPress={() => setDeclining(true)} testID="change-decline-open" /> : (
         <View style={{ marginTop: space.md }}>
           <Field label="Tell us why (optional)" multiline maxLength={500} value={reason} onChangeText={setReason} />
           {d.error ? <Notice tone="bad">{d.error}</Notice> : null}

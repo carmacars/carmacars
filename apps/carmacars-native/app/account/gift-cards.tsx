@@ -30,7 +30,7 @@ export default function GiftCards() {
     <Screen onRefresh={r.reload} refreshing={r.refreshing} testID="account-gift-cards">
       <Stack.Screen options={{ title: 'Gift cards' }} />
       <Head title="Gift cards" purpose="Your balance is used before your card when you sign and pay. It never pays the deposit."
-        action={<Button label="Give a gift card" variant="ghost" onPress={() => open('/gift-cards')} style={{ minHeight: 40 }} />} />
+        action={<Button label="Give a gift card" variant="outline" onPress={() => open('/gift-cards')} style={{ minHeight: 40 }} />} />
       {r.loading ? <Busy label="Loading your gift cards" /> : !r.data ? <Failed message={r.error ?? 'Not loaded.'} onRetry={r.reload} /> : (<>
         <Section testID="gift-balance">
           <Text style={[type.eyebrow, { color: color.red }]}>Balance</Text>

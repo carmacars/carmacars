@@ -30,7 +30,7 @@ export default function InvestorModel() {
       <Text accessibilityRole="header" style={[type.h1, { marginTop: space.xs }]}>{MODEL.title}</Text>
       <Small style={{ marginBottom: space.md }}>{MODEL.lead}</Small>
       <Button label={MODEL.excel} onPress={() => void file.open(FILE_PATHS.model('excel', reinvest))} busy={file.busy === FILE_PATHS.model('excel', reinvest)} testID="model-excel" />
-      <Button label={MODEL.pdf} variant="ghost" onPress={() => void file.open(FILE_PATHS.model('pdf', reinvest))} busy={file.busy === FILE_PATHS.model('pdf', reinvest)} testID="model-pdf" />
+      <Button label={MODEL.pdf} variant="outline" onPress={() => void file.open(FILE_PATHS.model('pdf', reinvest))} busy={file.busy === FILE_PATHS.model('pdf', reinvest)} testID="model-pdf" />
       {file.error ? <Notice tone="bad">{file.error}</Notice> : null}
       <Tabs tabs={TABS} current={tab} onChange={(k) => router.setParams({ tab: k === 'mine' ? undefined : k })} />
       {!l.data ? <Gate l={l} label="Loading your sheets" failed={MODEL.loadFailed} /> : <>

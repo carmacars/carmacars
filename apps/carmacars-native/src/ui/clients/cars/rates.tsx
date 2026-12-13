@@ -120,7 +120,7 @@ export function RateFields({ v, set, context, prefix, delivery = false, optional
   return (
     <View testID={`${prefix}-rates`}>
       {sg ? <View testID={`${prefix}-suggestion`}><Line>{sg.text}</Line>
-        <Button label="Use these" variant="ghost" testID={`${prefix}-use-suggestion`} onPress={() => { set('daily', centsInput(sg.daily_cents)); set('weekend', centsInput(sg.weekend_cents)); set('weekly', centsInput(sg.weekly_cents)); set('monthly', centsInput(sg.monthly_cents)); }} /></View> : null}
+        <Button label="Use these" variant="outline" testID={`${prefix}-use-suggestion`} onPress={() => { set('daily', centsInput(sg.daily_cents)); set('weekend', centsInput(sg.weekend_cents)); set('weekly', centsInput(sg.weekly_cents)); set('monthly', centsInput(sg.monthly_cents)); }} /></View> : null}
       {RATE_FIELDS.map((f) => input(f.key, `${f.label} ($)`, { hint: f.hint, placeholder: f.key === 'daily' ? undefined : derivedPh(f.key) }))}
       <View testID={`${prefix}-km`}>
         <Seg label="Kilometres included and the extra kilometre rate" value={v.km_mode === 'custom' ? 'custom' : 'default'} onChange={(k) => set('km_mode', k)}
@@ -242,7 +242,7 @@ function TierTable({ rows, setRows, disabled }: { rows: TierRow[]; setRows: (f: 
                 help="The change to the rental charge for this tier, in percent. Positive adds a premium for short notice, negative takes a little off for booking ahead." /></View>
             </Row>
             {t ? <Pair k={`On a ${money(EXAMPLE_CENTS)} rental`} v={t.bps === 0 ? 'No change' : `${t.bps > 0 ? '+' : MINUS}${moneyCents(Math.abs(amt!))} (${pctText(t.bps)})`} /> : null}
-            {i > 0 && !disabled ? <Button label="Remove" variant="ghost" onPress={() => setRows((x) => x.filter((_, j) => j !== i))} /> : null}
+            {i > 0 && !disabled ? <Button label="Remove" variant="outline" onPress={() => setRows((x) => x.filter((_, j) => j !== i))} /> : null}
           </View>);
       })}
       {!disabled && rows.length < MAX_TIERS ? <Button label="Add a tier" variant="outline" testID="lt-add" onPress={() => setRows((x) => [...x, { from: String((Number(x[x.length - 1]?.from) || 0) + 24 * 7), pct: '0' }])} /> : null}

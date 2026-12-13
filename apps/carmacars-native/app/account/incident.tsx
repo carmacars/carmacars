@@ -37,13 +37,13 @@ export default function Incident() {
       <Text accessibilityRole="header" style={[type.h1, { marginBottom: space.md }]}>Incident card</Text>
       <Section title="Call us" testID="incident-numbers">
         <Button label="Someone is hurt: 911" onPress={() => call('911')} />
-        {phone ? <Button variant="ghost" label={`Support: ${phone}`} onPress={() => call(phone)} testID="incident-support" /> : null}
-        {road && road !== phone ? <Button variant="ghost" label={`Roadside: ${road}`} onPress={() => call(road)} testID="incident-roadside" /> : null}
+        {phone ? <Button variant="outline" label={`Support: ${phone}`} onPress={() => call(phone)} testID="incident-support" /> : null}
+        {road && road !== phone ? <Button variant="outline" label={`Roadside: ${road}`} onPress={() => call(road)} testID="incident-roadside" /> : null}
       </Section>
 
       {v.mode === 'pick' ? (
         <Section title="Which booking?" testID="incident-pick" delay={60}>
-          {v.bookings.map((x) => <Button key={x.booking_number} variant="ghost" label={`${x.car ?? 'Car'}${x.plate ? `, plate ${x.plate}` : ''}: ${x.booking_number}`} onPress={() => pick(x.booking_number)} testID={`incident-pick-${x.booking_number}`} />)}
+          {v.bookings.map((x) => <Button key={x.booking_number} variant="outline" label={`${x.car ?? 'Car'}${x.plate ? `, plate ${x.plate}` : ''}: ${x.booking_number}`} onPress={() => pick(x.booking_number)} testID={`incident-pick-${x.booking_number}`} />)}
         </Section>) : null}
 
       {v.mode === 'card' ? <CardParts c={v.card} others={v.others.map((x) => x.booking_number)} phone={phone ?? null} site={r.data.site} onPick={pick} /> : null}
@@ -71,7 +71,7 @@ function CardParts({ c, others, phone, site, onPick }: { c: DigitalCard; others:
   };
   return (<>
     <Section title="Your booking" testID="incident-booking" delay={60}
-      aside={c.role === 'renter' ? <Button variant="ghost" label="Open the booking" style={{ marginBottom: 0, minHeight: 40 }} onPress={() => open(`/account/bookings/${encodeURIComponent(c.booking_number)}`)} /> : undefined}>
+      aside={c.role === 'renter' ? <Button variant="outline" label="Open the booking" style={{ marginBottom: 0, minHeight: 40 }} onPress={() => open(`/account/bookings/${encodeURIComponent(c.booking_number)}`)} /> : undefined}>
       <Dl rows={[['Car', car], ['Plate', c.car.plate ?? 'n/a'], ['Booking', c.booking_number], ['Pickup', when(c.pickup_at)], ['Return', when(c.return_at)],
         ['Drivers', c.drivers.map((x) => `${x.name}${x.role === 'renter' ? ' (renter)' : ''}`).join(', ') || 'n/a']]} />
       {others.length > 0 ? <Small>Another booking in progress: {others.map((n, i) => <Text key={n} accessibilityRole="link" style={{ color: color.red, textDecorationLine: 'underline' }} onPress={() => onPick(n)}>{i ? ', ' : ''}{n}</Text>)}</Small> : null}
@@ -103,7 +103,7 @@ function DocRow({ badge, title, meta, onPress, testID }: { badge: string; title:
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
       <Badge label={badge} tone="muted" />
       <View style={{ flex: 1 }}><Text style={[type.body, { color: color.ink }]}>{title}</Text>{meta ? <Small>{meta}</Small> : null}</View>
-      <Button variant="ghost" label="Open" style={{ marginBottom: 0, minHeight: 40 }} onPress={onPress} testID={testID} />
+      <Button variant="outline" label="Open" style={{ marginBottom: 0, minHeight: 40 }} onPress={onPress} testID={testID} />
     </View>
   );
 }
@@ -191,14 +191,14 @@ export function AccidentReport({ booking, number, phone }: { booking: string; nu
         'Keep the other driver\'s details and the police report number.',
         `Send any more photos or videos below within ${sent.report_hours} hours.`]} />
       {sent.phone ? <Button label={`Call us ${sent.phone}`} onPress={() => call(sent.phone!)} testID="accident-call" /> : null}
-      <Button variant="ghost" label={`Add more photos or videos (${sent.media} sent)`} busy={busy > 0} onPress={() => void addFiles()} testID="accident-more" />
+      <Button variant="outline" label={`Add more photos or videos (${sent.media} sent)`} busy={busy > 0} onPress={() => void addFiles()} testID="accident-more" />
       {err ? <Small style={{ color: color.red }}>{err}</Small> : null}
     </View>
   );
   if (!open) return (
     <View>
       <Button label="Report an accident" onPress={() => void begin()} testID="accident-report-open" />
-      {phone ? <Button variant="ghost" label="Call us" onPress={() => call(phone)} /> : null}
+      {phone ? <Button variant="outline" label="Call us" onPress={() => call(phone)} /> : null}
     </View>
   );
   return (
@@ -209,10 +209,10 @@ export function AccidentReport({ booking, number, phone }: { booking: string; nu
       <Wrap><WhenField label="Day" mode="date" value={day} onChange={setDay} /><WhenField label="Time" mode="time" value={time} onChange={setTime} /></Wrap>
       {day ? <Button variant="outline" label="Clear the time" onPress={() => { setDay(''); setTime(''); }} /> : null}
       <Field label="Where" placeholder="Street, intersection or address" value={d.place} onChangeText={(t) => set({ place: t })} />
-      <Button variant="ghost" label="Use my location" onPress={() => void here()} testID="accident-locate" />
+      <Button variant="outline" label="Use my location" onPress={() => void here()} testID="accident-locate" />
       {d.latitude !== null ? <Small style={{ marginBottom: space.sm }}>Location added.</Small> : null}
       <Text style={[type.label, { marginTop: space.sm, marginBottom: space.xs }]}>Photos and videos (from the camera roll)</Text>
-      <Button variant="ghost" label="Add photos or videos" busy={busy > 0} onPress={() => void addFiles()} testID="accident-media" />
+      <Button variant="outline" label="Add photos or videos" busy={busy > 0} onPress={() => void addFiles()} testID="accident-media" />
       <Small style={{ marginBottom: space.md }}>{d.media.length} added{busy ? `, uploading ${busy}` : ''}. All the cars, the plates, the damage and the scene.</Small>
       <Text style={[type.label, { marginBottom: space.xs }]}>The other party (if any)</Text>
       <Field label="Their name" placeholder="Name" value={d.other_name} onChangeText={(t) => set({ other_name: t })} />

@@ -64,7 +64,7 @@ export const TollImport: ClientComp = ({ ctx }) => {
   return (
     <Appear><View testID="toll-import">
       <Small style={{ marginBottom: 12 }}>To check each row beside the file before it is imported, use Read a notice: it takes a CSV, a PDF or a scan.</Small>
-      <Button variant="ghost" label="Read a notice" onPress={() => ctx.open('/admin/tolls/read')} />
+      <Button variant="outline" label="Read a notice" onPress={() => ctx.open('/admin/tolls/read')} />
       <Card style={{ marginBottom: 12 }}><H2>1. The statement</H2>
         <Field label="Operator" value={operator} onChangeText={setOperator} />
         <Pick label="Kind" value={kind} onChange={setKind} options={[['toll_invoice', 'Toll statement'], ['ticket', 'Tickets'], ['camera_offence', 'Camera offences'], ['parking', 'Parking']]} />
@@ -84,7 +84,7 @@ export const TollImport: ClientComp = ({ ctx }) => {
               <Pick label={h || `Column ${i + 1}`} value={map[String(i)] ?? ''} onChange={(v) => setMap({ ...map, [String(i)]: v })} options={[['', 'Not used'], ...TARGETS]} />
               <Small>{rows[1]?.[i]}</Small>
             </View>))}
-          <Button variant="ghost" label={`Save this mapping for ${operator}`} disabled={busy} onPress={() => void saveProfile()} />
+          <Button variant="outline" label={`Save this mapping for ${operator}`} disabled={busy} onPress={() => void saveProfile()} />
           <Button label={busy ? 'Importing' : `Import ${rows.length - 1} rows`} busy={busy} disabled={busy} onPress={() => void run()} testID="toll-import-run" />
         </Card>
       ) : null}
