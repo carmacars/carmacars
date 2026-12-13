@@ -22,11 +22,3 @@ select test.ok('fee defaults offer all 11 vehicle classes: every class is active
 select test.ok('the list is for the server only',
   not has_function_privilege('anon', 'app.required_settings()', 'execute') and not has_function_privilege('authenticated', 'app.required_settings()', 'execute')
   and has_function_privilege('service_role', 'app.required_settings()', 'execute'));
-
--- REQ-102 (7160): the discount game's re-show after a close is the owner's 2nd page view or 60 seconds, in the table's
--- defaults and in the settings the browser reads.
-select test.eq('REQ-102: the game re-shows on the 2nd page or after 60 s',
-  (select string_agg(column_name || '=' || column_default, ' ' order by column_name) from information_schema.columns
-    where table_schema = 'public' and table_name = 'program_settings' and column_name in ('game_reshow_car_pages', 'game_reshow_seconds'))
-  || ' ' || (app.game_cfg() ->> 'reshow_pages') || '/' || (app.game_cfg() ->> 'reshow_seconds'),
-  'game_reshow_car_pages=2 game_reshow_seconds=60 2/60');

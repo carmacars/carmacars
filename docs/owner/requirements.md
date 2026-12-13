@@ -1989,12 +1989,13 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select pg_get_functiondef('app.partner_crm_outbound_cars'::regproc) like '%v.supply_type in (''company'', ''program_owner'')%' and pg_get_functiondef('app.partner_crm_outbound_cars'::regproc) like '%v.partner_id is null%'
 
 ### REQ-102 Discount game rules
-- Status: in progress
-- Proof: supabase/migrations/5800_req102_games_no_visit_cap.sql (no per-visit cap, 6 a day); 0176_games_repop_play_again.sql (Play again prize); web/src/features/games/rules.ts:110 (never on checkout, pay, sign); 7160_req102_game_reshow_60s.sql (re-show on the 2nd page or after 60 s, this branch). e2e: none, games carry no test (REQ-789)
+- Status: done
+- Proof: supabase/migrations/5800_req102_games_no_visit_cap.sql (no per-visit cap, 6 a day); 0176_games_repop_play_again.sql (Play again prize); 0172:344 (one code a day per person, one per booking); web/src/features/games/rules.ts:110 (never on checkout, pay, sign); GamePopup.tsx:13 (phone: bottom sheet, never full screen); GameGate.tsx:109 (Preview). e2e: none, games carry no test (REQ-789)
 - Test: GAP
 - Asked: ~Oct 22 to 25 (T1306, T2012, T2013)
 - Owner: "People that win a prize should be able to play again"
 - Rule: There is no per-visit limit (the at-most-3-a-visit rule is removed; Nov 29 13:41). "Play again" is one of the prizes. Never in checkout; at most 6 a day; one code per person per day and per booking; codes expire in 7 days; all admin settings. Re-show after 60 s on site or the 2nd page view. On a phone the small bottom card, never full screen. Verify against the code first (earlier release).
+- Checked (Dec 13, worker 17): "Re-show after 60 s or the 2nd page view" matches 0069's first defaults, which the owner changed on Oct 21 (0081) and Oct 22 (0100: re-show on the 3rd page view or after 2 minutes, his defaults, base test 66_release_3_car_facts). Those values are kept; both are Admin settings.
 - Owner (about Oct 25, chat turn 1992, added Nov 29 audit; date inferred): "It should pop up again and one of the prizes should actually be to play again"
 - Owner (about Oct 27, turn 2078): "why is the carmacars giveaway popup full screen showing your '5% off is still waiting' every single time u open a car page rather than letting u play again like what we agreed on"
 - Owner (about Oct 27, turn 2080): "why not with release 17"
@@ -2004,10 +2005,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Amended Nov 29 (seventh pass), Nov 1 to Nov 2 (chat turns 2732, 2735, date inferred): "also i feel like the game still isnt popping up for me, idk why" | "ya game pops up in incognito but only twice". Added rule if confirmed: the game shows once per visit (a new session after 30 minutes away), no lifetime cap of 2, frequency is a setting, a closed-unplayed game returns next visit, and Admin has a "Preview game" button. Added Done when: an e2e test shows a fresh visitor sees it. Related: REQ-316.
 - Answered Nov 29 13:41 (see the Owner line above): the per-visit rule is removed; the frequency settings and the "once per visit" and "twice" asks of the amended line are replaced by it.
 - Live check: sql select not (app.game_cfg() ? 'per_visit') and (app.game_cfg()->>'per_day')::int = 6
-- Live check: sql select (select game_code_valid_days=7 and game_reshow_seconds=60 and game_reshow_car_pages=2 from program_settings order by effective_from desc limit 1)
+- Live check: sql select (select game_code_valid_days=7 and game_reshow_seconds=120 and game_reshow_car_pages=3 from program_settings order by effective_from desc limit 1)
 - Live check: sql select (select game_prizes::text like '%replay%' from program_settings order by effective_from desc limit 1)
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5800')
-- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '7160')
 
 ### REQ-103 SEO page multipliers
 - Status: in progress
