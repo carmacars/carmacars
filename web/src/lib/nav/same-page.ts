@@ -48,3 +48,9 @@ export function samePageHash(href: Target, loc: { pathname: string; search: stri
   if (path === '' && query === '') return decodeURIComponent(id);
   return want.toString() === have.toString() ? decodeURIComponent(id) : null;
 }
+
+/** REQ-1059: the browser refused an address write because the page wrote too often (Safari: "Attempt to use
+ *  history.replaceState() more than 100 times per 10 seconds", a SecurityError; Chrome only warns). */
+export function historyThrottled(e: unknown): boolean {
+  return typeof e === 'object' && e !== null && (e as { name?: string }).name === 'SecurityError' && /more than \d+ times/.test(String((e as { message?: string }).message));
+}
