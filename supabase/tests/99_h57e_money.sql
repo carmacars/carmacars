@@ -237,7 +237,8 @@ select test.eq('a middle name more and an accent: matched to the booking, Financ
   || '/' || (select count(*) from manual_payments where booking_id = (test.h57b('b6')).id)::text,
   'matched/' || (test.h57b('b6')).booking_number || '/the sender''s name and the amount owed on the booking/0');
 select test.h57_offer('b7', 'Lena Twofold', 'lena.h57g@example.test', interval '42 days');
-select test.h57_offer('b8', 'Lena Twofold', 'lena.h57h@example.test', interval '48 days');
+-- a week after b7, so the same weekdays and the same amount owed whatever day the test runs
+select test.h57_offer('b8', 'Lena Twofold', 'lena.h57h@example.test', interval '49 days');
 insert into test.h57 select 'n2', public.server_etransfer_receive(jsonb_build_object('source', 'bank_email', 'ref', '<h57-n2@example.test>', 'sender_name', 'LENA TWOFOLD',
   'amount_cents', test.h57_owed('b7')));
 select test.eq('two bookings of that name owe that amount: unmatched, saying so',

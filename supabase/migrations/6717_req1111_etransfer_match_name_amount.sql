@@ -26,11 +26,11 @@ do $$ begin
   if exists (select 1 from pg_proc where proname = 'etransfer_receipt_unmatched_pre6717' and pronamespace = 'app'::regnamespace) then raise exception '6717 ran twice'; end if;
 end $$;
 
--- the words of a name: lower case, accents off
+-- the words of a name: accents off (capital ones first: lower() leaves them under the C locale), lower case
 create or replace function app.name_words(p text) returns text[]
 language sql immutable set search_path = public, app, pg_temp as $$
   select coalesce(array_agg(w), '{}') from regexp_split_to_table(
-    translate(lower(coalesce(p, '')), 'àáâäãåçèéêëìíîïñòóôöõùúûüýÿ', 'aaaaaaceeeeiiiinooooouuuuyy'), '[^a-z]+') w where length(w) >= 2
+    lower(translate(coalesce(p, ''), 'ÀÁÂÄÃÅÇÈÉÊËÌÍÎÏÑÒÓÔÖÕÙÚÛÜÝàáâäãåçèéêëìíîïñòóôöõùúûüýÿ', 'AAAAAACEEEEIIIINOOOOOUUUUYaaaaaaceeeeiiiinooooouuuuyy')), '[^a-z]+') w where length(w) >= 2
 $$;
 
 -- the same person: every word of one name is in the other (so a middle name more or less still matches), at least first and last
