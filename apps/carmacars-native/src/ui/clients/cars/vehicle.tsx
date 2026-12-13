@@ -7,6 +7,7 @@ import { ANGLES } from '@/shared';
 import type { ClientComp, ClientCtx } from '../types';
 import { Line, Msg, Section, Select, Sheet, pickPhotos, torontoInstant, torontoNow, useCall, useRun, wire, type Picked, type Res } from './parts';
 import { CarPick } from '../common/car-pick';
+import { VinScan } from '../fleet/VinScan';
 
 // A vehicle's page (REQ-842): the native counterparts of the website's client components on Admin > Vehicles > a car.
 
@@ -151,6 +152,7 @@ export const Registration: ClientComp<{ d: RegistrationData }> = ({ p: { d }, ct
     <Section title="Registration" testID="vehicle-registration">
       <Field label="VIN" value={f.vin} onChangeText={(v) => setF((x) => ({ ...x, vin: v.toUpperCase() }))} autoCapitalize="characters" autoCorrect={false} testID="reg-vin"
         help="Checked (17 characters, the check digit, not on another car) and decoded again for the body style and trim." />
+      <VinScan prefix="reg" onVin={(vin) => setF((x) => ({ ...x, vin }))} />
       <Field label="Year" value={f.year} onChangeText={set('year')} keyboardType="number-pad" testID="reg-year" />
       <Field label="Body style" value={f.body_type} onChangeText={set('body_type')} help={d.trim ? `Trim: ${d.trim}` : undefined} testID="reg-body_type" />
       <Field label="Ontario permit number" value={f.permit_number} onChangeText={set('permit_number')} testID="reg-permit_number" />
