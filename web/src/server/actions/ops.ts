@@ -39,9 +39,14 @@ export async function opsAct<T = Record<string, unknown>>(action: string, p: Rec
     // REQ-928 (6610): an Admin charges an owner invoice to the owner's card on file: the database begins it, Airwallex charges once
     const data = action === 'refund_issue'
       ? (await issueRefund(user.id, aal, String(p.id ?? ''))) as unknown as T
+      : action === 'staff_card_issue'
+        // REQ-1127 (6750): a field staff expense card: the person goes to Airwallex once (date of birth and address are never kept)
+        ? (await (await import('@/server/staff-cards')).issueStaffCard(user.id, aal, p as unknown as import('@/server/staff-cards').IssueInput)) as unknown as T
       : action === 'owner_card_charge'
         ? (await (await import('@/server/owner/card')).chargeOwnerCard(<X,>(name: string, q: Record<string, unknown>) => door<X>(user.id, 'ops_do', name, q, aal), String(p.invoice ?? ''))) as unknown as T
         : await door<T>(user.id, 'ops_do', action, p, aal);
+    // REQ-1127 (6750): a card switched on, off or closed is changed at Airwallex now, not at the next tick
+    if (action === 'staff_card_do' || action === 'staff_cards_settings') await (await import('@/server/staff-cards')).runStaffCards().catch(() => undefined);
     for (const x of refresh) revalidatePath(x);
     // 0770: an offer booked now (an Admin approved staff's Book it now): its agreement now, and the renter's Sign and pay link
     // REQ-1011 (6397): a silent call contacts nobody

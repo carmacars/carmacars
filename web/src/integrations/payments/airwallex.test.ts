@@ -9,6 +9,7 @@ import { bankProblem, debitErrorCode, permanentRefusal } from '../../features/ow
 import { AirwallexError } from './airwallex-api.ts';
 import { airwallexStep, disputeStatus } from '../../server/airwallex-events.ts';
 import { findAirwallexPayments, payoutOf, type AirwallexKnown } from '../../features/api-access/airwallex-inspect.ts';
+import { airwallexIssuingApi, fakeIssuingApi, txnForDb } from './airwallex-issuing.ts';
 import { sweepPlan } from '../../features/money/airwallex-sweep-plan.ts';
 
 const T0 = Date.parse('2026-12-04T15:00:00Z');
@@ -352,4 +353,37 @@ test('REQ-792: owner debit rules: bank numbers, insufficient funds is the only L
   assert.deepEqual(airwallexStep('payment_consent.verified', { id: 'cst_1' }), { do: 'consent', consent: 'cst_1' });
   assert.deepEqual(airwallexStep('payment_consent.disabled', { id: 'cst_1' }), { do: 'consent', consent: 'cst_1' });
   assert.deepEqual(airwallexStep('payment_consent.created', { id: 'cst_1' }), { do: 'ignore' });
+});
+
+// REQ-1127 (6750): field staff expense cards. The card is frozen with INACTIVE and unfrozen with ACTIVE plus a limit; a purchase
+// counts only when it was approved, in a positive amount and not a reversal.
+test('REQ-1127 issuing: freeze, unfreeze with a limit, close, and which purchases count', async () => {
+  const seen: Array<{ path: string; body: Record<string, unknown> | null }> = [];
+  const f = (async (url: string | URL, init?: RequestInit) => {
+    const path = new URL(String(url)).pathname;
+    if (path.endsWith('/authentication/login')) return new Response(JSON.stringify({ token: 't', expires_at: new Date(T0 + 1_800_000).toISOString() }), { status: 201 });
+    seen.push({ path, body: init?.body ? JSON.parse(String(init.body)) : null });
+    return new Response(JSON.stringify({ card_id: 'c1', card_status: 'X', items: [] }), { status: 200 });
+  }) as typeof fetch;
+  const api = airwallexIssuingApi({ clientId: 'x', apiKey: 'y', env: 'demo' }, f, () => T0);
+  await api.setCard('c1', false, 20000);
+  await api.setCard('c1', true, 15050);
+  await api.closeCard('c1');
+  assert.deepEqual(seen[0], { path: '/api/v1/issuing/cards/c1/update', body: { card_status: 'INACTIVE' } });
+  assert.equal(seen[1]!.body!.card_status, 'ACTIVE');
+  assert.deepEqual((seen[1]!.body!.authorization_controls as { transaction_limits: { limits: unknown[] } }).transaction_limits.limits, [{ amount: 150.5, interval: 'PER_TRANSACTION' }, { amount: 150.5, interval: 'DAILY' }]);
+  assert.equal(seen[2]!.body!.card_status, 'CLOSED');
+  const t = { transaction_id: 'a', status: 'APPROVED', billing_amount: 43.21, billing_currency: 'CAD', merchant: { name: 'Parts' }, transaction_date: '2026-12-13T15:00:00Z' };
+  assert.equal(txnForDb('c1', t).amount_cents, 4321);
+  assert.equal(txnForDb('c1', t).counts, true);
+  assert.equal(txnForDb('c1', { ...t, status: 'DECLINED' }).counts, false);
+  assert.equal(txnForDb('c1', { ...t, transaction_type: 'REFUND' }).counts, false);
+  assert.equal(txnForDb('c1', { ...t, failure_reason: 'x' }).counts, false);
+  const fake = fakeIssuingApi();
+  const h = await fake.createCardholder({ email: 'a@example.test', first_name: 'A', last_name: 'B', date_of_birth: '1990-01-01', address: { line1: '1 St', city: 'Toronto', postcode: 'M1M1M1', country: 'CA' } });
+  assert.equal((await fake.cardholder(h.cardholder_id)).status, 'PENDING');
+  assert.equal((await fake.cardholder(h.cardholder_id)).status, 'READY');
+  const c = await fake.createCard({ request_id: 'r', cardholder_id: h.cardholder_id, created_by: 'x', nick_name: 'n', limit_cents: 100 });
+  await fake.setCard(c.card_id, false, 100);
+  assert.equal(fake.cards.get(c.card_id)!.status, 'INACTIVE');
 });
