@@ -2,7 +2,7 @@
 //   npm run test:unit
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyChange, BOOKING_NOTE, bookingNote, channelNote, clockWords, minutesToTime, summaryLine, timeToMinutes, type PrefState } from './prefs.ts';
+import { applyChange, appInsteadShown, BOOKING_NOTE, bookingNote, channelNote, clockWords, minutesToTime, summaryLine, timeToMinutes, type PrefState } from './prefs.ts';
 
 const state = (over: Partial<PrefState> = {}): PrefState => ({
   kind: 'user', portal: 'renter', portals: ['renter'], staff: false,
@@ -66,4 +66,15 @@ test('the booking note shows only while a booking switch is on', () => {
   assert.equal(bookingNote({ ...t, email: true }), BOOKING_NOTE);
   assert.equal(bookingNote({ ...t, code: 'rewards', email: true }), null);
   assert.equal(bookingNote({ ...t, locked: true, email: true }), null);
+});
+
+test('REQ-1132: app alerts instead of texts and emails needs the app and ends when an email or text is turned on', () => {
+  assert.equal(appInsteadShown(state()), false);
+  const withApp = state({ channels: { push: { on: true, devices: 1, app: 1 }, email: { on: true, address: 'maya@example.test' }, text: { on: true, why_not: null, chosen: 'both', paused: false } } });
+  assert.equal(appInsteadShown(withApp), true);
+  const on = applyChange(withApp, { app_instead: true });
+  assert.equal(on.profile.app_instead, true);
+  assert.equal(applyChange(on, { type: 'rewards', channel: 'push', on: true }).profile.app_instead, true);
+  assert.equal(applyChange(on, { type: 'reviews', channel: 'email', on: true }).profile.app_instead, false);
+  assert.equal(appInsteadShown(state({ profile: { ...state().profile, app_instead: true } })), true);
 });

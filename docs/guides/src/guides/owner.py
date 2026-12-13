@@ -282,6 +282,7 @@ def build():
     g.steps([
         'Notifications lists our messages: new bookings, changes to a booking, payments and listing news.',
         f'Press {B("Mark as read")} on one, or {B("Mark all as read")}.',
+        f'With the app on your phone, turn on {B("App alerts instead of texts and emails")} to get optional notices only as app alerts. Receipts, agreements and charges still come by email.',
     ], shot=S('owner/14-notifications-desktop', 0, 280, 1440, 900, pins=[(2, 290, 365)]))
     g.task('Your profile')
     g.steps([

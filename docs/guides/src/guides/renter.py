@@ -359,7 +359,7 @@ def build():
     g.task('Documents, notifications and profile')
     g.steps([
         f'{B("Documents")}: your agreements, receipts, statements and uploads. Press {B("View")} or {B("Download")}.',
-        f'{B("Notifications")}: notices from us. Use {B("Mark as read")} or {B("Mark all as read")}, and choose which optional emails you get.',
+        f'{B("Notifications")}: notices from us. Use {B("Mark as read")} or {B("Mark all as read")}, and choose which optional emails you get. With the app on your phone, {B("App alerts instead of texts and emails")} sends the optional ones only as app alerts.',
         f'{B("Profile")}: your contact details ({B("Save")}), drivers, your Card on File and your marketing choice.',
     ], shot=S('renter/15-documents-desktop', 0, 0, 1440, 560, pins=[(1, 1322, 200)]))
     g.tip('Your legal name is locked once you are verified. To change it or your email, call or message us.')

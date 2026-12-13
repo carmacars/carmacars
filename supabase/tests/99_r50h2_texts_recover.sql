@@ -131,6 +131,40 @@ select app.push_unsubscribe(test.zrh2_uid(), jsonb_build_object('endpoint', 'htt
 select test.zrh2_push('one', true);
 select test.ok('alerts: signing out and in again on the same phone turns them back on by itself (5103)', test.zrh2_push_on('one'));
 delete from push_subscriptions where endpoint like 'https://push.example.test/zrh2-%';
+-- ================================================================ REQ-1132 (6770): App alerts instead of texts and emails
+-- a renter with the store app on a phone switches it on: a notice the app alerts is not emailed; a locked one is; a notice
+-- with no push topic is; without the app nothing changes
+select test.mk_renter('zrh2_appy');
+create temp table zrh2_appy as select test.id('zrh2_appy') as uid;
+insert into push_subscriptions (user_id, kind, platform, endpoint, portal, device)
+values ((select uid from zrh2_appy), 'fcm', 'ios', 'fcm:zrh2-appy-token-0123456789', 'renter', 'iPhone');
+create or replace function test.zrh2_mail(p_code text) returns text language plpgsql as $$
+declare v uuid := gen_random_uuid();
+begin
+  insert into notification_outbox (id, code, category, priority, audience, recipient_user_id, to_address, payload, dedupe_key, channel)
+  select v, c.code, c.category, c.priority, 'renter', (select uid from zrh2_appy), 'zrh2_appy@example.test', '{}'::jsonb, 'zrh2-appy:' || p_code || ':' || v, 'email'
+    from notification_catalogue c where c.code = p_code;
+  return (select status from notification_outbox where id = v);
+end $$;
+select test.eq('the switch starts off: the page says so and sees the phone app',
+  (select (s -> 'profile' ->> 'app_instead') || '/' || (s -> 'channels' -> 'push' ->> 'app') from public.server_notify_prefs((select uid from zrh2_appy)) s), 'false/1');
+select test.eq('switch off: a rewards notice is emailed as before', test.zrh2_mail('renter_rewards_points'), 'queued');
+select test.eq('switched on from the page', (public.server_notify_prefs_save((select uid from zrh2_appy), '{"app_instead": true}'::jsonb) -> 'profile' ->> 'app_instead'), 'true');
+select test.eq('on: the app alert carries a rewards notice, no email', test.zrh2_mail('renter_rewards_points'), 'suppressed');
+select test.eq('on: a sign-in link (locked) is still emailed', test.zrh2_mail('account_sign_in_link'), 'queued');
+select test.ok('on: a notice with no push topic is never covered (summaries, codes)', not app.notify_app_covers((select uid from zrh2_appy), 'notify_summary'));
+delete from push_subscriptions where endpoint = 'fcm:zrh2-appy-token-0123456789';
+select test.eq('no app on a phone: the email goes even with the switch on', test.zrh2_mail('renter_rewards_points'), 'queued');
+select test.eq('turning one email back on ends "instead"',
+  (public.server_notify_prefs_save((select uid from zrh2_appy), '{"type": "rewards", "channel": "email", "on": true}'::jsonb) -> 'profile' ->> 'app_instead'), 'false');
+select test.eq('every renter and staff notice a person acts on has a push topic (codes, summaries, marketing, insurer and applicant mail aside)',
+  (select count(*) from notification_catalogue where in_catalogue and push_topic is null and category = 'transactional'
+     and audience in ('renter', 'owner', 'partner', 'staff_field', 'staff_va_cs', 'staff_va_finance', 'staff_va_fleet', 'staff_va_sales', 'staff_admin')
+     and code !~ '(code|sign_in_link|password_reset|digest|summary|_weekly|staff_alert_|transcript|auto_reply|account_created|lead_welcome|text_fell_back|game_code)'), 0::bigint);
+delete from notification_outbox where dedupe_key like 'zrh2-appy:%';
+delete from notify_prefs where subject_id = (select uid from zrh2_appy);
+delete from notify_profiles where subject_id = (select uid from zrh2_appy);
+
 delete from push_lost where endpoint like 'https://push.example.test/zrh2-%';
 
 update phone_provider_state set quo_failed_at = null, quo_ok_at = null, quo_probe_at = null, quo_error = null where id;

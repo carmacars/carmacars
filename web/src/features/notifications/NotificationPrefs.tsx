@@ -2,7 +2,7 @@
 import { useRef, useState, useTransition } from 'react';
 import { DateInput } from '@/components/DateInput';
 import type { ActionResult } from '@/features/forms/schemas';
-import { ADMIN_EMAIL_NOTE, applyChange, CADENCES, CHANNELS, channelNote, BOOKING_NOTE, bookingNote, BOOKING_NOTE_CODES, clockWords, minutesToTime, summaryLine, switchKey, timeToMinutes, type Channel, type PrefChange, type PrefState, type PrefType } from './prefs';
+import { ADMIN_EMAIL_NOTE, APP_INSTEAD, appInsteadShown, applyChange, CADENCES, CHANNELS, channelNote, BOOKING_NOTE, bookingNote, BOOKING_NOTE_CODES, clockWords, minutesToTime, summaryLine, switchKey, timeToMinutes, type Channel, type PrefChange, type PrefState, type PrefType } from './prefs';
 import { PREFS as W } from '@/features/app-words/owner-account';
 
 // The Notifications page of every portal (release 48, migration 3260; the owner, Nov 20: "EVERYONE can customise their
@@ -117,6 +117,9 @@ export function NotificationPrefs({ initial, save, idp = 'np' }: { initial: Pref
           <label className="switch rw-alloff"><input type="checkbox" role="switch" checked={s.profile.all_off} disabled={busy.has('all_off')}
             onChange={(e) => send({ all_off: e.target.checked }, 'all_off', e.target.checked ? W.allOffDone : W.allOnDone)} data-testid={`${idp}-all-off`} />
             <span><b>{W.allOff}</b><small>{W.allOffHint}</small></span></label>
+          <label className="switch rw-alloff"><input type="checkbox" role="switch" checked={!!s.profile.app_instead} disabled={busy.has('app_instead') || !appInsteadShown(s)}
+            onChange={(e) => send({ app_instead: e.target.checked }, 'app_instead', e.target.checked ? APP_INSTEAD.done : APP_INSTEAD.undone)} data-testid={`${idp}-app-instead`} />
+            <span><b>{APP_INSTEAD.label}</b><small>{appInsteadShown(s) ? APP_INSTEAD.hint : APP_INSTEAD.noApp}</small></span></label>
         </section>
       )}
 
