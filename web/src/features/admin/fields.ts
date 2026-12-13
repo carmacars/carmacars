@@ -251,6 +251,7 @@ const LABELS: Record<string, string> = {
   visitor_tracking_enabled: 'Live visitors: record visits on the site', visitor_events_keep_days: 'Live visitors: keep page views and events (days)',
   visitor_sessions_keep_days: 'Visitor history: keep each visit\'s summary (days)', visitor_daily_keep_days: 'Visitor history: keep the daily totals (days)',
   visitor_live_minutes: 'Live visitors: "on the site now" means seen in the last (minutes)', visitor_heartbeat_seconds: 'Live visitors: an open page says the visitor is still there every (seconds)',
+  lens_enabled: 'Lens: record clicks and scrolling for visitors who accepted analytics', lens_sample_percent: 'Lens: share of visits recorded (percent)', lens_keep_days: 'Lens: keep recordings and heat maps for (days)', lens_live_enabled: 'Lens: staff may watch a visitor\'s page live',
   visitor_spree_cars: 'Signal "Viewing spree": cars viewed',
   visitor_spree_minutes: 'Signal "Viewing spree": within (minutes)', visitor_offer_no_answer_hours: 'Follow-up: offer opened, no answer after (hours)',
   visitor_proposal_opens: 'Signal: change proposal opened this many times', visitor_returning_visits: 'Signal "Returning visitor": visits in 7 days',
@@ -370,7 +371,7 @@ const LABELS: Record<string, string> = {
   sms_stop_line: 'Text alerts: add "Reply STOP to opt out." to the first text to a number', sms_generic_text: 'Text alerts: the text of a notification without its own',
   sms_stop_confirm_text: 'Text alerts: the confirmation texted after STOP', sms_start_confirm_text: 'Text alerts: the confirmation texted after START',
   // field pay (0165)
-  field_pay_anchor: 'Field pay: the first day of a pay period (every period is two weeks from it)', field_default_hourly_cents: 'Field pay: the hourly rate of a field staff member with no rate of their own',
+  field_pay_anchor: 'Field pay: not used since pay became monthly (REQ-1008)', payroll_pay_day: 'Payroll: the day of the month last month\'s pay is worked out and put up for approval', payroll_auto_approve: 'Payroll: the monthly run approves itself on the pay day and Airwallex pays it (REQ-1080)', payroll_approval_sends: 'Payroll: approving it also sends Airwallex payouts to verified bank accounts', field_default_hourly_cents: 'Field pay: the hourly rate of a field staff member with no rate of their own',
   field_overtime_on: 'Field pay: pay overtime', field_overtime_weekly_hours: 'Field pay: overtime starts after this many hours in a week', field_overtime_bps: 'Field pay: overtime is paid at this share of the hourly rate',
   field_vacation_pay_bps: 'Field pay: vacation pay added to each pay statement (0 is off)', field_shift_max_hours: 'Field pay: the longest shift (hours)',
   licence_auto_approve: 'Approve automatically when every check passes', licence_primary_ontario: 'Primary driver must hold an Ontario licence',

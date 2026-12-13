@@ -50,6 +50,8 @@ function header(f: F, to: Array<[string, string]>, ref: Array<[string, string]>)
   ];
 }
 
+const takenOff = (v: Row) => n(v.fees_deducted_cents) + n(v.late_fees_deducted_cents) + n(v.owner_costs_deducted_cents) + n(v.refund_chargeback_deducted_cents);
+
 function ownerStatement(f: F): Block[] {
   const o = (f.owner ?? {}) as Row;
   const t = (f.totals ?? {}) as Row;
@@ -58,7 +60,8 @@ function ownerStatement(f: F): Block[] {
     [['Statement', s(f.statement_number)], ['Month', month(f.statement_month)],
       // r44 (2783): the period, and a notice when it is shorter than a full one
       ...(f.period_ends_on ? [['Period', periodOf({ statement_month: s(f.statement_month), period_starts_on: f.period_starts_on ? s(f.period_starts_on) : null, period_ends_on: s(f.period_ends_on) })] as [string, string]] : []),
-      ['Payout date', day(f.payout_date)], ['Status', label(f.status)], ...(f.is_final ? [['Final statement', 'Yes'] as [string, string]] : [])]);
+      // REQ-1061 (6690): a payout past its date goes out once the owner is ready, never on a date already gone
+      ['Payout date', !paid && s(f.payout_date) < new Date().toISOString().slice(0, 10) ? 'Once your account is ready' : day(f.payout_date)], ['Status', label(f.status)], ...(f.is_final ? [['Final statement', 'Yes'] as [string, string]] : [])]);
   const partial = partialMonthNotice({ statement_month: f.statement_month ? s(f.statement_month) : null, period_starts_on: f.period_starts_on ? s(f.period_starts_on) : null,
     period_ends_on: f.period_ends_on ? s(f.period_ends_on) : null, partial_month: typeof f.partial_month === 'boolean' ? f.partial_month : null });
   if (partial) blocks.push({ t: 'p', text: `**${partial}**` });
@@ -71,10 +74,10 @@ function ownerStatement(f: F): Block[] {
     blocks.push({ t: 'h2', text: `${s(v.vehicle)}${v.plate ? `, ${s(v.plate)}` : ''}` });
     const lines = (v.lines ?? []) as Row[];
     const rentals = lines.filter((l) => l.line_type === 'rental' || l.line_type === 'turo_trip');
-    // every kickback is an expense of the booking before Owner Revenue: the Referral Kickback and the staff commission apart (0058)
-    if (rentals.length) blocks.push({ t: 'table', head: ['Rental', 'Dates', 'Rental Charge', 'Referral Kickback', 'Staff commission', 'Booking expenses', 'Owner Revenue'],
+    // Abbas Dec 12: owners do not see the kickbacks and staff commissions taken before Owner Revenue (expenses stay)
+    if (rentals.length) blocks.push({ t: 'table', head: ['Rental', 'Dates', 'Rental Charge', 'Booking expenses', 'Owner Revenue'],
       rows: rentals.map((l) => [s(l.booking_number) || label(l.line_type), `${day(l.starts_on)} to ${day(l.ends_on)}`, dollars(n(l.rental_charge_cents) + n(l.mileage_overage_cents)),
-        dollars(-(n(l.kickback_cents) - n(l.staff_commission_cents))), dollars(-n(l.staff_commission_cents)), dollars(-n(l.owner_expense_cents)), dollars(l.owner_revenue_cents)]) });
+        dollars(-n(l.owner_expense_cents)), dollars(l.owner_revenue_cents)]) });
     // 0156: every documented deduction on a booking, with its reason (an expense line, a Revenue Share for the booking)
     const itemized = rentals.filter((l) => n(l.owner_expense_cents) > 0 || (l.booking_share_bps !== null && l.booking_share_bps !== undefined));
     if (itemized.length) blocks.push({ t: 'table', head: ['Booking', 'Deductions on the booking'], rows: itemized.map((l) => [s(l.booking_number), s(l.description).split('; ').slice(1).join('; ')]) });
@@ -84,15 +87,17 @@ function ownerStatement(f: F): Block[] {
       // 0196: a car paid a flat monthly payment
       ...(n(v.flat_payment_cents) > 0 ? [['Flat monthly payment', dollars(v.flat_payment_cents)] as [string, string]] : []),
       ['Owner Revenue', dollars(v.owner_revenue_cents)], ['Revenue Share kept by CarmaCars', dollars(-n(v.revenue_share_cents))], ['Net earnings', dollars(v.net_earnings_cents)],
-      ['Unpaid fees and Late Fees deducted', dollars(-(n(v.fees_deducted_cents) + n(v.late_fees_deducted_cents)))], ['Owner costs deducted', dollars(-n(v.owner_costs_deducted_cents))],
-      ['Refund and chargeback shares', dollars(-n(v.refund_chargeback_deducted_cents))], ['Vehicle payable', dollars(v.payable_cents)]] });
+      // one plain line, shown only when something was taken (Abbas Dec 12: "I don't understand what the deductions thing is")
+      ...(takenOff(v) ? [['Taken off your payout: invoices, fees and costs we paid for your car', dollars(-takenOff(v))] as [string, string]] : []),
+      ['Vehicle payable', dollars(v.payable_cents)]] });
   }
   const ol = (f.owner_lines ?? []) as Row[];
   if (ol.length) { blocks.push({ t: 'h2', text: 'Owner lines' }); blocks.push({ t: 'table', head: ['Item', 'Detail', 'Amount'], rows: ol.map((l) => [label(l.line_type), s(l.description) || s(l.booking_number), dollars(l.amount_cents)]) }); }
   blocks.push({ t: 'h2', text: n(t.payout_cents) > 0 ? 'Payout' : 'Balance' });
   blocks.push({ t: 'table', head: ['Totals', ''], kv: true, rows: [
-    ['Vehicles payable', dollars(t.vehicles_payable_cents)], ['Arrears moved between vehicles', dollars(t.arrears_moved_cents)], ['Referral Kickbacks earned', dollars(t.kickbacks_earned_cents)],
-    ['HST on payout', dollars(t.hst_on_payout_cents)], ['Balance brought forward', dollars(t.balance_brought_forward_cents)],
+    ['Vehicles payable', dollars(t.vehicles_payable_cents)],
+    ...([['Arrears moved between vehicles', t.arrears_moved_cents], ['Referral Kickbacks earned', t.kickbacks_earned_cents], ['HST on payout', t.hst_on_payout_cents],
+      ['Balance brought forward', t.balance_brought_forward_cents]] as [string, unknown][]).filter(([, v]) => n(v) !== 0).map(([k, v]) => [k, dollars(v)] as [string, string]),
     ...(n(t.invoices_owing_cents) > 0 ? [['Still owed on invoices, taken from the next statement', dollars(-n(t.invoices_owing_cents))] as [string, string]] : []),
     [n(t.payout_cents) > 0 ? '**Payout**' : '**Balance owing**', `**${dollars(n(t.payout_cents) > 0 ? t.payout_cents : -n(t.balance_carried_forward_cents))}**`],
     ...(paid ? [['Paid', `${day(paid.paid_at)}, ${label(paid.method)}, reference ${s(paid.reference)}`] as [string, string]] : [])] });

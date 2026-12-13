@@ -11,7 +11,8 @@ import type { PayoutChoice } from './types';
 export function PayoutChoiceCard({ c }: { c: PayoutChoice }) {
   const a = useAct();
   const router = useRouter();
-  if (c.open_count < 1) return null;
+  // 6690: every owner picks once, open invoices or not, so the card stays until the choice is made
+  if (c.open_count < 1 && c.chosen_at) return null;
   const pick = (choice: PayoutChoice['choice']) => { if (!a.pending && (choice !== c.choice || !c.chosen_at)) a.run(() => setPayoutChoice(choice), (r) => { if (r.ok) router.refresh(); }); };
   return (
     <section className="pt-card stack" aria-labelledby="ow-payout-choice" data-testid="payout-choice">

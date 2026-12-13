@@ -171,6 +171,12 @@ jobs:
       - name: Security definer functions end their search_path with pg_temp (REQ-1075; was a red run only the database suite found)
         working-directory: .
         run: node scripts/check-definer-search-path.mjs --self-test && node scripts/check-definer-search-path.mjs
+      - name: Every format() string is one PostgreSQL accepts (REQ-1059; 6674's '%.0s' stopped the staff alerts job every minute)
+        working-directory: .
+        run: node scripts/cron-jobs.mjs --self-test && node scripts/cron-jobs.mjs --check
+      - name: Scheduled workflows run on our server (REQ-1099)
+        working-directory: .
+        run: node scripts/check-scheduled-runner.mjs
       - name: The test suite stays inside its budget (REQ-789; docs/testing.md)
         working-directory: .
         run: node scripts/check-test-budget.mjs
@@ -367,7 +373,7 @@ jobs:
         # a file that fails here is a hidden dependency on another 99_ file; the ones known today are in supabase/tests/order-leaks.txt
         run: |
           set +e; scripts/test.sh > "$RUNNER_TEMP/reverse.log" 2>&1; tail -n 5 "$RUNNER_TEMP/reverse.log"
-          node scripts/check-order-leaks.mjs "$RUNNER_TEMP/reverse.log"
+          ORDER_LEAKS_STRICT=1 node scripts/check-order-leaks.mjs "$RUNNER_TEMP/reverse.log"
 
   # The database suite passed: the base job and every slice succeeded and together they ran every test file once.
   # deploy needs this job.

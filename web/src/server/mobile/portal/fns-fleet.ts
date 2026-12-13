@@ -10,6 +10,8 @@ import { POST as handoverPhoto } from '@/app/api/handover-photo/route';
 import { POST as oldPhoto } from '@/app/api/old-photos/route';
 import { POST as oldPhotoPlate } from '@/app/api/old-photos/plate/route';
 import { POST as oldPhotoSuggest } from '@/app/api/old-photos/suggest/route';
+import { POST as dashRead } from '@/app/api/handover/dash-read/route';
+import { handoverFieldPeople } from '@/server/actions/self-handover';
 import { POST as permitRead } from '@/app/api/permit/read/route';
 import { POST as vinRead } from '@/app/api/vin/read/route';
 import { GET as addressSuggest } from '@/app/api/address/route';
@@ -46,6 +48,9 @@ export const FNS: Record<string, PortalFn> = {
   'fleet.old_photo': (p) => route(oldPhoto, '/api/old-photos', formOf(p)),
   'fleet.old_photo_plate': (p) => route(oldPhotoPlate, '/api/old-photos/plate', { image: dataUrl(p.file) }),
   'fleet.old_photo_suggest': (p) => route(oldPhotoSuggest, '/api/old-photos/suggest', { groups: groups(p.groups) }),
+  // REQ-1120: the catch-up's dashboard read of one photo, and the field people a lead may tag
+  'fleet.catchup_dash': (p) => route(dashRead, '/api/handover/dash-read', { booking: String(p.booking ?? ''), image: dataUrl(p.file) }),
+  'fleet.fieldPeople': async () => ({ ok: true, data: await handoverFieldPeople() }),
   'fleet.onboarding_photo_add': (p) => onboardingPhotoAdd(formOf(p)),
   'fleet.onboarding_photo_replace': (p) => onboardingPhotoReplace(formOf(p)),
   'fleet.vin_read': (p) => route(vinRead, '/api/vin/read', { image: dataUrl(p.file) }),

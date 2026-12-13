@@ -287,7 +287,7 @@ export const ESIGN = {
   nameSaved: 'Name saved.',
   reuseSignature: 'Tap to sign with the signature you drew',
   sigBox: 'Your signature',
-  checking: (wait: number) => `Checking your signature against the signature on your ID${wait >= 5 ? ` (${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, '0')})` : ''}. This can take a few minutes. Keep this page open: the button below works once the check is done.`,
+  checking: 'Saving your signature.',
   retry: 'Save my signature again',
   stepFailed: 'That step did not save: the connection dropped or the site is slow. Try again.',
   legal: 'Your electronic signature and initials are binding. We record the time, IP address and device of each step, and the place (from your device if you allow it, otherwise from your internet address), in a certificate attached to your signed copy. Your drawn signature is compared with the signature on your ID.',
@@ -301,7 +301,7 @@ export const ESIGN = {
   missNameSaving: 'Your name is still saving. Wait a moment, then press the button again.',
   missNameFailed: 'Your name did not save. Tap the name box, then tap outside it to save it again.',
   missSigFailed: 'Your signature did not save. Press "Save my signature again".',
-  missSigBusy: 'Your signature is still being checked against your ID. Keep this page open and press the button again once the check is done.',
+  missSigBusy: 'Your signature is still saving. Wait a moment, then press the button again.',
   missSig: 'Draw your signature in the box.',
   missOther: 'A step did not save. Reload the page: the steps you finished stay saved.',
   // the package (one signature for several documents)

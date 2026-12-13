@@ -41,12 +41,6 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
   const [mySig, setMySig] = useState<string | null>(null);
   const geoAsked = useRef(false);
   const [sigBusy, setSigBusy] = useState(false);
-  const [sigWait, setSigWait] = useState(0);
-  useEffect(() => {
-    if (!sigBusy) return;
-    const t = setInterval(() => setSigWait((s) => s + 1), 1000);
-    return () => { clearInterval(t); setSigWait(0); };
-  }, [sigBusy]);
   const [sigFailed, setSigFailed] = useState<string | null>(null);
   const sigTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sigSeq = useRef(0);
@@ -106,7 +100,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
     if (!nameSaved) return busy ? { text: 'Your name is still saving. Wait a moment, then press the button again.', target: 'es-full-name' }
       : { text: 'Your name did not save. Tap the name box, then tap outside it to save it again.', target: 'es-full-name' };
     if (sigFailed) return { text: 'Your signature did not save. Press "Save my signature again".', target: 'es-sig-retry' };
-    if (sigBusy) return { text: 'Your signature is still being checked against your ID. Keep this page open and press the button again once the check is done.', target: 'es-sig' };
+    if (sigBusy) return { text: 'Your signature is still saving. Wait a moment, then press the button again.', target: 'es-sig' };
     if (!sigPath) return { text: 'Draw your signature in the box.', target: 'es-sig' };
     return { text: 'A step did not save. Reload the page: the steps you finished stay saved.', target: null };
   }
@@ -252,7 +246,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
             </View>) : null}
           {mySig && !sigPath && !sigBusy && !sigFailed ? <Button label="Tap to sign with the signature you drew" disabled={busy} onPress={() => saveSignature(mySig, ++sigSeq.current)} testID="esign-reuse-signature" /> : null}
           <View testID="es-sig"><SignaturePad key={padKey} label="Your signature" onSigned={drew} /></View>
-          {sigBusy ? <View testID="esign-sig-saving"><Notice>{`Checking your signature against the signature on your ID${sigWait >= 5 ? ` (${Math.floor(sigWait / 60)}:${String(sigWait % 60).padStart(2, '0')})` : ''}. This can take a few minutes. Keep this page open: the button below works once the check is done.`}</Notice></View> : null}
+          {sigBusy ? <View testID="esign-sig-saving"><Notice>{'Saving your signature.'}</Notice></View> : null}
           {sigFailed && !sigBusy ? <Button label="Save my signature again" onPress={() => saveSignature(sigFailed, ++sigSeq.current)} testID="esign-sig-retry" /> : null}
           {nameDiffers ? <View testID="esign-name-differs"><Small>This is not quite the name on your booking ({v.signer_name}). You can still sign: we check it and may ask you to confirm.</Small></View> : null}
         </View>) : null}

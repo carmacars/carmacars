@@ -503,12 +503,19 @@
    "sections": {
     "renters": [
      "Searching Luup or RideAlike finds the Turo alternatives page",
+     "When you leave your number or email on the site, you get one short text and email from CarmaCars, at most once a day. Reply STOP or use the Stop link to stop them.",
      "The car on a listing drives off faster when you open it.",
      "A simple question by text, email, Messenger, Instagram or WhatsApp gets an automatic answer from our FAQ again, and a person follows up when it cannot.",
      "The Contact page has a link to save CarmaCars.ca to your phone contacts, so our texts show the logo and name.",
      "Car pages, the home page and About are shorter: one \"Where we deliver\" link replaces the lists of cities.",
+     "Search pages no longer end with a list of city links (Dec 13: the About block on make, model, car, guide and place pages, web and app).",
      "Choosing dates shows the free cars and their prices faster.",
      "The FAQ now answers questions about all our services, not only rentals.",
+     "The \"Updated\" date on our pages now shows when the facts last changed.",
+     "Your signature saves at once, with no wait for an ID check",
+     "A debit card that your bank approves is accepted; the deposit is then twice the normal amount",
+     "Incident card steps are numbered again; profile buttons are outlined like the website.",
+     "A car page's key specs sit two a row on a phone, so no word breaks in half.",
      "The price shows a short tip when 1 to 3 more days reach the weekly rate (or up to 9 more days the monthly rate), with a button that adds the days",
      "Book instantly explains that the Gold Rewards tier comes from completing your profile and verifying your ID",
      "Messages in your account works like a chat app: your conversation with us in one place, with a reminder if we are slow",
@@ -524,8 +531,22 @@
      "Finance: an e-Transfer notice set aside by mistake can get the right reason or go back on the list (Unmatched, Set aside)",
      "You can send our main number (289-312-5991) with an extension, and carmacars.ca email addresses, in chats, texts and emails. Any other phone number or email is still refused.",
      "No change for staff",
+     "No change for staff",
      "Every car list has a search box: type a make, model, year, plate or car ID to find a car fast",
      "A Whose car choice filters the list to company cars, one partner or one owner",
+     "You get one alert for a new request, not two.",
+     "An alert nobody opened says which group it went to (\"Sent to All Sales\"), not every name.",
+     "Staff alerts are made again (they were not for a short time after the last release).",
+     "Customer service and Sales see Watch page on a live visitor who accepted analytics",
+     "Alerts for form leads and expired offers are no longer marked Urgent.",
+     "\"Not opened\" alerts are no longer marked Urgent.",
+     "Field staff get a Camera tab in the app, like the website, and an office page tells them their work is in Field work.",
+     "Phone card tables no longer show a stray colon before a button.",
+     "Cards that fill their row on the website no longer stretch into tall blank panels in the app.",
+     "My sales shows its three tiles without squeezed labels on a phone.",
+     "Field Today: free cars and cars out show full names on a phone and on a computer.",
+     "The townhall line in the menu no longer touches the screen's edge.",
+     "No change for staff",
      "Messages is one inbox: chats with renters and owners on the left, the chat on the right, an unread count, and a reminder after 15 minutes without an answer",
      "Team chats (Everyone, Customer service, Sales, Fleet, Finance, Field) and direct chats with a colleague are in Messages too",
      "The menu is shorter, and search at the top of the menu finds a booking by number, name or plate",
@@ -544,14 +565,19 @@
      "A statement now shows unpaid owner invoices it could not cover as \"Still owed on invoices\".",
      "An owner's Invoices tab shows their payout choice. Deduct from the payout instead releases a payout waiting on the owner.",
      "Unmatched: Not a customer on one email clears every email from that sender, now and later",
+     "A car still onboarding (terms not signed yet) no longer holds its owner's statement: no Approve click needed.",
      "Owner bank details are used as soon as the owner enters them: there is nothing to verify.",
      "Clean owner statements now approve themselves on the payout date; a statement with a problem stays a draft with a To do.",
-     "Owner payouts are sent automatically once the owner's profile, agreement and bank account are done.",
+     "Owner payouts are sent automatically once the owner's profile, agreement and bank account are done and the owner picked the invoice option.",
+     "The Admin feed shows each owner's statement email by the owner's name.",
      "An e-Transfer that waits more than 3 days with no booking now raises an Overdue e-Transfer To do for the Admins, once",
      "When the sender's name and the amount owed point to one booking, the e-Transfer is matched to it by itself and waits for Finance's one tap",
      "Finance: an e-Transfer notice set aside by mistake can get the right reason or go back on the list (Unmatched, Set aside)",
-     "The Search chapter of the Admin guide now explains the Indexed share by page family card and the place sitemap ring fields.",
+     "The Owners and onboarding chapter of the Admin guide and During your trip in the renter guide read as the latest text.",
      "The Vehicles list can be filtered to one owner or partner",
+     "Visitors has a Lens tab: Overview, Recordings and Heat maps, for 7, 30 or 90 days",
+     "Watch page on a live visitor shows their page for up to 10 minutes; each watch is logged",
+     "Settings: Lens on or off, share of visits recorded, days kept, live watching on or off",
      "Settings > Staff has \"Check the Team chat members\": paste the WhatsApp group's numbers to see who is in the group without a staff account, and who has access but is not in the group",
      "Record a payment from Finance for any method but card, with who paid and a receipt; unmatched payments wait in Finance for you to match",
      "Receipts can be sent in by email, text or WhatsApp from a staff address or number; money paid from a person's own pocket creates the reimbursement at once",
@@ -561,18 +587,38 @@
      "Every pay request shows Sent, Opened, Paid, Expired, Cancelled or Failed, with Resend by text or email"
     ],
     "investors": [
-     "Documents lists the 2026 pitch deck under Pitch deck, so it opens from there."
+     "Documents lists the 2026 pitch deck under Pitch deck, so it opens from there.",
+     "The platform deck now shows the Messages inbox, booking files, owner invoice choices and the partner rental company portal."
     ],
     "owners": [
      "Your statement now shows any unpaid invoice it could not cover as \"Still owed\", taken from your next statement.",
      "You can combine your open invoices into one on Money, Invoices, and split them again.",
      "When you owe invoices and a payout is coming, choose: take them off your payout, or pay them first and get your full payout.",
+     "Pick how to settle invoices on Money > Invoices: your payout is sent once you pick.",
+     "The statement email tells you it is ready; log in to see the amounts.",
+     "Your statement shows one plain line for what was taken off your payout, and no longer a past payout date.",
      "Your bank account is used for your next payout as soon as you save it.",
      "If you have open invoices, pick how to settle them on Money > Invoices: your payout is sent once you pick. We email you if your payout is waiting on this.",
      "Your payout is now sent automatically once your profile is complete, your agreement is signed and your bank account is added.",
+     "Your home page, Money and an unpaid statement list what your payout still waits for (each document to sign, bank account, invoice option), each with a link.",
      "If you chose to pay invoices first, invoice and statement emails now say your payout waits until the invoices are paid.",
+     "The partner page in the app has a proper title and, without access, a Go to my home button.",
+     "The Cars buckets fit their names and counts on a phone.",
      "Insurance replacements no longer show in your bookings lists; the calendar shows a plain Unavailable block",
      "Your portal has Messages, and the menu is shorter: Cars, Bookings, Earnings, Statements, Messages"
+    ]
+   }
+  },
+  "u20261213": {
+   "date": "2026-12-13",
+   "seq": 0,
+   "summary": "What went live on December 13, 2026.",
+   "sections": {
+    "staff": [
+     "Fleet: one To do lists every live car that is missing its odometer or next oil change."
+    ],
+    "admins": [
+     "There is no academy waiver any more: everyone finishes the required sections."
     ]
    }
   }

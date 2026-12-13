@@ -8163,6 +8163,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      contact_confirmations: {
+        Row: {
+          id: string;
+          channel: string;
+          contact: string;
+          sent_on: string;
+          source: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          channel: string;
+          contact: string;
+          sent_on?: string;
+          source: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          channel?: string;
+          contact?: string;
+          sent_on?: string;
+          source?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       contact_sources: {
         Row: {
           id: string;
@@ -11004,6 +11031,8 @@ export type Database = {
           clock_minutes: number;
           currency: string;
           academy_held_at: string | null;
+          reimbursement_cents: number;
+          reimbursement_ids: string[];
         };
         Insert: {
           id?: string;
@@ -11040,6 +11069,8 @@ export type Database = {
           clock_minutes?: number;
           currency?: string;
           academy_held_at?: string | null;
+          reimbursement_cents?: number;
+          reimbursement_ids?: string[];
         };
         Update: {
           id?: string;
@@ -11076,6 +11107,8 @@ export type Database = {
           clock_minutes?: number;
           currency?: string;
           academy_held_at?: string | null;
+          reimbursement_cents?: number;
+          reimbursement_ids?: string[];
         };
         Relationships: [];
       };
@@ -16263,6 +16296,180 @@ export type Database = {
           merged_by?: string | null;
           not_duplicate_of?: string[];
           generated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      lens_clicks: {
+        Row: {
+          id: number;
+          view_id: number;
+          path: string;
+          device: string;
+          kind: string;
+          x: number;
+          y: number;
+          sel: string;
+          at: string;
+        };
+        Insert: {
+          id?: number;
+          view_id: number;
+          path: string;
+          device: string;
+          kind: string;
+          x: number;
+          y: number;
+          sel?: string;
+          at?: string;
+        };
+        Update: {
+          id?: number;
+          view_id?: number;
+          path?: string;
+          device?: string;
+          kind?: string;
+          x?: number;
+          y?: number;
+          sel?: string;
+          at?: string;
+        };
+        Relationships: [];
+      };
+      lens_frame: {
+        Row: {
+          session_id: string;
+          seq: number;
+          html_seq: number;
+          html: string | null;
+          pos: Json;
+          at: string;
+        };
+        Insert: {
+          session_id: string;
+          seq?: number;
+          html_seq?: number;
+          html?: string | null;
+          pos?: Json;
+          at?: string;
+        };
+        Update: {
+          session_id?: string;
+          seq?: number;
+          html_seq?: number;
+          html?: string | null;
+          pos?: Json;
+          at?: string;
+        };
+        Relationships: [];
+      };
+      lens_recordings: {
+        Row: {
+          view_id: number;
+          session_id: string;
+          path: string;
+          device: string;
+          vw: number | null;
+          vh: number | null;
+          doc_h: number | null;
+          html: string;
+          track: Json;
+          at: string;
+        };
+        Insert: {
+          view_id: number;
+          session_id: string;
+          path: string;
+          device: string;
+          vw?: number | null;
+          vh?: number | null;
+          doc_h?: number | null;
+          html: string;
+          track?: Json;
+          at?: string;
+        };
+        Update: {
+          view_id?: number;
+          session_id?: string;
+          path?: string;
+          device?: string;
+          vw?: number | null;
+          vh?: number | null;
+          doc_h?: number | null;
+          html?: string;
+          track?: Json;
+          at?: string;
+        };
+        Relationships: [];
+      };
+      lens_views: {
+        Row: {
+          id: number;
+          session_id: string;
+          view_key: string;
+          path: string;
+          device: string;
+          vw: number | null;
+          vh: number | null;
+          doc_h: number | null;
+          max_depth: number;
+          active_ms: number;
+          clicks: number;
+          rage: number;
+          dead: number;
+          at: string;
+        };
+        Insert: {
+          id?: number;
+          session_id: string;
+          view_key: string;
+          path: string;
+          device: string;
+          vw?: number | null;
+          vh?: number | null;
+          doc_h?: number | null;
+          max_depth?: number;
+          active_ms?: number;
+          clicks?: number;
+          rage?: number;
+          dead?: number;
+          at?: string;
+        };
+        Update: {
+          id?: number;
+          session_id?: string;
+          view_key?: string;
+          path?: string;
+          device?: string;
+          vw?: number | null;
+          vh?: number | null;
+          doc_h?: number | null;
+          max_depth?: number;
+          active_ms?: number;
+          clicks?: number;
+          rage?: number;
+          dead?: number;
+          at?: string;
+        };
+        Relationships: [];
+      };
+      lens_watch: {
+        Row: {
+          session_id: string;
+          by_user: string | null;
+          started_at: string;
+          until: string;
+        };
+        Insert: {
+          session_id: string;
+          by_user?: string | null;
+          started_at?: string;
+          until: string;
+        };
+        Update: {
+          session_id?: string;
+          by_user?: string | null;
+          started_at?: string;
+          until?: string;
         };
         Relationships: [];
       };
@@ -24129,6 +24336,21 @@ export type Database = {
         };
         Relationships: [];
       };
+      photo_meta_done: {
+        Row: {
+          path: string;
+          done_at: string;
+        };
+        Insert: {
+          path: string;
+          done_at?: string;
+        };
+        Update: {
+          path?: string;
+          done_at?: string;
+        };
+        Relationships: [];
+      };
       photo_render_backfill: {
         Row: {
           vehicle_id: string;
@@ -25714,6 +25936,14 @@ export type Database = {
           money_sync_day: number;
           owner_rebill_markup_bps: number;
           toll_dispute_first: boolean;
+          lens_enabled: boolean;
+          lens_sample_percent: number;
+          lens_keep_days: number;
+          lens_live_enabled: boolean;
+          payroll_pay_day: number;
+          payroll_approval_sends: boolean;
+          payroll_auto_approve: boolean;
+          contact_confirm_enabled: boolean;
         };
         Insert: {
           id?: string;
@@ -26777,6 +27007,14 @@ export type Database = {
           money_sync_day?: number;
           owner_rebill_markup_bps?: number;
           toll_dispute_first?: boolean;
+          lens_enabled?: boolean;
+          lens_sample_percent?: number;
+          lens_keep_days?: number;
+          lens_live_enabled?: boolean;
+          payroll_pay_day?: number;
+          payroll_approval_sends?: boolean;
+          payroll_auto_approve?: boolean;
+          contact_confirm_enabled?: boolean;
         };
         Update: {
           id?: string;
@@ -27840,6 +28078,14 @@ export type Database = {
           money_sync_day?: number;
           owner_rebill_markup_bps?: number;
           toll_dispute_first?: boolean;
+          lens_enabled?: boolean;
+          lens_sample_percent?: number;
+          lens_keep_days?: number;
+          lens_live_enabled?: boolean;
+          payroll_pay_day?: number;
+          payroll_approval_sends?: boolean;
+          payroll_auto_approve?: boolean;
+          contact_confirm_enabled?: boolean;
         };
         Relationships: [];
       };
@@ -33100,6 +33346,8 @@ export type Database = {
           owner_recruit_request_id: string | null;
           addon_base_cents: number;
           referral_partner_id: string | null;
+          earned_override_at: string | null;
+          earned_override_note: string | null;
         };
         Insert: {
           id?: string;
@@ -33131,6 +33379,8 @@ export type Database = {
           owner_recruit_request_id?: string | null;
           addon_base_cents?: number;
           referral_partner_id?: string | null;
+          earned_override_at?: string | null;
+          earned_override_note?: string | null;
         };
         Update: {
           id?: string;
@@ -33162,6 +33412,8 @@ export type Database = {
           owner_recruit_request_id?: string | null;
           addon_base_cents?: number;
           referral_partner_id?: string | null;
+          earned_override_at?: string | null;
+          earned_override_note?: string | null;
         };
         Relationships: [];
       };
@@ -42147,6 +42399,9 @@ export type Database = {
       partner_agreement_open: { Args: { p_by: string; p_sha256: string; p_path: string; p_template_version: string }; Returns: Json };
       partner_agreement_state: { Args: { p_by: string }; Returns: Json };
       partner_referral_code_ok: { Args: { p_code: string }; Returns: boolean };
+      photo_file_meta: { Args: { p_path: string }; Returns: Json };
+      photo_meta_due: { Args: { p_limit?: number }; Returns: Json };
+      photo_meta_mark: { Args: { p_paths: string[] }; Returns: number };
       photo_render_backfill: { Args: never; Returns: Json };
       place_alt_name_index: { Args: never; Returns: Json };
       place_alt_names: { Args: { p_slug: string }; Returns: string[] };
@@ -42532,6 +42787,7 @@ export type Database = {
       server_esign_code_email: { Args: { p_session: string; p_code: string }; Returns: undefined };
       server_esign_code_set: { Args: { p_session: string; p_channel: string; p_hash: string; p_ip?: string; p_user_agent?: string }; Returns: Json };
       server_esign_id_image: { Args: { p_session: string }; Returns: Json };
+      server_esign_id_match_set: { Args: { p_session: string; p_result: string; p_reason: string }; Returns: boolean };
       server_esign_owner: { Args: { p_session: string }; Returns: Json };
       server_esign_redraw: { Args: { p_session: string; p_reason: string; p_ip?: string; p_user_agent?: string }; Returns: boolean };
       server_esign_saved: { Args: { p_session: string }; Returns: Json };
@@ -42619,6 +42875,8 @@ export type Database = {
       server_jobs_due: { Args: never; Returns: Json };
       server_lead_call_done: { Args: { p: Json }; Returns: undefined };
       server_lead_calls_due: { Args: { p_limit?: number }; Returns: Json };
+      server_lens_ingest: { Args: { p: Json }; Returns: Json };
+      server_lens_state: { Args: never; Returns: Json };
       server_licence_check_due: { Args: { p_booking: string; p_driver: string; p_side: string; p_path: string }; Returns: boolean };
       server_licence_read_gate: { Args: never; Returns: Json };
       server_licence_read_record: { Args: { p: Json }; Returns: Json };
@@ -42741,6 +42999,7 @@ export type Database = {
       server_partner_referral: { Args: { p: Json }; Returns: Json };
       server_partner_roots: { Args: never; Returns: Json };
       server_partner_site_add: { Args: { p: Json }; Returns: Json };
+      server_partner_site_ambiguous: { Args: { p_partner: string; p_titles: Json }; Returns: number };
       server_partner_site_done: { Args: { p_partner: string }; Returns: undefined };
       server_partner_site_vehicles: { Args: { p_partner: string }; Returns: Json };
       server_partner_sites_due: { Args: never; Returns: Json };
@@ -42757,6 +43016,7 @@ export type Database = {
       server_payout_partner_notice: { Args: { p_id: string; p_portal_url: string }; Returns: Json };
       server_payout_partner_notices: { Args: never; Returns: Json };
       server_payout_result: { Args: { p_id: string; p: Json }; Returns: Json };
+      server_payout_wallet_check: { Args: { p_ids: string[]; p_available_cents: number }; Returns: Json };
       server_payouts_due: { Args: never; Returns: Json };
       server_payreq_attach: { Args: { p_id: string; p_intent: string }; Returns: undefined };
       server_payreq_card_check: { Args: { p_id: string; p_card: Json }; Returns: Json };

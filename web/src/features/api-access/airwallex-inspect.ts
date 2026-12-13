@@ -1,7 +1,7 @@
 // REQ-741: the connector's Airwallex reads, beside what the site recorded (beside the site's own records). Read only: nothing
 // here charges, captures or refunds. Only a card's brand and last four digits are returned, never a token or a secret.
 // Pure apart from the reads given to it (unit tested with a faked Airwallex: airwallex.test.ts).
-import type { AwxIntent, AwxList, AwxSettlement, AwxSettlementRecord } from '../../integrations/payments/airwallex-api.ts';
+import type { AwxBalance, AwxIntent, AwxList, AwxSettlement, AwxSettlementRecord } from '../../integrations/payments/airwallex-api.ts';
 import { cents } from '../../integrations/payments/airwallex-api.ts';
 import { cardOf, statusOf } from '../../integrations/payments/airwallex.ts';
 
@@ -40,17 +40,26 @@ export async function findAirwallexPayments(list: (q: { from_created_at: string;
   return { count: payments.length, payments, untied: payments.filter((p) => p.untied).length, truncated: more };
 }
 
+/** The wallet per currency in cents: available (can be sent now), pending (not yet usable) and the total. */
+export function walletView(b: AwxBalance[]) {
+  return b.map((x) => ({ currency: String(x.currency ?? '').toUpperCase(), available_cents: cents(x.available_amount), pending_cents: cents(x.pending_amount), reserved_cents: cents(x.reserved_amount), total_cents: cents(x.total_amount) }));
+}
+/** The CAD cents that can be sent now (null when the wallet has no CAD line). */
+export const cadAvailableCents = (b: AwxBalance[]): number | null => { const c = b.find((x) => String(x.currency).toUpperCase() === 'CAD'); return c ? cents(c.available_amount) : null; };
+
 /** airwallex_account: whether the key works, the webhook secret is set, and the last day's payments. */
-export function accountView(ok: boolean, error: string | null, env: string, webhook: boolean, last: AwxIntent[], disputes: number | null, settlements: AwxSettlement[]) {
+export function accountView(ok: boolean, error: string | null, env: string, webhook: boolean, last: AwxIntent[], disputes: number | null, settlements: AwxSettlement[], wallet: { balances: AwxBalance[] | null; error: string | null } = { balances: null, error: null }) {
   const by = (s: string) => last.filter((i) => statusOf(i.status) === s);
   const sum = (xs: AwxIntent[]) => xs.reduce((t, i) => t + cents(i.amount), 0);
   return {
     processor: 'airwallex', connected: ok, error, environment: env, webhook_secret_set: webhook,
     last_24_hours: { succeeded: by('succeeded').length, succeeded_cents: sum(by('succeeded')), held: by('requires_capture').length, held_cents: sum(by('requires_capture')),
       open_or_failed: by('requires_payment_method').length, cancelled: by('canceled').length },
+    wallet: wallet.balances ? walletView(wallet.balances) : null,
+    wallet_error: wallet.error,
     open_disputes: disputes,
     last_settlements: settlements.slice(0, 5).map((s) => ({ id: s.id, status: s.status ?? null, amount_cents: cents(s.amount), fee_cents: cents(s.fee), currency: s.currency ?? null, settled_at: s.settled_at ?? s.estimated_settled_at ?? null })),
-    note: 'Airwallex settles card payments into the Airwallex wallet; airwallex_import_payouts brings each settlement into Payout reconciliation.'
+    note: 'wallet is the live Airwallex balance per currency (available is what a payout can use now; pending is not yet usable); wallet_error says why it could not be read (the key needs Balances read). Airwallex settles card payments into the Airwallex wallet; airwallex_import_payouts brings each settlement into Payout reconciliation.'
   };
 }
 

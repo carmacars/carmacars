@@ -220,7 +220,6 @@ export function EsignSteps({ box, onReady }: { box: SignBox; onReady: (r: EsignR
   const [mySig, setMySig] = useState<string | null>(null);
   const [sigPath, setSigPath] = useState<string | null>(null);
   const [sigBusy, setSigBusy] = useState(false);
-  const [sigWait, setSigWait] = useState(0);
   const [sigFailed, setSigFailed] = useState<string | null>(null);
   const [padKey, setPadKey] = useState(0);
   const sigTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -374,7 +373,7 @@ export function EsignSteps({ box, onReady }: { box: SignBox; onReady: (r: EsignR
           {nameSaved ? <Small style={{ marginTop: -space.sm, marginBottom: space.sm }}>{ESIGN.nameSaved}</Small> : null}
           {mySig && !sigPath && !sigBusy && !sigFailed ? <Button label={ESIGN.reuseSignature} disabled={busy} onPress={() => saveSignature(mySig, ++sigSeq.current)} testID="esign-reuse-signature" /> : null}
           <SignaturePad key={padKey} label={ESIGN.sigBox} onSigned={drew} />
-          {sigBusy ? <Notice>{ESIGN.checking(sigWait)}</Notice> : null}
+          {sigBusy ? <Notice>{ESIGN.checking}</Notice> : null}
           {sigFailed && !sigBusy ? <Button label={ESIGN.retry} onPress={() => saveSignature(sigFailed, ++sigSeq.current)} testID="esign-sig-retry" /> : null}
         </Step>
       ) : null}

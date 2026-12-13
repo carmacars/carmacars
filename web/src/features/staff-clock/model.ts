@@ -39,3 +39,15 @@ export function beatDue(lastSent: number, now: number, tracking: boolean): boole
 export function nudgeDue(lastActive: number, now: number, nudgeMin: number, tracking: boolean, visible: boolean): boolean {
   return tracking && visible && nudgeMin > 0 && now - lastActive >= nudgeMin * 60_000;
 }
+
+// REQ-1114 follow-up (Dec 13): the timesheet read refuses more than 62 days ('Choose up to two months'), which crashed the
+// page for a longer custom range. Keep the end and pull the start in; say so on the page.
+export const TIMESHEET_MAX_DAYS = 62;
+export function clampTimesheetRange(from?: string, to?: string): { from?: string; to?: string; clamped: boolean } {
+  const ok = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
+  if (!ok(from) || !ok(to)) return { from: ok(from) ? from : undefined, to: ok(to) ? to : undefined, clamped: false };
+  const f = Date.parse(`${from}T00:00:00Z`), t = Date.parse(`${to}T00:00:00Z`);
+  if (t < f) return { from: to, to: from, clamped: true };
+  if ((t - f) / 86400000 <= TIMESHEET_MAX_DAYS) return { from, to, clamped: false };
+  return { from: new Date(t - TIMESHEET_MAX_DAYS * 86400000).toISOString().slice(0, 10), to, clamped: true };
+}

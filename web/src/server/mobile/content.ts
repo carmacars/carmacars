@@ -1,4 +1,6 @@
 import 'server-only';
+import { factsUpdated } from '@/features/seo/lastmod';
+import { contentEpoch } from '@/features/seo/facts';
 import type { PageBlock, PageDoc, PageId, PageLink, Photo, Rich } from '@/features/mobile-api/contract';
 import { isCutoutKey } from '@/lib/cutout-sizes';
 import { block, deliveryFrom, faqItems, fill, getBlocks, getCutouts, getFacts, getFleet, getSettings, getTokens, listItems, photoUrl, siteUrl, slotPhoto, type Tokens } from '@/lib/site';
@@ -186,7 +188,7 @@ async function build(page: PageId, t: Tokens, F: (x: string) => string): Promise
       const real = fleet.filter((c) => !c.is_sample);
       const delMin = real.length ? Math.min(...real.map(fee)) : 0;
       const delFrom = delMin > 0 ? money(delMin) : null;
-      const updated = real.map((c) => c.updated_at ?? '').filter(Boolean).sort().pop() ?? null;
+      const updated = factsUpdated(real, await contentEpoch());
       const groups = [...new Set(fleet.map(fee))].sort((a, b) => a - b);
       const D = DELIVERY_ANSWER;
       return { title: 'Delivery', h1: DELIVERY.h1, lead: F(DELIVERY.lead), hero: photo(hero), dark: true, blocks: [

@@ -15,3 +15,7 @@ export type { PhoneInboxData, PhoneItem, PhoneThreadData, PhoneThreadRow, PhoneT
 export { intentLine } from '../../../../../../web/src/features/intent/model.ts';
 export { PEOPLE_FILTERS, colourOfPerson, countPeople, filtersFor, initials, personLabel, visiblePeople, type MapPerson, type PeopleFilter, type PeopleView } from '../../../../../../web/src/features/live-map/people.ts';
 export { ROLE_WORDS, noteProblem, type CallerNote, type NotesRead } from '../../../../../../web/src/features/caller/model.ts';
+// REQ-1096/1097: Lens (recordings, heat maps, Watch page): the shapes, the replay maths and the page the WebView draws
+export * from '../../../../../../web/src/features/lens/client.ts';
+export { stateAt, heatRadius } from '../../../../../../web/src/features/lens/model.ts';
+export { webDoc } from '../../../../../../web/src/features/lens/webview.ts';

@@ -72,6 +72,8 @@ export interface OwnerHome {
   combinable?: number;
   /** 6613: take open invoices off the payout (deduct) or pay them first (pay_first) */
   payout_choice?: PayoutChoice;
+  /** 6740: each step the owner still has to do before a payout can be sent */
+  payout_waiting_on?: PayoutStep[];
   statements: Array<{ id: string; statement_number: string; statement_month: string; payout_date: string; status: string; payout_cents: number }>;
   payouts: Array<{ id: string; kind: string; amount_cents: number; method: string; scheduled_for: string; status: string }>;
   /** 0046: program (an owner in the program), partner (a partner rental company), company (CarmaCars' own fleet). */
@@ -215,3 +217,6 @@ export interface OwnerMonthToDate {
 /** 6613 (app.owner_payout_choice_json): the owner's choice for open invoices against the payout */
 export interface PayoutChoice { choice: 'deduct' | 'pay_first'; chosen_at: string | null; chosen_by_owner: boolean; open_count: number; open_cents: number; open_invoices: string[];
   waiting: Array<{ statement_number: string; payout_cents: number }> }
+
+/** 6740 (app.owner_payout_waiting_on): one step before a payout can be sent: profile, a document to sign, bank, invoice option */
+export interface PayoutStep { code: 'profile' | 'agreement' | 'bank' | 'invoice_choice'; label: string; href: string }

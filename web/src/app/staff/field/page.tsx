@@ -7,6 +7,7 @@ import { door, requireStaff } from '@/server/door';
 import { TeamGroupCard } from '@/features/staff-clock/TeamGroupCard';
 import { TownhallCard } from '@/features/townhall/TownhallCard';
 import { MeetingsCard } from '@/features/meetings/MeetingsCard';
+import { PayDetailsPrompt } from '@/features/staff/PayDetailsPrompt';
 import { MyRewardsCard } from '@/features/staff-rewards/MyRewards';
 import { FieldButton } from '@/features/field/FieldButton';
 import { Plate } from '@/features/field/Plate';
@@ -64,6 +65,7 @@ export default async function FieldToday({ searchParams }: { searchParams: Promi
       {/* r44 (2815): past check-ins and check-outs still missing their photos and readings */}
       {!tomorrow && <MissingHandovers userId={user.id} mode="field" base="/staff" />}
       {/* 2590: the weekly townhall, from the day before until it ends */}
+      <PayDetailsPrompt userId={user.id} portal="field" />
       <TownhallCard userId={user.id} />
       {/* Mahad doc 2 edit 8: the meetings this person is invited to, Join from 15 minutes before */}
       <MeetingsCard userId={user.id} />
@@ -117,7 +119,7 @@ export default async function FieldToday({ searchParams }: { searchParams: Promi
       </section>}
       <p className="small fp-links"><Link prefetch={false} className="link" href="/staff/field/now">Cars now</Link> · <Link prefetch={false} className="link" href="/staff/field/map">Map of your cars</Link> · <Link prefetch={false} className="link" href="/staff/field/check-ins" data-testid="field-checkins-link">Check-in visits</Link> · <Link prefetch={false} className="link" href="/staff/field/old-photos" data-testid="field-old-photos-link">Add old photos</Link>
         {tk.phone ? <> · <a className="link" href={tel(tk.phone)}>Call CarmaCars, {tk.phone}</a></> : null}</p>
-      {!tomorrow && <p className="gm-links"><Link prefetch={false} className="link" href="/staff/field/photos" data-testid="field-bulk-photos">Upload many photos from the camera roll</Link></p>}
+      {!tomorrow && <p className="gm-links"><Link prefetch={false} className="link" href="/staff/field/old-photos?mode=bulk" data-testid="field-bulk-photos">Upload many photos from the camera roll</Link></p>}
       {!tomorrow && <AddButton cars={cars} bookings={bookings} reportCars={report.vehicles} preps={preps} startOpen={sp.add === 'problem' ? 'problem' : sp.add === 'money' ? 'money' : null} />}
     </>
   );

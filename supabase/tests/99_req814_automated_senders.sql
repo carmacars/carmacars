@@ -278,3 +278,28 @@ select test.ok('verified, with the currency it was paid in', (select m.stripe_ve
 -- REQ-044 (6637): the auto-reply gate does not wait on an AI allowance (the answer is plain code)
 select test.ok('REQ-044 the gate no longer asks the AI allowance', pg_get_functiondef('public.server_auto_reply_gate(jsonb)'::regprocedure) not like '%ai_allow(''faq_reply''%');
 select test.ok('REQ-044 an email question is allowed through the gate', coalesce((public.server_auto_reply_gate('{"channel":"email","sender":"asker@example.test"}'::jsonb) ->> 'allowed')::boolean, false));
+
+-- REQ-1102 (6695): the new-car email only for a ready car (on the site, terms signed, studio photos made), never a test account
+select test.mk_owner('nce_o');
+select test.mk_vehicle('nce_car', 'nce_o');
+insert into vehicle_listings (vehicle_id, slug, headline, status, published_at) values (test.id('vehicle:nce_car'), 'c300-nce', 'Mercedes C 300', 'published', now());
+select test.ok('REQ-1102 a car on the site with signed terms but no studio photos is not ready', not app.marketing_car_ready(test.id('vehicle:nce_car')));
+insert into vehicle_photos (vehicle_id, angle, shot_type, original_path, processed_path, status, is_public, ai_generated, r48, is_cover, width, height, plate_status, r45)
+values (test.id('vehicle:nce_car'), 'left', 'left', 'vehicles/nce/original/l.jpg', 'vehicles/nce/l-r48.jpg', 'approved', true, true, true, true, 1800, 1200, 'covered',
+        jsonb_build_object('state', 'done', 'gate', jsonb_build_object('pass', true, 'spec', app.photo_r48_spec())));
+select test.ok('REQ-1102 with its side render live it is ready, and the email has its picture',
+  app.marketing_car_ready(test.id('vehicle:nce_car')) and app.marketing_car_photo(test.id('vehicle:nce_car')) like '%vehicles/nce/l-r48.jpg');
+insert into vehicle_photos (vehicle_id, angle, shot_type, original_path, processed_path, status, is_public, ai_generated, r48, width, height, plate_status, r45)
+values (test.id('vehicle:nce_car'), 'rear', 'rear', 'vehicles/nce/original/r.jpg', null, 'processing', false, true, true, 1800, 1200, 'covered', '{"state":"queued"}'::jsonb);
+select test.ok('REQ-1102 a studio view still waiting to be made holds it back', not app.marketing_car_ready(test.id('vehicle:nce_car')));
+update vehicle_photos set r45 = '{"state":"flagged"}'::jsonb where vehicle_id = test.id('vehicle:nce_car') and shot_type = 'rear';
+update vehicle_schedules set signed_at = null where vehicle_id = test.id('vehicle:nce_car');
+select test.ok('REQ-1102 owner terms not signed: not ready', not app.marketing_car_ready(test.id('vehicle:nce_car')));
+update vehicle_schedules set signed_at = now() where vehicle_id = test.id('vehicle:nce_car');
+update vehicle_listings set status = 'draft' where vehicle_id = test.id('vehicle:nce_car');
+select test.ok('REQ-1102 not on the site: not ready', not app.marketing_car_ready(test.id('vehicle:nce_car')));
+select test.ok('REQ-1102 the weekly list and the send step use the same gate',
+  pg_get_functiondef('app.marketing_new_cars_due(timestamptz)'::regprocedure) like '%marketing_car_ready(l.vehicle_id)%'
+  and pg_get_functiondef('app.job_marketing(timestamptz)'::regprocedure) like '%not app.marketing_car_ready(x.vehicle_id)%'
+  and pg_get_functiondef('app.marketing_new_cars_batch(timestamptz)'::regprocedure) like '%''image'', app.marketing_car_photo(c.vehicle_id)%');
+select test.ok('REQ-1102 a test account address gets no marketing email', not app.marketing_can_email('verify-nce@carmacars.ca'));
