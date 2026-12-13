@@ -11901,3 +11901,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: none (docs).
 - Done when: the app thread's next submission follows the checklist and requests an expedited review when it waits.
 - Live check: doc docs/apps/store-listing.md has "Request an Expedited App Review"
+
+### REQ-1144 The app looks as polished as the website on every screen (Dec 13 2026)
+- Status: in progress
+- Asked: Dec 13 2026 20:38 UTC (Abbas)
+- Owner: "There are still a lot of pretty plain and ugly looking pages that just look a lot better on our website. I'm talking about the app right now. We should probably do a better job of just making things look better than they currently do and making it look closer to the website. It just looks kind of like unfinished, I guess, compared to the website. ... I think the app is ready for submission to the App Store."
+- Rule: change the look in the shared app layer (apps/carmacars-native/src/ui/screen/app-skin.ts and the kit), never per page. No overflow or squished text at 393 pt. Submission is not blocked by this work: polish lands in the next build.
+- Proof: before and after shots in /mnt/project-files/app-polish/. Dec 13: public place and landing pages in the app get the site's hero buttons, dark fact tiles and the sticky price bar (PageDoc.actions, page.tsx HeroAction and Facts); renter, owner, sales and Admin home screens checked side by side (web 393 vs app 393), already matching.
+- Test: none (layout) shots in app-polish; layout-check run on the next build.
+- Done when: every renter, staff, owner and Admin screen drawn from a website page shows the website's cards, spacing, type and colours (side-by-side web 393 vs app 393), layout-check reports 0 problems, and a build carries it.
