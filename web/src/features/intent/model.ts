@@ -3,23 +3,35 @@
 //   node --test --experimental-strip-types src/features/intent/model.test.ts   (npm run test:unit)
 export interface IntentSignals { budget?: { amount_cents: number; per: 'day' | 'week' | 'month' | 'total' }; car_class?: string; duration_days?: number; dates?: string;
   urgency?: 'high' | 'medium'; delivery?: boolean; coverage?: 'card' | 'own_insurance' | 'protection_plan' | 'insurer_claim' }
-export interface Intent { score: number; label: 'hot' | 'warm' | 'cold' | 'unknown'; signals: IntentSignals; reasons?: Array<{ label: string; points: number }>; sources?: number; computed_at?: string; ai_at?: string | null }
+export type IntentFrom = 'call' | 'text' | 'email' | 'chat' | 'social' | 'lead' | 'note' | 'request' | 'ai' | 'site';
+export interface Intent { score: number; label: 'hot' | 'warm' | 'cold' | 'unknown'; signals: IntentSignals; reasons?: Array<{ label: string; points: number }>; sources?: number; computed_at?: string; ai_at?: string | null;
+  /** 7041 (REQ-215): where each signal came from */
+  from?: Partial<Record<keyof IntentSignals, { from: IntentFrom; at?: string | null }>> }
 
 const COVER: Record<string, string> = { card: 'credit card coverage', own_insurance: 'own insurance', protection_plan: 'Protection Plan', insurer_claim: 'insurance claim' };
 const CLASS: Record<string, string> = { suv: 'SUV', minivan: 'minivan', pickup: 'pickup', electric: 'electric', sports: 'sports car', luxury: 'luxury', economy: 'economy', sedan: 'sedan' };
 
-/** The signals as short phrases: "$600/week", "SUV", "14 days", "Nov 20", "needs it now", "delivery", "own insurance" */
-export function intentPhrases(s: IntentSignals | null | undefined): string[] {
+/** The signals as short phrases, each with its key: "$600/week", "SUV", "14 days", "Nov 20", "needs it now", "delivery", "own insurance" */
+function signalPhrases(s: IntentSignals | null | undefined): Array<[keyof IntentSignals, string]> {
   if (!s) return [];
-  const out: string[] = [];
-  if (s.budget) out.push(`$${Math.round(s.budget.amount_cents / 100).toLocaleString('en-CA')}${s.budget.per === 'total' ? ' budget' : `/${s.budget.per}`}`);
-  if (s.car_class) out.push(CLASS[s.car_class] ?? s.car_class);
-  if (s.duration_days) out.push(s.duration_days % 30 === 0 ? `${s.duration_days / 30} month${s.duration_days === 30 ? '' : 's'}` : s.duration_days % 7 === 0 ? `${s.duration_days / 7} week${s.duration_days === 7 ? '' : 's'}` : `${s.duration_days} day${s.duration_days === 1 ? '' : 's'}`);
-  if (s.dates) out.push(s.dates);
-  if (s.urgency) out.push(s.urgency === 'high' ? 'needs it now' : 'needs it soon');
-  if (s.delivery) out.push('delivery');
-  if (s.coverage) out.push(COVER[s.coverage] ?? s.coverage);
+  const out: Array<[keyof IntentSignals, string]> = [];
+  if (s.budget) out.push(['budget', `$${Math.round(s.budget.amount_cents / 100).toLocaleString('en-CA')}${s.budget.per === 'total' ? ' budget' : `/${s.budget.per}`}`]);
+  if (s.car_class) out.push(['car_class', CLASS[s.car_class] ?? s.car_class]);
+  if (s.duration_days) out.push(['duration_days', s.duration_days % 30 === 0 ? `${s.duration_days / 30} month${s.duration_days === 30 ? '' : 's'}` : s.duration_days % 7 === 0 ? `${s.duration_days / 7} week${s.duration_days === 7 ? '' : 's'}` : `${s.duration_days} day${s.duration_days === 1 ? '' : 's'}`]);
+  if (s.dates) out.push(['dates', s.dates]);
+  if (s.urgency) out.push(['urgency', s.urgency === 'high' ? 'needs it now' : 'needs it soon']);
+  if (s.delivery) out.push(['delivery', 'delivery']);
+  if (s.coverage) out.push(['coverage', COVER[s.coverage] ?? s.coverage]);
   return out;
+}
+export function intentPhrases(s: IntentSignals | null | undefined): string[] {
+  return signalPhrases(s).map(([, p]) => p);
+}
+const FROM: Record<IntentFrom, string> = { call: 'a call', text: 'a text', email: 'an email', chat: 'the site chat', social: 'WhatsApp or social', lead: 'the lead form',
+  note: 'a staff note', request: 'a booking request', ai: 'the AI reading', site: 'cars viewed on the site' };
+/** 7041 (REQ-215): each signal's phrase with where it came from ("SUV", "from a call"); from is null for a score made before 7041. */
+export function intentChips(i: Pick<Intent, 'signals' | 'from'> | null | undefined): Array<{ key: string; text: string; from: string | null }> {
+  return signalPhrases(i?.signals).map(([k, text]) => ({ key: k, text, from: i?.from?.[k] ? `from ${FROM[i.from[k]!.from] ?? i.from[k]!.from}` : null }));
 }
 export function intentLine(i: Intent | null | undefined): string {
   if (!i || i.label === 'unknown') return 'No intent signals yet';

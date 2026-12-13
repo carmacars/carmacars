@@ -318,7 +318,7 @@ select t.id, 'text', 'in', 'Hello are you there please answer me', now() - inter
 select app.sales_leads_sync(now());
 select test.eq('6674: one open lead per conversation at a time', (select count(*)::integer from leads where phone = '+14165550662' and source = 'text_in'), 2);
 select test.ok('6674: a text lead raises no alert of its own', not exists (select 1 from app_events e where e.code = 'staff_lead_new' and e.entity_id in (select id from leads where phone = '+14165550662')));
-select test.ok('6674: the duplicate request rule alert is off (staff_booking_request_new is the one alert)', position('staff_alert' in pg_get_functiondef('app.booking_requested_alert()'::regprocedure)) = 0);
+select test.ok('6674: the duplicate request rule alert is off (staff_booking_request_new is the one alert; 7040 tells the Admins only)', position('app.staff_alert(' in pg_get_functiondef('app.booking_requested_alert()'::regprocedure)) = 0);
 insert into notifications (user_id, code, title, dedupe_key) select test.id('tl6674_s1'), 'staff_lead_new', 'tl6674 lead', 'tl6674:a' union all select test.id('tl6674_s2'), 'staff_lead_new', 'tl6674 lead', 'tl6674:b';
 select test.eq('6674: the Not opened alert names the group, not its people', app.escalation_group_label('staff_lead_new', null::bigint, 'tl6674 lead', now()), 'All Sales');
 select test.ok('6674: the escalation code lists no names', position('array_to_string(v_names' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0 and position('did not open it in' in pg_get_functiondef('app.job_staff_alerts(timestamptz)'::regprocedure)) = 0);
@@ -412,3 +412,17 @@ values (test.id('job:ec7032'), 'handover', test.id('booking:EC-7032'), test.id('
 select test.eq('7032: the field job shows the emergency contact from the renter''s profile',
   (select j #>> '{booking,emergency_contact,name}' || '/' || (j #>> '{booking,emergency_contact,source}')
      from public.door(test.id('ec7032_field'), null, 'field_read', 'job', jsonb_build_object('id', test.id('job:ec7032'))) j), 'Sam Doe/profile');
+-- 7040 (REQ-016): a new request tells every Admin at once (the bell and a "Needs you now" email); customer service, fleet and
+-- finance keep their one staff_booking_request_new. Fixtures start with "rq7040".
+select test.mk_user('rq7040_admin', 'admin');
+select test.mk_owner('rq7040_olga');
+select test.mk_vehicle('RQ7040', 'rq7040_olga');
+select test.mk_renter('rq7040_rita');
+select test.mk_booking('RQ-7040', 'RQ7040', 'rq7040_rita', '2031-05-04 10:00', '2031-05-06 10:00', 'requested');
+select test.eq('7040: the Admin has one bell notice for the new request', (select count(*)::integer from notifications
+  where user_id = test.id('rq7040_admin') and entity_id = test.id('booking:RQ-7040') and code = 'staff_booking_request_new'), 1);
+select test.eq('7040: and one email at once', (select count(*)::integer from notification_outbox
+  where recipient_user_id = test.id('rq7040_admin') and dedupe_key = 'admin_now|booking_requested:' || test.id('booking:RQ-7040') || '|' || test.id('rq7040_admin')), 1);
+update bookings set status = 'requested' where id = test.id('booking:RQ-7040');
+select test.eq('7040: the same request never alerts the Admin twice', (select count(*)::integer from notifications
+  where user_id = test.id('rq7040_admin') and entity_id = test.id('booking:RQ-7040')), 1);

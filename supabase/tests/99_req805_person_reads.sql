@@ -50,3 +50,21 @@ select test.eq('badge: reading a conversation counts again at once',
   (select count(*)::int from app.msg_list_rows(test.id('m1053cs')) r where r.unread > 0 and not r.muted));
 select test.ok('badge: the read conversation no longer counts',
   (select r.unread = 0 from app.msg_list_rows(test.id('m1053cs')) r where r.convo = 'r:' || test.id('renter:m1053a')));
+
+-- 7041 (REQ-215): each intent signal says where it came from: a call gives the budget and the length, the newer lead form
+-- the class; with no class said, the class of the cars viewed on the site. Fixtures start with "i7041"; addresses example.test.
+insert into leads (id, kind, email, phone, name, message, created_at) values
+  (test.id('lead:i7041'), 'contact', 'i7041@example.test', '416-555-7041', 'I 7041', 'Looking for an SUV', now() - interval '1 hour'),
+  (test.id('lead:i7041b'), 'contact', 'i7041b@example.test', '416-555-7042', 'I 7041 B', 'hello', now() - interval '1 hour');
+insert into phone_threads (id, number) values (test.id('thr:i7041'), '+14165557041');
+insert into phone_activity (id, thread_id, kind, direction, body, lead_id, started_at) values
+  (test.id('act:i7041'), test.id('thr:i7041'), 'call', 'in', 'I need a car for 2 weeks, budget $500 a week', test.id('lead:i7041'), now() - interval '2 hours');
+select test.eq('7041: budget and length from the call, the class from the lead form',
+  (select (j -> 'from' -> 'budget' ->> 'from') || '/' || (j -> 'from' -> 'duration_days' ->> 'from') || '/' || (j -> 'from' -> 'car_class' ->> 'from')
+          || '/' || (j -> 'signals' ->> 'car_class') || '/' || (j -> 'signals' ->> 'duration_days')
+     from (select app.intent_compute('lead', test.id('lead:i7041')) j) x), 'call/call/lead/suv/14');
+select test.mk_owner('i7041_olga');
+select test.mk_vehicle('I7041', 'i7041_olga');
+insert into visitor_sessions (id, visitor_id, known_email, cars_viewed) values (test.id('ses:i7041'), test.id('vis:i7041'), 'i7041b@example.test', array[test.id('vehicle:I7041')]);
+select test.eq('7041: no class said: the class of the cars viewed on the site, marked site',
+  (select (j -> 'signals' ->> 'car_class') || '/' || (j -> 'from' -> 'car_class' ->> 'from') from (select app.intent_compute('lead', test.id('lead:i7041b')) j) x), 'luxury/site');

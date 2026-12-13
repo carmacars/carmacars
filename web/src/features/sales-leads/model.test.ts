@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { age, BEFORE_TODAY_FILTER, bulkFilter, bulkWords, claimPaceWords, claimWords, contactLinks, contextLine, holdWords, HISTORY_LABEL, listQuery, minutes, owedWords, pct, phoneMasked, phoneOwner, signalGroup, stateOf, type LeadClaim, type LeadHold } from './model.ts';
 import { taskHref, adminTaskHref, type Task } from '../va/tasks.ts';
+import { intentChips } from '../intent/model.ts';
 
 const now = Date.parse('2026-11-08T15:00:00Z');
 const claim = (mine: boolean, min = 10): LeadClaim => ({ by: 'u', name: 'Val Sales', since: '2026-11-08T14:55:00Z', until: new Date(now + min * 60_000).toISOString(), cap: new Date(now + 55 * 60_000).toISOString(), mine });
@@ -184,4 +185,11 @@ test('BR-460: the lead page starts its three reads together, and only a missing 
   const all = lead.slice(lead.indexOf('Promise.all(['), lead.indexOf(']);'));
   for (const read of ["'sales_lead'", "'intent'", "'lead_context'"]) assert.ok(all.includes(read), `${read} is read inside the one Promise.all`);
   assert.ok(lead.includes('isBusy(e)'), 'a busy database is rethrown, not turned into notFound');
+});
+
+test('REQ-215 (7041): each intent chip names where it came from; a score made before 7041 shows the chip alone', () => {
+  const chips = intentChips({ signals: { budget: { amount_cents: 50000, per: 'week' }, car_class: 'suv', duration_days: 14 },
+    from: { budget: { from: 'call' }, car_class: { from: 'site' }, duration_days: { from: 'call' } } });
+  assert.deepEqual(chips.map((c) => `${c.text} ${c.from}`), ['$500/week from a call', 'SUV from cars viewed on the site', '2 weeks from a call']);
+  assert.deepEqual(intentChips({ signals: { car_class: 'suv' } }).map((c) => c.from), [null]);
 });

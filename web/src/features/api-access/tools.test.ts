@@ -472,3 +472,13 @@ test('5576: waive_deposit_decide is a two-step Admin write that runs app.deposit
   assert.match(SQL5576, /pv\.args is distinct from v_args/);
   assert.ok(!/search_path = public, app\s*as/.test(SQL5576), 'search_path ends with pg_temp');
 });
+
+test('REQ-523 (7042): send_text answers a text through the connector, previewed then confirmed, Admins only', () => {
+  const t = TOOLS.find((x) => x.name === 'send_text');
+  assert.ok(t && !t.readOnly && t.scope === 'admin:write');
+  assert.deepEqual((t!.inputSchema as { required: string[] }).required, ['to', 'body']);
+  const sql = readFileSync(new URL('../../../../supabase/migrations/7042_req523_connector_send_text.sql', import.meta.url), 'utf8');
+  assert.match(sql, /if p_tool <> 'send_text' then return app\.api_call_pre7042/);
+  assert.match(sql, /if not app\.user_is_admin\(p_by\) then raise exception 'Only an Admin sends a text here'/);
+  assert.match(sql, /'staff', coalesce\(v_booking, t\.booking_id\), t\.renter_id, null, null, null, now\(\), 'queued', p_by\)/);
+});

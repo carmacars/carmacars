@@ -296,7 +296,7 @@ export function balanceProblem(status: number, j: { balance?: string; currency?:
 
 /** May Twilio show this caller ID: a number of the account, or a verified caller ID (the Quo number is one). */
 export function callerIdProblem(callerId: string | null, owned: string[], verified: string[]): { ok: boolean; detail: string; fix?: string } {
-  if (!callerId) return { ok: false, detail: 'No caller ID: TWILIO_CALLER_ID is empty and Site settings has no phone.', fix: 'Set TWILIO_CALLER_ID to +12893125991 (the Quo number).' };
+  if (!callerId) return { ok: false, detail: 'No caller ID: TWILIO_CALLER_ID is empty and Site settings has no phone.', fix: 'Set TWILIO_CALLER_ID to the company number of Site settings (the Quo main line).' };
   if (owned.includes(callerId)) return { ok: true, detail: `${callerId} is a number of this Twilio account.` };
   if (verified.includes(callerId)) return { ok: true, detail: `${callerId} is a verified caller ID.` };
   return { ok: false, detail: `${callerId} is not verified in Twilio, so Twilio refuses it as the caller ID (error 21210 or 13214).`,
