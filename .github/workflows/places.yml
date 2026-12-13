@@ -25,6 +25,10 @@ on:
         description: Also neighbourhoods mapped as areas (ways and relations), not only as nodes (0115)
         type: boolean
         default: true
+      alt_only:
+        description: Only load the other place names (REQ-572), no place load (pair with osm off)
+        type: boolean
+        default: false
       environment:
         description: Target
         type: choice
@@ -150,6 +154,7 @@ jobs:
           node --max-old-space-size=6144 scripts/places/build.mjs --in "$RUNNER_TEMP/src" --out "$RUNNER_TEMP/out" --regions "$REGIONS" | tee "$RUNNER_TEMP/build.txt"
           echo "::notice title=build::$(tail -n 1 "$RUNNER_TEMP/build.txt")"
       - name: Load (region by region, under the database size cap)
+        if: ${{ !inputs.alt_only }}
         run: |
           set -euo pipefail
           DATABASE_URL=$("$GITHUB_WORKSPACE/scripts/deploy/sb.sh" db-url)
@@ -166,7 +171,7 @@ jobs:
           ../.github/ci-run.sh "Places alt names" node scripts/places/alt-names.mjs --in "$RUNNER_TEMP/out" | sed 's/^/::notice title=alt names::/'
       # 0106: the top pages warmed again after the load (the Worker's post-deploy warm-up, 0102), production only
       - name: Warm the public pages
-        if: inputs.environment == 'production'
+        if: inputs.environment == 'production' && !inputs.alt_only
         continue-on-error: true
         run: |
           L=$("$GITHUB_WORKSPACE/scripts/deploy/sb.sh" vault deploy_link_signing_key)
