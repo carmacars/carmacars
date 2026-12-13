@@ -45,7 +45,7 @@ begin
          short_notice_waived_at = coalesce(short_notice_waived_at, now()),
          short_notice_waived_by = coalesce(short_notice_waived_by, p_by),
          short_notice_waive_reason = coalesce(short_notice_waive_reason, left(p_reason, 500)),
-         short_notice_waived_bps = coalesce(short_notice_waived_bps, lead_time_bps),
+         short_notice_waived_bps = coalesce(short_notice_waived_bps, case when lead_time_bps > 0 then lead_time_bps end),
          lead_time_bps = null
    where id = b.id;
   perform app.sync_booking_price(b.id);
@@ -82,17 +82,28 @@ declare
   v_label text;
   v_changes jsonb := '[]'::jsonb;
   v_edit uuid;
+  v_silent0 text := coalesce(current_setting('app.silent', true), '');
+  v_open boolean;
 begin
-  if v_lines is null then return app.booking_fees_change_pre6790(p_by, p); end if;
-  select * into b from bookings where id::text = p ->> 'booking' or booking_number = upper(btrim(coalesce(p ->> 'booking', '')));
+  if v_lines is null or v_lines = '{}'::jsonb then return app.booking_fees_change_pre6790(p_by, p); end if;
+  select * into b from bookings where id::text = p ->> 'booking' or booking_number = upper(btrim(coalesce(p ->> 'booking', ''))) for update;
   if b.id is null then return app.booking_fees_change_pre6790(p_by, p); end if;
+  v_open := b.status::text in ('confirmed', 'on_rent', 'returned');
   v_lead := v_lines ? 'lead_time';
-  if v_lead and jsonb_typeof(v_lines -> 'lead_time') = 'number' and (v_lines ->> 'lead_time')::numeric > 0 then
+  if v_lead and coalesce(jsonb_typeof(v_lines -> 'lead_time'), '') not in ('null', 'number') or v_lead and (v_lines ->> 'lead_time')::numeric <> 0 then
     raise exception 'The short-notice line is a percentage of the rental: type 0 to remove it, or change the rental charge' using errcode = '22023';
   end if;
-  if v_lead and b.status::text not in ('confirmed', 'on_rent', 'returned') then
+  if v_lead and not v_open then
     raise exception 'Booking % is %: the short-notice upcharge of a request or an offer is waived on the offer (Waive short-notice upcharge)', b.booking_number, replace(b.status::text, '_', ' ')
       using errcode = '23514';
+  end if;
+  if v_lead and coalesce(b.lead_time_bps, 0) < 0 then
+    raise exception 'Booking % has a booked-ahead discount, not a short-notice upcharge: change the rental charge instead', b.booking_number using errcode = '23514';
+  end if;
+  -- silent unless the call asked to tell the renter (Edit the booking's switch runs its own email); put back before returning
+  if v_open and not v_staff_edit and not coalesce(nullif(p ->> 'tell_renter', '')::boolean, false)
+     and (v_lead or exists (select 1 from jsonb_each(v_lines) x where jsonb_typeof(x.value) = 'number' and (x.value #>> '{}')::numeric = 0)) then
+    perform set_config('app.silent', 'on', true);
   end if;
   v_rest := v_lines - 'lead_time';
   v_snap := app.booking_snapshot(b.id);
@@ -116,6 +127,14 @@ begin
     end if;
     if v_reason is null or length(v_reason) < 3 then
       raise exception 'Type why % is removed (kept with the booking)', app.line_key_label(k) using errcode = '22023';
+    end if;
+    if not v_open then
+      raise exception 'Booking % is %: change % on the offer (Edit the offer)', b.booking_number, replace(b.status::text, '_', ' '), app.line_key_label(k) using errcode = '23514';
+    end if;
+    if exists (select 1 from booking_line_items l left join booking_addons ba on ba.id = l.booking_addon_id left join addons a on a.id = ba.addon_id
+                where l.booking_id = b.id and l.stage = 'booking' and l.voided_at is null and (l.payment_id is not null or l.statement_id is not null)
+                  and (case when l.booking_addon_id is not null then 'addon:' || a.code else l.charge_type end) = k) then
+      raise exception '% is already billed or paid: refund it (Money tab) instead of removing it', app.line_key_label(k) using errcode = '23514';
     end if;
     v_label := coalesce((select min(li.description) from booking_line_items li where li.booking_id = b.id and li.stage = 'booking' and li.voided_at is null and li.charge_type = k
                           and li.booking_addon_id is null), app.line_key_label(k));
@@ -147,12 +166,11 @@ begin
   end if;
 
   if jsonb_array_length(v_changes) = 0 then
+    perform set_config('app.silent', v_silent0, true);
     return coalesce(r, jsonb_build_object('ok', true, 'booking_number', b.booking_number, 'changes', '[]'::jsonb, 'total_cents', b.total_due_at_booking_cents,
       'total_before_cents', v_total0, 'open_cents', app.booking_part_open(b.id, 'rental') + app.booking_part_open(b.id, 'fees')));
   end if;
 
-  -- silent unless the call asked to tell the renter (Edit the booking's switch runs its own email)
-  if not v_staff_edit and not coalesce(nullif(p ->> 'tell_renter', '')::boolean, false) then perform set_config('app.silent', 'on', true); end if;
   insert into booking_fee_changes (booking_id, line_key, label, before_cents, after_cents, reason, booking_status, changed_by)
   select b.id, c ->> 'key', c ->> 'label', (c ->> 'before_cents')::bigint, 0, v_reason, b.status::text, p_by from jsonb_array_elements(v_changes) c;
   insert into audit_log (actor_user_id, action, entity_table, entity_id, before, after)
@@ -181,6 +199,8 @@ begin
     end if;
   end if;
 
+  -- this call's events are queued: what runs after it in the same transaction is not made silent
+  perform set_config('app.silent', v_silent0, true);
   return coalesce(r, '{}'::jsonb) || jsonb_build_object('ok', true, 'booking_number', b.booking_number,
     'changes', coalesce(r -> 'changes', '[]'::jsonb) || (select jsonb_agg(c || jsonb_build_object('after_cents', 0)) from jsonb_array_elements(v_changes) c),
     'removed', v_changes, 'total_cents', b.total_due_at_booking_cents, 'total_before_cents', v_total0,
@@ -202,7 +222,11 @@ declare
   r jsonb;
   v_cut bigint;
 begin
-  select * into b from bookings where id::text = coalesce(p ->> 'booking_id', p ->> 'booking') or booking_number = upper(btrim(coalesce(p ->> 'booking', '')));
+  select * into b from bookings where id::text = coalesce(p ->> 'booking_id', p ->> 'booking') or booking_number = upper(btrim(coalesce(p ->> 'booking', ''))) for update;
+  if not v_waive and b.status::text in ('confirmed', 'on_rent') and b.short_notice_waived_at is not null and coalesce(b.lead_time_bps, 0) = 0
+     and coalesce(b.short_notice_waived_bps, 0) > 0 and not app.user_is_admin(p_by) then
+    raise exception 'An Admin removed the short-notice upcharge on booking %: only an Admin puts it back', b.booking_number using errcode = '42501';
+  end if;
   r := app.short_notice_waive_pre6790(p_by, p);
   if b.id is null or b.status::text not in ('confirmed', 'on_rent') or not app.user_is_admin(p_by) then return r; end if;
   if v_waive then

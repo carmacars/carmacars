@@ -134,6 +134,8 @@ insert into s99sw select 'back', app.door(test.id('sw_admin'), 'aal2', 'ops_do',
 select test.eq('an Admin taking the waiver back puts the line again ($45.00)', test.s99swi((test.s99swb('plain')).id, 'lead_time'), 4500::bigint);
 insert into s99sw select 'aw', app.door(test.id('sw_admin'), 'aal2', 'ops_do', 'short_notice_waive', jsonb_build_object('booking_id', (test.s99swb('plain')).id, 'reason', 'Goodwill, regular renter'));
 select test.eq('an Admin waiving on a confirmed booking takes the line off at once', coalesce(test.s99swi((test.s99swb('plain')).id, 'lead_time'), 0) || ' ' || (test.s99swb('plain')).total_due_at_booking_cents, '0 33900');
+select test.throws('staff cannot put back a line an Admin removed',
+  format($$select app.door(test.id('sw_sales'), 'aal2', 'ops_do', 'short_notice_waive', '{"booking_id": "%s", "waive": false, "reason": "Renter asked"}')$$, (test.s99swb('plain')).id), '%only an Admin puts it back%');
 
 -- the settings as they were (99_weekend_above_daily and later suites read the weekend premium), and the cards made at 0%
 -- raised again by their own rule (0271's trigger)
