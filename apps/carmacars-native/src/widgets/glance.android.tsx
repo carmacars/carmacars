@@ -5,11 +5,13 @@ import type { GlanceCard } from '@/shared';
 
 // REQ-1123: the CarmaCars widget on an Android home screen: the same card as the iPhone widget (glance.ios.tsx), in the
 // components Android widgets draw. A tap opens the app.
-export type GlanceProps = { card: GlanceCard | null; signedOut?: boolean };
+// The card travels as JSON text: iOS keeps widget data in the app group's settings, which crash the app on a null
+// (Dec 13: 1.0.16/1.0.17 closed at launch on `card: null`). Only strings and booleans, never null.
+export type GlanceProps = { card: string; signedOut: boolean };
 
 const Glance = (props: GlanceProps) => {
   'widget';
-  const c = props.card;
+  const c = (props.card ? JSON.parse(props.card) : null) as GlanceCard | null;
   return (
     <Column modifiers={[fillMaxSize(), background('#0A0A0A'), paddingAll(14)]}>
       <Row>
@@ -24,4 +26,4 @@ const Glance = (props: GlanceProps) => {
     </Column>);
 };
 
-export default createWidget<GlanceProps>('Glance', Glance, { card: null, signedOut: true });
+export default createWidget<GlanceProps>('Glance', Glance, { card: '', signedOut: true });

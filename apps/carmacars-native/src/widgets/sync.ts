@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 import { useApp } from '@/app-state';
 import type { GlanceView } from '@/shared';
 import Glance from './glance';
+import { glanceProps } from './props';
 import Trip, { type TripProps } from './trip';
 
 // REQ-1123: keeps the home and lock screen widget and the trip's Live Activity up to date. The app reads the server's
@@ -43,11 +44,11 @@ export function useWidgetSync() {
     const run = async (force: boolean) => {
       if (!force && Date.now() - last.current < MIN_GAP_MS) return;
       last.current = Date.now();
-      if (!who) { Glance.updateSnapshot({ card: null, signedOut: true }); await showTrip(null, null); return; }
+      if (!who) { Glance.updateSnapshot(glanceProps(null, true)); await showTrip(null, null); return; }
       const r = await api.call('glance').catch(() => null);
       if (gone || !r || !r.ok) return;
       const v = r.data as GlanceView;
-      Glance.updateSnapshot({ card: v.cards[0] ?? null, signedOut: false });
+      Glance.updateSnapshot(glanceProps(v.cards[0] ?? null, false));
       await showTrip(tripProps(v), v.trip ? `carmacars://${v.trip.path.replace(/^\//, '')}` : null);
     };
     void run(true);

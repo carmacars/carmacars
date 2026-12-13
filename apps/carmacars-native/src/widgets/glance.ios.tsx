@@ -7,12 +7,14 @@ import type { GlanceCard } from '@/shared';
 // One card from the server's glance read (web features/glance/model.ts): Admin's To do count, staff's check-ins and
 // check-outs today, the renter's trip and its live countdown, the owner's month. Black with the brand red, as the app's
 // heroes. Everything it uses is declared inside the function: the widget runs on its own, away from the app.
-export type GlanceProps = { card: GlanceCard | null; signedOut?: boolean };
+// The card travels as JSON text: iOS keeps widget data in the app group's settings, which crash the app on a null
+// (Dec 13: 1.0.16/1.0.17 closed at launch on `card: null`). Only strings and booleans, never null.
+export type GlanceProps = { card: string; signedOut: boolean };
 
 const Glance = (props: GlanceProps, env: WidgetEnvironment) => {
   'widget';
   const RED = '#E30613';
-  const c = props.card;
+  const c = (props.card ? JSON.parse(props.card) : null) as GlanceCard | null;
   const url = `carmacars://${(c?.path ?? '/').replace(/^\//, '')}`;
   const until = c?.until ? new Date(c.until) : null;
   const live = until && until.getTime() > Date.now();
@@ -54,4 +56,4 @@ const Glance = (props: GlanceProps, env: WidgetEnvironment) => {
     </VStack>);
 };
 
-export default createWidget<GlanceProps>('Glance', Glance, { card: null, signedOut: true });
+export default createWidget<GlanceProps>('Glance', Glance, { card: '', signedOut: true });
