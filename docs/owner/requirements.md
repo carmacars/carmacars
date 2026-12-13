@@ -11735,3 +11735,12 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: none (layout): the web export cannot show Yoga sizes; checked with yoga-layout (a 100% tile in a stretched grid row came out 8,550 pt tall, auto after the change) and layout-check on Admin To do at 393 px; review: layout-check 869 app screens over 9 roles 0 problems, squish-audit 1,506 page views over 9 roles (left: sideways chip rows, map attribution, active pill false readings)
 - Owner, Dec 12 2026 20:51 UTC: "It's not just about blank it's also about ugly and not following design kit and being organized and easy to use and being functional and having nothing cut off and it working and looking like the website for each portal"
 - Done when: every screen of every portal, in the app (393 pt) and on the website (375 and 1440), is checked side by side against the design kit: not ugly, organized and easy to use, every button and flow works when tapped, nothing cut off, and each app portal looks like its website portal; the app build with the fixes is on TestFlight and the website fixes are live.
+
+### REQ-1126 Admin pages must not be hidden by ad blockers (Dec 13 2026)
+- Status: in progress
+- Asked: Dec 13 2026 00:31 UTC (Abbas: "That's not possible, field staff definitely clocked in and out", after the staff pay thread saw the Payroll hours table look empty)
+- Owner: "That's not possible, field staff definitely clocked in and out"
+- Cause: Admin class names started with `ad-` (ad-card, ad-table, ad-tile, ad-tabs, ad-head); EasyList hides those, so in a browser with an ad blocker the data loaded but the cards and tables were display:none.
+- Built: prefix renamed to `adm-` on the website and in the app's style layer (css.gen.ts regenerates identical); `web/tests/lint/filter-safe.mjs` (in `npm run lint`) fails on class or id names starting with ad, ads, advert, sponsor, banner or promo; rule in docs/engineering-rules.md.
+- Test: web/tests/lint/filter-safe.test.mjs; Playwright with EasyList generic rules: 6 admin elements hidden with ad-, 0 with adm-.
+- Done when: every Admin and staff page shows its tables, cards and tabs in a browser with an ad blocker, live; lint fails on a new ad-style name.
