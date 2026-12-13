@@ -324,6 +324,8 @@ select test.mk_user('ne6700_s1', 'va', 'sales');
 select test.mk_user('ne6700_s2', 'va', 'sales');
 insert into notifications (user_id, code, title, body, dedupe_key, created_at)
 select test.id(l), 'staff_lead_new', 'ne6700 lead', 'Someone: (416) •••-••00 Sent to All Sales.', 'ne6700:' || l, now() - interval '40 minutes' from unnest(array['ne6700_s1', 'ne6700_s2']) l;
+-- no other on-duty Sales person is online (the job would hand the alert to them, "Passed to you", instead of telling the Admins)
+delete from chat_staff_prefs;
 select app.job_staff_alerts(now());
 select test.ok('6700: the escalation job runs and says Not opened with the group wording, no names',
   exists (select 1 from app_events e where e.payload ->> 'rule' = 'escalation' and e.payload ->> 'alert_title' = 'Not opened: ne6700 lead'
