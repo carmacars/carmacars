@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator)
+        description: Which app to build (android-test = an installable APK for a phone, no store, no secrets; screenshots = App Store pictures from the real app on the Simulator; listing = only the App Store listing texts, no build)
         type: choice
-        options: [both, android, ios, android-test, screenshots]
+        options: [both, android, ios, android-test, screenshots, listing]
         default: both
       version:
         description: Version people see in the stores (major.minor.patch)
@@ -299,3 +299,23 @@ jobs:
           path: apps/carmacars-native/build/shots
           retention-days: 30
           if-no-files-found: error
+
+  listing:
+    # Only the App Store listing texts (apps/carmacars/store/ios) to the version being prepared, without a new build
+    if: inputs.platform == 'listing'
+    runs-on: xcode-27
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/carmacars-native
+    steps:
+      - uses: actions/checkout@v4
+      - name: App Store listing
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          bundle config set --local path "$RUNNER_TEMP/gems"
+          bundle install --jobs 4 --quiet
+          bundle exec fastlane ios listing
