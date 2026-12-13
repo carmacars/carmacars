@@ -4,7 +4,8 @@ import { color, font, motion, radius, space, type } from '@/theme';
 import { Appear, Badge, Button, Check, Chip, Field, Notice, Pair, Row, Small, Wrap, useReducedMotion } from '@/ui/kit';
 import { useAct, useApp, useLoad } from '@/app-state';
 import { cash, day, type OwnerMoney } from '@/logic/owner-money';
-import { BANKING, DEBIT_FORM, INVOICES, PAY_OFFLINE, PAYOUT_FORM } from '../../../../web/src/features/app-words/owner-money.ts';
+import { BANKING, DEBIT_FORM, INVOICES, PAY_OFFLINE, PAYOUT_FORM, PAYOUT_WAITING, payoutStepRoute } from '../../../../web/src/features/app-words/owner-money.ts';
+import { useRouter } from 'expo-router';
 
 // The owner money screens' parts, as the site's portal kit draws them (components/portal-ui: tabs, stat cards with the number
 // roll, the bar chart, document rows, the timeline, the money rows, "More" disclosures; features/money/PayOffline). REQ-844.
@@ -38,6 +39,20 @@ export function CombineStep({ action, id, label, how, yes, onDone, testID }: { a
       )}
       {a.error ? <Notice tone="bad">{a.error}</Notice> : null}
     </View>
+  );
+}
+
+/** 6740 (features/owner/PayoutWaiting.tsx): "Your payout goes out once you:" with each missing step, a tap opens it. */
+export function PayoutWaitingBlock({ steps }: { steps?: Array<{ code: string; label: string; href: string }> }) {
+  const router = useRouter();
+  if (!steps?.length) return null;
+  return (
+    <Notice tone="warn" title={PAYOUT_WAITING.title} testID="owner-payout-waiting">
+      {steps.map((s, i) => (
+        <Text key={`${s.code}-${i}`} accessibilityRole="link" style={{ color: color.red, fontFamily: font.semi, marginTop: space.xs }}
+          onPress={() => router.push(payoutStepRoute(s.href) as never)}>{s.label}</Text>
+      ))}
+    </Notice>
   );
 }
 

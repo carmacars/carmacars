@@ -8,6 +8,12 @@ export const MONEY = {
   tabs: { statements: 'Statements', payouts: 'Payouts', invoices: 'Invoices' }
 };
 
+/** 6740 (REQ-1061): what the owner's payout still waits for, each step a link */
+export const PAYOUT_WAITING = { title: 'Your payout goes out once you:' };
+
+/** app links: the web path of a step to the app's own route */
+export const payoutStepRoute = (href: string) => href === '/owner/account?tab=banking' ? '/owner/banking' : href === '/owner/account' ? '/owner/profile' : href;
+
 export const STATEMENTS = {
   purpose: (payoutDay: string) => `One statement a month with the booking behind every number. Paid out on the ${payoutDay} for the month before.`,
   chart: 'Payouts by statement month',

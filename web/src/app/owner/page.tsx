@@ -4,6 +4,7 @@ import { pageMeta } from '@/features/seo/meta';
 import { money } from '@/lib/format';
 import { when } from '@/features/agreement/model';
 import { CarPhoto, day, InvoiceRows, VehicleCard } from '@/features/owner/Blocks';
+import { PayoutWaiting } from '@/features/owner/PayoutWaiting';
 import { ownerMonthToDate, ownerView, requireOwner } from '@/server/owner/data';
 import { carsOutLine, earnedThisMonth } from '@/features/owner/now';
 import { rpc } from '@/lib/db/repo';
@@ -11,7 +12,7 @@ import { door } from '@/server/door';
 import type { OwnerHistory } from '@/features/maintenance/model';
 import { TRACKER_LATER } from '@/features/owner/types';
 import { ApplicationTask, type AppTask } from '@/features/owner/ApplicationTask';
-import { amountText, carThisMonth, needsPayoutChoice, nextPayout, upcoming, viewOf } from '@/features/owner/insights';
+import { amountText, carThisMonth, payoutWaitingOn, nextPayout, upcoming, viewOf } from '@/features/owner/insights';
 import { OwnerMonths } from '@/features/owner/OwnerMonths';
 import { ForecastPanel } from '@/features/owner/Forecast';
 import type { OwnerForecast } from '@/features/owner/forecast';
@@ -77,9 +78,7 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
   const next = ownerNextStep({ changes, partner, previewOnly, signingNeeded: home.signing.needed, onScreen, checklist, formsCar, due }, day, (c) => money(c, { cents: true }));
   const attention: ActionTileItem[] = [
     ...(!next && pending.length ? [{ key: 'processing', ...ATTENTION.processing, testId: 'owner-next-step', icon: 'clock' as const }] : []),
-    ...(home.vehicles.length && !home.payout_accounts.length ? [{ key: 'payout', ...ATTENTION.payout, icon: 'bank' as const, urgent: true }] : []),
-    // REQ-1061: the statement waits for the invoice option, so the owner is told where to pick it
-    ...(needsPayoutChoice(home) ? [{ key: 'choice', ...ATTENTION.choice, testId: 'owner-payout-choice-needed', icon: 'pay' as const, urgent: true }] : [])
+    ...(home.vehicles.length && !home.payout_accounts.length ? [{ key: 'payout', ...ATTENTION.payout, icon: 'bank' as const, urgent: true }] : [])
   ];
   const { months, live, photo, bookings } = view;
   const payout = nextPayout(home);
@@ -93,6 +92,7 @@ export default async function OwnerHomePage({ searchParams }: { searchParams: Pr
       {sp.signed && <p className="alert alert--ok" role="status" data-testid="owner-signed-banner"><span className="alert__title">{HOME.signed[0]}</span><span>{HOME.signed[1]}</span></p>}
       {sp.account && <p className="alert alert--ok" role="status" data-testid="owner-account-banner"><span className="alert__title">{HOME.account[0]}</span><span>{HOME.account[1]}</span></p>}
       {sp.applied && <p className="alert alert--ok" role="status"><span className="alert__title">{HOME.applied[0]}</span><span>{HOME.applied[1]}</span></p>}
+      <PayoutWaiting steps={payoutWaitingOn(home)} />
     </>
   );
   const kicker = partner ? HOME.partnerKicker(partner.partner_number) : HOME.kicker;

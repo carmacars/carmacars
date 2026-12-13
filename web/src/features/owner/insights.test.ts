@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { amountText, liveStatus, monthStats, needsPayoutChoice, nextPayout, upcoming, viewOf } from './insights.ts';
+import { amountText, liveStatus, monthStats, payoutWaitingOn, nextPayout, upcoming, viewOf } from './insights.ts';
 import type { OwnerBooking, OwnerVehicle } from './types.ts';
 
 // The owner portal's figures (2026-10-24-owner-investor-portal-design.md): the owner's own bookings, invoices and
@@ -92,10 +92,10 @@ test('fee breakdown CSV: a row per booking, car and all-car totals, formula-safe
   assert.match(lines[3]!, /^All cars,,/);
 });
 
-test('REQ-1061: an owner who has not picked the invoice option is told where, until they pick', () => {
-  const pc = (chosen_at: string | null) => ({ choice: 'deduct' as const, chosen_at, chosen_by_owner: !!chosen_at, open_count: 0, open_cents: 0, open_invoices: [] }) as never;
-  assert.equal(needsPayoutChoice({ vehicles: [car('a')], payout_choice: pc(null) }), true);
-  assert.equal(needsPayoutChoice({ vehicles: [car('a')], payout_choice: pc('2026-12-12T16:09:12Z') }), false);
-  assert.equal(needsPayoutChoice({ vehicles: [], payout_choice: pc(null) }), false);
-  assert.equal(needsPayoutChoice({ vehicles: [car('a')] }), false);
+test('REQ-1061 (6740): the owner sees each step their payout waits for, until none is left', () => {
+  const steps = [{ code: 'agreement' as const, label: 'Sign the Vehicle Enrollment Agreement (EA-1)', href: '/owner/sign' }, { code: 'invoice_choice' as const, label: 'Pick what to do with your invoices', href: '/owner/money?tab=invoices' }];
+  assert.deepEqual(payoutWaitingOn({ vehicles: [car('a')], payout_waiting_on: steps }), steps);
+  assert.deepEqual(payoutWaitingOn({ vehicles: [car('a')], payout_waiting_on: [] }), []);
+  assert.deepEqual(payoutWaitingOn({ vehicles: [], payout_waiting_on: steps }), []);
+  assert.deepEqual(payoutWaitingOn({ vehicles: [car('a')] }), []);
 });

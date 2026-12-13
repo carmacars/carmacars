@@ -1,7 +1,7 @@
 // What the owner portal's charts and figures show, worked out from the owner's own reads (owner_portal_home and
 // owner_portal_bookings): their cars, their bookings, their invoices and their statements. Display only: nothing here
 // bills, splits or pays; the statement stays the record of what is paid. No fleet-wide figure is read or shown.
-import type { OwnerBooking, OwnerHome, OwnerVehicle, OwnerView } from './types.ts';
+import type { OwnerBooking, OwnerHome, OwnerVehicle, OwnerView, PayoutStep } from './types.ts';
 
 const TZ = 'America/Toronto';
 const ymdFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -136,8 +136,8 @@ export function carThisMonth(months: MonthStat[], vehicleId: string): MonthCar |
   return months.find((m) => m.current)?.cars.find((c) => c.vehicle_id === vehicleId) ?? null;
 }
 
-/** REQ-1061 (6626/6690): no statement is finished and no payout sent until the owner picks the invoice option
- *  (Money > Invoices). The owner portal says so wherever the statement would show, instead of showing nothing. */
-export function needsPayoutChoice(home: Pick<OwnerHome, 'payout_choice' | 'vehicles'>): boolean {
-  return !!home.payout_choice && !home.payout_choice.chosen_at && home.vehicles.length > 0;
+/** REQ-1061 (6740): every step the owner still has to do before a payout can be sent (sign each document, bank account,
+ *  invoice option), shown wherever the payout or statement would show; empty for an owner with no car yet. */
+export function payoutWaitingOn(home: Pick<OwnerHome, 'payout_waiting_on' | 'vehicles'>): PayoutStep[] {
+  return home.vehicles.length > 0 ? home.payout_waiting_on ?? [] : [];
 }

@@ -604,6 +604,13 @@ select test.ok('M pressing the option already shown records the choice', not ('i
 -- M 6690: every owner picks first, open invoices or not; the Admin mirror names each owner of a per-owner notice
 select test.mk_owner('zrm_nc');
 select test.ok('M no open invoices and no option picked still holds the payout', 'invoice_choice' = any (app.owner_payout_blockers(test.id('owner:zrm_nc'))));
+-- 6740: the portal lists each step the payout waits for, the agreement step one row per document, each with a link
+select test.ok('M payout_waiting_on lists the invoice option with its link',
+  exists (select 1 from jsonb_array_elements(app.owner_payout_waiting_on(test.id('owner:zrm_nc'))) x
+           where x ->> 'code' = 'invoice_choice' and x ->> 'href' = '/owner/money?tab=invoices'));
+select test.ok('M payout_waiting_on has a row for every blocker',
+  (select count(distinct x ->> 'code') from jsonb_array_elements(app.owner_payout_waiting_on(test.id('owner:zrm_nc'))) x)
+  = cardinality(app.owner_payout_blockers(test.id('owner:zrm_nc'))));
 insert into notification_outbox (code, category, priority, audience, to_address, to_name, entity, entity_id, payload, dedupe_key) values
   ('owner_statement_ready', 'transactional', 1, 'owner', 'zm1@zrm-owner-6690.ca', 'Zm One', 'owner_statement', gen_random_uuid(), '{"statement_month": "November"}', 'zrm6608:1'),
   ('owner_statement_ready', 'transactional', 1, 'owner', 'zm2@zrm-owner-6690.ca', 'Zm Two', 'owner_statement', gen_random_uuid(), '{"statement_month": "November"}', 'zrm6608:2');
