@@ -1396,7 +1396,7 @@ def build():
     g.steps([
         f'Press {B("Open the role")} to put it on carmacars.ca/careers (and in the sitemap and the footer); {B("Close the role")} takes it off. Field staff, Sales in person and Remote sales start open; the three remote assistant roles start closed.',
         'Copy the apply link: it ends with ?src=indeed (or ?src=onlinejobs for the remote roles), so each application records where it came from.',
-        'Copy the message under it and paste it into Indeed (or OnlineJobs.ph) messages to each applicant. It asks them to answer the role\'s questions, about five minutes.',
+        'Copy the message under it and paste it into Indeed (or OnlineJobs.ph) messages to each applicant. It gives the role\'s pay and asks them to answer the role\'s questions, about five minutes. A remote assistant role also has OnlineJobs.ph post (no link): copy it into a new OnlineJobs.ph job post.',
         f'{B("Pass mark and pay")} changes the pass mark (60 of 100 unless you change it) and the pay shown on the page.',
     ])
     g.task('What happens to each application', 'The database scores the answers the moment they arrive. The candidate never sees the points.')

@@ -54,9 +54,19 @@ export const OUTCOME_WORDS: Record<string, { h: string; p: string }> = {
 export const COUNTRIES: Array<[string, string]> = [['CA', 'Canada'], ['US', 'United States'], ['PH', 'Philippines'], ['IN', 'India'], ['PK', 'Pakistan'], ['MX', 'Mexico'], ['GB', 'United Kingdom'], ['ZZ', 'Another country']];
 
 export const applyPath = (slug: string, src?: string) => `/careers/${slug}/apply${src ? `?src=${encodeURIComponent(src)}` : ''}`;
-/** The text an Admin pastes into an Indeed (or OnlineJobs.ph) message to a candidate. */
-export function inviteMessage(roleTitle: string, link: string, minutes = 5): string {
-  return `Hi, thank you for applying for ${roleTitle} at CarmaCars. The next step is a short application with a few questions about the role (about ${minutes} minutes): ${link} . If your answers fit, you can book a 15-minute call right away.`;
+/** The text an Admin pastes into an Indeed (or OnlineJobs.ph) message to a candidate. REQ-063, REQ-366: it states the role's pay. */
+export function inviteMessage(roleTitle: string, link: string, pay = '', minutes = 5): string {
+  return `Hi, thank you for applying for ${roleTitle} at CarmaCars.${pay ? ` The pay is ${pay}.` : ''} The next step is a short application with a few questions about the role (about ${minutes} minutes): ${link} . If your answers fit, you can book a 15-minute call right away.`;
+}
+
+/** REQ-364 (owner Oct 27): the OnlineJobs.ph post of a remote role, from the role itself. No link and no direction to our site;
+ *  it says there are other positions, including a commission-only one. */
+const OTHER_ROLES_LINE = 'We have other positions too, including a commission-only remote Sales role. Tell us in your application if you are interested.';
+export function onlineJobsPost(r: { title: string; summary?: string | null; pay_text: string; details?: RoleDetails | null }): string {
+  const d = r.details ?? {};
+  const block = (head: string, items: string[] | undefined) => (items?.length ? [head, ...items.map((x) => `- ${x}`), ''] : []);
+  return [r.title, '', ...(d.about ? [d.about, ''] : []), ...(r.summary ? [r.summary, ''] : []), ...block('What you will do:', d.duties),
+    ...(d.hours ? [`Hours: ${d.hours}`] : []), `Pay: ${r.pay_text}`, '', ...block('What you need:', d.requirements), OTHER_ROLES_LINE].join('\n');
 }
 
 // ---------------------------------------------------------------- times (Toronto; Manila for the remote roles)
