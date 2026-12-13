@@ -4,9 +4,9 @@ One place for the next free numbers. A thread that needs a number edits THIS fil
 as its work (take the numbers, bump "next free", add a row). Two threads taking the same number conflict on this file
 when the train merges, which is the point: the release thread resolves it before CI. Never reuse a number.
 
-## Next free (Dec 12 2026 16:20Z)
-- REQ: 1122 (1109-1115 seen used on branches Dec 12 19:50Z; 1121 = offer total hotfix, no migration)
-- Migration: 6740 (6720-6721 seen used)
+## Next free (Dec 13 2026 03:30Z)
+- REQ: 1135
+- Migration: 6746 (6741 waivers, 6745 app alerts, 6750 owner, 6760-6762 field cards, 6770 free, 6685 pay fix)
 
 ## Migration blocks in use
 | Block | Owner (thread) | Note |
@@ -41,6 +41,8 @@ when the train merges, which is the point: the release thread resolves it before
 1102 8kyjzc; 1103/1104 mvz83z.
 1121 2izcyn offer-form total typed: plain arithmetic, never stuck on "Working out" (hotfix, no migration).
 6676 and 6677 (REQ-1091/1092, c642qt) are taken too.
+
+1124 8tf9vh Not opened once (6723); 1125 vvvz8m Airwallex wallet (6731); 1126 xyn8lo ad- rename (no migration); 1127 owner no manual taps (6750); 1129 ic76bb field expense cards (6760-6762, gated off); 1130 xrqig2 staff pay correction (6685); 1131 7es9jg app role-fit and maps (no migration); 1132 1dwcnq app bottom tabs; 1133 1dwcnq app alerts instead of texts (6745); 1134 mrt5gs reminders by text (6557). 1118 Sauga (6722), 1120 handover catch-up (6730), 1121 offer total, 663 waivers (6741).
 
 ## Rules
 - DB test budget is full (215): fold new tests into existing 99_ files. Unit files budget 400: fold too.
