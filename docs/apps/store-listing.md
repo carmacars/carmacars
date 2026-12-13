@@ -121,3 +121,8 @@ Before submitting: create that demo renter on the live site (a real mailbox or a
 emails arrive), give it a confirmed sample booking on a placeholder car (Admin can enter one), and put its password in
 the stores' sign-in fields, never in this file. Export compliance (App Store): the app uses only standard HTTPS, so
 **No** to non-exempt encryption (the build already says so in Info.plist).
+
+## Getting through review fast (REQ-1143, reel DgwrQW-T4Lz)
+1. Test every button first: `node apps/carmacars-native/scripts/tap-test.mjs` on every screen as every role (REQ-1039). A dead button is a rejection.
+2. Legal pages and prices first: the privacy policy and support URLs are live and App Privacy is answered (above) before submitting. We sell no in-app purchase or subscription, so no price can mismatch; if one is ever added, set it in App Store Connect before submitting.
+3. Expedited review: when a submission waits, or after a fix for a rejection, App Store Connect > Contact Us > Request an Expedited App Review, with the reason (a live fix, a dated launch). Use it sparingly. Answer any reviewer message the same day.
