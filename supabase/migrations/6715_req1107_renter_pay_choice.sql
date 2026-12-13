@@ -78,6 +78,8 @@ language sql stable security definer set search_path = public, app, pg_temp as $
   select exists (select 1 from payments p where p.booking_id = p_booking and p.purpose = 'booking_total' and p.status in ('authorized', 'succeeded'))
       or exists (select 1 from manual_payments m where m.booking_id = p_booking and m.voided_at is null and coalesce(m.covers, 'rental') in ('rental', 'fees', 'balance'))
 $$;
+revoke all on function app.booking_any_paid(uuid) from public, anon, authenticated;
+grant execute on function app.booking_any_paid(uuid) to service_role;
 
 -- ================================================================ 2. the one debit fee line
 -- Keeps one fee line on a booking waiting for payment whose renter chose Debit; none otherwise. Returns the fee (before HST).
