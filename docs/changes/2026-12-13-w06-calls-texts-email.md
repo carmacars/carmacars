@@ -7,6 +7,10 @@
 - Checked live and recorded with proof: REQ-547, 548, 564, 613, 631, 638, 664, 668, 687, 691, 727, 729, 763, 766, 776, 814, 832, 878, 915, 917, 919, 925, 926, 933, 980, 1077, 1087, 1102, 1134.
 - Test: supabase/tests/99_req543_staff_extensions.sql (REQ-545); supabase/tests/99_r48_site_calls.sql (REQ-614, REQ-982); web/src/features/phone/voice.test.ts and twilio.test.ts (REQ-715).
 
+## Guides
+
+- `admin/texts-and-calls-the-quo-phone-line`: Use the free number (published by 7053).
+
 ## For admins
 - Settings > Staff and roles: while a number of someone who left is still paid for, a staff member's line shows Use the free number instead of Get a number.
 - An email a renter or owner sends to our inboxes now shows in their Messages conversation.

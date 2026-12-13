@@ -118,7 +118,7 @@ async function tokenOnce(): Promise<TokenAnswer> {
   try {
     const r = await fetch('/api/staff/phone?what=voice_token', { cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(15_000) });
     const j = (await r.json().catch(() => null)) as TokenAnswer | { error?: string } | null;
-    if (j && 'ok' in j && j.ok) { script = j.script ?? null; return j; }
+    if (j && 'ok' in j && r.ok) { if (j.ok) script = j.script ?? null; return j; }
     // REQ-715: an HTTP error (400, 403, 502, 504, ...) gets one more try and a plain reason with its code
     const said = (j as { message?: string; error?: string } | null);
     const why = said?.message ?? said?.error;
