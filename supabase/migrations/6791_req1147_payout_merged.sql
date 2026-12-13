@@ -78,6 +78,7 @@ begin
 end $$;
 drop trigger if exists payouts_merged on payouts;
 revoke all on function app.payouts_merged() from public, anon, authenticated;
+grant execute on function app.payouts_merged() to service_role;
 create trigger payouts_merged before insert or update on payouts for each row execute function app.payouts_merged();
 
 -- one live payout a statement still holds: merged counts as live, so the run never builds a second one
