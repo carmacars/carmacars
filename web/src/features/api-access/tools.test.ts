@@ -428,6 +428,9 @@ test('REQ-741: the Airwallex tools read live, and write only with a preview and 
   for (const n of ['airwallex_account', 'airwallex_find_payments']) { assert.ok(by(n), n); assert.equal(by(n)!.readOnly, true, n); }
   for (const n of ['airwallex_record_paid', 'airwallex_payment_link', 'airwallex_import_payouts']) { assert.ok(by(n), n); assert.equal(by(n)!.readOnly, false, n); assert.equal(by(n)!.scope, 'admin:write', n); }
   assert.equal(AIRWALLEX_TOOLS.length, 5);
+  assert.equal(by('list_staff_cards')?.readOnly, true);
+  assert.equal(by('staff_card_switch')?.readOnly, false);
+  assert.equal(by('staff_card_switch')?.scope, 'admin:write');
 });
 
 // 5620 (REQ-733, REQ-735): override_handover, previewed then confirmed, runs the booking page's override (ops_do handover_override)

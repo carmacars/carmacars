@@ -207,3 +207,20 @@ select test.eq('...is not counted twice', (select count(*) from vendor_invoices 
 select test.lives('a declined purchase', $$select public.server_staff_card_txn('{"card_id": "card_apo_1", "txn_id": "tx_apo_2", "status": "DECLINED", "amount_cents": 900, "occurred_at": "2031-01-05T16:00:00Z", "counts": false}')$$);
 select test.eq('...makes no invoice', (select count(*) from vendor_invoices where hints ->> 'staff_card_txn' = 'tx_apo_2'), 0::bigint);
 select test.eq('the card functions are the server''s only', has_function_privilege('authenticated', 'public.server_staff_card_txn(jsonb)', 'execute') or has_function_privilege('authenticated', 'public.server_staff_cards_plan()', 'execute'), false);
+
+-- 9. the connector for field staff cards (migration 6761): a read, and a switch that needs a preview and the same arguments
+create function test.apo_h(p text) returns text language sql as $$ select encode(sha256(convert_to(p, 'UTF8')), 'hex') $$;
+select app.api_key_create(test.id('apo_a1'), test.id('apo_a1'), 'Laptop', array['admin:read', 'admin:write'], test.apo_h('cc_live_apo_full'), 'cc_live_apo_');
+create function test.apo_k(p_tool text, a jsonb) returns jsonb language sql as $$ select app.api_call(test.apo_h('cc_live_apo_full'), p_tool, a, 'test') $$;
+update program_settings set field_cards_on = true where id is not null;
+select test.eq('list_staff_cards shows the card', (test.apo_k('list_staff_cards', '{}') #>> '{result,cards,0,last4}'), '4242');
+update staff_cards set manual_until = null where id = test.id('apo_card');
+create temp table apo_pv as select test.apo_k('staff_card_switch', jsonb_build_object('person', 'card_apo_person', 'on', true)) as r;
+select test.eq('an unknown person is refused', (select r ->> 'ok' from apo_pv), 'false');
+truncate apo_pv;
+insert into apo_pv select test.apo_k('staff_card_switch', jsonb_build_object('person', (select email from users where id = test.id('apo_field')), 'on', true, 'minutes', 30));
+select test.ok('a switch first shows a preview and changes nothing', (select (r #>> '{result,preview}')::boolean from apo_pv) and (select manual_until is null from staff_cards where id = test.id('apo_card')));
+select test.eq('confirmed with the preview id: on for a set time', (test.apo_k('staff_card_switch', jsonb_build_object('person', (select email from users where id = test.id('apo_field')), 'on', true, 'minutes', 30, 'confirm', true,
+  'preview_id', (select r #>> '{result,preview_id}' from apo_pv))) #>> '{result,done}'), 'true');
+select test.ok('...the card now has a manual switch-on', (select manual_until > now() from staff_cards where id = test.id('apo_card')));
+select test.eq('a card the Admin did not preview is refused', (test.apo_k('staff_card_switch', jsonb_build_object('person', 'x@example.test', 'on', true, 'confirm', true, 'preview_id', gen_random_uuid())) ->> 'ok'), 'false');

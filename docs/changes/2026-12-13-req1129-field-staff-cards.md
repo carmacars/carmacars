@@ -4,6 +4,7 @@ Each field person can have an expense card for Apple Pay. It stays frozen until 
 
 ## For admins
 - Field jobs has a Field staff cards panel: issue a card to a person, switch a card on for a set time, freeze it, close it, and set the spend limit
+- The Admin connector can list the cards and switch one on or off (preview first, then confirm)
 - Every purchase on a card appears in Expenses as a vendor invoice to file, with a To do for Finance to get the receipt
 
 ## For field staff
