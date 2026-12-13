@@ -48,6 +48,11 @@ export function isQuestion(text: string): boolean {
   return asks && t.split(/\s+/).filter(Boolean).length >= 3 && words(t).length >= 1;
 }
 
+/** REQ-266 (Nov 12 and Nov 29: automatic replies by text, social and email only for basic, clear questions; never bookings,
+ *  payments or complaints): a message about a booking, money or a complaint always goes to a person. */
+const PERSON_ONLY = /\b(book(s|ed|ing|ings)?|reserv\w*|cancel\w*|extend\w*|extension|pay|paid|paying|payment\w*|charg\w*|refund\w*|deposit\w*|invoice\w*|cards?|e-?transfer\w*|receipt\w*|complain\w*|complaint\w*|terrible|awful|worst|scam\w*|rude|angry|upset|unacceptable|disappointed|damage\w*|accident\w*)\b|\bcc-?\d{3,}/i;
+export const needsPerson = (text: string): boolean => PERSON_ONLY.test(text);
+
 /** An email that must never get an automatic answer: from a robot or a list, an automatic reply, a bounce, our own address. */
 export function robotEmail(h: Record<string, string>, from: string, ownDomains: string[] = ['carmacars.ca']): boolean {
   const auto = (h['auto-submitted'] ?? '').toLowerCase();

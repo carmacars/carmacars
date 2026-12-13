@@ -54,3 +54,10 @@ test('the reply email answers the message and says it is automatic', () => {
   assert.match(m, /\r\n\r\nYes\.\r\nThanks/);
   assert.match(replyMime({ from: 'a', to: 'b', subject: 'Dépôt', text: 'x', inReplyTo: null, id: 'i', date: new Date() }), /Subject: =\?UTF-8\?B\?/);
 });
+
+test('REQ-266: a booking, payment or complaint never gets an automatic answer; a basic question can', async () => {
+  const { needsPerson } = await import('./faq.ts');
+  for (const q of ['Can I extend my booking to Sunday?', 'When will my deposit come back?', 'Do you take credit cards?', 'Why was I charged twice?',
+    'I want to complain about the car', 'What is the status of CC-10677?', 'How do I cancel?']) assert.equal(needsPerson(q), true, q);
+  for (const q of ['What age do I need to be to rent?', 'Do you deliver to the airport?', 'Is insurance included in the price?']) assert.equal(needsPerson(q), false, q);
+});

@@ -2,7 +2,7 @@ import 'server-only';
 import { rpc } from '@/lib/db/repo';
 import type { Json } from '@/lib/db/types';
 import { fill, getBlocks, getTokens } from '@/lib/site';
-import { closest, isQuestion, pickAnswer, type Channel, type FaqEntry } from '@/features/auto-reply/faq';
+import { closest, isQuestion, needsPerson, pickAnswer, type Channel, type FaqEntry } from '@/features/auto-reply/faq';
 
 // AI auto-replies (release 36, migration 2110): one incoming question on one channel. The database says whether the site may
 // answer (the channel on, the sender's answers of the day, a person not already talking with them, the AI switched on); any failure there means no answer (fail closed: never past the free tier). The FAQ entries closest to the
@@ -48,6 +48,8 @@ export async function autoReply(channel: Channel, sender: string, question: stri
       if (gate?.reason && !/off in Program settings|unknown channel/.test(gate.reason)) await record({ ...base, status: 'skipped', reason: gate.reason }).catch(() => undefined);
       return { status: 'skipped', answer: null, reason: gate?.reason ?? 'not allowed', send: [] };
     }
+    // REQ-266: a booking, payment or complaint is a person's job, never an automatic answer
+    if (needsPerson(text)) return await record({ ...base, answer: '', confident: false, reason: 'a booking, payment or complaint goes to a person' });
     const entries = closest(text, await faqEntries());
     // nothing in the FAQ is close: no model call at all, straight to staff
     if (!entries.length) return await record({ ...base, answer: '', confident: false, reason: 'no FAQ entry is close to it' });
