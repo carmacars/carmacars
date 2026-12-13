@@ -286,6 +286,17 @@ jobs:
         env:
           BASE_URL: https://carmacars.ca
         run: node scripts/verify-live.mjs --selfqa --out "$RUNNER_TEMP/selfqa"
+      # REQ-1059 (Dec 13): iPhone Safari ended the /cars tab (2.5 GB of full-size partner photos): the live /cars as an iPhone
+      # must draw no card photo above 2.5 MP, make no drive-off layers before a tap, and hold under 900 MB of photos
+      - name: Phone memory budget of /cars (live)
+        if: inputs.action == 'deploy'
+        working-directory: web
+        timeout-minutes: 6
+        env:
+          BASE_URL: https://carmacars.ca
+        run: |
+          npx playwright install chromium >/dev/null 2>&1 || npx playwright install --with-deps chromium
+          node scripts/phone-memory.mjs
       # REQ-1042: the site is live: the poster on the server is brought up to date and told the new updates, which it posts to the
       # Team WhatsApp group. A failure here only warns (the deploy stays green); wa-relay.yml announce runs it again.
       - name: Post the release update to the Team WhatsApp group

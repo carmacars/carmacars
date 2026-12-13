@@ -1,7 +1,7 @@
 'use client';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from 'react';
-import { pullDistance, stageOf, trayIndex, PULL } from './model';
+import { aheadCars, pullDistance, pullOn, stageOf, trayIndex, PULL } from './model';
 import { pullListFor } from './lists';
 import { BAND, carWidth, carX, nextCar, type PullCar } from './cars';
 import { haptic, inApp } from '@/lib/native/bridge';
@@ -9,7 +9,7 @@ import './pull-refresh.css';
 
 // r50: drag down from the top to refresh, where the browser gives none: the CarmaCars app (<html data-shell="app">, whose
 // body turns the bounce off) and the site added to a home screen (display-mode standalone). REQ-845 (one gesture, many
-// responses): on a touch phone, a list named in lists.ts (To do, Bookings, Cars) also takes the pull in a browser, and
+// responses): on a touch phone every page takes the pull in a browser (REQ-1059, Dec 13), and on a list named in lists.ts,
 // pulled further and held it shows a tray of that list's actions; a short pull on a list with a search opens the search.
 // Branded (Abbas Dec 7: "nicer and more appealing pull down to refresh"): a car cutout drives in with the pull, idles while
 // the page loads, then drives off to the right; reduced motion, or no cutout yet, shows the red ring. The numbers and the
@@ -35,7 +35,7 @@ export function PullToRefresh() {
   const list = pullListFor(path);
   const inShell = useSyncExternalStore(noop, shell, () => false);
   const touch = useSyncExternalStore(noop, () => touchy(), () => false);
-  const on = inShell || (touch && !!list);
+  const on = pullOn({ shell: inShell, touch });
   const reduce = useSyncExternalStore(noop, () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true || document.documentElement.dataset.motion === 'paused', () => true);
   const [pull, setPull] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -65,8 +65,8 @@ export function PullToRefresh() {
     fetch('/api/pull-mover').then((r) => (r.ok ? r.json() : null)).then((j: { mover?: PullCar | null; movers?: PullCar[] } | null) => {
       if (dead) return;
       fleet = (j?.movers?.length ? j.movers : j?.mover ? [j.mover] : []).filter((c) => c && typeof c.url === 'string');
-      for (const c of fleet) { const img = new Image(); img.src = c.url; }
       lastCar = nextCar(fleet.length, -1);
+      for (const i of aheadCars(fleet.length, lastCar, nextCar)) { const c = fleet?.[i]; if (c) { const img = new Image(); img.src = c.url; } }
       setMover(fleet[lastCar] ?? null);
     }).catch(() => undefined);
     return () => { dead = true; };
@@ -101,7 +101,10 @@ export function PullToRefresh() {
       if (f.vertical === null && Math.abs(dx) + Math.abs(dy) > 8) {
         f.vertical = Math.abs(dy) > Math.abs(dx) && dy > 0;
         // a new pull: the next car of the fleet
-        if (f.vertical && fleet && fleet.length > 1) { lastCar = nextCar(fleet.length, lastCar); setMover(fleet[lastCar] ?? null); }
+        if (f.vertical && fleet && fleet.length > 1) {
+          lastCar = nextCar(fleet.length, lastCar); setMover(fleet[lastCar] ?? null);
+          const fl = fleet; for (const i of aheadCars(fl.length, lastCar, nextCar)) { const c = fl[i]; if (c) { const img = new Image(); img.src = c.url; } }
+        }
       }
       if (!f.vertical || window.scrollY > 0) { if (pullRef.current) reset(); return; }
       if (e.cancelable) e.preventDefault();
