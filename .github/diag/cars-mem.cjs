@@ -30,9 +30,11 @@ async function stats(p) {
     const log = async (step) => { try { console.log(name, step, JSON.stringify({ ...(await stats(p)), navs, crashed })); } catch (e) { console.log(name, step, 'stats failed', e.message, { navs, crashed }); } };
     try {
       await p.goto(BASE + '/cars', { waitUntil: 'load', timeout: 60000 }); await p.waitForTimeout(8000); await log('load');
-      await p.mouse.wheel(0, 3000); await p.waitForTimeout(4000); await log('scrolled');
-      const sort = p.locator('#fl-sort');
-      if (await sort.count()) { const vals = await sort.locator('option').evaluateAll((o) => o.map((x) => x.value)); for (const v of vals.slice(1, 3)) { await sort.selectOption(v); await p.waitForTimeout(4000); await log('sort ' + v); } }
+      for (let k = 0; k < 6; k++) { await p.evaluate(() => window.scrollBy(0, 2500)); await p.waitForTimeout(1500); } await log('scrolled');
+      console.log(name, 'biggest', JSON.stringify(await p.evaluate(() => [...document.images].filter((i) => i.naturalWidth).sort((a, b) => b.naturalWidth * b.naturalHeight - a.naturalWidth * a.naturalHeight).slice(0, 8)
+        .map((i) => ({ src: (i.currentSrc || i.src).replace(/^https?:\/\/[^/]+/, '').replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, ':id').slice(0, 110), nat: i.naturalWidth + 'x' + i.naturalHeight, shown: i.clientWidth + 'x' + i.clientHeight, cls: i.className.slice(0, 40), srcset: !!i.srcset, sizes: i.sizes })))));
+      console.log(name, 'by kind', JSON.stringify(await p.evaluate(() => { const m = {}; for (const i of document.images) { if (!i.naturalWidth) continue; const k = (i.className || i.parentElement.className || '?').split(' ')[0]; m[k] = m[k] || [0, 0]; m[k][0]++; m[k][1] += Math.round(i.naturalWidth * i.naturalHeight * 4 / 1048576); } return m; })));
+      
       await p.goto(BASE + '/cars?cls=suv&sort=price_asc', { waitUntil: 'load', timeout: 60000 }); await p.waitForTimeout(8000); await log('filtered url');
       await p.reload({ waitUntil: 'load', timeout: 60000 }); await p.waitForTimeout(8000); await log('reload');
       await p.waitForTimeout(15000); await log('idle 15s');
