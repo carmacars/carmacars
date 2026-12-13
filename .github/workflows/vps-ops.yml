@@ -535,6 +535,18 @@ jobs:
             join cron.job_run_details d on d.start_time <= t.at and coalesce(d.end_time, now()) >= t.at - interval '6 seconds'
             join cron.job j on j.jobid = d.jobid order by t.at, secs desc;
           SQL
+          echo "== partner photos still oversized, and what the public address serves"
+          Q <<'SQL'
+          select count(*) filter (where byte_size > 350000 and (width is null or width > 1600 or byte_size > 1500000)) oversized, count(*) all_partner,
+                 count(*) filter (where width > 1600) wide, max(width) max_w, count(*) filter (where variants is null or jsonb_array_length(variants) = 0) no_variants
+            from vehicle_photos where original_path like 'partners/%' and replaced_at is null;
+          select width, height, byte_size from vehicle_photos where original_path like '%85c9675676f32c5341ef4e74.jpg' or original_path like '%da2743af177bd2324679fe91.jpg';
+          SQL
+          for f in 85c9675676f32c5341ef4e74.jpg da2743af177bd2324679fe91.jpg; do
+            pth=$(docker exec -i supabase-db psql -U supabase_admin -d postgres -Atc "select original_path from vehicle_photos where original_path like '%$f' limit 1")
+            echo "-- $f public: $(curl -s -o /dev/null -w '%{size_download} bytes, %{http_code}' -D - "https://carmacars.ca/storage/v1/object/public/vehicle-public/$pth" | grep -iE 'cf-cache-status|cache-control|age:|last-modified' | tr -d '\r' | tr '\n' ' ')"
+            echo "-- $f bytes: $(curl -s "https://carmacars.ca/storage/v1/object/public/vehicle-public/$pth" | wc -c) public, $(curl -s -H 'cache-control: no-cache' "https://carmacars.ca/storage/v1/object/public/vehicle-public/$pth?nocache=$RANDOM" | wc -c) bypassing cache"
+          done
           echo "== visitors with repeated page views, last 2 h (reload loop hunt; ids masked)"
           Q <<'SQL'
           select left(md5(s.visitor_id::text), 6) v, s.device, regexp_replace(e.path, '[0-9a-f]{8}-[0-9a-f-]{27}|[0-9]{3,}', ':id', 'g') page,
