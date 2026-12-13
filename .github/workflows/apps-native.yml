@@ -326,7 +326,7 @@ jobs:
     # sent). A new random password each run: set in Auth, kept in the server's vault (app_review_password) and sent to
     # App Store Connect's App Review sign-in. Nobody types or sees it.
     if: inputs.platform == 'review-account'
-    runs-on: ubuntu-24.04
+    runs-on: xcode-27
     timeout-minutes: 20
     env:
       DB_BACKEND: ${{ vars.DB_BACKEND }}
@@ -349,7 +349,7 @@ jobs:
           . scripts/deploy/lib.sh
           sb_keys
           EMAIL=verify-appreview@carmacars.ca
-          PW="Cc-$(openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | head -c 24)-9"
+          PW="Cc-$(openssl rand -base64 24 | LC_ALL=C tr -dc 'A-Za-z0-9' | head -c 24)-9"
           echo "::add-mask::$PW"
           H=(-H "apikey: $SB_SERVICE_KEY" -H "Authorization: Bearer $SB_SERVICE_KEY" -H "Content-Type: application/json")
           ID=$(curl -fsS "${H[@]}" "$SB_URL/auth/v1/admin/users?per_page=1000" | jq -r --arg e "$EMAIL" '.users[] | select(.email == $e) | .id' | head -1)
