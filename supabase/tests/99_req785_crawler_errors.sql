@@ -136,5 +136,18 @@ select test.eq('9 site_errors groups after masking: one group, two people, both 
 select test.throws('9 only an Admin reads the site errors', $$select app.site_errors(test.id('crawl_sales'), '{}')$$, 'Only an Admin');
 delete from client_errors where path like '/req910/%';
 
+-- ================================================================ 10. REQ-285 (7080): the sitemaps Google holds, on the Search Console card
+delete from app.gsc_sitemap_log where path like '/req285-%';
+insert into app.gsc_sitemap_log (at, path, is_index, is_pending, errors, warnings, submitted, indexed) values
+  ((date '2030-03-10' + time '10:00') at time zone 'America/Toronto', '/req285-a.xml', false, false, 0, 0, 1200, 0),
+  ((date '2030-03-10' + time '10:00') at time zone 'America/Toronto', '/req285-b.xml', false, true, 2, 1, 300, 0),
+  ((date '2030-03-09' + time '10:00') at time zone 'America/Toronto', '/req285-old.xml', false, false, 5, 0, 10, 0);
+select test.eq('10 the card counts the last run only: files, addresses read, errors, warnings, pending, and names the file with a problem',
+  (select format('%s|%s|%s|%s|%s|%s', x ->> 'files', x ->> 'read', x ->> 'errors', x ->> 'warnings', x ->> 'pending', x -> 'problems' -> 0 ->> 'path')
+     from (select app.gsc_card(true) -> 'sitemap_files' x) t),
+  '2|1500|1|1|1|/req285-b.xml');
+delete from app.gsc_sitemap_log where path like '/req285-%';
+select test.eq('10 no stored run: no sitemap line', app.gsc_card(true) -> 'sitemap_files' = 'null'::jsonb or (app.gsc_card(true) -> 'sitemap_files') is null, true);
+
 -- leave nothing for later files
 delete from crawler_minutes;

@@ -719,7 +719,8 @@
      "The listings and marketing kit car picker has search and the whose-car filter in the app.",
      "A booking paid in full shows every line paid, however the money came in",
      "The Admin connector shows what is still owed on a booking, the same figure as the Money tab, and cancels a pay link by its booking",
-     "There is no academy waiver any more: everyone finishes the required sections."
+     "There is no academy waiver any more: everyone finishes the required sections.",
+     "Marketing > SEO: the Google Search Console card shows how many sitemap files Google holds, how many addresses it read, and any file with errors, warnings or still waiting to be read."
     ],
     "staff": [
      "The Field map in the app is a real street map.",
@@ -729,6 +730,7 @@
      "Every staff notice can now reach the app as an alert, and the same switch can replace its texts and emails.",
      "Return reminders and late-return notices now reach renters by text too, so fewer \"where is the car\" calls.",
      "Fleet: one To do lists every live car that is missing its odometer or next oil change.",
+     "Sales > Marketing > SEO: the same sitemap lines, read only.",
      "Handover photo catch-up: add missing check-in and check-out photos to a past booking (Admin, staff, field and the app).",
      "You are paid monthly by bank transfer on the 10th. Add your bank account in your profile.",
      "If you have left, you keep a pay-only portal to see your pay and update your bank account.",

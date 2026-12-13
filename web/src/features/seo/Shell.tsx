@@ -12,6 +12,7 @@ import type { DepthText } from './depth';
 import { ReadyCars } from './ReadyCars';
 import { SiteReviews } from './SiteReviews';
 import { ServicePromo } from '@/features/services/ServicePromo';
+import { BusinessInfo } from './BusinessInfo';
 import type { ServiceKey } from '@/features/services/catalog';
 import { KitSticky, KitTrust } from './kit/Kit';
 import '@/styles/seo.css';
@@ -58,6 +59,8 @@ export function SeoShell(x: ShellProps) {
         {!x.lang && <div style={{ paddingTop: 'var(--s-5)' }}><KitTrust band items={W.trustRent} /></div>}
         {x.children}
         {x.depth && <DepthSections d={x.depth} />}
+        {/* REQ-170: the business information on every search page template */}
+        {!x.lang && <BusinessInfo />}
         <SiteReviews />
         {faq.length > 0 && <section className="car-sec" aria-labelledby="h-faq"><h2 className="d2" id="h-faq">{W.questions}</h2><Faq items={faq} compact /></section>}
         {x.links && x.links.length > 0 && (

@@ -1,5 +1,6 @@
 import Link from '@/components/Link';
 import { ServicePromo } from '@/features/services/ServicePromo';
+import { BusinessInfo } from '@/features/seo/BusinessInfo';
 import { AnswerBlock } from '@/components/AnswerBlock';
 import { Crumbs } from '@/components/Crumbs';
 import { JsonLd } from '@/components/JsonLd';
@@ -100,6 +101,8 @@ export async function ServicePage({ v }: { v: 'detailing' | 'bodyshop' }) {
             {roots.cities.length > 0 && <nav aria-label="Places near Toronto"><ul className="linklist">{roots.cities.slice(0, 12).map((p) => <li key={p.slug}><Link prefetch={false} className="link" href={hubPath(vert, c.terms[0], p.slug)}>{c.label} in {p.name}</Link></li>)}</ul></nav>}
           </div>
         </section>
+        {/* REQ-170: the business information on every search page template */}
+        <BusinessInfo />
       </div>
       {/* r48: the other services */}
       <ServicePromo exclude={v} pageKey={`/${v}`} />

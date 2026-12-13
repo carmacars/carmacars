@@ -1,6 +1,7 @@
 import Link from '@/components/Link';
 import { GUIDE_TOPIC, HEADS, CRUMB } from '@/features/site-pages/copy';
 import { CtaBand, PageHead } from '@/components/Blocks';
+import { ServicePromo } from '@/features/services/ServicePromo';
 import { JsonLd } from '@/components/JsonLd';
 import { getArticles } from '@/features/seo/data';
 import { breadcrumbLd, type Trail, seoMeta } from '@/features/seo/meta';
@@ -31,6 +32,8 @@ export default async function Guides() {
             <p>{fill(a.summary ?? a.description, t)}</p>
           </Link></li>))}</ul>
       </div></section>
+      {/* REQ-076: every offer on every search page */}
+      <ServicePromo pageKey="/guides" />
       <CtaBand h="Ready to rent?" p="Pick a car and send a request. No payment until we confirm." />
     </div>
   );

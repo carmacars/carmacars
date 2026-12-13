@@ -15,6 +15,7 @@ import { placeForm } from './seo-b/forms';
 import { money } from '@/lib/format';
 import { fill, getClasses, getFleet, getSettings, getTokens } from '@/lib/site';
 import { answer, board, business, ctaBand, faqBlock, kitCards, linksBlock, ownCars, readyCars, reviews, services, shellBlocks, trust } from './content-seo-a-parts';
+import { promo } from './seo-b/kit';
 
 // REQ-844 slice 1, group A: the search page families of the site by path, as blocks for the app, from the same loaders and
 // words as the web pages (app/car-rental, app/makes, app/places, app/events, app/compare, app/rent, app/[lang], app/t and
@@ -306,6 +307,9 @@ async function language(code: string, rest: string[]): Promise<Built> {
     ...linksBlock(b.linksTitle, b.links),
     { t: 'links', chips: true, items: [...langs.filter((l) => l.ready || l.code === code).map((l) => ({ label: l.native_name, to: b.english === '/' ? `/${l.code}` : `/${l.code}${b.english}` })), { label: 'English', to: b.english }] },
     { t: 'p', text: t('common.machine_note'), tone: 'small' },
-    { t: 'p', text: t('common.no_payment'), tone: 'small' }
+    { t: 'p', text: t('common.no_payment'), tone: 'small' },
+    // REQ-076: every offer, named in the page's language (features/i18n/route.tsx)
+    ...await promo(null, own, t('offers.title'), 8, { rental: t('offers.rental'), monthly: t('offers.monthly'), replacement: t('offers.replacement'), chauffeur: t('offers.chauffeur'),
+      trackers: t('offers.trackers'), owner: t('offers.owner'), bodyshop: t('offers.bodyshop'), detailing: t('offers.detailing') })
   ] };
 }

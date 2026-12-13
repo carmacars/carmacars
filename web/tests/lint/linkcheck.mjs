@@ -47,7 +47,25 @@ for (const p of emailPaths) {
   if (!t || t.status !== 200) problems.push(`email link ${p}: ${t ? t.status : 'not served'}`);
   else if (hash && !ids(t.html).has(hash)) problems.push(`email link ${p}: missing anchor #${hash}`);
 }
+// REQ-591 (the owner, Dec 4: "fix our internal linking"): no orphan page. Every address of the site's own sitemaps (the
+// pages, landing pages, guides, hubs and notes files; the place and vehicle files are a mesh of templates the crawl samples)
+// must be the target of a link on some crawled page. A page only a sitemap names is listed here, so it gets a link.
+const linked = new Set(['/']);
+for (const [path, page] of pages) for (const m of (page.html ?? '').matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)) {
+  const h = m[1].replace(/&amp;/g, '&');
+  if (/^(mailto:|tel:)/.test(h) || (/^https?:/.test(h) && !h.startsWith(base))) continue;
+  linked.add(new URL(h, base + path).pathname);
+}
+let orphans = 0;
+for (const f of ['/sitemap-pages.xml', '/sitemap-landing.xml', '/sitemap-guides.xml', '/sitemap-hubs.xml', '/sitemap-notes.xml']) {
+  const r = await fetch(base + f);
+  if (r.status !== 200) continue;
+  for (const m of (await r.text()).matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)) {
+    const p = new URL(m[1].replace(/&amp;/g, '&')).pathname;
+    if (!linked.has(p)) { orphans++; problems.push(`orphan page: ${p} (in ${f}, no crawled page links to it)`); }
+  }
+}
 const htmlPages = [...pages.values()].filter((p) => p.html).length;
-console.log(`linkcheck: ${htmlPages} pages (${pages.skipped?.size ?? 0} more place pages not crawled: a sample of each term is), ${links} links, ${anchors} anchors, ${assets} assets checked, ${emailPaths.length} email paths, ${external.size} external links (not fetched)`);
+console.log(`linkcheck: ${htmlPages} pages (${pages.skipped?.size ?? 0} more place pages not crawled: a sample of each term is), ${links} links, ${anchors} anchors, ${assets} assets checked, ${emailPaths.length} email paths, ${external.size} external links (not fetched), ${orphans} orphan pages`);
 if (problems.length) { console.log(problems.join('\n')); console.log(`FAILED: ${problems.length} broken`); process.exit(1); }
 console.log('linkcheck: 0 broken');
