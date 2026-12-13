@@ -4,7 +4,7 @@ Migration 6699. Whoever types a mobile number or an email address into the site 
 
 - The hook is the database, so the website and the app (same server) both send: a trigger on contact_captures (every typed contact) and one on leads (the forms the first touch of REQ-691 does not cover).
 - Once a person a day across every form: contact_confirmations holds one row a channel, contact and day. The first-touch text and email of REQ-691 and the booking request text now take the same slot.
-- Never sent to a number that texted STOP, an address that unsubscribed, bounced or complained, staff, owners and test accounts, the sign-up form (its sign-in link already goes out), or a number outside Canada and the US. No phone number or address inside the text (REQ-613).
+- Never sent to a number that texted STOP, an address that unsubscribed, bounced or complained, staff, owners and test accounts, the sign-up form and the owner application (each sends its own email), or a number outside Canada and the US. No phone number or address inside the text (REQ-613).
 - New email contact_confirm (emails/src/emails/contact_confirm.mjs, catalogue row in 6699). Program setting contact_confirm_enabled turns it all off.
 - There is no public quiz on the site today, so nothing to hook there; a form that saves through contact capture is covered automatically.
 - Test: supabase/tests/99_phone_gate.sql section 6.

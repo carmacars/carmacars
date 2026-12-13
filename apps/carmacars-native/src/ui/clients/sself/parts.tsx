@@ -81,7 +81,7 @@ export function CopyText({ label, value, testID }: { label: string; value: strin
       </View>
       <TextInput accessibilityLabel={label} value={value} editable={false} selectTextOnFocus testID={testID}
         style={[type.body, { minHeight: TOUCH, borderRadius: radius.sm, borderWidth: 1.5, borderColor: color.line, backgroundColor: color.field, paddingHorizontal: space.md, color: color.ink }]} />
-      <Button label={copied ? 'Copied' : `Copy ${label.toLowerCase()}`} variant="ghost" style={[small, { marginTop: space.xs }]} testID={testID ? `${testID}-copy` : undefined}
+      <Button label={copied ? 'Copied' : `Copy ${label.toLowerCase()}`} variant="outline" style={[small, { marginTop: space.xs }]} testID={testID ? `${testID}-copy` : undefined}
         onPress={() => { void Share.share({ message: value }).then((r) => { if (r.action === Share.sharedAction) { setCopied(true); setTimeout(() => setCopied(false), 1500); } }).catch(() => undefined); }} />
     </View>
   );

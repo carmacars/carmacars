@@ -32,7 +32,7 @@ export const ApplicationDecision: ClientComp<{ id: string; status: string; items
       <Row style={{ flexWrap: 'wrap' }}>
         <Button label={busy ? 'Working' : 'Approve'} onPress={approveNow} busy={busy} testID="app-approve" />
         <Button label="Ask for something" variant="outline" onPress={() => setMode(mode === 'ask' ? '' : 'ask')} testID="app-ask-open" />
-        <Button label="Decline" variant="ghost" onPress={() => setMode(mode === 'decline' ? '' : 'decline')} testID="app-decline-open" />
+        <Button label="Decline" variant="outline" onPress={() => setMode(mode === 'decline' ? '' : 'decline')} testID="app-decline-open" />
       </Row>
       {mode === 'approve' ? kids : null}
       {mode === 'ask' ? (

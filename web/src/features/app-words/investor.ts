@@ -471,7 +471,7 @@ export const SIGN = {
   fullName: 'Your full name, as on your ID',
   nameSaved: 'Name saved.',
   sigBox: 'Draw your signature',
-  checking: 'Checking your signature against the signature on your ID. This can take a few minutes. Keep this page open: the button below works once the check is done.',
+  checking: 'Saving your signature.',
   retry: 'Save my signature again',
   nameDiffers: (name: string) => `This is not quite the name on your booking (${name}). You can still sign: we check it and may ask you to confirm.`,
   slow: 'That step did not save: the connection dropped or the site is slow. Try again.',

@@ -8728,7 +8728,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/signing/EsignFlow.tsx has "REQ-722"
 
 ### REQ-723 The AI signature check answers before the signature is saved
-- Status: in progress
+- Status: done
+- Superseded by: REQ-1113 (Dec 12: the signature saves at once and the ID check runs after it; never put the wait back)
 - Proof: branch claude/project-thread-p8v847 (no time limit on the check, step-by-step prompt, unsure plus To do on failure)
 - Test: to be added with the work
 - Asked: Dec 4 11:00
@@ -8738,6 +8739,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: On production, 5 test signatures in a row each get match, unsure or mismatch from the server's own model while the signer waits; a forced model failure records unsure with a To do; no signature is left "not checked".
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'esign_strict')
 - Live check: code web/src/server/signature-match.ts has "unsure"
+
+- Live check: superseded REQ-1113 (Dec 12: the save no longer waits for the model; the check runs after it)
 
 ### REQ-724 A short sound plays for a new lead, a new visitor, a new live chat message and a new notification
 - Status: in progress
@@ -9820,6 +9823,15 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6393')
 - Live check: sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'payments_confirm_notice' and c.relname = 'payments' and t.tgenabled = 'O' and not t.tgisinternal)
 
+### REQ-1120 Handover photo catch-up built into the site and the app (Dec 12 2026)
+- Status: in progress
+- Asked: Dec 12 2026 19:43 UTC (Abbas, with his catch-up page https://claude.ai/artifact/6ELoQXcC1ewP2n3hFP8ZxG): "U built a version of this for the website right?"; 19:50 UTC: "Go ahead"
+- Owner: the camera roll goes in once; photos are grouped into sessions by time and GPS, each session is filed under its booking as a check-in or check-out, with a Check flag when unsure, booking flags (check-in not recorded, overdue, other open bookings, insurance replacement, deposit), odometer and fuel read from the photos, who did the handover, and an Admin push with preview, confirm and Override. One screen for Admin, staff, field and the app (replaces Upload many photos 6415 and extends Add old photos 5185).
+- Proof: supabase/migrations/6730_req1120_handover_catchup.sql, web/src/features/old-photos/Bulk.tsx, web/src/features/old-photos/catchup.ts
+- Test: supabase/tests/99_fleet_on_behalf_handover.sql (6730 block); web/src/features/handover/reading.test.ts (catch-up tests)
+- Done when: on the live site and in the app, Add old photos > A pile of photos matches sessions with flags and Check, reads the readings, tags who did it, and an Admin adds all clear sessions with a preview, recording a never-recorded check-in or check-out (Override when a check stops it).
+- Live check: sql select exists (select 1 from pg_proc where proname = 'catchup_report_set')
+
 ### REQ-1103 Urgent only when a real person is waiting (Dec 12 2026)
 - Status: in progress
 - Asked: Dec 12 2026 15:07 UTC (Abbas's alerts review: "Go look at the log of alerts on the website and tell me what you can see that's an issue.")
@@ -9873,6 +9885,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Addendum Dec 12 2026 14:20 UTC (Abbas, on the statement email): "This probably shouldn't tell you that kickbacks and staff commissions get deducted. And I don't understand what the deductions thing is." Owners see no kickback or staff commission columns (email and PDF); deductions are one line "Taken off your payout: invoices, fees and costs we paid for your car", hidden at $0, on the portal and PDF; a payout past its date reads "Once your account is ready" instead of a day already gone. The phone app opens the same PDF and web page.
 - Addendum Dec 12 2026 10:22 UTC (Abbas): "They need to select the option for invoice stuff first And you can't do the payout until the option is done, because if they choose to pay the invoice, then the invoice has to be paid first before the payout gets sent." app.owner_payout_blockers gives invoice_choice while the owner has open invoices and has not picked an option (the default deduct is not a choice until pressed); such an owner's draft waits too; Money > Invoices (web and app) shows no option selected and "Pick one to get your payout." until one is pressed. Emails (REQ-1071 sweep, no amounts): owner_payout_choice_needed once a statement, owner_payout_waiting_invoices once a payout (names the open invoices).
 - Addendum Dec 12 2026 13:14 UTC (Abbas): "Why would I verify bank details? Owners put them in and then we send out payment. There's nothing for me to do there". supabase/migrations/6627_req1061_owner_bank_no_manual_check.sql: a bank account the owner (or an Admin for them) enters is in use at once (app.owner_bank_use_now, verification_method 'owner entered, no manual check'), no "Verify new payout details" To do; the owner still gets the security email on every change; backfill closes the open owner To dos. e-Transfer details, staff and partner accounts keep the Admin check. Test: supabase/tests/11_owners_forms_listings.sql (I).
+- Addendum Dec 12 2026 20:53 UTC (Abbas, on Karan saying he sees no statement): "Check Karan's WhatsApp chat and help him". Cause: a draft waits until the owner picks the invoice option, and the owner portal showed nothing. Now the owner home shows an urgent "Pick what to do with your invoices" tile and Money > Statements says the statement is finished once they pick, linking to Money > Invoices; the choice card shows to every owner who has not picked, open invoices or not (6690 blocks them all). Test: web/src/features/owner/insights.test.ts (needsPayoutChoice).
+- Decision Dec 13 2026 00:15 UTC (Abbas, decision card "Should owner payouts wait for unsigned agreements?"): "Keep waiting for signatures". Owner payouts stay gated on signed agreements (the agreement blocker in app.owner_payout_blockers).
+- Addendum Dec 13 2026 00:15 UTC (Abbas): "Ya but is it clear on their portal that the payout is pending the signatures". supabase/migrations/6740_req1061_payout_waiting_on.sql (app.owner_payout_waiting_on: each step the payout waits for, one row per document to sign, each with its link, in owner_portal_home.payout_waiting_on); web/src/features/owner/PayoutWaiting.tsx "Your payout goes out once you:" on the owner home, Money > Statements and an unpaid statement; app Money screen (PayoutWaitingBlock). Test: supabase/tests/99_r48rw_owner_money.sql section M, web/src/features/owner/insights.test.ts (payoutWaitingOn).
 - Rule: owner statements and owner payouts need no hand step (staff pay is sent from the pay run approval: REQ-1008). A clean draft is approved on its payout date; a draft with a problem is held with a To do. An owner payout is sent right away once the owner's profile is complete, the agreement is signed and the bank account is verified. Owner payouts no longer wait for the Sunday call; partner, investor and both-principals payouts keep the call.
 - Done when: 6626 is live, the clean November drafts (payout date Dec 10) approve themselves within 10 minutes with no click, a ready owner's payout is sent by Airwallex the same day, a held draft has a Finance To do, and the January 8 self-check runs.
 
@@ -11024,7 +11039,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Asked: Dec 12 2026 19:02 UTC
 - Owner: "Rushaan needs access so he can get paid out. Make resigned staff with money owed a restricted portal so they can get paid" and "His access needs to be restricted tho"
 - Rule: a staff member whose access ended (resigned or ended by an Admin) and who is still owed money (an unpaid pay line, an earned commission, an unpaid reimbursement or own-money spend, or a last day after the last approved pay run) can sign in, and only My pay opens (/staff/my-pay): their pay details, their pay statements and where each payment is. They hold no staff role, so no booking, customer or staff page opens. It closes by itself once nothing is owed.
-- Proof: supabase/migrations/6684_req1114_payee_portal.sql (app.staff_payee_owed, app.staff_payee_only, app.staff_payee_summary, door ops_read payee_summary and ops_do payee_pay_details_save, my_roles payee_only); web/src/app/staff/my-pay/page.tsx, web/src/server/portals.ts landingFor, web/src/app/staff/no-access/page.tsx, web/src/server/actions/staff-pay.ts.
+- Proof: supabase/migrations/6684_req1098_payee_portal.sql (app.staff_payee_owed, app.staff_payee_only, app.staff_payee_summary, door ops_read payee_summary and ops_do payee_pay_details_save, my_roles payee_only); web/src/app/staff/my-pay/page.tsx, web/src/server/portals.ts landingFor, web/src/app/staff/no-access/page.tsx, web/src/server/actions/staff-pay.ts.
 - Test: supabase/tests/99_r35c_payroll.sql section 6 (payee only while owed, other reads refused, closes when nothing is owed); web/src/features/staff/pay-details.test.ts (payeeState)
 - Done when: Rushaan signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and loses even that once his final pay is paid.
 
@@ -11262,6 +11277,16 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Test: supabase/tests/99_req814_automated_senders.sql
 - Done when: live, the Tesla campaign's remaining addresses show skipped on Admin > Email campaigns, and the next weekly email lists only ready cars, each with its picture.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'marketing_car_ready')
+
+### REQ-1117 Admin can undo a return recorded by mistake (booking goes back on rent)
+- Status: done
+- Asked: Dec 12 2026 20:08 UTC (coordinator: CC-10131 shows returned but the renter still has the car, and false deposit release To dos were raised)
+- Owner: "You don't need my permission to do the work that I'm asking you to do."
+- Rule: only an Admin, only from returned, with a reason. Undo the return (booking page More, connector undo_return) puts the booking back on rent, clears the check-out fields, voids unpaid return charges, removes an unstarted deposit review, cancels the deposit release and review To dos (including prepared deposit releases), reopens the car tracker block and writes an audit entry. Refused once any deposit money was released or applied. Nothing is sent to the renter. A plain status change from returned to on_rent stays refused.
+- Proof: supabase/migrations/6706_req1117_undo_return.sql, web/src/features/booking-page/BookingPage.tsx, web/src/features/api-access/tools.ts
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'booking_undo_return')
+- Test: supabase/tests/99_r50_return_gate.sql
+- Done when: an Admin can put a booking marked returned by mistake back on rent from the booking page or the connector, its deposit release To dos are cancelled, and CC-10131 is back on rent.
 
 ### REQ-1073 Admin pages read as visible to tools and screen readers (reveal animation never sits on the revamp scope)
 - Status: done
@@ -11652,3 +11677,63 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/lens/WatchLive.tsx has "lens_watch"
 - Done when: 6678 is live and Watch page on a live visitor shows their page on the website and in the app.
 - Added Dec 12 16:09 UTC (Abbas): "The rendered photos should be first as they are now". The site self-check (app.selfqa_db_findings, 6692) flags a stand-in only for a car with a real exterior original that is approved and plate checked; an interior-only or pending upload is not a finding. Test: supabase/tests/99_req808_cover_name.sql
+
+
+### REQ-1110 Signing never waits for the signature check against the ID
+- Status: in progress
+- Asked: Dec 12 2026 17:59 UTC (Abbas, CC-10879), and 18:01 UTC
+- Owner: "This shouldn't be happening. Renter needs to pay asap". Then: "Well it shouldn't take that long".
+- Cause: the drawn signature was compared with the ID by the vision model during the save; the renter waited over 49 seconds and the Sign button stayed off.
+- Rule: the signature saves at once; the comparison runs after the answer is sent and writes its result (server_esign_id_match_set). A mismatch or unclear result raises the staff To do; the renter never waits and is never asked to redraw.
+- Proof: supabase/migrations/6716_req1110_signature_check_background.sql, web/src/server/actions/esign.ts, web/src/features/signing/EsignFlow.tsx, apps/carmacars-native/src/ui/clients/sself/EsignFlow.tsx, apps/carmacars-native/src/ui/clients/people/EsignFlow.tsx
+- Test: supabase/tests/99_req186_drawn_signatures.sql (6716 lines)
+- Done when: 6716 is live and a renter's signature saves in a few seconds on the live site.
+- Live check: code web/src/server/actions/esign.ts has "server_esign_id_match_set"
+
+### REQ-1113 The signature saves at once; the ID check never makes the signer wait (replaces REQ-723)
+- Status: in progress
+- Asked: Dec 12 2026 18:59 UTC (Abbas, while renter CC-10879 sat at "Checking your signature against the signature on your ID")
+- Owner: "This shouldn't be happening. Renter needs to pay asap" / "Well it shouldn't take that long" / "Fix that rental agreement signing shit asap"
+- Rule: REQ-723 (Dec 4: the signature save waits for the AI check) is replaced. The drawn signature is saved and the signer moves on straight away; the comparison with the ID runs in the background after the save (REQ-1110) and a mismatch or unclear answer raises the staff To do. No thread may put a wait for the model back in the signing step.
+- Proof: web/src/server/actions/esign.ts (after() runs compareSignatureWithId), supabase/migrations/6716_req1110_signature_check_background.sql
+- Test: supabase/tests/99_req186_drawn_signatures.sql (6716 lines)
+- Done when: on production a renter signs with no "Checking your signature" wait, and the signature record gets its id_match after the save.
+- Live check: code web/src/server/actions/esign.ts has "after(async"
+
+### REQ-1118 Sauga City Rentals comparison SEO pages, the same as 01 Motors
+- Status: in progress
+- Asked: Dec 12 2026 20:25 UTC (Abbas)
+- Owner: "Make sure our SEO pages for comparing companies like comparing to 01 also happens for comparing to Sauga city rentals"
+- Rule: the comparison family is data in place_terms (1102 added 01 Motors, 0522 Turo). Sauga City Rentals is a second partner set the same way: "Sauga City Rentals alternative" place pages and vehicle twins, and "CarmaCars vs Sauga City Rentals" place pages, with the same depth sections and visual board. No new code. Written by CarmaCars, never claims to be unaffiliated, no claim about its prices. Counts toward the 5B cap like any term (each term is one more page family on the same places).
+- Proof: supabase/migrations/6722_req1118_sauga_comparison_terms.sql
+- Test: supabase/tests/99_r50h2_hotfix.sql (6722 lines)
+- Done when: live /car-rental/sauga-city-rentals-alternative/<place> and /car-rental/carmacars-vs-sauga-city-rentals/<place> answer 200 and appear in the sitemap.
+### REQ-1121 A total typed on the offer form is worked out at once, or says why it cannot be
+- Status: in progress
+- Asked: Dec 12 2026 20:35 UTC (Abbas, screenshot of Mahad's phone: Price, "Amounts I type: Before tax", total 318.60, stuck on "Working out the rental charge...")
+- Owner: "What's up with this" (Mahad: "Is the offer not working for you either" / "It's just stuck on working"; Abbas: "It's the ai thing")
+- Cause: not AI. The rental charge is backed out of the total by repricing; when the other lines alone (CC-10880: Protection Plan $341.71 + young driver $135.60 = $477.31) came to more than the total typed, the step returned nothing and the note said "Working out the rental charge" forever; Send stayed on and would have sent the old price. The total box also said "after tax" while "Before tax" was selected.
+- Rule: plain arithmetic, no model (REQ-835): the rental charge needed is (total - other lines) / the share of the lines that follow it (lead time, discounts), in one step, then single cents. A total below the other lines names them at once; a price limit names the nearest total; neither can be sent. The total box follows the Before tax / After tax choice. Same on the offer review, the offer form and Add a rental.
+- Proof: web/src/features/sales/taxIncluded.ts (totalState, totalWords, totalSendable), web/src/features/admin/BookingReview.tsx, web/src/features/offers/OfferComposer.tsx, web/src/features/supply/ManualRentalForm.tsx
+- Test: web/src/features/sales/taxIncluded.test.ts (REQ-1121 lines), web/tests/e2e/offer-total-typed.spec.ts
+- Done when: on the live site a staff member on a phone types a total below the other lines and sees why at once, then types a reachable total (before or after tax) and sends the offer at that total.
+- Live check: code web/src/features/sales/taxIncluded.ts has "export function totalState"
+### REQ-1115 A card payment the bank authorized is never released because of its card type
+- Status: in progress
+- Asked: Dec 12 2026 19:23 UTC (Abbas sent the Airwallex timeline of CC-10865: "Amount authorized ... Payment cancelled. Reason: Released by CarmaCars")
+- Owner: "Maybe this will help u" (the screenshot), after "(647) 960-7402 is facing a payment issue. Fix it and respond to him until it's worked out"
+- Rule: a renter's debit or prepaid card that the bank authorized is taken, on the pay page, the webhook and staff pay links: the booking takes debit from then on (the 2x debit deposit, REQ-1107) and the renter's choice becomes debit (with the debit deposit fee added to the rental as still owed). A credit card paid on a Debit choice is taken too: the choice becomes credit and Finance gets a To do to give back the debit fee it paid. Only card coverage (option 2) still needs a credit card.
+- Proof: supabase/migrations/6719_req1115_authorized_card_never_released.sql; supabase/migrations/6715_req1107_renter_pay_choice.sql (section 6)
+- Test: supabase/tests/08_booking_app.sql (REQ-1115 lines); supabase/tests/99_r33i_sign_pay.sql (section 5, ri_try)
+- Done when: 6719 is live and the next renter who pays with a debit card is confirmed with no "Released by CarmaCars" in Airwallex.
+- Live check: sql select exists (select 1 from pg_proc where proname = 'record_booking_payment_pre6719')
+### REQ-1116 The app's To do page shows its tiles and buttons, and every page and click works on the app and the website (Dec 12 2026)
+- Status: in progress
+- Asked: Dec 12 2026 19:24 UTC (Abbas, with a screenshot of the app's To do page: two blank white cards and an invisible Overview button)
+- Owner: "Wtf is happening here. Do a thorough review of all pages and clicks on the app and website"
+- Cause: a website rule of Dec 12 14:19 UTC (portal-mobile.css: To do tiles fill their cell's height, height 100%) reached the app's drawing layer; Yoga resolves a percentage height against the scroll view, so each tile was thousands of points tall and drew blank. The site's white-on-black Overview button (admin-ui.css .ad-today .btn--ghost) kept white words on the app's light hero.
+- Rule: the app draws a percentage height or min-height only inside a parent of fixed height or on a part placed absolutely, as CSS does; a site rule for words on a dark panel is undone where the app skin makes that panel light.
+- Proof: apps/carmacars-native/src/ui/screen/render.tsx (Block drops loose percentage heights), css.ts (Scope.fixedH), app-skin.ts (.ad-today .btn--ghost dark words); review fixes found by squish-audit (every role, 375 and 1440) and layout-check (every app screen, 393): pages.css .keyspecs two columns on a phone, seo-viz.css long stat full row, admin.css danger button through --btn tokens and long purpose lines wrap, FinanceOverview 'None', my-sales short tile labels, va.css sales funnel 3 a row, guide.css table cells 7.5rem, owner.css narrow bucket tabs, bookings-now.css field frame free cars and Out now cards, app.css staff townhall line padding; tools: layout-check.mjs and squish-audit.mjs report unreadable words (contrast under 1.6), squish-audit also http-error, crash-panel and page-error
+- Test: none (layout): the web export cannot show Yoga sizes; checked with yoga-layout (a 100% tile in a stretched grid row came out 8,550 pt tall, auto after the change) and layout-check on Admin To do at 393 px; review: layout-check 869 app screens over 9 roles 0 problems, squish-audit 1,506 page views over 9 roles (left: sideways chip rows, map attribution, active pill false readings)
+- Owner, Dec 12 2026 20:51 UTC: "It's not just about blank it's also about ugly and not following design kit and being organized and easy to use and being functional and having nothing cut off and it working and looking like the website for each portal"
+- Done when: every screen of every portal, in the app (393 pt) and on the website (375 and 1440), is checked side by side against the design kit: not ugly, organized and easy to use, every button and flow works when tapped, nothing cut off, and each app portal looks like its website portal; the app build with the fixes is on TestFlight and the website fixes are live.

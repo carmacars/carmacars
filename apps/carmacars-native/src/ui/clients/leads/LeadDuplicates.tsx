@@ -36,10 +36,10 @@ export const LeadDuplicates: ClientComp<{ lead: string; rows: LeadDuplicate[]; b
           {d.excerpt ? <Text style={[type.small, { color: color.body }]} numberOfLines={3}>{d.excerpt}</Text> : null}
           <Wrap style={{ marginTop: space.sm }}>
             <Button label="Merge" busy={pending} onPress={() => void run('lead_merge', { other: d.id }, 'Merged.', d.id)} testID="lead-merge" />
-            <Button label="Different person" variant="ghost" disabled={pending} onPress={() => void run('lead_not_duplicate', { other: d.id }, 'Kept apart. We will not suggest this pair again.', d.id)} testID="lead-not-duplicate" />
+            <Button label="Different person" variant="outline" disabled={pending} onPress={() => void run('lead_not_duplicate', { other: d.id }, 'Kept apart. We will not suggest this pair again.', d.id)} testID="lead-not-duplicate" />
           </Wrap>
         </View>))}
-      {rows.length > 1 ? <Button label={`Merge all ${rows.length + 1} into the oldest`} variant="ghost" busy={pending} onPress={() => void run('lead_merge_all', {}, 'All merged into the oldest lead.', 'all')} testID="lead-merge-all" /> : null}
+      {rows.length > 1 ? <Button label={`Merge all ${rows.length + 1} into the oldest`} variant="outline" busy={pending} onPress={() => void run('lead_merge_all', {}, 'All merged into the oldest lead.', 'all')} testID="lead-merge-all" /> : null}
       {msg ? <Appear><Text accessibilityLiveRegion="polite" style={[type.small, { color: msg.ok ? color.ok : color.red }]} testID="lead-merge-msg">{msg.text}</Text></Appear> : null}
     </View>
   );

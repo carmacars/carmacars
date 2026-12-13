@@ -11920,7 +11920,7 @@
     "id": "REQ-723",
     "title": "The AI signature check answers before the signature is saved",
     "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-    "status": "in progress",
+    "status": "done",
     "asked": "Dec 4 11:00",
     "owner_quote": "\"I know the saving the signature should wait for the AI to compare it, but it seems like that wasn't working, so make sure that's working.\"",
     "rule": "The drawn signature is compared with the ID (REQ-186) while the signer waits, and the comparison answers. Evidence Dec 4: CC-10820's signature shows id_match not_checked \"The model did not answer\"; the local vision model on the VPS waits 90 seconds or more per model (web/src/integrations/vision/local.ts:10) and the VPS model uses half the CPU nonstop (server busy thread). A check that cannot answer in time never blocks signing: it is recorded as unclear and raises the staff To do to check it by hand.",
@@ -11929,7 +11929,8 @@
     "test": "to be added with the work",
     "live_checks": [
       "sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'esign_strict')",
-      "code web/src/server/signature-match.ts has \"unsure\""
+      "code web/src/server/signature-match.ts has \"unsure\"",
+      "superseded REQ-1113 (Dec 12: the save no longer waits for the model; the check runs after it)"
     ]
   },
   {
@@ -13478,6 +13479,21 @@
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6392')",
       "sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6393')",
       "sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'payments_confirm_notice' and c.relname = 'payments' and t.tgenabled = 'O' and not t.tgisinternal)"
+    ]
+  },
+  {
+    "id": "REQ-1120",
+    "title": "Handover photo catch-up built into the site and the app (Dec 12 2026)",
+    "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 19:43 UTC (Abbas, with his catch-up page https://claude.ai/artifact/6ELoQXcC1ewP2n3hFP8ZxG): \"U built a version of this for the website right?\"; 19:50 UTC: \"Go ahead\"",
+    "owner_quote": "the camera roll goes in once; photos are grouped into sessions by time and GPS, each session is filed under its booking as a check-in or check-out, with a Check flag when unsure, booking flags (check-in not recorded, overdue, other open bookings, insurance replacement, deposit), odometer and fuel read from the photos, who did the handover, and an Admin push with preview, confirm and Override. One screen for Admin, staff, field and the app (replaces Upload many photos 6415 and extends Add old photos 5185).",
+    "rule": null,
+    "done_when": "on the live site and in the app, Add old photos > A pile of photos matches sessions with flags and Check, reads the readings, tags who did it, and an Admin adds all clear sessions with a preview, recording a never-recorded check-in or check-out (Override when a check stops it).",
+    "proof": "supabase/migrations/6730_req1120_handover_catchup.sql, web/src/features/old-photos/Bulk.tsx, web/src/features/old-photos/catchup.ts",
+    "test": "supabase/tests/99_fleet_on_behalf_handover.sql (6730 block); web/src/features/handover/reading.test.ts (catch-up tests)",
+    "live_checks": [
+      "sql select exists (select 1 from pg_proc where proname = 'catchup_report_set')"
     ]
   },
   {
@@ -15281,7 +15297,7 @@
     "owner_quote": "\"Rushaan needs access so he can get paid out. Make resigned staff with money owed a restricted portal so they can get paid\" and \"His access needs to be restricted tho\"",
     "rule": "a staff member whose access ended (resigned or ended by an Admin) and who is still owed money (an unpaid pay line, an earned commission, an unpaid reimbursement or own-money spend, or a last day after the last approved pay run) can sign in, and only My pay opens (/staff/my-pay): their pay details, their pay statements and where each payment is. They hold no staff role, so no booking, customer or staff page opens. It closes by itself once nothing is owed.",
     "done_when": "Rushaan signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and loses even that once his final pay is paid.",
-    "proof": "supabase/migrations/6684_req1114_payee_portal.sql (app.staff_payee_owed, app.staff_payee_only, app.staff_payee_summary, door ops_read payee_summary and ops_do payee_pay_details_save, my_roles payee_only); web/src/app/staff/my-pay/page.tsx, web/src/server/portals.ts landingFor, web/src/app/staff/no-access/page.tsx, web/src/server/actions/staff-pay.ts.",
+    "proof": "supabase/migrations/6684_req1098_payee_portal.sql (app.staff_payee_owed, app.staff_payee_only, app.staff_payee_summary, door ops_read payee_summary and ops_do payee_pay_details_save, my_roles payee_only); web/src/app/staff/my-pay/page.tsx, web/src/server/portals.ts landingFor, web/src/app/staff/no-access/page.tsx, web/src/server/actions/staff-pay.ts.",
     "test": "supabase/tests/99_r35c_payroll.sql section 6 (payee only while owed, other reads refused, closes when nothing is owed); web/src/features/staff/pay-details.test.ts (payeeState)",
     "live_checks": []
   },
@@ -15621,6 +15637,21 @@
     "test": "supabase/tests/99_req814_automated_senders.sql",
     "live_checks": [
       "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'marketing_car_ready')"
+    ]
+  },
+  {
+    "id": "REQ-1117",
+    "title": "Admin can undo a return recorded by mistake (booking goes back on rent)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "done",
+    "asked": "Dec 12 2026 20:08 UTC (coordinator: CC-10131 shows returned but the renter still has the car, and false deposit release To dos were raised)",
+    "owner_quote": "\"You don't need my permission to do the work that I'm asking you to do.\"",
+    "rule": "only an Admin, only from returned, with a reason. Undo the return (booking page More, connector undo_return) puts the booking back on rent, clears the check-out fields, voids unpaid return charges, removes an unstarted deposit review, cancels the deposit release and review To dos (including prepared deposit releases), reopens the car tracker block and writes an audit entry. Refused once any deposit money was released or applied. Nothing is sent to the renter. A plain status change from returned to on_rent stays refused.",
+    "done_when": "an Admin can put a booking marked returned by mistake back on rent from the booking page or the connector, its deposit release To dos are cancelled, and CC-10131 is back on rent.",
+    "proof": "supabase/migrations/6706_req1117_undo_return.sql, web/src/features/booking-page/BookingPage.tsx, web/src/features/api-access/tools.ts",
+    "test": "supabase/tests/99_r50_return_gate.sql",
+    "live_checks": [
+      "sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'booking_undo_return')"
     ]
   },
   {
@@ -16182,5 +16213,91 @@
     "live_checks": [
       "code web/src/features/lens/WatchLive.tsx has \"lens_watch\""
     ]
+  },
+  {
+    "id": "REQ-1110",
+    "title": "Signing never waits for the signature check against the ID",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 17:59 UTC (Abbas, CC-10879), and 18:01 UTC",
+    "owner_quote": "\"This shouldn't be happening. Renter needs to pay asap\". Then: \"Well it shouldn't take that long\".",
+    "rule": "the signature saves at once; the comparison runs after the answer is sent and writes its result (server_esign_id_match_set). A mismatch or unclear result raises the staff To do; the renter never waits and is never asked to redraw.",
+    "done_when": "6716 is live and a renter's signature saves in a few seconds on the live site.",
+    "proof": "supabase/migrations/6716_req1110_signature_check_background.sql, web/src/server/actions/esign.ts, web/src/features/signing/EsignFlow.tsx, apps/carmacars-native/src/ui/clients/sself/EsignFlow.tsx, apps/carmacars-native/src/ui/clients/people/EsignFlow.tsx",
+    "test": "supabase/tests/99_req186_drawn_signatures.sql (6716 lines)",
+    "live_checks": [
+      "code web/src/server/actions/esign.ts has \"server_esign_id_match_set\""
+    ]
+  },
+  {
+    "id": "REQ-1113",
+    "title": "The signature saves at once; the ID check never makes the signer wait (replaces REQ-723)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 18:59 UTC (Abbas, while renter CC-10879 sat at \"Checking your signature against the signature on your ID\")",
+    "owner_quote": "\"This shouldn't be happening. Renter needs to pay asap\" / \"Well it shouldn't take that long\" / \"Fix that rental agreement signing shit asap\"",
+    "rule": "REQ-723 (Dec 4: the signature save waits for the AI check) is replaced. The drawn signature is saved and the signer moves on straight away; the comparison with the ID runs in the background after the save (REQ-1110) and a mismatch or unclear answer raises the staff To do. No thread may put a wait for the model back in the signing step.",
+    "done_when": "on production a renter signs with no \"Checking your signature\" wait, and the signature record gets its id_match after the save.",
+    "proof": "web/src/server/actions/esign.ts (after() runs compareSignatureWithId), supabase/migrations/6716_req1110_signature_check_background.sql",
+    "test": "supabase/tests/99_req186_drawn_signatures.sql (6716 lines)",
+    "live_checks": [
+      "code web/src/server/actions/esign.ts has \"after(async\""
+    ]
+  },
+  {
+    "id": "REQ-1118",
+    "title": "Sauga City Rentals comparison SEO pages, the same as 01 Motors",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 20:25 UTC (Abbas)",
+    "owner_quote": "\"Make sure our SEO pages for comparing companies like comparing to 01 also happens for comparing to Sauga city rentals\"",
+    "rule": "the comparison family is data in place_terms (1102 added 01 Motors, 0522 Turo). Sauga City Rentals is a second partner set the same way: \"Sauga City Rentals alternative\" place pages and vehicle twins, and \"CarmaCars vs Sauga City Rentals\" place pages, with the same depth sections and visual board. No new code. Written by CarmaCars, never claims to be unaffiliated, no claim about its prices. Counts toward the 5B cap like any term (each term is one more page family on the same places).",
+    "done_when": "live /car-rental/sauga-city-rentals-alternative/<place> and /car-rental/carmacars-vs-sauga-city-rentals/<place> answer 200 and appear in the sitemap.",
+    "proof": "supabase/migrations/6722_req1118_sauga_comparison_terms.sql",
+    "test": "supabase/tests/99_r50h2_hotfix.sql (6722 lines)",
+    "live_checks": []
+  },
+  {
+    "id": "REQ-1121",
+    "title": "A total typed on the offer form is worked out at once, or says why it cannot be",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 20:35 UTC (Abbas, screenshot of Mahad's phone: Price, \"Amounts I type: Before tax\", total 318.60, stuck on \"Working out the rental charge...\")",
+    "owner_quote": "\"What's up with this\" (Mahad: \"Is the offer not working for you either\" / \"It's just stuck on working\"; Abbas: \"It's the ai thing\")",
+    "rule": "plain arithmetic, no model (REQ-835): the rental charge needed is (total - other lines) / the share of the lines that follow it (lead time, discounts), in one step, then single cents. A total below the other lines names them at once; a price limit names the nearest total; neither can be sent. The total box follows the Before tax / After tax choice. Same on the offer review, the offer form and Add a rental.",
+    "done_when": "on the live site a staff member on a phone types a total below the other lines and sees why at once, then types a reachable total (before or after tax) and sends the offer at that total.",
+    "proof": "web/src/features/sales/taxIncluded.ts (totalState, totalWords, totalSendable), web/src/features/admin/BookingReview.tsx, web/src/features/offers/OfferComposer.tsx, web/src/features/supply/ManualRentalForm.tsx",
+    "test": "web/src/features/sales/taxIncluded.test.ts (REQ-1121 lines), web/tests/e2e/offer-total-typed.spec.ts",
+    "live_checks": [
+      "code web/src/features/sales/taxIncluded.ts has \"export function totalState\""
+    ]
+  },
+  {
+    "id": "REQ-1115",
+    "title": "A card payment the bank authorized is never released because of its card type",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 19:23 UTC (Abbas sent the Airwallex timeline of CC-10865: \"Amount authorized ... Payment cancelled. Reason: Released by CarmaCars\")",
+    "owner_quote": "\"Maybe this will help u\" (the screenshot), after \"(647) 960-7402 is facing a payment issue. Fix it and respond to him until it's worked out\"",
+    "rule": "a renter's debit or prepaid card that the bank authorized is taken, on the pay page, the webhook and staff pay links: the booking takes debit from then on (the 2x debit deposit, REQ-1107) and the renter's choice becomes debit (with the debit deposit fee added to the rental as still owed). A credit card paid on a Debit choice is taken too: the choice becomes credit and Finance gets a To do to give back the debit fee it paid. Only card coverage (option 2) still needs a credit card.",
+    "done_when": "6719 is live and the next renter who pays with a debit card is confirmed with no \"Released by CarmaCars\" in Airwallex.",
+    "proof": "supabase/migrations/6719_req1115_authorized_card_never_released.sql; supabase/migrations/6715_req1107_renter_pay_choice.sql (section 6)",
+    "test": "supabase/tests/08_booking_app.sql (REQ-1115 lines); supabase/tests/99_r33i_sign_pay.sql (section 5, ri_try)",
+    "live_checks": [
+      "sql select exists (select 1 from pg_proc where proname = 'record_booking_payment_pre6719')"
+    ]
+  },
+  {
+    "id": "REQ-1116",
+    "title": "The app's To do page shows its tiles and buttons, and every page and click works on the app and the website (Dec 12 2026)",
+    "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+    "status": "in progress",
+    "asked": "Dec 12 2026 19:24 UTC (Abbas, with a screenshot of the app's To do page: two blank white cards and an invisible Overview button)",
+    "owner_quote": "\"Wtf is happening here. Do a thorough review of all pages and clicks on the app and website\"",
+    "rule": "the app draws a percentage height or min-height only inside a parent of fixed height or on a part placed absolutely, as CSS does; a site rule for words on a dark panel is undone where the app skin makes that panel light.",
+    "done_when": "every screen of every portal, in the app (393 pt) and on the website (375 and 1440), is checked side by side against the design kit: not ugly, organized and easy to use, every button and flow works when tapped, nothing cut off, and each app portal looks like its website portal; the app build with the fixes is on TestFlight and the website fixes are live.",
+    "proof": "apps/carmacars-native/src/ui/screen/render.tsx (Block drops loose percentage heights), css.ts (Scope.fixedH), app-skin.ts (.ad-today .btn--ghost dark words); review fixes found by squish-audit (every role, 375 and 1440) and layout-check (every app screen, 393): pages.css .keyspecs two columns on a phone, seo-viz.css long stat full row, admin.css danger button through --btn tokens and long purpose lines wrap, FinanceOverview 'None', my-sales short tile labels, va.css sales funnel 3 a row, guide.css table cells 7.5rem, owner.css narrow bucket tabs, bookings-now.css field frame free cars and Out now cards, app.css staff townhall line padding; tools: layout-check.mjs and squish-audit.mjs report unreadable words (contrast under 1.6), squish-audit also http-error, crash-panel and page-error",
+    "test": "none (layout): the web export cannot show Yoga sizes; checked with yoga-layout (a 100% tile in a stretched grid row came out 8,550 pt tall, auto after the change) and layout-check on Admin To do at 393 px; review: layout-check 869 app screens over 9 roles 0 problems, squish-audit 1,506 page views over 9 roles (left: sideways chip rows, map attribution, active pill false readings)",
+    "live_checks": []
   }
 ]

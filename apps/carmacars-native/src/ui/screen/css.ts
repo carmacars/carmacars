@@ -148,6 +148,6 @@ export function textOut(...parts: Array<TextStyle | undefined>): TextStyle {
 export const headingInherit = (t: TextStyle): TextStyle => { const { fontSize: _a, lineHeight: _b, fontFamily: _c, ...rest } = t as TextStyle & { $lh?: number }; delete (rest as { $lh?: number }).$lh; return rest; };
 
 /** The drawing scope: the ancestors of the element being drawn, the text style they pass down, and whether it sits in a row. */
-export type Scope = { chain: Comp[]; text: TextStyle; parentText: TextStyle; row: boolean; container?: boolean; even?: boolean; vars?: Record<string, string>; cell?: boolean };
+export type Scope = { chain: Comp[]; text: TextStyle; parentText: TextStyle; row: boolean; container?: boolean; even?: boolean; vars?: Record<string, string>; cell?: boolean; fixedH?: boolean };
 export const ScopeCtx = createContext<Scope>({ chain: EMPTY, text: {}, parentText: {}, row: false });
 export const useScope = () => useContext(ScopeCtx);

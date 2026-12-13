@@ -302,7 +302,7 @@ function Block({ b, slots }: { b: PageBlock; slots: Slots }) {
         {b.title ? <Text accessibilityRole="header" style={[type.d1, { color: color.white, fontSize: 30, lineHeight: 34 }]}>{b.title}</Text> : null}
         {b.body ? <Text style={[type.lead, { color: color.white, marginVertical: space.sm }]}>{b.body}</Text> : null}
         <Button label={b.label} variant={b.title ? 'outline' : b.tone ? 'primary' : 'outline'} style={b.title ? { backgroundColor: color.white, borderColor: color.white } : undefined} onPress={() => go(b.to)} />
-        {b.second ? <Button label={b.second.label} variant="ghost" onPress={() => go(b.second!.to)} /> : null}
+        {b.second ? <Button label={b.second.label} variant="outline" onPress={() => go(b.second!.to)} /> : null}
       </View>);
     case 'band': return (
       <View style={[s.band, { backgroundColor: b.tone === 'red' ? color.red : color.black }]}>

@@ -137,7 +137,7 @@ export const AddOwnerCar: ClientComp<{ initial: Facts; base: '/admin' | '/staff'
         {owner && !isNew ? (
           <View testID="addcar-owner" style={{ gap: space.xs }}>
             <Text style={[type.body, { color: color.ink }]}><Text style={{ fontWeight: '700' }}>{owner.legal_name}</Text>{owner.email ? ` · ${owner.email}` : ''}{owner.phone ? ` · ${owner.phone}` : ''}</Text>
-            <Button variant="ghost" label="Change" onPress={() => { setOwner(null); setHits([]); }} />
+            <Button variant="outline" label="Change" onPress={() => { setOwner(null); setHits([]); }} />
           </View>
         ) : (<>
           {!sales ? <Pick label="Owner" value={isNew ? 'new' : 'find'} onChange={(x) => setIsNew(x === 'new')} options={[['find', 'An owner on file'], ['new', 'New owner']]} testID="addcar-new-owner" /> : null}
@@ -147,7 +147,7 @@ export const AddOwnerCar: ClientComp<{ initial: Facts; base: '/admin' | '/staff'
               <Button variant="outline" label="Find" onPress={search} />
               {hits.length > 0 ? <View testID="addcar-hits" style={{ gap: space.xs }}>{hits.map((h) => (
                 <View key={h.id}>
-                  <Button variant="ghost" label={h.legal_name} onPress={() => setOwner(h)} />
+                  <Button variant="outline" label={h.legal_name} onPress={() => setOwner(h)} />
                   <Small>{[h.email, h.phone, `${h.cars ?? 0} car${h.cars === 1 ? '' : 's'}`].filter(Boolean).join(' · ')}</Small>
                 </View>))}</View> : null}
             </View>

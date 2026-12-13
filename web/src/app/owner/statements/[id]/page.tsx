@@ -8,6 +8,8 @@ import { MODE_LABEL, type StatementLine } from '@/features/owner/types';
 import { ownerFeeBreakdown, ownerStatement, requireOwner } from '@/server/owner/data';
 import { FeeBreakdown } from '@/features/owner-fees/FeeBreakdown';
 import { STATEMENT, statementLine } from '@/features/app-words/owner-money';
+import { payoutWaitingOn } from '@/features/owner/insights';
+import { PayoutWaiting } from '@/features/owner/PayoutWaiting';
 
 export const dynamic = 'force-dynamic';
 export const metadata = pageMeta({ title: 'Statement', path: '/owner/statements', noindex: true, description: 'A monthly owner statement.' });
@@ -37,6 +39,7 @@ export default async function OwnerStatementPage({ params }: { params: Promise<{
         {s.fee_waived && <p className="alert" role="note" data-testid="statement-fee-waived"><span>{STATEMENT.feeWaived}</span></p>}
         {s.forecast?.text && <p className="small" data-testid="statement-forecast">{s.forecast.text}</p>}
         <p><a className="btn btn--ghost btn--sm" href={`/files/owner_statement/${id}`} data-testid="statement-pdf">{STATEMENT.pdf}</a></p></header>
+      {!s.payout?.paid_at && <PayoutWaiting steps={payoutWaitingOn(home)} />}
       <div className="pt-split">
         <div className="stack-lg">
           {s.vehicles.map((v) => (

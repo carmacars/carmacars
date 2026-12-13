@@ -8,7 +8,7 @@
 --     the first-touch texts and emails of 5650 take the same slot, so nobody gets both on one day
 --   * never to a number that texted STOP (phone_threads.opted_out_at, renters.sms_opt_out_at), an address that
 --     unsubscribed or bounced (email_suppressions), staff, owners, test accounts (app.contact_confirm_internal),
---     the sign-up form (a sign-in link already goes out), or a number outside Canada and the US (REQ-250)
+--     the sign-up form and the owner application (each sends its own email), or a number outside Canada and the US (REQ-250)
 --   * the text holds no phone number or address (REQ-613); the email is code, no AI
 --   * Program settings contact_confirm_enabled turns it all off
 -- Hooks: contact_captures (every typed contact: forms, chat, game, phone number box) and leads of kinds the first touch
@@ -128,7 +128,8 @@ end $$;
 create or replace function app.contact_capture_confirm() returns trigger
 language plpgsql security definer set search_path = public, app, pg_temp as $$
 begin
-  if new.form = 'signup' then return new; end if;
+  -- the sign-up (its sign-in link goes out) and the owner application (its receipt owner_application_received goes out) send their own
+  if new.form in ('signup', 'owner_application') then return new; end if;
   if tg_op = 'UPDATE' and new.email is not distinct from old.email and new.phone is not distinct from old.phone then return new; end if;
   perform app.contact_confirm(new.name, new.email, new.phone, 'capture:' || new.form, app.contact_confirm_what(new.form, new.page));
   return new;

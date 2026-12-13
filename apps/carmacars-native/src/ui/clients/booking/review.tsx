@@ -433,7 +433,7 @@ export const BookingReview: ClientComp<{ b: B; insurers: Array<{ id: string; nam
             {boxLines.map((l) => { const k = `fee:${l.charge_type}`; return (
               <View key={l.id} testID={`review-fee-${l.charge_type}`}>
                 <F k={k} l={`${lineLabel(l)} (for the trip${tw(k)})`} money hint={start[k] === undefined ? 'Empty: the automatic amount' : undefined} />
-                {changed(k) ? <Wrap style={{ alignItems: 'center', marginBottom: space.sm }}><Badge label="Set by hand" tone="muted" /><Button label="Reset" variant="ghost" onPress={() => set(k)(String(start[k] ?? ''))} testID={`review-reset-${l.charge_type}`} /></Wrap> : null}
+                {changed(k) ? <Wrap style={{ alignItems: 'center', marginBottom: space.sm }}><Badge label="Set by hand" tone="muted" /><Button label="Reset" variant="outline" onPress={() => set(k)(String(start[k] ?? ''))} testID={`review-reset-${l.charge_type}`} /></Wrap> : null}
               </View>); })}
             {boxLines.some((l) => changed(`fee:${l.charge_type}`)) || changed('coverage') ? <F k="fee_reason" l="Reason for the fee change (optional)" /> : null}
 

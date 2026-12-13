@@ -82,7 +82,7 @@ export default function Pay() {
       {c.paying && c.before_pickup.length ? (
         <Notice tone="warn" title="Upload before pickup">
           <P>{c.before_pickup.join(', ')}. You can pay now; we check them before handing over the car.</P>
-          <Button label="Upload now" variant="ghost" onPress={() => router.push(`/trip/${number}/verify` as never)} testID="sign-pay-upload-now" />
+          <Button label="Upload now" variant="outline" onPress={() => router.push(`/trip/${number}/verify` as never)} testID="sign-pay-upload-now" />
         </Notice>
       ) : null}
       {error ? <Notice tone="bad">{error}</Notice> : null}

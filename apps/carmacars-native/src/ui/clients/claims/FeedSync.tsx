@@ -10,7 +10,7 @@ export const FeedSync: ClientComp<{ provider: string }> = ({ p, ctx }) => {
   const [say, setSay] = useState<Say>(null);
   return (
     <View>
-      <Button variant="ghost" label={busy ? 'Pulling...' : 'Pull the bank feed now'} busy={busy} disabled={busy} testID="bank-feed-sync" onPress={async () => {
+      <Button variant="outline" label={busy ? 'Pulling...' : 'Pull the bank feed now'} busy={busy} disabled={busy} testID="bank-feed-sync" onPress={async () => {
         const r = await fn<{ lines_new: number; lines_matched: number }>('claims.financeFeedSync');
         if (r.ok) { setSay({ ok: true, text: `${r.data.lines_new} new line(s) from the ${p.provider} feed, ${r.data.lines_matched} matched.` }); ctx.reload(); }
         else setSay({ ok: false, text: r.message });

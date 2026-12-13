@@ -60,7 +60,7 @@ export function SelfProfileCard({ data, onSaved, delay }: { data: AccSelf; onSav
         : data.pending ? <View testID="sp-pending"><Small>Name change waiting for an Admin: {data.pending.requested_name}.</Small></View>
         : !asking ? (<>
           <Small>The name on your signed agreements is changed by an Admin.</Small>
-          <Button variant="ghost" label="Request a name change" onPress={() => { setAsking(true); setMsg(null); }} testID="sp-name-open" />
+          <Button variant="outline" label="Request a name change" onPress={() => { setAsking(true); setMsg(null); }} testID="sp-name-open" />
         </>) : (<>
           <Field label="Full legal name" help="As it should appear on your agreements." error={err('name')} value={name} onChangeText={setName} autoComplete="name" testID="sp-name" />
           <Field label="Why" help="For example a marriage, a legal change or a typo." value={reason} onChangeText={setReason} testID="sp-reason" />
@@ -68,7 +68,7 @@ export function SelfProfileCard({ data, onSaved, delay }: { data: AccSelf; onSav
           <Button variant="ghost" label="Cancel" onPress={() => { setAsking(false); setMsg(null); }} />
         </>)}
       {msg?.ok && msg.where === 'name' ? <Line m={msg} /> : null}
-      <Button variant="ghost" label="Change my password" onPress={() => void openSite('/reset-password', config?.site_url)} testID="sp-password" />
+      <Button variant="outline" label="Change my password" onPress={() => void openSite('/reset-password', config?.site_url)} testID="sp-password" />
     </Section>
   );
 }
@@ -97,7 +97,7 @@ function RenterIdentity({ d, onSaved }: { d: { legal_name: string; date_of_birth
       {mode === 'pending' ? <View testID="ri-pending"><Small>Correction waiting to be checked against your licence: {d.pending!.requested_name}{d.pending!.requested_dob ? `, born ${d.pending!.requested_dob}` : ''}.</Small></View> : null}
       {mode !== 'pending' && !open ? (<>
         <Small>{mode === 'edit' ? 'You can change your name and date of birth until your licence is verified.' : 'Your licence is verified: a change is checked against it by our team.'}</Small>
-        <Button variant="ghost" label={mode === 'edit' ? 'Edit my name and date of birth' : 'Ask for a correction'} onPress={() => { setOpen(true); setMsg(null); }} testID="ri-open" />
+        <Button variant="outline" label={mode === 'edit' ? 'Edit my name and date of birth' : 'Ask for a correction'} onPress={() => { setOpen(true); setMsg(null); }} testID="ri-open" />
       </>) : null}
       {open ? (<>
         <Field label="Full legal name" help="As on your driver's licence." error={msg && !msg.ok ? msg.text : null} value={name} onChangeText={setName} testID="ri-name" />
@@ -174,7 +174,7 @@ export function SignInCard({ state, onSaved, delay }: { state: AccSignIn; onSave
       {state.email ? <ChangeEmail p={{ current: state.email }} ctx={{ open: (h) => void openSite(h), reload: onSaved, path: '/account/profile' }} /> : null}
       {msg && !msg.where ? <Line m={msg} /> : null}
 
-      {state.enabled && !adding ? <Button variant="ghost" label={state.phone_verified ? 'Change my phone number' : 'Add and verify my phone number'} onPress={() => { setAdding(true); setMsg(null); }} testID="phone-add" /> : null}
+      {state.enabled && !adding ? <Button variant="outline" label={state.phone_verified ? 'Change my phone number' : 'Add and verify my phone number'} onPress={() => { setAdding(true); setMsg(null); }} testID="phone-add" /> : null}
       {adding ? (!sentTo ? (<>
         <Field label="Mobile number" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" value={phone} onChangeText={setPhone} error={err('phone')}
           help={state.us_allowed ? 'Canadian and US mobile numbers. We text you a 6-digit code.' : 'Canadian mobile numbers. We text you a 6-digit code.'} testID="si-phone" />
@@ -201,7 +201,7 @@ export function SignInCard({ state, onSaved, delay }: { state: AccSignIn; onSave
           <Field label="Number outside Canada, or the code never arrives? Save it as your contact number" keyboardType="phone-pad" autoComplete="tel" value={contact} placeholder="+63 917 123 4567"
             onChangeText={setContact} error={err('contact')} testID="contact-phone"
             help={state.phone_on_file ? `On file: ${formatPhone(state.phone_on_file)} (not verified). Include the country code, for example +63 917 123 4567. No code is texted.` : 'Include the country code, for example +63 917 123 4567. No code is texted; it is used to reach you, not to sign in.'} />
-          <Button variant="ghost" label="Save my contact number" disabled={pending} onPress={() => void saveContact()} testID="contact-phone-save" />
+          <Button variant="outline" label="Save my contact number" disabled={pending} onPress={() => void saveContact()} testID="contact-phone-save" />
         </View>) : null}
 
       {!state.email ? (<>

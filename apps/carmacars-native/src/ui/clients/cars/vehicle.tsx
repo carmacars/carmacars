@@ -31,7 +31,7 @@ function PhotoPick({ label, file, onPick, testID }: { label: string; file: Picke
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
       <Row style={{ flexWrap: 'wrap' }}>
         <Button label="Take a photo" variant="outline" onPress={() => void pick(true)} />
-        <Button label="From photos" variant="ghost" onPress={() => void pick(false)} />
+        <Button label="From photos" variant="outline" onPress={() => void pick(false)} />
       </Row>
       {file ? <Line>Chosen: {file.name} <Text style={{ color: color.red }} onPress={() => onPick(null)} accessibilityRole="button">Remove</Text></Line> : null}
       {err ? <Line>{err}</Line> : null}
@@ -113,8 +113,8 @@ export function CarCopyView({ d, slug, ctx }: { d: CarCopyData | null; slug?: st
                   : f === 'alt_texts' ? Object.entries((copy[f] as Record<string, string> | undefined) ?? {}).map(([k, x]) => <Line key={k}><Text style={{ fontFamily: font.semi }}>{k.replace(/_/g, ' ')}</Text>: {x}</Line>)
                   : <Line>{String(copy[f] ?? '')}</Line>}
                 <Row style={{ flexWrap: 'wrap' }}>
-                  <Button label="Change" variant="ghost" onPress={() => { setText(toText(f, copy[f])); setEditing(f); setMsg(null); }} />
-                  {locked ? <Button label="Unlock" variant="ghost" disabled={pending} onPress={() => go('car_copy_edit', { field: f, unlock: true }, 'Unlocked: the next version writes it again.')} testID={`cc-unlock-${f}`} /> : null}
+                  <Button label="Change" variant="outline" onPress={() => { setText(toText(f, copy[f])); setEditing(f); setMsg(null); }} />
+                  {locked ? <Button label="Unlock" variant="outline" disabled={pending} onPress={() => go('car_copy_edit', { field: f, unlock: true }, 'Unlocked: the next version writes it again.')} testID={`cc-unlock-${f}`} /> : null}
                 </Row>
               </>
             )}
@@ -372,14 +372,14 @@ function PhotoPicker({ scope, id, photos, onChange, onBusy, max = 40, label = 'P
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
       <Row style={{ flexWrap: 'wrap' }}>
         <Button label="Take photos" variant="outline" onPress={() => void add(true)} testID={`${testId}-input`} />
-        <Button label="From photos" variant="ghost" onPress={() => void add(false)} />
+        <Button label="From photos" variant="outline" onPress={() => void add(false)} />
       </Row>
       <Line muted>Pick many at once from the camera roll or Files (photos or PDF scans), or take them now. {photos.length ? `${photos.length} added.` : ''}{busy ? ` Uploading ${busy}.` : ''}</Line>
       {photos.map((x, i) => (
         <View key={x.path} style={s.field}>
           <Text style={type.small}>{x.name || `Photo ${i + 1}`}</Text>
           <Select label={`Angle of ${x.name || `photo ${i + 1}`}`} value={x.angle ?? ''} none="Angle (optional)" options={ANGLES} onChange={(v) => onChange(photos.map((y) => (y.path === x.path ? { ...y, angle: v || null } : y)))} />
-          <Button label="Remove" variant="ghost" onPress={() => onChange(photos.filter((y) => y.path !== x.path))} />
+          <Button label="Remove" variant="outline" onPress={() => onChange(photos.filter((y) => y.path !== x.path))} />
         </View>))}
       <Line bold>Suggested angles</Line>
       <View accessibilityRole="list">{ANGLES.map(([k, l]) => <Text key={k} style={type.small}>{l}</Text>)}</View>

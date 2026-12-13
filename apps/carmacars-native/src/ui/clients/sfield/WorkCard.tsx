@@ -74,7 +74,7 @@ export const WorkCard: ClientComp<{ c: Card; now: number }> = ({ p: { c, now }, 
               {c.place ? <Button label="Open in maps" variant="outline" onPress={() => void Linking.openURL(maps(c.place!))} /> : null}
               {c.booking?.mobile ? <>
                 <Button label={`Call ${c.booking.renter ?? 'the renter'}`} variant="outline" testID="card-renter-call" onPress={() => void Linking.openURL(`tel:${digits(c.booking!.mobile!)}`)} />
-                <Button label="Text" variant="ghost" testID="card-renter-text" onPress={() => void Linking.openURL(`sms:${digits(c.booking!.mobile!)}`)} />
+                <Button label="Text" variant="outline" testID="card-renter-text" onPress={() => void Linking.openURL(`sms:${digits(c.booking!.mobile!)}`)} />
               </> : null}
               {c.booking ? <Button label="Help the renter: pay, deposit, ID, sign" variant="outline" testID="card-help" onPress={() => ctx.open(`/staff/field/help/${c.booking!.number}`)} /> : null}
               {c.addons && c.addons.length > 0 && step.what !== 'addons' ? <AddonTicks addons={c.addons} ctx={ctx} /> : null}

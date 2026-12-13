@@ -7263,10 +7263,10 @@
   "id": "REQ-723",
   "title": "The AI signature check answers before the signature is saved",
   "area": "Added by the Dec 4 chat audit (unread ranges 3485-3523, 3973-4269, 4447-5519 and Nov 29 to Dec 2)",
-  "status": "in progress",
+  "status": "done",
   "asked": "Dec 4 11:00",
   "done_when": "On production, 5 test signatures in a row each get match, unsure or mismatch from the server's own model while the signer waits; a forced model failure records unsure with a To do; no signature is left \"not checked\".",
-  "reason": "branch claude/project-thread-p8v847 (no time limit on the check, step-by-step prompt, unsure plus To do on failure)",
+  "reason": "",
   "test": "to be added with the work"
  },
  {
@@ -8228,6 +8228,16 @@
   "done_when": "the 6392 train is live, a recorded override confirm shows no $0 paid alert, and the recent payments sweep finds no wrong amount.",
   "reason": "migrations/6392_req996_no_paid_notice_without_payment.sql (app.booking_paid_cents, app.ntf_paid_notices, ntf_bookings_status_after holds renter_booking_confirmed and staff_offer_approved_paid until money is paid, payments_confirm_notice sends them on the first payment...",
   "test": "supabase/tests/99_pay_link_confirms.sql (6392 section: override confirm with nothing paid, pickup override then payment); web/src/integrations/payments/airwallex.test.ts (a link payment's card read from its attempts)"
+ },
+ {
+  "id": "REQ-1120",
+  "title": "Handover photo catch-up built into the site and the app (Dec 12 2026)",
+  "area": "Added Dec 7 (pull-down gesture, Instagram link)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 19:43 UTC (Abbas, with his catch-up page https://claude.ai/artifact/6ELoQXcC1ewP2n3hFP8ZxG): \"U built a version of this for the website right?\"; 19:50 UTC: \"Go ahead\"",
+  "done_when": "on the live site and in the app, Add old photos > A pile of photos matches sessions with flags and Check, reads the readings, tags who did it, and an Admin adds all clear sessions with a preview, recording a never-recorded check-in or check-out (Override when a check stops it).",
+  "reason": "migrations/6730_req1120_handover_catchup.sql, web/src/features/old-photos/Bulk.tsx, web/src/features/old-photos/catchup.ts",
+  "test": "supabase/tests/99_fleet_on_behalf_handover.sql (6730 block); web/src/features/handover/reading.test.ts (catch-up tests)"
  },
  {
   "id": "REQ-1103",
@@ -9396,7 +9406,7 @@
   "status": "in progress",
   "asked": "Dec 12 2026 19:02 UTC",
   "done_when": "Rushaan signs in on the live site, sees only My pay with his bank account and statements, cannot open any other staff page, and loses even that once his final pay is paid.",
-  "reason": "migrations/6684_req1114_payee_portal.sql (app.staff_payee_owed, app.staff_payee_only, app.staff_payee_summary, door ops_read payee_summary and ops_do payee_pay_details_save, my_roles payee_only); web/src/app/staff/my-pay/page.tsx, web/src/server/portals.ts landingFor,...",
+  "reason": "migrations/6684_req1098_payee_portal.sql (app.staff_payee_owed, app.staff_payee_only, app.staff_payee_summary, door ops_read payee_summary and ops_do payee_pay_details_save, my_roles payee_only); web/src/app/staff/my-pay/page.tsx, web/src/server/portals.ts landingFor,...",
   "test": "supabase/tests/99_r35c_payroll.sql section 6 (payee only while owed, other reads refused, closes when nothing is owed); web/src/features/staff/pay-details.test.ts (payeeState)"
  },
  {
@@ -9618,6 +9628,16 @@
   "done_when": "live, the Tesla campaign's remaining addresses show skipped on Admin > Email campaigns, and the next weekly email lists only ready cars, each with its picture.",
   "reason": "migrations/6695_req1102_new_car_email_ready.sql (app.marketing_car_ready, app.marketing_car_photo, the weekly list, the send step); emails/src/emails/marketing_new_vehicles.mjs (picture per car).",
   "test": "supabase/tests/99_req814_automated_senders.sql"
+ },
+ {
+  "id": "REQ-1117",
+  "title": "Admin can undo a return recorded by mistake (booking goes back on rent)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "done",
+  "asked": "Dec 12 2026 20:08 UTC (coordinator: CC-10131 shows returned but the renter still has the car, and false deposit release To dos were raised)",
+  "done_when": "an Admin can put a booking marked returned by mistake back on rent from the booking page or the connector, its deposit release To dos are cancelled, and CC-10131 is back on rent.",
+  "reason": "",
+  "test": "supabase/tests/99_r50_return_gate.sql"
  },
  {
   "id": "REQ-1073",
@@ -10008,5 +10028,65 @@
   "done_when": "6678 is live and Watch page on a live visitor shows their page on the website and in the app.",
   "reason": "migrations/6678_req1096_lens.sql (lens_watch, lens_frame), web/src/features/lens/WatchLive.tsx, web/src/features/live/LiveVisitors.tsx",
   "test": "supabase/tests/99_r35sec_security.sql (watch is staff only and audited)"
+ },
+ {
+  "id": "REQ-1110",
+  "title": "Signing never waits for the signature check against the ID",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 17:59 UTC (Abbas, CC-10879), and 18:01 UTC",
+  "done_when": "6716 is live and a renter's signature saves in a few seconds on the live site.",
+  "reason": "migrations/6716_req1110_signature_check_background.sql, web/src/server/actions/esign.ts, web/src/features/signing/EsignFlow.tsx, apps/carmacars-native/src/ui/clients/sself/EsignFlow.tsx, apps/carmacars-native/src/ui/clients/people/EsignFlow.tsx",
+  "test": "supabase/tests/99_req186_drawn_signatures.sql (6716 lines)"
+ },
+ {
+  "id": "REQ-1113",
+  "title": "The signature saves at once; the ID check never makes the signer wait (replaces REQ-723)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 18:59 UTC (Abbas, while renter CC-10879 sat at \"Checking your signature against the signature on your ID\")",
+  "done_when": "on production a renter signs with no \"Checking your signature\" wait, and the signature record gets its id_match after the save.",
+  "reason": "web/src/server/actions/esign.ts (after() runs compareSignatureWithId), migrations/6716_req1110_signature_check_background.sql",
+  "test": "supabase/tests/99_req186_drawn_signatures.sql (6716 lines)"
+ },
+ {
+  "id": "REQ-1118",
+  "title": "Sauga City Rentals comparison SEO pages, the same as 01 Motors",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 20:25 UTC (Abbas)",
+  "done_when": "live /car-rental/sauga-city-rentals-alternative/<place> and /car-rental/carmacars-vs-sauga-city-rentals/<place> answer 200 and appear in the sitemap.",
+  "reason": "migrations/6722_req1118_sauga_comparison_terms.sql",
+  "test": "supabase/tests/99_r50h2_hotfix.sql (6722 lines)"
+ },
+ {
+  "id": "REQ-1121",
+  "title": "A total typed on the offer form is worked out at once, or says why it cannot be",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 20:35 UTC (Abbas, screenshot of Mahad's phone: Price, \"Amounts I type: Before tax\", total 318.60, stuck on \"Working out the rental charge...\")",
+  "done_when": "on the live site a staff member on a phone types a total below the other lines and sees why at once, then types a reachable total (before or after tax) and sends the offer at that total.",
+  "reason": "web/src/features/sales/taxIncluded.ts (totalState, totalWords, totalSendable), web/src/features/admin/BookingReview.tsx, web/src/features/offers/OfferComposer.tsx, web/src/features/supply/ManualRentalForm.tsx",
+  "test": "web/src/features/sales/taxIncluded.test.ts (REQ-1121 lines), web/tests/e2e/offer-total-typed.spec.ts"
+ },
+ {
+  "id": "REQ-1115",
+  "title": "A card payment the bank authorized is never released because of its card type",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 19:23 UTC (Abbas sent the payment account provider timeline of CC-10865: \"Amount authorized ... Payment cancelled. Reason: Released by CarmaCars\")",
+  "done_when": "6719 is live and the next renter who pays with a debit card is confirmed with no \"Released by CarmaCars\" in the payment account provider.",
+  "reason": "migrations/6719_req1115_authorized_card_never_released.sql; migrations/6715_req1107_renter_pay_choice.sql (section 6)",
+  "test": "supabase/tests/08_booking_app.sql (REQ-1115 lines); supabase/tests/99_r33i_sign_pay.sql (section 5, ri_try)"
+ },
+ {
+  "id": "REQ-1116",
+  "title": "The app's To do page shows its tiles and buttons, and every page and click works on the app and the website (Dec 12 2026)",
+  "area": "Messaging and navigation (Mahad doc 2, Dec 11 2026)",
+  "status": "in progress",
+  "asked": "Dec 12 2026 19:24 UTC (Abbas, with a screenshot of the app's To do page: two blank white cards and an invisible Overview button)",
+  "done_when": "every screen of every portal, in the app (393 pt) and on the website (375 and 1440), is checked side by side against the design kit: not ugly, organized and easy to use, every button and flow works when tapped, nothing cut off, and each app portal looks like its website portal; the app build with the fixes is on TestFlight and the website fixes are live.",
+  "reason": "apps/carmacars-native/src/ui/screen/render.tsx (Block drops loose percentage heights), css.ts (Scope.fixedH), app-skin.ts (.ad-today .btn--ghost dark words); review fixes found by squish-audit (every role, 375 and 1440) and layout-check (every app screen, 393): pages.css .keys...",
+  "test": "none (layout): the web export cannot show Yoga sizes; checked with yoga-layout (a 100% tile in a stretched grid row came out 8,550 pt tall, auto after the change) and layout-check on Admin To do at 393 px; review: layout-check 869 app screens over 9 roles 0 problems, squish-audit 1,506 page views over 9 roles (left: sideways chip rows, map attribution, active pill false readings)"
  }
 ]

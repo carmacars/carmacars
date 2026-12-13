@@ -41,12 +41,6 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
   const [mySig, setMySig] = useState<string | null>(null);
   const geoAsked = useRef(false);
   const [sigBusy, setSigBusy] = useState(false);
-  const [sigWait, setSigWait] = useState(0);
-  useEffect(() => {
-    if (!sigBusy) return;
-    const t = setInterval(() => setSigWait((s) => s + 1), 1000);
-    return () => { clearInterval(t); setSigWait(0); };
-  }, [sigBusy]);
   const [sigFailed, setSigFailed] = useState<string | null>(null);
   const sigTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sigSeq = useRef(0);
@@ -106,7 +100,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
     if (!nameSaved) return busy ? { text: 'Your name is still saving. Wait a moment, then press the button again.', target: 'es-full-name' }
       : { text: 'Your name did not save. Tap the name box, then tap outside it to save it again.', target: 'es-full-name' };
     if (sigFailed) return { text: 'Your signature did not save. Press "Save my signature again".', target: 'es-sig-retry' };
-    if (sigBusy) return { text: 'Your signature is still being checked against your ID. Keep this page open and press the button again once the check is done.', target: 'es-sig' };
+    if (sigBusy) return { text: 'Your signature is still saving. Wait a moment, then press the button again.', target: 'es-sig' };
     if (!sigPath) return { text: 'Draw your signature in the box.', target: 'es-sig' };
     return { text: 'A step did not save. Reload the page: the steps you finished stay saved.', target: null };
   }
@@ -167,7 +161,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
   const head = (t: string, done?: boolean) => <Row style={{ justifyContent: 'space-between', marginTop: space.md }}><Text style={type.h3}>{t}</Text>{done ? <Badge label="Confirmed" tone="ok" /> : null}</Row>;
   return (
     <View testID="esign-flow">
-      {!askCode ? <View testID="esign-code-optional"><Button label="Verify by code (optional)" variant="ghost" onPress={() => setShowCode(true)} testID="esign-code-open" /></View> : null}
+      {!askCode ? <View testID="esign-code-optional"><Button label="Verify by code (optional)" variant="outline" onPress={() => setShowCode(true)} testID="esign-code-open" /></View> : null}
       {askCode ? (
         <View testID="es-1">
           {head(`1. Confirm it is you${v.code_required ? '' : ' (optional)'}`, v.verified)}
@@ -176,13 +170,13 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
             {v.channels.length === 0 && !canFix ? <Notice tone="bad">{`No mobile number or email is on file for ${v.signer_name}. Ask CarmaCars to add one.`}</Notice> : (<>
               <Choice value={channel} onChange={setChannel} testID="esign-channel" options={v.channels.map((c) => ({ v: c.channel, l: `${c.channel === 'sms' ? 'Text' : 'Email'} to ${c.to}${c.channel === 'email' && v.email_held ? ' (our emails are delayed right now)' : ''}` }))} />
               {!v.channels.some((c) => c.channel === 'sms') ? <View testID="esign-no-mobile"><Small>No mobile number on file: the code goes by email.</Small></View> : null}
-              <Button label={v.code_sent_to ? 'Send a new code' : 'Send the code'} variant="ghost" disabled={busy} onPress={() => void run(() => call('esignSendCode', { session, channel }))} testID="esign-send" />
+              <Button label={v.code_sent_to ? 'Send a new code' : 'Send the code'} variant="outline" disabled={busy} onPress={() => void run(() => call('esignSendCode', { session, channel }))} testID="esign-send" />
               {v.code_sent_to ? (<>
                 <Field label={`Code sent to ${v.code_sent_to}`} value={code} onChangeText={(x) => setCode(x.replace(/\D/g, ''))} keyboardType="number-pad" textContentType="oneTimeCode" autoComplete="one-time-code" maxLength={6} testID="esign-code" />
                 <Button label="Confirm" disabled={busy || code.length !== 6} hint={code.length !== 6 ? 'Enter the 6-digit code first' : undefined} onPress={() => void run(() => call('esignCheckCode', { session, code }))} testID="esign-confirm" />
               </>) : null}
               {devCode ? <View testID="esign-dev-code"><Small>Test code (local only): {devCode}</Small></View> : null}
-              {canFix ? (!fixing ? <Button label={v.channels.some((c) => c.channel === 'sms') ? 'Wrong phone number? Change it' : 'Add a mobile number'} variant="ghost" onPress={() => setFixing(true)} testID="esign-fix-phone" />
+              {canFix ? (!fixing ? <Button label={v.channels.some((c) => c.channel === 'sms') ? 'Wrong phone number? Change it' : 'Add a mobile number'} variant="outline" onPress={() => setFixing(true)} testID="esign-fix-phone" />
                 : <View>
                   <Field label="The right mobile number" value={newPhone} onChangeText={setNewPhone} keyboardType="phone-pad" autoComplete="tel" testID="esign-new-phone" />
                   <Row style={{ flexWrap: 'wrap' }}>
@@ -222,7 +216,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
                       style={{ borderWidth: 1.5, borderStyle: 'dashed', borderColor: color.ink, borderRadius: radius.md, padding: space.sm, alignItems: 'center' }}>
                       <Image source={{ uri: myInitials }} style={{ height: 72, width: '100%' }} resizeMode="contain" /><Small>Tap to initial here</Small>
                     </Pressable>
-                    <Button label="Draw different initials" variant="ghost" onPress={() => setDrawOwn((x) => ({ ...x, [t.code]: true }))} testID={`esign-draw-initials-${t.code}`} />
+                    <Button label="Draw different initials" variant="outline" onPress={() => setDrawOwn((x) => ({ ...x, [t.code]: true }))} testID={`esign-draw-initials-${t.code}`} />
                   </View>)
                 : (
                   <View>
@@ -252,7 +246,7 @@ export function EsignFlow({ ctx, terms, onReady, docsLabel = 'the agreement abov
             </View>) : null}
           {mySig && !sigPath && !sigBusy && !sigFailed ? <Button label="Tap to sign with the signature you drew" disabled={busy} onPress={() => saveSignature(mySig, ++sigSeq.current)} testID="esign-reuse-signature" /> : null}
           <View testID="es-sig"><SignaturePad key={padKey} label="Your signature" onSigned={drew} /></View>
-          {sigBusy ? <View testID="esign-sig-saving"><Notice>{`Checking your signature against the signature on your ID${sigWait >= 5 ? ` (${Math.floor(sigWait / 60)}:${String(sigWait % 60).padStart(2, '0')})` : ''}. This can take a few minutes. Keep this page open: the button below works once the check is done.`}</Notice></View> : null}
+          {sigBusy ? <View testID="esign-sig-saving"><Notice>{'Saving your signature.'}</Notice></View> : null}
           {sigFailed && !sigBusy ? <Button label="Save my signature again" onPress={() => saveSignature(sigFailed, ++sigSeq.current)} testID="esign-sig-retry" /> : null}
           {nameDiffers ? <View testID="esign-name-differs"><Small>This is not quite the name on your booking ({v.signer_name}). You can still sign: we check it and may ask you to confirm.</Small></View> : null}
         </View>) : null}

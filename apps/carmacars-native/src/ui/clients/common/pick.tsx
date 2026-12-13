@@ -41,7 +41,7 @@ export function FilePick({ label, hint, value, onChange, error, name = 'photo', 
     <View style={{ marginBottom: space.md }} testID={testID}>
       <Text style={[type.label, { marginBottom: space.xs }]}>{label}</Text>
       {hint ? <Small style={{ marginBottom: space.xs }}>{hint}</Small> : null}
-      {value ? <Row style={{ marginBottom: space.xs }}><Small style={{ flex: 1, color: color.ink }} >{value.name}</Small><Button label="Remove" variant="ghost" onPress={() => onChange(null)} style={{ marginBottom: 0 }} /></Row> : null}
+      {value ? <Row style={{ marginBottom: space.xs }}><Small style={{ flex: 1, color: color.ink }} >{value.name}</Small><Button label="Remove" variant="outline" onPress={() => onChange(null)} style={{ marginBottom: 0 }} /></Row> : null}
       <Row><Button label="Take a photo" variant="outline" onPress={() => void take(true)} style={{ flex: 1 }} /><Button label="Choose a photo" variant="outline" onPress={() => void take(false)} style={{ flex: 1 }} /></Row>
       {error || msg ? <Small style={{ color: color.red }}>{error ?? msg}</Small> : null}
     </View>

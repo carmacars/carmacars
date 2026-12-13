@@ -55,8 +55,8 @@ export default function Trips() {
         <Empty title="No trips yet" body="Pick a car and dates and send a request. Nothing is charged until you approve an offer." action={<Button label="Find a car" onPress={() => router.push('/cars' as never)} testID="trips-empty" />} />
       ) : (<>
         {h.next ? <NextPanel a={h.next} extra={<>
-          {h.phone ? <Button label="Call us" variant="ghost" onPress={() => go(`tel:${h.phone!.tel}`)} testID="now-call" /> : null}
-          {h.incident ? <Button label="Incident card" variant="ghost" onPress={() => go(h.incident!)} testID="now-incident-card" /> : null}
+          {h.phone ? <Button label="Call us" variant="outline" onPress={() => go(`tel:${h.phone!.tel}`)} testID="now-call" /> : null}
+          {h.incident ? <Button label="Incident card" variant="outline" onPress={() => go(h.incident!)} testID="now-incident-card" /> : null}
         </>} /> : null}
         {h.track ? <Tracker t={h.track} /> : null}
         {h.checkin && h.hero ? <CheckinLine line={h.checkin} number={h.hero.number} /> : null}
@@ -64,13 +64,13 @@ export default function Trips() {
           <Appear key={s.number}><Card testID={`sign-pay-${s.number}`}>
             <Text style={type.h3}>{s.title}<Text style={[type.small, { color: color.muted }]}> · {s.label}</Text></Text>
             <P style={{ marginTop: space.xs }}>{s.left}</P>
-            <Button label={s.cta} variant="ghost" onPress={() => go(s.href)} />
+            <Button label={s.cta} variant="outline" onPress={() => go(s.href)} />
           </Card></Appear>
         ))}
         {h.hero ? <HeroCard h={h.hero} onPress={() => router.push(`/trip/${h.hero!.number}` as never)} /> : null}
         {h.others.length ? <><H2>{h.others_title}</H2><View style={{ gap: space.sm }}>{h.others.map((t) => <TripCard key={t.number} t={t} />)}</View></> : null}
         {h.past.length ? (h.past_folded ? (<>
-          <Button label={`Past trips (${h.past.length})`} variant="ghost" onPress={() => setPastOpen(!pastOpen)} testID="past-trips" style={{ marginTop: space.lg }} />
+          <Button label={`Past trips (${h.past.length})`} variant="outline" onPress={() => setPastOpen(!pastOpen)} testID="past-trips" style={{ marginTop: space.lg }} />
           {pastOpen ? <Appear>{pastList}</Appear> : null}
         </>) : <><H2>Past trips</H2>{pastList}</>) : null}
       </>)}
@@ -118,7 +118,7 @@ export default function Trips() {
             <Small>{t.meta}</Small>
             <Row style={{ justifyContent: 'space-between' }}>
               <Text style={[type.body, { fontFamily: font.semi, color: color.ink }]}>{t.total}</Text>
-              <Button label="Book again" variant="ghost" onPress={() => go(t.slug ? `/cars/${t.slug}` : '/cars')} testID="book-again" />
+              <Button label="Book again" variant="outline" onPress={() => go(t.slug ? `/cars/${t.slug}` : '/cars')} testID="book-again" />
             </Row>
           </View>
         </Row>
