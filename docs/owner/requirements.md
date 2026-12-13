@@ -11883,7 +11883,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc where proname = 'booking_lines_settle')
 
 ### REQ-1142 Apple Hide My Email addresses on renter forms (Dec 13 2026)
-- Status: built, not deployed
+- Status: in progress
 - Asked: Dec 13 2026 18:49 UTC (Abbas sent the reel instagram.com/reel/Dg2yprUTDWW, no words; coordinator: watch it, build it)
 - Owner: sent the reel (mutazdotdev: "Half your Apple signups never get a single email from you ... Apple only forwards mail from senders you've registered with them ... register your sending domain and make sure it passes SPF and DKIM").
 - Rule: renter sign-up, booking request and contact forms keep a @privaterelay.appleid.com address but show a notice that our emails may not arrive and to use the real address (owner apply already refuses it, REQ-921). The real fix is the owner step: register carmacars.ca under Sign in with Apple for Email Communication (Apple Developer, team MU84735TV9) with SPF and DKIM passing. scripts/check-mail-auth.mjs checks SPF (include:amazonses.com), DMARC and any SES DKIM selectors given.
