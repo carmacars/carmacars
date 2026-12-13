@@ -45,7 +45,9 @@ export function useBlocks(vehicleId: string | null) {
     type Row = { unavailable_from: string; unavailable_to: string };
     // one quiet retry before the visitor is told the calendar did not load (Nov 14)
     const ask = () => browserRpc<Row[]>('public_vehicle_calendar', { p_vehicle: vehicleId, p_from: today, p_to: addDays(today, 183) });
-    ask().catch(() => new Promise<Row[]>((ok, no) => { setTimeout(() => { if (live) ask().then(ok, no); else no(new Error('gone')); }, 1200); }))
+    // REQ-899: when the browser's own read is cancelled twice, the website's shared read (longer deadline, kept copy) answers
+    const viaSite = () => fetch(`/api/availability?v=${vehicleId}&from=${today}&to=${addDays(today, 183)}`).then(async (r) => { if (!r.ok) throw new Error('busy'); return ((await r.json()) as { data: Row[] }).data; });
+    ask().catch(() => new Promise<Row[]>((ok, no) => { setTimeout(() => { if (live) ask().then(ok, () => viaSite().then(ok, no)); else no(new Error('gone')); }, 1200); }))
       .then((rows) => { if (live) setGot({ id: vehicleId, blocks: blocksFromCalendar(rows), failed: false }); })
       .catch(() => { if (live) setGot({ id: vehicleId, blocks: [], failed: true }); });
     return () => { live = false; };

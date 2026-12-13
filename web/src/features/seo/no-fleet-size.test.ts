@@ -55,3 +55,10 @@ test('REQ-1093: exaggerated claims are caught in shown text, not in code names',
   assert.equal(claimSource('const cheapest = cars[0];').length, 0);
   assert.equal(claimSource("const h = 'The best car rental in town';").length, 1);
 });
+
+// REQ-675: the AI-text detector runs in the copy checks, so the search job writes machine-sounding copy again.
+import { styleProblems } from './copy.ts';
+test('REQ-675: copy that reads as machine-written fails the checks; plain copy passes', () => {
+  assert.ok(styleProblems('Elevate your trip with a seamless rental. Unlock peace of mind in Toronto.').some((p) => p.includes('machine-written')));
+  assert.ok(!styleProblems('Pick the car up at our Scarborough lot. Bring your licence and a card in your name; we check both at the handover.').some((p) => p.includes('machine-written')));
+});

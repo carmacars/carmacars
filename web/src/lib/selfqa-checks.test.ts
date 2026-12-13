@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 // @ts-expect-error the checks are plain JavaScript (the script runs without a build)
-import { letteringOverflow, localAddress, noindex, serverFailure, sitemapLocs, sitemapSlow, standinSlugs, standinUrls } from '../../scripts/selfqa-checks.mjs';
+import { familyPaths, letteringOverflow, localAddress, noindex, serverFailure, sitemapLocs, sitemapSlow, standinSlugs, standinUrls } from '../../scripts/selfqa-checks.mjs';
 import { standInSvg } from '../features/car/studio.ts';
 
 test('a 5xx or Cloudflare\'s Error 1101 is a failure; a 404 or a redirect is not', () => {
@@ -64,4 +64,11 @@ test('REQ-287: a local address in the head, the manifest or a header fails the s
   assert.equal(localAddress('{"name":"CarmaCars","start_url":"//127.0.0.1/app"}', new Headers()), 'body has //127.0.0.1');
   assert.equal(localAddress('', new Headers({ location: 'http://localhost:3000/app' })), 'header location');
   assert.equal(localAddress('{"name":"CarmaCars","start_url":"/app"}', new Headers({ 'content-type': 'application/manifest+json' })), null);
+});
+
+test('REQ-720: the sibling pages of a place family come from the Ontario place links of pages and sitemaps', () => {
+  const html = '<a href="/car-rental/scarborough-agincourt-toronto-on">a</a><a href="/buy/used-cars/markham-on?x=1">b</a> <loc>https://carmacars.ca/car-rental/brampton-on</loc>'
+    + '<a href="/car-rental/austin-tx">c</a><a href="/car-rental/toronto">d</a><a href="/car-rental/brampton-on">e</a>';
+  assert.deepEqual(familyPaths('/buy/used-cars/', '/buy/used-cars/scarborough-agincourt-toronto-on', [html]), ['/buy/used-cars/markham-on', '/buy/used-cars/brampton-on']);
+  assert.equal(familyPaths('/buy/used-cars/', '', [html], 1).length, 1);
 });

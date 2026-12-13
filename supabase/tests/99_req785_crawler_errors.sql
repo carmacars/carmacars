@@ -1,7 +1,8 @@
 -- 99_req785_crawler_errors: what Google and Bing met on the website (6020). The heal agent hands the server's per-minute counts
 -- to app.heal_agent_crawl; the problems it answers go into the agent's report, and the self-healing engine runs the fixes.
 -- Every minute here is relative to now() and the file clears crawler_minutes first, so no other file decides the results.
--- Section 9: REQ-910 (6599), the error log's noise kinds and the site_errors read.
+-- Section 9: REQ-910 (6599), the error log's noise kinds and the site_errors read. Section 10: REQ-701 (7090) the rank report by
+-- offering. Section 11: REQ-599 (7092) the reel ideas on the web presence work list.
 select test.suite('99 REQ-785 crawler errors');
 select test.mk_user('crawl_admin', 'admin');
 select test.mk_user('crawl_sales', 'va', 'sales');
@@ -148,6 +149,34 @@ select test.eq('10 the card counts the last run only: files, addresses read, err
   '2|1500|1|1|1|/req285-b.xml');
 delete from app.gsc_sitemap_log where path like '/req285-%';
 select test.eq('10 no stored run: no sitemap line', app.gsc_card(true) -> 'sitemap_files' = 'null'::jsonb or (app.gsc_card(true) -> 'sitemap_files') is null, true);
+-- ================================================================ 10. REQ-701 (7090): the rank report by offering
+delete from app.gsc_page_totals;
+insert into app.gsc_page_totals (path, clicks, impressions, position, window_start, window_end) values
+  ('/chauffeur/airport-chauffeur', 5, 100, 4, date '2030-01-01', date '2030-01-28'), ('/fr/chauffeur', 1, 100, 8, date '2030-01-01', date '2030-01-28'),
+  ('/list-your-car', 2, 50, 3, date '2030-01-01', date '2030-01-28'), ('/car-rental/toronto', 10, 200, 6, date '2030-01-01', date '2030-01-28'),
+  ('/trackers/kill-switch', 0, 0, null, date '2030-01-01', date '2030-01-28');
+select test.eq('10 every offering is listed in order with its pages, clicks, impressions and impression weighted position; none shown is 0',
+  (select string_agg(format('%s:%s/%s/%s/%s', x ->> 'offering', x ->> 'pages', x ->> 'clicks', x ->> 'impressions', coalesce(x ->> 'position', '-')), ' ')
+     from jsonb_array_elements(app.gsc_card(true) -> 'by_offering') x),
+  'rental:1/10/200/6.0 chauffeur:2/6/200/6.0 owner:1/2/50/3.0 trackers:0/0/0/- accident:0/0/0/- partners:0/0/0/-');
+delete from app.gsc_page_totals;
+
+-- ================================================================ 11. REQ-599 (7092): the reel ideas on the web presence list
+select test.eq('11 the AI visibility listings and the competitor gap are on the work list',
+  (select string_agg(name, ',' order by name) from web_presence_targets where name in ('Wikidata item', 'Crunchbase profile', 'Competitor backlink gap')),
+  'Competitor backlink gap,Crunchbase profile,Wikidata item');
+delete from web_presence_runs where week_of >= date '2030-01-01';
+update web_presence_targets set status = 'live', live_url = 'https://example.test/links' where name = 'Competitor backlink gap';
+select app.job_web_presence((date '2030-03-05' + time '10:00') at time zone 'America/Toronto');
+select test.eq('11 the first run of a month puts the competitor gap back on the work list',
+  (select status from web_presence_targets where name = 'Competitor backlink gap'), 'todo');
+update web_presence_targets set status = 'live', live_url = 'https://example.test/links' where name = 'Competitor backlink gap';
+select app.job_web_presence((date '2030-03-12' + time '10:00') at time zone 'America/Toronto');
+select test.eq('11 a later run in the same month leaves it as it is',
+  (select status from web_presence_targets where name = 'Competitor backlink gap'), 'live');
+delete from web_presence_runs where week_of >= date '2030-01-01';
+delete from web_presence_log where week_of >= date '2030-01-01';
+delete from tasks where dedupe_key like 'web_presence_work:2030-%';
 
 -- leave nothing for later files
 delete from crawler_minutes;

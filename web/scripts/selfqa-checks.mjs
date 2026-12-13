@@ -89,3 +89,17 @@ export function localAddress(body, headers) {
   const m = LOCAL.exec(head);
   return m ? `body has ${m[0]}` : null;
 }
+
+/** REQ-720 (incident #465): the Ontario place slugs linked from page or sitemap texts (/car-rental/<place> or
+ *  /buy/<term>/<place>, one segment, ending in -on), as sibling pages of one family (`prefix` + slug), without `self`. */
+export function familyPaths(prefix, self, texts, n = 50) {
+  const out = new Set();
+  for (const t of texts) {
+    for (const m of String(t ?? '').matchAll(/\/(?:car-rental|buy\/[a-z0-9-]+)\/([a-z0-9]+(?:-[a-z0-9]+)*-on)(?=["'<\s?#])/g)) {
+      const p = prefix + m[1];
+      if (p !== self) out.add(p);
+      if (out.size >= n) return [...out];
+    }
+  }
+  return [...out];
+}
