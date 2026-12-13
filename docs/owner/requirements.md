@@ -825,14 +825,15 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 
 ### REQ-063 Applicants and referrals
 - Status: in progress
-- Proof: merge 52ff1ccb (r50-hotfix2-seo); supabase/migrations/5161_r50h2_interview_reminders.sql (applicants who skip the interview are chased); Done when needs the live site after the combined deploy (drop-off falls)
-- Test: retired by REQ-789 (99_r50h2_seo_hiring_traction.sql)
+- Proof: branch lszb3a-w13: web/src/features/careers/model.ts inviteMessage (the reply to applicants states the role's pay), app/admin/hiring/page.tsx:178. Live: 5505:17 (Refer to Sales, one click, prefilled ?ref), app/admin/hiring/[id]/page.tsx:100; 5161:92 (app.hiring_ai_nudge chases skipped interviews); 0380:206 (pay in the interview)
+- Test: GAP
 - Asked: Nov 20, Nov 26 06:23
 - Rule: a referral to Sales is one click and pre-filled; applicants who skip the interview are chased; hiring answers pay questions from the known role pay.
 - Done when: drop-off falls and referrals pre-fill.
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'hiring_ai_nudge')
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'program_settings' and column_name = 'hiring_ai_reminder_hours')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5161')
+- Live check: code web/src/features/careers/model.ts has "The pay is"
 
 ### REQ-064 Rushaan off Sales
 - Status: done
@@ -865,9 +866,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: doc docs/changes/2026-11-27-r50h2-ux.md has "Demo portals"
 
 ### REQ-067 Academy
-- Status: in progress
-- Proof: branch r50-hotfix2-academy at 31356c07 (not on main): supabase/migrations/5170 to 5172
-- Test: retired by REQ-789 (99_r50h2_basics_routing.sql) (92 assertions: basics, pay and hours hold and release, stuck sections, Admin access, audit)
+- Status: done
+- Proof: 5170:1-40 (basics open Admin and Sales; full academy for Field, CS, Fleet, Finance; academy_pay_hold holds pay lines and commissions, released on the first run after the pass; academy_hold_hours); web/src/server/door.ts:97; 5171 (stuck forces the section); 5070 (one fix); 5203:6 (1 minute wait)
+- Test: supabase/tests/99_r35c_payroll.sql; supabase/tests/99_req786_academy_practice.sql
 - Asked: Nov 27 01:12, 05:02, 12:36, 15:05
 - Owner (Nov 27 12:36): "Pay for hours should also be held until academy is passed. Field staff must finish entire academy. Same with customer service and fleet and finance."
 - Owner (Nov 27 15:05): "Portal stays locked for field staff and customer service and finance and fleet until they finish the full academy"
@@ -879,15 +880,16 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5170')
 
 ### REQ-068 Academy videos
-- Status: in progress
-- Proof: see REQ-154 (Nov 29: the voice track on every lesson video, branch h66a-academy)
-- Test: retired by REQ-789 (video-check.test.ts)
+- Status: done
+- Proof: see REQ-154: 5393:10 (only the voiced look 3 is offered), web/scripts/academy-voice.py (voice), web/src/features/academy/video.ts:49 (LESSON_RENDER_VERSION 3, brand), .github/workflows/academy-videos.yml:105 (fails on a silent or unbranded video)
+- Test: GAP
 - Asked: Nov 27 01:19, 05:04
 - Owner (Nov 29 04:11, chat turn 6969): "all of the earlier generated academy videos dont have carmacars branding and colours and also it seems like none of these videos have audio which is not good"
 - Rule: check rendered videos have audio, then cheapest animated option.
 - Done when: videos have audio.
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'academy_lesson_videos')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_academy_videos_missing')
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'academy_video_look')
 
 ### REQ-069 Staff agreement and rewards
 - Status: done
@@ -900,9 +902,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'staff_agreement_auto')
 
 ### REQ-130 Academy: answer yourself, no AI or computer use
-- Status: in progress
-- Proof: branch r51-staff (not on main, not live): docs/changes/2026-11-27-r51-staff.md; migration 5199 (app.academy_integrity_reasons, academy_quiz_submit voids and alerts academy_integrity, Admin read academy_voided); web/src/features/academy/integrity.ts and Study.tsx (the disclaimer on every question, paste and copy blocked, focus, pointer, isTrusted, webdriver, driver markers, devtools probe); the sentence in docs/source/va_agreement.md 2.4 and field_staff_agreement.md 2.3 (for the owner's lawyer); guides 5207. No web page can fully stop an AI agent: detectable, not impossible
-- Test: retired by REQ-789 (99_r51_academy_integrity.sql); retired by REQ-789 (integrity.test.ts)
+- Status: done
+- Proof: 5199:52 (app.academy_integrity_reasons, voided attempt, Admin alert); web/src/features/academy/Study.tsx:117 (the note once, at the top), :108 (tries left only when a number); integrity.ts:12; docs/source/va_agreement.md:29, field_staff_agreement.md:27
+- Test: GAP
 - Asked: Nov 27 17:29
 - Owner: "put it on the academy on each question as a disclaimer somewhere that computer use is not allowed and carmacars will sue u and make sure that it just makes sure that they cant use ai and claude chrome to complete the tests"
 - Owner, Nov 28 11:14 (supersedes the per-question placement): "You've spammed the training questions with that disclaimer. That's not the right workaround at all. That just looks ugly. And why does it say null tries left?"
@@ -927,9 +929,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5201')
 
 ### REQ-134 Academy: retry the wrong ones first, shorter wait, fewer steps
-- Status: in progress
-- Proof: branch r51-staff (not on main, not live): migration 5203 (wait 2 to 1 minute; 4 questions that tested the same thing twice dropped; 2 wrong answers corrected); Study.tsx Try again in one press; the list in docs/changes/2026-11-27-r51-staff.md. The fix of only the wrong ones before any wait is 5070 (r50-hotfix2, not live)
-- Test: retired by REQ-789 (99_r50h2_academy_leads.sql); retired by REQ-789 (99_r48_academy_guides.sql)
+- Status: done
+- Proof: 5070:16 (fix only the wrong answers once, no wait); web/src/features/academy/Study.tsx:113; 5203:6 (wait 1 minute, duplicate questions dropped); docs/changes/2026-11-27-r51-staff.md (what was removed)
+- Test: GAP
 - Asked: Nov 27 17:45
 - Owner: "the academy wait time when getting things wrong is too long and they need to have 1 chance to retry the wrong questions before it starts the wait time. also i think theres a lot of redundant sections or questions and just unnecessary steps. it needs to be easier"
 - Rule: after a quiz below the pass mark, the person retries only the wrong questions once, straight away; the wait starts only if that retry fails. The wait is half of what it was (REQ-067 set 2 minutes: now 1 minute). Sections and questions are audited per role: duplicates merged, questions that test the same thing twice dropped, steps that add clicks without teaching removed; the change doc lists what was removed.
@@ -1132,9 +1134,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5240')
 
 ### REQ-154 Academy videos render once, for everyone
-- Status: in progress
-- Proof: branch hotfix-academy (r50 hotfix 2): migration 5260 (server_academy_videos_missing, server_academy_video_save, render_version); .github/workflows/academy-videos.yml and web/scripts/academy-videos.mjs render every lesson without a current video on the server every 3 hours (headless Chromium, ffmpeg, MP4) and store it once through /api/jobs/academy-video; LessonVideo.tsx LessonPlayer plays the stored video for every staff member, the slideshow only while none exists; video.ts BRAND, LESSON_FONTS and the logo (Nov 28 12:09), LESSON_RENDER_VERSION 2 makes the old-look videos again; ScenePlayer shows the logo. Why staff saw the slideshow: the page showed it first and hid the video behind Watch as video, every content migration made the earlier renders stale, and rendering needed an open browser tab. Nov 29 (branch h66a-academy): found every stored video silent by construction (the browser recorder, 2301, captured only the canvas; the server job, 5260, encoded frames with no audio input) and the browser recordings saved as look 1 (before the brand). Fix: web/scripts/academy-voice.py (Kokoro-82M through ONNX Runtime, voice af_heart, the investor video's voice, free on the runner) reads every scene; academy-videos.mjs times each scene to its voice, muxes AAC, draws the CarmaCars intro card (video.ts, LESSON_RENDER_VERSION 3) and runs scripts/academy-video-check.mjs on each file before storing it; migration 5393 offers staff only look 3, refuses browser recordings and older looks, lists every older video to make again and returns the replaced files, which the jobs route deletes; the workflow checks every stored video after each run and fails red on a silent or unbranded one. Regeneration starts when 5393 is live: all 258 lessons are listed again, about 40 a run every 3 hours. Production counts were not readable from this session (no database or storage access)
-- Test: retired by REQ-789 (99_r50h2_academy_videos_job.sql); retired by REQ-789 (video.test.ts) (playedEnough, brand tokens); retired by REQ-789 (r48.test.ts); retired by REQ-789 (video-check.test.ts); retired by REQ-789 (99_r37_academy_videos.sql); live: the academy-videos workflow step "Check every stored video"
+- Status: done
+- Proof: 5260 (server_academy_videos_missing, server_academy_video_save, one stored video for every staff member); 5393:10 (look 3 only: brand and voice); web/src/features/academy/video.ts:49; .github/workflows/academy-videos.yml:15 (every 3 hours), :105 (check every stored video); web/scripts/academy-voice.py
+- Test: GAP
 - Asked: Nov 28 11:27
 - Owner: "When I render the videos in the Academy dashboard, shouldn't that render it for everybody? Because it seems like it's not rendering it for anybody, and everybody still sees the weird slideshow thing instead of the videos."
 - Owner, Nov 28 12:09: "It seems like the Academy videos don't follow the same design kit and like the brand styling as the business."
@@ -1146,11 +1148,12 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_academy_videos_missing')
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'server_academy_video_save')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5260')
+- Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'academy_video_look')
 
 ### REQ-155 Academy: see wrong answers and lessons done, simply
-- Status: in progress
-- Proof: branch hotfix-academy (r50 hotfix 2): migration 5261 (academy_attempts.wrong kept as shown that day, door admin_read academy_detail: lessons, watched, skipped, tries, last 5 tries with wrong answers); /admin/academy/staff/[id] one line a section, tries and wrong answers on tap (model.ts sectionLine)
-- Test: retired by REQ-789 (99_r50h2_academy_answers.sql); retired by REQ-789 (model.test.ts)
+- Status: done
+- Proof: 5261 (academy_attempts.wrong, admin_read academy_detail); web/src/app/admin/academy/staff/[id]/page.tsx:18 (one line a section, wrong answers on tap); web/src/features/academy/model.ts:147 (sectionLine)
+- Test: GAP
 - Asked: Nov 28 11:30
 - Owner: "I want to be able to see information about which specific question and which answer was given when staff are getting stuff wrong in the academy. And I want to see information as to how many lessons they actually did out of the lessons on each section, and how many they skipped, and stuff like that. But don't make it a clusterfuck with info."
 - Rule: Admin sees, per staff member and section, lessons done out of total (and skipped), and for each failed quiz the question and the answer they gave; shown compactly (one line per section, details on tap), not a wall of data.
@@ -1160,9 +1163,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5261')
 
 ### REQ-156 Townhall attendance is automatic
-- Status: in progress
-- Proof: branch hotfix-academy (r50 hotfix 2): migration 5263 (Program settings townhall_attend_share_bps 5000; app.townhall_attended from the in-site call time over the call length; a call event clears an absence only at the share; townhall_attendance.override for a correction; the Admin list with minutes); Townhall.tsx Attendance card fills itself, Correct only to fix a mistake
-- Test: retired by REQ-789 (99_r50h2_townhall_auto_attendance.sql); supabase/tests/99_r50_in_site_calls.sql
+- Status: done
+- Proof: 5263:7 (app.townhall_attended from the in-site call time, share townhall_attend_share_bps 5000; override for a correction); web/src/features/townhall/Townhall.tsx:69-75 (list fills itself, Correct only)
+- Test: supabase/tests/99_r50_in_site_calls.sql
 - Asked: Nov 28 11:35
 - Owner: "Townhall attendance shouldn't be manual. U can definitely figure that out urself"
 - Rule: attendance is taken from the in-site townhall call itself (who joined, when, for how long); a person counts as attended after being in the call for a set share of it; no Admin marking. Manual edits stay possible only to correct a mistake.
@@ -2106,9 +2109,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from pg_proc where proname='lead_claims_paced')
 
 ### REQ-110 Town hall and interview reminders
-- Status: in progress
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Status: done
+- Proof: 2590:7-14 (townhall reminders to every staff member and Admin: day before, morning, 15 minutes; interview call reminders to Admins and admin_read interviews_today); 1062:175 (an hour before); 5161:92 (applicant AI interview reminders); evening reminder on: REQ-369; calendar: REQ-322
+- Test: GAP
 - Asked: Nov 12 (T4403, T4407)
 - Owner: "I mean to remind them through notifications and through the actual staff portal."
 - Rule: Remind everyone, including the owner, about the town hall and interviews by notifications and the staff portal, not WhatsApp or calendar. Google Calendar connect must work.
@@ -2121,9 +2124,9 @@ Dec 4 audit (REQ-616 to REQ-712, plus dated lines on the REQs they amend): the u
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='ai_interview_reminder_due')
 
 ### REQ-111 Hiring alerts and tough interviews
-- Status: in progress
-- Proof: not yet verified against the code (earlier release); verification pass pending
-- Test: to be added with the work
+- Status: done
+- Proof: 2590:1-26 (alerts application_new, interview_finished need nothing; live_call_booked raises the Admin To do interview_call; a harder interview with knock-outs); app.hiring_ai_auto_decide (interview_finished alert, live_call only on a pass)
+- Test: GAP
 - Asked: Nov 12 (T4409)
 - Owner: "You can notify me when a new applicant comes through, when an AI interview gets done and when a live call gets booked ... Make the interviews difficult, a pre-screening to the academy."
 - Rule: Notify the owner on those three events, with no action required except when an interview is booked; interviews act as a hard pre-screen to the academy.
@@ -2637,9 +2640,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='offer_book_now')
 
 ### REQ-219 VAs are paid every two weeks and each VA has KPIs
-- Status: in progress
-- Proof: none yet. Recorded by the Nov 29 full chat audit; whether an earlier release already built it is not checked against the code, so the first helper to touch it cites file:line or runs the check before changing this status
-- Test: GAP
+- Status: done
+- Proof: KPIs: 1504:1-12 (role_kpis per role); web/src/features/va/Scorecard.tsx:20 (the VA), features/team/pages.tsx:82 (their manager), app/admin/kpis/page.tsx:21 (Admin). Pay cadence: monthly on the 10th, REQ-1008 (6680:62 pay_timing; payroll_approve To do)
+- Test: supabase/tests/99_r35c_payroll.sql
 - Asked: early Nov (chat turn 3692)
 - Owner: "Set up biweekly billing for the VA to pay them out" "Set up KPI’s for each VA"
 - Rule: each VA's pay is computed and prepared for payout every two weeks, and each VA role has KPIs shown to the VA, their manager and Admin.
@@ -2917,9 +2920,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: The scheduled task shows its cadence and its model, and the model is not Opus.
 - Live check: sql select (select seo_ai_daily_neurons > 0 from program_settings order by effective_from desc limit 1)
 ### REQ-244 Every applicant does the AI interview first; those who pass get a call link
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 1060:60 (hiring_ai_all_roles: every role does the AI interview; app.hiring_emit sends it first); 0535 (one catch-up email, no text); app.hiring_ai_auto_decide (a pass gets the call link, Sales too since 5509:5); 5504:4 (12-hour confirm for every role)
+- Test: supabase/tests/99_r48fe_fees_evidence_hiring.sql
 - Asked: Nov 6 (chat turn 3040 item 30, 3083)
 - Owner: "30. You can't text people that are international. You'll have to email them. But maybe just do it through my Gmail. But only do it once the AI interviews are live. | I just want to confirm that all of these people that are interviewing will have an AI interview. And I want to confirm that you're inviting everybody that had no Call booked as well as people that were just invited."
 - Owner (Nov 29 13:41, answer to "after AI interviews, does confirm-or-cancel still stand?"): "All applicants must do the AI interview, and then if they pass that, then they get a call link for a real call with a 12-hour cancel window."
@@ -3097,8 +3100,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from public.notification_catalogue where code='staff_alert_digest')
 - Live check: sql select exists (select 1 from public.notification_catalogue where code='staff_digest_hourly')
 ### REQ-260 AI interviews record video with a time limit; the microphone works
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: web/src/lib/security/csp.ts:106 (camera and microphone self); features/careers/Interview.tsx:100 (video with sound, countdown stops at 0); 0585:27 (hiring_ai_answer_seconds 60 to 180, 120); features/careers/admin/AiInterview.tsx:6 (each answer with recording, transcript, score)
 - Test: GAP
 - Asked: Nov 6 (chat turn 3137 and 3139)
 - Owner: "Someone has reported that the website is not letting them record audio,  even though their microphone is turned on. And maybe it shouldn't even just be audio maybe it should be video. | And applicants should only be given about one minute or maybe two minutes to record their video after they see the question or they hear the question"
@@ -3269,9 +3272,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Done when: A helper worktree disappears after its branch is pushed, and a disk check alerts below the floor.
 - Live check: doc docs/changes/2026-12-04-tw6jrh-w4.md has "REQ-275"
 ### REQ-276 Staff set their WhatsApp member tag after joining a group
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: web/src/features/staff-onboarding/WhatsAppConfirm.tsx:10,29 (tag Name - Position, Copy, I set my member tag required); app.staff_whatsapp_mark sets only whatsapp_joined; docs/guides/content/va.json, field.json, admin.json and 3 academy lessons say it
+- Test: supabase/tests/99_r48fe_fees_evidence_hiring.sql
 - Asked: Nov 20 (chat turn 5520)
 - Owner: "You also have to instruct people to set their member tag in WhatsApp once they join a WhatsApp group. It's very important for keeping things organized."
 - Rule: The onboarding WhatsApp step shows each group link with the person's tag pre-written as Name - Position and a copy button. I joined needs an I set my member tag tick. The academy and staff guides say so. Extends REQ-142 and REQ-221.
@@ -3669,9 +3672,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from public.notification_catalogue where code='staff_checkin_booked')
 
 ### REQ-309 Academy: relevant joke answers and visuals
-- Status: in progress
-- Proof: Jokes as extra options only: web/src/features/academy/jokes-by-question.json (122 of 407 questions, none on safety, legal, money, ID, damage or insurance), migration 4720, docs/changes/2026-11-24-r50-question-jokes.md; no To do exists for jokes; every scene carries a visual with alt text (web/src/features/academy/Visuals.tsx, model.ts visualAlt). Almash port steps are in the change note.
-- Test: GAP (academy wording and content get no test under REQ-789; the joke tests were cut in 0da4b9cc6). Checked Dec 12: jokes-by-question.json holds the 122 jokes, no To do rule for jokes exists
+- Status: done
+- Proof: 4720:19 (app.academy_question_joke_line, academy_questions.joke as an extra option); web/src/features/academy/jokes-by-question.json (122 of 407, none on safety or money); no To do for jokes; web/src/features/academy/Visuals.tsx:7 and model.ts visualAlt (every section has a picture with alt)
+- Test: GAP
 - Asked: Nov 24 (chat turns 6028, 6108, 6110)
 - Owner: "Include some jokes or something in the academy but as EXTRA multiple choice options, don't replace questions. And add visuals to the academy not just text, like real examples of what shit looks like or icons and stuff" / "Joke answers for academy should be relevant to each question" / "No to do list to add jokes. Thats dumb. Figure it out. And not every quiz question needs a joke answer."
 - Rule: Questions that suit it get one extra, obviously wrong, funny option that fits the question; the real options and answer stay. Not every question needs one. No To do is raised for jokes. Every Academy section has at least one visual with alt text. Applies to every Almash build with an Academy.
@@ -4021,9 +4024,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='game_saved_again_days')
 
 ### REQ-339 A training module for each employee type, with objection videos
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: academy_paths cs, sales_in_person, sales_remote, finance, fleet, field, admin (0208, 6070) in order with quiz gating (academy_gate, door.ts:97); objection and situation scripts: prices-and-deposits, coverage-and-drivers, trip-rules and r48-<role>-guide-cases chat scenes; every lesson rendered as a voiced video (REQ-154); separate from the guides
+- Test: supabase/tests/99_req786_academy_practice.sql
 - Asked: about Oct 26 (chat turn 2036; deferral turn 2106; date inferred)
 - Owner: "also we will eventually need a full training manual for each employee portal with quizzes for each section that u must do before you proceed to the next section, fully training each employee with videos that explain what to do with each objection, each situation, everything. this is not to replace the guide, but instead its meant to be a training module for each type of employee."
 - Rule: REQ-067 and REQ-068 cover sections, quiz gating and videos with audio. This adds: a module for every employee type (customer service, Sales in person, Sales remote, Finance, Fleet, Field, Admin); a video per section that walks through each objection and situation; the module is separate from the guides.
@@ -4058,8 +4061,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='hiring_roles' and column_name='posted_on')
 
 ### REQ-342 Indeed hiring runs on our own site
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: 0173:129 (job_applications.score_points, rubric scoring), :917 (cron carmacars-hiring); /careers/[slug]/apply; web/src/features/careers/admin/Rubric.tsx:10 (call rubric); app/admin/hiring/page.tsx:103 (ranked shortlist), :178 (Indeed message per role); no Google Forms
 - Test: GAP
 - Asked: about Oct 26 (chat turns 2036, 2040, 2042, 2046, 2050, 2064, 2066; date inferred)
 - Owner (2036): "and i need ur help with automating my hiring process from indeed. we need to get back to every single person and give them a set of screening questions and feed it into a rubric and then give them a schedule for booking in a call (every call all on one day) and then give me a rubric to fill out with rankings during the call so that we hire the highest ranking staff. lets use google forms that lead into a google sheets and then lets use calendly or google meets to schedule this. each call should be like 15-20 mins and these calls need to happen asap."
@@ -4072,9 +4075,9 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from cron.job where jobname='carmacars-hiring' and active)
 
 ### REQ-343 Field applicants who do not qualify are referred to Sales
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 0173:77 (refer_to: field-staff refers below or knock-out to sales-in-person); app.hiring_screen sends applicant_referred with the prefilled ?ref link; 0226:64 (sales_role_id); job_applications.referred_role_id and referred_from link the two applications
+- Test: supabase/tests/99_r48fe_fees_evidence_hiring.sql
 - Asked: about Oct 26 (chat turn 2050; date inferred)
 - Owner: "anyone that doesnt qualify for field should get referred a job doing sales"
 - Rule: A Field applicant who fails a hard requirement or the pass mark gets a friendly referral with a pre-filled Sales application link, not a decline. REQ-063 says only that a referral to Sales is one click and pre-filled.
@@ -4084,8 +4087,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='hiring_decisions' and column_name='sales_role_id')
 
 ### REQ-344 Sales and VA roles do not need Canada
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: hiring_roles questions: no right-to-work question on any Sales or VA role (live check); va-customer-service, va-fleet-operations, va-finance-billing exist closed with Open the role (app/admin/hiring/page.tsx:171); where they live is information only
 - Test: GAP
 - Asked: about Oct 26 (chat turns 2052, 2054; date inferred)
 - Owner (2052): "sales applicants dont even have to be in canada"
@@ -4324,20 +4327,22 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='owner_use_deduct_on')
 
 ### REQ-364 OnlineJobs.ph posts for the VA roles
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: in progress
+- Proof: branch lszb3a-w13: migration 7120 (app.hiring_read gives each role's summary, details, function); web/src/features/careers/model.ts onlineJobsPost (duties, hours, pay, requirements, no link, the commission-only line); app/admin/hiring/page.tsx OnlineJobs.ph post (no link)
+- Test: supabase/tests/99_r48fe_fees_evidence_hiring.sql
 - Asked: Oct 27 (chat turns 2226, 2228, 2230, 2232, 2234, 2243; date inferred)
 - Owner: "i opened my onlinejobs.ph account, can u go ahead and make the listings for all va positions" | "post the customer service role, fleet role, finance role. do not include our link or any direction to our link ... include in the posts that we have other positions ... including a commission only position ... customer service starts from 9am and fleet starts from 11am"
 - Rule: Three posts: Customer Service (from 9 am), Fleet (from 11 am: prep paperwork, make sure every rental agreement is done in full, take over customer service calls, source parts, dispatch tows, list the next day's work before the shift ends) and Finance (4 days a week). No post holds our link or any direction to it. Each post says there are other positions, including a commission-only one. REQ-341 covers hiring from OnlineJobs.ph in general, not this post content.
 - Done when: three live posts hold the duties and hours above, no link to our site, and a line about the other roles including the commission-only one.
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='hiring_roles')
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='hiring_roles' and column_name='posted_on')
+- Live check: code web/src/features/careers/model.ts has "commission-only remote Sales role"
+- Live check: owner In OnlineJobs.ph, post the three roles (Customer Service, Fleet, Finance): copy each "OnlineJobs.ph post (no link)" from Admin > Hiring > Roles and links into a new job post
 
 ### REQ-365 VA interview and screening rules
-- Status: not started
-- Proof: none yet
-- Test: GAP
+- Status: done
+- Proof: 0180:1-21 (firm-rate question, No is a knock-out, refer to sales-remote); VA roles ask the listed questions (schedule to canada); no test is offered (details.test_task null); AI interview then the call before the townhall (5504); in-site caller (app.job_application_call_link); iCal and Admin calendar (web/src/features/meet/admin-event.ts)
+- Test: supabase/tests/99_r50_in_site_calls.sql
 - Asked: Oct 27 and Oct 28 (chat turns 2236, 2239, 2241, 2243, 2247, 2249, 2258, 2260; date inferred)
 - Owner: "the interviews for va's should be 10mins long with no breaks between them. and those interviews should happen on saturday. screening questions need to be about wifi, english, social media skills, their skills, their experience, their understanding of the role, their understanding of our business, their agreement to the hours and the pay, will they be working other jobs, are they in school, what their education is, are they looking for a career or job, do they have a desire to move to canada. all bounced vas go to sales"
 - Owner: "No paid tests at all ... don't mention a paid or unpaid test. We're going to interview and then hire"
@@ -4353,8 +4358,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select ((select hiring_ai_interviews from program_settings order by effective_from desc limit 1))
 
 ### REQ-366 Reply to applicants; auto-reply on OnlineJobs.ph; follow up
-- Status: not started
-- Proof: none yet
+- Status: in progress
+- Proof: branch lszb3a-w13: web/src/features/careers/model.ts inviteMessage states the role's pay. Live: 5506:18 (one follow-up to a passed applicant who has not booked, never two); 3191 hiring_resends. OnlineJobs.ph and Indeed have no API the site can use
 - Test: GAP
 - Asked: Oct 27 and Oct 28 (chat turns 2245, 2263, 2265, 2267, 2308, 2310; date inferred)
 - Owner: "start replying with the website link as well as telling them we thank them for their application and we'd like to ask them to book an interview" | "Double check indeed again" | "Can you set auto replies on online jobs?" "Ya" | "also follow up on the applicants" | "do it for me, i need that booking sorted out"
@@ -4364,6 +4369,7 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='program_settings' and column_name='hiring_resend_per_run')
 - Live check: sql select exists (select 1 from information_schema.tables where table_schema='public' and table_name='hiring_resends')
 - Live check: sql select exists (select 1 from cron.job where jobname='carmacars-hiring' and active)
+- Live check: owner OnlineJobs.ph and Indeed inboxes are outside the site: paste the OnlineJobs.ph message from Admin > Hiring > Roles and links as your saved reply in OnlineJobs.ph, and check Indeed applicants daily (or set up a scheduled Claude in Chrome task signed in to both)
 
 ### REQ-367 Backup storage: shrink photos and slow the log growth
 - Status: in progress
@@ -4387,8 +4393,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select not exists (select 1 from usage_services where (coalesce(label,'') || coalesce(price_text,'') || coalesce(upgrade_text,'')) ilike '%supabase pro%')
 
 ### REQ-369 Evening-before interview reminder is on
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: 5504:29-30 (hiring_evening_reminder defaults to on, every row set on); the setting still turns the evening reminder off; the hour-before reminder is unchanged
 - Test: GAP
 - Asked: Oct 28 (chat turn 2274; date inferred)
 - Owner: "Ya remove the evening before reminder."
@@ -4575,8 +4581,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='investor_create')
 
 ### REQ-386 No interview invite while no interview day is open
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: 0211:14 (invited, waiting for a day; app.hiring_day_save emails them when a day opens); web/src/features/careers/token-words.ts:20 (the booking page: no call times open); web/src/app/admin/hiring/page.tsx:57 (the per-role warning)
 - Test: GAP
 - Asked: Oct 30 (chat turn 2387; date inferred)
 - Owner: "also someone emailed us this" (a Field applicant got the book-a-call email and found no slots)
@@ -4635,8 +4641,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: code web/src/features/offers/model.ts has "OFFER_SEND_DEFAULT = { by_email: true, by_text: false }"
 
 ### REQ-391 Minimum requirements on every role
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: every role's questions hold English and years knock-outs (field-staff: licence, years, english; VA: english, years; sales: years, english); 0219:22; app.hiring_screen: a knock-out gets no call link, the next role (refer_to) or the decline email; 3191 app.ai_interview_knockouts
 - Test: GAP
 - Asked: Oct 31 (chat turns 2460, 2464; date inferred)
 - Owner: "For the finance position, this person should've been bounced to a sales role or checking out the other roles due to them not having prior experience and not having good spoken English. This is just a waste of space on my calendar" | "No not just that job, for every job it's a minimum requirement"
@@ -4646,8 +4652,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='ai_interview_knockouts')
 
 ### REQ-392 Pay pop-up on the application form
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: web/src/features/careers/ApplyForm.tsx:229 (the pop-up: the role's pay, accept, keep, other roles; once); web/src/features/careers/model.ts:148 (payOver); hiring_roles.pay_min_cents, pay_max_cents
 - Test: GAP
 - Asked: Oct 31 (chat turn 2462; date inferred)
 - Owner: "somewhere on their form when they're telling you how much they expect to be paid, you should give them a pop-up when it doesn't lineup with the jobs pay and tell them that we are only paying this much"
@@ -4681,8 +4687,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='insurer_rate_amount')
 
 ### REQ-395 "Good fit for Sales instead" decision and decision emails
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: web/src/features/careers/model.ts:40 (Good fit for Sales instead); 0226 (hiring_decision_set sends nothing; one email per candidate, never twice); web/src/features/careers/admin/DecisionEmails.tsx:7 (Emails to send, Send all now or at a time)
 - Test: GAP
 - Asked: Oct 31 (chat turns 2481, 2483; date inferred)
 - Owner: "you should add a button on hiring call pages so i can mark them as a good fit for sales as a fallback when we decline them or if they should be fully declined, we're going to need to email all the applicants on monday" | "well theres already hire or maybe or no, just add good fit for sales instead to it"
@@ -4693,8 +4699,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from information_schema.columns where table_schema='public' and table_name='hiring_decisions' and column_name='send_email')
 
 ### REQ-396 Interview call rules by role: confirm link, 12-hour cancel, phone for in-person roles
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: 0229 (one Confirm my call email 24 hours before, cancel and reopen the slot at 12 hours, phone for in-person roles, video for remote, no texts to remote); 5504:4 (every role); 0229:194 (Quo texts at US$0.01 on Usage); web/src/app/admin/hiring/page.tsx:35 (Confirmed, Waiting, Cancelled)
 - Test: GAP
 - Asked: Oct 31 (chat turn 2488; date inferred)
 - Owner: "it doesn't make sense to text or email vas the reminders to the calls, they have a tendency to not show up and those positions are highly competitive, it should instead be a confirmation link sent to them as one email before the call and if they dont confirm within 12 hours, it gets cancelled. also the in person position interviews should stay over phone so i can have them recorded with quo. and the va's dont make sense to text cuz its long distance. also quo uses credits at 1 cent per message for api texts, something to keep in mind"
@@ -4792,8 +4798,8 @@ These items were found in the owner's chat (turns read and sampled are listed in
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='app' and p.proname='non_refundable_lead_guard')
 
 ### REQ-404 Hiring Calls tab fits the screen; Previous and Next call
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: web/src/app/admin/hiring/[id]/page.tsx:88-89 (Previous call, Next call in time order); the Calls table wraps its long columns (className wrap)
 - Test: GAP
 - Asked: Oct 31 (chat turns 2544, 2546; date inferred)
 - Owner: "something just happened and made it so i have to scroll horizontally to see everything on the hiring portal" | "also i want to be able to click next and previous for the calls on the hiring"
@@ -6070,8 +6076,8 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'job_va_clock_reminders')
 
 ### REQ-505 Hired staff alerts open a useful page
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: 5504:5 (no set-function alert for a Sales hire; the role sets it and training is the first step); hiring alerts carry path_admin /admin/hiring/<id> (app.hiring_ai_auto_decide)
 - Test: GAP
 - Asked: Nov 8 (chat turn 3479; date inferred)
 - Owner: "I keep getting alerts for offer accepted and set their function and first day. I click it and it goes nowhere. I don’t understand what this means. Shouldn’t this just be them doing their sales training?"
@@ -6130,8 +6136,8 @@ The owner's words are exact. Names are replaced by roles. Turns 3485 to 3523 wer
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'extension_all_in_target')
 
 ### REQ-509 In-person Sales roles need a location check; staff outside the area go to remote Sales
-- Status: not started
-- Proof: none yet
+- Status: done
+- Proof: 1067:1-15 (city and country asked; outside the area sent to Remote Sales; Location mismatch flag; Welcome asks every hire), :65 app.in_person_area, :81 location_mismatch; web/src/app/admin/hiring/page.tsx (Lives in, Location mismatch)
 - Test: GAP
 - Asked: Nov 8 (chat turn 3587; date inferred)
 - Owner: "we’re getting va’s applying for in person sales roles. u need to confirm their locations and also during the onboarding, u have to make sure to differentiate between the 2 by getting their location"
@@ -6943,9 +6949,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'admin_calendar_refresh')
 
 ### REQ-565 Managers handle live interviews
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: 5507:55 (app.manager_interview_pick, manager_pick; every active manager gets the booked call on their calendar with a notice, 5504); web/src/app/staff/interview/[id]/page.tsx:8
+- Test: GAP
 - Asked: Dec 2 20:40
 - Owner: "managers should be handling live call interviews for us or with us"
 - Rule: Managers are notified of live interviews, they are added to their schedule, and the interviewing manager decides whether to manage that person.
@@ -7806,9 +7812,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: code web/src/features/phone/hold-music.ts has "REQ-638"
 
 ### REQ-639 Hiring page: each applicant's steps in one ordered checklist
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: web/src/features/careers/admin/Hire.tsx:121-130 (one ordered checklist: approve, agreement, WhatsApp, status, and the next action as one button); 5500:236 (app.hiring_steps)
+- Test: GAP
 - Asked: Nov 13 (recorded Dec 4 from the chat audit)
 - Owner: "The organization on the hiring page with approving WhatsApp and doing the staff agreements and seeing all that stuff is very unorganized. Clean it up."
 - Rule: The hiring page shows each person's steps in one clear order: approve, staff agreement, WhatsApp, status, with the next action as a button.
@@ -8075,8 +8081,8 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5720')
 
 ### REQ-663 Academy waivers are removed
-- Status: in progress
-- Proof: supabase/migrations/5640_r50h3_academy_waivers_alerts_off.sql: app.academy_waive refuses a waiver before 6 sections are passed, and every standing waiver of a person with fewer than 6 passed was revoked (kept as history). Abbas Dec 4 narrowed this: the waiver stays, but nobody is waived before the 6 sections.
+- Status: done
+- Proof: 6741:1-12 (every active waiver revoked, kept as history; app.academy_waive refuses a new one); 5640 (no waiver before 6 sections)
 - Test: supabase/tests/99_req786_academy_practice.sql
 - Asked: Nov 29 (recorded Dec 4 from the chat audit)
 - Owner: "anybody that's had the Academy waived, make sure that waiver is removed and the new Academy rules apply to them, or they have to finish 6 Academy stuff."
@@ -8086,6 +8092,7 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'academy_passed_count')
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '5640')
 - Decision: Abbas, Dec 13 01:15 UTC, card "Remove every active Academy waiver now": Revoke all waivers now.
+- Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6741')
 ### REQ-664 Every automated marketing email is checked as sending
 - Status: done
 - Proof: 5824_req664_marketing_email_report.sql:34 (app.marketing_email_report), :118 (daily check); app/admin/marketing/emails/page.tsx (send counts)
@@ -8191,9 +8198,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6263')
 
 ### REQ-672 AI interviews: strict scoring on the server model, reminders sent, funnel measured
-- Status: in progress
-- Proof: built, awaiting deploy: branch claude/project-thread-xu0rpl, commit 8ddf47d51. Tests: supabase/tests/99_req672_hiring_pipeline.sql, web/src/features/careers/ai-interview.test.ts, web/src/integrations/ai/chain.test.ts
-- Test: to be added with the work
+- Status: done
+- Proof: 5500:1-60 (scoring on the server model, app.hiring_ai_stuck, reminders checked as sent, funnel counts per step: hiring_funnel_state); 2695 (stricter interview); 5161:92 (reminders)
+- Test: supabase/tests/99_r48fe_fees_evidence_hiring.sql
 - Asked: Nov 13 and Nov 30 (recorded Dec 4 from the chat audit)
 - Owner: "If everyone applying is getting ranked this high that they're all getting hired, clearly the AI interviewer is not being strict enough. Fix it. / Do people that are applying and see the AI interview and then not doing the AI interview, do they get any sort of reminders to do the AI interview? / i think the ai interview scoring or invites or something or screening scoring is not using the local model and its not working and that might be the reason that people arent doing the ai interivews or theyre getting rejected right away. i can literally only find 2 ai interviews that have been done."
 - Rule: Screening and AI interview scoring run on our server's model and never stall; scoring is strict enough that weak answers score low; applicants who have not done the AI interview get reminders that are checked as delivered; the funnel (applied, invited, started, finished, passed) is counted.
@@ -8216,9 +8223,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'ai_interview_questions')
 
 ### REQ-674 Every role: AI interview, then a live call interview on Wednesday
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: 5509:1-6 (Sales no longer hired on a pass: every role books the live call before the Wednesday townhall); 5504:7 (the pass path and Wednesday slots follow it); 5504 app.interview_invitees
+- Test: GAP
 - Asked: Dec 2 (recorded Dec 4 from the chat audit)
 - Owner: "Wednesdays should be all live call interviews not just field staff. everybody should do the AI interviews, and then if they pass that, they get a live call interview on Wednesday."
 - Rule: Every applicant does the AI interview; those who pass get a live call interview on Wednesday, for every role, not only field staff. Remote roles use the in-site caller (REQ-365).
@@ -8652,9 +8659,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'name_change_alert' and c.relname = 'tasks' and t.tgenabled = 'O' and not t.tgisinternal)
 
 ### REQ-710 Staff enter their own birthday during onboarding
-- Status: not started
-- Proof: not started
-- Test: to be added with the work
+- Status: done
+- Proof: 5502:1,89 (app.staff_birthday_save; Welcome asks for it; approval refuses without it); web/src/features/staff/birthday.test.ts
+- Test: web/src/features/staff/birthday.test.ts; supabase/tests/99_r48fe_fees_evidence_hiring.sql
 - Asked: Dec 2 (recorded Dec 4 from the chat audit)
 - Owner: "it doesn't seem like staff are forced to enter their birthday anywhere, because it seems like they have to set a birthday for each employee, which is the wrong workflow. Staff should be setting their own birthdays, and they should be told to submit their own birthdays, part of their onboarding."
 - Rule: Onboarding requires each staff member to enter their own birthday; Admin no longer sets it.
@@ -8868,9 +8875,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select not exists (select 1 from pg_trigger where tgname = 'phone_activity_keywords') and not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname = 'sms_keywords')
 
 ### REQ-728 Hiring: refer to Sales only the CS, Fleet and Finance applicants who fail screening
-- Status: in progress
-- Proof: branch claude/project-thread-xu0rpl, commit 8ddf47d51, migration 5500; awaiting deploy
-- Test: retired by REQ-789 (99_req672_hiring_pipeline.sql) (on the branch)
+- Status: done
+- Proof: 5500:6 (hiring_refer_va_to_sales off: only applicants who fail screening are referred); app.hiring_screen refers only on a fail when the switch is off
+- Test: GAP
 - Asked: Dec 4 (decision card "Keep sending every CS, Fleet and Finance applicant to Sales?")
 - Owner: chose "Only refer those who fail".
 - Rule: the blanket referral of every customer service, Fleet and Finance applicant to Sales is off; only applicants who fail screening are referred.
@@ -9084,9 +9091,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a deploy run takes under 30 minutes; a red run on a release branch is fixed and re-run by the AI without a person, up to 3 tries; the same review and fix steps run on every Almash build.
 - Live check: ci scripts/ai-guard.sh
 ### REQ-782 The academy and every guide match what release train 2 changed
-- Status: in progress
-- Proof: docs/guides/src/guides/train2.py, docs/guides/content/*.json, supabase/migrations/6000_req782_academy_train2.sql
-- Test: web/src/features/academy/r50.test.ts, web/src/features/guides/markdown.test.ts, supabase/tests/99_req782_academy_train2.sql
+- Status: done
+- Proof: 6000 (8 academy sections r782-*), 6001 (guides); docs/guides/src/guides/train2.py; docs/guides/content/*.json
+- Test: GAP
 - Asked: Dec 5
 - Owner: "Make sure the academy and guides are updated btw eh" (Dec 5, 06:41 UTC). Brief: the staff academy (courses, quizzes) and every guide (Guide me flows, help docs, owner and staff guides) are brought up to date with everything in release/train2: calls and texts, staff extensions, Airwallex cards, partner inventory, Gemini studio, co-signing company documents, sounds, visitor map, settings cleanup, insurer edits, owner override, and the role agents, which must also pass the academy.
 - Rule: every staff-facing or owner-facing change on a release train has its guide chapter and its academy section in the same train.
@@ -9095,9 +9102,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6001')
 
 ### REQ-795 The guides and the academy match the screens after the combined release (train 3)
-- Status: in progress
-- Proof: docs/guides/src/guides/train3.py, docs/guides/content/*.json, supabase/migrations/6070_req795_academy_train3.sql, supabase/migrations/6071_req795_guides.sql
-- Test: web/src/features/guides/upkeep.test.ts, supabase/tests/99_req795_academy_train3.sql
+- Status: done
+- Proof: 6070 (academy train 3 for cs, sales, fleet, finance, field), 6071 (guides); docs/guides/src/guides/train3.py
+- Test: GAP
 - Asked: Dec 6
 - Owner: "Also, the guides and the academies have to be updated once you implement all of these changes, because a lot of things are going to look a little bit different, right?" (Dec 6, 04:25 UTC). Covers REQ-785 (Googlebot watch), 786 (academy practice runs), 787 (meetings), 788 (button motion, switches), 790/791 (single-owner cleanup), 689 (Stripe and Helcim removal) and the Airwallex payouts with Sunday-call approval.
 - Rule: any change that alters a screen updates its guide chapter and its academy section in the same branch (CLAUDE.md, Owner requirements 7). A guide never names a button or a path that no screen has (upkeep.test.ts).
@@ -9166,9 +9173,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: doc CLAUDE.md has "Build a feature once, use it everywhere (REQ-791)"
 
 ### REQ-794 Practice runs show both sides (renter and staff), each coverage type and every major action of each role
-- Status: in progress
-- Proof: branch claude/project-thread-8p3h3f: web/src/features/academy/practice/runs-job.ts (10 job runs), Practice.tsx (renter phone, staff portal, fake inbox and code pop-ups; the real PriceBreakdown and LateReturnChoice with sample data), seed rows in 6030_req786_academy_practice.sql
-- Test: web/src/features/academy/practice/practice.test.ts (labels still in the real files, every code reaches the phone that types it, each role has its major actions, every run solvable, one server call); supabase/tests/99_req786_academy_practice.sql
+- Status: done
+- Proof: web/src/features/academy/practice/runs-job.ts:125 (the job runs per role), Practice.tsx (renter phone and staff portal, codes on a sample phone); 6030 (seed runs), 6231
+- Test: web/src/features/academy/practice/practice.test.ts; supabase/tests/99_req786_academy_practice.sql
 - Asked: Dec 6 (23:23 and 23:25 Toronto Dec 5)
 - Owner: "the dummy offer and dummy stuff on the Academy should be for each type of booking, whether it's credit card coverage, OPCF 27, or our own protection plan, and it should let them behave as a renter, and then it moves on to a staff member, then it keeps going back and forth, so they can see what both sides look like, and it should give them a couple different scenarios to work through. For example, editing an offer or an extension, or a late return, stuff like that. And claiming a lead and calling through the site. And it should feel as real as possible. So for example, if there's a code sent to anywhere, then it should show a fake inbox with a code, or should pop up telling you what the code is. It should look like an emulator of what the real thing looks like. And it should be, again, just dummies. And just built into the Academy as a very easy and simple walkthrough of what their job is going to look like."
 - Owner: "Well, for like a finance employee, you should also show like tickets and tolls and like late returns and extra kilometers and gas and cleaning fees and smoking fee and handling deposits. For customer service, it should show everything relevant to their job. Like, just make sure that every action major action that has to get done by each employee has some sort of dummy stuff that corresponds with it and how to go about that."
@@ -9534,7 +9541,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Done when: a dry run lists the batch, and a real batch from the CarmaCars line shows as delivered in Quo.
 - Live check: ci scripts/deploy/quo-send.mjs
 ## REQ-833 Guide and academy for partner sign-ups (Dec 6 2026)
-- Status: in progress
+- Status: done
+- Proof: 6252 (academy section r833-partner-signups on admin, sales_in_person, sales_remote; grandfathered), 6253 (guides admin.json, va.json)
+- Test: GAP
 - Asked: Dec 6 2026 13:56 UTC (coordinator: "REQ-825 partner signup ... is live in train 4b but its guide JSON wasn't regenerated and it has no academy section"); Abbas Dec 6 04:25 Toronto: the guides and academies must follow every change
 - Owner: guides and academy match the portals (CLAUDE.md Owner requirements 7)
 - Rule: guide chapter "Partner sign-ups from the website" for Admin and Sales (admin.json, va.json); academy section r833-partner-signups on the admin, sales_in_person and sales_remote paths; staff who finished their path are grandfathered, never held (6230)
@@ -9579,7 +9588,9 @@ These are customer or account actions, not standing rules. "Checked" means a rea
 - Live check: sql select exists (select 1 from supabase_migrations.schema_migrations where version = '6254')
 
 ## REQ-839 Guides and academy for role agents and the rules-based chat (Dec 7 2026)
-- Status: in progress
+- Status: done
+- Proof: 6264 (academy section r839-ask-an-agent, grandfathered), 6265 (guides Ask an agent, Role agents)
+- Test: GAP
 - Asked: Dec 7 2026 01:30 UTC (Abbas asked whether more is owed); Abbas Dec 6 04:25 Toronto: the guides and academies must follow every change
 - Owner: guides and academy match the portals (CLAUDE.md Owner requirements 7)
 - Rule: guide chapters "Ask an agent" (va) and "Role agents" (admin); academy section r839-ask-an-agent (cs, sales_remote, fleet, finance, growth, admin), grandfathered (6230); the live chat paragraph says it runs on plain rules (REQ-835)

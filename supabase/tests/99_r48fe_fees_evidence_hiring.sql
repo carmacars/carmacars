@@ -189,6 +189,9 @@ select test.eq('the new application: Sales, invited, from the referral, with the
 select public.server_hiring_sales_yes((select token from job_applications where id = test.id('app:fe-cs')));
 select test.eq('pressing again makes no second application', (select count(*) from job_applications where referred_from = test.id('app:fe-cs')), 1::bigint);
 select test.ok('the referral email links to the one click', position('/careers/sales-yes/' in pg_get_functiondef('app.hiring_decision_apply(uuid, uuid)'::regprocedure)) > 0);
+select test.eq('REQ-364 (7120): Admin Hiring reads each remote role''s function and duties for its OnlineJobs.ph post',
+  (select (x ->> 'va_function') || '/' || (jsonb_array_length(x -> 'details' -> 'duties') > 0)::text
+     from jsonb_array_elements(app.hiring_read(test.id('fe_admin'), '{}'::jsonb) -> 'roles') x where x ->> 'slug' = 'va-fleet-operations'), 'fleet/true');
 
 -- the bar: a Sales applicant at 87 whom the AI recommended declining, with an answer at 5, passes; another role does not
 insert into job_applications (id, role_id, status, full_name, email) values
